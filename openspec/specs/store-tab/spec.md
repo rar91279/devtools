@@ -110,15 +110,25 @@ The state pane SHALL show the state after the selected row as an expandable tree
 - **THEN** the state pane shows "This store does not keep the state of past actions." and Jump to state is disabled for that row
 
 ### Requirement: State changes per action
-Each row whose record has a nonzero `changes` count SHALL show a muted "N changes" after its label (title "N state paths changed"; singular for 1). For a selected row that has `prev`, the state pane SHALL show a "Changes" section above the state, open by default and collapsible, listing the paths that differ between the state of record `prev` and the selected state, one row each: `+` (added), `−` (removed) or `~` (changed) with `aria-label` "added", "removed" or "changed", the path in monospace (`items[2]`, `user.token`) and a short value preview (`old → new` for changes). At most 200 paths SHALL be listed, followed by "and N more". With no difference the section SHALL say "No state change"; when the previous state is no longer kept it SHALL say "Changes unavailable: the previous state was not kept." Row 0 SHALL have no section. An omitted previous state SHALL be fetched with `getStoreState` once.
+Each row whose record has a nonzero `changes` count SHALL show a muted "N changes" after its label (title "N state paths changed"; singular for 1). For a selected row that has `prev`, the state pane SHALL show a "Changes" section above the state, open by default and collapsible. Row 0 SHALL have no section. An omitted previous state SHALL be fetched with `getStoreState` once.
+
+#### Scenario: Previous state dropped
+- **WHEN** the selected record's `prev` is no longer in the log
+- **THEN** the Changes section says "Changes unavailable: the previous state was not kept."
+
+### Requirement: Changes section rows
+The Changes section SHALL list the paths that differ between the state of record `prev` and the selected state, one row each: `+` (added), `−` (removed) or `~` (changed) with `aria-label` "added", "removed" or "changed", the path in monospace (`items[2]`, `user.token`) and a short value preview (`old → new` for changes). At most 200 paths SHALL be listed, followed by "and N more".
 
 #### Scenario: Increment on the fixture
 - **WHEN** the fixture dispatched `increment` and the user selects its row
 - **THEN** the row shows "1 change" and the Changes section lists `~ count 0 → 1`
 
-#### Scenario: Previous state dropped
-- **WHEN** the selected record's `prev` is no longer in the log
-- **THEN** the Changes section says "Changes unavailable: the previous state was not kept."
+### Requirement: Changes section without rows
+With no difference the Changes section SHALL say "No state change"; when the previous state is no longer kept it SHALL say "Changes unavailable: the previous state was not kept."
+
+#### Scenario: Same state
+- **WHEN** the selected action left the state as it was
+- **THEN** the Changes section says "No state change"
 
 ### Requirement: Jump to state
 "Jump to state" SHALL call `storeJumpTo(store, index)` for the selected row. It SHALL be offered as a button in the state pane header when the selected row is not current, and by Enter or double-click on a row. No confirmation SHALL be asked. On success the current marker SHALL move and the live region SHALL announce "Page state set to #N <label>".
@@ -147,7 +157,7 @@ Each row whose record has a nonzero `changes` count SHALL show a muted "N change
 - **THEN** no host method is called, the log has one row `@cleared`, and the page state is unchanged
 
 ### Requirement: Dispatch an action
-A "Dispatch…" text button in the action log toolbar (`aria-label` "Dispatch an action", title "Dispatch an action to the selected store") SHALL open an inline editor below the toolbar, styled like the Messaging "Publish…" editor. For `@aurelia/state` it SHALL have a textarea "Action (JSON)" prefilled `{ "type": "" }`; for `aurelia-store` a select "Action" with the registered action names (`actionNames` of the snapshot) and a textarea "Arguments (JSON array)" prefilled `[]`. "Dispatch" or Ctrl/Cmd+Enter SHALL call `storeDispatch(store, json, action?)`; "Cancel" or Escape SHALL close the editor. Invalid JSON SHALL show "Invalid JSON: <parser message>" under the field and send nothing; a `{ error }` result SHALL show "Dispatch failed: <message>". On success the editor SHALL close and the live region SHALL announce "Dispatched <label>"; the action appears in the log like any other. Tab shortcuts (Ctrl/Cmd+L) SHALL NOT fire while typing in the editor.
+A "Dispatch…" text button in the action log toolbar (`aria-label` "Dispatch an action", title "Dispatch an action to the selected store") SHALL open an inline editor below the toolbar, styled like the Messaging "Publish…" editor. For `@aurelia/state` it SHALL have a textarea "Action (JSON)" prefilled `{ "type": "" }`; for `aurelia-store` a select "Action" with the registered action names (`actionNames` of the snapshot) and a textarea "Arguments (JSON array)" prefilled `[]`.
 
 #### Scenario: Dispatch on Aurelia 2
 - **WHEN** the user dispatches `{ "type": "increment" }` on the fixture
@@ -157,20 +167,33 @@ A "Dispatch…" text button in the action log toolbar (`aria-label` "Dispatch an
 - **WHEN** the user picks `addTodo` and dispatches `["From DevTools"]` on the Aurelia 1 fixture
 - **THEN** the page shows one more todo and the log shows an `addTodo` row
 
+### Requirement: Dispatch editor actions
+In the Dispatch editor, "Dispatch" or Ctrl/Cmd+Enter SHALL call `storeDispatch(store, json, action?)`; "Cancel" or Escape SHALL close the editor. Invalid JSON SHALL show "Invalid JSON: <parser message>" under the field and send nothing; a `{ error }` result SHALL show "Dispatch failed: <message>". On success the editor SHALL close and the live region SHALL announce "Dispatched <label>". Tab shortcuts (Ctrl/Cmd+L) SHALL NOT fire while typing in the editor.
+
 #### Scenario: Invalid JSON
 - **WHEN** the field holds `{ type`
 - **THEN** "Invalid JSON: …" is shown under it and the host is not called
 
 ### Requirement: Export and import state
-The state pane toolbar SHALL offer "Export" (title "Download the shown state as JSON") and "Import…" (title "Replace the store state with JSON"). Export SHALL download the shown state, pretty-printed, as `<store>-state.json` through a Blob link from the panel; it SHALL be disabled while the shown state is not available. Import SHALL open an inline editor "State (JSON)" prefilled with the shown state, with "Apply" (or Ctrl/Cmd+Enter) and "Cancel" (or Escape). Apply SHALL call `storeImport(store, json)`; invalid JSON SHALL show "Invalid JSON: <parser message>" and send nothing, a `{ error }` SHALL show "Import failed: <message>". On success the editor SHALL close, the live region SHALL announce "Store state replaced" and the snapshot SHALL be read again. Import SHALL be disabled with the title "Time travel is off: this store does not keep past states." when time travel is unavailable.
+The state pane toolbar SHALL offer "Export" (title "Download the shown state as JSON") and "Import…" (title "Replace the store state with JSON"). Export SHALL download the shown state, pretty-printed, as `<store>-state.json` through a Blob link from the panel; it SHALL be disabled while the shown state is not available.
 
 #### Scenario: Export on the fixture
 - **WHEN** the user selects the `increment` row and activates Export
 - **THEN** a file `default-state.json` with `{ "count": 1, "items": [] }` is downloaded
 
+### Requirement: Import state
+Import SHALL open an inline editor "State (JSON)" prefilled with the shown state, with "Apply" (or Ctrl/Cmd+Enter) and "Cancel" (or Escape). Apply SHALL call `storeImport(store, json)`; invalid JSON SHALL show "Invalid JSON: <parser message>" and send nothing, a `{ error }` SHALL show "Import failed: <message>". On success the editor SHALL close, the live region SHALL announce "Store state replaced" and the snapshot SHALL be read again.
+
 #### Scenario: Import on the fixture
 - **WHEN** the user imports `{ "count": 5, "items": [] }`
 - **THEN** the page shows 5 and the log's newest row is the current `@import`
+
+### Requirement: Import without time travel
+Import SHALL be disabled with the title "Time travel is off: this store does not keep past states." when time travel is unavailable.
+
+#### Scenario: Time travel off
+- **WHEN** the selected store does not keep past states
+- **THEN** "Import…" is disabled with the title "Time travel is off: this store does not keep past states."
 
 ### Requirement: Time travel disabled
 When the snapshot reports `timeTravel: false`, Jump to state SHALL be disabled with a visible note "Time travel is off: this store does not keep past states."; the log and state tree SHALL still work.

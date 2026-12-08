@@ -29,7 +29,7 @@ The tree SHALL show the containers from the hook nested by `parentId`, label com
 - **THEN** its nearest listed ancestor is selected and the live region says "Container removed, showing <parent>"
 
 ### Requirement: Registration rows
-Class keys show their real, possibly minified names; a row the hook flags `minified` SHALL show "(minified)" after its name, in the row title, its accessible name ("<name>, minified, ...") and the detail header. The lifetime column SHALL stay on one line, cut with an ellipsis, with the full lifetime as its title. The list SHALL show the selected container's own registrations, app first, then framework, then resources, each group by name, with columns name, lifetime and origin badge. The lifetime reads `alias → <target>` for an alias and `array (<n>)` for a key registered n times, in the row, its accessible name and the detail chip. Singleton rows SHALL show a state marker. Each option's accessible name SHALL spell out name, lifetime, origin and, for singletons, the state.
+The list SHALL show the selected container's own registrations, app first, then framework, then resources, each group by name, with columns name, lifetime and origin badge. Singleton rows SHALL show a state marker. Each option's accessible name SHALL spell out name, lifetime, origin and, for singletons, the state.
 
 #### Scenario: Singleton row before first use
 - **WHEN** the fixture has not used `AuthService`
@@ -42,6 +42,13 @@ Class keys show their real, possibly minified names; a row the hook flags `minif
 #### Scenario: No marker on transients
 - **WHEN** the `ApiClient` transient row is rendered
 - **THEN** its accessible name is "ApiClient, transient, app" and it shows no state marker
+
+### Requirement: Registration row names and lifetimes
+Class keys show their real, possibly minified names; a row the hook flags `minified` SHALL show "(minified)" after its name, in the row title, its accessible name ("<name>, minified, ...") and the detail header. The lifetime column SHALL stay on one line, cut with an ellipsis, with the full lifetime as its title. The lifetime reads `alias → <target>` for an alias and `array (<n>)` for a key registered n times, in the row, its accessible name and the detail chip.
+
+#### Scenario: Minified row
+- **WHEN** the hook flags a row named `Xe` as `minified`
+- **THEN** the row reads "Xe (minified)" and its accessible name starts with "Xe, minified,"
 
 ### Requirement: Category filters
 The tab SHALL offer toggle buttons App (default pressed), Framework and Resources (default not pressed) in a toolbar named "Service categories". Categories combine with OR. Chip state SHALL persist and fall back to the defaults when the stored value is invalid.

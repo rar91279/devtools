@@ -56,19 +56,36 @@ Secondary text inside selected rows and labels of pressed toolbar buttons SHALL 
 - **THEN** its computed text colour equals the computed `--text`
 
 ### Requirement: DevTools-style filter field
-The search and filter inputs of the Components tab, Timeline, Router (Find route), Services, Messaging, the inspector (Filter properties) and the Elements sidebar SHALL share one `filter-input` style that matches the Chrome DevTools Console filter as measured in real DevTools: 20px high pill (`--filter-height`, `--filter-radius`), `--filter-bg` background (light `#edf2fa`, dark `#3c3c3c`), no border (`--filter-border`), a 2px inset focus ring (`--filter-focus`, light `#0b57d0`, dark `#a8c7fa`), and a funnel icon at the left (`--filter-icon`). A clear (×) control SHALL show only while the field has text. Placeholders SHALL name what they filter ("Filter events", "Filter services", "Filter messages", "Filter subscribers", "Filter properties", "Filter actions"), except "Find route" in the Router and "Find component" in the Components tab and the sidebar, where Enter steps through matches. Accessible names SHALL stay specific (for example "Filter events").
+The search and filter inputs of the Components tab, Timeline, Router (Find route), Services, Messaging, the inspector (Filter properties) and the Elements sidebar SHALL share one `filter-input` style that matches the Chrome DevTools Console filter as measured in real DevTools: 20px high pill (`--filter-height`, `--filter-radius`), `--filter-bg` background, no border (`--filter-border`), a 2px inset focus ring (`--filter-focus`), and a funnel icon at the left (`--filter-icon`).
 
 #### Scenario: Six fields share the style
 - **WHEN** the templates are read in a unit test
 - **THEN** each of the six inputs has class `filter-input`, its placeholder as above and a specific `aria-label`
 
+### Requirement: Filter field colours
+The filter field tokens SHALL be `--filter-bg` light `#edf2fa`, dark `#3c3c3c`, and `--filter-focus` light `#0b57d0`, dark `#a8c7fa`.
+
+#### Scenario: Dark theme
+- **WHEN** DevTools uses the dark theme and the Timeline filter has focus
+- **THEN** the field background is `#3c3c3c` and its focus ring `#a8c7fa`
+
+### Requirement: Filter field text
+A filter field's clear (×) control SHALL show only while the field has text. Placeholders SHALL name what they filter ("Filter events", "Filter services", "Filter messages", "Filter subscribers", "Filter properties", "Filter actions"), except "Find route" in the Router and "Find component" in the Components tab and the sidebar, where Enter steps through matches. Accessible names SHALL stay specific (for example "Filter events").
+
+#### Scenario: Clear control
+- **WHEN** the Timeline filter is empty and the user types `click`
+- **THEN** the clear (×) control appears, and the field's placeholder is "Filter events"
+
 ### Requirement: Filter regular expression toggle
-The Filter fields of the Timeline, Messaging (Messages and Subscribers) and Services SHALL have a `.*` button inside the field with `aria-label` and title "Use regular expression" and `aria-pressed`. When pressed, the text SHALL be read as a case-insensitive regular expression (each line of a multi-line text is anchored on its own); otherwise it SHALL match as a case-insensitive substring. An invalid pattern SHALL set `aria-invalid="true"` on the input, show the `--danger` border with the title "Invalid regular expression" and hide no rows. The state SHALL be remembered per tab in `localStorage` under `au-devtools.filter-regex.<tab>` (`timeline`, `messaging`, `services`); both Messaging fields share it. Find component and Find route SHALL NOT have the toggle, because Enter steps through their matches. All filters SHALL use one shared matcher (`src/sidebar/text-match.ts`).
+The Filter fields of the Timeline, Messaging (Messages and Subscribers) and Services SHALL have a `.*` button inside the field with `aria-label` and title "Use regular expression" and `aria-pressed`. When pressed, the text SHALL be read as a case-insensitive regular expression (each line of a multi-line text is anchored on its own); otherwise it SHALL match as a case-insensitive substring. All filters SHALL use one shared matcher (`src/sidebar/text-match.ts`).
 
 #### Scenario: Pattern keeps both channels
 - **GIVEN** channels `refresh`, `user:saved` and others in Messaging › Subscribers
 - **WHEN** the toggle is pressed and `refresh|user:saved` is entered
 - **THEN** both rows stay visible and `au-devtools.filter-regex.messaging` is `true`
+
+### Requirement: Regular expression errors and memory
+An invalid filter pattern SHALL set `aria-invalid="true"` on the input, show the `--danger` border with the title "Invalid regular expression" and hide no rows. The toggle state SHALL be remembered per tab in `localStorage` under `au-devtools.filter-regex.<tab>` (`timeline`, `messaging`, `services`); both Messaging fields share it. Find component and Find route SHALL NOT have the toggle, because Enter steps through their matches.
 
 #### Scenario: Invalid pattern hides nothing
 - **WHEN** the toggle is on and `click(` is entered in the Timeline filter

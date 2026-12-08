@@ -115,11 +115,14 @@ The panel's visibility SHALL be exposed only as the `au-devtools:visibility` `Cu
 - **THEN** `debugHost.setActive` is called with `false` and then `true`
 
 ### Requirement: One name per action
-Every jump to a component SHALL be labelled "Select in Components"; every jump to another Aurelia tab "Show in <Tab>"; the inspector's More actions item and the per-dependency button SHALL read "Show in Services". Loading texts SHALL use the `…` character ("Loading routes…", "Loading services…"). List filter placeholders SHALL name what they filter ("Filter events", "Filter messages", "Filter subscribers", "Filter services", "Filter properties", "Filter actions"); tree search keeps "Find component" and "Find route". New copy SHALL follow the glossary in `docs/team/design-constraints.md` §10 Words.
+Every jump to a component SHALL be labelled "Select in Components"; every jump to another Aurelia tab "Show in <Tab>"; the inspector's More actions item and the per-dependency button SHALL read "Show in Services". New copy SHALL follow the glossary in `docs/team/design-constraints.md` §10 Words.
 
 #### Scenario: Profiler and Messaging use the same words [unit]
 - **WHEN** the Profiler detail and a Messaging subscriber detail are rendered
 - **THEN** both buttons read "Select in Components"
+
+### Requirement: Loading and filter words
+Loading texts SHALL use the `…` character ("Loading routes…", "Loading services…"). List filter placeholders SHALL name what they filter ("Filter events", "Filter messages", "Filter subscribers", "Filter services", "Filter properties", "Filter actions"); tree search keeps "Find component" and "Find route".
 
 #### Scenario: No three-dot loading text [unit]
 - **WHEN** the Router and Services tabs show their loading state

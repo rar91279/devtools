@@ -71,18 +71,21 @@ The hook SHALL mark channels whose name starts with `au:` or `i18n:` as framewor
 - **THEN** the snapshot lists `au:router:navigation-end` as a framework, opaque channel
 
 ### Requirement: Subscription tracking
-The hook SHALL wrap `subscribe` and `subscribeOnce` on the event aggregator's prototype (found through the root container's `IEventAggregator`, at install, on `au-started` and on each snapshot) and remember, per stored handler function, the real callback, the subscribe site (the first stack frame with an `http(s)` or `file` URL outside `@aurelia/*`, `aurelia-*`, `node_modules`, the extension and the hook's own script) and whether it came from `subscribeOnce`. Subscriptions made before the hook attached have no such record. The prehook SHALL NOT patch anything.
-
-#### Scenario: Stack parser (unit)
-- **WHEN** the stack is the hook frame, a `node_modules/.vite/deps` frame and `about-page.ts?t=12:10:23`
-- **THEN** the site is `about-page.ts?t=12` line 10 column 23, shown as `about-page.ts:10`
+The hook SHALL wrap `subscribe` and `subscribeOnce` on the event aggregator's prototype (found through the root container's `IEventAggregator`, at install, on `au-started` and on each snapshot) and remember, per stored handler function, the real callback, the subscribe site and whether it came from `subscribeOnce`. Subscriptions made before the hook attached have no such record. The prehook SHALL NOT patch anything.
 
 #### Scenario: Only framework frames (unit)
 - **WHEN** every frame is in `@aurelia/kernel`, `aurelia-event-aggregator` or `chrome-extension://`
 - **THEN** there is no site
 
+### Requirement: Subscribe site
+The subscribe site SHALL be the first stack frame with an `http(s)` or `file` URL outside `@aurelia/*`, `aurelia-*`, `node_modules`, the extension and the hook's own script.
+
+#### Scenario: Stack parser (unit)
+- **WHEN** the stack is the hook frame, a `node_modules/.vite/deps` frame and `about-page.ts?t=12:10:23`
+- **THEN** the site is `about-page.ts?t=12` line 10 column 23, shown as `about-page.ts:10`
+
 ### Requirement: Channel and type subscriber rows
-For one selected channel or message type, the hook SHALL return its subscribers in subscription order. Each row's label SHALL be, in order of preference, the real callback's function name, its subscribe site as `file:line`, then `anonymous function`; a leading `bound ` SHALL move into a `bound` flag, `site` and `once` SHALL be set when known, and a row that cannot be opened SHALL carry the reason in `sourceless`. Subscriptions the pre-hook recorded from page start SHALL be resolved like those made after the hook attached. A `subscribeOnce` wrapper that neither recorded (an unnamed function whose source calls `.dispose()`) SHALL be labelled "subscribeOnce (made before recording started)". A message-type row SHALL carry the type's class name as given by the build. An opaque channel SHALL return no rows.
+For one selected channel or message type, the hook SHALL return its subscribers in subscription order. Each row's label SHALL be, in order of preference, the real callback's function name, its subscribe site as `file:line`, then `anonymous function`; a leading `bound ` SHALL move into a `bound` flag, `site` and `once` SHALL be set when known, and a row that cannot be opened SHALL carry the reason in `sourceless`.
 
 #### Scenario: Named, bound and anonymous subscribers
 - **GIVEN** channel `user:saved` with subscribers `onUserSaved`, a bound function `bound handleSave` and an arrow function, all made before the hook attached
@@ -98,6 +101,9 @@ For one selected channel or message type, the hook SHALL return its subscribers 
 - **THEN** the row is `onCounterChanged` with `once: true` and its site
 - **AND** after one publish the channel count is 0
 
+### Requirement: Subscriber rows from page start and unknown wrappers
+Subscriptions the pre-hook recorded from page start SHALL be resolved like those made after the hook attached. A `subscribeOnce` wrapper that neither recorded (an unnamed function whose source calls `.dispose()`) SHALL be labelled "subscribeOnce (made before recording started)". A message-type row SHALL carry the type's class name as given by the build. An opaque channel SHALL return no rows.
+
 #### Scenario: Startup subscribeOnce recorded by the pre-hook (unit, CDP e2e)
 - **GIVEN** the fixture's startup `subscribeOnce('wizard:step', ...)` in `App`'s constructor, made before DevTools opened
 - **THEN** the row is its subscribe site with `once: true`
@@ -108,20 +114,12 @@ For one selected channel or message type, the hook SHALL return its subscribers 
 - **THEN** the row is "subscribeOnce (made before recording started)" with `sourceless` "Source unknown: this subscribeOnce was made before AureliaDevTools could record it. Reload the page to record it from the start."
 
 ### Requirement: Subscription recording from page start
-The MAIN-world pre-hook SHALL define a setter for `eventLookup` on `Object.prototype`. When an object whose prototype chain has `subscribeOnce` assigns `eventLookup` (the constructor of `@aurelia/kernel`'s and `aurelia-event-aggregator`'s `EventAggregator`), the setter SHALL define the value as an ordinary own property and wrap that prototype's `subscribe` and `subscribeOnce` once, recording `{ callback, stack, once }` per subscribed function in `pre.subscriptions` (a `WeakMap`). Any other object SHALL get a plain own property and nothing else. The full hook SHALL use the same map and SHALL NOT wrap the methods again. The stack SHALL be parsed only when a row is read. On opt-out the pre-hook SHALL remove the setter.
+The MAIN-world pre-hook SHALL define a setter for `eventLookup` on `Object.prototype`. When an object whose prototype chain has `subscribeOnce` assigns `eventLookup` (the constructor of `@aurelia/kernel`'s and `aurelia-event-aggregator`'s `EventAggregator`), the setter SHALL define the value as an ordinary own property and wrap that prototype's `subscribe` and `subscribeOnce` once, recording `{ callback, stack, once }` per subscribed function in `pre.subscriptions` (a `WeakMap`).
 
 #### Scenario: Recorded before the first subscribe (unit)
 - **GIVEN** the pre-hook is loaded and an `EventAggregator` is constructed
 - **WHEN** it calls `subscribeOnce('wizard:step', onStep)`
 - **THEN** `pre.subscriptions` maps the kernel's wrapper to `{ callback: onStep, once: true }` with a stack
-
-#### Scenario: Other objects (unit)
-- **WHEN** a plain object assigns `eventLookup`
-- **THEN** it gets an enumerable, writable own property and `Object.prototype` gets no marks
-
-#### Scenario: Opt-out (unit)
-- **WHEN** the page opts out
-- **THEN** `Object.prototype` has no `eventLookup` setter and new event aggregators are not wrapped
 
 #### Scenario: Minified message type
 - **GIVEN** a handler whose `type.name` is `Qx` and whose `cb` is named `onChanged`
@@ -131,6 +129,17 @@ The MAIN-world pre-hook SHALL define a setter for `eventLookup` on `Object.proto
 #### Scenario: Opaque channel
 - **WHEN** listeners of `au:router:navigation-end` are requested
 - **THEN** an empty list is returned with `opaque: true`
+
+### Requirement: Pre-hook setter limits
+The pre-hook's `eventLookup` setter SHALL give any other object a plain own property and nothing else. The full hook SHALL use the same map and SHALL NOT wrap the methods again. The stack SHALL be parsed only when a row is read. On opt-out the pre-hook SHALL remove the setter.
+
+#### Scenario: Other objects (unit)
+- **WHEN** a plain object assigns `eventLookup`
+- **THEN** it gets an enumerable, writable own property and `Object.prototype` gets no marks
+
+#### Scenario: Opt-out (unit)
+- **WHEN** the page opts out
+- **THEN** `Object.prototype` has no `eventLookup` setter and new event aggregators are not wrapped
 
 ### Requirement: Signal listener rows
 For one selected signal, the hook SHALL return each listener with its kind (`text`, `interp`, `vc` or `flush`), its expression rendered from the binding's AST, and its owning component id and name when one is found. A listener with no AST SHALL be a `flush` row with no expression and no owner.
@@ -173,11 +182,18 @@ Every messaging hook call SHALL return a typed `{ error }` instead of throwing, 
 - **THEN** the call returns `{ error: 'gone' }` and does not throw
 
 ### Requirement: Aurelia 1
-On an Aurelia 1 app the hook SHALL find the `aurelia-event-aggregator` instance and the `BindingSignaler` by shape among the instances held by the v1 container chain (`_resolvers` resolvers with `strategy` 0): an event aggregator has `publish`, `subscribe`, `eventLookup` and an array `messageHandlers`; a signaler has `signal` and `signals`. Class subscriptions SHALL be read from v1 `Handler` objects (`messageType`, `callback`). v1 signal lists are arrays of bindings, labelled with the binding's `sourceExpression`; Dispatch SHALL call `signal(name)`. The same publish and subscribe patches as on v2 SHALL feed the message log. `router:navigation:*` channels SHALL count as framework and opaque, like `au:router:*`.
+On an Aurelia 1 app the hook SHALL find the `aurelia-event-aggregator` instance and the `BindingSignaler` by shape among the instances held by the v1 container chain (`_resolvers` resolvers with `strategy` 0): an event aggregator has `publish`, `subscribe`, `eventLookup` and an array `messageHandlers`; a signaler has `signal` and `signals`.
 
 #### Scenario: v1 page (unit)
 - **WHEN** the snapshot is read for an Aurelia 1 app whose container holds an event aggregator and a signaler
 - **THEN** the app has `version: 1` with its channels, class types and signals and their counts
+
+### Requirement: Aurelia 1 subscriptions and signals
+On Aurelia 1, class subscriptions SHALL be read from v1 `Handler` objects (`messageType`, `callback`). v1 signal lists are arrays of bindings, labelled with the binding's `sourceExpression`; Dispatch SHALL call `signal(name)`. The same publish and subscribe patches as on v2 SHALL feed the message log. `router:navigation:*` channels SHALL count as framework and opaque, like `au:router:*`.
+
+#### Scenario: Signal rows
+- **WHEN** an Aurelia 1 signal `refresh` has two bindings and the user dispatches it
+- **THEN** the rows are labelled with each binding's `sourceExpression` and `signal('refresh')` is called
 
 ### Requirement: Dispatch a signal
 The hook SHALL dispatch a named signal on the app's signaler on request and report `{ ok: true }`, or `{ error }` when there is no signaler.
@@ -243,7 +259,14 @@ The hook SHALL log a selected subscriber function or signal listener object to t
 - **THEN** the real callback is logged, not the kernel's wrapper
 
 ### Requirement: Message log
-The hook SHALL record publishes while recording is on (`configureMessageLog({ recording })`, off by default), through the Timeline's single `publish` patch (`timeline.tapPublish`), never a second patch. Each entry SHALL have `seq`, `t`, `appIndex`, `name` (the channel, or the message's class name), `group` (`channel` or `type`), `framework` (`au:` or `i18n:`), `preview` (the shared one-line preview), the sanitized `payload` and `delivered` (the subscriber rows at publish time, without `sourceless`). The buffer SHALL keep 500 entries and count drops; `getMessageLog(sinceSeq)` returns newer entries, `clearMessageLog()` empties it, `getMessageJson(seq)` returns the payload as JSON (Maps as objects, Sets as arrays, cycles as `[Circular]`), and console target `{ kind: 'message', seq }` logs the raw payload. While recording, per-name publish counts and the last publish time SHALL be added to the snapshot as `published` and `lastT`, and a name published but never subscribed SHALL appear with count 0.
+The hook SHALL record publishes while recording is on (`configureMessageLog({ recording })`, off by default), through the Timeline's single `publish` patch (`timeline.tapPublish`), never a second patch.
+
+#### Scenario: Not recording (unit)
+- **WHEN** recording is off
+- **THEN** publishes add no entry and the tap is removed
+
+### Requirement: Message log entries
+Each message log entry SHALL have `seq`, `t`, `appIndex`, `name` (the channel, or the message's class name), `group` (`channel` or `type`), `framework` (`au:` or `i18n:`), `preview` (the shared one-line preview), the sanitized `payload` and `delivered` (the subscriber rows at publish time, without `sourceless`).
 
 #### Scenario: Publish entry (unit)
 - **GIVEN** `onCounterChanged` and a subscribeOnce arrow on `counter:changed`
@@ -254,9 +277,15 @@ The hook SHALL record publishes while recording is on (`configureMessageLog({ re
 - **WHEN** `new CounterChanged(2)` and `'nobody'` are published
 - **THEN** the entries are `CounterChanged` (group `type`, preview `CounterChanged {value: 2}`, 1 delivered) and `nobody` (0 delivered)
 
-#### Scenario: Not recording (unit)
-- **WHEN** recording is off
-- **THEN** publishes add no entry and the tap is removed
+### Requirement: Message log buffer and reads
+The message log buffer SHALL keep 500 entries and count drops; `getMessageLog(sinceSeq)` returns newer entries, `clearMessageLog()` empties it, `getMessageJson(seq)` returns the payload as JSON (Maps as objects, Sets as arrays, cycles as `[Circular]`), and console target `{ kind: 'message', seq }` logs the raw payload.
+
+#### Scenario: Buffer limit
+- **WHEN** 501 messages are published while recording
+- **THEN** the log keeps the newest 500 and counts one drop
+
+### Requirement: Publish counts in the snapshot
+While recording, per-name publish counts and the last publish time SHALL be added to the snapshot as `published` and `lastT`, and a name published but never subscribed SHALL appear with count 0.
 
 #### Scenario: Publish counts in the snapshot (unit)
 - **WHEN** `a` was published twice and `lonely`, which nobody subscribes to, once

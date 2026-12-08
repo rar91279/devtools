@@ -7,7 +7,7 @@ Provides the user settings of the DevTools UI (follow selection, hover highlight
 ## Requirements
 
 ### Requirement: Settings page from the gear
-A gear button labelled "Settings" (`aria-expanded`, `aria-controls="settings-page"`) SHALL replace the content below the header with a Settings page in the panel and the pane: a `region` labelled by its heading "Settings" (`h2`, `tabindex="-1"`, no visible focus ring), starting with "Back" and containing, in order, "General" (with "Keep the last [500] Timeline events" in the panel), "Components tree" (panel only), "Editor", a "Keyboard shortcuts" link and the About line. There is no theme control.
+A gear button labelled "Settings" (`aria-expanded`, `aria-controls="settings-page"`) SHALL replace the content below the header with a Settings page in the panel and the pane: a `region` labelled by its heading "Settings" (`h2`, `tabindex="-1"`, no visible focus ring), starting with "Back". There is no theme control.
 
 #### Scenario: Gear opens the page
 - **WHEN** the user activates the Settings button in `panel.html`
@@ -42,6 +42,13 @@ A gear button labelled "Settings" (`aria-expanded`, `aria-controls="settings-pag
 #### Scenario: Narrow pane [e2e]
 - **WHEN** Settings is open in a 200 px wide pane
 - **THEN** the page's `scrollWidth` is not larger than its `clientWidth` and the gear is visible
+
+### Requirement: Settings page groups
+The Settings page SHALL contain, in order, "General" (with "Keep the last [500] Timeline events" in the panel), "Components tree" (panel only), "Editor", a "Keyboard shortcuts" link and the About line.
+
+#### Scenario: Group order in the panel
+- **WHEN** the user opens Settings in the panel
+- **THEN** the groups read General, Components tree and Editor in that order, followed by the Keyboard shortcuts link and the About line
 
 ### Requirement: Question mark opens the shortcuts
 Pressing `?` (by `event.key`, without Ctrl, Alt or Meta) outside a text field (`input`, `textarea`, `select`, contenteditable) SHALL open the "Keyboard shortcuts" view with focus on its heading, on both surfaces, and prevent the default action.
@@ -135,19 +142,22 @@ The editor settings SHALL be stored as `au-devtools.editor` (`{ root, preset, te
 - **THEN** the field is invalid with that title and the stored value is unchanged
 
 ### Requirement: Detected project root in the Editor group
-When the dev server publishes a project folder, the Editor group SHALL show it under "Project root": the field's placeholder is the detected path; with an empty root the hint (`#editor-root-hint`, referenced by the field's `aria-describedby`) reads "Detected from your dev server: <root>." with a button "Use this folder"; with a different saved root the hint reads "Your dev server reports a different folder: <root>." with the same button; with an equal root or nothing detected there is no extra row. While a root is detected the group SHALL also show "To edit files on disk from Sources, connect this folder in Sources > Workspace.". "Use this folder" SHALL save the root through the existing editor prefs, move focus to the Project root field and announce "Project root set to <root>" (also announced when the root is typed).
+When the dev server publishes a project folder, the Editor group SHALL show it under "Project root": the field's placeholder is the detected path; with an empty root the hint (`#editor-root-hint`, referenced by the field's `aria-describedby`) reads "Detected from your dev server: <root>." with a button "Use this folder"; with a different saved root the hint reads "Your dev server reports a different folder: <root>." with the same button.
 
 #### Scenario: Empty root shows the detected folder [unit]
 - **WHEN** the root is empty and `C:\dev\my-app` is detected
 - **THEN** the Project root placeholder is `C:\dev\my-app`, the hint and "Use this folder" are shown, and nothing is stored
 
-#### Scenario: Use this folder [unit]
-- **WHEN** the user activates "Use this folder"
-- **THEN** `au-devtools.editor` stores root `C:\dev\my-app`, the hint row disappears and "Project root set to C:\dev\my-app" is announced
-
 #### Scenario: Settings show the fixture folder [e2e]
 - **WHEN** Settings are opened on the v2 fixture with no saved root
 - **THEN** the hint names the fixture folder and "Use this folder" saves it
+
+### Requirement: Use the detected folder
+With an equal root or nothing detected the Editor group SHALL show no extra row. "Use this folder" SHALL save the root through the existing editor prefs, move focus to the Project root field and announce "Project root set to <root>" (also announced when the root is typed). While a root is detected the Editor group SHALL also show "To edit files on disk from Sources, connect this folder in Sources > Workspace.".
+
+#### Scenario: Use this folder [unit]
+- **WHEN** the user activates "Use this folder"
+- **THEN** `au-devtools.editor` stores root `C:\dev\my-app`, the hint row disappears and "Project root set to C:\dev\my-app" is announced
 
 ### Requirement: Record origins setting
 The panel's Settings > General SHALL show the checkbox "Record where actions and messages come from" with the hint "Adds a stack trace to each Store action and published message. Makes dispatch and publish slightly slower.", off by default and stored under the pref key `recordOrigins`. Its value SHALL be sent to the hook with `setOriginCapture` on connect, after a reload and on change. The Elements pane's Settings SHALL NOT show it.

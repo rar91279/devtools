@@ -9,9 +9,16 @@ Records the errors an Aurelia app runs into on the page side, from the moment th
 ### Requirement: Error sources
 From hook install, on Aurelia 1 and 2, the hook SHALL record:
 - `window` `error` events (source `error`) and `unhandledrejection` events (source `promise`), through passive listeners that never call `preventDefault`;
-- router navigation errors (source `navigation`): `au:router:navigation-error` on Aurelia 2 and `router:navigation:error` on Aurelia 1, through the router taps that feed Router History;
-- on Aurelia 2, throws and rejections of a custom element `Controller`'s `activate` and `deactivate` (source `lifecycle`), through the lifecycle wrapper the Timeline uses, which SHALL be installed whatever Timeline layers are on;
-- on Aurelia 1, throws of a custom element's `bind`, `attached`, `detached` and `unbind` (source `lifecycle`), see "Aurelia 1 lifecycle errors".
+- router navigation errors (source `navigation`): `au:router:navigation-error` on Aurelia 2 and `router:navigation:error` on Aurelia 1, through the router taps that feed Router History.
+
+#### Scenario: A thrown click handler is recorded
+- **WHEN** a click handler throws and the browser reports it as a window `error` event
+- **THEN** an entry with source `error` and the error's message is recorded, and the event's default is not prevented
+
+### Requirement: Lifecycle error sources
+From hook install the hook SHALL record lifecycle errors (source `lifecycle`):
+- on Aurelia 2, throws and rejections of a custom element `Controller`'s `activate` and `deactivate`, through the lifecycle wrapper the Timeline uses, which SHALL be installed whatever Timeline layers are on;
+- on Aurelia 1, throws of a custom element's `bind`, `attached`, `detached` and `unbind`, see "Aurelia 1 lifecycle errors".
 
 #### Scenario: A throwing hook is recorded and rethrown
 - **GIVEN** a custom element whose `attaching` throws
@@ -22,10 +29,6 @@ From hook install, on Aurelia 1 and 2, the hook SHALL record:
 - **GIVEN** a custom element whose `binding` returns a promise rejecting with `new Error('AUR0000: fixture failure')`
 - **WHEN** its controller is activated
 - **THEN** `activate` returns the original promise, which still rejects with that error, and an entry with code `AUR0000` and the component id is recorded
-
-#### Scenario: A thrown click handler is recorded
-- **WHEN** a click handler throws and the browser reports it as a window `error` event
-- **THEN** an entry with source `error` and the error's message is recorded, and the event's default is not prevented
 
 ### Requirement: Aurelia 1 lifecycle errors
 On Aurelia 1 the hook SHALL wrap `bind`, `attached`, `detached` and `unbind` of the v1 `Controller.prototype` once, whatever Timeline layers are on, record a custom element's throw with the component id and element name, and rethrow the same error. This adds a `lifecycle` source on Aurelia 1 to "Error sources".

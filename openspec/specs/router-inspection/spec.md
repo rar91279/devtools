@@ -26,15 +26,25 @@ The hook SHALL report a router status for the inspected page: `ok` when an Aurel
 - **THEN** the result has `status: 'no-router'`
 
 ### Requirement: Aurelia 1 router
-For an `aurelia-router` AppRouter the snapshot SHALL have `version: 1`. The tree root SHALL be `/` with the router's `title`, and its children the configured `routes` in order (one row per route string): `path` is the route, `component` the `moduleId` (null for a redirect), `data` the `settings`, `config` holds `nav`, `caseSensitive`, the activation strategy as `transitionPlan` (default `no-change`), the route `name` as `id` and `redirect` as `redirectTo`. The route whose config is `currentInstruction.config` SHALL be active, with `finalPath`, `params` and `queryParams` from the instruction; a child router on one of its viewport instructions SHALL be nested under it. `current.path` SHALL be the instruction's fragment and query. Hooks follow "Aurelia 1 route hooks" and sources "Aurelia 1 route sources". `routerLoad` SHALL call `router.navigate(path)`. The router tap SHALL turn `router:navigation:processing`, `success`, `canceled` and `error` into navigation events with the channels `au:router:navigation-start`, `-end`, `-cancel` and `-error`, an id per instruction, the fragment and query as `instructions`, and the error message; it SHALL be installed again on `aurelia-composed`.
+For an `aurelia-router` AppRouter the snapshot SHALL have `version: 1`. The tree root SHALL be `/` with the router's `title`, and its children the configured `routes` in order (one row per route string): `path` is the route, `component` the `moduleId` (null for a redirect), `data` the `settings`, `config` holds `nav`, `caseSensitive`, the activation strategy as `transitionPlan` (default `no-change`), the route `name` as `id` and `redirect` as `redirectTo`.
 
 #### Scenario: v1 snapshot (unit)
 - **WHEN** the v1 AppRouter has the fixture's five routes and is on `/users/1`
 - **THEN** `users/:id` is active with `finalPath: 'users/1'` and `old-users` has `redirectTo: 'users/1'` and no component
 
+### Requirement: Aurelia 1 active route
+On Aurelia 1 the route whose config is `currentInstruction.config` SHALL be active, with `finalPath`, `params` and `queryParams` from the instruction; a child router on one of its viewport instructions SHALL be nested under it. `current.path` SHALL be the instruction's fragment and query. Hooks follow "Aurelia 1 route hooks" and sources "Aurelia 1 route sources". `routerLoad` SHALL call `router.navigate(path)`.
+
 #### Scenario: v1 fixture (e2e)
 - **WHEN** the Router tab opens on the Aurelia 1 fixture and Navigate goes to `/about`
 - **THEN** the tree lists the configured routes with `old-users` marked `→ users/1`, and History shows `start` and `end` rows for `about`
+
+### Requirement: Aurelia 1 router tap
+The Aurelia 1 router tap SHALL turn `router:navigation:processing`, `success`, `canceled` and `error` into navigation events with the channels `au:router:navigation-start`, `-end`, `-cancel` and `-error`, an id per instruction, the fragment and query as `instructions`, and the error message; it SHALL be installed again on `aurelia-composed`.
+
+#### Scenario: Canceled navigation
+- **WHEN** an Aurelia 1 navigation is canceled by a `canActivate` returning false
+- **THEN** a navigation event with channel `au:router:navigation-cancel` and the instruction's id is recorded
 
 ### Requirement: Aurelia 1 route hooks
 The v1 root `/` SHALL list the app router's pipeline steps in pipeline order, one entry per step named after its slot (`authorize`, `preActivate`, `preRender`, `postRender`) with its class name as owner and `source: 'pipeline'`. The active route SHALL list the routed view-model's implemented `canActivate`, `activate`, `canDeactivate`, `deactivate` with `source: 'component'`. Other routes SHALL keep `hooks: null`; the hook SHALL NOT load a route module.
@@ -167,11 +177,18 @@ The hook SHALL expose `routerLoad(path)`, which starts `router.load(path)` for a
 - **THEN** it returns an `{ error }` object and no navigation starts
 
 ### Requirement: Route test
-The hook SHALL expose `testRoute(path)`, which strips the query and hash, parses the query, and asks the router's recognizer which route the rest matches, without calling `load`, `navigate` or any hook. On Aurelia 2 it SHALL use the root route context's `routeConfigContext.recognize` (or the context's own `recognize`) and treat the router's `/*$$residue` catch route as no match; on Aurelia 1 it SHALL use the app router's `_recognizer`, then its `_childRecognizer`. It SHALL return `{ route, params, query }` with `redirectTo` for a redirect route, `{ route: null, params: {}, query }` with `fallback` when the router has one, `{ error: 'No router found' }` without a router and `{ error }` for an empty path.
+The hook SHALL expose `testRoute(path)`, which strips the query and hash, parses the query, and asks the router's recognizer which route the rest matches, without calling `load`, `navigate` or any hook. On Aurelia 2 it SHALL use the root route context's `routeConfigContext.recognize` (or the context's own `recognize`) and treat the router's `/*$$residue` catch route as no match; on Aurelia 1 it SHALL use the app router's `_recognizer`, then its `_childRecognizer`.
 
 #### Scenario: Fake recognizers (unit)
 - **WHEN** `testRoute('/users/2?tab=info')` is called with a v2 or a v1 fake router
 - **THEN** it returns `{ route: 'users/:id', params: { id: '2' }, query: { tab: 'info' } }`, and `load`/`navigate` are not called; `old-users` returns `redirectTo: 'users/1'`; an unknown path returns `route: null`
+
+### Requirement: Route test results
+`testRoute` SHALL return `{ route, params, query }` with `redirectTo` for a redirect route, `{ route: null, params: {}, query }` with `fallback` when the router has one, `{ error: 'No router found' }` without a router and `{ error }` for an empty path.
+
+#### Scenario: No router
+- **WHEN** the page has no router
+- **THEN** `testRoute('/users')` returns `{ error: 'No router found' }`
 
 ### Requirement: Failures are returned, not thrown
 `getRouterSnapshot()` and `routerLoad()` SHALL catch every exception and return `{ error: string }`. They SHALL never throw into the eval caller.

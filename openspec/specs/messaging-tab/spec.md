@@ -22,19 +22,22 @@ The Messaging tab SHALL have two sub-tabs, **Messages** (the default) and **Subs
 - **THEN** the Messaging tab opens on Subscribers, filtered to that channel, with it selected
 
 ### Requirement: Message log
-The Messages view SHALL list the messages published on the event aggregator, newest on top, one row per publish with the time, the channel or `Name (class)`, a one-line payload preview, and the number of subscribers it was delivered to. A publish with no subscribers SHALL show `0⚠` with the title "Published with no subscribers". A message class name of 2 characters or fewer SHALL have the title "Class names are minified in production builds". The toolbar SHALL show, in this order, Pause, Clear, a Filter field (matching channel and preview), the "Include Aurelia's own messages" checkbox (shared with Subscribers) and the count "N messages". With no messages it SHALL say "No messages yet. Publish something in the page, or switch to Subscribers to see who is listening."
+The Messages view SHALL list the messages published on the event aggregator, newest on top, one row per publish with the time, the channel or `Name (class)`, a one-line payload preview, and the number of subscribers it was delivered to. A publish with no subscribers SHALL show `0⚠` with the title "Published with no subscribers". A message class name of 2 characters or fewer SHALL have the title "Class names are minified in production builds".
 
 #### Scenario: Newest first (unit)
 - **GIVEN** the hook logged `user:saved` (2 subscribers) and then `counter:changed` (0 subscribers)
 - **WHEN** Messages renders
 - **THEN** `counter:changed` is first with `0⚠`, `user:saved` second with `2`, and the count is "2 messages"
 
+### Requirement: Message log toolbar and empty state
+The Messages view toolbar SHALL show, in this order, Pause, Clear, a Filter field (matching channel and preview), the "Include Aurelia's own messages" checkbox (shared with Subscribers) and the count "N messages". With no messages it SHALL say "No messages yet. Publish something in the page, or switch to Subscribers to see who is listening."
+
 #### Scenario: Counter publish (panel e2e and CDP e2e)
 - **WHEN** the user clicks + on the fixture's About page
 - **THEN** a `counter:changed` row appears with `value:` in its preview and 1 subscriber, and its detail names `onCounterChanged`, not "anonymous"
 
 ### Requirement: Message recording
-The tab SHALL turn the hook's message recording on when the panel opens, read only messages newer than the last one it has every 500 ms while the Messages view is visible, and keep at most 500 messages. Pause SHALL stop recording in the page (and stay paused when a read finds recording off); otherwise a read that finds recording off (a new page) SHALL turn it on again. Clear SHALL empty the log in the page and in the panel. A full page load SHALL clear the list and read the new page from the start.
+The tab SHALL turn the hook's message recording on when the panel opens, read only messages newer than the last one it has every 500 ms while the Messages view is visible, and keep at most 500 messages. A full page load SHALL clear the list and read the new page from the start.
 
 #### Scenario: Incremental reads (unit)
 - **WHEN** a read follows one that ended at seq 1
@@ -47,6 +50,9 @@ The tab SHALL turn the hook's message recording on when the panel opens, read on
 #### Scenario: Overlapping reads (unit)
 - **WHEN** two reads run at the same time
 - **THEN** each message is added once
+
+### Requirement: Pause and Clear the message log
+Pause SHALL stop recording in the page (and stay paused when a read finds recording off); otherwise a read that finds recording off (a new page) SHALL turn it on again. Clear SHALL empty the log in the page and in the panel.
 
 #### Scenario: Pause (unit, panel e2e)
 - **WHEN** the user presses Pause and the page then publishes
@@ -73,16 +79,19 @@ When the page has more than one Aurelia 2 app, the names tree SHALL show one top
 - **THEN** the tree's top level is "App 1" and "App 2", each with its own groups
 
 ### Requirement: Name rows with counts
-Each name row SHALL show the name in code font with a count badge whose spoken word is "N subscribers". A message type SHALL be labelled `<name> (class)` with the title "Class name in this build (may be minified)", or "Class names are minified in production builds" when the name has 2 characters or fewer. A channel or type published since the panel opened SHALL add a badge "N published" (title with the last publish time); one published with 0 subscribers SHALL get a warning badge spoken "published with no subscribers" instead of the muted "disposed" style.
+Each name row SHALL show the name in code font with a count badge whose spoken word is "N subscribers". A message type SHALL be labelled `<name> (class)` with the title "Class name in this build (may be minified)", or "Class names are minified in production builds" when the name has 2 characters or fewer.
+
+#### Scenario: Accessible name of a row (unit)
+- **WHEN** the snapshot has `user:saved` with 2 subscribers
+- **THEN** its row's accessible name is "user:saved, 2 subscribers"
+
+### Requirement: Published badges on name rows
+A channel or type published since the panel opened SHALL add a badge "N published" (title with the last publish time); one published with 0 subscribers SHALL get a warning badge spoken "published with no subscribers" instead of the muted "disposed" style.
 
 #### Scenario: Publish counts (unit)
 - **GIVEN** `user:saved` with 2 subscribers published 14 times and `counter:changed` with 0 subscribers published 9 times
 - **WHEN** the Subscribers view renders
 - **THEN** the accessible names are "user:saved, 2 subscribers, 14 published" and "counter:changed, 0 subscribers, 9 published, published with no subscribers"
-
-#### Scenario: Accessible name of a row (unit)
-- **WHEN** the snapshot has `user:saved` with 2 subscribers
-- **THEN** its row's accessible name is "user:saved, 2 subscribers"
 
 ### Requirement: Disposed channels muted
 A channel with 0 subscribers SHALL render as a muted row (label and count in `--text-muted`) whose count word is "0 subscribers, disposed".
@@ -199,16 +208,26 @@ A Dispatch button (no shortcut, no confirmation) SHALL dispatch the selected sig
 - **THEN** the live region says "Dispatched refresh" and the signalled text in the page changes (polled)
 
 ### Requirement: Publish a message from the UI
-A selected channel's detail (not an opaque router channel, not a message type, not a signal) SHALL offer a "Publish…" button (`aria-label` "Publish a message on <channel>"). It SHALL open an inline editor: a textarea labelled "Payload (JSON)" prefilled with `{}` and focused, and the buttons "Publish" and "Cancel". Publish, or Ctrl/Cmd+Enter in the textarea, SHALL parse the text; invalid JSON SHALL show "Invalid JSON: <parser message>" under the field, set `aria-invalid` and send nothing. A valid payload SHALL be published in the page, the editor SHALL close and the live region SHALL say "Published on <channel>". Escape or Cancel SHALL close the editor; selecting another name SHALL close it. Channels starting with `au:` SHALL show the note "This channel belongs to Aurelia. Publishing can change app state.". Message types SHALL have no Publish button, because constructing an app class cannot be guessed.
+A selected channel's detail (not an opaque router channel, not a message type, not a signal) SHALL offer a "Publish…" button (`aria-label` "Publish a message on <channel>"). It SHALL open an inline editor: a textarea labelled "Payload (JSON)" prefilled with `{}` and focused, and the buttons "Publish" and "Cancel". Message types SHALL have no Publish button, because constructing an app class cannot be guessed.
 
 #### Scenario: Publish on counter:changed (panel e2e, Aurelia 2 and Aurelia 1)
 - **GIVEN** About is shown, so `counter:changed` has 1 subscriber
 - **WHEN** the user publishes `{"value": 42}` on `counter:changed`
 - **THEN** Messages shows a `counter:changed` row with the preview `value: 42` and 1 delivery
 
+### Requirement: Publish editor actions
+In the Publish editor, Publish or Ctrl/Cmd+Enter in the textarea SHALL parse the text; invalid JSON SHALL show "Invalid JSON: <parser message>" under the field, set `aria-invalid` and send nothing. A valid payload SHALL be published in the page, the editor SHALL close and the live region SHALL say "Published on <channel>". Escape or Cancel SHALL close the editor; selecting another name SHALL close it.
+
 #### Scenario: Invalid JSON (unit)
 - **WHEN** the field holds `{value` and the user activates Publish
 - **THEN** "Invalid JSON: …" is shown and nothing is sent
+
+### Requirement: Publish note on Aurelia channels
+Channels starting with `au:` SHALL show the note "This channel belongs to Aurelia. Publishing can change app state." in the Publish editor.
+
+#### Scenario: Aurelia channel
+- **WHEN** the user opens Publish… on `au:router:navigation-end`
+- **THEN** the note "This channel belongs to Aurelia. Publishing can change app state." is shown
 
 ### Requirement: Tab-scoped keyboard shortcuts
 While the Messaging tab is visible, with focus anywhere in the panel, Ctrl/Cmd+F SHALL focus the filter of the shown sub-tab. In Subscribers, Alt+O, Alt+C and Alt+L SHALL run Open in Sources, Select in Components and Log on the selected listener; in Messages, Alt+L SHALL log the selected message's payload. When the tab is hidden or the action has no target the key SHALL do nothing and not be prevented.
@@ -225,17 +244,6 @@ While the Messaging tab is visible, with focus anywhere in the panel, Ctrl/Cmd+F
 
 ### Requirement: Snapshot freshness
 The tab SHALL read a snapshot on first show, on Refresh, after an inspected-page navigation, and, while the tab is visible, after router `navigation-end` events (coalesced to one read per 250 ms); it SHALL NOT poll or read while hidden. The selection SHALL be kept by name across snapshots and the selected name's listeners reloaded.
-After an inspected-page navigation, a read that fails or finds no app SHALL be retried every 500 ms, up to 20 times, keeping the previous snapshot and showing no error until the page answers or the retries run out.
-
-#### Scenario: Reload while the page is still loading (unit, fake timers)
-- **GIVEN** the tab is visible
-- **WHEN** the page navigates and the first read fails with "Operation failed: Inspected target navigated or closed" and the second finds no app
-- **THEN** no error notice is shown and the third read, 1 s later, shows the new snapshot
-
-#### Scenario: Full page reload in real DevTools (e2e)
-- **GIVEN** the tab shows `counter:changed, 1 subscriber` on /about
-- **WHEN** the page is reloaded at / and then at /about
-- **THEN** the count follows each page without Refresh and no error notice stays
 
 #### Scenario: Navigation-end refresh (unit, fake timers)
 - **GIVEN** the tab is visible
@@ -249,6 +257,19 @@ After an inspected-page navigation, a read that fails or finds no app SHALL be r
 #### Scenario: Selected name gone (unit)
 - **WHEN** the selected `refresh` is missing from the next snapshot
 - **THEN** the detail shows "refresh is no longer subscribed."
+
+### Requirement: Snapshot retries after navigation
+After an inspected-page navigation, a read that fails or finds no app SHALL be retried every 500 ms, up to 20 times, keeping the previous snapshot and showing no error until the page answers or the retries run out.
+
+#### Scenario: Reload while the page is still loading (unit, fake timers)
+- **GIVEN** the tab is visible
+- **WHEN** the page navigates and the first read fails with "Operation failed: Inspected target navigated or closed" and the second finds no app
+- **THEN** no error notice is shown and the third read, 1 s later, shows the new snapshot
+
+#### Scenario: Full page reload in real DevTools (e2e)
+- **GIVEN** the tab shows `counter:changed, 1 subscriber` on /about
+- **WHEN** the page is reloaded at / and then at /about
+- **THEN** the count follows each page without Refresh and no error notice stays
 
 ### Requirement: Empty, loading and error states
 Each group without rows SHALL show its own line ("No channels yet. They appear when the app subscribes to a message.", "No signals yet. They appear after the first binding that uses & signal.", "No event aggregator yet. Aurelia creates it the first time the app injects IEventAggregator."). An unavailable part SHALL show "Not available in this Aurelia version.". Snapshot and listener errors SHALL each show their own error notice with Retry.

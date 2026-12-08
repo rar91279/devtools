@@ -108,11 +108,14 @@ Detection notices SHALL NOT carry their own `aria-live`. The shell region replac
 - **THEN** the same `role="status"` element is present before and after the change, and the notice elements have no `aria-live` attribute
 
 ### Requirement: Not-found notice gives next steps
-The `not-found` notice SHALL read heading "No Aurelia app on this page yet" and text "It is picked up automatically when it starts.", followed by a list "App in an iframe? Choose the frame in the Aurelia panel." (in the pane only when `listFrames` reports an iframe with an app), "Production build? Some builds remove what DevTools needs to find the app.", "Opened the page before installing the extension? Reload the page." and a link "Troubleshooting" to the user guide's Troubleshooting section. `not-found-reload`, `disabled` and `invalidated` keep their texts.
+The `not-found` notice SHALL read heading "No Aurelia app on this page yet" and text "It is picked up automatically when it starts.", followed by a list of next steps and a link "Troubleshooting" to the user guide's Troubleshooting section. `not-found-reload`, `disabled` and `invalidated` keep their texts.
 
 #### Scenario: Panel notice [unit]
 - **WHEN** the panel shows the `not-found` state
 - **THEN** the heading, the text, all three list items and the "Troubleshooting" link are rendered
+
+### Requirement: Not-found next steps
+The `not-found` list of next steps SHALL read "App in an iframe? Choose the frame in the Aurelia panel." (in the pane only when `listFrames` reports an iframe with an app), "Production build? Some builds remove what DevTools needs to find the app." and "Opened the page before installing the extension? Reload the page.".
 
 #### Scenario: Pane without iframes [unit]
 - **WHEN** the pane shows `not-found` on a page with no iframe app

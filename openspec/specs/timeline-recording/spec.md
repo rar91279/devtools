@@ -22,20 +22,23 @@ The hook SHALL expose `configureTimeline(cfg)`, `getTimeline(sinceSeq?)` and `cl
 - **THEN** the current configuration is returned unchanged (default `{ recording: false, layers: [all four], bufferSize: 500 }`)
 
 ### Requirement: Patches reached through instances
-Each layer's patch SHALL be applied to a prototype found by walking a live instance's prototype chain to the constructor whose `constructor.name` matches (`ListenerBinding`, `EventAggregator`, `Controller`). When the app bundler has mangled those names, the recorder SHALL fall back to the prototype that owns the patched method on a known instance: the DI `IEventAggregator`, the app root controller, and a binding with a `handleEvent` method, a string `targetEvent` and an `ast`. Globals SHALL NOT be used. Each prototype SHALL be patched at most once.
+Each layer's patch SHALL be applied to a prototype found by walking a live instance's prototype chain to the constructor whose `constructor.name` matches (`ListenerBinding`, `EventAggregator`, `Controller`). Globals SHALL NOT be used. Each prototype SHALL be patched at most once.
 
 #### Scenario: ListenerBinding found through controller bindings
 - **GIVEN** a fake controller whose `bindings` contain an instance of a class named `ListenerBinding`, and no `ListenerBinding` global
 - **WHEN** recording starts with the `events` layer
 - **THEN** that class's `prototype.handleEvent` is wrapped, and calling `configureTimeline` again does not wrap it a second time
 
-#### Scenario: EventAggregator found by DI friendly name
-- **WHEN** recording starts with the `event-bus` layer on the production fixture
-- **THEN** the `IEventAggregator` instance is resolved by `friendlyName` from the app root container, and its class's `publish` is wrapped
-
 #### Scenario: Prototype not yet reachable
 - **WHEN** recording starts and no `ListenerBinding` instance exists yet
 - **THEN** `configureTimeline` succeeds, and the patch is attempted again on the next `configureTimeline` call and on the next `tree-changed` event
+
+### Requirement: Patches with mangled names
+When the app bundler has mangled the class names, the recorder SHALL fall back to the prototype that owns the patched method on a known instance: the DI `IEventAggregator`, the app root controller, and a binding with a `handleEvent` method, a string `targetEvent` and an `ast`.
+
+#### Scenario: EventAggregator found by DI friendly name
+- **WHEN** recording starts with the `event-bus` layer on the production fixture
+- **THEN** the `IEventAggregator` instance is resolved by `friendlyName` from the app root container, and its class's `publish` is wrapped
 
 ### Requirement: App roots from getAppRecords
 The recorder SHALL take app roots from `getAppRecords()` in `src/hook/apps.ts`. It SHALL use only records with `version === 2`, with `record.aurelia.root.controller` as the root and `record.container` for `IEventAggregator`. It SHALL NOT read `pre.apps` or repeat the `$aurelia` DOM-scan fallback.
@@ -125,12 +128,26 @@ On an Aurelia 1 page the hook SHALL record a row for each `history.pushState`, `
 - **THEN** a row with title `pushState` is recorded in the next task
 
 ### Requirement: Page load row
-When the `navigation` layer first records in a hook, and as soon as the pre-hook's `pageLoad` exists after that (the app may start later), the recorder SHALL add one navigation row for the page load, with `t` from `pageLoad`. The title SHALL be `page load <path>`, or `page load <requested> → <path>` when the requested path differs; paths keep query and hash. The `detail` SHALL hold `instructions`, `trigger: 'page load'` and, after a redirect, `redirectedFrom`. It SHALL be added at most once per hook, on Aurelia 1 and 2, and not at all when the hook already recorded a router navigation row (recording from startup). The Timeline tab SHALL, after the inspected page navigates while it records, resume recording on the new page's hook (retrying every 500 ms, up to 20 times) and accept its rows although their `seq` starts again at 1; earlier rows stay.
+When the `navigation` layer first records in a hook, and as soon as the pre-hook's `pageLoad` exists after that (the app may start later), the recorder SHALL add one navigation row for the page load, with `t` from `pageLoad`. The title SHALL be `page load <path>`, or `page load <requested> → <path>` when the requested path differs; paths keep query and hash. The `detail` SHALL hold `instructions`, `trigger: 'page load'` and, after a redirect, `redirectedFrom`.
 
 #### Scenario: Typed URL with a redirect while recording
 - **GIVEN** the Timeline is recording the Navigation layer
 - **WHEN** the user types `/old-users` into the address bar
 - **THEN** the Timeline shows a row titled `page load /old-users → /users/1`
+
+### Requirement: Page load row once
+The page load row SHALL be added at most once per hook, on Aurelia 1 and 2, and not at all when the hook already recorded a router navigation row (recording from startup).
+
+#### Scenario: Recording from startup
+- **WHEN** the hook recorded a router navigation row before the `navigation` layer first records
+- **THEN** no page load row is added
+
+### Requirement: Recording continues after a navigation
+The Timeline tab SHALL, after the inspected page navigates while it records, resume recording on the new page's hook (retrying every 500 ms, up to 20 times) and accept its rows although their `seq` starts again at 1; earlier rows stay.
+
+#### Scenario: Reload while recording
+- **WHEN** the inspected page reloads while the Timeline records
+- **THEN** recording resumes on the new hook, its rows starting at `seq` 1 are added and the earlier rows stay
 
 ### Requirement: In-app redirect on the navigation-end row
 On Aurelia 2, when an `au:router:navigation-end` message's `finalInstructions` path differs from its `instructions` path (a redirect route moved the navigation), the row title SHALL be `Navigated to /<final> (redirected from /<requested>)`, `detail.instructions` the final path and `detail.redirectedFrom` the requested path. Other navigation-end rows are titled `Navigated to /<path>`. Aurelia 1 Timeline rows are not marked.

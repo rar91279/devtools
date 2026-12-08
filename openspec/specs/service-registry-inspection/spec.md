@@ -33,7 +33,7 @@ Each container entry SHALL carry `componentId` (null for roots), `parentId` (the
 - **THEN** its `ownCount` is `{ app: 2, framework: 5, resource: 1 }`
 
 ### Requirement: Own registrations of a container
-The hook SHALL expose `listRegistrations(containerId)` returning one row per own registration of that container (not inherited ones), each with `name`, `keyKind`, `lifetime`, `origin` and `instantiated`. A row named after a class whose name has two characters or fewer SHALL carry `minified: true`, unless the class has a static `$au` definition name, which SHALL be used as the name instead. An alias to such a class SHALL read `<name> (minified)` in `aliasOf`. An unknown id SHALL return `{ error }`.
+The hook SHALL expose `listRegistrations(containerId)` returning one row per own registration of that container (not inherited ones), each with `name`, `keyKind`, `lifetime`, `origin` and `instantiated`. An unknown id SHALL return `{ error }`.
 
 #### Scenario: Rows of the root container
 - **WHEN** the root container has `AuthService` registered as a singleton class, `ApiClient` as transient and `IAppConfig` as an instance
@@ -47,12 +47,15 @@ The hook SHALL expose `listRegistrations(containerId)` returning one row per own
 - **WHEN** `listRegistrations('aui-999')` is called and no such component exists
 - **THEN** the result is `{ error: 'container-not-found' }` and nothing throws
 
+### Requirement: Minified registration names
+A registration row named after a class whose name has two characters or fewer SHALL carry `minified: true`, unless the class has a static `$au` definition name, which SHALL be used as the name instead. An alias to such a class SHALL read `<name> (minified)` in `aliasOf`.
+
 #### Scenario: Duplicate names
 - **WHEN** two keys in one container have the same display name
 - **THEN** the second row's name gets the suffix `#2`
 
 ### Requirement: Registration names and key kinds
-A row's name SHALL be the key's `friendlyName` when present, else its class `name`, else the string key, else a Symbol key's description. A key with none of these (a plain object, an anonymous class, a Symbol without description) SHALL be named after what its resolver holds: `instance of <constructor name>` for an instance, `callback <function name>` for a named callback; otherwise `String(key)` (`Anonymous` for a class). `keyKind` SHALL be `interface`, `class`, `string` or `other` in that order of checks.
+A row's name SHALL be the key's `friendlyName` when present, else its class `name`, else the string key, else a Symbol key's description. `keyKind` SHALL be `interface`, `class`, `string` or `other` in that order of checks.
 
 #### Scenario: Interface key
 - **WHEN** the key is a DI interface whose `friendlyName` is `IAppConfig`
@@ -62,16 +65,26 @@ A row's name SHALL be the key's `friendlyName` when present, else its class `nam
 - **WHEN** the key is the string `au:resource:custom-element:counter`
 - **THEN** the name is that string and `keyKind` is `string`
 
+### Requirement: Names of nameless keys
+A key with none of these names (a plain object, an anonymous class, a Symbol without description) SHALL be named after what its resolver holds: `instance of <constructor name>` for an instance, `callback <function name>` for a named callback; otherwise `String(key)` (`Anonymous` for a class).
+
 #### Scenario: Symbol and nameless keys
 - **WHEN** a key is `Symbol('BuildInfo')`, another is a plain object registered with an instance of `Clock`, and a third is a plain object registered with the callback `createClock`
 - **THEN** the rows are named `BuildInfo`, `instance of Clock` and `callback createClock`
 
 ### Requirement: Lifetime is read without mangled names
-The hook SHALL read a resolver's lifetime from `_strategy` when present, else from its single own integer property in the range 0 to 5, mapping 0..5 to `instance`, `singleton`, `transient`, `callback`, `array`, `alias`. A resolver is read only when it has the reserved own `_state` field, which only Aurelia's `Resolver` has; `_state` is never a strategy candidate. The kernel's `InstanceProvider` (recognised by its unmangled `prepare` method, `friendlyName` getter and `$isResolver`) SHALL get `instance`, with `instantiated` true when it holds an instance; its state is read through its `resolve()`. Other resolvers, or resolvers with no readable strategy, SHALL get `unknown`.
+The hook SHALL read a resolver's lifetime from `_strategy` when present, else from its single own integer property in the range 0 to 5, mapping 0..5 to `instance`, `singleton`, `transient`, `callback`, `array`, `alias`. A resolver is read only when it has the reserved own `_state` field, which only Aurelia's `Resolver` has; `_state` is never a strategy candidate.
 
 #### Scenario: Mangled resolver
 - **WHEN** a fake resolver of class `Resolver` stores its strategy under a short name such as `$` with value 2 and has no `_strategy`
 - **THEN** its row's lifetime is `transient`
+
+#### Scenario: Alias and array details
+- **WHEN** one resolver has strategy alias pointing to key `IAuth` and another has strategy array with three resolvers
+- **THEN** the alias row has `aliasOf: 'IAuth'` and the array row has `count: 3`
+
+### Requirement: Lifetime of other resolvers
+The kernel's `InstanceProvider` (recognised by its unmangled `prepare` method, `friendlyName` getter and `$isResolver`) SHALL get the lifetime `instance`, with `instantiated` true when it holds an instance; its state is read through its `resolve()`. Other resolvers, or resolvers with no readable strategy, SHALL get `unknown`.
 
 #### Scenario: Other resolver class
 - **WHEN** a registration's resolver is an `InstanceProvider` holding an instance
@@ -80,10 +93,6 @@ The hook SHALL read a resolver's lifetime from `_strategy` when present, else fr
 #### Scenario: newInstanceForScope
 - **WHEN** a component resolves `newInstanceForScope(IScopedLogger)`
 - **THEN** its container lists `IScopedLogger` with lifetime `instance`, origin `app` and readable state
-
-#### Scenario: Alias and array details
-- **WHEN** one resolver has strategy alias pointing to key `IAuth` and another has strategy array with three resolvers
-- **THEN** the alias row has `aliasOf: 'IAuth'` and the array row has `count: 3`
 
 ### Requirement: Singleton instantiation state
 A singleton row SHALL report `instantiated: false` while its strategy is singleton. A resolver with strategy instance that also holds a cached factory (an own property whose value has a `construct` function) SHALL be reported as lifetime `singleton` with `instantiated: true`. Other lifetimes SHALL report `instantiated: null`, except `instance`, which reports `true`.
@@ -98,19 +107,29 @@ A singleton row SHALL report `instantiated: false` while its strategy is singlet
 - **THEN** its row has `lifetime: 'instance'` and `instantiated: true`
 
 ### Requirement: Registration origin
-Each row's `origin` SHALL be `resource` for string keys starting `au:resource:` and for aliases to such keys, `framework` for other string keys starting `au:`, for registrations whose resolver is not a `Resolver` (such as the framework's own `InstanceProvider`s; one whose `friendlyName` equals `String(key)` was made by `newInstanceForScope` and is classified by name like a `Resolver`) and for names in the checked-in Aurelia framework name list, and `app` otherwise. An `app` row whose key or `_state` equals the `_state` (or the class of the instance in it) of a `framework` or `resource` row, or of an item resolver of such an `array` row, in the same container SHALL take that row's origin (minified framework classes such as attribute patterns). A key made by `DI.createInterface()` without a name (`friendlyName` "(anonymous)") SHALL be named after the class its resolver builds or holds and SHALL be `framework` unless that class has a readable name outside the framework name list.
+Each row's `origin` SHALL be `resource` for string keys starting `au:resource:` and for aliases to such keys, `framework` for other string keys starting `au:`, for registrations whose resolver is not a `Resolver` (such as the framework's own `InstanceProvider`s; one whose `friendlyName` equals `String(key)` was made by `newInstanceForScope` and is classified by name like a `Resolver`) and for names in the checked-in Aurelia framework name list, and `app` otherwise.
 
 #### Scenario: Origins of fixture keys
 - **WHEN** a container holds `IEventAggregator`, `au:resource:custom-element:counter` and `AuthService`
 - **THEN** their origins are `framework`, `resource` and `app`
 
+#### Scenario: Framework list covers Aurelia interfaces and classes
+- **WHEN** the generated framework name list is loaded
+- **THEN** it contains `IEventAggregator`, `IRouter`, `IContainer` and `EventAggregator`, and does not contain `AuthService`
+
+### Requirement: Origin of minified framework classes
+An `app` row whose key or `_state` equals the `_state` (or the class of the instance in it) of a `framework` or `resource` row, or of an item resolver of such an `array` row, in the same container SHALL take that row's origin (minified framework classes such as attribute patterns).
+
 #### Scenario: Minified framework classes
 - **WHEN** `ITemplateCompiler` aliases a class whose minified name is `gf`, and `au:resource:binding-behavior:debounce` aliases a class `Kf`
 - **THEN** `gf` has origin `framework` and `Kf` has origin `resource`
 
-#### Scenario: Framework list covers Aurelia interfaces and classes
-- **WHEN** the generated framework name list is loaded
-- **THEN** it contains `IEventAggregator`, `IRouter`, `IContainer` and `EventAggregator`, and does not contain `AuthService`
+### Requirement: Origin of anonymous interfaces
+A key made by `DI.createInterface()` without a name (`friendlyName` "(anonymous)") SHALL be named after the class its resolver builds or holds and SHALL be `framework` unless that class has a readable name outside the framework name list.
+
+#### Scenario: Anonymous framework interface
+- **WHEN** a container holds a key from `DI.createInterface()` without a name whose resolver builds the framework class `Ab`
+- **THEN** the row is named `Ab` and its origin is `framework`
 
 ### Requirement: Inspection never resolves services
 Listing containers, listing registrations and reading service state SHALL NOT call `container.get`, `resolve` or any factory, and SHALL read cached instances only through the resolver's reserved `_state`.
@@ -161,11 +180,7 @@ The inspector's available-services data SHALL be built from the same per-contain
 - **THEN** that service carries `minified: true`, by the same rule as `listRegistrations`, and the inspector row shows " (minified)" after the name in the muted style, with the name title "Class names are minified in production builds" and ", minified" after the name in its accessible name; a resource class with a definition name is not marked
 
 ### Requirement: Aurelia 1 and errors
-For Aurelia 1 apps the hook SHALL read the container's public `_resolvers` Map of `StrategyResolver { strategy, state }` (0 instance, 1 singleton, 2 transient, 3 callback, 4 array, 5 alias), with the same rows as Aurelia 2. A strategy-0 resolver whose state is an instance of its class key SHALL show as an instantiated singleton, because v1 turns a resolved singleton into strategy 0. Origin SHALL be framework for the keys aurelia-framework and its plugins register, resource for names ending in `BindingBehavior` or `ValueConverter`, and app otherwise, matching a row named `instance of <name>` or `callback <name>` by `<name>`; templating's per-element provider resolvers are framework. Every services method SHALL catch page errors and return `{ error: <message> }` instead of throwing.
-
-#### Scenario: Aurelia 1 registrations (unit)
-- **WHEN** a v1 root container holds registerSingleton, registerTransient, registerInstance, registerHandler, registerAlias and two registrations under one key
-- **THEN** the rows show singleton, transient, instance, callback, alias with `aliasOf` and array with `count: 2`
+For Aurelia 1 apps the hook SHALL read the container's public `_resolvers` Map of `StrategyResolver { strategy, state }` (0 instance, 1 singleton, 2 transient, 3 callback, 4 array, 5 alias), with the same rows as Aurelia 2. A strategy-0 resolver whose state is an instance of its class key SHALL show as an instantiated singleton, because v1 turns a resolved singleton into strategy 0. Every services method SHALL catch page errors and return `{ error: <message> }` instead of throwing.
 
 #### Scenario: Aurelia 1 without a container
 - **WHEN** the only app record has version 1 and no container
@@ -174,6 +189,13 @@ For Aurelia 1 apps the hook SHALL read the container's public `_resolvers` Map o
 #### Scenario: Throwing container
 - **WHEN** reading a container's registration map throws
 - **THEN** `listRegistrations` returns `{ error }` with the message
+
+### Requirement: Aurelia 1 registration origin
+On Aurelia 1, origin SHALL be framework for the keys aurelia-framework and its plugins register, resource for names ending in `BindingBehavior` or `ValueConverter`, and app otherwise, matching a row named `instance of <name>` or `callback <name>` by `<name>`; templating's per-element provider resolvers are framework.
+
+#### Scenario: Aurelia 1 registrations (unit)
+- **WHEN** a v1 root container holds registerSingleton, registerTransient, registerInstance, registerHandler, registerAlias and two registrations under one key
+- **THEN** the rows show singleton, transient, instance, callback, alias with `aliasOf` and array with `count: 2`
 
 ### Requirement: Aurelia 1 container lookup
 On Aurelia 1, `findContainerId(componentId)` SHALL go from the component up through its ancestors in the v1 component tree walk and answer the first container the tree lists (`own: true` when it is the component's own), else `root:<app index>` with `own: false`; a component the walk does not reach SHALL answer `root:0` with `own: false`. It SHALL return `{ error }` instead of throwing.

@@ -18,23 +18,29 @@ The extension SHALL render the component inspector as one custom element, `<insp
 - **THEN** both render the same section header labels in the same order
 
 ### Requirement: Property filter
-The inspector SHALL show a filter field above its sections on both surfaces (placeholder and `aria-label` "Filter properties", the shared `search-input filter-input` look). A non-empty filter SHALL keep only rows whose property name contains the text, case-insensitively, in Bindables, Properties, Repeat context, Controller, Custom attributes and Computed; only names are matched, not nested values. Those section headers SHALL show `n of m`, sections without a match SHALL be hidden, and the non-property sections (Lifecycle, Reactivity, Dependencies, Route, Slots, Definition, Template) SHALL be hidden while the filter is non-empty; Evaluate stays. With no match at all the inspector SHALL show `No properties match "<text>".` and a "Clear filter" button. Escape in the field SHALL clear it. Ctrl/Cmd+F while focus is inside the inspector SHALL focus the field and SHALL NOT reach the Components tab's own Ctrl/Cmd+F. Selecting a different component SHALL clear the filter; a refresh of the same component SHALL keep it.
+The inspector SHALL show a filter field above its sections on both surfaces (placeholder and `aria-label` "Filter properties", the shared `search-input filter-input` look). A non-empty filter SHALL keep only rows whose property name contains the text, case-insensitively, in Bindables, Properties, Repeat context, Controller, Custom attributes and Computed; only names are matched, not nested values.
 
 #### Scenario: Filter by name
 - **WHEN** a component has bindables `value` and `label` and property `count`, and the user types `val`
 - **THEN** only the `value` row is shown, the Bindables header shows `1 of 2` and the Properties section is hidden
 
+#### Scenario: Panel on the fixture
+- **WHEN** the user selects `counter` in the panel, presses Ctrl+F inside the inspector and types `val`
+- **THEN** the field has focus, Bindables shows `1 of 2`, `label` is hidden and `value` keeps updating live
+
+### Requirement: Property filter hides sections
+Those section headers SHALL show `n of m`, sections without a match SHALL be hidden, and the non-property sections (Lifecycle, Reactivity, Dependencies, Route, Slots, Definition, Template) SHALL be hidden while the filter is non-empty; Evaluate stays. With no match at all the inspector SHALL show `No properties match "<text>".` and a "Clear filter" button.
+
 #### Scenario: No match
 - **WHEN** the user types `foo`
 - **THEN** `No properties match "foo".` is shown and "Clear filter" restores every row
 
+### Requirement: Property filter keys and reset
+Escape in the field SHALL clear it. Ctrl/Cmd+F while focus is inside the inspector SHALL focus the field and SHALL NOT reach the Components tab's own Ctrl/Cmd+F. Selecting a different component SHALL clear the filter; a refresh of the same component SHALL keep it.
+
 #### Scenario: Reset on a new selection
 - **WHEN** the filter is `val` and another component is selected
 - **THEN** the filter is empty
-
-#### Scenario: Panel on the fixture
-- **WHEN** the user selects `counter` in the panel, presses Ctrl+F inside the inspector and types `val`
-- **THEN** the field has focus, Bindables shows `1 of 2`, `label` is hidden and `value` keeps updating live
 
 ### Requirement: Timeline is not part of the inspector
 The inspector SHALL NOT render the per-component Timeline section; event timelines belong to the panel's Timeline tab.
@@ -51,11 +57,14 @@ Section expanded/collapsed state SHALL be stored under the existing `au-devtools
 - **THEN** Bindables is collapsed in the sidebar
 
 ### Requirement: Definition section
-The inspector SHALL show a "Definition" section, collapsed by default, between Slots and Template, read through the hook's `getDefinition(id)` from public definition fields only. Rows in order: Name, Aliases, Containerless, Shadow DOM (`open`, `closed`, `none`), Native <slot>, Capture, Dependencies (count; names in the title) and Watches (count). Aurelia 1 reads Name, Containerless and Shadow DOM from the behavior resource. Missing or empty fields, and element-only fields of attributes, show "–".
+The inspector SHALL show a "Definition" section, collapsed by default, between Slots and Template, read through the hook's `getDefinition(id)` from public definition fields only. Rows in order: Name, Aliases, Containerless, Shadow DOM (`open`, `closed`, `none`), Native <slot>, Capture, Dependencies (count; names in the title) and Watches (count).
 
 #### Scenario: Aurelia 2 element [e2e]
 - **WHEN** `shadow-card` is selected in the real DevTools panel and Definition is expanded
 - **THEN** it shows "Name: shadow-card", "Containerless: No" and "Shadow DOM: open"
+
+### Requirement: Definition section on Aurelia 1 and missing fields
+Aurelia 1 SHALL read Name, Containerless and Shadow DOM from the behavior resource. Missing or empty fields, and element-only fields of attributes, SHALL show "–".
 
 #### Scenario: Aurelia 1 element [e2e]
 - **WHEN** `plain-note` is selected on the Aurelia 1 fixture
@@ -73,21 +82,32 @@ Selecting a component (tree row in the panel, Elements `$0` or search result in 
 - **THEN** the inspector area shows the empty notice "Select a component in the tree or pick one on the page."
 
 ### Requirement: One-line previews of objects and arrays
-A collapsed object or array value SHALL show a console-style one-line preview of its first own data properties instead of a constructor name: class instances keep their class name as prefix, arrays show `Array(n)` before their items, nested objects and arrays show as `{…}` and `[…]`, and previews longer than 80 characters end in `…`. Maps show `Map(n) {key => value, …}` and Sets `Set(n) {item, …}`. The same preview SHALL be used at every depth: child rows of an expanded array or Set, and the value side of a Map entry row (`"ann" => {name: "Ann", …}`). Building the preview SHALL NOT call getters and SHALL skip functions and `_`-prefixed keys, like the expanded view; fields that Aurelia 2 (`$observers`) or Aurelia 1 (`__observers__`) turned into observed accessors SHALL be read from their observer, so bound objects do not preview as `{}`. The preview is display only: object and array rows stay non-editable.
-
-The copy button of an object, array, Map or Set row SHALL copy pretty-printed JSON built in the page (Maps as objects of their entries, Sets as arrays, functions as `ƒ name`, repeated objects as `"[Circular]"`, at most 1 MB). If the value cannot be serialised, it SHALL copy the preview and title the button "Copied preview (value cannot be serialised)".
+A collapsed object or array value SHALL show a console-style one-line preview of its first own data properties instead of a constructor name: class instances keep their class name as prefix, arrays show `Array(n)` before their items, nested objects and arrays show as `{…}` and `[…]`, and previews longer than 80 characters end in `…`. Maps show `Map(n) {key => value, …}` and Sets `Set(n) {item, …}`.
 
 #### Scenario: Array of objects
 - **WHEN** a component has `users = [{ name: 'User 6', role: 'user' }, { name: 'User 7', role: 'admin' }]`
 - **THEN** the `users` row shows `Array(2) [{…}, {…}]` and, after expanding it, row `1` shows `{name: "User 7", role: "admin"}` without string quotes
 
-#### Scenario: Observed array items
-- **WHEN** the fixture `users` array is expanded after its items were bound in a template
-- **THEN** row `0` shows `{name: "…", …}` and copying it writes the user as JSON
+### Requirement: Previews at every depth
+The same preview SHALL be used at every depth: child rows of an expanded array or Set, and the value side of a Map entry row (`"ann" => {name: "Ann", …}`). The preview is display only: object and array rows stay non-editable.
+
+#### Scenario: Map entry value
+- **WHEN** a Map entry whose value is `{ name: 'Ann', role: 'admin' }` is shown
+- **THEN** the entry row reads `"ann" => {name: "Ann", role: "admin"}` and has no edit control
+
+### Requirement: Previews read no getters
+Building the preview SHALL NOT call getters and SHALL skip functions and `_`-prefixed keys, like the expanded view; fields that Aurelia 2 (`$observers`) or Aurelia 1 (`__observers__`) turned into observed accessors SHALL be read from their observer, so bound objects do not preview as `{}`.
 
 #### Scenario: Getters are not run
 - **WHEN** a collapsed object has a getter property
 - **THEN** the preview omits that property and the getter is not called
+
+### Requirement: Copy an object as JSON
+The copy button of an object, array, Map or Set row SHALL copy pretty-printed JSON built in the page (Maps as objects of their entries, Sets as arrays, functions as `ƒ name`, repeated objects as `"[Circular]"`, at most 1 MB). If the value cannot be serialised, it SHALL copy the preview and title the button "Copied preview (value cannot be serialised)".
+
+#### Scenario: Observed array items
+- **WHEN** the fixture `users` array is expanded after its items were bound in a template
+- **THEN** row `0` shows `{name: "…", …}` and copying it writes the user as JSON
 
 ### Requirement: Template binding targets and modes
 Each binding row in the Template section SHALL name the binding's real target and SHALL NOT show `unknown`: the target property, `class.<name>` or `style.<name>`, the event name for listeners, `text` for a `${…}` content binding, `ref`, and otherwise the binding class name without `Binding`, lowercased, or `binding`.
@@ -108,7 +128,14 @@ The Template mode column and the Bindables rows of bound bindables SHALL read `o
 - **THEN** the Template row shows `fromView`
 
 ### Requirement: Errors section
-On both surfaces, when the selected component has recorded errors, the inspector SHALL show an "Errors" section as its first section, open by default, listing them newest first with time, message and an "Open in Sources" button (`aria-label` "Open <file>:<line> in Sources") for each error with a site. Errors pushed for the shown component SHALL be added live. A "Clear errors" button SHALL call `clearErrors(componentId)`, empty the section (which then hides) and dispatch a bubbling `errors-cleared` event with the component id, which the Components tab uses to drop the tree badge.
+On both surfaces, when the selected component has recorded errors, the inspector SHALL show an "Errors" section as its first section, open by default, listing them newest first with time, message and an "Open in Sources" button (`aria-label` "Open <file>:<line> in Sources") for each error with a site. Errors pushed for the shown component SHALL be added live.
+
+#### Scenario: Errors listed first
+- **WHEN** the selected component has two recorded errors, one with a site
+- **THEN** the Errors section is the first section, open, newest first, and only the error with a site has "Open in Sources"
+
+### Requirement: Clear a component's errors
+A "Clear errors" button in the Errors section SHALL call `clearErrors(componentId)`, empty the section (which then hides) and dispatch a bubbling `errors-cleared` event with the component id, which the Components tab uses to drop the tree badge.
 
 #### Scenario: Clear errors
 - **GIVEN** a selected component with two errors
@@ -116,14 +143,21 @@ On both surfaces, when the selected component has recorded errors, the inspector
 - **THEN** `clearErrors` is called with its id, the Errors section is gone, and its tree badge is removed
 
 ### Requirement: Lifecycle hook row actions
-Each row of the Lifecycle hooks section (it lists only implemented hooks) SHALL have two buttons, `aria-label` "Open <hook> in Sources" (title "Open <name>.<hook>() in Sources") and "Open <hook> in editor" (title "Open <name>.<hook>() in your editor", or the editor's unavailable reason; like every Open in editor, a click then opens Settings at the missing field instead of being disabled). Both buttons SHALL work on Aurelia 1 and 2. A failed Sources open SHALL show "Could not open <hook> in Sources. Reload the page with DevTools open and try again." (or "Could not open <hook> in Sources: <hook error>") with `role=alert` in the section; a failed editor open SHALL show "Could not open <hook> in your editor: <message>" there.
+Each row of the Lifecycle hooks section (it lists only implemented hooks) SHALL have two buttons, `aria-label` "Open <hook> in Sources" (title "Open <name>.<hook>() in Sources") and "Open <hook> in editor" (title "Open <name>.<hook>() in your editor", or the editor's unavailable reason; like every Open in editor, a click then opens Settings at the missing field instead of being disabled). Both buttons SHALL work on Aurelia 1 and 2.
 
 #### Scenario: Only implemented hooks [unit]
 - **WHEN** the snapshot has `binding` implemented and `attached` not implemented
 - **THEN** only the `binding` row is listed, and it has both buttons
 
+### Requirement: Lifecycle hook open failures
+A failed Sources open of a lifecycle hook SHALL show "Could not open <hook> in Sources. Reload the page with DevTools open and try again." (or "Could not open <hook> in Sources: <hook error>") with `role=alert` in the section; a failed editor open SHALL show "Could not open <hook> in your editor: <message>" there.
+
+#### Scenario: Sources open fails
+- **WHEN** opening the `binding` hook in Sources returns `false`
+- **THEN** the Lifecycle section shows "Could not open binding in Sources. Reload the page with DevTools open and try again." with `role=alert`
+
 ### Requirement: Open in editor in the inspector header
-The inspector header SHALL show "Editor" as an icon and text button directly after "Sources" (title "Open the component class in your editor (Alt+Shift+O)", `aria-label` "Open in editor", `aria-keyshortcuts="Alt+Shift+O"`). Alt+Shift+O (matched by `KeyO`) SHALL run it on both surfaces when focus is not in a text field. Below 260 px, where the header buttons move into the `⋯` menu, the menu SHALL show "Alt+E", "Alt+O" and "Alt+Shift+O" right-aligned next to Reveal in Elements panel, Open in Sources and Open in editor.
+The inspector header SHALL show "Editor" as an icon and text button directly after "Sources" (title "Open the component class in your editor (Alt+Shift+O)", `aria-label` "Open in editor", `aria-keyshortcuts="Alt+Shift+O"`). Alt+Shift+O (matched by `KeyO`) SHALL run it on both surfaces when focus is not in a text field.
 
 #### Scenario: Shortcut [unit]
 - **WHEN** the inspector has focus outside a text field and the user presses Alt+Shift+O
@@ -133,8 +167,15 @@ The inspector header SHALL show "Editor" as an icon and text button directly aft
 - **WHEN** focus is in the property filter and the user presses Alt+Shift+O
 - **THEN** nothing is opened
 
+### Requirement: Shortcuts in the narrow header menu
+Below 260 px, where the inspector header buttons move into the `⋯` menu, the menu SHALL show "Alt+E", "Alt+O" and "Alt+Shift+O" right-aligned next to Reveal in Elements panel, Open in Sources and Open in editor.
+
+#### Scenario: Narrow header
+- **WHEN** the inspector is narrower than 260 px and the user opens the `⋯` menu
+- **THEN** Open in editor shows "Alt+Shift+O" right-aligned, and Reveal in Elements panel and Open in Sources show "Alt+E" and "Alt+O"
+
 ### Requirement: Show an injected dependency in Services
-In the Aurelia panel, each row of the Dependency injection section's "Injected" group (Aurelia 2) SHALL have a button "Show in Services" (`aria-label` "Show <key> in Services") that opens the Services tab at the component's container with that registration selected and focused. When the registration is only in an ancestor container, that container SHALL be selected instead; the registration's category chip SHALL be turned on and a text filter that hides it cleared; when none has it, the container stays selected and "<key> is not registered in this container or its parents." is announced. The Elements pane SHALL not show the button.
+In the Aurelia panel, each row of the Dependency injection section's "Injected" group (Aurelia 2) SHALL have a button "Show in Services" (`aria-label` "Show <key> in Services") that opens the Services tab at the component's container with that registration selected and focused. The Elements pane SHALL not show the button.
 
 #### Scenario: Injected service selected [e2e]
 - **WHEN** the user selects the fixture component that injects a service and activates "Show in Services" on its row
@@ -143,6 +184,13 @@ In the Aurelia panel, each row of the Dependency injection section's "Injected" 
 #### Scenario: Pane has no button [unit]
 - **WHEN** the inspector renders in the Elements pane
 - **THEN** no "Show in Services" button exists
+
+### Requirement: Show in Services finds the registering container
+When the injected registration is only in an ancestor container, Show in Services SHALL select that container instead; the registration's category chip SHALL be turned on and a text filter that hides it cleared; when none has it, the container stays selected and "<key> is not registered in this container or its parents." is announced.
+
+#### Scenario: Not registered
+- **WHEN** no container on the chain has the injected key
+- **THEN** the component's container stays selected and "<key> is not registered in this container or its parents." is announced
 
 ### Requirement: Container owners link to Components
 In the Dependency injection section's "Container hierarchy" (Aurelia 2), each ancestor container whose owner component the hook reports (`ContainerInfo.ownerId`) SHALL render its owner name (or "Root" for the root container) as a link button with `aria-label` and title "Select <name> in Components". In the panel it SHALL select that component in the Components tab and focus its tree row.

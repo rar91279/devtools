@@ -111,19 +111,22 @@ The hook SHALL expose `enableUpdateHighlight(on)`, `getUpdateCounts()`, `clearUp
 - **THEN** it returns `{ enabled: true, status: 'ok' }` once the page has bindings
 
 ### Requirement: Tree update count badge
-While the setting is on, each Components tree row with a count of at least 1 SHALL show an `×N` badge as its last badge (`×9999+` above 9999, exact number in the badge `title`, see Count badge names the last update in `component-tree-ui`). The badge SHALL be `aria-hidden` and not interactive, its count SHALL be in the row `aria-label` ("counter, updated 2 times"), and it SHALL use the `recent` modifier (`--accent-text`) for 600 ms after it changes. Search SHALL NOT match the badge. With the setting off no count badge SHALL show.
+While the setting is on, each Components tree row with a count of at least 1 SHALL show an `×N` badge as its last badge (`×9999+` above 9999, exact number in the badge `title`, see Count badge names the last update in `component-tree-ui`). With the setting off no count badge SHALL show.
 
 #### Scenario: Row shows the count [e2e]
 - **WHEN** the setting is on and the user clicks counter `+` twice
 - **THEN** the `counter` row shows `×1` and then `×2`, and its `aria-label` contains "updated 2 times"
 
-#### Scenario: Single click on the badge only selects [e2e]
-- **WHEN** the user clicks the `×2` badge on a row
-- **THEN** the row is selected and the count is unchanged
-
 #### Scenario: Narrow pane keeps the count [manual]
 - **WHEN** the tree pane is narrower than 320 px
 - **THEN** kind badges hide before the `×N` badge
+
+### Requirement: Tree update count badge is quiet
+The update count badge SHALL be `aria-hidden` and not interactive, its count SHALL be in the row `aria-label` ("counter, updated 2 times"), and it SHALL use the `recent` modifier (`--accent-text`) for 600 ms after it changes. Search SHALL NOT match the badge.
+
+#### Scenario: Single click on the badge only selects [e2e]
+- **WHEN** the user clicks the `×2` badge on a row
+- **THEN** the row is selected and the count is unchanged
 
 ### Requirement: Tree count refresh
 The Components tab SHALL apply pushed counts at most every 250 ms, SHALL pull `getUpdateCounts()` when it is shown, and SHALL keep counts across tree refreshes by component id.

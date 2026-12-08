@@ -122,7 +122,7 @@ For each recorded action the hook SHALL emit a `store-action` `HookEvent` whose 
 - **THEN** the page DOM shows the initial state, `currentIndex` is 0, and the log still holds both actions
 
 ### Requirement: Dispatch from the panel
-`storeDispatch(name, json, action?)` SHALL parse `json` and dispatch it through the store's own `dispatch`: on `@aurelia/state` the parsed value is the action; on `aurelia-store` `json` SHALL be an array of arguments and `action` a registered action name, called as `dispatch(action, ...args)`. Snapshots of an `aurelia-store` store SHALL list the registered action names as `actionNames`. It SHALL return `{ ok: true }` or `{ error }` (`Invalid JSON: …`, `Arguments must be a JSON array`, `Unknown action "<name>"`, or the thrown message) and never throw; nothing SHALL be dispatched when the input is rejected. A rejected async dispatch SHALL NOT surface as an unhandled rejection caused by the hook.
+`storeDispatch(name, json, action?)` SHALL parse `json` and dispatch it through the store's own `dispatch`: on `@aurelia/state` the parsed value is the action; on `aurelia-store` `json` SHALL be an array of arguments and `action` a registered action name, called as `dispatch(action, ...args)`. Snapshots of an `aurelia-store` store SHALL list the registered action names as `actionNames`.
 
 #### Scenario: Aurelia 2 action
 - **WHEN** `storeDispatch('default', '{ "type": "increment" }')` is called
@@ -131,6 +131,13 @@ For each recorded action the hook SHALL emit a `store-action` `HookEvent` whose 
 #### Scenario: Aurelia 1 action
 - **WHEN** `storeDispatch('default', '[3]', 'increment')` is called on `aurelia-store`
 - **THEN** `store.dispatch('increment', 3)` runs
+
+### Requirement: Dispatch results
+`storeDispatch` SHALL return `{ ok: true }` or `{ error }` (`Invalid JSON: …`, `Arguments must be a JSON array`, `Unknown action "<name>"`, or the thrown message) and never throw; nothing SHALL be dispatched when the input is rejected. A rejected async dispatch SHALL NOT surface as an unhandled rejection caused by the hook.
+
+#### Scenario: Unknown action
+- **WHEN** `storeDispatch('main', '[]', 'nope')` is called on an `aurelia-store` store without that action
+- **THEN** it returns `{ error: 'Unknown action "nope"' }` and nothing is dispatched
 
 ### Requirement: Import a state
 `storeImport(name, json)` SHALL parse `json` and set it as the store state through the same handler as a jump (`DISPATCH` with `JUMP_TO_STATE`), then add a record `@import` with that state and make it current. Invalid JSON SHALL return `{ error: 'Invalid JSON: …' }` and change nothing; without time travel it SHALL return `{ error: 'time-travel-unavailable' }`.

@@ -41,22 +41,35 @@ The inspector header SHALL offer "Sources" (`{ }` icon and text, title "Open the
 - **THEN** Sources shows `user-card.ts`, never the bundle or `@aurelia/*`
 
 ### Requirement: Scroll into view
-The inspector `⋯` menu SHALL offer "Scroll into view" (no shortcut) on both surfaces, for Aurelia 1 and 2. It SHALL call the hook's `scrollComponentIntoView(id)`, which calls `scrollIntoView({ block: 'nearest', inline: 'nearest' })` on the element `getComponentHost(id)` resolves (the host, or the first rendered element for containerless components and template controllers) and returns `true`, or returns `false` when there is no element. It follows the same in-flight, unavailable (detached) and error rules as Reveal, with the error "This component has nothing rendered to scroll to.". Hover highlighting SHALL still never scroll the page.
+The inspector `⋯` menu SHALL offer "Scroll into view" (no shortcut) on both surfaces, for Aurelia 1 and 2. It SHALL call the hook's `scrollComponentIntoView(id)`, which calls `scrollIntoView({ block: 'nearest', inline: 'nearest' })` on the element `getComponentHost(id)` resolves (the host, or the first rendered element for containerless components and template controllers) and returns `true`, or returns `false` when there is no element.
 
 #### Scenario: Containerless component scrolled into view [e2e]
 - **WHEN** the page is scrolled past `plain-note` and the user picks Scroll into view for it in the real DevTools panel, on Aurelia 2 and on Aurelia 1
 - **THEN** its span is inside the viewport
+
+### Requirement: Scroll into view states
+Scroll into view SHALL follow the same in-flight, unavailable (detached) and error rules as Reveal, with the error "This component has nothing rendered to scroll to.". Hover highlighting SHALL still never scroll the page.
 
 #### Scenario: Nothing rendered [unit]
 - **WHEN** the component renders no element
 - **THEN** the hook returns `false` and the inspector shows "This component has nothing rendered to scroll to."
 
 ### Requirement: Navigation errors
-A result of `false` or a `HookCallError` (per `isHookCallError`) from Reveal, Open or Scroll SHALL render an inline `.notice-error` (`role=alert`) under the inspector header with a sentence that names the reason and one next step, followed by a "Why?" link to the user guide's Troubleshooting section. Texts for `false`: Open "Could not open the component class in Sources. Reload the page with DevTools open and try again."; Reveal "This component is no longer on the page. Select it again."; Scroll "This component has nothing rendered to scroll to.". A `HookCallError` names the failed action followed by ": <error>": "Could not open the component class in Sources", "Could not reveal the component in Elements", "Could not scroll the component into view"; an Open in editor failure is "Could not open the component class in your editor: <opener message>". The notice SHALL clear on the next selection.
+A result of `false` or a `HookCallError` (per `isHookCallError`) from Reveal, Open or Scroll SHALL render an inline `.notice-error` (`role=alert`) under the inspector header with a sentence that names the reason and one next step, followed by a "Why?" link to the user guide's Troubleshooting section. The notice SHALL clear on the next selection.
+
+#### Scenario: Cleared on the next selection
+- **WHEN** a navigation error notice is shown and the user selects another component
+- **THEN** the notice is gone
+
+### Requirement: Navigation error texts
+The texts for `false` SHALL be: Open "Could not open the component class in Sources. Reload the page with DevTools open and try again."; Reveal "This component is no longer on the page. Select it again."; Scroll "This component has nothing rendered to scroll to.".
 
 #### Scenario: False result shows an error
 - **WHEN** the mocked eval returns `false` for Open in Sources
 - **THEN** a `.notice-error` with `role=alert` contains "Could not open the component class in Sources. Reload the page with DevTools open and try again." and a link "Why?", and it is gone after selecting another component
+
+### Requirement: Navigation error texts for hook errors
+A `HookCallError` notice SHALL name the failed action followed by ": <error>": "Could not open the component class in Sources", "Could not reveal the component in Elements", "Could not scroll the component into view"; an Open in editor failure is "Could not open the component class in your editor: <opener message>".
 
 #### Scenario: Error object shows its message
 - **WHEN** the mocked eval returns `{ error: "boom" }` for Reveal
@@ -182,7 +195,18 @@ When the component's definition reports `hasType: false`, the inspector's Open i
 - **THEN** both buttons have `aria-disabled="true"` and that title, and no eval is made on click
 
 ### Requirement: Project root from the dev server
-For a local origin (`localhost`, `*.localhost`, `127.0.0.1`, `[::1]`) the debug host SHALL read `/.well-known/appspecific/com.chrome.devtools.json` once per origin and page load (on attach, navigation and frame change) and accept `workspace.root` only when it is an absolute folder path of at most 1,024 characters without `.`/`..` segments, not a drive root, `/` or a UNC path, from a file of at most 16 KB. Open in editor SHALL use the saved project root, else the detected one, and SHALL NOT save the detected one on its own. An open through the detected root SHALL announce "Opened <path>:<line> in <editor> (project folder from your dev server)". Other origins SHALL never be fetched.
+For a local origin (`localhost`, `*.localhost`, `127.0.0.1`, `[::1]`) the debug host SHALL read `/.well-known/appspecific/com.chrome.devtools.json` once per origin and page load (on attach, navigation and frame change) and accept `workspace.root` only when it is an absolute folder path of at most 1,024 characters without `.`/`..` segments, not a drive root, `/` or a UNC path, from a file of at most 16 KB. Other origins SHALL never be fetched.
+
+#### Scenario: Invalid roots ignored [unit]
+- **WHEN** the JSON has `root` `C:\`, `/`, `relative/path`, `C:\dev\..\x`, `\\server\share` or a 2,000-character string
+- **THEN** no root is detected
+
+#### Scenario: Remote origin not fetched [unit]
+- **WHEN** the inspected origin is `https://example.com`
+- **THEN** `fetchText` is not called
+
+### Requirement: Open in editor uses the detected root
+Open in editor SHALL use the saved project root, else the root detected from the dev server, and SHALL NOT save the detected one on its own. An open through the detected root SHALL announce "Opened <path>:<line> in <editor> (project folder from your dev server)".
 
 #### Scenario: Detected root opens the file [e2e]
 - **GIVEN** no saved project root and a Custom URL template pointing at a local test server
@@ -193,24 +217,23 @@ For a local origin (`localhost`, `*.localhost`, `127.0.0.1`, `[::1]`) the debug 
 - **WHEN** the same is done for the `message-log` subscriber on the v1 fixture
 - **THEN** the `{path}` is the v1 fixture folder followed by `src/components/message-log.js`
 
-#### Scenario: Invalid roots ignored [unit]
-- **WHEN** the JSON has `root` `C:\`, `/`, `relative/path`, `C:\dev\..\x`, `\\server\share` or a 2,000-character string
-- **THEN** no root is detected
-
-#### Scenario: Remote origin not fetched [unit]
-- **WHEN** the inspected origin is `https://example.com`
-- **THEN** `fetchText` is not called
-
 #### Scenario: Saved root wins [unit]
 - **WHEN** a root is saved and a different one is detected
 - **THEN** the editor URL uses the saved root
 
 ### Requirement: Editor messages name a next step
-Open in editor SHALL use these texts: no root "Open in editor needs your project folder. Set it in Settings, or let your dev server publish it in com.chrome.devtools.json."; not found "Could not find this code in the page's scripts. Reload the page with DevTools open, or turn on source maps in your build."; several matches "Several files are named <name>. Pick one:" with the files as choices; no map "No source map for <script file>. Turn on source maps in your build to open the original file."; outside root "The file <path> is outside the project folder <root>. Check the project root in Settings.".
+Open in editor SHALL use these texts: no root "Open in editor needs your project folder. Set it in Settings, or let your dev server publish it in com.chrome.devtools.json."; not found "Could not find this code in the page's scripts. Reload the page with DevTools open, or turn on source maps in your build.".
 
 #### Scenario: No root and nothing detected [unit]
 - **WHEN** the root is empty and no root is detected
 - **THEN** the action stays enabled with the no-root title, and activating it opens Settings at the Project root field
+
+### Requirement: Editor messages for files and source maps
+Open in editor SHALL use these texts: several matches "Several files are named <name>. Pick one:" with the files as choices; no map "No source map for <script file>. Turn on source maps in your build to open the original file."; outside root "The file <path> is outside the project folder <root>. Check the project root in Settings.".
+
+#### Scenario: File outside the project folder
+- **WHEN** the original file `C:/other/app.ts` is outside the project root `C:/work/app`
+- **THEN** the message reads "The file C:/other/app.ts is outside the project folder C:/work/app. Check the project root in Settings."
 
 ### Requirement: Lifecycle hook source lookup
 The hook SHALL expose `getLifecycleHookSource(componentKey, hook)` that returns the view-model's own function property `hook` or, failing that, the first own function `hook` on its prototype chain below `Object.prototype`, for Aurelia 1 and 2. It SHALL return `{ error: 'Hook not implemented' }` when there is none and SHALL accept only lifecycle hook names.

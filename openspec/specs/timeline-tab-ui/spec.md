@@ -141,15 +141,7 @@ The list SHALL show the text of "Timeline empty text" when it is empty and not r
 ### Requirement: Keyboard
 While focus is inside the Timeline tab, these keys SHALL work:
 - Ctrl/Cmd+E toggles recording, Ctrl/Cmd+Shift+E reloads and records, Ctrl/Cmd+L clears (outside text fields) and Ctrl/Cmd+F focuses the filter.
-- Up/Down, Home/End and PageUp/PageDown move the selection among the visible rows, with a roving tabindex.
-- Enter moves focus to the detail, Alt+Enter goes to the component, and Escape returns from the detail to the row.
-- Keys 1–5 toggle the layers while the list has focus.
 - Escape in the filter clears it.
-
-#### Scenario: Arrow navigation
-- **GIVEN** three visible rows with the first focused
-- **WHEN** Down is pressed twice and then Home
-- **THEN** the third row is selected after the two Down presses, Home selects the first, and exactly one option has `tabindex="0"`
 
 #### Scenario: Shortcuts scoped to the tab
 - **WHEN** Ctrl+E is pressed while focus is in the Components tab
@@ -159,6 +151,17 @@ While focus is inside the Timeline tab, these keys SHALL work:
 - **GIVEN** the Timeline tab is shown and focus is outside its root (tab bar or document body)
 - **WHEN** Ctrl/Cmd+E or Ctrl+L is pressed
 - **THEN** the tab handles it and calls `preventDefault()`, so Chrome does not focus the address bar
+
+### Requirement: Keyboard in the event list
+While focus is in the Timeline list or detail, these keys SHALL work:
+- Up/Down, Home/End and PageUp/PageDown move the selection among the visible rows, with a roving tabindex.
+- Enter moves focus to the detail, Alt+Enter goes to the component, and Escape returns from the detail to the row.
+- Keys 1–5 toggle the layers while the list has focus.
+
+#### Scenario: Arrow navigation
+- **GIVEN** three visible rows with the first focused
+- **WHEN** Down is pressed twice and then Home
+- **THEN** the third row is selected after the two Down presses, Home selects the first, and exactly one option has `tabindex="0"`
 
 ### Requirement: Copy a row
 Ctrl/Cmd+C on a focused row SHALL copy its time, layer, title and component as one tab-separated line.
@@ -207,7 +210,14 @@ The inspector, in both the Elements sidebar and the panel's Components tab, SHAL
 - **THEN** no section header named "Timeline" exists
 
 ### Requirement: Errors layer rows and detail
-The Errors chip SHALL have the tag `ERR` and the title "Show or hide uncaught errors, failed lifecycle hooks and navigations". Error rows SHALL use the `--danger` token for their left border and title. Selecting one SHALL show, in the Event section, the message, source and code as properties, an "Open in Sources" button (`aria-label` "Open <file>:<line> in Sources") for the row's `site` that calls `openSourceSite(site)`, a "Docs" link opening in a new tab only when the row's `detail.docs` is set, and the stack as a list of frame links (see "Stack frames are links").
+The Errors chip SHALL have the tag `ERR` and the title "Show or hide uncaught errors, failed lifecycle hooks and navigations". Error rows SHALL use the `--danger` token for their left border and title.
+
+#### Scenario: Error row look
+- **WHEN** the Errors layer is on and an uncaught error is recorded
+- **THEN** its row has the `--danger` left border and title, and the chip reads `ERR`
+
+### Requirement: Error row detail
+Selecting an error row SHALL show, in the Event section, the message, source and code as properties, an "Open in Sources" button (`aria-label` "Open <file>:<line> in Sources") for the row's `site` that calls `openSourceSite(site)`, a "Docs" link opening in a new tab only when the row's `detail.docs` is set, and the stack as a list of frame links (see "Stack frames are links").
 
 #### Scenario: Error row detail
 - **GIVEN** an error row with a stack and a site in `broken-widget.ts` line 5
@@ -215,7 +225,14 @@ The Errors chip SHALL have the tag `ERR` and the title "Show or hide uncaught er
 - **THEN** `openSourceSite` is called with that site, and no Docs link is shown
 
 ### Requirement: Stack frames with Sources and Editor
-The shared stack trace (Timeline detail, Store "Dispatched from", Messaging "Published from") SHALL render each frame with its function name (or "(anonymous)"). A frame with a URL SHALL also have a link `<file>:<line>` (`aria-label` "Open <file> line <line> in Sources", title "Open in Sources") that opens Sources, original file first, and a button "Editor" (`aria-label` "Open <file> line <line> in editor") that opens the editor. Frames from the extension (`chrome-extension://`, `/build/hook.js`) SHALL be left out. More than 50 frames SHALL end with "… <n> more frames".
+The shared stack trace (Timeline detail, Store "Dispatched from", Messaging "Published from") SHALL render each frame with its function name (or "(anonymous)"). Frames from the extension (`chrome-extension://`, `/build/hook.js`) SHALL be left out. More than 50 frames SHALL end with "… <n> more frames".
+
+#### Scenario: Extension frames hidden [unit]
+- **WHEN** the stack contains a `chrome-extension://…/build/hook.js` frame
+- **THEN** that frame is not listed
+
+### Requirement: Stack frame links
+A stack frame with a URL SHALL also have a link `<file>:<line>` (`aria-label` "Open <file> line <line> in Sources", title "Open in Sources") that opens Sources, original file first, and a button "Editor" (`aria-label` "Open <file> line <line> in editor") that opens the editor.
 
 #### Scenario: Editor button [unit]
 - **WHEN** the user activates "Editor" on a frame
@@ -228,10 +245,6 @@ The shared stack trace (Timeline detail, Store "Dispatched from", Messaging "Pub
 #### Scenario: Editor opens the original [e2e]
 - **WHEN** a Custom URL editor is set and the user activates "Editor" on the broken widget's `binding` frame
 - **THEN** the editor is asked to open `src/components/broken-widget.ts`
-
-#### Scenario: Extension frames hidden [unit]
-- **WHEN** the stack contains a `chrome-extension://…/build/hook.js` frame
-- **THEN** that frame is not listed
 
 ### Requirement: Reveal the event target in Elements
 In the detail of an `events` row with a target, the Event section SHALL have a button "Reveal in Elements" with `aria-label` "Reveal <target> in Elements". It SHALL select the recorded target element in the Elements panel. When the element is gone it SHALL announce "This element is no longer on the page.". Rows without a target SHALL have no button.

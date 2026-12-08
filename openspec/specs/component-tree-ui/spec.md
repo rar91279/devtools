@@ -106,19 +106,22 @@ The panel search SHALL be an `input type=search` (`role=searchbox`) with `aria-c
 - **THEN** focus moves to the current match row, else the first match, else the tree's tab stop
 
 ### Requirement: Find component steps through matches
-While the search has text, the Components tab SHALL show ↑ and ↓ buttons (`aria-label` "Previous match" / "Next match", titles "Previous match (Shift+Enter)" / "Next match (Enter)"). Enter in the search box and the ↓ button SHALL select the match after the current one, Shift+Enter and ↑ the one before, wrapping at both ends (the shared `nextMatch` helper used by Find route). Each step SHALL select the component, scroll its row into view, keep focus in the search box and announce "Match 2 of 5: user-card". Changing the search text SHALL restart at the first match.
+While the search has text, the Components tab SHALL show ↑ and ↓ buttons (`aria-label` "Previous match" / "Next match", titles "Previous match (Shift+Enter)" / "Next match (Enter)"). Enter in the search box and the ↓ button SHALL select the match after the current one, Shift+Enter and ↑ the one before, wrapping at both ends (the shared `nextMatch` helper used by Find route).
 
 #### Scenario: Cycling three matches
 - **WHEN** three rows match and the user presses Enter four times, then Shift+Enter
 - **THEN** the selection goes 1, 2, 3, 1 and then 3, and the count reads "1 of 3", "2 of 3", "3 of 3", "1 of 3"
 
-#### Scenario: Enter twice on the fixture
-- **WHEN** the user types `card` in the panel on the v2 fixture and presses Enter twice
-- **THEN** the second match is selected, the count reads "2 of …" and the search box keeps focus
-
 #### Scenario: Empty search
 - **WHEN** the search box is empty
 - **THEN** no step buttons are rendered and the component count is shown
+
+### Requirement: Each match step selects and announces
+Each step through Find component matches SHALL select the component, scroll its row into view, keep focus in the search box and announce "Match 2 of 5: user-card". Changing the search text SHALL restart at the first match.
+
+#### Scenario: Enter twice on the fixture
+- **WHEN** the user types `card` in the panel on the v2 fixture and presses Enter twice
+- **THEN** the second match is selected, the count reads "2 of …" and the search box keeps focus
 
 ### Requirement: Ctrl/Cmd+F focuses panel search
 Pressing Ctrl+F (Cmd+F on macOS) anywhere in the Components tab outside the inspector SHALL focus the panel search and prevent the default action. Inside the inspector it focuses the inspector's property filter instead.
@@ -183,7 +186,14 @@ In every tree rendered by the shared tree component, Alt+Enter on the focused ro
 - **THEN** no tree open callback is called
 
 ### Requirement: Tree settings hide rows
-The Settings page of the panel SHALL have a "Components tree" group with the checkboxes "Hide template controllers (if, repeat, with…)", "Hide custom attributes" and "Hide framework elements (au-viewport, au-compose, au-slot)", all off by default and stored as one JSON object under `au-devtools.tree.hide` (`PREF_TREE_HIDE` in `src/sidebar/preferences.ts`, synced through `storage`). Framework elements are `au-viewport`, `au-compose`, `au-slot` and, for Aurelia 1, `router-view` and `compose`. A hidden row's children SHALL move up to its nearest shown ancestor, so `aria-level`, roving tabindex, keyboard and the in-place filter follow the shown rows. When the selected component is hidden, the tree SHALL show "The selected component is hidden by a tree setting." (`role=status`) above the rows and the inspector still shows it. The sidebar has no such group, and the Elements-pane search is not affected. The tree has no synthetic view rows (the hook folds them into their parent), so there is no setting for them.
+The Settings page of the panel SHALL have a "Components tree" group with the checkboxes "Hide template controllers (if, repeat, with…)", "Hide custom attributes" and "Hide framework elements (au-viewport, au-compose, au-slot)", all off by default and stored as one JSON object under `au-devtools.tree.hide` (`PREF_TREE_HIDE` in `src/sidebar/preferences.ts`, synced through `storage`). The sidebar has no such group, and the Elements-pane search is not affected.
+
+#### Scenario: Group in the panel only
+- **WHEN** the user opens Settings in the panel and in the Elements pane
+- **THEN** the panel shows the "Components tree" group with three unchecked boxes and the pane shows no such group
+
+### Requirement: Hidden rows keep the tree usable
+Framework elements are `au-viewport`, `au-compose`, `au-slot` and, for Aurelia 1, `router-view` and `compose`. A hidden row's children SHALL move up to its nearest shown ancestor, so `aria-level`, roving tabindex, keyboard and the in-place filter follow the shown rows. The tree has no synthetic view rows (the hook folds them into their parent), so there is no setting for them.
 
 #### Scenario: Template controllers hidden [e2e]
 - **WHEN** `repeat` is selected in the real DevTools panel on Aurelia 2 and the user checks "Hide template controllers"
@@ -193,8 +203,22 @@ The Settings page of the panel SHALL have a "Components tree" group with the che
 - **WHEN** the user checks "Hide framework elements" on Aurelia 2 or Aurelia 1
 - **THEN** the `au-viewport` (Aurelia 1: `router-view`) row is gone and `au-devtools.tree.hide` holds `"framework":true`
 
+### Requirement: Selected component hidden by a tree setting
+When the selected component is hidden by a tree setting, the tree SHALL show "The selected component is hidden by a tree setting." (`role=status`) above the rows and the inspector still shows it.
+
+#### Scenario: Selection hidden
+- **WHEN** an `if` row is selected and "Hide template controllers" is turned on
+- **THEN** "The selected component is hidden by a tree setting." shows above the rows and the inspector still shows the `if` controller
+
 ### Requirement: Error badge
-A component with recorded errors SHALL get a red `!N` badge after its other badges, with the title "N errors. Select to see them" ("1 error. Select to see it" for one), and "N errors" in the row's accessible name. The panel SHALL read the counts with `getErrorCounts()` when the Components tab is attached, add pushed `error` events, drop them on page navigation, and drop one component's count when its inspector clears its errors. The badge SHALL show whether or not the Timeline records and whether or not update counting is on. Badge words are not searchable.
+A component with recorded errors SHALL get a red `!N` badge after its other badges, with the title "N errors. Select to see them" ("1 error. Select to see it" for one), and "N errors" in the row's accessible name. The badge SHALL show whether or not the Timeline records and whether or not update counting is on. Badge words are not searchable.
+
+#### Scenario: Two errors
+- **WHEN** a component has two recorded errors
+- **THEN** its row shows `!2` with the title "2 errors. Select to see them" and its accessible name contains "2 errors"
+
+### Requirement: Error badge counts
+The panel SHALL read the error badge counts with `getErrorCounts()` when the Components tab is attached, add pushed `error` events, drop them on page navigation, and drop one component's count when its inspector clears its errors.
 
 #### Scenario: Pushed error
 - **WHEN** an `error` event for component `a2` arrives
