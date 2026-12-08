@@ -153,6 +153,23 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await section.screenshot({ path: path.join(IMAGES, 'reactivity.png') });
   });
 
+  extensionTest('computed', async ({ context, extensionId }) => {
+    const { panel } = await open(context, extensionId, 'components');
+    await panel.evaluate(() => {
+      const w = window as any;
+      w.__vm.debugHost.getComputedProperties = (key: string) => w.__hookCall('getComputedProperties', [key]);
+    });
+    await selectComponent(panel, 'user-card');
+    const internals = panel.locator('#panel-components [data-section="internals"]');
+    if ((await internals.getAttribute('aria-expanded')) !== 'true') await internals.click();
+    const section = panel.locator('#panel-components section:has(> [data-section="computed"])');
+    const header = section.locator('[data-section="computed"]');
+    if ((await header.getAttribute('aria-expanded')) !== 'true') await header.click();
+    await expect(section.locator('.computed-row.setter .property-value')).toHaveText('"John Doe"');
+    await panel.waitForTimeout(300);
+    await section.screenshot({ path: path.join(IMAGES, 'computed.png') });
+  });
+
   extensionTest('timeline', async ({ context, extensionId }) => {
     const panel = await timelineScene(context, extensionId);
     await panel.waitForTimeout(500);
