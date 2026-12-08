@@ -20,7 +20,7 @@ const MOMENT_MS = 1000;
 const NO_MOMENT = 'The Timeline has no events from this moment. Record in the Timeline, then dispatch again.';
 
 const LAYERS: Array<{ layer: TimelineLayer; label: string; tag: string; hint: string }> = [
-  { layer: 'events', label: 'Events', tag: 'Event', hint: 'DOM events handled by event bindings' },
+  { layer: 'events', label: 'Events', tag: 'Event', hint: 'DOM events handled by event bindings and watched property changes' },
   { layer: 'event-bus', label: 'Messages', tag: 'Message', hint: 'event aggregator messages' },
   { layer: 'navigation', label: 'Navigation', tag: 'Navigation', hint: 'router navigations' },
   { layer: 'errors', label: 'Errors', tag: 'Error', hint: 'uncaught errors, failed lifecycle hooks and navigations' },
@@ -135,14 +135,15 @@ function toItem(row: TimelineRow): TimelineItem {
   const info = LAYER_INFO[row.layer] ?? LAYER_INFO.events;
   const component = row.componentName ?? '';
   const isError = row.detail?.error != null;
-  const title = (row.count ?? 0) > 1 ? `${row.title} (${row.count}×)` : row.title;
+  const isChange = row.detail?.change === 'watched';
+  const title = isChange ? `${row.title}: ${row.detail!.from} → ${row.detail!.to}` : (row.count ?? 0) > 1 ? `${row.title} (${row.count}×)` : row.title;
   return {
     row,
     domId: `timeline-row-${row.id}`,
     time,
     shortTime: time.slice(6),
     layerLabel: info.label,
-    tag: info.tag,
+    tag: isChange ? 'Change' : info.tag,
     component,
     componentText: component || '-',
     title: isError && row.layer === 'events' ? `${row.title}: handler threw` : title,
@@ -366,7 +367,7 @@ export class TimelineTab {
     const item = this.selected;
     if (!item) return [];
     const { row } = item;
-    const { subscribers, ...detail } = row.detail ?? {};
+    const { subscribers, change: _change, ...detail } = row.detail ?? {};
     return toProperties({
       Type: item.tag,
       ...(subscribers === undefined ? {} : { Subscribers: subscribers }),

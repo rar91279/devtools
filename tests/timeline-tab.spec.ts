@@ -1519,3 +1519,33 @@ describe('timeline-tab long list', () => {
     expect(rule).toContain('height: var(--row);');
   });
 });
+
+describe('timeline-tab watched changes', () => {
+  const change = (from: string, to: string, payload: unknown = { oldValue: Number(from), newValue: Number(to) }) =>
+    row({ title: 'counter.value', detail: { change: 'watched', from, to }, payload });
+
+  it('reads Change with the old and new value in the row', async () => {
+    const { appHost, shell, tearDown } = await render();
+    shell.push(change('1', '2'));
+    await settle();
+    expect(q(options(appHost)[0], '.timeline-tag')!.textContent!.trim()).toBe('Change');
+    expect(q(options(appHost)[0], '.timeline-title')!.textContent!.trim()).toBe('counter.value: 1 → 2');
+    await tearDown();
+  });
+
+  it('shows the old and new value in the detail', async () => {
+    const { shell, tab, tearDown } = await render();
+    shell.push(change('1', '2'));
+    await settle();
+    tab.select(tab.items[0]);
+    expect(tab.eventProperties.map((p) => [p.name, p.value])).toEqual([['Type', 'Change'], ['name', 'counter.value'], ['time', tab.items[0].time], ['from', '1'], ['to', '2']]);
+    expect(tab.payloadProperties.map((p) => [p.name, p.value])).toEqual([['oldValue', 1], ['newValue', 2]]);
+    await tearDown();
+  });
+
+  it('names watched changes in the Events chip title', async () => {
+    const { appHost, tearDown } = await render();
+    expect(chips(appHost)[0].title).toBe('Show or hide DOM events handled by event bindings and watched property changes');
+    await tearDown();
+  });
+});
