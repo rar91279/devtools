@@ -78,6 +78,7 @@ async function profilerScene(context: BrowserContext, extensionId: string) {
   await record.click();
   await profiler.getByRole('tree', { name: 'Waterfall' }).getByRole('treeitem', { name: /^loading\(\)/ }).click();
   await expect(profiler.locator('.profiler-detail-text').first()).toContainText('started 1 request');
+  await expect(profiler.locator('.profiler-detail-text').nth(1)).toContainText('waits for GET /users/1.json');
   return panel;
 }
 

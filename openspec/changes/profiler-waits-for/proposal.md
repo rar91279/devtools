@@ -6,7 +6,7 @@ Roadmap feature id: `profiler-waits-for` (roadmap "Next: round 28", item 3; back
 
 ## What Changes
 
-- A hook or router-hook detail lists "waits for GET /users/1.json (1.9 s)" for each request it started that was still open during its waiting time, longest first, at most three plus "and n more".
+- A hook or router-hook detail lists "waits for GET /users/1.json (1900 ms)" for each request it started that was still open during its waiting time, longest first, at most three plus "and n more".
 - The component's activation detail repeats the longest one; the Ranked row's `aria-label` and detail add "waits for n requests".
 - Panel only; saved profiles work unchanged. Aurelia 1 and 2.
 

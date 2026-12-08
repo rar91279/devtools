@@ -978,7 +978,12 @@ named after it ("click → increment()"), one a binding update started
   around the mouse pointer; the wheel alone scrolls.
 - **Selected row**, directly under the waterfall, shows the selected row's
   details and actions, for example `user-detail · loading()
-  · 212 ms · own 4.1 ms · waiting 208 ms · started 1 request`. Hook and
+  · 212 ms · own 4.1 ms · waiting 208 ms · started 1 request`. A hook row
+  then lists each request it started that was still open while it waited,
+  longest first, as `waits for GET /users/1.json (177 ms)` (at most three,
+  then "and 1 more"); a request only "probably started" by the hook is not
+  listed. The component's activation repeats the longest one, as
+  `loading() waits for GET /users/1.json`. Hook and
   component rows have **Select in Components**, **Open in Sources** and
   **Open in editor** (a hook row opens the hook function); the two Open
   buttons sit together at the right end. A request row says
@@ -991,7 +996,9 @@ named after it ("click → increment()"), one a binding update started
   the selected navigation row, or else to the start of the selected
   activity. The Timeline must have been recording at that time.
 - **Ranked** lists the activity's components by own time plus update time,
-  with **Own time**, **Waiting** and **Requests** columns.
+  with **Own time**, **Waiting** and **Requests** columns. A row's
+  description adds "waits for 2 requests" when its hooks waited for requests
+  they started.
   - **Group by component** (remembered) adds up all instances of each
     component in one row with a **Count** column: own time, update time and
     requests are summed, and waiting counts time when several instances waited
