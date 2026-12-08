@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
-import { walkControllers, buildTree, collectTree, adaptV1Tree, buildV1Tree, viewsOf } from '@/hook/tree';
+import { walkControllers, buildTree, collectTree, collectIds, adaptV1Tree, buildV1Tree, viewsOf } from '@/hook/tree';
 import type { ComponentNode, ComponentTreeSnapshot } from '@/shared/types';
 
 type Fake = Record<string, any>;
@@ -373,4 +373,56 @@ describe('v1 controller walk', () => {
   it('returns null when no root is a v1 controller, so the DOM scan takes over', () => {
     expect(buildV1Tree([{}, null], getId)).toBeNull();
   });
+});
+
+describe('collectIds', () => {
+  beforeEach(() => {
+    ids = new WeakMap();
+    next = 0;
+    document.body.innerHTML = '';
+  });
+
+  const nested = () => {
+    const ifCtrl = ca('if', {}, true);
+    ifCtrl.viewModel.view = view([ce('toggled-panel', { children: [ce('inner')] })]);
+    const repeat = ca('repeat', {}, true);
+    repeat.viewModel.views = [view([ce('user-card')]), view([ce('user-card')])];
+    return ce('app', { children: [ifCtrl, repeat, ce('off', { isActive: false })] });
+  };
+  const shadow = () => {
+    const root = ce('app');
+    document.body.appendChild(root.host);
+    const card = ce('shadow-card');
+    card.parent = root;
+    root.host.appendChild(card.host);
+    const child = ce('shadow-child');
+    child.parent = card;
+    card.host.attachShadow({ mode: 'open' }).appendChild(child.host);
+    return root;
+  };
+  const promise = () => {
+    const p = ca('promise', { pending: { view: { isActive: false } }, fulfilled: { view: { isActive: true } } }, true);
+    return ce('app', { children: [p, ce('counter')] });
+  };
+  const late = () => {
+    const root = ce('app');
+    document.body.appendChild(root.host);
+    const routed = ce('user-detail', { children: [ce('user-card')] });
+    routed.parent = root;
+    root.host.appendChild(routed.host);
+    return root;
+  };
+
+  for (const [name, make] of Object.entries({ nested, shadow, promise, late })) {
+    it(`gives the same ids, branches and shadow roots as collectTree for a ${name} tree`, () => {
+      const root = make();
+      const full = collectTree([root], getId);
+      const lean = collectIds([root], getId);
+
+      expect(lean.ids).toEqual(full.ids);
+      expect(lean.branches).toBe(full.branches);
+      expect(lean.shadowRoots.length).toBe(full.shadowRoots.length);
+      expect(lean.controllers.map(getId)).toEqual(full.ids);
+    });
+  }
 });

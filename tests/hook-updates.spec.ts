@@ -99,11 +99,12 @@ function setup(opts: { noBindings?: boolean; rectOf?: (c: any) => DOMRect | null
   };
   const owners = createBindingOwners({ walk: walkControllers });
   const ownerOf = mock(owners.ownerOf);
+  const index = mock(owners.index);
   const c = clock();
   const emit = mock((_kind: string, _payload: unknown) => {});
   const rectOf = mock(opts.rectOf ?? (() => RECT));
   const hl = createUpdateHighlighter({
-    owners: { ...owners, ownerOf },
+    owners: { ...owners, ownerOf, index },
     getRoots: () => [app],
     getInstanceId,
     emit,
@@ -118,7 +119,7 @@ function setup(opts: { noBindings?: boolean; rectOf?: (c: any) => DOMRect | null
     unparse: (ast: any) => ast?.text,
     isLive: opts.live,
   });
-  return { C, Base, B, app, view, counter, counterBinding, viewBinding, getInstanceId, ownerOf, c, emit, rectOf, hl };
+  return { C, Base, B, app, view, counter, counterBinding, viewBinding, getInstanceId, ownerOf, index, c, emit, rectOf, hl };
 }
 
 const hostEl = () => document.querySelector('au-devtools-updates');
@@ -162,6 +163,22 @@ describe('update highlighter', () => {
     expect(s.Base.prototype.updateTarget).not.toBe(original);
     s.counterBinding.updateTarget(1);
     expect(s.hl.counts()).toEqual({ [s.getInstanceId(s.counter)]: 1 });
+  });
+
+  it('patches only the added controllers when a tree change lists them, without indexing the app', () => {
+    const s = setup({ noBindings: true });
+    s.hl.enable(true);
+    const late = new s.C('customElement', 'late', s.app);
+    const binding = new s.B(late);
+    late.bindings = [binding];
+    const original = s.Base.prototype.updateTarget;
+    s.index.mockClear();
+    s.hl.onTreeChanged([late]);
+
+    expect(s.index).not.toHaveBeenCalled();
+    expect(s.Base.prototype.updateTarget).not.toBe(original);
+    binding.updateTarget(1);
+    expect(s.hl.counts()).toEqual({ [s.getInstanceId(late)]: 1 });
   });
 
   it('skips owners that are still activating', () => {

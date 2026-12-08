@@ -257,6 +257,19 @@ describe('timeline recorder: prototype discovery', () => {
     t.record(['events']);
     expect(t.ListenerBinding.prototype.handleEvent).not.toBe(original2);
   });
+
+  it('patches only the added controllers when a tree change lists them, without walking the app', () => {
+    const s = setup({ noBinding: true });
+    s.record(['events']);
+    const walk = spyOn(s.deps, 'walkControllers');
+    const late = new s.Controller('customElement', 'late', s.counter);
+    late.bindings = [new s.ListenerBinding(document.createElement('a'))];
+    const original = s.ListenerBinding.prototype.handleEvent;
+    s.timeline.onTreeChanged([late]);
+
+    expect(walk).not.toHaveBeenCalled();
+    expect(s.ListenerBinding.prototype.handleEvent).not.toBe(original);
+  });
 });
 
 describe('timeline recorder: flag-only cost', () => {

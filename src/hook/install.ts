@@ -7,7 +7,7 @@ import { createPlugins } from './plugins';
 import { builtInPlugins } from './plugins/builtins';
 import { componentName, v1Roots } from './v1';
 import { getAppRecords, getApps } from './apps';
-import { adaptV1Tree, buildTree, buildV1Tree, collectTree, createTreeObserver, viewsOf, walkControllers } from './tree';
+import { adaptV1Tree, buildTree, buildV1Tree, collectIds, createTreeObserver, viewsOf, walkControllers } from './tree';
 import { createTimeline, timelineClock } from './timeline';
 import { createErrorLog } from './errors';
 import { buildDataFlow, hostOf, memberSource, modeName, v1ControllerOf, type DataFlowDeps } from './reactivity';
@@ -228,12 +228,12 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       return { roots: records.map((record) => record.aurelia.root), hosts: records.map((record) => record.host!) };
     },
     getId: getInstanceId,
-    emit: (kind, payload) => {
+    emit: (kind, payload, added) => {
       payload?.removed?.forEach((id) => propertyWatch.dropComponent(id));
       updates.drop(payload?.removed ?? []);
       stream.emit(kind, payload);
-      timeline.onTreeChanged();
-      updates.onTreeChanged();
+      timeline.onTreeChanged(added);
+      updates.onTreeChanged(added);
       overlay.onTreeChanged();
     },
     ...timers,
@@ -473,7 +473,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   });
 
   const routerDeps: router.SnapshotDeps = {
-    controllers: () => collectTree(v2Roots(), getInstanceId).controllers,
+    controllers: () => collectIds(v2Roots(), getInstanceId).controllers,
     getInstanceId,
     sanitize: (value) => sanitizeForTransport(value),
   };

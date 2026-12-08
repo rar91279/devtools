@@ -2,6 +2,7 @@ import type { HookCallError, RecentUpdate, UpdateCountsPayload, UpdateFlash, Upd
 import type { BindingOwners } from './binding-owners';
 import { ACCENT, LABEL_BG, LABEL_NAME, LABEL_TEXT, controllerRect } from './overlay';
 import { methodOwner, wrapOnce } from './patch';
+import { bindingHosts } from './tree';
 import type { Profiler } from './profiler';
 import { componentName } from './v1';
 import { createV1BindingOwners } from './v1-bindings';
@@ -136,12 +137,19 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
     if (!frame) frame = deps.raf(draw);
   }
 
-  function patch(): boolean {
-    v1 = isV1();
-    const roots = v1 ? [] : deps.getRoots();
+  // ownerOf finds an unindexed binding's owner by itself, so added controllers skip the index
+  function bindingsToPatch(added?: Controller[]): Iterable<object> {
+    if (v1) return v1Owners.index(deps.getV1Roots?.() ?? []);
+    if (added) return [...bindingHosts(added)].flatMap((c) => (c.bindings ?? []).filter((b: unknown) => b && typeof b === 'object'));
+    const roots = deps.getRoots();
     rootCtor = roots[0]?.constructor;
+    return owners.index(roots);
+  }
+
+  function patch(added?: Controller[]): boolean {
+    v1 = isV1();
     let found = false;
-    for (const binding of v1 ? v1Owners.index(deps.getV1Roots?.() ?? []) : owners.index(roots)) {
+    for (const binding of bindingsToPatch(added)) {
       const proto = methodOwner(binding, 'updateTarget');
       if (!proto) continue;
       wrapOnce(proto, 'updateTarget', wrapUpdateTarget);
@@ -301,8 +309,8 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
       return liveOf(componentId).map(({ t, binding }) => ({ t, ...describe(binding) })).reverse();
     },
     flashes: (): UpdateFlash[] => [...boxes.values()].map(({ componentId, name, count, rect }) => ({ componentId, name, count, rect })),
-    onTreeChanged(): void {
-      if (enabled || profiling) patch();
+    onTreeChanged(added?: Controller[]): void {
+      if (enabled || profiling) patch(added);
     },
     /** Starts (or with null stops) timing every updateTarget for the profiler. */
     profile(profiler: Pick<Profiler, 'begin' | 'update'> | null): void {

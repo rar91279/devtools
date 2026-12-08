@@ -2,7 +2,7 @@ import { listen } from './listen';
 import type { ErrorEntry, HookCallError, PageLoad, PerformanceTrackConfig, TimelineConfig, TimelineLayer, TimelineRow, TimelineSnapshot } from '../shared/types';
 import type { AppRecord } from './apps';
 import { componentLabel, createPerformanceTrack, eventLabel, messageLabel, routerLabel, type PerformanceTrack } from './performance-track';
-import { viewsOf, type WalkedController } from './tree';
+import { bindingHosts, viewsOf, type WalkedController } from './tree';
 import { methodOwner, wrapOnce } from './patch';
 import { pageLoadNavigation, redirectOf, rootedPath, routedComponents } from './router';
 import { V1_NAVIGATION_PREFIX, v1NavigationEvent, v1RoutedComponents } from './router-v1';
@@ -41,7 +41,8 @@ export interface Timeline {
   configure(cfg?: Partial<TimelineConfig>): TimelineConfig | HookCallError;
   get(sinceSeq?: number): TimelineSnapshot | HookCallError;
   clear(): true | HookCallError;
-  onTreeChanged(): void;
+  /** added: only these controllers can bring a new binding class; omitted, the whole app is walked */
+  onTreeChanged(added?: Controller[]): void;
   configurePerformanceTrack(cfg?: { enabled?: boolean }): PerformanceTrackConfig | HookCallError;
   /** The hook's one publish patch also feeds the Messaging log; returns whether an event aggregator is patched. */
   tapPublish(listener: PublishTap | null): boolean;
@@ -400,8 +401,8 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       }
     };
 
-  const patchEvents = () => {
-    for (const c of bindingControllers()) {
+  const patchEvents = (added?: Controller[]) => {
+    for (const c of added ? bindingHosts(added) : bindingControllers()) {
       for (const b of c.bindings ?? []) {
         const proto = deps.protoOf(b, 'ListenerBinding') ?? (isEventBinding(b) ? methodOwner(b, 'handleEvent') : undefined);
         if (proto) wrapOnce(proto, 'handleEvent', eventWrapper(false));
@@ -573,10 +574,10 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     return true;
   };
 
-  const ensurePatches = (flags: Gate, version: 1 | 2 | null) => {
+  const ensurePatches = (flags: Gate, version: 1 | 2 | null, added?: Controller[]) => {
     if (version === 2) {
       // Every call: a binding class (click.dispatch) can first appear after the ListenerBinding was patched
-      if (flags.events || profiler?.on) patchEvents();
+      if (flags.events || profiler?.on) patchEvents(added);
       if ((flags.busOrNav || profiler?.on) && !patched.bus) patched.bus = patchBus();
       if ((flags.lifecycle || deps.onError || profiler?.on || pending?.on) && !patched.lifecycle) patched.lifecycle = patchLifecycle();
     } else if (version === 1) {
@@ -639,12 +640,12 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       dropped = 0;
       return true;
     },
-    onTreeChanged() {
+    onTreeChanged(added) {
       forgetV1Misses();
       misses = new WeakSet();
       try {
         pushPageLoad();
-        ensurePatches(gate, versionOf());
+        ensurePatches(gate, versionOf(), added);
       } catch {}
     },
     configurePerformanceTrack(cfg) {

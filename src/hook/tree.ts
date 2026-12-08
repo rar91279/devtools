@@ -42,6 +42,18 @@ export function* walkControllers(roots: Controller[], seen = new Set<Controller>
   for (let i = 0; i < roots.length; i++) yield* walk(roots[i], null, i, seen);
 }
 
+/** Where an added controller's bindings live: itself, its template-controller views and the view it sits in */
+export function* bindingHosts(added: Controller[]): Generator<Controller> {
+  const seen = new Set<Controller>();
+  for (const controller of added) {
+    for (const c of [controller, controller.parent, ...viewsOf(controller)]) {
+      if (!c || seen.has(c)) continue;
+      seen.add(c);
+      yield c;
+    }
+  }
+}
+
 function kindOf(controller: Controller): ComponentNode['kind'] {
   if (controller.vmKind === 'customElement') return 'custom-element';
   if (controller.vmKind === 'customAttribute') return controller.definition?.isTemplateController ? 'template-controller' : 'custom-attribute';
@@ -121,7 +133,17 @@ export function collectTree(roots: Controller[], getId: (c: Controller) => strin
   };
 
   for (const walked of walkControllers(roots, seen)) add(walked);
+  scanLate(roots, seen, shadowRoots, (found, root, appIndex) => {
+    let parent = found.parent;
+    while (parent && !nodes.has(parent)) parent = parent.parent;
+    for (const walked of walk(found, parent ?? root, appIndex, seen)) add(walked);
+  });
 
+  return { apps, controllers, ids, shadowRoots, branches };
+}
+
+// Controllers composed late (routed views, compose) are reachable only through the DOM
+function scanLate(roots: Controller[], seen: Set<Controller>, shadowRoots: ShadowRoot[], visit: (found: Controller, root: Controller, appIndex: number) => void) {
   roots.forEach((root, appIndex) => {
     const host = root?.host;
     if (!host) return;
@@ -130,15 +152,31 @@ export function collectTree(roots: Controller[], getId: (c: Controller) => strin
       if (!refs) return;
       for (const key of Object.keys(refs)) {
         const found = refs[key];
-        if (!isControllerLike(found) || seen.has(found) || !isActive(found)) continue;
-        let parent = found.parent;
-        while (parent && !nodes.has(parent)) parent = parent.parent;
-        for (const walked of walk(found, parent ?? root, appIndex, seen)) add(walked);
+        if (isControllerLike(found) && !seen.has(found) && isActive(found)) visit(found, root, appIndex);
       }
     }, shadowRoots);
   });
+}
 
-  return { apps, controllers, ids, shadowRoots, branches };
+/** collectTree without building nodes: what the tree observer needs on every mutation burst */
+export function collectIds(roots: Controller[], getId: (c: Controller) => string): Omit<CollectedTree, 'apps'> {
+  const seen = new Set<Controller>();
+  const ids: string[] = [];
+  const controllers: Controller[] = [];
+  const shadowRoots: ShadowRoot[] = [];
+  let branches = '';
+  const add = ({ controller }: WalkedController) => {
+    const id = getId(controller);
+    const branch = branchOf(controller);
+    if (branch) branches += `${id}:${branch} `;
+    controllers.push(controller);
+    ids.push(id);
+  };
+  for (const walked of walkControllers(roots, seen)) add(walked);
+  scanLate(roots, seen, shadowRoots, (found, _root, appIndex) => {
+    for (const walked of walk(found, null, appIndex, seen)) add(walked);
+  });
+  return { controllers, ids, shadowRoots, branches };
 }
 
 export function buildTree(roots: Controller[], getId: (c: Controller) => string, annotate?: Annotate): ComponentTreeSnapshot | HookCallError {
@@ -223,7 +261,8 @@ export interface TreeObserverOptions {
   getRoots: () => Controller[];
   getV1Roots?: () => { roots: Controller[]; hosts: Node[] } | null;
   getId: (c: Controller) => string;
-  emit: (kind: 'tree-changed', payload: TreeChangedPayload) => void;
+  /** added: the controllers the burst added (Aurelia 2 only), so the binding patches need not walk the whole app */
+  emit: (kind: 'tree-changed', payload: TreeChangedPayload, added: Controller[] | undefined) => void;
   setTimeout: (fn: () => void, ms: number) => unknown;
   clearTimeout: (handle: any) => void;
   MutationObserver?: typeof MutationObserver;
@@ -268,7 +307,7 @@ export function createTreeObserver({ getRoots, getV1Roots, getId, emit, setTimeo
       if (rootNode instanceof ShadowRoot) shadowRoots.add(rootNode);
     }
     sync([...hosts, ...shadowRoots]);
-    return ids;
+    return { ids, controllers: undefined };
   };
 
   const collect = () => {
@@ -276,11 +315,10 @@ export function createTreeObserver({ getRoots, getV1Roots, getId, emit, setTimeo
     const v1 = roots.length ? null : getV1Roots?.();
     branches = '';
     if (v1) return collectV1(v1);
-    const collected = collectTree(roots, getId);
-    const { ids, shadowRoots } = collected;
+    const collected = collectIds(roots, getId);
     branches = collected.branches;
-    sync([...roots.map((root) => root?.host).filter(Boolean), ...shadowRoots]);
-    return ids;
+    sync([...roots.map((root) => root?.host).filter(Boolean), ...collected.shadowRoots]);
+    return collected;
   };
 
   function recollect() {
@@ -288,10 +326,12 @@ export function createTreeObserver({ getRoots, getV1Roots, getId, emit, setTimeo
     if (!active) return;
     try {
       const before = branches;
-      const ids = collect();
+      const { ids, controllers } = collect();
       const diff = diffIds(lastIds, ids);
       lastIds = ids;
-      if (diff.added.length || diff.removed.length || branches !== before) emit('tree-changed', diff);
+      if (!diff.added.length && !diff.removed.length && branches === before) return;
+      const added = new Set(diff.added);
+      emit('tree-changed', diff, controllers?.filter((_, i) => added.has(ids[i])));
     } catch {
       // a page mid-update can throw; the next mutation re-collects
     }
@@ -307,7 +347,7 @@ export function createTreeObserver({ getRoots, getV1Roots, getId, emit, setTimeo
       timer = null;
       if (on) {
         try {
-          lastIds = collect();
+          lastIds = collect().ids;
         } catch {
           lastIds = [];
         }

@@ -46,6 +46,7 @@ describe('tree observer', () => {
   let root: Fake;
   let emit: ReturnType<typeof mock>;
   let observer: ReturnType<typeof createTreeObserver>;
+  const calls = () => emit.mock.calls.map(([kind, payload]) => [kind, payload]);
 
   beforeEach(() => {
     jest.useFakeTimers();
@@ -90,7 +91,30 @@ describe('tree observer', () => {
     expect(emit).not.toHaveBeenCalled();
     jest.advanceTimersByTime(1);
 
-    expect(emit.mock.calls).toEqual([['tree-changed', { added: [getId(child)], removed: [] }]]);
+    expect(calls()).toEqual([['tree-changed', { added: [getId(child)], removed: [] }]]);
+  });
+
+  it('walks each controller once per burst and hands the added controllers to emit', () => {
+    let reads = 0;
+    const counted = (c: Fake) => {
+      let children = c.children;
+      Object.defineProperty(c, 'children', { get: () => (reads++, children), set: (v) => (children = v) });
+    };
+    const kids = Array.from({ length: 199 }, (_, i) => ce(`item-${i}`, root));
+    root.children = kids;
+    [root, ...kids].forEach(counted);
+    observer.setActive(true);
+    const added = ce('added', root);
+    counted(added);
+    root.children = [...kids, added];
+    reads = 0;
+    fire(root.host);
+    jest.advanceTimersByTime(100);
+
+    expect(reads).toBe(201);
+    const [, payload, controllers] = emit.mock.calls[0];
+    expect(payload).toEqual({ added: [getId(added)], removed: [] });
+    expect(controllers.map(getId)).toEqual([getId(added)]);
   });
 
   it('emits nothing when the id set is unchanged', () => {
@@ -111,7 +135,7 @@ describe('tree observer', () => {
     vm.fulfilled.view.isActive = true;
     fire(root.host);
     jest.advanceTimersByTime(100);
-    expect(emit.mock.calls).toEqual([['tree-changed', { added: [], removed: [] }]]);
+    expect(calls()).toEqual([['tree-changed', { added: [], removed: [] }]]);
   });
 
   it('emits nothing while inactive', () => {
@@ -137,12 +161,12 @@ describe('tree observer', () => {
     shadow.appendChild(inner.host);
     fire(shadow);
     jest.advanceTimersByTime(100);
-    expect(emit.mock.calls.at(-1)).toEqual(['tree-changed', { added: [getId(inner)], removed: [] }]);
+    expect(calls().at(-1)).toEqual(['tree-changed', { added: [getId(inner)], removed: [] }]);
 
     card.host.remove();
     fire(root.host);
     jest.advanceTimersByTime(100);
-    expect(emit.mock.calls.at(-1)).toEqual(['tree-changed', { added: [], removed: [getId(card), getId(inner)] }]);
+    expect(calls().at(-1)).toEqual(['tree-changed', { added: [], removed: [getId(card), getId(inner)] }]);
     expect(live(shadow)).toHaveLength(0);
   });
 });
@@ -182,7 +206,7 @@ describe('tree observer on Aurelia 1', () => {
     routerView.container.viewSlot.children = [{ controllers: [about] }];
     fire(host);
     jest.advanceTimersByTime(150);
-    expect(emit).toHaveBeenCalledWith('tree-changed', { added: [getId(about)], removed: [getId(home)] });
+    expect(emit).toHaveBeenCalledWith('tree-changed', { added: [getId(about)], removed: [getId(home)] }, undefined);
   });
 
   it("starts observing an app that composes after activation once refresh() is called", () => {
@@ -203,7 +227,7 @@ describe('tree observer on Aurelia 1', () => {
     ready = true;
     observer.refresh();
     jest.advanceTimersByTime(150);
-    expect(emit).toHaveBeenCalledWith("tree-changed", { added: [getId(app)], removed: [] });
+    expect(emit).toHaveBeenCalledWith('tree-changed', { added: [getId(app)], removed: [] }, undefined);
     expect(live(host)).toHaveLength(1);
   });
 
@@ -233,7 +257,7 @@ describe('tree observer on Aurelia 1', () => {
     card.view.controllers.push(item);
     fire(shadow);
     jest.advanceTimersByTime(150);
-    expect(emit).toHaveBeenCalledWith('tree-changed', { added: [getId(item)], removed: [] });
+    expect(emit).toHaveBeenCalledWith('tree-changed', { added: [getId(item)], removed: [] }, undefined);
     observer.setActive(false);
     expect(live(shadow)).toHaveLength(0);
   });
