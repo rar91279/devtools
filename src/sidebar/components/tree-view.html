@@ -1,6 +1,6 @@
 <div ref="body" class="tree-body" virtual.class="virtual" role="tree" aria-label.bind="label" aria-busy.bind="busy" tabindex.attr="bodyTabIndex" focus.trigger="onBodyFocus()" keydown.trigger="onKeydown($event)">
   <div if.bind="virtual" class="tree-spacer" role="none" aria-hidden="true" style="height: ${totalHeight}px"></div>
-  <div class="tree-window" role="none" style="top: ${topSpacer}px">
+  <div ref="rowsWindow" class="tree-window" role="none" style="top: ${topSpacer}px">
     <div repeat.for="row of windowRows; key: id"
          id="tree-${row.id}"
          highlight-source.bind="row.highlightId"

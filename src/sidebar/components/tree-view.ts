@@ -1,5 +1,6 @@
 import { bindable, INode, queueTask, resolve } from 'aurelia';
 import { textMatcher, TextMatcher } from '../text-match';
+import { VIRTUAL_MIN_ROWS, windowOf } from '../virtual-window';
 
 export interface TreeBadge {
   text: string;
@@ -59,8 +60,6 @@ interface Place {
 }
 
 const TYPE_AHEAD_RESET_MS = 500;
-const VIRTUAL_MIN_ROWS = 300;
-const OVERSCAN = 20;
 const FALLBACK_ROW_PX = 20;
 
 function scrollerOf(body: HTMLElement): HTMLElement {
@@ -105,6 +104,7 @@ export class TreeView {
   range = { start: 0, end: 0 };
   rowHeight = FALLBACK_ROW_PX;
   body: HTMLElement | null = null;
+  rowsWindow: HTMLElement | null = null;
 
   private positions = new Map<string, number>();
   private scroller: HTMLElement | null = null;
@@ -130,6 +130,8 @@ export class TreeView {
     if (typeof ResizeObserver !== 'undefined') {
       this.resizeObserver = new ResizeObserver(this.onScroll);
       this.resizeObserver.observe(this.scroller);
+      // a font size or zoom change resizes the rendered rows
+      if (this.rowsWindow) this.resizeObserver.observe(this.rowsWindow);
     }
     this.updateWindow();
   }
@@ -289,7 +291,6 @@ export class TreeView {
     return body.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
   }
 
-  // shortcut: re-measured on each window update, so a font-size change applies on the next scroll; add a ResizeObserver on a row if that lags visibly
   private measureRow(): number {
     const measured = this.body?.querySelector<HTMLElement>('.tree-node')?.offsetHeight;
     if (measured) this.rowHeight = measured;
@@ -304,8 +305,7 @@ export class TreeView {
     }
     const height = this.measureRow();
     const top = (this.scroller?.scrollTop ?? 0) - this.bodyOffset();
-    const start = Math.min(count, Math.max(0, Math.floor(top / height) - OVERSCAN));
-    const end = Math.min(count, Math.max(start, Math.ceil((top + (this.scroller?.clientHeight ?? 0)) / height) + OVERSCAN));
+    const { start, end } = windowOf(count, top, this.scroller?.clientHeight ?? 0, height);
     if (start !== this.range.start || end !== this.range.end) this.range = { start, end };
   }
 

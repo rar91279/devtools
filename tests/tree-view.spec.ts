@@ -428,6 +428,37 @@ describe('tree-view virtualisation', () => {
     await tearDown();
   });
 
+  it('re-measures the rows when the rendered rows change size', async () => {
+    const observers: Array<{ cb: () => void; watched: Element[] }> = [];
+    const original = globalThis.ResizeObserver;
+    globalThis.ResizeObserver = class {
+      watched: Element[] = [];
+      constructor(readonly cb: () => void) {
+        observers.push(this);
+      }
+      observe(el: Element) {
+        this.watched.push(el);
+      }
+      disconnect() {}
+      unobserve() {}
+    } as unknown as typeof ResizeObserver;
+    try {
+      const { appHost, tearDown } = await render(many(1999));
+      await viewport(appHost, 200);
+      const rowsWindow = appHost.querySelector('.tree-window')!;
+      const watcher = observers.find((o) => o.watched.includes(rowsWindow))!;
+      expect(watcher).toBeDefined();
+      for (const el of rows(appHost)) Object.defineProperty(el, 'offsetHeight', { configurable: true, value: 24 });
+      watcher.cb();
+      await frame();
+      await tasksSettled();
+      expect(spacers(appHost)[0].style.height).toBe(`${2000 * 24}px`);
+      await tearDown();
+    } finally {
+      globalThis.ResizeObserver = original;
+    }
+  });
+
   it('does not rebuild the rows while scrolling', async () => {
     const { appHost, app, tearDown } = await render(many(1999));
     await viewport(appHost, 200);
