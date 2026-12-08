@@ -8,8 +8,8 @@ const INSPECTOR = '#panel-components inspector-view';
 const ROWS = (name: string) => `[...document.querySelectorAll('[role=treeitem]')].filter((r) => r.querySelector('.node-name').textContent.trim() === ${js(name)})`;
 const sectionHeader = (title: string, scope = INSPECTOR) =>
   `[...document.querySelectorAll(${js(`${scope} .section-header`)})].find((h) => h.querySelector('.section-title')?.textContent.trim() === ${js(title)})`;
-const rowValue = (section: string, name: string) =>
-  `[...(${sectionHeader(section)}?.closest('section')?.querySelectorAll('.property-row') ?? [])].find((r) => r.querySelector('.property-name')?.textContent.trim() === ${js(name)})?.querySelector('.property-value')?.textContent.trim()`;
+const rowValue = (section: string, name: string, scope = INSPECTOR) =>
+  `[...(${sectionHeader(section, scope)}?.closest('section')?.querySelectorAll('.property-row') ?? [])].find((r) => r.querySelector('.property-name')?.textContent.trim() === ${js(name)})?.querySelector('.property-value')?.textContent.trim()`;
 const frameLabels = (scope: string) => `[...document.querySelectorAll(${js(`${scope} .scope-chain .scope-label`)})].map((l) => l.textContent.trim())`;
 const FRAME_LABELS = frameLabels(INSPECTOR);
 
@@ -90,7 +90,7 @@ test.describe('Scope chain in real DevTools', () => {
     panel.close();
   });
 
-  test('Aurelia 2 Elements selection of the second team div: Scope chain starts at its repeat item', async () => {
+  test('Aurelia 2 Elements selection of the second team div: Repeat context has its team and Scope chain starts at its repeat item', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4173/?scopes');
     await expect(app.locator('.team').nth(1)).toBeVisible();
@@ -98,6 +98,8 @@ test.describe('Scope chain in real DevTools', () => {
     const sidebar = await connectSidebar(port);
     const pane = 'sidebar-app inspector-view';
     await expect.poll(() => sidebar.eval<string>(`document.querySelector('${pane} .component-name')?.textContent.trim()`), { timeout: 10000 }).toBe('app');
+    await expect.poll(() => sidebar.eval<string>(rowValue('Repeat context', '$index', pane))).toBe('1');
+    expect(await sidebar.eval<string>(rowValue('Repeat context', 'team', pane))).toContain('Docs');
     await expandScopeChain(sidebar, pane);
     await expect.poll(async () => (await sidebar.eval<string[]>(frameLabels(pane)))[0]).toBe('repeat.for="team of teams" · item 2 of 2');
     devtools.close();
@@ -119,7 +121,7 @@ test.describe('Scope chain in real DevTools', () => {
     panel.close();
   });
 
-  test('Aurelia 1 Elements selection of a message-log li: Scope chain starts at its repeat item', async () => {
+  test('Aurelia 1 Elements selection of a message-log li: Repeat context has its message and Scope chain starts at its repeat item', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4175/about');
     await expect(app.locator('message-log')).toBeVisible();
@@ -133,6 +135,8 @@ test.describe('Scope chain in real DevTools', () => {
     const sidebar = await connectSidebar(port);
     const pane = 'sidebar-app inspector-view';
     await expect.poll(() => sidebar.eval<string>(`document.querySelector('${pane} .component-name')?.textContent.trim()`), { timeout: 10000 }).toBe('message-log');
+    await expect.poll(() => sidebar.eval<string>(rowValue('Repeat context', '$index', pane))).toBe('1');
+    expect(await sidebar.eval<string>(rowValue('Repeat context', 'message', pane))).toBeTruthy();
     await expandScopeChain(sidebar, pane);
     await expect.poll(async () => (await sidebar.eval<string[]>(frameLabels(pane))).slice(0, 2)).toEqual(['repeat.for="message of messages" · item 2 of 2', 'message-log view-model']);
     expect(await sidebar.eval<string>(`document.querySelector('${pane} .scope-intro')?.textContent.trim()`)).toBe('Bindings on <li> look up names in these scopes, nearest first.');
