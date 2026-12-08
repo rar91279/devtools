@@ -172,6 +172,16 @@ describe('InspectorView', () => {
       expect(view.filtered.attributes.shown).toBe(true);
     });
 
+    it('filters computed rows by name only, since their value is not shown', () => {
+      view.computedProperties = [
+        { name: 'fullName', value: 'Alice Smith', hasGetter: true, hasSetter: false },
+        { name: 'smithCount', value: 2, hasGetter: true, hasSetter: false },
+      ];
+      view.propertyFilter = 'smith';
+      expect(view.filtered.computed.rows.map((row: { name: string }) => row.name)).toEqual(['smithCount']);
+      expect(view.filtered.computed.count).toBe('1 of 2');
+    });
+
     it('previewRows', () => {
       expect(view.previewRows({ a: 1 })).toEqual([{ key: 'a', value: '1' }]);
       expect(view.previewRows(undefined)).toEqual([]);

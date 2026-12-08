@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Property filter
-The inspector SHALL show a filter field above its sections on both surfaces (placeholder and `aria-label` "Filter properties", the shared `search-input filter-input` look). A non-empty filter SHALL keep only rows whose property name or shown one-line value contains the text, case-insensitively, in Bindables, Properties, Repeat context, Controller, Custom attributes and Computed.
+The inspector SHALL show a filter field above its sections on both surfaces (placeholder and `aria-label` "Filter properties", the shared `search-input filter-input` look). A non-empty filter SHALL keep only rows whose property name or shown one-line value contains the text, case-insensitively, in Bindables, Properties, Repeat context, Controller, Custom attributes and Computed. Computed rows show no value, so they match by name only.
 
 #### Scenario: Filter by name
 - **WHEN** a component has bindables `value` and `label` and property `count`, and the user types `val`

@@ -313,7 +313,7 @@ is remembered and shared by both surfaces.
 
 **Filter** above the sections narrows the property rows by name or shown value
 (case-insensitive) in Bindables, Properties, Repeat context, Controller, Custom
-attributes and Computed. Section headers then show `n of m` and sections without
+attributes and Computed (by name only, as Computed rows show no value). Section headers then show `n of m` and sections without
 a match are hidden. Internals opens while you filter, so matching Controller and
 Computed rows show. Updates, Route, Slots, Lifecycle hooks, Reactivity,
 Dependency injection, Definition and Template are hidden until the filter is

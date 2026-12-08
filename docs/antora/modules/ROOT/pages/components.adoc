@@ -110,7 +110,7 @@ The sections below the header appear when the component has data for them, in th
 Internals is one collapsed group for the framework details: Controller, Lifecycle hooks, Computed, Reactivity, Dependency injection, Definition and Template.
 Each section and the Internals group can be collapsed, and the open or closed state is remembered and shared by both surfaces.
 
-*Filter* above the sections narrows the property rows by name or shown value (case-insensitive) in Bindables, Properties, Repeat context, Controller, Custom attributes and Computed.
+*Filter* above the sections narrows the property rows by name or shown value (case-insensitive) in Bindables, Properties, Repeat context, Controller, Custom attributes and Computed. Computed rows show no value, so they match by name only.
 Section headers then show `n of m` and sections without a match are hidden.
 Internals opens while you filter, so matching Controller and Computed rows show.
 Updates, Route, Slots, Lifecycle hooks, Reactivity, Dependency injection, Definition and Template are hidden until the filter is empty; Evaluate stays.

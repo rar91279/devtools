@@ -220,13 +220,17 @@ export interface FilteredSections {
   attributes: FilteredSection<IControllerInfo>;
 }
 
-function matching<T extends Named>(rows: T[] | undefined, query: string): T[] {
-  return (rows ?? []).filter((row) => propertyMatches(row, query));
+type Matcher = (row: Named, query: string) => boolean;
+
+const nameMatches: Matcher = (row, query) => row.name.toLowerCase().includes(query);
+
+function matching<T extends Named>(rows: T[] | undefined, query: string, matches: Matcher = propertyMatches): T[] {
+  return (rows ?? []).filter((row) => matches(row, query));
 }
 
-function section<T extends Named>(rows: T[] | undefined, query: string): FilteredSection<T> {
+function section<T extends Named>(rows: T[] | undefined, query: string, matches?: Matcher): FilteredSection<T> {
   const all = rows ?? [];
-  const kept = query ? matching(all, query) : all;
+  const kept = query ? matching(all, query, matches) : all;
   return { rows: kept, count: query ? `${kept.length} of ${all.length}` : String(all.length), shown: kept.length > 0 };
 }
 
@@ -849,7 +853,7 @@ export class InspectorView {
       : this.attributes;
     const attributeTotal = this.attributes.reduce((total, attr) => total + (attr.bindables?.length ?? 0), 0);
     const attributeKept = attributes.reduce((total, attr) => total + (attr.bindables?.length ?? 0), 0);
-    const computed = section(this.computedProperties, query);
+    const computed = section(this.computedProperties, query, nameMatches);
     const sections = {
       bindables: section(this.component?.bindables, query),
       properties: section(this.component?.properties, query),
