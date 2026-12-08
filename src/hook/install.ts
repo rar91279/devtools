@@ -298,7 +298,8 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   });
   // An Elements selection that is not a component: v2 starts in the innermost synthetic view holding the node
   function nodeScopeChain(nodeId: string) {
-    const node = document.querySelector(nodeId.split('::')[0]);
+    // The dom paths start "html > html:nth-of-type(1)", which no selector matches
+    const node = document.querySelector(nodeId.split('::')[0].replace(/^html > (?=html)/, ''));
     let element = node;
     while (element && !element['$au']?.['au:resource:custom-element'] && !v1Refs(element)?.controller) element = element.parentElement;
     if (!node || !element) return { error: 'No Aurelia component holds this element.' };

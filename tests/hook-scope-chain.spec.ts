@@ -311,6 +311,7 @@ describe('hook Repeat context and getScopeChain', () => {
     const hooks = install(undefined as any).hooks as any;
     const labels = (nodeId: string) => hooks.getScopeChain({ nodeId }).frames.map((f: any) => f.label);
     expect(labels('#s1::')).toEqual(['repeat.for="user of users" · item 2 of 3', 'app view-model']);
+    expect(labels('html > html:nth-of-type(1) > body:nth-of-type(1) > app:nth-of-type(1) > div:nth-of-type(2) > span:nth-of-type(1)::')).toEqual(['repeat.for="user of users" · item 2 of 3', 'app view-model']);
     expect(hooks.getScopeChain({ nodeId: '#s1::' }).frames[0].rows.map((r: any) => r.name)).toEqual(['user', '$index']);
     expect(labels('#outside::')).toEqual(['app view-model']);
   });
