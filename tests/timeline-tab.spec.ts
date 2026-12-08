@@ -792,6 +792,40 @@ describe('timeline-tab keyboard', () => {
     await tearDown();
   });
 
+  const watchScroll = (list: HTMLElement, start: number) => {
+    const scroll = { top: start, writes: 0 };
+    Object.defineProperty(list, 'scrollTop', { get: () => scroll.top, set: (v: number) => ((scroll.writes += 1), (scroll.top = v)), configurable: true });
+    return scroll;
+  };
+
+  it('keeps rows that arrive while hidden without scrolling, and shows the newest when shown again', async () => {
+    const { appHost, shell, tab, tearDown } = await withRows(2);
+    const scroll = watchScroll(q(appHost, '.timeline-list')!, 0);
+    tab.onTabActive(false);
+    shell.push(row(), row(), row(), row(), row({ title: 'newest' }));
+    await settle();
+    expect(tab.items).toHaveLength(7);
+    expect([scroll.writes, tab.newCount]).toEqual([0, 0]);
+    tab.onTabActive(true);
+    await settle();
+    expect(scroll.writes).toBe(1);
+    expect(options(appHost)[0].getAttribute('aria-label')).toContain('newest');
+    await tearDown();
+  });
+
+  it('keeps the place of a list scrolled down while hidden and offers the rows that arrived', async () => {
+    const { appHost, shell, tab, tearDown } = await withRows(5);
+    const scroll = watchScroll(q(appHost, '.timeline-list')!, 100);
+    tab.onTabActive(false);
+    shell.push(row(), row(), row());
+    await settle();
+    expect(tab.newCount).toBe(0);
+    tab.onTabActive(true);
+    await settle();
+    expect([scroll.writes, scroll.top, tab.newCount]).toEqual([0, 100, 3]);
+    await tearDown();
+  });
+
   it('keeps the selection and focus on the same row when newer rows arrive above it', async () => {
     const { appHost, shell, tearDown } = await withRows(3);
     key(options(appHost)[0], 'ArrowDown');

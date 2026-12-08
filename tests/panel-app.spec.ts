@@ -206,7 +206,7 @@ describe('PanelApp', () => {
   it('routes open-panel requests for the inspected tab through selectComponent', () => {
     app.attaching();
     app.activeTab = 'router';
-    const tab = { selectComponent: mock() };
+    const tab = { selectComponent: mock(), onTabActive: mock() };
     app.componentsTab = tab;
     handlers['au-devtools:open-panel']({ type: 'au-devtools:open-panel', tabId: 7, componentId: 'c7' });
     expect(app.activeTab).toBe('components');
@@ -243,6 +243,26 @@ describe('PanelApp', () => {
     app.servicesTab = tab;
     await app.showRegistration('aui-9', 'leaf-card', 'AuthService');
     expect(tab.showRegistration.mock.calls).toEqual([[{ containerId: 'aui-3', own: true }, 'AuthService']]);
+  });
+
+  it('tells the Components and Timeline tabs whether they are shown', () => {
+    const components = { onTabActive: mock() };
+    const timeline = { onTabActive: mock(), onBufferSizeChanged: mock(), showMoment: mock() };
+    app.componentsTab = components as any;
+    app.timelineTab = timeline;
+    const last = () => [components.onTabActive.mock.calls.at(-1)?.[0], timeline.onTabActive.mock.calls.at(-1)?.[0]];
+    app.activeTab = 'timeline';
+    expect(last()).toEqual([false, true]);
+    app.activeTab = 'components';
+    expect(last()).toEqual([true, false]);
+    app.openSettings(null);
+    expect(last()).toEqual([false, false]);
+    app.closeSettings();
+    expect(last()).toEqual([true, false]);
+    app.setVisible(false);
+    expect(last()).toEqual([false, false]);
+    app.setVisible(true);
+    expect(last()).toEqual([true, false]);
   });
 
   it('tells the Services tab when the active tab changes', () => {
@@ -286,7 +306,7 @@ describe('PanelApp', () => {
   });
 
   it('shows a Store moment in the Timeline tab', () => {
-    const tab = { showMoment: mock(), onBufferSizeChanged: mock() };
+    const tab = { showMoment: mock(), onBufferSizeChanged: mock(), onTabActive: mock() };
     app.timelineTab = tab;
     app.showTimelineAt(1234.5);
     expect(app.activeTab).toBe('timeline');
@@ -830,7 +850,7 @@ describe('PanelApp timeline hooks', () => {
   });
 
   it('opens the settings on a field and forwards buffer size changes to the timeline tab', () => {
-    app.timelineTab = { onBufferSizeChanged: mock() };
+    app.timelineTab = { onBufferSizeChanged: mock(), onTabActive: mock() };
     app.openSettings('timeline-buffer-size');
     app.applySetting('bufferSize', 250);
     expect([app.settingsOpen, app.settingsFocus]).toEqual([true, 'timeline-buffer-size']);

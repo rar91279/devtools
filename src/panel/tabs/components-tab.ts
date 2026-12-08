@@ -33,7 +33,7 @@ export interface PendingStarts {
   now: number;
 }
 
-export type ComponentsShell = DevtoolsShell & { componentsTab?: ComponentsTab | null; pendingComponentId?: string | null };
+export type ComponentsShell = DevtoolsShell & { componentsTab?: ComponentsTab | null; pendingComponentId?: string | null; activeTab?: string };
 
 const BADGE_WORDS: Record<string, TreeBadge> = {
   containerless: { text: 'no host element', word: 'no host element', alias: 'containerless', title: 'Renders without a host element' },
@@ -189,6 +189,9 @@ export class ComponentsTab {
   private readonly recentTimers = new Set<ReturnType<typeof setTimeout>>();
   private pendingTicker: ReturnType<typeof setInterval> | null = null;
   private hidden = false;
+  /** Shown tab of a shown panel; while false a tree change only marks the tree out of date */
+  private active = true;
+  private treeStale = false;
   private unsubscribers: Array<() => void> = [];
   private readonly onVisibility = (event: Event) => {
     this.hidden = (event as CustomEvent<PanelVisibilityDetail>).detail?.visible === false;
@@ -203,12 +206,13 @@ export class ComponentsTab {
   activate(shell: ComponentsShell): void {
     this.shell = shell;
     shell.componentsTab = this;
+    this.active = (shell.activeTab ?? 'components') === 'components';
     this.pendingSelection = shell.pendingComponentId ?? null;
     shell.pendingComponentId = null;
   }
 
   attaching(): void {
-    this.stopTreeListener = this.shell?.onTreeChanged(() => this.scheduleReload()) ?? null;
+    this.stopTreeListener = this.shell?.onTreeChanged(() => this.onTreeChanged()) ?? null;
     if (this.shell) {
       this.unsubscribers.push(
         this.shell.onUpdateCounts((counts, replace, last) => this.onUpdateCounts(counts, replace, last)),
@@ -246,6 +250,20 @@ export class ComponentsTab {
     for (const timer of [this.treeTimer, this.searchTimer, this.lookingTimer]) if (timer) clearTimeout(timer);
     this.treeTimer = this.searchTimer = this.lookingTimer = null;
     if (this.shell?.componentsTab === this) this.shell.componentsTab = null;
+  }
+
+  onTabActive(active: boolean): void {
+    this.active = active;
+    if (!active) return this.stopPendingTicker();
+    if (Object.keys(this.pendingStarts).length) this.setPendingStarts(this.pendingStarts);
+    if (!this.treeStale) return;
+    this.treeStale = false;
+    this.scheduleReload();
+  }
+
+  private onTreeChanged(): void {
+    if (this.active) this.scheduleReload();
+    else this.treeStale = true;
   }
 
   private scheduleReload(delay = TREE_CHANGED_DEBOUNCE_MS): void {
@@ -351,7 +369,7 @@ export class ComponentsTab {
     for (const { componentId } of settled) delete starts[componentId];
     this.setPendingStarts(starts);
     // A component waiting in binding() has not touched the DOM, so no tree-changed brought its row
-    if (pending.some(({ componentId }) => !this.parents.has(componentId))) this.scheduleReload();
+    if (pending.some(({ componentId }) => !this.parents.has(componentId))) this.onTreeChanged();
   }
 
   // One ticker while anything is pending, so the seconds in the badges count up
@@ -361,7 +379,7 @@ export class ComponentsTab {
     if (!Object.keys(starts).length) {
       this.stopPendingTicker();
       this.pendingOnly = false;
-    } else this.pendingTicker ??= setInterval(() => this.rebuildItems(), PENDING_TICK_MS);
+    } else if (this.active) this.pendingTicker ??= setInterval(() => this.rebuildItems(), PENDING_TICK_MS);
   }
 
   private stopPendingTicker(): void {

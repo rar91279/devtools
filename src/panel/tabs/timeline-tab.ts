@@ -67,6 +67,7 @@ export interface TimelineShell {
   timelineBufferSize: number;
   status: { version: number | null };
   timelineTab?: unknown;
+  activeTab?: string;
   onTimelineRows(listener: (rows: TimelineRow[]) => void): () => void;
   onPageNavigated(listener: () => void): () => void;
   selectComponent(componentId: string): void;
@@ -171,10 +172,15 @@ export class TimelineTab {
   private stopRows: (() => void) | null = null;
   private stopPage: (() => void) | null = null;
   private resumeTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Shown tab of a shown panel; while false rows are kept but nothing scrolls or counts */
+  private active = true;
+  private hiddenAtTop = true;
+  private hiddenRows = 0;
 
   activate(shell: TimelineShell): void {
     this.shell = shell;
     shell.timelineTab = this;
+    this.active = (shell.activeTab ?? 'timeline') === 'timeline';
     this.bufferSize = shell.timelineBufferSize;
     const off = readOffLayers();
     for (const layer of ALL_LAYERS) this.layerOn[layer] = !off.includes(layer);
@@ -574,8 +580,22 @@ export class TimelineTab {
     this.items.push(...added);
     if (this.selected) this.selected = added.find((item) => item.row.id === this.selected!.row.id) ?? this.selected;
     this.evict();
-    if (this.atTop) queueMicrotask(() => this.scrollToTop());
+    if (!this.active) this.hiddenRows += fresh.length;
+    else if (this.atTop) queueMicrotask(() => this.scrollToTop());
     else this.newCount += fresh.length;
+  }
+
+  onTabActive(active: boolean): void {
+    if (active === this.active) return;
+    this.active = active;
+    if (!active) {
+      this.hiddenAtTop = this.atTop;
+      this.hiddenRows = 0;
+      return;
+    }
+    if (!this.hiddenRows) return;
+    if (this.hiddenAtTop) queueMicrotask(() => this.scrollToTop());
+    else this.newCount += this.hiddenRows;
   }
 
   // A repeated warning comes again with its id and a new seq: its row moves to the top with the new count

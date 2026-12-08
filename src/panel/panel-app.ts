@@ -59,7 +59,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   pluginsTab: PluginsTab | null = null;
   pendingContainer: PendingContainer | null = null;
   timelineBufferSize = readPref(PREF_TIMELINE_BUFFER, parseBufferSize, DEFAULT_TIMELINE_BUFFER);
-  timelineTab: { onBufferSizeChanged(size: number): void; showMoment(t: number): void } | null = null;
+  timelineTab: { onBufferSizeChanged(size: number): void; showMoment(t: number): void; onTabActive(active: boolean): void } | null = null;
   profilerTab: { profile: ProfileSnapshotV3 | null; showMoment(t: number, navigation: boolean): void } | null = null;
   frames: InspectedFrame[] = [];
   /** url of the inspected iframe, null for the top frame */
@@ -246,6 +246,14 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.servicesTab?.onTabActive();
     this.messagingTab?.onTabActive();
     this.pluginsTab?.onTabActive();
+    this.syncShownTabs();
+  }
+
+  // Services and Messaging follow panel visibility themselves
+  private syncShownTabs(): void {
+    const shown = this.visible && !this.settingsOpen;
+    this.componentsTab?.onTabActive(shown && this.activeTab === 'components');
+    this.timelineTab?.onTabActive(shown && this.activeTab === 'timeline');
   }
 
   /** Cross-tab entry point from the Timeline: shows the Messaging tab filtered to one channel. */
@@ -307,6 +315,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
 
   setVisible(visible: boolean): void {
     this.visible = visible;
+    this.syncShownTabs();
     if (visible) {
       void this.refreshFrames();
       this.status.start();
