@@ -1,5 +1,5 @@
 import type { DefinitionInfo, WatchInfo } from '../shared/types';
-import { v1ComponentType } from './v1';
+import { v1Aliases, v1ComponentType } from './v1';
 
 type Controller = any;
 
@@ -21,7 +21,15 @@ function v1Dependencies(controller: Controller): string[] | null {
   const resources = controller.view?.resources;
   if (!resources) return null;
   if (!resources.parent) return [];
-  return V1_RESOURCE_MAPS.flatMap((field) => Object.keys(resources[field] ?? {}).filter((name) => resources[field][name] !== controller.behavior));
+  return V1_RESOURCE_MAPS.flatMap((field) => {
+    const map = resources[field] ?? {};
+    const own = new Map<unknown, string>();
+    for (const name in map) {
+      const entry = map[name];
+      if (entry !== controller.behavior && !own.has(entry)) own.set(entry, entry?.elementName ?? entry?.attributeName ?? name);
+    }
+    return [...own.values()];
+  });
 }
 
 const shadowMode = (uses: boolean, options: { mode?: string } | null | undefined): DefinitionInfo['shadow'] =>
@@ -40,7 +48,7 @@ export function definitionInfo(controller: Controller): DefinitionInfo | null {
     const isElement = !!behavior.elementName;
     return {
       name: String(behavior.elementName ?? behavior.attributeName ?? ''),
-      aliases: null,
+      aliases: isElement ? null : v1Aliases(behavior),
       containerless: isElement ? !!behavior.containerless : null,
       shadow: isElement ? shadowMode(!!behavior.usesShadowDOM, behavior.shadowDOMOptions) : null,
       // view.slots holds the emulated light-DOM slots; the compiler swaps those for anchors, so only native <slot>s remain in the template

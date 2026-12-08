@@ -86,6 +86,20 @@ describe('definitionInfo', () => {
     expect(definitionInfo({ behavior: { attributeName: 'highlight' }, view: { resources: own, slots: { a: {} } } })).toMatchObject({ dependencies: null, hasSlots: null });
   });
 
+  it('lists Aurelia 1 attribute aliases and counts an aliased require once', () => {
+    class Behavior {
+      aliases() {
+        throw new Error('prototype method');
+      }
+    }
+    expect(definitionInfo({ behavior: Object.assign(new Behavior(), { attributeName: 'highlight', aliases: ['hl'] }) })?.aliases).toEqual(['hl']);
+    expect(definitionInfo({ behavior: Object.assign(new Behavior(), { attributeName: 'plain' }) })?.aliases).toEqual([]);
+    expect(definitionInfo({ behavior: { elementName: 'counter' } })?.aliases).toBeNull();
+    const highlight = { attributeName: 'highlight', aliases: ['hl'] };
+    const own = { parent: {}, elements: {}, attributes: { hl: highlight, highlight }, valueConverters: {}, bindingBehaviors: {} };
+    expect(definitionInfo({ behavior: { elementName: 'card' }, view: { resources: own } })?.dependencies).toEqual(['highlight']);
+  });
+
   it('reports the Aurelia 1 class from behavior.target or the view-model', () => {
     class Counter {}
     expect(definitionInfo({ behavior: { elementName: 'counter', target: Counter } })?.hasType).toBe(true);

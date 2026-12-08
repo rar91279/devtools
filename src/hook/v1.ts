@@ -48,6 +48,12 @@ export const V1_FRAMEWORK_NAMES: ReadonlySet<string> = new Set([
   'TaskQueue', 'TemplatingBindingLanguage', 'TemplatingEngine', 'ViewCompiler', 'ViewEngine', 'ViewLocator', 'ViewResources',
   'aurelia-dom-boundary',
 ]);
+// HtmlBehaviorResource.prototype.aliases is a method that throws; only an own array holds aliases
+export const v1Aliases = (behavior: any): string[] => {
+  const value = behavior ? Object.getOwnPropertyDescriptor(behavior, 'aliases')?.value : undefined;
+  return Array.isArray(value) ? value.map(String) : [];
+};
+
 export const isV1ResourceName = (name: string): boolean => /(?:BindingBehavior|ValueConverter)$/.test(name);
 
 /** Observers the framework already created on an object: `$observers` on Aurelia 2, `__observers__` on Aurelia 1 */

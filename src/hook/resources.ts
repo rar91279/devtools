@@ -4,7 +4,7 @@ import { resolverMap, strategyOf } from './di';
 import { forEachResourceUse } from './expression';
 import { FRAMEWORK_NAMES } from './framework-names';
 import { viewsOf, walkRendered } from './tree';
-import { componentName, walkV1Owned } from './v1';
+import { componentName, v1Aliases, walkV1Owned } from './v1';
 
 type Controller = any;
 /** Who uses a resource: the component whose template holds the use, with a count; keyed by class (elements, attributes) or kind:name */
@@ -185,16 +185,17 @@ export function createResources(deps: ResourcesDeps) {
           seen.add(entry);
           const isBehavior = kind === 'element' || kind === 'attribute';
           const Type = isBehavior ? entry.target : entry.constructor;
-          const key = `${kind}:${name}@${ownerId || 'global'}`;
+          const rowName = String((isBehavior && (entry.elementName ?? entry.attributeName)) || name);
+          const key = `${kind}:${rowName}@${ownerId || 'global'}`;
           // a routed or root component's own view resources hold the component itself
           const local = owner && entry !== owner.behavior;
           rows.push({
             key,
             kind,
-            name,
-            aliases: [],
+            name: rowName,
+            aliases: kind === 'attribute' ? v1Aliases(entry) : [],
             ...(entry.liftsContent && { templateController: true as const }),
-            framework: !owner && V1_FRAMEWORK_RESOURCES.has(name),
+            framework: !owner && V1_FRAMEWORK_RESOURCES.has(rowName),
             className: classNameOf(Type),
             containerLabel: owner ? ownerName : 'Global resources',
             ...(local && { localTo: { componentId: ownerId, name: ownerName } }),

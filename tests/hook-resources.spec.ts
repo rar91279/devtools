@@ -165,6 +165,29 @@ describe('listResources on Aurelia 1', () => {
     expect(byName.highlight).toMatchObject({ framework: false, rendered: 0 });
     expect(byName.upper).toMatchObject({ className: 'UpperValueConverter', framework: false });
   });
+
+  it('names an aliased attribute by its attribute name and counts uses through the alias', () => {
+    class HighlightBehavior {
+      aliases() {
+        throw new Error('prototype method');
+      }
+    }
+    const highlight = Object.assign(new HighlightBehavior(), { target: Highlight1, attributeName: 'highlight', aliases: ['hl'] });
+    const plain = Object.assign(new HighlightBehavior(), { target: class Plain {}, attributeName: 'plain' });
+    const global = { elements: {}, attributes: { hl: highlight, highlight, plain }, valueConverters: {}, bindingBehaviors: {} };
+    const own = { parent: global, elements: {}, attributes: {}, valueConverters: {}, bindingBehaviors: {} };
+    const viaAlias = { behavior: highlight, view: { resources: own, controllers: [] } };
+    const app = { behavior: behavior(class App {}, { elementName: 'app' }), view: { resources: own, controllers: [viaAlias, { ...viaAlias }] } };
+    const record = { aurelia: { root: app, resources: global }, container: {}, host: null, version: 1 } as AppRecord;
+    const resources = setup([record]);
+    const list = resources.listResources();
+    if ('error' in list) throw new Error(list.error);
+    const attributes = list.rows.filter((r) => r.kind === 'attribute');
+    expect(attributes.map((r) => [r.name, r.aliases, r.key])).toEqual([['highlight', ['hl'], 'attribute:highlight@global'], ['plain', [], 'attribute:plain@global']]);
+    const usage = resources.getResourceUsage('attribute:highlight@global');
+    if ('error' in usage) throw new Error(usage.error);
+    expect(usage.total).toBe(2);
+  });
 });
 
 describe('resource usage on Aurelia 2', () => {
