@@ -39,7 +39,6 @@ const GROWTH_TITLE = 'More than in the previous snapshot. Growth on a first visi
 const TYPE_TITLE = 'Class name in this build (may be minified)';
 const MINIFIED_TITLE = 'Class names are minified in production builds';
 const NO_SUBSCRIBERS = 'Published with no subscribers';
-export const MESSAGE_POLL_MS = 500;
 export const MESSAGE_CAP = 500;
 const UNAVAILABLE = 'Not available in this Aurelia version.';
 
@@ -50,6 +49,7 @@ export interface MessagingShell {
   messagingTab?: MessagingTab | null;
   onNavigationEvents(listener: (events: HookEvent<RouterNavigationEvent>[]) => void): () => void;
   onPageNavigated(listener: () => void): () => void;
+  onMessagesLogged(listener: () => void): () => void;
   selectComponent(componentId: string): void;
   recordOrigins?: boolean;
   openSettings?(fieldId: string): void;
@@ -151,10 +151,12 @@ export class MessagingTab {
   private navigationTimer: ReturnType<typeof setTimeout> | null = null;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private retriesLeft = 0;
-  private pollTimer: ReturnType<typeof setTimeout> | null = null;
   private sinceSeq = 0;
   private live = false;
   private polling = false;
+  private pollAgain = false;
+  // The last read got no answer (a new page without the hook yet): read again once the page answers a snapshot
+  private logMissed = false;
   private unsubscribers: Array<() => void> = [];
   private readonly onVisibility = (event: Event) => {
     this.panelVisible = (event as CustomEvent<PanelVisibilityDetail>).detail?.visible !== false;
@@ -195,6 +197,7 @@ export class MessagingTab {
       this.unsubscribers.push(
         shell.onNavigationEvents((events) => this.onNavigation(events)),
         shell.onPageNavigated(() => this.onPageNavigated()),
+        shell.onMessagesLogged(() => this.onMessagesLogged()),
       );
     }
     window.addEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
@@ -210,8 +213,8 @@ export class MessagingTab {
     this.unsubscribers = [];
     window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
     window.removeEventListener('keydown', this.onShortcut, true);
-    for (const timer of [this.loadingTimer, this.navigationTimer, this.retryTimer, this.pollTimer]) if (timer) clearTimeout(timer);
-    this.loadingTimer = this.navigationTimer = this.retryTimer = this.pollTimer = null;
+    for (const timer of [this.loadingTimer, this.navigationTimer, this.retryTimer]) if (timer) clearTimeout(timer);
+    this.loadingTimer = this.navigationTimer = this.retryTimer = null;
     if (this.shell?.messagingTab === this) this.shell.messagingTab = null;
   }
 
@@ -233,13 +236,15 @@ export class MessagingTab {
       if (this.pollsLog) void this.pollMessages();
     } else {
       this.clearTimers();
-      this.stopPolling();
     }
   }
 
-  private stopPolling(): void {
-    if (this.pollTimer) clearTimeout(this.pollTimer);
-    this.pollTimer = null;
+  private get readsLog(): boolean {
+    return this.live && this.isVisible && this.pollsLog;
+  }
+
+  private onMessagesLogged(): void {
+    if (this.readsLog) void this.pollMessages();
   }
 
   private clearTimers(): void {
@@ -258,7 +263,6 @@ export class MessagingTab {
   }
 
   subTabChanged(): void {
-    this.stopPolling();
     this.syncVisibility();
   }
 
@@ -293,13 +297,17 @@ export class MessagingTab {
   // Message log: the hook records while the panel is open; the visible Messages view reads what is new
 
   async pollMessages(): Promise<void> {
-    this.stopPolling();
-    // One read at a time, so two reads from the same seq never add a message twice
-    if (this.polling) return;
+    // One read at a time, so two reads from the same seq never add a message twice; a notice during it reads once more after
+    if (this.polling) {
+      this.pollAgain = true;
+      return;
+    }
     this.polling = true;
+    let answered = false;
     try {
       const result = await this.debugHost.getMessageLog(this.sinceSeq);
       if (result && !isHookCallError(result) && Array.isArray(result.entries)) {
+        answered = true;
         if (result.recording === this.paused) void this.debugHost.configureMessageLog({ recording: !this.paused });
         const fresh = result.entries.filter((entry) => entry.seq > this.sinceSeq);
         if (fresh.length) {
@@ -309,12 +317,14 @@ export class MessagingTab {
         }
       }
     } catch {
-      // The page is navigating or the hook is not there yet; the next read tries again
+      // The page is navigating or the hook is not there yet; the next snapshot answer reads again
     } finally {
       this.polling = false;
+      this.logMissed = !answered;
     }
-    if (this.live && this.isVisible && this.pollsLog && !this.pollTimer) {
-      this.pollTimer = setTimeout(() => void this.pollMessages(), MESSAGE_POLL_MS);
+    if (this.pollAgain) {
+      this.pollAgain = false;
+      if (this.readsLog) await this.pollMessages();
     }
   }
 
@@ -442,8 +452,7 @@ export class MessagingTab {
   togglePause(): void {
     this.paused = !this.paused;
     void this.debugHost.configureMessageLog({ recording: !this.paused });
-    if (!this.pollsLog) this.stopPolling();
-    else if (this.isVisible) void this.pollMessages();
+    if (!this.paused && this.readsLog) void this.pollMessages();
     this.announcer.announce(this.paused ? 'Message recording paused' : 'Message recording resumed');
   }
 
@@ -459,6 +468,7 @@ export class MessagingTab {
     await this.debugHost.clearMessageLog();
     this.messages = [];
     this.selectedSeq = null;
+    if (this.readsLog) void this.pollMessages();
     this.announcer.announce('Messages cleared');
   }
 
@@ -762,6 +772,7 @@ export class MessagingTab {
       return;
     }
     this.retriesLeft = 0;
+    if (answered && this.logMissed && this.readsLog) void this.pollMessages();
     if (isHookCallError(result)) {
       this.snapshotError = result.error;
       return;

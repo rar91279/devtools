@@ -466,6 +466,18 @@ describe('SidebarApp', () => {
       expect(listener.mock.calls).toEqual([[[action], 3]]);
     });
 
+    it('tells message listeners once per batch with a message-logged event or dropped events', () => {
+      const listener = mock();
+      const stop = app.onMessagesLogged(listener);
+      const logged = { kind: 'message-logged', seq: 1, t: 0, payload: { seq: 4 } };
+      app.onHookEvents([logged, logged] as any, 0);
+      app.onHookEvents([{ kind: 'timeline', seq: 2, t: 0, payload: {} }], 0);
+      app.onHookEvents([{ kind: 'timeline', seq: 3, t: 0, payload: {} }], 2);
+      stop();
+      app.onHookEvents([logged] as any, 0);
+      expect(listener).toHaveBeenCalledTimes(2);
+    });
+
     it('hands pending and settled activations to activation listeners in one call per batch', () => {
       const listener = mock();
       const stop = app.onActivations(listener);

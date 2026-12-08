@@ -3,7 +3,7 @@ import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { DI, IPlatform, PLATFORM, Registration } from 'aurelia';
-import { MessagingTab, LOADING_DELAY_MS, MESSAGE_POLL_MS, NAVIGATION_COALESCE_MS, PREF_MESSAGING_FRAMEWORK } from '@/panel/tabs/messaging-tab';
+import { MessagingTab, LOADING_DELAY_MS, NAVIGATION_COALESCE_MS, PREF_MESSAGING_FRAMEWORK } from '@/panel/tabs/messaging-tab';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import { HighlightSource } from '@/sidebar/components/highlight-source';
@@ -65,6 +65,7 @@ function makeHost(snapshot: unknown = snap()) {
 function makeShell() {
   const navigation = new Set<(events: HookEvent<RouterNavigationEvent>[]) => void>();
   const pages = new Set<() => void>();
+  const logged = new Set<() => void>();
   return {
     status: { version: 2 as number | null },
     activeTab: 'messaging',
@@ -80,6 +81,11 @@ function makeShell() {
     navigate: (channel = 'au:router:navigation-end') =>
       navigation.forEach((fn) => fn([{ kind: 'navigation', seq: 1, t: 0, payload: { channel, id: 1, instructions: '', trigger: null } }])),
     pageNavigated: () => pages.forEach((fn) => fn()),
+    onMessagesLogged: mock((fn: () => void) => {
+      logged.add(fn);
+      return () => logged.delete(fn);
+    }),
+    messagesLogged: () => logged.forEach((fn) => fn()),
     selectComponent: mock((_id: string) => undefined),
   };
 }
@@ -717,42 +723,96 @@ describe('MessagingTab freshness', () => {
     expect(host.getMessagingSnapshot).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps reading the message log every 500 ms, also after a snapshot read, and stops while hidden', async () => {
+  it('makes no message log read while idle, one per notice, and none while hidden', async () => {
     host.getMessageLog.mockClear();
     await tab.refresh();
-    jest.advanceTimersByTime(MESSAGE_POLL_MS);
+    jest.advanceTimersByTime(5000);
     await flush();
-    jest.advanceTimersByTime(MESSAGE_POLL_MS);
+    expect(host.getMessageLog).not.toHaveBeenCalled();
+    shell.messagesLogged();
     await flush();
-    expect(host.getMessageLog.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(host.getMessageLog).toHaveBeenCalledTimes(1);
     shell.activeTab = 'timeline';
     tab.onTabActive();
     host.getMessageLog.mockClear();
-    jest.advanceTimersByTime(MESSAGE_POLL_MS * 4);
+    shell.messagesLogged();
+    jest.advanceTimersByTime(5000);
     await flush();
     expect(host.getMessageLog).not.toHaveBeenCalled();
+    shell.activeTab = 'messaging';
+    tab.onTabActive();
+    await flush();
+    expect(host.getMessageLog).toHaveBeenCalledTimes(1);
   });
 
-  it('reads the snapshot once per poll with new messages while Subscribers is shown and recording', async () => {
+  it('reads once more after a read when a notice arrives during it', async () => {
+    let release = () => {};
+    host.getMessageLog.mockClear();
+    host.getMessageLog.mockImplementationOnce(() => new Promise((resolve) => (release = () => resolve({ entries: [], recording: true, dropped: 0 }))));
+    shell.messagesLogged();
+    shell.messagesLogged();
+    shell.messagesLogged();
+    await flush();
+    expect(host.getMessageLog).toHaveBeenCalledTimes(1);
+    release();
+    await flush();
+    await flush();
+    expect(host.getMessageLog).toHaveBeenCalledTimes(2);
+    jest.advanceTimersByTime(5000);
+    await flush();
+    expect(host.getMessageLog).toHaveBeenCalledTimes(2);
+  });
+
+  it('reads the log once on page navigation, Clear and Resume', async () => {
+    host.getMessageLog.mockClear();
+    shell.pageNavigated();
+    await flush();
+    expect(host.getMessageLog).toHaveBeenCalledTimes(1);
+    await tab.clearMessages();
+    await flush();
+    expect(host.getMessageLog).toHaveBeenCalledTimes(2);
+    tab.togglePause();
+    await flush();
+    expect(host.getMessageLog).toHaveBeenCalledTimes(2);
+    tab.togglePause();
+    await flush();
+    expect(host.getMessageLog).toHaveBeenCalledTimes(3);
+  });
+
+  it('reads the log again once the new page answers when the navigation read found no hook', async () => {
+    host.getMessageLog.mockImplementationOnce(async () => ({ error: 'unavailable' }));
+    host.getMessagingSnapshot.mockImplementationOnce(async () => ({ error: 'Operation failed: Inspected target navigated or closed' }));
+    host.getMessageLog.mockClear();
+    shell.pageNavigated();
+    await flush();
+    expect(host.getMessageLog).toHaveBeenCalledTimes(1);
+    jest.advanceTimersByTime(NAVIGATION_RETRY_MS);
+    await flush();
+    await flush();
+    expect(host.getMessageLog).toHaveBeenCalledTimes(2);
+    expect(host.configureMessageLog).toHaveBeenLastCalledWith({ recording: true });
+  });
+
+  it('reads the snapshot once per read with new messages while Subscribers is shown and recording', async () => {
     tab.subTab = 'subscribers';
     await flush();
     let seq = 0;
     host.getMessageLog.mockImplementation(async (since?: number) => ({ entries: seq > (since ?? 0) ? [entry(seq, 'counter:changed')] : [], recording: true, dropped: 0 }));
     host.getMessagingSnapshot.mockClear();
-    jest.advanceTimersByTime(MESSAGE_POLL_MS);
+    shell.messagesLogged();
     await flush();
     expect(host.getMessagingSnapshot).not.toHaveBeenCalled();
     seq = 1;
-    jest.advanceTimersByTime(MESSAGE_POLL_MS);
+    shell.messagesLogged();
     await flush();
     expect(host.getMessagingSnapshot).toHaveBeenCalledTimes(1);
-    jest.advanceTimersByTime(MESSAGE_POLL_MS);
+    shell.messagesLogged();
     await flush();
     expect(host.getMessagingSnapshot).toHaveBeenCalledTimes(1);
 
     tab.togglePause();
     host.getMessageLog.mockClear();
-    jest.advanceTimersByTime(MESSAGE_POLL_MS * 4);
+    shell.messagesLogged();
     await flush();
     expect(host.getMessageLog).not.toHaveBeenCalled();
 
@@ -760,7 +820,7 @@ describe('MessagingTab freshness', () => {
     shell.activeTab = 'timeline';
     tab.onTabActive();
     host.getMessageLog.mockClear();
-    jest.advanceTimersByTime(MESSAGE_POLL_MS * 4);
+    shell.messagesLogged();
     await flush();
     expect(host.getMessageLog).not.toHaveBeenCalled();
   });

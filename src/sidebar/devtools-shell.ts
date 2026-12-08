@@ -95,6 +95,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   private readonly timelineListeners = new Set<(rows: TimelineRow[]) => void>();
   private readonly navigationListeners = new Set<(events: HookEvent<RouterNavigationEvent>[]) => void>();
   private readonly storeListeners = new Set<(events: HookEvent<StoreActionRecord>[], dropped: number) => void>();
+  private readonly messageListeners = new Set<() => void>();
   private readonly pageListeners = new Set<() => void>();
   private readonly updateCountListeners = new Set<(counts: Record<string, number>, replace: boolean, last?: UpdateCountsPayload['last']) => void>();
   private readonly errorListeners = new Set<(entries: ErrorEntry[]) => void>();
@@ -442,6 +443,12 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     return () => this.storeListeners.delete(listener);
   }
 
+  /** Messages were logged since the last read; dropped events may have been such a notice too */
+  onMessagesLogged(listener: () => void): () => void {
+    this.messageListeners.add(listener);
+    return () => this.messageListeners.delete(listener);
+  }
+
   /** replace: drop every known count first (the setting changed) */
   onUpdateCounts(listener: (counts: Record<string, number>, replace: boolean, last?: UpdateCountsPayload['last']) => void): () => void {
     this.updateCountListeners.add(listener);
@@ -502,6 +509,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     if (navigations.length) this.navigationListeners.forEach((listener) => listener(navigations));
     const actions = events.filter((event): event is HookEvent<StoreActionRecord> => event.kind === 'store-action');
     if (actions.length) this.storeListeners.forEach((listener) => listener(actions, dropped));
+    if (dropped || events.some((event) => event.kind === 'message-logged')) this.messageListeners.forEach((listener) => listener());
     const errors = events.filter((event) => event.kind === 'error').map((event) => event.payload as ErrorEntry);
     if (errors.length) {
       this.errorListeners.forEach((listener) => listener(errors));
