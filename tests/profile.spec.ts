@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { activityAt, aureliaTime, childrenOf, spanAt, formatMs, groupRanked, longestActivity, ownTime, rankActivity, rowName, rowType, rulerTicks, waterfallRows } from '@/shared/profile';
+import { activityAt, aureliaTime, childrenOf, spanAt, formatMs, groupRanked, longestActivity, waitedFor, ownTime, rankActivity, rowName, rowType, rulerTicks, waterfallRows } from '@/shared/profile';
 import type { Activity, WaterfallKind, WaterfallSpan } from '@/shared/types';
 
 let ids = 0;
@@ -192,5 +192,32 @@ describe('activityAt and spanAt', () => {
     expect(spanAt(spans, 50, true)?.id).toBe(nav.id);
     expect(spanAt(spans, 410, true)?.id).toBe(later.id);
     expect(spanAt(spans, 500)).toBeUndefined();
+  });
+});
+
+describe('waitedFor', () => {
+  const hook = (waiting?: number) => s('router-hook', 0, 2000, null, { componentId: 'aui-1', name: 'user-detail', label: 'loading', ...(waiting ? { waiting } : {}) });
+  const req = (owner: WaterfallSpan, start: number, end: number, how: 'in' | 'probably' = 'in', url = 'x') => s('request', start, end, owner.id, { label: `GET ${url}`, request: { method: 'GET', url, via: 'fetch', endsAt: 'response-end', by: { spanId: owner.id, how } } });
+
+  it('lists the requests the span started that were open while it waited, longest overlap first', () => {
+    const h = hook(1900);
+    const short = req(h, 50, 500, 'in', 'short');
+    const long = req(h, 10, 2000, 'in', 'long');
+    expect(waitedFor(h, [h, short, long]).map((w) => [w.request.label, w.overlap])).toEqual([
+      ['GET long', 1900],
+      ['GET short', 400],
+    ]);
+  });
+
+  it('skips requests that ended before the wait began, probably started ones and spans without waiting', () => {
+    const h = hook(1000);
+    expect(waitedFor(h, [h, req(h, 10, 900), req(h, 10, 2000, 'probably')])).toEqual([]);
+    const busy = hook();
+    expect(waitedFor(busy, [busy, req(busy, 10, 2000)])).toEqual([]);
+  });
+
+  it('counts the requests each component waited for in Ranked', () => {
+    const h = hook(1000);
+    expect(rankActivity([h, req(h, 10, 2000), req(h, 10, 900), req(h, 10, 2000, 'probably')]).map((r) => [r.requests, r.waitsFor])).toEqual([[3, 1]]);
   });
 });

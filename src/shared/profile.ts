@@ -41,6 +41,8 @@ export interface RankedComponent {
   update: number;
   waiting: number;
   requests: number;
+  /** Requests started in the component's hooks that were open while the hook waited */
+  waitsFor: number;
   /** Instances summed into this row: 1 unless grouped by name */
   count: number;
 }
@@ -167,7 +169,7 @@ function rank(spans: WaterfallSpan[], byName: boolean): RankedComponent[] {
     const name = span.name ?? instance;
     const key = byName ? `name:${name}` : instance;
     let item = items.get(key);
-    if (!item) items.set(key, (item = { key, name, own: 0, update: 0, waiting: 0, requests: 0, count: 0, ...(key.startsWith('name:') ? {} : { componentId: key }) }));
+    if (!item) items.set(key, (item = { key, name, own: 0, update: 0, waiting: 0, requests: 0, waitsFor: 0, count: 0, ...(key.startsWith('name:') ? {} : { componentId: key }) }));
     const seen = instances.get(key) ?? new Set<string>();
     instances.set(key, seen.add(instance));
     item.count = seen.size;
@@ -177,7 +179,10 @@ function rank(spans: WaterfallSpan[], byName: boolean): RankedComponent[] {
     if (span.kind === 'request') {
       const owner = span.request?.by ? byId.get(span.request.by.spanId) : undefined;
       const key = owner && keyOf(owner);
-      if (key) entry(key, owner)[1].requests++;
+      if (!key) continue;
+      const item = entry(key, owner)[1];
+      item.requests++;
+      if (span.request!.by!.how === 'in' && waitOverlap(owner, span) > 0) item.waitsFor++;
       continue;
     }
     const instance = keyOf(span);
@@ -189,6 +194,19 @@ function rank(spans: WaterfallSpan[], byName: boolean): RankedComponent[] {
   }
   for (const [key, intervals] of waits) items.get(key)!.waiting = unionLength(intervals);
   return [...items.values()].sort((a, b) => b.own + b.update - (a.own + a.update) || a.name.localeCompare(b.name));
+}
+
+/** How long the request was open during the span's waiting tail. */
+const waitOverlap = (span: WaterfallSpan, request: WaterfallSpan): number => (span.waiting ? Math.max(0, Math.min(span.end, request.end) - Math.max(span.end - span.waiting, request.start)) : 0);
+
+/** Requests started in the span that were still open while it waited, longest overlap first; probably started ones are left out. */
+export function waitedFor(span: WaterfallSpan, spans: WaterfallSpan[]): Array<{ request: WaterfallSpan; overlap: number }> {
+  if (!span.waiting) return [];
+  return spans
+    .filter((s) => s.request?.by?.spanId === span.id && s.request.by.how === 'in')
+    .map((request) => ({ request, overlap: waitOverlap(span, request) }))
+    .filter((w) => w.overlap > 0)
+    .sort((a, b) => b.overlap - a.overlap);
 }
 
 export function longestActivity(activities: Activity[]): number {

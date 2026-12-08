@@ -337,7 +337,7 @@ describe('profiler-tab waterfall', () => {
     key(rows(f.appHost)[1], 'Enter');
     await settle();
     expect(rows(f.appHost)[1].getAttribute('aria-selected')).toBe('true');
-    expect(detail(f.appHost)).toEqual(['user-detail · activate · 390 ms · own 386 ms · Aurelia 169 ms']);
+    expect(detail(f.appHost)).toEqual(['user-detail · activate · 390 ms · own 386 ms · Aurelia 169 ms', 'loading() waits for GET /users/1.json']);
     await f.tearDown();
   });
 
@@ -485,7 +485,7 @@ describe('profiler-tab waterfall', () => {
 
 describe('profiler-tab detail', () => {
   const lines: Array<[string, string[]]> = [
-    ['loading()', ['user-detail · loading() · 212 ms · own 4.0 ms · waiting 208 ms · started 1 request']],
+    ['loading()', ['user-detail · loading() · 212 ms · own 4.0 ms · waiting 208 ms · started 1 request', 'waits for GET /users/1.json (177 ms)']],
     ['template compiled', ['user-detail template compiled · 3.2 ms · first use only']],
     ['rendered', ['user-detail rendered · 1.1 ms']],
     ['user-card activate', ['user-card · activate · 4.0 ms · own 4.0 ms · Aurelia 4.0 ms · parent user-detail']],
@@ -537,6 +537,15 @@ describe('profiler-tab detail', () => {
     await f.tearDown();
     f = await shown(snapshot([nav('Not found')]));
     expect(detail(f.appHost)).toEqual(['Navigation to /x · 5.0 ms · failed: Not found']);
+    await f.tearDown();
+  });
+
+  it('lists at most three waited-for requests, then how many more, and never a probably started one', async () => {
+    const hook = span(1, 'router-hook', 0, 2000, null, { ...UD, label: 'loading', waiting: 1900 });
+    const req = (id: number, end: number, how: 'in' | 'probably' = 'in') => span(id, 'request', 10, end, 1, { label: `GET /r${id}`, request: request({ url: `http://localhost/r${id}`, by: { spanId: 1, how } }) });
+    const f = await shown(snapshot([activity(0, 0, 2000, 'Navigation to /x', [hook, req(2, 2000), req(3, 1500), req(4, 1000), req(5, 500), req(6, 2000, 'probably'), req(7, 90)])]));
+    await click(row(f.appHost, 'loading()'));
+    expect(detail(f.appHost).slice(1)).toEqual(['waits for GET /r2 (1900 ms)', 'waits for GET /r3 (1400 ms)', 'waits for GET /r4 (900 ms)', 'and 1 more']);
     await f.tearDown();
   });
 
@@ -624,7 +633,7 @@ describe('profiler-tab ranked', () => {
     button(f.appHost, 'Ranked').click();
     await settle();
     expect(text(f.appHost.querySelector('.ranked-head')!).trim()).toBe('Component Own time Waiting Requests');
-    expect(ranked(f.appHost).map((o) => o.getAttribute('aria-label'))).toEqual(['user-detail, own 178 ms, waiting 208 ms, 1 request', 'user-card, own 4.0 ms']);
+    expect(ranked(f.appHost).map((o) => o.getAttribute('aria-label'))).toEqual(['user-detail, own 178 ms, waiting 208 ms, 1 request, waits for 1 request', 'user-card, own 4.0 ms']);
     expect([...ranked(f.appHost)[1].querySelectorAll('.ranked-num')].map((c) => c.textContent)).toEqual(['4.0 ms', '–', '–']);
     key(ranked(f.appHost)[0], 'ArrowDown');
     await settle();
@@ -634,6 +643,19 @@ describe('profiler-tab ranked', () => {
   });
 });
 
+
+describe('profiler-tab ranked waits for', () => {
+  it('says how many requests a component without an activation waited for', async () => {
+    const hook = span(1, 'hook', 0, 100, null, { componentId: 'aui-9', name: 'poller', label: 'attached', waiting: 90 });
+    const req = span(2, 'request', 5, 100, 1, { label: 'GET /p', request: request({ by: { spanId: 1, how: 'in' } }) });
+    const f = await shown(snapshot([activity(0, 0, 100, 'poller attached', [hook, req])]));
+    await click(button(f.appHost, 'Ranked'));
+    expect(ranked(f.appHost)[0].getAttribute('aria-label')).toBe('poller, own 10 ms, waiting 90 ms, 1 request, waits for 1 request');
+    await click(ranked(f.appHost)[0]);
+    expect(detail(f.appHost)).toEqual(['poller · own 10 ms · waiting 90 ms · 1 request · waits for 1 request']);
+    await f.tearDown();
+  });
+});
 
 describe('profiler-tab ranked by component', () => {
   const by = (spanId: number) => ({ label: 'GET /x', request: request({ by: { spanId, how: 'in' } }) });

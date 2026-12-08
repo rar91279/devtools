@@ -8,7 +8,7 @@ import { Activity, ComponentNode, InteractionScript, ProfileSnapshotV3, SavedPro
 import { profileFileName, readProfileFile, saveProfileFile, savedAtText } from '../profile-file';
 import { ProfileComparisonRow, compareActivities, matchActivity } from '../profile-compare';
 import { PREF_PROFILER_GROUP, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
-import { RankedComponent, activityAt, aureliaTime, childrenOf, spanAt, duration, formatMs, groupRanked, isActivation, isHookRow, longestActivity, ownTime, rankActivity, rowName, waterfallRows } from '../../shared/profile';
+import { RankedComponent, activityAt, aureliaTime, childrenOf, spanAt, duration, formatMs, groupRanked, isActivation, isHookRow, longestActivity, ownTime, rankActivity, rowName, waitedFor, waterfallRows } from '../../shared/profile';
 
 export const STATUS_POLL_MS = 1000;
 
@@ -299,7 +299,7 @@ export class ProfilerTab {
         ownText: item.own ? ms(item.own) : '–',
         waitingText: item.waiting ? ms(item.waiting) : '–',
         requestsText: item.requests ? String(item.requests) : '–',
-        ariaLabel: [item.name, ...(grouped ? [plural(item.count, 'instance')] : []), ...part(item.own, (n) => `own ${ms(n)}`), ...part(item.waiting, (n) => `waiting ${ms(n)}`), ...part(item.requests, (n) => plural(n, 'request'))].join(', '),
+        ariaLabel: [item.name, ...(grouped ? [plural(item.count, 'instance')] : []), ...part(item.own, (n) => `own ${ms(n)}`), ...part(item.waiting, (n) => `waiting ${ms(n)}`), ...part(item.requests, (n) => plural(n, 'request')), ...part(item.waitsFor, (n) => `waits for ${plural(n, 'request')}`)].join(', '),
       }));
   }
 
@@ -322,7 +322,7 @@ export class ProfilerTab {
       if (this.grouped) return { lines: [`${plural(item.count, 'instance')} of ${item.name} in this activity.`], instancesOf: item.name };
       const activation = spans.find((s) => isActivation(s) && s.componentId === item.componentId);
       if (activation) return this.spanDetail(activation, spans);
-      return { lines: [[item.name, ...part(item.own, (n) => `own ${ms(n)}`), ...part(item.waiting, (n) => `waiting ${ms(n)}`), ...part(item.requests, (n) => plural(n, 'request'))].join(' · ')], componentId: item.componentId, name: item.name, code: true };
+      return { lines: [[item.name, ...part(item.own, (n) => `own ${ms(n)}`), ...part(item.waiting, (n) => `waiting ${ms(n)}`), ...part(item.requests, (n) => plural(n, 'request')), ...part(item.waitsFor, (n) => `waits for ${plural(n, 'request')}`)].join(' · ')], componentId: item.componentId, name: item.name, code: true };
     }
     const span = spans.find((s) => s.id === this.selectedSpanId);
     return span ? this.spanDetail(span, spans) : null;
@@ -717,13 +717,20 @@ export class ProfilerTab {
         let parent = byId.get(span.parent!);
         while (parent && !isActivation(parent)) parent = byId.get(parent.parent!);
         const line = [span.name, span.kind, time, ...part(ownTime(span, children), (n) => `own ${ms(n)}`), ...part(aureliaTime(span, children), (n) => `Aurelia ${ms(n)}`), ...part(span.ownUpdates, (n) => `updates inside ${ms(n)}`), ...part(span.waiting, (n) => `waiting ${ms(n)}`), ...(parent ? [`parent ${parent.name}`] : [])];
-        return { lines: [line.join(' · ')], ...component, code: true };
+        let longest: { hook: string; request: WaterfallSpan; overlap: number } | undefined;
+        for (const hook of children.get(span.id) ?? []) {
+          const wait = isHookRow(hook) ? waitedFor(hook, spans)[0] : undefined;
+          if (wait && wait.overlap > (longest?.overlap ?? 0)) longest = { hook: hook.label, ...wait };
+        }
+        return { lines: [line.join(' · '), ...(longest ? [`${longest.hook}() waits for ${longest.request.label}`] : [])], ...component, code: true };
       }
       case 'hook':
       case 'router-hook': {
         const started = spans.filter((s) => s.request?.by?.spanId === span.id).length;
         const line = [span.name, `${span.label}()`, time, ...part(ownTime(span, childrenOf(spans)), (n) => `own ${ms(n)}`), ...part(span.ownUpdates, (n) => `updates inside ${ms(n)}`), ...part(span.waiting, (n) => `waiting ${ms(n)}`), ...part(started, (n) => `started ${plural(n, 'request')}`)];
-        return { lines: [line.join(' · ')], ...component, hook: span.label, code: true };
+        const waits = waitedFor(span, spans);
+        const waitLines = waits.slice(0, 3).map((w) => `waits for ${w.request.label} (${ms(w.overlap)})`);
+        return { lines: [line.join(' · '), ...waitLines, ...(waits.length > 3 ? [`and ${waits.length - 3} more`] : [])], ...component, hook: span.label, code: true };
       }
       case 'request':
         return this.requestDetail(span, byId);
