@@ -281,9 +281,11 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
       dep.resolverText = OWN_CONTAINER;
       return dep;
     }
-    const found = answerDependency(dep, container, lookup, v1Resolvers, ownerOf);
+    // Parent.of skips the own container and asks container.parent
+    const fromParent = resolverKey?.kind === 'Parent';
+    const found = answerDependency(dep, fromParent ? container.parent : container, lookup, v1Resolvers, ownerOf);
     if (found) {
-      dep.containerDepth = found.depth;
+      dep.containerDepth = found.depth + (fromParent ? 1 : 0);
       dep.containerInfo = v1ContainerInfo(found.container);
       const instance = resolverInstance(found.resolver);
       if (instance !== undefined) describeResolved(dep, instance);

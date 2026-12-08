@@ -249,6 +249,24 @@ describe('enhanced DI unavailable reason', () => {
       expect([dep.answeredBy.ownerName, dep.answeredBy.isRoot]).toEqual(['service-scope', false]);
     });
 
+    it('answers Parent.of(key) from the parent container even when the own container registers the key', () => {
+      class Parent {
+        constructor(public _key: unknown) {}
+        get() {}
+      }
+      const parentStore = new ScopedCounter();
+      const root = v1Container([[ScopedCounter, v1(0, parentStore)]]);
+      const app = mountV1('my-app', class App {}, v1Container([], root));
+      class ServiceScope {
+        static inject = [new Parent(ScopedCounter)];
+      }
+      mountV1('service-scope', ServiceScope, v1Container([[ScopedCounter, v1(0, new ScopedCounter())]], app.container), app.container.element);
+      const [dep] = (hooks.getEnhancedDISnapshot('service-scope') as any).dependencies;
+      expect([dep.name, dep.resolverText, dep.answeredBy.ownerName, dep.answeredBy.isRoot, dep.containerDepth, dep.shadowed]).toEqual([
+        'Parent.of(ScopedCounter)', 'from the parent container', 'Root', true, 2, []
+      ]);
+    });
+
     it('says a class nobody registers is registered in the root on first use, and the Container key is the own container', () => {
       class Container {}
       const root = Object.assign(new Container(), v1Container([]));
