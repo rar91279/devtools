@@ -24,3 +24,10 @@ Before and after (RC1 QA method where timed): (M1) append cost with 5000 rows bu
 
 - E2E that read off-screen rows need a scroll or the filter: the first task lists them.
 - Row height must stay fixed: D5's test and the one-line row rule.
+
+## Build notes
+
+- D2: the arithmetic is shared. `src/sidebar/virtual-window.ts` holds `VIRTUAL_MIN_ROWS`, `OVERSCAN` and `windowOf(count, top, height, rowHeight)`; the tree view and the Timeline both import it with no new parameters.
+- D1: no `key:` on the repeat. A repeated warning comes back as a new item with the same row id, and a keyed repeat would keep showing its old count (the same finding as `list-render-cost` D3). The plain repeat matches by object, and the window slices the same objects, so scrolling reuses the views. The window is the `@computed` getter `rendered` over `visibleItems`, `viewTop`, `viewHeight` and `rowHeight`; `viewTop` is the list's `scrollTop` minus the sticky header's `offsetHeight`.
+- Beyond the design: the browser's scroll anchoring does not hold a windowed list in place when rows arrive above the view (seen in the e2e: the shown rows moved down by the 10 new ones). `keepPlace` moves the list down by the visible rows added above, in a task after the spacer has grown, and `.timeline-rows.virtual` sets `overflow-anchor: none`. A list of 300 rows or fewer keeps the browser's anchoring as before.
+- D5: the tree view and the Timeline observe their row window with the `ResizeObserver` they already use for the viewport; the window update reads the first rendered row's `offsetHeight`. The tree view's `shortcut:` comment is gone.
