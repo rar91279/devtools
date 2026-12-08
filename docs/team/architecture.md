@@ -1162,7 +1162,7 @@ Owner: Architect with the Project Owner. Binding for the six changes of roadmap 
 ### 24.3 Drift checklist additions (§10)
 
 - [ ] `grep -rn "Not available for Aurelia 1\|Not supported in Aurelia 1" src` finds nothing.
-- [ ] `src/hook/timeline.ts` holds no Aurelia 1 logic beyond the version check and the `createV1Timeline` call (`grep -n "v1|V1" src/hook/timeline.ts`)._LAYERS" src` finds nothing.
+- [ ] `grep -n "V1_LAYERS" src` finds nothing.
 - [ ] `grep -n "aureliaVersion !== 1" src/sidebar/components/inspector-view.ts` finds no open-action or container check.
 - [ ] The v1 DI path has no `container.get` (unit spy).
 
@@ -1337,5 +1337,5 @@ Owner: Architect with the Project Owner. Binding for the changes of roadmap "Nex
 
 ### 29.3 Drift checklist additions (§10)
 
-- [ ] `src/hook/timeline.ts` holds no Aurelia 1 logic beyond the version check and the `createV1Timeline` call (`grep -n "v1|V1" src/hook/timeline.ts`).\|v1" src/hook/timeline.ts` shows only the `createV1Timeline` call and its imports.
+- [ ] `src/hook/timeline.ts` holds no Aurelia 1 logic beyond the version check and the `createV1Timeline` call (`grep -n "v1\|V1" src/hook/timeline.ts`).
 - [ ] `grep -rn "shortcut: v1 repeat frames\|shortcut: on Aurelia 1 the chain starts" src` is empty.
