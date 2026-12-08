@@ -45,7 +45,7 @@ The manifest declares no API permissions. One row per `host_permissions` entry:
 | Permission | Code that needs it | Why |
 | --- | --- | --- |
 | `file:///*` | `src/detector/detector.ts`, `src/contentscript/contentscript.ts`, `src/prehook/prehook.ts` (content scripts) | Finds Aurelia in apps opened from a local file. Chrome also asks the user to turn on "Allow access to file URLs". |
-| `http://*/*` | `src/shared/editor-link.ts` `findJetBrainsIdes` and `fetchText`, `src/sidebar/source-locator.ts` | Open in editor asks the developer's own IDE on `http://localhost`; Open in Sources and Open in editor read the source maps and the DevTools workspace file of the inspected page; the content scripts find Aurelia on any page the developer opens. |
+| `http://*/*` | `src/shared/editor-link.ts` `findJetBrainsIdes` and `fetchText`, `src/sidebar/source-locator.ts` | Open in editor and the JetBrains IDE search in Settings ask the developer's own IDE on `http://localhost`; Open in Sources and Open in editor read the source maps and the DevTools workspace file of the inspected page; the content scripts find Aurelia on any page the developer opens. |
 | `https://*/*` | `src/sidebar/source-locator.ts`, `src/shared/workspace-root.ts`, `src/detector/detector.ts` | Reads the source maps and the DevTools workspace file of the inspected page to find a component's source file; the content scripts find Aurelia on any page the developer opens. |
 
 ### Audit notes (2026-12-08)

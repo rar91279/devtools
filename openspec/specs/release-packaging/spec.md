@@ -39,7 +39,7 @@ Every entry of `manifest.json` `permissions` and `host_permissions` SHALL have o
 - **THEN** each manifest entry has exactly one row with a code reference, and no row names a permission the manifest lacks
 
 ### Requirement: Privacy policy matches the build
-`PRIVACY_POLICY.md` SHALL name only permissions the manifest declares, SHALL say that settings are kept in the extension's local storage, that files are written only when the user saves them, and that Open in editor contacts only the user's own IDE on localhost.
+`PRIVACY_POLICY.md` SHALL name only permissions the manifest declares, SHALL say that settings are kept in the extension's local storage, that files are written only when the user saves them, and that Open in editor and the JetBrains IDE search in Settings contact only the user's own IDE on localhost.
 
 #### Scenario: No phantom permission [unit]
 - **WHEN** the permission names in `PRIVACY_POLICY.md` are compared with `manifest.json`

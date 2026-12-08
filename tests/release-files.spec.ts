@@ -53,9 +53,10 @@ describe('privacy policy', () => {
     for (const name of named) expect(declared).toContain(name);
   });
 
-  it('says where settings and files go and what Open in editor contacts', () => {
+  it('says where settings and files go and what Open in editor and the JetBrains search contact', () => {
     expect(policy).toContain("kept in the extension's local storage");
     expect(policy).toContain('written only when you save them');
     expect(policy).toMatch(/Open in editor[^.]*your own IDE[^.]*\(localhost\)/);
+    expect(policy).toMatch(/choosing a JetBrains IDE in Settings[^.]*\(localhost\)/);
   });
 });
