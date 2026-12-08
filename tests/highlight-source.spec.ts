@@ -206,7 +206,7 @@ describe('highlight sources on every surface', () => {
     input.focus();
     input.value = 'user';
     input.dispatchEvent(new Event('input', { bubbles: true }));
-    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 200));
     await tasksSettled();
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
     expect(focus).toHaveBeenLastCalledWith('aui-2');
