@@ -770,7 +770,7 @@ describe('Aurelia 1 router', () => {
       host.aurelia = { root: {}, container: f.record.container };
       document.body.appendChild(host);
       const deps = { ...f.deps, getInstanceId: (c: unknown) => (c === controller ? 'aui-7' : 'aui-1') };
-      const extras = createComponentExtras({ detectControllerVersion: () => 1, formatPreview: (v) => v, getInstanceId: deps.getInstanceId, pre: { version: 1, apps: [] }, routerDeps: deps });
+      const extras = createComponentExtras({ detectControllerVersion: () => 1, formatPreview: (v) => v, getInstanceId: deps.getInstanceId, pre: { version: 1, apps: [] }, routerDeps: deps, setValueOnDebugInfo: (d) => d });
       const info = extras.extractRouteInfo(controller);
       host.remove();
       return info;

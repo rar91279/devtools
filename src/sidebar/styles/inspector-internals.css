@@ -36,12 +36,16 @@
 }
 
 .computed-row.setter property-list {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-width: 0;
 }
 
 .computed-row.setter .property-list {
   padding-right: 0;
+}
+
+.computed-row.setter .disclosure-spacer {
+  display: none;
 }
 
 .computed-kind {

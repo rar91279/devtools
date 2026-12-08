@@ -74,7 +74,7 @@ describe('lifecycleHookSource', () => {
 });
 
 describe('extractLifecycleHooks router hooks', () => {
-  const extras = (version: number) => createComponentExtras({ detectControllerVersion: () => version, formatPreview: (v) => v, getInstanceId: () => 'aui-1', pre: { version, apps: [] }, routerDeps: {} as any });
+  const extras = (version: number) => createComponentExtras({ detectControllerVersion: () => version, formatPreview: (v) => v, getInstanceId: () => 'aui-1', pre: { version, apps: [] }, routerDeps: {} as any, setValueOnDebugInfo: (d) => d });
 
   it('lists the implemented Aurelia 2 router hooks after the lifecycle hooks', () => {
     class UserDetail { attached() {} async loading() {} }
