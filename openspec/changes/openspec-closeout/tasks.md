@@ -12,4 +12,4 @@ Process only. No build or e2e.
 
 - [x] 2.1 `openspec validate --specs --strict` exit 0; fix wording errors in main specs only where the build already matches. 52 long requirements split; 46 of 46 pass.
 - [x] 2.2 `openspec list` as in D4. Shows `openspec-closeout`, `rc1-qa` and `save-page-and-ide-refusal`; `devtools-link-handler` is archived (its check passed).
-- [ ] 2.3 `openspec validate openspec-closeout --strict`; Senior Engineer review.
+- [x] 2.3 `openspec validate openspec-closeout --strict`; Senior Engineer review (approve, 3 findings, none actionable).
