@@ -131,6 +131,13 @@ describe('InspectorView', () => {
       expect(view.hasTemplateInfo).toBe(false);
     });
 
+    it('shows the Template section for a template with tags and no bindings', () => {
+      view.templateSnapshot = { bindings: [], controllers: [], hasSlots: false, shadowMode: 'open', isContainerless: false };
+      expect(view.showTemplate).toBe(true);
+      view.templateSnapshot = { bindings: [], controllers: [], hasSlots: false, shadowMode: 'none', isContainerless: false };
+      expect(view.showTemplate).toBe(false);
+    });
+
     it('treats a v1 snapshot as plain dependencies', async () => {
       debugHost.getEnhancedDISnapshot.mockResolvedValue({ dependencies: [{ name: 'HttpClient' }], containerDepth: 1 });
       view.component = ci('c', 'key');

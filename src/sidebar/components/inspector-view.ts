@@ -1106,7 +1106,7 @@ export class InspectorView {
   }
 
   get showTemplate(): boolean {
-    return this.hasTemplateInfo || !!this.sectionErrors.template;
+    return this.hasTemplateInfo || this.hasTemplateMeta || !!this.sectionErrors.template;
   }
 
   get templateBindings(): TemplateBinding[] {

@@ -929,6 +929,57 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
+  test('Messaging names home-page on each refresh signal row, Alt+C selects it, and the read stays under 50 ms', async () => {
+    const app = await openV1(context);
+    const panel = await openPanel(port);
+    await showTab(panel, 'Messaging');
+    await panel.eval(`(document.getElementById('tab-subscribers').click(), true)`);
+    const signal = `[...document.querySelectorAll('#panel-messaging [role=treeitem]')].find((r) => r.getAttribute('aria-label')?.split(', ')[0] === 'refresh')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${signal}`), { timeout: 10000 }).toBe(true);
+    await panel.eval(`(${signal}.querySelector('.node-name').click(), true)`);
+    const rows = `[...document.querySelectorAll('#panel-messaging .messaging-listeners [role="option"]')]`;
+    await expect.poll(() => panel.eval<string[]>(`${rows}.map((r) => r.textContent.replace(/\s+/g, ' ').trim())`)).toHaveLength(2);
+    expect((await panel.eval<string[]>(`${rows}.map((r) => r.textContent)`)).every((text) => text.includes('<home-page>'))).toBe(true);
+
+    await panel.eval(`(${rows}[0].click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-messaging button[aria-keyshortcuts="Alt+C"]')?.getAttribute('aria-disabled')`)).toBe('false');
+    // a real key can land before the panel frame has focus in headless DevTools, so it is pressed again until the tab switches
+    await expect(async () => {
+      await panel.eval(`(document.querySelector('#tab-messaging').focus(), true)`);
+      await realKey(panel, 'KeyC', 'c', 1);
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#tab-components').getAttribute('aria-selected')`), { timeout: 1500 }).toBe('true');
+    }).toPass({ timeout: 10000 });
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components [role="treeitem"][aria-selected="true"]')?.getAttribute('aria-label') ?? ''`)).toMatch(/^home-page/);
+
+    const times = await app.evaluate(() => {
+      const hook = (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+      return Array.from({ length: 7 }, () => {
+        const start = performance.now();
+        hook.getMessagingListeners(0, 'signal', 'refresh');
+        return performance.now() - start;
+      }).sort((a, b) => a - b);
+    });
+    console.log(`v1 getMessagingListeners ms (sorted): ${times.map((t) => t.toFixed(2)).join(', ')}`);
+    expect(times[3]).toBeLessThan(50);
+    panel.close();
+  });
+
+  test('the Template section tags plain-note containerless and shadow-card open shadow DOM', async () => {
+    await openV1(context);
+    const panel = await openPanel(port);
+    await showTab(panel, 'Components');
+    const I = PANEL_INSPECTOR;
+    const tags = () => panel.eval<string[]>(`[...document.querySelectorAll('${I} .template-meta .meta-tag')].map((t) => t.textContent.trim())`);
+    await selectRow(panel, 'plain-note');
+    await expand(panel, I, 'Template');
+    await expect.poll(tags).toContain('containerless');
+    await selectRow(panel, 'shadow-card');
+    await expand(panel, I, 'Template');
+    await expect.poll(tags).toContain('open shadow DOM');
+    expect(await tags()).not.toContain('containerless');
+    panel.close();
+  });
+
   test('Elements pane: the counter host, the highlighted div and a repeated user-card', async () => {
     await openV1(context);
     const devtools = await inspectInElements(port, 'counter');

@@ -175,12 +175,14 @@ test.describe('Components inspector in real DevTools', () => {
     panel.close();
   });
 
-  test('Definition shows – for fields an Aurelia 1 behavior does not have', async () => {
+  test('Definition on Aurelia 1 reads slots and own view resources and shows – for fields a behavior does not have', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4175/');
     await expect(app.locator('counter').first()).toBeVisible();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
-    expect(await definition(panel, 'plain-note')).toEqual(['Name: plain-note', 'Aliases: –', 'Containerless: Yes', 'Shadow DOM: none', 'Native <slot>: –', 'Capture: –', 'Dependencies: –', 'Watches: –']);
+    expect(await definition(panel, 'plain-note')).toEqual(['Name: plain-note', 'Aliases: –', 'Containerless: Yes', 'Shadow DOM: none', 'Native <slot>: No', 'Capture: –', 'Dependencies: 0', 'Watches: –']);
+    expect(await definition(panel, 'service-scope')).toContain('Dependencies: 1');
+    expect(await panel.eval<string>(`[...document.querySelectorAll(${js(`${INSPECTOR} .definition-row`)})].find((r) => r.textContent.includes('Dependencies')).title`)).toContain('local-tag');
     panel.close();
   });
 
