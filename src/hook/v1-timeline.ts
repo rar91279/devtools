@@ -1,7 +1,6 @@
 import { listen } from './listen';
 import type { TimelineRow } from '../shared/types';
-import type { PerformanceTrack } from './performance-track';
-import { routerLabel } from './performance-track';
+import { routerLabel, type PerformanceTrack } from './performance-track';
 import { methodOwner, wrapOnce } from './patch';
 import { rootedPath } from './router';
 import { v1NavigationEvent, v1RoutedComponents } from './router-v1';
