@@ -145,6 +145,7 @@ export class StoreTab {
   private readonly editor = resolve(IEditorOpener);
   private readonly expanded = new Set<string>();
   private readonly sizeTexts = new WeakMap<StoreActionRecord, string>();
+  showFind = false;
   private readonly fetched = new Map<number, Promise<void>>();
   private visible = true;
   private retry: (() => Promise<void>) | null = null;
@@ -526,7 +527,9 @@ export class StoreTab {
     const record = this.selected;
     this.stateNotKept = !!record && !hasState(record) && !record.stateOmitted;
     if (record && !hasState(record) && record.stateOmitted) void this.fetchState(record);
-    this.sizeText = hasState(record) ? this.sizeOf(record!) : '';
+    // A field, not a getter: `'state' in record` is not observed, so a fetched state would leave the field hidden
+    this.showFind = hasState(record);
+    this.sizeText = this.showFind ? this.sizeOf(record!) : '';
     this.showState();
     this.loadChanges(record);
   }
@@ -535,10 +538,6 @@ export class StoreTab {
     let text = this.sizeTexts.get(record);
     if (text === undefined) this.sizeTexts.set(record, (text = stateSizeText(record.state)));
     return text;
-  }
-
-  get showFind(): boolean {
-    return hasState(this.selected);
   }
 
   findTextChanged(): void {

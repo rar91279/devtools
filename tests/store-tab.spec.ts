@@ -918,6 +918,17 @@ describe('StoreTab rendered', () => {
     await stop(true);
   });
 
+  it('shows Find in state and the size line once an omitted selected state arrives', async () => {
+    const host = makeHost();
+    host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { a: 1 }), rec(1, 'big', undefined, { prev: 0, stateOmitted: true })], currentIndex: 1 }));
+    const { root, stop } = await render(host);
+    await settle();
+    expect([...root.querySelectorAll('.property-name')].map((n) => n.textContent)).toEqual(['big']);
+    expect(root.querySelector('.store-size')?.textContent?.trim() ?? null).toBe('State size: 12 B. Largest: big 4 B.');
+    expect(root.querySelectorAll('input[aria-label="Find in state"]')).toHaveLength(1);
+    await stop(true);
+  });
+
   it('renders the listbox with roles, one tab stop and the word current', async () => {
     const { root, stop } = await render();
     const listbox = root.querySelector('[role="listbox"]')!;
