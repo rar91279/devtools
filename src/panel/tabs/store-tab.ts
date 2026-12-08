@@ -154,6 +154,8 @@ export class StoreTab {
   private readonly editor = resolve(IEditorOpener);
   private readonly expanded = new Set<string>();
   private readonly sizeTexts = new WeakMap<StoreActionRecord, string>();
+  // toLocaleTimeString is the costliest part of a row; a 5000-row log rebuilds its rows on every filter keystroke
+  private readonly timeTexts = new WeakMap<StoreActionRecord, string>();
   showFind = false;
   private readonly fetched = new Map<number, Promise<void>>();
   private visible = true;
@@ -292,7 +294,7 @@ export class StoreTab {
         index: record.index,
         position: 0,
         label: actionLabel(record.action),
-        time: formatTimestamp(record.t).slice(0, 10),
+        time: this.timeOf(record),
         changes: record.changes ? plural(record.changes, 'change', 'changes') : '',
         changesTitle: record.changes ? `${plural(record.changes, 'state path', 'state paths')} changed` : '',
       });
@@ -612,6 +614,12 @@ export class StoreTab {
     this.sizeText = this.showFind ? this.sizeOf(record!) : '';
     this.showState();
     this.loadChanges(record);
+  }
+
+  private timeOf(record: StoreActionRecord): string {
+    let text = this.timeTexts.get(record);
+    if (text === undefined) this.timeTexts.set(record, (text = formatTimestamp(record.t).slice(0, 10)));
+    return text;
   }
 
   private sizeOf(record: StoreActionRecord): string {

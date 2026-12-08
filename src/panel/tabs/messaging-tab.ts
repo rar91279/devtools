@@ -151,6 +151,8 @@ export class MessagingTab {
   messageList: HTMLElement | null = null;
   messageScroller: HTMLElement | null = null;
   private resizeObserver: ResizeObserver | null = null;
+  // toLocaleTimeString is the costliest part of a row, and every new message rebuilds all rows
+  private readonly timeTexts = new WeakMap<MessageLogEntry, string>();
 
   private readonly debugHost = resolve(IDebugHost);
   private readonly announcer = resolve(IAnnouncer);
@@ -376,7 +378,8 @@ export class MessagingTab {
       .map((m, i) => {
         const count = m.delivered.length;
         const label = displayName(m.name, m.group);
-        const time = formatTimestamp(m.t);
+        let time = this.timeTexts.get(m);
+        if (time === undefined) this.timeTexts.set(m, (time = formatTimestamp(m.t)));
         return {
           seq: m.seq,
           position: i + 1,
