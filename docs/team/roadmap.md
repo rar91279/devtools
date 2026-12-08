@@ -2121,6 +2121,6 @@ Building starts with the defaults; each is recorded in its item's `design.md`.
 - Item 1: `routeConfig` set by the app still wins over the router tree for the Route section. Default: yes.
 - Item 2: an Aurelia 1 router hook row before the controller exists is named from the element name or the kebab-case class name (`UserDetail` → `user-detail`). Default: yes.
 - Item 3: the Aurelia 1 start-up trap is installed only on an armed Reload and profile, never on a normal load. Default: yes.
-- Item 5: Trigger "back or forward" for a v1 navigation with a `popstate` or `hashchange` from the task before its start until its end; everything else "link or code". Default: yes.
+- Item 5: Trigger "back or forward" for a v1 navigation with a `popstate` or `hashchange` from the task before its start until its end; everything else "link or code". Default: yes. Built: the words are kept, the signal is aurelia-router's own Back/Forward flags at `processing` (Back's `popstate` reaches the hook only after the navigation ended); the first navigation and a refresh get no Trigger.
 - Item 6: router hooks appear only when implemented, after the lifecycle hooks, marked "(router)". Default: yes.
 - Item 7: the filter matches names and the shown one-line values; it never fetches unexpanded values; the field keeps "Filter properties" as its name. Default: yes.

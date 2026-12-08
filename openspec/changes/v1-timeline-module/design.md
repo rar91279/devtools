@@ -29,3 +29,9 @@ Perf-sensitive (the busiest v1 hook path moves). Measure v1 idle and v1 Timeline
 
 - A code move of the busiest v1 path: D1 is its own commit with unchanged tests and a measurement; D2 is a separate commit.
 - `popstate` fired by app code (`history.back()` from a button) reads "back or forward", which is what happened.
+
+## Outcome (build)
+
+- D3 first: an e2e log on the v1 fixture (link click, then Back) gave `processing`, `success`, `complete`, then `popstate`, all in one task. aurelia-history-browser's own `popstate` listener runs before the hook's capture listener and the whole navigation settles in the microtasks between the two listeners. So no window around `processing` can see Back's `popstate`, and D2 was not built.
+- D2 as built: aurelia-router sets `isNavigatingBack` / `isNavigatingForward` (from its `NavigationTracker` in `history.state`, which works for pushState and hash routing) before it publishes `processing`, and clears them before the outcome. `router-v1.ts` reads them at `processing` and keeps the trigger per instruction in a WeakMap: `popstate` for Back or Forward, `null` for `isNavigatingFirst` / `isNavigatingRefresh`, else `api`. The panel already maps `popstate` to "back or forward" and `api` to "link or code". `v1NavigationEvent` keeps its signature, so the Timeline, the Performance track and Router History all get it. No `hashchange` listener and no new listener at all.
+- D1: `createV1Timeline(ctx)` takes `deps`, `rec`, `track`, `push`, `pushNavigation`, `spanNavigation`, `spanLifecycle`, `eventWrapper` and `onNavigationRow`, and returns `patchEvents`, `patchLifecycle`, `patchHistory`, `recordNavigation`, `forgetMisses` and `startRecording`. `eventWrapper` now takes the owner lookup instead of a v1 flag.

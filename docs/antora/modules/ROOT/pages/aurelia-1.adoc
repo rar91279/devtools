@@ -27,7 +27,7 @@ With *Reload and profile* the router composes the start page before the root bin
 Performance panel track::
 Components entries are for custom elements only; activate spans `bind` to the end of `attached`, deactivate `detached` to the end of `unbind`.
 Timeline::
-The Event section of a navigation row has no Trigger.
+A navigation's Trigger is what aurelia-router reports, so the navigation of a full page load or a refresh has none.
 Warnings are aurelia-logging `WARN [logger]` messages.
 Names::
 Lifecycle hooks are `bind`, `attached`, `detached` and `unbind` (Memory reasons, Timeline errors, Profiler rows).

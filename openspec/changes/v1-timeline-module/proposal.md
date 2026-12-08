@@ -7,7 +7,7 @@ Roadmap feature id: `v1-timeline-module` (roadmap "Next: round 25", item 5; clos
 ## What Changes
 
 - Behaviour-neutral move: every Aurelia 1 part of the Timeline goes into `src/hook/v1-timeline.ts` (`createV1Timeline(ctx)`), called from `createTimeline`. Own commit.
-- Aurelia 1 navigation rows get a Trigger: "back or forward" when a `popstate` or `hashchange` was seen for that navigation, else "link or code"; shown in the Event section and tooltip as on Aurelia 2, and carried to Router History.
+- Aurelia 1 navigation rows get a Trigger: "back or forward" when aurelia-router reports Back or Forward at `processing`, none for the first navigation or a refresh, else "link or code"; shown in the Event section and tooltip as on Aurelia 2, and carried to Router History. (Built this way after task 3.1: Back's `popstate` reaches the hook only after the whole navigation, so the planned `popstate` window could not work.)
 
 ## v1 behaviour
 

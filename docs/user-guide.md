@@ -2029,8 +2029,9 @@ They differ from Aurelia 2 only here:
 - **Performance panel track**: Components entries are for custom elements
   only; activate spans `bind` to the end of `attached`, deactivate `detached`
   to the end of `unbind`.
-- **Timeline**: the Event section of a navigation row has no Trigger. Warnings
-  are aurelia-logging `WARN [logger]` messages.
+- **Timeline**: a navigation's Trigger is what aurelia-router reports, so the
+  navigation of a full page load or a refresh has none. Warnings are
+  aurelia-logging `WARN [logger]` messages.
 - **Names**: lifecycle hooks are `bind`, `attached`, `detached` and `unbind`
   (Memory reasons, Timeline errors, Profiler rows). Messaging reads
   `aurelia-event-aggregator` and `BindingSignaler` (signals once a `& signal`
