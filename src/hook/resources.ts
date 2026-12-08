@@ -23,7 +23,7 @@ const ORDER: ResourceKind[] = ['element', 'attribute', 'value-converter', 'bindi
 // aurelia-templating-resources and aurelia-templating-router register these globally
 const V1_FRAMEWORK_RESOURCES: ReadonlySet<string> = new Set([
   'if', 'else', 'repeat', 'compose', 'show', 'hide', 'focus', 'with', 'replaceable', 'sanitizeHTML', 'attr', 'oneTime', 'oneWay', 'toView',
-  'fromView', 'twoWay', 'throttle', 'debounce', 'self', 'signal', 'updateTrigger', 'router-view', 'route-href', 'view-spy', 'compile-spy',
+  'fromView', 'twoWay', 'throttle', 'debounce', 'self', 'signal', 'updateTrigger', 'router-view', 'route-href', 'view-spy', 'compile-spy', 'au-slot',
 ]);
 
 const errorOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
@@ -43,10 +43,10 @@ function typeOf(resolver: any, map: Map<unknown, any>, depth = 0): Function | nu
 
 const definitionOf = (Type: any, kind: string): any => Type?.[METADATA]?.[`${PREFIX}${kind}`] ?? Type?.$au ?? null;
 
-// shortcut: a production build minifies class names; Aurelia's own resources then differ from the app's only by their static $au, revisit if an app's $au resource shows as framework
-const isV2Framework = (Type: any): boolean => {
+// shortcut: bundlers shorten Aurelia's class names but keep the app's decorated resource classes, so a minified name counts as framework; revisit if an app resource shows as framework
+const isV2Framework = (Type: unknown): boolean => {
   const name = classNameOf(Type) ?? '';
-  return FRAMEWORK_NAMES.has(name) || (name.length <= 2 && Object.prototype.hasOwnProperty.call(Type, '$au'));
+  return FRAMEWORK_NAMES.has(name) || name.length <= 2;
 };
 
 export function createResources(deps: ResourcesDeps) {
@@ -125,6 +125,8 @@ export function createResources(deps: ResourcesDeps) {
           const isBehavior = kind === 'element' || kind === 'attribute';
           const Type = isBehavior ? entry.target : entry.constructor;
           const key = `${kind}:${name}@${ownerId || 'global'}`;
+          // a routed or root component's own view resources hold the component itself
+          const local = owner && entry !== owner.behavior;
           rows.push({
             key,
             kind,
@@ -134,7 +136,7 @@ export function createResources(deps: ResourcesDeps) {
             framework: !owner && V1_FRAMEWORK_RESOURCES.has(name),
             className: classNameOf(Type),
             containerLabel: owner ? ownerName : 'Global resources',
-            ...(owner && { localTo: { componentId: ownerId, name: ownerName } }),
+            ...(local && { localTo: { componentId: ownerId, name: ownerName } }),
             ...(isBehavior && { rendered: rendered.get(entry) ?? 0 }),
           });
           if (typeof Type === 'function') sources.set(key, Type);

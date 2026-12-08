@@ -108,12 +108,12 @@ describe('listResources on Aurelia 2', () => {
     expect(resources.getResourceSource('element:nope@root:0')).toEqual({ error: 'no-class' });
   });
 
-  it('marks a minified class that carries a static $au as the framework, and one with metadata as the app', () => {
+  it('marks a minified class as the framework and a readable app class as the app', () => {
     const fw: any = class {};
     Object.defineProperty(fw, 'name', { value: 'nl' });
     fw.$au = { type: 'custom-attribute', name: 'show' };
     const app: any = class {};
-    Object.defineProperty(app, 'name', { value: 'Qx' });
+    Object.defineProperty(app, 'name', { value: 'MyThing' });
     app[METADATA] = { 'au:resource:custom-element': { name: 'my-thing', aliases: [], Type: app } };
     const root = container([['au:resource:custom-attribute:show', new Resolver(1, fw)], ['au:resource:custom-element:my-thing', new Resolver(1, app)]]);
     const record = { aurelia: { root: { controller: null } }, container: root, host: null, version: 2 } as AppRecord;
@@ -142,7 +142,9 @@ describe('listResources on Aurelia 1', () => {
     const plain = { parent: global, elements: {}, attributes: {}, valueConverters: {}, bindingBehaviors: {} };
     const v1 = (b: any, resources: any, controllers: any[] = []) => ({ behavior: b, view: { resources, controllers } });
     const localCtrl = v1(local, plain);
-    const page = v1(behavior(class Page {}, { elementName: 'my-page' }), pageResources, [localCtrl, v1(counter, plain), v1(ifBehavior, plain)]);
+    const pageBehavior = behavior(class Page {}, { elementName: 'my-page' });
+    (pageResources.elements as Record<string, unknown>)['my-page'] = pageBehavior;
+    const page = v1(pageBehavior, pageResources, [localCtrl, v1(counter, plain), v1(ifBehavior, plain)]);
     const root = v1(behavior(class App {}, { elementName: 'app' }), plain, [page, v1(counter, plain)]);
     const record = { aurelia: { root, resources: global }, container: {}, host: null, version: 1 } as AppRecord;
     return setup([record]);
@@ -152,11 +154,13 @@ describe('listResources on Aurelia 1', () => {
     const list = v1Fixture().listResources();
     if ('error' in list) throw new Error(list.error);
     expect(list.version).toBe(1);
-    expect(list.rows.map((r) => `${r.kind}:${r.name}`)).toEqual(['element:counter', 'element:local-thing', 'attribute:highlight', 'attribute:if', 'value-converter:upper']);
+    expect(list.rows.map((r) => `${r.kind}:${r.name}`)).toEqual(['element:counter', 'element:local-thing', 'element:my-page', 'attribute:highlight', 'attribute:if', 'value-converter:upper']);
     const byName = Object.fromEntries(list.rows.map((r) => [r.name, r]));
     expect(byName.counter).toMatchObject({ rendered: 2, containerLabel: 'Global resources', className: 'Counter' });
     expect(byName.counter.containerId).toBeUndefined();
     expect(byName['local-thing']).toMatchObject({ rendered: 1, localTo: { name: 'my-page' }, containerLabel: 'my-page' });
+    expect(byName['my-page']).toMatchObject({ rendered: 1, containerLabel: 'my-page' });
+    expect(byName['my-page'].localTo).toBeUndefined();
     expect(byName.if).toMatchObject({ templateController: true, framework: true, rendered: 1 });
     expect(byName.highlight).toMatchObject({ framework: false, rendered: 0 });
     expect(byName.upper).toMatchObject({ className: 'UpperValueConverter', framework: false });
