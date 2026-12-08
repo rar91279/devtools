@@ -331,7 +331,8 @@ export function createTreeObserver({ getRoots, getV1Roots, getId, emit, setTimeo
       lastIds = ids;
       if (!diff.added.length && !diff.removed.length && branches === before) return;
       const added = new Set(diff.added);
-      emit('tree-changed', diff, controllers?.filter((_, i) => added.has(ids[i])));
+      // a swapped promise branch can hold lazily created bindings outside any added controller, so walk everything
+      emit('tree-changed', diff, branches === before ? controllers?.filter((_, i) => added.has(ids[i])) : undefined);
     } catch {
       // a page mid-update can throw; the next mutation re-collects
     }

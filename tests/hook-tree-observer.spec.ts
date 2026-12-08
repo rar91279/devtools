@@ -136,6 +136,7 @@ describe('tree observer', () => {
     fire(root.host);
     jest.advanceTimersByTime(100);
     expect(calls()).toEqual([['tree-changed', { added: [], removed: [] }]]);
+    expect(emit.mock.calls[0][2]).toBeUndefined();
   });
 
   it('emits nothing while inactive', () => {
