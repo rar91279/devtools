@@ -1225,6 +1225,43 @@ describe('PropertyList watch and break', () => {
     });
   });
 
+  describe('nested rows', () => {
+    const user = (inner: Property) => prop({ name: 'selectedUser', type: 'object', value: {}, canExpand: true, isExpanded: true, watchable: true, watch: null, expandedValue: { properties: [inner] } });
+
+    it('watches a watchable nested row by its path and names the path', async () => {
+      const host = watchHost();
+      const { appHost, startPromise, announcer, tearDown } = render(host, [user(prop({ name: 'name', type: 'string', value: 'Ada', watchable: true, watch: null }))]);
+      await startPromise;
+      await openMenu(appHost, 1);
+      menuItem(appHost, LOG)!.click();
+      await settle();
+      expect(host.setPropertyWatch.mock.calls).toEqual([['aui-3', ['selectedUser', 'name'], { log: true, break: false }]]);
+      expect(badge(appHost, 1)).toBe('logs changes');
+      expect(announcer.message).toBe('Watching counter.selectedUser.name. Changes are logged in the page console.');
+      await tearDown();
+    });
+
+    it('takes W on a focused nested row', async () => {
+      const host = watchHost();
+      const { appHost, startPromise, tearDown } = render(host, [user(prop({ name: 'name', type: 'string', value: 'Ada', watchable: true, watch: null }))]);
+      await startPromise;
+      row(appHost, 1).focus();
+      await press(row(appHost, 1), 'w');
+      await settle();
+      expect(host.setPropertyWatch.mock.calls.map((c: any[]) => c[1])).toEqual([['selectedUser', 'name']]);
+      await tearDown();
+    });
+
+    it('leaves the watch items out under an array index', async () => {
+      const list = prop({ name: 'items', type: 'array', value: [], canExpand: true, isExpanded: true, watchable: true, watch: null, expandedValue: { properties: [prop({ name: '0', value: 1, watchable: true, watch: null })] } });
+      const { appHost, startPromise, tearDown } = render(watchHost(), [list]);
+      await startPromise;
+      await openMenu(appHost, 1);
+      expect(menuItem(appHost, LOG)).toBeNull();
+      await tearDown();
+    });
+  });
+
   describe('interaction', () => {
     it('is optimistic, then confirmed and announced', async () => {
       let answer!: (v: unknown) => void;

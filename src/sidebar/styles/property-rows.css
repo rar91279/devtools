@@ -78,6 +78,7 @@
 .property-row:hover .row-action,
 .computed-row:hover .row-action,
 .row-action:focus-visible,
+.row-action[aria-pressed="true"],
 .row-action.copied,
 .row-action.confirmed {
   opacity: 1;

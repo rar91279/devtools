@@ -1536,7 +1536,7 @@ export class SidebarDebugHost {
       });
   }
 
-  setPropertyWatch(instanceId: string, prop: string, state: PropertyWatchState): Promise<SetPropertyWatchResult> {
+  setPropertyWatch(instanceId: string, prop: string | string[], state: PropertyWatchState): Promise<SetPropertyWatchResult> {
     return this.evalHook<SetPropertyWatchResult>('setPropertyWatch', instanceId, prop, state).then(orUnavailable);
   }
 

@@ -4,9 +4,9 @@ import { IDebugHost } from '../di';
 import { IHighlightService } from '../highlight-service';
 import { IAnnouncer } from '../announcer';
 import { IEditorOpener } from '../editor-opener';
-import { isLogShortcut } from './property-list';
+import { isLogShortcut, watchAnnouncement, type WatchKind } from './property-list';
 import type { EditorFileChoice } from '../editor-open';
-import type { SidebarDebugHost } from '../sidebar-debug-host';
+import { withinTimeout, type SidebarDebugHost } from '../sidebar-debug-host';
 import { stringifyHidden } from '../../shared/hide-secrets';
 import type { EnhancedDependencyInfo, PluginActionResult, PluginInfo, PluginResult } from '../../shared/types';
 import { BINDING_TYPE_LABELS, formatExpandedValue, formatPath, formatTimestamp, modeTitle, propertyMatches, serializeProperties, siteLabel } from '../format';
@@ -42,7 +42,9 @@ import {
   isHookCallError,
 } from '../../shared/types';
 
-const countWatched = (rows: Property[] | undefined): number => rows?.filter((row) => row.watch?.log || row.watch?.break).length ?? 0;
+type WatchedRow = Pick<Property, 'watch' | 'expandedValue'>;
+const countWatched = (rows: WatchedRow[] | undefined): number =>
+  rows?.reduce((total, row) => total + (row.watch?.log || row.watch?.break ? 1 : 0) + countWatched(row.expandedValue?.properties), 0) ?? 0;
 
 export type SelectedNodeType = 'custom-element' | 'custom-attribute';
 export type SectionId =
@@ -913,9 +915,34 @@ export class InspectorView {
     return this.readonly ? 0 : this.attributes.reduce((total, attr) => total + countWatched(attr.bindables), 0);
   }
 
+  get computedWatched(): number {
+    return this.readonly ? 0 : countWatched(this.computedProperties);
+  }
+
+  async toggleComputedWatch(computed: ComputedPropertyInfo, kind: WatchKind): Promise<void> {
+    const instanceId = this.component?.instanceId;
+    if (!instanceId || this.readonly || computed.watchPending || !computed.watchable) return;
+    const previous = computed.watch ?? { log: false, break: false };
+    computed.watchPending = true;
+    const result = await withinTimeout(this.debugHost.setPropertyWatch(instanceId, computed.name, { ...previous, [kind]: !previous[kind] }));
+    computed.watchPending = false;
+    if (isHookCallError(result)) {
+      this.memberErrors = { computed: `Could not watch ${computed.name}: ${result.error}` };
+      return;
+    }
+    computed.watch = result.log || result.break ? result : null;
+    const message = watchAnnouncement(`${this.component?.name ?? ''}.${computed.name}`, previous, result);
+    if (message) this.announcer.announce(message);
+  }
+
+  computedWatchBadge(watch: ComputedPropertyInfo['watch'], readonly: boolean): string {
+    if (readonly) return '';
+    return [watch?.log && 'logs changes', watch?.break && 'pauses on change'].filter(Boolean).join(', ');
+  }
+
   readonlyChanged(readonly: boolean): void {
     if (!readonly) return;
-    const count = countWatched(this.component?.bindables) + countWatched(this.component?.properties) + this.attributes.reduce((total, attr) => total + countWatched(attr.bindables), 0);
+    const count = countWatched(this.component?.bindables) + countWatched(this.component?.properties) + countWatched(this.computedProperties) + this.attributes.reduce((total, attr) => total + countWatched(attr.bindables), 0);
     if (count > 0) this.announcer.announce(`Stopped ${count} watches on ${this.component?.name ?? 'component'}: component was detached.`);
   }
 

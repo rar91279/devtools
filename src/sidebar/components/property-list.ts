@@ -18,6 +18,13 @@ let listSeq = 0;
 
 export type WatchKind = keyof PropertyWatchState;
 
+/** What a confirmed Log changes or Pause when it changes toggle says */
+export function watchAnnouncement(label: string, previous: PropertyWatchState, result: PropertyWatchState): string | null {
+  if (result.log !== previous.log) return result.log ? `Watching ${label}. Changes are logged in the page console.` : `Stopped watching ${label}.`;
+  if (result.break !== previous.break) return result.break ? `Break on change set for ${label}.` : `Break on change removed from ${label}.`;
+  return null;
+}
+
 const watchKeyKind = (event: KeyboardEvent): WatchKind | null => {
   if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return null;
   const key = event.key.toLowerCase();
@@ -126,6 +133,7 @@ export class PropertyList implements ICustomElementViewModel {
   // The repeat keeps the view of an item it has seen, so an unchanged row is handed back as the same object; nowrap keeps the getter from watching this cache
   @nowrap private readonly lastRows = new Map<Property, PropertyListRow>();
   @nowrap private readonly mapEntries = new WeakSet<Property>();
+  @nowrap private readonly watchPaths = new WeakMap<Property, string[]>();
   private readonly debugHost: SidebarDebugHost = resolve(SidebarDebugHost);
   private readonly announcer = resolve(IAnnouncer);
   private readonly highlighter = resolve(IHighlightService);
@@ -158,7 +166,9 @@ export class PropertyList implements ICustomElementViewModel {
   private buildRow(row: PropertyRow): PropertyListRow {
     const byPath = this.pathEditable;
     if (row.property.type === 'group') return this.groupRow(row);
-    const showWatch = this.watchable && row.depth === 0 && row.property.watchable !== undefined;
+    const watchPath = row.path.every((segment) => typeof segment === 'string') ? (row.path as string[]) : null;
+    const showWatch = this.watchable && !!watchPath && row.property.watchable !== undefined;
+    if (showWatch) this.watchPaths.set(row.property, watchPath!);
     const parentKind = row.parent?.groupOf ?? row.parent?.type;
     const isEntry = typeof row.path.at(-1) === 'object';
     if (isEntry && parentKind === 'map') this.mapEntries.add(row.property);
@@ -523,7 +533,8 @@ ${this.readOnlyTitle}` : value;
     const previous = property.watch ?? WATCH_OFF;
     property.watch = pair;
     property.watchPending = true;
-    const result = await withinTimeout(this.debugHost.setPropertyWatch(this.owner!.instanceId!, property.name, pair));
+    const path = this.watchPaths.get(property) ?? [property.name];
+    const result = await withinTimeout(this.debugHost.setPropertyWatch(this.owner!.instanceId!, path.length > 1 ? path : property.name, pair));
     property.watchPending = false;
     if (isHookCallError(result)) {
       property.watch = previous.log || previous.break ? previous : null;
@@ -533,12 +544,8 @@ ${this.readOnlyTitle}` : value;
     }
     property.watch = result.log || result.break ? result : null;
     property.watchError = null;
-    const label = `${this.owner?.name ?? ''}.${property.name}`;
-    if (result.log !== previous.log) {
-      this.announcer.announce(result.log ? `Watching ${label}. Changes are logged in the page console.` : `Stopped watching ${label}.`);
-    } else if (result.break !== previous.break) {
-      this.announcer.announce(result.break ? `Break on change set for ${label}.` : `Break on change removed from ${label}.`);
-    }
+    const message = watchAnnouncement(`${this.owner?.name ?? ''}.${path.join('.')}`, previous, result);
+    if (message) this.announcer.announce(message);
   }
 
   toggleExpand(property: Property): void {

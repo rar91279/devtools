@@ -303,6 +303,7 @@
           <button type="button" class="section-header" data-section="computed" aria-expanded="${expandedSections.computed}" click.trigger="toggleSection('computed')">
             <span class="disclosure ${expandedSections.computed ? 'open' : ''}"></span>
             <span class="section-title">Computed</span>
+            <span if.bind="computedWatched" class="watched-count" title="${computedWatched} watched"><span class="watched-long">${computedWatched} watched</span><span class="watched-short">${computedWatched} watch</span></span>
             <span class="section-count">${filtered.computed.count}</span>
           </button>
           <state-notice if.bind="sectionErrors.computed" state="error" retry-label="Computed properties" message.bind="sectionErrors.computed" retry.bind="() => retry('computed')"></state-notice>
@@ -311,6 +312,15 @@
             <div repeat.for="computed of filtered.computed.rows" class="computed-row">
               <span class="property-name">${computed.name}</span>
               <span class="computed-kind">${computed.hasGetter ? 'get' : ''}${computed.hasSetter ? ' set' : ''}</span>
+              <span if.bind="computedWatchBadge(computed.watch, readonly)" class="watch-badge">${computedWatchBadge(computed.watch, readonly)}</span>
+              <template if.bind="computed.watchable && !readonly">
+                <button type="button" class="row-action watch-action" aria-label="Log changes of ${computed.name} to console" title="Log changes of ${computed.name} to the console" aria-pressed="${computed.watch.log ? 'true' : 'false'}" click.trigger="toggleComputedWatch(computed, 'log')">
+                  <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M1 6s1.8-3.5 5-3.5S11 6 11 6s-1.8 3.5-5 3.5S1 6 1 6z" fill="none" stroke="currentColor" stroke-width="1.1"/><circle cx="6" cy="6" r="1.4" fill="currentColor"/></svg>
+                </button>
+                <button type="button" class="row-action watch-action" aria-label="Pause when ${computed.name} changes" title="Pause when ${computed.name} changes" aria-pressed="${computed.watch.break ? 'true' : 'false'}" click.trigger="toggleComputedWatch(computed, 'break')">
+                  <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M4 2.5v7M8 2.5v7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                </button>
+              </template>
               <button if.bind="canLog"
                       type="button"
                       tabindex="-1"

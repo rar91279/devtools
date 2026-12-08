@@ -359,6 +359,17 @@ describe('SidebarApp', () => {
       expect(label).toEqual({ name: 'label', value: 'a', type: 'string' });
     });
 
+    it('announces a stopped nested watch once and clears its row badge', () => {
+      const name = { name: 'name', value: 'Ada', type: 'string', watchable: true, watch: { log: true, break: false } };
+      const user = { name: 'selectedUser', value: {}, type: 'object', canExpand: true, expandedValue: { properties: [name] } };
+      pick('aui-3', { properties: [user] });
+      const announce = spyOn(app.announcer, 'announce');
+      const stopped = { kind: 'watch-stopped', seq: 2, t: 0, payload: { componentId: 'aui-3', path: ['selectedUser', 'name'], segment: 'selectedUser' } };
+      app.onHookEvents([stopped as any], 0);
+      expect(announce.mock.calls).toEqual([['Stopped the watch on selectedUser.name: selectedUser was replaced.']]);
+      expect(name.watch).toBeNull();
+    });
+
     it('ignores pushes for other components', () => {
       const value = { name: 'value', value: 3, type: 'number' };
       pick('aui-3', { bindables: [value] });

@@ -1896,10 +1896,11 @@ describe('InspectorView watch and break (rendered)', () => {
     overrideContext: [{ name: '$index', value: 0, type: 'number' }],
   });
 
-  async function render() {
+  async function render(computed: any[] = []) {
     localStorage.clear();
+    if (computed.length) localStorage.setItem('au-devtools.sections', JSON.stringify({ internals: true, computed: true }));
     const announcer = new Announcer();
-    const host = stubDebugHost({ setPropertyWatch: mock((_i: string, _p: string, s: any) => Promise.resolve(s)), setPropertyById: mock().mockResolvedValue({ success: true }) });
+    const host = stubDebugHost({ setPropertyWatch: mock((_i: string, _p: string, s: any) => Promise.resolve(s)), setPropertyById: mock().mockResolvedValue({ success: true }), getComputedProperties: mock().mockResolvedValue(computed) });
     const App = class {
       component: IControllerInfo | null = component();
       attributes: IControllerInfo[] = [{ ...ci('tooltip'), instanceId: 'aui-9', bindables: [watched('text', { log: false, break: true }) as any] }];
@@ -1990,6 +1991,40 @@ describe('InspectorView watch and break (rendered)', () => {
     app.readonly = true;
     await settle();
     expect(announcer.message).toBe('Stopped 2 watches on counter: component was detached.');
+    await tearDown();
+  });
+
+  it('watches a Computed getter that has an observer, counts it and announces it', async () => {
+    const doubled = { name: 'doubled', value: 2, type: 'number', hasGetter: true, hasSetter: false, watchable: true, watch: null };
+    const plain = { name: 'label', value: 'a', type: 'string', hasGetter: true, hasSetter: false, watchable: false, watchReason: 'label is not observed yet.', watch: null };
+    const { appHost, host, announcer, tearDown } = await render([doubled, plain]);
+    await settle();
+    const button = (name: string) => appHost.querySelector<HTMLButtonElement>(`.computed-row button[aria-label="${name}"]`);
+    expect(button('Log changes of label to console')).toBeNull();
+    const log = button('Log changes of doubled to console')!;
+    expect(log.getAttribute('aria-pressed')).toBe('false');
+    expect(log.getAttribute('aria-keyshortcuts')).toBeNull();
+    log.click();
+    await settle();
+    await settle();
+    expect((host as any).setPropertyWatch.mock.calls).toEqual([['aui-3', 'doubled', { log: true, break: false }]]);
+    expect(button('Log changes of doubled to console')!.getAttribute('aria-pressed')).toBe('true');
+    expect(appHost.querySelector('.computed-row .watch-badge')!.textContent!.trim()).toBe('logs changes');
+    expect(sectionHeader(appHost, 'Computed').querySelector('.watched-count')!.getAttribute('title')).toBe('1 watched');
+    expect(announcer.message).toBe('Watching counter.doubled. Changes are logged in the page console.');
+    button('Pause when doubled changes')!.click();
+    await settle();
+    await settle();
+    expect((host as any).setPropertyWatch.mock.calls[1]).toEqual(['aui-3', 'doubled', { log: true, break: true }]);
+    await tearDown();
+  });
+
+  it('counts watched nested rows in their section', async () => {
+    const { appHost, app, tearDown } = await render();
+    const name = { ...watched('name', { log: true, break: false }), type: 'string' };
+    app.component = { ...component(), properties: [{ name: 'selectedUser', value: {}, type: 'object', canExpand: true, isExpanded: false, watchable: true, watch: null, expandedValue: { properties: [name] } } as any] };
+    await settle();
+    expect(sectionHeader(appHost, 'Properties').querySelector('.watched-count')!.getAttribute('title')).toBe('1 watched');
     await tearDown();
   });
 

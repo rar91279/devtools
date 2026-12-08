@@ -28,7 +28,7 @@ import { DEFAULT_HIDE_KEYS } from '../shared/hide-secrets';
 import { IHighlightService } from './highlight-service';
 import { noticeHeading } from './components/state-notice';
 import { InspectorView, SelectedNodeType, componentKeyOf } from './components/inspector-view';
-import { AureliaInfo, ConsoleSlots, ErrorEntry, HookCallError, isHookCallError, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, Property, PanelVisibilityDetail, PickerHoverPayload, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, RouterNavigationEvent, StoreActionRecord, TimelineRow, TreeChangedPayload, UpdateCountsPayload, type ActivationSettledPayload, type ActivationsPendingPayload } from '../shared/types';
+import { AureliaInfo, ConsoleSlots, ErrorEntry, HookCallError, isHookCallError, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, Property, PanelVisibilityDetail, PickerHoverPayload, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, RouterNavigationEvent, StoreActionRecord, TimelineRow, TreeChangedPayload, UpdateCountsPayload, type ActivationSettledPayload, type ActivationsPendingPayload, type WatchStoppedPayload } from '../shared/types';
 import { applyExpandedValue, applyPushedValue, COLLECTION_EXPANDED_EVENT, isCollectionRow } from './components/property-list';
 
 export interface PickedElementInfo extends AureliaInfo {
@@ -569,6 +569,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     for (const event of events) {
       if (event.kind === 'tree-changed') this.treeListeners.forEach((listener) => listener(event.payload as TreeChangedPayload));
       else if (event.kind === 'property-changed') this.applyPropertyPush(event.payload as PropertyChangedPayload);
+      else if (event.kind === 'watch-stopped') this.applyWatchStopped(event.payload as WatchStoppedPayload);
       else if (event.kind === 'picker-hover' && this.isElementPickerActive) this.pickerHoverId = (event.payload as PickerHoverPayload).componentId;
       else if (event.kind === 'update-counts') {
         const { counts, last } = event.payload as UpdateCountsPayload;
@@ -599,6 +600,18 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
       const row = rows.find((p) => p.name === name);
       if (row && JSON.stringify(row.value) !== JSON.stringify(value)) applyPushedValue(row, value);
     }
+  }
+
+  private applyWatchStopped({ componentId, path, segment }: WatchStoppedPayload): void {
+    this.announcer.announce(`Stopped the watch on ${path.join('.')}: ${segment} was replaced.`);
+    if (componentId !== this.selectedComponentKey || !this.selectedElement) return;
+    let rows: Property[] | undefined = [...(this.selectedElement.bindables ?? []), ...(this.selectedElement.properties ?? [])];
+    let row: Property | undefined;
+    for (const name of path) {
+      row = rows?.find((p) => p.name === name);
+      rows = row?.expandedValue?.properties;
+    }
+    if (row) row.watch = null;
   }
 
   private applyPropertyPush(payload: PropertyChangedPayload): void {
