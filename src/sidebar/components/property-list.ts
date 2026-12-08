@@ -1,4 +1,5 @@
 import { bindable, resolve, ICustomElementViewModel, INode, queueTask } from 'aurelia';
+import { nowrap } from '@aurelia/runtime';
 import { SidebarDebugHost, withinTimeout } from '../sidebar-debug-host';
 import { IAnnouncer } from '../announcer';
 import { ConsoleLogTarget, ConsolePathSegment, IControllerInfo, Property, PropertyWatchState, SetPropertyResult, isHookCallError } from '../../shared/types';
@@ -71,6 +72,9 @@ export interface CommitResult {
 }
 
 const NEW_VALUE_HINT = 'Number, true, false, null, text or JSON';
+const COMPARED_BY_VALUE = new Set<string>(['path', 'markedName', 'markedValue']);
+const sameRow = (a: PropertyListRow, b: PropertyListRow): boolean =>
+  (Object.keys(b) as Array<keyof PropertyListRow>).every((key) => a[key] === b[key] || (COMPARED_BY_VALUE.has(key) && JSON.stringify(a[key]) === JSON.stringify(b[key])));
 const TYPE_CHANGING = new Set(['null', 'undefined']);
 
 export class PropertyList implements ICustomElementViewModel {
@@ -99,6 +103,8 @@ export class PropertyList implements ICustomElementViewModel {
   focusIndex = 0;
 
   private copiedTimer: ReturnType<typeof setTimeout> | null = null;
+  // The repeat keeps the view of an item it has seen, so an unchanged row is handed back as the same object; nowrap keeps the getter from watching this cache
+  @nowrap private readonly lastRows = new Map<Property, PropertyListRow>();
   private readonly debugHost: SidebarDebugHost = resolve(SidebarDebugHost);
   private readonly announcer = resolve(IAnnouncer);
   private readonly host = resolve(INode) as HTMLElement;
@@ -116,20 +122,30 @@ export class PropertyList implements ICustomElementViewModel {
   }
 
   get rows(): PropertyListRow[] {
-    const byPath = this.pathEditable;
-    return flattenProperties(this.properties).map((row) => {
-      if (row.property.type === 'group') return this.groupRow(row);
-      const showWatch = this.watchable && row.depth === 0 && row.property.watchable !== undefined;
-      const addKind = !byPath ? null : row.property.type === 'array' ? 'item' : row.property.type === 'object' ? 'property' : null;
-      const editable = this.canEdit(row.property) && (byPath || !!this.setPath || (!!this.setValue && row.depth === 0));
-      const canDelete = byPath && row.depth > 0;
-      const canWatch = showWatch && row.property.watchable === true && !this.detached;
-      const title = editable ? 'Click to edit' : this.readOnlyRowTitle(row.property);
-      const value = row.property.value;
-      const markedValue = this.marked(this.displayValue(value, row.property.type), value === null || typeof value !== 'object');
-      const placeholder = TYPE_CHANGING.has(row.property.type) ? NEW_VALUE_HINT : null;
-      return { ...row, editable, addKind, canDelete, showWatch, canWatch, title, placeholder, isGroup: false, nameTitle: row.property.name, markedName: this.marked(row.property.name), markedValue, hasMenu: editable || this.loggable || canWatch || !!addKind || canDelete };
+    const rows = flattenProperties(this.properties).map((row) => this.buildRow(row));
+    const last = this.lastRows;
+    const kept = rows.map((row) => {
+      const previous = last.get(row.property);
+      return previous && sameRow(previous, row) ? previous : row;
     });
+    last.clear();
+    kept.forEach((row) => last.set(row.property, row));
+    return kept;
+  }
+
+  private buildRow(row: PropertyRow): PropertyListRow {
+    const byPath = this.pathEditable;
+    if (row.property.type === 'group') return this.groupRow(row);
+    const showWatch = this.watchable && row.depth === 0 && row.property.watchable !== undefined;
+    const addKind = !byPath ? null : row.property.type === 'array' ? 'item' : row.property.type === 'object' ? 'property' : null;
+    const editable = this.canEdit(row.property) && (byPath || !!this.setPath || (!!this.setValue && row.depth === 0));
+    const canDelete = byPath && row.depth > 0;
+    const canWatch = showWatch && row.property.watchable === true && !this.detached;
+    const title = editable ? 'Click to edit' : this.readOnlyRowTitle(row.property);
+    const value = row.property.value;
+    const markedValue = this.marked(this.displayValue(value, row.property.type), value === null || typeof value !== 'object');
+    const placeholder = TYPE_CHANGING.has(row.property.type) ? NEW_VALUE_HINT : null;
+    return { ...row, editable, addKind, canDelete, showWatch, canWatch, title, placeholder, isGroup: false, nameTitle: row.property.name, markedName: this.marked(row.property.name), markedValue, hasMenu: editable || this.loggable || canWatch || !!addKind || canDelete };
   }
 
   private groupRow(row: PropertyRow): PropertyListRow {

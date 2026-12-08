@@ -98,6 +98,7 @@ describe('PropertyList view model', () => {
     list.copiedProperty = null;
     (list as any).copiedTimer = null;
     (list as any).debugHost = debugHost;
+    (list as any).lastRows = new Map();
   });
 
   afterEach(() => {
@@ -536,6 +537,24 @@ describe('PropertyList live state', () => {
 
   afterEach(() => {
     jest.useRealTimers();
+  });
+
+  it('replaces only the row of the one property that changed', async () => {
+    const properties = Array.from({ length: 50 }, (_, i) => prop({ name: `p${i}`, value: i }));
+    const { appHost, startPromise, tearDown } = render(stubDebugHost(), properties);
+    await startPromise;
+    rowsOf(appHost).forEach((row, i) => row.setAttribute('data-mark', String(i)));
+    applyPushedValue(properties[7], 700);
+    await tasksSettled();
+    const rows = rowsOf(appHost);
+    expect(rows).toHaveLength(50);
+    expect(rows[7].querySelector('.property-value')!.textContent).toBe('700');
+    expect(rows.map((row) => row.getAttribute('data-mark'))).toEqual(Array.from({ length: 50 }, (_, i) => (i === 7 ? null : String(i))));
+    rows[3].querySelector('.property-value')!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    await tasksSettled();
+    expect(rowsOf(appHost)[3].querySelector<HTMLInputElement>('.property-editor')?.getAttribute('aria-label')).toBe('Edit p3');
+    expect(rowsOf(appHost)[3].getAttribute('data-mark')).toBe('3');
+    await tearDown();
   });
 
   it('marks a pushed value as changed for 600 ms', () => {
