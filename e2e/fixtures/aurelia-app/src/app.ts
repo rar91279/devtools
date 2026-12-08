@@ -60,6 +60,9 @@ export class App {
   readonly values = new URLSearchParams(location.search).has('values');
   // ?slots projects a user-card into frame-box's au-slot, so the inspector says it is declared in app
   readonly slots = new URLSearchParams(location.search).has('slots');
+  // ?profile shows Show profile card: profile-card sets its 1000 rows in its binding hook
+  readonly profile = new URLSearchParams(location.search).has('profile');
+  profileCardOn = false;
   teams = [
     { name: 'Core', roleCounts: new Map([['admin', 1], ['user', 3]]) },
     { name: 'Docs', roleCounts: new Map([['editor', 2], ['admin', 1], ['guest', 4]]) },

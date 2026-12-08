@@ -143,7 +143,7 @@ test.describe('Profiler tab', () => {
     await expect(tab.getByRole('button', { name: 'Copy URL' })).toBeVisible();
 
     await loading.click();
-    await expect(lines.first()).toHaveText(/^user-detail · loading\(\) · [\d.]+ ms( · own [\d.]+ ms)?( · waiting [\d.]+ ms)? · started 1 request$/);
+    await expect(lines.first()).toHaveText(/^user-detail · loading\(\) · [\d.]+ ms( · own [\d.]+ ms)?( · updates inside [\d.]+ ms)?( · waiting [\d.]+ ms)? · started 1 request$/);
     await expect(tab.getByRole('button', { name: 'Open user-detail.loading() in Sources' })).toBeVisible();
 
     await tab.getByRole('toolbar', { name: 'Row types' }).getByRole('button', { name: 'Requests' }).click();
@@ -250,7 +250,7 @@ test.describe('Profiler tab', () => {
     const row = waterfall(panel).getByRole('treeitem', { name: /^toggled-panel activate, [\d.]+ ms, waiting (\d{2,}|[6-9]\.\d) ms$/ });
     await expect(row.locator('.wf-wait')).toHaveCount(1);
     await row.click();
-    await expect(tab.locator('.profiler-detail-text')).toHaveText(/^toggled-panel · activate · [\d.]+ ms( · own [\d.]+ ms)?( · Aurelia [\d.]+ ms)? · waiting [\d.]+ ms( · parent \S+)?$/);
+    await expect(tab.locator('.profiler-detail-text')).toHaveText(/^toggled-panel · activate · [\d.]+ ms( · own [\d.]+ ms)?( · Aurelia [\d.]+ ms)?( · updates inside [\d.]+ ms)? · waiting [\d.]+ ms( · parent \S+)?$/);
 
     await tab.getByRole('button', { name: 'Ranked' }).click();
     await expect(tab.locator('.ranked-head')).toHaveText(/Component\s*Own time\s*Waiting\s*Requests/);

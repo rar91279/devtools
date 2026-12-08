@@ -77,6 +77,27 @@ test.describe('Profiler tab in real DevTools', () => {
     panel.close();
   });
 
+  for (const [name, url] of [['Aurelia 2', 'http://localhost:4173/?profile'], ['Aurelia 1', 'http://localhost:4175/?profile']]) {
+    test(`says how long updates ran inside profile-card's activation on ${name}`, async () => {
+      const { panel } = await record(url, async (app) => {
+        const show = app.locator('.profile-card-btn');
+        await show.scrollIntoViewIfNeeded();
+        await show.click();
+        await expect(app.locator('ul.profile-card li')).toHaveCount(1000);
+        await app.waitForTimeout(250);
+      });
+      const tab = `document.querySelector('#panel-profiler profiler-tab').$au['au:resource:custom-element'].viewModel`;
+      const activity = `${tab}.profile?.activities.findIndex((a) => a.spans.some((s) => s.kind === 'activate' && s.name === 'profile-card')) ?? -1`;
+      await expect.poll(() => panel.eval<number>(activity), { timeout: 10000 }).toBeGreaterThanOrEqual(0);
+      await panel.eval(`(${tab}.selectActivity(${activity}), true)`);
+      const row = `[...document.querySelectorAll('#panel-profiler [role=tree][aria-label=Waterfall] [role=treeitem]')].find((r) => r.getAttribute('aria-label').startsWith('profile-card activate'))`;
+      await expect.poll(() => panel.eval<boolean>(`!!${row}`)).toBe(true);
+      await panel.eval(`(${row}.click(), true)`);
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler .profiler-detail').innerText`)).toMatch(/^profile-card · activate · .+ · updates inside \d+(\.\d)? ms/m);
+      panel.close();
+    });
+  }
+
   test('Ctrl+wheel over the waterfall zooms the waterfall, not DevTools', async ({ baseURL }) => {
     const { panel } = await record(`${baseURL}/`, async (app) => {
       await app.locator('counter button.increment').first().click();

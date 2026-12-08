@@ -1,6 +1,8 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../helpers/extension-fixture';
 import { injectHook, waitForAureliaDetection } from '../helpers/extension-utils';
+import { duration, rankActivity } from '../../src/shared/profile';
+import type { ProfileSnapshotV3 } from '../../src/shared/types';
 
 const FIXTURES = [
   { name: 'Aurelia 2', url: 'http://localhost:4173/', version: 2 },
@@ -14,6 +16,30 @@ const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floo
 
 test.describe('Profiler own update time (hook)', () => {
   for (const fixture of FIXTURES) {
+    test(`counts the updates inside profile-card's activation once on ${fixture.name}`, async ({ context }) => {
+      const app = await context.newPage();
+      await app.goto(`${fixture.url}?profile`);
+      await waitForAureliaDetection(app, fixture.version);
+      await injectHook(app);
+      await hook(app, 'startProfiling');
+      await app.locator('.profile-card-btn').click();
+      await expect(app.locator('ul.profile-card li')).toHaveCount(1000);
+      await app.waitForTimeout(250);
+      const snap = await hook<ProfileSnapshotV3>(app, 'stopProfiling');
+      const isCard = (s: { kind: string; name?: string }) => s.kind === 'activate' && s.name === 'profile-card';
+      const activity = snap.activities.find((a) => a.spans.some(isCard))!;
+      const act = activity.spans.find(isCard)!;
+      const row = rankActivity(activity.spans).find((r) => r.componentId === act.componentId)!;
+      console.log(`${fixture.name}: activation ${duration(act).toFixed(2)} ms, ownUpdates ${act.ownUpdates?.toFixed(2)} ms, own ${row.own.toFixed(2)} ms, updates ${row.update.toFixed(2)} ms`);
+      // Ranked also counts the template rows before the activation; updates the runtime ran after it are not inside it
+      const own = activity.spans.filter((s) => s.componentId === act.componentId || s.name === 'profile-card');
+      const inside = own.reduce((sum, s) => sum + (s.ownUpdates ?? 0), 0);
+      const templates = own.filter((s) => (s.kind === 'compile' || s.kind === 'render') && s.parent === null).reduce((sum, s) => sum + duration(s), 0);
+      expect(act.ownUpdates).toBeGreaterThan(0);
+      expect(row.update).toBeGreaterThanOrEqual(inside);
+      expect(Math.abs(row.own + inside - templates - duration(act))).toBeLessThan(1);
+    });
+
     // MEASURE=1: 500 counter clicks while the Profiler records, median of 7
     test(`measure the recording cost on ${fixture.name}`, async ({ context }) => {
       test.skip(!process.env.MEASURE, 'measurement only');

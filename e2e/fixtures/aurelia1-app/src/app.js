@@ -36,6 +36,9 @@ export class App {
     this.pluginOffHref = pluginHref(false);
     // ?values shows value-zoo with typed arrays, a buffer, a WeakMap, a Promise and a Temporal date when the browser has one
     this.values = new URLSearchParams(location.search).has('values');
+    // ?profile shows Show profile card: profile-card sets its 1000 rows in its bind hook
+    this.profile = new URLSearchParams(location.search).has('profile');
+    this.profileCardOn = false;
     this.message = 'Aurelia 1 E2E Test App';
     this.counter = 0;
     this.showPanel = true;
