@@ -38,15 +38,19 @@ const hook = (app: Page) => app.evaluate(() => {
     activities: status.activities as number,
     spans: status.spans as number,
     measures: performance.getEntriesByType('measure').length,
-    pageHeap: ((performance as any).memory?.usedJSHeapSize ?? null) as number | null,
   };
 });
 
-const panelState = (panel: Cdp) => panel.eval<{ panelTimeline: number; panelBuffer: number; messages: number; panelHeap: number | null }>(`({
+// Heap after a full collection: a plain usedJSHeapSize reading rises and falls with garbage not yet collected
+async function heapAfterGc(send: (method: string) => Promise<any>): Promise<number | null> {
+  await send('HeapProfiler.collectGarbage');
+  return (await send('Runtime.getHeapUsage'))?.usedSize ?? null;
+}
+
+const panelState = (panel: Cdp) => panel.eval<{ panelTimeline: number; panelBuffer: number; messages: number }>(`({
   panelTimeline: ${VM}.timelineTab.items.length,
   panelBuffer: ${VM}.timelineTab.bufferSize,
   messages: ${VM}.messagingTab.messages.length,
-  panelHeap: performance.memory?.usedJSHeapSize ?? null,
 })`);
 
 // Clears the tree, then times the same load the Components Refresh button runs until its rows are back on screen.
@@ -96,6 +100,7 @@ test.describe('Soak check in real DevTools', () => {
       await expect(app.locator('counter').first()).toBeVisible();
 
       const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      const pageCdp = await app.context().newCDPSession(app);
       await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au && !!${VM}.timelineTab && !!${VM}.messagingTab`), { timeout: 15000 }).toBe(true);
       await panel.eval(`(${VM}.applySetting('updateHighlight', true), ${VM}.applySetting('performanceTrack', true), true)`);
       await panel.eval(`(${VM}.activeTab = 'timeline', document.querySelector('#panel-timeline .record-btn').click(), true)`);
@@ -114,7 +119,9 @@ test.describe('Soak check in real DevTools', () => {
         await app.waitForTimeout(55_000);
         const shown = await panelState(panel);
         const answered = await refresh(panel);
-        const reading: Reading = { minute, ...answered, ...shown, ...(await hook(app)) };
+        const pageHeap = await heapAfterGc((method) => pageCdp.send(method as 'Runtime.getHeapUsage'));
+        const panelHeap = await heapAfterGc(async (method) => (await panel.send(method)).result);
+        const reading: Reading = { minute, ...answered, ...shown, ...(await hook(app)), pageHeap, panelHeap };
         readings.push(reading);
         console.log(`soak ${JSON.stringify(reading)}`);
         lowest.pageHeap = lower(lowest.pageHeap, reading.pageHeap);

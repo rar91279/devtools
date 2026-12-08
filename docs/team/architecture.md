@@ -1261,7 +1261,7 @@ Owner: Architect with the Project Owner. Binding for the changes of roadmap "Nex
 |---|---|
 | `getScopeChain` | under 20 ms per call on the fixture, rows through the existing value caps; `__items__` never read |
 | `getDataFlow` | unchanged: under 50 ms per component with stressItems on (`e2e/tests/reactivity.spec.ts`) |
-| Soak run | panel answers within 2 s each minute; Timeline buffer ≤ its setting, Messaging log ≤ 500, profiler activities ≤ 500, interactions ≤ 100; page and panel heap within 2x of minute one |
+| Soak run | panel answers within 2 s each minute; Timeline buffer ≤ its setting, Messaging log ≤ 500, profiler activities ≤ 500, interactions ≤ 100; page and panel heap, read after a full garbage collection, within 2x of the lowest reading so far |
 
 ### 27.3 Drift checklist additions (§10)
 
