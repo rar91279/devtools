@@ -9,7 +9,7 @@ import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sid
 import { BUFFER_FIELD_ID } from '../../sidebar/components/settings-page';
 import { HookCallError, ProfileSnapshotV3, Property, SourceSite, TimelineConfig, TimelineLayer, TimelineRow, isHookCallError } from '../../shared/types';
 import { activityAt } from '../../shared/profile';
-import { VIRTUAL_MIN_ROWS, windowOf } from '../../sidebar/virtual-window';
+import { VIRTUAL_MIN_ROWS, scrollRowIntoView, sliceWindow, type RowWindow } from '../../sidebar/virtual-window';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import type { NavigationTarget } from './router-tab';
 
@@ -95,11 +95,6 @@ export interface TimelineItem {
   isError: boolean;
   label: string;
   search: string;
-}
-
-interface RowWindow {
-  start: number;
-  items: TimelineItem[];
 }
 
 interface Chip {
@@ -286,11 +281,8 @@ export class TimelineTab {
 
   /** Above VIRTUAL_MIN_ROWS only the rows in view plus an overscan are rendered */
   @computed({ deps: ['visibleItems', 'viewTop', 'viewHeight', 'rowHeight'] })
-  get rendered(): RowWindow {
-    const visible = this.visibleItems;
-    if (visible.length <= VIRTUAL_MIN_ROWS) return { start: 0, items: visible };
-    const { start, end } = windowOf(visible.length, this.viewTop, this.viewHeight, this.rowHeight);
-    return { start, items: visible.slice(start, end) };
+  get rendered(): RowWindow<TimelineItem> {
+    return sliceWindow(this.visibleItems, this.viewTop, this.viewHeight, this.rowHeight);
   }
 
   get windowTop(): number {
@@ -769,13 +761,7 @@ export class TimelineTab {
     const list = this.list;
     const at = this.visibleItems.findIndex((item) => item.row.id === id);
     if (!list || !this.virtual || at < 0) return;
-    const header = this.rowsOffset();
-    const height = this.rowHeight;
-    const rowTop = header + at * height;
-    const view = list.clientHeight - header;
-    if (block === 'center') list.scrollTop = rowTop - header - (view - height) / 2;
-    else if (rowTop - header < list.scrollTop) list.scrollTop = rowTop - header;
-    else if (rowTop + height > list.scrollTop + list.clientHeight) list.scrollTop = rowTop + height - list.clientHeight;
+    scrollRowIntoView(list, at, this.rowHeight, this.rowsOffset(), block);
     this.updateView();
   }
 
