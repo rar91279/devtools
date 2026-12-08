@@ -66,6 +66,25 @@ test.describe('Elements-pane search in real DevTools', () => {
     sidebar.close();
   });
 
+  test('searches once typing pauses, and finds Aurelia 1 components from the same tree read', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto('http://localhost:4175/');
+    await expect(app.locator('user-card').first()).toBeVisible();
+    const sidebar = await openSidebar(port);
+    await sidebar.eval(`(() => {
+      window.__searches = 0;
+      const w = chrome.devtools.inspectedWindow;
+      const ev = w.eval.bind(w);
+      w.eval = (expr, ...rest) => { if (String(expr).includes('getComponentTreeV2') && String(expr).includes('results')) window.__searches++; return ev(expr, ...rest); };
+      return true;
+    })()`);
+    for (const text of ['u', 'us', 'use', 'user', 'user-', 'user-c']) await sidebar.eval(search(text));
+
+    await expect.poll(() => sidebar.eval<string[]>(OPTIONS), { timeout: 10000 }).toEqual(expect.arrayContaining(['el user-card']));
+    expect(await sidebar.eval<number>(`window.__searches`)).toBe(1);
+    sidebar.close();
+  });
+
   test('Settings replace the pane content and keep the inspected component', async ({ baseURL }) => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(baseURL!);
