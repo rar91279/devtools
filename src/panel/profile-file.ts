@@ -39,8 +39,10 @@ const isTime = (value: unknown): boolean => typeof value === 'number' && Number.
 const isTiming = (timing: unknown): boolean =>
   timing === undefined || timing === 'hidden' || (isRecord(timing) && [timing.connect, timing.waitingForServer, timing.download].every(isTime));
 
+const isRead = (read: unknown): boolean => read === undefined || (isRecord(read) && isTime(read.start) && isTime(read.end) && (read.end as number) >= (read.start as number));
+
 const isRequest = (request: unknown): boolean =>
-  isRecord(request) && typeof request.url === 'string' && (request.status === undefined || isTime(request.status)) && isTiming(request.timing);
+  isRecord(request) && typeof request.url === 'string' && (request.status === undefined || isTime(request.status)) && isTiming(request.timing) && isRead(request.read);
 
 function isSpan(span: unknown): span is WaterfallSpan {
   if (!isRecord(span) || !isTime(span.id) || !isTime(span.start) || !isTime(span.end)) return false;

@@ -833,7 +833,7 @@ export type DispatchSignalResult = { ok: true } | HookCallError;
 // profiler-tab
 
 export type WaterfallKind = 'navigation' | 'activate' | 'deactivate' | 'hook' | 'router-hook' | 'compile' | 'render' | 'request' | 'update';
-export interface RequestInfo { method: string; url: string; status?: number; failed?: true; by?: { spanId: number; how: 'in' | 'probably' }; via: 'fetch' | 'xhr' | 'http-client'; timing?: RequestTiming | 'hidden'; endsAt: 'response-end' | 'headers' }
+export interface RequestInfo { method: string; url: string; status?: number; failed?: true; by?: { spanId: number; how: 'in' | 'probably' }; via: 'fetch' | 'xhr' | 'http-client'; timing?: RequestTiming | 'hidden'; endsAt: 'response-end' | 'headers'; /** Body read: call to settle */ read?: { start: number; end: number } }
 export interface RequestTiming { connect: number; waitingForServer: number; download: number }
 // waiting: ms between the call returning a promise and the promise settling, the tail of start..end
 export interface WaterfallSpan { id: number; parent: number | null; kind: WaterfallKind; label: string; componentId?: string; name?: string; start: number; end: number; waiting?: number; count?: number; request?: RequestInfo; error?: string; /** Update time of the component's own bindings that ran inside this span */ ownUpdates?: number }

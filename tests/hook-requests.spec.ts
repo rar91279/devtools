@@ -3,6 +3,7 @@ import { DI, Registration } from '@aurelia/kernel';
 import { HttpClient, IFetchFn, IHttpClient } from '@aurelia/fetch-client';
 import { createProfiler } from '@/hook/profiler';
 import { httpClientClass, requestLabel, type RequestPage } from '@/hook/requests';
+import type { PerformanceTrack } from '@/hook/performance-track';
 import type { ProfileSnapshotV3, WaterfallSpan } from '@/shared/types';
 
 const deferred = <T = unknown>() => {
@@ -39,7 +40,19 @@ class FakeXhr {
   }
 }
 
-function setup(containerFor: (page: RequestPage) => unknown = () => null) {
+class FakeResponse {
+  static reads: Array<ReturnType<typeof deferred>> = [];
+  constructor(public status = 200) {}
+  json() {
+    const read = deferred();
+    FakeResponse.reads.push(read);
+    return read.promise;
+  }
+}
+const originalJson = FakeResponse.prototype.json;
+
+function setup(containerFor: (page: RequestPage) => unknown = () => null, track?: PerformanceTrack) {
+  FakeResponse.reads = [];
   let t = 100;
   let timers: Array<{ at: number; fn: () => void }> = [];
   const calls: Array<{ input: unknown; done: ReturnType<typeof deferred<{ status: number }>> }> = [];
@@ -63,7 +76,7 @@ function setup(containerFor: (page: RequestPage) => unknown = () => null) {
       return queued.splice(0);
     }
   }
-  const page: RequestPage = { fetch: originalFetch, XMLHttpRequest: FakeXhr, PerformanceObserver: FakeObserver as any, location: { href: 'http://app.test/users/1' } };
+  const page: RequestPage = { fetch: originalFetch, XMLHttpRequest: FakeXhr, PerformanceObserver: FakeObserver as any, Response: FakeResponse, location: { href: 'http://app.test/users/1' } };
   class Controller {
     definition = { name: 'user-detail' };
     parent = null;
@@ -86,6 +99,7 @@ function setup(containerFor: (page: RequestPage) => unknown = () => null) {
     componentOf: () => null,
     roots: () => [root],
     page,
+    track,
   });
   const advance = (ms: number) => {
     const until = t + ms;
@@ -104,7 +118,7 @@ function setup(containerFor: (page: RequestPage) => unknown = () => null) {
   const stop = () => profiler.stop() as ProfileSnapshotV3;
   const requests = (snap: ProfileSnapshotV3): WaterfallSpan[] => [...snap.activities.flatMap((a) => a.spans), ...snap.otherRequests].filter((s) => s.kind === 'request');
   return {
-    profiler, page, calls, container: root.container as any, createComponent: () => Root.$el(), deliver, queued, stop, requests, hook, advance, originalFetch, originalSend, observers,
+    controller, profiler, page, calls, container: root.container as any, createComponent: () => Root.$el(), deliver, queued, stop, requests, hook, advance, originalFetch, originalSend, observers,
     tick: (ms: number) => (t += ms),
     now: () => t,
   };
@@ -353,5 +367,145 @@ describe('HttpClient requests', () => {
     const [span] = s.requests(s.stop());
     expect(span.request).toMatchObject({ via: 'http-client', endsAt: 'response-end' });
     expect(span.end).toBeCloseTo(142.4);
+  });
+});
+
+describe('body read time', () => {
+  it('records a json read that settles after responseEnd and ends the request at the read', async () => {
+    const s = setup();
+    s.profiler.start();
+    const loading = s.hook('loading', () => s.page.fetch!('/users/1.json').then((r: FakeResponse) => r.json()));
+    s.deliver(entry('http://app.test/users/1.json', 100));
+    s.tick(10);
+    s.calls[0].done.resolve(new FakeResponse(200));
+    await flush();
+    s.tick(25);
+    FakeResponse.reads[0].resolve({ name: 'Ada' });
+    expect(await loading).toEqual({ name: 'Ada' });
+    await flush();
+    expect(s.requests(s.stop())[0]).toMatchObject({ start: 100, end: 135, request: { endsAt: 'response-end', read: { start: 110, end: 135 } } });
+  });
+
+  it('passes a rejected read on unchanged and still records it', async () => {
+    const s = setup();
+    s.profiler.start();
+    const response = s.page.fetch!('/bad.json');
+    s.calls[0].done.resolve(new FakeResponse(200));
+    const read = (await response).json();
+    const failure = new SyntaxError('Unexpected token');
+    s.tick(5);
+    FakeResponse.reads[0].reject(failure);
+    expect(read).rejects.toBe(failure);
+    await flush();
+    expect(s.requests(s.stop())[0].request!.read).toEqual({ start: 100, end: 105 });
+  });
+
+  it('keeps the activity open while a recorded read is pending', async () => {
+    const s = setup();
+    s.profiler.start();
+    s.hook('loading', () => {
+      const response = s.page.fetch!('/u');
+      response.then((r: FakeResponse) => {
+        r.json();
+      });
+      return response;
+    });
+    s.tick(10);
+    s.calls[0].done.resolve(new FakeResponse(200));
+    await flush();
+    s.advance(500);
+    FakeResponse.reads[0].resolve({});
+    await flush();
+    s.advance(200);
+    const snap = s.stop();
+    expect(s.requests(snap)[0].request!.read).toEqual({ start: 110, end: 610 });
+    expect(snap.activities[0].end).toBe(610);
+  });
+
+  it('records nothing for an unrecorded response or a read after stop', async () => {
+    const s = setup();
+    s.profiler.start();
+    const response = s.page.fetch!('/a');
+    s.calls[0].done.resolve(new FakeResponse(200));
+    await response;
+    new FakeResponse(200).json();
+    FakeResponse.reads[0].resolve({});
+    await flush();
+    const snap = s.stop();
+    (await response).json();
+    FakeResponse.reads[1].resolve({});
+    await flush();
+    expect(s.requests(snap)[0].request!.read).toBeUndefined();
+  });
+
+  it('cuts the activity at 30 s when a read never settles', async () => {
+    const s = setup();
+    s.profiler.start();
+    s.hook('loading', () => {
+      const response = s.page.fetch!('/never');
+      response.then((r: FakeResponse) => {
+        r.json();
+      });
+      return response;
+    });
+    s.calls[0].done.resolve(new FakeResponse(200));
+    await flush();
+    s.advance(31000);
+    const snap = s.stop();
+    expect(snap.activities[0].cut).toBe(true);
+    expect(snap.activities[0].end).toBe(30100);
+    expect(s.requests(snap)[0].request!.read).toBeUndefined();
+  });
+
+  it('restores Response.prototype.json at stop', () => {
+    const s = setup();
+    s.profiler.start();
+    expect(FakeResponse.prototype.json).not.toBe(originalJson);
+    s.stop();
+    expect(FakeResponse.prototype.json).toBe(originalJson);
+  });
+});
+
+describe('profiler spans on the performance track', () => {
+  const fakeTrack = (on: boolean) => {
+    const measures: Array<{ track: string; name: string; start: number; end: number; properties: Record<string, string> }> = [];
+    const track: PerformanceTrack = {
+      on,
+      now: () => 0,
+      span: (name, label, start, end, extra) => measures.push({ track: name, name: label, start, end, properties: extra.properties }),
+    };
+    return { track, measures };
+  };
+
+  const record = async (s: ReturnType<typeof setup>) => {
+    s.profiler.start();
+    s.profiler.run('hook', 'binding', s.controller, () => s.tick(3), null, []);
+    const loading = s.hook('loading', () => s.page.fetch!('/users/1.json').then((r: FakeResponse) => r.json()));
+    s.tick(10);
+    s.calls[0].done.resolve(new FakeResponse(200));
+    await flush();
+    s.tick(25);
+    FakeResponse.reads[0].resolve({});
+    await loading;
+    await flush();
+    s.advance(10);
+    s.stop();
+  };
+
+  it('writes hook, router-hook and request spans on Components, Router and Requests', async () => {
+    const { track, measures } = fakeTrack(true);
+    const s = setup(undefined, track);
+    await record(s);
+    expect(measures).toEqual([
+      { track: 'Components', name: 'user-detail binding', start: 100, end: 103, properties: { component: 'user-detail', hook: 'binding', id: 'aui-1' } },
+      { track: 'Requests', name: 'GET /users/1.json', start: 103, end: 138, properties: { method: 'GET', status: '200', 'started by': 'user-detail loading', read: '25.0 ms' } },
+      { track: 'Router', name: 'user-detail loading', start: 103, end: 138, properties: { component: 'user-detail', hook: 'loading', id: 'aui-1' } },
+    ]);
+  });
+
+  it('writes nothing while the setting is off', async () => {
+    const { track, measures } = fakeTrack(false);
+    await record(setup(undefined, track));
+    expect(measures).toEqual([]);
   });
 });

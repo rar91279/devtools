@@ -170,6 +170,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     isV1: isV1Page,
     getInstanceId,
     componentOf: (binding) => updates.ownerComponent(binding),
+    track,
     onChange: (on) => {
       updates.profile(on ? profiler : null);
       if (on) timeline.onTreeChanged();

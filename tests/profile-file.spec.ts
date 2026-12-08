@@ -85,6 +85,8 @@ describe('profile file', () => {
       ['other request whose URL is not a string', file({ profile: { ...PROFILE, otherRequests: [{ ...span, request: { url: 1 } }] } })],
       ['request status that is a string', file({ profile: { ...PROFILE, otherRequests: [{ ...span, request: { url: '/api', status: '200' } }] } })],
       ['request timing with a string field', file({ profile: { ...PROFILE, otherRequests: [{ ...span, request: { url: '/api', timing: { connect: 'x', waitingForServer: 1, download: 1 } } }] } })],
+      ['request read with a string end', file({ profile: { ...PROFILE, otherRequests: [{ ...span, request: { url: '/api', read: { start: 1, end: 'x' } } }] } })],
+      ['request read that ends before it starts', file({ profile: { ...PROFILE, otherRequests: [{ ...span, request: { url: '/api', read: { start: 5, end: 4 } } }] } })],
       ['request timing that is a number', file({ profile: { ...PROFILE, otherRequests: [{ ...span, request: { url: '/api', timing: 5 } }] } })],
     ])('refuses %s', (_name, text) => {
       expect(parseProfileFile(text)).toEqual({ error: NOT_A_PROFILE });
@@ -94,6 +96,7 @@ describe('profile file', () => {
       expect('error' in parseProfileFile(file({ profile: { ...PROFILE, otherRequests: [{ ...span, request: { url: '/api', timing: 'hidden' } }] } }))).toBe(false);
       expect('error' in parseProfileFile(file({ profile: { ...PROFILE, otherRequests: [{ ...span, request: { url: '/api', status: 200, timing: { connect: 1, waitingForServer: 2, download: 3 } } }] } }))).toBe(false);
       expect('error' in parseProfileFile(file({ profile: { ...PROFILE, otherRequests: [{ ...span, request: { url: '/api' } }] } }))).toBe(false);
+      expect('error' in parseProfileFile(file({ profile: { ...PROFILE, otherRequests: [{ ...span, request: { url: '/api', read: { start: 4, end: 9 } } }] } }))).toBe(false);
     });
 
     it('loads spans with or without own updates', () => {

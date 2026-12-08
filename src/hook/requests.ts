@@ -7,6 +7,7 @@ import type { createPatches } from './vm-hooks';
 export interface RequestPage {
   fetch?: (...args: any[]) => any;
   XMLHttpRequest?: { prototype: any };
+  Response?: { prototype: any };
   PerformanceObserver?: new (callback: (list: { getEntries(): any[] }) => void) => { observe(options: object): void; disconnect(): void; takeRecords?(): any[] };
   location: { href: string };
 }
@@ -21,6 +22,8 @@ export interface RequestSink<S extends RequestSpan> {
   now(): number;
   open(label: string, request: RequestInfo): S | null;
   close(span: S): void;
+  /** A body read of the span's response starts; the returned callback runs when it settles. */
+  read(span: S): () => void;
 }
 
 interface Pending<S> {
@@ -35,6 +38,7 @@ interface Pending<S> {
 }
 
 export const JOIN_MS = 5;
+const BODY_READS = ['json', 'text', 'arrayBuffer', 'blob', 'formData'];
 const MAX_PATH = 80;
 const ABSOLUTE = /^([a-z][a-z0-9+\-.]*:)?\/\//i;
 
@@ -75,6 +79,24 @@ export function createRequests<S extends RequestSpan>(patches: ReturnType<typeof
   const xhrs = new WeakMap<object, { method: string; url: string }>();
   let observer: { disconnect(): void; takeRecords?(): any[] } | null = null;
   let client: any;
+  let bodies = new WeakMap<object, S>();
+
+  const read = (orig: (...args: any[]) => any, self: any, args: any[]): any => {
+    const span = bodies.get(self);
+    if (!span) return orig.apply(self, args);
+    bodies.delete(self);
+    const done = sink.read(span);
+    let result: any;
+    try {
+      result = orig.apply(self, args);
+    } catch (error) {
+      done();
+      throw error;
+    }
+    if (typeof result?.then === 'function') result.then(done, done);
+    else done();
+    return result;
+  };
 
   const applyEntry = (item: Pending<S>, entry: any): void => {
     item.entry = entry;
@@ -127,7 +149,10 @@ export function createRequests<S extends RequestSpan>(patches: ReturnType<typeof
     }
     if (item && typeof result?.then === 'function') {
       result.then(
-        (response: any) => settle(item, { status: response?.status }),
+        (response: any) => {
+          if (response && typeof response === 'object') bodies.set(response, item.span);
+          settle(item, { status: response?.status });
+        },
         (reason: any) => settle(item, { status: reason?.status, failed: true }),
       );
     } else settle(item, { status: result?.status });
@@ -179,6 +204,8 @@ export function createRequests<S extends RequestSpan>(patches: ReturnType<typeof
           }
         });
       }
+      const body = page.Response?.prototype;
+      if (body) for (const key of BODY_READS) patches.wrap(body, key, read);
       if (page.PerformanceObserver) {
         try {
           const created = new page.PerformanceObserver((list) => join(list.getEntries()));
@@ -200,6 +227,7 @@ export function createRequests<S extends RequestSpan>(patches: ReturnType<typeof
       }
       observer = null;
       pending = [];
+      bodies = new WeakMap();
       client = undefined;
     },
   };

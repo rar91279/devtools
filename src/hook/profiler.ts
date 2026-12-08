@@ -1,7 +1,7 @@
 import type { Activity, HookCallError, ProfileSnapshotV3, ProfilingStatus, RequestInfo, SlowInteraction, WaterfallKind, WaterfallSpan } from '../shared/types';
 import { registeredInstance } from './di';
 import { methodOwner } from './patch';
-import { eventLabel } from './performance-track';
+import { componentLabel, eventLabel, type PerformanceTrack } from './performance-track';
 import { createInteractions, type InteractionPage, type OwnerOf } from './interactions';
 import { createRequests, type RequestPage } from './requests';
 import { v1Instance, componentName, wrapV1RouteViewModels } from './v1';
@@ -27,6 +27,8 @@ export interface ProfilerDeps {
   page?: RequestPage & InteractionPage;
   /** The component that owns a DOM node, for slow interactions. */
   ownerOf?: OwnerOf;
+  /** The Performance track: while it is on, closed hook, router-hook and request spans are also written there. */
+  track?: PerformanceTrack;
 }
 
 export type Profiler = ReturnType<typeof createProfiler>;
@@ -60,6 +62,10 @@ export interface Span extends WaterfallSpan {
   done?: true;
   /** Update time per binding while this span was on top of the stack. */
   updated?: Map<object, number>;
+  /** A body read of the request's response has started. */
+  reading?: true;
+  /** The owner's label, for the track entry. */
+  by?: string;
 }
 
 const UPDATES: Trigger = { kind: 'updates', text: 'Updates' };
@@ -93,7 +99,7 @@ export function createProfiler(deps: ProfilerDeps) {
   let pendingNames = new WeakMap<object, string>();
   let pendingSpans = new WeakMap<object, Span[]>();
   const requests = deps.page
-    ? createRequests<Span>(patches, deps.page, { now: deps.now, open: (label, request) => profiler.request(label, request), close: (span) => finish(span) })
+    ? createRequests<Span>(patches, deps.page, { now: deps.now, open: (label, request) => profiler.request(label, request), close: (span) => finish(span), read: (span) => readBody(span) })
     : null;
   const slow = deps.page && deps.ownerOf ? createInteractions(deps.page, deps.ownerOf) : null;
 
@@ -167,6 +173,56 @@ export function createProfiler(deps: ProfilerDeps) {
       if (current === span.act) span.act.last = Math.max(span.act.last, t);
     }
     if (span.controller && lifecycleSpans.get(span.controller) === span) lifecycleSpans.delete(span.controller);
+    if (!deps.track?.on) return;
+    // a body read, if any, starts in the microtasks after the response settles
+    if (span.kind === 'request') deps.setTimeout(() => span.reading || mirrorRequest(span), 0);
+    else if (span.kind === 'hook' || span.kind === 'router-hook') mirrorHook(span, deps.track);
+  };
+
+  const mirrorHook = (span: Span, track: PerformanceTrack): void => {
+    const name = span.name ?? '';
+    const label = componentLabel(name, span.label);
+    const properties: Record<string, string> = { component: name, hook: span.label };
+    if (span.componentId) properties.id = span.componentId;
+    track.span(span.kind === 'hook' ? 'Components' : 'Router', label, span.start, span.end, {
+      color: span.error ? 'error' : span.kind === 'hook' ? 'primary-light' : 'secondary-light',
+      tooltip: `${label} ${(span.end - span.start).toFixed(1)} ms`,
+      properties,
+    });
+  };
+
+  const mirrorRequest = (span: Span): void => {
+    if (!profiler.on || !deps.track?.on) return;
+    const { method, status, failed, read } = span.request!;
+    const end = Math.max(span.end, read?.end ?? 0);
+    const properties: Record<string, string> = { method };
+    if (status) properties.status = String(status);
+    if (span.by) properties['started by'] = span.by;
+    if (read) properties.read = `${(read.end - read.start).toFixed(1)} ms`;
+    deps.track.span('Requests', span.label, span.start, end, {
+      color: failed ? 'error' : 'tertiary-light',
+      tooltip: `${span.label} ${(end - span.start).toFixed(1)} ms`,
+      properties,
+    });
+  };
+
+  /** An owned request holds its activity until the body read settles; a read that settles after the activity closed is dropped. */
+  const readBody = (span: Span): (() => void) => {
+    span.reading = true;
+    const start = deps.now();
+    const act = span.act;
+    const holds = !!act && !span.free && act.end === null;
+    if (holds) act.waiting++;
+    return () => {
+      if (holds) act.waiting--;
+      if (!profiler.on) return;
+      if (act?.end == null) {
+        const end = deps.now();
+        span.request!.read = { start, end };
+        if (act && current === act) act.last = Math.max(act.last, end);
+      }
+      mirrorRequest(span);
+    };
   };
 
   const pop = (span: Span): void => {
@@ -393,8 +449,10 @@ export function createProfiler(deps: ProfilerDeps) {
     if (time > 0) span.ownUpdates = time;
   };
 
-  const snapshotSpan = ({ act: _act, controller: _controller, free: _free, returned, done, updated, ...span }: Span): WaterfallSpan => {
+  const snapshotSpan = ({ act: _act, controller: _controller, free: _free, reading: _reading, by: _by, returned, done, updated, ...span }: Span): WaterfallSpan => {
     if (updated && span.componentId) ownUpdates(span, updated);
+    const read = span.request?.read;
+    if (read && read.end > span.end) span.end = read.end;
     if (done || span.request?.endsAt === 'response-end') return span;
     const open = { ...span, end: stoppedAt };
     if (returned !== undefined) open.waiting = stoppedAt - returned;
@@ -540,6 +598,7 @@ export function createProfiler(deps: ProfilerDeps) {
       if (owner) request.by = { spanId: owner.id, how: running ? 'in' : 'probably' };
       const act = owner ? owner.act : current;
       const span: Span = { id: ++ids, parent: owner?.id ?? null, kind: 'request', label, start: t, end: t, request, act };
+      if (owner && deps.track?.on) span.by = componentLabel(owner.name ?? '', owner.label);
       if (act) {
         act.spans.push(span);
         if (owner) act.waiting++;
