@@ -28,6 +28,19 @@ export class UserCard {
   set displayName(value) {
     this.name = value;
   }
+
+  #contact = { email: '', role: '' };
+
+  get contact() {
+    this.#contact.email = this.email;
+    this.#contact.role = this.role;
+    return this.#contact;
+  }
+
+  set contact(value) {
+    this.email = value.email;
+    this.role = value.role;
+  }
 }
 computedFrom('name')(UserCard.prototype, 'initials', Object.getOwnPropertyDescriptor(UserCard.prototype, 'initials'));
 computedFrom('role')(UserCard.prototype, 'isAdmin', Object.getOwnPropertyDescriptor(UserCard.prototype, 'isAdmin'));

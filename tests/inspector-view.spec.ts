@@ -2110,9 +2110,14 @@ describe('InspectorView watch and break (rendered)', () => {
       await tearDown();
     });
 
-    it('offers no editing on a setter row holding an object', async () => {
-      const { appHost, tearDown } = await render([setter('Object', 'object', false)]);
-      expect(computedRow(appHost, 'displayName').querySelector('.property-value')!.classList.contains('editable')).toBe(false);
+    it('gives a setter row holding an object a disclosure and no editing', async () => {
+      const objectSetter = setter('Object', 'object', false);
+      Object.assign(objectSetter.row, { canExpand: true });
+      const { appHost, tearDown } = await render([objectSetter]);
+      const row = computedRow(appHost, 'displayName');
+      expect(row.querySelector('.property-row > .disclosure')?.getAttribute('aria-expanded')).toBe('false');
+      expect(row.querySelector('.property-value')!.classList.contains('editable')).toBe(false);
+      expect(row.querySelector('.property-editor')).toBeNull();
       await tearDown();
     });
   });

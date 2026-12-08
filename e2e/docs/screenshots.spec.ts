@@ -165,7 +165,7 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     const section = panel.locator('#panel-components section:has(> [data-section="computed"])');
     const header = section.locator('[data-section="computed"]');
     if ((await header.getAttribute('aria-expanded')) !== 'true') await header.click();
-    await expect(section.locator('.computed-row.setter .property-value')).toHaveText('"John Doe"');
+    await expect(section.locator('.computed-row.setter .property-value').first()).toHaveText('"John Doe"');
     await panel.waitForTimeout(300);
     await section.screenshot({ path: path.join(IMAGES, 'computed.png') });
   });

@@ -405,6 +405,23 @@ test.describe('Components inspector in real DevTools', () => {
       panel.close();
     });
 
+    test(`expands the object-valued Computed setter row contact one indent step in on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('user-card').first()).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await select(panel, 'user-card');
+      await panel.eval(openInternals(INSPECTOR));
+      await panel.eval(`(() => { const h = document.querySelector(${js(`${INSPECTOR} [data-section="computed"]`)}); if (h.getAttribute('aria-expanded') !== 'true') h.click(); return true; })()`);
+
+      await expand(panel, 'contact');
+      await expect.poll(() => panel.eval<number>(`${rows('email')}.filter((r) => r.closest('.computed-row')).length`)).toBe(1);
+      expect(await panel.eval<number>(`${rows('contact')}[0].querySelectorAll('.property-editor, .property-value.editable').length`)).toBe(0);
+      const nameLeft = (name: string) => panel.eval<number>(`${rows(name)}.find((r) => r.closest('.computed-row')).querySelector('.property-name').getBoundingClientRect().left`);
+      expect(Math.abs((await nameLeft('email')) - (await nameLeft('contact')) - 12)).toBeLessThanOrEqual(1);
+      panel.close();
+    });
+
     test(`edits users[0].name and deletes users[1] from the inspector on Aurelia ${version}`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url);

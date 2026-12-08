@@ -24,4 +24,17 @@ export class UserCard {
   set displayName(value: string) {
     this.name = value;
   }
+
+  readonly #contact = { email: '', role: '' };
+
+  get contact() {
+    this.#contact.email = this.email;
+    this.#contact.role = this.role;
+    return this.#contact;
+  }
+
+  set contact(value: { email: string; role: string }) {
+    this.email = value.email;
+    this.role = value.role;
+  }
 }
