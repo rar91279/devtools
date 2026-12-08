@@ -162,6 +162,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
   test('inspector: bindables, properties, live pushes, inline edit and the v1 unavailable states', async () => {
     const app = await openV1(context);
     const panel = await openPanel(port);
+    await showTab(panel, 'Components');
     await selectRow(panel, 'counter');
     const I = PANEL_INSPECTOR;
 
@@ -200,6 +201,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expand(panel, I, 'Dependency injection');
     await expect.poll(() => sectionText(panel, I, 'Dependency injection')).toContain('No dependencies.');
 
+    await showTab(panel, 'Components');
     await selectRow(panel, 'counter');
     await panel.eval(`(document.querySelector('${I} button[aria-label="Reveal in Elements panel"]').click(), true)`);
     const devtools = await frontend(port);
@@ -216,6 +218,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
   test('Open in Sources on counter opens the Counter class in counter.js', async () => {
     await openV1(context);
     const panel = await openPanel(port);
+    await showTab(panel, 'Components');
     await selectRow(panel, 'counter');
     const open = `document.querySelector(${js(`${PANEL_INSPECTOR} button[aria-label="Open in Sources"]`)})`;
     expect(await panel.eval<string>(`${open}.title`)).toBe('Open the component class in Sources (Alt+O)');
@@ -235,6 +238,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const selectedContainer = `document.querySelector('#panel-services [role=tree] [role=treeitem][aria-selected=true]')?.getAttribute('aria-label')`;
     const selectedOption = `document.querySelector('#panel-services [role=listbox] [role=option][aria-selected=true]')?.getAttribute('aria-label')`;
 
+    await showTab(panel, 'Components');
     await selectRow(panel, 'counter');
     await expand(panel, I, 'Dependency injection');
     const showEa = `document.querySelector('${I} button[aria-label="Show EventAggregator in Services"]')`;
@@ -259,6 +263,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
   test('panel inspector lists the custom attribute on the selected element', async () => {
     await openV1(context);
     const panel = await openPanel(port);
+    await showTab(panel, 'Components');
     await selectRow(panel, 'counter');
     await expect.poll(() => panel.eval<boolean>(`!!${sectionHeader(PANEL_INSPECTOR, 'Custom attributes')}`), { timeout: 3000 }).toBe(true);
     panel.close();
@@ -269,12 +274,14 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const logs = aureliaLogs(app);
     const panel = await openPanel(port);
 
+    await showTab(panel, 'Components');
     await selectRow(panel, 'counter');
     await expect.poll(() => app.evaluate(() => (window as any).$au0?.constructor?.name)).toBe('Counter');
     await selectRow(panel, 'user-card');
     await expect.poll(() => app.evaluate(() => (window as any).$au0?.constructor?.name)).toBe('UserCard');
     expect(await app.evaluate(() => (window as any).$au1?.constructor?.name)).toBe('Counter');
 
+    await showTab(panel, 'Components');
     await selectRow(panel, 'counter');
     await app.locator('counter button.increment').first().click();
     await expect.poll(() => propertyValue(panel, PANEL_INSPECTOR, 'value'), { timeout: 1500 }).toBe('1');
@@ -458,6 +465,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     expect(await panel.eval<boolean>(`!!document.querySelector('#settings-page .notice-error')`)).toBe(false);
     await panel.eval(`(document.querySelector('#settings-page .settings-back').click(), true)`);
 
+    await showTab(panel, 'Components');
     await selectRow(panel, 'counter');
     await expand(panel, PANEL_INSPECTOR, 'Updates');
     await expect.poll(async () => {
@@ -599,6 +607,14 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const selected = `document.querySelector('#panel-router [role="treeitem"][aria-selected="true"]')?.getAttribute('aria-label') ?? ''`;
     await expect.poll(() => panel.eval<string>(selected), { timeout: 10000 }).toMatch(/^users\/:id,/);
     expect(await panel.eval<string>(`[...document.querySelectorAll('[role=status]')].map((s) => s.textContent).join(' ')`)).not.toContain('no route of its own');
+
+    await showTab(panel, 'Components');
+    await selectRow(panel, 'counter');
+    await showTab(panel, 'Router');
+    const selectIn = `document.querySelector('#panel-router button.select-in-components')`;
+    await expect.poll(() => panel.eval<string>(`${selectIn}?.getAttribute('aria-disabled')`)).toBe('false');
+    await panel.eval(`(${selectIn}.click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('${PANEL_INSPECTOR} .component-name')?.textContent.trim()`)).toBe('user-detail');
     panel.close();
   });
 

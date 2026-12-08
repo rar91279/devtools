@@ -331,7 +331,7 @@ another component. When nothing matches, `No properties match "foo".` and a
 | Properties | Other view-model properties. |
 | Custom attributes | Custom attributes on the element, with their bindables, which can be edited. |
 | Repeat context | The nearest `repeat` item or `with` context above the component: the item (for example `user`), `$index`, `$first` and so on. Aurelia 1 and 2. |
-| Route | The route the component renders and its parameters (on Aurelia 2 read from the router, so any routed page shows it). In the panel, **Show in Router** opens the Router tab with this component's route selected; a component without a route of its own selects the current route and says so. |
+| Route | The route the component renders and its parameters (read from the router on Aurelia 1 and 2, so any routed page shows it; a `routeConfig` the view-model sets still wins). In the panel, **Show in Router** opens the Router tab with this component's route selected; a component without a route of its own selects the current route and says so. |
 | Slots | Each slot (`au-slot` and shadow DOM `slot`) and whether content is projected into it. A slot with content has a **Reveal in Elements** icon that selects the first projected element in the Elements panel. |
 | Updates | Collapsed by default. While [Track updates](#track-updates) is off it says "Track updates is off." with **Turn on**, which turns it on (Alt+U toggles it). Why the component re-rendered: its last 20 updates, newest first, as `HH:MM:SS.mmm target ← expression`, for example `text ← value` for `${value}` in text, `input.value ← user.name` for an element property and `user-card.user ← selected` for a child's bindable. No values are kept. Refreshed when the component's count changes. |
 | Internals › Controller | Controller details, including its `bindings` (and `instructions` on Aurelia 1). |
@@ -1214,7 +1214,9 @@ History shows `router:navigation:processing`, `success`, `canceled` and
 `→ <target>`. **Hooks** on the root row lists the app router's pipeline steps
 (`authorize`, `preActivate`, `preRender`, `postRender`), marked
 `(pipeline)`; on the active route it lists the `canActivate`, `activate`,
-`canDeactivate` and `deactivate` its view-model implements. Aurelia 1 keeps
+`canDeactivate` and `deactivate` its view-model implements. Active routes
+know their component, so Select in Components and the inspector's Show in
+Router work as on Aurelia 2. Aurelia 1 keeps
 only the active route's component, so another route says "Hooks are shown
 while this route is active." and Open in Sources opens only the active
 route's class, its hooks and the steps' `run`; on the root row it opens

@@ -140,7 +140,7 @@ Shown only when there are errors, always first.
 |The nearest `repeat` item or `with` context above the component: the item (for example `user`), `$index`, `$first` and so on. Aurelia 1 and 2.
 
 |Route
-|The route the component renders and its parameters (on Aurelia 2 read from the router, so any routed page shows it).
+|The route the component renders and its parameters (read from the router on Aurelia 1 and 2, so any routed page shows it; a `routeConfig` the view-model sets still wins).
 In the panel, *Show in Router* opens the xref:router.adoc[Router tab] with this component's route selected; a component without a route of its own selects the current route and says so.
 
 |Slots

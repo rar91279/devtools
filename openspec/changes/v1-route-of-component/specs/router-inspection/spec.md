@@ -14,3 +14,7 @@ On Aurelia 1, every active route node whose viewport instruction has a controlle
 #### Scenario: Show in Router on Aurelia 1 [e2e]
 - **WHEN** the user opens `/users/1` on the Aurelia 1 fixture, selects `user-detail` and presses Show in Router
 - **THEN** the Router tab selects the `users/:id` node and does not announce "This component has no route of its own."
+
+#### Scenario: Select in Components on Aurelia 1 [e2e]
+- **WHEN** the user selects the active `users/:id` route on the Aurelia 1 fixture and presses Select in Components
+- **THEN** the Components tab selects `user-detail`
