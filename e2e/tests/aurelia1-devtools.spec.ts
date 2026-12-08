@@ -672,6 +672,20 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
+  test('the property filter keeps the user-card email by its value and marks the match', async () => {
+    await openV1(context);
+    const panel = await openPanel(port);
+    await showTab(panel, 'Components');
+    await selectRow(panel, 'user-card');
+    const I = PANEL_INSPECTOR;
+    await panel.eval(`(() => { const f = document.querySelector(${js(`${I} input[aria-label="Filter properties"]`)}); f.value = 'example.COM'; f.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+    const bindables = `${sectionHeader(I, 'Bindables')}?.closest('section')`;
+    await expect.poll(() => panel.eval<string[]>(`[...(${bindables}?.querySelectorAll('.property-name') ?? [])].map((n) => n.textContent.trim())`)).toEqual(['email']);
+    expect(await panel.eval<string>(`${sectionHeader(I, 'Bindables')}.querySelector('.section-count').textContent.trim()`)).toBe('1 of 3');
+    expect(await panel.eval<string>(`${bindables}.querySelector('.property-value mark').textContent`)).toBe('example.com');
+    panel.close();
+  });
+
   test('Router keeps reports active under /reports/q1 with its child route, and Check match names the nested match', async () => {
     const app = await openV1(context);
     const panel = await openPanel(port);

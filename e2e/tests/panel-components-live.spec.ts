@@ -187,6 +187,18 @@ test.describe('Panel Components tab on the real fixture hook', () => {
     await expect(filter).toHaveValue('');
   });
 
+  test('the inspector filter keeps the user-card email by its value and marks the match', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId);
+    const ids = await idsByName(app);
+    await panel.locator(`#tree-${ids['user-card'][0]}`).click();
+    await expect(panel.locator('inspector-view .component-name')).toHaveText('user-card');
+    await panel.getByRole('searchbox', { name: 'Filter properties' }).fill('example.COM');
+    const bindables = panel.locator('inspector-view section', { has: panel.locator('.section-title', { hasText: 'Bindables' }) });
+    await expect(bindables.locator('.property-name')).toHaveText(['email']);
+    await expect(bindables.locator('.section-count')).toHaveText('1 of 3');
+    await expect(bindables.locator('.property-value mark')).toHaveText('example.com');
+  });
+
   test('a slow binding() shows an activating badge, Still activating keeps its ancestors and goes when it settles, and the promise row shows its branch', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId);
     const promiseRow = panel.locator('[role=treeitem][aria-label^="promise"]');
