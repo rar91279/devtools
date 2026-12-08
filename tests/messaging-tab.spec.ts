@@ -1132,3 +1132,92 @@ describe('MessagingTab Published from', () => {
     await stop(true);
   });
 });
+
+describe('MessagingTab cached lists', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => mock.restore());
+
+  const names = (messages: () => HTMLElement[]) => messages().map(nameOf);
+  const watched = (item: object) => Object.keys((item as { $observers?: object }).$observers ?? {});
+
+  it('builds the message rows without watching each message', async () => {
+    const { vm, messages, stop } = await render(withLog([entry(1, 'a'), entry(2, 'b')]));
+    expect(messages()).toHaveLength(2);
+    expect([vm.messageCountText, vm.noMessageMatches, vm.messageTabStop]).toEqual(['2 messages', false, 2]);
+    expect(vm.messages.map(watched)).toEqual([[], []]);
+    await stop(true);
+  });
+
+  it('updates the message rows for each input: messages, filter, regex and framework', async () => {
+    const { vm, messages, stop } = await render(withLog([entry(1, 'user:saved'), entry(2, 'au:router:navigation-end'), entry(3, 'user.x')]));
+    expect(names(messages)).toEqual(['user.x', 'user:saved']);
+    vm.messages = [entry(4, 'wizard:step'), ...vm.messages];
+    await settle();
+    expect(names(messages)).toEqual(['wizard:step', 'user.x', 'user:saved']);
+    vm.messageFilter = 'user.';
+    await settle();
+    expect(names(messages)).toEqual(['user.x']);
+    vm.regex = true;
+    await settle();
+    expect(names(messages)).toEqual(['user.x', 'user:saved']);
+    vm.messageFilter = '';
+    vm.showFramework = true;
+    await settle();
+    expect(names(messages)).toEqual(['wizard:step', 'user.x', 'au:router:navigation-end', 'user:saved']);
+    await stop(true);
+  });
+
+  it('updates the channel tree for each input: snapshot, growth and framework', async () => {
+    const { vm, row, root, stop } = await render();
+    const labels = () => [...root.querySelectorAll('[role="treeitem"]')].map((r) => r.getAttribute('aria-label')?.split(', ')[0]);
+    expect(labels()).not.toContain('Framework channels');
+    vm.snapshot = snap(app({ signals: [{ name: 'reload', count: 1 }] }));
+    await settle();
+    expect(labels()).toContain('reload');
+    expect(vm.entries.has('0:signal:reload')).toBe(true);
+    vm.growth = { '0:signal:reload': 2 };
+    await settle();
+    expect(row('reload').textContent).toContain('+2');
+    vm.showFramework = true;
+    await settle();
+    expect(labels()).toContain('Framework channels');
+    await stop(true);
+  });
+
+  it('updates the selected message for each input: messages and selection', async () => {
+    const { vm, root, stop } = await render(withLog([entry(1, 'a'), entry(2, 'b')]));
+    const title = () => root.querySelector('.messaging-detail-name')?.textContent ?? null;
+    vm.selectedSeq = 1;
+    await settle();
+    expect(title()).toBe('a');
+    vm.selectedSeq = 2;
+    await settle();
+    expect(title()).toBe('b');
+    vm.messages = [entry(2, 'b2'), entry(1, 'a')];
+    await settle();
+    expect(title()).toBe('b2');
+    await stop(true);
+  });
+
+  it('updates the selected channel when a new snapshot drops it', async () => {
+    const { vm, root, row, click, stop } = await render();
+    await click(row('user:saved'));
+    expect(vm.selectedGone).toBe(false);
+    vm.snapshot = snap(app({ channels: [] }));
+    await settle();
+    expect(root.textContent).toContain('user:saved is no longer subscribed.');
+    await stop(true);
+  });
+
+  it('tells framework channels apart from one set per snapshot', async () => {
+    const { vm, stop } = await render();
+    vm.filter = 'au:router';
+    vm.showFramework = false;
+    await settle();
+    expect(vm.noMatches).toBe(true);
+    vm.snapshot = snap(app({ channels: [{ name: 'au:router:navigation-end', count: 1, framework: false, opaque: false }] }));
+    await settle();
+    expect(vm.noMatches).toBe(false);
+    await stop(true);
+  });
+});

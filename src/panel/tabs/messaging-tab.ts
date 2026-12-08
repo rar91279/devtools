@@ -1,5 +1,5 @@
 import { isClearShortcut } from '../../shared/shortcuts';
-import { observable, queueTask, resolve } from 'aurelia';
+import { computed, observable, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
@@ -345,6 +345,8 @@ export class MessagingTab {
     return this.channelMatcher.invalid ? INVALID_REGEX : '';
   }
 
+  // Explicit deps: the rows are built from the raw list, so no message or row object gets an observer
+  @computed({ deps: ['messages', 'messageFilter', 'regex', 'showFramework'], flush: 'sync' })
   get messageRows(): MessageRow[] {
     const matcher = this.messageMatcher;
     return this.messages
@@ -380,6 +382,7 @@ export class MessagingTab {
     return this.messages.length > 0 && this.messageRows.length === 0;
   }
 
+  @computed({ deps: ['messages', 'selectedSeq'], flush: 'sync' })
   get selectedMessage(): MessageLogEntry | null {
     return this.messages.find((m) => m.seq === this.selectedSeq) ?? null;
   }
@@ -521,6 +524,7 @@ export class MessagingTab {
     return this.snapshot?.apps ?? [];
   }
 
+  @computed({ deps: ['snapshot'], flush: 'sync' })
   get entries(): Map<string, NameEntry> {
     const entries = new Map<string, NameEntry>();
     const add = (appIndex: number, group: MessagingGroup, item: MessagingName, opaque = false) => {
@@ -535,6 +539,7 @@ export class MessagingTab {
     return entries;
   }
 
+  @computed({ deps: ['snapshot', 'growth', 'showFramework'], flush: 'sync' })
   get treeItems(): TreeItem[] {
     const growth = this.growth;
     const nameItem = (appIndex: number, group: MessagingGroup, item: MessagingName): TreeItem => {
@@ -605,9 +610,13 @@ export class MessagingTab {
     return ![...this.entries.values()].some((entry) => matcher.test(entry.label) && (this.showFramework || !this.isFrameworkEntry(entry)));
   }
 
+  @computed({ deps: ['snapshot'], flush: 'sync' })
+  get frameworkIds(): Set<string> {
+    return new Set(this.apps.flatMap((app) => listOf<MessagingChannel>(app.channels).filter((c) => c.framework).map((c) => nameId(app.appIndex, 'channel', c.name))));
+  }
+
   private isFrameworkEntry(entry: NameEntry): boolean {
-    const app = this.apps.find((a) => a.appIndex === entry.appIndex);
-    return entry.group === 'channel' && !!listOf<MessagingChannel>(app?.channels ?? null).find((c) => c.name === entry.name)?.framework;
+    return this.frameworkIds.has(entry.id);
   }
 
   get noMatchText(): string {
