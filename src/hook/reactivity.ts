@@ -565,7 +565,9 @@ export function buildDataFlow(controller: Obj, deps: DataFlowDeps): DataFlowSnap
 export function memberSource(controller: Obj | null, member: string): Function | { error: string } {
   if (!controller) return { error: 'Component not found' };
   const descriptor = descriptorOf(controller.viewModel, member);
-  const fn = typeof descriptor?.value === 'function' ? descriptor.value : descriptor?.get ?? descriptor?.set;
+  // Aurelia 2 replaces an observed getter with an instance accessor; its ComputedObserver keeps the class's getter and setter
+  const observer = (descriptor?.get as Obj | undefined)?.getObserver?.();
+  const fn = typeof descriptor?.value === 'function' ? descriptor.value : observer ? observer.$get ?? observer.$set : descriptor?.get ?? descriptor?.set;
   return fn ? originalOf(fn) : { error: `${member} is not a method or getter of this component` };
 }
 

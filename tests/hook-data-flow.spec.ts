@@ -634,6 +634,14 @@ describe('memberSource', () => {
     expect(memberSource(null, 'x')).toEqual({ error: 'Component not found' });
   });
 
+  it('looks through the instance accessor of an Aurelia 2 computed observer', () => {
+    const vm = new Vm();
+    const original = Object.getOwnPropertyDescriptor(Vm.prototype, 'doubled')!.get!;
+    const observer = { $get: original };
+    Object.defineProperty(vm, 'doubled', { configurable: true, get: Object.assign(() => 2, { getObserver: () => observer }) });
+    expect(memberSource({ viewModel: vm }, 'doubled')).toBe(original);
+  });
+
   it('returns the setter of a setter-only accessor', () => {
     class Only { set total(_: number) {} }
     expect(memberSource({ viewModel: new Only() }, 'total')).toBe(Object.getOwnPropertyDescriptor(Only.prototype, 'total')!.set!);
