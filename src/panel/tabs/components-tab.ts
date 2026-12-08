@@ -6,6 +6,7 @@ import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tre
 import { SHOW_ALL_ROWS, type TreeHide } from '../../sidebar/preferences';
 import { nextMatch } from '../../sidebar/components/tree-search';
 import { ComponentNode, ComponentTreeSnapshot, ErrorEntry, type ActivationSettledPayload, type ActivationsPendingPayload, isHookCallError, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, type UpdateCountsPayload } from '../../shared/types';
+import { FRAMEWORK_ELEMENTS } from '../../shared/framework-elements';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import { matchPath, selectionPath, type PathStep } from './selection-path';
 
@@ -104,9 +105,6 @@ function pendingStartsOf(nodes: ComponentNode[], out: Record<string, number | nu
   }
   return out;
 }
-
-// Aurelia 2 and Aurelia 1 (router-view, compose) framework elements
-const FRAMEWORK_ELEMENTS = new Set(['au-viewport', 'au-compose', 'au-slot', 'router-view', 'compose']);
 
 /** The Hide setting that would hide this row, or null when none does */
 function hideFlagOf(node: ComponentNode): keyof TreeHide | null {
