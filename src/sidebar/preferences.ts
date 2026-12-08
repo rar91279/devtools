@@ -1,3 +1,4 @@
+import { DEFAULT_HIDE_KEYS, secretPattern } from '../shared/hide-secrets';
 
 export const PREF_FOLLOW_SELECTION = 'au-devtools.followChromeSelection';
 export const PREF_HOVER_HIGHLIGHT = 'au-devtools.hoverHighlight';
@@ -68,3 +69,10 @@ export const parseBufferSize: PrefParser<number> = (raw) => {
   const value = Number(raw);
   return raw.trim() !== '' && Number.isFinite(value) ? clampBufferSize(value) : undefined;
 };
+
+export const PREF_HIDE_KEYS = 'au-devtools.hideKeys';
+
+export const readHideKeys = (): string => readPref(PREF_HIDE_KEYS, (raw) => (secretPattern(raw) === 'invalid' ? undefined : raw), DEFAULT_HIDE_KEYS);
+
+/** Read at each export, so a change on either surface applies to the next file or copy. */
+export const readHidePattern = (): RegExp | null => secretPattern(readHideKeys()) as RegExp | null;
