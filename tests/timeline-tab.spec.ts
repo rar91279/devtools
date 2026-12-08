@@ -43,7 +43,7 @@ const runFrame = () => {
 function makeHost() {
   return {
     configureTimeline: mock(async (cfg: Partial<TimelineConfig>) => config({ ...cfg })),
-    getTimeline: mock(async () => ({ rows: [] as TimelineRow[], dropped: 0, config: config() })),
+    getTimeline: mock(async (_since?: number) => ({ rows: [] as TimelineRow[], dropped: 0, config: config() })),
     clearTimeline: mock(async () => true),
     getComponentTreeV2: mock(async () => ({ version: 2, apps: [{ componentId: 'aui-3', name: 'counter', kind: 'custom-element', containerless: false, inShadowRoot: false, appIndex: 0, children: [] }], generatedAt: 0 })),
     highlight: mock(async (_id: string | null) => true),
