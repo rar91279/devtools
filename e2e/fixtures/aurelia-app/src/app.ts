@@ -61,6 +61,12 @@ export class App {
     { name: 'Docs', roleCounts: new Map([['editor', 2], ['admin', 1], ['guest', 4]]) },
   ];
   selectedTeam = this.teams[1];
+
+  addRole(): void {
+    const roles = this.teams[0].roleCounts;
+    roles.set(`role${roles.size}`, roles.size);
+  }
+
   stressItems = stressRows(true);
 
   users = [

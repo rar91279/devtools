@@ -100,6 +100,7 @@
     <div repeat.for="team of teams" class="team">
       <role-chip repeat.for="[role, n] of team.roleCounts" label.bind="role" count.bind="n"></role-chip>
     </div>
+    <button type="button" class="add-role" click.trigger="addRole()">Add role to Core</button>
     <div with.bind="selectedTeam" class="selected-team">
       <role-chip label.bind="name"></role-chip>
     </div>

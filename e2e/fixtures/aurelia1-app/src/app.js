@@ -9,6 +9,7 @@ import { addTodo, toggleFilter } from './store';
 import { pluginHref, pluginOn } from './plugin';
 
 const leakOn = new URLSearchParams(location.search).has('leak');
+const collectionsOn = new URLSearchParams(location.search).has('collections');
 
 export class CounterChanged {
   constructor(value) {
@@ -69,6 +70,7 @@ export class App {
       { route: 'reports', name: 'reports', moduleId: PLATFORM.moduleName('pages/report-page', 'reports'), title: 'Reports' },
       { route: 'old-users', redirect: 'users/1' },
       ...(leakOn ? [{ route: 'leaky', name: 'leaky-page', moduleId: PLATFORM.moduleName('pages/leaky-page'), title: 'Leaky page' }] : []),
+      ...(collectionsOn ? [{ route: 'collections', name: 'collections', moduleId: PLATFORM.moduleName('pages/collections-page'), title: 'Collections' }] : []),
       ...(pluginOn ? [{ route: 'plugin-demo', name: 'plugin-demo', moduleId: PLATFORM.moduleName('pages/plugin-demo'), title: 'Plugins demo' }] : []),
     ]);
     this.router = router;
