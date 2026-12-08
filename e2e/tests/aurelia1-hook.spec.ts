@@ -93,6 +93,20 @@ test.describe('Aurelia 1 hook', () => {
     ]);
   });
 
+  test("app's users goes to the repeat and one step in to each user-card", async ({ context }) => {
+    const page = await context.newPage();
+    await openV1(page);
+    const nodes = await tree(page);
+    const flow = (await hook(page, 'getDataFlow', nodes.find((n) => n.name === 'app')!.componentId)) as any;
+    const count = nodes.filter((n) => n.name === 'user-card').length;
+    expect(flow.chains.find((c: any) => c.property === 'users').to.map((h: any) => [h.depth ?? 0, `${h.componentName} · ${h.property || h.expression}`, h.note ?? null])).toEqual([
+      [0, 'repeat · user of users', null],
+      [1, 'user-card · name', `in each of ${count} items`],
+      [1, 'user-card · email', `in each of ${count} items`],
+      [1, 'user-card · role', `in each of ${count} items`],
+    ]);
+  });
+
   test('tree ids stay stable across snapshots', async ({ context }) => {
     const page = await context.newPage();
     await openV1(page);

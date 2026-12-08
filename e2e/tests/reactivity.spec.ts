@@ -90,6 +90,19 @@ test.describe('Data flow hook contract', () => {
     await app.close();
   });
 
+  for (const [build, url] of [['default build', 'http://localhost:4173/'], ['production build', PROD_URL]]) test(`app's users goes to the repeat and one step in to each user-card (${build})`, async ({ context }) => {
+    const app = await openApp(context, url);
+    const to = chainOf(await hook(app, 'getDataFlow', await idOf(app, 'app')), 'users').to;
+    expect(to.map((h: any) => [h.depth ?? 0, `${h.componentName} · ${h.property || h.expression}`, h.note ?? null])).toEqual([
+      [0, 'repeat · user of users', null],
+      [1, 'user-card · name', 'in each of 2 items'],
+      [1, 'user-card · email', 'in each of 2 items'],
+      [1, 'user-card · role', 'in each of 2 items'],
+    ]);
+    expect(to[0]).toMatchObject({ componentId: null, controller: true });
+    await app.close();
+  });
+
   test('getDataFlow stays within 50 ms for every fixture component', async ({ context }) => {
     const app = await openApp(context, `${PROD_URL}?stress&scopes`);
     const slowest = await app.evaluate(() => {
@@ -221,6 +234,27 @@ test.describe('Reactivity section (panel, production build)', () => {
     await hop.locator('.flow-link').click();
     await expect(panel.locator('inspector-view .component-name')).toHaveText('app');
     await expect(flowRow(panel, 'users').locator('.flow-head')).toBeFocused();
+    await app.close();
+    await panel.close();
+  });
+
+  test("app's users goes to the repeat as plain text and to user-card · name one 12px step in", async ({ context, extensionId }) => {
+    const { app, panel } = await openPanelOn(context, extensionId);
+    await select(panel, 'app');
+    await expandReactivity(panel);
+    const head = flowRow(panel, 'users').locator('.flow-head');
+    if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
+    const goesTo = group(panel, 'users', 'Goes to');
+    const repeat = goesTo.locator('dd').first();
+    await expect(repeat.locator('.flow-target')).toHaveText('repeat · user of users');
+    await expect(repeat.locator('button')).toHaveCount(0);
+    const name = goesTo.locator('dd', { hasText: 'user-card · name' });
+    await expect(name.locator('.flow-note-item')).toHaveText('in each of 2 items');
+    await expect(name.locator('.flow-reacts-note')).toHaveText(/^reacts: /);
+    const [outer, inner] = await Promise.all([repeat.boundingBox(), name.boundingBox()]);
+    expect(Math.round(inner!.x - outer!.x)).toBe(12);
+    await name.locator('.flow-link').click();
+    await expect(panel.locator('inspector-view .component-name')).toHaveText('user-card');
     await app.close();
     await panel.close();
   });
