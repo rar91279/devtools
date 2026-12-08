@@ -158,6 +158,7 @@ Refreshed when the component's count changes.
 
 |Internals › Lifecycle hooks
 |The lifecycle hooks the view-model implements, with their count, and which are async.
+Router hooks the view-model implements follow, marked "(router)": `canLoad`, `loading`, `loaded`, `canUnload` and `unloading` on Aurelia 2, `canActivate`, `activate`, `canDeactivate` and `deactivate` on Aurelia 1 (where `activate` also runs for a `compose` view-model).
 "This component implements no lifecycle hooks." when there are none.
 Each hook has *Open in Sources* and *Open in editor*; a hook inherited from a base class opens in the base class.
 Aurelia 1 and 2.
