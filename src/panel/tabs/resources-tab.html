@@ -47,6 +47,19 @@
               <dd>${fact.value}<button if.bind="fact.servicesLink" type="button" class="text-btn resources-services-link" click.trigger="showInServices()">Show in Services</button></dd>
             </template>
           </dl>
+          <section class="resources-used-in" role="region" aria-label="Used in">
+            <h3 class="resources-section-title">Used in</h3>
+            <p if.bind="usageError" class="empty small">${usageError}</p>
+            <p if.bind="usageEmpty" class="empty small">Not used in what is rendered now.</p>
+            <ul if.bind="usage && !usageEmpty" class="resources-used-list">
+              <li repeat.for="use of usage.components; key: componentId">
+                <button type="button" class="text-btn resources-used-link" title="Select ${use.name} in Components" click.trigger="showComponent(use.componentId)">${use.name}</button>
+                <span class="resources-used-count">· ${use.count}</span>
+              </li>
+              <li if.bind="usage.more" class="resources-used-more">and ${usage.more} more</li>
+            </ul>
+            <p class="resources-used-note">Counts cover what is rendered now. Hidden branches (if false, other routes) are not counted.</p>
+          </section>
         </template>
       </div>
     </split-pane>

@@ -79,6 +79,42 @@ resources-tab {
   font-family: var(--font-ui);
 }
 
+.resources-section-title {
+  margin: 0;
+  padding: var(--space-3) var(--space-3) var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--size-small);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.resources-used-in > p {
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+}
+
+.resources-used-list {
+  margin: 0;
+  padding: 0 var(--space-3);
+  list-style: none;
+  font-family: var(--font-code);
+  font-size: var(--size-code);
+}
+
+.resources-used-list > li {
+  padding: var(--space-1) 0;
+}
+
+.resources-used-note {
+  color: var(--text-muted);
+  font-size: var(--size-small);
+}
+
+.resources-used-count,
+.resources-used-more {
+  color: var(--text-muted);
+}
+
 @container (max-width: 479.98px) {
   .resources-toolbar.toolbar-wrap > .filter-field { flex-basis: 100%; }
 }

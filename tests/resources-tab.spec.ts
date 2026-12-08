@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, mock, jest } from 'bun:test';
 import './setup';
 import { DI, Registration } from 'aurelia';
+import { readFileSync } from 'node:fs';
 import { ResourcesTab, PREF_RESOURCES_FRAMEWORK, TREE_COALESCE_MS, FILTER_DEBOUNCE_MS } from '@/panel/tabs/resources-tab';
 import { PANEL_TABS } from '@/panel/panel-app';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
@@ -27,14 +28,17 @@ const ROWS: ResourceRow[] = [
   row('attribute', 'highlight', { rendered: 1 }),
   row('attribute', 'if', { rendered: 3, framework: true, templateController: true }),
   row('attribute', 'repeat', { rendered: 1, framework: true, templateController: true }),
-  row('value-converter', 'money'),
-  row('binding-behavior', 'debounce', { framework: true }),
+  row('value-converter', 'money', { rendered: 3 }),
+  row('value-converter', 'once', { rendered: 1 }),
+  row('value-converter', 'spare', { rendered: 0 }),
+  row('binding-behavior', 'debounce', { framework: true, rendered: 1 }),
 ];
 
 function makeHost() {
   return {
     listResources: mock(async (): Promise<unknown> => ({ rows: ROWS, version: 2 })),
     openResourceSource: mock(async (_key: string): Promise<unknown> => true),
+    getResourceUsage: mock(async (key: string): Promise<unknown> => ({ key, components: [{ componentId: 'aui-1', name: 'app', count: 2 }, { componentId: 'aui-7', name: 'user-card', count: 1 }], total: 3, more: 0 })),
   };
 }
 
@@ -51,6 +55,7 @@ function makeShell() {
     treeChanged: () => listener?.(),
     showContainer: mock(async (_componentId: string, _name?: string) => {}),
     showContainerLookup: mock((_lookup: unknown) => {}),
+    selectComponent: mock((_componentId: string) => {}),
   };
 }
 
@@ -99,7 +104,7 @@ describe('ResourcesTab', () => {
     expect(labels(tab)).toEqual([
       ['Custom elements (2)', 'local-badge, local to user-detail, not rendered', 'user-card, 2 rendered'],
       ['Custom attributes (1)', 'highlight, 1 rendered'],
-      ['Value converters (1)', 'money'],
+      ['Value converters (3)', 'money, used 3 times', 'once, used 1 time', 'spare, not used'],
     ]);
   });
 
@@ -207,6 +212,55 @@ describe('ResourcesTab', () => {
     window.dispatchEvent(new CustomEvent(PANEL_VISIBILITY_EVENT, { detail: { visible: true } }));
     await flush();
     expect(host.listResources).toHaveBeenCalledTimes(2);
+  });
+
+  it('lists where the selected resource is used and selects a component in Components', async () => {
+    await start();
+    tab.select('value-converter:money@root:0');
+    await flush();
+    expect(host.getResourceUsage.mock.calls).toEqual([['value-converter:money@root:0']]);
+    expect(tab.usage!.components.map((c) => `${c.name} · ${c.count}`)).toEqual(['app · 2', 'user-card · 1']);
+    expect(tab.usageEmpty).toBe(false);
+    tab.showComponent('aui-7');
+    expect(shell.selectComponent.mock.calls).toEqual([['aui-7']]);
+  });
+
+  it('says when nothing rendered uses the resource, and never says unused', async () => {
+    host.getResourceUsage.mockResolvedValue({ key: 'value-converter:spare@root:0', components: [], total: 0, more: 0 });
+    await start();
+    tab.select('value-converter:spare@root:0');
+    await flush();
+    expect(tab.usageEmpty).toBe(true);
+    const html = readFileSync('src/panel/tabs/resources-tab.html', 'utf8');
+    expect(html).toContain('Not used in what is rendered now.');
+    expect(html).toContain('Counts cover what is rendered now. Hidden branches (if false, other routes) are not counted.');
+    expect(JSON.stringify(labels(tab)) + html).not.toMatch(/unused/i);
+  });
+
+  it('keeps only the answer for the resource still selected and reads it again after a tree change', async () => {
+    let answer: (value: unknown) => void = () => {};
+    host.getResourceUsage.mockImplementationOnce((key: string) => new Promise((resolve) => (answer = () => resolve({ key, components: [], total: 0, more: 0 }))));
+    await start();
+    tab.select('value-converter:money@root:0');
+    tab.select('element:user-card@root:0');
+    await flush();
+    answer(null);
+    await flush();
+    expect(tab.usage!.key).toBe('element:user-card@root:0');
+    shell.treeChanged();
+    jest.advanceTimersByTime(TREE_COALESCE_MS);
+    await flush();
+    expect(host.getResourceUsage.mock.calls.at(-1)).toEqual(['element:user-card@root:0']);
+    expect(host.getResourceUsage).toHaveBeenCalledTimes(3);
+  });
+
+  it('says when the hook could not read where a resource is used', async () => {
+    host.getResourceUsage.mockResolvedValue({ error: 'boom' });
+    await start();
+    tab.select('value-converter:money@root:0');
+    await flush();
+    expect(tab.usage).toBeNull();
+    expect(tab.usageError).toBe('Could not read where money is used: boom');
   });
 
   it('shows a hook error', async () => {

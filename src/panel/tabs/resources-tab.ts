@@ -4,7 +4,7 @@ import { IAnnouncer } from '../../sidebar/announcer';
 import { parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { textMatcher } from '../../sidebar/text-match';
 import type { TreeBadge, TreeItem } from '../../sidebar/components/tree-view';
-import { ContainerLookup, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, ResourceKind, ResourceRow, isHookCallError } from '../../shared/types';
+import { ContainerLookup, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, ResourceKind, ResourceRow, ResourceUsage, isHookCallError } from '../../shared/types';
 
 export const TREE_COALESCE_MS = 250;
 export const FILTER_DEBOUNCE_MS = 150;
@@ -32,6 +32,13 @@ export interface ResourcesShell {
   resourcesTab?: ResourcesTab | null;
   showContainer?(componentId: string, componentName?: string): Promise<void> | void;
   showContainerLookup?(lookup: ContainerLookup): void;
+  selectComponent?(componentId: string): void;
+}
+
+function countWord(row: ResourceRow): string {
+  const n = row.rendered!;
+  if (row.kind === 'element' || row.kind === 'attribute') return n ? `${n} rendered` : 'not rendered';
+  return n ? `used ${n} ${n === 1 ? 'time' : 'times'}` : 'not used';
 }
 
 function badgesOf(row: ResourceRow): TreeBadge[] {
@@ -39,8 +46,8 @@ function badgesOf(row: ResourceRow): TreeBadge[] {
   if (row.templateController) badges.push(TC_BADGE);
   if (row.localTo) badges.push({ text: `local to ${row.localTo.name}`, word: `local to ${row.localTo.name}`, title: `Registered only for ${row.localTo.name} and its view` });
   if (row.rendered !== undefined) {
-    const text = row.rendered ? `${row.rendered} rendered` : 'not rendered';
-    badges.push({ text, word: text, count: true, title: 'How many are on the page now' });
+    const text = countWord(row);
+    badges.push({ text, word: text, count: true, title: row.kind === 'element' || row.kind === 'attribute' ? 'How many are on the page now' : 'How many bindings on the page use it now' });
   }
   return badges;
 }
@@ -57,6 +64,8 @@ export class ResourcesTab {
   @observable filterText = '';
   query = '';
   selectedKey: string | null = null;
+  usage: ResourceUsage | null = null;
+  usageError: string | null = null;
   filterInput: HTMLInputElement | null = null;
 
   private readonly debugHost = resolve(IDebugHost);
@@ -131,6 +140,23 @@ export class ResourcesTab {
     this.rows = result.rows;
     this.version = result.version;
     if (this.selectedKey && !this.selected) this.selectedKey = null;
+    if (this.selectedKey) void this.loadUsage(this.selectedKey);
+  }
+
+  private async loadUsage(key: string): Promise<void> {
+    const result = await this.debugHost.getResourceUsage(key);
+    if (this.selectedKey !== key) return;
+    const failed = isHookCallError(result);
+    this.usage = failed ? null : result;
+    this.usageError = failed ? `Could not read where ${this.selected?.name ?? key} is used: ${result.error}` : null;
+  }
+
+  get usageEmpty(): boolean {
+    return !!this.usage && !this.usage.components.length;
+  }
+
+  showComponent(componentId: string): void {
+    this.shell?.selectComponent?.(componentId);
   }
 
   get treeItems(): TreeItem[] {
@@ -162,7 +188,10 @@ export class ResourcesTab {
   }
 
   select(id: string): void {
-    if (!id.startsWith('group:')) this.selectedKey = id;
+    if (id.startsWith('group:') || id === this.selectedKey) return;
+    this.selectedKey = id;
+    this.usage = this.usageError = null;
+    void this.loadUsage(id);
   }
 
   toggleFramework(): void {
