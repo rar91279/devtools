@@ -30,3 +30,9 @@ Panel cost, before (first task, starting commit) and after (last task): with 500
 
 - Keyboard and selection on rows outside the window: the Timeline's `timeline-long-list-devtools` is the model for the e2e.
 - Notes rows of a different height would break the arithmetic; 1.1 checks it.
+
+## Build notes
+
+- D1: two functions (`sliceWindow`, `scrollRowIntoView`) instead of a `ListWindow` class; each tab keeps its own view fields so the `@computed` deps stay plain names. `tree-view` keeps its own copy (out of scope).
+- D2: the Store log scrolls in the start `.store-pane`, which also holds the toolbar and notices; the log's `offsetTop` in the pane is the offset. Notes take the option row height only in a windowed log (one line, full text as title). The Timeline has no Show in Store, so the e2e uses Show in Timeline from a far Store row.
+- D4: `aria-setsize`/`aria-posinset` on every Store and Messages option; the Store counts options only, notes have no position.

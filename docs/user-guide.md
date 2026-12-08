@@ -1407,6 +1407,9 @@ store (Aurelia 1).
 - **Filter actions** shows only the rows whose label matches (`.*` for a
   regular expression, as in the Timeline). The filter changes what is shown, not what is recorded; the first
   row always stays.
+- A long log (more than 300 rows) puts only the rows in view on the page, so
+  DevTools' own Find (Ctrl+F) finds only those; use **Filter actions** to find
+  any row.
 - **Dispatch…** opens an editor for an action: on `@aurelia/state` the action
   as JSON (`{ "type": "increment" }`), on `aurelia-store` a registered action
   and its arguments as a JSON array (`["Buy milk"]`). Ctrl/Cmd+Enter
@@ -1474,6 +1477,9 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   `au:` (router) and `i18n:` messages are hidden until you check **Include
   Aurelia's own messages**; the checkbox is shared with Subscribers and
   remembered.
+- A long log (more than 300 messages) puts only the rows in view on the page,
+  so DevTools' own Find (Ctrl+F) finds only those; use the Filter field to find
+  any message.
 - Selecting a message shows its payload (objects in the same property list as
   the Components tab) and **Received by**: each subscriber's name, where it
   subscribed (`file:line`) and whether it was a `subscribeOnce` or a bound

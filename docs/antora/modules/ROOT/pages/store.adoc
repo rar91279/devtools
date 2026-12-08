@@ -50,6 +50,7 @@ It is disabled while the log holds only the initial state.
 The picker, the actions, the filter and Refresh share one toolbar row; below 480px the filter takes a line of its own.
 * *Filter actions* shows only the rows whose label matches (`.*` for a regular expression, as in the Timeline).
 The filter changes what is shown, not what is recorded; the first row always stays.
+* A long log (more than 300 rows) puts only the rows in view on the page, so DevTools' own Find (kbd:[Ctrl+F]) finds only those; use *Filter actions* to find any row.
 * *Dispatch…* opens an editor for an action: on `@aurelia/state` the action as JSON (`{ "type": "increment" }`), on `aurelia-store` a registered action and its arguments as a JSON array (`["Buy milk"]`).
 kbd:[Ctrl+Enter] or kbd:[Cmd+Enter] dispatches, kbd:[Esc] cancels.
 * *Pause* (after Dispatch…) stops recording actions in the page: while paused the page copies and compares nothing, and no rows appear.
