@@ -187,7 +187,7 @@ The project uses GitHub Actions for Chrome Web Store deployment:
 2. **Create GitHub Release**:
    - Tag format: `v1.2.3` (semantic versioning)
    - Triggers automatic Chrome Web Store deployment
-   - Includes conventional commit changelog generation
+   - Release text: [CHANGELOG.md](CHANGELOG.md) and the short list in `docs/store/release-notes-<version>.md` (see [Release notes](docs/deployment.md#release-notes))
 
 3. **Chrome Web Store**:
    - Extension automatically uploaded and published
@@ -207,7 +207,7 @@ We follow [semantic versioning](https://semver.org/) with conventional commits:
 
 ### Commit Message Format
 
-Use conventional commits for automatic changelog generation:
+Use conventional commits; the release script lists them as a reminder when you write CHANGELOG.md:
 
 ```bash
 feat(inspector): add property editing functionality
@@ -222,7 +222,7 @@ chore(deps): update aurelia to v2.0.0-beta.25
 ### Release Workflow
 
 ```bash
-# 1. Prepare release (runs tests, builds, shows changelog)
+# 1. Prepare release (runs tests, builds, lists the commits for CHANGELOG.md)
 ./scripts/prepare-release.sh
 
 # 2. Create GitHub release

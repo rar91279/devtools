@@ -177,6 +177,7 @@ print_status "Package size: $PACKAGE_SIZE"
 echo ""
 echo "📝 Changelog Preview:"
 echo "===================="
+echo "Write the release's Added, Changed, Fixed and Removed lines in CHANGELOG.md; the commits below are only a reminder."
 
 # Get commits since last tag
 LAST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "")

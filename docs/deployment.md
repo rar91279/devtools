@@ -83,7 +83,7 @@ workflow_dispatch:
 # 1. Choose new version number
 # 2. Run all quality checks
 # 3. Build and verify the extension
-# 4. Preview changelog
+# 4. Preview the commits to write up in CHANGELOG.md
 # 5. Get next steps instructions
 ```
 
@@ -167,6 +167,10 @@ We follow [semantic versioning](https://semver.org/):
 Tag pre-releases vX.Y.Z-rc.N and mark them as pre-release on GitHub. The store workflow skips them; build and zip them locally.
 
 A manual run of the deploy workflow refuses a version with a pre-release suffix. The final `X.Y.Z` must be higher than any number already uploaded to the store, which is why release candidates are never uploaded.
+
+### Release notes
+
+Every release has a section in [CHANGELOG.md](../CHANGELOG.md) with Added, Changed, Fixed and Removed lines in the user guide's words, without internal change ids. The GitHub release text is a short list taken from Added, at most 20 lines, kept in `docs/store/release-notes-<version>.md` (for example [release-notes-2.0.0-rc.1.md](store/release-notes-2.0.0-rc.1.md)). `tests/release-files.spec.ts` checks both for the `package.json` version.
 
 ### Version Strategy
 
@@ -318,7 +322,7 @@ If automated deployment fails:
 ### Communication
 
 - **Release announcements**: Notify team via Slack/email
-- **Breaking changes**: Document in CHANGELOG.md
+- **Changes**: Document in CHANGELOG.md (see [Release notes](#release-notes))
 - **Rollback procedures**: Document emergency procedures
 
 ## Additional Resources
