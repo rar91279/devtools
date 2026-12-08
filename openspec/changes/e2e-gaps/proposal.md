@@ -7,7 +7,7 @@ Roadmap feature id: `e2e-gaps` (roadmap "Next: round 22", item 5; architecture Â
 ## What Changes
 
 - Seven e2e cases in the existing spec file of each tab, each asserting text the main specs already pin.
-- v2 fixture flags only: `?bigstate` (Store states over the budget and over 1 MB) and an `/isolated/` route with COOP/COEP headers. No visible change without them.
+- v2 fixture flags only: `?bigstate` (Store states over the budget and over 1 MB), `?isolated` (COOP/COEP headers) and `?slowscript` (a slow plain click listener with a source position). No visible change without them.
 - No product code change.
 
 ## Capabilities
@@ -20,4 +20,4 @@ None. Test-only: `.openspec.yaml` sets `skip_specs: true`; the scenarios already
 
 ## Impact
 
-`e2e/tests/*.spec.ts`, v2 fixture (`src` flag code, preview server headers for `/isolated/`), rebuilt fixture `dist` and `dist-prod`. No `src` change, no permission, no dependency, no pre-hook bytes.
+`e2e/tests/*.spec.ts`, v2 fixture (`src` flag code, vite server headers for `?isolated`), rebuilt fixture `dist` and `dist-prod`. No `src` change, no permission, no dependency, no pre-hook bytes.

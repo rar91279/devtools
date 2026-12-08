@@ -25,3 +25,15 @@ None.
 
 - COOP/COEP can block fixture assets without `Cross-Origin-Resource-Policy`; the route serves only same-origin files.
 - The v2 fixture rebuild must leave the docs screenshots unchanged (flags default off).
+
+## Build notes
+
+- (a) `?bigstate` adds `Add big state` to `store-panel` (action `addBlob`, 1.5 MB per click). The three dispatches run in one page task before the Store tab is opened: once the panel has read a state it keeps it, so a state the page drops later still shows. That is the panel's own copy, not a defect.
+- (b) Added third `user-card` (`.add-user-btn`) on both fixtures; the test reads the parent row's name from the tree and expects "Finding user-card on the reloaded page…" first, then the restore note.
+- (c) No fixture change: the test stores the about page's view-model in `window.pageCache.pages[0]` during each round trip (an app-side cache), so the path is the only reason.
+- (d) Aurelia attaches listeners as `handleEvent` objects, which the long animation frame timing reports as `BUTTON.onclick` with no file, so the existing Slow click has no Open in Sources. `?slowscript` adds `Slow script click` with a plain function listener (`busyScript` in `app.ts`); Open in Sources opens `src/app.ts` on its first line through the source map. New spec file `e2e/tests/profiler-devtools.spec.ts`, since the Profiler had no real-DevTools spec.
+- (e) `?isolated` instead of an `/isolated/` route: the router has no such route, and a query keeps the home page. The vite dev and preview servers send COOP and COEP when the request has `isolated`. The Memory tab shows "<n> MB (measured by Chrome)" within 25 s.
+- (f) In the new profiler spec: a CDP `mouseWheel` with Ctrl over the waterfall enables Fit and raises `--wf-zoom` above 1; the DevTools window's `devicePixelRatio` stays the same.
+- (g) In `aurelia1-devtools.spec.ts`: the overlay reads `repeat` and starts at the first `user-card` and ends at the last.
+- Both flag buttons are added in `attached()` from code, not with `if.bind` in a template: an extra `if` controller changed the fixture tree and broke three existing tests (hook-tree, overlay, panel-components-live) in the first full run.
+- Each case was seen failing against a wrong expected text (store, Open in Sources while built; the other five by a mutation run).
