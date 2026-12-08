@@ -29,3 +29,17 @@ Not a recording path: one scope walk per selection.
 ## Risks
 
 - A nested projection may need the walk to skip the inner `au-slot` view's scope; D1 checks it on the fixture first.
+
+## Results
+
+**D1 (task 1.1), checked on c8087da with the real Aurelia 2 runtime (rc.2) in a bun test.** For each element the scope walk from `controller.parent.scope` along `scope.parent`, and the controller parents:
+
+| Element | Scope walk (`bindingContext.$controller`) | Controller parents |
+|---|---|---|
+| `user-card` in a repeat projected into `frame-box` | repeat context > app > app | synthetic > repeat > synthetic > au-slot > frame-box > app |
+| `frame-box` projected into another `frame-box` | app > app | synthetic > au-slot > frame-box > app |
+| `user-card` projected into that inner `frame-box` (nested projection) | app > app > app | synthetic > au-slot > frame-box > synthetic > au-slot > frame-box > app |
+| `user-card` in `au-compose` with a `template` string | template context > app | synthetic > au-compose > app |
+| plain `user-card` child of app | app | app |
+
+The walk reaches `app` in every case, so no inner `au-slot` scope needs skipping (the risk below did not happen). Composed content resolves to the same component as its tree parent once `au-compose` is skipped, so it shows no line without a special case.

@@ -58,6 +58,8 @@ export class App {
   readonly scopes = new URLSearchParams(location.search).has('scopes');
   // ?values shows value-zoo with typed arrays, a buffer, a WeakMap, a Promise and a Temporal date when the browser has one
   readonly values = new URLSearchParams(location.search).has('values');
+  // ?slots projects a user-card into frame-box's au-slot, so the inspector says it is declared in app
+  readonly slots = new URLSearchParams(location.search).has('slots');
   teams = [
     { name: 'Core', roleCounts: new Map([['admin', 1], ['user', 3]]) },
     { name: 'Docs', roleCounts: new Map([['editor', 2], ['admin', 1], ['guest', 4]]) },

@@ -99,6 +99,13 @@
     <p class="hint"><code>?values</code>: <code>value-zoo</code> holds a <code>Uint8Array(1024)</code>, a <code>Float64Array(1000000)</code>, an <code>ArrayBuffer</code>, a <code>WeakMap</code>, a <code>Promise</code> and a <code>Temporal.PlainDate</code>. Typed array writes are not observed, so <b>Read bytes</b> shows <code>bytes[0]</code> again.</p>
     <value-zoo></value-zoo>
   </section>
+  <section if.bind="slots" class="slots card">
+    <h2>Projected content</h2>
+    <p class="hint"><code>?slots</code>: a <code>user-card</code> in a <code>repeat</code> is projected into <code>frame-box</code>'s <code>au-slot</code>. It sits under <code>frame-box</code> in the tree, but its bindings read <code>app</code>: the inspector header says "Declared in app".</p>
+    <frame-box>
+      <user-card repeat.for="slotUser of users.slice(0, 1)" class="slot-user" name.bind="slotUser.name" email.bind="slotUser.email" role.bind="slotUser.role"></user-card>
+    </frame-box>
+  </section>
   <section if.bind="scopes" class="scopes card">
     <h2>Scopes</h2>
     <p class="hint"><code>?scopes</code>: <code>role-chip</code> in <code>repeat.for="[role, n] of team.roleCounts"</code> inside <code>repeat.for="team of teams"</code>, and one in <code>with.bind="selectedTeam"</code>. Reactivity &rsaquo; Comes from shows the Map key note, the <code>teams</code> hop and "read through with".</p>
