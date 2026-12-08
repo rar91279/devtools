@@ -246,6 +246,25 @@ describe('PanelApp', () => {
     expect(tab.showRegistration.mock.calls).toEqual([[{ containerId: 'aui-3', own: true }, 'AuthService']]);
   });
 
+  it('compares expanded Map rows only while the Components tab is shown', async () => {
+    const flushAll = async () => {
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+    };
+    const stamps = ((debugHost as any).collectionStamps = mock().mockResolvedValue([]));
+    app.activeTab = 'components';
+    app.selectedElement = { name: 'holder', key: 'holder', aliases: [], bindables: [], properties: [{ name: 'roles', type: 'map', value: 'Map(0) {}', debugId: 7, isExpanded: true, expandedValue: { properties: [] } }] };
+    await app.compareCollections();
+    expect(stamps.mock.calls).toEqual([[[7]]]);
+    app.activeTab = 'timeline';
+    await flushAll();
+    jest.advanceTimersByTime(5000);
+    await flushAll();
+    expect(stamps.mock.calls).toEqual([[[7]]]);
+    app.activeTab = 'components';
+    await flushAll();
+    expect(stamps.mock.calls).toEqual([[[7]], [[7]]]);
+  });
+
   it('tells the Components and Timeline tabs whether they are shown', () => {
     const components = { onTabActive: mock() };
     const timeline = { onTabActive: mock(), onBufferSizeChanged: mock(), showMoment: mock() };

@@ -8,6 +8,7 @@ import { SidebarApp } from '@/sidebar/sidebar-app';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
 import { readSharedStyles } from './helpers';
+import { COLLECTION_EXPANDED_EVENT } from '@/sidebar/components/property-list';
 
 function stubSidebarDebugHost(overrides: Partial<Record<string, any>> = {}) {
   return {
@@ -1002,5 +1003,94 @@ describe('SidebarApp update highlight sync', () => {
     expect(app.updateHighlight).toBe(true);
     app.detaching();
     localStorage.clear();
+  });
+});
+
+describe('SidebarApp Map and Set compare', () => {
+  let app: any;
+  let debugHost: ReturnType<typeof stubSidebarDebugHost> & Record<string, any>;
+  const expanded = (debugId: number, extra: Record<string, unknown> = {}) => ({ name: 'roles', type: 'map', value: 'Map(1) {"a" => 1}', debugId, canExpand: true, isExpanded: true, expandedValue: { properties: [{ name: 'size', type: 'number', value: 1, debugId: 50 }, { name: '[0]', type: 'object', value: '"a" => 1', debugId: 51 }] }, ...extra });
+  const collapsed = (debugId: number) => ({ name: 'tags', type: 'set', value: 'Set(0) {}', debugId, canExpand: true, isExpanded: false });
+  const flushAll = async () => {
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+  };
+  const pick = (properties: any[]) => app.onElementPicked(ai({ ...ci('holder', 'def'), instanceId: 'aui-1', properties }));
+  const expandEvent = () => window.dispatchEvent(new CustomEvent(COLLECTION_EXPANDED_EVENT));
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    debugHost = stubSidebarDebugHost({ collectionStamps: mock().mockResolvedValue([]) });
+    app = DI.createContainer().register(Registration.instance(SidebarDebugHost, debugHost)).get(SidebarApp) as any;
+    app.attaching();
+  });
+
+  afterEach(() => {
+    app.detaching();
+    jest.clearAllTimers();
+    jest.useRealTimers();
+  });
+
+  it('asks once a second for the expanded Map and Set rows only', async () => {
+    pick([expanded(7), collapsed(8)]);
+    expandEvent();
+    await flushAll();
+    expect(debugHost.collectionStamps.mock.calls).toEqual([[[7]]]);
+    jest.advanceTimersByTime(1000);
+    await flushAll();
+    expect(debugHost.collectionStamps.mock.calls).toEqual([[[7]], [[7]]]);
+  });
+
+  it('never asks with no expanded Map or Set row', async () => {
+    pick([collapsed(8), { name: 'list', type: 'array', value: '[]', debugId: 9, isExpanded: true, expandedValue: { properties: [] } }]);
+    expandEvent();
+    jest.advanceTimersByTime(5000);
+    await flushAll();
+    expect(debugHost.collectionStamps).not.toHaveBeenCalled();
+  });
+
+  it('stops asking while the inspector is hidden and asks again when shown', async () => {
+    pick([expanded(7)]);
+    expandEvent();
+    await flushAll();
+    window.dispatchEvent(new CustomEvent(PANEL_VISIBILITY_EVENT, { detail: { visible: false } }));
+    debugHost.collectionStamps.mockClear();
+    jest.advanceTimersByTime(5000);
+    await flushAll();
+    expect(debugHost.collectionStamps).not.toHaveBeenCalled();
+    window.dispatchEvent(new CustomEvent(PANEL_VISIBILITY_EVENT, { detail: { visible: true } }));
+    await flushAll();
+    expect(debugHost.collectionStamps.mock.calls).toEqual([[[7]]]);
+  });
+
+  it('sends one empty ask after the last row closes, then stops', async () => {
+    const row = expanded(7);
+    pick([row]);
+    expandEvent();
+    await flushAll();
+    row.isExpanded = false;
+    jest.advanceTimersByTime(1000);
+    await flushAll();
+    jest.advanceTimersByTime(5000);
+    await flushAll();
+    expect(debugHost.collectionStamps.mock.calls).toEqual([[[7]], [[]]]);
+  });
+
+  it('asks for expanded groups of a Map and replaces changed rows with the changed mark', async () => {
+    const group = { name: '[0 … 99]', type: 'group', groupOf: 'map', value: '', debugId: 12, isExpanded: true, expandedValue: { properties: [] } };
+    const row = expanded(7);
+    const unchanged = row.expandedValue.properties[1];
+    pick([row, { ...expanded(11), expandedValue: { properties: [group] } }]);
+    debugHost.collectionStamps.mockResolvedValue([{ id: 7, preview: 'Map(2) {"a" => 1, "b" => 2}', properties: [{ name: 'size', type: 'number', value: 2, debugId: 50 }, { name: '[0]', type: 'object', value: '"a" => 1', debugId: 51 }, { name: '[1]', type: 'object', value: '"b" => 2', debugId: 52 }] }, { id: 12, error: 'boom' }]);
+    expandEvent();
+    await flushAll();
+    expect(debugHost.collectionStamps.mock.calls[0][0]).toEqual([7, 11, 12]);
+    expect(row.value).toBe('Map(2) {"a" => 1, "b" => 2}');
+    expect((row as any).isChanged).toBe(true);
+    const rows = row.expandedValue.properties as any[];
+    expect(rows.map((p) => p.debugId)).toEqual([50, 51, 52]);
+    expect(rows[1] === unchanged).toBe(true);
+    expect(rows[1].isChanged).toBeUndefined();
+    expect(rows[0].isChanged).toBe(true);
+    expect(rows[2].isChanged).toBe(true);
   });
 });

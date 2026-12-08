@@ -38,7 +38,7 @@ describe('hook collectionStamps', () => {
     expand(row);
     expect(hooks.collectionStamps([row.debugId])).toEqual([]);
     roles.set('editor', 2);
-    const [answer] = hooks.collectionStamps([row.debugId]);
+    const [answer]: any[] = hooks.collectionStamps([row.debugId]);
     expect(answer.id).toBe(row.debugId);
     expect(answer.preview).toBe('Map(2) {"admin" => 1, "editor" => 2}');
     expect(answer.properties.map((p: any) => p.name)).toEqual(['size', '[0]', '[1]']);
@@ -85,7 +85,7 @@ describe('hook collectionStamps', () => {
     }
     expect(times.sort((a, b) => a - b)[3]).toBeLessThan(2);
     big.set('k5', { n: -1 });
-    const [answer] = hooks.collectionStamps([first.debugId]);
+    const [answer]: any[] = hooks.collectionStamps([first.debugId]);
     expect(answer.properties).toHaveLength(100);
     expect(answer.properties[5].value).toBe('"k5" => {n: -1}');
   });
@@ -99,7 +99,7 @@ describe('hook collectionStamps', () => {
     bad.forEach = () => { throw new Error('boom'); };
     (bad as any).entries = () => { throw new Error('boom'); };
     good.set('y', 2);
-    const answers = hooks.collectionStamps([badRow.debugId, goodRow.debugId]);
+    const answers: any[] = hooks.collectionStamps([badRow.debugId, goodRow.debugId]);
     expect(answers).toContainEqual({ id: badRow.debugId, error: 'boom' });
     expect(answers.find((a: any) => a.id === goodRow.debugId).properties).toHaveLength(3);
   });

@@ -245,6 +245,10 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.syncTabActivity();
   }
 
+  protected override get inspectorShown(): boolean {
+    return super.inspectorShown && this.visible && this.activeTab === 'components';
+  }
+
   private syncTabActivity(): void {
     this.servicesTab?.onTabActive();
     this.resourcesTab?.onTabActive();
@@ -258,6 +262,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     const shown = this.visible && !this.settingsOpen;
     this.componentsTab?.onTabActive(shown && this.activeTab === 'components');
     this.timelineTab?.onTabActive(shown && this.activeTab === 'timeline');
+    void this.compareCollections();
   }
 
   /** Cross-tab entry point from the Timeline: shows the Messaging tab filtered to one channel. */

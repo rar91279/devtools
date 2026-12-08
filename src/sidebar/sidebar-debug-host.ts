@@ -68,6 +68,7 @@ import {
   LeakReport,
   ScopeChain,
   ScopeChainTarget,
+  CollectionChange,
 } from '../shared/types';
 import { fetchText, type EditorPrefs, type SourcePath } from '../shared/editor-link';
 import { noServiceClass, openEditorAt, openLocated, type EditorFileChoice, type EditorOpenResult, type EditorTarget } from './editor-open';
@@ -589,6 +590,11 @@ export class SidebarDebugHost {
 
   deletePropertyEntry(componentId: string, path: ConsolePathSegment[]): Promise<SetPropertyResult> {
     return this.evalHook<SetPropertyResult>('deletePropertyEntry', componentId, path).then((r) => r ?? { error: 'DevTools hook not available' });
+  }
+
+  /** The asked Maps and Sets that changed since the previous ask; ids left out are forgotten by the hook */
+  collectionStamps(ids: number[]): Promise<CollectionChange[]> {
+    return this.evalHook<CollectionChange[]>('collectionStamps', ids).then((r) => (Array.isArray(r) ? r : []));
   }
 
   copyValue(debugId: number): Promise<string | null> {

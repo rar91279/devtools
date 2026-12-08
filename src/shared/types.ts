@@ -36,6 +36,9 @@ export interface ExpandedValue {
   build?: () => Property[];
 }
 
+/** A compared Map or Set that changed: its rows as on expand, or why they could not be read */
+export type CollectionChange = { id: number; error: string } | ({ id: number } & ExpandedValue);
+
 export interface IControllerInfo {
   instanceId?: string;
   name: string;

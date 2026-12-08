@@ -2,7 +2,7 @@ import { bindable, resolve, ICustomElementViewModel, INode, queueTask } from 'au
 import { nowrap } from '@aurelia/runtime';
 import { SidebarDebugHost, withinTimeout } from '../sidebar-debug-host';
 import { IAnnouncer } from '../announcer';
-import { ConsoleLogTarget, ConsolePathSegment, IControllerInfo, Property, PropertyWatchState, SetPropertyResult, isHookCallError } from '../../shared/types';
+import { ConsoleLogTarget, ConsolePathSegment, ExpandedValue, IControllerInfo, Property, PropertyWatchState, SetPropertyResult, isHookCallError } from '../../shared/types';
 import { IHighlightService } from '../highlight-service';
 import { copyText, flattenProperties, type PropertyRow, formatPath, modeTitle, shownValue, typeClass } from '../format';
 import { readHidePattern } from '../preferences';
@@ -53,6 +53,11 @@ export interface MarkedText {
 }
 
 export const CONSOLE_DETACHED_EVENT = 'console-detached';
+/** A Map, a Set or one of their groups was expanded; the shell starts comparing it with the page */
+export const COLLECTION_EXPANDED_EVENT = 'au-devtools:collection-expanded';
+
+export const isCollectionRow = (property: Property): boolean =>
+  property.type === 'map' || property.type === 'set' || property.groupOf === 'map' || property.groupOf === 'set';
 
 export const isLogShortcut = (event: KeyboardEvent): boolean =>
   event.code === 'KeyL' && event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
@@ -343,6 +348,11 @@ ${this.readOnlyTitle}` : value;
     if (expanded.preview !== undefined) parent.value = expanded.preview;
     parent.expandedValue = expanded;
     parent.isExpanded = true;
+    this.announceCollection(parent);
+  }
+
+  private announceCollection(property: Property): void {
+    if (isCollectionRow(property)) this.host.dispatchEvent(new CustomEvent(COLLECTION_EXPANDED_EVENT, { bubbles: true }));
   }
 
   logFromMenu(row: PropertyListRow): Promise<void> {
@@ -520,7 +530,9 @@ ${this.readOnlyTitle}` : value;
     }
     const build = property.expandedValue?.build;
     if (build) property.expandedValue = { key: property.expandedValue!.key, properties: build() };
-    if (property.expandedValue) {
+    // A page Map or Set may have changed while closed, and the compare only follows open rows
+    const reread = isCollectionRow(property) && property.debugId !== undefined;
+    if (property.expandedValue && !reread) {
       property.isExpanded = true;
       return;
     }
@@ -530,6 +542,7 @@ ${this.readOnlyTitle}` : value;
       if (!expanded) return;
       property.expandedValue = expanded;
       property.isExpanded = true;
+      this.announceCollection(property);
     });
   }
 
@@ -627,6 +640,19 @@ export function applyPushedValue(property: Property, value: unknown): void {
     property.isChanged = false;
     changedTimers.delete(property);
   }, CHANGED_MARK_MS));
+}
+
+/** Applies a compared Map or Set: rows whose value is the same stay as they are (open or not), the rest show the change mark */
+export function applyExpandedValue(property: Property, expanded: ExpandedValue): void {
+  const before = new Map(property.expandedValue?.properties.map((row) => [row.debugId, row]));
+  const properties = expanded.properties.map((row) => {
+    const old = before.get(row.debugId);
+    if (old && old.value === row.value && old.type === row.type) return old;
+    applyPushedValue(row, row.value);
+    return row;
+  });
+  property.expandedValue = { properties };
+  applyPushedValue(property, expanded.preview ?? property.value);
 }
 
 function applyHeldValue(property: Property): void {

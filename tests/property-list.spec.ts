@@ -5,7 +5,7 @@ import { resolve as resolvePath } from 'node:path';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { CustomElement, IPlatform, PLATFORM, Registration } from 'aurelia';
-import { PropertyList, convertEditedValue, applyPushedValue, parseNewValue, CHANGED_MARK_MS } from '@/sidebar/components/property-list';
+import { PropertyList, convertEditedValue, applyPushedValue, parseNewValue, CHANGED_MARK_MS, COLLECTION_EXPANDED_EVENT } from '@/sidebar/components/property-list';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import { IHighlightService } from '@/sidebar/highlight-service';
@@ -271,6 +271,21 @@ describe('PropertyList view model', () => {
     expect(debugHost.getExpandedValue).toHaveBeenCalledWith(12);
     expect(property.expandedValue).toBe(expanded as any);
     expect(property.isExpanded).toBe(true);
+  });
+
+  it('toggleExpand rereads a reopened page Map and tells the shell a Map or Set opened', async () => {
+    const expanded = { properties: [prop({ name: 'size', value: 2 })] };
+    (debugHost.getExpandedValue as Mock<any>).mockResolvedValue(expanded);
+    const opened = mock();
+    window.addEventListener(COLLECTION_EXPANDED_EVENT, opened);
+    (list as any).host = document.body;
+    const map = prop({ type: 'map', canExpand: true, debugId: 30, isExpanded: false, expandedValue: { properties: [] } });
+    list.toggleExpand(map);
+    await Promise.resolve();
+    window.removeEventListener(COLLECTION_EXPANDED_EVENT, opened);
+    expect(debugHost.getExpandedValue).toHaveBeenCalledWith(30);
+    expect(map.expandedValue === (expanded as any)).toBe(true);
+    expect(opened).toHaveBeenCalledTimes(1);
   });
 
   it('toggleExpand builds a closed row once when first opened, without asking the page', () => {

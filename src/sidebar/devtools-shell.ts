@@ -28,8 +28,8 @@ import { DEFAULT_HIDE_KEYS } from '../shared/hide-secrets';
 import { IHighlightService } from './highlight-service';
 import { noticeHeading } from './components/state-notice';
 import { InspectorView, SelectedNodeType, componentKeyOf } from './components/inspector-view';
-import { AureliaInfo, ConsoleSlots, ErrorEntry, HookCallError, isHookCallError, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, PickerHoverPayload, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, RouterNavigationEvent, StoreActionRecord, TimelineRow, TreeChangedPayload, UpdateCountsPayload, type ActivationSettledPayload, type ActivationsPendingPayload } from '../shared/types';
-import { applyPushedValue } from './components/property-list';
+import { AureliaInfo, ConsoleSlots, ErrorEntry, HookCallError, isHookCallError, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, Property, PanelVisibilityDetail, PickerHoverPayload, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, RouterNavigationEvent, StoreActionRecord, TimelineRow, TreeChangedPayload, UpdateCountsPayload, type ActivationSettledPayload, type ActivationsPendingPayload } from '../shared/types';
+import { applyExpandedValue, applyPushedValue, COLLECTION_EXPANDED_EVENT, isCollectionRow } from './components/property-list';
 
 export interface PickedElementInfo extends AureliaInfo {
   __selectedElement?: string | null;
@@ -40,6 +40,7 @@ const DETECTION_POLL_MS = 2000;
 const isTyping = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement && (target.matches('input, textarea, select') || target.isContentEditable);
 const PROPERTY_POLL_MS = 500;
+const COLLECTION_POLL_MS = 1000;
 const PERFORMANCE_TRACK_MIN_CHROME = 128;
 
 interface NavigatorLike {
@@ -110,6 +111,11 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   protected readonly highlighter = resolve(IHighlightService);
   protected unsubscribers: Array<() => void> = [];
   private detectionTimer: ReturnType<typeof setInterval> | null = null;
+  private collectionTimer: ReturnType<typeof setInterval> | null = null;
+  private collectionsAsked = false;
+  private collectionAsk: Promise<void> | null = null;
+  private surfaceVisible = true;
+  private readonly onCollectionExpanded = () => void this.compareCollections();
   private darkQuery: MediaQueryList | null = null;
   private readonly onColorSchemeChange = () => this.applyTheme();
   private readonly onDocumentVisibility = () => {
@@ -119,6 +125,8 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   private readonly onSurfaceVisibility = (event: Event) => {
     const visible = (event as CustomEvent<PanelVisibilityDetail>).detail?.visible !== false;
     this.debugHost.setActive(visible);
+    this.surfaceVisible = visible;
+    void this.compareCollections();
     if (!visible) {
       this.stopDetectionPolling();
       this.onSurfaceHidden();
@@ -156,6 +164,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.darkQuery?.addEventListener('change', this.onColorSchemeChange);
     window.addEventListener('storage', this.onStorage);
     window.addEventListener(PANEL_VISIBILITY_EVENT, this.onSurfaceVisibility);
+    window.addEventListener(COLLECTION_EXPANDED_EVENT, this.onCollectionExpanded);
     window.addEventListener('keydown', this.onShortcut, true);
     document.addEventListener('visibilitychange', this.onDocumentVisibility);
     this.restoreSettings();
@@ -185,6 +194,8 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.darkQuery?.removeEventListener('change', this.onColorSchemeChange);
     window.removeEventListener('storage', this.onStorage);
     window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onSurfaceVisibility);
+    window.removeEventListener(COLLECTION_EXPANDED_EVENT, this.onCollectionExpanded);
+    this.stopCollectionTimer();
     window.removeEventListener('keydown', this.onShortcut, true);
     document.removeEventListener('visibilitychange', this.onDocumentVisibility);
     this.debugHost.detach();
@@ -414,6 +425,42 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     else this.debugHost.startPropertyWatching({ componentKey: id, pollInterval: PROPERTY_POLL_MS });
   }
 
+  /** Whether the inspector can be seen; the panel also needs its Components tab */
+  protected get inspectorShown(): boolean {
+    return this.surfaceVisible && !this.settingsOpen;
+  }
+
+  // Expanded Map and Set rows: the hook compares them once a second while shown; no observer is created in the page
+  protected compareCollections(): Promise<void> {
+    return (this.collectionAsk ??= this.askCollections().finally(() => (this.collectionAsk = null)));
+  }
+
+  private async askCollections(): Promise<void> {
+    if (!this.inspectorShown) return this.stopCollectionTimer();
+    const rows = expandedCollections(this.inspectedRows());
+    if (!rows.size) {
+      this.stopCollectionTimer();
+      if (this.collectionsAsked) await this.debugHost.collectionStamps([]);
+      this.collectionsAsked = false;
+      return;
+    }
+    this.collectionTimer ??= setInterval(() => void this.compareCollections(), COLLECTION_POLL_MS);
+    this.collectionsAsked = true;
+    for (const change of await this.debugHost.collectionStamps([...rows.keys()])) {
+      const row = rows.get(change.id);
+      if (row && 'properties' in change) applyExpandedValue(row, change);
+    }
+  }
+
+  private stopCollectionTimer(): void {
+    if (this.collectionTimer) clearInterval(this.collectionTimer);
+    this.collectionTimer = null;
+  }
+
+  private inspectedRows(): Property[] {
+    return [this.selectedElement, ...this.selectedElementAttributes].flatMap((info) => [...(info?.bindables ?? []), ...(info?.properties ?? [])]);
+  }
+
   async refreshConsoleSlots(): Promise<void> {
     this.applyConsoleSlots(await this.debugHost.getConsoleReferences());
   }
@@ -613,7 +660,9 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.announcer.announce(name.charAt(0).toUpperCase() + name.slice(1));
   }
 
-  protected onSettingsToggled(): void {}
+  protected onSettingsToggled(): void {
+    void this.compareCollections();
+  }
 
   applySetting(key: SettingKey, value: SettingValue): void {
     switch (key) {
@@ -722,4 +771,13 @@ function normalizeControllerInfo(info: IControllerInfo): IControllerInfo {
   info.properties = info.properties ?? [];
   info.overrideContext = info.overrideContext ?? [];
   return info;
+}
+
+function expandedCollections(rows: Property[], found = new Map<number, Property>()): Map<number, Property> {
+  for (const row of rows) {
+    if (!row.isExpanded || !row.expandedValue) continue;
+    if (row.debugId !== undefined && isCollectionRow(row)) found.set(row.debugId, row);
+    expandedCollections(row.expandedValue.properties, found);
+  }
+  return found;
 }
