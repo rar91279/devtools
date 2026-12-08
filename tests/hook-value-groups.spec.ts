@@ -1,5 +1,6 @@
-import { describe, it, expect, beforeEach, afterEach, jest } from 'bun:test';
+import { describe, it, expect, beforeEach, afterEach, jest, spyOn } from 'bun:test';
 import { install } from '@/hook/install';
+import { createDebugValues } from '@/hook/debug-values';
 import { groupName, valueGroups } from '@/shared/value-groups';
 
 function component(vmProps: Record<string, unknown>) {
@@ -92,5 +93,80 @@ describe('hook value groups', () => {
     const groups = expand(rowOf({ items }, 'items'));
     items.length = 220;
     expect(expand(groups[2]).map((p: any) => p.name)).toEqual(numbers(20).map((i) => String(200 + i)));
+  });
+});
+
+describe('hook built-in value rows', () => {
+  let hooks: ReturnType<typeof install>['hooks'];
+  const read = (vm: Record<string, unknown>) => {
+    const info = hooks.getCustomElementInfo(component(vm), false).customElementInfo;
+    return { id: info.instanceId, row: (name: string) => info.properties.find((p: any) => p.name === name) };
+  };
+  const expand = (row: any) => hooks.getExpandedDebugValueForId(row.debugId).properties;
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    document.body.innerHTML = '';
+    hooks = install(undefined as any).hooks;
+  });
+
+  afterEach(() => {
+    jest.clearAllTimers();
+    jest.useRealTimers();
+  });
+
+  it('expands a million-item typed array into 100 groups of 10 000', () => {
+    const { row } = read({ samples: new Float64Array(1_000_000) });
+    expect(row('samples')).toMatchObject({ type: 'array', canExpand: true, canEdit: false });
+    const groups = expand(row('samples'));
+    expect(groups).toHaveLength(100);
+    expect(groups[0]).toMatchObject({ name: '[0 … 9999]', type: 'group', groupOf: 'array' });
+    expect(expand(expand(groups[1])[0]).map((p: any) => p.name).slice(0, 2)).toEqual(['10000', '10001']);
+  });
+
+  it('edits a typed array item through the path edit', () => {
+    const bytes = new Uint8Array(4);
+    const { id, row } = read({ bytes });
+    const item = expand(row('bytes'))[0];
+    expect(item).toMatchObject({ name: '0', type: 'number', canEdit: true });
+    expect(hooks.setPropertyPath(id, ['bytes', '0'], 7)).toEqual({ ok: true });
+    expect(bytes[0]).toBe(7);
+  });
+
+  it('keeps BigInt64Array items read-only', () => {
+    const { row } = read({ big: new BigInt64Array([1n, 2n]) });
+    expect(expand(row('big')).map((p: any) => [p.type, p.canEdit])).toEqual([['bigint', false], ['bigint', false]]);
+  });
+
+  it('expands a buffer to byteLength and a DataView to byteLength and byteOffset, read-only', () => {
+    const buffer = new ArrayBuffer(16);
+    const { row } = read({ buffer, view: new DataView(buffer, 4) });
+    expect(row('buffer')).toMatchObject({ value: 'ArrayBuffer(16)', canExpand: true, canEdit: false });
+    expect(expand(row('buffer')).map((p: any) => [p.name, p.value, p.canEdit])).toEqual([['byteLength', 16, false]]);
+    expect(expand(row('view')).map((p: any) => [p.name, p.value, p.canEdit])).toEqual([['byteLength', 12, false], ['byteOffset', 4, false]]);
+  });
+
+  it('shows Temporal, weak collections and promises as leaves with a reason', () => {
+    const { row } = read({ cache: new WeakMap(), refs: new WeakSet(), ref: new WeakRef({}), ready: Promise.resolve(1), day: (globalThis as any).Temporal.PlainDate.from('2026-12-08') });
+    expect(row('cache')).toMatchObject({ value: 'WeakMap', canExpand: false, canEdit: false, title: 'Entries of a WeakMap cannot be listed.' });
+    expect(row('refs')).toMatchObject({ canExpand: false, title: 'Items of a WeakSet cannot be listed.' });
+    expect(row('ref')).toMatchObject({ canExpand: false, title: "A WeakRef's target is not read." });
+    expect(row('ready')).toMatchObject({ canExpand: false, title: "A promise's state cannot be read without waiting for it." });
+    expect(row('day')).toMatchObject({ value: 'Temporal.PlainDate 2026-12-08', canExpand: false, canEdit: false });
+  });
+});
+
+describe('getDebugPropertyKeys', () => {
+  it('lists 50 000 own keys in linear time', () => {
+    const { getDebugPropertyKeys } = createDebugValues({ debugValueLookup: {}, denyListProps: [] });
+    const wide = Object.fromEntries(numbers(50000).map((i) => [`k${i}`, i]));
+    const indexOf = spyOn(Array.prototype, 'indexOf');
+    const start = performance.now();
+    const keys = getDebugPropertyKeys(wide);
+    const took = performance.now() - start;
+    expect(indexOf).not.toHaveBeenCalled();
+    indexOf.mockRestore();
+    expect(keys).toHaveLength(50000);
+    expect(took).toBeLessThan(50);
   });
 });

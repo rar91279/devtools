@@ -123,7 +123,7 @@ describe('builtinKind', () => {
 });
 
 describe('more built-in values', () => {
-  const day = Temporal.PlainDate.from('2026-12-08');
+  const day = (globalThis as any).Temporal.PlainDate.from('2026-12-08');
 
   it('previews typed arrays, buffers, Temporal values, weak collections and promises', () => {
     expect(previewValue(new Uint8Array(1024))).toBe(previewValue(new Array(1024).fill(0)).replace('Array', 'Uint8Array'));

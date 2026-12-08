@@ -1,4 +1,4 @@
-import { builtinKind, previewValue } from '../shared/value-preview';
+import { builtinKind, previewValue, typedArrayTag, unlistedNote } from '../shared/value-preview';
 import { groupName, valueGroups } from '../shared/value-groups';
 import { getBindingDetails, isBindingLike } from './expression';
 
@@ -15,6 +15,8 @@ interface DebugValueDeps {
 }
 
 const ROOTS_KEPT = 16;
+
+const SIZE_KEYS: Record<string, string[]> = { ArrayBuffer: ['byteLength'], SharedArrayBuffer: ['byteLength'], DataView: ['byteLength', 'byteOffset'] };
 
 interface RootEntries {
   top: Set<number>;
@@ -246,7 +248,7 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
       return { properties: rangeRows(value.source, value.groupOf, value.start, Math.min(value.end, size)) };
     }
 
-    if (Array.isArray(value)) {
+    if (Array.isArray(value) || typedArrayTag(value)) {
       return { properties: rangeRows(value, "array", 0, value.length) };
     }
 
@@ -260,6 +262,11 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
 
     if (isMapEntryLike(value)) {
       return convertMapEntryToDebugInfo(value);
+    }
+
+    const sizeKeys = SIZE_KEYS[builtinKind(value) ?? ""];
+    if (sizeKeys) {
+      return { properties: sizeKeys.map((key) => setValueOnDebugInfo({ name: key }, value[key], value, { canEdit: false })) };
     }
 
     if (builtinKind(value) === "Error") {
@@ -291,7 +298,7 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
         debugInfo.type = "node";
         debugInfo.value = value.constructor.name;
         expandableValue = value;
-      } else if (Array.isArray(value)) {
+      } else if (Array.isArray(value) || typedArrayTag(value)) {
         debugInfo.canExpand = true;
         debugInfo.type = "array";
         debugInfo.value = previewValue(value);
@@ -320,10 +327,12 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
       } else if (debugInfo.type === "object" && expandableValue === undefined) {
         const kind = builtinKind(value);
         debugInfo.value = previewValue(value);
-        if (!kind || kind === "Error") {
+        if (!kind || kind === "Error" || SIZE_KEYS[kind]) {
           debugInfo.canExpand = true;
           expandableValue = value;
         }
+        const note = unlistedNote(value);
+        if (note) debugInfo.title = note;
       }
 
       if (bindingDetails) {
@@ -480,17 +489,15 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
     let props = [];
 
     if (!obj || (typeof obj !== 'object' && typeof obj !== 'function')) return props;
-    let keys = [];
-    try { keys = keys.concat(Object.keys(obj)); } catch {}
-    try { keys = keys.concat(Object.getOwnPropertyNames(obj)); } catch {}
-    const uniqueKeys = keys.filter((value, i, arr) => arr.indexOf(value) === i);
+    const uniqueKeys = new Set<string>();
+    try { for (const key of Object.keys(obj)) uniqueKeys.add(key); } catch {}
+    try { for (const key of Object.getOwnPropertyNames(obj)) uniqueKeys.add(key); } catch {}
 
     for (const key of uniqueKeys) {
-      const isDenyListed = denyListProps.some((x) => x === key);
       if (
         key &&
         !key.startsWith("_") &&
-        !isDenyListed &&
+        !denyListProps.includes(key) &&
         typeof obj[key] !== "function"
       ) {
         props.push(key);
@@ -500,5 +507,5 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
     return props;
   }
 
-  return { readRoot, expandId, changedCollections, dropDeadRoots, setValueOnDebugInfo, convertObjectToDebugInfo, getNextDebugId, formatPreview };
+  return { readRoot, expandId, changedCollections, dropDeadRoots, setValueOnDebugInfo, convertObjectToDebugInfo, getDebugPropertyKeys, getNextDebugId, formatPreview };
 }

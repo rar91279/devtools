@@ -20,6 +20,8 @@ export interface Property {
   watchable?: boolean;
   /** A short word after the name, such as `hidden` on a shadowed scope row */
   tag?: { text: string; title: string };
+  /** Why a value lists nothing, such as a WeakMap's entries; shown under the value on hover */
+  title?: string;
   watchReason?: string;
   watch?: PropertyWatchState | null;
   watchPending?: boolean;

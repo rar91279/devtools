@@ -531,6 +531,14 @@ describe('PropertyList rendering', () => {
     await tearDown();
   });
 
+  it('titles a value that lists nothing with the reason', async () => {
+    const { appHost, startPromise, tearDown } = render(stubDebugHost(), [prop({ name: 'cache', value: 'WeakMap', type: 'object', title: 'Entries of a WeakMap cannot be listed.' })]);
+    await startPromise;
+
+    expect(appHost.querySelector('.property-value')!.getAttribute('title')).toBe('WeakMap\nEntries of a WeakMap cannot be listed.');
+    await tearDown();
+  });
+
   it('expands an object value on a single click without an editor', async () => {
     const owner = prop({ name: 'owner', value: '{…}', type: 'object', canExpand: true, expandedValue: { properties: [prop({ name: 'name', value: 'Ann', type: 'string' })] } });
     const { appHost, startPromise, tearDown } = render(stubDebugHost(), [owner]);

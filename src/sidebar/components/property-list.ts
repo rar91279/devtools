@@ -226,6 +226,8 @@ export class PropertyList implements ICustomElementViewModel {
 
   private readOnlyRowTitle(property: Property): string {
     const value = this.displayValue(property.value, property.type);
+    if (property.title) return `${value}
+${property.title}`;
     return this.readOnlyTitle && isEditableType(property) ? `${value}
 ${this.readOnlyTitle}` : value;
   }
