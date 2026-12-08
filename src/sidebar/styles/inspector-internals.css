@@ -41,7 +41,7 @@
 }
 
 .computed-row.setter .property-list {
-  padding: 0;
+  padding-right: 0;
 }
 
 .computed-kind {

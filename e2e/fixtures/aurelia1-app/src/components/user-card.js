@@ -20,6 +20,14 @@ export class UserCard {
   get isAdmin() {
     return this.role === 'admin';
   }
+
+  get displayName() {
+    return this.name;
+  }
+
+  set displayName(value) {
+    this.name = value;
+  }
 }
 computedFrom('name')(UserCard.prototype, 'initials', Object.getOwnPropertyDescriptor(UserCard.prototype, 'initials'));
 computedFrom('role')(UserCard.prototype, 'isAdmin', Object.getOwnPropertyDescriptor(UserCard.prototype, 'isAdmin'));

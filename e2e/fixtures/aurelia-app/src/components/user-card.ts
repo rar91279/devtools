@@ -16,4 +16,12 @@ export class UserCard {
   get isAdmin() {
     return this.role === 'admin';
   }
+
+  get displayName() {
+    return this.name;
+  }
+
+  set displayName(value: string) {
+    this.name = value;
+  }
 }

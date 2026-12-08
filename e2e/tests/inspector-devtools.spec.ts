@@ -383,6 +383,27 @@ test.describe('Components inspector in real DevTools', () => {
       panel.close();
     });
 
+    test(`edits a Computed setter row through its setter on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('user-card').first()).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await select(panel, 'user-card');
+      await panel.eval(openInternals(INSPECTOR));
+      await panel.eval(`(() => { const h = document.querySelector(${js(`${INSPECTOR} [data-section="computed"]`)}); if (h.getAttribute('aria-expanded') !== 'true') h.click(); return true; })()`);
+
+      const value = () => panel.eval<string>(`${rows('displayName')}[0]?.querySelector('.property-value').textContent.trim()`);
+      await expect.poll(value).toBe('"John Doe"');
+      const initials = `[...document.querySelectorAll(${js(`${INSPECTOR} .computed-row`)})].find((r) => r.textContent.includes('initials'))`;
+      expect(await panel.eval<number>(`${initials}.querySelectorAll('.property-value').length`)).toBe(0);
+
+      await panel.eval(`(${rows('displayName')}[0].querySelector('.property-value').click(), true)`);
+      await panel.eval(`(() => { const e = document.querySelector(${js(`${INSPECTOR} .computed-row .property-editor`)}); e.value = 'Ada'; e.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return true; })()`);
+      await expect(app.locator('user-card .user-name').first()).toHaveText('Ada');
+      await expect.poll(value).toBe('"Ada"');
+      panel.close();
+    });
+
     test(`edits users[0].name and deletes users[1] from the inspector on Aurelia ${version}`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url);
