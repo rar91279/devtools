@@ -964,7 +964,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
-  test('the Template section tags plain-note containerless and shadow-card open shadow DOM', async () => {
+  test('the Template section tags plain-note containerless and shadow-card open shadow DOM with its native slot', async () => {
     await openV1(context);
     const panel = await openPanel(port);
     await showTab(panel, 'Components');
@@ -973,9 +973,11 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await selectRow(panel, 'plain-note');
     await expand(panel, I, 'Template');
     await expect.poll(tags).toContain('containerless');
+    expect(await tags()).not.toContain('has slots');
     await selectRow(panel, 'shadow-card');
     await expand(panel, I, 'Template');
     await expect.poll(tags).toContain('open shadow DOM');
+    expect(await tags()).toContain('has slots');
     expect(await tags()).not.toContain('containerless');
     panel.close();
   });
