@@ -131,16 +131,16 @@ const LOADED_SECTIONS: LoadedSection[] = ['lifecycle', 'computed', 'scope', 'dep
 const BINDING_CONTEXT_KEY = '__binding_context__';
 const domPathOf = (info: IControllerInfo | null): string | undefined => (info as { __auDevtoolsDomPath?: string } | null)?.__auDevtoolsDomPath;
 // An Elements selection that is not a component reads the chain from the selected node
-const scopeTarget = (key: string, info: IControllerInfo | null): ScopeChainTarget => {
-  const nodeId = key === BINDING_CONTEXT_KEY ? domPathOf(info) : undefined;
+const scopeTarget = (key: string, info: IControllerInfo | null, nodeSelected: boolean): ScopeChainTarget => {
+  const nodeId = key === BINDING_CONTEXT_KEY || nodeSelected ? domPathOf(info) : undefined;
   return nodeId ? { nodeId } : { componentId: key };
 };
 
-const LOADERS: Record<LoadedSection, (host: SidebarDebugHost, key: string, info: IControllerInfo | null) => Promise<unknown>> = {
+const LOADERS: Record<LoadedSection, (host: SidebarDebugHost, key: string, info: IControllerInfo | null, nodeSelected: boolean) => Promise<unknown>> = {
   lifecycle: (host, key) => host.getLifecycleHooks(key),
   computed: (host, key) => host.getComputedProperties(key),
   reactivity: (host, key) => host.getDataFlow(key),
-  scope: (host, key, info) => host.getScopeChain(scopeTarget(key, info)),
+  scope: (host, key, info, nodeSelected) => host.getScopeChain(scopeTarget(key, info, nodeSelected)),
   dependencies: (host, key) => host.getEnhancedDISnapshot(key),
   route: (host, key) => host.getRouteInfo(key),
   slots: (host, key) => host.getSlotInfo(key),
@@ -510,7 +510,7 @@ export class InspectorView {
 
     this.isLoading = true;
     try {
-      const results = await Promise.all(LOADED_SECTIONS.map((section) => LOADERS[section](this.debugHost, componentKey, this.component)));
+      const results = await Promise.all(LOADED_SECTIONS.map((section) => LOADERS[section](this.debugHost, componentKey, this.component, !!this.contextTag)));
       if (componentKey !== this.componentKey) return;
 
       this.expandedBindingIds = {};
@@ -526,7 +526,7 @@ export class InspectorView {
   async retry(section: LoadedSection): Promise<void> {
     const componentKey = this.componentKey;
     if (!componentKey) return;
-    const result = await LOADERS[section](this.debugHost, componentKey, this.component);
+    const result = await LOADERS[section](this.debugHost, componentKey, this.component, !!this.contextTag);
     if (componentKey !== this.componentKey) return;
     this.apply(section, result);
     if (!this.sectionErrors[section]) {
@@ -1038,7 +1038,7 @@ export class InspectorView {
   }
 
   get scopeIntro(): string {
-    const node = this.componentKey === BINDING_CONTEXT_KEY ? domPathOf(this.component)?.split(' > ').pop()?.split(':')[0] : undefined;
+    const node = this.componentKey === BINDING_CONTEXT_KEY || this.contextTag ? domPathOf(this.component)?.split(' > ').pop()?.split(':')[0] : undefined;
     if (node) return `Bindings on <${node}> look up names in these scopes, nearest first.`;
     return `Bindings on <${this.component?.name ?? ''}> look up names in these scopes, nearest first. The component's own template sees only its view-model.`;
   }

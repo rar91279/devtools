@@ -2176,13 +2176,13 @@ describe('InspectorView Scope chain (rendered)', () => {
     ],
   };
 
-  async function render(host: ReturnType<typeof stubDebugHost>, component: IControllerInfo = { ...ci('user-card', 'aui-4'), instanceId: 'aui-4' }) {
+  async function render(host: ReturnType<typeof stubDebugHost>, component: IControllerInfo = { ...ci('user-card', 'aui-4'), instanceId: 'aui-4' }, contextTag: string | null = null) {
     localStorage.clear();
     localStorage.setItem('au-devtools.sections', JSON.stringify({ internals: true, scope: true }));
     const selectComponent = mock().mockReturnValue(true);
-    const App = class { component = component; selectComponent = selectComponent; };
+    const App = class { component = component; selectComponent = selectComponent; contextTag = contextTag; };
     const fixture = createFixture(
-      '<inspector-view component.bind="component" aurelia-version.bind="2" select-component.bind="selectComponent"></inspector-view>',
+      '<inspector-view component.bind="component" context-tag.bind="contextTag" aurelia-version.bind="2" select-component.bind="selectComponent"></inspector-view>',
       App,
       [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host)]
     );
@@ -2230,6 +2230,15 @@ describe('InspectorView Scope chain (rendered)', () => {
     const host = stubDebugHost({ getScopeChain: mock().mockResolvedValue({ frames: chain.frames.slice(1) }) });
     const component = { ...ci('binding context', '__binding_context__'), __auDevtoolsDomPath: 'html > body:nth-of-type(1) > li:nth-of-type(2)' } as IControllerInfo;
     const { section, tearDown } = await render(host, component);
+    expect(host.getScopeChain).toHaveBeenCalledWith({ nodeId: 'html > body:nth-of-type(1) > li:nth-of-type(2)' });
+    expect(section()!.querySelector('.scope-intro')!.textContent!.trim()).toBe('Bindings on <li> look up names in these scopes, nearest first.');
+    await tearDown();
+  });
+
+  it('asks for a node chain for an Elements selection inside a component', async () => {
+    const host = stubDebugHost({ getScopeChain: mock().mockResolvedValue(chain) });
+    const component = { ...ci('message-log', 'aui-7'), instanceId: 'aui-7', __auDevtoolsDomPath: 'html > body:nth-of-type(1) > li:nth-of-type(2)' } as IControllerInfo;
+    const { section, tearDown } = await render(host, component, 'li');
     expect(host.getScopeChain).toHaveBeenCalledWith({ nodeId: 'html > body:nth-of-type(1) > li:nth-of-type(2)' });
     expect(section()!.querySelector('.scope-intro')!.textContent!.trim()).toBe('Bindings on <li> look up names in these scopes, nearest first.');
     await tearDown();
