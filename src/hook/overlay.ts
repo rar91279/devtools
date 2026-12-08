@@ -48,6 +48,10 @@ const CSS = `
 }`;
 
 const isElement = (node: unknown): node is Element => !!node && (node as Node).nodeType === 1;
+const elementLabel = (el: Element) => {
+  const tag = el.tagName.toLowerCase();
+  return el.id ? `${tag}#${el.id}` : el.classList[0] ? `${tag}.${el.classList[0]}` : tag;
+};
 const isAttribute = (c: Controller) => c.vmKind === 'customAttribute' && !c.definition?.isTemplateController;
 const hasElementHost = (c: Controller) => isElement(c.host) && (isAttribute(c) || c.vmKind === 'customElement');
 
@@ -149,6 +153,7 @@ export function createOverlay({ getController, getStoredController = getControll
   }
 
   function targetOf(c: Controller): Target | null {
+    if (isElement(c)) return { rect: c.getBoundingClientRect(), name: elementLabel(c), containerless: false };
     const rect = rectOf(c);
     if (!rect) return null;
     if (c.behavior) {
@@ -228,7 +233,13 @@ export function createOverlay({ getController, getStoredController = getControll
     current = c;
     const { rect, name, containerless } = target;
     setHostStyle(rect);
-    host!.dataset.component = name.replace(/ \(attr\)$/, '');
+    if (isElement(c)) {
+      delete host!.dataset.component;
+      host!.dataset.element = name;
+    } else {
+      delete host!.dataset.element;
+      host!.dataset.component = name.replace(/ \(attr\)$/, '');
+    }
     label.hidden = false;
     placeLabel(rect, name, containerless ? 'no host element' : '');
     listen(true);
@@ -240,6 +251,7 @@ export function createOverlay({ getController, getStoredController = getControll
     listen(false);
     if (!host) return;
     delete host.dataset.component;
+    delete host.dataset.element;
     if (!catcher) return setHostStyle(null);
     setHostStyle({ left: 0, top: 0, width: 0, height: 0 });
     box.hidden = label.hidden = true;
@@ -272,6 +284,11 @@ export function createOverlay({ getController, getStoredController = getControll
       hide();
       return false;
     }
+  }
+
+  /** The element a property row holds; anything else, or a node no longer on the page, clears the overlay */
+  function highlightElement(node: unknown): boolean {
+    return show(isElement(node) && node.isConnected ? node : null);
   }
 
   // Nearest component: own $au refs (element first), v1 el.au.controller, then parentNode / shadow host
@@ -362,6 +379,7 @@ export function createOverlay({ getController, getStoredController = getControll
 
   return {
     highlight,
+    highlightElement,
     startPicker,
     stopPicker,
     getPickedComponentId(): string | null {

@@ -242,6 +242,10 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   const propertyPaths = createPropertyPaths({ getController: getControllerByInstanceId, setPropertyById: watcher.setPropertyById });
   const pageLog = createPageLog();
   const propertyWatch = createPropertyWatch({ getController: getControllerByInstanceId, isSelfWrite: watcher.isSelfWrite, pageLog });
+  const valueNode = (id: number): Node | null => {
+    const value = debugValueLookup[id]?.expandableValue;
+    return value instanceof Node && value.isConnected ? value : null;
+  };
   const overlay = createOverlay({ getController: getControllerByInstanceId, getStoredController, parentOf: (c) => c.parent ?? knownParents.get(c) ?? null, getInstanceId, emit: stream.emit });
   const services = createServices({
     getAppRecords: () => appRecords(),
@@ -496,6 +500,8 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     ...propertyPaths,
     setPropertyWatch: propertyWatch.setPropertyWatch,
     highlight: overlay.highlight,
+    getValueNode: valueNode,
+    highlightValue: (id: number | null) => overlay.highlightElement(id == null ? null : valueNode(id)),
     startPicker: overlay.startPicker,
     stopPicker: overlay.stopPicker,
     getPickedComponentId: overlay.getPickedComponentId,

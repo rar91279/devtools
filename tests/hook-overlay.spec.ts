@@ -641,3 +641,84 @@ describe('hook overlay', () => {
     }
   });
 });
+
+describe('element values', () => {
+  let hooks: any;
+  let lookup: Record<number, any>;
+  const host = () => document.querySelector('au-devtools-overlay') as HTMLElement | null;
+  const labelText = () => host()?.dataset.element;
+  const shown = () => !!host() && !host()!.getAttribute('style')!.includes('display:none');
+  const register = (id: number, value: unknown) => (lookup[id] = { expandableValue: value, value: 'x', type: 'node' });
+
+  beforeEach(() => {
+    document.body.innerHTML = '';
+    document.querySelectorAll('au-devtools-overlay').forEach((n) => n.remove());
+    const installed = install(undefined as any);
+    hooks = installed.hooks;
+    lookup = installed.debugValueLookup;
+  });
+
+  afterEach(() => hooks.highlightValue(null));
+
+  it('boxes a connected element by its value id with tag#id, else tag.firstClass, else tag', () => {
+    const panel = document.createElement('div');
+    panel.id = 'panel';
+    panel.className = 'a b';
+    stubRect(panel, rect(5, 6, 70, 80));
+    document.body.appendChild(panel);
+    register(3, panel);
+    expect(hooks.highlightValue(3)).toBe(true);
+    expect(shown()).toBe(true);
+    expect(labelText()).toBe('div#panel');
+    expect(host()!.dataset.component).toBeUndefined();
+    expect([host()!.style.left, host()!.style.top, host()!.style.width, host()!.style.height]).toEqual(['5px', '6px', '70px', '80px']);
+
+    panel.removeAttribute('id');
+    hooks.highlightValue(3);
+    expect(labelText()).toBe('div.a');
+    panel.removeAttribute('class');
+    hooks.highlightValue(3);
+    expect(labelText()).toBe('div');
+  });
+
+  it('clears the overlay and answers false for a text node, a detached element, an unknown id and null', () => {
+    const el = document.createElement('section');
+    document.body.appendChild(el);
+    const text = document.createTextNode('hi');
+    document.body.appendChild(text);
+    register(1, el);
+    register(2, text);
+    register(4, document.createElement('p'));
+    for (const id of [2, 4, 99, null]) {
+      expect(hooks.highlightValue(1)).toBe(true);
+      expect(hooks.highlightValue(id)).toBe(false);
+      expect(shown()).toBe(false);
+    }
+  });
+
+  it('getValueNode returns a connected node, else null', () => {
+    const el = document.createElement('section');
+    document.body.appendChild(el);
+    const text = document.createTextNode('hi');
+    document.body.appendChild(text);
+    register(1, el);
+    register(2, text);
+    register(3, document.createElement('p'));
+    register(5, { not: 'a node' });
+    expect(hooks.getValueNode(1) === el).toBe(true);
+    expect(hooks.getValueNode(2) === text).toBe(true);
+    expect(hooks.getValueNode(3)).toBeNull();
+    expect(hooks.getValueNode(5)).toBeNull();
+    expect(hooks.getValueNode(99)).toBeNull();
+  });
+
+  it('a component highlight replaces the element box', () => {
+    const el = document.createElement('section');
+    document.body.appendChild(el);
+    register(1, el);
+    hooks.highlightValue(1);
+    hooks.highlight({ componentId: null });
+    expect(shown()).toBe(false);
+    expect(labelText()).toBeUndefined();
+  });
+});

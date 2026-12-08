@@ -101,6 +101,7 @@ export interface AureliaHooks {
   addPropertyEntry?(componentId: string, path: ConsolePathSegment[], key: string | null, value: unknown): SetPropertyResult;
   deletePropertyEntry?(componentId: string, path: ConsolePathSegment[]): SetPropertyResult;
   highlight?: (req: HighlightRequest) => boolean;
+  highlightValue?(debugId: number | null): boolean;
   startPicker?: () => boolean;
   stopPicker?: () => void;
   getPickedComponentId?: () => string | null;
@@ -158,6 +159,7 @@ export interface AureliaHooks {
   // page-only: used inside inspect() evals, never transported
   getMessagingSource?: (appIndex: number, group: MessagingGroup, name: string, index: number) => Function | SourceSite | false | HookCallError;
   getComponentHost?: (id: string) => Node | null;
+  getValueNode?(debugId: number): Node | null;
   getConnectedAncestor?: (id: string) => Node | null | HookCallError;
   getComponentType?: (id: string) => Function | null;
   getRouteSource?: (routeId: string, target?: RouteSourceTarget) => Function | HookCallError;
