@@ -154,6 +154,33 @@ test.describe('Profiler tab in real DevTools', () => {
     });
   }
 
+  // the Aurelia 2 build minifies function names; the Aurelia 1 build keeps them
+  for (const [name, base, file, fn] of [['Aurelia 2', 'http://localhost:4173/', 'app\\.ts', '\\S+'], ['Aurelia 1', 'http://localhost:4175/', 'app\\.js', 'busyScript']]) {
+    test(`lists the long frame of Slow script click with its listener and opens it in Sources on ${name}`, async () => {
+      const { panel } = await record(`${base}?slowscript`, async (page) => {
+        test.skip(!(await page.evaluate(() => PerformanceObserver.supportedEntryTypes.includes('long-animation-frame'))), 'this Chrome has no long-animation-frame entries');
+        const slow = page.locator('.slow-script-btn');
+        await slow.scrollIntoViewIfNeeded();
+        await slow.click();
+        await expect.poll(() => clickTimed(page)).toBe(true);
+      });
+      const tab = `document.querySelector('#panel-profiler profiler-tab').$au['au:resource:custom-element'].viewModel`;
+      const activity = `${tab}.profile?.activities.findIndex((a) => a.frames?.some((f) => f.script?.url && f.script.duration >= 250)) ?? -1`;
+      await expect.poll(() => panel.eval<number>(activity), { timeout: 10000 }).toBeGreaterThanOrEqual(0);
+      await panel.eval(`(${tab}.selectActivity(${activity}), true)`);
+      const frame = `[...document.querySelectorAll('#panel-profiler .profiler-frame')].find((f) => f.querySelector('.open-actions'))`;
+      await expect.poll(() => panel.eval<string | null>(`${frame}?.querySelector('.profiler-frame-text').textContent ?? null`)).toMatch(new RegExp(`^frame \\d+ ms \\(blocking \\d+ ms\\) · longest script ${fn} \\d+ ms$`));
+      expect(await panel.eval<string>(`[...${frame}.querySelectorAll('.open-actions button')].map((b) => b.getAttribute('aria-label')).join()`)).toMatch(new RegExp(`^Open ${fn} in Sources,Open ${fn} in editor$`));
+      await panel.eval(`(${frame}.querySelector('.open-actions button').click(), true)`);
+
+      const devtools = await frontend(port);
+      await expect.poll(() => devtools.eval<string>(SELECTED_PANEL), { timeout: 10000 }).toBe('sources');
+      await expectAppSource(devtools, new RegExp(`/src/${file} function busyScript\\(\\) \\{$`));
+      devtools.close();
+      panel.close();
+    });
+  }
+
   test('Ctrl+wheel over the waterfall zooms the waterfall, not DevTools', async ({ baseURL }) => {
     const { panel } = await record(`${baseURL}/`, async (app) => {
       await app.locator('counter button.increment').first().click();

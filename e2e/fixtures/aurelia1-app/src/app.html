@@ -48,7 +48,7 @@
 
     <section class="controls card">
       <h2>App Controls</h2>
-      <p class="hint"><b>Increment Main</b> changes <code>app.counter</code>, and Main Counter's <code>value</code> follows. <b>Increment (delegate)</b> does the same through <code>click.delegate</code>. <b>Log in</b> resolves the <code>AuthService</code> singleton. <b>Throw</b> throws from its click handler: Timeline ERR row. <b>Throw in attached</b> shows <code>failing-panel</code>, whose <code>attached</code> throws: one Errors row naming <code>failing-panel</code>.</p>
+      <p class="hint"><b>Increment Main</b> changes <code>app.counter</code>, and Main Counter's <code>value</code> follows. <b>Increment (delegate)</b> does the same through <code>click.delegate</code>. <b>Log in</b> resolves the <code>AuthService</code> singleton. <b>Throw</b> throws from its click handler: Timeline ERR row. <b>Throw in attached</b> shows <code>failing-panel</code>, whose <code>attached</code> throws: one Errors row naming <code>failing-panel</code>. With <code>?slowscript</code>, <b>Slow script click</b> keeps the page busy for 300 ms in a plain click listener, then adds 1 to Main Counter: the Profiler lists its long frame.</p>
       <button class="increment-btn" click.trigger="increment()">Increment Main</button>
       <button class="delegate-btn" click.delegate="increment()">Increment (delegate)</button>
       <button class="add-user-btn" click.trigger="addUser()">Add User</button>

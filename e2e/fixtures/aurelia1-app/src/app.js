@@ -11,6 +11,14 @@ import { pluginHref, pluginOn } from './plugin';
 const leakOn = new URLSearchParams(location.search).has('leak');
 const collectionsOn = new URLSearchParams(location.search).has('collections');
 
+// Aurelia listens through handleEvent objects, which Chrome cannot attribute to a file; a plain function listener has a source position
+function busyScript() {
+  const until = performance.now() + 300;
+  while (performance.now() < until) {
+    // the longest script of the click's long animation frame, so Open in Sources has a file and line
+  }
+}
+
 export class CounterChanged {
   constructor(value) {
     this.value = value;
@@ -79,6 +87,16 @@ export class App {
       ...(pluginOn ? [{ route: 'plugin-demo', name: 'plugin-demo', moduleId: PLATFORM.moduleName('pages/plugin-demo'), title: 'Plugins demo' }] : []),
     ]);
     this.router = router;
+  }
+
+  // ?slowscript adds Slow script click, whose plain click listener is the long frame's longest script; built in code, so the component tree stays the same
+  attached() {
+    if (!new URLSearchParams(location.search).has('slowscript')) return;
+    const button = Object.assign(document.createElement('button'), { type: 'button', className: 'slow-script-btn', textContent: 'Slow script click' });
+    button.addEventListener('click', busyScript);
+    // the counter update opens a Profiler activity, which the long frame of busyScript overlaps
+    button.addEventListener('click', () => this.counter++);
+    document.querySelector('.delegate-btn').after(button);
   }
 
   increment() {

@@ -99,6 +99,8 @@ export class App {
     if (!new URLSearchParams(location.search).has('slowscript')) return;
     const button = Object.assign(document.createElement('button'), { type: 'button', className: 'slow-script-btn', textContent: 'Slow script click' });
     button.addEventListener('click', busyScript);
+    // the counter update opens a Profiler activity, which the long frame of busyScript overlaps
+    button.addEventListener('click', () => this.counter++);
     document.querySelector('.slow-click-btn')!.after(button);
   }
 
