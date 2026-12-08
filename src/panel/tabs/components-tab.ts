@@ -288,6 +288,7 @@ export class ComponentsTab {
       return;
     }
     this.navigationRetries = 0;
+    this.looking = false;
     if (isHookCallError(result)) {
       this.error = result.error.split('\n')[0];
       return;
@@ -297,7 +298,6 @@ export class ComponentsTab {
       return;
     }
     this.error = null;
-    this.looking = false;
     this.applySnapshot(result, retried);
     void this.shell?.refreshConsoleSlots();
   }

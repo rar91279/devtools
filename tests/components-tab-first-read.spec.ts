@@ -79,6 +79,17 @@ describe('ComponentsTab first tree read on open', () => {
     expect(tab.error).toBeNull();
   });
 
+  it('shows the error instead of looking once the hook never answers', async () => {
+    debugHost.getComponentTreeV2.mockResolvedValue(null);
+    await open();
+    await wait(NAVIGATION_RETRY_MS);
+    expect(tab.looking).toBe(true);
+    expect(tab.error).toBeNull();
+    for (let i = 0; i < 25; i++) await wait(NAVIGATION_RETRY_MS);
+    expect(tab.error).toBe('DevTools hook not available');
+    expect(tab.looking).toBe(false);
+  });
+
   it('schedules no further read when the first read answers', async () => {
     debugHost.getComponentTreeV2.mockResolvedValue(counterTree);
     await open();
