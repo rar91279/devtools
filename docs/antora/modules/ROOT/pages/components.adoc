@@ -259,6 +259,7 @@ The inspector watches the selected component through the observers Aurelia alrea
 This works on Aurelia 1 and 2.
 A changed value is briefly marked.
 When live updates are not possible (the component has no observed property), the inspector checks the values every 0.5 s instead, only while it is visible.
+An open Map or Set row (or one of its groups) is compared with the page once a second while the inspector is visible, so added, removed and changed entries show with the same mark.
 
 To edit a value, click it (its tooltip says "Click to edit"), or focus its row and press kbd:[Enter] or kbd:[F2].
 Clicking an object or array value expands it instead.

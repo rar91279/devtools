@@ -448,6 +448,7 @@ already created (bindables and properties a binding reads), so property values
 update as the app changes them. This works on Aurelia 1 and 2. A changed value
 is briefly marked. When live updates are not possible (the component has no
 observed property), the inspector checks the values every 0.5 s instead, only while it is visible.
+An open Map or Set row (or one of its groups) is compared with the page once a second while the inspector is visible, so added, removed and changed entries show with the same mark.
 
 To edit a value, click it (its tooltip says "Click to edit"), or focus its row
 and press Enter or F2. Clicking an object or array value expands it instead.
@@ -2061,7 +2062,6 @@ supported" and "The Router tab reads @aurelia/router. Components, Timeline and t
 - In the Services tab, only the selected container's count follows the text
   filter.
 - The Store tab does not remember the selected store between sessions.
-- Map and Set changes inside a property are not pushed live.
 - Log changes to console and Pause when it changes work only on properties that already have an observer; the
   extension never creates one.
 - The Reactivity section follows a `repeat`, `with` or `if` view downstream
