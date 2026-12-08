@@ -33,3 +33,12 @@ Not a recording path: writes on user action only.
 
 - The shared path segment type changes; every path consumer is covered by a test before the change (task 1.1).
 - A row id dropped by the 16-root limit gives "no longer there"; reselecting the component rebuilds the ids.
+
+## As built
+
+- The entry value is edited on the `value` row under an open Map entry (path `[…, { entry, id }, 'value']`). The entry row itself stays read-only, since its value is the `key => value` preview.
+- The hook keeps the original key (or Set item) next to the row in `debugValueLookup` (`entry.key`, never sent to the panel); `resolveEntry(id)` returns it with the collection it was read from, and the write checks both the collection and `has(key)`. A key that only moved is still written by key, not refused.
+- Log to console walks `{ entry }` by position (a Map entry logs `{ key, value }`), so it needs no lookup.
+- Store state paths never hold an entry step; `storeEditState` takes `(string | number)[]` and the Store tab refuses an entry step.
+- The panel shows Delete only on entries and items in a Map or Set, not on `size` or on the `key`/`value` rows of an entry. A blank "New entry key" says "Couldn't set value: Enter an entry key" without calling the hook.
+- The Aurelia 1 `collections-page` now renders its Map and Set (`repeat.for`), so the e2e sees each write on the page.

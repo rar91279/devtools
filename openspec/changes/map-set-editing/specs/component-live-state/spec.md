@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Nested values are edited by path
-A nested row of Bindables or Properties SHALL be edited through `setPropertyPath(componentId, path, value)`, `path` starting with the top-level name. The hook SHALL change an array item with `splice`, an object key by assignment and a Map entry's value with `Map.prototype.set` under its original key, SHALL refuse Set items, getter-only properties and frozen parents with "This value cannot be changed here", and SHALL answer "The value at <path> is no longer there" for a missing step.
+A nested Bindables or Properties row SHALL be written by `setPropertyPath(componentId, path, value)` from a top-level name. The hook SHALL change an array item with `splice`, a key by assignment and a Map entry's value with `Map.prototype.set` under its original key, SHALL refuse Set items, getter-only and frozen parents with "This value cannot be changed here" and SHALL answer "The value at <path> is no longer there" for a missing step. Pending and errors SHALL match top-level edits.
 
 #### Scenario: Object key updates the page [e2e]
 - **WHEN** the user expands `app` > `users` > `0` and edits `name` to `Ann`

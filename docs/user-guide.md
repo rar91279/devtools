@@ -477,8 +477,16 @@ last entry; Add property opens "New property name" and "New property value".
 The value is read as a number, `true`, `false`, `null` or JSON (an object,
 an array or a quoted string), anything else as text. Enter adds, Escape
 cancels. Delete removes an array item with `splice` or deletes the key, with
-no confirmation, like Chrome's own editors. Maps, Sets, getters and frozen
-objects stay read-only ("This value cannot be changed here"). Store state is
+no confirmation, like Chrome's own editors. A Map row has **Add entry**
+("New entry key" and "New entry value", the key read like a value; an
+existing key gets the new value), a Set row has **Add item**, and each Map
+entry and Set item has **Delete**. The `value` under an open Map entry is
+edited like any value. These writes call the Map's `set` and `delete` and the
+Set's `add` and `delete`, so the app's own observers fire. Map keys and Set
+items are not edited in place: delete and add them instead. If the entry
+was removed from the page in the meantime, the row says "Couldn't set value:
+The value at roleCounts[2] is no longer there". Getters and frozen objects
+stay read-only ("This value cannot be changed here"). Store state is
 edited in the [Store tab](#store-tab), one value at a time.
 If the value has gone in the meantime, the row says "Couldn't set value: The
 value at users[5].name is no longer there". On Aurelia 2, a binding to a
@@ -507,7 +515,7 @@ as usual, and Add item stays on the array's own row.
 The preview never runs getters and is cut off with `…` after about 80
 characters. On hover, and always on the focused row, each row shows two
 buttons: **Copy** and **More actions** (⋯). The menu holds **Edit value**,
-**Add item**, **Add property**, **Delete**, **Log to console**, **Reveal in Elements**, **Log changes to console** and **Pause when it changes**,
+**Add item**, **Add property**, **Add entry**, **Delete**, **Log to console**, **Reveal in Elements**, **Log changes to console** and **Pause when it changes**,
 each only where it applies. Copy copies the value. On objects, arrays, Maps and Sets it copies the value as
 formatted JSON (Maps as objects, Sets as arrays, cycles as `"[Circular]"`),
 with the values of keys matching [Hide values of keys matching](#settings)
