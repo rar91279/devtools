@@ -71,7 +71,7 @@ export interface TimelineShell {
   status: { version: number | null };
   timelineTab?: unknown;
   activeTab?: string;
-  onTimelineRows(listener: (rows: TimelineRow[]) => void): () => void;
+  onTimelineRows(listener: (rows: TimelineRow[], dropped?: number) => void): () => void;
   onPageNavigated(listener: () => void): () => void;
   selectComponent(componentId: string): void;
   openSettings(fieldId: string): void;
@@ -121,6 +121,13 @@ function navigationFields(detail: NonNullable<TimelineRow['detail']>): Record<st
     ...(redirectedFrom == null ? {} : { 'Redirected from': redirectedFrom }),
     ...(error == null ? {} : { Error: error }),
   };
+}
+
+/** A batch can carry the same repeated row twice; the last one counts */
+function latestOf(fresh: TimelineRow[]): TimelineRow[] {
+  if (!fresh.some((row) => (row.count ?? 0) > 1)) return fresh;
+  const latest = new Map(fresh.map((row, index) => [row.id, index]));
+  return fresh.filter((row, index) => latest.get(row.id) === index);
 }
 
 function toItem(row: TimelineRow): TimelineItem {
@@ -180,6 +187,8 @@ export class TimelineTab {
   private readonly announcer = resolve(IAnnouncer);
   private readonly editor = resolve(IEditorOpener);
   private lastSeq = 0;
+  private pulling = false;
+  private pullAgain = false;
   private timeOrigin: number | undefined;
   private retryAction: (() => void) | null = null;
   private filterTimer: ReturnType<typeof setTimeout> | null = null;
@@ -203,7 +212,7 @@ export class TimelineTab {
   }
 
   attaching(): void {
-    this.stopRows = this.shell?.onTimelineRows((rows) => this.append(rows)) ?? null;
+    this.stopRows = this.shell?.onTimelineRows((rows, dropped) => this.onRows(rows, dropped)) ?? null;
     this.stopPage = this.shell?.onPageNavigated(() => this.onPageNavigated()) ?? null;
     window.addEventListener('keydown', this.onWindowKeydown);
     void this.syncAndCatchUp();
@@ -520,7 +529,24 @@ export class TimelineTab {
     else if (retries > 0) this.resumeTimer = setTimeout(() => void this.resumeRecording(retries - 1), NAVIGATION_RETRY_MS);
   }
 
+  /** One read in flight; a request during it reads once more when it ends */
   async catchUp(): Promise<void> {
+    if (this.pulling) {
+      this.pullAgain = true;
+      return;
+    }
+    this.pulling = true;
+    try {
+      do {
+        this.pullAgain = false;
+        await this.pull();
+      } while (this.pullAgain);
+    } finally {
+      this.pulling = false;
+    }
+  }
+
+  private async pull(): Promise<void> {
     this.loading = true;
     const since = this.lastSeq;
     const snapshot = await this.debugHost.getTimeline(since);
@@ -533,7 +559,7 @@ export class TimelineTab {
     this.timeOrigin = snapshot.timeOrigin;
     if (otherDocument && since > 0) {
       this.lastSeq = 0;
-      return this.catchUp();
+      return this.pull();
     }
     this.adopt(snapshot.config);
     this.dropped += snapshot.dropped;
@@ -632,11 +658,19 @@ export class TimelineTab {
 
   // Rows
 
+  // The hook numbers recorded rows without gaps, so a gap means the stream dropped rows: read them from the hook's buffer
+  private onRows(rows: TimelineRow[], dropped = 0): void {
+    const next = rows.find((row) => row.seq > this.lastSeq);
+    if (dropped > 0 || (next && next.seq > this.lastSeq + 1)) void this.catchUp();
+    else this.append(rows);
+  }
+
   private append(rows: TimelineRow[]): void {
     const fresh = rows.filter((row) => row.seq > this.lastSeq);
     if (!fresh.length) return;
     this.lastSeq = fresh[fresh.length - 1].seq;
-    const added = this.withoutRepeats(fresh).map(toItem);
+    const movedFromAbove = this.removeRepeats(fresh);
+    const added = latestOf(fresh).map(toItem);
     this.items.push(...added);
     if (this.selected) this.selected = added.find((item) => item.row.id === this.selected!.row.id) ?? this.selected;
     this.evict();
@@ -644,16 +678,16 @@ export class TimelineTab {
     else if (this.atTop) queueMicrotask(() => this.scrollToTop());
     else {
       this.newCount += fresh.length;
-      this.keepPlace(added);
+      this.keepPlace(added, movedFromAbove);
     }
   }
 
   // A long list has no rows for the browser's scroll anchoring to hold on to, so it moves down by the rows added above.
-  // shortcut: a repeated warning moved up from above the view is counted as added, one row off; count it if that shows
-  private keepPlace(added: TimelineItem[]): void {
+  // A repeat moved up from above the view was already above it.
+  private keepPlace(added: TimelineItem[], movedFromAbove: number): void {
     const matcher = this.matcher;
-    const shown = added.filter((item) => this.layerOn[item.row.layer] && matcher.test(item.search)).length;
-    if (!shown) return;
+    const shown = added.filter((item) => this.layerOn[item.row.layer] && matcher.test(item.search)).length - movedFromAbove;
+    if (shown <= 0) return;
     const shift = shown * this.rowHeight;
     // after the spacer has grown, or the browser would clamp the new position; a list still plain is anchored by the browser
     queueTask(() => {
@@ -676,12 +710,22 @@ export class TimelineTab {
     else this.newCount += this.hiddenRows;
   }
 
-  // A repeated warning comes again with its id and a new seq: its row moves to the top with the new count
-  private withoutRepeats(fresh: TimelineRow[]): TimelineRow[] {
-    if (!fresh.some((row) => (row.count ?? 0) > 1)) return fresh;
-    const latest = new Map(fresh.map((row, index) => [row.id, index]));
-    this.items = this.items.filter((item) => !latest.has(item.row.id));
-    return fresh.filter((row, index) => latest.get(row.id) === index);
+  // A repeated warning comes again with its id and a new seq: its old row goes and the new one is added on top.
+  // Returns how many removed rows were shown above the first row in view.
+  private removeRepeats(fresh: TimelineRow[]): number {
+    if (!fresh.some((row) => (row.count ?? 0) > 1)) return 0;
+    const ids = new Set(fresh.map((row) => row.id));
+    const firstInView = Math.floor(this.viewTop / this.rowHeight);
+    const matcher = this.matcher;
+    let above = 0;
+    for (let i = this.items.length - 1, shown = 0; i >= 0 && shown < firstInView; i--) {
+      const item = this.items[i];
+      if (!this.layerOn[item.row.layer] || !matcher.test(item.search)) continue;
+      if (ids.has(item.row.id)) above++;
+      shown++;
+    }
+    this.items = this.items.filter((item) => !ids.has(item.row.id));
+    return above;
   }
 
   private evict(): void {

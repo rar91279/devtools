@@ -92,7 +92,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   private watchedId: string | null = null;
   private announcePick = false;
   private readonly treeListeners = new Set<(payload: TreeChangedPayload) => void>();
-  private readonly timelineListeners = new Set<(rows: TimelineRow[]) => void>();
+  private readonly timelineListeners = new Set<(rows: TimelineRow[], dropped: number) => void>();
   private readonly navigationListeners = new Set<(events: HookEvent<RouterNavigationEvent>[]) => void>();
   private readonly storeListeners = new Set<(events: HookEvent<StoreActionRecord>[], dropped: number) => void>();
   private readonly messageListeners = new Set<() => void>();
@@ -428,7 +428,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     return () => this.treeListeners.delete(listener);
   }
 
-  onTimelineRows(listener: (rows: TimelineRow[]) => void): () => void {
+  onTimelineRows(listener: (rows: TimelineRow[], dropped: number) => void): () => void {
     this.timelineListeners.add(listener);
     return () => this.timelineListeners.delete(listener);
   }
@@ -504,7 +504,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
 
   onHookEvents(events: HookEvent[], dropped = 0): void {
     const rows = events.filter((event) => event.kind === 'timeline').map((event) => event.payload as TimelineRow);
-    if (rows.length) this.timelineListeners.forEach((listener) => listener(rows));
+    if (rows.length) this.timelineListeners.forEach((listener) => listener(rows, dropped));
     const navigations = events.filter((event): event is HookEvent<RouterNavigationEvent> => event.kind === 'navigation');
     if (navigations.length) this.navigationListeners.forEach((listener) => listener(navigations));
     const actions = events.filter((event): event is HookEvent<StoreActionRecord> => event.kind === 'store-action');

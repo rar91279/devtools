@@ -455,6 +455,14 @@ describe('SidebarApp', () => {
       expect(listener.mock.calls).toEqual([[[start, end]]]);
     });
 
+    it('hands timeline rows and the dropped count to timeline listeners', () => {
+      const listener = mock();
+      const stop = app.onTimelineRows(listener);
+      app.onHookEvents([{ kind: 'timeline', seq: 2, t: 0, payload: { seq: 7 } }], 3);
+      stop();
+      expect(listener.mock.calls).toEqual([[[{ seq: 7 }], 3]]);
+    });
+
     it('hands store-action events and the dropped count to store listeners', () => {
       const listener = mock();
       const stop = app.onStoreActions(listener);

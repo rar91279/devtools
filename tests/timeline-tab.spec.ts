@@ -51,7 +51,7 @@ function makeHost() {
 }
 
 function makeShell(overrides: Record<string, unknown> = {}) {
-  let listener: ((rows: TimelineRow[]) => void) | null = null;
+  let listener: ((rows: TimelineRow[], dropped?: number) => void) | null = null;
   let page: (() => void) | null = null;
   return {
     onPageNavigated: mock((fn: () => void) => {
@@ -62,11 +62,12 @@ function makeShell(overrides: Record<string, unknown> = {}) {
     timelineBufferSize: 500,
     status: { version: 2 },
     timelineTab: null as unknown,
-    onTimelineRows: mock((fn: (rows: TimelineRow[]) => void) => {
+    onTimelineRows: mock((fn: (rows: TimelineRow[], dropped?: number) => void) => {
       listener = fn;
       return mock();
     }),
     push: (...rows: TimelineRow[]) => listener?.(rows),
+    pushDropped: (dropped: number, ...rows: TimelineRow[]) => listener?.(rows, dropped),
     selectComponent: mock(),
     openSettings: mock(),
     setTimelineRecording: mock(),
@@ -561,6 +562,73 @@ describe('timeline-tab buffer and catch-up', () => {
     await settle();
     expect(q(appHost, '[role="alert"]')).toBeNull();
     expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('true');
+    await tearDown();
+  });
+});
+
+describe('timeline-tab stream gaps', () => {
+  const deferred = () => {
+    let resolve!: (rows: TimelineRow[]) => void;
+    const promise = new Promise<{ rows: TimelineRow[]; dropped: number; config: TimelineConfig }>((r) => (resolve = (rows) => r({ rows, dropped: 0, config: config() })));
+    return { promise, resolve };
+  };
+
+  it('pulls after the last row once when a batch reports dropped events and shows every row once', async () => {
+    const { appHost, host, shell, tearDown } = await render();
+    shell.push(row(), row());
+    await settle();
+    const lost = [row(), row(), row()];
+    const late = row();
+    host.getTimeline.mockClear();
+    host.getTimeline.mockResolvedValue({ rows: [...lost, late], dropped: 0, config: config() });
+    shell.pushDropped(3, late);
+    await settle();
+    expect(host.getTimeline.mock.calls).toEqual([[2]]);
+    expect(options(appHost).map((o) => o.id)).toEqual([6, 5, 4, 3, 2, 1].map((n) => `timeline-row-tl-${n}`));
+    await tearDown();
+  });
+
+  it('pulls instead of appending past a seq gap', async () => {
+    const { host, shell, tab, tearDown } = await render();
+    shell.push(row(), row());
+    await settle();
+    const lost = [row(), row(), row()];
+    const after = [row(), row()];
+    const pull = deferred();
+    host.getTimeline.mockClear();
+    host.getTimeline.mockReturnValue(pull.promise);
+    shell.push(...after);
+    await settle();
+    expect(host.getTimeline.mock.calls).toEqual([[2]]);
+    expect(tab.items.map((item) => item.row.seq)).toEqual([1, 2]);
+    pull.resolve([...lost, ...after]);
+    await settle();
+    expect(tab.items.map((item) => item.row.seq)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    await tearDown();
+  });
+
+  it('pulls once more when gaps arrive during a pull, and appends rows that follow on', async () => {
+    const { host, shell, tab, tearDown } = await render();
+    shell.push(row());
+    await settle();
+    const rows = Array.from({ length: 8 }, () => row());
+    const first = deferred();
+    const second = deferred();
+    host.getTimeline.mockClear();
+    host.getTimeline.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    shell.push(rows[2]);
+    shell.pushDropped(1, rows[4]);
+    shell.push(rows[6]);
+    await settle();
+    expect(host.getTimeline.mock.calls).toEqual([[1]]);
+    first.resolve(rows.slice(0, 5));
+    await settle();
+    expect(host.getTimeline.mock.calls).toEqual([[1], [6]]);
+    shell.push(rows[5]);
+    second.resolve(rows.slice(5));
+    await settle();
+    expect(host.getTimeline).toHaveBeenCalledTimes(2);
+    expect(tab.items.map((item) => item.row.seq)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     await tearDown();
   });
 });
@@ -1338,6 +1406,30 @@ describe('timeline-tab long list', () => {
     await settle();
     expect(ids(appHost)[25]).toBe(before);
     expect(tab.newCount).toBe(3);
+    await tearDown();
+  });
+
+  it('keeps the place when a repeated warning moves up from above the view, and a new row still shifts by one', async () => {
+    const { appHost, list, shell, scrollTo, tearDown } = await longList(5000, 200);
+    const warning = row({ layer: 'warnings', title: 'Fixture warning', count: 1 });
+    shell.push(warning, ...Array.from({ length: 10 }, () => row()));
+    await settle();
+    runFrame();
+    await settle();
+    await scrollTo(2000 * 20);
+    const before = ids(appHost)[25];
+    shell.push({ ...warning, seq: ++nextSeq, count: 2 });
+    await settle();
+    runFrame();
+    await settle();
+    expect(list.scrollTop).toBe(2000 * 20);
+    expect(ids(appHost)[25]).toBe(before);
+    shell.push(row());
+    await settle();
+    runFrame();
+    await settle();
+    expect(list.scrollTop).toBe(2001 * 20);
+    expect(ids(appHost)[25]).toBe(before);
     await tearDown();
   });
 
