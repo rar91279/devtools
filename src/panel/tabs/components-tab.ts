@@ -2,7 +2,7 @@ import { observable, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import type { DevtoolsShell } from '../../sidebar/devtools-shell';
-import { searchable, type TreeBadge, type TreeItem, type TreeView } from '../../sidebar/components/tree-view';
+import { searchable, type TreeBadge, type TreeItem, type TreeSearch, type TreeView } from '../../sidebar/components/tree-view';
 import { textMatcher } from '../../sidebar/text-match';
 import { SHOW_ALL_ROWS, type TreeHide } from '../../sidebar/preferences';
 import { nextMatch } from '../../sidebar/components/tree-search';
@@ -203,7 +203,7 @@ export class ComponentsTab {
   selectedId: string | null = null;
   @observable searchText = '';
   query: TreeQuery = parseTreeQuery('');
-  rowFilter: ((item: TreeItem) => boolean) | null = null;
+  search: TreeSearch = { text: '', test: null };
   @observable filter = '';
   matchId: string | null = null;
   treeView: TreeView | null = null;
@@ -755,7 +755,7 @@ export class ComponentsTab {
 
   filterChanged(): void {
     this.query = parseTreeQuery(this.filter);
-    this.rowFilter = rowFilterOf(this.query);
+    this.search = { text: this.query.text, test: rowFilterOf(this.query) };
   }
 
   searchTextChanged(): void {

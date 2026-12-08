@@ -1,9 +1,9 @@
-import { describe, it, expect, mock, jest, afterEach } from 'bun:test';
+import { describe, it, expect, mock, jest, afterEach, spyOn } from 'bun:test';
 import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
-import { TreeView, type TreeItem } from '@/sidebar/components/tree-view';
+import { TreeView, type TreeItem, type TreeSearch } from '@/sidebar/components/tree-view';
 import { nextMatch } from '@/sidebar/components/tree-search';
 import { parseTreeQuery, rowFilterOf } from '@/panel/tabs/components-tab';
 import { defineElement } from './helpers';
@@ -32,7 +32,7 @@ async function render(nodes = fixtureTree()) {
     nodes = nodes;
     selectedId: string | null = null;
     filter = '';
-    rowFilter: ((item: TreeItem) => boolean) | null = null;
+    search: TreeSearch | null = null;
     hints: Record<string, string> = {};
     hintDescriptions: Record<string, string> = {};
     hoverId: string | null = null;
@@ -44,7 +44,7 @@ async function render(nodes = fixtureTree()) {
     };
   };
   const fixture = createFixture(
-    '<tree-view component.ref="tree" nodes.bind="nodes" selected-id.bind="selectedId" filter.bind="filter" row-filter.bind="rowFilter" hints.bind="hints" hint-descriptions.bind="hintDescriptions" hover-id.bind="hoverId" on-select.bind="select" on-open.bind="open"></tree-view>',
+    '<tree-view component.ref="tree" nodes.bind="nodes" selected-id.bind="selectedId" filter.bind="filter" search.bind="search" hints.bind="hints" hint-descriptions.bind="hintDescriptions" hover-id.bind="hoverId" on-select.bind="select" on-open.bind="open"></tree-view>',
     App,
     [TreeViewElement, Registration.instance(IPlatform, PLATFORM)],
   );
@@ -329,13 +329,22 @@ describe('tree-view', () => {
   it('Exclusion keeps matching children: -repeat user leaves repeat visible as an ancestor, not as a match', async () => {
     const { appHost, app, tearDown } = await render();
     const query = parseTreeQuery('-repeat user');
-    app.filter = query.text;
-    app.rowFilter = rowFilterOf(query);
+    app.search = { text: query.text, test: rowFilterOf(query) };
     await tasksSettled();
     const tree = app.tree as TreeView;
     expect(tree.matchIds).toEqual(['u1', 'u2']);
     expect(row(appHost, 'repeat').hidden).toBe(false);
     expect(row(appHost, 'c1').hidden).toBe(true);
+    await tearDown();
+  });
+
+  it('A search with text and a row test walks the tree once', async () => {
+    const { app, tearDown } = await render();
+    const refresh = spyOn(app.tree as any, 'refresh');
+    app.search = { text: 'user', test: rowFilterOf(parseTreeQuery('-repeat')) };
+    await tasksSettled();
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(app.tree.matchIds).toEqual(['u1', 'u2']);
     await tearDown();
   });
 
@@ -346,15 +355,15 @@ describe('tree-view', () => {
     nodes[0].children[0] = leaf('c1', 'counter', [updated]);
     const { appHost, app, tearDown } = await render(nodes);
     const tree = app.tree as TreeView;
-    app.rowFilter = rowFilterOf(parseTreeQuery('has:errors'));
+    app.search = { text: '', test: rowFilterOf(parseTreeQuery('has:errors')) };
     await tasksSettled();
     expect(tree.matchIds).toEqual(['u3']);
     expect(row(appHost, 'repeat').hidden).toBe(false);
     expect(row(appHost, 'c1').hidden).toBe(true);
-    app.rowFilter = rowFilterOf(parseTreeQuery('is:updated'));
+    app.search = { text: '', test: rowFilterOf(parseTreeQuery('is:updated')) };
     await tasksSettled();
     expect(tree.matchIds).toEqual(['c1']);
-    app.rowFilter = null;
+    app.search = null;
     await tasksSettled();
     expect(tree.matchIds).toEqual([]);
     expect(row(appHost, 'c1').hidden).toBe(false);

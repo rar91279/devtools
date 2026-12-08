@@ -82,13 +82,19 @@ function indexTree(items: TreeItem[], parentId: string | null = null, out = new 
 }
 
 /** Flat WAI-ARIA tree: one repeat over visible rows, roving tabindex, type-ahead and in-place filtering. No hook calls. */
+/** Search text plus a further test a row must pass; set as one value so a change walks the tree once */
+export interface TreeSearch {
+  text: string;
+  test: ((item: TreeItem) => boolean) | null;
+}
+
 export class TreeView {
   @bindable nodes: TreeItem[] = [];
   @bindable selectedId: string | null = null;
   @bindable filter = '';
   @bindable regex = false;
-  /** Further test a row must pass to match, besides the text filter */
-  @bindable rowFilter: ((item: TreeItem) => boolean) | null = null;
+  /** Replaces `filter` when set */
+  @bindable search: TreeSearch | null = null;
   @bindable label = 'Components';
   @bindable busy = false;
   /** row id -> `$auN`; kept out of badges so it is neither searchable nor stale between snapshots */
@@ -168,7 +174,7 @@ export class TreeView {
     this.refresh();
   }
 
-  rowFilterChanged(): void {
+  searchChanged(): void {
     this.refresh();
   }
 
@@ -204,12 +210,13 @@ export class TreeView {
   }
 
   get matcher(): TextMatcher | null {
-    const matcher = textMatcher(this.filter ?? '', this.regex);
-    return (this.filter ?? '').trim() && !matcher.invalid ? matcher : null;
+    const text = (this.search ? this.search.text : this.filter) ?? '';
+    const matcher = textMatcher(text, this.regex);
+    return text.trim() && !matcher.invalid ? matcher : null;
   }
 
   get filtering(): boolean {
-    return !!this.matcher || !!this.rowFilter;
+    return !!this.matcher || !!this.search?.test;
   }
 
   private refresh(): void {
@@ -221,7 +228,7 @@ export class TreeView {
 
   private flatten(): TreeRow[] {
     const matcher = this.matcher;
-    const rowFilter = this.rowFilter;
+    const rowFilter = this.search?.test;
     const filtering = !!matcher || !!rowFilter;
     const rows: TreeRow[] = [];
     const visit = (items: TreeItem[], level: number, parentId: string | null): boolean => {

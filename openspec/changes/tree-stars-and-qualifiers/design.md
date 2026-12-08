@@ -8,7 +8,7 @@ HEAD `d4e7f20` (names binding, lines not). `tree-view.ts` builds rows in one pas
 
 **D1 Parser.** `parseTreeQuery(text, regex): { text: string; include: Qualifier[]; exclude: string[]; unknown: string[] }` in `components-tab.ts` (pure, exported for tests): whitespace-separated words `is:starred`, `is:activating`, `has:errors`, `is:updated` go to `include`; other `is:`/`has:` words to `unknown`; in plain mode `-word` goes to `exclude`; the rest is joined back as `text`. In regex mode `-` is regex text.
 
-**D2 One pass.** `tree-view` gets an optional `rowFilter(item, badges): boolean` bindable; a row matches when the text matcher (if any) and `rowFilter` (if any) both pass. Exclusion hides the row's own match but keeps matching descendants visible (they keep their ancestors as today). No second walk.
+**D2 One pass.** `tree-view` gets an optional `search` bindable `{ text, test }` that replaces `filter`; the text and the row test change together, so one search change walks the tree once. A row matches when the text matcher (if any) and `test` (if any) both pass. Exclusion hides the row's own match but keeps matching descendants visible (they keep their ancestors as today). No second walk.
 
 **D3 Qualifier tests.** `is:activating`: a badge with class `pending`; `has:errors`: a badge with class `errors`; `is:updated`: a count badge whose word starts with "updated"; `is:starred`: the row's name in the star set.
 
