@@ -97,6 +97,10 @@
 |Router
 |Open the selected route's component in Sources
 
+|kbd:[Alt+Enter]
+|Router routes
+|Use in Navigate for the focused route
+
 |kbd:[Enter] / kbd:[Shift+Enter]
 |Find component (Components), Find route
 |Next / previous match
@@ -124,6 +128,47 @@ Shortcuts work only while focus is inside the panel or pane, and tab-specific on
 The Router and Messaging tabs' kbd:[Ctrl+F], kbd:[Alt+O], kbd:[Alt+C] (and kbd:[Alt+L] in Messaging) work with focus anywhere in the panel, including the tab bar.
 The Messaging tab keeps its shortcuts from DevTools, so kbd:[Ctrl+F] focuses its filter instead of opening the DevTools Find bar.
 The inspector's kbd:[Alt+E], kbd:[Alt+O], kbd:[Alt+Shift+O] and kbd:[Alt+S] do nothing while the Components tab is hidden.
+
+== Double-click
+
+Every double-click is a shortcut for a visible control and a key:
+
+[cols="2,3,2"]
+|===
+|Double-click on |Visible control |Key
+
+|A row in the Components tree
+|Reveal in Elements panel in the inspector header
+|kbd:[Alt+Enter] on the row, kbd:[Alt+E] in the inspector
+
+|A name in the Messaging tree
+|The subscriber list in the detail
+|kbd:[Alt+Enter] on the name
+
+|A subscriber in Messaging
+|Select in Components (signals) or Open in Sources (channels)
+|kbd:[Alt+Enter] on the row, kbd:[Alt+C] / kbd:[Alt+O]
+
+|A route in Router
+|Use in Navigate in the route detail
+|kbd:[Alt+Enter] on the route
+
+|A row in the Store log
+|Jump to state
+|kbd:[Enter] on the row
+
+|A row in the Timeline list
+|The component link in Event detail
+|kbd:[Alt+Enter] on the row
+
+|A property value
+|Edit value in the row's ⋯ menu
+|kbd:[Enter] or kbd:[F2] on the row
+
+|A divider between two panes
+|The divider itself: drag it
+|kbd:[Enter] on the focused divider
+|===
 
 == Why Alt+[ and Alt+]
 

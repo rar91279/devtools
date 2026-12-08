@@ -1248,7 +1248,7 @@ state (Aurelia 1).
   page the line reads "Matches reports · open reports to check q1"; a route
   without child routes says "Matches about · x is ignored: about has no child
   routes". The deepest matched route is selected in Routes.
-  **Use in Navigate** in the route detail (or a double-click on a route)
+  **Use in Navigate** in the route detail (or Alt+Enter or a double-click on a route)
   copies the selected route's path into the field without navigating.
 - **Routes** shows the configured route tree, each route by its full path
   (`users/:id/posts`), the path you would type into Navigate. Active routes are marked, and
@@ -2083,6 +2083,7 @@ do not show it.
 | Alt+C | Router | Select in Components |
 | Alt+O / Alt+C / Alt+L | Messaging | Subscribers: open the selected subscriber in Sources / select the subscriber's component / log it to the console. Messages: Alt+L logs the selected payload |
 | Alt+O | Router | Open the selected route's component in Sources |
+| Alt+Enter | Router routes | Use in Navigate for the focused route |
 | Enter / Shift+Enter | Find component (Components), Find route | Next / previous match |
 | Shift+Enter | Navigate field | Check which route matches without navigating |
 | Enter | Store log | Jump to state |
@@ -2090,6 +2091,19 @@ do not show it.
 
 The Keyboard shortcuts view lists the same table: press ? or open Settings with
 the gear and choose **Keyboard shortcuts**.
+
+Every double-click is a shortcut for a visible control and a key:
+
+| Double-click on | Visible control | Key |
+| --- | --- | --- |
+| A row in the Components tree | Reveal in Elements panel in the inspector header | Alt+Enter on the row, Alt+E in the inspector |
+| A name in the Messaging tree | The subscriber list in the detail | Alt+Enter on the name |
+| A subscriber in Messaging | Select in Components (signals) or Open in Sources (channels) | Alt+Enter on the row, Alt+C / Alt+O |
+| A route in Router | Use in Navigate in the route detail | Alt+Enter on the route |
+| A row in the Store log | Jump to state | Enter on the row |
+| A row in the Timeline list | The component link in Event detail | Alt+Enter on the row |
+| A property value | Edit value in the row's ⋯ menu | Enter or F2 on the row |
+| A divider between two panes | The divider itself: drag it | Enter on the focused divider |
 
 Shortcuts work only while focus is inside the panel or pane, and tab-specific
 ones only while their tab is shown (not while Settings covers it). The Router and Messaging tabs' Ctrl/Cmd+F,
