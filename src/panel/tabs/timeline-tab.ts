@@ -1,5 +1,5 @@
 import { isClearShortcut } from '../../shared/shortcuts';
-import { observable, resolve } from 'aurelia';
+import { computed, observable, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
@@ -27,6 +27,8 @@ const LAYERS: Array<{ layer: TimelineLayer; label: string; tag: string; hint: st
 ];
 const LAYER_INFO = Object.fromEntries(LAYERS.map((info) => [info.layer, info])) as Record<TimelineLayer, (typeof LAYERS)[number]>;
 const ALL_LAYERS = LAYERS.map((info) => info.layer);
+// items.length sees the in-place push and evict; items sees a new list
+const LIST_DEPS = ['items', 'items.length', ...ALL_LAYERS.map((layer) => `layerOn['${layer}']`)];
 const LEGACY_LAYERS: TimelineLayer[] = ['events', 'event-bus', 'navigation', 'errors'];
 
 const parseLayers = (raw: string): TimelineLayer[] | undefined => {
@@ -209,6 +211,8 @@ export class TimelineTab {
     return ALL_LAYERS.filter((layer) => this.layerOn[layer]);
   }
 
+  // Explicit deps: the list is read raw, so no row gets an observer
+  @computed({ deps: LIST_DEPS })
   get chips(): Chip[] {
     const counts: Partial<Record<TimelineLayer, number>> = {};
     for (const item of this.items) counts[item.row.layer] = (counts[item.row.layer] ?? 0) + 1;
@@ -228,6 +232,7 @@ export class TimelineTab {
     return this.matcher.invalid ? INVALID_REGEX : '';
   }
 
+  @computed({ deps: [...LIST_DEPS, 'filter', 'regex'] })
   get visibleItems(): TimelineItem[] {
     const matcher = this.matcher;
     return this.items.filter((item) => this.layerOn[item.row.layer] && matcher.test(item.search)).reverse();

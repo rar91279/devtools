@@ -1172,3 +1172,57 @@ describe('timeline-tab Show in Profiler', () => {
     await tearDown();
   });
 });
+
+describe('timeline-tab cached lists', () => {
+  const titles = (root: Element) => options(root).map((o) => o.getAttribute('aria-label')!.split(', ')[2]);
+  const chipText = (root: Element) => chips(root).map((c) => c.textContent!.replace(/\s+/g, ' ').trim());
+
+  it('filters the rows without watching what only the filter reads', async () => {
+    const { appHost, shell, tab, tearDown } = await render();
+    shell.push(row({ title: 'a' }), row({ title: 'b', layer: 'navigation' }));
+    await settle();
+    expect(titles(appHost)).toEqual(['b', 'a']);
+    expect(tab.items.map((item) => 'search' in ((item as { $observers?: object }).$observers ?? {}))).toEqual([false, false]);
+    await tearDown();
+  });
+
+  it('updates the rows and chips for each input: pushed rows, a new list, filter, regex and every layer', async () => {
+    const { appHost, shell, tab, tearDown } = await render();
+    shell.push(row({ title: 'click' }), row({ title: 'cl.ck', layer: 'event-bus' }));
+    await settle();
+    expect(titles(appHost)).toEqual(['cl.ck', 'click']);
+    expect(chipText(appHost)).toContain('✓ Events 1');
+    shell.push(row({ title: 'input' }));
+    await settle();
+    expect(titles(appHost)).toEqual(['input', 'cl.ck', 'click']);
+    expect(chipText(appHost)).toContain('✓ Events 2');
+    tab.items = tab.items.slice(1);
+    await settle();
+    expect(titles(appHost)).toEqual(['input', 'cl.ck']);
+    expect(chipText(appHost)).toContain('✓ Events 1');
+    tab.items = [...tab.items].reverse();
+    await settle();
+    expect(titles(appHost)).toEqual(['cl.ck', 'input']);
+    tab.filter = 'cl.ck';
+    await settle();
+    expect(titles(appHost)).toEqual(['cl.ck']);
+    tab.filter = 'c.*k';
+    await settle();
+    expect(titles(appHost)).toEqual([]);
+    tab.regex = true;
+    await settle();
+    expect(titles(appHost)).toEqual(['cl.ck']);
+    tab.regex = false;
+    tab.filter = '';
+    shell.push(...ALL.filter((layer) => layer !== 'events' && layer !== 'event-bus').map((layer) => row({ title: layer, layer })));
+    await settle();
+    for (const layer of ALL) {
+      const shown = titles(appHost).length;
+      tab.layerOn[layer] = false;
+      await settle();
+      expect(titles(appHost).length).toBe(shown - 1);
+      expect(chips(appHost)[ALL.indexOf(layer)].getAttribute('aria-pressed')).toBe('false');
+    }
+    await tearDown();
+  });
+});
