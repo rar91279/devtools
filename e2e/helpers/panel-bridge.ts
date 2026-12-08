@@ -14,6 +14,7 @@ const BRIDGED = [
   'getServiceState',
   'setServiceProperty',
   'findContainerId',
+  'listResources',
   'getStoreSnapshot',
   'getStoreState',
   'storeJumpTo',

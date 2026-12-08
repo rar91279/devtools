@@ -33,6 +33,11 @@ resources-tab {
   overflow-y: auto;
 }
 
+/* the pane scrolls the whole list, not a 240px tree box */
+.resources-tree .tree-body {
+  max-height: none;
+}
+
 .resources-busy {
   opacity: 0.6;
 }
@@ -71,7 +76,7 @@ resources-tab {
 
 .resources-services-link {
   margin-left: var(--space-3);
-  font-family: inherit;
+  font-family: var(--font-ui);
 }
 
 @container (max-width: 479.98px) {

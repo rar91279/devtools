@@ -4,7 +4,7 @@
 Aurelia DevTools is a Chrome DevTools extension for inspecting Aurelia 2 and Aurelia 1 applications.
 It adds two things to DevTools:
 
-* the *Aurelia panel*, a top-level DevTools tab with the xref:components.adoc[Components], xref:timeline.adoc[Timeline], xref:profiler.adoc[Profiler], xref:memory.adoc[Memory], xref:router.adoc[Router], xref:services.adoc[Services], xref:store.adoc[Store] and xref:messaging.adoc[Messaging] tabs, plus xref:plugins.adoc[Plugins] when a plugin adds a panel
+* the *Aurelia panel*, a top-level DevTools tab with the xref:components.adoc[Components], xref:timeline.adoc[Timeline], xref:profiler.adoc[Profiler], xref:memory.adoc[Memory], xref:router.adoc[Router], xref:services.adoc[Services], xref:resources.adoc[Resources], xref:store.adoc[Store] and xref:messaging.adoc[Messaging] tabs, plus xref:plugins.adoc[Plugins] when a plugin adds a panel
 * the *Aurelia pane* in the Elements panel, a quick inspector for the element selected in Elements (`$0`), see xref:elements-pane.adoc[]
 
 .The Aurelia panel with the Components tab
@@ -64,11 +64,11 @@ Both surfaces use the same inspector and the same xref:settings.adoc[settings].
 The panel header holds the tab list, the detected version (for example `Aurelia 2`; nothing until the version is known), and the *Panel actions* toolbar: the picker and the Settings gear.
 *Highlight on hover* is in xref:settings.adoc[Settings] and on kbd:[Alt+H].
 
-The tab list holds only the tabs the page can use: Components, Timeline, Profiler, Memory, Router, Services, Store, Messaging, and Plugins once a plugin has registered a panel.
+The tab list holds only the tabs the page can use: Components, Timeline, Profiler, Memory, Router, Services, Resources, Store, Messaging, and Plugins once a plugin has registered a panel.
 Tabs that do not fit the width move, from the end, into the *»* button (*More tabs*); the open tab always stays in the bar.
 
 Every tab toolbar uses the same order, leaving out what a tab does not have: the view or store picker, the main actions (Record, Pause, Dispatch…), *Clear* (always with the word, and disabled while there is nothing to clear), the filter or search, chips and view options, the count, and last *Refresh*.
-Refresh is the same circular-arrow button with the word "Refresh" in every tab that reads data from the page (Components, Services, Messaging subscribers, Router, Store and Plugins); its name says what it reloads ("Refresh routes") and its tooltip says "Reload routes from the page".
+Refresh is the same circular-arrow button with the word "Refresh" in every tab that reads data from the page (Components, Services, Resources, Messaging subscribers, Router, Store and Plugins); its name says what it reloads ("Refresh routes") and its tooltip says "Reload routes from the page".
 A toolbar that does not fit wraps onto a second line instead of scrolling.
 
 The panel remembers the last tab you used.

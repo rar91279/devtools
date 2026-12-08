@@ -6,6 +6,7 @@
 ** xref:memory.adoc[Memory]
 ** xref:router.adoc[Router]
 ** xref:services.adoc[Services]
+** xref:resources.adoc[Resources]
 ** xref:store.adoc[Store]
 ** xref:messaging.adoc[Messaging]
 ** xref:plugins.adoc[Plugins]

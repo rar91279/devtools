@@ -32,3 +32,13 @@ New `types.ts`: `ResourceKind = 'element' | 'attribute' | 'value-converter' | 'b
 
 - A container's resource keys include each element's own key on its own container (services.ts:186 comment): rows deduplicate by definition, and `localTo` is set only for keys registered by `dependencies`, not the element's self-registration.
 - A tenth tab: the More tabs menu absorbs it; the docs screenshot of the tab bar changes.
+
+## As built
+
+- D1 reads each container's resolver map (`resolverMap`, the shape-based lookup Services uses) for keys starting `au:resource:`, not `Container.find`: the class comes from the key's resolver state (singleton or transient hold the class; an alias holds the target key or class) and the definition from the class's metadata (`au:resource:<kind>`) or its static `$au`. Alias keys (definition name differs from the key's name) are skipped; the definition's `aliases` lists them. No `get`, no `getFactory`.
+- Framework: the class name is in `FRAMEWORK_NAMES`, or it is two characters or fewer. The fixture's production and preview builds both minify Aurelia's classes (`case`, `load`, `au-viewport`, `state` carry no `$au`) but keep the app's decorated resource classes; a `shortcut:` comment records the limit.
+- Row `key` is `<kind>:<name>@<containerId>` (`@global` or the owner's id on Aurelia 1); `getResourceSource(key)` answers from a map of classes filled by the last `listResources`, and lists again once for an unknown key.
+- Aurelia 1: a routed or root component's own view resources hold the component itself; that entry is not "local to" it. Framework on Aurelia 1 is a fixed set of aurelia-templating-resources, aurelia-templating-router and aurelia-templating resource names, only for global resources.
+- D4: the list is the shared `tree-view` (groups as expandable rows, one tab stop); empty groups are hidden; the filter is a plain name filter without the regex toggle; the detail is a `<dl>` (Class, Registered in with Show in Services, Aliases). Show in Services goes through a new `PanelApp.showContainerLookup` for a root container and the existing `showContainer(componentId)` for a component. The tab also reads once after a tree change while it is shown (250 ms coalesced), so rendered counts follow the page; never on a timer.
+- D5: `ServiceOrigin` keeps `resource` in the hook (counts, `availableServices` skip); the tab drops those rows when it loads registrations.
+

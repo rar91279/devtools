@@ -309,6 +309,15 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await shot(panel, 'services');
   });
 
+  extensionTest('resources', async ({ context, extensionId }) => {
+    const { panel } = await open(context, extensionId, 'resources');
+    const resources = tab(panel, 'resources');
+    await resources.locator('[role="treeitem"][aria-label^="user-card,"]').click();
+    await expect(resources.locator('.resources-facts')).toContainText('UserCard');
+    await panel.waitForTimeout(500);
+    await shot(panel, 'resources');
+  });
+
   extensionTest('store', async ({ context, extensionId }) => {
     const { app, panel } = await open(context, extensionId, 'store');
     await panel.evaluate(() => ((window as any).__vm.status.hasPreHook = true));

@@ -19,7 +19,8 @@ An interface created without a name (such as Aurelia's own `IModuleLoader`) is n
 
 == Filtering
 
-* The *App*, *Framework* and *Resources* chips filter by origin (only App is on at first).
+* The *App* and *Framework* chips filter by origin (only App is on at first).
+* Custom elements, attributes, value converters and binding behaviors are not listed here; the xref:resources.adoc[Resources] tab shows them.
 * *Filter* filters services by name (`.*` for a regular expression, as in the xref:timeline.adoc[Timeline]).
 kbd:[Ctrl+F] (kbd:[Cmd+F]) focuses the filter.
 * The chips are remembered.
@@ -43,7 +44,7 @@ Both start expanded and stay as you left them when you select another service, u
 A registration of a plain value, such as `IAppConfig`, says it has no class to open.
 
 NOTE: Origin is a best guess.
-Production builds minify class names, so class keys show their minified names, marked "(minified)" when they are two characters or fewer; a resource class shows its resource name instead (`debounce`, `if`), and interface keys (`DI.createInterface`) keep their friendly name.
+Production builds minify class names, so class keys show their minified names, marked "(minified)" when they are two characters or fewer, and interface keys (`DI.createInterface`) keep their friendly name.
 A long lifetime such as `alias → IAppConfig` is cut with an ellipsis; its tooltip has the full text.
 
 == Aurelia 1

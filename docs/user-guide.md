@@ -6,7 +6,7 @@ Aurelia DevTools is a Chrome DevTools extension for inspecting Aurelia 2 and
 Aurelia 1 applications. It adds two things to DevTools:
 
 - the **Aurelia panel**, a top-level DevTools tab with the Components,
-  Timeline, Profiler, Memory, Router, Services, Store and Messaging tabs,
+  Timeline, Profiler, Memory, Router, Services, Resources, Store and Messaging tabs,
   plus Plugins when a plugin adds a panel
 - the **Aurelia pane** in the Elements panel, a quick inspector for the element
   selected in Elements (`$0`)
@@ -28,6 +28,7 @@ for the few things that differ.
 - [Memory tab](#memory-tab)
 - [Router tab](#router-tab)
 - [Services tab](#services-tab)
+- [Resources tab](#resources-tab)
 - [Store tab](#store-tab)
 - [Messaging tab](#messaging-tab)
 - [Plugins](#plugins)
@@ -106,7 +107,7 @@ The panel header holds the tab list, the detected version (for example
 Settings gear. **Highlight on hover** is in [Settings](#settings) and on Alt+H.
 
 The tab list holds only the tabs the page can use: Components, Timeline,
-Profiler, Memory, Router, Services, Store, Messaging, and Plugins
+Profiler, Memory, Router, Services, Resources, Store, Messaging, and Plugins
 once a plugin has registered a panel. When the Plugins tab is open and the last
 plugin panel goes, the panel switches to Components and says "Plugins tab
 closed: no plugin panels on this page". Tabs that do not fit the width move,
@@ -118,7 +119,7 @@ the view or store picker, the main actions (Record, Pause, Dispatch…),
 **Clear** (always with the word, and disabled while there is nothing to
 clear), the filter or search, chips and view options, the count, and last
 **Refresh**. Refresh is the same circular-arrow button with the word "Refresh" in every tab that reads
-data from the page (Components, Services, Messaging subscribers, Router, Store
+data from the page (Components, Services, Resources, Messaging subscribers, Router, Store
 and Plugins); its name says what it reloads ("Refresh routes") and its tooltip
 says "Reload routes from the page". A toolbar that does not fit wraps onto a
 second line instead of scrolling.
@@ -1240,8 +1241,8 @@ and 2).
   container, so that component appears in the tree. `lazy`, `optional`,
   `all`, `factory` and `newInstanceOf` resolve without registering anything,
   so they are not listed.
-- The **App**, **Framework** and **Resources** chips filter by origin (only App
-  is on at first), and **Filter** filters services by name (`.*` for a
+- The **App** and **Framework** chips filter by origin (only App is on at
+  first), and **Filter** filters services by name (`.*` for a
   regular expression, as in the Timeline). Ctrl/Cmd+F focuses
   the filter. The chips are remembered. The filter, the chips and **Refresh
   services** share one toolbar row; below 480px the filter takes a line of its
@@ -1252,8 +1253,7 @@ and 2).
   container tree shows counts such as "11 services", and above the list a line
   such as "11 services shown, 174 hidden by the filters" says how many the
   chips and the filter hide.
-- The list The tab
-  re-reads the selected container every 2 seconds while it is visible.
+- The tab re-reads the selected container every 2 seconds while it is visible.
 - Select a created singleton or an instance to see its **State**. Values
   can be edited like in the inspector. A singleton nobody used yet says "Not
   created yet. It is created the first time something resolves it.": the tool
@@ -1269,10 +1269,12 @@ and 2).
   registration). A registration of a plain value, such as `IAppConfig`, says
   it has no class to open.
 
+Custom elements, attributes, value converters and binding behaviors are not
+listed here; the [Resources tab](#resources-tab) shows them.
+
 Origin is a best guess. Production builds minify class names, so class keys
 show their minified names, marked "(minified)" when they are two characters
-or fewer; a resource class shows its resource name instead (`debounce`,
-`if`), and interface keys keep their friendly name. A long lifetime such as
+or fewer, and interface keys keep their friendly name. A long lifetime such as
 `alias → IAppConfig` is cut with an ellipsis; its tooltip has the full text.
 
 On Aurelia 1, the tree lists the root container and the containers of custom
@@ -1283,6 +1285,36 @@ into an instance once it is resolved, so an instance of its own class key
 shows as a resolved singleton. A row named after what it holds, such as
 `instance of PipelineSlot`, takes the origin of that class. Show in Services works on Aurelia 1 too: it selects the component's own
 container or the nearest one above it in the component tree.
+
+## Resources tab
+
+The Resources tab lists what the app registered for its templates (Aurelia 1
+and 2), in four groups: **Custom elements**, **Custom attributes**, **Value
+converters** and **Binding behaviors**, each with its count.
+
+- Each row shows the resource name. A template controller (`if`, `repeat`)
+  is marked **tc**. A resource registered for one component only (Aurelia 2
+  `dependencies`, Aurelia 1 `<require>`) says "local to user-detail".
+- Custom elements and attributes say how many are rendered now ("2 rendered")
+  or "not rendered". Hidden branches (`if` false, other routes) are not
+  counted.
+- **Framework** (off at first, remembered) shows Aurelia's own resources
+  (`if`, `repeat`, `au-compose`, `sanitize`, `debounce`…). **Filter**
+  filters by name; Ctrl/Cmd+F focuses it. When nothing matches, the list says
+  "No resources match."
+- Select a resource to see its **Class**, where it is **Registered in** (the
+  root container or a component) and its **Aliases**. **Show in Services**
+  opens that container in the Services tab (Aurelia 2 only). **Open in
+  Sources** opens the class.
+- The tab reads the page when you open it and on **Refresh resources**. While
+  it is hidden, a change in the component tree only marks it out of date; it
+  reads once when you come back. It never reads on a timer.
+
+Production builds shorten Aurelia's class names, so a resource class with a
+name of two characters or fewer counts as Aurelia's own. On Aurelia 1, Show in
+Services is not offered (resources are not DI registrations there) and
+Registered in reads "Global resources" or the component whose view
+`<require>`s it.
 
 ## Store tab
 
@@ -1989,6 +2021,8 @@ They differ from Aurelia 2 only here:
   (`__observers__`); the 500 ms poll runs only for a component without any.
 - **Component tree**: if no app root is found, the tree falls back to a DOM
   scan.
+- **Resources**: read from `aurelia.resources` and each rendered view's
+  resources; there are no aliases and no Show in Services.
 
 For `@aurelia/router-direct` apps the Router tab shows "This router is not
 supported" and "The Router tab reads @aurelia/router. Components, Timeline and the other tabs work as usual."

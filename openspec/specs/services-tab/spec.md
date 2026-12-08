@@ -51,7 +51,7 @@ Class keys show their real, possibly minified names; a row the hook flags `minif
 - **THEN** the row reads "Xe (minified)" and its accessible name starts with "Xe, minified,"
 
 ### Requirement: Category filters
-The tab SHALL offer toggle buttons App (default pressed), Framework and Resources (default not pressed) in a toolbar named "Service categories". Categories combine with OR. Chip state SHALL persist and fall back to the defaults when the stored value is invalid.
+The tab SHALL offer toggle buttons App (default pressed) and Framework (default not pressed) in a toolbar named "Service categories". Categories combine with OR. Resource registrations SHALL NOT be listed (the Resources tab shows them). Chip state SHALL persist and fall back to the defaults when the stored value is invalid; a stored value from before, with a `resource` field, SHALL still load.
 
 #### Scenario: Defaults hide framework rows
 - **WHEN** the Services tab opens with default filters on the fixture
@@ -62,8 +62,12 @@ The tab SHALL offer toggle buttons App (default pressed), Framework and Resource
 - **THEN** it has `aria-pressed="true"` and an option starting "IEventAggregator" appears
 
 #### Scenario: All categories off
-- **WHEN** all three buttons are not pressed
-- **THEN** the list shows "All categories are filtered out. Turn on App, Framework or Resources."
+- **WHEN** both buttons are not pressed
+- **THEN** the list shows "All categories are filtered out. Turn on App or Framework."
+
+#### Scenario: Old saved filter [unit]
+- **WHEN** the stored filter is `{ app: true, framework: true, resource: true }`
+- **THEN** App and Framework are pressed and no resource row is listed
 
 ### Requirement: Text filter
 A search input named "Filter services" SHALL filter rows by case-insensitive substring of name or string key, combined with the categories by AND, update tree counts and the "N of M" header, and clear on Escape. With the `.*` toggle on (see ui-theme "Filter regular expression toggle") the text SHALL be matched as a regular expression.
@@ -145,7 +149,7 @@ The chips SHALL form one tab stop with Left/Right movement, the tree and list SH
 
 #### Scenario: Narrow pane
 - **WHEN** the panel is 380px wide
-- **THEN** `scrollWidth <= clientWidth` for the tab panel and the chips keep the accessible names Framework and Resources
+- **THEN** `scrollWidth <= clientWidth` for the tab panel and the chips keep the accessible names App and Framework
 
 ### Requirement: Open the service class
 The Services detail header SHALL show, after the service name, two icon buttons: `aria-label` "Open <name> in Sources" with title "Open the <name> class in Sources", and `aria-label` "Open <name> in editor" with title "Open the <name> class in your editor". Open in Sources SHALL reveal the registration's class or factory function in Sources (`inspect()`, so the workspace or original file opens); Open in editor SHALL open the same function's file and line, with no name fallback.
