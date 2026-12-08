@@ -1,4 +1,3 @@
-import { stringifyHidden } from '../shared/hide-secrets';
 import type { Activity, ProfileSnapshotV3, SavedProfile, WaterfallSpan } from '../shared/types';
 
 export const MAX_PROFILE_BYTES = 20 * 1024 * 1024;
@@ -26,9 +25,9 @@ export function savedAtText(savedAt: string): string {
   return Number.isNaN(at.getTime()) ? savedAt : `${day(at)} ${two(at.getHours())}:${two(at.getMinutes())}`;
 }
 
-export function saveProfileFile(profile: ProfileSnapshotV3, page: SavedProfile['page'], at: Date, hide: RegExp | null): string {
+export function saveProfileFile(profile: ProfileSnapshotV3, page: SavedProfile['page'], at: Date): string {
   const saved: SavedProfile = { format: 'aurelia-devtools-profile', version: 1, savedAt: at.toISOString(), page, profile };
-  return stringifyHidden(saved, hide);
+  return JSON.stringify(saved, null, 2);
 }
 
 const MAX_SPAN_DEPTH = 64;

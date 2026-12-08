@@ -9,6 +9,7 @@ import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import type { Activity, ProfileSnapshotV3, ProfilingStatus, RequestInfo, WaterfallKind, WaterfallSpan } from '@/shared/types';
 import { controlNames, defineElement } from './helpers';
+import { PREF_HIDE_KEYS } from '@/sidebar/preferences';
 
 const TabElement = await defineElement('profiler-tab', ProfilerTab, 'src/panel/tabs/profiler-tab.html');
 const WaterfallElement = await defineElement('profiler-waterfall', ProfilerWaterfall, 'src/panel/tabs/profiler-waterfall.html');
@@ -853,6 +854,18 @@ describe('profiler-tab saved page', () => {
     f.tab.save();
     expect(await page()).toEqual({ url: USERS_1, aureliaVersion: 2 });
     expect(f.announcer.message).toMatch(/^Saved aurelia-profile-localhost-\d{4}-\d{2}-\d{2}-\d{4}\.json$/);
+    await f.tearDown();
+  });
+
+  it('saves a file that still opens when the Hide pattern matches the file format keys', async () => {
+    localStorage.setItem(PREF_HIDE_KEYS, 'id|url');
+    const page = captureSaves();
+    const f = await render();
+    await f.tab.start();
+    await f.tab.stop();
+    f.tab.save();
+    localStorage.removeItem(PREF_HIDE_KEYS);
+    expect((await page()).url).toBe(USERS_1);
     await f.tearDown();
   });
 
