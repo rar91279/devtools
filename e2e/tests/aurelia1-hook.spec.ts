@@ -93,7 +93,7 @@ test.describe('Aurelia 1 hook', () => {
     ]);
   });
 
-  test("app's users goes to the repeat and one step in to each user-card", async ({ context }) => {
+  test("app's users goes to the repeat and the with, and one step in to each", async ({ context }) => {
     const page = await context.newPage();
     await openV1(page);
     const nodes = await tree(page);
@@ -104,6 +104,8 @@ test.describe('Aurelia 1 hook', () => {
       [1, 'user-card · name', `in each of ${count} items`],
       [1, 'user-card · email', `in each of ${count} items`],
       [1, 'user-card · role', `in each of ${count} items`],
+      [0, 'with · users[0]', null],
+      [1, 'div · text', null],
     ]);
   });
 
