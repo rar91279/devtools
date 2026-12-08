@@ -29,3 +29,13 @@ The snapshot's container walk on the v2 fixture with `?stress`, median of 7, ass
 
 - The listener key changes in a shared type used by four actions; each action gets a test before the change.
 - The Aurelia 1 child-container registration and that `collectV1` lists it are read from source only; the first unit test pins it.
+
+## Results
+
+- Discovery is `services.ownInstances(test)`: it walks the component tree the way the Services walk does (v2 custom elements with their own container, v1 elements whose container is not the root) and reads each own registration's held instance through `resolverInstance`, so a registered but never resolved aggregator is skipped and nothing is constructed. It does not go through `listContainers`, because that keeps only containers with an app-origin row, and a container holding just its own `IEventAggregator` (framework origin) would be missed. `ownInstance(containerId, test)` reads one container for listener reads, sources, console roots and Publish.
+- An aggregator that is the root one registered again in a component container is not listed as a child.
+- D3 as designed: `places` is a `WeakMap<aggregator, Place | null>`; a miss is remembered and its entries carry `unregistered: true`; stats keys are `appIndex:containerId:group:name` (root `''`, unregistered `?`).
+- The panel's root target is labelled "Root event aggregator". Publish keeps a chosen child that a refresh drops and lets the page answer "This event aggregator is no longer there." rather than publishing on the root.
+- Fixture finding (Aurelia 2): `Registration.singleton(IEventAggregator, EventAggregator)` in `static dependencies` is registered when the element hydrates, after its constructor ran, so constructor injection of `IEventAggregator` got the root aggregator. `service-scope` therefore registers the aggregator in its injected `IContainer` in the constructor; the user guide says so.
+- Measurements (Chromium headless, MEASURE=1 e2e/tests/child-event-aggregators.spec.ts): snapshot read on `?stress` 0.10 ms before, 1.0 to 1.4 ms after; 500 recorded publishes 4.0 ms before, 3.8 ms after.
+- Tests: hook-services (3 new), hook-messaging (5 new), hook-message-log (3 new), messaging-tab (5 new), sidebar-debug-host (1 new); new e2e/tests/child-event-aggregators-devtools.spec.ts (2 cases on each fixture, Aurelia 1 3 of 3 with --repeat-each 3).
