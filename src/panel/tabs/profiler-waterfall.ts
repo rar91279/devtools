@@ -111,7 +111,7 @@ export class ProfilerWaterfall {
         ...row,
         domId: `wf-row-${span.id}`,
         name,
-        label: `${name}, ${formatMs(ms)} ms${waiting ? `, waiting ${formatMs(waiting)} ms` : ''}${read ? `, read ${formatMs(read)} ms` : ''}`,
+        label: `${name}, ${formatMs(ms)} ms${waiting ? `, waiting ${formatMs(waiting)} ms` : ''}${span.request?.read ? `, read ${formatMs(read)} ms` : ''}`,
         type: rowType(span.kind),
         indent: `${(row.level - 1) * 12 + 4}px`,
         expanded: row.children ? !this.collapsed[span.id] : null,

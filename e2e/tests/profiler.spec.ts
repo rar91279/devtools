@@ -138,7 +138,7 @@ test.describe('Profiler tab', () => {
 
     await request.click();
     const lines = tab.locator('.profiler-detail-text');
-    await expect(lines.nth(0)).toHaveText(/^GET \/users\/1\.json · 200 · [\d.]+ ms · started in user-detail loading\(\)$/);
+    await expect(lines.nth(0)).toHaveText(/^GET \/users\/1\.json · 200 · [\d.]+ ms · started in user-detail loading\(\) · read [\d.]+ ms$/);
     await expect(lines.nth(1)).toHaveText('http://localhost:4173/users/1.json');
     await expect(tab.getByRole('button', { name: 'Copy URL' })).toBeVisible();
 

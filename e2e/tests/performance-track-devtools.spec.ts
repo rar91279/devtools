@@ -191,3 +191,64 @@ test.describe('Performance track in real DevTools (production build)', () => {
     sidebar.close();
   });
 });
+
+const FIXTURES = [
+  { name: 'Aurelia 2', url: 'http://localhost:4173/', version: 2, routerHook: 'user-detail loading', request: 'GET /users/1.json' },
+  { name: 'Aurelia 1', url: 'http://localhost:4175/', version: 1, routerHook: 'user-detail activate', request: 'GET /api/users/1' },
+];
+
+test.describe('Profiler spans on the Performance track in real DevTools', () => {
+  let context: BrowserContext;
+  let port: string;
+
+  test.beforeEach(async () => {
+    ({ context, port } = await launchWithDevTools());
+  });
+
+  test.afterEach(async () => {
+    await context.close();
+  });
+
+  for (const fixture of FIXTURES) {
+    test(`writes the user-detail router hook and request while the Profiler records on ${fixture.name}`, async () => {
+      const app: Page = context.pages()[0] ?? (await context.newPage());
+      await app.goto(fixture.url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      const panel = await openSettings(port);
+      await toggle(panel);
+      await expect.poll(() => trackState(app)).toEqual({ enabled: true, version: fixture.version });
+      panel.close();
+      await app.evaluate(() => {
+        const w = window as any;
+        w.__auPerf = [];
+        new PerformanceObserver((list) => {
+          for (const e of list.getEntries() as PerformanceMeasure[]) {
+            const devtools = (e.detail as any)?.devtools;
+            if (devtools?.trackGroup === 'Aurelia') w.__auPerf.push({ name: e.name, track: devtools.track, properties: Object.fromEntries(devtools.properties) });
+          }
+        }).observe({ type: 'measure' });
+      });
+      const hook = (method: string) => app.evaluate((m) => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__[m](), method);
+
+      await hook('startProfiling');
+      await app.locator('a.nav-user').click();
+      await expect(app.locator('p.user-detail')).toHaveText('User 1');
+      await expect.poll(async () => (await entries(app)).find((e) => e.track === 'Requests')).toMatchObject({
+        name: fixture.request,
+        properties: { method: 'GET', status: '200', 'started by': fixture.routerHook, read: expect.stringMatching(/^\d+\.\d ms$/) },
+      });
+      expect(await entries(app)).toContainEqual(expect.objectContaining({ name: fixture.routerHook, track: 'Router' }));
+      await hook('stopProfiling');
+
+      await app.evaluate(() => ((window as any).__auPerf = []));
+      await app.locator('a.nav-about').click();
+      await expect(app).toHaveURL(/\/about$/);
+      await app.locator('a.nav-user').click();
+      await expect(app.locator('p.user-detail')).toHaveText('User 1');
+      await app.waitForTimeout(300);
+      const after = await entries(app);
+      expect(after.some((e) => e.track === 'Router')).toBe(true);
+      expect(after.filter((e) => e.track === 'Requests' || (e.track === 'Router' && e.name === fixture.routerHook))).toEqual([]);
+    });
+  }
+});

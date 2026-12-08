@@ -98,6 +98,38 @@ test.describe('Profiler tab in real DevTools', () => {
     });
   }
 
+  for (const [name, base, path] of [['Aurelia 2', 'http://localhost:4173/', '/users/1.json'], ['Aurelia 1', 'http://localhost:4175/', '/api/users/1']]) {
+    test(`draws the body read of the user request on ${name}`, async () => {
+      const { panel } = await record(base, async (app) => {
+        const link = app.locator('a.nav-user');
+        await link.scrollIntoViewIfNeeded();
+        await link.click();
+        await expect(app.locator('p.user-detail')).toHaveText('User 1');
+        await app.waitForTimeout(250);
+      });
+      const tab = `document.querySelector('#panel-profiler profiler-tab').$au['au:resource:custom-element'].viewModel`;
+      const activity = `${tab}.profile?.activities.findIndex((a) => a.spans.some((s) => s.kind === 'request' && s.label === 'GET ${path}')) ?? -1`;
+      await expect.poll(() => panel.eval<number>(activity), { timeout: 10000 }).toBeGreaterThanOrEqual(0);
+      await panel.eval(`(${tab}.selectActivity(${activity}), true)`);
+      const row = `[...document.querySelectorAll('#panel-profiler [role=tree][aria-label=Waterfall] [role=treeitem]')].find((r) => r.getAttribute('aria-label').startsWith('GET ${path},'))`;
+      await expect.poll(() => panel.eval<boolean>(`!!${row}?.querySelector('.wf-read')`)).toBe(true);
+      const bar = await panel.eval<{ barEnd: number; readEnd: number; readStart: number }>(`(() => {
+        const bar = ${row}.querySelector('.wf-bar').getBoundingClientRect();
+        const read = ${row}.querySelector('.wf-read').getBoundingClientRect();
+        return { barEnd: bar.right, readEnd: read.right, readStart: read.left };
+      })()`);
+      expect(Math.abs(bar.readEnd - bar.barEnd)).toBeLessThan(1);
+      expect(bar.readStart).toBeLessThanOrEqual(bar.readEnd);
+      const span = await panel.eval<{ end: number; read: { start: number; end: number } }>(
+        `(() => { const s = ${tab}.profile.activities[${activity}].spans.find((s) => s.label === 'GET ${path}'); return { end: s.end, read: s.request.read }; })()`,
+      );
+      expect(span.end).toBeGreaterThanOrEqual(span.read.end);
+      await panel.eval(`(${row}.click(), true)`);
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler .profiler-detail').innerText`)).toMatch(new RegExp(`^GET ${path} · 200 · .+ · read \\d+(\\.\\d)? ms`, 'm'));
+      panel.close();
+    });
+  }
+
   test('Ctrl+wheel over the waterfall zooms the waterfall, not DevTools', async ({ baseURL }) => {
     const { panel } = await record(`${baseURL}/`, async (app) => {
       await app.locator('counter button.increment').first().click();
