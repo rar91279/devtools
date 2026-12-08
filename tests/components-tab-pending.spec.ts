@@ -60,6 +60,7 @@ describe('ComponentsTab pending activations', () => {
   let debugHost: any;
   let announcer: Announcer;
   let shell: any;
+  let errors: (entries: Array<{ id: number; componentId?: string }>) => void;
   let activations: (pending: Array<{ componentId: string; since: number }>, settled: Array<{ componentId: string; after: number }>) => void;
 
   const badgeTexts = (id: string) => find(tab.items, id)!.badges!.map((b) => b.text);
@@ -81,7 +82,7 @@ describe('ComponentsTab pending activations', () => {
       onTreeChanged: mock(() => mock()),
       onUpdateCounts: mock(() => mock()),
       onPageNavigated: mock(() => mock()),
-      onErrors: mock(() => mock()),
+      onErrors: mock((fn: any) => ((errors = fn), mock())),
       onActivations: mock((fn: any) => ((activations = fn), mock())),
     };
     tab = DI.createContainer()
@@ -122,6 +123,17 @@ describe('ComponentsTab pending activations', () => {
     await mount();
     const calls = debugHost.getComponentTreeV2.mock.calls.length;
     activations([{ componentId: 'a9', since: 9_000 }], []);
+    jest.advanceTimersByTime(TREE_CHANGED_DEBOUNCE_MS);
+    expect(debugHost.getComponentTreeV2.mock.calls.length).toBe(calls + 1);
+  });
+
+  it('reloads the tree once when an error names a component without a row, as a failed activation can leave the DOM alone', async () => {
+    await mount();
+    const calls = debugHost.getComponentTreeV2.mock.calls.length;
+    errors([{ id: 1, componentId: 'a4' }, { id: 2 }]);
+    jest.advanceTimersByTime(TREE_CHANGED_DEBOUNCE_MS);
+    expect(debugHost.getComponentTreeV2.mock.calls.length).toBe(calls);
+    errors([{ id: 3, componentId: 'a9' }, { id: 4, componentId: 'a9' }]);
     jest.advanceTimersByTime(TREE_CHANGED_DEBOUNCE_MS);
     expect(debugHost.getComponentTreeV2.mock.calls.length).toBe(calls + 1);
   });

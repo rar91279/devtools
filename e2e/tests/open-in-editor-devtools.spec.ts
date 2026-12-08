@@ -280,11 +280,8 @@ test.describe('Open in editor in real DevTools', () => {
   });
 
   test('a lifecycle hook row opens the hook in the editor', async () => {
-    // shown before the panel opens: the row of a widget whose binding throws can miss the tree refresh (open defect)
-    const panel = await openPanel(context, port, 'http://localhost:4173/', async (app) => {
-      await expect(app.locator('user-card').first()).toBeVisible();
-      await app.locator('.break-widget input').check();
-    });
+    const panel = await openPanel(context, port, 'http://localhost:4173/', (app) => expect(app.locator('user-card').first()).toBeVisible());
+    await context.pages()[0].locator('.break-widget input').check();
     await useCustomEditor(panel);
     await openHookInEditor(panel, 'broken-widget', 'binding');
     await expectOpened('src/components/broken-widget.ts');

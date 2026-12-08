@@ -404,6 +404,8 @@ export class ComponentsTab {
     for (const { componentId } of entries) if (componentId) counts[componentId] = (counts[componentId] ?? 0) + 1;
     this.errorCounts = counts;
     this.rebuildItems();
+    // A failed activation can leave the DOM as it was, so no tree-changed brings its row
+    if (entries.some(({ componentId }) => componentId && !this.parents.has(componentId))) this.onTreeChanged();
   }
 
   onErrorsCleared(componentId: string): void {
