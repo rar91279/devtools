@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 
 const root = path.join(import.meta.dir, '..');
-const read = (file: string) => (fs.existsSync(path.join(root, file)) ? fs.readFileSync(path.join(root, file), 'utf8') : '');
+const read = (file: string) => (fs.existsSync(path.join(root, file)) ? fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n') : '');
 const manifest = JSON.parse(read('manifest.json')) as { permissions?: string[]; host_permissions?: string[] };
 const declared = [...(manifest.permissions ?? []), ...(manifest.host_permissions ?? [])];
 
