@@ -393,7 +393,8 @@ export class SidebarDebugHost {
 
   getExtensionVersion(): string {
     try {
-      return chrome.runtime.getManifest().version;
+      const manifest = chrome.runtime.getManifest();
+      return manifest.version_name ?? manifest.version;
     } catch {
       return '';
     }

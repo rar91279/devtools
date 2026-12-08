@@ -169,6 +169,11 @@ describe('SidebarDebugHost', () => {
       expect(host.getExtensionVersion()).toBe('2.0.0');
     });
 
+    it('prefers the version name of a release candidate', () => {
+      (global as any).chrome.runtime.getManifest = mock().mockReturnValue({ version: '2.0.0', version_name: '2.0.0-rc.1' });
+      expect(host.getExtensionVersion()).toBe('2.0.0-rc.1');
+    });
+
     it('is empty when the extension context is gone', () => {
       (global as any).chrome.runtime.getManifest = mock(() => {
         throw new Error('Extension context invalidated.');
