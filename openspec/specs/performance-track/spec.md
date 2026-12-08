@@ -205,7 +205,7 @@ On an Aurelia 1 page, while on, every event binding handler call SHALL produce a
 - **THEN** one Events entry "click → increment()" is emitted with component `counter`
 
 ### Requirement: Aurelia 1 tracks
-On an Aurelia 1 page, each aurelia-router navigation SHALL produce one Router entry from `router:navigation:processing` to `success`, `canceled` or `error` of the same instruction, shaped as on Aurelia 2 without a trigger. History calls SHALL produce no Router entry and `router:navigation:*` channels no Messages entry. Messages, Store and the help line SHALL otherwise be as on Aurelia 2.
+On an Aurelia 1 page, each aurelia-router navigation SHALL produce one Router entry from `router:navigation:processing` to `success`, `canceled` or `error` of the same instruction, shaped as on Aurelia 2, with the trigger the timeline reads from aurelia-router (`api` or `popstate`; none for the first navigation after a page load). History calls SHALL produce no Router entry and `router:navigation:*` channels no Messages entry. Messages, Store and the help line SHALL otherwise be as on Aurelia 2.
 
 #### Scenario: v1 help line [unit]
 - **WHEN** the detected app is Aurelia 1 and the Settings page is open
@@ -213,7 +213,7 @@ On an Aurelia 1 page, each aurelia-router navigation SHALL produce one Router en
 
 #### Scenario: v1 navigation span [unit]
 - **WHEN** the track is on and a fake v1 event aggregator publishes `router:navigation:processing` then `router:navigation:success` with one instruction for `users/1`
-- **THEN** exactly one Router measure `/users/1` with color `secondary`, `end > start`, properties instructions and result `end` and no trigger is emitted, and no Messages measure
+- **THEN** exactly one Router measure `/users/1` with color `secondary`, `end > start`, properties trigger `api`, instructions and result `end` and tooltip `navigation /users/1 (api)` is emitted, and no Messages measure
 
 #### Scenario: v1 cancelled navigation [unit]
 - **WHEN** the second publish is `router:navigation:canceled`
