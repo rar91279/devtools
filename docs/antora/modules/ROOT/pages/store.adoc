@@ -57,7 +57,7 @@ The button then reads *Resume*.
 Closing DevTools stops recording; opening the tab again resumes it unless you paused.
 A page load records again.
 The action appears in the log like any other.
-* *Export* downloads the shown state as `<store>-state.json`.
+* *Export* downloads the shown state as `<store>-state.json`, with the values of keys matching xref:settings.adoc#hide[Hide values of keys matching] (by default `token`, `password` and similar) written as `"[hidden]"`.
 * *Import…* opens the shown state as JSON; edit it and *Apply* (kbd:[Ctrl+Enter] or kbd:[Cmd+Enter]) to set it as the page's state.
 The log gets an `@import` row.
 

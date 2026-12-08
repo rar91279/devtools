@@ -23,3 +23,12 @@ Not a performance item. The replacer adds one regex test per key on export; no m
 ## Risks
 
 - A key-name rule misses secrets under neutral names and hides harmless keys named like `sessionCount`; the guide says so and the field can be edited.
+
+## As built
+
+- Each caller reads the pattern at the moment it writes (`readHidePattern()` in `preferences.ts`, from the same localStorage key both surfaces use), so a change on either surface applies to the next export without passing the pattern through the shells. `saveProfileFile` takes it as a parameter as planned.
+- Messaging Copy and Copy as JSON get JSON text from the page; `hideInJson` parses it and writes it again with `stringifyHidden`. JSON the page cut at its 1 MB cap does not parse; then only string values of matching keys are replaced (a `shortcut:` comment marks it).
+- Copy as JSON of a row whose own name matches copies `"[hidden]"`; an object value without page JSON goes through `formatForClipboard(value, pattern)`.
+- The inspector Export holds `{ value, type }` per property, so a matching property becomes `"[hidden]"` as a whole.
+- The Settings field trims the text; the shell announces "Hiding values of keys matching <pattern>" or "Exports keep every value".
+- Fixture: besides `auth.token` in the v2 store state, `plain-note` on both fixtures holds `login = { user, password }` for the Copy as JSON e2e.

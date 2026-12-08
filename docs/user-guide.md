@@ -276,7 +276,8 @@ to open.
   element, or the first element a containerless component or template
   controller renders. Aurelia 1 and 2.
 - **Log to console** (Alt+L) logs the live view-model in the page console.
-- **Copy as JSON** copies the inspected data to the clipboard.
+- **Copy as JSON** copies the inspected data to the clipboard, with secret keys
+  hidden (see [Settings](#settings)).
 - **Show in Services** (Alt+S, panel only, custom elements, Aurelia 1 and 2)
   opens the Services tab on the component's nearest DI container.
 
@@ -501,7 +502,9 @@ characters. On hover, and always on the focused row, each row shows two
 buttons: **Copy** and **More actions** (⋯). The menu holds **Edit value**,
 **Add item**, **Add property**, **Delete**, **Log to console**, **Reveal in Elements**, **Log changes to console** and **Pause when it changes**,
 each only where it applies. Copy copies the value. On objects, arrays, Maps and Sets it copies the value as
-formatted JSON (Maps as objects, Sets as arrays, cycles as `"[Circular]"`).
+formatted JSON (Maps as objects, Sets as arrays, cycles as `"[Circular]"`),
+with the values of keys matching [Hide values of keys matching](#settings)
+written as `"[hidden]"`; a row whose own name matches copies `"[hidden]"`.
 If the value cannot be turned into JSON, the preview text is copied instead
 and the button says so. Up and Down move between rows.
 
@@ -858,7 +861,8 @@ named after it ("click → increment()"), one a binding update started
   `aurelia-profile-localhost-2026-12-06-1412.json` (the page's host and the
   local time). The file holds the profile and the page where recording started,
   even if the app navigates while recording, so it contains the page URL,
-  component names and request URLs with their query strings. The panel then says "Saved <file name>".
+  component names and request URLs with their query strings. Values of keys matching
+  [Hide values of keys matching](#settings) are written as `"[hidden]"`. The panel then says "Saved <file name>".
 - **Load** opens a file saved with Save and shows it like a recorded profile,
   with "Loaded from <file name> (saved 2026-12-06 14:12 from
   http://localhost:4173/users/1)." above the Activities and a **Close**
@@ -1360,7 +1364,9 @@ store (Aurelia 1).
   paused the page copies and compares nothing, and no rows appear. The button
   then reads **Resume**. A page load records again. Closing DevTools stops
   recording; opening the tab again resumes it unless you paused.
-- **Export** downloads the shown state as `<store>-state.json`. **Import…**
+- **Export** downloads the shown state as `<store>-state.json`, with the values
+  of keys matching [Hide values of keys matching](#settings) (by default
+  `token`, `password` and similar) written as `"[hidden]"`. **Import…**
   opens the shown state as JSON; edit it and **Apply** (Ctrl/Cmd+Enter) to set
   it as the page's state. The log gets an `@import` row.
 
@@ -1421,7 +1427,7 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   the Components tab) and **Received by**: each subscriber's name, where it
   subscribed (`file:line`) and whether it was a `subscribeOnce` or a bound
   function. **Log payload** (Alt+L) logs the payload to the console and
-  **Copy JSON** copies it as JSON. The log holds object payloads weakly, so
+  **Copy JSON** copies it as JSON, secret keys hidden as in Store Export. The log holds object payloads weakly, so
   once the app drops a payload both say it is no longer in memory; the
   payload shown in the tab stays.
 - **Published from** (after Payload) lists the code that published the
@@ -1651,7 +1657,13 @@ panel the groups sit in two columns.
 | Record where actions and messages come from | Off | Keeps a stack trace with each Store action and published message, for Dispatched from and Published from. Panel only. See below. |
 | Components tree: Hide template controllers, Hide custom attributes, Hide framework elements | Off | Hides those rows in the Components tree; their children move up a level. Panel only. The Components toolbar's **Components only** switches all three at once. See [Component tree](#component-tree). |
 | Keep the last [500] Timeline events | 500 | In General. Rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Panel only. |
+| Hide values of keys matching | `password\|passwd\|secret\|token\|authorization\|api[-_]?key\|cookie\|session` | In General. A case-insensitive pattern of key names. Store Export, Profiler Save, Copy as JSON (inspector), Messaging Copy JSON and a row's Copy write `"[hidden]"` in place of the value of every matching key, at any depth. Values on screen stay visible. Empty keeps every value. A pattern that is not valid shows "Not a valid pattern; still using the last one." and is not saved. See below. |
 | Editor: Project root, Open with, URL template | empty, JetBrains IDEs | Where Open in editor finds your files and which editor opens them. See [Open in editor](#open-in-editor). |
+
+Hide values matches key names only: a secret under a neutral name such as
+`value` is still written, and a harmless key such as `sessionCount` is hidden.
+Edit the pattern to fit your app. A Store file imported with `"[hidden]"` values
+sets those values to the text `[hidden]`.
 
 The page ends with a muted line naming the extension version, for example
 "Aurelia DevTools 2.0.0-rc.1" (a release candidate shows its full name), "Aurelia 2 on this page" (or 1) once Aurelia is
