@@ -399,3 +399,21 @@ describe('Repeat context of an element inside an Aurelia 2 repeat view', () => {
     expect(hooks.getScopeChain({ nodeId: '#t1::' }).frames[0].rows.map((r: any) => r.name)).toEqual(expect.arrayContaining(['team', '$index']));
   });
 });
+
+describe('Repeat context of an element inside an Aurelia 1 repeat view', () => {
+  it('names the item next to $index', () => {
+    document.body.innerHTML = '';
+    const appOc = { bindingContext: { messages: ['a', 'b'] }, parentOverrideContext: null };
+    const ul = document.body.appendChild(document.createElement('ul'));
+    const views = ['a', 'b'].map((message, i) => {
+      const li = ul.appendChild(document.createElement('li'));
+      const bindingContext = { message };
+      return { bindingContext, overrideContext: { bindingContext, parentOverrideContext: appOc, $index: i }, firstChild: li, lastChild: li };
+    });
+    const anchor: any = ul.appendChild(document.createComment('anchor'));
+    anchor.viewSlot = { children: views };
+    const hooks = install(undefined as any).hooks as any;
+    const rows = hooks.getOverrideContextForNode(views[1].firstChild).properties;
+    expect(rows.map((row: any) => [row.name, row.value])).toEqual([['message', 'b'], ['$index', 1]]);
+  });
+});

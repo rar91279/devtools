@@ -184,7 +184,7 @@ export function createComponentInfo({ convertObjectToDebugInfo, dataFlowDeps, de
       // 2) Owning view (AU1) discovered via DOM anchors
       const view = typeof findOwningViewOfNode === 'function' ? findOwningViewOfNode(node) : null;
       if (view && view.overrideContext) {
-        return toDebug(view.overrideContext);
+        return toDebug(scopeChain.itemContextOfScope(view.overrideContext) ?? view.overrideContext);
       }
 
       // 3) Walk up DOM to find any parent with controllers/scopes
