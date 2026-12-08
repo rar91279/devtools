@@ -1008,9 +1008,11 @@ Own time is the time a row worked, before it started waiting, minus its
 child rows; a component row keeps its own hooks, compile and render in its own
 time and its details also show "Aurelia" time, its own time without
 them. Waiting time runs from the hook returning its promise to the promise
-settling, so other work the page did meanwhile counts as waiting. Updates
-that run inside a component's own activate count in its own time and in
-Updates. The Profiler does not record anything before you press Record or Reload and
+settling, so other work the page did meanwhile counts as waiting. Binding
+updates of a component that run inside its own activation or hooks count once,
+in its Updates and not in its own time; the row's details then say "updates
+inside 1.2 ms". Profiles saved by an earlier version of the extension have no such time and
+keep their old own time. The Profiler does not record anything before you press Record or Reload and
 profile.
 
 **Open a profile without an app.** A saved profile opens on any page, also
@@ -2150,8 +2152,6 @@ supported" and "The Router tab reads @aurelia/router. Components, Timeline and t
   console opens the Console drawer instead.
 - Profiler waiting time runs from a hook returning its promise to the promise
   settling, so other work the page did meanwhile counts as waiting.
-- Updates that run inside a component's own activate count in its own time
-  and in Updates.
 - Check for leaks can rarely list a removed component with "No reason the
   extension can see" that Chrome frees only in a later, deeper garbage
   collection; press **Start again** to confirm.

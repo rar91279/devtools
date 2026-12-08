@@ -19,12 +19,14 @@ TDD: write the failing test first in each group. Run the touched spec files with
 
 ## 4. Fixture, e2e and docs
 
-- [ ] 4.1 D6 fixture flag on both fixtures; e2e "Hook update in Chrome" on v2, Aurelia 1 three times.
-- [ ] 4.2 User guide and Antora Profiler pages: remove the double-count limit, add "updates inside" and the note on profiles saved earlier.
-- [ ] 4.3 After: rerun 1.1 on the item's last commit; within run noise.
+- [x] 4.1 D6 fixture flag on both fixtures; e2e "Hook update in Chrome" on v2, Aurelia 1 three times.
+  `?profile` shows `profile-card` (1000 rows set in `binding` / `bind`). e2e/tests/profiler-own-update-time.spec.ts (hook, both fixtures) and profiler-devtools.spec.ts (real DevTools, both fixtures); Aurelia 1 passed 6 of 6 with `--repeat-each 3`.
+- [x] 4.2 User guide and Antora Profiler pages: remove the double-count limit, add "updates inside" and the note on profiles saved earlier.
+- [x] 4.3 After: rerun 1.1 on the item's last commit; within run noise.
+  After (median of 7, two runs): Aurelia 2 3.7 ms and 3.4 ms, Aurelia 1 3.1 ms and 3.0 ms; within run noise of the baseline (3.6/3.4 and 2.8/2.7). Counter clicks run outside any span, so this path adds only the empty-stack check.
 
 ## 5. Close
 
-- [ ] 5.1 `openspec validate profiler-own-update-time --strict`.
-- [ ] 5.2 Senior Engineer code-quality review; fix should-fix findings.
-- [ ] 5.3 `bun run build` so `dist/` is current.
+- [x] 5.1 `openspec validate profiler-own-update-time --strict`.
+- [x] 5.2 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 5.3 `bun run build` so `dist/` is current.

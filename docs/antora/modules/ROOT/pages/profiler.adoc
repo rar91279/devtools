@@ -93,6 +93,8 @@ For example:
 Parts that are 0 are left out.
 Own time is the time a row worked before it started waiting, minus its child rows.
 A component keeps its own hooks, compile and render in its own time; "Aurelia" time is its own time without them.
+Binding updates of a component that run inside its own activation or hooks count once, in its Updates and not in its own time; the row's details then say "updates inside 1.2 ms".
+Profiles saved by an earlier version of the extension have no such time and keep their old own time.
 
 Hook and component rows have *Select in Components*, which selects the component in the xref:components.adoc[Components] tab, and *Open in Sources* and *Open in editor*; a hook row opens the hook function, a component row its class.
 For a component that is no longer on the page the buttons are disabled.
@@ -183,5 +185,4 @@ An app that resolved its `HttpClient` during a recording keeps the wrapper, whic
 == Limits
 
 * Waiting time runs from the hook returning its promise to the promise settling, so other work the page did meanwhile counts as waiting.
-* Updates that run inside a component's own activate count in its own time and in Updates.
 * Recording starts when you press Record, not at page load; use *Reload and profile* to record the app start.
