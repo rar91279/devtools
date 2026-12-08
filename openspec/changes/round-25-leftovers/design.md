@@ -21,6 +21,10 @@ The design records which held, with the before count, before the fix is written.
 
 **D2 Row-wait diagnostics.** The shared e2e helper that waits for a component row (`e2e/helpers`) prints, when the wait times out, the hook's `getComponentTree()` ids and names, the app records' versions and the panel's tree-changed count, then fails as before. Test code only.
 
+## Result (task 1.1, 2026-12-08, starting commit d8e55f8)
+
+Not reproduced: 0 missing rows in 126 fresh Aurelia 1 panels. Plain CPU: 25 opened on `/about` (the fixture uses pushState, not `#/about`), 25 with the about link clicked as soon as the panel app ran, 25 opened after the link (`counter` and `message-log`). At 4x CPU throttling: 17 of each case (51). None of (a)-(c) could be confirmed, so D1 fallback applies: no product change. (a) is already covered in code: `install.ts` runs `treeObserver.refresh` on `aurelia-composed` as well as `au-started`. D2 shipped as `e2e/helpers/row-wait.ts`; it reads the hook through the panel's own `chrome.devtools.inspectedWindow.eval`, so every `openPanel` in `aurelia1-devtools` and `selectComponent` in `open-in-editor-devtools` use it without a Playwright page.
+
 ## Measurement
 
 Not a recording path. Before and after counts of missing rows in the D1 loop.

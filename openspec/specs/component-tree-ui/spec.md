@@ -458,3 +458,14 @@ A component shown after the panel opened SHALL get its Components row within one
 #### Scenario: Widget broken after the panel opened [e2e]
 - **WHEN** Break widget is checked as soon as the panel app runs, in each of 25 fresh panels on the v2 fixture (Throw in attached in 5 on the v1 fixture)
 - **THEN** every panel shows the component's row with its error badge within 3 s of the tree showing
+
+### Requirement: Aurelia 1 rows after the panel opens and after navigation
+On an Aurelia 1 app, a component that exists when the panel opens, or that a router navigation creates after it opened, SHALL have its Components row within one tree refresh after the tree first shows, also when the app record appears after the panel's first tree read.
+
+#### Scenario: Panel opened on a routed page [e2e]
+- **WHEN** 25 fresh panels are opened on the Aurelia 1 fixture's `/about` (opt-in loop, `ROW_LOOP=1`)
+- **THEN** every panel shows the `message-log` row within 3 s of the tree showing
+
+#### Scenario: Row wait names its cause [e2e]
+- **WHEN** an e2e wait for a component row times out
+- **THEN** the test output holds the hook's tree ids and names, the app record versions and the tree-changed count before the test fails
