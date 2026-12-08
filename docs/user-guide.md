@@ -540,8 +540,10 @@ closes it and moves on.
 
 ### Log changes and pause on change
 
-Top-level rows in Bindables, Properties and Custom attributes have two more
-items in their **More actions** menu:
+Rows in Bindables, Properties and Custom attributes have two more items in
+their **More actions** menu. Nested rows have them too, for example `name`
+under an open `selectedUser`, when the object holding them already has an
+observer for that key; rows under an array index or a Map or Set entry do not.
 
 - **Log changes to console** (W) logs every change of the property to the page console
   as `[Aurelia DevTools] <component>.<property>: <old> → <new>`. Old and new values are
@@ -559,7 +561,19 @@ next to its value, "logs changes", "pauses on change" or both, and the
 section header shows "N watched". Edits you
 make in the inspector are logged but never pause. While the Timeline records
 the Events layer, each logged change is also a Change row there (see
-[Timeline tab](#timeline-tab)).
+[Timeline tab](#timeline-tab)). A nested watch logs and records its path:
+`toggled-panel.selectedUser.name: …`.
+
+A Computed row whose getter Aurelia already observes has two buttons for the
+same switches, **Log changes of <name> to console** and **Pause when <name>
+changes**, and its own "N watched" count in the Computed header.
+
+A nested watch stays on the object it was set on. When a parent on its path
+is replaced, for example `selectedUser` is set to another user, the watch
+stops, the row loses its badge, and DevTools says "Stopped the watch on
+selectedUser.name: selectedUser was replaced." Turn it on again on the new
+object's row. A parent that no binding reads cannot report the change, so the
+watch then stays on the old object.
 
 The row switches at once and then takes the state the page reports. If the
 page refuses or does not answer within 2 seconds, it switches back and the
