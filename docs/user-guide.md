@@ -539,7 +539,9 @@ Focus a row and press W or B (no modifier) to switch them from the keyboard.
 The keys do nothing while the value editor is open. A row with one on says so
 next to its value, "logs changes", "pauses on change" or both, and the
 section header shows "N watched". Edits you
-make in the inspector are logged but never pause.
+make in the inspector are logged but never pause. While the Timeline records
+the Events layer, each logged change is also a Change row there (see
+[Timeline tab](#timeline-tab)).
 
 The row switches at once and then takes the state the page reports. If the
 page refuses or does not answer within 2 seconds, it switches back and the
@@ -705,7 +707,7 @@ Each row's **Type** column uses the chip's name in the singular:
 
 | Chip | Type | What creates a row |
 | --- | --- | --- |
-| Events | Event | A template event binding handling a DOM event (`click.trigger`, `click.delegate` and so on, on Aurelia 1 and 2). Detail shows the target and handler expression; payload shows the event. When the handler threw, the row reads `click: handler threw`. |
+| Events | Event | A template event binding handling a DOM event (`click.trigger`, `click.delegate` and so on, on Aurelia 1 and 2). Detail shows the target and handler expression; payload shows the event. When the handler threw, the row reads `click: handler threw`. A change of a property watched with Log changes or Pause when it changes is a **Change** row in this layer: `counter.value: 1 → 2`, with from and to in the detail and both values in the payload. |
 | Messages | Message | `EventAggregator.publish` (Aurelia 1 and 2). The title is the channel (or the message class name); detail shows the subscriber count. The router's own publishes (`au:router:*`, Aurelia 1 `router:navigation:*`) are Navigation rows instead. |
 | Navigation | Navigation | Router events: `au:router:*` on Aurelia 2, `router:navigation:*` on Aurelia 1. On Aurelia 1 also `pushState`, `replaceState` and `popstate` rows, but only for a history change the router did not make (app code); a router link or Back gives no such row. On both, one `page load` row for a full page load, such as a typed URL: `page load /users/1`, or `page load /old-users → /users/1` when a redirect route moved it. Each in-app navigation gives "Navigating to /users/1" and "Navigated to /users/1" (or "Navigation to /x cancelled", "Navigation to /x failed: &lt;error&gt;"); the "Navigated to" row names the routed component, and its Event section lists Path, Trigger ("link or code", "back or forward"), Components (`app > user-detail`), Redirected from and Error. A redirect ends with "Navigated to /users/1 (redirected from /old-users)". A router link click is not a page change: rows, Messaging and Store stay, each row once. |
 | Errors | Error | Uncaught errors, failed lifecycle hooks and navigations: see [Errors](#errors). |

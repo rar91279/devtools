@@ -326,6 +326,7 @@ Focus a row and press kbd:[W] or kbd:[B] (no modifier) to switch them from the k
 The keys do nothing while the value editor is open.
 A row with one on says so next to its value, "logs changes", "pauses on change" or both, and the section header shows "N watched".
 Edits you make in the inspector are logged but never pause.
+While the Timeline records the Events layer, each logged change is also a Change row there (see xref:timeline.adoc[Timeline]).
 
 The row switches at once and then takes the state the page reports.
 If the page refuses or does not answer within 2 seconds, it switches back and the row shows "Could not watch <name>: <reason>" with *Retry*.

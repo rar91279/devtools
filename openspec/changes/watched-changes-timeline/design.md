@@ -23,3 +23,8 @@ Not a performance item. The QA recording-cost run (500 counter clicks) covers th
 ## Risks
 
 - A hot watched property can fill the buffer; the buffer cap and the Dropped events notice already cover it.
+
+## As built
+
+- D2: the row list has no separate summary column, so the Change row's title column reads `<component>.<property>: <old> → <new>` (the hook's row title stays `<component>.<property>`, so the filter and the detail name are unchanged). The Event section lists Type Change, name, time, from and to; the `change` marker is not shown.
+- D1: `recordChange` checks the events flag before anything else; `sanitize` is not called while the layer is off (unit test).

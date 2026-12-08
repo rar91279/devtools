@@ -35,6 +35,7 @@ Each row's *Type* column uses the chip's name in the singular.
 |Events
 |Event
 |A template event binding handling a DOM event (`click.trigger`, `click.delegate` and so on, on Aurelia 1 and 2). Detail shows the target and handler expression; payload shows the event. When the handler threw, the row reads `click: handler threw`.
+A change of a property watched with *Log changes to console* or *Pause when it changes* (see xref:components.adoc[Components]) is a *Change* row in this layer: `counter.value: 1 → 2`, with from and to in the Event section and both values in the payload.
 
 |Messages
 |Message
