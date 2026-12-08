@@ -4,8 +4,8 @@ import { listRegistrations, registeredInstance, resolverInstance } from './di';
 import type { PageLog } from './page-console';
 import { methodOwner } from './patch';
 import { v1Views, viewsOf } from './tree';
-import { componentName, eventAggregatorOf, signalerOf, v1Records, v1Roots } from './v1';
-import { createPatches, V1_CONTROLLER_HOOKS, type Around } from './vm-hooks';
+import { componentName, eventAggregatorOf, signalerOf, v1Records, v1Roots, wrapV1RouteViewModels } from './v1';
+import { createPatches, V1_CONTROLLER_HOOKS, V1_ROUTER_HOOKS, type Around } from './vm-hooks';
 
 type Controller = any;
 type Ref<T> = { deref(): T | undefined };
@@ -41,7 +41,12 @@ interface Item {
   reason: LeakReason;
   /** Identities a removal call must match: target, type, listener and capture; an interval id; a signal name and listener. */
   match: unknown[];
+  /** Removed while it waited for its routed view model's controller */
+  dropped?: true;
 }
+
+/** viewModel is set only for an Aurelia 1 router hook that ran before its controller existed; the entry lives only for the call */
+type Owner = { componentId: string; hook: string; viewModel?: object };
 
 const DISPOSED = 0b100000;
 const ORDER: LeakReason['kind'][] = ['listener', 'message', 'interval', 'signal', 'selected', 'bindings', 'path'];
@@ -113,7 +118,10 @@ export function createLeakCheck(deps: LeakCheckDeps) {
   const pressure = deps.pressure ?? allocate;
   const patches = createPatches();
   let step: LeakStep = 'off';
-  let stack: Array<{ componentId: string; hook: string }> = [];
+  let stack: Owner[] = [];
+  // Items from a routed view model's router hooks before its controller binds; a view model that never binds is collected with them
+  let pending = new WeakMap<object, Item[]>();
+  let boundIds = new WeakMap<object, string>();
   let tracked = new WeakMap<Controller, Tracked>();
   let records: Tracked[] = [];
   let items = new Set<Item>();
@@ -129,11 +137,16 @@ export function createLeakCheck(deps: LeakCheckDeps) {
     const owner = stack[stack.length - 1];
     if (!owner) return null;
     const item: Item = { componentId: owner.componentId, reason: { ...reason, hook: owner.hook } as LeakReason, match };
-    items.add(item);
+    if (owner.viewModel) pending.set(owner.viewModel, [...(pending.get(owner.viewModel) ?? []), item]);
+    else items.add(item);
     return item;
   };
 
   const forget = (kind: LeakReason['kind'], match: unknown[]): void => {
+    const viewModel = stack[stack.length - 1]?.viewModel;
+    for (const item of viewModel ? (pending.get(viewModel) ?? []) : []) {
+      if (!item.dropped && item.reason.kind === kind && sameAs(item.match, match)) return void (item.dropped = true);
+    }
     for (const item of items) {
       if (item.reason.kind === kind && sameAs(item.match, match)) return void items.delete(item);
     }
@@ -182,7 +195,26 @@ export function createLeakCheck(deps: LeakCheckDeps) {
   const v1Around: Around = (orig, self, args, key) => {
     if (!self?.behavior?.elementName) return orig.apply(self, args);
     if (key === 'unbind' && self.isBound) track(self, false);
-    stack.push({ componentId: deps.getInstanceId(self), hook: key });
+    const componentId = deps.getInstanceId(self);
+    const viewModel = self.viewModel;
+    if (key === 'bind' && viewModel && typeof viewModel === 'object') {
+      boundIds.set(viewModel, componentId);
+      for (const item of pending.get(viewModel) ?? []) if (!item.dropped) items.add(Object.assign(item, { componentId }));
+      pending.delete(viewModel);
+    }
+    stack.push({ componentId, hook: key });
+    try {
+      return orig.apply(self, args);
+    } finally {
+      stack.pop();
+    }
+  };
+
+  /** A router hook of a routed view model: before its controller binds, what it adds waits in pending */
+  const routeHookAround: Around = (orig, self, args, key) => {
+    if (!self || typeof self !== 'object') return orig.apply(self, args);
+    const componentId = boundIds.get(self);
+    stack.push(componentId ? { componentId, hook: key } : { componentId: '', hook: key, viewModel: self });
     try {
       return orig.apply(self, args);
     } finally {
@@ -217,10 +249,11 @@ export function createLeakCheck(deps: LeakCheckDeps) {
       }
       wrapTree(root, seen);
     }
-    for (const root of v1Roots(deps.records())) {
-      const proto = methodOwner(root, 'unbind');
+    for (const record of v1Records(deps.records())) {
+      const proto = methodOwner(record.aurelia.root, 'unbind');
       if (!proto || !V1_CONTROLLER_HOOKS.every((key) => typeof proto[key] === 'function')) continue;
       for (const key of V1_CONTROLLER_HOOKS) patches.wrap(proto, key, v1Around);
+      wrapV1RouteViewModels(patches, record.container, (viewModel) => patches.wrapHooks(viewModel, routeHookAround, V1_ROUTER_HOOKS));
     }
     const target = (self: unknown): 'window' | 'document' | null => (self === win ? 'window' : self === doc ? 'document' : null);
     // window and document normally share EventTarget.prototype; the wrap is per method owner, so a page that overrides one is covered too
@@ -262,6 +295,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
           if (item) {
             const dispose = subscription.dispose;
             subscription.dispose = function (this: unknown, ...rest: unknown[]) {
+              item.dropped = true;
               items.delete(item);
               return dispose.apply(this, rest);
             };
@@ -291,6 +325,8 @@ export function createLeakCheck(deps: LeakCheckDeps) {
     patches.restore();
     step = 'off';
     stack = [];
+    pending = new WeakMap();
+    boundIds = new WeakMap();
     tracked = new WeakMap();
     records = [];
     items = new Set();

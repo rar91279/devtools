@@ -460,6 +460,14 @@ describe('hook leak check on Aurelia 1', () => {
 
   const originalUnbind = V1Controller.prototype.unbind;
 
+  class CompositionEngine {
+    ensureViewModel(context: { viewModel: object }) {
+      return context;
+    }
+    createController() {}
+  }
+  const originalEnsure = CompositionEngine.prototype.ensureViewModel;
+
   function v1Page() {
     const ea = new V1EventAggregator();
     const signaler = { signal() {}, signals: {} as Record<string, unknown[]> };
@@ -469,7 +477,8 @@ describe('hook leak check on Aurelia 1', () => {
     const slot = { children: [] as any[] };
     const ifController: any = { behavior: { attributeName: 'if', liftsContent: true }, isBound: true, viewModel: { view: null, cache: true }, container: { viewSlot: slot } };
     root.view.controllers.push(ifController);
-    const record = { aurelia: { root }, container: { _resolvers: new Map<string, any>([['ea', { strategy: 0, state: ea }], ['signaler', { strategy: 0, state: signaler }]]) }, host: document.body, version: 1 } as any;
+    const engine = new CompositionEngine();
+    const record = { aurelia: { root }, container: { _resolvers: new Map<string, any>([['ea', { strategy: 0, state: ea }], ['signaler', { strategy: 0, state: signaler }], ['engine', { strategy: 0, state: engine }]]) }, host: document.body, version: 1 } as any;
     let time = 1000;
     const leaks = createLeakCheck({
       records: () => [record],
@@ -480,8 +489,8 @@ describe('hook leak check on Aurelia 1', () => {
       pageLog: () => {},
       weakRef: (value) => ({ deref: () => value }),
     });
-    const show = (Type: new () => any, name: string) => {
-      const controller = new V1Controller({ elementName: name }, new Type());
+    const show = (Type: new () => any, name: string, viewModel = new Type()) => {
+      const controller = new V1Controller({ elementName: name }, viewModel);
       const view = { isBound: true, bindings: [], controllers: [controller], controller: null };
       ifController.viewModel.view = view;
       slot.children = [view];
@@ -497,7 +506,14 @@ describe('hook leak check on Aurelia 1', () => {
       if (!cache) ifController.viewModel.view = null;
       time += 1000;
     };
-    return { leaks, show, hide, signaler };
+    /** The router creates the view model through the engine and runs canActivate and activate before its controller exists */
+    const route = (Type: new () => any, name: string) => {
+      const viewModel = engine.ensureViewModel({ viewModel: new Type() }).viewModel as any;
+      viewModel.canActivate?.();
+      viewModel.activate?.();
+      return show(Type, name, viewModel);
+    };
+    return { leaks, show, hide, route, signaler, engine };
   }
 
   it('reports an unbound component that is still alive with its listener and subscription', () => {
@@ -563,6 +579,63 @@ describe('hook leak check on Aurelia 1', () => {
     expect(lookups).toBe(3);
   });
 
+  class V1LeakyPage {
+    activate() {
+      (V1Leaky as any).ea.subscribe('leaky:ping', () => {});
+    }
+  }
+
+  it('attributes a subscription made in activate before the controller exists to the routed component', () => {
+    const p = v1Page();
+    p.leaks.start();
+    p.hide(p.route(V1LeakyPage, 'leaky-page'));
+    p.leaks.next();
+    p.hide(p.route(V1LeakyPage, 'leaky-page'));
+    expect(report(p.leaks.finish(true)).leaked).toEqual([
+      { name: 'leaky-page', className: 'V1LeakyPage', count: 1, removedSecondsAgo: 1, reasons: [{ kind: 'message', channel: 'leaky:ping', hook: 'activate' }] },
+    ]);
+  });
+
+  it('drops what a router hook removes again before the controller binds', () => {
+    const p = v1Page();
+    const noop = () => {};
+    class Tidy {
+      canActivate() {
+        window.addEventListener('resize', noop);
+      }
+      activate() {
+        window.removeEventListener('resize', noop);
+      }
+    }
+    p.leaks.start();
+    p.leaks.next();
+    p.hide(p.route(Tidy, 'tidy-page'));
+    expect(report(p.leaks.finish(true)).leaked.map((row: any) => [row.name, row.reasons])).toEqual([['tidy-page', []]]);
+  });
+
+  it('reports nothing and holds nothing for a routed view model that never binds', () => {
+    const p = v1Page();
+    const noop = () => {};
+    class Cancelled {
+      canActivate() {
+        window.addEventListener('resize', noop);
+        return false;
+      }
+    }
+    p.leaks.start();
+    p.leaks.next();
+    const ref = (() => {
+      const viewModel = p.engine.ensureViewModel({ viewModel: new Cancelled() }).viewModel as Cancelled;
+      viewModel.canActivate();
+      return new WeakRef(viewModel);
+    })();
+    Bun.gc(true);
+    expect(ref.deref()).toBeUndefined();
+    p.hide(p.show(class {}, 'other-panel'));
+    expect(report(p.leaks.finish(true)).leaked).toEqual([{ name: 'other-panel', count: 1, removedSecondsAgo: 1, reasons: [] }]);
+    window.removeEventListener('resize', noop);
+  });
+
   it('puts back Controller.prototype.unbind when the check ends', () => {
     const p = v1Page();
     p.leaks.start();
@@ -570,5 +643,6 @@ describe('hook leak check on Aurelia 1', () => {
     p.leaks.next();
     p.leaks.finish(true);
     expect(V1Controller.prototype.unbind).toBe(originalUnbind);
+    expect(CompositionEngine.prototype.ensureViewModel).toBe(originalEnsure);
   });
 });
