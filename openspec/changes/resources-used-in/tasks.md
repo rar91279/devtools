@@ -23,7 +23,7 @@ TDD: write the failing test first in each group. Every group ends with `bun test
 - [x] 4.3 Measure after: D3 times on the item's last commit (asserted under 50 ms); numbers here next to 1.1.
 - [x] 4.4 User guide and Antora page (Used in and its note).
 - [x] 4.5 Sync spec `resources-tab`; `openspec validate resources-used-in --strict`.
-- [ ] 4.6 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 4.6 Senior Engineer code-quality review; fix should-fix findings. Done (round 24 QA): the should-fix finding (uses in minified Aurelia 1 bundles) fixed in `bfca1cc`.
 - [x] 4.7 `bun run build` so `dist/` is current.
 
 ## Results

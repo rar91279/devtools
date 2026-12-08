@@ -33,5 +33,5 @@ TDD: write the failing test first in each group. Every group ends with `bun test
   After: Aurelia 2 0 of 25, Aurelia 1 0 of 5 missing rows; burst hook 4001, panel 4001 (stream dropped 3503), 0 rows short.
 - [x] 5.2 E2E (open-in-editor-devtools 15 of 15 in a 53-test run with errors, inspector-devtools, components, panel-components-live; one errors.spec Aurelia 1 hook-only flake at detection, 3 of 3 green on rerun; timeline, timeline-navigation, timeline-long-list, timeline-store-links 24 of 24; v1 code not touched): `open-in-editor-devtools` hook test 15 of 15; `timeline`, `timeline-navigation-devtools`, `errors`, `inspector-devtools`, `components` specs green; Aurelia 1 specs three times if 4.2 touched v1 code.
 - [x] 5.3 Sync specs `component-tree-ui`, `timeline-tab-ui`, `component-inspector`; `openspec validate round-23-leftovers --strict`.
-- [ ] 5.4 Senior Engineer code-quality review; fix should-fix findings.
-- [ ] 5.5 `bun run build` so `dist/` is current.
+- [x] 5.4 Senior Engineer code-quality review; fix should-fix findings. Done (round 24 QA): approved, three findings, none to fix.
+- [x] 5.5 `bun run build` so `dist/` is current. Done (round 24 QA): built after the QA run.

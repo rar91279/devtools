@@ -31,5 +31,5 @@ TDD: write the failing test first in each group. Every group ends with `bun test
 - [x] 4.1 User guide and Antora page: the hover and Reveal in Elements on element values.
 - [x] 4.2 E2E: `inspector-devtools`, `overlay`, `property-watch` specs green.
 - [x] 4.3 Sync specs `component-inspector`, `component-overlay`; `openspec validate element-value-reveal --strict`.
-- [ ] 4.4 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 4.4 Senior Engineer code-quality review; fix should-fix findings. Done (round 24 QA): approved; the two should-fix findings (hover through the highlight service, Reveal clears the box) fixed in `40f114d`.
 - [x] 4.5 `bun run build` so `dist/` is current.

@@ -18,7 +18,7 @@ TDD: write the failing test first in each group. Every group ends with `bun test
 - [x] 3.2 User guide and Antora page (Timeline Events layer and Watch section).
 - [x] 3.3 E2E: `timeline`, `property-watch`, `property-watch-devtools` specs green.
 - [x] 3.4 Sync specs `timeline-recording`, `timeline-tab-ui`; `openspec validate watched-changes-timeline --strict`.
-- [ ] 3.5 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 3.5 Senior Engineer code-quality review; fix should-fix findings. Done (round 24 QA): approved, three findings, none to fix.
 - [x] 3.6 `bun run build` so `dist/` is current.
 
 ## Results

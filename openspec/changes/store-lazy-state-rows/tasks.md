@@ -30,5 +30,5 @@ TDD: write the failing test first in each group. Every group ends with `bun test
   - `store-devtools` 11/11 (new: the big list opens group by group down to one item and find reaches it), `timeline-store-links-devtools` and `store.spec` green; the Aurelia 1 tests of both devtools specs 9/9 (three runs each). The budget e2e failed after the fixture change: it dispatched before the hook had attached to the store (attached on the Store tab's first read), so it now opens the Store tab first.
   - Found on the way and fixed (`dd185a1`): a big head record whose state was fetched after it arrived showed its rows without Find in state and the size line until reselected (`showFind` getter over an unobserved `in` check).
 - [x] 4.3 Sync spec `store-tab`; `openspec validate store-lazy-state-rows --strict`.
-- [ ] 4.4 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 4.4 Senior Engineer code-quality review; fix should-fix findings. Done (round 24 QA): approved, two findings, none to fix.
 - [x] 4.5 `bun run build` so `dist/` is current.
