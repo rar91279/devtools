@@ -416,4 +416,20 @@ describe('Repeat context of an element inside an Aurelia 1 repeat view', () => {
     const rows = hooks.getOverrideContextForNode(views[1].firstChild).properties;
     expect(rows.map((row: any) => [row.name, row.value])).toEqual([['message', 'b'], ['$index', 1]]);
   });
+
+  it('gives the with values of an element inside a with view', () => {
+    document.body.innerHTML = '';
+    const appOc = { bindingContext: { address: null as any }, parentOverrideContext: null };
+    const address = { street: 'Main' };
+    appOc.bindingContext.address = address;
+    const host = document.body.appendChild(document.createElement('div'));
+    const p = host.appendChild(document.createElement('p'));
+    const view = { bindingContext: address, overrideContext: { bindingContext: address, parentOverrideContext: appOc }, firstChild: p, lastChild: p };
+    const anchor: any = host.appendChild(document.createComment('anchor'));
+    anchor.viewSlot = { children: [view] };
+    anchor.au = { with: { viewModel: { value: address, viewSlot: { children: [view] } } } };
+    const hooks = install(undefined as any).hooks as any;
+    const rows = hooks.getOverrideContextForNode(p).properties;
+    expect(rows.map((row: any) => [row.name, row.value])).toEqual([['street', 'Main']]);
+  });
 });
