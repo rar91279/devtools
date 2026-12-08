@@ -516,6 +516,41 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
+  test('Timeline and Router History give a link click and Back their trigger', async () => {
+    const app = await openV1(context);
+    const panel = await openPanel(port);
+    await showTab(panel, 'Timeline');
+    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
+    await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording)).toBe(true);
+    await app.locator('a.nav-about').click();
+    await expect(app.locator('p.about-page')).toBeVisible();
+    await app.locator('a.nav-user').click();
+    await expect(app.locator('p.user-detail')).toHaveText('User 1');
+    await app.goBack();
+    await expect(app.locator('p.about-page')).toBeVisible();
+
+    const titles = () => panel.eval<string[]>(`[...document.querySelectorAll('#panel-timeline [role=option] .timeline-title')].map((t) => t.textContent.trim())`);
+    await expect.poll(async () => (await titles()).filter((t) => t.startsWith('Navigated to')), { timeout: 10000 }).toEqual(['Navigated to /about', 'Navigated to /users/1', 'Navigated to /about']);
+    const triggerOf = async (index: number) => {
+      await panel.eval(`([...document.querySelectorAll('#panel-timeline [role=option]')].filter((o) => o.querySelector('.timeline-title').textContent.trim().startsWith('Navigated to'))[${index}].click(), true)`);
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-timeline .timeline-detail')?.innerText ?? ''`)).toContain('Trigger');
+      return panel.eval<string>(`document.querySelector('#panel-timeline .timeline-detail').innerText.match(/Trigger\\W*(link or code|back or forward)/)?.[1] ?? ''`);
+    };
+    expect(await triggerOf(2)).toBe('link or code');
+    expect(await triggerOf(1)).toBe('link or code');
+    expect(await triggerOf(0)).toBe('back or forward');
+
+    await showTab(panel, 'Router');
+    await showTab(panel, 'History');
+    const starts = `[...document.querySelectorAll('#panel-history [role="listitem"]')].map((row) => row.textContent.replace(/\\s+/g, ' ').trim()).filter((t) => / start /.test(t))`;
+    await expect.poll(() => panel.eval<string[]>(starts), { timeout: 10000 }).toEqual([
+      expect.stringMatching(/#\d+ start about api$/),
+      expect.stringMatching(/#\d+ start users\/1 api$/),
+      expect.stringMatching(/#\d+ start about popstate$/),
+    ]);
+    panel.close();
+  });
+
   test('Router lists the v1 routes with the redirect, navigates and records History with the redirect', async () => {
     const app = await openV1(context);
     const panel = await openPanel(port);
