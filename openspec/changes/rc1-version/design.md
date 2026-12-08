@@ -22,3 +22,11 @@ Settings footer: `Aurelia DevTools 2.0.0-rc.1` (today's form, the version part f
 
 - `npm version 2.0.0-rc.1` is valid semver; the workflows call it with the full string, which stays correct.
 - The Antora site or README may print the version; item 8 checks.
+
+## Build notes
+
+- The version block lives in one place, `scripts/set-version.mjs`, called by `prepare-release.sh` and both workflows instead of three copies of `npm version` plus `node -e`. It writes `package.json` itself, so `npm version` is gone; `version_name` is placed right after `version`. `tests/set-version.spec.ts` runs it against temp copies (task 2.1).
+- The deploy workflow refuses any `-` suffix (not only `-rc.`), since no other pre-release form is valid for this project.
+- `prepare-release.sh` also compares `version_name || version` with `package.json`, suggests `X.Y.Z-rc.1`, and says to mark an RC as pre-release in its next steps.
+- The two footer e2e checks (`aurelia1-devtools`, `performance-track-devtools`) matched `X.Y.Z` only; they now expect the version the built `dist/manifest.json` names (`builtVersion()` in `e2e/helpers/devtools-cdp.ts`).
+- `openspec/specs/devtools-settings` names the `version_name` source for the footer.

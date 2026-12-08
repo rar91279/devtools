@@ -1617,7 +1617,7 @@ panel the groups sit in two columns.
 | Editor: Project root, Open with, URL template | empty, JetBrains IDEs | Where Open in editor finds your files and which editor opens them. See [Open in editor](#open-in-editor). |
 
 The page ends with a muted line naming the extension version, for example
-"Aurelia DevTools 2.0.0", "Aurelia 2 on this page" (or 1) once Aurelia is
+"Aurelia DevTools 2.0.0-rc.1" (a release candidate shows its full name), "Aurelia 2 on this page" (or 1) once Aurelia is
 detected, and the link **User guide** to this guide.
 
 ### Track updates

@@ -62,7 +62,7 @@ The panel's Settings page SHALL show a "Components tree" fieldset after the chec
 - **THEN** there is no "Components tree" fieldset
 
 ### Requirement: About line in the settings
-The Settings page SHALL end with a muted `.settings-about` line showing "Aurelia DevTools <version>" from `chrome.runtime.getManifest().version` (read by the debug host, empty when the extension context is gone) and, once Aurelia is detected, "Aurelia <n> on this page". It SHALL end with the link "User guide" to the user guide, opened in a new tab.
+The Settings page SHALL end with a muted `.settings-about` line showing "Aurelia DevTools <version>" from the manifest `version_name` when present, else `version` (read by the debug host, empty when the extension context is gone) and, once Aurelia is detected, "Aurelia <n> on this page". It SHALL end with the link "User guide" to the user guide, opened in a new tab.
 
 #### Scenario: Versions shown [unit]
 - **WHEN** the manifest version is 2.0.0, Aurelia 2 is detected and the page is open

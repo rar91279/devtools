@@ -90,16 +90,8 @@ workflow_dispatch:
 ### Manual Process
 
 ```bash
-# 1. Update versions
-npm version 1.2.3 --no-git-tag-version
-
-# 2. Update manifest.json version
-node -e "
-  const fs = require('fs');
-  const manifest = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
-  manifest.version = '1.2.3';
-  fs.writeFileSync('manifest.json', JSON.stringify(manifest, null, 2) + '\n');
-"
+# 1-2. Update package.json and manifest.json (X.Y.Z or X.Y.Z-rc.N)
+node scripts/set-version.mjs 1.2.3
 
 # 3. Run quality checks
 bun run lint
@@ -160,10 +152,21 @@ We follow [semantic versioning](https://semver.org/):
 
 ### Version Synchronization
 
-The deployment system automatically ensures:
-- `package.json` version matches `manifest.json` version
-- Build artifacts contain the correct version
-- Git tags match the deployed version
+`scripts/set-version.mjs` (used by the release script and both workflows) writes the version pair:
+- `package.json` holds the full version, `X.Y.Z` or `X.Y.Z-rc.N`
+- `manifest.json` `version` holds only `X.Y.Z`, because Chrome accepts only dot-separated numbers there
+- `manifest.json` `version_name` holds `X.Y.Z-rc.N` for a release candidate and is removed for a final release; the Settings footer shows it when present
+
+| Release | `package.json` | `manifest.json` `version` | `manifest.json` `version_name` |
+|---|---|---|---|
+| `2.0.0-rc.1` | `2.0.0-rc.1` | `2.0.0` | `2.0.0-rc.1` |
+| `2.0.0` | `2.0.0` | `2.0.0` | none |
+
+### Pre-releases
+
+Tag pre-releases vX.Y.Z-rc.N and mark them as pre-release on GitHub. The store workflow skips them; build and zip them locally.
+
+A manual run of the deploy workflow refuses a version with a pre-release suffix. The final `X.Y.Z` must be higher than any number already uploaded to the store, which is why release candidates are never uploaded.
 
 ### Version Strategy
 

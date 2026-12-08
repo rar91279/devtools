@@ -1696,6 +1696,8 @@ Copy: Settings footer `Aurelia DevTools 2.0.0-rc.1` (today's form with the `vers
 Files: `package.json`, `manifest.json`, `scripts/prepare-release.sh`, `.github/workflows/chrome-store-deploy.yml`, `prepare-release.yml`, `docs/deployment.md` (pre-release section), `src/sidebar/sidebar-debug-host.ts` (the footer reads `getManifest().version_name ?? version`) and its test; spec `release-packaging` (new).
 Acceptance (binding: `openspec/changes/rc1-version`): unit: the footer shows `version_name` when present, else `version`; a shell check (`bash -n` and a dry run with `2.0.0-rc.1` and `2.0.0` against a temp copy) writes the expected `version`/`version_name` pairs; `dist/manifest.json` has `"version": "2.0.0"` and `"version_name": "2.0.0-rc.1"`; Chrome loads the unpacked build (the e2e harness does).
 
+Status 2026-12-08 (built): `package.json` `2.0.0-rc.1`, `manifest.json` `version` `2.0.0` with `version_name` `2.0.0-rc.1`; one version script `scripts/set-version.mjs` for the release script and both workflows; the deploy job skips GitHub pre-releases and refuses a manual pre-release version; the Settings footer shows `version_name`. Nothing tagged, pushed or uploaded. Build notes in `openspec/changes/rc1-version/design.md`.
+
 ### 7. `store-listing-and-privacy` (S-M) - RC1 release preparation
 
 Why: the store needs a description, screenshots and a justification per permission, and the privacy policy contradicts the manifest; an unused permission is a store rejection risk.
