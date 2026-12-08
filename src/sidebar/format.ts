@@ -104,13 +104,18 @@ export function propertyMatches(row: Filterable, query: string): boolean {
   return ownMatch(row, query) || (!!row.isExpanded && !!row.expandedValue?.properties?.some((child) => child && propertyMatches(child, query)));
 }
 
+function segmentOf(property: Property, parentKind: string | undefined): ConsolePathSegment {
+  if (parentKind === 'array') return Number(property.name);
+  const entry = (parentKind === 'map' || parentKind === 'set') && property.debugId !== undefined ? /^\[(\d+)\]$/.exec(property.name) : null;
+  return entry ? { entry: Number(entry[1]), id: property.debugId! } : property.name;
+}
+
 /** With a lower-cased query, rows kept only for a matching child show just their matching children. */
 export function flattenProperties(properties: Property[] | undefined, depth = 0, parent?: Property, parentPath: ConsolePathSegment[] = [], query = ''): PropertyRow[] {
   const rows: PropertyRow[] = [];
   for (const property of properties ?? []) {
     if (!property || (query && !propertyMatches(property, query))) continue;
-    const inArray = parent?.type === 'array' || parent?.groupOf === 'array';
-    const path = property.type === 'group' ? parentPath : [...parentPath, inArray ? Number(property.name) : property.name];
+    const path = property.type === 'group' ? parentPath : [...parentPath, segmentOf(property, parent?.groupOf ?? parent?.type)];
     rows.push({ property, depth, path, parent });
     if (property.isExpanded && property.expandedValue?.properties?.length) {
       const childQuery = query && !ownMatch(property, query) ? query : '';
@@ -123,6 +128,7 @@ export function flattenProperties(properties: Property[] | undefined, depth = 0,
 /** `<counter>` + ['items', 0, 'name'] -> `<counter>.items[0].name`; a prefix ending in a space takes the first key bare. */
 export function formatPath(prefix: string, path: ConsolePathSegment[]): string {
   return path.reduce<string>((label, key, i) => {
+    if (typeof key === 'object') return `${label}[${key.entry}]`;
     if (typeof key === 'number') return `${label}[${key}]`;
     return i === 0 && /\s$/.test(label) ? label + key : `${label}.${key}`;
   }, prefix);

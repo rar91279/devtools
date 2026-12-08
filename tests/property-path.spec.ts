@@ -1,4 +1,4 @@
-import { describe, it, expect, mock } from 'bun:test';
+import { describe, it, expect, mock, spyOn } from 'bun:test';
 import { createPropertyPaths } from '@/hook/property-path';
 
 function setup(viewModel: Record<string, any> | null) {
@@ -86,9 +86,8 @@ describe('hook property paths', () => {
       expect(paths.addPropertyEntry('aui-1', ['user'], 'role', 'y')).toEqual({ error: 'A property named role already exists' });
     });
 
-    it('refuses a Map target and names a missing target', () => {
-      const { paths } = setup({ lookup: new Map() });
-      expect(paths.addPropertyEntry('aui-1', ['lookup'], 'a', 1)).toEqual({ error: 'This value cannot be changed here' });
+    it('names a missing target', () => {
+      const { paths } = setup({});
       expect(paths.addPropertyEntry('aui-1', ['gone', 0], null, 1)).toEqual({ error: 'The value at gone[0] is no longer there' });
     });
   });
@@ -122,6 +121,114 @@ describe('hook property paths', () => {
       const { paths } = setup({ count: 1, frozen: Object.freeze({ a: 1 }) });
       expect(paths.deletePropertyEntry('aui-1', ['count'])).toEqual({ error: 'This value cannot be changed here' });
       expect(paths.deletePropertyEntry('aui-1', ['frozen', 'a'])).toEqual({ error: 'This value cannot be changed here' });
+    });
+  });
+
+  describe('Map and Set entries', () => {
+    function entries(viewModel: Record<string, any>) {
+      const shown = new Map<number, { owner: unknown; key: unknown }>();
+      const paths = createPropertyPaths({ getController: () => ({ viewModel }), setPropertyById: mock(), resolveEntry: (id) => shown.get(id) ?? null });
+      const show = (id: number, owner: unknown, key: unknown) => shown.set(id, { owner, key });
+      return { paths, show };
+    }
+
+    it('edits a Map entry value through Map.prototype.set with the original key', () => {
+      const roleCounts = new Map([['user', 1], ['admin', 2]]);
+      const set = spyOn(roleCounts, 'set');
+      const { paths, show } = entries({ roleCounts });
+      show(7, roleCounts, 'admin');
+      expect(paths.setPropertyPath('aui-1', ['roleCounts', { entry: 1, id: 7 }, 'value'], 5)).toEqual({ ok: true });
+      expect(set).toHaveBeenCalledWith('admin', 5);
+      expect([...roleCounts]).toEqual([['user', 1], ['admin', 5]]);
+    });
+
+    it('matches object keys by identity', () => {
+      const a = { id: 1 };
+      const b = { id: 1 };
+      const byKey = new Map([[a, 'x'], [b, 'y']]);
+      const { paths, show } = entries({ byKey });
+      show(3, byKey, b);
+      expect(paths.setPropertyPath('aui-1', ['byKey', { entry: 1, id: 3 }, 'value'], 'z')).toEqual({ ok: true });
+      expect(byKey.get(a)).toBe('x');
+      expect(byKey.get(b)).toBe('z');
+    });
+
+    it('answers no longer there and writes nothing when the key is gone, the id is unknown or belongs to another Map', () => {
+      const roleCounts = new Map([['user', 1], ['admin', 2], ['guest', 3]]);
+      const other = new Map([['guest', 9]]);
+      const { paths, show } = entries({ roleCounts });
+      show(4, roleCounts, 'owner');
+      show(5, other, 'guest');
+      const gone = { error: 'The value at roleCounts[2].value is no longer there' };
+      expect(paths.setPropertyPath('aui-1', ['roleCounts', { entry: 2, id: 4 }, 'value'], 0)).toEqual(gone);
+      expect(paths.setPropertyPath('aui-1', ['roleCounts', { entry: 2, id: 99 }, 'value'], 0)).toEqual(gone);
+      expect(paths.setPropertyPath('aui-1', ['roleCounts', { entry: 2, id: 5 }, 'value'], 0)).toEqual(gone);
+      expect(paths.deletePropertyEntry('aui-1', ['roleCounts', { entry: 2, id: 4 }])).toEqual({ error: 'The value at roleCounts[2] is no longer there' });
+      expect([...roleCounts.values()]).toEqual([1, 2, 3]);
+    });
+
+    it('refuses a plain step into a Map or Set, an edited key or Set item and a frozen Map', () => {
+      const lookup = new Map([['a', 1]]);
+      const items = new Set(['x']);
+      const frozen = Object.freeze(new Map([['a', 1]]));
+      const { paths, show } = entries({ lookup, items, frozen });
+      show(1, lookup, 'a');
+      show(2, items, 'x');
+      show(3, frozen, 'a');
+      const refused = { error: 'This value cannot be changed here' };
+      expect(paths.setPropertyPath('aui-1', ['lookup', 'a'], 2)).toEqual(refused);
+      expect(paths.setPropertyPath('aui-1', ['items', 0], 2)).toEqual(refused);
+      expect(paths.setPropertyPath('aui-1', ['lookup', { entry: 0, id: 1 }, 'key'], 'b')).toEqual(refused);
+      expect(paths.setPropertyPath('aui-1', ['items', { entry: 0, id: 2 }], 'y')).toEqual(refused);
+      expect(paths.setPropertyPath('aui-1', ['frozen', { entry: 0, id: 3 }, 'value'], 2)).toEqual(refused);
+      expect(paths.deletePropertyEntry('aui-1', ['lookup', 'a'])).toEqual(refused);
+    });
+
+    it('edits inside an object value of a Map entry and of a Set item', () => {
+      const user = { name: 'A' };
+      const users = new Map([['u1', user]]);
+      const picked = new Set([user]);
+      const { paths, show } = entries({ users, picked });
+      show(1, users, 'u1');
+      show(2, picked, user);
+      expect(paths.setPropertyPath('aui-1', ['users', { entry: 0, id: 1 }, 'value', 'name'], 'B')).toEqual({ ok: true });
+      expect(paths.setPropertyPath('aui-1', ['picked', { entry: 0, id: 2 }, 'name'], 'C')).toEqual({ ok: true });
+      expect(user.name).toBe('C');
+    });
+
+    it('adds a Map entry through set, replacing the value of an existing key', () => {
+      const roleCounts = new Map([['admin', 2]]);
+      const set = spyOn(roleCounts, 'set');
+      const { paths } = entries({ roleCounts });
+      expect(paths.addPropertyEntry('aui-1', ['roleCounts'], 'owner', 1)).toEqual({ ok: true });
+      expect(paths.addPropertyEntry('aui-1', ['roleCounts'], 'admin', 7)).toEqual({ ok: true });
+      expect(set.mock.calls).toEqual([['owner', 1], ['admin', 7]]);
+      expect([...roleCounts]).toEqual([['admin', 7], ['owner', 1]]);
+    });
+
+    it('deletes a Map entry by its original key', () => {
+      const key = { id: 1 };
+      const byKey = new Map<unknown, number>([[{ id: 1 }, 1], [key, 2]]);
+      const remove = spyOn(byKey, 'delete');
+      const { paths, show } = entries({ byKey });
+      show(8, byKey, key);
+      expect(paths.deletePropertyEntry('aui-1', ['byKey', { entry: 1, id: 8 }])).toEqual({ ok: true });
+      expect(remove).toHaveBeenCalledWith(key);
+      expect(byKey.size).toBe(1);
+      expect(byKey.has(key)).toBe(false);
+    });
+
+    it('adds and deletes a Set item through add and delete', () => {
+      const tags = new Set(['a']);
+      const add = spyOn(tags, 'add');
+      const remove = spyOn(tags, 'delete');
+      const { paths, show } = entries({ tags });
+      expect(paths.addPropertyEntry('aui-1', ['tags'], null, 'x')).toEqual({ ok: true });
+      show(2, tags, 'x');
+      expect(paths.deletePropertyEntry('aui-1', ['tags', { entry: 1, id: 2 }])).toEqual({ ok: true });
+      expect(add).toHaveBeenCalledWith('x');
+      expect(remove).toHaveBeenCalledWith('x');
+      expect([...tags]).toEqual(['a']);
     });
   });
 });

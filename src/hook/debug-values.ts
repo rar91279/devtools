@@ -193,7 +193,7 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
     let index = 0;
     source.forEach((item, key) => {
       if (index >= start && index < end) {
-        properties.push(groupOf === "map" ? mapEntryToDebugInfo(source, key, item, index) : setValueOnDebugInfo({ name: `[${index}]` }, item, source, { canEdit: false }));
+        properties.push(groupOf === "map" ? mapEntryToDebugInfo(source, key, item, index) : setValueOnDebugInfo({ name: `[${index}]` }, item, source, { canEdit: false, entryKey: item }));
       }
       index += 1;
     });
@@ -218,6 +218,7 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
         displayValue: preview,
         expandableValue: entryObject,
         canEdit: false,
+        entryKey,
       }
     );
   }
@@ -233,12 +234,7 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
     );
     properties.push(keyInfo);
 
-    const valueInfo = setValueOnDebugInfo(
-      { name: "value" },
-      entryObject.value,
-      entryObject,
-      { canEdit: false }
-    );
+    const valueInfo = setValueOnDebugInfo({ name: "value" }, entryObject.value, entryObject);
     properties.push(valueInfo);
 
     return { properties };
@@ -378,6 +374,7 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
           instance: storedInstance,
           expandableValue: expandableValue,
           root: reading?.root,
+          ...("entryKey" in overrides ? { entry: { key: overrides.entryKey } } : {}),
         },
         debugInfo
       );

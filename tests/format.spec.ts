@@ -126,6 +126,18 @@ describe('format helpers', () => {
       expect(rows.map((r) => r.path)).toEqual([['items'], ['items'], ['items'], ['items', 150]]);
     });
 
+    it('gives Map entries and Set items an entry segment with their row id, under groups too, and keeps size and the value child by name', () => {
+      const entry = (n: number, debugId: number, children?: any[]) => ({ name: `[${n}]`, value: 'k => v', type: 'object', debugId, ...(children ? { isExpanded: true, expandedValue: { properties: children } } : {}) });
+      const rows = flattenProperties([
+        { name: 'roles', value: 'Map(2)', type: 'map', isExpanded: true, expandedValue: { properties: [{ name: 'size', value: 2, type: 'number', debugId: 1 }, entry(0, 2, [{ name: 'value', value: 1, type: 'number', debugId: 4 }])] } },
+        { name: 'tags', value: 'Set(1)', type: 'set', isExpanded: true, expandedValue: { properties: [{ name: '[0 … 99]', value: '', type: 'group', groupOf: 'set', isExpanded: true, expandedValue: { properties: [entry(0, 3)] } }] } },
+      ]);
+      expect(rows.map((r) => r.path)).toEqual([
+        ['roles'], ['roles', 'size'], ['roles', { entry: 0, id: 2 }], ['roles', { entry: 0, id: 2 }, 'value'],
+        ['tags'], ['tags'], ['tags', { entry: 0, id: 3 }],
+      ]);
+    });
+
     it('keeps top-level rows at depth zero', () => {
       const rows = flattenProperties([
         { name: 'a', value: 1, type: 'number' },
@@ -205,6 +217,10 @@ describe('formatPath', () => {
   it('joins keys with dots and indices with brackets after a prefix', () => {
     expect(formatPath('<counter>', ['items', 0, 'name'])).toBe('<counter>.items[0].name');
     expect(formatPath('<counter>', [])).toBe('<counter>');
+  });
+
+  it('shows a Map entry or Set item segment by its position', () => {
+    expect(formatPath('<board>', ['roleCounts', { entry: 2, id: 9 }, 'value'])).toBe('<board>.roleCounts[2].value');
   });
 
   it('starts without a dot after a prefix that ends in a separator', () => {

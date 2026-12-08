@@ -28,6 +28,11 @@ export const isCspBlock = (error: unknown): boolean => error instanceof EvalErro
 
 function step(value: any, key: ConsolePathSegment): unknown {
   if (value === null || value === undefined) return MISSING;
+  if (typeof key === 'object') {
+    const items = value instanceof Map || value instanceof Set ? [...value] : [];
+    if (key.entry >= items.length) return MISSING;
+    return value instanceof Map ? { key: items[key.entry][0], value: items[key.entry][1] } : items[key.entry];
+  }
   if (value instanceof Map) return value.has(key) ? value.get(key) : MISSING;
   if (value instanceof Set) {
     const items = [...value];

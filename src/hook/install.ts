@@ -240,7 +240,11 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     ...timers,
   });
   const watcher = createWatcher({ getController: getControllerByInstanceId, emit: stream.emit, sanitize: (value) => sanitizeForTransport(value) });
-  const propertyPaths = createPropertyPaths({ getController: getControllerByInstanceId, setPropertyById: watcher.setPropertyById });
+  const resolveEntry = (id: number) => {
+    const shown = debugValueLookup[id];
+    return shown?.entry ? { owner: shown.instance, key: shown.entry.key } : null;
+  };
+  const propertyPaths = createPropertyPaths({ getController: getControllerByInstanceId, setPropertyById: watcher.setPropertyById, resolveEntry });
   const pageLog = createPageLog();
   const propertyWatch = createPropertyWatch({ getController: getControllerByInstanceId, isSelfWrite: watcher.isSelfWrite, pageLog, onChange: timeline.recordChange });
   const valueNode = (id: number): Node | null => {

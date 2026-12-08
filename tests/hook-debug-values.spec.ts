@@ -97,4 +97,32 @@ describe('hook debug value lookup', () => {
     expect(hooks.getExpandedDebugValueForId(123456)).toBeNull();
     expect(hooks.copyValueForId(123456)).toBeNull();
   });
+
+  describe('Map and Set entry writes', () => {
+    const expand = (id: number) => hooks.getExpandedDebugValueForId(id)!.properties as any[];
+
+    it('edits a Map entry value by the shown row and makes only that value editable', () => {
+      const roleCounts = new Map<unknown, number>([['user', 1], ['admin', 2]]);
+      const { el } = component('role-board', { roleCounts });
+      const info = read(el);
+      const entry = expand(row(el, 'roleCounts').debugId)[2];
+      const [key, value] = expand(entry.debugId);
+      expect([entry.canEdit, key.canEdit, value.canEdit]).toEqual([false, false, true]);
+      expect(hooks.setPropertyPath(info.instanceId, ['roleCounts', { entry: 1, id: entry.debugId }, 'value'], 5)).toEqual({ ok: true });
+      expect(roleCounts.get('admin')).toBe(5);
+      roleCounts.delete('admin');
+      expect(hooks.setPropertyPath(info.instanceId, ['roleCounts', { entry: 1, id: entry.debugId }, 'value'], 6)).toEqual({ error: 'The value at roleCounts[1].value is no longer there' });
+      expect(roleCounts.has('admin')).toBe(false);
+    });
+
+    it('deletes a Set item by the shown row', () => {
+      const tags = new Set(['a', 'b']);
+      const { el } = component('tag-board', { tags });
+      const info = read(el);
+      const item = expand(row(el, 'tags').debugId)[2];
+      expect(item.canEdit).toBe(false);
+      expect(hooks.deletePropertyEntry(info.instanceId, ['tags', { entry: 1, id: item.debugId }])).toEqual({ ok: true });
+      expect([...tags]).toEqual(['a']);
+    });
+  });
 });

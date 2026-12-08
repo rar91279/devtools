@@ -584,7 +584,7 @@ export class SidebarDebugHost {
     return this.evalHook<SetPropertyResult>('setPropertyPath', componentId, path, value).then((r) => r ?? { error: 'DevTools hook not available' });
   }
 
-  addPropertyEntry(componentId: string, path: ConsolePathSegment[], key: string | null, value: unknown): Promise<SetPropertyResult> {
+  addPropertyEntry(componentId: string, path: ConsolePathSegment[], key: unknown, value: unknown): Promise<SetPropertyResult> {
     return this.evalHook<SetPropertyResult>('addPropertyEntry', componentId, path, key, value).then((r) => r ?? { error: 'DevTools hook not available' });
   }
 
@@ -1498,7 +1498,7 @@ export class SidebarDebugHost {
     return withinTimeout(this.evalHook<StoreCommandResult>('storeImport', name, json).then(orUnavailable));
   }
 
-  storeEditState(name: string, path: ConsolePathSegment[], value: unknown): Promise<StoreCommandResult> {
+  storeEditState(name: string, path: Array<string | number>, value: unknown): Promise<StoreCommandResult> {
     return withinTimeout(this.evalHook<StoreCommandResult>('storeEditState', name, path, value).then(orUnavailable));
   }
 

@@ -395,7 +395,9 @@ export class StoreTab {
     return this.timeTravel && this.selectedIndex !== this.currentIndex ? 'Jump to this row to edit its state.' : '';
   }
 
-  readonly editState = async (path: ConsolePathSegment[], value: unknown): Promise<StoreCommandResult> => {
+  readonly editState = async (segments: ConsolePathSegment[], value: unknown): Promise<StoreCommandResult> => {
+    const path = segments.filter((key): key is string | number => typeof key !== 'object');
+    if (path.length !== segments.length) return { error: 'This value cannot be changed here' };
     const result = await this.debugHost.storeEditState(this.storeName!, path, value);
     if (isHookCallError(result)) return result;
     this.announcer.announce(`Page state changed: ${statePath(path)}`);

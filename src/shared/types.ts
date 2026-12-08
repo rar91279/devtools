@@ -101,7 +101,7 @@ export interface AureliaHooks {
   unwatchComponent?: (componentId: string) => boolean;
   setPropertyById?: (componentId: string, name: string, value: unknown) => SetPropertyResult;
   setPropertyPath?(componentId: string, path: ConsolePathSegment[], value: unknown): SetPropertyResult;
-  addPropertyEntry?(componentId: string, path: ConsolePathSegment[], key: string | null, value: unknown): SetPropertyResult;
+  addPropertyEntry?(componentId: string, path: ConsolePathSegment[], key: unknown, value: unknown): SetPropertyResult;
   deletePropertyEntry?(componentId: string, path: ConsolePathSegment[]): SetPropertyResult;
   highlight?: (req: HighlightRequest) => boolean;
   highlightValue?(debugId: number | null): boolean;
@@ -143,7 +143,7 @@ export interface AureliaHooks {
   storeReset?(name: string): StoreCommandResult;
   storeDispatch?(name: string, json: string, action?: string): StoreCommandResult;
   storeImport?(name: string, json: string): StoreCommandResult;
-  storeEditState?(name: string, path: ConsolePathSegment[], value: unknown): StoreCommandResult;
+  storeEditState?(name: string, path: Array<string | number>, value: unknown): StoreCommandResult;
   configureStoreLog?(config: { recording?: boolean }): StoreCommandResult;
   selectConsoleReference?(componentId: string): ConsoleSlots;
   getConsoleReferences?(): ConsoleSlots;
@@ -598,7 +598,12 @@ export type SetPropertyResult = { ok: true } | HookCallError;
 
 // console-references
 export type ConsoleSlots = Array<string | null>;
-export type ConsolePathSegment = string | number;
+/** A Map entry or Set item: its position for messages and the debug id of the row that holds its original key */
+export interface EntrySegment {
+  entry: number;
+  id: number;
+}
+export type ConsolePathSegment = string | number | EntrySegment;
 export type ConsoleLogTarget =
   | { kind: 'component'; componentId: string }
   | { kind: 'context'; componentId: string }

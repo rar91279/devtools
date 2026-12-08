@@ -1,4 +1,4 @@
-import type { ConsolePathSegment, HookCallError, ReduxConnectionRecord, StoreActionRecord, StoreCommandResult, StoreSnapshot } from '../shared/types';
+import type { HookCallError, ReduxConnectionRecord, StoreActionRecord, StoreCommandResult, StoreSnapshot } from '../shared/types';
 import type { AppRecord } from './apps';
 import { storeLabel, type PerformanceTrack } from './performance-track';
 import { timelineClock, type Timeline } from './timeline';
@@ -30,7 +30,7 @@ export interface StoreInspector {
   storeReset(name: string): StoreCommandResult;
   storeDispatch(name: string, json: string, action?: string): StoreCommandResult;
   storeImport(name: string, json: string): StoreCommandResult;
-  storeEditState(name: string, path: ConsolePathSegment[], value: unknown): StoreCommandResult;
+  storeEditState(name: string, path: Array<string | number>, value: unknown): StoreCommandResult;
   configureStoreLog(config: { recording?: boolean }): StoreCommandResult;
   attachAll(): void;
 }

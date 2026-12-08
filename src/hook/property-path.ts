@@ -1,15 +1,23 @@
-import type { ConsolePathSegment, SetPropertyResult } from '../shared/types';
+import type { ConsolePathSegment, EntrySegment, SetPropertyResult } from '../shared/types';
 
 export interface PropertyPathDeps {
   getController: (componentId: string) => any;
   setPropertyById: (componentId: string, name: string, value: unknown) => SetPropertyResult;
+  /** The collection and original key (or Set item) of the row a debug id was shown in */
+  resolveEntry?: (id: number) => { owner: unknown; key: unknown } | null;
 }
 
 const REFUSED = { error: 'This value cannot be changed here' };
-const label = (path: ConsolePathSegment[]) => path.map((key, i) => (typeof key === 'number' ? `[${key}]` : i ? `.${key}` : key)).join('');
+const OK = { ok: true as const };
+const label = (path: ConsolePathSegment[]) =>
+  path.map((key, i) => (typeof key === 'object' ? `[${key.entry}]` : typeof key === 'number' ? `[${key}]` : i ? `.${key}` : key)).join('');
 const missing = (path: ConsolePathSegment[]) => ({ error: `The value at ${label(path)} is no longer there` });
 const isObject = (value: unknown): value is Record<PropertyKey, any> => value !== null && (typeof value === 'object' || typeof value === 'function');
-const isLocked = (value: object) => value instanceof Map || value instanceof Set || !Object.isExtensible(value);
+const isCollection = (value: unknown): value is Map<unknown, unknown> | Set<unknown> => value instanceof Map || value instanceof Set;
+
+class MapEntry {
+  constructor(readonly map: Map<unknown, unknown>, readonly key: unknown) {}
+}
 
 function descriptorOf(target: object, key: PropertyKey): PropertyDescriptor | undefined {
   for (let o: object | null = target; o; o = Object.getPrototypeOf(o)) {
@@ -19,7 +27,12 @@ function descriptorOf(target: object, key: PropertyKey): PropertyDescriptor | un
   return undefined;
 }
 
-export function createPropertyPaths({ getController, setPropertyById }: PropertyPathDeps) {
+export function createPropertyPaths({ getController, setPropertyById, resolveEntry }: PropertyPathDeps) {
+  function entryKey(collection: Map<unknown, unknown> | Set<unknown>, segment: EntrySegment): { key: unknown } | null {
+    const shown = resolveEntry?.(segment.id);
+    return shown && shown.owner === collection && collection.has(shown.key) ? shown : null;
+  }
+
   function run(componentId: string, path: ConsolePathSegment[], depth: number, change: (target: any) => SetPropertyResult): SetPropertyResult {
     try {
       const viewModel = getController(componentId)?.viewModel;
@@ -27,12 +40,21 @@ export function createPropertyPaths({ getController, setPropertyById }: Property
       let target: unknown = viewModel;
       for (const key of path.slice(0, depth)) {
         if (!isObject(target)) return missing(path);
-        if (target instanceof Map || target instanceof Set) return REFUSED;
-        if (!(key in target)) return missing(path);
-        target = target[key];
+        if (target instanceof MapEntry) {
+          if (key !== 'key' && key !== 'value') return missing(path);
+          target = key === 'key' ? target.key : target.map.get(target.key);
+        } else if (isCollection(target)) {
+          if (typeof key !== 'object') return REFUSED;
+          const found = entryKey(target, key);
+          if (!found) return missing(path);
+          target = target instanceof Map ? new MapEntry(target, found.key) : found.key;
+        } else {
+          if (typeof key === 'object' || !(key in target)) return missing(path);
+          target = target[key];
+        }
       }
       if (!isObject(target)) return missing(path);
-      if (isLocked(target)) return REFUSED;
+      if (!Object.isExtensible(target instanceof MapEntry ? target.map : target)) return REFUSED;
       return change(target);
     } catch (error) {
       return { error: error instanceof Error ? error.message : String(error) };
@@ -43,21 +65,30 @@ export function createPropertyPaths({ getController, setPropertyById }: Property
     if (path.length === 1) return setPropertyById(componentId, String(path[0]), value);
     const key = path.at(-1)!;
     return run(componentId, path, path.length - 1, (parent) => {
-      if (!(key in parent)) return missing(path);
+      if (parent instanceof MapEntry) {
+        if (key !== 'value') return REFUSED;
+        parent.map.set(parent.key, value);
+        return OK;
+      }
+      if (isCollection(parent)) return REFUSED;
+      if (typeof key === 'object' || !(key in parent)) return missing(path);
       if (Array.isArray(parent)) parent.splice(Number(key), 1, value);
       else if (descriptorOf(parent, key)?.get && !descriptorOf(parent, key)?.set) return REFUSED;
       else parent[key] = value;
-      return { ok: true };
+      return OK;
     });
   }
 
-  function addPropertyEntry(componentId: string, path: ConsolePathSegment[], key: string | null, value: unknown): SetPropertyResult {
+  function addPropertyEntry(componentId: string, path: ConsolePathSegment[], key: unknown, value: unknown): SetPropertyResult {
     return run(componentId, path, path.length, (target) => {
-      if (Array.isArray(target)) target.push(value);
+      if (target instanceof Map) target.set(key, value);
+      else if (target instanceof Set) target.add(value);
+      else if (target instanceof MapEntry) return REFUSED;
+      else if (Array.isArray(target)) target.push(value);
       else if (!key) return { error: 'Enter a property name' };
-      else if (key in target) return { error: `A property named ${key} already exists` };
-      else target[key] = value;
-      return { ok: true };
+      else if (String(key) in target) return { error: `A property named ${String(key)} already exists` };
+      else target[String(key)] = value;
+      return OK;
     });
   }
 
@@ -65,10 +96,18 @@ export function createPropertyPaths({ getController, setPropertyById }: Property
     if (path.length < 2) return REFUSED;
     const key = path.at(-1)!;
     return run(componentId, path, path.length - 1, (parent) => {
-      if (!(key in parent)) return missing(path);
+      if (isCollection(parent)) {
+        if (typeof key !== 'object') return REFUSED;
+        const found = entryKey(parent, key);
+        if (!found) return missing(path);
+        parent.delete(found.key);
+        return OK;
+      }
+      if (parent instanceof MapEntry) return REFUSED;
+      if (typeof key === 'object' || !(key in parent)) return missing(path);
       if (Array.isArray(parent)) parent.splice(Number(key), 1);
       else delete parent[key];
-      return { ok: true };
+      return OK;
     });
   }
 

@@ -147,6 +147,17 @@ describe('createConsoleRefs', () => {
       expect(pageLog.mock.calls[0][1]).toBe(1);
     });
 
+    it('walks Map entries and Set items by their entry position', () => {
+      const deep = { v: 1 };
+      registry.get('aui-3').viewModel.data = { roles: new Map([['user', 0], ['admin', deep]]), picked: new Set(['a', deep]) };
+
+      refs.log(component('aui-3'), ['data', 'roles', { entry: 1, id: 9 }, 'value'], 'l');
+      refs.log(component('aui-3'), ['data', 'roles', { entry: 1, id: 9 }, 'key'], 'l');
+      refs.log(component('aui-3'), ['data', 'picked', { entry: 1, id: 9 }], 'l');
+      expect(refs.log(component('aui-3'), ['data', 'picked', { entry: 2, id: 9 }], 'l')).toEqual({ ok: true, found: false });
+      expect(pageLog.mock.calls.slice(0, 3).map((call) => call[1])).toEqual([deep, 'admin', deep]);
+    });
+
     it('logs undefined for a missing step and reports found: false', () => {
       expect(refs.log(component('aui-3'), ['gone', 'deeper'], '<c>.gone.deeper')).toEqual({ ok: true, found: false });
       expect(pageLog.mock.calls).toEqual([['<c>.gone.deeper', undefined]]);
