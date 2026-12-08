@@ -898,6 +898,25 @@ describe('dispatch origins', () => {
 });
 
 describe('store state budget', () => {
+  it('keeps one string per record and parses a past state only when it is read', () => {
+    const { snapshot, store, inspector, emit } = setup();
+    snapshot();
+    for (let i = 0; i < 10; i++) store.dispatch({ type: 'increment' });
+    const emitted = emit.mock.calls.map((c) => c[1] as StoreActionRecord);
+    expect(emitted.map((r) => r.changes)).toEqual(Array(10).fill(1));
+    expect(emitted[9].state).toEqual({ count: 10, items: [] });
+    const parse = spyOn(JSON, 'parse');
+    const first = inspector.getStoreState('default', 3);
+    const again = (inspector.storeRoot('default', 3) as { root: unknown }).root;
+    const calls = parse.mock.calls.length;
+    parse.mockRestore();
+    expect(first).toEqual({ count: 3, items: [] });
+    expect(again).toEqual({ count: 3, items: [] });
+    expect(calls).toBe(1);
+    expect(inspector.storeJumpTo('default', 2)).toEqual({ ok: true });
+    expect(store.getState()).toEqual({ count: 2, items: [] });
+  });
+
   it('keeps at most 8 MiB of state JSON, with row 0 and the newest record', () => {
     const size = 1024 * 1024 + 1 - JSON.stringify({ text: '', n: 0 }).length;
     const text = 'z'.repeat(size);

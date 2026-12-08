@@ -35,7 +35,8 @@ export interface StoreInspector {
   attachAll(): void;
 }
 
-interface Kept extends StoreActionRecord {
+// The JSON text is the only copy of a past state; `parsed` caches the one state read or pushed last
+interface Kept extends Omit<StoreActionRecord, 'state'> {
   json: string;
 }
 
@@ -46,6 +47,7 @@ interface Entry {
   next: number;
   current: number;
   connection: ReduxConnectionRecord | null;
+  parsed?: { index: number; value: unknown };
 }
 
 const OWN_PREFIX = 'au-devtools:';
@@ -146,22 +148,28 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
     return record?.listeners.length ? record : null;
   }
 
-  function push(entry: Entry, action: unknown, state: unknown, origin?: OriginFields): Kept {
+  function keptState(entry: Entry, record: Kept): unknown {
+    if (entry.parsed?.index !== record.index) entry.parsed = { index: record.index, value: JSON.parse(record.json) };
+    return entry.parsed.value;
+  }
+
+  function push(entry: Entry, action: unknown, state: unknown, origin?: OriginFields): StoreActionRecord & Kept {
     const { json, value } = copy(state);
     const from = entry.records.find((r) => r.index === entry.current);
-    const record: Kept = { store: entry.name, index: entry.next++, t: now(), action: copy(action).value, state: value, json, ...origin };
+    const record: Kept = { store: entry.name, index: entry.next++, t: now(), action: copy(action).value, json, ...origin };
     if (from) {
       record.prev = from.index;
       if (from.json === json) record.changes = 0;
       else if (json.length > DIFF_LIMIT || from.json.length > DIFF_LIMIT) record.tooLarge = true;
-      else record.changes = diffStates(from.state, value).total;
+      else record.changes = diffStates(keptState(entry, from), value).total;
     }
     entry.records.push(record);
     entry.current = record.index;
+    entry.parsed = { index: record.index, value };
     const max = deps.bufferSize();
     if (entry.records.length > max) entry.records.splice(1, entry.records.length - max);
     keepWithinBudget(entry);
-    return record;
+    return { ...record, state: value };
   }
 
   // Row 0 and the current record (the newest one, or the one jumped to) always keep their state
@@ -172,7 +180,6 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
       if (r.stateDropped || r.index === entry.current) continue;
       kept -= r.json.length;
       r.json = '';
-      delete r.state;
       r.stateDropped = true;
     }
   }
@@ -252,8 +259,10 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
 
   function view(entry: Entry): StoreActionRecord[] {
     const tailFrom = entry.records.length - SNAPSHOT_TAIL;
-    return entry.records.map(({ json: _json, ...record }, i) =>
-      i === 0 || i >= tailFrom || record.index === entry.current || record.stateDropped ? record : omitState(record));
+    return entry.records.map(({ json: _json, ...record }, i) => {
+      if (record.stateDropped) return record;
+      return i === 0 || i >= tailFrom || record.index === entry.current ? { ...record, state: keptState(entry, entry.records[i]) } : { ...record, stateOmitted: true };
+    });
   }
 
   function command(name: string, run: (entry: Entry, listener: (message: unknown) => void) => StoreCommandResult): StoreCommandResult {
@@ -307,12 +316,13 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
       const entry = entries.get(name);
       if (!entry) return unknownStore(name);
       const record = entry.records.find((r) => r.index === Number(index));
-      return record && !record.stateDropped ? record.state : { error: 'not-kept' };
+      return record && !record.stateDropped ? keptState(entry, record) : { error: 'not-kept' };
     },
     storeRoot(name, index) {
       if (index !== undefined) {
-        const record = entries.get(name)?.records.find((r) => r.index === Number(index));
-        return record && !record.stateDropped ? { root: record.state } : { error: 'not-found' };
+        const entry = entries.get(name);
+        const record = entry?.records.find((r) => r.index === Number(index));
+        return entry && record && !record.stateDropped ? { root: keptState(entry, record) } : { error: 'not-found' };
       }
       const found = discover().find(([n]) => n === name);
       return found ? { root: stateOf(found[1]) } : { error: 'not-found' };
