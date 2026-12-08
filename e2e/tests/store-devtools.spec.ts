@@ -165,9 +165,11 @@ test.describe('Store tab in real DevTools', () => {
     await expect(app.locator('.store-big-btn')).toBeVisible();
     const panel = await showAureliaPanel(port);
     await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+    // The hook attaches to the store on the Store tab's first read, so dispatches before it would show as one @attached row
+    await panel.eval(`(${VM}.activeTab = 'store', true)`);
+    await expect.poll(() => labels(panel), { timeout: 10000 }).toEqual(['@init']);
     // Three dispatches in one page task, so no panel read in between holds the first big state the page then drops
     await app.evaluate(() => { for (let n = 0; n < 3; n++) document.querySelector<HTMLButtonElement>('.store-big-btn')!.click(); });
-    await panel.eval(`(${VM}.activeTab = 'store', true)`);
     await expect.poll(() => labels(panel), { timeout: 10000 }).toHaveLength(4);
     expect(await labels(panel)).toEqual(['addBlob', 'addBlob', 'addBlob', '@init']);
 
@@ -177,6 +179,36 @@ test.describe('Store tab in real DevTools', () => {
     );
     await panel.eval(`(() => { const h = document.querySelector('#panel-store [aria-label=Changes] .section-header'); if (h.getAttribute('aria-expanded') === 'false') h.click(); return true; })()`);
     await expect.poll(() => panel.eval<string | null>(`document.querySelector('#panel-store .store-changes-note')?.textContent.trim() ?? null`)).toBe('Too large to compare (over 1 MB).');
+    panel.close();
+  });
+
+  test('a 50 000-row state opens group by group down to one item, and find reaches it', async ({ baseURL }) => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(`${baseURL}/?bigstate`);
+    await expect(app.locator('.store-big-list-btn')).toBeVisible();
+    const panel = await showAureliaPanel(port);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+    await panel.eval(`(${VM}.activeTab = 'store', true)`);
+    await expect.poll(() => labels(panel), { timeout: 10000 }).toEqual(['@init']);
+    await app.locator('.store-big-list-btn').click();
+    await expect.poll(() => labels(panel), { timeout: 10000 }).toEqual(['addRows', '@init']);
+
+    const ROWS = `[...document.querySelectorAll('#panel-store .store-find ~ property-list .property-row')]`;
+    const names = () => panel.eval<string[]>(`${ROWS}.map((row) => row.querySelector('.property-name').textContent.trim())`);
+    const open = (name: string) => panel.eval(`(${ROWS}.find((row) => row.querySelector('.property-name').textContent.trim() === ${JSON.stringify(name)}).querySelector('.disclosure').click(), true)`);
+    await expect.poll(names).toEqual(['count', 'items', 'rows']);
+    await open('rows');
+    await expect.poll(names).toEqual(['count', 'items', 'rows', '[0 … 9999]', '[10000 … 19999]', '[20000 … 29999]', '[30000 … 39999]', '[40000 … 49999]']);
+    await open('[40000 … 49999]');
+    await expect.poll(async () => (await names()).length).toBe(108);
+    await open('[49900 … 49999]');
+    await expect.poll(async () => (await names()).slice(-2)).toEqual(['49998', '49999']);
+    await open('49999');
+    await expect.poll(async () => (await names()).slice(-3)).toEqual(['49999', 'id', 'name']);
+
+    await panel.eval(`(() => { const input = document.querySelector('#panel-store input[aria-label="Find in state"]'); input.value = 'row 49999'; input.dispatchEvent(new Event('input')); return true; })()`);
+    await expect.poll(names).toEqual(['rows', '[40000 … 49999]', '[49900 … 49999]', '49999', 'name']);
+    expect(await panel.eval<string>(`document.querySelector('#panel-store .store-find-note').textContent.trim()`)).toBe('1 match');
     panel.close();
   });
 
