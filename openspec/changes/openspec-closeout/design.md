@@ -21,3 +21,12 @@ None.
 ## Risks
 
 - Two changes that edit the same main spec requirement in sequence: archiving oldest first applies them in build order; a conflict is fixed in the spec by reading the later change's intent.
+
+## Build notes
+
+- **`devtools-link-handler` archived.** D3 kept it open for the VS Code check; the user passed that check on 2026-12-07 (backlog "Waiting" 2), so it is archived. Its devtools-settings delta (the Link handling sentence in Settings) was superseded later by the requirement that Settings no longer shows that sentence; the main spec keeps the later intent. Only `save-page-and-ide-refusal` waits.
+- **Archived with `--skip-specs`.** Every change synced its deltas when it was built. A throwaway check confirmed that every ADDED and MODIFIED requirement and scenario name of each delta is in its main spec and every REMOVED one is gone; the only miss was the superseded link-handler sentence above. Archiving with the sync would have failed on ADDED requirements that already exist.
+- **Review tasks.** The Senior Engineer review task of each round 22 item was unticked although the review ran; each is ticked with its verdict and fix commit.
+- **Order.** `workspace-editor-root` was archived last, not first: strict validation of its delta failed on three requirements over 500 characters, the same text that failed in the main specs. With `--skip-specs` the order changes nothing in the main specs.
+- **Long requirements (2.1).** 52 main spec requirements in 21 specs failed `--strict` only because their text was over 500 characters. Each is split at sentence boundaries into requirements that state one behaviour; wording is kept (a split-off sentence gains its subject and SHALL where it needs one), the scenarios that test a split-off part move with it, and a part with no scenario gets one that restates its text. No behaviour changed. The `workspace-editor-root` delta got the same split.
+- **This change** stays open until its Senior Engineer review (task 2.3), then `openspec archive openspec-closeout --yes --skip-specs`.

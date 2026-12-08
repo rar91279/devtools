@@ -51,7 +51,7 @@ Source keys: `D3-n` deferred-round-3 #n; `R8-n`, `R11-n` … `R21-n` the "round-
 | 32 | R11-9 | Walkthrough gaps: popup, Store and Messaging with traffic, Plugins `?plugins`, 200 px pane | M | S | R22-11 `rc1-qa` |
 | 33 | R11-9 (screen reader) | Screen-reader pass | M | S | Waiting on the user (needs a person with a screen reader). RC1 can ship: yes; announcer paths are unit-tested |
 | 34 | R18-10, S2, OS `save-page-and-ide-refusal` 2.1-2.2 | JetBrains refusal split | M | S | Waiting on the user's manual JetBrains check. RC1 can ship: yes; worst case a refused request says "could not find" without the setting hint |
-| 35 | R8-1, OS `devtools-link-handler` 1.1 | VS Code link from the DevTools link handler | M | S | Waiting on the user's manual VS Code check. RC1 can ship: yes; the handler is opt-in in DevTools settings |
+| 35 | R8-1, OS `devtools-link-handler` 1.1 | VS Code link from the DevTools link handler | M | S | Done 2026-12-07: the user's VS Code check passed; change archived in R22-10 |
 | 36 | F (F10) | Live theme switch with the panel open | L | S | Waiting on the user (manual, real DevTools). RC1 can ship: yes |
 | 37 | R14-12 | Real Chrome 158 and real WebStorm checks | M | S | Waiting on the user. RC1 can ship: yes; the Chrome 158 fix is unit- and e2e-covered with a mock |
 | 38 | R18-8 | Does DevTools zoom (Ctrl +/-) scale the panel | L | S | Waiting on the user (manual). RC1 can ship: yes |

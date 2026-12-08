@@ -1734,6 +1734,8 @@ Copy: none.
 Files: `openspec/changes/*` (moved to `archive/`), `openspec/specs/*` (synced), `openspec/changes/workspace-editor-root/tasks.md`.
 Acceptance (binding: `openspec/changes/openspec-closeout`): `openspec validate --specs --strict` exit 0; `openspec list` as above; no spec text contradicts the RC1 build (each synced delta read once).
 
+Status 2026-12-08 (built): 23 changes archived with `--skip-specs` (every delta was already in the main specs; a script checked each ADDED and MODIFIED requirement and scenario name), including `devtools-link-handler`, whose VS Code check passed on 2026-12-07; the round 22 review tasks ticked with their results; `workspace-editor-root` 5.2 closed as won't do. The 52 main spec requirements over 500 characters were split into requirements that each state one behaviour, so `openspec validate --specs --strict` passes 46 of 46. `openspec list` shows `openspec-closeout` (archived after its review), `rc1-qa` and `save-page-and-ide-refusal`. Build notes in `openspec/changes/openspec-closeout/design.md`.
+
 ### 11. `rc1-qa` (M) - RC1 gate
 
 Why: RC1 is ready only when the whole build passes on the final code, including the checks no round runs by default.
