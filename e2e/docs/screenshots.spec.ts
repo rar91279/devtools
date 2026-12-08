@@ -200,6 +200,15 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await shot(panel, 'profiler-narrow');
   });
 
+  extensionTest('profiler request read', async ({ context, extensionId }) => {
+    const panel = await profilerScene(context, extensionId);
+    const profiler = tab(panel, 'profiler');
+    await profiler.getByRole('tree', { name: 'Waterfall' }).getByRole('treeitem', { name: /^GET \/users\/1\.json, / }).click();
+    await expect(profiler.locator('.profiler-detail-text').first()).toContainText('read');
+    await panel.waitForTimeout(500);
+    await shot(panel, 'profiler-request-read');
+  });
+
   extensionTest('profiler slow interactions', async ({ context, extensionId }) => {
     const { app, panel } = await open(context, extensionId, 'profiler');
     const profiler = tab(panel, 'profiler');

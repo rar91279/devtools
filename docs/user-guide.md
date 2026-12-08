@@ -983,7 +983,8 @@ named after it ("click → increment()"), one a binding update started
   **Open in editor** (a hook row opens the hook function); the two Open
   buttons sit together at the right end. A request row says
   who started it, shows the full URL with **Copy URL** and its connect,
-  waiting-for-server and download times. For a component that is no longer
+  waiting-for-server and download times, and `read 12 ms` when the app read
+  its body. For a component that is no longer
   on the page the buttons are disabled. Below 480 px its lines wrap instead
   of being cut.
 - **Show in Timeline** in the detail opens the Timeline at the row nearest to
@@ -1067,10 +1068,17 @@ started a request. The time comes from the browser's Resource Timing, split
 into connecting, waiting for the server and download; a request to another
 origin that does not send `Timing-Allow-Origin` shows its total time only
 ("The server hides timing details"). When no timing entry was found, the
-time runs until the response headers arrived. Requests no hook started
+time runs until the response headers arrived. When the app reads the
+response body (`json()`, `text()`, `arrayBuffer()`, `blob()` or
+`formData()` on a recorded `fetch` or `HttpClient` response), the request
+ends at the end of that read: its bar gets a lighter **Reading the body**
+part at the end (with a key next to Waiting), and the activity stays open
+until the read is done, up to the 30 s cut. A read that ends after its
+activity closed is not added. `XMLHttpRequest` bodies and `response.body`
+stream readers are not timed. Requests no hook started
 (polling, for example) do not start an activity and are listed as "Other
-requests". While recording, `window.fetch` and `XMLHttpRequest` are wrapped,
-so `fetch.toString()` shows the wrapper; Stop puts the originals back. An
+requests". While recording, `window.fetch`, `XMLHttpRequest` and the body
+read methods of `Response.prototype` are wrapped, so `fetch.toString()` shows the wrapper; Stop puts the originals back. An
 app that resolved its `HttpClient` during a recording keeps the wrapper,
 which then does nothing.
 
@@ -1855,6 +1863,11 @@ so you can see what your app did and what it cost.
 | Router | The target path, `/users ✕` when it failed or was cancelled | From navigation start to end, cancel or error. |
 | Store | The action type, e.g. `increment` | The `@aurelia/state` or `aurelia-store` dispatch, until it returns or settles. |
 | Messages | The event-aggregator channel or message class | A zero-width mark at publish. |
+| Components | `user-detail binding` (component and hook) | A component hook, until its returned promise settles. |
+| Router | `user-detail loading` (component and router hook) | A router hook, until its returned promise settles. |
+| Requests | `GET /users/1.json` (method and path) | A recorded request, to the end of its download or body read. Properties: method, status, started by and read time. |
+
+Hook, router-hook and request entries appear while the Profiler records.
 
 Select an entry to see its properties (component, id, handler, path, store,
 subscriber count) in the Summary pane. Entries carry names, ids, paths and

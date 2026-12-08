@@ -132,7 +132,21 @@ Expand the *Aurelia* group.
 |Messages
 |The event-aggregator channel or message class
 |A zero-width mark at publish.
+
+|Components
+|`user-detail binding` (component and hook)
+|A component hook, until its returned promise settles.
+
+|Router
+|`user-detail loading` (component and router hook)
+|A router hook, until its returned promise settles.
+
+|Requests
+|`GET /users/1.json` (method and path)
+|A recorded request, to the end of its download or body read. Properties: method, status, started by and read time.
 |===
+
+Hook, router-hook and request entries appear while the Profiler records.
 
 Select an entry to see its properties (component, id, handler, path, store, subscriber count) in the Summary pane.
 Entries carry names, ids, paths and counts only, never values or payloads.
