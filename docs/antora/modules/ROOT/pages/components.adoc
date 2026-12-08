@@ -181,11 +181,11 @@ image::computed.png[Computed section of user-card: initials and isAdmin show the
 |The scopes that bindings on the element look up names in, nearest first, see <<scope-chain>>. Shown only when there is more than the component's own view-model.
 
 |Internals › Dependency injection
-|Injected dependencies and the container hierarchy. In the panel, each injected dependency has *Show in Services*, which selects that registration in the Services tab (in the component's container, or the nearest parent container that has it).
+|Injected dependencies and the container hierarchy. In the panel, the dependency's name is a link to Services (*Show <name> in Services*): it selects that registration in the Services tab (in the component's container, or the nearest parent container that has it). In the Elements pane the name is plain text.
 In the container hierarchy, a parent container whose owner component is known shows the owner's name as a link (*Root* for the root container, which belongs to the app root); it selects that component.
 Every service of a container is listed in the xref:services.adoc[Services tab].
 The instance shown is the one the app already created; the inspector never creates one, so a transient, a callback, a singleton not created yet or a resolver such as `lazy(...)` shows no instance.
-On Aurelia 1 the dependencies come from the class's `inject` (an array or a static `inject()`); a resolver such as `NewInstance.of(ScopedCounter)` is listed under that name, and its *Show in Services* selects `ScopedCounter`.
+On Aurelia 1 the dependencies come from the class's `inject` (an array or a static `inject()`); a resolver such as `NewInstance.of(ScopedCounter)` is listed under that name, and its name link selects `ScopedCounter`.
 The container hierarchy follows the page structure.
 
 |Internals › Definition

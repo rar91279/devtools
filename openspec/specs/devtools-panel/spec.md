@@ -115,7 +115,7 @@ The panel's visibility SHALL be exposed only as the `au-devtools:visibility` `Cu
 - **THEN** `debugHost.setActive` is called with `false` and then `true`
 
 ### Requirement: One name per action
-Every jump to a component SHALL be labelled "Select in Components"; every jump to another Aurelia tab "Show in <Tab>"; the inspector's More actions item and the per-dependency button SHALL read "Show in Services". New copy SHALL follow the glossary in `docs/team/design-constraints.md` §10 Words.
+Every jump to a component SHALL be labelled "Select in Components"; every jump to another Aurelia tab "Show in <Tab>"; the inspector's More actions item SHALL read "Show in Services" and a dependency's name link SHALL carry the title "Show <name> in Services". New copy SHALL follow the glossary in `docs/team/design-constraints.md` §10 Words.
 
 #### Scenario: Profiler and Messaging use the same words [unit]
 - **WHEN** the Profiler detail and a Messaging subscriber detail are rendered

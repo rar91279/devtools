@@ -181,7 +181,7 @@ The Services detail sections "Registration" and "State" SHALL have toggle-button
 - **THEN** the State section collapses
 
 ### Requirement: Inspector links to Services
-In the panel, the inspector SHALL reach the Services tab through the `⋯` menu item "Show in Services" and the per-dependency "Show in Services" buttons only; it SHALL not list available services.
+In the panel, the inspector SHALL reach the Services tab through the `⋯` menu item "Show in Services" and the injected dependencies' name links only; it SHALL not list available services.
 
 #### Scenario: No available services list [unit]
 - **WHEN** the inspector shows DI data for `<app>` on the fixture

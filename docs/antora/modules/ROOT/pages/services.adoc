@@ -39,7 +39,7 @@ When the page creates it, the list says so ("AuthService created").
 * The *Registration* and *State* sections collapse from their headers (click, kbd:[Enter] or kbd:[Space]).
 Both start expanded and stay as you left them when you select another service, until the panel is closed.
 * *Show in Services* (kbd:[Alt+S], in the Components inspector's More actions menu) jumps to the component's nearest container.
-* *Show in Services* on an injected dependency in the Components inspector selects that registration, in the component's container or the nearest parent container that has it, and turns its category on if it was hidden.
+* The name of an injected dependency in the Components inspector is a link to Services: it selects that registration, in the component's container or the nearest parent container that has it, and turns its category on if it was hidden.
 * The detail header has *Open in Sources* and *Open in editor* for the selected registration's class (or the factory function of a callback registration).
 A registration of a plain value, such as `IAppConfig`, says it has no class to open.
 
