@@ -67,6 +67,9 @@ test.describe('Profiler tab', () => {
 
     const activity = tab.getByRole('listbox', { name: 'Activities' }).locator('[aria-selected="true"]');
     await expect(activity).toHaveAttribute('aria-label', /^click → increment\(\), /);
+    await panel.locator('#tab-timeline').click();
+    await expect(timeline.getByRole('option', { name: /, Events, click, counter$/ })).toHaveCount(1);
+    await panel.locator('#tab-profiler').click();
     await tab.getByRole('button', { name: 'Show click → increment() in Timeline' }).click();
     await expect(panel.locator('#tab-timeline')).toHaveAttribute('aria-selected', 'true');
     await expect(timeline.getByRole('listbox', { name: 'Timeline events' }).locator('[aria-selected="true"]')).toHaveAttribute('aria-label', /, Events, click, counter$/);
