@@ -1,5 +1,5 @@
 import { isClearShortcut } from '../../shared/shortcuts';
-import { computed, observable, resolve } from 'aurelia';
+import { computed, observable, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
@@ -9,6 +9,7 @@ import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sid
 import { BUFFER_FIELD_ID } from '../../sidebar/components/settings-page';
 import { HookCallError, ProfileSnapshotV3, Property, SourceSite, TimelineConfig, TimelineLayer, TimelineRow, isHookCallError } from '../../shared/types';
 import { activityAt } from '../../shared/profile';
+import { VIRTUAL_MIN_ROWS, windowOf } from '../../sidebar/virtual-window';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import type { NavigationTarget } from './router-tab';
 
@@ -96,6 +97,11 @@ export interface TimelineItem {
   search: string;
 }
 
+interface RowWindow {
+  start: number;
+  items: TimelineItem[];
+}
+
 interface Chip {
   layer: TimelineLayer;
   text: string;
@@ -158,11 +164,17 @@ export class TimelineTab {
   componentDetached = false;
   newCount = 0;
   expanded: Record<string, boolean> = { event: true, payload: true, component: true };
+  /** The list's scroll position below the header, its height and the row height: the inputs of the rendered window */
+  viewTop = 0;
+  viewHeight = 0;
+  rowHeight = ROW_PX;
 
   root: HTMLElement | null = null;
   list: HTMLElement | null = null;
   filterInput: HTMLInputElement | null = null;
   detail: HTMLElement | null = null;
+  header: HTMLElement | null = null;
+  rowsWindow: HTMLElement | null = null;
 
   private readonly debugHost = resolve(IDebugHost);
   private readonly announcer = resolve(IAnnouncer);
@@ -178,6 +190,8 @@ export class TimelineTab {
   private active = true;
   private hiddenAtTop = true;
   private hiddenRows = 0;
+  private frame = 0;
+  private resizeObserver: ResizeObserver | null = null;
 
   activate(shell: TimelineShell): void {
     this.shell = shell;
@@ -195,6 +209,16 @@ export class TimelineTab {
     void this.syncAndCatchUp();
   }
 
+  attached(): void {
+    if (this.list) this.rowHeight = parseFloat(getComputedStyle(this.list).getPropertyValue('--row')) || ROW_PX;
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(this.onResize);
+      // the list's height sets the window; the rows' size follows font size and zoom
+      for (const el of [this.list, this.rowsWindow]) if (el) this.resizeObserver.observe(el);
+    }
+    this.updateView();
+  }
+
   detaching(): void {
     window.removeEventListener('keydown', this.onWindowKeydown);
     this.stopRows?.();
@@ -202,6 +226,10 @@ export class TimelineTab {
     this.stopRows = this.stopPage = null;
     if (this.resumeTimer) clearTimeout(this.resumeTimer);
     if (this.filterTimer) clearTimeout(this.filterTimer);
+    if (this.frame) cancelAnimationFrame(this.frame);
+    this.frame = 0;
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
     if (this.shell?.timelineTab === this) this.shell.timelineTab = null;
   }
 
@@ -236,6 +264,37 @@ export class TimelineTab {
   get visibleItems(): TimelineItem[] {
     const matcher = this.matcher;
     return this.items.filter((item) => this.layerOn[item.row.layer] && matcher.test(item.search)).reverse();
+  }
+
+  get visibleCount(): number {
+    return this.visibleItems.length;
+  }
+
+  get virtual(): boolean {
+    return this.visibleItems.length > VIRTUAL_MIN_ROWS;
+  }
+
+  /** Above VIRTUAL_MIN_ROWS only the rows in view plus an overscan are rendered */
+  @computed({ deps: ['visibleItems', 'viewTop', 'viewHeight', 'rowHeight'] })
+  get rendered(): RowWindow {
+    const visible = this.visibleItems;
+    if (visible.length <= VIRTUAL_MIN_ROWS) return { start: 0, items: visible };
+    const { start, end } = windowOf(visible.length, this.viewTop, this.viewHeight, this.rowHeight);
+    return { start, items: visible.slice(start, end) };
+  }
+
+  get windowTop(): number {
+    return this.rendered.start * this.rowHeight;
+  }
+
+  get totalHeight(): number {
+    return this.visibleItems.length * this.rowHeight;
+  }
+
+  /** The list holds the tab stop while the tab stop row is scrolled out of the window */
+  get listTabIndex(): number | null {
+    const id = this.tabStopId;
+    return this.virtual && id && !this.rendered.items.some((item) => item.row.id === id) ? 0 : null;
   }
 
   get recordLabel(): string {
@@ -388,14 +447,10 @@ export class TimelineTab {
     }
     if (!this.matcher.test(best.search)) this.clearFilter();
     this.select(best);
-    this.focusId = best.row.id;
-    const id = best.domId;
+    const id = best.row.id;
+    this.focusId = id;
     // A task later than the panel's own, which unhides this tab first
-    setTimeout(() => {
-      const element = this.root?.querySelector<HTMLElement>(`#${id}`);
-      element?.scrollIntoView?.({ block: 'nearest' });
-      element?.focus();
-    });
+    setTimeout(() => this.focusRow(id, 'center'));
   }
 
   showListeners(): void {
@@ -622,6 +677,43 @@ export class TimelineTab {
 
   private scrollToTop(): void {
     if (this.list) this.list.scrollTop = 0;
+    this.updateView();
+  }
+
+  private readonly onResize = (): void => {
+    this.frame ||= requestAnimationFrame(() => {
+      this.frame = 0;
+      this.updateView();
+    });
+  };
+
+  // the sticky header sits above the rows inside the scrolling list; the new-rows bar has no height
+  private rowsOffset(): number {
+    return this.header?.offsetHeight ?? 0;
+  }
+
+  private updateView(): void {
+    const list = this.list;
+    if (!list) return;
+    const measured = this.rowsWindow?.querySelector<HTMLElement>('.timeline-row')?.offsetHeight;
+    if (measured) this.rowHeight = measured;
+    this.viewTop = list.scrollTop - this.rowsOffset();
+    this.viewHeight = list.clientHeight;
+  }
+
+  /** Scrolls a row of a long list into the rendered window; a short list leaves that to focus() */
+  private scrollToItem(id: string, block: 'nearest' | 'center'): void {
+    const list = this.list;
+    const at = this.visibleItems.findIndex((item) => item.row.id === id);
+    if (!list || !this.virtual || at < 0) return;
+    const header = this.rowsOffset();
+    const height = this.rowHeight;
+    const rowTop = header + at * height;
+    const view = list.clientHeight - header;
+    if (block === 'center') list.scrollTop = rowTop - header - (view - height) / 2;
+    else if (rowTop - header < list.scrollTop) list.scrollTop = rowTop - header;
+    else if (rowTop + height > list.scrollTop + list.clientHeight) list.scrollTop = rowTop + height - list.clientHeight;
+    this.updateView();
   }
 
   private get atTop(): boolean {
@@ -630,6 +722,12 @@ export class TimelineTab {
 
   onListScroll(): void {
     if (this.list && this.atTop) this.newCount = 0;
+    this.onResize();
+  }
+
+  onListFocus(event: FocusEvent): void {
+    const id = this.tabStopId;
+    if (event.target === event.currentTarget && id) this.focusRow(id);
   }
 
   jumpToNewest(): void {
@@ -755,8 +853,11 @@ export class TimelineTab {
     return false;
   }
 
-  private focusRow(id: string): void {
+  private focusRow(id: string, block: 'nearest' | 'center' = 'nearest'): void {
     this.focusId = id;
-    queueMicrotask(() => this.root?.querySelector<HTMLElement>(`#timeline-row-${id}`)?.focus());
+    this.scrollToItem(id, block);
+    // scrollToItem placed a far row already; its window renders on the next task
+    const options = { preventScroll: this.virtual };
+    queueTask(() => this.root?.querySelector<HTMLElement>(`#timeline-row-${id}`)?.focus(options));
   }
 }

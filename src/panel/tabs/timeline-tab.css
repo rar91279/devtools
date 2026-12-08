@@ -137,6 +137,16 @@ timeline-tab {
   border-bottom: 1px solid var(--divider);
 }
 
+.timeline-rows.virtual {
+  position: relative;
+}
+
+.timeline-rows.virtual > .timeline-window {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+
 .timeline-row {
   border-left: 2px solid transparent;
   border-bottom: 1px solid var(--divider-soft);

@@ -1226,3 +1226,163 @@ describe('timeline-tab cached lists', () => {
     await tearDown();
   });
 });
+
+describe('timeline-tab long list', () => {
+  const ids = (root: Element) => options(root).map((o) => o.id);
+  const spacer = (root: Element) => q(root, '.timeline-spacer');
+  const listbox = (root: Element) => q(root, '[role="listbox"]')!;
+  const idOf = (n: number, total: number) => `timeline-row-tl-${total - n}`;
+
+  async function longList(count: number, height = 400) {
+    const fixture = await render({ shell: makeShell({ timelineBufferSize: 5000 }) });
+    fixture.shell.push(...Array.from({ length: count }, () => row()));
+    await settle();
+    const list = q(fixture.appHost, '.timeline-list')!;
+    const scroll = { top: 0 };
+    Object.defineProperty(list, 'scrollTop', { get: () => scroll.top, set: (v: number) => (scroll.top = Math.max(0, v)), configurable: true });
+    Object.defineProperty(list, 'clientHeight', { value: height, configurable: true });
+    const scrollTo = async (top: number) => {
+      list.scrollTop = top;
+      list.dispatchEvent(new Event('scroll'));
+      runFrame();
+      await settle();
+    };
+    await scrollTo(0);
+    return Object.assign(fixture, { list, scroll, scrollTo });
+  }
+
+  it('renders every row and no spacer with 300 rows', async () => {
+    const { appHost, tearDown } = await longList(300);
+    expect(options(appHost)).toHaveLength(300);
+    expect(spacer(appHost)).toBeNull();
+    await tearDown();
+  });
+
+  it('renders only the rows in view plus 20 above and below over one spacer', async () => {
+    const { appHost, scrollTo, tearDown } = await longList(5000);
+    expect(options(appHost).length).toBeLessThanOrEqual(Math.ceil(400 / 20) + 40);
+    expect(ids(appHost)[0]).toBe(idOf(0, 5000));
+    expect(spacer(appHost)!.getAttribute('aria-hidden')).toBe('true');
+    expect(spacer(appHost)!.style.height).toBe(`${5000 * 20}px`);
+    await scrollTo(1000 * 20);
+    expect(ids(appHost)[0]).toBe(idOf(980, 5000));
+    expect(options(appHost).length).toBe(20 + 20 + 20);
+    expect(q(appHost, '.timeline-window')!.style.top).toBe(`${980 * 20}px`);
+    await tearDown();
+  });
+
+  it('gives each rendered option its position and the visible count', async () => {
+    const { appHost, tab, shell, scrollTo, tearDown } = await longList(5000);
+    await scrollTo(1199 * 20);
+    const option = q(appHost, `#${idOf(1199, 5000)}`)!;
+    expect([option.getAttribute('aria-posinset'), option.getAttribute('aria-setsize')]).toEqual(['1200', '5000']);
+    shell.push(...Array.from({ length: 10 }, () => row({ layer: 'navigation' })));
+    tab.layerOn.events = false;
+    await scrollTo(0);
+    expect(options(appHost).map((o) => [o.getAttribute('aria-posinset'), o.getAttribute('aria-setsize')])[3]).toEqual(['4', '10']);
+    await tearDown();
+  });
+
+  it('scrolls, selects and focuses the next row when Down leaves the window', async () => {
+    const { appHost, list, shell, tearDown } = await longList(5000, 200);
+    const last = options(appHost).at(-1)!;
+    expect(last.id).toBe(idOf(29, 5000));
+    last.click();
+    await settle();
+    key(q(appHost, `#${idOf(29, 5000)}`)!, 'ArrowDown');
+    await settle();
+    runFrame();
+    await settle();
+    expect(list.scrollTop).toBeGreaterThan(0);
+    const next = q(appHost, `#${idOf(30, 5000)}`)!;
+    expect(next.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement?.id).toBe(next.id);
+    shell.push(row(), row());
+    await settle();
+    expect(q(appHost, `#${idOf(30, 5000)}`)?.getAttribute('aria-selected')).toBe('true');
+    await tearDown();
+  });
+
+  it('reaches the newest row with Home and with "Show N new"', async () => {
+    const { appHost, list, shell, tab, scrollTo, tearDown } = await longList(5000, 200);
+    await scrollTo(3000 * 20);
+    q(appHost, `#${idOf(3000, 5000)}`)!.click();
+    await settle();
+    key(q(appHost, `#${idOf(3000, 5000)}`)!, 'Home');
+    await settle();
+    expect(list.scrollTop).toBe(0);
+    expect(document.activeElement?.id).toBe(idOf(0, 5000));
+    await scrollTo(2000 * 20);
+    shell.push(row({ title: 'newest' }));
+    await settle();
+    expect(tab.newCount).toBe(1);
+    tab.jumpToNewest();
+    await settle();
+    expect(list.scrollTop).toBe(0);
+    expect(options(appHost)[0].getAttribute('aria-label')).toContain('newest');
+    await tearDown();
+  });
+
+  it('scrolls to a far row selected from another tab', async () => {
+    jest.useFakeTimers();
+    const { appHost, tab, tearDown } = await longList(5000, 200);
+    tab.items[1000].row.t = 50_000;
+    tab.showMoment(50_000);
+    jest.advanceTimersByTime(1);
+    await settle();
+    const id = `timeline-row-${tab.items[1000].row.id}`;
+    expect(q(appHost, `#${id}`)?.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement?.id).toBe(id);
+    await tearDown();
+  });
+
+  it('lets the list take the tab stop while the stop row is out of view and hands focus to it', async () => {
+    const { appHost, scrollTo, tearDown } = await longList(5000, 200);
+    expect(listbox(appHost).hasAttribute('tabindex')).toBe(false);
+    q(appHost, `#${idOf(5, 5000)}`)!.click();
+    await settle();
+    await scrollTo(2000 * 20);
+    expect(listbox(appHost).getAttribute('tabindex')).toBe('0');
+    expect(options(appHost).filter((o) => o.getAttribute('tabindex') === '0')).toHaveLength(0);
+    listbox(appHost).focus();
+    await settle();
+    runFrame();
+    await settle();
+    expect(document.activeElement?.id).toBe(idOf(5, 5000));
+    await tearDown();
+  });
+
+  it('re-measures the rows when their size changes', async () => {
+    const observers: Array<{ cb: () => void; watched: Element[] }> = [];
+    const original = globalThis.ResizeObserver;
+    globalThis.ResizeObserver = class {
+      watched: Element[] = [];
+      constructor(readonly cb: () => void) {
+        observers.push(this);
+      }
+      observe(el: Element) {
+        this.watched.push(el);
+      }
+      disconnect() {}
+      unobserve() {}
+    } as unknown as typeof ResizeObserver;
+    try {
+      const { appHost, tearDown } = await longList(5000);
+      for (const option of options(appHost)) Object.defineProperty(option, 'offsetHeight', { value: 24, configurable: true });
+      const rowsWindow = q(appHost, '.timeline-window')!;
+      observers.find((o) => o.watched.includes(rowsWindow))!.cb();
+      runFrame();
+      await settle();
+      expect(spacer(appHost)!.style.height).toBe(`${5000 * 24}px`);
+      await tearDown();
+    } finally {
+      globalThis.ResizeObserver = original;
+    }
+  });
+
+  it('keeps every row one line of the --row height', () => {
+    const css = readFileSync(resolvePath('src/panel/tabs/timeline-tab.css'), 'utf8');
+    const rule = css.match(/\.timeline-header,\s*\.timeline-row\s*\{([^}]*)\}/)![1];
+    expect(rule).toContain('height: var(--row);');
+  });
+});
