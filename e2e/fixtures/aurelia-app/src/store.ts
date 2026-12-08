@@ -4,9 +4,10 @@ export interface FixtureState {
   count: number;
   items: string[];
   blobs?: string[];
+  rows?: { id: number; name: string }[];
 }
 
-type FixtureAction = { type: 'increment' } | { type: 'addItem'; text: string } | { type: 'addBlob'; text: string };
+type FixtureAction = { type: 'increment' } | { type: 'addItem'; text: string } | { type: 'addBlob'; text: string } | { type: 'addRows'; rows: { id: number; name: string }[] };
 
 export const initialState: FixtureState = { count: 0, items: [] };
 
@@ -19,6 +20,8 @@ export function fixtureHandler(state: FixtureState, action: unknown): FixtureSta
       return { ...state, items: [...state.items, act.text] };
     case 'addBlob':
       return { ...state, blobs: [...(state.blobs ?? []), act.text] };
+    case 'addRows':
+      return { ...state, rows: act.rows };
     default:
       return state;
   }
