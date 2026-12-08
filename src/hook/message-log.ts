@@ -23,6 +23,8 @@ export interface MessageLogDeps {
   weakRef?: (value: object) => { deref(): object | undefined };
   /** One notice per read: a burst of publishes costs one stream event and one panel pull. */
   emit?: (kind: 'message-logged', payload: { seq: number }) => void;
+  /** The stream throws events away while off; the notice flag must stay clear then, or no later notice is sent. */
+  isStreaming?: () => boolean;
 }
 
 export type MessageLog = ReturnType<typeof createMessageLog>;
@@ -157,9 +159,9 @@ export function createMessageLog(deps: MessageLogDeps) {
       payloads.delete(entries.shift()!.seq);
       dropped++;
     }
-    if (!noticePending) {
+    if (!noticePending && deps.emit && deps.isStreaming?.() !== false) {
       noticePending = true;
-      deps.emit?.('message-logged', { seq: entry.seq });
+      deps.emit('message-logged', { seq: entry.seq });
     }
   };
 

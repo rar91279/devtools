@@ -205,6 +205,20 @@ describe('message log', () => {
     expect(emit.mock.calls).toEqual([['message-logged', { seq: 1 }], ['message-logged', { seq: 101 }]]);
   });
 
+  it('sends no notice while streaming is off, so the first publish after it is turned on still sends one', () => {
+    const { ea, log, deps } = setup();
+    const emit = mock();
+    let streaming = false;
+    deps.emit = emit;
+    deps.isStreaming = () => streaming;
+    log.configure({ recording: true });
+    ea.publish('a', 1);
+    expect(emit).not.toHaveBeenCalled();
+    streaming = true;
+    ea.publish('a', 2);
+    expect(emit.mock.calls).toEqual([['message-logged', { seq: 2 }]]);
+  });
+
   it('logs channel, payload preview and the subscribers it was delivered to', () => {
     const { ea, log, entries } = setup();
     ea.subscribe('counter:changed', onCounterChanged);

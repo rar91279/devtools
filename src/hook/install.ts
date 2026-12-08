@@ -272,6 +272,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     subscriptions: pre?.subscriptions,
     origins,
     emit: stream.emit,
+    isStreaming: stream.isStreaming,
   });
   const messagingDeps: messaging.MessagingDeps = {
     log: messageLog,
