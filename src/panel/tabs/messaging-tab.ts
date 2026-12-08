@@ -1076,8 +1076,10 @@ export class MessagingTab {
       this.publishError = `Invalid JSON: ${error instanceof Error ? error.message : String(error)}`;
       return;
     }
-    const on = this.publishTargets.find((target) => target.value && target.value === this.publishOn);
-    const result = await this.debugHost.publishMessage(key.appIndex, key.name, this.publishText, on?.value);
+    // A chosen aggregator a refresh no longer lists still goes to the page, which answers that it is gone, instead of falling back to the root
+    const containerId = this.publishOn || undefined;
+    const on = this.publishTargets.find((target) => target.value === containerId);
+    const result = await this.debugHost.publishMessage(key.appIndex, key.name, this.publishText, containerId);
     if (isHookCallError(result)) {
       this.publishError = result.error;
       return;

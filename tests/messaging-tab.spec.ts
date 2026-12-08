@@ -1371,6 +1371,21 @@ describe('MessagingTab child event aggregators', () => {
     await stop(true);
   });
 
+  it('keeps the chosen child aggregator when a refresh no longer lists it, so the page answers that it is gone', async () => {
+    const host = childHost();
+    const { root, row, click, button, vm, stop } = await render(host);
+    await click(row('user:saved'));
+    await click(button('Publish…'));
+    vm.publishOn = 'aui-7';
+    vm.snapshot = snap();
+    host.publishMessage.mockImplementation(async () => ({ error: 'This event aggregator is no longer there.' }));
+    await settle();
+    await click(root.querySelector<HTMLButtonElement>('.messaging-publish-send')!);
+    expect(host.publishMessage.mock.calls).toEqual([[0, 'user:saved', '{}', 'aui-7']]);
+    expect(root.querySelector('.messaging-publish-error')?.textContent).toBe('This event aggregator is no longer there.');
+    await stop(true);
+  });
+
   it('shows no Publish on select without child aggregators', async () => {
     const { root, row, click, button, stop } = await render();
     await click(row('user:saved'));
