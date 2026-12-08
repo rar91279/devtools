@@ -24,7 +24,7 @@ const watchKeyKind = (event: KeyboardEvent): WatchKind | null => {
   return key === 'w' ? 'log' : key === 'b' ? 'break' : null;
 };
 
-export type AddKind = 'item' | 'property';
+export type AddKind = 'item' | 'property' | 'entry';
 
 export interface PropertyListRow {
   property: Property;
@@ -67,6 +67,8 @@ export interface AddDraft {
   path: ConsolePathSegment[];
   anchor: Property;
   kind: AddKind;
+  keyLabel: string | null;
+  keyHint: string;
   valueLabel: string;
   indent: number;
   name: string;
@@ -84,6 +86,13 @@ const COMPARED_BY_VALUE = new Set<string>(['path', 'markedName', 'markedValue'])
 const sameRow = (a: PropertyListRow, b: PropertyListRow): boolean =>
   (Object.keys(b) as Array<keyof PropertyListRow>).every((key) => a[key] === b[key] || (COMPARED_BY_VALUE.has(key) && JSON.stringify(a[key]) === JSON.stringify(b[key])));
 const TYPE_CHANGING = new Set(['null', 'undefined']);
+const ADD_KINDS: Record<string, AddKind> = { array: 'item', set: 'item', object: 'property', map: 'entry' };
+const VALUE_HINT = 'Number, true, false, null, text or JSON';
+const ADD_LABELS: Record<AddKind, [string | null, string, string]> = {
+  item: [null, '', 'New item value'],
+  property: ['New property name', '', 'New property value'],
+  entry: ['New entry key', VALUE_HINT, 'New entry value'],
+};
 
 export class PropertyList implements ICustomElementViewModel {
   readonly modeTitle = modeTitle;
@@ -116,6 +125,7 @@ export class PropertyList implements ICustomElementViewModel {
   private hoveredValue: number | null = null;
   // The repeat keeps the view of an item it has seen, so an unchanged row is handed back as the same object; nowrap keeps the getter from watching this cache
   @nowrap private readonly lastRows = new Map<Property, PropertyListRow>();
+  @nowrap private readonly mapEntries = new WeakSet<Property>();
   private readonly debugHost: SidebarDebugHost = resolve(SidebarDebugHost);
   private readonly announcer = resolve(IAnnouncer);
   private readonly highlighter = resolve(IHighlightService);
@@ -149,9 +159,13 @@ export class PropertyList implements ICustomElementViewModel {
     const byPath = this.pathEditable;
     if (row.property.type === 'group') return this.groupRow(row);
     const showWatch = this.watchable && row.depth === 0 && row.property.watchable !== undefined;
-    const addKind = !byPath ? null : row.property.type === 'array' ? 'item' : row.property.type === 'object' ? 'property' : null;
+    const parentKind = row.parent?.groupOf ?? row.parent?.type;
+    const isEntry = typeof row.path.at(-1) === 'object';
+    if (isEntry && parentKind === 'map') this.mapEntries.add(row.property);
+    const addKind = !byPath || this.mapEntries.has(row.property) ? null : ADD_KINDS[row.property.type] ?? null;
     const editable = this.canEdit(row.property) && (byPath || !!this.setPath || (!!this.setValue && row.depth === 0));
-    const canDelete = byPath && row.depth > 0;
+    const inCollection = parentKind === 'map' || parentKind === 'set';
+    const canDelete = byPath && row.depth > 0 && (inCollection ? isEntry : !(row.parent && this.mapEntries.has(row.parent)));
     const canWatch = showWatch && row.property.watchable === true && !this.detached;
     const canReveal = row.property.type === 'node' && row.property.debugId !== undefined;
     const title = editable ? 'Click to edit' : this.readOnlyRowTitle(row.property);
@@ -304,7 +318,8 @@ ${this.readOnlyTitle}` : value;
     if (!parent.isExpanded) await this.refresh(parent);
     const children = this.rows.filter((r) => r.path.length > row.path.length && row.path.every((key, i) => r.path[i] === key));
     const kind = row.addKind!;
-    this.adding = { parent, path: row.path, anchor: children.at(-1)?.property ?? parent, kind, valueLabel: kind === 'item' ? 'New item value' : 'New property value', indent: (row.depth + 1) * 12 + 16, name: '', value: '' };
+    const [keyLabel, keyHint, valueLabel] = ADD_LABELS[kind];
+    this.adding = { parent, path: row.path, anchor: children.at(-1)?.property ?? parent, kind, keyLabel, keyHint, valueLabel, indent: (row.depth + 1) * 12 + 16, name: '', value: '' };
   }
 
   onAddKeydown(event: KeyboardEvent): boolean {
@@ -324,7 +339,12 @@ ${this.readOnlyTitle}` : value;
     const draft = this.adding;
     if (!draft) return Promise.resolve();
     this.cancelAdd();
-    const key = draft.kind === 'property' ? draft.name.trim() : null;
+    const name = draft.name.trim();
+    if (draft.kind === 'entry' && !name) {
+      draft.parent.editError = "Couldn't set value: Enter an entry key";
+      return Promise.resolve();
+    }
+    const key = draft.kind === 'property' ? name : draft.kind === 'entry' ? parseNewValue(name) : null;
     return this.change(draft.parent, this.debugHost.addPropertyEntry(this.owner!.instanceId!, draft.path, key, parseNewValue(draft.value)));
   }
 

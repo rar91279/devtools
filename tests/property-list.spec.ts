@@ -100,6 +100,7 @@ describe('PropertyList view model', () => {
     (list as any).copiedTimer = null;
     (list as any).debugHost = debugHost;
     (list as any).lastRows = new Map();
+    (list as any).mapEntries = new WeakSet();
   });
 
   afterEach(() => {
@@ -1590,6 +1591,89 @@ describe('PropertyList deep editing', () => {
     const alert = appHost.querySelector('[role="alert"]')!;
     expect(alert.textContent!.trim()).toBe("Couldn't set value: A property named role already exists");
     expect(rowName(alert.previousElementSibling)).toBe('0');
+    await tearDown();
+  });
+
+  function collections(): Property[] {
+    return [
+      prop({
+        name: 'roles', type: 'map', value: 'Map(1)', canExpand: true, debugId: 10, isExpanded: true,
+        expandedValue: {
+          properties: [
+            prop({ name: 'size', type: 'number', value: 1, canEdit: false, debugId: 11 }),
+            prop({
+              name: '[0]', type: 'object', value: '"admin" => 2', canExpand: true, canEdit: false, debugId: 12, isExpanded: true,
+              expandedValue: { properties: [prop({ name: 'key', type: 'string', value: 'admin', canEdit: false, debugId: 13 }), prop({ name: 'value', type: 'number', value: 2, debugId: 14 })] } as any,
+            }),
+          ],
+        } as any,
+      }),
+      prop({
+        name: 'tags', type: 'set', value: 'Set(1)', canExpand: true, debugId: 20, isExpanded: true,
+        expandedValue: { properties: [prop({ name: 'size', type: 'number', value: 1, canEdit: false, debugId: 21 }), prop({ name: '[0]', type: 'string', value: 'x', canEdit: false, debugId: 22 })] } as any,
+      }),
+    ];
+  }
+
+  it('offers Add entry on a Map, Add item on a Set, Delete on entries and items, and edits only an entry value', async () => {
+    const { appHost, startPromise, tearDown } = render(stubDebugHost(), collections());
+    await startPromise;
+    const labels = async (i: number) => {
+      if (!menuButton(appHost, i)) return [];
+      await openMenu(appHost, i);
+      const names = menuItems(appHost).map((item) => item.textContent!.trim());
+      menuButton(appHost, i)!.click();
+      await tasksSettled();
+      return names;
+    };
+    expect(rowsOf(appHost).map(rowName)).toEqual(['roles', 'size', '[0]', 'key', 'value', 'tags', 'size', '[0]']);
+    expect(await labels(0)).toEqual(['Add entry']);
+    expect(await labels(1)).toEqual([]);
+    expect(await labels(2)).toEqual(['Delete']);
+    expect(await labels(3)).toEqual([]);
+    expect(await labels(4)).toEqual(['Edit value']);
+    expect(await labels(5)).toEqual(['Add item']);
+    expect(await labels(7)).toEqual(['Delete']);
+    await tearDown();
+  });
+
+  it('sends an entry value edit and an entry or item delete with the entry path', async () => {
+    const host: any = stubDebugHost();
+    const { appHost, startPromise, tearDown } = render(host, collections());
+    await startPromise;
+    await key(rowsOf(appHost)[4], 'Enter');
+    const editor = appHost.querySelector('.property-editor') as HTMLInputElement;
+    editor.value = '5';
+    await key(editor, 'Enter');
+    await chooseFromMenu(appHost, 'Delete', 7);
+    await tasksSettled();
+    expect(host.setPropertyPath.mock.calls).toEqual([['aui-1', ['roles', { entry: 0, id: 12 }, 'value'], 5]]);
+    expect(host.deletePropertyEntry.mock.calls).toEqual([['aui-1', ['tags', { entry: 0, id: 22 }]]]);
+    await tearDown();
+  });
+
+  it('adds a Map entry with a parsed key and value, and asks for a key when it is blank', async () => {
+    const host: any = stubDebugHost();
+    const { appHost, startPromise, tearDown } = render(host, collections());
+    await startPromise;
+    await chooseFromMenu(appHost, 'Add entry', 0);
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('New entry key');
+    await key(field(appHost, 'New entry key')!, 'Enter');
+    await tasksSettled();
+    expect(host.addPropertyEntry).not.toHaveBeenCalled();
+    expect(appHost.querySelector('[role="alert"]')!.textContent!.trim()).toBe("Couldn't set value: Enter an entry key");
+    await chooseFromMenu(appHost, 'Add entry', 0);
+    await type(field(appHost, 'New entry key')!, 'owner');
+    await type(field(appHost, 'New entry value')!, '3');
+    await key(field(appHost, 'New entry value')!, 'Enter');
+    await tasksSettled();
+    expect(host.addPropertyEntry.mock.calls).toEqual([['aui-1', ['roles'], 'owner', 3]]);
+    await chooseFromMenu(appHost, 'Add item', 5);
+    expect(field(appHost, 'New entry key')).toBeNull();
+    await type(field(appHost, 'New item value')!, 'y');
+    await key(field(appHost, 'New item value')!, 'Enter');
+    await tasksSettled();
+    expect(host.addPropertyEntry.mock.calls[1]).toEqual(['aui-1', ['tags'], null, 'y']);
     await tearDown();
   });
 

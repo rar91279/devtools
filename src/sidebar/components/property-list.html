@@ -80,6 +80,7 @@
       <button if.bind="row.editable" type="button" role="menuitem" class="more-item" tabindex="-1" aria-keyshortcuts="Enter" click.trigger="editFromMenu(row.property)">Edit value</button>
       <button if.bind="row.addKind === 'item'" type="button" role="menuitem" class="more-item" tabindex="-1" click.trigger="addFromMenu(row)">Add item</button>
       <button if.bind="row.addKind === 'property'" type="button" role="menuitem" class="more-item" tabindex="-1" click.trigger="addFromMenu(row)">Add property</button>
+      <button if.bind="row.addKind === 'entry'" type="button" role="menuitem" class="more-item" tabindex="-1" click.trigger="addFromMenu(row)">Add entry</button>
       <button if.bind="row.canDelete" type="button" role="menuitem" class="more-item" tabindex="-1" click.trigger="deleteFromMenu(row)">Delete</button>
       <button if.bind="loggable" type="button" role="menuitem" class="more-item" tabindex="-1" aria-keyshortcuts="Alt+L" click.trigger="logFromMenu(row)">Log to console</button>
       <button if.bind="row.canReveal" type="button" role="menuitem" class="more-item" tabindex="-1" click.trigger="revealFromMenu(row)">Reveal in Elements</button>
@@ -91,8 +92,8 @@
   </div>
   <div if.bind="row.property.editError" class="property-error" role="alert">${row.property.editError}</div>
   <div if.bind="adding && adding.anchor === row.property" class="property-add" style="padding-left: ${adding.indent}px" keydown.trigger="onAddKeydown($event)">
-    <input if.bind="adding.kind === 'property'" type="text" class="property-editor" aria-label="New property name" value.bind="adding.name" focus.bind="true">
-    <input type="text" class="property-editor" aria-label.bind="adding.valueLabel" placeholder="Number, true, false, null, text or JSON" value.bind="adding.value" focus.bind="adding.kind === 'item'">
+    <input if.bind="adding.keyLabel" type="text" class="property-editor" aria-label.bind="adding.keyLabel" placeholder.bind="adding.keyHint" value.bind="adding.name" focus.bind="true">
+    <input type="text" class="property-editor" aria-label.bind="adding.valueLabel" placeholder="Number, true, false, null, text or JSON" value.bind="adding.value" focus.bind="!adding.keyLabel">
   </div>
   <div if.bind="row.property.watchError" class="property-error" role="alert">
     ${row.property.watchError}
