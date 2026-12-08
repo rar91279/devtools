@@ -1162,7 +1162,7 @@ Owner: Architect with the Project Owner. Binding for the six changes of roadmap 
 ### 24.3 Drift checklist additions (§10)
 
 - [ ] `grep -rn "Not available for Aurelia 1\|Not supported in Aurelia 1" src` finds nothing.
-- [ ] `grep -n "V1_LAYERS" src` finds nothing.
+- [ ] `src/hook/timeline.ts` holds no Aurelia 1 logic beyond the version check and the `createV1Timeline` call (`grep -n "v1|V1" src/hook/timeline.ts`)._LAYERS" src` finds nothing.
 - [ ] `grep -n "aureliaVersion !== 1" src/sidebar/components/inspector-view.ts` finds no open-action or container check.
 - [ ] The v1 DI path has no `container.get` (unit spy).
 
@@ -1309,3 +1309,33 @@ Not taken: every feature idea (`backlog.md` "Post-RC1", 55 items); the guard hel
 - [ ] `dist/manifest.json` `version` is numeric only; `version_name` present exactly when `package.json` has a pre-release suffix.
 - [ ] Every entry of `manifest.json` `permissions` and `host_permissions` is justified in `docs/store/listing.md`, and `PRIVACY_POLICY.md` names no permission the manifest lacks.
 - [ ] `openspec list` shows only open or waiting changes; `openspec validate --specs --strict` exits 0.
+
+## 29. Round 25 decisions (2026-12-08)
+
+Owner: Architect with the Project Owner. Binding for the changes of roadmap "Next: round 25" (Aurelia 1 first); each change's `design.md` holds the detail. **No new manifest permission, no new extension dependency, no `chrome.debugger`, no pre-hook bytes, no own theme setting. Nothing is pushed, published or uploaded.** Function names are binding, line numbers are not. R16-5 stands: new v1 logic lives in `v1.ts`, `router-v1.ts` or a sibling `v1-*.ts`, reached through instances.
+
+| Id | Change | Decision | Why |
+|---|---|---|---|
+| R25-1 | `v1-route-of-component` | Active Aurelia 1 route nodes carry `componentId` (`buildV1Snapshot` deps gain `getInstanceId`); `extractRouteInfo` asks the router tree on both versions after `routeConfig`. | aurelia-router never sets `routeConfig`; the v2 path already exists. |
+| R25-2 | `v1-router-hook-owners` | One `wrapV1RouteViewModels` in `v1.ts` (wraps `CompositionEngine.ensureViewModel`) serves the profiler and the leak check. Spans and leak items made before a controller exists wait in `WeakMap`s keyed by view-model and get their `componentId` at `bind`; no strong reference to a view-model. | One wrap instead of two; the leak check must never keep what it checks. |
+| R25-3 | `v1-app-start-profile` | A hook-side `trapV1Aurelia` (setter for `aurelia` on `Node.prototype`, own property defined and trap removed on first set, only on an armed Reload and profile) gives the `Aurelia` instance before `setRoot`; `wrapV1` splits into a container part and a controller part. The `aurelia-composed` adoption stays as fallback. | aurelia-framework sets `host.aurelia` before composing the root; the pre-hook must not grow. |
+| R25-4 | `v1-scope-chain-repeat` | `v1TemplateController` and `v1Declaration` move from `reactivity.ts` to `v1.ts`; Scope chain and Reactivity share them. | One v1 anchor lookup. |
+| R25-5 | `v1-timeline-module` | `createV1Timeline(ctx)` in `src/hook/v1-timeline.ts` holds every Aurelia 1 part of the Timeline; the move is its own behaviour-neutral commit; then a v1 navigation trigger from the history tap's `popstate`/`hashchange`. | Backlog #47 waited for a v1 Timeline change; this is it. |
+| R25-6 | `inspector-router-hooks` | `extractLifecycleHooks` returns implemented router hooks with `router: true`; `lifecycleHookSource` accepts `V1_ROUTER_HOOKS`. | Router hooks are where a routed component's time goes. |
+| R25-7 | `inspector-value-filter` | The inspector filter matches the row's shown value text as well as its name, in the panel only from data it already has; no eval per keystroke. | Find a value without expanding every row. |
+
+### 29.1 Contract changes
+
+- `RouteNodeInfo.componentId` is now set on active Aurelia 1 nodes (R25-1). The lifecycle hook row gains an optional `router?: true` (R25-6). No new hook method.
+
+### 29.2 Budgets (additions to §6)
+
+| Item | Budget |
+|---|---|
+| v1 recording cost (R25-2, R25-5) | 500 counter clicks, median of 7: within run noise of the round 24 QA numbers (v1 idle 4.3-8.1 ms, Timeline 7.1-8.8 ms) |
+| Inspector filter keystroke (R25-7) | under 16 ms for 2 000 rows, no eval |
+
+### 29.3 Drift checklist additions (§10)
+
+- [ ] `src/hook/timeline.ts` holds no Aurelia 1 logic beyond the version check and the `createV1Timeline` call (`grep -n "v1|V1" src/hook/timeline.ts`).\|v1" src/hook/timeline.ts` shows only the `createV1Timeline` call and its imports.
+- [ ] `grep -rn "shortcut: v1 repeat frames\|shortcut: on Aurelia 1 the chain starts" src` is empty.
