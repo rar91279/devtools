@@ -1,11 +1,14 @@
 ## ADDED Requirements
 
 ### Requirement: Computed setter rows show and edit their value
-A Computed row whose accessor has a getter and a setter SHALL show its current value, read when the section loads, and SHALL be editable in place with the property list's editor for string, number, boolean, null and undefined values, on Aurelia 1 and Aurelia 2. A commit SHALL write through the setter (on Aurelia 2 through the property's observer) and the row SHALL then show what the getter returns. A setter that throws SHALL show its message at the row. A row whose value is an object or array SHALL NOT be editable. Getter-only rows SHALL keep showing their name only. The row SHALL keep Open in Sources, Open in editor, Log changes, Pause when changes and Log to console.
+A Computed row whose accessor has a getter and a setter SHALL show its current value, read when the section loads, and SHALL be editable in place with the property list's editor for string, number, boolean, null and undefined values, on Aurelia 1 and Aurelia 2. A row whose value is an object or array SHALL NOT be editable. Getter-only rows SHALL keep showing their name only. The row SHALL keep Open in Sources, Open in editor, Log changes, Pause when changes and Log to console.
 
 #### Scenario: Setter row is a typed, editable row [unit]
 - **WHEN** `extractComputedProperties` reads a view-model with `get displayName()` / `set displayName(v)` and `get initials()` without a setter
 - **THEN** `displayName` has a row with type `string` and `canEdit` true, and `initials` has no row
+
+### Requirement: Computed setter writes
+A commit on a Computed setter row SHALL write through the setter (on Aurelia 2 through the property's observer) and the row SHALL then show what the getter returns; a setter that throws SHALL show its message at the row.
 
 #### Scenario: Aurelia 2 write goes through the observer [unit]
 - **WHEN** `"Ada"` is committed on the v2 accessor `displayName`

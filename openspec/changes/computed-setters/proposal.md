@@ -17,7 +17,7 @@ Roadmap feature id: `computed-setters` (roadmap "Next: round 27", item 3; backlo
 None.
 
 ### Modified Capabilities
-- `component-inspector`: ADDED "Computed setter rows show and edit their value".
+- `component-inspector`: ADDED "Computed setter rows show and edit their value", "Computed setter writes".
 
 ## Impact
 
