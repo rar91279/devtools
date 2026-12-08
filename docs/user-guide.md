@@ -499,11 +499,20 @@ as usual, and Add item stays on the array's own row.
 The preview never runs getters and is cut off with `…` after about 80
 characters. On hover, and always on the focused row, each row shows two
 buttons: **Copy** and **More actions** (⋯). The menu holds **Edit value**,
-**Add item**, **Add property**, **Delete**, **Log to console**, **Log changes to console** and **Pause when it changes**,
+**Add item**, **Add property**, **Delete**, **Log to console**, **Reveal in Elements**, **Log changes to console** and **Pause when it changes**,
 each only where it applies. Copy copies the value. On objects, arrays, Maps and Sets it copies the value as
 formatted JSON (Maps as objects, Sets as arrays, cycles as `"[Circular]"`).
 If the value cannot be turned into JSON, the preview text is copied instead
 and the button says so. Up and Down move between rows.
+
+A value that is a DOM element (a `ref`, an injected element, an element kept
+for a widget) shows its type, for example `HTMLDivElement`. While **Highlight
+on hover** is on, pointing at the row draws the page box around that element,
+labelled `tag#id`, else `tag.firstClass`, else `tag`. **Reveal in
+Elements** in the row's menu selects the node in the Elements panel; if the
+node has left the page, the panel says so. This works on Aurelia 1 and 2, in
+the inspector only (Store, Timeline, Messaging and Router values are copies
+without a live node).
 
 Keyboard: from a focused row, Tab reaches **Copy** and then **More actions**.
 Enter, Space or Down on More actions, or Shift+F10 or the context-menu key on
@@ -631,7 +640,8 @@ longer exists". DevTools stays on the current panel.
 - **Hover highlight**: when **Highlight on hover** is on (Settings or Alt+H),
   hovering or focusing a component anywhere in the
   UI (tree rows, breadcrumb, Elements-pane search results, Timeline rows)
-  draws a box over it in the page. The label shows the name and size in CSS
+  draws a box over it in the page. Pointing at an inspector row whose value is
+  an element boxes that element. The label shows the name and size in CSS
   pixels. Components without a host element are marked `no host element`; a component
   that renders nothing shows `<name> · not rendered`; a component outside the
   viewport gets a label at the nearest edge with an arrow. The overlay never
