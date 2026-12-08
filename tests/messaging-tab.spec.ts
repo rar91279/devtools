@@ -854,7 +854,7 @@ describe('MessagingTab showChannel', () => {
     expect(vm.filterText).toBe('user:saved');
     expect(vm.selectedId).toBe('0:channel:user:saved');
     expect(vm.subTab).toBe('subscribers');
-    expect(new Set(host.getMessagingListeners.mock.calls.map((call) => call.join()))).toEqual(new Set(['0,channel,user:saved']));
+    expect(new Set(host.getMessagingListeners.mock.calls.map((call) => call.slice(0, 3).join()))).toEqual(new Set(['0,channel,user:saved']));
     expect(document.activeElement).toBe(row('user:saved'));
     await stop(true);
   });
@@ -1315,6 +1315,67 @@ describe('MessagingTab long message log', () => {
     scroller.dispatchEvent(new Event('scroll'));
     await settle();
     expect(nameOf(messages()[25])).toBe(before);
+    await stop(true);
+  });
+});
+
+describe('MessagingTab child event aggregators', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => mock.restore());
+
+  const withChild = () =>
+    snap(app({ aggregators: [{ containerId: 'aui-7', owner: 'service-scope', channels: [{ name: 'scope:ping', count: 1, framework: false, opaque: false }], types: [{ name: 'PingType', count: 1 }] }] }));
+  const childHost = () => {
+    const host = makeHost(withChild());
+    host.getMessagingListeners.mockImplementation(async (_app: number, _group: string, name: string) => (name === 'scope:ping' ? { opaque: false, rows: [{ label: 'onScopePing' }] } : LISTENERS[name] ?? { error: 'gone' }));
+    return host;
+  };
+
+  it('shows a group per child aggregator whose rows read, log and open that aggregator', async () => {
+    const host = childHost();
+    const { row, options, click, button, stop } = await render(host);
+    expect(row('service-scope event aggregator')).toBeTruthy();
+    expect(row('PingType (class)')).toBeTruthy();
+    await click(row('scope:ping'));
+    expect(host.getMessagingListeners.mock.calls.at(-1)).toEqual([0, 'channel', 'scope:ping', 'aui-7']);
+    await click(options()[0]);
+    await click(button('Log to console'));
+    expect(host.logToConsole.mock.calls[0][0]).toEqual({ kind: 'listener', appIndex: 0, group: 'channel', name: 'scope:ping', index: 0, containerId: 'aui-7' });
+    await click(button('Open in Sources'));
+    expect(host.openMessagingSource.mock.calls).toEqual([[0, 'channel', 'scope:ping', 0, 'aui-7']]);
+    await stop(true);
+  });
+
+  it('names the aggregator of a child or unregistered message in the log row', async () => {
+    const host = withLog([entry(1, 'scope:ping', { containerId: 'aui-7', owner: 'service-scope' }), entry(2, 'stray', { unregistered: true }), entry(3, 'user:saved')]);
+    const { messages, stop } = await render(host);
+    expect(messages().map(nameOf)).toEqual(['user:saved', 'stray on an unregistered event aggregator', 'scope:ping on service-scope']);
+    await stop(true);
+  });
+
+  it('lists the root aggregator first and selected in Publish on, and publishes on the chosen one', async () => {
+    const host = childHost();
+    const { root, row, click, button, announcer, stop } = await render(host);
+    await click(row('user:saved'));
+    await click(button('Publish…'));
+    const select = root.querySelector<HTMLSelectElement>('.messaging-publish select')!;
+    expect(root.querySelector(`label[for="${select.id}"]`)?.textContent?.trim()).toBe('Publish on');
+    expect([...select.options].map((o) => o.textContent?.trim())).toEqual(['Root event aggregator', 'service-scope event aggregator']);
+    expect(select.selectedIndex).toBe(0);
+    select.selectedIndex = 1;
+    select.dispatchEvent(new Event('change'));
+    await settle();
+    await click(root.querySelector<HTMLButtonElement>('.messaging-publish-send')!);
+    expect(host.publishMessage.mock.calls).toEqual([[0, 'user:saved', '{}', 'aui-7']]);
+    expect(announcer.message).toBe('Published on user:saved (service-scope event aggregator)');
+    await stop(true);
+  });
+
+  it('shows no Publish on select without child aggregators', async () => {
+    const { root, row, click, button, stop } = await render();
+    await click(row('user:saved'));
+    await click(button('Publish…'));
+    expect(root.querySelector('.messaging-publish select')).toBeNull();
     await stop(true);
   });
 });

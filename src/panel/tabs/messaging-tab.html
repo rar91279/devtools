@@ -213,6 +213,12 @@
                 </span>
               </div>
               <div if.bind="publishOpen" class="messaging-publish">
+                <template if.bind="publishTargets.length">
+                  <label for="messaging-publish-on" class="messaging-section-title">Publish on</label>
+                  <select id="messaging-publish-on" value.bind="publishOn">
+                    <option repeat.for="target of publishTargets" value.bind="target.value">${target.label}</option>
+                  </select>
+                </template>
                 <label for="messaging-publish-payload" class="messaging-section-title">Payload (JSON)</label>
                 <textarea id="messaging-publish-payload"
                           class="messaging-publish-input"

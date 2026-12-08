@@ -8,7 +8,7 @@ export type EditorTarget =
   | { kind: 'member'; id: string; member: string; componentName?: string }
   | { kind: 'watch'; id: string; index: number; componentName?: string }
   | { kind: 'route'; routeId: string; target?: RouteSourceTarget; componentName?: string }
-  | { kind: 'messaging'; appIndex: number; group: MessagingGroup; name: string; index: number }
+  | { kind: 'messaging'; appIndex: number; group: MessagingGroup; name: string; index: number; containerId?: string }
   | { kind: 'service'; containerId: string; name: string }
   | { kind: 'site'; site: SourceSite };
 

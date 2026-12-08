@@ -44,6 +44,8 @@ const NO_SUBSCRIBERS = 'Published with no subscribers';
 export const MESSAGE_CAP = 500;
 const MESSAGE_ROW_PX = 20;
 const UNAVAILABLE = 'Not available in this Aurelia version.';
+const ROOT_AGGREGATOR = 'Root event aggregator';
+const UNREGISTERED = 'an unregistered event aggregator';
 
 export interface MessagingShell {
   status: { version: number | null };
@@ -62,6 +64,8 @@ export interface MessagingShell {
 interface NameEntry {
   id: string;
   appIndex: number;
+  /** Set for a name of an event aggregator a component container holds */
+  containerId?: string;
   group: MessagingGroup;
   name: string;
   label: string;
@@ -83,7 +87,14 @@ export interface ListenerRow {
 }
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
-const nameId = (appIndex: number, group: MessagingGroup, name: string) => `${appIndex}:${group}:${name}`;
+const nameId = (appIndex: number, group: MessagingGroup, name: string, containerId?: string) => (containerId ? `${appIndex}:${containerId}:${group}:${name}` : `${appIndex}:${group}:${name}`);
+const aggregatorLabel = (owner: string) => `${owner} event aggregator`;
+const messageLabel = (m: MessageLogEntry) => displayName(m.name, m.group) + (m.owner ? ` on ${m.owner}` : m.unregistered ? ` on ${UNREGISTERED}` : '');
+
+export interface PublishTarget {
+  value: string;
+  label: string;
+}
 const listOf = <T>(part: MessagingPart<T>): T[] => (Array.isArray(part) ? part : []);
 const displayName = (name: string, group: MessagingGroup) => (group === 'type' ? `${name} (class)` : name);
 const typeTitle = (name: string) => (name.length <= 2 ? MINIFIED_TITLE : TYPE_TITLE);
@@ -122,7 +133,7 @@ export class MessagingTab {
   filter = '';
   regex = readPref(regexPrefKey('messaging'), parseBoolean, false);
   selectedId: string | null = null;
-  selectedKey: { appIndex: number; group: MessagingGroup; name: string } | null = null;
+  selectedKey: { appIndex: number; group: MessagingGroup; name: string; containerId?: string } | null = null;
   listeners: MessagingListeners | null = null;
   listenerError: string | null = null;
   rowIndex: number | null = null;
@@ -137,6 +148,8 @@ export class MessagingTab {
   publishOpen = false;
   publishText = '{}';
   publishError: string | null = null;
+  /** containerId of the event aggregator Publish goes through; empty for the app's root aggregator */
+  publishOn = '';
   /** The message scroller's position above the log, its height and the row height: the inputs of the rendered window */
   messageViewTop = 0;
   messageViewHeight = 0;
@@ -377,7 +390,7 @@ export class MessagingTab {
       .filter((m) => (this.showFramework || !m.framework) && (matcher.test(m.name) || matcher.test(m.preview)))
       .map((m, i) => {
         const count = m.delivered.length;
-        const label = displayName(m.name, m.group);
+        const label = messageLabel(m);
         let time = this.timeTexts.get(m);
         if (time === undefined) this.timeTexts.set(m, (time = formatTimestamp(m.t)));
         return {
@@ -497,7 +510,7 @@ export class MessagingTab {
 
   get messageTitle(): string {
     const m = this.selectedMessage;
-    return m ? displayName(m.name, m.group) : '';
+    return m ? messageLabel(m) : '';
   }
 
   get messageSummary(): string {
@@ -616,14 +629,18 @@ export class MessagingTab {
   @computed({ deps: ['snapshot'], flush: 'sync' })
   get entries(): Map<string, NameEntry> {
     const entries = new Map<string, NameEntry>();
-    const add = (appIndex: number, group: MessagingGroup, item: MessagingName, opaque = false) => {
-      const id = nameId(appIndex, group, item.name);
-      entries.set(id, { id, appIndex, group, name: item.name, label: displayName(item.name, group), count: item.count, opaque, published: item.published, lastT: item.lastT });
+    const add = (appIndex: number, group: MessagingGroup, item: MessagingName, opaque = false, containerId?: string) => {
+      const id = nameId(appIndex, group, item.name, containerId);
+      entries.set(id, { id, appIndex, containerId, group, name: item.name, label: displayName(item.name, group), count: item.count, opaque, published: item.published, lastT: item.lastT });
     };
     for (const app of this.apps) {
       listOf(app.channels).forEach((c) => add(app.appIndex, 'channel', c, c.opaque));
       listOf(app.types).forEach((t) => add(app.appIndex, 'type', t));
       listOf(app.signals).forEach((s) => add(app.appIndex, 'signal', s));
+      for (const child of app.aggregators ?? []) {
+        listOf(child.channels).forEach((c) => add(app.appIndex, 'channel', c, c.opaque, child.containerId));
+        listOf(child.types).forEach((t) => add(app.appIndex, 'type', t, false, child.containerId));
+      }
     }
     return entries;
   }
@@ -631,8 +648,8 @@ export class MessagingTab {
   @computed({ deps: ['snapshot', 'growth', 'showFramework'], flush: 'sync' })
   get treeItems(): TreeItem[] {
     const growth = this.growth;
-    const nameItem = (appIndex: number, group: MessagingGroup, item: MessagingName): TreeItem => {
-      const id = nameId(appIndex, group, item.name);
+    const nameItem = (appIndex: number, group: MessagingGroup, item: MessagingName, containerId?: string): TreeItem => {
+      const id = nameId(appIndex, group, item.name, containerId);
       const unheard = group !== 'signal' && item.count === 0 && !!item.published;
       const disposed = group !== 'signal' && item.count === 0 && !unheard;
       const badges: TreeBadge[] = [{ text: String(item.count), word: plural(item.count, 'subscriber') + (disposed ? ', disposed' : ''), count: true, className: 'messaging-count' }];
@@ -660,6 +677,11 @@ export class MessagingTab {
       const groups = [
         group(`${n}:channels`, 'Channels', channels.filter((c) => !c.framework).map((c) => nameItem(n, 'channel', c)), { title: 'Root container only' }),
         group(`${n}:types`, 'Message types', listOf(app.types).map((t) => nameItem(n, 'type', t))),
+        ...(app.aggregators ?? []).map((child) =>
+          group(`${n}:${child.containerId}:aggregator`, aggregatorLabel(child.owner), [
+            ...listOf<MessagingChannel>(child.channels).filter((c) => this.showFramework || !c.framework).map((c) => nameItem(n, 'channel', c, child.containerId)),
+            ...listOf(child.types).map((t) => nameItem(n, 'type', t, child.containerId)),
+          ], { title: `Event aggregator registered in ${child.owner}'s own container` })),
       ];
       if (this.showFramework) groups.push(group(`${n}:framework`, 'Framework channels', channels.filter((c) => c.framework).map((c) => nameItem(n, 'channel', c)), { collapsed: true }));
       groups.push(group(`${n}:signals`, 'Signals', listOf(app.signals).map((s) => nameItem(n, 'signal', s))));
@@ -900,7 +922,7 @@ export class MessagingTab {
     const entry = this.entries.get(id);
     if (!entry) return;
     this.selectedId = id;
-    this.selectedKey = { appIndex: entry.appIndex, group: entry.group, name: entry.name };
+    this.selectedKey = { appIndex: entry.appIndex, group: entry.group, name: entry.name, containerId: entry.containerId };
     this.rowIndex = null;
     this.listeners = null;
     this.closePublish();
@@ -910,7 +932,7 @@ export class MessagingTab {
   async loadListeners(): Promise<void> {
     const key = this.selectedKey;
     if (!key) return;
-    const result = await this.debugHost.getMessagingListeners(key.appIndex, key.group, key.name);
+    const result = await this.debugHost.getMessagingListeners(key.appIndex, key.group, key.name, key.containerId);
     if (this.selectedKey !== key) return;
     if (isHookCallError(result)) {
       this.listenerError = result.error;
@@ -962,7 +984,7 @@ export class MessagingTab {
     const key = this.selectedKey;
     const row = this.selectedRow;
     if (!key || !row || !this.canOpenSource) return;
-    const result = await this.debugHost.openMessagingSource(key.appIndex, key.group, key.name, row.index);
+    const result = await this.debugHost.openMessagingSource(key.appIndex, key.group, key.name, row.index, key.containerId);
     if (result === true) return;
     if (isHookCallError(result) && result.error === 'DevTools not available') this.announcer.announce('Open in Sources needs DevTools');
     else {
@@ -975,7 +997,7 @@ export class MessagingTab {
     const key = this.selectedKey;
     const row = this.selectedRow;
     if (!key || !row || !this.canOpenInEditor) return;
-    await this.editor.open({ kind: 'messaging', appIndex: key.appIndex, group: key.group, name: key.name, index: row.index });
+    await this.editor.open({ kind: 'messaging', appIndex: key.appIndex, group: key.group, name: key.name, index: row.index, containerId: key.containerId });
   }
 
   async selectOwner(): Promise<void> {
@@ -993,7 +1015,7 @@ export class MessagingTab {
     const key = this.selectedKey;
     const row = this.selectedRow;
     if (!key || !row || !this.canLog) return;
-    const target: ConsoleLogTarget = { kind: 'listener', appIndex: key.appIndex, group: key.group, name: key.name, index: row.index };
+    const target: ConsoleLogTarget = { kind: 'listener', appIndex: key.appIndex, group: key.group, name: key.name, index: row.index, containerId: key.containerId };
     const result = await this.debugHost.logToConsole(target, [], `${key.name} ${row.label}`);
     if (isHookCallError(result)) this.announcer.announce(`Could not log ${row.label}: ${result.error}`);
     else if (!result.found) {
@@ -1021,6 +1043,13 @@ export class MessagingTab {
     return !!this.selected?.name.startsWith('au:');
   }
 
+  /** Root first, then every event aggregator a component container of the app holds; none when there are no such */
+  get publishTargets(): PublishTarget[] {
+    const children = this.apps.find((app) => app.appIndex === this.selected?.appIndex)?.aggregators ?? [];
+    if (!children.length) return [];
+    return [{ value: '', label: ROOT_AGGREGATOR }, ...children.map((child) => ({ value: child.containerId, label: aggregatorLabel(child.owner) }))];
+  }
+
   get publishInvalid(): boolean {
     return !!this.publishError;
   }
@@ -1028,6 +1057,7 @@ export class MessagingTab {
   openPublish(): void {
     this.publishOpen = true;
     this.publishText = '{}';
+    this.publishOn = '';
     this.publishError = null;
     queueTask(() => this.publishInput?.focus());
   }
@@ -1046,13 +1076,14 @@ export class MessagingTab {
       this.publishError = `Invalid JSON: ${error instanceof Error ? error.message : String(error)}`;
       return;
     }
-    const result = await this.debugHost.publishMessage(key.appIndex, key.name, this.publishText);
+    const on = this.publishTargets.find((target) => target.value && target.value === this.publishOn);
+    const result = await this.debugHost.publishMessage(key.appIndex, key.name, this.publishText, on?.value);
     if (isHookCallError(result)) {
       this.publishError = result.error;
       return;
     }
     this.closePublish();
-    this.announcer.announce(`Published on ${key.name}`);
+    this.announcer.announce(on ? `Published on ${key.name} (${on.label})` : `Published on ${key.name}`);
     void this.refresh();
   }
 

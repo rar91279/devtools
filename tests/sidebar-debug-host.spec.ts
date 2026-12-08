@@ -1470,6 +1470,18 @@ describe('SidebarDebugHost', () => {
       expect(lastCode()).toContain('try');
     });
 
+    it('passes the containerId of a child event aggregator as JSON', async () => {
+      ChromeTest.setEvalToReturn([{ result: true }]);
+      await host.openMessagingSource(0, 'channel', 'scope:ping', 0, hostile);
+      expect(lastCode()).toContain(`getMessagingSource(0, "channel", "scope:ping", 0, ${JSON.stringify(hostile)})`);
+      ChromeTest.setEvalToReturn([{ result: { opaque: false, rows: [] } }]);
+      await host.getMessagingListeners(0, 'channel', 'scope:ping', 'aui-7');
+      expect(lastCode()).toContain('hook.getMessagingListeners(0, "channel", "scope:ping", "aui-7")');
+      ChromeTest.setEvalToReturn([{ result: { ok: true } }]);
+      await host.publishMessage(0, 'scope:ping', '{}', 'aui-7');
+      expect(lastCode()).toContain('hook.publishMessage(0, "scope:ping", "{}", "aui-7")');
+    });
+
     it('openLifecycleHook inspects getLifecycleHookSource with JSON arguments', async () => {
       ChromeTest.setEvalToReturn([{ result: true }]);
       expect(await host.openLifecycleHook('aui-4', 'binding')).toBe(true);

@@ -157,6 +157,8 @@ const inspectSource = (lookup: 'getConnectedAncestor' | 'getValueNode' | 'getRou
 const sourceTextVia = (lookup: 'getComponentType' | 'getRouteSource' | 'getMessagingSource' | 'getLifecycleHookSource' | 'getServiceSource' | 'getMemberSource' | 'getWatchSource', ...args: unknown[]) =>
   `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${args.map((arg) => String(JSON.stringify(arg))).join(', ')}); if (!n) return false; if (typeof n === 'function') return { text: Function.prototype.toString.call(n).slice(0, 200000) }; return n.url ? { site: { url: String(n.url), line: Number(n.line), column: Number(n.column) } } : n.error ? { error: String(n.error) } : false; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
+// A root aggregator call carries no containerId at all, so its page code stays what it was
+const childArg = (containerId?: string): string[] => (containerId ? [containerId] : []);
 
 // getEventListeners and queryObjects are Command Line API functions, available to inspectedWindow.eval only
 const MEMORY_COUNTS = (measure: boolean) =>
@@ -1138,8 +1140,8 @@ export class SidebarDebugHost {
     return this.navigate(inspectSource('getRouteSource', routeId, target));
   }
 
-  openMessagingSource(appIndex: number, group: MessagingGroup, name: string, index: number): Promise<SourceNavResult> {
-    return this.navigate(inspectSource('getMessagingSource', appIndex, group, name, index));
+  openMessagingSource(appIndex: number, group: MessagingGroup, name: string, index: number, containerId?: string): Promise<SourceNavResult> {
+    return this.navigate(inspectSource('getMessagingSource', appIndex, group, name, index, ...childArg(containerId)));
   }
 
   openMemberSource(componentId: string, member: string): Promise<SourceNavResult> {
@@ -1221,7 +1223,7 @@ export class SidebarDebugHost {
       : target.kind === 'watch' ? sourceTextVia('getWatchSource', target.id, target.index)
       : target.kind === 'route' ? sourceTextVia('getRouteSource', target.routeId, target.target)
       : target.kind === 'service' ? sourceTextVia('getServiceSource', target.containerId, target.name)
-        : sourceTextVia('getMessagingSource', target.appIndex, target.group, target.name, target.index);
+        : sourceTextVia('getMessagingSource', target.appIndex, target.group, target.name, target.index, ...childArg(target.containerId));
     const page = await this.evalPage<{ text: string } | { site: SourceSite } | HookCallError | false>(code);
     if (!page) return { error: NOT_FOUND };
     if ('error' in page) return target.kind === 'service' && page.error === 'no-class' ? { error: noServiceClass(target.name) } : page;
@@ -1544,16 +1546,16 @@ export class SidebarDebugHost {
     return this.evalHook<MessagingSnapshot>('getMessagingSnapshot').then(orUnavailable);
   }
 
-  getMessagingListeners(appIndex: number, group: MessagingGroup, name: string): Promise<MessagingListeners | HookCallError> {
-    return this.evalHook<MessagingListeners>('getMessagingListeners', appIndex, group, name).then(orUnavailable);
+  getMessagingListeners(appIndex: number, group: MessagingGroup, name: string, containerId?: string): Promise<MessagingListeners | HookCallError> {
+    return this.evalHook<MessagingListeners>('getMessagingListeners', appIndex, group, name, ...childArg(containerId)).then(orUnavailable);
   }
 
   dispatchSignal(appIndex: number, name: string): Promise<DispatchSignalResult> {
     return this.evalHook<DispatchSignalResult>('dispatchSignal', appIndex, name).then(orUnavailable);
   }
 
-  publishMessage(appIndex: number, channel: string, json: string): Promise<DispatchSignalResult> {
-    return this.evalHook<DispatchSignalResult>('publishMessage', appIndex, channel, json).then(orUnavailable);
+  publishMessage(appIndex: number, channel: string, json: string, containerId?: string): Promise<DispatchSignalResult> {
+    return this.evalHook<DispatchSignalResult>('publishMessage', appIndex, channel, json, ...childArg(containerId)).then(orUnavailable);
   }
 
   configureMessageLog(config: Partial<MessageLogConfig>): Promise<MessageLogConfig | HookCallError> {
