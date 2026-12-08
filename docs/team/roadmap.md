@@ -1724,6 +1724,8 @@ Copy: section headings as above; every line in the user's words (design-constrai
 Files: new `CHANGELOG.md`, `docs/store/release-notes-2.0.0-rc.1.md`, `docs/deployment.md`, `scripts/prepare-release.sh` (one echo line); spec `release-packaging`.
 Acceptance (binding: `openspec/changes/changelog`): every tab and the Elements pane appear; no internal id (change names, R-numbers) in the text; each line checked against the guide wording.
 
+Status 2026-12-08 (built): `CHANGELOG.md` with the dated `2.0.0-rc.1` section (Added by surface, Changed, Fixed for behaviour 1.2.0 already had, Removed) and the `1.2.0` line; `docs/store/release-notes-2.0.0-rc.1.md` with 18 lines; `docs/deployment.md` "Release notes", the release script and the README release process point to the changelog; `tests/release-files.spec.ts` checks the section, the tab names, the 20-line limit and that no change or decision id appears. Build notes in `openspec/changes/changelog/design.md`.
+
 ### 10. `openspec-closeout` (S) - RC1 specs
 
 Why: RC1 must ship with valid main specs and no finished change left open.
