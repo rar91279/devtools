@@ -1239,7 +1239,7 @@ describe('profiler-tab long frames', () => {
     await click(editor);
     await settle();
     expect((f.host as any).scriptSiteAt.mock.calls[0]).toEqual(['http://localhost:4173/src/app.ts', 40]);
-    expect(f.host.openInEditor.mock.calls[0][0]).toEqual({ kind: 'site', site: { url: 'http://localhost:4173/src/app.ts', line: 3, column: 5 } });
+    expect((f.host.openInEditor.mock.calls[0] as unknown[])[0]).toEqual({ kind: 'site', site: { url: 'http://localhost:4173/src/app.ts', line: 3, column: 5 } });
     await f.tearDown();
   });
 
