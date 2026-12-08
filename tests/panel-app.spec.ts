@@ -40,6 +40,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     getInspectedTabId: mock().mockReturnValue(7),
     selectComponentByKey: mock(),
     listContainers: mock().mockResolvedValue([]),
+    listResources: mock().mockResolvedValue({ rows: [], version: 2 }),
     findContainerId: mock(),
     listRegistrations: mock().mockResolvedValue([]),
     stopPicker: mock(),
@@ -112,8 +113,8 @@ describe('PanelApp', () => {
     jest.useRealTimers();
   });
 
-  it('declares the five tabs in order', () => {
-    expect(PANEL_TABS.map((tab) => tab.label)).toEqual(['Components', 'Timeline', 'Profiler', 'Memory', 'Router', 'Services', 'Store', 'Messaging', 'Plugins']);
+  it('declares the tabs in order', () => {
+    expect(PANEL_TABS.map((tab) => tab.label)).toEqual(['Components', 'Timeline', 'Profiler', 'Memory', 'Router', 'Services', 'Resources', 'Store', 'Messaging', 'Plugins']);
   });
 
   it('gives every tab a tooltip that says what it shows', () => {
@@ -559,7 +560,7 @@ describe('PanelApp (rendered)', () => {
     await tasksSettled();
 
     const panels = () => [...appHost.querySelectorAll('.panel-tabs > [role="tabpanel"]')] as HTMLElement[];
-    expect(panels()).toHaveLength(9);
+    expect(panels()).toHaveLength(10);
     expect(panels().filter((panel) => !panel.hidden).map((panel) => panel.id)).toEqual(['panel-components']);
     const tree = appHost.querySelector('components-tab');
     expect(controlNames(appHost, 'components-tab .tree-pane > .pane-toolbar')).toEqual(['Clear counts', 'Find component', 'Components only', 'Expand all', 'Collapse all', 'Refresh components']);
@@ -571,7 +572,7 @@ describe('PanelApp (rendered)', () => {
 
     vm.activeTab = 'store';
     await tasksSettled();
-    expect(panels()).toHaveLength(9);
+    expect(panels()).toHaveLength(10);
     expect(panels().filter((panel) => !panel.hidden).map((panel) => panel.id)).toEqual(['panel-store']);
     expect(appHost.querySelector('components-tab')).toBe(tree);
     expect(appHost.querySelector('#panel-store store-tab')!.textContent).toContain('No store found');
@@ -752,7 +753,7 @@ describe('PanelApp saved profile without an app', () => {
     host.getDetectionState.mockResolvedValue({ state: 'detected', version: 2, hasPreHook: true, earlyEvents: { count: 0, dropped: 0 } });
     await vm.refreshDetectionState();
     await settle();
-    expect(tabNames(appHost)).toEqual(['Components', 'Timeline', 'Profiler', 'Memory', 'Router', 'Services', 'Store', 'Messaging']);
+    expect(tabNames(appHost)).toEqual(['Components', 'Timeline', 'Profiler', 'Memory', 'Router', 'Services', 'Resources', 'Store', 'Messaging']);
     expect(vm.activeTab).toBe('profiler');
     expect(appHost.querySelector('.profiler-loaded [role="status"]')!.textContent).toStartWith('Loaded from p.json');
     expect(buttonNamed(appHost, 'Record')).toBeDefined();
@@ -1084,7 +1085,7 @@ describe('PanelApp plugins tab', () => {
     localStorage.clear();
     const { app } = create();
     await app.refreshDetectionState();
-    expect(app.barTabs.map((tab: any) => tab.label)).toEqual(['Components', 'Timeline', 'Profiler', 'Memory', 'Router', 'Services', 'Store', 'Messaging']);
+    expect(app.barTabs.map((tab: any) => tab.label)).toEqual(['Components', 'Timeline', 'Profiler', 'Memory', 'Router', 'Services', 'Resources', 'Store', 'Messaging']);
     expect(app.activeTab).toBe('components');
   });
 

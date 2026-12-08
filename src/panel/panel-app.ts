@@ -10,7 +10,7 @@ import {
   writePref,
 } from '../sidebar/preferences';
 import type { SettingKey, SettingValue } from '../sidebar/components/settings-page';
-import { InspectedFrame, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, ProfileSnapshotV3, isHookCallError } from '../shared/types';
+import { ContainerLookup, InspectedFrame, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, ProfileSnapshotV3, isHookCallError } from '../shared/types';
 import { ComponentsTab } from './tabs/components-tab';
 import { TimelineTab } from './tabs/timeline-tab';
 import { ProfilerTab, type OpenedProfile } from './tabs/profiler-tab';
@@ -19,6 +19,7 @@ import { noticeHeading } from '../sidebar/components/state-notice';
 import { MemoryTab } from './tabs/memory-tab';
 import { RouterTab, type NavigationTarget } from './tabs/router-tab';
 import { ServicesTab, type PendingContainer } from './tabs/services-tab';
+import { ResourcesTab } from './tabs/resources-tab';
 import { StoreTab } from './tabs/store-tab';
 import { MessagingTab } from './tabs/messaging-tab';
 import { PluginsTab } from './tabs/plugins-tab';
@@ -38,6 +39,7 @@ export const PANEL_TABS: PanelTab[] = [
   { id: 'memory', label: 'Memory', title: 'Memory: exact counts of components, bindings, DOM nodes and listeners, snapshot by snapshot (Alt+[ / Alt+] to switch tabs)', component: MemoryTab },
   { id: 'router', label: 'Router', title: 'Router: the current route, the route table and the navigation history (Alt+[ / Alt+] to switch tabs)', component: RouterTab },
   { id: 'services', label: 'Services', title: 'Services: DI registrations per container, with their lifetime and state (Alt+[ / Alt+] to switch tabs)', component: ServicesTab },
+  { id: 'resources', label: 'Resources', title: 'Resources: the custom elements, attributes, value converters and binding behaviors the app registered (Alt+[ / Alt+] to switch tabs)', component: ResourcesTab },
   { id: 'store', label: 'Store', title: 'Store: state and dispatched actions of @aurelia/state and aurelia-store stores, with time travel (Alt+[ / Alt+] to switch tabs)', component: StoreTab },
   { id: 'messaging', label: 'Messaging', title: 'Messaging: event aggregator messages and their subscribers (Alt+[ / Alt+] to switch tabs)', component: MessagingTab },
   { id: 'plugins', label: 'Plugins', title: 'Plugins: panels added by Aurelia plugins and by this app (Alt+[ / Alt+] to switch tabs)', component: PluginsTab },
@@ -54,6 +56,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   componentsTab: ComponentsTab | null = null;
   pendingComponentId: string | null = null;
   servicesTab: ServicesTab | null = null;
+  resourcesTab: ResourcesTab | null = null;
   routerTab: RouterTab | null = null;
   messagingTab: MessagingTab | null = null;
   pluginsTab: PluginsTab | null = null;
@@ -244,6 +247,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
 
   private syncTabActivity(): void {
     this.servicesTab?.onTabActive();
+    this.resourcesTab?.onTabActive();
     this.messagingTab?.onTabActive();
     this.pluginsTab?.onTabActive();
     this.syncShownTabs();
@@ -269,6 +273,11 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
       this.announcer.announce(`Could not find the container of ${componentName ?? componentId}`);
       return;
     }
+    this.showContainerLookup(lookup, componentName);
+  };
+
+  /** Cross-tab entry point from Resources: shows the Services tab with a known container selected. */
+  readonly showContainerLookup = (lookup: ContainerLookup, componentName?: string): void => {
     this.activeTab = 'services';
     if (this.servicesTab) void this.servicesTab.showContainer(lookup, componentName);
     else this.pendingContainer = { lookup, componentName };

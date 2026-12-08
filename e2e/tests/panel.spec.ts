@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { test, expect } from '../helpers/extension-fixture';
 
 // panel.html alone has no page, so no plugin panel and no Plugins tab
-const TABS = ['Components', 'Timeline', 'Profiler', 'Memory', 'Router', 'Services', 'Store', 'Messaging'];
+const TABS = ['Components', 'Timeline', 'Profiler', 'Memory', 'Router', 'Services', 'Resources', 'Store', 'Messaging'];
 
 const component = {
   name: 'user-card',
@@ -313,7 +313,7 @@ test.describe('Aurelia panel shell acceptance', () => {
 
     const tab = (name: string) => page.getByRole('tab', { name });
     await expect(page.locator('tab-bar').first().locator('[role="tab"][tabindex="0"]')).toHaveCount(1);
-    await expect(page.locator('tab-bar').first().locator('[role="tab"][tabindex="-1"]')).toHaveCount(7);
+    await expect(page.locator('tab-bar').first().locator('[role="tab"][tabindex="-1"]')).toHaveCount(8);
     await expect(tab('Components')).toHaveAttribute('tabindex', '0');
 
     await tab('Components').focus();

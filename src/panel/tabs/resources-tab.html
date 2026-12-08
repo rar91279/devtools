@@ -1,0 +1,54 @@
+<template>
+  <div class="resources-tab" keydown.trigger="onKeydown($event)">
+    <split-pane storage-key="resources" min-start="240" label="Resize resource list">
+      <div au-slot="start" class="resources-start">
+        <div class="pane-toolbar toolbar-wrap resources-toolbar">
+          <span class="filter-field resources-filter">
+            <input type="search"
+                   class="search-input filter-input"
+                   placeholder="Filter resources"
+                   aria-label="Filter resources"
+                   ref="filterInput"
+                   value.bind="filterText"
+                   keydown.trigger="onFilterKeydown($event)">
+          </span>
+          <button type="button"
+                  class="layer-chip"
+                  aria-pressed="${framework}"
+                  title="Show Aurelia's own resources (if, repeat, au-compose, ...)"
+                  click.trigger="toggleFramework()">Framework</button>
+          <span class="toolbar-spacer"></span>
+          <refresh-button things="resources" refresh.bind="() => refresh()"></refresh-button>
+        </div>
+        <div if.bind="loadingShown" class="empty" aria-live="polite">Loading resources…</div>
+        <div class="resources-tree ${busy ? 'resources-busy' : ''}">
+          <state-notice if.bind="error" state="error" message.bind="error" retry-label="resources" retry.bind="() => refresh()"></state-notice>
+          <tree-view nodes.bind="treeItems"
+                     selected-id.bind="selectedKey"
+                     label="Resources"
+                     busy.bind="busy"
+                     on-select.bind="onSelect"></tree-view>
+          <p if.bind="emptyMessage" class="empty">${emptyMessage}</p>
+        </div>
+      </div>
+
+      <div au-slot="end" class="resources-detail">
+        <p if.bind="!selected" class="empty">Select a resource to see its class and where it is registered.</p>
+        <template else>
+          <div class="pane-toolbar toolbar-wrap resources-detail-toolbar">
+            <span class="resources-detail-name" title.bind="selected.name">${selected.name}</span>
+            <span class="open-actions">
+              <button type="button" class="text-btn" aria-label="Open ${selected.name} in Sources" title="Open the ${selected.name} class in Sources" click.trigger="openSource()">Open in Sources</button>
+            </span>
+          </div>
+          <dl class="resources-facts">
+            <template repeat.for="fact of facts">
+              <dt>${fact.label}</dt>
+              <dd>${fact.value}<button if.bind="fact.servicesLink" type="button" class="text-btn resources-services-link" click.trigger="showInServices()">Show in Services</button></dd>
+            </template>
+          </dl>
+        </template>
+      </div>
+    </split-pane>
+  </div>
+</template>

@@ -1,0 +1,91 @@
+import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { SELECTED_PANEL, expectAppSource, frontend, launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+
+// The Resources tab in real DevTools: listResources goes through inspectedWindow.eval and Open in Sources runs inspect()
+
+const PROD_URL = 'http://localhost:4174';
+const V1_URL = 'http://localhost:4175/';
+const js = JSON.stringify;
+const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
+const LABELS = `[...document.querySelectorAll('#panel-resources [role="treeitem"]')].map((el) => el.getAttribute('aria-label'))`;
+const ITEM = (start: string) => `[...document.querySelectorAll('#panel-resources [role="treeitem"]')].find((el) => el.getAttribute('aria-label').startsWith(${js(start)}))`;
+const TABS = `[...document.querySelectorAll('[role="tablist"] [role="tab"]')].map((t) => t.id.replace('tab-', ''))`;
+
+async function openApp(context: BrowserContext, url: string, ready: string): Promise<Page> {
+  const app = context.pages()[0] ?? (await context.newPage());
+  await app.goto(url);
+  await expect(app.locator(ready).first()).toBeVisible();
+  return app;
+}
+
+async function openResources(port: string, waitFor: string): Promise<Cdp> {
+  const panel = await showPanel(port, 'Aurelia', '/panel.html');
+  await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+  await panel.eval(`(${VM}.activeTab = 'resources', true)`);
+  await expect.poll(() => panel.eval<boolean>(`!!${ITEM(waitFor)}`), { timeout: 10000 }).toBe(true);
+  return panel;
+}
+
+test.describe('Resources tab in real DevTools', () => {
+  let context: BrowserContext;
+  let port: string;
+
+  test.beforeEach(async () => {
+    ({ context, port } = await launchWithDevTools());
+  });
+
+  test.afterEach(async () => {
+    await context.close();
+  });
+
+  test('Aurelia 2: Resources follows Services and lists user-card with its rendered count and the value converters', async () => {
+    await openApp(context, PROD_URL, 'p.home-page');
+    const panel = await openResources(port, 'user-card,');
+    const tabs = await panel.eval<string[]>(TABS);
+    expect(tabs.indexOf('resources')).toBe(tabs.indexOf('services') + 1);
+    const labels = await panel.eval<string[]>(LABELS);
+    expect(labels).toContain('user-card, 2 rendered');
+    expect(labels.some((l) => /^Value converters \(\d+\)/.test(l))).toBe(true);
+    expect(labels.some((l) => l === 'probeLocale')).toBe(true);
+    expect(labels.some((l) => l.startsWith('if,'))).toBe(false);
+    panel.close();
+  });
+
+  test('Aurelia 2: Open in Sources on user-card opens the UserCard class', async () => {
+    await openApp(context, PROD_URL, 'p.home-page');
+    const panel = await openResources(port, 'user-card,');
+    await panel.eval(`(${ITEM('user-card,')}.click(), true)`);
+    const open = `document.querySelector('#panel-resources .open-actions button')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${open}`)).toBe(true);
+    await panel.eval(`(${open}.click(), true)`);
+    const devtools = await frontend(port);
+    await expect.poll(() => devtools.eval<string>(SELECTED_PANEL)).toBe('sources');
+    await expectAppSource(devtools, /user-card\.ts /);
+    devtools.close();
+    panel.close();
+  });
+
+  test('Aurelia 1: Resources lists the fixture elements', async () => {
+    await openApp(context, V1_URL, 'counter');
+    const panel = await openResources(port, 'counter,');
+    const labels = await panel.eval<string[]>(LABELS);
+    expect(labels.some((l) => /^Custom elements \(\d+\)/.test(l))).toBe(true);
+    expect(labels.some((l) => /^counter, \d+ rendered/.test(l))).toBe(true);
+    panel.close();
+  });
+
+  test('listResources stays under 50 ms with the stress rows on (median of 7)', async () => {
+    const app = await openApp(context, `${PROD_URL}?stress`, 'p.home-page');
+    await expect.poll(() => app.evaluate(() => typeof (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__?.listResources)).toBe('function');
+    const times = await app.evaluate(() => {
+      const hook = (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+      return Array.from({ length: 7 }, () => {
+        const start = performance.now();
+        hook.listResources();
+        return performance.now() - start;
+      }).sort((a, b) => a - b);
+    });
+    console.log(`listResources ms (sorted): ${times.map((t) => t.toFixed(2)).join(', ')}`);
+    expect(times[3]).toBeLessThan(50);
+  });
+});

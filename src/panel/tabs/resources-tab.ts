@@ -1,0 +1,209 @@
+import { observable, resolve } from 'aurelia';
+import { IDebugHost } from '../../sidebar/di';
+import { IAnnouncer } from '../../sidebar/announcer';
+import { parseBoolean, readPref, writePref } from '../../sidebar/preferences';
+import { textMatcher } from '../../sidebar/text-match';
+import type { TreeBadge, TreeItem } from '../../sidebar/components/tree-view';
+import { ContainerLookup, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, ResourceKind, ResourceRow, isHookCallError } from '../../shared/types';
+
+export const TREE_COALESCE_MS = 250;
+export const FILTER_DEBOUNCE_MS = 150;
+export const LOADING_DELAY_MS = 300;
+export const PREF_RESOURCES_FRAMEWORK = 'au-devtools.resourcesFramework';
+
+const GROUPS: Array<[ResourceKind, string]> = [
+  ['element', 'Custom elements'],
+  ['attribute', 'Custom attributes'],
+  ['value-converter', 'Value converters'],
+  ['binding-behavior', 'Binding behaviors'],
+];
+const TC_BADGE: TreeBadge = { text: 'tc', word: 'template controller', title: 'Template controller: it adds or removes the content it sits on (if, repeat, ...)' };
+
+export interface ResourceFact {
+  label: string;
+  value: string;
+  servicesLink?: boolean;
+}
+
+export interface ResourcesShell {
+  activeTab?: string;
+  settingsOpen?: boolean;
+  onTreeChanged(listener: () => void): () => void;
+  resourcesTab?: ResourcesTab | null;
+  showContainer?(componentId: string, componentName?: string): Promise<void> | void;
+  showContainerLookup?(lookup: ContainerLookup): void;
+}
+
+function badgesOf(row: ResourceRow): TreeBadge[] {
+  const badges: TreeBadge[] = [];
+  if (row.templateController) badges.push(TC_BADGE);
+  if (row.localTo) badges.push({ text: `local to ${row.localTo.name}`, word: `local to ${row.localTo.name}`, title: `Registered only for ${row.localTo.name} and its view` });
+  if (row.rendered !== undefined) {
+    const text = row.rendered ? `${row.rendered} rendered` : 'not rendered';
+    badges.push({ text, word: text, count: true, title: 'How many are on the page now' });
+  }
+  return badges;
+}
+
+export class ResourcesTab {
+  shell: ResourcesShell | null = null;
+  rows: ResourceRow[] = [];
+  version: 1 | 2 | null = null;
+  error: string | null = null;
+  loaded = false;
+  loadingShown = false;
+  busy = false;
+  framework = readPref(PREF_RESOURCES_FRAMEWORK, parseBoolean, false);
+  @observable filterText = '';
+  query = '';
+  selectedKey: string | null = null;
+  filterInput: HTMLInputElement | null = null;
+
+  private readonly debugHost = resolve(IDebugHost);
+  private readonly announcer = resolve(IAnnouncer);
+  private panelVisible = true;
+  private stale = true;
+  private stopTree: (() => void) | null = null;
+  private treeTimer: ReturnType<typeof setTimeout> | null = null;
+  private filterTimer: ReturnType<typeof setTimeout> | null = null;
+  private loadingTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly onVisibility = (event: Event) => {
+    this.panelVisible = (event as CustomEvent<PanelVisibilityDetail>).detail?.visible !== false;
+    this.onTabActive();
+  };
+
+  readonly onSelect = (id: string) => this.select(id);
+
+  activate(shell: ResourcesShell): void {
+    this.shell = shell;
+    shell.resourcesTab = this;
+  }
+
+  attaching(): void {
+    this.stopTree = this.shell?.onTreeChanged(() => this.onTreeChanged()) ?? null;
+    window.addEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
+    this.onTabActive();
+  }
+
+  detaching(): void {
+    this.stopTree?.();
+    this.stopTree = null;
+    window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
+    for (const timer of [this.treeTimer, this.filterTimer, this.loadingTimer]) if (timer) clearTimeout(timer);
+    this.treeTimer = this.filterTimer = this.loadingTimer = null;
+    if (this.shell?.resourcesTab === this) this.shell.resourcesTab = null;
+  }
+
+  get isVisible(): boolean {
+    const active = this.shell?.activeTab;
+    return this.panelVisible && !this.shell?.settingsOpen && (active === undefined || active === 'resources');
+  }
+
+  /** Called by the panel when the active tab changes: reads only when shown and something changed since the last read */
+  onTabActive(): void {
+    if (this.isVisible && this.stale) void this.refresh();
+  }
+
+  private onTreeChanged(): void {
+    this.stale = true;
+    if (!this.isVisible || this.treeTimer) return;
+    this.treeTimer = setTimeout(() => {
+      this.treeTimer = null;
+      this.onTabActive();
+    }, TREE_COALESCE_MS);
+  }
+
+  async refresh(): Promise<void> {
+    this.stale = false;
+    if (!this.loaded && !this.loadingTimer) this.loadingTimer = setTimeout(() => (this.loadingShown = !this.loaded), LOADING_DELAY_MS);
+    this.busy = true;
+    const result = await this.debugHost.listResources();
+    this.busy = false;
+    this.loaded = true;
+    this.loadingShown = false;
+    if (this.loadingTimer) clearTimeout(this.loadingTimer);
+    this.loadingTimer = null;
+    if (isHookCallError(result)) {
+      this.error = result.error;
+      return;
+    }
+    this.error = null;
+    this.rows = result.rows;
+    this.version = result.version;
+    if (this.selectedKey && !this.selected) this.selectedKey = null;
+  }
+
+  get treeItems(): TreeItem[] {
+    const matcher = textMatcher(this.query);
+    const shown = this.rows.filter((r) => (this.framework || !r.framework) && matcher.test(r.name));
+    return GROUPS.map(([kind, label]) => {
+      const children = shown.filter((r) => r.kind === kind).map((r): TreeItem => ({ id: r.key, label: r.name, badges: badgesOf(r), children: [], title: r.className ? `${r.name} (${r.className})` : r.name }));
+      return { id: `group:${kind}`, label: `${label} (${children.length})`, children };
+    }).filter((group) => group.children.length);
+  }
+
+  get emptyMessage(): string | null {
+    if (!this.loaded || this.error || this.treeItems.length) return null;
+    return this.query ? 'No resources match.' : this.framework ? 'This app registers no resources.' : 'No app resources. Press Framework to see Aurelia\'s own.';
+  }
+
+  get selected(): ResourceRow | null {
+    return this.rows.find((r) => r.key === this.selectedKey) ?? null;
+  }
+
+  get facts(): ResourceFact[] {
+    const r = this.selected;
+    if (!r) return [];
+    return [
+      { label: 'Class', value: r.className ?? '(unknown)' },
+      { label: 'Registered in', value: r.containerLabel, servicesLink: this.version === 2 && !!r.containerId },
+      { label: 'Aliases', value: r.aliases.length ? r.aliases.join(', ') : 'none' },
+    ];
+  }
+
+  select(id: string): void {
+    if (!id.startsWith('group:')) this.selectedKey = id;
+  }
+
+  toggleFramework(): void {
+    this.framework = !this.framework;
+    writePref(PREF_RESOURCES_FRAMEWORK, String(this.framework));
+  }
+
+  filterTextChanged(): void {
+    if (this.filterTimer) clearTimeout(this.filterTimer);
+    this.filterTimer = setTimeout(() => {
+      this.filterTimer = null;
+      this.query = this.filterText.trim();
+    }, FILTER_DEBOUNCE_MS);
+  }
+
+  onFilterKeydown(event: KeyboardEvent): boolean {
+    if (event.key !== 'Escape' || !this.filterText) return true;
+    this.filterText = this.query = '';
+    event.preventDefault();
+    return false;
+  }
+
+  onKeydown(event: KeyboardEvent): boolean {
+    if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'f') return true;
+    this.filterInput?.focus();
+    event.preventDefault();
+    return false;
+  }
+
+  async openSource(): Promise<void> {
+    const r = this.selected;
+    if (!r) return;
+    const result = await this.debugHost.openResourceSource(r.key);
+    if (result === true) return;
+    this.announcer.announce(isHookCallError(result) ? `Could not open ${r.name} in Sources: ${result.error}` : `Could not open the ${r.name} class in Sources. Reload the page with DevTools open and try again.`);
+  }
+
+  showInServices(): void {
+    const r = this.selected;
+    if (!r?.containerId) return;
+    if (r.containerId.startsWith('root:')) this.shell?.showContainerLookup?.({ containerId: r.containerId, own: true });
+    else void this.shell?.showContainer?.(r.containerId, r.containerLabel);
+  }
+}
