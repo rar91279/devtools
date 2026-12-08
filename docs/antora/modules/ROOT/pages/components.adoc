@@ -166,7 +166,7 @@ Each hook has *Open in Sources* and *Open in editor*; a hook inherited from a ba
 Aurelia 1 and 2.
 
 |Internals › Computed
-|Getters and setters, marked `get` and `set`.
+|Getters and setters, marked `get` and `set`. Each row has *Open in Sources* and *Open in editor*, which open the getter (the setter when there is no getter). Aurelia 1 and 2.
 
 |Internals › Reactivity
 |Where each property's value comes from, what reacts to it and where it goes, see <<reactivity>>. Loaded only while the section is open.
@@ -183,12 +183,13 @@ On Aurelia 1 the dependencies come from the class's `inject` (an array or a stat
 The container hierarchy follows the page structure.
 
 |Internals › Definition
-|Collapsed by default. The public definition fields: Name, Aliases, Containerless, Shadow DOM (`open`, `closed` or `none`), Native <slot> (shadow DOM `<slot>` elements only; `<au-slot>` projections are listed under Slots), Capture, Dependencies (the count; hover for the names) and Watches (the count). On Aurelia 1, Native <slot> is Yes when the element's compiled template keeps a real `<slot>` (a shadow DOM element; Aurelia 1 replaces the `<slot>`s of a light DOM element with its own anchors) and Dependencies are the resources its template `<require>`s (0 when it uses only global ones); Aliases, Capture and Watches show "–". Anything the definition does not have shows "–".
+|Collapsed by default. The public definition fields: Name, Aliases, Containerless, Shadow DOM (`open`, `closed` or `none`), Native <slot> (shadow DOM `<slot>` elements only; `<au-slot>` projections are listed under Slots), Capture, Dependencies (the count; hover for the names) and Watches (the count; on Aurelia 2 click it to list each `@watch`: its expression, or "function" for a getter function, and its callback with *Open in Sources* and *Open in editor*). On Aurelia 1, Native <slot> is Yes when the element's compiled template keeps a real `<slot>` (a shadow DOM element; Aurelia 1 replaces the `<slot>`s of a light DOM element with its own anchors) and Dependencies are the resources its template `<require>`s (0 when it uses only global ones); Aliases, Capture and Watches show "–". Anything the definition does not have shows "–".
 
 |Internals › Template
 |The template's bindings (kind, target, mode and expression; click a row for its value) and template controllers (condition, cached views, repeat items).
 The target is the property, attribute (`class.active`, `style.color`), event, `text` for `${…}` in text, or `ref`.
 The mode reads the Aurelia way: `toView`, `fromView`, `twoWay` or `oneTime`, and `event` for a listener; hover it for the direction (for example "twoWay: parent ⇄ component", or "element" for an element target).
+An event binding that calls a method of the component (`click.trigger="save()"`, `click.delegate` on Aurelia 1) has *Open in Sources* and *Open in editor* for that method; any other expression has none.
 Tags show slots, shadow DOM mode and containerless (Aurelia 1 and 2); a template with tags and no bindings still shows the section.
 
 |Evaluate
