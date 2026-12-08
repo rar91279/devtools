@@ -2038,6 +2038,65 @@ describe('InspectorView watch and break (rendered)', () => {
     expect(announcer.message).toBe('');
     await tearDown();
   });
+
+  describe('Computed setter rows', () => {
+    const setter = (value: unknown, type = typeof value, canEdit = true) => ({ name: 'displayName', value, type, hasGetter: true, hasSetter: true, watchable: true, watch: null, row: { name: 'displayName', value, type, canEdit, debugId: 7 } });
+    const getterOnly = { name: 'initials', value: 'A', type: 'string', hasGetter: true, hasSetter: false };
+    const computedRow = (root: Element, name: string) => [...root.querySelectorAll('.computed-row')].find((row) => row.querySelector('.property-name')?.textContent?.includes(name))!;
+    async function edit(root: Element, text: string) {
+      computedRow(root, 'displayName').querySelector('.property-value')!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+      await settle();
+      const editor = root.querySelector<HTMLInputElement>('.computed-row .property-editor')!;
+      editor.value = text;
+      editor.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await settle();
+      await settle();
+    }
+
+    it('renders a setter row through the property list and keeps the getter-only row as a name', async () => {
+      const { appHost, tearDown } = await render([setter('Ann Lee'), getterOnly]);
+      const row = computedRow(appHost, 'displayName');
+      expect(row.querySelector('.property-row .property-value')!.textContent!.trim()).toContain('Ann Lee');
+      expect(row.querySelector('.property-value')!.classList.contains('editable')).toBe(true);
+      expect(computedRow(appHost, 'initials').querySelector('.property-row')).toBeNull();
+      expect(computedRow(appHost, 'initials').querySelector('.property-value')).toBeNull();
+      await tearDown();
+    });
+
+    it('keeps the Computed row actions on a setter row', async () => {
+      const { appHost, tearDown } = await render([setter('Ann Lee')]);
+      const row = computedRow(appHost, 'displayName');
+      const labels = [...row.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'));
+      for (const label of ['Log changes of displayName to console', 'Pause when displayName changes', 'Log displayName to console', 'Open displayName in Sources', 'Open displayName in editor']) expect(labels).toContain(label);
+      expect(row.querySelector('.open-actions')).not.toBeNull();
+      await tearDown();
+    });
+
+    it('writes through the setter and shows the value the getter returns after it', async () => {
+      const { appHost, host, tearDown } = await render([setter('Ann Lee')]);
+      (host as any).getComputedProperties.mockResolvedValue([setter('ADA')]);
+      await edit(appHost, 'Ada');
+      expect((host as any).setPropertyById.mock.calls).toEqual([['aui-3', 'displayName', 'Ada']]);
+      expect(computedRow(appHost, 'displayName').querySelector('.property-value')!.textContent).toContain('ADA');
+      await tearDown();
+    });
+
+    it('shows the message of a throwing setter at the row and keeps the value', async () => {
+      const { appHost, host, tearDown } = await render([setter('Ann Lee')]);
+      (host as any).setPropertyById.mockResolvedValue({ error: 'read only now' });
+      await edit(appHost, 'boom');
+      const row = computedRow(appHost, 'displayName');
+      expect(row.querySelector('.property-error')!.textContent).toContain('read only now');
+      expect(row.querySelector('.property-value')!.textContent).toContain('Ann Lee');
+      await tearDown();
+    });
+
+    it('offers no editing on a setter row holding an object', async () => {
+      const { appHost, tearDown } = await render([setter('Object', 'object', false)]);
+      expect(computedRow(appHost, 'displayName').querySelector('.property-value')!.classList.contains('editable')).toBe(false);
+      await tearDown();
+    });
+  });
 });
 
 describe('InspectorView plugin sections', () => {

@@ -25,3 +25,9 @@ Not a recording path.
 ## Risks
 
 - The Computed rows carry four row actions already; the row must still fit 200 px in the Elements pane (the `property-list` layout handles narrow rows).
+
+## Results
+
+- **D2 as built.** Each setter row holds its own one-row `property-list` (`properties.bind="[computed.row]"`, `set-value.bind="writeComputed"`) in place of the name; the Computed extras (get/set tag, Log changes, Pause when changes, Log to console, `open-actions`) stay in the Computed row beside it. No slot was added to `property-list`: a section rarely has more than a few setters, so one list per setter row costs little and keeps `property-list` unchanged. Getter-only rows render as before.
+- **D3 as built.** `writeComputed` calls `setPropertyById` (what `setPropertyPath` with a one-key path calls) and on success re-reads the Computed section through the same loader as Retry (`reload`), without moving focus. A throwing setter's message comes back as the write's error, and `property-list` shows it at the row and restores the value.
+- The hook reads the Computed list inside its own debug root (`<id>#computed`), so the setter rows' lookup entries are replaced on each read instead of piling up.

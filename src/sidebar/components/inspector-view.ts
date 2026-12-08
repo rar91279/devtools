@@ -30,6 +30,7 @@ import {
   TemplateControllerInfo,
   TemplateSnapshot,
   Property,
+  SetPropertyResult,
   DataFlowHop,
   DataFlowListener,
   DataFlowSnapshot,
@@ -544,15 +545,29 @@ export class InspectorView {
   }
 
   async retry(section: LoadedSection): Promise<void> {
-    const componentKey = this.componentKey;
-    if (!componentKey) return;
-    const result = await LOADERS[section](this.debugHost, componentKey, this.component, !!this.contextTag);
-    if (componentKey !== this.componentKey) return;
-    this.apply(section, result);
+    if (!(await this.reload(section))) return;
     if (!this.sectionErrors[section]) {
       this.host.querySelector<HTMLElement>(`[data-section="${section}"]`)?.focus();
     }
   }
+
+  private async reload(section: LoadedSection): Promise<boolean> {
+    const componentKey = this.componentKey;
+    if (!componentKey) return false;
+    const result = await LOADERS[section](this.debugHost, componentKey, this.component, !!this.contextTag);
+    if (componentKey !== this.componentKey) return false;
+    this.apply(section, result);
+    return true;
+  }
+
+  /** Writes through a Computed setter, then re-reads the section so the row shows what the getter returns now */
+  writeComputed = async (name: string, value: unknown): Promise<SetPropertyResult> => {
+    const instanceId = this.component?.instanceId;
+    if (!instanceId) return { error: 'Component is detached' };
+    const result = await this.debugHost.setPropertyById(instanceId, name, value);
+    if (!isHookCallError(result)) await this.reload('computed');
+    return result;
+  };
 
   private apply(section: LoadedSection, result: unknown): void {
     const error = isHookCallError(result) ? result.error : null;
