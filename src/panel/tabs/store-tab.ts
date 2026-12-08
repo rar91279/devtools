@@ -1,5 +1,5 @@
 import { isClearShortcut } from '../../shared/shortcuts';
-import { observable, queueTask, resolve } from 'aurelia';
+import { computed, observable, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
@@ -244,6 +244,8 @@ export class StoreTab {
     writePref(regexPrefKey('store'), String(this.regex));
   }
 
+  // Explicit deps: records and notes are read raw (.length sees the in-place push and trim), so no record gets an observer
+  @computed({ deps: ['records', 'records.length', 'notes', 'notes.length', 'filterText', 'regex'] })
   get rows(): LogRow[] {
     const rows: LogRow[] = [];
     const matcher = this.matcher;
@@ -267,6 +269,7 @@ export class StoreTab {
   }
 
   // A keyed repeat keeps a row's first item, so everything that follows selection or the current index lives here
+  @computed({ deps: ['rows', 'currentIndex', 'selectedIndex'] })
   get marks(): Record<number, RowMark> {
     const marks: Record<number, RowMark> = {};
     for (const row of this.rows) {
@@ -285,6 +288,7 @@ export class StoreTab {
     return marks;
   }
 
+  @computed({ deps: ['records', 'records.length', 'selectedIndex'], flush: 'sync' })
   get selected(): StoreActionRecord | undefined {
     return this.records.find((record) => record.index === this.selectedIndex);
   }

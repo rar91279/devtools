@@ -1280,3 +1280,82 @@ describe('StoreTab state editing', () => {
     await stop(true);
   });
 });
+
+describe('StoreTab cached lists', () => {
+  const texts = (root: Element) => [...root.querySelectorAll('.store-label, .store-note')].map((n) => n.textContent!.trim());
+  const marked = (root: Element) =>
+    [...root.querySelectorAll('[role="option"]')].map((o) => `${o.querySelector('.store-index')!.textContent}${o.getAttribute('aria-selected') === 'true' ? 's' : ''}${o.getAttribute('aria-current') ? 'c' : ''}`);
+
+  it('builds the log rows without watching the fields only the rows read', async () => {
+    const { root, shell, stop } = await render();
+    shell.push([rec(3, 'decrement', { count: 1 })]);
+    await settle();
+    expect(texts(root)[0]).toBe('decrement');
+    const vm = (root.querySelector('.store-row') as HTMLElement & { $au?: unknown }) && (await import('aurelia')).CustomElement.for(root.querySelector('store-tab')!).viewModel as StoreTab;
+    const watched = (r: object) => Object.keys((r as { $observers?: object }).$observers ?? {}).filter((key) => ['index', 't', 'changes'].includes(key));
+    expect(vm.records.map(watched)).toEqual([[], [], [], []]);
+    await stop(true);
+  });
+
+  it('updates the rows and marks for each input: pushed records, notes, a new list, filter, regex, current and selected', async () => {
+    const { root, shell, stop } = await render();
+    const vm = (await import('aurelia')).CustomElement.for(root.querySelector('store-tab')!).viewModel as StoreTab;
+    expect(texts(root)).toEqual(['increment', 'increment', '@init']);
+    expect(marked(root)).toEqual(['2sc', '1', '0']);
+    shell.push([rec(3, 'decrement', { count: 1 })]);
+    await settle();
+    expect(texts(root)).toEqual(['decrement', 'increment', 'increment', '@init']);
+    vm.notes.push({ before: 3, text: 'a note' });
+    await settle();
+    expect(texts(root)).toEqual(['decrement', 'a note', 'increment', 'increment', '@init']);
+    vm.notes = [{ before: 3, text: 'other note' }];
+    await settle();
+    expect(texts(root)).toEqual(['decrement', 'other note', 'increment', 'increment', '@init']);
+    vm.notes = [];
+    await settle();
+    expect(texts(root)).toEqual(['decrement', 'increment', 'increment', '@init']);
+    vm.records = vm.records.slice(0, 3);
+    await settle();
+    expect(texts(root)).toEqual(['increment', 'increment', '@init']);
+    vm.records = [vm.records[0], rec(1, 'reset', {}), rec(2, 'increment', {})];
+    await settle();
+    expect(texts(root)).toEqual(['increment', 'reset', '@init']);
+    vm.filterText = 're.et';
+    await settle();
+    expect(texts(root)).toEqual(['@init']);
+    vm.regex = true;
+    await settle();
+    expect(texts(root)).toEqual(['reset', '@init']);
+    vm.filterText = '';
+    await settle();
+    vm.currentIndex = 1;
+    await settle();
+    expect(marked(root)).toEqual(['2', '1c', '0']);
+    vm.selectedIndex = 0;
+    await settle();
+    expect(marked(root)).toEqual(['2', '1c', '0s']);
+    vm.records = [...vm.records, rec(5, 'later', {})];
+    await settle();
+    expect(root.querySelector('[role="option"]')!.getAttribute('aria-label')).toStartWith('#5 later, ');
+    await stop(true);
+  });
+
+  it('updates the selected action for each input: selection, pushed records and a new list', async () => {
+    const { root, stop } = await render();
+    const vm = (await import('aurelia')).CustomElement.for(root.querySelector('store-tab')!).viewModel as StoreTab;
+    const title = () => root.querySelector('.store-title')!.textContent;
+    vm.selectedIndex = 1;
+    await settle();
+    expect(title()).toBe('State after #1 increment');
+    vm.selectedIndex = 7;
+    await settle();
+    expect(title()).toBe('Current state');
+    vm.records.push(rec(7, 'seventh', {}));
+    await settle();
+    expect(title()).toBe('State after #7 seventh');
+    vm.records = [...vm.records.slice(0, -1), rec(7, 'renamed', {})];
+    await settle();
+    expect(title()).toBe('State after #7 renamed');
+    await stop(true);
+  });
+});
