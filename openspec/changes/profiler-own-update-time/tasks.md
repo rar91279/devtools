@@ -4,7 +4,8 @@ TDD: write the failing test first in each group. Run the touched spec files with
 
 ## 1. Baseline
 
-- [ ] 1.1 Recording cost with the Profiler recording on the starting commit (500 counter clicks, median of 7, two runs, v2 and v1); record in this file.
+- [x] 1.1 Recording cost with the Profiler recording on the starting commit (500 counter clicks, median of 7, two runs, v2 and v1); record in this file.
+  Baseline on 8820e0f (`MEASURE=1` e2e/tests/profiler-own-update-time.spec.ts, median of 7): Aurelia 2 3.6 ms and 3.4 ms, Aurelia 1 2.8 ms and 2.7 ms (two runs).
 
 ## 2. Recording
 
