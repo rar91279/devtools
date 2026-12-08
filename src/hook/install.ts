@@ -5,7 +5,7 @@ import { listen } from './listen';
 import { listRegistrations, getByName, protoOf, resolverInstance } from './di';
 import { createPlugins } from './plugins';
 import { builtInPlugins } from './plugins/builtins';
-import { componentName, v1Roots } from './v1';
+import { componentName, v1Roots, v1TemplateController, v1ViewHolding } from './v1';
 import { getAppRecords, getApps } from './apps';
 import { adaptV1Tree, buildTree, buildV1Tree, collectIds, createTreeObserver, viewsOf, walkControllers } from './tree';
 import { createTimeline, timelineClock } from './timeline';
@@ -294,6 +294,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     unparse: (ast) => unparseExpression(ast),
     getInstanceId,
     v1ControllerOf: (viewModel, start) => (start ? v1ControllerOf(viewModel, hostOf(start), dataFlowDeps) : null),
+    v1ItemOf: (context, start) => (start ? v1TemplateController(context, hostOf(start), v1Refs) : null),
   });
   // An Elements selection that is not a component: v2 starts in the innermost synthetic view holding the node
   function nodeScopeChain(nodeId: string) {
@@ -302,8 +303,11 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     while (element && !element['$au']?.['au:resource:custom-element'] && !v1Refs(element)?.controller) element = element.parentElement;
     if (!node || !element) return { error: 'No Aurelia component holds this element.' };
     const component = element['$au']?.['au:resource:custom-element'];
-    // shortcut: on Aurelia 1 the chain starts at the owning component, not at a repeat item view inside it
-    if (!component) return scopeChain.getScopeChain(v1Refs(element).controller, null);
+    if (!component) {
+      const view = v1ViewHolding(node, element, v1Refs);
+      // { host } lets the Aurelia 1 lookups walk up from the selected node
+      return view ? scopeChain.chainFrom(view.overrideContext, { host: node }, null) : scopeChain.getScopeChain(v1Refs(element).controller, null);
+    }
     const holds = (view) => (view.nodes?.childNodes ?? []).some((n) => n === node || n.contains?.(node));
     let innermost = null;
     const visit = (controller) => {

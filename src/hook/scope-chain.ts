@@ -1,4 +1,5 @@
 import type { HookCallError, Property, ScopeChain, ScopeFrame, ScopeFrameKind } from '../shared/types';
+import { v1Declaration, type V1Item } from './v1';
 
 // Public Scope fields only (architecture R21-1): Aurelia 2 parent, bindingContext, overrideContext, isBoundary;
 // Aurelia 1 override contexts { bindingContext, parentOverrideContext } and binding.source { bindingContext, overrideContext }
@@ -14,6 +15,8 @@ const isObject = (value: unknown): value is object => (typeof value === 'object'
 const has = (target: unknown, name: PropertyKey) => isObject(target) && name in target;
 const isV2 = (start: Frame) => isObject(start) && 'isBoundary' in start;
 const v1Context = (start: Frame) => (isObject(start) && 'overrideContext' in start ? (start as any).overrideContext : start);
+const hasOwn = (target: object, name: PropertyKey) => Object.prototype.hasOwnProperty.call(target, name);
+const v1BoundAst = (tc: any, property: string) => (tc.boundProperties ?? []).find((p: any) => p?.binding?.targetProperty === property)?.binding.sourceExpression;
 
 export function scopeOf(binding: any): Frame | null {
   if (!isObject(binding)) return null;
@@ -87,9 +90,11 @@ export interface ScopeChainDeps {
   getInstanceId: (controller: any) => string;
   /** The Aurelia 1 controller whose view-model is `viewModel`, searched upward from the start controller's host */
   v1ControllerOf: (viewModel: unknown, start: any) => any;
+  /** The Aurelia 1 repeat or `with` whose view holds `context`, found through the comment anchors from the start controller's host */
+  v1ItemOf: (context: unknown, start: any) => V1Item | null;
 }
 
-export function createScopeChain({ rowsOf, unparse, getInstanceId, v1ControllerOf }: ScopeChainDeps) {
+export function createScopeChain({ rowsOf, unparse, getInstanceId, v1ControllerOf, v1ItemOf }: ScopeChainDeps) {
   const isV1Controller = (controller: any) => !!controller?.behavior;
 
   function startOf(controller: any): Frame | null {
@@ -116,10 +121,16 @@ export function createScopeChain({ rowsOf, unparse, getInstanceId, v1ControllerO
   }
 
   function describeV1(frame: Frame, start: any): Described {
-    // shortcut: v1 repeat frames say "repeat item n"; the repeat.for text needs the comment anchor (round 21 data-flow-scopes finds it)
-    if (Object.prototype.hasOwnProperty.call(frame, '$index')) return { kind: 'repeat', label: `repeat item ${Number(frame.$index) + 1}` };
+    if (hasOwn(frame, '$index')) {
+      const found = v1ItemOf(frame, start);
+      if (!found || found.index === -1) return { kind: 'repeat', label: `repeat item ${Number(frame.$index) + 1}` };
+      const declaration = `${v1Declaration(found.tc.viewModel)} of ${unparse(v1BoundAst(found.tc, 'items'))}`;
+      return { kind: 'repeat', label: `repeat.for="${declaration}" · item ${found.index + 1} of ${found.views.length}` };
+    }
     const controller = start?.viewModel === frame.bindingContext ? start : v1ControllerOf(frame.bindingContext, start);
     if (controller?.behavior?.elementName) return { kind: 'component', label: `${controller.behavior.elementName} view-model`, componentId: getInstanceId(controller) };
+    const found = v1ItemOf(frame.bindingContext, start);
+    if (found?.index === -1) return { kind: 'with', label: `with.bind="${unparse(v1BoundAst(found.tc, 'value'))}"` };
     return { kind: 'context', label: 'Context object' };
   }
 
@@ -160,7 +171,8 @@ export function createScopeChain({ rowsOf, unparse, getInstanceId, v1ControllerO
     const v2 = isV2(start);
     const owners = ownersOf(controller);
     for (const frame of framesOf(start)) {
-      const kind = v2 ? describeV2(frame, owners).kind : Object.prototype.hasOwnProperty.call(frame, '$index') ? 'repeat' : null;
+      // Aurelia 1 component contexts have no parentOverrideContext, so a frame with one and no $index is a with view
+      const kind = v2 ? describeV2(frame, owners).kind : hasOwn(frame, '$index') ? 'repeat' : frame.parentOverrideContext ? 'with' : null;
       if (kind === 'repeat' || kind === 'with') return { frame, kind, v2 };
     }
     return null;

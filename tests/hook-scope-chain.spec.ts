@@ -38,7 +38,13 @@ const deps = {
   unparse: (ast: unknown) => unparseExpression(ast),
   getInstanceId: (c: any) => `id-${c.definition?.name ?? c.behavior?.elementName}`,
   v1ControllerOf: (): any => null,
+  v1ItemOf: (): any => null,
 };
+
+class AccessScope {
+  constructor(public name: string, public ancestor = 0) {}
+}
+const v1Repeat = (viewModel: any, items: unknown) => ({ viewModel, boundProperties: [{ binding: { targetProperty: 'items', sourceExpression: items } }] });
 
 describe('scopeOf', () => {
   it('reads _scope, the mangled s and the Aurelia 1 source', () => {
@@ -174,13 +180,20 @@ describe('getScopeChain', () => {
     const own = { bindingContext: cardVm, parentOverrideContext: null, __parentOverrideContext: item };
     const card = { behavior: { elementName: 'user-card' }, viewModel: cardVm, view: { overrideContext: own } };
     const appCtrl = { behavior: { elementName: 'app' }, viewModel: appVm };
-    const scopeChain = createScopeChain({ ...deps, v1ControllerOf: (vm, from) => (vm === appVm && from === card ? appCtrl : null) });
+    const views = [{ bindingContext: { user: 't' } }, { bindingContext: item.bindingContext, overrideContext: item }, { bindingContext: { user: 'v' } }];
+    const repeat = v1Repeat({ local: 'user', viewSlot: { children: views } }, new AccessScope('users'));
+    const scopeChain = createScopeChain({
+      ...deps,
+      v1ControllerOf: (vm, from) => (vm === appVm && from === card ? appCtrl : null),
+      v1ItemOf: (context, from) => (context === item && from === card ? { tc: repeat, views, index: 1 } : null),
+    });
     const { frames } = scopeChain.getScopeChain(card, 'id-user-card') as ScopeChain;
     expect(frames.map((f) => [f.kind, f.label, f.boundary])).toEqual([
       ['component', 'user-card view-model', true],
-      ['repeat', 'repeat item 2', false],
+      ['repeat', 'repeat.for="user of users" · item 2 of 3', false],
       ['component', 'app view-model', true],
     ]);
+    expect((createScopeChain(deps).getScopeChain(card, 'id-user-card') as ScopeChain).frames[1].label).toBe('repeat item 2');
     expect(frames[1].rows.map((r) => r.name)).toEqual(['user', '$index', '$first']);
     expect(scopeChain.itemContextOf(card)).toEqual({ user: 'u', $index: 1, $first: false });
     const lookups: unknown[] = [];
@@ -188,6 +201,35 @@ describe('getScopeChain', () => {
     expect(counting.itemContextOf(card)).toEqual({ user: 'u', $index: 1, $first: false });
     expect(counting.itemContextOfScope({ bindingContext: item.bindingContext, overrideContext: item })).toEqual({ user: 'u', $index: 1, $first: false });
     expect(lookups).toEqual([]);
+  });
+
+  it('labels Aurelia 1 key and value and number repeats', () => {
+    const appCtx = { bindingContext: {}, parentOverrideContext: null };
+    const item = { bindingContext: { id: 1, user: 'u' }, parentOverrideContext: appCtx, $index: 0 };
+    const own = { bindingContext: {}, parentOverrideContext: null, __parentOverrideContext: item };
+    const card = { behavior: { elementName: 'user-card' }, viewModel: own.bindingContext, view: { overrideContext: own } };
+    const views = [{ bindingContext: item.bindingContext }, { bindingContext: { id: 2, user: 'v' } }];
+    const label = (repeat: any) => (createScopeChain({ ...deps, v1ItemOf: (context) => (context === item ? { tc: repeat, views, index: 0 } : null) }).getScopeChain(card, null) as ScopeChain).frames[1].label;
+    expect(label(v1Repeat({ local: 'item', key: 'id', value: 'user', viewSlot: { children: views } }, new AccessScope('usersById')))).toBe('repeat.for="[id, user] of usersById" · item 1 of 2');
+    expect(label(v1Repeat({ local: 'id', viewSlot: { children: views } }, { $kind: 'PrimitiveLiteral', value: 5 }))).toBe('repeat.for="id of 5" · item 1 of 2');
+  });
+
+  it('labels an Aurelia 1 with frame and reads it as the item context', () => {
+    const appVm = {};
+    const appCtx = { bindingContext: appVm, parentOverrideContext: null };
+    const address = { street: 'Main' };
+    const withCtx = { bindingContext: address, parentOverrideContext: appCtx };
+    const own = { bindingContext: { zip: 1 }, parentOverrideContext: null, __parentOverrideContext: withCtx };
+    const card = { behavior: { elementName: 'address-card' }, viewModel: own.bindingContext, view: { overrideContext: own } };
+    const withTc = { viewModel: { value: address }, boundProperties: [{ binding: { targetProperty: 'value', sourceExpression: new AccessScope('address') } }] };
+    const scopeChain = createScopeChain({ ...deps, v1ItemOf: (context) => (context === address ? { tc: withTc, views: [], index: -1 } : null) });
+    const { frames } = scopeChain.getScopeChain(card, null) as ScopeChain;
+    expect(frames.map((f) => [f.kind, f.label])).toEqual([
+      ['component', 'address-card view-model'],
+      ['with', 'with.bind="address"'],
+      ['context', 'Context object'],
+    ]);
+    expect(scopeChain.itemContextOf(card)).toEqual({ street: 'Main' });
   });
 
   it('calls a frame without a known owner a Context object', () => {
@@ -249,5 +291,27 @@ describe('hook Repeat context and getScopeChain', () => {
     (el as any).au = { controller };
     const hooks = install(undefined as any).hooks as any;
     expect(contextNames(hooks.getCustomElementInfo(el, false))).toEqual(['user', '$index', '$first']);
+  });
+
+  it('starts an Aurelia 1 node chain at the repeat item view holding the node', () => {
+    document.body.innerHTML = '';
+    const appVm = { users: ['a', 'b', 'c'] };
+    const appOc = { bindingContext: appVm, parentOverrideContext: null };
+    const appEl = document.body.appendChild(document.createElement('app'));
+    (appEl as any).au = { controller: { behavior: { elementName: 'app', properties: [] }, viewModel: appVm, view: { overrideContext: appOc, bindings: [] } } };
+    appEl.appendChild(document.createElement('p')).id = 'outside';
+    const views = appVm.users.map((user, i) => {
+      const div = appEl.appendChild(document.createElement('div'));
+      div.appendChild(document.createElement('span')).id = `s${i}`;
+      const bindingContext = { user };
+      return { bindingContext, overrideContext: { bindingContext, parentOverrideContext: appOc, $index: i }, firstChild: div, lastChild: div };
+    });
+    const anchor = appEl.appendChild(document.createComment('anchor'));
+    (anchor as any).au = { repeat: v1Repeat({ local: 'user', viewSlot: { children: views } }, new AccessScope('users')) };
+    const hooks = install(undefined as any).hooks as any;
+    const labels = (nodeId: string) => hooks.getScopeChain({ nodeId }).frames.map((f: any) => f.label);
+    expect(labels('#s1::')).toEqual(['repeat.for="user of users" · item 2 of 3', 'app view-model']);
+    expect(hooks.getScopeChain({ nodeId: '#s1::' }).frames[0].rows.map((r: any) => r.name)).toEqual(['user', '$index']);
+    expect(labels('#outside::')).toEqual(['app view-model']);
   });
 });

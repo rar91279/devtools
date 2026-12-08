@@ -162,3 +162,24 @@ export function v1Declaration(vm: Obj): string {
   const first = vm.viewSlot?.children?.[0]?.bindingContext;
   return first && !Object.prototype.hasOwnProperty.call(first, vm.local) ? `[${vm.key}, ${vm.value}]` : vm.local;
 }
+
+const viewHolds = (view: Obj, node: Node): boolean => {
+  for (let child: Node | null = view.firstChild; child; child = child.nextSibling) {
+    if (child === node) return true;
+    if (child === view.lastChild) break;
+  }
+  return false;
+};
+
+/** Aurelia 1: the innermost repeat or `with` view holding `node`, searched up to `stop` (the owning component's host) */
+export function v1ViewHolding(node: Node, stop: Node, refs: (node: Element) => any): Obj | null {
+  for (let current: Node | null = node; current && current !== stop; current = current.parentNode) {
+    for (let sibling = current.nextSibling; sibling; sibling = sibling.nextSibling) {
+      const au = sibling.nodeType === 8 ? refs(sibling as unknown as Element) : undefined;
+      const views: Obj[] = (au?.repeat ?? au?.with)?.viewModel?.viewSlot?.children ?? [];
+      const view = views.find((v) => viewHolds(v, current!));
+      if (view) return view;
+    }
+  }
+  return null;
+}
