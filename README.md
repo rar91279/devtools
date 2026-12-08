@@ -6,9 +6,7 @@
 [![TypeScript](https://img.shields.io/badge/typescript-6.0-blue.svg)](https://www.typescriptlang.org/)
 [![Aurelia](https://img.shields.io/badge/aurelia-v1%20%7C%20v2-purple.svg)](https://aurelia.io/)
 
-## WIP
-
-This project is a work in progress. The current version is not yet available on the Chrome Web Store. Please check back later for updates.
+Release candidate: 2.0.0-rc.1. Not yet on the Chrome Web Store; install it from a local build (see [Installation](#installation)).
 
 ----
 
@@ -16,23 +14,26 @@ A browser extension for debugging Aurelia 1 and 2 applications. It adds a top-le
 
 ## Features
 
-- **Aurelia panel** with six tabs: Components, Timeline, Router, Services, Store and Messaging
-- **Component tree** built from Aurelia controllers, including custom attributes, template controllers, containerless and shadow-DOM components; it updates as the page changes and has in-place search
-- **Inspector** for bindables, properties, controller, custom attributes, lifecycle hooks, computed properties, DI, route, slots and template bindings, with live values, inline editing and an Evaluate box
-- **Highlight, picker and reveal**: page overlay on hover, click-to-pick (Alt+P), Reveal in Elements (Alt+E) and Open in Sources (Alt+O)
-- **Console references**: the last five selected components as `$au0`..`$au4` in the Console, and Log to console (Alt+L) for components and values
-- **Watch and Break on change**: log every change of a property to the Console (W) or pause the debugger right after it changes (B)
-- **Reactivity** section: which properties and getters the component's bindings, watchers and getters read
-- **Flash components on update** (Alt+U): outlines components whose template updates the DOM and counts updates in the tree
-- **Performance panel track**: an Aurelia track group (events, components, router, store, messages) in Chrome Performance recordings (Chrome 128+)
-- **Timeline** of DOM events, event-bus messages, lifecycle activation and navigation
-- **Router**: current route, route tree with search, full paths, config and hooks, Open in Sources, navigation history and a Navigate field
+The **Aurelia panel** has these tabs, in this order:
+
+- **Components**: the component tree built from Aurelia controllers (custom attributes, template controllers, containerless and shadow-DOM components included), with search, and the inspector for bindables, properties, lifecycle hooks, computed properties, reactivity, scope chain, DI, route, slots and template bindings, with live values, inline editing, Evaluate, and Open in Sources or in your editor
+- **Timeline**: DOM events, event-bus messages, lifecycle activation, navigations, errors and warnings over time
+- **Profiler**: how long components take to activate, deactivate and update while recording, with a waterfall, a ranked list, slow interactions, saved profiles and compare
+- **Memory**: exact counts of components, bindings, DOM nodes and listeners, snapshot by snapshot, and Check for leaks
+- **Router**: current route, route tree with search, config and hooks, navigation history and a Navigate field
 - **Services**: DI containers and their registrations, with service state
-- **Store**: action log and time travel for `@aurelia/state`
-- **Messaging**: who listens on each event aggregator channel, message type and binding signal, with Open in Sources, Select component, Log to console and Dispatch signal
-- **Elements sidebar pane** for the selected element, with follow-selection and an "Open in Aurelia panel" link
-- **Dark and light themes** following DevTools
+- **Store**: action log, state diff and time travel for `@aurelia/state` and `aurelia-store`
+- **Messaging**: event aggregator messages and who listens on each channel, message type and binding signal
+- **Plugins**: panels added by Aurelia plugins (i18n, dialog, validation) and by the app, shown once a plugin registers one
+
+Also:
+
+- **Elements pane**: the same inspector for the element selected in Elements, with follow-selection and an "Open in Aurelia panel" link
+- **Performance panel track**: an Aurelia track group (events, components, router, store, messages) in Chrome Performance recordings (Chrome 128+)
+- **Console references**: the last five selected components as `$au0`..`$au4`, Log to console (Alt+L) and `inspectAurelia($0)`
 - **Aurelia 1 and 2**: every tab works on both; see [Aurelia 1 differences](docs/user-guide.md#aurelia-1-differences)
+
+The extension follows the DevTools light or dark theme.
 
 ## Usage
 
@@ -40,35 +41,10 @@ The [user guide](docs/user-guide.md) covers every tab, setting and shortcut. The
 
 Open Chrome DevTools on a page that runs Aurelia. The extension gives you two surfaces that share one inspector:
 
-- **Aurelia panel** (top-level DevTools tab): a wide, tabbed view. The **Components** tab shows the component tree with search on the left and the inspector with a breadcrumb on the right; drag or focus the divider and use the arrow keys to resize it (Enter resets). **Timeline** and **Router** record page events and routes; **Services** and **Store** are described below; **Messaging** lists who listens on each event aggregator channel, message type and binding signal. Below 720px the panes stack, below 400px the tabs collapse into a menu. Ctrl+[ and Ctrl+] switch tabs.
-- **Elements sidebar** ("Aurelia" pane next to Styles): a quick inspector for the selected element (`$0`) with the picker, search and the follow-selection toggle. The **Open in Aurelia panel** link at the bottom switches to the panel and selects the same component (on Chrome versions without `panel.show()` it tells you to switch to the Aurelia tab).
+- **Aurelia panel** (top-level DevTools tab): the tabs above. Alt+[ and Alt+] switch tabs (Alt+Ü and Alt++ on a German keyboard); ? lists every shortcut.
+- **Elements pane** ("Aurelia" pane next to Styles): a quick inspector for the selected element (`$0`) with the picker, search and the follow-selection toggle. **Open in Aurelia panel** at the bottom switches to the panel and selects the same component.
 
-Both surfaces have a settings gear (follow Elements selection, highlight on hover, flash components on update, show Aurelia in the Performance panel); the theme follows DevTools. Settings are stored per browser profile and stay in sync between the panel and the sidebar.
-
-### Services tab
-
-The **Services** tab shows the app's dependency injection containers: the root container of each app, then the containers of components that own registrations (for example through `dependencies`), nested by component ancestry. Each container lists its **own** registrations only, with lifetime (singleton, transient, instance, callback, alias, array) and origin (app, framework, resource). The App, Framework and Resources chips and the text filter narrow the list; the chips are remembered.
-
-- A singleton shows ○ until something resolves it and ● afterwards. The tab re-reads the selected container every 2 seconds while it is visible, so instantiation shows up within 2 s.
-- Selecting an instantiated singleton or an instance shows its **State** with the usual property list; values can be edited. The tool never resolves or creates a service: a singleton nobody used yet says "Not instantiated yet".
-- **Show container** (Alt+S) in the Components inspector, or **Open in Services** under its available services, jumps to the component's nearest container.
-- Origin is a heuristic: `au:` keys, non-Resolver registrations, names in `src/hook/framework-names.ts` and classes linked to those are framework; everything else is app. Regenerate the name list after an Aurelia upgrade with `bun scripts/gen-framework-names.ts` (needs the Aurelia sources in `tmp/aurelia`). Production bundles minify class names, so class keys show their minified names; interface keys keep their `friendlyName`.
-- Aurelia 1 is supported: the root container and the containers of custom elements with app registrations, routed and containerless ones included.
-
-### Store tab
-
-The **Store** tab shows `@aurelia/state` stores, and the `aurelia-store` store on Aurelia 1. Pick a store when the app has several; the log lists every action dispatched since DevTools attached, with its index and time, and the right pane shows the state after the selected action as a read-only tree.
-
-- **Jump to state** (button, Enter or double-click on a row) sets the page to that row's state; **Reset** (Shift+R) restores the initial state. Rows after the current one stay in the log, so you can jump forward again. **Clear action log** (Ctrl/Cmd+L) only clears the tab.
-- Time travel restores a JSON copy of the recorded state, as Redux DevTools does, so class instances, Maps and other non-JSON values come back as plain data.
-- Actions dispatched before DevTools opened are not recorded; the log then starts with an `@attached` row holding the state at that moment.
-- Time travel needs the extension's early page hook. On a page where it did not run (for example a tab opened before the extension was installed), the log still works but Jump and Reset are disabled. A Redux DevTools extension on the same page keeps receiving the app's own store connection.
-- The log keeps as many actions as the Timeline buffer size (500 by default).
-- Aurelia 1 `aurelia-store` is supported: the `default` store, its state, the action log and Jump to state.
-
-### Binding expressions (Aurelia 1 & 2)
-- The inspector's **Template** section lists the component's bindings (kind, target, mode and expression; click a row for its current value) and its template controllers.
-- The **Controller** section has the raw `bindings` collection (and `instructions` for v1). Expand an item to inspect the binding record.
+Both surfaces have a settings gear. Settings are stored per browser profile and stay in sync between the panel and the pane.
 
 ## Opting Out Of DevTools
 
@@ -78,14 +54,14 @@ If you need to prevent the Aurelia DevTools from inspecting your application (v1
 - `<meta name="aurelia-devtools" content="disable">`
 - `data-aurelia-devtools="disable"` on the `<html>` element
 
-When present, the extension will skip installing hooks, ignore detection events, and the DevTools panel will display “Aurelia DevTools disabled.”
+When present, the extension skips installing hooks, ignores detection events, and DevTools shows "Aurelia DevTools is disabled on this page".
 
 The extension's page hook starts at `document_start`, before your markup is parsed, so it can only see the meta tag and the `<html>` attribute once the document is parsed. On an opted-out page `window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__` therefore exists briefly and is removed at `DOMContentLoaded`, or at the first `au-started` if that comes earlier.
 
 ## Installation
 
 ### From Chrome Web Store
-*Coming soon...*
+Not yet: the release candidate is installed from a local build.
 
 ### Manual Installation (Development)
 Requires Chrome 111 or newer (the page hook runs as a main-world content script).
@@ -97,6 +73,8 @@ Requires Chrome 111 or newer (the page hook runs as a main-world content script)
    - Open `chrome://extensions`
    - Enable "Developer mode"
    - Click "Load unpacked" and select the `dist` folder
+
+What the extension reads and sends is in the [privacy policy](PRIVACY_POLICY.md).
 
 ## Development
 
@@ -126,9 +104,9 @@ Bun 1.4 or newer (package manager, script runner and unit tests) and Node.js 22.
    - Close and reopen Developer Tools (or Ctrl+R in the DevTools inspect window)
    - Refresh the target page if needed
 
-## Event-Driven DevTools Panels
+### Plugin API
 
-The page hook still accepts the `aurelia-devtools-panel-data`, `aurelia-devtools-panel-remove` and `aurelia-devtools-panel-clear` window events and dispatches `aurelia-devtools-ready`, but the current panel does not render custom panels from them, and it does not dispatch `aurelia-devtools:request-panel` or `aurelia-devtools:selection-changed`.
+Plugins and apps add panels to the Plugins tab and sections to the inspector with the `aurelia-devtools-plugin-register` window event; the older `aurelia-devtools-panel-data`, `aurelia-devtools-panel-remove` and `aurelia-devtools-panel-clear` events still show static panels. See [Plugin API (experimental)](docs/user-guide.md#plugin-api-experimental).
 
 ### Troubleshooting Development Issues
 - If you encounter "File not found" errors:
@@ -141,38 +119,41 @@ The page hook still accepts the `aurelia-devtools-panel-data`, `aurelia-devtools
 ## Architecture
 
 ### Core Components
-- **Sidebar Application** (`src/sidebar/`) - Aurelia 2 app rendering the Elements panel sidebar, plus the shared components and shell logic
+- **Sidebar Application** (`src/sidebar/`) - Aurelia 2 app rendering the Elements panel pane, plus the shared components and shell logic
 - **Panel Application** (`src/panel/`) - Aurelia 2 app rendering the top-level Aurelia panel
 - **Extension Scripts**:
   - `detector.ts` - Detects Aurelia versions on web pages
   - `background.ts` - Service worker managing extension state
   - `contentscript.ts` - Finds Aurelia instances in DOM
-  - `devtools.js` - Creates the Aurelia panel and the Elements sidebar pane
+  - `prehook.ts` - Early page hook at `document_start` (app capture and the Redux DevTools shim)
+  - `devtools.ts` - Creates the Aurelia panel and the Elements pane and injects the page hook
 
 ### Build System
 - **Vite** - Modern build tool
 - **TypeScript** - Type safety and modern JavaScript features
-- **Aurelia 2** - Framework for the sidebar UI itself
+- **Aurelia 2** - Framework for the extension UI itself
 
 ### File Structure
 ```
 src/
-├── sidebar/                # Sidebar application
+├── sidebar/                # Elements pane application and shared UI
 │   ├── main.ts             # Entry point
 │   ├── sidebar-app.ts      # Main ViewModel
 │   ├── sidebar-app.html    # Template
 │   ├── tokens.css          # Design tokens (light and dark)
-│   ├── sidebar-app.css     # Shared component styles (matches Chrome DevTools)
+│   ├── sidebar-app.css     # Ordered imports of the shared styles in styles/
+│   ├── styles/             # Shared component styles, one file per area
 │   ├── devtools-shell.ts   # Detection, selection, theme and settings shared by both surfaces
 │   ├── sidebar-debug-host.ts # Communication layer with the inspected page
-│   ├── format.ts           # Value formatting helpers shared by the sidebar components
-│   └── components/         # Shared elements (inspector-view, property-list, state-notice, tab-bar, split-pane, settings-popover, component-search)
+│   ├── format.ts           # Value formatting helpers shared by the components
+│   └── components/         # Shared elements (inspector-view, property-list, settings-page, tab-bar, split-pane, …)
 ├── panel/                  # Aurelia panel (panel-app, tabs/)
 ├── hook/                   # Page-side hook evaluated inside the inspected page
+├── prehook/                # document_start pre-hook content script
 ├── background/             # Service worker
 ├── contentscript/          # Page content interaction
 ├── detector/               # Aurelia version detection
-├── devtools/               # Panel and sidebar pane creation
+├── devtools/               # Panel and pane creation, link handler
 ├── shared/                 # Common types and utilities
 └── popups/                 # Extension popup pages
 ```
@@ -186,21 +167,19 @@ src/
 
 ## Current Limitations
 
-- Map and Set changes don't live update automatically
-- Aurelia 1 differs in a few points (no Activations, `@computedFrom` getters only); see the [user guide](docs/user-guide.md#aurelia-1-differences)
-- More known limitations are listed in the [user guide](docs/user-guide.md#known-limitations)
+See [Known limitations](docs/user-guide.md#known-limitations) and [Aurelia 1 differences](docs/user-guide.md#aurelia-1-differences) in the user guide.
 
 ## Release Process
 
 ### Automated Deployment
 
-The project uses GitHub Actions for automated Chrome Web Store deployment:
+The project uses GitHub Actions for Chrome Web Store deployment:
 
 1. **Prepare Release** (Manual Workflow):
    ```bash
    # Local preparation
    ./scripts/prepare-release.sh
-   
+
    # Or use GitHub workflow:
    # Go to Actions > "Prepare Release" > Run workflow
    ```
@@ -214,12 +193,16 @@ The project uses GitHub Actions for automated Chrome Web Store deployment:
    - Extension automatically uploaded and published
    - Review process typically takes 1-3 business days
 
+### Pre-releases
+
+Release candidates are versioned `X.Y.Z-rc.N`: `package.json` holds the full version, `manifest.json` keeps the numeric `version` and gets `version_name` (`scripts/set-version.mjs` writes both). Tag them `vX.Y.Z-rc.N` and mark the GitHub release as a pre-release; the store workflow skips pre-releases, so build and zip them locally. See [Pre-releases](docs/deployment.md#pre-releases).
+
 ### Version Management
 
 We follow [semantic versioning](https://semver.org/) with conventional commits:
 
 - **MAJOR** (2.0.0): Breaking changes (`feat!:`, `fix!:`)
-- **MINOR** (1.1.0): New features (`feat(scope): description`)  
+- **MINOR** (1.1.0): New features (`feat(scope): description`)
 - **PATCH** (1.0.1): Bug fixes (`fix(scope): description`)
 
 ### Commit Message Format
@@ -255,11 +238,11 @@ git push origin v1.2.3
 For automated deployment, configure these repository secrets:
 
 - `CHROME_EXTENSION_ID` - Extension ID from Chrome Web Store
-- `CHROME_CLIENT_ID` - Google OAuth Client ID  
+- `CHROME_CLIENT_ID` - Google OAuth Client ID
 - `CHROME_CLIENT_SECRET` - Google OAuth Client Secret
 - `CHROME_REFRESH_TOKEN` - Generated refresh token
 
-See [deployment documentation](docs/deployment.md) for detailed setup instructions.
+See [deployment documentation](docs/deployment.md) for detailed setup instructions. The store listing texts and images are in [docs/store](docs/store/listing.md).
 
 ## Contributing
 
@@ -293,16 +276,16 @@ See [deployment documentation](docs/deployment.md) for detailed setup instructio
 
 ### Submitting Changes
 
-- ✅ Use conventional commit format
-- ✅ Ensure all tests pass: `bun test`
-- ✅ Run linting: `bun run lint` 
-- ✅ Build successfully: `bun run build`
-- ✅ Follow existing code style and patterns
+- Use conventional commit format
+- Ensure all tests pass: `bun test`
+- Run linting: `bun run lint`
+- Build successfully: `bun run build`
+- Follow existing code style and patterns
 
 ### Development Notes
 - The extension uses Chrome's message passing for communication
 - DevTools panel runs in an isolated context with limited APIs
-- Both source and built files should be committed for distribution
+- `dist/` is build output and is not committed
 
 ## Credits
 
