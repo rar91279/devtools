@@ -37,5 +37,5 @@ TDD: write the failing test first in each group. Every group ends with `bun test
 - [x] 5.2 E2E: messaging, timeline, store, inspector and property-watch specs green; docs screenshots unchanged beyond noise; full unit suite.
   - errors, inspector-devtools, inspector-links-devtools, messaging-devtools, messaging-panel, messaging, property-watch-devtools, property-watch, store-devtools, store, timeline-navigation-devtools, timeline-store-links-devtools, timeline: 135 passed (Aurelia 1 cases included). No visual change, so no screenshots were retaken. The full unit suite is left for QA (round test-scope rule); touched unit files pass.
 - [x] 5.3 Sync specs `component-inspector`, `component-live-state`; `openspec validate list-render-cost --strict`.
-- [ ] 5.4 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 5.4 Senior Engineer code-quality review; fix should-fix findings. Done: changes, 1 should-fix (errors listed twice when two loads answer), fixed in `bd3ad7a`.
 - [x] 5.5 `bun run build` so `dist/` is current.

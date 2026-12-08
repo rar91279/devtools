@@ -26,5 +26,5 @@ TDD: write the failing test first in each group. Every group ends with `bun test
 - [x] 4.2 E2E: `messaging-panel`, `messaging-devtools` green (the counter's messages appear within 1 s of a click); Aurelia 1 messaging specs three times; full unit suite.
   - messaging-panel, messaging-devtools, messaging: 29 passed; the new real-DevTools reload case fails (3/3) without the read-after-answer fix. Aurelia 1 messaging cases `--repeat-each 3`: 18/18. The full unit suite is left for QA (round test-scope rule); touched unit files pass.
 - [x] 4.3 Sync specs `messaging-tab`, `message-bus-inspection`; `openspec validate messages-pull-on-event --strict`.
-- [ ] 4.4 Senior Engineer code-quality review; fix should-fix findings.
-- [ ] 4.5 `bun run build` so `dist/` is current.
+- [x] 4.4 Senior Engineer code-quality review; fix should-fix findings. Done: changes, 1 should-fix (notice flag set while the stream is off), fixed in `a9be4f2`.
+- [x] 4.5 `bun run build` so `dist/` is current. Done.

@@ -40,5 +40,5 @@ TDD: write the failing test first in each group. Every group ends with `bun test
 - [x] 5.2 E2E: `property-watch`, `property-watch-devtools`, `sidebar-search-devtools`, `inspector-devtools` green; Aurelia 1 specs three times; full unit suite.
   property-watch, inspector-devtools, sidebar, sidebar-highlight, console-references-devtools, csp-devtools: 75 passed. sidebar-search-devtools (with a new Aurelia 1 case): 3 passed. Aurelia 1 specs: 43 passed, three runs. Full unit suite left for QA (round test-scope rule); touched unit files pass.
 - [x] 5.3 Sync specs `component-live-state`, `elements-sidebar`; `openspec validate selection-and-search-evals --strict`.
-- [ ] 5.4 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 5.4 Senior Engineer code-quality review; fix should-fix findings. Done: changes, 2 should-fix (search reopening after Escape or blur, Enter picking from the previous query), fixed in `99fb3cf` and `ca26c00`.
 - [x] 5.5 `bun run build` so `dist/` is current.

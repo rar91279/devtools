@@ -31,7 +31,7 @@ TDD: write the failing test first in each group. Every group ends with `bun test
   - M1: adding the rows 5.3 → 3.4 ms, removing them 0.9 → 0.6 ms.
   - M2: 0 → 0 (not rerun: `?soak` has no tree change).
   - M3: 30 → 0 tree reads per minute while Timeline is shown (30 `tree-changed` per minute before and after).
-- [ ] 4.2 Full unit suite, full Playwright suite once, Aurelia 1 specs three times; pre-hook byte-identical. Done in this item: the touched unit files and e2e specs (round rule: QA runs the full suites), Aurelia 1 specs 43/43 three times, `prehook.js` 3753 bytes. `aurelia1-devtools` no longer waits for the hidden Components tree to have `user-detail` before following the Timeline link (the tab reads it when the link shows it).
+- [x] 4.2 Full unit suite, full Playwright suite once, Aurelia 1 specs three times; pre-hook byte-identical. Done in this item: the touched unit files and e2e specs (round rule: QA runs the full suites), Aurelia 1 specs 43/43 three times, `prehook.js` 3753 bytes. `aurelia1-devtools` no longer waits for the hidden Components tree to have `user-detail` before following the Timeline link (the tab reads it when the link shows it). Done by the round 23 QA: `bun test` 2853/2853, Playwright 567 passed, 1 failed (flaky, fixed in `cb8ceb4`), 1 skipped, Aurelia 1 specs 132/132 three times, docs screenshots 18/18 noise only, `prehook.js` 3753 bytes.
 - [x] 4.3 Sync specs `component-tree`, `component-tree-ui`, `timeline-tab-ui`; `openspec validate tree-change-cost --strict`.
-- [ ] 4.4 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 4.4 Senior Engineer code-quality review; fix should-fix findings. Done: changes, 1 should-fix (walk the whole app when a promise branch swaps), fixed in `eb5c71a`.
 - [x] 4.5 `bun run build` so `dist/` is current.

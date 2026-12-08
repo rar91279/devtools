@@ -33,8 +33,8 @@ TDD: write the failing test first in each group. Every group ends with `bun test
 ## 4. Close
 
 - [x] 4.1 Measure after: M1-M4 on the item's last commit; numbers here next to 1.1. (see 1.1)
-- [ ] 4.2 E2E: the specs of 1.2 green; a new case fills 3000 rows and asserts fewer than 100 `.timeline-row` elements; docs screenshots unchanged beyond noise; full unit suite.
+- [x] 4.2 E2E: the specs of 1.2 green; a new case fills 3000 rows and asserts fewer than 100 `.timeline-row` elements; docs screenshots unchanged beyond noise; full unit suite. Done by the round 23 QA: `bun test` 2853/2853, Playwright 567 passed, 1 failed (flaky, fixed in `cb8ceb4`), 1 skipped, Aurelia 1 specs 132/132 three times, docs screenshots 18/18 noise only, `prehook.js` 3753 bytes.
   - Done: the 1.2 specs and the new `timeline-long-list-devtools` (3000+ real rows, fewer than 100 rendered, End/Home reach both ends, a scrolled-down list keeps its place, Show N new) pass; Aurelia 1 Timeline cases pass twice. Screenshots have fewer than 300 rows, so they render as before and were not retaken. Left for QA: the full unit suite.
 - [x] 4.3 Sync specs `timeline-tab-ui`, `component-tree-ui`; `openspec validate timeline-virtual-list --strict`.
-- [ ] 4.4 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 4.4 Senior Engineer code-quality review; fix should-fix findings. Done: changes, 1 should-fix (keepPlace with several batches in one turn), fixed in `3eca36f`.
 - [x] 4.5 `bun run build` so `dist/` is current.

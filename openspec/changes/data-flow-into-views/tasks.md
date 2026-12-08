@@ -24,7 +24,7 @@ TDD: write the failing test first in each group. Every group ends with `bun test
 
 - [x] 4.1 Measure after: M1 on the item's last commit; number here next to 1.1.
   - After (`b9f8a4c`): M1 = **2.1 ms** median of 7 (runs 2.0-2.6 ms), slowest component still `app`; the budget is 50 ms. With `?many=1000&stress&scopes` also 2.3 ms: the large fixture repeats sit inside `if` views or iterate a getter, so no fixture chain reaches the 200-view cap; the cap is covered by the unit test (250 views).
-- [ ] 4.2 (e2e parts done: reactivity, reactivity-devtools and aurelia1-hook green, the budget case included; Aurelia 1 specs `--repeat-each 3` 132/132; the full unit suite is left for QA per the round's test-scope rule) E2E: on the v2 fixture `app`'s `users` Goes to shows `user-card · name` `in each of 4 items` one step in; v1 the same; `reactivity.spec.ts` budget green with `stressItems` on; Aurelia 1 specs three times; full unit suite.
+- [x] 4.2 (e2e parts done: reactivity, reactivity-devtools and aurelia1-hook green, the budget case included; Aurelia 1 specs `--repeat-each 3` 132/132; the full unit suite is left for QA per the round's test-scope rule) E2E: on the v2 fixture `app`'s `users` Goes to shows `user-card · name` `in each of 4 items` one step in; v1 the same; `reactivity.spec.ts` budget green with `stressItems` on; Aurelia 1 specs three times; full unit suite. Done by the round 23 QA: `bun test` 2853/2853, Playwright 567 passed, 1 failed (flaky, fixed in `cb8ceb4`), 1 skipped, Aurelia 1 specs 132/132 three times, docs screenshots 18/18 noise only, `prehook.js` 3753 bytes.
 - [x] 4.3 Sync specs `reactivity-inspection`, `reactivity-section`; `openspec validate data-flow-into-views --strict`.
-- [ ] 4.4 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 4.4 Senior Engineer code-quality review; fix should-fix findings. Done: approved, no should-fix finding.
 - [x] 4.5 `bun run build` so `dist/` is current.

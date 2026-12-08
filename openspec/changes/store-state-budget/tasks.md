@@ -29,5 +29,5 @@ TDD: write the failing test first in each group. Every group ends with `bun test
 - [x] 5.2 E2E: `store-devtools`, `timeline-store-links-devtools`, the `?bigstate` budget e2e green; Aurelia 1 store specs three times; full unit suite.
   - store-devtools, timeline-store-links-devtools and store.spec: 40/40. Aurelia 1 store cases (aurelia1-devtools, aurelia1-hook, store-devtools, grep "store"): 36/36 over `--repeat-each 3`. One-minute soak passed. Unit: touched files only (hook-store, hook-attach, store-tab); the full unit suite is left for the round QA (test scope rule, 2026-12-08).
 - [x] 5.3 Sync specs `state-store-inspection`, `store-tab`, `devtools-panel`; `openspec validate store-state-budget --strict`.
-- [ ] 5.4 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 5.4 Senior Engineer code-quality review; fix should-fix findings. Done: approved, no should-fix finding.
 - [x] 5.5 `bun run build` so `dist/` is current.
