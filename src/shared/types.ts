@@ -234,6 +234,8 @@ export interface ComputedPropertyInfo {
   type: string;
   hasGetter: boolean;
   hasSetter: boolean;
+  /** Set on an accessor with a setter: its value as an editable property row */
+  row?: Property;
   watchable?: boolean;
   watchReason?: string;
   watch?: PropertyWatchState | null;

@@ -493,7 +493,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     sanitize: (value) => sanitizeForTransport(value),
   };
   const { extractDependencies, extractEnhancedDISnapshot } = createDISnapshots({ detectControllerVersion, getInstanceId, overlay, services, errorMessage });
-  const { extractLifecycleHooks, extractComputedProperties, extractRouteInfo } = createComponentExtras({ detectControllerVersion, formatPreview, getInstanceId, pre, routerDeps });
+  const { extractLifecycleHooks, extractComputedProperties, extractRouteInfo } = createComponentExtras({ detectControllerVersion, formatPreview, getInstanceId, pre, routerDeps, setValueOnDebugInfo });
   const hooks = {
     getApps: () => getApps(window, pre),
     setStreaming: (on: boolean) => {
@@ -955,8 +955,10 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
 
     getComputedProperties: (componentKey) => {
       const controller = findControllerByKey(componentKey);
-      const rows = extractComputedProperties(controller);
-      if (controller) propertyWatch.annotate(getInstanceId(controller), controller, rows);
+      if (!controller) return [];
+      const id = getInstanceId(controller);
+      const rows = readRoot(`${id}#computed`, () => extractComputedProperties(controller));
+      propertyWatch.annotate(id, controller, rows);
       return rows;
     },
 

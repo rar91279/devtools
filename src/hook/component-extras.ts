@@ -10,9 +10,10 @@ interface ComponentExtrasDeps {
   getInstanceId: (controller: any) => string;
   pre: any;
   routerDeps: router.SnapshotDeps;
+  setValueOnDebugInfo: (debugInfo: any, value: any, instance: any) => any;
 }
 
-export function createComponentExtras({ detectControllerVersion, formatPreview, getInstanceId, pre, routerDeps }: ComponentExtrasDeps) {
+export function createComponentExtras({ detectControllerVersion, formatPreview, getInstanceId, pre, routerDeps, setValueOnDebugInfo }: ComponentExtrasDeps) {
   function extractLifecycleHooks(controller) {
     if (!controller) return null;
 
@@ -65,17 +66,18 @@ export function createComponentExtras({ detectControllerVersion, formatPreview, 
           if (name === 'constructor' || name.startsWith('_') || name.startsWith('$')) continue;
           if (typeof desc.get !== 'function') continue;
 
-          let value, type = 'unknown';
+          let value, type = 'unknown', row;
           try {
             value = viewModel[name];
             type = value === null ? 'null' : value === undefined ? 'undefined' : Array.isArray(value) ? 'array' : typeof value;
+            if (desc.set) row = setValueOnDebugInfo({ name }, value, viewModel);
             value = formatPreview(value);
           } catch {
             value = '[Error]';
             type = 'error';
           }
 
-          computed.push({ name, value, type, hasGetter: true, hasSetter: !!desc.set });
+          computed.push({ name, value, type, hasGetter: true, hasSetter: !!desc.set, ...(row && { row }) });
         }
         proto = Object.getPrototypeOf(proto);
       }
