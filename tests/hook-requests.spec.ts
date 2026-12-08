@@ -395,7 +395,7 @@ describe('body read time', () => {
     const failure = new SyntaxError('Unexpected token');
     s.tick(5);
     FakeResponse.reads[0].reject(failure);
-    expect(read).rejects.toBe(failure);
+    await expect(read).rejects.toBe(failure);
     await flush();
     expect(s.requests(s.stop())[0].request!.read).toEqual({ start: 100, end: 105 });
   });
@@ -507,6 +507,21 @@ describe('profiler spans on the performance track', () => {
     const { track, measures } = fakeTrack(false);
     await record(setup(undefined, track));
     expect(measures).toEqual([]);
+  });
+
+  it('writes a request once when the body is read a task after the response', async () => {
+    const { track, measures } = fakeTrack(true);
+    const s = setup(undefined, track);
+    s.profiler.start();
+    const response = s.page.fetch!('/late.json');
+    s.calls[0].done.resolve(new FakeResponse(200));
+    await flush();
+    s.advance(1);
+    (await response).json();
+    FakeResponse.reads[0].resolve({});
+    await flush();
+    s.stop();
+    expect(measures.filter((m) => m.track === 'Requests').map((m) => m.name)).toEqual(['GET /late.json']);
   });
 });
 

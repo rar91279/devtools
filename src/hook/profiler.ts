@@ -64,6 +64,8 @@ export interface Span extends WaterfallSpan {
   updated?: Map<object, number>;
   /** A body read of the request's response has started. */
   reading?: true;
+  /** Written on the performance track; a later read adds nothing. */
+  mirrored?: true;
   /** The owner's label, for the track entry. */
   by?: string;
 }
@@ -192,7 +194,8 @@ export function createProfiler(deps: ProfilerDeps) {
   };
 
   const mirrorRequest = (span: Span): void => {
-    if (!profiler.on || !deps.track?.on) return;
+    if (span.mirrored || !profiler.on || !deps.track?.on) return;
+    span.mirrored = true;
     const { method, status, failed, read } = span.request!;
     const end = Math.max(span.end, read?.end ?? 0);
     const properties: Record<string, string> = { method };
@@ -449,7 +452,7 @@ export function createProfiler(deps: ProfilerDeps) {
     if (time > 0) span.ownUpdates = time;
   };
 
-  const snapshotSpan = ({ act: _act, controller: _controller, free: _free, reading: _reading, by: _by, returned, done, updated, ...span }: Span): WaterfallSpan => {
+  const snapshotSpan = ({ act: _act, controller: _controller, free: _free, reading: _reading, mirrored: _mirrored, by: _by, returned, done, updated, ...span }: Span): WaterfallSpan => {
     if (updated && span.componentId) ownUpdates(span, updated);
     const read = span.request?.read;
     if (read && read.end > span.end) span.end = read.end;
