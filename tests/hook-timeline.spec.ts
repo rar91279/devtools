@@ -1795,6 +1795,6 @@ describe('timeline recorder: watched changes', () => {
     const row = (t.get() as TimelineSnapshot).rows[0];
     expect((row.payload as any).newValue.slice(0, 50)).toEqual(big.slice(0, 50));
     expect((row.payload as any).newValue[50]).toBe('[...9950 more]');
-    expect(row.detail!.to.length).toBeLessThanOrEqual(60);
+    expect(String(row.detail!.to).length).toBeLessThanOrEqual(60);
   });
 });
