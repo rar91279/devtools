@@ -67,7 +67,10 @@ const refresh = (panel: Cdp) => panel.eval<{ staleRows: number; refreshMs: numbe
   return { staleRows, refreshMs: Math.round(performance.now() - start), treeRows: rows() };
 })()`);
 
-function check(r: Reading, first: Reading) {
+type Heaps = Pick<Reading, 'pageHeap' | 'panelHeap'>;
+const lower = (a: number | null, b: number | null) => (a && b ? Math.min(a, b) : a || b);
+
+function check(r: Reading, lowest: Heaps) {
   expect(r.staleRows, `minute ${r.minute}: rows left after clearing the tree`).toBe(0);
   expect(r.treeRows, `minute ${r.minute}: tree rows after Refresh`).toBeGreaterThan(0);
   expect(r.refreshMs, `minute ${r.minute}: Components refresh ms`).toBeLessThanOrEqual(2000);
@@ -77,8 +80,8 @@ function check(r: Reading, first: Reading) {
   expect(r.activities, `minute ${r.minute}: profiler activities`).toBeLessThanOrEqual(MAX_ACTIVITIES);
   expect(r.spans, `minute ${r.minute}: profiler spans`).toBeLessThanOrEqual(MAX_SPANS);
   expect(r.measures, `minute ${r.minute}: Performance track measures`).toBeLessThan(MAX_MEASURES);
-  if (r.pageHeap && first.pageHeap) expect(r.pageHeap, `minute ${r.minute}: page JS heap`).toBeLessThanOrEqual(first.pageHeap * 2);
-  if (r.panelHeap && first.panelHeap) expect(r.panelHeap, `minute ${r.minute}: panel JS heap`).toBeLessThanOrEqual(first.panelHeap * 2);
+  if (r.pageHeap && lowest.pageHeap) expect(r.pageHeap, `minute ${r.minute}: page JS heap`).toBeLessThanOrEqual(lowest.pageHeap * 2);
+  if (r.panelHeap && lowest.panelHeap) expect(r.panelHeap, `minute ${r.minute}: panel JS heap`).toBeLessThanOrEqual(lowest.panelHeap * 2);
 }
 
 test.describe('Soak check in real DevTools', () => {
@@ -105,6 +108,7 @@ test.describe('Soak check in real DevTools', () => {
       await expect.poll(() => panel.eval<number>(`document.querySelectorAll('#panel-store .store-label').length`), { timeout: 10000 }).toBeGreaterThan(0);
 
       const readings: Reading[] = [];
+      const lowest: Heaps = { pageHeap: null, panelHeap: null };
       for (let minute = 1; minute <= MINUTES; minute++) {
         await panel.eval(`(${VM}.activeTab = 'messaging', ${VM}.messagingTab.subTab = 'messages', true)`);
         await app.waitForTimeout(55_000);
@@ -113,7 +117,9 @@ test.describe('Soak check in real DevTools', () => {
         const reading: Reading = { minute, ...answered, ...shown, ...(await hook(app)) };
         readings.push(reading);
         console.log(`soak ${JSON.stringify(reading)}`);
-        check(reading, readings[0]);
+        lowest.pageHeap = lower(lowest.pageHeap, reading.pageHeap);
+        lowest.panelHeap = lower(lowest.panelHeap, reading.panelHeap);
+        check(reading, lowest);
       }
 
       await panel.eval(`(${VM}.activeTab = 'profiler', document.querySelector('#panel-profiler .record-btn.recording')?.click(), true)`);
