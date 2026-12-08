@@ -66,8 +66,9 @@ export function createMessageLog(deps: MessageLogDeps) {
   // When the hook itself was loaded from a URL (a script tag), its own frames must not count as the subscribe site
   const ownUrl = parseStack(new Error().stack)[0]?.site?.url;
   const subscriptions: Subscriptions = deps.subscriptions ?? new WeakMap();
-  // null: an aggregator outside every app and component container, remembered so its publishes never walk again
-  const places = new WeakMap<object, Place | null>();
+  const places = new WeakMap<object, Place>();
+  // Aggregators outside every app and container, looked up again at most once per log read or app start: a router publishes before its app has a record
+  let misses = new WeakSet<object>();
   const stats = new Map<string, { published: number; lastT: number }>();
   let entries: MessageLogEntry[] = [];
   // Objects are held weakly: router payloads carry the navigation instruction, which holds every page component it created
@@ -130,15 +131,16 @@ export function createMessageLog(deps: MessageLogDeps) {
   const callbackOf = (fn: unknown): unknown => (typeof fn === 'function' ? subscriptions.get(fn)?.callback ?? fn : fn);
 
   const placeOf = (ea: object): Place | null => {
-    let place = places.get(ea);
-    if (place !== undefined) return place;
+    const known = places.get(ea);
+    if (known || misses.has(ea)) return known ?? null;
     ensurePatched();
     if (!places.has(ea)) {
       for (const { appIndex, containerId, owner, instance } of deps.childAggregators?.() ?? []) if (!places.has(instance)) places.set(instance, { appIndex, containerId, owner });
     }
-    place = places.get(ea) ?? null;
-    places.set(ea, place);
-    return place;
+    const place = places.get(ea);
+    if (place) return place;
+    misses.add(ea);
+    return null;
   };
 
   const record: PublishTap = (ea, channel, message) => {
@@ -182,6 +184,7 @@ export function createMessageLog(deps: MessageLogDeps) {
   };
 
   function ensurePatched(): void {
+    misses = new WeakSet();
     deps.getAppRecords().forEach((app, index) => {
       let ea: any;
       try {
@@ -217,6 +220,7 @@ export function createMessageLog(deps: MessageLogDeps) {
     get(sinceSeq?: number): MessageLogSnapshot | HookCallError {
       const since = Number(sinceSeq) || 0;
       noticePending = false;
+      misses = new WeakSet();
       return { entries: entries.filter((entry) => entry.seq > since), recording, dropped };
     },
     clear(): true {

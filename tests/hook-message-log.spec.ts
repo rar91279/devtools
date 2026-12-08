@@ -456,4 +456,36 @@ describe('child aggregator messages in the log', () => {
     expect(childAggregators).toHaveBeenCalledTimes(1);
     expect(entries().map((e) => [e.name, e.unregistered, e.containerId])).toEqual([['stray', true, undefined], ['stray', true, undefined]]);
   });
+
+  // A router publishes during the first navigation, before its app has a record
+  const lateApp = () => {
+    const base = childSetup();
+    const late = new (base.ea.constructor as any)();
+    const c: any = { parent: null };
+    c.Xr = new Map<unknown, any>([[IContainer, { $isResolver: true, _state: c }], [IEventAggregator, { $isResolver: true, _state: late }]]);
+    c.get = (key: unknown) => c.Xr.get(key)?._state;
+    const start = () => base.records.push({ aurelia: { root: { controller: null } }, container: c, host: null, version: 2 });
+    return { ...base, late, start };
+  };
+  const rows = (log: { get(): unknown }) => (log.get() as MessageLogSnapshot).entries.map((e) => [e.name, e.appIndex, e.unregistered]);
+
+  it('looks a miss up again after the next log read, so an app that starts later gets its messages', () => {
+    const { late, start, log } = lateApp();
+    late.publish('router:early', 1);
+    start();
+    late.publish('router:early', 2);
+    expect(rows(log)).toEqual([['router:early', 0, true], ['router:early', 0, true]]);
+    late.publish('router:late', 3);
+    expect(rows(log).slice(2)).toEqual([['router:late', 1, undefined]]);
+    expect([...log.statsFor(1).keys()]).toEqual(['channel:router:late']);
+  });
+
+  it('looks a miss up again when an app starts', () => {
+    const { late, start, log } = lateApp();
+    late.publish('router:early', 1);
+    start();
+    log.ensurePatched();
+    late.publish('router:late', 2);
+    expect(rows(log)).toEqual([['router:early', 0, true], ['router:late', 1, undefined]]);
+  });
 });
