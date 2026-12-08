@@ -222,6 +222,46 @@ describe('enhanced DI unavailable reason', () => {
       expect([dep.name, dep.registrationName, dep.instanceName, dep.containerDepth]).toEqual(['NewInstance.of(ScopedCounter)', 'ScopedCounter', 'ScopedCounter', 0]);
     });
 
+    it('own registration hides the root one: answered by the component, root shadowed', () => {
+      const root = v1Container([[EventAggregator, v1(0, new EventAggregator())]]);
+      const app = mountV1('my-app', class App {}, v1Container([], root));
+      class ServiceScope {
+        static inject = [EventAggregator];
+      }
+      const scope = mountV1('service-scope', ServiceScope, v1Container([[EventAggregator, v1(0, new EventAggregator())]], app.container), app.container.element);
+      const [dep] = (hooks.getEnhancedDISnapshot('service-scope') as any).dependencies;
+      expect([dep.answeredBy.ownerName, dep.answeredBy.isRoot, dep.answeredBy.lifetime]).toEqual(['service-scope', false, 'singleton']);
+      expect((hooks.getComponentHost(dep.answeredBy.ownerId) as Element | null)?.localName).toBe('service-scope');
+      expect(dep.shadowed.map((s: any) => [s.ownerName, s.isRoot])).toEqual([['Root', true]]);
+      expect(dep.resolverText).toBeUndefined();
+      expect(root.get).not.toHaveBeenCalled();
+      expect(scope.container.get).not.toHaveBeenCalled();
+    });
+
+    it('describes a resolver key and still answers its inner key', () => {
+      const root = v1Container([]);
+      class ServiceScope {
+        static inject = [new NewInstance(ScopedCounter)];
+      }
+      mountV1('service-scope', ServiceScope, v1Container([[ScopedCounter, v1(0, new ScopedCounter())]], root));
+      const [dep] = (hooks.getEnhancedDISnapshot('service-scope') as any).dependencies;
+      expect(dep.resolverText).toBe('a new instance for this component');
+      expect([dep.answeredBy.ownerName, dep.answeredBy.isRoot]).toEqual(['service-scope', false]);
+    });
+
+    it('says a class nobody registers is registered in the root on first use, and the Container key is the own container', () => {
+      class Container {}
+      const root = Object.assign(new Container(), v1Container([]));
+      const own = Object.assign(new Container(), v1Container([], root));
+      class Lonely {
+        static inject = [ApiClient, Container];
+      }
+      mountV1('lonely-el', Lonely, own);
+      const [api, container] = (hooks.getEnhancedDISnapshot('lonely-el') as any).dependencies;
+      expect([api.answeredBy, api.resolverText]).toEqual([undefined, 'not registered: Aurelia registers a class in the root container on first use']);
+      expect([container.answeredBy, container.resolverText]).toEqual([undefined, "this component's container"]);
+    });
+
     it('follows the DOM for the container hierarchy', () => {
       const root = v1Container([]);
       const app = mountV1('my-app', class App {}, v1Container([], root));
@@ -336,6 +376,78 @@ describe('Aurelia 2 dependencies are read without creating instances', () => {
     const get = spyOn(child, 'get');
     const rootGet = spyOn(root, 'get');
     mount('my-el', [Store, lazy(Store), 'missing'], child)();
+    expect(get).not.toHaveBeenCalled();
+    expect(rootGet).not.toHaveBeenCalled();
+  });
+});
+
+describe('which container answers each Aurelia 2 dependency', () => {
+  let hooks: ReturnType<typeof install>['hooks'];
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    document.body.innerHTML = '';
+    hooks = install(undefined as any).hooks;
+  });
+
+  afterEach(() => {
+    jest.clearAllTimers();
+    jest.useRealTimers();
+  });
+
+  function mount(name: string, inject: unknown[], container: any, parent?: any) {
+    const el = document.createElement(name);
+    const controller: any = { definition: { name, key: `au:resource:custom-element:${name}`, Type: class { static inject = inject; } }, viewModel: {}, host: el, container, parent };
+    (el as any).$au = { 'au:resource:custom-element': controller };
+    document.body.appendChild(el);
+    return controller;
+  }
+  const deps = (name: string) => (hooks.getEnhancedDISnapshot(name) as any).dependencies as any[];
+  const ownerTag = (id?: string) => (id ? (hooks.getComponentHost(id) as Element | null)?.localName : undefined);
+
+  it('own registration hides the root one', () => {
+    class Store {}
+    const root = DI.createContainer().register(Registration.singleton(Store, Store));
+    const app = mount('my-app', [], root);
+    const own = root.createChild().register(Registration.transient(Store, Store));
+    mount('my-el', [Store], own, app);
+    const [dep] = deps('my-el');
+    expect([dep.answeredBy.ownerName, ownerTag(dep.answeredBy.ownerId), dep.answeredBy.isRoot, dep.answeredBy.lifetime]).toEqual(['my-el', 'my-el', false, 'transient']);
+    expect(dep.shadowed.map((s: any) => [s.ownerName, ownerTag(s.ownerId), s.isRoot])).toEqual([['Root', 'my-app', true]]);
+  });
+
+  it('root singleton', () => {
+    class Store {}
+    const root = DI.createContainer().register(Registration.singleton(Store, Store));
+    const app = mount('my-app', [], root);
+    mount('my-el', [Store], root.createChild(), app);
+    const [dep] = deps('my-el');
+    expect([dep.answeredBy.ownerName, dep.answeredBy.isRoot, dep.answeredBy.lifetime, dep.shadowed]).toEqual(['Root', true, 'singleton', []]);
+  });
+
+  it('not registered: a class gets the first-use text, an interface the short one, a resolver key what it does, IContainer the own container', () => {
+    class Lonely {}
+    const IMissing = DI.createInterface<object>('IMissing');
+    const IContainerKey = DI.createInterface<object>('IContainer');
+    const root = DI.createContainer();
+    const [IContainerReal] = [...resolverMap(root)!.keys()].filter((k: any) => k?.friendlyName === 'IContainer');
+    mount('my-el', [Lonely, IMissing, lazy(Lonely), IContainerReal ?? IContainerKey], root.createChild());
+    expect(deps('my-el').map((d) => [d.answeredBy ?? null, d.resolverText])).toEqual([
+      [null, 'not registered: Aurelia registers a class in the root container on first use'],
+      [null, 'not registered'],
+      [null, 'a resolver (lazy, all, optional, factory or a new instance), not a registration'],
+      [null, "this component's container"],
+    ]);
+  });
+
+  it('reads registrations without calling get', () => {
+    class Store {}
+    const root = DI.createContainer().register(Registration.singleton(Store, Store));
+    const child = root.createChild();
+    const get = spyOn(child, 'get');
+    const rootGet = spyOn(root, 'get');
+    mount('my-el', [Store, lazy(Store), 'missing'], child);
+    expect(deps('my-el')[0].answeredBy.lifetime).toBe('singleton');
     expect(get).not.toHaveBeenCalled();
     expect(rootGet).not.toHaveBeenCalled();
   });

@@ -1,7 +1,7 @@
 import { resolverMap, resolverInstance, existingInstance } from './di';
 import { componentName, v1ComponentType, v1InjectKeys, v1Resolvers, v1ResolverKey } from './v1';
 import type { createOverlay } from './overlay';
-import type { createServices } from './services';
+import { lifetimeOf, type createServices } from './services';
 
 interface DISnapshotDeps {
   detectControllerVersion: (controller: any) => number;
@@ -10,6 +10,19 @@ interface DISnapshotDeps {
   services: Pick<ReturnType<typeof createServices>, 'availableServices'>;
   errorMessage: (error: unknown) => string;
 }
+
+const V1_RESOLVER_TEXT = {
+  NewInstance: 'a new instance for this component',
+  Lazy: 'resolved when first used',
+  Optional: 'undefined when not registered',
+  All: 'every registration',
+  Factory: 'a factory',
+  Parent: 'from the parent container'
+};
+const V2_RESOLVER = 'a resolver (lazy, all, optional, factory or a new instance), not a registration';
+const OWN_CONTAINER = "this component's container";
+const NOT_REGISTERED_CLASS = 'not registered: Aurelia registers a class in the root container on first use';
+const isClassKey = (key) => typeof key === 'function' && !key.$isInterface && !key.$isResolver;
 
 export function createDISnapshots({ detectControllerVersion, getInstanceId, overlay, services, errorMessage }: DISnapshotDeps) {
   function extractKeyName(key) {
@@ -112,11 +125,11 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
     const owners = new Map();
     let top = controller;
     for (let c = controller; c; c = c.parent) {
-      if (c.container && c.vmKind !== 'synthetic' && c.vmKind !== 'customAttribute' && !owners.has(c.container)) owners.set(c.container, getInstanceId(c));
+      if (c.container && c.vmKind !== 'synthetic' && c.vmKind !== 'customAttribute' && !owners.has(c.container)) owners.set(c.container, c);
       top = c;
     }
     const root = top.container?.root;
-    if (root && !owners.has(root)) owners.set(root, getInstanceId(top));
+    if (root && !owners.has(root)) owners.set(root, top);
     return owners;
   }
 
@@ -137,7 +150,7 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
           isRoot: current.parent === null,
           registrationCount: getRegistrationCount(current),
           ownerName: getContainerOwnerName(current),
-          ...(depthCounter > 0 && owners.has(current) ? { ownerId: owners.get(current) } : {})
+          ...(depthCounter > 0 && owners.has(current) ? { ownerId: getInstanceId(owners.get(current)) } : {})
         });
         current = current.parent;
         depthCounter++;
@@ -152,43 +165,23 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
     }
   }
 
-  function findProvidingContainerDepth(container, key) {
-    let current = container;
-    let depth = 0;
-
-    while (current) {
-      try {
-        if (typeof current.has === 'function' && current.has(key, false)) {
-          return typeof current.depth === 'number' ? current.depth : depth;
-        }
-      } catch {}
-      current = current.parent;
-      depth++;
+  // One walk over own resolver maps up to the root, never container.get: the nearest registration answers, farther ones are shadowed
+  function answerDependency(dep, container, key, mapOf, ownerOf) {
+    let found = null;
+    const shadowed = [];
+    for (let c = container, depth = 0; c; c = c.parent, depth++) {
+      const resolver = mapOf(c)?.get(key);
+      if (!resolver) continue;
+      if (found) shadowed.push(ownerOf(c));
+      else found = { container: c, resolver, depth };
     }
-
-    return -1;
-  }
-
-  function findProvidingContainer(container, key) {
-    let current = container;
-    let depthCounter = 0;
-
-    while (current) {
-      try {
-        if (typeof current.has === 'function' && current.has(key, false)) {
-          return {
-            id: typeof current.id === 'number' ? current.id : depthCounter,
-            depth: typeof current.depth === 'number' ? current.depth : depthCounter,
-            isRoot: current.parent === null,
-            registrationCount: getRegistrationCount(current)
-          };
-        }
-      } catch {}
-      current = current.parent;
-      depthCounter++;
+    if (!found) {
+      if (!dep.resolverText) dep.resolverText = isClassKey(key) ? NOT_REGISTERED_CLASS : 'not registered';
+      return null;
     }
-
-    return null;
+    dep.answeredBy = { ...ownerOf(found.container), lifetime: lifetimeOf(found.resolver, key).lifetime };
+    dep.shadowed = shadowed;
+    return found;
   }
 
   function getValueType(value) {
@@ -266,11 +259,11 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
   });
 
   // Reads only the resolver map and the state a StrategyResolver already holds: container.get would create instances
-  function v1Dependency(container, key) {
+  function v1Dependency(container, key, ownerOf) {
     const resolverKey = v1ResolverKey(key);
     const lookup = resolverKey ? resolverKey.inner : key;
     const keyName = extractKeyName(lookup) || 'unknown';
-    const dep = {
+    const dep: any = {
       name: resolverKey && resolverKey.kind.length > 1 ? `${resolverKey.kind}.of(${keyName})` : keyName,
       registrationName: keyName,
       key: String(lookup),
@@ -282,23 +275,25 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
       instanceName: null,
       instancePreview: null
     };
-    let depth = 0;
-    for (let c = container; c; c = c.parent, depth++) {
-      const resolver = v1Resolvers(c)?.get(lookup);
-      if (!resolver) continue;
-      dep.containerDepth = depth;
-      dep.containerInfo = v1ContainerInfo(c);
-      const instance = resolverInstance(resolver);
+    if (resolverKey) dep.resolverText = V1_RESOLVER_TEXT[resolverKey.kind] ?? 'a resolver';
+    // aurelia-dependency-injection answers its Container class with the asking container itself, without a registration
+    if (typeof lookup === 'function' && container instanceof lookup) {
+      dep.resolverText = OWN_CONTAINER;
+      return dep;
+    }
+    const found = answerDependency(dep, container, lookup, v1Resolvers, ownerOf);
+    if (found) {
+      dep.containerDepth = found.depth;
+      dep.containerInfo = v1ContainerInfo(found.container);
+      const instance = resolverInstance(found.resolver);
       if (instance !== undefined) describeResolved(dep, instance);
-      break;
     }
     return dep;
   }
 
   // Aurelia 1 controllers have no parent link, so the chain follows the DOM: own container, each ancestor element's, then the root
-  function v1ContainerHierarchy(controller) {
+  function v1ContainerChain(controller) {
     const own = controller.container;
-    if (!own) return null;
     const chain = [{ container: own, owner: controller }];
     const host = overlay.getComponentHost(getInstanceId(controller));
     for (let up = host?.parentElement; up; up = up.parentElement) {
@@ -308,20 +303,26 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
     let root = own;
     while (root.parent) root = root.parent;
     if (!chain.some((entry) => entry.container === root)) chain.push({ container: root, owner: null });
-    const infos = chain.map(({ container, owner }, index) => v1ContainerInfo(container, {
-      ownerName: owner ? componentName(owner) : 'Root',
-      ...(index > 0 && owner ? { ownerId: getInstanceId(owner) } : {})
-    }));
-    return { current: infos[0], ancestors: infos.slice(1) };
+    return chain;
   }
 
   function extractV1DISnapshot(controller) {
     const container = controller.container;
+    if (!container) return { version: 1, dependencies: [], containerHierarchy: null, availableServices: [] };
+    const chain = v1ContainerChain(controller);
+    const ownerOf = (c) => {
+      const owner = chain.find((entry) => entry.container === c)?.owner;
+      return { ownerName: owner ? componentName(owner) : c.parent ? undefined : 'Root', ...(owner ? { ownerId: getInstanceId(owner) } : {}), isRoot: !c.parent };
+    };
+    const infos = chain.map(({ container: c, owner }, index) => v1ContainerInfo(c, {
+      ownerName: owner ? componentName(owner) : 'Root',
+      ...(index > 0 && owner ? { ownerId: getInstanceId(owner) } : {})
+    }));
     return {
       version: 1,
-      dependencies: container ? v1InjectKeys(v1ComponentType(controller)).map((key) => v1Dependency(container, key)) : [],
-      containerHierarchy: v1ContainerHierarchy(controller),
-      availableServices: container ? services.availableServices(container) : []
+      dependencies: v1InjectKeys(v1ComponentType(controller)).map((key) => v1Dependency(container, key, ownerOf)),
+      containerHierarchy: { current: infos[0], ancestors: infos.slice(1) },
+      availableServices: services.availableServices(container)
     };
   }
 
@@ -336,19 +337,36 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
     try {
       const deps = [];
       const injectKeys = Array.isArray(Type.inject) ? Type.inject : [Type.inject];
+      const readable = !!resolverMap(container);
+      const owners = containerOwners(controller);
+      const ownerOf = (c) => {
+        const owner = owners.get(c);
+        return { ownerName: c.parent ? owner?.definition?.name ?? getContainerOwnerName(c) ?? undefined : 'Root', ...(owner ? { ownerId: getInstanceId(owner) } : {}), isRoot: !c.parent };
+      };
 
       injectKeys.forEach(function(key) {
-        const dep = {
+        const dep: any = {
           name: extractKeyName(key) || 'unknown',
           key: String(key),
           type: inferDependencyType(key),
-          containerDepth: findProvidingContainerDepth(container, key),
-          containerInfo: findProvidingContainer(container, key),
+          containerDepth: -1,
+          containerInfo: null,
           resolvedValue: null,
           resolvedType: null,
           instanceName: null,
           instancePreview: null
         };
+        // Aurelia 2 resolver keys (lazy, all, newInstanceOf, ...) keep their key in a closure, so neither the kind nor the inner key can be read
+        if (key?.$isResolver === true) dep.resolverText = V2_RESOLVER;
+        // Every container registers IContainer as itself
+        else if (key?.friendlyName === 'IContainer') dep.resolverText = OWN_CONTAINER;
+        else if (readable) {
+          const found = answerDependency(dep, container, key, resolverMap, ownerOf);
+          if (found) {
+            dep.containerDepth = typeof found.container.depth === 'number' ? found.container.depth : found.depth;
+            dep.containerInfo = { id: typeof found.container.id === 'number' ? found.container.id : found.depth, depth: dep.containerDepth, isRoot: !found.container.parent, registrationCount: getRegistrationCount(found.container) };
+          }
+        }
 
         try {
           const existing = existingInstance(container, key);

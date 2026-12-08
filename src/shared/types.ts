@@ -278,6 +278,18 @@ export interface EnhancedDependencyInfo {
   resolvedType?: string;
   instanceName?: string;
   instancePreview?: Record<string, unknown>;
+  /** Nearest container with an own registration of the key */
+  answeredBy?: DependencyOwner & { lifetime: ServiceLifetime };
+  /** Farther containers that register the key too */
+  shadowed?: DependencyOwner[];
+  /** What a resolver key does, or why nothing answers it */
+  resolverText?: string;
+}
+
+export interface DependencyOwner {
+  ownerName?: string;
+  ownerId?: string;
+  isRoot: boolean;
 }
 
 export interface ContainerHierarchy {

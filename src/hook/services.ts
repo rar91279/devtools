@@ -119,7 +119,7 @@ const hasCachedFactory = (resolver: any): boolean =>
 // Aurelia 1 turns a resolved singleton into strategy 0, so an instance of its own key class counts as a singleton
 const isV1Singleton = (resolver: any, key: unknown): boolean => isV1Resolver(resolver) && typeof key === 'function' && resolver.state instanceof key;
 
-function lifetimeOf(resolver: any, key?: unknown): Pick<ServiceRegistration, 'lifetime' | 'instantiated' | 'aliasOf' | 'count'> {
+export function lifetimeOf(resolver: any, key?: unknown): Pick<ServiceRegistration, 'lifetime' | 'instantiated' | 'aliasOf' | 'count'> {
   if (isInstanceProvider(resolver)) return { lifetime: 'instance', instantiated: providedInstance(resolver) != null };
   const strategy = strategyOf(resolver);
   const lifetime = strategy === undefined ? 'unknown' : LIFETIMES[strategy];
