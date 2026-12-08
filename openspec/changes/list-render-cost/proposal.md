@@ -6,8 +6,8 @@ Roadmap feature id: `list-render-cost` (roadmap "Next: round 23", item 5; backlo
 
 ## What Changes
 
-- `@computed` with explicit dependencies on the list getters and the list-shaped getters they feed: Messaging `messageRows`, `entries`, `treeItems`; Timeline `visibleItems`, `chips`; Store `rows`, `marks`. Getters that read them (`messageCountText`, `noMessageMatches`, `messageTabStop`, `noMatches`, `tabStopId`, `selected`) read the cached value. `isFrameworkEntry` reads a `Set` of framework names built once per snapshot.
-- Property list: rows are keyed (`repeat.for="row of rows; key: key"`) and `rows` reuses the previous row object when its property and flags did not change, so one changed property replaces one row.
+- `@computed` with explicit dependencies on the list getters and the list-shaped getters they feed: Messaging `messageRows`, `entries`, `treeItems`; Timeline `visibleItems`, `chips`; Store `rows`, `marks`. Getters that read them (`messageCountText`, `noMessageMatches`, `messageTabStop`, `noMatches`, `tabStopId`, `selected`) read the cached value. Also computed: Messaging `selectedMessage`, Store `selected`. `isFrameworkEntry` reads a `Set` of framework names built once per snapshot.
+- Property list: `rows` hands back the previous row object when nothing about the row changed, so the repeat keeps its view and one changed property replaces one row (no `key:`; see design D3 as built).
 - Inspector errors: kept newest first on append, capped at 200 (the hook's error log capacity).
 - No visible change.
 

@@ -123,7 +123,7 @@ When nothing matches, `No properties match "foo".` and a *Clear filter* button a
 |Section |Contents
 
 |Errors
-|The component's recorded errors, newest first, with time, message, *Open in Sources* and *Open in editor* for the first app frame of the stack.
+|The component's recorded errors, the newest 200, newest first, with time, message, *Open in Sources* and *Open in editor* for the first app frame of the stack.
 *Clear errors* removes them.
 Shown only when there are errors, always first.
 

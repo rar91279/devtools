@@ -324,7 +324,7 @@ another component. When nothing matches, `No properties match "foo".` and a
 
 | Section | Contents |
 | --- | --- |
-| Errors | The component's recorded errors, newest first, with time, message, **Open in Sources** and **Open in editor** for the first app frame of the stack. **Clear errors** removes them. Shown only when there are errors, always first. |
+| Errors | The component's recorded errors, the newest 200, newest first, with time, message, **Open in Sources** and **Open in editor** for the first app frame of the stack. **Clear errors** removes them. Shown only when there are errors, always first. |
 | Bindables | The component's bindable properties. A bindable set by a binding in the parent shows its mode after the name (`toView`, `fromView`, `twoWay` or `oneTime`). |
 | Properties | Other view-model properties. |
 | Custom attributes | Custom attributes on the element, with their bindables, which can be edited. |

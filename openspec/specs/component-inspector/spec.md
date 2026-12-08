@@ -538,3 +538,10 @@ The hook SHALL evaluate Aurelia 1 constant nodes (`LiteralPrimitive`, `LiteralSt
 #### Scenario: Aurelia 1 keyed access [unit]
 - **WHEN** the hook reads the value of an Aurelia 1 binding `items[0].name` whose key node is a `LiteralPrimitive` 0
 - **THEN** the binding's member value is `items[0]`
+
+### Requirement: Errors section keeps the newest 200
+The inspector SHALL keep at most 200 errors for the shown component, the newest ones, newest first, and SHALL add pushed errors without rebuilding the rows already shown.
+
+#### Scenario: 300 errors [unit]
+- **WHEN** 300 errors are pushed for the selected component
+- **THEN** the Errors section lists 200, newest first

@@ -227,3 +227,11 @@ Property values sent to the inspector by the watchers, the property snapshot and
 #### Scenario: Large and cyclic values [unit]
 - **WHEN** a selected component's property changes to a 10 000-item array or to a cyclic object
 - **THEN** the pushed value holds 50 items with the more mark, or the cycle mark, and no error is raised
+
+### Requirement: One changed property re-renders one row
+When one property of the shown component changes, the property list SHALL replace only that property's row; the other rows SHALL keep their elements, and editing, expanding and the row menu SHALL keep working.
+
+#### Scenario: Hot property [unit]
+- **GIVEN** a list of 50 properties
+- **WHEN** one property's value changes
+- **THEN** the other 49 row elements are the same elements as before
