@@ -4,7 +4,8 @@ TDD: write the failing test first in each group. Run the touched spec files with
 
 ## 1. Baseline
 
-- [ ] 1.1 Recording cost on the starting commit (500 counter clicks, median of 7, two runs): Profiler recording, and Profiler recording plus Performance track on; v2 and v1; record in this file.
+- [x] 1.1 Recording cost on the starting commit (500 counter clicks, median of 7, two runs): Profiler recording, and Profiler recording plus Performance track on; v2 and v1; record in this file.
+  Baseline on 133f213 (`MEASURE=1` e2e/tests/profiler-requests-on-track.spec.ts, median of 7, two runs): Aurelia 2 recording 3.3 / 3.5 ms, recording plus track 7.5 / 7.3 ms; Aurelia 1 recording 2.8 / 2.8 ms, recording plus track 7.2 / 7.0 ms.
 
 ## 2. Body read (#97)
 
