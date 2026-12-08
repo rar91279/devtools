@@ -13,7 +13,7 @@
         </div>
         <div if.bind="component.declaredIn" class="context-note declared-in">
           Declared in <button type="button"
-                              class="text-btn"
+                              class="link-btn container-owner"
                               aria-label="Select ${component.declaredIn.name} in Components"
                               title="Select ${component.declaredIn.name} in Components"
                               click.trigger="selectDeclaredIn()">${component.declaredIn.name}</button>
