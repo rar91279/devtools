@@ -22,7 +22,7 @@ export function v1Instance(container: any, test: (value: any) => boolean): any {
   return undefined;
 }
 
-const isEventAggregator = (value: any): boolean =>
+export const isEventAggregator = (value: any): boolean =>
   typeof value.publish === 'function' && typeof value.subscribe === 'function' && !!value.eventLookup && Array.isArray(value.messageHandlers);
 const isSignaler = (value: any): boolean => typeof value.signal === 'function' && !!value.signals && typeof value.signals === 'object';
 

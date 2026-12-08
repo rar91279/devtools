@@ -620,3 +620,48 @@ describe('services: Aurelia 1', () => {
     expect(services.findContainerId(getInstanceId(stray))).toEqual({ containerId: 'root:0', own: false });
   });
 });
+
+describe('services: own instances (child event aggregators)', () => {
+  class Ag {
+    eventLookup: Record<string, Function[]> = {};
+    messageHandlers: unknown[] = [];
+    publish() {}
+    subscribe() {}
+  }
+  const isAggregator = (value: any) => typeof value.publish === 'function' && Array.isArray(value.messageHandlers);
+
+  it('lists an instantiated aggregator in a component container with its owner, but not the root one', () => {
+    const child = new Ag();
+    const root = container([[IEventAggregator, resolver(0, new Ag())]]);
+    const scope = element('service-scope', container([[INode, new InstanceProvider()], [IEventAggregator, resolver(0, child, { f: { construct() {} } })]]));
+    const app = element('app', container([]), [scope]);
+    const { services, getInstanceId } = setup(() => [record(root, app)]);
+    const found = services.ownInstances(isAggregator);
+    expect(found.map((f) => [f.appIndex, f.containerId, f.owner])).toEqual([[0, getInstanceId(scope), 'service-scope']]);
+    expect(found[0].instance === child).toBe(true);
+    expect(services.ownInstance(getInstanceId(scope), isAggregator) === child).toBe(true);
+    expect(services.ownInstance('aui-999', isAggregator)).toBeNull();
+  });
+
+  it('does not list or create an aggregator that was registered but never resolved', () => {
+    let built = 0;
+    const scope = element('service-scope', container([[IEventAggregator, resolver(1, Ag, { f: { construct: () => (built++, new Ag()) } })]]));
+    const { services, getInstanceId } = setup(() => [record(container([]), element('app', container([]), [scope]))]);
+    expect(services.ownInstances(isAggregator)).toEqual([]);
+    expect(services.ownInstance(getInstanceId(scope), isAggregator)).toBeNull();
+    expect(built).toBe(0);
+  });
+
+  it('lists a singleton EventAggregator in an Aurelia 1 child container', () => {
+    const v1 = (strategy: number, state: unknown) => ({ strategy, state, get() {} });
+    const v1Container = (entries: Array<[unknown, unknown]>, parent: any = null) => ({ _resolvers: new Map(entries), parent });
+    const child = new Ag();
+    const root = v1Container([[Ag, v1(0, new Ag())]]);
+    const scope = { behavior: { elementName: 'service-scope' }, container: v1Container([[Ag, v1(0, child)]], root), view: { controllers: [] } };
+    const app = { behavior: { elementName: 'app' }, container: v1Container([], root), view: { controllers: [scope] } };
+    const { services, getInstanceId } = setup(() => [{ aurelia: { root: app }, container: root, host: null, version: 1 } as AppRecord]);
+    const found = services.ownInstances(isAggregator);
+    expect(found.map((f) => [f.appIndex, f.containerId, f.owner])).toEqual([[0, getInstanceId(scope), 'service-scope']]);
+    expect(found[0].instance === child).toBe(true);
+  });
+});

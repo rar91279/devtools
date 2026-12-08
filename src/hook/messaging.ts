@@ -1,8 +1,9 @@
-import type { DispatchSignalResult, HookCallError, MessagingApp, MessagingChannel, MessagingGroup, MessagingListener, MessagingListeners, MessagingName, MessagingPart, MessagingSnapshot, SourceSite } from '../shared/types';
+import type { DispatchSignalResult, HookCallError, MessagingAggregator, MessagingApp, MessagingChannel, MessagingGroup, MessagingListener, MessagingListeners, MessagingName, MessagingPart, MessagingSnapshot, SourceSite } from '../shared/types';
 import type { AppRecord } from './apps';
 import type { BindingOwners } from './binding-owners';
 import type { MessageLog } from './message-log';
 import type { OriginCapture } from './origins';
+import type { OwnInstance } from './services';
 import { componentName, eventAggregatorOf as findEventAggregator, handlerCallback, handlerType, signalerOf as findSignaler, v1BindingOwners, v1SignalKind } from './v1';
 
 export interface MessagingDeps {
@@ -12,6 +13,9 @@ export interface MessagingDeps {
   getInstanceId: (controller: any) => string;
   log?: MessageLog;
   origins?: OriginCapture;
+  /** Event aggregators already held by component containers, never resolved or created */
+  childAggregators?: () => OwnInstance[];
+  childAggregator?: (containerId: string) => object | null;
 }
 
 type Obj = Record<string, any>;
@@ -50,19 +54,11 @@ function part<T>(read: () => T[] | null | 'unavailable'): MessagingPart<T> {
   }
 }
 
-function readApp(record: AppRecord, appIndex: number, deps: MessagingDeps): MessagingApp {
-  let ea: Obj | undefined;
-  let eaError: HookCallError | undefined;
-  try {
-    ea = eventAggregatorOf(record, deps);
-  } catch (error) {
-    eaError = errorOf(error);
-  }
+const GONE_AGGREGATOR = 'This event aggregator is no longer there.';
+
+function aggregatorParts(ea: Obj | undefined, eaError: HookCallError | undefined, stats: Stats): Pick<MessagingApp, 'channels' | 'types'> {
   const eaPart = <T>(read: (instance: Obj) => T[] | 'unavailable'): MessagingPart<T> => eaError ?? (ea ? part(() => read(ea)) : null);
-  const stats: Stats = deps.log?.statsFor(appIndex) ?? new Map();
   return {
-    appIndex,
-    version: record.version,
     channels: eaPart((instance) => {
       const lookup = instance.eventLookup;
       if (!lookup || typeof lookup !== 'object') return 'unavailable';
@@ -77,6 +73,21 @@ function readApp(record: AppRecord, appIndex: number, deps: MessagingDeps): Mess
       const types = [...counts].map(([name, count]): MessagingName => ({ name, count }));
       return withStats(types, stats, 'type', (name) => ({ name, count: 0 })).sort(byName);
     }),
+  };
+}
+
+function readApp(record: AppRecord, appIndex: number, deps: MessagingDeps, children: OwnInstance[]): MessagingApp {
+  let ea: Obj | undefined;
+  let eaError: HookCallError | undefined;
+  try {
+    ea = eventAggregatorOf(record, deps);
+  } catch (error) {
+    eaError = errorOf(error);
+  }
+  const app: MessagingApp = {
+    appIndex,
+    version: record.version,
+    ...aggregatorParts(ea, eaError, deps.log?.statsFor(appIndex) ?? new Map()),
     signals: part(() => {
       const signaler = signalerOf(record, deps);
       if (!signaler) return null;
@@ -85,11 +96,17 @@ function readApp(record: AppRecord, appIndex: number, deps: MessagingDeps): Mess
       return Object.keys(signals).map((name) => ({ name, count: sizeOf(signals[name]) })).sort(byName);
     }),
   };
+  const aggregators = children
+    .filter((child) => child.appIndex === appIndex && child.instance !== ea)
+    .map(({ containerId, owner, instance }): MessagingAggregator => ({ containerId, owner, ...aggregatorParts(instance, undefined, deps.log?.statsFor(appIndex, containerId) ?? new Map()) }));
+  if (aggregators.length) app.aggregators = aggregators;
+  return app;
 }
 
 export function readMessagingSnapshot(records: AppRecord[], deps: MessagingDeps): MessagingSnapshot | HookCallError {
   try {
-    return { apps: records.map((record, appIndex) => readApp(record, appIndex, deps)) };
+    const children = deps.childAggregators?.() ?? [];
+    return { apps: records.map((record, appIndex) => readApp(record, appIndex, deps, children)) };
   } catch (error) {
     return errorOf(error);
   }
@@ -100,8 +117,13 @@ function recordAt(records: AppRecord[], appIndex: number): AppRecord | HookCallE
   return record ?? { error: 'gone' };
 }
 
+// The root aggregator, or with containerId the one a component container holds; null when that one is gone
+function aggregatorAt(record: AppRecord, deps: MessagingDeps, containerId?: string): Obj | null | undefined {
+  return containerId ? (deps.childAggregator?.(containerId) as Obj | null) ?? null : eventAggregatorOf(record, deps);
+}
+
 /** The live subscriber list behind one name: functions for channels and types, bindings for signals. */
-export function messagingList(records: AppRecord[], deps: MessagingDeps, appIndex: number, group: MessagingGroup, name: string): ListResult {
+export function messagingList(records: AppRecord[], deps: MessagingDeps, appIndex: number, group: MessagingGroup, name: string, containerId?: string): ListResult {
   try {
     const record = recordAt(records, appIndex);
     if ('error' in record) return record;
@@ -109,7 +131,8 @@ export function messagingList(records: AppRecord[], deps: MessagingDeps, appInde
       const set = signalerOf(record, deps)?.signals?.[name];
       return { root: set ? [...set] : [], opaque: false };
     }
-    const ea = eventAggregatorOf(record, deps);
+    const ea = aggregatorAt(record, deps, containerId);
+    if (ea === null) return { error: GONE_AGGREGATOR };
     if (group === 'type') {
       const handlers = ((ea?.messageHandlers ?? []) as Obj[]).filter((handler) => typeName(handlerType(handler)) === name);
       return { root: handlers.map(handlerCallback), opaque: false };
@@ -156,8 +179,8 @@ function signalRow(binding: Obj, rootCtor: unknown, deps: MessagingDeps, v1Owner
   return row;
 }
 
-export function readMessagingListeners(records: AppRecord[], deps: MessagingDeps, appIndex: number, group: MessagingGroup, name: string): MessagingListeners | HookCallError {
-  const list = messagingList(records, deps, appIndex, group, name);
+export function readMessagingListeners(records: AppRecord[], deps: MessagingDeps, appIndex: number, group: MessagingGroup, name: string, containerId?: string): MessagingListeners | HookCallError {
+  const list = messagingList(records, deps, appIndex, group, name, containerId);
   if ('error' in list) return list;
   try {
     if (group !== 'signal') return { opaque: list.opaque, rows: list.root.map((fn) => functionRow(fn, deps)) };
@@ -172,9 +195,9 @@ export function readMessagingListeners(records: AppRecord[], deps: MessagingDeps
   }
 }
 
-export function messagingSource(records: AppRecord[], deps: MessagingDeps, appIndex: number, group: MessagingGroup, name: string, index: number): Function | SourceSite | false | HookCallError {
+export function messagingSource(records: AppRecord[], deps: MessagingDeps, appIndex: number, group: MessagingGroup, name: string, index: number, containerId?: string): Function | SourceSite | false | HookCallError {
   if (group === 'signal') return false;
-  const list = messagingList(records, deps, appIndex, group, name);
+  const list = messagingList(records, deps, appIndex, group, name, containerId);
   if ('error' in list) return list;
   if (list.opaque) return false;
   const fn = list.root[index];
@@ -196,7 +219,7 @@ export function dispatchSignal(records: AppRecord[], deps: MessagingDeps, appInd
   }
 }
 
-export function publishMessage(records: AppRecord[], deps: MessagingDeps, appIndex: number, channel: string, json: string): DispatchSignalResult {
+export function publishMessage(records: AppRecord[], deps: MessagingDeps, appIndex: number, channel: string, json: string, containerId?: string): DispatchSignalResult {
   let payload: unknown;
   try {
     payload = JSON.parse(json);
@@ -206,7 +229,8 @@ export function publishMessage(records: AppRecord[], deps: MessagingDeps, appInd
   try {
     const record = recordAt(records, appIndex);
     if ('error' in record) return record;
-    const ea = eventAggregatorOf(record, deps);
+    const ea = aggregatorAt(record, deps, containerId);
+    if (ea === null) return { error: GONE_AGGREGATOR };
     if (typeof ea?.publish !== 'function') return { error: 'No event aggregator in this app' };
     const publish = () => ea.publish(String(channel), payload);
     if (deps.origins) deps.origins.runAs('messaging-tab', publish);

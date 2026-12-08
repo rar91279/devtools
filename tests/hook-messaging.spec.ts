@@ -378,3 +378,66 @@ describe('logging a listener', () => {
     expect(refs.log({ kind: 'listener', appIndex: 0, group: 'channel', name: 'user:saved', index: 9 }, [], 'l')).toEqual({ ok: true, found: false });
   });
 });
+
+describe('child event aggregators', () => {
+  function onScopePing() {}
+  class PingType {}
+  function onPingType() {}
+  const childSetup = () => {
+    const { records, ea } = fixture();
+    const child = new Lm();
+    child.eventLookup['scope:ping'] = [onScopePing];
+    child.messageHandlers = [{ type: PingType, cb: onPingType }];
+    const children = [
+      { appIndex: 0, containerId: 'aui-7', owner: 'service-scope', instance: child },
+      // the root aggregator registered again in a component container is not a child
+      { appIndex: 0, containerId: 'aui-8', owner: 'reuse-root', instance: ea },
+    ];
+    const childDeps: MessagingDeps = {
+      ...deps(),
+      childAggregators: () => children,
+      childAggregator: (containerId) => children.find((c) => c.containerId === containerId)?.instance ?? null,
+    };
+    return { records, ea, child, childDeps };
+  };
+
+  it('lists an instantiated child aggregator with its owner, channels and types', () => {
+    const { records, childDeps } = childSetup();
+    const app = appOf(readMessagingSnapshot(records, childDeps));
+    expect(app.aggregators).toEqual([
+      { containerId: 'aui-7', owner: 'service-scope', channels: [{ name: 'scope:ping', count: 1, framework: false, opaque: false }], types: [{ name: 'PingType', count: 1 }] },
+    ]);
+    expect((app.channels as any[]).some((c) => c.name === 'scope:ping')).toBe(false);
+  });
+
+  it('leaves the field out when no component container holds an aggregator', () => {
+    const { records } = fixture();
+    expect('aggregators' in appOf(readMessagingSnapshot(records, { ...deps(), childAggregators: () => [] }))).toBe(false);
+  });
+
+  it('reads listeners, sources and console roots of the child aggregator by containerId', () => {
+    const { records, childDeps } = childSetup();
+    expect(messagingList(records, childDeps, 0, 'channel', 'scope:ping', 'aui-7')).toEqual({ root: [onScopePing], opaque: false });
+    expect(messagingList(records, childDeps, 0, 'channel', 'scope:ping')).toEqual({ root: [], opaque: false });
+    expect(readMessagingListeners(records, childDeps, 0, 'channel', 'scope:ping', 'aui-7')).toEqual({ opaque: false, rows: [{ label: 'onScopePing' }] });
+    expect(readMessagingListeners(records, childDeps, 0, 'type', 'PingType', 'aui-7')).toEqual({ opaque: false, rows: [{ label: 'onPingType' }] });
+    expect(messagingSource(records, childDeps, 0, 'channel', 'scope:ping', 0, 'aui-7')).toBe(onScopePing);
+  });
+
+  it('answers an error for a container whose aggregator is gone', () => {
+    const { records, childDeps } = childSetup();
+    expect(messagingList(records, childDeps, 0, 'channel', 'scope:ping', 'aui-99')).toEqual({ error: 'This event aggregator is no longer there.' });
+    expect(publishMessage(records, childDeps, 0, 'scope:ping', '{}', 'aui-99')).toEqual({ error: 'This event aggregator is no longer there.' });
+  });
+
+  it('publishes on the chosen child aggregator and not on the root', () => {
+    const { records, ea, child, childDeps } = childSetup();
+    const root = mock();
+    const own = mock();
+    ea.publish = root;
+    child.publish = own;
+    expect(publishMessage(records, childDeps, 0, 'scope:ping', '{}', 'aui-7')).toEqual({ ok: true });
+    expect(own.mock.calls).toEqual([['scope:ping', {}]]);
+    expect(root).not.toHaveBeenCalled();
+  });
+});

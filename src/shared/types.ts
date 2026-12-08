@@ -162,16 +162,16 @@ export interface AureliaHooks {
   getMemberSource?(componentId: string, member: string): Function | HookCallError;
   getWatchSource?(componentId: string, index: number): Function | HookCallError;
   getMessagingSnapshot?(): MessagingSnapshot | HookCallError;
-  getMessagingListeners?(appIndex: number, group: MessagingGroup, name: string): MessagingListeners | HookCallError;
+  getMessagingListeners?(appIndex: number, group: MessagingGroup, name: string, containerId?: string): MessagingListeners | HookCallError;
   dispatchSignal?(appIndex: number, name: string): DispatchSignalResult;
-  publishMessage?(appIndex: number, channel: string, json: string): DispatchSignalResult;
+  publishMessage?(appIndex: number, channel: string, json: string, containerId?: string): DispatchSignalResult;
   configureMessageLog?(config?: Partial<MessageLogConfig>): MessageLogConfig | HookCallError;
   getMessageLog?(sinceSeq?: number): MessageLogSnapshot | HookCallError;
   clearMessageLog?(): true | HookCallError;
   getMessageJson?(seq: number): string | HookCallError;
   scrollComponentIntoView?: (id: string) => boolean | HookCallError;
   // page-only: used inside inspect() evals, never transported
-  getMessagingSource?: (appIndex: number, group: MessagingGroup, name: string, index: number) => Function | SourceSite | false | HookCallError;
+  getMessagingSource?: (appIndex: number, group: MessagingGroup, name: string, index: number, containerId?: string) => Function | SourceSite | false | HookCallError;
   getComponentHost?: (id: string) => Node | null;
   getValueNode?(debugId: number): Node | null;
   getConnectedAncestor?: (id: string) => Node | null | HookCallError;
@@ -624,7 +624,7 @@ export type ConsoleLogTarget =
   | { kind: 'context'; componentId: string }
   | { kind: 'service'; containerId: string; name: string }
   | { kind: 'store'; name: string; index?: number }
-  | { kind: 'listener'; appIndex: number; group: MessagingGroup; name: string; index: number }
+  | { kind: 'listener'; appIndex: number; group: MessagingGroup; name: string; index: number; containerId?: string }
   | { kind: 'message'; seq: number };
 export type ConsoleLogResult = { ok: true; found: boolean } | HookCallError;
 
@@ -783,6 +783,14 @@ export interface MessagingApp {
   channels: MessagingPart<MessagingChannel>;
   types: MessagingPart<MessagingName>;
   signals: MessagingPart<MessagingName>;
+  /** Event aggregators that already exist in component containers; absent when there are none */
+  aggregators?: MessagingAggregator[];
+}
+export interface MessagingAggregator {
+  containerId: string;
+  owner: string;
+  channels: MessagingPart<MessagingChannel>;
+  types: MessagingPart<MessagingName>;
 }
 export interface MessagingSnapshot { apps: MessagingApp[] }
 export type MessagingGroup = 'channel' | 'type' | 'signal';
@@ -809,6 +817,11 @@ export interface MessageLogEntry {
   preview: string;
   payload: unknown;
   delivered: MessagingListener[];
+  /** Published on the event aggregator of this component container, whose component is owner */
+  containerId?: string;
+  owner?: string;
+  /** Published on an event aggregator outside every app and component container */
+  unregistered?: true;
   stack?: string;
   origin?: RecordOrigin;
 }

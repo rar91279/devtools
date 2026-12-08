@@ -6,6 +6,7 @@ import { methodOwner } from './patch';
 import { recordSubscriptions, type Subscriptions } from './subscribe-recorder';
 import type { PublishTap } from './timeline';
 import type { OriginCapture } from './origins';
+import type { OwnInstance } from './services';
 import { eventAggregatorOf, handlerCallback, handlerType } from './v1';
 
 export interface MessageLogDeps {
@@ -25,7 +26,11 @@ export interface MessageLogDeps {
   emit?: (kind: 'message-logged', payload: { seq: number }) => void;
   /** The stream throws events away while off; the notice flag must stay clear then, or no later notice is sent. */
   isStreaming?: () => boolean;
+  /** Event aggregators already held by component containers; read once per aggregator the log has not seen */
+  childAggregators?: () => OwnInstance[];
 }
+
+interface Place { appIndex: number; containerId?: string; owner?: string }
 
 export type MessageLog = ReturnType<typeof createMessageLog>;
 
@@ -61,7 +66,8 @@ export function createMessageLog(deps: MessageLogDeps) {
   // When the hook itself was loaded from a URL (a script tag), its own frames must not count as the subscribe site
   const ownUrl = parseStack(new Error().stack)[0]?.site?.url;
   const subscriptions: Subscriptions = deps.subscriptions ?? new WeakMap();
-  const eaIndex = new WeakMap<object, number>();
+  // null: an aggregator outside every app and component container, remembered so its publishes never walk again
+  const places = new WeakMap<object, Place | null>();
   const stats = new Map<string, { published: number; lastT: number }>();
   let entries: MessageLogEntry[] = [];
   // Objects are held weakly: router payloads carry the navigation instruction, which holds every page component it created
@@ -123,9 +129,16 @@ export function createMessageLog(deps: MessageLogDeps) {
 
   const callbackOf = (fn: unknown): unknown => (typeof fn === 'function' ? subscriptions.get(fn)?.callback ?? fn : fn);
 
-  const appIndexOf = (ea: object): number => {
-    if (!eaIndex.has(ea)) ensurePatched();
-    return eaIndex.get(ea) ?? 0;
+  const placeOf = (ea: object): Place | null => {
+    let place = places.get(ea);
+    if (place !== undefined) return place;
+    ensurePatched();
+    if (!places.has(ea)) {
+      for (const { appIndex, containerId, owner, instance } of deps.childAggregators?.() ?? []) if (!places.has(instance)) places.set(instance, { appIndex, containerId, owner });
+    }
+    place = places.get(ea) ?? null;
+    places.set(ea, place);
+    return place;
   };
 
   const record: PublishTap = (ea, channel, message) => {
@@ -135,10 +148,11 @@ export function createMessageLog(deps: MessageLogDeps) {
       : (Array.isArray(ea.messageHandlers) ? ea.messageHandlers : []).filter((h: any) => typeof handlerType(h) === 'function' && channel instanceof (handlerType(h) as Function)).map(handlerCallback);
     const name = isString ? channel : String((channel as any)?.constructor?.name || 'anonymous class');
     const payload = isString ? message : channel;
-    const appIndex = appIndexOf(ea);
+    const place = placeOf(ea);
+    const appIndex = place?.appIndex ?? 0;
     const t = deps.now();
     const group = isString ? 'channel' : 'type';
-    const key = `${appIndex}:${group}:${name}`;
+    const key = `${appIndex}:${place ? place.containerId ?? '' : '?'}:${group}:${name}`;
     const stat = stats.get(key) ?? { published: 0, lastT: 0 };
     stats.set(key, { published: stat.published + 1, lastT: t });
     const entry: MessageLogEntry = {
@@ -151,6 +165,8 @@ export function createMessageLog(deps: MessageLogDeps) {
       preview: previewValue(payload),
       payload: deps.sanitize(payload),
       delivered: handlers.map(delivered),
+      ...(place?.containerId && { containerId: place.containerId, owner: place.owner }),
+      ...(!place && { unregistered: true as const }),
       ...deps.origins?.take(),
     };
     entries.push(entry);
@@ -174,7 +190,7 @@ export function createMessageLog(deps: MessageLogDeps) {
         return;
       }
       if (!ea || typeof ea !== 'object') return;
-      eaIndex.set(ea, index);
+      places.set(ea, { appIndex: index });
       const proto = deps.protoOf(ea, 'EventAggregator') ?? methodOwner(ea, 'subscribe');
       if (proto) recordSubscriptions(proto, subscriptions, stack);
     });
@@ -221,9 +237,9 @@ export function createMessageLog(deps: MessageLogDeps) {
         return errorOf(error);
       }
     },
-    /** Publish counts per `group:name` for one app, since recording started. */
-    statsFor(appIndex: number): Map<string, { published: number; lastT: number }> {
-      const prefix = `${appIndex}:`;
+    /** Publish counts per `group:name` for one app's root aggregator, or the one containerId holds, since recording started. */
+    statsFor(appIndex: number, containerId = ''): Map<string, { published: number; lastT: number }> {
+      const prefix = `${appIndex}:${containerId}:`;
       return new Map([...stats].filter(([key]) => key.startsWith(prefix)).map(([key, value]) => [key.slice(prefix.length), value]));
     },
   };

@@ -36,6 +36,13 @@ export interface DescribedRegistration {
   resolver: any;
 }
 
+export interface OwnInstance {
+  appIndex: number;
+  containerId: string;
+  owner: string;
+  instance: object;
+}
+
 interface ListedContainer {
   info: ServiceContainerInfo;
   controller: Controller | null;
@@ -234,6 +241,29 @@ export function createServices(deps: ServicesDeps) {
     return listed;
   }
 
+  // Reads only what a resolver already holds, so nothing is resolved or created
+  function instanceIn(container: unknown, test: (value: object) => boolean): object | null {
+    for (const { resolver } of deps.di.listRegistrations(container)) {
+      const value = deps.di.resolverInstance(resolver);
+      if (value !== null && typeof value === 'object' && test(value)) return value;
+    }
+    return null;
+  }
+
+  function* componentContainers(record: AppRecord): Iterable<{ controller: Controller; owner: string }> {
+    if (record.version === 1) {
+      for (const { controller } of walkV1Controllers([record.aurelia?.root])) {
+        if (controller.behavior.elementName && controller.container && controller.container !== record.container) yield { controller, owner: controller.behavior.elementName };
+      }
+      return;
+    }
+    const root = record.aurelia?.root?.controller;
+    for (const { controller, parent } of deps.walkControllers(root ? [root] : [])) {
+      const own = controller.container;
+      if (controller.vmKind === 'customElement' && own && own !== (parent ? parent.container : record.container)) yield { controller, owner: controller.definition?.name ?? '' };
+    }
+  }
+
   function resolveContainer(containerId: string): unknown {
     const root = /^root:(\d+)$/.exec(containerId);
     if (root) {
@@ -264,6 +294,24 @@ export function createServices(deps: ServicesDeps) {
       }
       inheritOrigins(described);
       return described;
+    },
+
+    /** Instances in the own registrations of component containers that pass test, such as a feature's own event aggregator */
+    ownInstances(test: (value: object) => boolean): OwnInstance[] {
+      const found: OwnInstance[] = [];
+      deps.getAppRecords().forEach((record, appIndex) => {
+        if (!record.container) return;
+        for (const { controller, owner } of componentContainers(record)) {
+          const instance = instanceIn(controller.container, test);
+          if (instance) found.push({ appIndex, containerId: deps.getInstanceId(controller), owner, instance });
+        }
+      });
+      return found;
+    },
+
+    ownInstance(containerId: string, test: (value: object) => boolean): object | null {
+      const container = deps.getControllerByInstanceId(containerId)?.container;
+      return container ? instanceIn(container, test) : null;
     },
 
     listContainers(): ServiceContainerInfo[] | HookCallError {

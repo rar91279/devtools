@@ -5,7 +5,7 @@ import { listen } from './listen';
 import { listRegistrations, getByName, protoOf, resolverInstance } from './di';
 import { createPlugins } from './plugins';
 import { builtInPlugins } from './plugins/builtins';
-import { componentName, v1Roots, v1TemplateController, v1ViewHolding } from './v1';
+import { componentName, isEventAggregator, v1Roots, v1TemplateController, v1ViewHolding } from './v1';
 import { getAppRecords, getApps } from './apps';
 import { adaptV1Tree, buildTree, buildV1Tree, collectIds, createTreeObserver, innermostViewHolding, walkControllers } from './tree';
 import { createTimeline, timelineClock } from './timeline';
@@ -289,6 +289,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     origins,
     emit: stream.emit,
     isStreaming: stream.isStreaming,
+    childAggregators: () => services.ownInstances(isEventAggregator),
   });
   const messagingDeps: messaging.MessagingDeps = {
     log: messageLog,
@@ -297,6 +298,8 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     owners: createBindingOwners({ walk: walkControllers }),
     getInstanceId,
     origins,
+    childAggregators: () => services.ownInstances(isEventAggregator),
+    childAggregator: (containerId) => services.ownInstance(containerId, isEventAggregator),
   };
   const { extractTemplateSnapshot, getControllerBindings, extractInterpolationMap, getControllerInstructions } = createTemplateSnapshots({ detectControllerVersion, formatPreview });
   const scopeChain = createScopeChain({
@@ -373,7 +376,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         case 'store':
           return stores.storeRoot(target.name, target.index);
         case 'listener': {
-          const list = messaging.messagingList(appRecords(), messagingDeps, target.appIndex, target.group, target.name);
+          const list = messaging.messagingList(appRecords(), messagingDeps, target.appIndex, target.group, target.name, target.containerId);
           return 'error' in list ? list : { root: list.root.map(messageLog.callbackOf) };
         }
         case 'message':
@@ -604,10 +607,10 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getMessageLog: (sinceSeq) => messageLog.get(sinceSeq),
     clearMessageLog: () => messageLog.clear(),
     getMessageJson: (seq) => messageLog.json(seq),
-    getMessagingListeners: (appIndex: number, group: MessagingGroup, name: string) => messaging.readMessagingListeners(appRecords(), messagingDeps, appIndex, group, name),
+    getMessagingListeners: (appIndex: number, group: MessagingGroup, name: string, containerId?: string) => messaging.readMessagingListeners(appRecords(), messagingDeps, appIndex, group, name, containerId),
     dispatchSignal: (appIndex: number, name: string) => messaging.dispatchSignal(appRecords(), messagingDeps, appIndex, name),
-    publishMessage: (appIndex: number, channel: string, json: string) => messaging.publishMessage(appRecords(), messagingDeps, appIndex, channel, json),
-    getMessagingSource: (appIndex: number, group: MessagingGroup, name: string, index: number) => messaging.messagingSource(appRecords(), messagingDeps, appIndex, group, name, index),
+    publishMessage: (appIndex: number, channel: string, json: string, containerId?: string) => messaging.publishMessage(appRecords(), messagingDeps, appIndex, channel, json, containerId),
+    getMessagingSource: (appIndex: number, group: MessagingGroup, name: string, index: number, containerId?: string) => messaging.messagingSource(appRecords(), messagingDeps, appIndex, group, name, index, containerId),
     getAllInfo: (root) => {
       root = root ?? document.body;
       return [

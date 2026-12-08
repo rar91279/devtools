@@ -414,3 +414,46 @@ describe('publish origins', () => {
     expect(entries()[0]).not.toHaveProperty('stack');
   });
 });
+
+describe('child aggregator messages in the log', () => {
+  function onScopePing() {}
+  const childSetup = () => {
+    const base = setup();
+    const child = new (base.ea.constructor as any)();
+    child.subscribe('scope:ping', onScopePing);
+    const childAggregators = mock(() => [{ appIndex: 0, containerId: 'aui-7', owner: 'service-scope', instance: child }]);
+    base.deps.childAggregators = childAggregators;
+    base.messagingDeps.childAggregators = childAggregators;
+    base.log.configure({ recording: true });
+    return { ...base, child, childAggregators };
+  };
+
+  it('files a child publish under its container and owner, counted on the child and not on the root', () => {
+    const { ea, child, entries, records, messagingDeps } = childSetup();
+    ea.subscribe('scope:ping', onCounterChanged);
+    child.publish('scope:ping', {});
+    expect(entries()[0]).toMatchObject({ appIndex: 0, name: 'scope:ping', containerId: 'aui-7', owner: 'service-scope', delivered: [{ label: 'onScopePing' }] });
+    const app = (readMessagingSnapshot(records, messagingDeps) as MessagingSnapshot).apps[0] as MessagingApp;
+    expect((app.channels as any[]).find((c) => c.name === 'scope:ping')).toEqual({ name: 'scope:ping', count: 1, framework: false, opaque: false });
+    expect(app.aggregators?.[0].channels).toEqual([{ name: 'scope:ping', count: 1, framework: false, opaque: false, published: 1, lastT: 1000 }]);
+  });
+
+  it('looks an unknown aggregator up once and remembers it', () => {
+    const { child, deps, childAggregators } = childSetup();
+    const getAppRecords = mock(deps.getAppRecords);
+    deps.getAppRecords = getAppRecords;
+    child.publish('scope:ping', {});
+    child.publish('scope:ping', {});
+    expect(childAggregators).toHaveBeenCalledTimes(1);
+    expect(getAppRecords).toHaveBeenCalledTimes(1);
+  });
+
+  it('remembers a miss and labels an aggregator outside every container as unregistered', () => {
+    const { ea, entries, childAggregators } = childSetup();
+    const stray = new (ea.constructor as any)();
+    stray.publish('stray', 1);
+    stray.publish('stray', 2);
+    expect(childAggregators).toHaveBeenCalledTimes(1);
+    expect(entries().map((e) => [e.name, e.unregistered, e.containerId])).toEqual([['stray', true, undefined], ['stray', true, undefined]]);
+  });
+});
