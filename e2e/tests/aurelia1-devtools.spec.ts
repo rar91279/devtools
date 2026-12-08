@@ -245,7 +245,8 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await selectRow(panel, 'counter');
     await expand(panel, I, 'Dependency injection');
     const showEa = `document.querySelector('${I} button[aria-label="Show EventAggregator in Services"]')`;
-    await expect.poll(() => panel.eval<boolean>(`!!${showEa}`)).toBe(true);
+    await expect.poll(() => panel.eval<string>(`${showEa}?.textContent.trim()`)).toBe('EventAggregator');
+    expect(await panel.eval<number>(`document.querySelectorAll('${I} .dep-show').length`)).toBe(0);
     expect(await sectionText(panel, I, 'Dependency injection')).toContain('Root');
     await panel.eval(`(${showEa}.click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.getElementById('tab-services').getAttribute('aria-selected')`)).toBe('true');

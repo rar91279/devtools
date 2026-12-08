@@ -356,7 +356,10 @@ test.describe('Services tab acceptance details', () => {
     const components = panel.locator('#panel-components');
     await components.locator('[role="treeitem"][aria-label^="service-scope"]').click();
     await openDependencies(components);
-    await components.getByRole('button', { name: `Show ${names.ScopedCounter} in Services` }).click();
+    const nameLink = components.getByRole('button', { name: `Show ${names.ScopedCounter} in Services` });
+    await expect(nameLink).toHaveText(names.ScopedCounter);
+    await expect(components.locator('.dep-show')).toHaveCount(0);
+    await nameLink.click();
     await expect(panel.locator('#tab-services')).toHaveAttribute('aria-selected', 'true');
     await expect(containerItem(panel, 'service-scope')).toHaveAttribute('aria-selected', 'true');
     await expect(option(panel, names.ScopedCounter)).toHaveAttribute('aria-selected', 'true');
