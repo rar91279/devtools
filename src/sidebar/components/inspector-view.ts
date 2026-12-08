@@ -189,6 +189,7 @@ export interface WatchRow {
   expression: string;
   name: string;
   isMember: boolean;
+  editorTitle: string;
 }
 
 export interface DefinitionRow {
@@ -1119,7 +1120,11 @@ export class InspectorView {
   }
 
   get watchRows(): WatchRow[] {
-    return (this.definition?.watches ?? []).map((watch, index) => ({ index, expression: watch.expression, name: watch.callback ?? '(anonymous)', isMember: watch.callbackIsMember }));
+    const reason = this.editor.unavailableReason;
+    return (this.definition?.watches ?? []).map((watch, index) => {
+      const name = watch.callback ?? '(anonymous)';
+      return { index, expression: watch.expression, name, isMember: watch.callbackIsMember, editorTitle: reason ?? `Open watch callback ${name} in your editor` };
+    });
   }
 
   get showTemplate(): boolean {

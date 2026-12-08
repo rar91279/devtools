@@ -324,7 +324,7 @@
               </button>
               <span class="open-actions">
                 <button type="button" class="icon-btn" aria-label="Open ${computed.name} in Sources" title="Open ${computed.name} in Sources" click.trigger="openMemberInSources('computed', computed.name)"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 2.5c-1.5 0-2 .7-2 2v1.8c0 .9-.5 1.5-1.5 1.7 1 .2 1.5.8 1.5 1.7v1.8c0 1.3.5 2 2 2M10 2.5c1.5 0 2 .7 2 2v1.8c0 .9.5 1.5 1.5 1.7-1 .2-1.5.8-1.5 1.7v1.8c0 1.3-.5 2-2 2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
-                <button type="button" class="icon-btn" aria-label="Open ${computed.name} in editor" title="${memberEditorReason || 'Open ${computed.name} in your editor'}" click.trigger="openMemberInEditor('computed', computed.name)"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M10.5 2.5l3 3L6 13H3v-3l7.5-7.5zM9 4l3 3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></button>
+                <button type="button" class="icon-btn" aria-label="Open ${computed.name} in editor" title="${memberEditorReason || 'Open ' + computed.name + ' in your editor'}" click.trigger="openMemberInEditor('computed', computed.name)"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M10.5 2.5l3 3L6 13H3v-3l7.5-7.5zM9 4l3 3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></button>
               </span>
             </div>
           </div>
@@ -496,7 +496,7 @@
                 <span class="watch-callback">${watch.name}()</span>
                 <span class="open-actions">
                   <button type="button" class="icon-btn" aria-label="Open watch callback ${watch.name} in Sources" title="Open watch callback ${watch.name} in Sources" click.trigger="openMemberInSources('definition', watch.name, watch.isMember ? null : watch.index)"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 2.5c-1.5 0-2 .7-2 2v1.8c0 .9-.5 1.5-1.5 1.7 1 .2 1.5.8 1.5 1.7v1.8c0 1.3.5 2 2 2M10 2.5c1.5 0 2 .7 2 2v1.8c0 .9.5 1.5 1.5 1.7-1 .2-1.5.8-1.5 1.7v1.8c0 1.3-.5 2-2 2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
-                  <button type="button" class="icon-btn" aria-label="Open watch callback ${watch.name} in editor" title="${memberEditorReason || 'Open watch callback ${watch.name} in your editor'}" click.trigger="openMemberInEditor('definition', watch.name, watch.isMember ? null : watch.index)"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M10.5 2.5l3 3L6 13H3v-3l7.5-7.5zM9 4l3 3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></button>
+                  <button type="button" class="icon-btn" aria-label="Open watch callback ${watch.name} in editor" title="${watch.editorTitle}" click.trigger="openMemberInEditor('definition', watch.name, watch.isMember ? null : watch.index)"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M10.5 2.5l3 3L6 13H3v-3l7.5-7.5zM9 4l3 3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></button>
                 </span>
               </div>
             </template>
@@ -529,7 +529,7 @@
                   <span class="binding-expr">${binding.expression}</span>
                   <span if.bind="binding.member" class="open-actions">
                     <button type="button" class="icon-btn" aria-label="Open ${binding.member} in Sources" title="Open ${binding.member} in Sources" click.trigger:stop="openMemberInSources('template', binding.member)"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 2.5c-1.5 0-2 .7-2 2v1.8c0 .9-.5 1.5-1.5 1.7 1 .2 1.5.8 1.5 1.7v1.8c0 1.3.5 2 2 2M10 2.5c1.5 0 2 .7 2 2v1.8c0 .9.5 1.5 1.5 1.7-1 .2-1.5.8-1.5 1.7v1.8c0 1.3-.5 2-2 2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
-                    <button type="button" class="icon-btn" aria-label="Open ${binding.member} in editor" title="${memberEditorReason || 'Open ${binding.member} in your editor'}" click.trigger:stop="openMemberInEditor('template', binding.member)"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M10.5 2.5l3 3L6 13H3v-3l7.5-7.5zM9 4l3 3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></button>
+                    <button type="button" class="icon-btn" aria-label="Open ${binding.member} in editor" title="${memberEditorReason || 'Open ' + binding.member + ' in your editor'}" click.trigger:stop="openMemberInEditor('template', binding.member)"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M10.5 2.5l3 3L6 13H3v-3l7.5-7.5zM9 4l3 3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></button>
                   </span>
                 </div>
                 <div if.bind="expandedBindingIds[binding.id]" class="detail">

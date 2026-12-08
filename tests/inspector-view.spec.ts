@@ -2400,6 +2400,7 @@ describe('InspectorView member sources (rendered)', () => {
     await settle();
     expect(host.openMemberSource).toHaveBeenCalledWith('aui-4', 'doubled');
     expect(appHost.querySelector('[data-section="computed"]')!.parentElement!.querySelector('.hook-error[role="alert"]')!.textContent!.trim()).toBe('Could not open doubled in Sources: nope');
+    expect(button('Open doubled in editor')!.title).toBe('Open doubled in your editor');
     button('Open doubled in editor')!.click();
     await settle();
     expect(host.openInEditor.mock.calls[0][0]).toMatchObject({ kind: 'member', id: 'aui-4', member: 'doubled' });
@@ -2419,6 +2420,7 @@ describe('InspectorView member sources (rendered)', () => {
     await settle();
     expect(host.openMemberSource).toHaveBeenCalledWith('aui-4', 'onValue');
     expect(host.openWatchSource).toHaveBeenCalledWith('aui-4', 1);
+    expect(button('Open watch callback logTotal in editor')!.title).toBe('Open watch callback logTotal in your editor');
     button('Open watch callback logTotal in editor')!.click();
     await settle();
     expect(host.openInEditor.mock.calls[0][0]).toMatchObject({ kind: 'watch', id: 'aui-4', index: 1 });
@@ -2429,6 +2431,7 @@ describe('InspectorView member sources (rendered)', () => {
     const { appHost, button, host, tearDown } = await render();
     const rows = [...appHost.querySelectorAll('.binding-row')];
     expect(rows.map((row) => row.querySelectorAll('.open-actions button').length)).toEqual([2, 0]);
+    expect(button('Open increment in editor')!.title).toBe('Open increment in your editor');
     button('Open increment in Sources')!.click();
     await settle();
     expect(host.openMemberSource).toHaveBeenCalledWith('aui-4', 'increment');
