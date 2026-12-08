@@ -10,7 +10,7 @@ HEAD `f4d8913` (names binding, lines not).
 
 ## Decisions
 
-**D1 Match.** A row matches when `name` or `valueText(row)` contains the query, case-insensitively; `valueText` is the same one-line text the row shows (`formatValue` of the row, already used by the list), computed once per row per query. An expanded row matches also when one of its loaded children (recursively, through `expandedValue.properties` only) matches; a kept parent shows only its matching children while the filter is on. Rows never expanded match only by their own one-line text; nothing is fetched (ASK USER default).
+**D1 Match.** A row matches when `name` or `valueText(row)` contains the query, case-insensitively; `valueText` is the same one-line text the row shows (`formatValue` of the row, already used by the list), computed once per row per query. An expanded row matches also when one of its loaded children (recursively, through `expandedValue.properties` only) matches; a parent kept only for a matching child shows only its matching children while the filter is on; a parent that matches by its own name or value shows all its loaded children. Rows never expanded match only by their own one-line text; nothing is fetched (ASK USER default).
 
 **D2 Marking.** `property-list` gets the query (a bindable `highlight`), and marks the first match in the name and in the value with the existing highlight class; no marking when the query is empty.
 

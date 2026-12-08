@@ -311,14 +311,17 @@ Computed, Reactivity, Dependency injection, Definition and Template. Each
 section and the Internals group can be collapsed, and the open or closed state
 is remembered and shared by both surfaces.
 
-**Filter** above the sections narrows the property rows by name
+**Filter** above the sections narrows the property rows by name or shown value
 (case-insensitive) in Bindables, Properties, Repeat context, Controller, Custom
 attributes and Computed. Section headers then show `n of m` and sections without
 a match are hidden. Internals opens while you filter, so matching Controller and
 Computed rows show. Updates, Route, Slots, Lifecycle hooks, Reactivity,
 Dependency injection, Definition and Template are hidden until the filter is
 empty; Evaluate stays.
-Only names are searched, not values inside collapsed objects. Ctrl/Cmd+F
+The matched text is marked. An expanded row also stays when one of its loaded
+children matches, and then shows only those children; values never expanded are
+matched by their shown one-line text only, and nothing is loaded for the filter.
+Long text cut short in the row is matched only as far as it is shown. Ctrl/Cmd+F
 focuses the filter while focus is in the inspector (in the tree it still
 focuses Find component), Escape clears it, and it resets when you select
 another component. When nothing matches, `No properties match "foo".` and a
