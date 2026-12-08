@@ -178,7 +178,7 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
     const groups = valueGroups(start, end);
     if (groups) {
       return groups.map(([first, last]) => setValueOnDebugInfo(
-        { name: groupName(first, last), groupOf },
+        { name: groupName(first, last), groupOf, ...(typedArrayTag(source) ? { fixedSize: true } : {}) },
         null,
         source,
         { type: "group", value: "", canEdit: false, expandableValue: new ValueRange(source, groupOf, first, last + 1) }
@@ -301,6 +301,7 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
       } else if (Array.isArray(value) || typedArrayTag(value)) {
         debugInfo.canExpand = true;
         debugInfo.type = "array";
+        if (!Array.isArray(value)) debugInfo.fixedSize = true;
         debugInfo.value = previewValue(value);
         expandableValue = value;
       } else if (isMapLike(value)) {

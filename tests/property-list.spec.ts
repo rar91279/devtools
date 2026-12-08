@@ -1582,6 +1582,19 @@ describe('PropertyList deep editing', () => {
     await tearDown();
   });
 
+  it('offers no Add item on a typed array and no Delete on its items', async () => {
+    const bytes = prop({
+      name: 'bytes', type: 'array', value: 'Uint8Array(1)', canExpand: true, debugId: 1, isExpanded: true, fixedSize: true,
+      expandedValue: { properties: [prop({ name: '0', type: 'number', value: 0, canEdit: true, debugId: 2 })] },
+    });
+    const { appHost, startPromise, tearDown } = render(stubDebugHost(), [bytes]);
+    await startPromise;
+    expect(menuButton(appHost, 0) === null).toBe(true);
+    await openMenu(appHost, 1);
+    expect(menuItems(appHost).map((item) => item.textContent!.trim())).toEqual(['Edit value']);
+    await tearDown();
+  });
+
   it('keeps nested rows read-only and offers no Add or Delete when the list writes through setValue', async () => {
     const { appHost, startPromise, tearDown } = render(stubDebugHost(), [users()], 'set-value.bind="setValue"');
     await startPromise;

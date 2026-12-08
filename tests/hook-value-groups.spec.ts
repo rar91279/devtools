@@ -117,10 +117,10 @@ describe('hook built-in value rows', () => {
 
   it('expands a million-item typed array into 100 groups of 10 000', () => {
     const { row } = read({ samples: new Float64Array(1_000_000) });
-    expect(row('samples')).toMatchObject({ type: 'array', canExpand: true, canEdit: false });
+    expect(row('samples')).toMatchObject({ type: 'array', canExpand: true, canEdit: false, fixedSize: true });
     const groups = expand(row('samples'));
     expect(groups).toHaveLength(100);
-    expect(groups[0]).toMatchObject({ name: '[0 … 9999]', type: 'group', groupOf: 'array' });
+    expect(groups[0]).toMatchObject({ name: '[0 … 9999]', type: 'group', groupOf: 'array', fixedSize: true });
     expect(expand(expand(groups[1])[0]).map((p: any) => p.name).slice(0, 2)).toEqual(['10000', '10001']);
   });
 

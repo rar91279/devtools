@@ -17,6 +17,8 @@ export interface Property {
   expandedValue?: ExpandedValue;
   /** Set on a `group` row: the kind of collection whose range of entries it holds */
   groupOf?: 'array' | 'map' | 'set';
+  /** Set on a typed array row and its group rows: items can be edited but not added or deleted */
+  fixedSize?: boolean;
   watchable?: boolean;
   /** A short word after the name, such as `hidden` on a shadowed scope row */
   tag?: { text: string; title: string };
