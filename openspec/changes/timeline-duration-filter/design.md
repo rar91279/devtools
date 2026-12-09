@@ -24,4 +24,13 @@ Recording cost by the RC1 method: real DevTools with the panel open, Timeline re
 
 ## Results
 
+Recording cost, 500 counter clicks, headless, real DevTools with the panel open, median of 7, two interleaved runs each the same hour, base = a build of `3a37b6ef` (round-30-leftovers' last commit) / after = this change. v2 idle 10.4, 6.8 / 11.2, 6.2 ms; Timeline recording 18.4, 13.6 / 15.9, 16.0 ms. v1 idle 6.6, 4.8 / 5.3, 4.5 ms; Timeline recording 15.8, 16.2 / 17.5, 15.4 ms. The ranges overlap on both fixtures: within run noise, as expected for one clock read per handled event. `hook.js` 227 025 to 227 242 bytes; `prehook.js` byte-identical.
+
 ## Findings
+
+- D1 holds: `push` hands the row object to `stream.emit`, which queues it and posts the batch from a timer (`stream.ts` `flush`, 0 or 100 ms), so `row.duration` set in the wrapper's `finally` goes out with the row; no `timeline-patch` message is needed. The event duration reuses the row's own `t` as its start, so recording adds one `deps.now()` per handled event. A handler that throws still gets its duration. An async handler's duration is its synchronous part only.
+- D2: `spanNavigation` now runs while the track or the Navigation layer records, returns the duration at the end and draws the track span only while the track is on. Aurelia 1 goes through the same function from `v1-timeline.ts` (`processing` to `success`/`canceled`/`error`).
+- Fixtures: the v2 fixture's **Slow click** (300 ms busy loop) already existed; the v1 fixture gained the same button (`.slow-click-btn`, `slowClick()`).
+- D3: the token must start the text or follow a space, so `a>5` stays text. With the token removed, the rest has its spaces collapsed.
+- D5: `src/sidebar/format.ts` has no millisecond formatter; `toItem` formats with one decimal inline. The filter field's title (when the pattern is valid) now says "Filter by text; >20 keeps events that took 20 ms or more", so the token can be discovered.
+- Event row labels end with the duration, so the end-anchored labels in `e2e/tests/timeline.spec.ts` and `profiler.spec.ts` now match it.
