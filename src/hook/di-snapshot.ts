@@ -149,7 +149,7 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
           depth: typeof current.depth === 'number' ? current.depth : depthCounter,
           isRoot: current.parent === null,
           registrationCount: getRegistrationCount(current),
-          ownerName: getContainerOwnerName(current),
+          ownerName: current.parent && owners.get(current)?.definition?.name || getContainerOwnerName(current),
           ...(depthCounter > 0 && owners.has(current) ? { ownerId: getInstanceId(owners.get(current)) } : {})
         });
         current = current.parent;

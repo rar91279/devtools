@@ -138,6 +138,17 @@ describe('enhanced DI unavailable reason', () => {
     expect(ancestors.map(ownerTag)).toEqual([undefined, 'my-app', 'my-app']);
   });
 
+  it('names an owned container after its owner, not a local element it registers', () => {
+    const root = fakeContainer([]);
+    const appContainer = fakeContainer([], root);
+    appContainer.res = { 'au:resource:custom-element:team-chip': {} };
+    const app = mountV2('my-app', appContainer);
+    const child = mountV2('child-el', fakeContainer([], appContainer));
+    child.parent = app;
+    const { ancestors } = (hooks.getEnhancedDISnapshot(child.host.localName) as any).containerHierarchy;
+    expect(ancestors.map((a: any) => a.ownerName)).toEqual(['my-app', 'Root']);
+  });
+
   it('reports build when no registration map exists', () => {
     mountV2('my-app', { parent: null, get: () => undefined });
     expect((hooks.getEnhancedDISnapshot('my-app') as any).unavailableReason).toBe('build');
