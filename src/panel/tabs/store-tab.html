@@ -13,8 +13,8 @@
         <div class="pane-toolbar toolbar-wrap store-toolbar">
           <label if.bind="multipleStores" class="store-picker">
             <span>Store</span>
-            <select value.to-view="storeName" change.trigger="selectStore($event.target.value)">
-              <option repeat.for="name of storeNames" value.bind="name">${name}</option>
+            <select change.trigger="selectStore($event.target.value)">
+              <option repeat.for="name of storeNames" value.bind="name" selected.bind="name === storeName">${name}</option>
             </select>
           </label>
           <button type="button"

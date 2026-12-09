@@ -96,7 +96,8 @@ test.describe('Components under another name in real DevTools', () => {
     await search(panel, '');
     await app.locator('a.nav-home').click();
     await expect.poll(() => panel.eval<boolean>(`!!${rowOf('user-card')}`), { timeout: 15000 }).toBe(true);
-    expect(await panel.eval<number>(`document.querySelectorAll('#component-tree [role=treeitem] .node-kind.starred').length`)).toBe(0);
+    const starred = `[...document.querySelectorAll('#component-tree [role=treeitem]')].filter((r) => r.querySelector('.node-kind.starred')).map((r) => r.querySelector('.node-name').textContent.trim())`;
+    await expect.poll(() => panel.eval<string[]>(starred)).toEqual([]);
     panel.close();
   });
 

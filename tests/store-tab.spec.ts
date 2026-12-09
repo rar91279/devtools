@@ -1179,6 +1179,23 @@ async function render(host = makeHost(), shell = makeShell()) {
 }
 
 describe('StoreTab rendered', () => {
+  it('Second store kept: the picker shows the watched store after a reload', async () => {
+    const host = makeHost();
+    const stores = [{ name: 'default', source: 'state' as const }, { name: 'cart', source: 'state' as const }];
+    host.getStoreSnapshot.mockImplementation(async (name?: string) => snapshot({ stores, store: name ?? 'default', actions: [rec(0, '@init', {}, { store: name ?? 'default' })], currentIndex: 0 }));
+    const { root, stop, shell } = await render(host);
+    const picker = () => root.querySelector<HTMLSelectElement>('.store-picker select')!;
+    picker().value = 'cart';
+    picker().dispatchEvent(new Event('change'));
+    await settle();
+    expect(picker().value).toBe('cart');
+    shell.navigate();
+    await settle();
+    await settle();
+    expect(picker().value).toBe('cart');
+    await stop(true);
+  });
+
   it('finds in state with a labelled field, marks the match and shows the size line', async () => {
     const host = makeHost();
     host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { users: [{ name: 'Ada' }], count: 3 })], currentIndex: 0 }));
