@@ -175,6 +175,7 @@ export class ProfilerTab {
   detaching(): void {
     window.removeEventListener('keydown', this.onWindowKeydown);
     this.stopPolling();
+    if (this.recording) this.shell?.setRecording?.('profiler', false);
     if (this.shell?.profilerTab === this) this.shell.profilerTab = null;
   }
 

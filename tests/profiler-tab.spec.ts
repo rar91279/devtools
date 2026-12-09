@@ -193,6 +193,16 @@ describe('profiler-tab states', () => {
     await f.tearDown();
   });
 
+  it('clears the tab dot when torn down while recording', async () => {
+    const setRecording = mock();
+    const f = await render({ shell: makeShell({ setRecording }) });
+    recordBtn(f.appHost).click();
+    await settle();
+    expect(setRecording).toHaveBeenLastCalledWith('profiler', true);
+    await f.tearDown();
+    expect(setRecording).toHaveBeenLastCalledWith('profiler', false);
+  });
+
   it('shows a hook error with Retry', async () => {
     const host = makeHost();
     host.startProfiling.mockImplementationOnce(async () => ({ error: 'boom' }));
