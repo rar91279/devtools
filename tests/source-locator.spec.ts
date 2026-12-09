@@ -79,4 +79,32 @@ describe('SourceLocator', () => {
     expect(await l.byName('user-card')).toEqual([{ relative: 'src/components/user-card.ts' }, { relative: 'src/pages/user-card.ts' }]);
     expect(await l.byName('nothing')).toEqual([]);
   });
+  describe('templateFor', () => {
+    const withSources = (sources: string[]) => locator({ [`${B}.map`]: JSON.stringify({ version: 3, sources, mappings: 'AAAA' }) }).locator;
+
+    it('Aurelia 2 sibling: the .html next to the located class file, at line 1', async () => {
+      const l = withSources(['../src/components/user-card.ts', '../src/components/user-card.html', '../src/pages/user-card.html']);
+      expect(await l.templateFor({ relative: 'src/components/user-card.ts' }, 'user-card')).toEqual({ file: { relative: 'src/components/user-card.html' }, url: 'http://app.test/src/components/user-card.html', line: 1, column: 1 });
+    });
+
+    it('takes the Aurelia Vite plugin build name .$au.ts as the template, opening the .html file in the editor', async () => {
+      const l = withSources(['../src/components/user-card.$au.ts', '../src/components/user-card.ts']);
+      expect(await l.templateFor({ relative: 'src/components/user-card.ts' }, 'user-card')).toEqual({ file: { relative: 'src/components/user-card.html' }, url: 'http://app.test/src/components/user-card.$au.ts', line: 1, column: 1 });
+    });
+
+    it('falls back to the one source named after the component when no class file was located', async () => {
+      const l = withSources(['../src/components/user-card.html', '../src/other.html']);
+      expect(await l.templateFor(null, 'user-card')).toEqual({ file: { relative: 'src/components/user-card.html' }, url: 'http://app.test/src/components/user-card.html', line: 1, column: 1 });
+    });
+
+    it('Ambiguous name: two sources named user-card.html and no class file give no template', async () => {
+      const l = withSources(['../src/components/user-card.html', '../src/pages/user-card.html']);
+      expect(await l.templateFor(null, 'user-card')).toBeNull();
+    });
+
+    it('guesses no path: no template source, no template', async () => {
+      const l = withSources(['../src/components/user-card.ts']);
+      expect(await l.templateFor({ relative: 'src/components/user-card.ts' }, 'user-card')).toBeNull();
+    });
+  });
 });

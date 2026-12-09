@@ -43,6 +43,9 @@ interface LoadedMap {
 }
 
 const NEEDLE_LENGTH = 400;
+// `.$au.ts` is the name the Aurelia Vite plugin gives an `.html` module in a build; the file on disk is the `.html`
+const TEMPLATE_SOURCE = /\.(?:html|\$au\.ts)$/;
+const pathKey = (path: SourcePath) => ('relative' in path ? path.relative : path.absolute);
 const fileName = (url: string) => url.replace(/[?#].*$/, '').split('/').pop() || url;
 
 /** Finds page code in the inspected page's scripts and maps it to original sources; texts and maps are cached per page. */
@@ -90,6 +93,26 @@ export class SourceLocator {
       }
     }
     return [...found.values()];
+  }
+
+  /** The component's template among the map sources: the class file's `.html` sibling, else the one `<name>.html`; null rather than a guess. */
+  async templateFor(classFile: SourcePath | null, name: string): Promise<Located | null> {
+    const sibling = classFile && pathKey(classFile).replace(/\.[cm]?[jt]sx?$/, '');
+    const named = new Map<string, Located>();
+    for (const script of await this.deps.scripts()) {
+      const loaded = await this.mapFor(script.url, script);
+      if ('error' in loaded) continue;
+      for (const source of loaded.map.sources) {
+        if (!TEMPLATE_SOURCE.test(source.replace(/[?#].*$/, ''))) continue;
+        const file = sourcePath(source, loaded.map.sourceRoot, loaded.base);
+        const stem = pathKey(file).replace(TEMPLATE_SOURCE, '');
+        const url = originalUrl(source, loaded.map.sourceRoot, loaded.base);
+        const located = { file: 'relative' in file ? { relative: `${stem}.html` } : { absolute: `${stem}.html` }, ...(url && { url }), line: 1, column: 1 };
+        if (stem === sibling) return located;
+        if (stem.split('/').pop() === name) named.set(stem, located);
+      }
+    }
+    return named.size === 1 ? [...named.values()][0] : null;
   }
 
   private text(url: string, script?: ScriptSource): Promise<string | null> {

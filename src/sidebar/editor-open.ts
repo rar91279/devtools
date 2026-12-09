@@ -10,7 +10,8 @@ export type EditorTarget =
   | { kind: 'route'; routeId: string; target?: RouteSourceTarget; componentName?: string }
   | { kind: 'messaging'; appIndex: number; group: MessagingGroup; name: string; index: number; containerId?: string }
   | { kind: 'service'; containerId: string; name: string }
-  | { kind: 'site'; site: SourceSite };
+  | { kind: 'site'; site: SourceSite }
+  | { kind: 'template'; file: SourcePath };
 
 function editorChoice(root: string, match: SourcePath): EditorFileChoice {
   const file = projectFile(root, match);

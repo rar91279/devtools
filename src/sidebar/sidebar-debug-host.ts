@@ -1157,6 +1157,16 @@ export class SidebarDebugHost {
     return this.navigate(inspectSource('getLifecycleHookSource', componentId, hook, ...classArg(classIndex)));
   }
 
+  /** The component's template file, next to its located class or by its name; null when no map source holds it */
+  async findTemplate(componentId: string, componentName: string): Promise<Located | null> {
+    const located = await this.locateForEditor({ kind: 'component', id: componentId, componentName });
+    return this.locator.templateFor('file' in located ? located.file : null, componentName);
+  }
+
+  async openTemplateInSources(url: string): Promise<SourceNavResult> {
+    return (await openResource(url, 0, 0)) || { error: `DevTools has not loaded ${url.split('/').pop()}. Reload the page with DevTools open and try again.` };
+  }
+
   revealSlot(componentId: string, slotIndex: number): Promise<SourceNavResult> {
     return this.navigate(inspectSource('getSlotNode', componentId, slotIndex));
   }
@@ -1222,6 +1232,7 @@ export class SidebarDebugHost {
 
   async locateForEditor(target: EditorTarget): Promise<Located | { error: string; choices: SourcePath[] }> {
     if (target.kind === 'site') return this.locator.locate(target.site.url, target.site.line - 1, target.site.column - 1);
+    if (target.kind === 'template') return { file: target.file, line: 1, column: 1 };
     const code = target.kind === 'component' ? sourceTextVia('getComponentType', target.id)
       : target.kind === 'lifecycle' ? sourceTextVia('getLifecycleHookSource', target.id, target.hook, ...classArg(target.classIndex))
       : target.kind === 'member' ? sourceTextVia('getMemberSource', target.id, target.member)

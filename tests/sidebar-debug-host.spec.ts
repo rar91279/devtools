@@ -783,6 +783,26 @@ describe('SidebarDebugHost', () => {
       expect(devtools().inspectedWindow.eval).not.toHaveBeenCalled();
     });
 
+    it('finds the template next to the located class file', async () => {
+      const withTemplate = JSON.stringify({ version: 3, sources: ['../src/components/user-card.ts', '../src/components/user-card.html'], mappings: 'AAAA;EAWE' });
+      fetchMock.mockImplementation(async (url: string) => new Response(url === `${B}.map` ? withTemplate : ''));
+      ChromeTest.setEvalToReturn([{ result: { text: 'class UserCard { x = 1 }' } }]);
+      expect(await host.findTemplate('aui-4', 'user-card')).toEqual({ file: { relative: 'src/components/user-card.html' }, url: 'http://app.test/src/components/user-card.html', line: 1, column: 1 });
+      expect(String(devtools().inspectedWindow.eval.mock.calls[0][0])).toContain('getComponentType("aui-4")');
+    });
+
+    it('finds no template when the maps hold none', async () => {
+      ChromeTest.setEvalToReturn([{ result: { text: 'class UserCard { x = 1 }' } }]);
+      expect(await host.findTemplate('aui-4', 'user-card')).toBeNull();
+    });
+
+    it('opens a template target at line 1 without asking the page', async () => {
+      const result = await host.openInEditor({ kind: 'template', file: { relative: 'src/components/user-card.html' } }, JETBRAINS);
+      expect(result).toEqual({ ok: true, message: 'Opened src/components/user-card.html:1 in your JetBrains IDE' });
+      expect(devtools().inspectedWindow.eval).not.toHaveBeenCalled();
+      expect(fetchMock).toHaveBeenCalledWith('http://localhost:63342/api/file/C:/dev/app/src/components/user-card.html:1:1', expect.anything());
+    });
+
     describe('open a site in Sources', () => {
       type Status = { isError?: boolean; code?: string } | undefined;
       const ORIGINAL = 'http://app.test/src/components/user-card.ts';
@@ -804,6 +824,14 @@ describe('SidebarDebugHost', () => {
       it('opens the original file first, on 0-based positions', async () => {
         expect(await host.openSourceSite(SITE.site)).toEqual({ ok: true, message: 'Opened src/components/user-card.ts:12 in Sources' });
         expect(opened()).toEqual([[ORIGINAL, 11, 2]]);
+      });
+
+      it('opens a template URL at its first line, and says when DevTools has not loaded it', async () => {
+        const url = 'http://app.test/src/components/user-card.html';
+        expect(await host.openTemplateInSources(url)).toBe(true);
+        statuses = [FAILED];
+        expect(await host.openTemplateInSources(url)).toEqual({ error: 'DevTools has not loaded user-card.html. Reload the page with DevTools open and try again.' });
+        expect(opened()).toEqual([[url, 0, 0], [url, 0, 0]]);
       });
 
       it('treats a callback without a status as success', async () => {
