@@ -25,3 +25,12 @@ A Timeline row with a duration SHALL show it muted after its title in millisecon
 #### Scenario: Muted duration [unit]
 - **WHEN** a click row has a duration of 12.43
 - **THEN** the row shows "12.4 ms" after its title and its label ends with ", 12.4 ms"
+
+## MODIFIED Requirements
+
+### Requirement: Timeline event list
+The list SHALL be a `listbox` named "Timeline events" with one `option` per visible row, newest first. Each option's accessible name SHALL be `"<HH:MM:SS.mmm>, <chip name>, <title>, <component or ->[, <N.N> ms]"`. Each row SHALL show its type word (see "Row type words"). A row with a duration SHALL show it after its title (see "Row duration text").
+
+#### Scenario: Pushed row appears
+- **WHEN** the host delivers a `timeline` HookEvent with `{ layer: 'events', title: 'click', componentName: 'counter' }`
+- **THEN** an option named like `"12:01:03.120, Events, click, counter"` with the type text `Event` is added at the top

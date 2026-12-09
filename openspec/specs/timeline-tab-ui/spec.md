@@ -313,7 +313,7 @@ While new rows arrived above the visible part of the list, the button SHALL read
 - **THEN** the button reads "Show 3 new"
 
 ### Requirement: Timeline event list
-The list SHALL be a `listbox` named "Timeline events" with one `option` per visible row, newest first. Each option's accessible name SHALL be `"<HH:MM:SS.mmm>, <chip name>, <title>, <component or ->"`. Each row SHALL show its type word (see "Row type words"). Rows SHALL have no duration column.
+The list SHALL be a `listbox` named "Timeline events" with one `option` per visible row, newest first. Each option's accessible name SHALL be `"<HH:MM:SS.mmm>, <chip name>, <title>, <component or ->[, <N.N> ms]"`. Each row SHALL show its type word (see "Row type words"). A row with a duration SHALL show it after its title (see "Row duration text").
 
 #### Scenario: Pushed row appears
 - **WHEN** the host delivers a `timeline` HookEvent with `{ layer: 'events', title: 'click', componentName: 'counter' }`
