@@ -306,6 +306,60 @@ describe('timeline-tab page reload', () => {
     expect(host.configureTimeline.mock.calls.length).toBe(calls);
     await tearDown();
   });
+
+  const reloaded = async () => {
+    const view = await render();
+    await view.tab.setRecording(true);
+    jest.useFakeTimers();
+    view.host.getTimeline.mockClear();
+    return view;
+  };
+
+  it('reads again when the first read after a reload is empty', async () => {
+    const { host, shell, tab, tearDown } = await reloaded();
+    const pageLoad = row({ layer: 'navigation', title: 'page load /' });
+    host.getTimeline.mockResolvedValueOnce({ rows: [], dropped: 0, config: config({ recording: true }) });
+    host.getTimeline.mockResolvedValueOnce({ rows: [pageLoad], dropped: 0, config: config({ recording: true }) });
+    shell.navigate();
+    await settle();
+    expect(tab.items.length).toBe(0);
+    jest.advanceTimersByTime(NAVIGATION_RETRY_MS);
+    await settle();
+    expect(tab.items.map((item) => item.row.title)).toEqual(['page load /']);
+    jest.advanceTimersByTime(NAVIGATION_RETRY_MS * 3);
+    await settle();
+    expect(host.getTimeline).toHaveBeenCalledTimes(2);
+    await tearDown();
+  });
+
+  it('reads once after a reload when the first read has rows', async () => {
+    const { host, shell, tab, tearDown } = await reloaded();
+    host.getTimeline.mockResolvedValueOnce({ rows: [row({ layer: 'navigation', title: 'page load /' })], dropped: 0, config: config({ recording: true }) });
+    shell.navigate();
+    await settle();
+    jest.advanceTimersByTime(NAVIGATION_RETRY_MS * 3);
+    await settle();
+    expect(tab.items.length).toBe(1);
+    expect(host.getTimeline).toHaveBeenCalledTimes(1);
+    await tearDown();
+  });
+
+  it('stops reading again after a reload once a pushed row arrived', async () => {
+    const { host, shell, tab, tearDown } = await reloaded();
+    host.getTimeline.mockResolvedValue({ rows: [], dropped: 0, config: config({ recording: true }) });
+    shell.navigate();
+    await settle();
+    nextSeq = 0;
+    shell.push(row({ layer: 'navigation', title: 'page load /' }));
+    await settle();
+    for (let i = 0; i < 3; i++) {
+      jest.advanceTimersByTime(NAVIGATION_RETRY_MS);
+      await settle();
+    }
+    expect(tab.items.length).toBe(1);
+    expect(host.getTimeline.mock.calls.length).toBeLessThanOrEqual(2);
+    await tearDown();
+  });
 });
 
 describe('timeline-tab reload and record', () => {

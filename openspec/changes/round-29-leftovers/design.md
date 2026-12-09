@@ -18,6 +18,12 @@ HEAD `23dcbff1` (round 29 archived; names binding, lines not). Round 29 QA repor
 
 No `types.ts` change expected; architecture §4 contracts unchanged (pull through `inspectedWindow.eval`).
 
+## Findings
+
+**D1 result.** Before the fix: HEAD failed 3 of 110 runs (1/25, 0/25 and 2/60 in three loops), the round 28 build 0 of 25 in the same hour, so round 28 likely had the race too at a lower rate (the loops cannot tell). Every passing run took the same order: `onPageNavigated`, the first `configureTimeline` fails with "has no execution context", the retry 500 ms later succeeds and its read holds the `page load /` row. The losing order: `onPageNavigated`, the first `configureTimeline` already succeeds on the new document (about 25 ms later), its read comes back from the new document with recording on and no rows because the v1 router has not navigated yet, and the row it records next never arrives as a push (no run, passing or failing, got a pushed row after the reload), so nothing reads again. The row is in the hook's buffer, so the hook is unchanged.
+
+**D2 as built.** `readAfterReload` in `timeline-tab.ts`: after the reload's `configureTimeline` succeeds, the tab reads; while it has no row and is still recording it reads again every `NAVIGATION_RETRY_MS`, at most the retries left from `NAVIGATION_RETRIES`, on the same `resumeTimer` the navigation retry uses. A normal open (`syncAndCatchUp`) is unchanged and reads once; a reload whose first read has rows reads once; a push that lands between reads ends the loop after at most one more read. After the fix: 25 of 25 twice on Aurelia 1, and the whole `reload-and-record-devtools.spec.ts` (Aurelia 1 and 2) three times.
+
 ## Risks
 
 (a) is a race: the fix must not delay the first read on a normal open nor read twice when the first read had rows. Loops of 25 before and after are the check.

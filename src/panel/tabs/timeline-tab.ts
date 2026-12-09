@@ -518,8 +518,15 @@ export class TimelineTab {
   private async resumeRecording(retries: number): Promise<void> {
     this.resumeTimer = null;
     const result = await this.debugHost.configureTimeline({ recording: true, layers: this.activeLayers, bufferSize: this.bufferSize });
-    if (!isHookCallError(result)) await this.catchUp();
+    if (!isHookCallError(result)) await this.readAfterReload(retries);
     else if (retries > 0) this.resumeTimer = setTimeout(() => void this.resumeRecording(retries - 1), NAVIGATION_RETRY_MS);
+  }
+
+  // The reloaded page can record its first rows after this read and before its row stream reaches the panel
+  private async readAfterReload(retries: number): Promise<void> {
+    this.resumeTimer = null;
+    await this.catchUp();
+    if (!this.lastSeq && this.recording && retries > 0) this.resumeTimer = setTimeout(() => void this.readAfterReload(retries - 1), NAVIGATION_RETRY_MS);
   }
 
   /** One read in flight; a request during it reads once more when it ends */

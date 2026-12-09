@@ -4,15 +4,15 @@ TDD: write the failing test or the baseline measurement first in each group. Run
 
 ## 1. Baseline (a)
 
-- [ ] 1.1 Loop `reload-and-record-devtools.spec.ts` "Aurelia 1: records the initial route" 25 times on HEAD and 25 times against the round 28 build `r28base` (D1); both counts here.
-- [ ] 1.2 Log the order of `onPageNavigated`, the `catchUp` read and its answer while looping; name the losing order in `design.md`.
-- [ ] 1.3 Remove only the `r28base` `node_modules` junction with `rmdir` (never its contents), then the folder.
+- [x] 1.1 Loop `reload-and-record-devtools.spec.ts` "Aurelia 1: records the initial route" 25 times on HEAD and 25 times against the round 28 build `r28base` (D1); both counts here. HEAD: 1 of 25 failed (then 0 of 25 and 2 of 60 with the trace log); r28base: 0 of 25.
+- [x] 1.2 Log the order of `onPageNavigated`, the `catchUp` read and its answer while looping; name the losing order in `design.md`.
+- [x] 1.3 Remove only the `r28base` `node_modules` junction with `rmdir` (never its contents), then the folder.
 
 ## 2. Fix (a)
 
-- [ ] 2.1 Failing unit test "Empty first read" against the Timeline tab with a fake host.
-- [ ] 2.2 Fix the reload path (D2); the unit test passes; a normal open still reads once.
-- [ ] 2.3 The e2e passes 25 of 25 on Aurelia 1 and once on Aurelia 2; Aurelia 1 specs three times.
+- [x] 2.1 Failing unit test "Empty first read" against the Timeline tab with a fake host.
+- [x] 2.2 Fix the reload path (D2); the unit test passes; a normal open still reads once.
+- [x] 2.3 The e2e passes 25 of 25 on Aurelia 1 and once on Aurelia 2; Aurelia 1 specs three times. 25 of 25 twice on Aurelia 1; the whole spec file three times (18 of 18).
 
 ## 3. Test gaps (b), (c)
 
