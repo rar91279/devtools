@@ -174,6 +174,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     isV1: isV1Page,
     getInstanceId,
     componentOf: (binding) => updates.ownerComponent(binding),
+    describeBinding: (binding) => updates.describeBinding(binding),
     track,
     onChange: (on) => {
       updates.profile(on ? profiler : null);

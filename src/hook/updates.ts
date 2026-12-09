@@ -318,6 +318,15 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
       reindexed = false;
       if (profiler) patch();
     },
+    /** For the profiler at stop: the target is left out when unknown, and a failing read never breaks the stop. */
+    describeBinding(binding: object): { expression: string; target?: string } {
+      let target = '?';
+      try {
+        target = describeTarget(binding);
+      } catch {}
+      const expression = describeExpression(binding);
+      return target === '?' ? { expression } : { expression, target };
+    },
     ownerComponent: (binding: object): Controller | null => {
       if (isV1()) {
         if (!v1Owners.holderOf(binding) && !reindexed) {

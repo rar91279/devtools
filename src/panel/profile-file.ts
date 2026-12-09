@@ -44,11 +44,16 @@ const isRead = (read: unknown): boolean => read === undefined || (isRecord(read)
 const isRequest = (request: unknown): boolean =>
   isRecord(request) && typeof request.url === 'string' && (request.status === undefined || isTime(request.status)) && isTiming(request.timing) && isRead(request.read);
 
+const isBinding = (binding: unknown): boolean =>
+  isRecord(binding) && typeof binding.expression === 'string' && (binding.target === undefined || typeof binding.target === 'string') && isTime(binding.count) && isTime(binding.time);
+
 function isSpan(span: unknown): span is WaterfallSpan {
   if (!isRecord(span) || !isTime(span.id) || !isTime(span.start) || !isTime(span.end)) return false;
   if (typeof span.kind !== 'string' || typeof span.label !== 'string') return false;
   if (span.parent !== null && !isTime(span.parent)) return false;
   if (span.ownUpdates !== undefined && !(isTime(span.ownUpdates) && (span.ownUpdates as number) >= 0)) return false;
+  if (span.bindings !== undefined && !(Array.isArray(span.bindings) && span.bindings.every(isBinding))) return false;
+  if (span.moreBindings !== undefined && !isTime(span.moreBindings)) return false;
   return span.request === undefined || isRequest(span.request);
 }
 

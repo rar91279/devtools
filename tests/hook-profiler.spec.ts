@@ -8,7 +8,7 @@ const containerWith = (entries: Record<string, unknown>) => ({
   map: new Map<unknown, unknown>([[{ friendlyName: 'IContainer' }, resolver({})], ...Object.entries(entries).map(([name, instance]) => [{ friendlyName: name }, resolver(instance)] as [unknown, unknown])]),
 });
 
-function setup(opts: { v1?: boolean } = {}) {
+function setup(opts: { v1?: boolean; describeBinding?: (binding: object) => { expression: string; target?: string } } = {}) {
   let t = 100;
   let timers: Array<{ at: number; fn: () => void }> = [];
   class Controller {
@@ -52,9 +52,10 @@ function setup(opts: { v1?: boolean } = {}) {
     setTimeout: setTimeoutMock,
     isV1: () => !!opts.v1,
     getInstanceId: (c) => ids.get(c) ?? (ids.set(c, `aui-${nextId++}`), ids.get(c)!),
-    componentOf: (b) => (b === binding ? counter : b === appBinding ? app : null),
+    componentOf: (b) => (b === binding || 'expr' in b ? counter : b === appBinding ? app : null),
     roots: () => [app],
     onChange,
+    describeBinding: opts.describeBinding,
   });
   const advance = (ms: number) => {
     const until = t + ms;
@@ -328,6 +329,34 @@ describe('profiler spans', () => {
     s.profiler.update(s.binding, start);
     s.profiler.update({}, s.profiler.begin());
     expect(s.spans(s.stop())).toEqual([{ id: 1, parent: null, kind: 'update', label: 'updates', componentId: 'aui-2', name: 'counter', start: 100, end: 103, count: 2 }]);
+  });
+});
+
+describe('profiler binding stats', () => {
+  it('lists the ten longest bindings of a component and counts the rest', () => {
+    const bindings = Array.from({ length: 12 }, (_, i) => ({ expr: `b${i}` }));
+    const s = setup({ describeBinding: (b: any) => (b.expr === 'b0' ? { expression: b.expr } : { expression: b.expr, target: 'textContent' }) });
+    s.profiler.start();
+    bindings.forEach((b, i) => {
+      for (let n = 0; n <= i % 2; n++) {
+        const start = s.profiler.begin();
+        s.tick(i + 1);
+        s.profiler.update(b, start);
+      }
+    });
+    const span = s.spans(s.stop()).find((x) => x.kind === 'update')!;
+    expect(span.bindings!.map((b) => b.expression)).toEqual(['b11', 'b9', 'b7', 'b5', 'b10', 'b8', 'b3', 'b6', 'b4', 'b1']);
+    expect(span.bindings![0]).toEqual({ expression: 'b11', target: 'textContent', count: 2, time: 24 });
+    expect(span.moreBindings).toBe(2);
+  });
+
+  it('keeps no binding list when nothing describes bindings', () => {
+    const s = setup();
+    s.profiler.start();
+    s.profiler.update(s.binding, s.profiler.begin());
+    const span = s.spans(s.stop())[0];
+    expect(span.bindings).toBeUndefined();
+    expect(span.moreBindings).toBeUndefined();
   });
 });
 

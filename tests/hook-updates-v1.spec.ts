@@ -209,6 +209,7 @@ describe('update timing for the profiler on Aurelia 1', () => {
       isV1: () => true,
       getInstanceId: s.getInstanceId,
       componentOf: s.hl.ownerComponent,
+      describeBinding: s.hl.describeBinding,
       onChange: (on) => s.hl.profile(on ? profiler : null),
     });
     return { ...s, profiler, stop: () => profiler.stop() as ProfileSnapshotV3 };
@@ -221,6 +222,16 @@ describe('update timing for the profiler on Aurelia 1', () => {
     const [activity] = s.stop().activities;
     expect(activity.trigger).toEqual({ kind: 'updates', text: 'Updates' });
     expect(activity.spans.map((u) => [u.kind, u.name, u.count, u.componentId])).toEqual([['update', 'counter', 1, s.getInstanceId(s.counter)]]);
+  });
+
+  it('lists the interpolation binding with its expression in the update span', () => {
+    const s = profiled();
+    s.profiler.start();
+    s.countBinding.updateTarget(1);
+    s.countBinding.updateTarget(2);
+    const [span] = s.stop().activities[0].spans;
+    expect(span.bindings).toEqual([{ expression: 'count', target: 'text', count: 2, time: 2 }]);
+    expect(span.moreBindings).toBeUndefined();
   });
 
   it('does not count a binding that feeds a template controller', () => {

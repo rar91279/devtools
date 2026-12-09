@@ -89,6 +89,11 @@ describe('profile file', () => {
       ['span label is missing', withSpans([{ ...span, label: undefined }])],
       ['own updates that are a string', withSpans([{ ...span, ownUpdates: '5' }])],
       ['own updates below zero', withSpans([{ ...span, ownUpdates: -1 }])],
+      ['bindings that are not a list', withSpans([{ ...span, bindings: 'count' }])],
+      ['a binding without expression text', withSpans([{ ...span, bindings: [{ count: 1, time: 1 }] }])],
+      ['a binding whose time is a string', withSpans([{ ...span, bindings: [{ expression: 'count', count: 1, time: '1' }] }])],
+      ['a binding whose target is a number', withSpans([{ ...span, bindings: [{ expression: 'count', target: 1, count: 1, time: 1 }] }])],
+      ['more bindings that is a string', withSpans([{ ...span, moreBindings: '2' }])],
       ['circular parents', withSpans([{ ...span, id: 1, parent: 2 }, { ...span, id: 2, parent: 1 }])],
       ['spans nested 65 deep', withSpans(chain(65))],
       ['other request without a number start', file({ profile: { ...PROFILE, otherRequests: [{ ...span, start: 'x' }] } })],
@@ -107,6 +112,11 @@ describe('profile file', () => {
       expect('error' in parseProfileFile(file({ profile: { ...PROFILE, otherRequests: [{ ...span, request: { url: '/api', status: 200, timing: { connect: 1, waitingForServer: 2, download: 3 } } }] } }))).toBe(false);
       expect('error' in parseProfileFile(file({ profile: { ...PROFILE, otherRequests: [{ ...span, request: { url: '/api' } }] } }))).toBe(false);
       expect('error' in parseProfileFile(file({ profile: { ...PROFILE, otherRequests: [{ ...span, request: { url: '/api', read: { start: 4, end: 9 } } }] } }))).toBe(false);
+    });
+
+    it('loads update spans with binding lines, and old ones without', () => {
+      expect('error' in parseProfileFile(withSpans([{ ...span, bindings: [{ expression: 'count', target: 'text', count: 2, time: 1.5 }, { expression: 'name', count: 1, time: 0 }], moreBindings: 2 }]))).toBe(false);
+      expect('error' in parseProfileFile(withSpans([span]))).toBe(false);
     });
 
     it('loads spans with or without own updates', () => {

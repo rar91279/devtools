@@ -8,6 +8,7 @@ import { v1Instance, componentName, wrapV1RouteViewModels } from './v1';
 import { createPatches, ROUTER_HOOKS, V1_CONTROLLER_HOOKS, V1_HOOKS, V1_ROUTER_HOOKS, type Around } from './vm-hooks';
 
 type Controller = any;
+type UpdateStat = { count: number; time: number; start: number };
 
 export interface ProfilerDeps {
   now: () => number;
@@ -27,6 +28,8 @@ export interface ProfilerDeps {
   page?: RequestPage & InteractionPage;
   /** The component that owns a DOM node, for slow interactions. */
   ownerOf?: OwnerOf;
+  /** Expression and target text of a binding, read only at stop for the update spans. */
+  describeBinding?: (binding: object) => { expression: string; target?: string };
   /** The Performance track: while it is on, closed hook, router-hook and request spans are also written there. */
   track?: PerformanceTrack;
 }
@@ -37,6 +40,7 @@ export const MAX_ACTIVITIES = 500;
 const MAX_FRAMES_PER_ACTIVITY = 5;
 export const MAX_SPANS = 20000;
 export const QUIET_MS = 100;
+export const MAX_BINDINGS = 10;
 export const MAX_ACTIVITY_MS = 30000;
 
 type Trigger = Activity['trigger'];
@@ -48,7 +52,7 @@ interface OpenActivity {
   end: number | null;
   trigger: Trigger;
   spans: Span[];
-  updates: Map<object, { count: number; time: number; start: number }>;
+  updates: Map<object, UpdateStat>;
   waiting: number;
   cut?: true;
 }
@@ -466,12 +470,24 @@ export function createProfiler(deps: ProfilerDeps) {
     return open;
   };
 
+  const listBindings = (span: WaterfallSpan, stats: Array<[object, UpdateStat]>, describe: NonNullable<ProfilerDeps['describeBinding']>): void => {
+    stats.sort((a, b) => b[1].time - a[1].time);
+    span.bindings = stats.slice(0, MAX_BINDINGS).map(([binding, { count, time }]) => ({ ...describe(binding), count, time }));
+    if (stats.length > MAX_BINDINGS) span.moreBindings = stats.length - MAX_BINDINGS;
+  };
+
   const updateSpans = (act: OpenActivity): WaterfallSpan[] => {
     const byComponent = new Map<string, WaterfallSpan>();
+    const statsOf = new Map<string, Array<[object, UpdateStat]>>();
     for (const [binding, stat] of act.updates) {
       const component = componentOf(binding);
       if (!component) continue;
       const componentId = deps.getInstanceId(component);
+      if (deps.describeBinding) {
+        const stats = statsOf.get(componentId);
+        if (stats) stats.push([binding, stat]);
+        else statsOf.set(componentId, [[binding, stat]]);
+      }
       const span = byComponent.get(componentId);
       if (span) {
         span.count! += stat.count;
@@ -482,6 +498,7 @@ export function createProfiler(deps: ProfilerDeps) {
         }
       } else byComponent.set(componentId, { id: 0, parent: null, kind: 'update', label: 'updates', componentId, name: nameOf(component), start: stat.start, end: stat.start + stat.time, count: stat.count });
     }
+    if (deps.describeBinding) for (const [componentId, stats] of statsOf) listBindings(byComponent.get(componentId)!, stats, deps.describeBinding);
     return [...byComponent.values()];
   };
 

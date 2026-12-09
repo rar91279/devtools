@@ -49,6 +49,7 @@ test.describe('Profiler own update time (hook)', () => {
       await injectHook(app);
       await expect(app.locator('counter .increment').first()).toBeVisible();
       const clicks: number[] = [];
+      const stops: number[] = [];
       for (let i = 0; i < 7; i++) {
         await hook(app, 'startProfiling');
         clicks.push(await app.evaluate(() => {
@@ -57,9 +58,14 @@ test.describe('Profiler own update time (hook)', () => {
           for (let n = 0; n < 500; n++) button.click();
           return performance.now() - start;
         }));
-        await hook(app, 'stopProfiling');
+        stops.push(await app.evaluate(() => {
+          const start = performance.now();
+          (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.stopProfiling();
+          return performance.now() - start;
+        }));
       }
       console.log(`${fixture.name} 500 recorded clicks median ${median(clicks).toFixed(1)} ms ${JSON.stringify(clicks.map((r) => +r.toFixed(1)))}`);
+      console.log(`${fixture.name} stop median ${median(stops).toFixed(2)} ms ${JSON.stringify(stops.map((r) => +r.toFixed(2)))}`);
     });
   }
 });
