@@ -220,6 +220,7 @@ store-tab {
 }
 
 .store-note.store-divider {
+  max-width: none;
   border-bottom-color: var(--divider);
   font-weight: 600;
 }
