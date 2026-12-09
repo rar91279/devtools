@@ -85,6 +85,8 @@
           <button if.bind="!cached" type="button" role="menuitem" class="more-item narrow-only" aria-keyshortcuts="Alt+E" aria-disabled.bind="revealDisabled" click.trigger="revealInElements()">Reveal in Elements panel</button>
           <button if.bind="showOpenActions" type="button" role="menuitem" class="more-item narrow-only" aria-keyshortcuts="Alt+O" aria-disabled.bind="openDisabled" click.trigger="openInSources()">Open in Sources</button>
           <button if.bind="showOpenActions" type="button" role="menuitem" class="more-item narrow-only" aria-keyshortcuts="Alt+Shift+O" aria-disabled.bind="editorDisabled" title.bind="editorTitle" click.trigger="openInEditor()">Open in editor</button>
+          <button if.bind="templateFile.url" type="button" role="menuitem" class="more-item" click.trigger="openTemplateInSources()">Open template in Sources</button>
+          <button if.bind="templateFile" type="button" role="menuitem" class="more-item" title.bind="templateEditorTitle" click.trigger="openTemplateInEditor()">Open template in editor</button>
           <button type="button" role="menuitem" class="more-item" aria-disabled.bind="scrollDisabled" click.trigger="scrollIntoView()">Scroll into view</button>
           <button if.bind="canLog" type="button" role="menuitem" class="more-item" aria-keyshortcuts="Alt+L" click.trigger="logComponent()">Log to console</button>
           <button type="button" role="menuitem" class="more-item" click.trigger="exportComponentAsJson()">Copy as JSON</button>
@@ -530,6 +532,13 @@
           <div if.bind="expandedSections.definition" class="section-body">
             <div repeat.for="row of definitionRows" class="definition-row" title.bind="row.title">
               <span class="property-name">${row.label}</span><span class="property-colon">:</span> <span class="definition-value">${row.value}</span>
+            </div>
+            <div if.bind="templateFile" class="definition-row template-file-row">
+              <span class="property-name">Template</span><span class="property-colon">:</span> <span class="definition-value">${templateName}</span>
+              <span class="open-actions">
+                <button if.bind="templateFile.url" type="button" class="icon-btn" aria-label="Open template ${templateName} in Sources" title="Open template ${templateName} in Sources" click.trigger="openTemplateInSources()"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 2.5c-1.5 0-2 .7-2 2v1.8c0 .9-.5 1.5-1.5 1.7 1 .2 1.5.8 1.5 1.7v1.8c0 1.3.5 2 2 2M10 2.5c1.5 0 2 .7 2 2v1.8c0 .9.5 1.5 1.5 1.7-1 .2-1.5.8-1.5 1.7v1.8c0 1.3-.5 2-2 2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
+                <button type="button" class="icon-btn" aria-label="Open template ${templateName} in editor" title.bind="templateEditorTitle" click.trigger="openTemplateInEditor()"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M10.5 2.5l3 3L6 13H3v-3l7.5-7.5zM9 4l3 3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></button>
+              </span>
             </div>
             <template if.bind="watchRows.length">
               <button type="button" class="definition-row watches-toggle" aria-expanded="${watchesOpen}" click.trigger="watchesOpen = !watchesOpen">

@@ -6,6 +6,7 @@ import { IAnnouncer } from '../announcer';
 import { IEditorOpener } from '../editor-opener';
 import { isLogShortcut, watchAnnouncement, type WatchKind } from './property-list';
 import type { EditorFileChoice } from '../editor-open';
+import type { LocatedFile } from '../source-locator';
 import { withinTimeout, type SidebarDebugHost } from '../sidebar-debug-host';
 import { stringifyHidden } from '../../shared/hide-secrets';
 import type { EnhancedDependencyInfo, PluginActionResult, PluginInfo, PluginResult } from '../../shared/types';
@@ -401,6 +402,7 @@ export class InspectorView {
   slotInfo: SlotSnapshot | null = null;
   templateSnapshot: TemplateSnapshot | null = null;
   definition: DefinitionInfo | null = null;
+  templateFile: LocatedFile | null = null;
   dataFlow: DataFlowSnapshot | null = null;
   scopeChain: ScopeChain | null = null;
   scopeExpanded: Record<number, boolean> = {};
@@ -467,6 +469,7 @@ export class InspectorView {
     this.loadEnhancedInfo();
     void this.loadReactivity();
     void this.loadErrors();
+    void this.loadTemplateFile();
     void this.loadRecentUpdates();
     void this.loadPendingActivation();
     void this.loadPlugins();
@@ -478,6 +481,7 @@ export class InspectorView {
     this.loadEnhancedInfo();
     void this.loadReactivity();
     void this.loadErrors();
+    void this.loadTemplateFile();
     void this.loadRecentUpdates();
     void this.loadPendingActivation();
     void this.loadPlugins();
@@ -1529,6 +1533,48 @@ export class InspectorView {
 
   openInEditor(): Promise<void> {
     return this.navigate('editor');
+  }
+
+  private async loadTemplateFile(): Promise<void> {
+    const id = this.componentKey;
+    const name = this.component?.name;
+    this.templateFile = null;
+    if (!id || !name || this.detached) return;
+    try {
+      const found = await this.debugHost.findTemplate(id, name);
+      if (id === this.componentKey) this.templateFile = found;
+    } catch {
+      // no template entries when the lookup fails
+    }
+  }
+
+  get templateName(): string {
+    const file = this.templateFile?.file;
+    return file ? ('relative' in file ? file.relative : file.absolute).split('/').pop()! : '';
+  }
+
+  get templateEditorTitle(): string {
+    return this.editor.unavailableReason ?? `Open template ${this.templateName} in your editor`;
+  }
+
+  async openTemplateInSources(): Promise<void> {
+    this.isMoreOpen = false;
+    const id = this.componentKey;
+    const url = this.templateFile?.url;
+    if (!id || !url) return;
+    this.setNavNotice(null);
+    const result = await this.debugHost.openTemplateInSources(url);
+    if (result !== true && id === this.componentKey) this.setNavNotice(`Could not open the template in Sources: ${isHookCallError(result) ? result.error : 'Reload the page with DevTools open and try again.'}`);
+  }
+
+  async openTemplateInEditor(): Promise<void> {
+    this.isMoreOpen = false;
+    const id = this.componentKey;
+    const file = this.templateFile?.file;
+    if (!id || !file) return;
+    this.setNavNotice(null);
+    const opened = await this.editor.open({ kind: 'template', file });
+    if (!opened.ok && id === this.componentKey && !this.editor.unavailableReason) this.setNavNotice(`Could not open the template in your editor: ${opened.message}`);
   }
 
   async openErrorSiteInEditor(entry: ErrorEntry): Promise<void> {

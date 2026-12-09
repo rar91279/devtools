@@ -45,6 +45,8 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     openWatchSource: mock().mockResolvedValue(true),
     openPanel: mock().mockResolvedValue(true),
     revealSlot: mock().mockResolvedValue(true),
+    findTemplate: mock().mockResolvedValue(null),
+    openTemplateInSources: mock().mockResolvedValue(true),
     ...overrides,
   };
 }
@@ -2713,6 +2715,83 @@ describe('InspectorView member sources (rendered)', () => {
     await settle();
     expect(host.openMemberSource).toHaveBeenCalledWith('aui-4', 'increment');
     expect(rows[0].getAttribute('aria-expanded')).toBe('false');
+    await tearDown();
+  });
+});
+
+describe('InspectorView open template (rendered)', () => {
+  const elements = Promise.all([
+    defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
+    defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+    defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
+  ]);
+  const settle = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await tasksSettled();
+  };
+  const TEMPLATE = { file: { relative: 'src/components/user-card.html' }, url: 'http://app.test/src/components/user-card.$au.ts', line: 1, column: 1 };
+  const definition = { name: 'user-card', aliases: [], containerless: false, shadow: 'none', hasSlots: false, capture: false, dependencies: [], watches: [] };
+
+  async function render(found: typeof TEMPLATE | null) {
+    localStorage.clear();
+    localStorage.setItem('au-devtools.sections', JSON.stringify({ internals: true, definition: true }));
+    localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/app', preset: 'jetbrains', template: '' }));
+    const host = stubDebugHost({
+      findTemplate: mock().mockResolvedValue(found),
+      openTemplateInSources: mock().mockResolvedValue(true),
+      getDefinition: mock().mockResolvedValue(definition),
+      highlight: mock().mockResolvedValue(true),
+    });
+    const App = class {
+      component: IControllerInfo | null = { ...ci('user-card', 'aui-4'), instanceId: 'aui-4' };
+    };
+    const container = DI.createContainer();
+    container.register(Registration.instance(SidebarDebugHost, host));
+    container.get(IEditorOpener).load();
+    const fixture = createFixture(
+      '<inspector-view component.bind="component"></inspector-view>',
+      App,
+      [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IEditorOpener, container.get(IEditorOpener))]
+    );
+    await fixture.startPromise;
+    await settle();
+    fixture.appHost.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!.click();
+    await tasksSettled();
+    return Object.assign(fixture, { host });
+  }
+
+  it('Hidden without a template: neither entry is rendered', async () => {
+    const { appHost, host, tearDown } = await render(null);
+    expect(host.findTemplate).toHaveBeenCalledWith('aui-4', 'user-card');
+    expect(menuItemNamed(appHost, 'Open template in Sources')).toBeNull();
+    expect(menuItemNamed(appHost, 'Open template in editor')).toBeNull();
+    expect(appHost.querySelectorAll('.template-file-row').length).toBe(0);
+    await tearDown();
+  });
+
+  it('opens the found template in Sources and in the editor, from More actions and from Definition', async () => {
+    const { appHost, host, tearDown } = await render(TEMPLATE);
+    menuItemNamed(appHost, 'Open template in Sources')!.click();
+    await settle();
+    expect(host.openTemplateInSources).toHaveBeenCalledWith(TEMPLATE.url);
+    appHost.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!.click();
+    await tasksSettled();
+    menuItemNamed(appHost, 'Open template in editor')!.click();
+    await settle();
+    expect(host.openInEditor.mock.calls[0][0]).toEqual({ kind: 'template', file: TEMPLATE.file });
+    const row = appHost.querySelector('.template-file-row')!;
+    expect(row.textContent!.replace(/\s+/g, ' ').trim()).toBe('Template: user-card.html');
+    const labels = [...row.querySelectorAll('.open-actions button')].map((button) => button.getAttribute('aria-label'));
+    expect(labels).toEqual(['Open template user-card.html in Sources', 'Open template user-card.html in editor']);
+    await tearDown();
+  });
+
+  it('says when Sources could not open the template', async () => {
+    const { appHost, host, tearDown } = await render(TEMPLATE);
+    host.openTemplateInSources.mockResolvedValue({ error: 'DevTools has not loaded user-card.$au.ts. Reload the page with DevTools open and try again.' });
+    menuItemNamed(appHost, 'Open template in Sources')!.click();
+    await settle();
+    expect(appHost.querySelector('.notice-error[role="alert"]')!.textContent).toContain('Could not open the template in Sources: DevTools has not loaded user-card.$au.ts.');
     await tearDown();
   });
 });

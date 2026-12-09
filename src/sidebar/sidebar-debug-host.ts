@@ -72,7 +72,7 @@ import {
 } from '../shared/types';
 import { fetchText, type EditorPrefs, type SourcePath } from '../shared/editor-link';
 import { noServiceClass, openEditorAt, openLocated, type EditorFileChoice, type EditorOpenResult, type EditorTarget } from './editor-open';
-import { MAP_NOT_LOADED, NOT_FOUND, NO_SOURCE_MAP, SourceLocator, type Located, type ScriptSource } from './source-locator';
+import { MAP_NOT_LOADED, NOT_FOUND, NO_SOURCE_MAP, SourceLocator, type Located, type LocatedFile, type ScriptSource } from './source-locator';
 import { siteLabel } from './format';
 import { isLocalOrigin, parseDevtoolsJson, WORKSPACE_JSON_PATH } from '../shared/workspace-root';
 export interface DebugHostConsumer {
@@ -1158,7 +1158,7 @@ export class SidebarDebugHost {
   }
 
   /** The component's template file, next to its located class or by its name; null when no map source holds it */
-  async findTemplate(componentId: string, componentName: string): Promise<Located | null> {
+  async findTemplate(componentId: string, componentName: string): Promise<LocatedFile | null> {
     const located = await this.locateForEditor({ kind: 'component', id: componentId, componentName });
     return this.locator.templateFor('file' in located ? located.file : null, componentName);
   }

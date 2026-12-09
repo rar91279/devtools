@@ -22,7 +22,8 @@ export interface GeneratedPosition {
 }
 
 /** `url` is the original's URL as DevTools names it in Sources; absent for file paths, which openResource refuses. */
-export type Located = { file: SourcePath; url?: string; line: number; column: number } | { error: string };
+export type LocatedFile = { file: SourcePath; url?: string; line: number; column: number };
+export type Located = LocatedFile | { error: string };
 
 export const NO_SOURCE_MAP = 'No source map for';
 export const MAP_NOT_LOADED = 'Could not load the source map for';
@@ -96,9 +97,9 @@ export class SourceLocator {
   }
 
   /** The component's template among the map sources: the class file's `.html` sibling, else the one `<name>.html`; null rather than a guess. */
-  async templateFor(classFile: SourcePath | null, name: string): Promise<Located | null> {
+  async templateFor(classFile: SourcePath | null, name: string): Promise<LocatedFile | null> {
     const sibling = classFile && pathKey(classFile).replace(/\.[cm]?[jt]sx?$/, '');
-    const named = new Map<string, Located>();
+    const named = new Map<string, LocatedFile>();
     for (const script of await this.deps.scripts()) {
       const loaded = await this.mapFor(script.url, script);
       if ('error' in loaded) continue;
