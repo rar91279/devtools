@@ -1110,6 +1110,12 @@ describe('testRoute', () => {
     expect(child.recognize).not.toHaveBeenCalled();
   });
 
+  it('asks the empty child context of an open v2 route without child routes', () => {
+    const { record, child } = v2Nested(() => null);
+    expect(testRoute([record], 'reports/x')).toEqual({ route: 'reports', params: {}, query: {}, rest: 'x', child: { route: null, params: {}, query: {} } });
+    expect(child.recognize).toHaveBeenCalledWith('x');
+  });
+
   it('reports a redirect and an error of the v2 child level without throwing', () => {
     const redirect = v2Nested(() => [{ route: { endpoint: { route: { path: 'old', handler: { redirectTo: 'q4' } } }, params: {} }, residue: null }]);
     expect(testRoute([redirect.record], 'reports/old')).toEqual({ route: 'reports', params: {}, query: {}, rest: 'old', child: { route: 'old', params: {}, query: {}, redirectTo: 'q4' } });
