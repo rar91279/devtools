@@ -1,4 +1,5 @@
-import type { Property } from '../shared/types';
+import type { Property, StoreActionRecord } from '../shared/types';
+import { stringifyHidden } from '../shared/hide-secrets';
 import { formatValue } from './format';
 import { groupName, valueGroups } from '../shared/value-groups';
 
@@ -143,4 +144,22 @@ export function stateSizeText(state: unknown): string {
   const total = `State size: ${formatSize(length)}.`;
   const largest = sizes.sort((x, y) => y[1] - x[1]).slice(0, 3);
   return largest.length ? `${total} Largest: ${largest.map(([key, size]) => `${key} ${formatSize(size)}`).join(', ')}.` : total;
+}
+
+const COPY_LIMIT = 1_000_000;
+const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
+
+/** A test body for one recorded action: the states before and after as JSON with secrets hidden, and one assertion; no imports. */
+export function storeActionTest(record: StoreActionRecord, before: unknown, after: unknown, v1: boolean, hide: RegExp | null): string {
+  const json = (value: unknown) => stringifyHidden(value, hide) ?? 'undefined';
+  const lines = [`// ${record.store} action #${record.index}: ${actionLabel(record.action)}`, `const before = ${json(before)};`];
+  const action = record.action as { name?: unknown; params?: unknown } | null;
+  if (v1 && Array.isArray(action?.params)) {
+    const name = typeof action.name === 'string' && IDENTIFIER.test(action.name) ? action.name : 'handler';
+    lines.push(`const after = ${json(after)};`, `expect(await ${name}(${['before', ...action.params.map(json)].join(', ')})).toEqual(after);`);
+  } else {
+    lines.push(`const action = ${json(record.action)};`, `const after = ${json(after)};`, 'expect(handler(before, action)).toEqual(after);');
+  }
+  const text = lines.join('\n');
+  return text.length > COPY_LIMIT ? `${text.slice(0, COPY_LIMIT)}\n// cut at 1 MB` : text;
 }

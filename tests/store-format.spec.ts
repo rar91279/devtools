@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { actionLabel, expandedPaths, findInState, formatSize, stateSizeText, toProperties } from '@/sidebar/store-format';
+import { actionLabel, expandedPaths, findInState, formatSize, stateSizeText, storeActionTest, toProperties } from '@/sidebar/store-format';
 import { flattenProperties } from '@/sidebar/format';
 import { statePath } from '@/shared/state-diff';
 import type { Property } from '@/shared/types';
@@ -213,5 +213,41 @@ describe('state sizes', () => {
     const state = ['x'.repeat(496)];
     expect(stateSizeText(state)).toBe('State size: 500 B.');
     expect(stateSizeText(5)).toBe('State size: 1 B.');
+  });
+});
+
+describe('storeActionTest', () => {
+  const v2 = { store: 'default', index: 2, t: 0, action: { type: 'add', amount: 2 }, prev: 1 };
+  const v1 = { store: 'default', index: 2, t: 0, action: { name: 'increment', params: [2], pipedActions: [{ name: 'increment', params: [2] }] }, prev: 1 };
+
+  it('Aurelia 2 text: both states, the action and the handler assertion', () => {
+    expect(storeActionTest(v2, { total: 1 }, { total: 3 }, false, null).split('\n')).toEqual([
+      '// default action #2: add',
+      'const before = {', '  "total": 1', '};',
+      'const action = {', '  "type": "add",', '  "amount": 2', '};',
+      'const after = {', '  "total": 3', '};',
+      'expect(handler(before, action)).toEqual(after);',
+    ]);
+  });
+
+  it('Aurelia 1 text: awaits the named action with its params', () => {
+    const text = storeActionTest(v1, { count: 1 }, { count: 3 }, true, null);
+    expect(text).toStartWith('// default action #2: increment\nconst before = {');
+    expect(text).not.toContain('const action');
+    expect(text).toEndWith('expect(await increment(before, 2)).toEqual(after);');
+    expect(storeActionTest({ ...v1, action: { name: 'add item', params: [] } }, 1, 2, true, null)).toEndWith('expect(await handler(before)).toEqual(after);');
+  });
+
+  it('Secrets hidden: a key matching the pattern is hidden in both states', () => {
+    const text = storeActionTest(v2, { token: 'a1', n: 1 }, { token: 'b2', n: 2 }, false, /token/i);
+    expect(text).not.toContain('a1');
+    expect(text).not.toContain('b2');
+    expect(text.match(/"token": "\[hidden\]"/g)).toHaveLength(2);
+  });
+
+  it('cuts a text over 1 MB with a last line', () => {
+    const text = storeActionTest(v2, { big: 'x'.repeat(1_200_000) }, {}, false, null);
+    expect(text.length).toBeLessThan(1_000_100);
+    expect(text).toEndWith('\n// cut at 1 MB');
   });
 });
