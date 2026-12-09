@@ -54,6 +54,26 @@ describe('toTreeItems', () => {
   });
 });
 
+describe('cached rows', () => {
+  it('Muted row: a cached node is a muted row with the cached badge last, so its name ends ", cached", and no hover overlay', () => {
+    const [item] = toTreeItems([node('p', 'toggled-panel', [], { inactive: true, containerless: true })]);
+    expect(item.className).toBe('inactive');
+    expect(item.highlightId).toBeNull();
+    expect(item.badges!.map((b) => b.word)).toEqual(['no host element', 'cached']);
+    expect(item.badges!.at(-1)!.title).toBe('Kept by its template controller while hidden');
+    const [plain] = toTreeItems([node('q', 'toggled-panel')]);
+    expect([plain.className, plain.highlightId]).toEqual([undefined, undefined]);
+  });
+
+  it('Only cached rows: is:cached matches only rows with the cached badge', () => {
+    const row = (n: ComponentNode) => toTreeItems([n])[0];
+    const filter = rowFilterOf(parseTreeQuery('is:cached'))!;
+    expect(filter(row(node('p', 'toggled-panel', [], { inactive: true })))).toBe(true);
+    expect(filter(row(node('q', 'toggled-panel')))).toBe(false);
+    expect(parseTreeQuery('is:cached user')).toEqual({ text: 'user', include: ['is:cached'], exclude: [], unknown: [] });
+  });
+});
+
 describe('search qualifiers', () => {
   it('Parser: reads qualifiers, exclusions and text as separate words', () => {
     expect(parseTreeQuery('is:starred -compose user')).toEqual({ text: 'user', include: ['is:starred'], exclude: ['compose'], unknown: [] });
@@ -319,6 +339,31 @@ describe('ComponentsTab', () => {
     expect(tab.busy).toBe(false);
   });
 
+  it('reads the tree with the cached option only while the setting is on', async () => {
+    await tab.loadComponentTree();
+    shell.treeCached = true;
+    await tab.loadComponentTree();
+    expect(debugHost.getComponentTreeV2.mock.calls).toEqual([[false], [true]]);
+  });
+
+  it('Read-only cached component: a note names what hides it, the inspector is read-only and a double click does not reveal', async () => {
+    debugHost.revealInElements = mock().mockResolvedValue(true);
+    const kept = (name: string, keeper: string) => snapshot(node('app', 'app', [node('k', keeper, [node('p', name, [node('inner', 'inner', [], { inactive: true })], { inactive: true })], { kind: 'template-controller' })]));
+    debugHost.getComponentTreeV2.mockResolvedValue(kept('toggled-panel', 'if'));
+    await tab.loadComponentTree();
+    tab.openTreeNode('inner');
+    expect(debugHost.revealInElements).not.toHaveBeenCalled();
+    expect([tab.inspectorCached, tab.inspectorReadonly]).toEqual([true, true]);
+    expect(tab.inspectorNote).toBe('Hidden by if: shows again when its condition is true.');
+    for (const [keeper, note] of [['case', 'Hidden by case: shows again when its case matches.'], ['then', 'Hidden by then: shows again when the promise settles that way.']]) {
+      debugHost.getComponentTreeV2.mockResolvedValue(kept('x', keeper));
+      await tab.loadComponentTree();
+      expect(tab.inspectorNote).toBe(note);
+    }
+    tab.selectTreeNode('k');
+    expect([tab.inspectorCached, tab.inspectorReadonly, tab.inspectorNote]).toEqual([false, false, null]);
+  });
+
   it('marks a removed selected component stale, unwatches it and clears when it returns', async () => {
     await tab.loadComponentTree();
     tab.selectTreeNode('panel');
@@ -379,7 +424,7 @@ describe('ComponentsTab', () => {
 
   it('Unknown qualifier: says so instead of no matches and passes only the known parts to the tree', () => {
     tab.filter = 'is:foo user';
-    expect(tab.unknownFilterText).toBe('Unknown filter is:foo. Use is:starred, is:activating, has:errors, is:updated or -word.');
+    expect(tab.unknownFilterText).toBe('Unknown filter is:foo. Use is:starred, is:activating, is:cached, has:errors, is:updated or -word.');
     expect(tab.query.text).toBe('user');
     tab.treeView = { matchIds: [], matchCount: 0 } as any;
     expect(tab.noMatches).toBe(false);

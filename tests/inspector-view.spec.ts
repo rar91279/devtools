@@ -1057,15 +1057,16 @@ describe('InspectorView source navigation (rendered)', () => {
   };
   const comp = (id: string, name = 'counter') => ({ ...ci(name, id), instanceId: id });
 
-  async function render(host: ReturnType<typeof stubDebugHost>, state: { version?: number; readonly?: boolean; selectParent?: (id: string) => Promise<boolean> } = {}) {
+  async function render(host: ReturnType<typeof stubDebugHost>, state: { version?: number; readonly?: boolean; cached?: boolean; selectParent?: (id: string) => Promise<boolean> } = {}) {
     const App = class {
       component: IControllerInfo | null = comp('aui-4');
       version = state.version ?? 2;
       readonly = state.readonly ?? false;
+      cached = state.cached ?? false;
       selectParent = state.selectParent ?? null;
     };
     const fixture = createFixture(
-      '<inspector-view component.bind="component" aurelia-version.bind="version" readonly.bind="readonly" select-parent.bind="selectParent"></inspector-view>',
+      '<inspector-view component.bind="component" aurelia-version.bind="version" readonly.bind="readonly" cached.bind="cached" select-parent.bind="selectParent"></inspector-view>',
       App,
       [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host)]
     );
@@ -1216,6 +1217,20 @@ describe('InspectorView source navigation (rendered)', () => {
     altKey('KeyO');
     await settle();
     expect(host.openInSources).not.toHaveBeenCalled();
+    await tearDown();
+  });
+
+  it('Read-only cached component: no Reveal in Elements, no edit control, Open in Sources still opens the class', async () => {
+    const host = navHost();
+    const { appHost, reveal, open, tearDown } = await render(host, { readonly: true, cached: true });
+    expect(reveal).toBeNull();
+    expect(appHost.querySelectorAll('[role="menuitem"][aria-keyshortcuts="Alt+E"]').length).toBe(0);
+    expect(appHost.querySelectorAll('.prop-edit, button[aria-label^="Edit"], button[aria-label^="Delete"], button[aria-label^="Add item"]').length).toBe(0);
+    altKey('KeyE');
+    await settle();
+    expect(host.revealInElements).not.toHaveBeenCalled();
+    expect(open.getAttribute('aria-disabled')).toBeNull();
+    expect(open.title).toBe('Open the component class in Sources (Alt+O)');
     await tearDown();
   });
 

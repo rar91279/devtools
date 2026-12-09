@@ -189,6 +189,10 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.componentsTab?.onStarsChanged();
   }
 
+  protected override onTreeCachedChanged(): void {
+    void this.componentsTab?.loadComponentTree();
+  }
+
   protected override onDetected(): void {
     this.fileOnly = false;
     this.pluginsTab?.onTabActive();

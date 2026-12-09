@@ -265,6 +265,24 @@ describe('shell settings', () => {
     sidebar.detaching();
   });
 
+  it('Default and stored: Show hidden (cached) components is off, then kept under its own key and the tree is read again', () => {
+    const app = create(PanelApp);
+    app.attaching();
+    const reload = mock();
+    (app as any).componentsTab = { loadComponentTree: reload };
+    expect(app.treeCached).toBe(false);
+    app.applySetting('treeCached', true);
+    expect(app.treeCached).toBe(true);
+    expect(localStorage.getItem('au-devtools.tree.cached')).toBe('true');
+    expect(app.announcer.message).toBe('Hidden (cached) components shown');
+    expect(reload).toHaveBeenCalledTimes(1);
+    app.detaching();
+    const again = create(PanelApp);
+    again.attaching();
+    expect(again.treeCached).toBe(true);
+    again.detaching();
+  });
+
   it('ignores an invalid stored tree hide setting', () => {
     localStorage.setItem('au-devtools.tree.hide', '{"templateControllers":"yes"');
     const app = create(PanelApp);
@@ -584,10 +602,11 @@ describe('settings-page components tree group', () => {
   async function renderTree(onChange = mock()) {
     const App = class {
       treeHide = { templateControllers: false, attributes: true, framework: false };
+      treeCached = false;
       onChange = onChange;
     };
     const fixture = createFixture(
-      '<settings-page tree-hide.bind="treeHide" on-change.bind="onChange"></settings-page>',
+      '<settings-page tree-hide.bind="treeHide" tree-cached.bind="treeCached" on-change.bind="onChange"></settings-page>',
       App,
       [PageElement, Registration.instance(IPlatform, PLATFORM)]
     );
@@ -610,10 +629,13 @@ describe('settings-page components tree group', () => {
       'Hide template controllers (if, repeat, with…)',
       'Hide custom attributes',
       'Hide framework elements (au-viewport, au-compose, au-slot)',
+      'Show hidden (cached) components',
     ]);
-    expect(boxes.map((l) => l.querySelector('input')!.checked)).toEqual([false, true, false]);
+    expect(boxes.map((l) => l.querySelector('input')!.checked)).toEqual([false, true, false, false]);
     boxes[0].querySelector('input')!.click();
     expect(onChange).toHaveBeenLastCalledWith('treeHide', { templateControllers: true, attributes: true, framework: false });
+    boxes[3].querySelector('input')!.click();
+    expect(onChange).toHaveBeenLastCalledWith('treeCached', true);
     await tearDown();
   });
 });

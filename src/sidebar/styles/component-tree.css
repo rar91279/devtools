@@ -86,6 +86,11 @@
   color: var(--syntax-attr);
 }
 
+.tree-node.inactive .node-name {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
 .tree-node.selected .node-name {
   color: var(--accent-text);
   font-weight: 600;

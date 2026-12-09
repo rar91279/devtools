@@ -10,6 +10,7 @@ export const PREF_PANEL_TAB = 'au-devtools.panel.tab';
 export const PREF_PROFILER_GROUP = 'au-devtools.profiler.group';
 
 export const PREF_TREE_HIDE = 'au-devtools.tree.hide';
+export const PREF_TREE_CACHED = 'au-devtools.tree.cached';
 export const PREF_EDITOR = 'au-devtools.editor';
 
 export interface TreeHide {

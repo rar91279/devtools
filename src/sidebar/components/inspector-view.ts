@@ -350,6 +350,8 @@ export class InspectorView {
   @bindable nodeType: SelectedNodeType = 'custom-element';
   @bindable contextTag: string | null = null;
   @bindable readonly = false;
+  /** Kept hidden by a template controller: still there, but with no element on the page */
+  @bindable cached = false;
   @bindable aureliaVersion: number | null = null;
   @bindable showContainer: ((componentId: string, componentName: string) => void) | null = null;
   @bindable showRegistration: ((componentId: string, componentName: string, key: string) => void) | null = null;
@@ -1410,7 +1412,11 @@ export class InspectorView {
   // Source navigation: Reveal in Elements and Open in Sources, both by component id
 
   get revealUnavailable(): boolean {
-    return this.readonly;
+    return this.readonly || this.cached;
+  }
+
+  private get detached(): boolean {
+    return this.readonly && !this.cached;
   }
 
   /** Hooks that do not report the class can never open it, so the actions are not shown */
@@ -1419,7 +1425,7 @@ export class InspectorView {
   }
 
   get openUnavailable(): boolean {
-    return this.readonly || !this.showOpenActions;
+    return this.detached || !this.showOpenActions;
   }
 
   get revealDisabled(): 'true' | null {
@@ -1437,11 +1443,11 @@ export class InspectorView {
   readonly troubleshootingUrl = TROUBLESHOOTING_URL;
 
   get revealTitle(): string {
-    return this.readonly ? 'Component was detached' : 'Reveal the host element in the Elements panel (Alt+E)';
+    return this.detached ? 'Component was detached' : 'Reveal the host element in the Elements panel (Alt+E)';
   }
 
   get openTitle(): string {
-    return this.readonly ? 'Component was detached' : 'Open the component class in Sources (Alt+O)';
+    return this.detached ? 'Component was detached' : 'Open the component class in Sources (Alt+O)';
   }
 
   get editorDisabled(): 'true' | null {

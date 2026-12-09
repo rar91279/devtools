@@ -90,6 +90,10 @@
           <input type="checkbox" checked.to-view="treeHide.framework" change.trigger="emitTreeHide('framework', $event)">
           Hide framework elements (au-viewport, au-compose, au-slot)
         </label>
+        <label if.bind="treeCached !== null" class="setting">
+          <input type="checkbox" checked.to-view="treeCached" change.trigger="emit('treeCached', $event.target.checked)">
+          Show hidden (cached) components
+        </label>
       </fieldset>
       <fieldset if.bind="editor" class="setting-group">
         <legend>Editor</legend>

@@ -9,6 +9,7 @@ import {
   PREF_RECORD_ORIGINS,
   PREF_UPDATE_HIGHLIGHT,
   PREF_TREE_HIDE,
+  PREF_TREE_CACHED,
   PREF_EDITOR,
   SHOW_ALL_ROWS,
   type TreeHide,
@@ -93,6 +94,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   readonly performanceTrackSupported = isPerformanceTrackSupported(chromeMajorVersion(typeof navigator === 'undefined' ? undefined : navigator as NavigatorLike));
   extensionVersion = '';
   treeHide: TreeHide = SHOW_ALL_ROWS;
+  treeCached = false;
   hideKeys = DEFAULT_HIDE_KEYS;
   /** componentId -> N of the page global $auN */
   consoleSlots: Record<string, number> = {};
@@ -573,6 +575,8 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
 
   protected onStarsChanged(): void {}
 
+  protected onTreeCachedChanged(): void {}
+
   /** No Star button while the page's origin is unknown */
   get starToggle(): (() => void) | null {
     return this.starsOrigin ? this.toggleStar : null;
@@ -762,6 +766,12 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
         writePref(PREF_TREE_HIDE, JSON.stringify(this.treeHide));
         this.announcer.announce(treeHideAnnouncement(this.treeHide));
         break;
+      case 'treeCached':
+        this.treeCached = value === true;
+        writePref(PREF_TREE_CACHED, String(this.treeCached));
+        this.announcer.announce(`Hidden (cached) components ${this.treeCached ? 'shown' : 'not shown'}`);
+        this.onTreeCachedChanged();
+        break;
       case 'hideKeys':
         this.hideKeys = value as string;
         writePref(PREF_HIDE_KEYS, this.hideKeys);
@@ -812,12 +822,13 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.updateHighlight = readPref(PREF_UPDATE_HIGHLIGHT, parseBoolean, false);
     this.recordOrigins = readPref(PREF_RECORD_ORIGINS, parseBoolean, false);
     this.treeHide = readPref(PREF_TREE_HIDE, parseTreeHide, SHOW_ALL_ROWS);
+    this.treeCached = readPref(PREF_TREE_CACHED, parseBoolean, false);
     this.hideKeys = readHideKeys();
     this.editor.load();
   }
 
   private syncSetting(key: string | null): void {
-    if (![PREF_FOLLOW_SELECTION, PREF_HOVER_HIGHLIGHT, PREF_PERFORMANCE_TRACK, PREF_UPDATE_HIGHLIGHT, PREF_RECORD_ORIGINS, PREF_TREE_HIDE, PREF_EDITOR, PREF_HIDE_KEYS].includes(key ?? '')) return;
+    if (![PREF_FOLLOW_SELECTION, PREF_HOVER_HIGHLIGHT, PREF_PERFORMANCE_TRACK, PREF_UPDATE_HIGHLIGHT, PREF_RECORD_ORIGINS, PREF_TREE_HIDE, PREF_TREE_CACHED, PREF_EDITOR, PREF_HIDE_KEYS].includes(key ?? '')) return;
     const updateHighlight = this.updateHighlight;
     this.restoreSettings();
     this.applyTheme();

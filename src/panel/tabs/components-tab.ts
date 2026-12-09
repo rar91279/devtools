@@ -72,6 +72,18 @@ function errorBadge(count: number): TreeBadge {
 }
 
 const STAR_BADGE: TreeBadge = { text: '★', word: 'starred', className: 'starred', title: 'Starred' };
+const CACHED_BADGE: TreeBadge = { text: 'cached', word: 'cached', title: 'Kept by its template controller while hidden' };
+
+/** When the template controller that keeps a cached component shows it again */
+const SHOWN_AGAIN_WHEN: Record<string, string> = {
+  if: 'its condition is true',
+  else: 'the if condition is false',
+  case: 'its case matches',
+  'default-case': 'no case matches',
+  pending: 'the promise is pending again',
+  then: 'the promise settles that way',
+  catch: 'the promise settles that way',
+};
 
 export function badgesOf(node: ComponentNode, updates: UpdateCounts | null = null, errors: Record<string, number> = {}, pending: PendingStarts | null = null, starred?: Set<string>): TreeBadge[] {
   const badges: TreeBadge[] = [];
@@ -86,15 +98,21 @@ export function badgesOf(node: ComponentNode, updates: UpdateCounts | null = nul
   const count = updates?.counts[node.componentId];
   if (count) badges.push(countBadge(count, !!updates!.recent[node.componentId], updates!.last?.[node.componentId]));
   if (errors[node.componentId]) badges.push(errorBadge(errors[node.componentId]));
+  if (node.inactive) badges.push(CACHED_BADGE);
   return badges;
 }
 
 export function toTreeItems(nodes: ComponentNode[], updates: UpdateCounts | null = null, errors: Record<string, number> = {}, pending: PendingStarts | null = null, starred?: Set<string>): TreeItem[] {
-  return nodes.map((node) => ({ id: node.componentId, label: node.name, badges: badgesOf(node, updates, errors, pending, starred), children: toTreeItems(node.children, updates, errors, pending, starred) }));
+  return nodes.map((node) => {
+    const item: TreeItem = { id: node.componentId, label: node.name, badges: badgesOf(node, updates, errors, pending, starred), children: toTreeItems(node.children, updates, errors, pending, starred) };
+    if (node.inactive) Object.assign(item, { className: 'inactive', highlightId: null });
+    return item;
+  });
 }
 
 const QUALIFIERS = {
   'is:starred': (b: TreeBadge) => b === STAR_BADGE,
+  'is:cached': (b: TreeBadge) => b === CACHED_BADGE,
   'is:activating': (b: TreeBadge) => b.className === 'pending',
   'has:errors': (b: TreeBadge) => b.className === 'count errors',
   'is:updated': (b: TreeBadge) => !!b.count && b.word.startsWith('updated'),
@@ -182,6 +200,16 @@ function findNode(nodes: ComponentNode[], id: string): ComponentNode | null {
 export function withoutRows(items: TreeItem[], hidden: Set<string>): TreeItem[] {
   if (!hidden.size) return items;
   return items.flatMap((item) => (hidden.has(item.id) ? withoutRows(item.children, hidden) : [{ ...item, children: withoutRows(item.children, hidden) }]));
+}
+
+/** The template controller keeping a cached component, null for a shown one, undefined when the id is not in the tree */
+function keeperOf(nodes: ComponentNode[], id: string, keeper: ComponentNode | null = null): ComponentNode | null | undefined {
+  for (const node of nodes) {
+    if (node.componentId === id) return node.inactive ? keeper : null;
+    const found = keeperOf(node.children, id, node.inactive ? keeper : node);
+    if (found !== undefined) return found;
+  }
+  return undefined;
 }
 
 function indexParents(nodes: ComponentNode[], parentId: string | null, out: Map<string, string | null>) {
@@ -327,7 +355,7 @@ export class ComponentsTab {
   async loadComponentTree(): Promise<void> {
     const retried = this.retryId;
     this.busy = true;
-    const result = await this.debugHost.getComponentTreeV2();
+    const result = await this.debugHost.getComponentTreeV2(this.shell?.treeCached === true);
     this.busy = false;
     const answered = !!result && !isHookCallError(result) && result.apps.length > 0;
     if (!answered && this.navigationRetries > 0) {
@@ -573,8 +601,18 @@ export class ComponentsTab {
     return !this.restore && !!this.snapshot && !!id && this.knownParents.has(id) && !this.parents.has(id);
   }
 
+  /** The template controller keeping the selected component in a hidden view, or null */
+  get cachedBy(): ComponentNode | null {
+    const id = this.selectedKey;
+    return id && this.snapshot ? keeperOf(this.snapshot.apps, id) ?? null : null;
+  }
+
+  get inspectorCached(): boolean {
+    return this.cachedBy !== null;
+  }
+
   get inspectorReadonly(): boolean {
-    return this.isStale || !!this.restore;
+    return this.isStale || !!this.restore || this.inspectorCached;
   }
 
   get findingNote(): string | null {
@@ -582,8 +620,15 @@ export class ComponentsTab {
     return path ? `Finding ${path[path.length - 1].name} on the reloaded page…` : null;
   }
 
+  get cachedNote(): string | null {
+    const keeper = this.cachedBy;
+    if (!keeper) return null;
+    const when = SHOWN_AGAIN_WHEN[keeper.name];
+    return when ? `Hidden by ${keeper.name}: shows again when ${when}.` : `Hidden by ${keeper.name}.`;
+  }
+
   get inspectorNote(): string | null {
-    return this.restoreNote ?? this.findingNote;
+    return this.restoreNote ?? this.findingNote ?? this.cachedNote;
   }
 
   get consoleHints(): Record<string, string> {
@@ -696,7 +741,7 @@ export class ComponentsTab {
 
   get unknownFilterText(): string | null {
     const { unknown } = this.query;
-    return unknown.length ? `Unknown filter ${unknown.join(', ')}. Use is:starred, is:activating, has:errors, is:updated or -word.` : null;
+    return unknown.length ? `Unknown filter ${unknown.join(', ')}. Use is:starred, is:activating, is:cached, has:errors, is:updated or -word.` : null;
   }
 
   get noMatchText(): string {
@@ -725,6 +770,7 @@ export class ComponentsTab {
 
   openTreeNode(id: string): void {
     this.selectTreeNode(id);
+    if (this.inspectorCached) return;
     void this.debugHost.revealInElements(id);
   }
 

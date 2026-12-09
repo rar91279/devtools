@@ -4,7 +4,7 @@ import { SHORTCUTS, type Shortcut } from '../../shared/shortcuts';
 import { secretPattern } from '../../shared/hide-secrets';
 import type { TreeHide } from '../preferences';
 
-export type SettingKey = 'follow' | 'highlight' | 'updateHighlight' | 'performanceTrack' | 'recordOrigins' | 'bufferSize' | 'treeHide' | 'editor' | 'hideKeys';
+export type SettingKey = 'follow' | 'highlight' | 'updateHighlight' | 'performanceTrack' | 'recordOrigins' | 'bufferSize' | 'treeHide' | 'treeCached' | 'editor' | 'hideKeys';
 export type SettingValue = boolean | number | string | TreeHide | EditorPrefs;
 export type SettingChange = (key: SettingKey, value: SettingValue) => void;
 export const BUFFER_FIELD_ID = 'timeline-buffer-size';
@@ -51,6 +51,8 @@ export class SettingsPage {
   @bindable extensionVersion = '';
   /** Components tree row filters; the group shows only where a tree is (the panel) */
   @bindable treeHide: TreeHide | null = null;
+  /** List cached components in the tree; the box shows only where bound (the panel) */
+  @bindable treeCached: boolean | null = null;
   /** Editor settings for Open in editor; the group shows only when bound */
   @bindable editor: EditorPrefs | null = null;
   /** The project folder the dev server publishes in com.chrome.devtools.json */
