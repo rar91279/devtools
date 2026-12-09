@@ -112,6 +112,27 @@ test.describe('Router tab', () => {
     await panel.close();
   });
 
+  test('4c: Check match names the child route of an open parent and asks to open a closed one', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/reports/q1', tab: 'router' });
+    await expect(app.locator('p.report-quarter')).toHaveText('Quarter q1');
+    await expect(route(panel, 'reports/:quarter')).toHaveAttribute('aria-current', 'location');
+    const input = routerTab(panel).getByRole('textbox', { name: 'Navigate to path' });
+    const result = routerTab(panel).locator('#router-navigate-result');
+    await input.fill('/reports/q2');
+    await input.press('Shift+Enter');
+    await expect(result).toHaveText('Matches reports/:quarter · quarter = q2');
+    await expect(route(panel, 'reports/:quarter')).toHaveAttribute('aria-selected', 'true');
+    await expect(app).toHaveURL(/\/reports\/q1$/);
+    await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad('/about'));
+    await expect(app.locator('.about-page')).toBeVisible();
+    await expect(route(panel, 'about')).toHaveAttribute('aria-current', 'location');
+    await input.fill('/reports/q2');
+    await input.press('Shift+Enter');
+    await expect(result).toHaveText('Matches reports · open reports to check q2');
+    await app.close();
+    await panel.close();
+  });
+
   test('5: no-router and unsupported states', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/?noRouter', tab: 'router' });
     await expect(routerTab(panel)).toContainText('No router registered');
