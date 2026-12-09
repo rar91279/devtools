@@ -8,6 +8,7 @@ export interface WalkedController {
   controller: Controller;
   parent: Controller | null;
   appIndex: number;
+  inactive?: true;
 }
 
 const isActive = (c: Controller) => c?.isActive !== false;
@@ -43,19 +44,23 @@ export function innermostViewHolding(node: Node, component: Controller): Control
   return innermost;
 }
 
-function* walk(controller: Controller, parent: Controller | null, appIndex: number, seen: Set<Controller>): Generator<WalkedController> {
-  if (!controller || seen.has(controller) || !isActive(controller)) return;
+// Template controllers whose hidden view stays cached, ready to show again (if/else, switch, promise branches)
+const KEEPERS = new Set(['if', 'case', 'default-case', 'pending', 'then', 'catch']);
+
+// cached: also yield what a keeper holds in a deactivated view, marked inactive, with everything under it
+function* walk(controller: Controller, parent: Controller | null, appIndex: number, seen: Set<Controller>, cached = false, inactive = false): Generator<WalkedController> {
+  if (!controller || seen.has(controller) || (!inactive && !isActive(controller))) return;
   seen.add(controller);
   const synthetic = controller.vmKind === 'synthetic';
-  if (!synthetic) yield { controller, parent, appIndex };
+  if (!synthetic) yield inactive ? { controller, parent, appIndex, inactive } : { controller, parent, appIndex };
   const logicalParent = synthetic ? parent : controller;
-  for (const child of [...(controller.children ?? []), ...viewsOf(controller)]) {
-    yield* walk(child, logicalParent, appIndex, seen);
-  }
+  for (const child of controller.children ?? []) yield* walk(child, logicalParent, appIndex, seen, cached, inactive);
+  const keeps = cached && !inactive && KEEPERS.has(controller.definition?.name);
+  for (const view of viewsOf(controller)) yield* walk(view, logicalParent, appIndex, seen, cached, inactive || (keeps && !isActive(view)));
 }
 
-export function* walkControllers(roots: Controller[], seen = new Set<Controller>()): Generator<WalkedController> {
-  for (let i = 0; i < roots.length; i++) yield* walk(roots[i], null, i, seen);
+export function* walkControllers(roots: Controller[], seen = new Set<Controller>(), cached = false): Generator<WalkedController> {
+  for (let i = 0; i < roots.length; i++) yield* walk(roots[i], null, i, seen, cached);
 }
 
 /** Where an added controller's bindings live: itself, its template-controller views and the view it sits in */
@@ -117,7 +122,7 @@ export interface CollectedTree {
   branches: string;
 }
 
-export function collectTree(roots: Controller[], getId: (c: Controller) => string, annotate?: Annotate): CollectedTree {
+export function collectTree(roots: Controller[], getId: (c: Controller) => string, annotate?: Annotate, cached = false): CollectedTree {
   const seen = new Set<Controller>();
   const nodes = new Map<Controller, ComponentNode>();
   const apps: ComponentNode[] = [];
@@ -126,7 +131,7 @@ export function collectTree(roots: Controller[], getId: (c: Controller) => strin
   const shadowRoots: ShadowRoot[] = [];
   let branches = '';
 
-  const add = ({ controller, parent, appIndex }: WalkedController) => {
+  const add = ({ controller, parent, appIndex, inactive }: WalkedController) => {
     const node: ComponentNode = {
       componentId: getId(controller),
       name: String(controller.definition?.name ?? ''),
@@ -136,6 +141,7 @@ export function collectTree(roots: Controller[], getId: (c: Controller) => strin
       appIndex,
       children: [],
     };
+    if (inactive) node.inactive = true;
     const branch = branchOf(controller);
     if (branch) {
       node.branch = branch;
@@ -148,11 +154,11 @@ export function collectTree(roots: Controller[], getId: (c: Controller) => strin
     (parent && nodes.get(parent) ? nodes.get(parent)!.children : apps).push(node);
   };
 
-  for (const walked of walkControllers(roots, seen)) add(walked);
+  for (const walked of walkControllers(roots, seen, cached)) add(walked);
   scanLate(roots, seen, shadowRoots, (found, root, appIndex) => {
     let parent = found.parent;
     while (parent && !nodes.has(parent)) parent = parent.parent;
-    for (const walked of walk(found, parent ?? root, appIndex, seen)) add(walked);
+    for (const walked of walk(found, parent ?? root, appIndex, seen, cached)) add(walked);
   });
 
   return { apps, controllers, ids, shadowRoots, branches };
@@ -211,9 +217,9 @@ export function collectIds(roots: Controller[], getId: (c: Controller) => string
   return { controllers, ids, shadowRoots, branches };
 }
 
-export function buildTree(roots: Controller[], getId: (c: Controller) => string, annotate?: Annotate): ComponentTreeSnapshot | HookCallError {
+export function buildTree(roots: Controller[], getId: (c: Controller) => string, annotate?: Annotate, cached = false): ComponentTreeSnapshot | HookCallError {
   try {
-    return { version: 2, apps: collectTree(roots, getId, annotate).apps, generatedAt: Date.now() };
+    return { version: 2, apps: collectTree(roots, getId, annotate, cached).apps, generatedAt: Date.now() };
   } catch (error) {
     return { error: error instanceof Error ? error.message : String(error) };
   }
@@ -225,20 +231,25 @@ export const v1Views = (c: Controller): any[] => [c.view, ...(c.container?.viewS
 // A containerless element is replaced by a comment anchor, which its element container keeps
 export const isV1Containerless = (c: Controller): boolean => !!c.behavior?.elementName && c.container?.element?.nodeType === 8;
 
-function* walkV1(controller: Controller, parent: Controller | null, appIndex: number, seen: Set<Controller>): Generator<WalkedController> {
+// aurelia-templating-resources IfCore: a bound if keeps its hidden view while cache is on
+const v1CachedView = (c: Controller): any => (c.isBound && c.behavior.liftsContent && c.viewModel?.showing === false && Array.isArray(c.viewModel.view?.controllers) ? c.viewModel.view : null);
+
+function* walkV1(controller: Controller, parent: Controller | null, appIndex: number, seen: Set<Controller>, cached = false, inactive = false): Generator<WalkedController> {
   if (!controller?.behavior || seen.has(controller)) return;
   seen.add(controller);
-  yield { controller, parent, appIndex };
+  yield inactive ? { controller, parent, appIndex, inactive } : { controller, parent, appIndex };
   for (const view of v1Views(controller)) {
     const children = view.controller && view.controller !== controller ? [view.controller] : view.controllers;
-    for (const child of children) yield* walkV1(child, controller, appIndex, seen);
+    for (const child of children) yield* walkV1(child, controller, appIndex, seen, cached, inactive);
   }
+  const kept = cached && !inactive ? v1CachedView(controller) : null;
+  for (const child of kept?.controllers ?? []) yield* walkV1(child, controller, appIndex, seen, cached, true);
 }
 
-export function* walkV1Controllers(roots: Controller[]): Generator<WalkedController> {
+export function* walkV1Controllers(roots: Controller[], cached = false): Generator<WalkedController> {
   const seen = new Set<Controller>();
   const live = roots.filter((root) => root?.behavior);
-  for (let appIndex = 0; appIndex < live.length; appIndex++) yield* walkV1(live[appIndex], null, appIndex, seen);
+  for (let appIndex = 0; appIndex < live.length; appIndex++) yield* walkV1(live[appIndex], null, appIndex, seen, cached);
 }
 
 const v1KindOf = (behavior: any): ComponentNode['kind'] => {
@@ -247,11 +258,11 @@ const v1KindOf = (behavior: any): ComponentNode['kind'] => {
 };
 
 // null when no root is a v1 controller
-export function buildV1Tree(roots: Controller[], getId: (c: Controller) => string): ComponentTreeSnapshot | null {
+export function buildV1Tree(roots: Controller[], getId: (c: Controller) => string, cached = false): ComponentTreeSnapshot | null {
   if (!roots.some((root) => root?.behavior)) return null;
   const nodes = new Map<Controller, ComponentNode>();
   const apps: ComponentNode[] = [];
-  for (const { controller, parent, appIndex } of walkV1Controllers(roots)) {
+  for (const { controller, parent, appIndex, inactive } of walkV1Controllers(roots, cached)) {
     const node: ComponentNode = {
       componentId: getId(controller),
       name: componentName(controller),
@@ -261,6 +272,7 @@ export function buildV1Tree(roots: Controller[], getId: (c: Controller) => strin
       appIndex,
       children: [],
     };
+    if (inactive) node.inactive = true;
     nodes.set(controller, node);
     (parent ? nodes.get(parent)!.children : apps).push(node);
   }

@@ -668,15 +668,15 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         return [];
       }
     },
-    getComponentTreeV2: () => {
+    getComponentTreeV2: (options) => {
       try {
         const records = appRecords();
         if (!records.some((record) => record.version === 2) && records.length) {
           const roots = records.map((record) => record.aurelia?.root);
           records.forEach((record, i) => record.host && roots[i]?.behavior && overlay.v1Id(record.host, roots[i]));
-          return buildV1Tree(roots, getInstanceId) ?? adaptV1Tree(hooks.getComponentTree(), (node) => getInstanceId(node));
+          return buildV1Tree(roots, getInstanceId, options?.cached === true) ?? adaptV1Tree(hooks.getComponentTree(), (node) => getInstanceId(node));
         }
-        return buildTree(v2Roots(), getInstanceId, pending.annotate);
+        return buildTree(v2Roots(), getInstanceId, pending.annotate, options?.cached === true);
       } catch (e) {
         return { error: errorMessage(e) };
       }

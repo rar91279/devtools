@@ -426,3 +426,75 @@ describe('collectIds', () => {
     });
   }
 });
+
+describe('cached components', () => {
+  beforeEach(() => {
+    ids = new WeakMap();
+    next = 0;
+    document.body.innerHTML = '';
+  });
+
+  const v1View = (controllers: Fake[]): Fake => ({ controllers, controller: null, firstChild: null, lastChild: null });
+  const v1El = (name: string, children: Fake[] = []): Fake => ({ behavior: { properties: [], elementName: name }, viewModel: {}, container: {}, view: v1View(children) });
+  const v1If = (viewModel: Fake, shown: Fake[] = []): Fake => ({
+    behavior: { properties: [], attributeName: 'if', liftsContent: true },
+    viewModel,
+    isBound: true,
+    container: { element: document.createComment('anchor'), viewSlot: { children: shown } },
+    view: null,
+  });
+  const v1App = (cache: boolean) => {
+    const kept = v1View([v1El('toggled-panel', [v1El('inner')])]);
+    return v1El('app', [v1If({ showing: false, cache, view: cache ? kept : null })]);
+  };
+  const rows = (nodes: ComponentNode[]): unknown[] => nodes.map((node) => [node.name, node.inactive ?? false, rows(node.children)]);
+
+  it('Aurelia 1 cached if: the kept view is yielded inactive under the if', () => {
+    expect(rows(buildV1Tree([v1App(true)], getId, true)!.apps)).toEqual([['app', false, [['if', false, [['toggled-panel', true, [['inner', true, []]]]]]]]]);
+  });
+
+  it('Aurelia 1 without cache: nothing under the if', () => {
+    expect(rows(buildV1Tree([v1App(false)], getId, true)!.apps)).toEqual([['app', false, [['if', false, []]]]]);
+  });
+
+  it('Aurelia 1 showing if: its view is listed once, active', () => {
+    const shown = v1View([v1El('toggled-panel')]);
+    const root = v1El('app', [v1If({ showing: true, cache: true, view: shown }, [shown])]);
+    expect(rows(buildV1Tree([root], getId, true)!.apps)).toEqual([['app', false, [['if', false, [['toggled-panel', false, []]]]]]]);
+  });
+
+  const v2App = () => {
+    const ifCtrl = ca('if', {}, true);
+    const elseView = view([ce('else-panel')]);
+    Object.assign(ifCtrl.viewModel, { elseView, ifView: view([ce('toggled-panel', { children: [ce('inner', { isActive: false })], isActive: false })], false), view: elseView });
+    const caseCtrl = ca('case', { view: view([ce('case-panel', { isActive: false })], false) }, true);
+    const thenCtrl = ca('then', { view: view([ce('then-panel', { isActive: false })], false) }, true);
+    const repeat = ca('repeat', { views: [view([ce('user-card')])], _oldViews: [view([ce('old-card', { isActive: false })], false)] }, true);
+    return ce('app', { children: [ifCtrl, caseCtrl, thenCtrl, repeat] });
+  };
+
+  it('Aurelia 2 else showing: the kept if view is yielded once inactive, the else view active; case and promise branch views too, never repeat leftovers', () => {
+    const tree = snap(buildTree([v2App()], getId, undefined, true));
+    expect(rows(tree.apps)).toEqual([['app', false, [
+      ['if', false, [['else-panel', false, []], ['toggled-panel', true, [['inner', true, []]]]]],
+      ['case', false, [['case-panel', true, []]]],
+      ['then', false, [['then-panel', true, []]]],
+      ['repeat', false, [['user-card', false, []]]],
+    ]]]);
+  });
+
+  it('Option off: the snapshot is as without the option', () => {
+    const root = v2App();
+    const plain = snap(buildTree([root], getId)).apps;
+    expect(rows(plain)).toEqual([['app', false, [['if', false, [['else-panel', false, []]]], ['case', false, []], ['then', false, []], ['repeat', false, [['user-card', false, []]]]]]]);
+    expect(JSON.stringify(plain)).not.toContain('inactive');
+    expect(JSON.stringify(buildV1Tree([v1App(true)], getId)!.apps)).not.toContain('toggled-panel');
+  });
+
+  it('Ids walk unchanged: collectIds never lists a cached controller', () => {
+    const root = v2App();
+    const cached = flat(snap(buildTree([root], getId, undefined, true)).apps).filter((row) => row.node.inactive).map((row) => row.id);
+    expect(cached.length).toBe(4);
+    expect(collectIds([root], getId).ids.filter((id) => cached.includes(id))).toEqual([]);
+  });
+});

@@ -101,7 +101,7 @@ export interface AureliaHooks {
   runPluginAction?(pluginId: string, actionId: string, value?: string, componentId?: string): PluginActionResult;
   emitDevtoolsEvent?: (eventName: string, payload?: unknown) => boolean;
   setStreaming?: (on: boolean) => void;
-  getComponentTreeV2?: () => ComponentTreeSnapshot | HookCallError;
+  getComponentTreeV2?: (options?: { cached?: boolean }) => ComponentTreeSnapshot | HookCallError;
   getPropertySnapshot?: (componentKey: string) => PropertySnapshot | null;
   watchComponent?: (componentId: string) => boolean;
   unwatchComponent?: (componentId: string) => boolean;
@@ -609,6 +609,8 @@ export interface ComponentNode {
   pending?: true;
   /** The rendered branch of a promise template controller */
   branch?: 'pending' | 'resolved' | 'rejected';
+  /** Kept by a template controller in a hidden, cached view (tree read with the cached option) */
+  inactive?: true;
 }
 
 export interface ComponentTreeSnapshot { version: 1 | 2; apps: ComponentNode[]; generatedAt: number }
