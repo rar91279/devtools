@@ -283,6 +283,20 @@ describe('update highlighter', () => {
     expect(s.hl.root()!.querySelectorAll('.box').length).toBe(2);
   });
 
+  it('strengthens the box with the updates inside its lifetime', () => {
+    const s = setup();
+    s.hl.enable(true);
+    s.viewBinding.updateTarget(1);
+    for (let i = 0; i < 12; i++) s.counterBinding.updateTarget(i);
+    s.c.frame();
+    const classesOf = () => Array.from(s.hl.root()!.querySelectorAll('.box')).map((b) => `${b.className} ${b.textContent}`);
+    expect(classesOf()).toEqual(['box hotter counter ×12', 'box app ×1']);
+    s.c.advance(1000);
+    for (let i = 0; i < 5; i++) s.counterBinding.updateTarget(i);
+    s.c.frame();
+    expect(classesOf()).toEqual(['box hot counter ×17']);
+  });
+
   it('pushes one update-counts event with totals per frame', () => {
     const s = setup();
     s.hl.enable(true);
