@@ -125,6 +125,9 @@ store-tab {
 .store-pinned {
   flex: 0 1 auto;
   max-width: 40%;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius);
+  background: var(--bg-active);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
