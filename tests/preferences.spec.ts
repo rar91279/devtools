@@ -6,6 +6,7 @@ import {
   parseBoolean,
   readPref,
   splitPrefKey,
+  parseTreeHide,
   starsKey,
   parseStars,
   toggledStars,
@@ -56,6 +57,12 @@ describe('preferences', () => {
     expect(PREF_FOLLOW_SELECTION).toBe('au-devtools.followChromeSelection');
     expect(PREF_HOVER_HIGHLIGHT).toBe('au-devtools.hoverHighlight');
     expect(splitPrefKey('components', 'v')).toBe('au-devtools.split.components.v');
+  });
+
+  it('Stored value from before: a tree setting without name rule fields parses with an empty rule that is off', () => {
+    expect(parseTreeHide('{"templateControllers":true,"attributes":false,"framework":true}')).toEqual({ templateControllers: true, attributes: false, framework: true, names: '', namesOn: false });
+    expect(parseTreeHide('{"names":"^ux-","namesOn":true}')).toMatchObject({ names: '^ux-', namesOn: true });
+    expect(parseTreeHide('{"names":3,"namesOn":"yes"}')).toMatchObject({ names: '', namesOn: false });
   });
 });
 

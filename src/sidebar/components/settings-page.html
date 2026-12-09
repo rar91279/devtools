@@ -90,6 +90,14 @@
           <input type="checkbox" checked.to-view="treeHide.framework" change.trigger="emitTreeHide('framework', $event)">
           Hide framework elements (au-viewport, au-compose, au-slot)
         </label>
+        <div class="setting setting-rule">
+          <label class="setting">
+            <input type="checkbox" checked.to-view="treeHide.namesOn" change.trigger="emitTreeHide('namesOn', $event)">
+            Hide components whose name matches
+          </label>
+          <input type="text" aria-label="Name pattern" placeholder="^ux-" spellcheck="false" autocomplete="off" aria-describedby.bind="nameRuleDescribedBy" aria-invalid.bind="nameRuleInvalid || null" value.to-view="nameRuleText" input.trigger="typeNameRule($event)">
+        </div>
+        <p if.bind="nameRuleInvalid" id.bind="nameRuleErrorId" class="setting-hint notice-error" role="alert">${invalidNameRule}</p>
         <label if.bind="treeCached !== null" class="setting">
           <input type="checkbox" checked.to-view="treeCached" change.trigger="emit('treeCached', $event.target.checked)">
           Show hidden (cached) components

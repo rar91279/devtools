@@ -2,7 +2,7 @@ import { bindable, INode, queueTask, resolve } from 'aurelia';
 import { EDITOR_PRESETS, findJetBrainsIdes, isValidTemplate, JETBRAINS_PORTS, type EditorPrefs } from '../../shared/editor-link';
 import { SHORTCUTS, type Shortcut } from '../../shared/shortcuts';
 import { secretPattern } from '../../shared/hide-secrets';
-import type { TreeHide } from '../preferences';
+import { nameRulePattern, type TreeHide } from '../preferences';
 
 export type SettingKey = 'follow' | 'highlight' | 'updateHighlight' | 'performanceTrack' | 'recordOrigins' | 'bufferSize' | 'treeHide' | 'treeCached' | 'editor' | 'hideKeys';
 export type SettingValue = boolean | number | string | TreeHide | EditorPrefs;
@@ -28,6 +28,9 @@ export const SCANNING_IDES = 'Searching for JetBrains IDEs…';
 export const SEARCH_AGAIN_TITLE = 'Look for running JetBrains IDEs on ports 63342 to 63352';
 export const INVALID_TEMPLATE = 'The template needs {path} or {relativePath}';
 export const SHORTCUTS_FOCUS = 'shortcuts';
+export const NAME_RULE_ERROR_ID = 'name-rule-error';
+export const INVALID_NAME_RULE = 'Not a valid regular expression';
+const NAME_RULE_DELAY = 300;
 export const USER_GUIDE_URL = 'https://github.com/aurelia/devtools/blob/main/docs/user-guide.md';
 
 const SHORTCUT_GROUPS = [...new Set(SHORTCUTS.map((s) => s.where))].map((where) => ({ where, rows: SHORTCUTS.filter((s) => s.where === where) }));
@@ -92,8 +95,42 @@ export class SettingsPage {
 
   private readonly host = resolve(INode) as HTMLElement;
 
+  readonly nameRuleErrorId = NAME_RULE_ERROR_ID;
+  readonly invalidNameRule = INVALID_NAME_RULE;
+  nameRuleText = '';
+  private nameRuleTimer: ReturnType<typeof setTimeout> | null = null;
+
   binding(): void {
     this.showShortcuts = this.focusTarget === SHORTCUTS_FOCUS;
+    this.nameRuleText = this.treeHide?.names ?? '';
+  }
+
+  detaching(): void {
+    if (this.nameRuleTimer) this.emitNameRule();
+  }
+
+  treeHideChanged(hide: TreeHide | null): void {
+    if (!this.nameRuleTimer) this.nameRuleText = hide?.names ?? '';
+  }
+
+  get nameRuleInvalid(): boolean {
+    return !!this.nameRuleText && !nameRulePattern(this.nameRuleText);
+  }
+
+  get nameRuleDescribedBy(): string | null {
+    return this.nameRuleInvalid ? NAME_RULE_ERROR_ID : null;
+  }
+
+  typeNameRule(event: Event): void {
+    this.nameRuleText = (event.target as HTMLInputElement).value;
+    if (this.nameRuleTimer) clearTimeout(this.nameRuleTimer);
+    this.nameRuleTimer = setTimeout(() => this.emitNameRule(), NAME_RULE_DELAY);
+  }
+
+  private emitNameRule(): void {
+    if (this.nameRuleTimer) clearTimeout(this.nameRuleTimer);
+    this.nameRuleTimer = null;
+    this.emit('treeHide', { ...this.treeHide!, names: this.nameRuleText });
   }
 
   attached(): void {

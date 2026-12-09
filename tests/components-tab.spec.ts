@@ -130,7 +130,7 @@ describe('hiding rows by tree setting', () => {
     node('rv', 'router-view', [node('slot', 'au-slot')]),
     node('c', 'compose'),
   ])];
-  const none = { templateControllers: false, attributes: false, framework: false };
+  const none = { templateControllers: false, attributes: false, framework: false, names: '', namesOn: false };
   const shape = (items: ReturnType<typeof toTreeItems>): unknown[] => items.map((i) => (i.children.length ? [i.id, shape(i.children)] : i.id));
 
   it('hides nothing by default', () => {
@@ -145,8 +145,28 @@ describe('hiding rows by tree setting', () => {
 
   it('moves the children of hidden rows up to the nearest shown ancestor', () => {
     const items = toTreeItems(tree);
-    expect(shape(withoutRows(items, hiddenRowIds(tree, { templateControllers: true, attributes: true, framework: true })))).toEqual([['app', ['page']]]);
+    expect(shape(withoutRows(items, hiddenRowIds(tree, { ...none, templateControllers: true, attributes: true, framework: true })))).toEqual([['app', ['page']]]);
     expect(shape(withoutRows(items, hiddenRowIds(tree, { ...none, templateControllers: true })))).toEqual([['app', [['vp', [['page', ['hl']]]], ['rv', ['slot']], 'c']]]);
+  });
+
+  describe('name rule', () => {
+    const named = [node('app', 'app', [node('ux', 'ux-card', [node('u', 'user-card')]), node('w', 'user-card', [], { tag: 'ux-person' })])];
+
+    it('Rule hides and moves children up: a matching row is hidden and its child shows under its parent', () => {
+      const hidden = hiddenRowIds(named, { ...none, names: '^UX-', namesOn: true });
+      expect([...hidden]).toEqual(['ux', 'w']);
+      expect(shape(withoutRows(toTreeItems(named), hidden))).toEqual([['app', ['u']]]);
+    });
+
+    it('Rule off or invalid: no row is hidden by it', () => {
+      expect(hiddenRowIds(named, { ...none, names: '^ux-', namesOn: false }).size).toBe(0);
+      expect(hiddenRowIds(named, { ...none, names: 'ux-(', namesOn: true }).size).toBe(0);
+      expect(hiddenRowIds(named, { ...none, names: '', namesOn: true }).size).toBe(0);
+    });
+
+    it('matches the written tag as well as the registered name', () => {
+      expect([...hiddenRowIds(named, { ...none, names: 'person', namesOn: true })]).toEqual(['w']);
+    });
   });
 });
 
@@ -219,7 +239,7 @@ describe('ComponentsTab', () => {
     shell.selectedComponentKey = 'u1';
     expect(tab.shownItems[0].children.map((i) => i.id)).toEqual(['if', 'repeat']);
     expect(tab.selectionHidden).toBe(false);
-    shell.treeHide = { templateControllers: true, attributes: false, framework: false };
+    shell.treeHide = { templateControllers: true, attributes: false, framework: false, names: '', namesOn: false };
     expect(tab.shownItems[0].children.map((i) => i.id)).toEqual(['panel', 'u1', 'u2']);
     expect(tab.selectionHidden).toBe(false);
     shell.selectedComponentKey = 'repeat';
@@ -227,8 +247,8 @@ describe('ComponentsTab', () => {
   });
 
   describe('in-place tree switches', () => {
-    const all = { templateControllers: true, attributes: true, framework: true };
-    const none = { templateControllers: false, attributes: false, framework: false };
+    const all = { templateControllers: true, attributes: true, framework: true, names: '', namesOn: false };
+    const none = { templateControllers: false, attributes: false, framework: false, names: '', namesOn: false };
     let tree: any;
 
     beforeEach(async () => {
@@ -284,6 +304,21 @@ describe('ComponentsTab', () => {
       await tasksSettled();
       expect(tree.reveal.mock.calls).toEqual([['repeat']]);
       expect(tree.focusRow.mock.calls).toEqual([['repeat']]);
+    });
+
+    it('Show it: a row hidden by the name rule turns the rule off and keeps its text', () => {
+      shell.treeHide = { ...none, names: '^user-', namesOn: true };
+      shell.selectedComponentKey = 'u1';
+      expect(tab.selectionHidden).toBe(true);
+      tab.showSelection();
+      expect(shell.applySetting.mock.calls).toEqual([['treeHide', { ...none, names: '^user-', namesOn: false }]]);
+      expect(tab.selectionHidden).toBe(false);
+    });
+
+    it('Components only keeps the name rule', () => {
+      shell.treeHide = { ...none, names: '^user-', namesOn: true };
+      tab.setComponentsOnly(true);
+      expect(shell.applySetting.mock.calls).toEqual([['treeHide', { ...all, names: '^user-', namesOn: true }]]);
     });
   });
 

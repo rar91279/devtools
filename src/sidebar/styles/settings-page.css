@@ -207,3 +207,17 @@ settings-page {
 .setting-field input[aria-invalid="true"] {
   outline: 1px solid var(--danger);
 }
+
+.setting-rule {
+  flex-wrap: wrap;
+}
+
+.setting-rule input[type="text"] {
+  flex: 1 1 12ch;
+  min-width: 0;
+  font: inherit;
+}
+
+.setting-rule input[aria-invalid="true"] {
+  outline: 1px solid var(--danger);
+}

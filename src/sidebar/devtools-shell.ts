@@ -14,6 +14,7 @@ import {
   SHOW_ALL_ROWS,
   type TreeHide,
   parseTreeHide,
+  nameRulePattern,
   parseBoolean,
   readPref,
   writePref,
@@ -837,7 +838,12 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
 }
 
 function treeHideAnnouncement(hide: TreeHide): string {
-  const hidden = [hide.templateControllers && 'template controllers', hide.attributes && 'custom attributes', hide.framework && 'framework elements'].filter(Boolean);
+  const hidden = [
+    hide.templateControllers && 'template controllers',
+    hide.attributes && 'custom attributes',
+    hide.framework && 'framework elements',
+    hide.namesOn && nameRulePattern(hide.names) && `components matching ${hide.names}`,
+  ].filter(Boolean);
   return hidden.length ? `Tree rows hidden: ${hidden.join(', ')}` : 'All tree rows shown';
 }
 

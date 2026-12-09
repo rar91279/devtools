@@ -4,7 +4,7 @@ import { IAnnouncer } from '../../sidebar/announcer';
 import type { DevtoolsShell } from '../../sidebar/devtools-shell';
 import { searchable, type TreeBadge, type TreeItem, type TreeSearch, type TreeView } from '../../sidebar/components/tree-view';
 import { textMatcher } from '../../sidebar/text-match';
-import { SHOW_ALL_ROWS, type TreeHide } from '../../sidebar/preferences';
+import { SHOW_ALL_ROWS, nameRulePattern, type TreeHide } from '../../sidebar/preferences';
 import { nextMatch } from '../../sidebar/components/tree-search';
 import { ComponentNode, ComponentTreeSnapshot, ErrorEntry, type ActivationSettledPayload, type ActivationsPendingPayload, isHookCallError, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, type UpdateCountsPayload } from '../../shared/types';
 import { FRAMEWORK_ELEMENTS } from '../../shared/framework-elements';
@@ -173,17 +173,23 @@ function pendingStartsOf(nodes: ComponentNode[], out: Record<string, number | nu
   return out;
 }
 
-/** The Hide setting that would hide this row, or null when none does */
-function hideFlagOf(node: ComponentNode): keyof TreeHide | null {
-  if (node.kind === 'template-controller') return 'templateControllers';
-  if (node.kind === 'custom-attribute') return 'attributes';
-  return node.kind === 'custom-element' && FRAMEWORK_ELEMENTS.has(node.name) ? 'framework' : null;
+type HideFlag = 'templateControllers' | 'attributes' | 'framework' | 'namesOn';
+
+/** The Hide setting that hides this row, or null when none does */
+function hideFlagOf(node: ComponentNode, hide: TreeHide): HideFlag | null {
+  const kindFlag: HideFlag | null =
+    node.kind === 'template-controller' ? 'templateControllers'
+    : node.kind === 'custom-attribute' ? 'attributes'
+    : node.kind === 'custom-element' && FRAMEWORK_ELEMENTS.has(node.name) ? 'framework'
+    : null;
+  if (kindFlag && hide[kindFlag]) return kindFlag;
+  const rule = hide.namesOn ? nameRulePattern(hide.names) : null;
+  return rule && (rule.test(node.name) || (!!node.tag && rule.test(node.tag))) ? 'namesOn' : null;
 }
 
 export function hiddenRowIds(nodes: ComponentNode[], hide: TreeHide, out = new Set<string>()): Set<string> {
   for (const node of nodes) {
-    const flag = hideFlagOf(node);
-    if (flag && hide[flag]) out.add(node.componentId);
+    if (hideFlagOf(node, hide)) out.add(node.componentId);
     hiddenRowIds(node.children, hide, out);
   }
   return out;
@@ -674,7 +680,7 @@ export class ComponentsTab {
   }
 
   setComponentsOnly(on: boolean): void {
-    this.shell?.applySetting('treeHide', { templateControllers: on, attributes: on, framework: on });
+    this.shell?.applySetting('treeHide', { ...(this.shell.treeHide ?? SHOW_ALL_ROWS), templateControllers: on, attributes: on, framework: on });
   }
 
   expandAll(): void {
@@ -696,7 +702,7 @@ export class ComponentsTab {
   showSelection(): void {
     const id = this.selectedKey;
     const node = id ? findNode(this.snapshot?.apps ?? [], id) : null;
-    const flag = node ? hideFlagOf(node) : null;
+    const flag = node && this.shell ? hideFlagOf(node, this.shell.treeHide) : null;
     if (!id || !flag || !this.shell) return;
     this.shell.applySetting('treeHide', { ...this.shell.treeHide, [flag]: false });
     queueTask(() => {

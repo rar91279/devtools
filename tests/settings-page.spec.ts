@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, mock, spyOn } from 'bun:test';
+import { describe, it, expect, beforeEach, afterEach, mock, spyOn, jest } from 'bun:test';
 import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
@@ -10,6 +10,7 @@ import { PanelApp } from '@/panel/panel-app';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { defineElement } from './helpers';
 import { SHORTCUTS } from '@/shared/shortcuts';
+import { SHOW_ALL_ROWS } from '@/sidebar/preferences';
 
 const PageElement = await defineElement('settings-page', SettingsPage, 'src/sidebar/components/settings-page.html');
 
@@ -252,14 +253,17 @@ describe('shell settings', () => {
     const sidebar = create(SidebarApp);
     panel.attaching();
     sidebar.attaching();
-    expect(panel.treeHide).toEqual({ templateControllers: false, attributes: false, framework: false });
-    panel.applySetting('treeHide', { templateControllers: true, attributes: false, framework: true });
-    expect(panel.treeHide).toEqual({ templateControllers: true, attributes: false, framework: true });
-    expect(JSON.parse(localStorage.getItem('au-devtools.tree.hide')!)).toEqual({ templateControllers: true, attributes: false, framework: true });
+    expect(panel.treeHide).toEqual(SHOW_ALL_ROWS);
+    const hide = { ...SHOW_ALL_ROWS, templateControllers: true, framework: true };
+    panel.applySetting('treeHide', hide);
+    expect(panel.treeHide).toEqual(hide);
+    expect(JSON.parse(localStorage.getItem('au-devtools.tree.hide')!)).toEqual(hide);
     expect(panel.announcer.message).toBe('Tree rows hidden: template controllers, framework elements');
     window.dispatchEvent(new StorageEvent('storage', { key: 'au-devtools.tree.hide' }));
-    expect(sidebar.treeHide).toEqual({ templateControllers: true, attributes: false, framework: true });
-    panel.applySetting('treeHide', { templateControllers: false, attributes: false, framework: false });
+    expect(sidebar.treeHide).toEqual(hide);
+    panel.applySetting('treeHide', { ...SHOW_ALL_ROWS, names: '^ux-', namesOn: true });
+    expect(panel.announcer.message).toBe('Tree rows hidden: components matching ^ux-');
+    panel.applySetting('treeHide', { ...SHOW_ALL_ROWS, names: '^ux-' });
     expect(panel.announcer.message).toBe('All tree rows shown');
     panel.detaching();
     sidebar.detaching();
@@ -287,7 +291,7 @@ describe('shell settings', () => {
     localStorage.setItem('au-devtools.tree.hide', '{"templateControllers":"yes"');
     const app = create(PanelApp);
     app.attaching();
-    expect(app.treeHide).toEqual({ templateControllers: false, attributes: false, framework: false });
+    expect(app.treeHide).toEqual(SHOW_ALL_ROWS);
     app.detaching();
   });
 
@@ -601,7 +605,7 @@ describe('settings-page update highlight row', () => {
 describe('settings-page components tree group', () => {
   async function renderTree(onChange = mock()) {
     const App = class {
-      treeHide = { templateControllers: false, attributes: true, framework: false };
+      treeHide = { templateControllers: false, attributes: true, framework: false, names: '', namesOn: false };
       treeCached = false;
       onChange = onChange;
     };
@@ -629,14 +633,46 @@ describe('settings-page components tree group', () => {
       'Hide template controllers (if, repeat, with…)',
       'Hide custom attributes',
       'Hide framework elements (au-viewport, au-compose, au-slot)',
+      'Hide components whose name matches',
       'Show hidden (cached) components',
     ]);
-    expect(boxes.map((l) => l.querySelector('input')!.checked)).toEqual([false, true, false, false]);
+    expect(boxes.map((l) => l.querySelector('input')!.checked)).toEqual([false, true, false, false, false]);
     boxes[0].querySelector('input')!.click();
-    expect(onChange).toHaveBeenLastCalledWith('treeHide', { templateControllers: true, attributes: true, framework: false });
+    expect(onChange).toHaveBeenLastCalledWith('treeHide', { templateControllers: true, attributes: true, framework: false, names: '', namesOn: false });
     boxes[3].querySelector('input')!.click();
+    expect(onChange).toHaveBeenLastCalledWith('treeHide', expect.objectContaining({ namesOn: true }));
+    boxes[4].querySelector('input')!.click();
     expect(onChange).toHaveBeenLastCalledWith('treeCached', true);
     await tearDown();
+  });
+
+  it('Field and error: an invalid pattern shows the error at once, and the field is emitted 300 ms after the last key', async () => {
+    jest.useFakeTimers();
+    try {
+      const { appHost, onChange, tearDown } = await renderTree();
+      const field = group(appHost)!.querySelector<HTMLInputElement>('input[aria-label="Name pattern"]')!;
+      expect([field.type, field.placeholder, field.getAttribute('aria-describedby')]).toEqual(['text', '^ux-', null]);
+      field.value = 'ux-(';
+      field.dispatchEvent(new Event('input'));
+      await tasksSettled();
+      const error = group(appHost)!.querySelector('[role=alert]')!;
+      expect(error.textContent!.trim()).toBe('Not a valid regular expression');
+      expect([field.getAttribute('aria-describedby'), field.getAttribute('aria-invalid')]).toEqual([error.id, 'true']);
+      jest.advanceTimersByTime(300);
+      expect(onChange).toHaveBeenLastCalledWith('treeHide', expect.objectContaining({ names: 'ux-(' }));
+      onChange.mockClear();
+      field.value = 'ux-';
+      field.dispatchEvent(new Event('input'));
+      jest.advanceTimersByTime(299);
+      expect(onChange).not.toHaveBeenCalled();
+      jest.advanceTimersByTime(1);
+      expect(onChange).toHaveBeenLastCalledWith('treeHide', { templateControllers: false, attributes: true, framework: false, names: 'ux-', namesOn: false });
+      await tasksSettled();
+      expect(group(appHost)!.querySelector('[role=alert]')).toBeNull();
+      await tearDown();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
 

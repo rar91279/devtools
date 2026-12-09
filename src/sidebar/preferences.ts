@@ -18,14 +18,39 @@ export interface TreeHide {
   templateControllers: boolean;
   attributes: boolean;
   framework: boolean;
+  /** A case-insensitive regular expression for row names and written tags */
+  names: string;
+  namesOn: boolean;
 }
 
-export const SHOW_ALL_ROWS: TreeHide = { templateControllers: false, attributes: false, framework: false };
+export const SHOW_ALL_ROWS: TreeHide = { templateControllers: false, attributes: false, framework: false, names: '', namesOn: false };
+
+let nameRule: { text: string; pattern: RegExp | null } = { text: '', pattern: null };
+
+/** The rule's expression, built once per text; null when empty or invalid */
+export function nameRulePattern(text: string): RegExp | null {
+  if (nameRule.text !== text) {
+    let pattern: RegExp | null = null;
+    try {
+      pattern = text ? new RegExp(text, 'i') : null;
+    } catch {
+      /* an invalid rule hides nothing */
+    }
+    nameRule = { text, pattern };
+  }
+  return nameRule.pattern;
+}
 
 export const parseTreeHide: PrefParser<TreeHide> = (raw) => {
   try {
     const value = JSON.parse(raw);
-    return { templateControllers: value?.templateControllers === true, attributes: value?.attributes === true, framework: value?.framework === true };
+    return {
+      templateControllers: value?.templateControllers === true,
+      attributes: value?.attributes === true,
+      framework: value?.framework === true,
+      names: typeof value?.names === 'string' ? value.names : '',
+      namesOn: value?.namesOn === true,
+    };
   } catch {
     return undefined;
   }
