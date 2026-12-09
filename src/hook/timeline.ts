@@ -244,7 +244,8 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     });
   }
 
-  function spanNavigation(kind: string, msg: any): void {
+  /** Called while the track or the Navigation layer records; at a navigation's end it draws the track span and returns the duration. */
+  function spanNavigation(kind: string, msg: any): number | undefined {
     if (kind === 'navigation-start') {
       navStarts.set(msg.id, {
         start: track.now(),
@@ -252,12 +253,14 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         trigger: msg.trigger != null ? String(msg.trigger) : '',
       });
       if (navStarts.size > MAX_PENDING_NAVIGATIONS) navStarts.delete(navStarts.keys().next().value);
-      return;
+      return undefined;
     }
     const result = NAV_RESULTS[kind];
     const pending = result ? navStarts.get(msg.id) : undefined;
-    if (!pending) return;
+    if (!pending) return undefined;
     navStarts.delete(msg.id);
+    const end = track.now();
+    if (!track.on) return end - pending.start;
     const failed = result !== 'end';
     const instructions = pending.instructions || instructionsText(msg.instructions);
     const properties: Record<string, string> = {};
@@ -265,22 +268,24 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     properties.instructions = instructions;
     properties.result = result;
     const path = routerLabel(instructions, false);
-    track.span('Router', routerLabel(instructions, failed), pending.start, track.now(), {
+    track.span('Router', routerLabel(instructions, failed), pending.start, end, {
       color: failed ? 'error' : 'secondary',
       tooltip: pending.trigger ? `navigation ${path} (${pending.trigger})` : `navigation ${path}`,
       properties,
     });
+    return end - pending.start;
   }
 
   type Routed = Array<{ name: string; controller: Controller | null }>;
-  function pushNavigation(kind: string, path: string, detail: Record<string, string | number | null>, routed: Routed, payload: unknown): void {
+  function pushNavigation(kind: string, path: string, detail: Record<string, string | number | null>, routed: Routed, payload: unknown, duration?: number): void {
     detail.path = path;
     let component = {};
     if (routed.length) {
       detail.components = routed.map((entry) => entry.name).join(' > ');
       component = componentOf(routed[routed.length - 1].controller);
     }
-    push({ layer: 'navigation', t: deps.now(), title: navigationTitle(kind, path, detail), ...component, payload, detail });
+    const row = push({ layer: 'navigation', t: deps.now(), title: navigationTitle(kind, path, detail), ...component, payload, detail });
+    if (duration !== undefined) row.duration = duration;
   }
 
   function spanMessage(ea: any, channel: any): void {
@@ -303,7 +308,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       const kind = channel.slice(ROUTER_PREFIX.length);
       const msg: any = message ?? {};
       if (profiler?.on) profiler.navigation(kind, msg.id, routerLabel(instructionsText(msg.instructions), false), msg.error);
-      if (track.on) spanNavigation(kind, msg);
+      const duration = track.on || rec.nav ? spanNavigation(kind, msg) : undefined;
       if (!rec.nav) return;
       pageLoadPushed = true;
       const detail: Record<string, string | number | null> = {};
@@ -318,7 +323,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       }
       const path = rootedPath(redirect ? redirect.to : instructionsText(msg.instructions));
       const routed = kind === 'navigation-end' ? routedComponents(deps.getAppRecords(), deps.getByName) : [];
-      pushNavigation(kind, path, detail, routed, deps.sanitize(message));
+      pushNavigation(kind, path, detail, routed, deps.sanitize(message), duration);
       return;
     }
     if (track.on) spanMessage(ea, channel);
@@ -343,6 +348,8 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         if (row) row.detail!.error = errorOf(error);
         throw error;
       } finally {
+        // The stream posts rows in a later task, so this still goes out with the row
+        if (row) row.duration = deps.now() - row.t;
         if (tracking) spanEvent(this, event, start, owner);
       }
     };

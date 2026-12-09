@@ -515,6 +515,53 @@ function setupV1Router() {
   return { ...s, router, instruction, navigate, userDetail };
 }
 
+describe('timeline recorder: durations', () => {
+  it('Event handler duration: the row carries how long the handler ran, also when it throws', () => {
+    const s = setup();
+    s.record(['events']);
+    s.binding.handler = () => s.tick(3);
+    s.binding.handleEvent(click());
+    s.binding.handler = () => {
+      s.tick(7);
+      throw new Error('failed');
+    };
+    expect(() => s.binding.handleEvent(click())).toThrow('failed');
+    expect(s.rows().map((row) => row.duration)).toEqual([3, 7]);
+  });
+
+  it('Not recording: reads no clock for a handled event', () => {
+    const s = setup();
+    s.record(['events']);
+    s.timeline.configure({ recording: false });
+    (s.deps.now as any).mockClear();
+    s.binding.handleEvent(click());
+    expect(s.deps.now).not.toHaveBeenCalled();
+  });
+
+  it('Navigation duration: the end row carries the time from start to end, the start row none', () => {
+    const s = setup();
+    s.record(['navigation']);
+    s.ea.publish('au:router:navigation-start', { id: 1, instructions: 'users/1' });
+    s.tick(60);
+    s.ea.publish('au:router:navigation-end', { id: 1, instructions: 'users/1' });
+    s.ea.publish('au:router:navigation-start', { id: 2, instructions: 'fail' });
+    s.tick(5);
+    s.ea.publish('au:router:navigation-error', { id: 2, instructions: 'fail', error: new Error('no') });
+    expect(s.rows().map((row) => row.duration)).toEqual([undefined, 60, undefined, 5]);
+  });
+
+  it('Aurelia 1 navigation duration: processing to success', () => {
+    const s = setupV1Router();
+    s.record(['navigation']);
+    const requested = s.instruction('users/1');
+    s.ea.publish('router:navigation:processing', { instruction: requested });
+    s.tick(40);
+    s.router.currentInstruction = requested;
+    s.ea.publish('router:navigation:success', { instruction: requested, result: { completed: true } });
+    expect(s.rows().map((row) => row.duration)).toEqual([undefined, 40]);
+  });
+});
+
 describe('timeline recorder: Aurelia 1 navigation rows', () => {
   it('titles the router navigation like Aurelia 2 and records no router:navigation message rows', () => {
     const s = setupV1Router();

@@ -19,8 +19,8 @@ export interface V1TimelineContext {
   rec: { nav: boolean };
   track: PerformanceTrack;
   push: (row: Row) => TimelineRow;
-  pushNavigation: (kind: string, path: string, detail: Record<string, string | number | null>, routed: Routed, payload: unknown) => void;
-  spanNavigation: (kind: string, msg: any) => void;
+  pushNavigation: (kind: string, path: string, detail: Record<string, string | number | null>, routed: Routed, payload: unknown, duration?: number) => void;
+  spanNavigation: (kind: string, msg: any) => number | undefined;
   spanLifecycle: (controller: Controller, hook: 'activate' | 'deactivate', start: number) => void;
   eventWrapper: (ownerOf: (binding: object) => Controller | undefined) => Wrapper;
   /** Called on the first navigation row, so the page load row is not pushed after it. */
@@ -86,7 +86,7 @@ export function createV1Timeline(ctx: V1TimelineContext): V1Timeline {
     if (!event) return;
     const kind = event.channel.slice(ROUTER_PREFIX.length);
     if (profiler?.on) profiler.navigation(kind, event.id, routerLabel(event.instructions, false), event.error);
-    if (track.on) ctx.spanNavigation(kind, event);
+    const duration = track.on || rec.nav ? ctx.spanNavigation(kind, event) : undefined;
     if (!rec.nav) return;
     ctx.onNavigationRow();
     const detail: Record<string, string | number | null> = { instructions: event.instructions };
@@ -96,7 +96,7 @@ export function createV1Timeline(ctx: V1TimelineContext): V1Timeline {
     if (event.redirectedFrom) detail.redirectedFrom = event.redirectedFrom;
     const root = deps.getAppRecords().find((r) => r.version === 1)?.aurelia?.root;
     const routed = kind === 'navigation-end' ? v1RoutedComponents(root, args?.instruction?.router?.currentInstruction ?? args?.instruction) : [];
-    ctx.pushNavigation(kind, rootedPath(event.instructions), detail, routed, deps.sanitize(event));
+    ctx.pushNavigation(kind, rootedPath(event.instructions), detail, routed, deps.sanitize(event), duration);
   }
 
   // Found by shape: the Listener class name is mangled in app bundles; callSource stays unwrapped, so one dispatch gives one row
