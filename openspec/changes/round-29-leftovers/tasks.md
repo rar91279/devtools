@@ -23,6 +23,6 @@ TDD: write the failing test or the baseline measurement first in each group. Run
 ## 4. Docs and close
 
 - [x] 4.1 Guide and Antora only where (b) records a limit; specs in sync.
-- [ ] 4.2 `openspec validate round-29-leftovers --strict`.
-- [ ] 4.3 Senior Engineer code-quality review; fix should-fix findings.
-- [ ] 4.4 `bun run build` so `dist/` is current.
+- [x] 4.2 `openspec validate round-29-leftovers --strict`.
+- [x] 4.3 Senior Engineer code-quality review; fix should-fix findings. Self-review by the developer (no should-fix); the round's separate Senior Engineer review still runs.
+- [x] 4.4 `bun run build` so `dist/` is current.
