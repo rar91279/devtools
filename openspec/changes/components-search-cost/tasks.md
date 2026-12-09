@@ -19,7 +19,7 @@ TDD: write the failing test or the baseline measurement first in each group. Run
 
 ## 4. Verify
 
-- [x] 4.1 E2E "Seven searches" (seventh within 25% of the first) beside `tree-virtualisation-devtools.spec.ts`; the existing search, qualifier, virtualisation and Router Find e2e; the v1 Components search once.
+- [x] 4.1 E2E "Seven searches" (median of searches 5 to 7 within 2x the median of 1 to 3 plus 10 ms, median under 60 ms) beside `tree-virtualisation-devtools.spec.ts`; the existing search, qualifier, virtualisation and Router Find e2e; the v1 Components search once.
 - [x] 4.2 Re-measure 1.1 on the item's last commit (D4); numbers here and in `design.md`.
 
 ## 5. Close

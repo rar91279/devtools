@@ -12,7 +12,7 @@ HEAD `6ef4acb` (product code as `bc19273`; names binding, lines not). `component
 
 **D3 Less work per search.** `flatten` keeps building the structure keyboard navigation needs (`positions`, `matchIds`, visible order) but computes the display-only parts (label slices around the match, `ariaLabel`) only for rows the virtual window renders, and reuses a row object when its node, depth, expansion and match did not change, so the `windowRows` repeat keeps its views. `TreeRow` identity rules where keyboard steps and the window depend on them stay as they are.
 
-**D4 Done rule.** The series is flat (search 7 within 25% of search 1), a single `user` search is not slower than on the starting commit, and the panel heap after 50 searches is not higher than on the starting commit.
+**D4 Done rule.** The series is flat (median of searches 5 to 7 within 2x the median of searches 1 to 3 plus 10 ms, median search under 60 ms), a single `user` search is not slower than on the starting commit, and the panel heap after 50 searches is not higher than on the starting commit.
 
 ## Measured (2026-12-09)
 

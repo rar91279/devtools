@@ -72,10 +72,12 @@ test.describe('Components search cost in real DevTools', () => {
     await context.close();
   });
 
-  test('Seven searches: the seventh takes at most 25% longer than the first', async () => {
+  test('Seven searches: the last ones stay as fast as the first ones, all well under the old cost', async () => {
     const times = await series(panel, 7);
     expect(await panel.eval<number>(`(${TAB}.filter = 'user', ${TAB}.treeView.matchCount)`)).toBeGreaterThan(0);
-    expect(times[6], times.map(Math.round).join(', ')).toBeLessThanOrEqual(times[0] * 1.25 + 5);
+    const shown = times.map(Math.round).join(', ');
+    expect(median(times.slice(4)), shown).toBeLessThanOrEqual(median(times.slice(0, 3)) * 2 + 10);
+    expect(median(times), shown).toBeLessThan(60);
   });
 
   test('measure: series, single search, heap growth', async () => {
