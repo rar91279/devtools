@@ -57,6 +57,18 @@ export function builtVersion(): string {
   return manifest.version_name ?? manifest.version;
 }
 
+/** Windows can report EBUSY while Chrome still holds DevToolsActivePort open for writing. */
+async function readActivePort(userDataDir: string): Promise<string> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return fs.readFileSync(path.join(userDataDir, 'DevToolsActivePort'), 'utf8').split('\n')[0];
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EBUSY' || attempt >= 20) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+  }
+}
+
 /** `preferences` is written to the profile's Default/Preferences before Chrome starts (e.g. devtools.file_system_paths). */
 export async function launchWithDevTools(options: { preferences?: Record<string, unknown> } = {}) {
   const extensionPath = path.join(__dirname, '..', '..', 'dist');
@@ -86,8 +98,7 @@ export async function launchWithDevTools(options: { preferences?: Record<string,
       /* Chrome may still hold a file; the OS temp cleanup gets it later */
     }
   };
-  const port = fs.readFileSync(path.join(userDataDir, 'DevToolsActivePort'), 'utf8').split('\n')[0];
-  return { context, port };
+  return { context, port: await readActivePort(userDataDir) };
 }
 
 export async function frontend(port: string): Promise<Cdp> {
