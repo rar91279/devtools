@@ -10,3 +10,7 @@ On Aurelia 2, Check match SHALL name every level of an open child route the way 
 #### Scenario: Closed parent [e2e]
 - **WHEN** the v2 fixture is on `/about` and the user checks `/reports/q2`
 - **THEN** the line reads "Matches reports · open reports to check q2"
+
+#### Scenario: Child level error [unit]
+- **WHEN** the child level of a route test carries `error: 'boom'` for the rest `q2` of `reports`
+- **THEN** the line reads "Matches reports · reports could not check q2: boom"

@@ -1259,11 +1259,13 @@ state (Aurelia 1).
   **Check match** (or Shift+Enter in the field) shows which route the path matches,
   without navigating: "Matches users/:id · id = 2 · query tab = info",
   "Redirects to /users/1" or "No route matches /foo". A path into a child
-  router names every level: "Matches reports/:quarter · quarter = q1". The
-  child router can only be asked while its route is open, so from another
-  page the line reads "Matches reports · open reports to check q1"; a route
-  without child routes says "Matches about · x is ignored: about has no child
-  routes". The deepest matched route is selected in Routes.
+  route names every level, on Aurelia 1 and Aurelia 2: "Matches
+  reports/:quarter · quarter = q1". Child routes can only be asked while
+  their parent route is open, so from another page the line reads "Matches
+  reports · open reports to check q1"; a route without child routes says
+  "Matches about · x is ignored: about has no child routes". If a child route
+  cannot check its part of the path, the line says why. The deepest matched
+  route is selected in Routes.
   **Use in Navigate** in the route detail (or Alt+Enter or a double-click on a route)
   copies the selected route's path into the field without navigating.
 - **Routes** shows the configured route tree, each route by its full path

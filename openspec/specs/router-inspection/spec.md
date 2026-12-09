@@ -295,15 +295,30 @@ On Aurelia 1, a route SHALL also be active when `currentInstruction.config` is i
 - **THEN** `reports` is active with an active nested `:quarter` row whose params are `quarter = q1`
 
 ### Requirement: Child routes in the route test
-`testRoute` SHALL return `child` with the active child router's answer for the rest of the path on Aurelia 1, using only the recognizers, and `rest` with the unchecked rest when no child router could check it (Aurelia 1 route not open or without a child router; Aurelia 2 recognizer residue). It SHALL NOT call `navigate`, `load` or `_createNavigationInstruction` on any router.
+`testRoute` SHALL return `child` with the open child's answer for the rest of the path, level by level, from recognizers only (Aurelia 1: the active child router; Aurelia 2: the open route node's child config context), and `rest` when no child could check it. It SHALL NOT navigate, load, or create a router or context.
 
 #### Scenario: Nested match [unit]
 - **WHEN** `testRoute('reports/q1')` runs with `reports` active and a viewport child router whose recognizer matches `:quarter`
 - **THEN** it returns `{ route: 'reports', params: {}, query: {}, child: { route: ':quarter', params: { quarter: 'q1' }, query: {} } }` and no `navigate` is called
 
+#### Scenario: Aurelia 2 nested match [unit]
+- **WHEN** `testRoute('reports/q2')` runs on an Aurelia 2 router whose open node `reports` has a child config context recognising `:quarter`
+- **THEN** it returns `child { route: ':quarter', params: { quarter: 'q2' } }` and no `load` is called
+
 #### Scenario: Rest [unit]
-- **WHEN** `reports` is not active, or is active without a child router, or on Aurelia 2 `users/2/posts` leaves the residue `posts`
-- **THEN** the result has `rest: 'q1'` (or `rest: 'posts'`) and no `child`
+- **WHEN** `reports` is not active, or is active without child routes, on either version
+- **THEN** the result has `rest: 'q1'` and no `child`
+
+#### Scenario: Child redirect and error [unit]
+- **WHEN** the Aurelia 2 child context recognises a redirect, or its `recognize` throws
+- **THEN** the child level has `redirectTo`, or the error, and the call does not throw
+
+### Requirement: Aurelia 2 route paths without the residue suffix
+The Aurelia 2 Router snapshot SHALL name an active route by its configured path without the `/*$$residue` suffix the router adds to routes with child routes, in `id`, `path` and `finalPath`.
+
+#### Scenario: Parent of a child route [unit]
+- **WHEN** the active route node's path is `users/:id/*$$residue`
+- **THEN** the snapshot node has `id: '//users/:id'`, `path: 'users/:id'` and stays the only active `users/:id` row
 
 ### Requirement: Aurelia 1 component id on active routes
 On Aurelia 1, every active route node whose viewport instruction has a controller SHALL carry `componentId`, the `aui-N` id of that controller from the shared instance registry, on the app router and on child routers. Inactive nodes SHALL carry none.

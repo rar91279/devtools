@@ -1,3 +1,12 @@
+## ADDED Requirements
+
+### Requirement: Aurelia 2 route paths without the residue suffix
+The Aurelia 2 Router snapshot SHALL name an active route by its configured path without the `/*$$residue` suffix the router adds to routes with child routes, in `id`, `path` and `finalPath`.
+
+#### Scenario: Parent of a child route [unit]
+- **WHEN** the active route node's path is `users/:id/*$$residue`
+- **THEN** the snapshot node has `id: '//users/:id'`, `path: 'users/:id'` and stays the only active `users/:id` row
+
 ## MODIFIED Requirements
 
 ### Requirement: Child routes in the route test
