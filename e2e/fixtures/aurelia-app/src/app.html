@@ -1,3 +1,4 @@
+<import from="./components/role-chip" as="team-chip"></import>
 <div id="app-root">
   <header class="intro card">
     <h1>${message}</h1>
@@ -125,7 +126,8 @@
   </section>
   <section if.bind="branches" class="branches card">
     <h2>Switch and promise branches</h2>
-    <p class="hint"><code>?branches</code>: <b>Next case</b> moves the <code>switch</code> from <code>first</code> to <code>second</code>, <b>Resolve branch</b> settles the <code>promise</code>. With Settings &rsaquo; <b>Show hidden (cached) components</b> on, the <code>role-chip</code> of the case or branch that is no longer shown stays as a muted cached row.</p>
+    <p class="hint"><code>?branches</code>: <b>Next case</b> moves the <code>switch</code> from <code>first</code> to <code>second</code>, <b>Resolve branch</b> settles the <code>promise</code>. With Settings &rsaquo; <b>Show hidden (cached) components</b> on, the <code>role-chip</code> of the case or branch that is no longer shown stays as a muted cached row. The <code>team-chip</code> is a <code>role-chip</code> imported under another name, so its tree row reads <code>team-chip (role-chip)</code>.</p>
+    <team-chip class="aliased-chip" label="written as team-chip"></team-chip>
     <button type="button" class="next-case-btn" click.trigger="nextCase()">Next case</button>
     <button type="button" class="resolve-branch-btn" click.trigger="resolveBranch()">Resolve branch</button>
     <div switch.bind="branchCase">
