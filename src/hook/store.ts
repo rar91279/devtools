@@ -176,8 +176,9 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
   function push(entry: Entry, action: unknown, state: unknown, origin?: OriginFields): StoreActionRecord & Kept {
     const { json, value } = copy(state);
     const from = entry.records.find((r) => r.index === entry.current);
-    const record: Kept = { store: entry.name, index: entry.next++, t: now(), action: copy(action).value, json, ...origin };
-    if (entry.pin) record.pinned = pinnedPreview(value, entry.pin);
+    // pinned always sits in the literal, so pinning adds no record shape to the per-push scans over the buffer
+    const pinned = entry.pin ? pinnedPreview(value, entry.pin) : undefined;
+    const record: Kept = { store: entry.name, index: entry.next++, t: now(), action: copy(action).value, json, pinned, ...origin };
     if (from) {
       record.prev = from.index;
       if (from.json === json) record.changes = 0;
@@ -419,7 +420,7 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
       if (path !== null && !(Array.isArray(path) && path.every((key) => typeof key === 'string' || typeof key === 'number'))) return { error: 'The path must be a list of keys' };
       entry.pin = path && [...path];
       for (const record of entry.records) {
-        if (!path) delete record.pinned;
+        if (!path) record.pinned = undefined;
         else record.pinned = record.stateDropped ? null : pinnedPreview(keptState(entry, record), path);
       }
       return { ok: true };

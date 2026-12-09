@@ -1081,7 +1081,7 @@ describe('pinned state path', () => {
     const { store, snapshot } = setupV1();
     snapshot();
     store.dispatch(increment, 1);
-    expect('pinned' in last(snapshot())).toBe(false);
+    expect(last(snapshot()).pinned).toBeUndefined();
   });
 
   it('reads the pinned path from the copy, so a getter in the page state runs no more often than without a pin', () => {
@@ -1124,7 +1124,7 @@ describe('pinned state path', () => {
     expect(inspector.storePin('default', null)).toEqual({ ok: true });
     store.dispatch(increment, 1);
     const snap = snapshot();
-    expect(snap.actions.some((a) => 'pinned' in a)).toBe(false);
+    expect(snap.actions.some((a) => a.pinned !== undefined)).toBe(false);
     expect(snap.pin).toBeUndefined();
   });
 
