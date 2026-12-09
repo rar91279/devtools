@@ -103,7 +103,8 @@ function describeTest(result: RouteTestResult, path: string, open: boolean): str
   const params = matched.flatMap((level) => Object.entries(level.params).map(([key, value]) => `${key} = ${value}`));
   const query = Object.entries(result.query).map(([key, value]) => `query ${key} = ${value}`);
   const note =
-    last.route === null ? `no route in ${name} matches ${unmatched}`
+    last.error != null ? `${name} could not check ${unmatched}: ${last.error}`
+    : last.route === null ? `no route in ${name} matches ${unmatched}`
     : last.rest == null ? null
     : open ? `${last.rest} is ignored: ${name} has no child routes`
     : `open ${name} to check ${last.rest}`;

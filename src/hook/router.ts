@@ -418,10 +418,9 @@ export function load(router: Router, path: unknown): boolean | HookCallError {
   }
 }
 
-// @aurelia/router: the root RouteConfigContext's recognize() (older builds: the RouteContext itself); it only reads the recognizer
-function testV2(router: Router, path: string, query: Record<string, string>): RouteTestResult {
-  const root = router.routeTree.root.context;
-  const context = root.routeConfigContext ?? root;
+// @aurelia/router: a RouteConfigContext's recognize() (older builds: the RouteContext itself); it only reads the recognizer
+function testV2(node: any, path: string, query: Record<string, string>): RouteTestResult {
+  const context = node.context.routeConfigContext ?? node.context;
   const result = context.recognize(path);
   const recognized = Array.isArray(result) ? result[0] : result;
   const endpoint = recognized?.route?.endpoint?.route;
@@ -434,7 +433,15 @@ function testV2(router: Router, path: string, query: Record<string, string>): Ro
   const { $$residue: _residue, ...params } = recognized.route.params ?? {};
   const redirectTo = endpoint.handler?.redirectTo;
   const rest = recognized.residue;
-  return { route, params: stringRecord(params), query, ...(redirectTo != null ? { redirectTo: String(redirectTo) } : {}), ...(rest ? { rest: String(rest) } : {}) };
+  const level: RouteTestResult = { route, params: stringRecord(params), query, ...(redirectTo != null ? { redirectTo: String(redirectTo) } : {}), ...(rest ? { rest: String(rest) } : {}) };
+  // Only an open route node has a child config context; the rest of a closed route stays unchecked, as on Aurelia 1
+  const open = rest ? (node.children ?? []).find((child: any) => String(child.path ?? '').replace(/^\/+/, '') === route && child.context) : undefined;
+  if (!open) return level;
+  try {
+    return { ...level, child: testV2(open, String(rest), {}) };
+  } catch (error) {
+    return { ...level, child: { route: null, params: {}, query: {}, error: errorOf(error) } };
+  }
 }
 
 // aurelia-router has no public recognize; _createNavigationInstruction reads these two recognizers the same way
@@ -461,7 +468,7 @@ export function testRoute(records: AppRecord[], path: unknown): RouteTestResult 
     const [bare, search = ''] = path.trim().replace(/#.*$/, '').split('?');
     const query = Object.fromEntries(new URLSearchParams(search));
     const relative = bare.replace(/^\/+/, '');
-    return isV1Router(found.router) ? testV1(found.router, relative, query) : testV2(found.router, relative, query);
+    return isV1Router(found.router) ? testV1(found.router, relative, query) : testV2(found.router.routeTree.root, relative, query);
   } catch (error) {
     return { error: errorOf(error) };
   }

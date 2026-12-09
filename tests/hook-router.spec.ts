@@ -1074,6 +1074,43 @@ describe('testRoute', () => {
     expect(testRoute([record], 'reports/q1')).toEqual({ route: 'reports', params: {}, query: {}, rest: 'q1' });
   });
 
+  // @aurelia/router: the open reports node's RouteContext holds the child RouteConfigContext with the :quarter recognizer
+  function v2Nested(childRecognize: (path: string) => any = (path) => (/^q\d$/.test(path) ? [{ route: { endpoint: { route: { path: ':quarter', handler: {} } }, params: { quarter: path } }, residue: null }] : null)) {
+    const recognize = mock((path: string) => {
+      if (path === 'reports') return [{ route: { endpoint: { route: { path: 'reports', handler: {} } }, params: {} }, residue: null }];
+      if (path.startsWith('reports/')) return [{ route: { endpoint: { route: { path: 'reports/*$$residue', handler: {} } }, params: { $$residue: path.slice(8) } }, residue: path.slice(8) }];
+      return null;
+    });
+    const child = { recognize: mock(childRecognize), config: {} };
+    const reports = { path: 'reports', context: { routeConfigContext: child }, children: [] };
+    const router = { routeTree: { root: { context: { routeConfigContext: { recognize, config: {} } }, children: [reports] } }, load: mock() };
+    return { router, child, reports, record: v2(fakeContainer([[IRouter, router]])) };
+  }
+
+  it('asks the open v2 route node for the rest of the path without loading', () => {
+    const { record, router, child } = v2Nested();
+    expect(testRoute([record], '/reports/q2')).toEqual({ route: 'reports', params: {}, query: {}, rest: 'q2', child: { route: ':quarter', params: { quarter: 'q2' }, query: {} } });
+    expect(testRoute([record], '/reports/q9x')).toEqual({ route: 'reports', params: {}, query: {}, rest: 'q9x', child: { route: null, params: {}, query: {} } });
+    expect(child.recognize).toHaveBeenCalledWith('q2');
+    expect(router.load).not.toHaveBeenCalled();
+  });
+
+  it('leaves the rest unchecked when the v2 route is not open', () => {
+    const { record, router, child } = v2Nested();
+    router.routeTree.root.children = [];
+    expect(testRoute([record], 'reports/q2')).toEqual({ route: 'reports', params: {}, query: {}, rest: 'q2' });
+    expect(child.recognize).not.toHaveBeenCalled();
+  });
+
+  it('reports a redirect and an error of the v2 child level without throwing', () => {
+    const redirect = v2Nested(() => [{ route: { endpoint: { route: { path: 'old', handler: { redirectTo: 'q4' } } }, params: {} }, residue: null }]);
+    expect(testRoute([redirect.record], 'reports/old')).toEqual({ route: 'reports', params: {}, query: {}, rest: 'old', child: { route: 'old', params: {}, query: {}, redirectTo: 'q4' } });
+    const failing = v2Nested(() => {
+      throw new Error('boom');
+    });
+    expect(testRoute([failing.record], 'reports/q2')).toEqual({ route: 'reports', params: {}, query: {}, rest: 'q2', child: { route: null, params: {}, query: {}, error: 'boom' } });
+  });
+
   it('rejects an empty path and a page without a router', () => {
     expect(testRoute([v2Fixture().record], '  ')).toEqual({ error: 'Path must be a non-empty string' });
     expect(testRoute([v2(fakeContainer([]))], '/a')).toEqual({ error: 'No router found' });

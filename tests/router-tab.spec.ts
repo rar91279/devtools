@@ -326,6 +326,7 @@ describe('RouterTab view model', () => {
       ['/users/2/old', { route: 'users/:id', params: { id: '2' }, query: {}, child: { route: 'old', params: {}, query: {}, redirectTo: 'q4' } }],
       ['/reports/missing', { route: 'reports/:quarter?', params: {}, query: {}, rest: 'missing', child: { route: null, params: {}, query: {} } }],
       ['/reports/old', { route: 'reports/:quarter?', params: {}, query: {}, rest: 'old', child: { route: 'old', params: {}, query: {}, redirectTo: 'summary' } }],
+      ['/reports/q2', { route: 'reports', params: {}, query: {}, rest: 'q2', child: { route: null, params: {}, query: {}, error: 'boom' } }],
     ];
     const testRoute = mock(async (path: string) => cases.find(([p]) => p === path)![1]);
     Object.assign(host, { testRoute });
@@ -344,6 +345,7 @@ describe('RouterTab view model', () => {
       'Redirects to /users/2/q4',
       'Matches reports/:quarter? · no route in reports/:quarter? matches missing',
       'Redirects to /reports/summary',
+      'Matches reports · reports could not check q2: boom',
     ]);
   });
 
