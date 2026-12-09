@@ -26,5 +26,5 @@ TDD: write the failing test or the baseline measurement first in each group. Run
 - [x] 5.1 Guide Settings ("Components tree") and Components, Antora `settings.adoc`; the Settings docs screenshot with the rule.
 - [x] 5.2 Re-measure 1.1 with a rule matching 100 rows and with none; numbers here. See design Results: within noise, faster with a rule that hides rows (1,000 rows, as no fixture names exactly 100).
 - [x] 5.3 `openspec validate tree-name-rules --strict`.
-- [ ] 5.4 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 5.4 Senior Engineer code-quality review; fix should-fix findings. Changes asked, fixed in `86202f02` (Show it clears every setting hiding the row).
 - [x] 5.5 `bun run build` so `dist/` is current.
