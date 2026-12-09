@@ -27,5 +27,5 @@ TDD: write the failing test or the baseline measurement first in each group. Run
 - [x] 5.1 Guide Store ("Keep on reload"), Antora `store.adoc`; one docs screenshot of the log with a divider.
 - [x] 5.2 Re-measure 1.1 with the option off and on; numbers here. Off 13.1 MB, on 13.5 MB (see design Results).
 - [x] 5.3 `openspec validate store-keep-log-on-reload --strict`.
-- [ ] 5.4 Senior Engineer code-quality review; fix should-fix findings.
-- [ ] 5.5 `bun run build` so `dist/` is current.
+- [x] 5.4 Senior Engineer code-quality review; fix should-fix findings. Changes asked, fixed in `b90f1b0b` (bound kept states, recover a trimmed earlier selection).
+- [x] 5.5 `bun run build` so `dist/` is current. Done in the round 30 QA build.
