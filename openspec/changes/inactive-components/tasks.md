@@ -1,0 +1,31 @@
+# Tasks
+
+TDD: write the failing test or the baseline measurement first in each group. Run the touched spec files with `bun test <files>` and `bun run lint` (zero warnings) at the end of each group; QA runs the full suite. E2E headless, never `HEADED`, never ports 4180/4181; rebuild a changed fixture (`dist` and `dist-prod` for v2) before e2e. Never assert DOM elements with `toBe`/`toEqual`; compare ids, names, attributes and numbers. The pre-hook stays byte-identical (3753 bytes). Aurelia 1 specs three times.
+
+## 1. Baseline
+
+- [ ] 1.1 Tree read time on `?many=1000` on the starting commit (Measurement in `design.md`); numbers here.
+
+## 2. Hook, Aurelia 1 first
+
+- [ ] 2.1 Failing unit tests "Aurelia 1 cached if", "Aurelia 1 without cache", "Option off", "Ids walk unchanged".
+- [ ] 2.2 `walkV1` and `buildV1Tree` with the cached option (D2); `ComponentNode.inactive`; the snapshot call takes the option.
+- [ ] 2.3 Failing unit test "Aurelia 2 else showing", plus stubs for a `Case.view` and a promise branch view; then `walk` and `buildTree` with the option.
+
+## 3. Panel
+
+- [ ] 3.1 Failing unit tests "Default and stored", "Muted row", "Only cached rows", "Read-only cached component".
+- [ ] 3.2 The setting (D1), the badge and row class (D3), `is:cached` (D5), the inspector note and read-only mode (D4); muted style in `component-tree.css` with existing tokens, checked in both themes.
+
+## 4. E2E
+
+- [ ] 4.1 "Aurelia 1 toggled panel"; three times.
+- [ ] 4.2 "Aurelia 2 toggled panel and no cache".
+
+## 5. Docs and close
+
+- [ ] 5.1 Guide Components and Settings "Components tree", Antora `components.adoc`; one docs screenshot with a cached row.
+- [ ] 5.2 Re-measure 1.1 with the setting off and on; numbers here.
+- [ ] 5.3 `openspec validate inactive-components --strict`.
+- [ ] 5.4 Senior Engineer code-quality review; fix should-fix findings.
+- [ ] 5.5 `bun run build` so `dist/` is current.
