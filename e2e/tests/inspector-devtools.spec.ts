@@ -182,7 +182,7 @@ test.describe('Components inspector in real DevTools', () => {
     });
   }
 
-  const DEFINITION_ROWS = `[...document.querySelectorAll(${js(`${INSPECTOR} .definition-row`)})].map((r) => r.textContent.replace(/\\s+/g, ' ').trim())`;
+  const DEFINITION_ROWS = `[...document.querySelectorAll(${js(`${INSPECTOR} .definition-row:not(.template-file-row)`)})].map((r) => r.textContent.replace(/\\s+/g, ' ').trim())`;
   async function definition(panel: Cdp, name: string) {
     await select(panel, name);
     await panel.eval(openInternals(INSPECTOR));

@@ -183,6 +183,17 @@ test.describe('Open in editor in real DevTools', () => {
     panel.close();
   });
 
+  test('Open template in editor opens user-card.html at line 1, not the build name user-card.$au.ts', async () => {
+    const panel = await openPanel(context, port, 'http://localhost:4174/', (app) => expect(app.locator('user-card').first()).toBeVisible());
+    await useCustomEditor(panel);
+    await selectComponent(panel, 'user-card');
+    await expect.poll(() => panel.eval<boolean>(`!!${MENU_ITEM('Open template in editor')}`), { timeout: 10000 }).toBe(true);
+    await panel.eval(`(${MENU_ITEM('Open template in editor')}.click(), true)`);
+    await expect.poll(() => opened.map((url) => url.searchParams.get('file')), { timeout: 10000 }).toEqual(['src/components/user-card.html']);
+    expect(opened[0].searchParams.get('line')).toBe('1');
+    panel.close();
+  });
+
   // Records the editor link and still calls the real window.open; whether Chrome hands it to an installed
   // editor depends on the machine, so the outcome may be opened, copied or failed, but the link must be right
   for (const [preset, name, scheme] of [['vscode', 'VS Code', 'vscode'], ['zed', 'Zed', 'zed']] as const) {
