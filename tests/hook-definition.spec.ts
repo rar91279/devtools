@@ -100,6 +100,12 @@ describe('definitionInfo', () => {
     expect(definitionInfo({ behavior: { elementName: 'card' }, view: { resources: own } })?.dependencies).toEqual(['highlight']);
   });
 
+  it('Dependencies by used name: lists a require as by the name the view uses', () => {
+    const highlight = { attributeName: 'highlight', aliases: ['hl'] };
+    const own = { parent: {}, elements: { 'person-card': { elementName: 'user-card' } }, attributes: { hl: highlight, highlight }, valueConverters: {}, bindingBehaviors: {} };
+    expect(definitionInfo({ behavior: { elementName: 'about-page' }, view: { resources: own } })?.dependencies).toEqual(['person-card (user-card)', 'highlight']);
+  });
+
   it('reports the Aurelia 1 class from behavior.target or the view-model', () => {
     class Counter {}
     expect(definitionInfo({ behavior: { elementName: 'counter', target: Counter } })?.hasType).toBe(true);

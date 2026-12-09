@@ -26,7 +26,9 @@ function v1Dependencies(controller: Controller): string[] | null {
     const own = new Map<unknown, string>();
     for (const name in map) {
       const entry = map[name];
-      if (entry !== controller.behavior && !own.has(entry)) own.set(entry, entry?.elementName ?? entry?.attributeName ?? name);
+      if (entry === controller.behavior || own.has(entry)) continue;
+      const canonical = entry?.elementName ?? entry?.attributeName ?? name;
+      own.set(entry, name === canonical || v1Aliases(entry).includes(name) ? canonical : `${name} (${canonical})`);
     }
     return [...own.values()];
   });

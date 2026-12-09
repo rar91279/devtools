@@ -1,5 +1,5 @@
 import type { AureliaComponentTreeNode, ComponentNode, ComponentTreeSnapshot, HookCallError, TreeChangedPayload } from '../shared/types';
-import { componentName } from './v1';
+import { componentName, v1HostTag, v2HostTag } from './v1';
 
 // Public Aurelia 2 controller API only (architecture §1.4): children, viewModel, definition, vmKind, host, location, isActive, parent
 type Controller = any;
@@ -146,6 +146,8 @@ export function collectTree(roots: Controller[], getId: (c: Controller) => strin
       children: [],
     };
     if (inactive) node.inactive = inactive;
+    const tag = v2HostTag(controller);
+    if (tag) node.tag = tag;
     const branch = branchOf(controller);
     if (branch) {
       node.branch = branch;
@@ -277,6 +279,8 @@ export function buildV1Tree(roots: Controller[], getId: (c: Controller) => strin
       children: [],
     };
     if (inactive) node.inactive = true;
+    const tag = v1HostTag(controller);
+    if (tag) node.tag = tag;
     nodes.set(controller, node);
     (parent ? nodes.get(parent)!.children : apps).push(node);
   }

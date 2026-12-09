@@ -1,5 +1,6 @@
 import { modeName, parentBinding, type DataFlowDeps } from './reactivity';
 import { innermostViewHolding } from './tree';
+import { v1HostTag, v2HostTag } from './v1';
 import { FRAMEWORK_ELEMENTS } from '../shared/framework-elements';
 
 export function detectControllerVersion(controller) {
@@ -248,6 +249,8 @@ export function createComponentInfo({ convertObjectToDebugInfo, dataFlowDeps, de
       annotateBindingModes(controller, info.bindables);
       const declaring = declaringComponent(controller);
       if (declaring) info.declaredIn = { componentId: getInstanceId(declaring), name: declaring.definition.name };
+      const tag = controller.behavior ? v1HostTag(controller) : v2HostTag(controller);
+      if (tag) info.tag = tag;
     }
     return info;
   }

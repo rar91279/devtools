@@ -54,6 +54,8 @@ export interface IControllerInfo {
   controller?: { properties: Property[] };
   /** Aurelia 2 projected content: the component whose template declared it, when that is not its tree parent */
   declaredIn?: { componentId: string; name: string };
+  /** The tag the template wrote when it is not `name` */
+  tag?: string;
 }
 
 export type AureliaInfo = {
@@ -613,6 +615,8 @@ export interface ComponentNode {
   branch?: 'pending' | 'resolved' | 'rejected';
   /** Kept by a template controller in a hidden, cached view (tree read with the cached option); 'else' when an Aurelia 2 if keeps it in its else view */
   inactive?: true | 'else';
+  /** The tag the template wrote when it is not `name` (Aurelia 1 require as, Aurelia 2 aliases) */
+  tag?: string;
 }
 
 export interface ComponentTreeSnapshot { version: 1 | 2; apps: ComponentNode[]; generatedAt: number }

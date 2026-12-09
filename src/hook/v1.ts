@@ -88,6 +88,20 @@ export function v1ComponentType(controller: any): Function | null {
 export const componentName = (controller: any): string =>
   String(controller?.definition?.name ?? controller?.behavior?.elementName ?? controller?.behavior?.attributeName ?? '');
 
+// The tag a template wrote (<require as>, Aurelia 2 aliases or import as) when it is not the registered name; as-element hosts have no hyphen and keep the name
+const writtenTag = (host: any, name: string): string | undefined =>
+  host?.nodeType === 1 && host.localName !== name && host.localName.includes('-') ? host.localName : undefined;
+
+// Roots and routed or composed content sit in an element whose au.controller is another one, so only an owned host counts
+export function v1HostTag(controller: any): string | undefined {
+  const element = controller?.container?.element;
+  return element?.au?.controller === controller ? writtenTag(element, componentName(controller)) : undefined;
+}
+
+// A root's host is any element the app was started on
+export const v2HostTag = (controller: any): string | undefined =>
+  controller?.parent && controller.vmKind === 'customElement' ? writtenTag(controller.host, componentName(controller)) : undefined;
+
 // Same walk as aurelia-dependency-injection's _createInvocationHandler: own `inject` (array or function) of the class and each base class
 export function v1InjectKeys(Type: unknown): unknown[] {
   const keys: unknown[] = [];

@@ -77,6 +77,15 @@ describe('hook tree builder', () => {
     expect(tree.apps[0].componentId).toBe(getId(root));
   });
 
+  it('tags an Aurelia 2 element rendered under an alias, but not the root, a same-name host or an as-element host', () => {
+    const aliased = ce('user-card', { host: document.createElement('person-card') });
+    const asElement = ce('user-card', { host: document.createElement('div') });
+    const root = ce('app', { host: document.createElement('my-shell'), children: [aliased, ce('user-card'), asElement] });
+    const tree = snap(buildTree([root], getId));
+    expect('tag' in tree.apps[0]).toBe(false);
+    expect(tree.apps[0].children.map((n) => n.tag ?? null)).toEqual(['person-card', null, null]);
+  });
+
   it.each([
     ['pending', 'pending'],
     ['fulfilled', 'resolved'],
@@ -368,6 +377,28 @@ describe('v1 controller walk', () => {
     const root = el('app', { dynamic: true, children: [el('counter', { children: [] })] });
     const first = buildV1Tree([root], getId)!;
     expect(buildV1Tree([root], getId)).toMatchObject({ apps: first.apps });
+  });
+
+  it('Aurelia 1 require as: tags a node whose host element is written under another name', () => {
+    const host = document.createElement('person-card');
+    const card = el('user-card', { container: { element: host }, children: [] });
+    Object.assign(host, { au: { controller: card } });
+    const root = el('app', { dynamic: true, children: [card] });
+    expect(buildV1Tree([root], getId)!.apps[0].children[0]).toMatchObject({ name: 'user-card', tag: 'person-card' });
+  });
+
+  it('Same name or containerless: leaves tag unset, also for borrowed and as-element hosts', () => {
+    const owned = (element: Node) => {
+      const c = el('user-card', { container: { element }, children: [] });
+      (element as any).au = { controller: c };
+      return c;
+    };
+    const same = owned(document.createElement('user-card'));
+    const containerless = owned(document.createComment('anchor'));
+    const asElement = owned(document.createElement('div'));
+    const routed = el('home-page', { container: { element: Object.assign(document.createElement('router-view'), { au: { controller: {} } }) }, children: [] });
+    const root = el('app', { dynamic: true, children: [same, containerless, asElement, routed] });
+    expect(buildV1Tree([root], getId)!.apps[0].children.map((n) => 'tag' in n)).toEqual([false, false, false, false]);
   });
 
   it('returns null when no root is a v1 controller, so the DOM scan takes over', () => {
