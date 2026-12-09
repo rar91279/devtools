@@ -483,6 +483,11 @@ describe('cached components', () => {
     ]]]);
   });
 
+  it('Aurelia 2 without cache: the view an if with cache false still holds is not listed, as it never shows again', () => {
+    const ifCtrl = ca('if', { cache: false, ifView: view([ce('leaky-panel', { isActive: false })], false) }, true);
+    expect(rows(snap(buildTree([ce('app', { children: [ifCtrl] })], getId, undefined, true)).apps)).toEqual([['app', false, [['if', false, []]]]]);
+  });
+
   it('Option off: the snapshot is as without the option', () => {
     const root = v2App();
     const plain = snap(buildTree([root], getId)).apps;

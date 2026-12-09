@@ -44,7 +44,7 @@ export function innermostViewHolding(node: Node, component: Controller): Control
   return innermost;
 }
 
-// Template controllers whose hidden view stays cached, ready to show again (if/else, switch, promise branches)
+// Template controllers whose hidden view stays cached, ready to show again (if/else, switch, promise branches); an if with cache false still holds its old view but never shows it again
 const KEEPERS = new Set(['if', 'case', 'default-case', 'pending', 'then', 'catch']);
 
 // cached: also yield what a keeper holds in a deactivated view, marked inactive, with everything under it
@@ -55,7 +55,7 @@ function* walk(controller: Controller, parent: Controller | null, appIndex: numb
   if (!synthetic) yield inactive ? { controller, parent, appIndex, inactive } : { controller, parent, appIndex };
   const logicalParent = synthetic ? parent : controller;
   for (const child of controller.children ?? []) yield* walk(child, logicalParent, appIndex, seen, cached, inactive);
-  const keeps = cached && !inactive && KEEPERS.has(controller.definition?.name);
+  const keeps = cached && !inactive && KEEPERS.has(controller.definition?.name) && controller.viewModel?.cache !== false;
   for (const view of viewsOf(controller)) yield* walk(view, logicalParent, appIndex, seen, cached, inactive || (keeps && !isActive(view)));
 }
 
@@ -277,6 +277,14 @@ export function buildV1Tree(roots: Controller[], getId: (c: Controller) => strin
     (parent ? nodes.get(parent)!.children : apps).push(node);
   }
   return { version: 1, apps, generatedAt: Date.now() };
+}
+
+export function inactiveIds(nodes: ComponentNode[], out = new Set<string>()): Set<string> {
+  for (const node of nodes) {
+    if (node.inactive) out.add(node.componentId);
+    inactiveIds(node.children, out);
+  }
+  return out;
 }
 
 export function adaptV1Tree(roots: AureliaComponentTreeNode[], fallbackId: (node: AureliaComponentTreeNode) => string): ComponentTreeSnapshot {

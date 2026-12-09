@@ -7,7 +7,7 @@ import { createPlugins } from './plugins';
 import { builtInPlugins } from './plugins/builtins';
 import { componentName, isEventAggregator, v1Roots, v1TemplateController, v1ViewHolding } from './v1';
 import { getAppRecords, getApps } from './apps';
-import { adaptV1Tree, buildTree, buildV1Tree, collectIds, createTreeObserver, innermostViewHolding, walkControllers } from './tree';
+import { adaptV1Tree, buildTree, buildV1Tree, collectIds, createTreeObserver, inactiveIds, innermostViewHolding, walkControllers } from './tree';
 import { createTimeline, timelineClock } from './timeline';
 import { createErrorLog } from './errors';
 import { buildDataFlow, hostOf, memberSource, modeName, v1ControllerOf, watchSource, type DataFlowDeps } from './reactivity';
@@ -111,9 +111,13 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     return controller || null;
   }
 
+  // Ids the last tree read listed as cached: deactivated and off the page, but kept to show again, so still inspectable
+  let cachedIds = new Set<string>();
+
   function getControllerByInstanceId(instanceId) {
     const controller = getStoredController(instanceId);
     if (!controller) return null;
+    if (cachedIds.has(instanceId)) return controller;
     if ('isActive' in controller) {
       return controller.isActive ? controller : null;
     }
@@ -670,13 +674,18 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     },
     getComponentTreeV2: (options) => {
       try {
+        const cached = options?.cached === true;
         const records = appRecords();
+        let tree;
         if (!records.some((record) => record.version === 2) && records.length) {
           const roots = records.map((record) => record.aurelia?.root);
           records.forEach((record, i) => record.host && roots[i]?.behavior && overlay.v1Id(record.host, roots[i]));
-          return buildV1Tree(roots, getInstanceId, options?.cached === true) ?? adaptV1Tree(hooks.getComponentTree(), (node) => getInstanceId(node));
+          tree = buildV1Tree(roots, getInstanceId, cached) ?? adaptV1Tree(hooks.getComponentTree(), (node) => getInstanceId(node));
+        } else {
+          tree = buildTree(v2Roots(), getInstanceId, pending.annotate, cached);
         }
-        return buildTree(v2Roots(), getInstanceId, pending.annotate, options?.cached === true);
+        cachedIds = cached && 'apps' in tree ? inactiveIds(tree.apps) : new Set();
+        return tree;
       } catch (e) {
         return { error: errorMessage(e) };
       }
