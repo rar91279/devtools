@@ -104,16 +104,16 @@ Picked from "Post-RC1" on 2026-12-08 (roadmap "Next: round 27"; user: "plan 50, 
 
 ## Round 28
 
-Picked from "Post-RC1" on 2026-12-08 (roadmap "Next: round 28"; user: "next round"); each row names its item. Item 0 `round-27-leftovers` holds the round 27 QA open points (the v1 Profiler + Performance track median, three unit-only behaviours) and two notes rows below; item 1 `v1-attribute-aliases` (an Aurelia 1 gap the version-gate sweep found) has no row of its own.
+Picked from "Post-RC1" on 2026-12-08 (roadmap "Next: round 28"; user: "next round"); each row names its item. Item 0 `round-27-leftovers` holds the round 27 QA open points (the v1 Profiler + Performance track median, three unit-only behaviours) and two notes rows below; item 1 `v1-attribute-aliases` (an Aurelia 1 gap the version-gate sweep found) has no row of its own. All rows done 2026-12-09: built, QA-passed (roadmap round 28 status line) and archived (`78168db` to `bcf44e9`).
 
-- #60 Which container answers a key and why. Round 28 `di-answered-by`.
-- #93 One visible action for each remaining double-click gesture. Round 28 `double-click-actions`.
-- #98 Long Animation Frames inside a Profiler activity. Round 28 `profiler-long-frames`.
-- #109 What an activating component waits for (request attribution). Round 28 `profiler-waits-for`.
-- #110 Starred components and search qualifiers (`is:starred`, `-term`, `is:activating`, `has:errors`, `is:updated`). Round 28 `tree-stars-and-qualifiers`.
-- (round-21-leftovers build, 2026-12-07) @aurelia/fetch-client keeps the container of the first component that resolved `IHttpClient` (fixture `user-detail`), so that instance is always "still in memory". Framework behaviour; the leak e2e creates it before Start. A user-guide note is Post-RC1. Round 28 `round-27-leftovers` (e): the guide sentence in the Memory chapter.
-- (round 24 QA, 2026-12-08) "local to X" Show in Services on the Resources tab is covered by unit tests only; an e2e on the v2 fixture's `local-tag` would select the owner's container in Services. Round 28 `v1-attribute-aliases`: the v2 e2e rides with the Resources change.
-- (round 25 QA, 2026-12-08) The Aurelia 1 `with` frame in Scope chain is covered by unit tests only (the v1 fixture has no `with`). Round 28 `round-27-leftovers` (b): the v1 fixture gains a `with` and an e2e.
+- #60 Which container answers a key and why. Round 28 `di-answered-by`. Done (2026-12-09): every Injected row says which container answers it, with the lifetime, and names farther registrations it hides.
+- #93 One visible action for each remaining double-click gesture. Round 28 `double-click-actions`. Done (2026-12-09); a double-click that already had a visible control stays as a shortcut.
+- #98 Long Animation Frames inside a Profiler activity. Round 28 `profiler-long-frames`. Done (2026-12-09): listed in the activity detail, not drawn on the waterfall.
+- #109 What an activating component waits for (request attribution). Round 28 `profiler-waits-for`. Done (2026-12-09).
+- #110 Starred components and search qualifiers (`is:starred`, `-term`, `is:activating`, `has:errors`, `is:updated`). Round 28 `tree-stars-and-qualifiers`. Done (2026-12-09); the Star button sits in the inspector header (round 29 item 0 trims its height); the repeated-search slowdown its build found is round 29 item 1.
+- (round-21-leftovers build, 2026-12-07) @aurelia/fetch-client keeps the container of the first component that resolved `IHttpClient` (fixture `user-detail`), so that instance is always "still in memory". Framework behaviour; the leak e2e creates it before Start. A user-guide note is Post-RC1. Round 28 `round-27-leftovers` (e): the guide sentence in the Memory chapter. Done (2026-12-09).
+- (round 24 QA, 2026-12-08) "local to X" Show in Services on the Resources tab is covered by unit tests only; an e2e on the v2 fixture's `local-tag` would select the owner's container in Services. Round 28 `v1-attribute-aliases`: the v2 e2e rides with the Resources change. Done (2026-12-09).
+- (round 25 QA, 2026-12-08) The Aurelia 1 `with` frame in Scope chain is covered by unit tests only (the v1 fixture has no `with`). Round 28 `round-27-leftovers` (b): the v1 fixture gains a `with` and an e2e. Done (2026-12-09).
 
 ## Post-RC1
 
