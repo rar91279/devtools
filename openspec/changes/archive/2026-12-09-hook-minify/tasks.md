@@ -21,5 +21,5 @@ TDD: write the failing test or the baseline measurement first in each group. Run
 - [x] 4.1 Re-measure 1.1; numbers here and in `design.md`. 245 387 bytes (-47%); install 22.6 / 22.7 ms (+1.6 ms, from `keepNames`); heap 5.02 / 4.46 MB (-0.33 MB); recording cost and Reload and profile within noise.
 - [x] 4.2 `architecture.md` §3.2 build line (D4).
 - [x] 4.3 `openspec validate hook-minify --strict`.
-- [ ] 4.4 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 4.4 Senior Engineer code-quality review; fix should-fix findings. Approved, no actionable finding (roadmap round 30 status).
 - [x] 4.5 `bun run build` so `dist/` is current.
