@@ -67,6 +67,14 @@ export type SectionId =
   | 'definition'
   | 'internals'
   | 'expression';
+interface HookClassRow {
+  hook: string;
+  index: number;
+  method: string;
+  text: string;
+  editorTitle: string;
+}
+
 export type LoadedSection = 'lifecycle' | 'computed' | 'reactivity' | 'scope' | 'dependencies' | 'route' | 'slots' | 'template' | 'definition';
 
 export interface SnapshotRow {
@@ -1459,14 +1467,18 @@ export class InspectorView {
     return this.editor.unavailableReason ?? 'Open the component class in your editor (Alt+Shift+O)';
   }
 
-  get hookRows(): Array<{ name: string; implemented: boolean; isAsync: boolean; router?: boolean; label: string; sourcesTitle: string; editorTitle: string }> {
+  get hookRows(): Array<{ name: string; implemented: boolean; isAsync: boolean; router?: boolean; label: string; sourcesTitle: string; editorTitle: string; classRows: HookClassRow[] }> {
     const owner = this.component?.name ?? 'component';
     const reason = this.editor.unavailableReason;
-    return (this.lifecycleHooks?.hooks ?? []).filter((hook) => hook.implemented).map((hook) => ({
+    return (this.lifecycleHooks?.hooks ?? []).filter((hook) => hook.implemented || hook.classes?.length).map((hook) => ({
       ...hook,
       label: hook.router ? `router hook ${hook.name}` : hook.name,
       sourcesTitle: `Open ${owner}.${hook.name}() in Sources`,
       editorTitle: reason ?? `Open ${owner}.${hook.name}() in your editor`,
+      classRows: (hook.classes ?? []).map(({ name, index }) => {
+        const method = `${name}.${hook.name}()`;
+        return { hook: hook.name, index, method, text: `${hook.implemented ? 'also runs' : 'runs'} ${method}`, editorTitle: reason ?? `Open ${method} in your editor` };
+      }),
     }));
   }
 
@@ -1493,21 +1505,22 @@ export class InspectorView {
     if (!opened.ok && id === this.componentKey && !this.editor.unavailableReason) this.memberErrors = { [section]: `Could not open ${name} in your editor: ${opened.message}` };
   }
 
-  async openHookInSources(hook: string): Promise<void> {
+  async openHookInSources(hook: string, hookClass?: HookClassRow): Promise<void> {
     const id = this.componentKey;
     if (!id) return;
     this.hookError = null;
-    const result = await this.debugHost.openLifecycleHook(id, hook);
+    const result = hookClass ? await this.debugHost.openLifecycleHook(id, hook, hookClass.index) : await this.debugHost.openLifecycleHook(id, hook);
     if (result === true || id !== this.componentKey) return;
-    this.hookError = isHookCallError(result) ? `Could not open ${hook} in Sources: ${result.error}` : `Could not open ${hook} in Sources. Reload the page with DevTools open and try again.`;
+    const what = hookClass?.method ?? hook;
+    this.hookError = isHookCallError(result) ? `Could not open ${what} in Sources: ${result.error}` : `Could not open ${what} in Sources. Reload the page with DevTools open and try again.`;
   }
 
-  async openHookInEditor(hook: string): Promise<void> {
+  async openHookInEditor(hook: string, hookClass?: HookClassRow): Promise<void> {
     const id = this.componentKey;
     if (!id) return;
     this.hookError = null;
-    const opened = await this.editor.open({ kind: 'lifecycle', id, hook, componentName: this.component?.name });
-    if (!opened.ok && id === this.componentKey && !this.editor.unavailableReason) this.hookError = `Could not open ${hook} in your editor: ${opened.message}`;
+    const opened = await this.editor.open(hookClass ? { kind: 'lifecycle', id, hook, classIndex: hookClass.index } : { kind: 'lifecycle', id, hook, componentName: this.component?.name });
+    if (!opened.ok && id === this.componentKey && !this.editor.unavailableReason) this.hookError = `Could not open ${hookClass?.method ?? hook} in your editor: ${opened.message}`;
   }
 
   get errorEditorTitle(): string {

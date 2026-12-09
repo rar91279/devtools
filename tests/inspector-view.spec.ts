@@ -1514,6 +1514,43 @@ describe('InspectorView lifecycle hook navigation (rendered)', () => {
     await tearDown();
   });
 
+  it('lists the hook classes one step in under their hook, with open actions at the right end', async () => {
+    const classed = { version: 2, hooks: [
+      { name: 'binding', implemented: true, isAsync: false, classes: [{ name: 'AuditHooks', index: 0 }] },
+      { name: 'attached', implemented: false, isAsync: false },
+      { name: 'loading', implemented: false, isAsync: false, router: true, classes: [{ name: 'AuditHooks', index: 0 }, { name: 'TraceHooks', index: 1 }] },
+    ] };
+    const { appHost, row, host, tearDown } = await render({ getLifecycleHooks: mock().mockResolvedValue(classed) }, { root: 'C:/app' });
+    expect(appHost.querySelector('[data-section="lifecycle"] .section-count')!.textContent!.trim()).toBe('2');
+    expect([...appHost.querySelectorAll('.hook-row')].map((el) => el.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['binding', 'loading (router)']);
+    expect(row('loading').querySelectorAll('button')).toHaveLength(0);
+    const subRows = [...appHost.querySelectorAll('.hook-class-row')];
+    expect(subRows.map((el) => el.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['also runs AuditHooks.binding()', 'runs AuditHooks.loading()', 'runs TraceHooks.loading()']);
+    expect(subRows.map((el) => el.previousElementSibling?.className.split(' ')[0])).toEqual(['hook-row', 'hook-row', 'hook-class-row']);
+    expect(subRows.map((el) => [...el.querySelectorAll('.open-actions button')].map((b) => b.getAttribute('aria-label')))).toEqual([
+      ['Open AuditHooks.binding() in Sources', 'Open AuditHooks.binding() in editor'],
+      ['Open AuditHooks.loading() in Sources', 'Open AuditHooks.loading() in editor'],
+      ['Open TraceHooks.loading() in Sources', 'Open TraceHooks.loading() in editor'],
+    ]);
+    expect(subRows[2].querySelector<HTMLButtonElement>('.open-actions button')!.title).toBe('Open TraceHooks.loading() in Sources');
+    subRows[2].querySelector<HTMLButtonElement>('button[aria-label="Open TraceHooks.loading() in Sources"]')!.click();
+    await settle();
+    expect(host.openLifecycleHook).toHaveBeenCalledWith('aui-4', 'loading', 1);
+    subRows[2].querySelector<HTMLButtonElement>('button[aria-label="Open TraceHooks.loading() in editor"]')!.click();
+    await settle();
+    expect(host.openInEditor.mock.calls[0][0]).toEqual({ kind: 'lifecycle', id: 'aui-4', hook: 'loading', classIndex: 1 });
+    await tearDown();
+  });
+
+  it('names the hook class when its source cannot be opened', async () => {
+    const classed = { version: 2, hooks: [{ name: 'binding', implemented: false, isAsync: false, classes: [{ name: 'AuditHooks', index: 0 }] }] };
+    const { appHost, tearDown } = await render({ getLifecycleHooks: mock().mockResolvedValue(classed), openLifecycleHook: mock().mockResolvedValue({ error: 'Hook class not found' }) });
+    appHost.querySelector<HTMLButtonElement>('.hook-class-row button[aria-label="Open AuditHooks.binding() in Sources"]')!.click();
+    await settle();
+    expect(appHost.querySelector('.hook-error')!.textContent!.trim()).toBe('Could not open AuditHooks.binding() in Sources: Hook class not found');
+    await tearDown();
+  });
+
   it('says when the component implements no hooks', async () => {
     const { appHost, tearDown } = await render({ getLifecycleHooks: mock().mockResolvedValue({ version: 2, hooks: [{ name: 'attached', implemented: false, isAsync: false }] }) });
     expect(appHost.querySelector('[data-section="lifecycle"]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Lifecycle hooks 0');

@@ -296,21 +296,32 @@
           <div if.bind="expandedSections.lifecycle" class="section-body">
             <p if.bind="hookError" class="hook-error" role="alert">${hookError}</p>
             <p if.bind="!hookRows.length" class="empty small">This component implements no lifecycle hooks.</p>
-            <div repeat.for="hook of hookRows" class="hook-row">
-              <span class="hook-name">${hook.name}</span>
-              <span if.bind="hook.router" class="hook-router">(router)</span>
-              <span if.bind="hook.isAsync" class="hook-async">async</span>
-              <button type="button" class="icon-btn hook-action" aria-label="Open ${hook.label} in Sources" title.bind="hook.sourcesTitle" click.trigger="openHookInSources(hook.name)">
-                <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
-                  <path d="M6 2.5c-1.5 0-2 .7-2 2v1.8c0 .9-.5 1.5-1.5 1.7 1 .2 1.5.8 1.5 1.7v1.8c0 1.3.5 2 2 2M10 2.5c1.5 0 2 .7 2 2v1.8c0 .9.5 1.5 1.5 1.7-1 .2-1.5.8-1.5 1.7v1.8c0 1.3-.5 2-2 2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
-                </svg>
-              </button>
-              <button type="button" class="icon-btn hook-action" aria-label="Open ${hook.label} in editor" title.bind="hook.editorTitle" click.trigger="openHookInEditor(hook.name)">
-                <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
-                  <path d="M10.5 2.5l3 3L6 13H3v-3l7.5-7.5zM9 4l3 3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
-                </svg>
-              </button>
-            </div>
+            <template repeat.for="hook of hookRows">
+              <div class="hook-row">
+                <span class="hook-name">${hook.name}</span>
+                <span if.bind="hook.router" class="hook-router">(router)</span>
+                <span if.bind="hook.isAsync" class="hook-async">async</span>
+                <span if.bind="hook.implemented" class="open-actions">
+                  <button type="button" class="icon-btn hook-action" aria-label="Open ${hook.label} in Sources" title.bind="hook.sourcesTitle" click.trigger="openHookInSources(hook.name)">
+                    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                      <path d="M6 2.5c-1.5 0-2 .7-2 2v1.8c0 .9-.5 1.5-1.5 1.7 1 .2 1.5.8 1.5 1.7v1.8c0 1.3.5 2 2 2M10 2.5c1.5 0 2 .7 2 2v1.8c0 .9.5 1.5 1.5 1.7-1 .2-1.5.8-1.5 1.7v1.8c0 1.3-.5 2-2 2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+                    </svg>
+                  </button>
+                  <button type="button" class="icon-btn hook-action" aria-label="Open ${hook.label} in editor" title.bind="hook.editorTitle" click.trigger="openHookInEditor(hook.name)">
+                    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                      <path d="M10.5 2.5l3 3L6 13H3v-3l7.5-7.5zM9 4l3 3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+                    </svg>
+                  </button>
+                </span>
+              </div>
+              <div repeat.for="hookClass of hook.classRows" class="hook-class-row">
+                <span class="hook-class-text">${hookClass.text}</span>
+                <span class="open-actions">
+                  <button type="button" class="icon-btn hook-action" aria-label="Open ${hookClass.method} in Sources" title="Open ${hookClass.method} in Sources" click.trigger="openHookInSources(hook.name, hookClass)"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 2.5c-1.5 0-2 .7-2 2v1.8c0 .9-.5 1.5-1.5 1.7 1 .2 1.5.8 1.5 1.7v1.8c0 1.3.5 2 2 2M10 2.5c1.5 0 2 .7 2 2v1.8c0 .9.5 1.5 1.5 1.7-1 .2-1.5.8-1.5 1.7v1.8c0 1.3-.5 2-2 2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
+                  <button type="button" class="icon-btn hook-action" aria-label="Open ${hookClass.method} in editor" title.bind="hookClass.editorTitle" click.trigger="openHookInEditor(hook.name, hookClass)"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M10.5 2.5l3 3L6 13H3v-3l7.5-7.5zM9 4l3 3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></button>
+                </span>
+              </div>
+            </template>
           </div>
         </section>
 
