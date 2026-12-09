@@ -19,9 +19,25 @@ The action detail pane SHALL offer **Copy as test**, which copies a test body wi
 - **WHEN** the user selects the second action on the Aurelia 1 fixture and presses Copy as test
 - **THEN** the clipboard holds the label, both states and the assertion
 
+#### Scenario: Aurelia 2 clipboard [e2e]
+- **WHEN** the user selects the second action on the Aurelia 2 fixture and presses Copy as test
+- **THEN** the clipboard holds the label, both states, the action and `expect(handler(before, action)).toEqual(after);`
+
+#### Scenario: Cut at 1 MB [unit]
+- **WHEN** the text is longer than 1 MB
+- **THEN** it is cut at 1 MB and ends with the line `// cut at 1 MB`
+
 ### Requirement: Copy as test needs both states
-Copy as test SHALL fetch states the panel does not hold yet, and SHALL be disabled with the title "The state before or after this action was not kept" when either state was dropped or the row is from before a reload.
+Copy as test SHALL fetch states the panel does not hold yet, SHALL not be shown for `@init`, and SHALL be disabled with the title "The state before or after this action was not kept" when either state was dropped or the row is from before a reload.
 
 #### Scenario: Dropped state [unit]
 - **WHEN** the selected record's before state was dropped by the budget
+- **THEN** Copy as test is disabled with that title
+
+#### Scenario: Before state no longer in the log [unit]
+- **WHEN** the selected record has no `prev`, or its `prev` record is no longer in the log
+- **THEN** Copy as test is disabled with that title
+
+#### Scenario: Row from before a reload [unit]
+- **WHEN** the selected row is from before a reload
 - **THEN** Copy as test is disabled with that title
