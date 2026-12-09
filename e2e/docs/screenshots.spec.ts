@@ -431,6 +431,22 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await shot(panel, 'store');
   });
 
+  extensionTest('store pinned path', async ({ context, extensionId }) => {
+    const { app, panel } = await open(context, extensionId, 'store');
+    await panel.evaluate(() => ((window as any).__vm.status.hasPreHook = true));
+    const store = tab(panel, 'store');
+    await expect(store.getByRole('option')).toHaveCount(1);
+    await store.getByRole('button', { name: 'More actions for count' }).click();
+    await store.getByRole('menuitem', { name: 'Pin count in the log' }).click();
+    await expect(store.locator('.store-pin-chip')).toContainText('count');
+    await clickInPage(app, '.store-increment-btn');
+    await clickInPage(app, '.store-add-btn');
+    await clickInPage(app, '.store-increment-btn');
+    await expect(store.locator('.store-row .store-pinned')).toHaveText(['2', '1', '1', '0']);
+    await panel.waitForTimeout(500);
+    await shot(panel, 'store-pinned');
+  });
+
   extensionTest('messaging messages and subscribers', async ({ context, extensionId }) => {
     const { app, panel } = await open(context, extensionId, 'messaging');
     await clickInPage(app, '.nav-about');

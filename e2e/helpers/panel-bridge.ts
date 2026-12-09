@@ -19,6 +19,7 @@ const BRIDGED = [
   'getStoreSnapshot',
   'getStoreState',
   'storeJumpTo',
+  'storePin',
   'storeReset',
   'storeDispatch',
   'storeImport',

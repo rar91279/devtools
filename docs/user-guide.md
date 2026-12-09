@@ -1482,6 +1482,15 @@ store (Aurelia 1).
   array state shows only "State size: …". Sizes are in B below 1 KB, whole KB
   below 1 MB, and MB with one decimal above. Both are hidden while the
   selected row's state was not kept.
+- **Pin in log** (in a state row's **More actions** menu) keeps one value in
+  view: each row of the log then shows that path's value after its action, for
+  example `cart.total` as `42`. A row shows "–" when the path did not exist
+  in that state, and "not kept" when its state was dropped before you pinned
+  (see the 8 MB note below); hovering the value shows it in full (up to 80
+  characters). The toolbar shows **Pinned** and the path; its × button unpins.
+  Each store has one pin; pinning another row replaces it. The pin is kept per
+  site and store, so it comes back when you open DevTools again. The page reads
+  the value at each dispatch only while a path is pinned.
 - **Changes** above the state lists what the selected action changed:
   `+ items[2]` (added), `− user.token` (removed), `~ count 1 → 2` (changed).
   Each row shows how many state paths its action changed ("3 changes").

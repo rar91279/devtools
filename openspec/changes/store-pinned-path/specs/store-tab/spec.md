@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Pin a state path
-Each state row SHALL offer **Pin in log**; pinning SHALL replace the store's previous pin, and the log toolbar SHALL show the pinned path as a chip with **Unpin**.
+Each state row's More actions menu SHALL offer **Pin in log**, labelled "Pin <path> in the log"; pinning SHALL replace the store's previous pin, and the log toolbar SHALL show "Pinned" and the path with an **Unpin** button labelled "Unpin <path>".
 
 #### Scenario: Row action and chip [unit]
 - **WHEN** the user presses Pin in log on the state row `filter`

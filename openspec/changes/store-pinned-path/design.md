@@ -20,6 +20,24 @@ HEAD `6ef4acb` (product code as `bc19273`; names binding, lines not). The hook k
 
 A dispatch-path change: gated on the pin, measured (Measurement). A path into a large array reads only the indexed element.
 
+## Build notes
+
+- D2: the path is read from the hook's own copy of the new state (the parsed JSON, or the sanitized value), never from the page object, so a page getter on the path runs no more often than without a pin (unit "No getter call for the pin"). Getters on the copy give "–".
+- D2: `pinned` always sits in the record literal (`undefined` without a pin), and unpinning sets it to `undefined` instead of deleting it, so pinning adds no record shape to the per-push scans over the kept records.
+- D3: `storePin` returns `{ ok: true }`; the panel reads the snapshot again (it carries `pin` and every record's `pinned`) instead of merging values. A path that is not a list of string or number keys is refused.
+- D4: Pin in log is an item of the row's More actions menu (labelled "Pin <path> in the log"); the toolbar shows "Pinned <path>" with a × button labelled "Unpin <path>". The value sits after the label as a small pill, and the row's accessible name gains "<path> <value>". The tab reads the page origin once per page (`getPageUrl`); when it cannot be read, nothing is stored and the page's pin is left alone. A stored pin that the page does not take is set at most once per refresh, so a page that ignores it cannot start a loop.
+
 ## Measurement
 
 Page dispatch cost, the RC1 method with a Store-dispatching button instead of the counter (500 clicks, median of 7, two runs, real DevTools with the panel open on the Store tab), v1 fixture: starting commit, the item with no pin (within noise), the item with a pin.
+
+`STORE_PIN_MEASURE=1` runs it (`e2e/tests/store-pin-devtools.spec.ts`): 500 awaited `store.dispatch('toggleFilter')` per series, median of the last 7 of 9 series; the pin is set and cleared through the hook, the panel stays open on the Store tab.
+
+| | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| Starting commit `73fbdd5` | 52.3 ms | 47.9 ms | |
+| Item, no pin | 48.1 / 56.2 ms | 43.1 / 49.2 ms | 54.9 / 73.3 ms |
+| Item, pin `filter` | 46.3 / 45.7 ms | 43.3 / 46.6 ms | 68.4 / 60.6 ms |
+
+Two runs of three cycles each (first / second). With and without a pin are within noise. Past about 20 000 dispatches both get slower together (run 3); a session that pins and unpins through the panel shows that slowdown one cycle earlier, with or without the pin, so it follows the session, not the pin. The hook's own share is small: a bun micro-benchmark of 500 pushes gives about 2 ms with or without a pin.
+
