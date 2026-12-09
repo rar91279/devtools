@@ -392,7 +392,7 @@ On Aurelia 1 the root `/` SHALL offer Open in Sources and Open in editor as on A
 - **THEN** Open in Sources is enabled with the label "Open app in Sources"
 
 ### Requirement: Nested Check match result
-Check match SHALL join nested patterns with "/" and list the params of every level ("Matches reports/:quarter · quarter = q1"), say "Matches <route> · open <route> to check <rest>" when the route is not open, "Matches <route> · <rest> is ignored: <route> has no child routes" when it has none, and "Matches <route> · no route in <route> matches <rest>" when the child router has no match. It SHALL select the deepest matching row in the tree.
+Check match SHALL join nested patterns with "/" and list the params of every level ("Matches reports/:quarter · quarter = q1"), say "Matches <route> · open <route> to check <rest>" when the route is not open, "Matches <route> · <rest> is ignored: <route> has no child routes" when it has none on Aurelia 1 (on Aurelia 2 every open route has its own, possibly empty, child route config, so that case reads "no route in <route> matches <rest>", which is also what the v2 router does: it fails the navigation), and "Matches <route> · no route in <route> matches <rest>" when the child router has no match. It SHALL select the deepest matching row in the tree.
 
 #### Scenario: Result lines [unit]
 - **WHEN** `describeTest` gets a nested result, a `rest` result for a closed route, for an open route without child router, and a child result with `route: null`

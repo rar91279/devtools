@@ -1263,7 +1263,9 @@ state (Aurelia 1).
   reports/:quarter · quarter = q1". Child routes can only be asked while
   their parent route is open, so from another page the line reads "Matches
   reports · open reports to check q1"; a route without child routes says
-  "Matches about · x is ignored: about has no child routes". If a child route
+  "Matches about · x is ignored: about has no child routes" on Aurelia 1
+  and "Matches about · no route in about matches x" on Aurelia 2, whose
+  router fails that navigation. If a child route
   cannot check its part of the path, the line says why. The deepest matched
   route is selected in Routes.
   **Use in Navigate** in the route detail (or Alt+Enter or a double-click on a route)
