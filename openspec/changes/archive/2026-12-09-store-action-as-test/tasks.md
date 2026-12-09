@@ -21,5 +21,5 @@ TDD: write the failing test first in each group. Run the touched spec files with
 
 - [x] 4.1 Guide Store, Antora `store.adoc`.
 - [x] 4.2 `openspec validate store-action-as-test --strict`.
-- [ ] 4.3 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 4.3 Senior Engineer code-quality review; fix should-fix findings. Approved, no actionable finding (roadmap round 30 status).
 - [x] 4.4 `bun run build` so `dist/` is current.
