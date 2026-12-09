@@ -1,0 +1,117 @@
+import fs from 'fs';
+import path from 'path';
+import type { Page } from '@playwright/test';
+import { test, expect } from '../helpers/extension-fixture';
+import { waitForAureliaDetection } from '../helpers/extension-utils';
+import { launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+
+// HOOK_MEASURE=1 prints hook.js bytes, install time, page heap, recording cost and Reload and profile time on both fixtures.
+
+const HOOK_PATH = path.join(__dirname, '..', '..', 'dist', 'build', 'hook.js');
+const HOOK_BYTE_BAR = 270000;
+
+const FIXTURES = [
+  { name: 'Aurelia 2', url: 'http://localhost:4173/', version: 2 },
+  { name: 'Aurelia 1', url: 'http://localhost:4175/', version: 1 },
+];
+
+const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
+const round = (values: number[]) => JSON.stringify(values.map((v) => +v.toFixed(2)));
+
+test.describe('Built page hook', () => {
+  test('is under the byte bar and installs the hook global in a blank page', async ({ context }) => {
+    expect(fs.statSync(HOOK_PATH).size).toBeLessThan(HOOK_BYTE_BAR);
+    const page = await context.newPage();
+    await page.setContent('<!DOCTYPE html><title>blank</title>');
+    const before = await page.evaluate(() => Object.keys(window));
+    await page.addScriptTag({ path: HOOK_PATH });
+    expect(await page.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__?.__au_devtools_installed__)).toBe(true);
+    const added = await page.evaluate((keys) => Object.keys(window).filter((key) => !keys.includes(key)), before);
+    expect(added.filter((key) => !key.startsWith('__AURELIA_DEVTOOLS_'))).toEqual([]);
+    await page.close();
+  });
+
+  test('measure install time and page heap', async ({ context }) => {
+    test.skip(!process.env.HOOK_MEASURE, 'measurement only');
+    test.setTimeout(300000);
+    const source = fs.readFileSync(HOOK_PATH, 'utf8');
+    console.log(`hook.js ${source.length} bytes`);
+    for (const fixture of FIXTURES) {
+      const installs: number[] = [];
+      const heaps: number[] = [];
+      for (let i = 0; i < 7; i++) {
+        const page = await context.newPage();
+        await page.goto(fixture.url);
+        await waitForAureliaDetection(page, fixture.version);
+        const cdp = await context.newCDPSession(page);
+        installs.push(await page.evaluate((src) => {
+          const start = performance.now();
+          (0, eval)(src);
+          return performance.now() - start;
+        }, source));
+        await cdp.send('HeapProfiler.collectGarbage');
+        heaps.push((await cdp.send('Runtime.getHeapUsage')).usedSize / 1048576);
+        await page.close();
+      }
+      console.log(`${fixture.name} install median ${median(installs).toFixed(2)} ms ${round(installs)}, heap after install median ${median(heaps).toFixed(2)} MB ${round(heaps)}`);
+    }
+  });
+});
+
+test.describe('Built page hook in real DevTools', () => {
+  test('measure recording cost and Reload and profile', async () => {
+    test.skip(!process.env.HOOK_MEASURE, 'measurement only');
+    test.setTimeout(600000);
+    const { context, port } = await launchWithDevTools();
+    try {
+      const app = context.pages()[0] ?? (await context.newPage());
+      for (const fixture of FIXTURES) {
+        await app.goto(fixture.url);
+        await waitForAureliaDetection(app, fixture.version);
+        const panel = await showPanel(port, 'Aurelia', '/panel.html');
+        await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+        await expect(app.locator('counter .increment').first()).toBeVisible();
+        const clicks = (page: Page) => page.evaluate(() => {
+          const button = document.querySelector('counter .increment') as HTMLElement;
+          const start = performance.now();
+          for (let n = 0; n < 500; n++) button.click();
+          return performance.now() - start;
+        });
+        const sevenClicks = async () => {
+          const runs: number[] = [];
+          for (let i = 0; i < 7; i++) runs.push(await clicks(app));
+          return runs;
+        };
+        const toggle = (tab: string) => panel.eval(`(document.querySelector('#panel-${tab} .record-btn').click(), true)`);
+        const showTab = (tab: string) => panel.eval(`([...document.querySelectorAll('[role=tab]')].find((t) => t.textContent.trim() === ${JSON.stringify(tab)}).click(), true)`);
+        const idle = await sevenClicks();
+        await showTab('Timeline');
+        await toggle('timeline');
+        const timeline = await sevenClicks();
+        await toggle('timeline');
+        await showTab('Profiler');
+        await toggle('profiler');
+        const profiler = await sevenClicks();
+        await toggle('profiler');
+        console.log(`${fixture.name} 500 clicks median idle ${median(idle).toFixed(1)} ${round(idle)}, Timeline ${median(timeline).toFixed(1)} ${round(timeline)}, Profiler ${median(profiler).toFixed(1)} ${round(profiler)} ms`);
+        const reloads: number[] = [];
+        for (let i = 0; i < 5; i++) reloads.push(await reloadAndProfile(panel));
+        console.log(`${fixture.name} Reload and profile to first activity median ${median(reloads).toFixed(0)} ms ${round(reloads)}`);
+        panel.close();
+      }
+    } finally {
+      await context.close();
+    }
+  });
+});
+
+async function reloadAndProfile(panel: Cdp): Promise<number> {
+  const record = `document.querySelector('#panel-profiler .record-btn')`;
+  await expect.poll(() => panel.eval<string>(`${record}.textContent.trim()`)).toBe('Record');
+  const start = Date.now();
+  await panel.eval(`(document.querySelector('#panel-profiler button[aria-label="Reload and profile"]').click(), true)`);
+  await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler [role=status]').textContent`), { timeout: 15000, intervals: [20] }).toMatch(/Recording… \d+ s, [1-9]\d* activit/);
+  const elapsed = Date.now() - start;
+  await panel.eval(`(${record}.click(), true)`);
+  return elapsed;
+}
