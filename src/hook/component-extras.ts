@@ -14,10 +14,11 @@ interface ComponentExtrasDeps {
   setValueOnDebugInfo: (debugInfo: any, value: any, instance: any) => any;
 }
 
-// The router renders a routed component in a child of its route context's container, which owns IRouteContext
+// The router renders a routed component in a child of its route context's container, which owns IRouteContext; the root context belongs to the app, whose router hooks never run
 function isRouted(controller: any): boolean {
-  for (const key of resolverMap(controller.container?.parent)?.keys() ?? []) {
-    if ((key as any)?.friendlyName === 'IRouteContext') return true;
+  const parent = controller.container?.parent;
+  for (const key of resolverMap(parent)?.keys() ?? []) {
+    if ((key as any)?.friendlyName === 'IRouteContext') return !!parent.get(key)?.parent;
   }
   return false;
 }

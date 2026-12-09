@@ -296,7 +296,7 @@
           <div if.bind="expandedSections.lifecycle" class="section-body">
             <p if.bind="hookError" class="hook-error" role="alert">${hookError}</p>
             <p if.bind="!hookRows.length" class="empty small">This component implements no lifecycle hooks.</p>
-            <template repeat.for="hook of hookRows">
+            <div repeat.for="hook of hookRows" class="hook-group">
               <div class="hook-row">
                 <span class="hook-name">${hook.name}</span>
                 <span if.bind="hook.router" class="hook-router">(router)</span>
@@ -321,7 +321,7 @@
                   <button type="button" class="icon-btn hook-action" aria-label="Open ${hookClass.method} in editor" title.bind="hookClass.editorTitle" click.trigger="openHookInEditor(hook.name, hookClass)"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M10.5 2.5l3 3L6 13H3v-3l7.5-7.5zM9 4l3 3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></button>
                 </span>
               </div>
-            </template>
+            </div>
           </div>
         </section>
 

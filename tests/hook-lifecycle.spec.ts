@@ -100,9 +100,9 @@ describe('lifecycle hook classes', () => {
   const extras = (version: number) => createComponentExtras({ detectControllerVersion: () => version, formatPreview: (v) => v, getInstanceId: () => 'aui-1', pre: { version, apps: [] }, routerDeps: {} as any, setValueOnDebugInfo: (d) => d });
   class AuditHooks { loading() {} binding() {} }
   const entry = (Type: any) => ({ definition: { Type }, instance: new Type() });
-  const routedContainer = () => {
+  const routedContainer = (parent: object | null = {}) => {
     const routeContext = DI.createContainer();
-    routeContext.register(Registration.instance(DI.createInterface('IRouteContext'), {}));
+    routeContext.register(Registration.instance(DI.createInterface('IRouteContext'), { parent }));
     return routeContext.createChild();
   };
 
@@ -115,12 +115,14 @@ describe('lifecycle hook classes', () => {
     expect(hooks.filter((hook) => hook.name === 'loading')).toHaveLength(1);
   });
 
-  it('lists no router hook class on a component no route renders', () => {
+  it('lists no router hook class on a component no route renders, nor on the app under the root route context', () => {
     class Counter { binding() {} }
-    const controller = { viewModel: new Counter(), container: DI.createContainer().createChild(), lifecycleHooks: { binding: [entry(AuditHooks)], loading: [entry(AuditHooks)] } };
-    const hooks = extras(2).extractLifecycleHooks(controller)!.hooks;
-    expect(hooks.filter((hook) => hook.classes).map((hook) => hook.name)).toEqual(['binding']);
-    expect(hooks.some((hook) => hook.name === 'loading')).toBe(false);
+    for (const container of [DI.createContainer().createChild(), routedContainer(null)]) {
+      const controller = { viewModel: new Counter(), container, lifecycleHooks: { binding: [entry(AuditHooks)], loading: [entry(AuditHooks)] } };
+      const hooks = extras(2).extractLifecycleHooks(controller)!.hooks;
+      expect(hooks.filter((hook) => hook.classes).map((hook) => hook.name)).toEqual(['binding']);
+      expect(hooks.some((hook) => hook.name === 'loading')).toBe(false);
+    }
   });
 
   it('lists a router hook once when the component and a class both run it', () => {
