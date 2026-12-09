@@ -564,7 +564,7 @@ export class SidebarDebugHost {
     return this.evalHook('setStreaming', on);
   }
 
-  getComponentTreeV2(options?: { cached: true }): Promise<ComponentTreeSnapshot | HookCallError | null> {
+  getComponentTreeV2(options?: { cached: boolean }): Promise<ComponentTreeSnapshot | HookCallError | null> {
     return options ? this.evalHook<ComponentTreeSnapshot>('getComponentTreeV2', options) : this.evalHook<ComponentTreeSnapshot>('getComponentTreeV2');
   }
 

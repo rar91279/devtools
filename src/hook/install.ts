@@ -684,7 +684,8 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         } else {
           tree = buildTree(v2Roots(), getInstanceId, pending.annotate, cached);
         }
-        cachedIds = cached && 'apps' in tree ? inactiveIds(tree.apps) : new Set();
+        // Only the Components tab passes the option; other tree reads (Profiler, Timeline, search) keep its ids
+        if (options) cachedIds = cached && 'apps' in tree ? inactiveIds(tree.apps) : new Set();
         return tree;
       } catch (e) {
         return { error: errorMessage(e) };

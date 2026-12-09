@@ -355,7 +355,7 @@ export class ComponentsTab {
   async loadComponentTree(): Promise<void> {
     const retried = this.retryId;
     this.busy = true;
-    const result = await this.debugHost.getComponentTreeV2(this.shell?.treeCached ? { cached: true } : undefined);
+    const result = await this.debugHost.getComponentTreeV2({ cached: !!this.shell?.treeCached });
     this.busy = false;
     const answered = !!result && !isHookCallError(result) && result.apps.length > 0;
     if (!answered && this.navigationRetries > 0) {

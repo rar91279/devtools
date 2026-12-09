@@ -263,3 +263,24 @@ describe('hook instance ids released by FinalizationRegistry', () => {
     expect(hooks.getComponentByKey(keptId)?.instanceId).toBe(keptId);
   });
 });
+
+describe('cached component ids', () => {
+  it('a cached id stays inspectable after a tree read without the option', () => {
+    document.body.innerHTML = '';
+    const hooks: Hooks = install(undefined as any).hooks;
+    const panel: any = { vmKind: 'customElement', definition: { name: 'toggled-panel', bindables: {} }, viewModel: { open: true }, host: document.createElement('toggled-panel'), isActive: false, children: null };
+    const ifView = { vmKind: 'synthetic', definition: null, viewModel: null, isActive: false, children: [panel] };
+    const ifCtrl: any = { vmKind: 'customAttribute', definition: { name: 'if', isTemplateController: true, bindables: {} }, viewModel: { ifView }, host: null, isActive: true, children: null };
+    const host = document.createElement('my-app');
+    const root: any = { vmKind: 'customElement', definition: { name: 'my-app', bindables: {} }, viewModel: {}, host, isActive: true, children: [ifCtrl] };
+    (host as any).$au = { 'au:resource:custom-element': root };
+    (host as any).$aurelia = { root: { controller: root } };
+    document.body.appendChild(host);
+
+    const tree: any = hooks.getComponentTreeV2({ cached: true });
+    const id = tree.apps[0].children[0].children[0].componentId;
+    hooks.getComponentTreeV2();
+
+    expect(hooks.getComponentByKey(id)?.instanceId).toBe(id);
+  });
+});
