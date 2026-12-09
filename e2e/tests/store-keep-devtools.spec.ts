@@ -76,6 +76,24 @@ test.describe('Keep the Store log on reload in real DevTools', () => {
     panel.close();
   });
 
+  test('Aurelia 2 second store: the picker keeps the store across a reload, with its earlier row', async ({ baseURL }) => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    const panel = await openStore(app, port, `${baseURL}?cart`);
+    const PICKER = `${STORE}.querySelector('.store-picker select')`;
+    await panel.eval(`(() => { const s = ${PICKER}; s.value = 'cart'; s.dispatchEvent(new Event('change')); return true; })()`);
+    await expect.poll(() => panel.eval<string>(`${PICKER}.value`)).toBe('cart');
+    expect(await keepOnReload(panel)).toBe(true);
+    await panel.eval(`(${STORE}.querySelector('button[aria-label="Dispatch an action"]').click(), true)`);
+    await panel.eval(`(() => { const t = ${STORE}.querySelector('#store-dispatch-input'); t.value = '{"type":"addLine"}'; t.dispatchEvent(new Event('input')); ${STORE}.querySelector('.messaging-publish-send').click(); return true; })()`);
+    await expect.poll(() => labels(panel)).toEqual(['addLine', '@init']);
+
+    await app.reload();
+    await expect.poll(() => rows(panel), { timeout: 10000 }).toEqual(['@init', 'divider', 'addLine', '@init']);
+    expect(await panel.eval<string>(`${PICKER}.value`)).toBe('cart');
+    expect(await panel.eval<string>(`${STORE}.querySelector('.store-divider').textContent.trim()`)).toMatch(/^Page reloaded at \d\d:\d\d:\d\d$/);
+    panel.close();
+  });
+
   test('panel heap after 20 reloads with 50 dispatches each (Aurelia 1)', async () => {
     test.skip(!process.env.STORE_KEEP_MEASURE, 'opt-in: STORE_KEEP_MEASURE=1');
     test.setTimeout(600_000);

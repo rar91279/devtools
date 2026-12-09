@@ -289,6 +289,38 @@ describe('StoreTab view model', () => {
       expect(new Set(tab.rows.map((row) => row.key)).size).toBe(tab.rows.length);
     });
 
+    const TWO = [{ name: 'default', source: 'state' as const }, { name: 'cart', source: 'state' as const }];
+    const byName = (stores: StoreSnapshot['stores'], actions: (store: string) => StoreActionRecord[]) => async (name?: string) => {
+      const store = stores.some((s) => s.name === name) ? name! : stores[0].name;
+      return snapshot({ stores, store, actions: actions(store), currentIndex: actions(store).length - 1 });
+    };
+
+    it('Second store kept: the first snapshot after a reload asks for the watched store', async () => {
+      tab.setKeepOnReload(true);
+      host.getStoreSnapshot.mockImplementation(byName(TWO, (store) => [rec(0, '@init', {}, { store }), rec(1, `${store}-add`, {}, { store })]));
+      await start();
+      await tab.selectStore('cart');
+      host.getStoreSnapshot.mockImplementation(byName(TWO, (store) => [rec(0, '@init', {}, { store })]));
+      shell.navigate();
+      await flush();
+      expect(host.getStoreSnapshot.mock.calls.at(-1)).toEqual(['cart']);
+      expect(tab.storeName).toBe('cart');
+      expect(labels()).toEqual(['@init', 'divider', 'cart-add', '@init']);
+    });
+
+    it('Store gone after reload: the picker shows the page default store', async () => {
+      host.getStoreSnapshot.mockImplementation(byName(TWO, (store) => [rec(0, '@init', {}, { store })]));
+      await start();
+      await tab.selectStore('cart');
+      host.getStoreSnapshot.mockImplementation(byName([{ name: 'default', source: 'state' }], (store) => [rec(0, '@init', {}, { store })]));
+      shell.navigate();
+      await flush();
+      expect(tab.storeName).toBe('default');
+      host.getStoreSnapshot.mockClear();
+      await tab.refresh();
+      expect(host.getStoreSnapshot.mock.calls).toEqual([['default']]);
+    });
+
     it('Option off: a reload empties the log, the kept rows included', async () => {
       tab.setKeepOnReload(true);
       await start();

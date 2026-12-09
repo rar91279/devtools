@@ -128,6 +128,8 @@ export class StoreTab {
   shell: StoreShell | null = null;
   snapshot: StoreSnapshot | null = null;
   storeName: string | null = null;
+  /** The store watched before a reload, asked for until the new page answers with a store */
+  private wantedStore: string | null = null;
   records: StoreActionRecord[] = [];
   notes: Note[] = [];
   earlier: EarlierPage[] = [];
@@ -545,7 +547,7 @@ export class StoreTab {
     this.clearRetry();
     this.pending = true;
     if (!this.snapshot && !this.loadingTimer) this.loadingTimer = setTimeout(() => (this.loadingShown = true), LOADING_DELAY_MS);
-    const result = await this.debugHost.getStoreSnapshot(this.storeName ?? undefined);
+    const result = await this.debugHost.getStoreSnapshot(this.storeName ?? this.wantedStore ?? undefined);
     if (this.retriesLeft > 0 && (isHookCallError(result) || result.status !== 'ok')) {
       this.retriesLeft--;
       this.retryTimer = setTimeout(() => void this.refresh(announce), NAVIGATION_RETRY_MS);
@@ -588,6 +590,7 @@ export class StoreTab {
     const keep = !this.selectedIsEarlier && this.records.some((record) => record.index === this.selectedIndex) && snapshot.actions.some((record) => record.index === this.selectedIndex);
     this.snapshot = snapshot;
     this.storeName = snapshot.store ?? null;
+    if (this.storeName) this.wantedStore = null;
     this.records = snapshot.actions.slice();
     this.notes = [];
     this.fetched.clear();
@@ -604,6 +607,7 @@ export class StoreTab {
     this.selectedPage = ++this.page;
     this.pinOrigin = undefined;
     this.snapshot = null;
+    this.wantedStore = this.storeName ?? this.wantedStore;
     this.storeName = null;
     this.records = [];
     this.notes = [];
