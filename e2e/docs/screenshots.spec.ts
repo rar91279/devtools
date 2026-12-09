@@ -550,7 +550,9 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await expect(panel.getByRole('region', { name: 'Settings' })).toBeVisible();
     await panel.getByRole('button', { name: 'Search again' }).click();
     await expect(panel.getByRole('combobox', { name: 'IDE' })).toContainText('RustRover (port 63343)');
-    await panel.waitForTimeout(300);
+    await panel.getByRole('textbox', { name: 'Name pattern' }).fill('^ux-');
+    await panel.getByRole('checkbox', { name: 'Hide components whose name matches' }).check();
+    await panel.waitForTimeout(400);
     await shot(panel, 'settings');
     await panel.setViewportSize({ width: 360, height: 720 });
     await panel.waitForTimeout(300);

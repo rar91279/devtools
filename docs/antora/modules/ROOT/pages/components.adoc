@@ -59,6 +59,13 @@ The children of a hidden row move up a level, and the keyboard, search and level
 When the selected component is hidden, the tree says "The selected component is hidden by a tree setting." and the inspector still shows it; *Show it* turns off only the setting that hides it and focuses its row.
 The Elements-pane search is not affected.
 
+*Settings > Components tree > Hide components whose name matches* hides the app's own wrappers, such as layout or library elements.
+Tick the box and type a regular expression, for example `^ux-` or `-wrapper$`; case does not matter, and the rule matches a row's name and its written tag.
+Matching rows hide like the settings above, their children move up a level.
+An invalid expression shows "Not a valid regular expression" under the field and hides nothing.
+*Show it* on a row hidden by the rule turns the rule off and keeps its text, so ticking the box brings it back.
+The rule is empty and off by default, kept across sessions, and works on Aurelia 1 and 2.
+
 *Settings > Components tree > Show hidden (cached) components* (off by default, kept across sessions) also lists what a template controller keeps while it hides it: an `if` (Aurelia 1 and 2) with `cache` on, the other branch of an `if`/`else`, a `switch` case and a `promise` branch.
 Such a component keeps its state and shows again as it was, which explains a form that comes back with its old values or a component "still in memory".
 It is listed under its template controller as a muted row with the badge `cached`, and `is:cached` finds it.

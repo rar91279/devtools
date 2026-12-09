@@ -233,6 +233,16 @@ is hidden, the tree says "The selected component is hidden by a tree setting."
 and the inspector still shows it; **Show it** turns off only the setting that
 hides it and focuses its row. The Elements-pane search is not affected.
 
+**Settings > Components tree > Hide components whose name matches** hides
+the app's own wrappers, such as layout or library elements. Tick the box and
+type a regular expression, for example `^ux-` or `-wrapper$`; case does not
+matter, and the rule matches a row's name and its written tag. Matching rows
+hide like the settings above, their children move up a level. An invalid
+expression shows "Not a valid regular expression" under the field and hides
+nothing. **Show it** on a row hidden by the rule turns the rule off and keeps
+its text, so ticking the box brings it back. The rule is empty and off by
+default, kept across sessions, and works on Aurelia 1 and 2.
+
 **Settings > Components tree > Show hidden (cached) components** (off by
 default, kept across sessions) also lists what a template controller keeps
 while it hides it: an `if` (Aurelia 1 and 2) with `cache` on, the other
@@ -1893,6 +1903,7 @@ panel the groups sit in two columns.
 | Show Aurelia in the Performance panel | Off | Adds an Aurelia track group to Chrome Performance recordings. See below. |
 | Record where actions and messages come from | Off | Keeps a stack trace with each Store action and published message, for Dispatched from and Published from. Panel only. See below. |
 | Components tree: Hide template controllers, Hide custom attributes, Hide framework elements | Off | Hides those rows in the Components tree; their children move up a level. Panel only. The Components toolbar's **Components only** switches all three at once. See [Component tree](#component-tree). |
+| Components tree: Hide components whose name matches | Off, empty | Hides rows whose name or written tag matches the case-insensitive regular expression in the field; their children move up a level. An invalid expression shows "Not a valid regular expression" and hides nothing. Panel only. See [Component tree](#component-tree). |
 | Components tree: Show hidden (cached) components | Off | Lists the components an `if`, `switch` case or `promise` branch keeps while hidden, as muted read-only rows with the badge `cached`. Panel only. See [Component tree](#component-tree). |
 | Keep the last [500] Timeline events | 500 | In General. Rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Panel only. |
 | Hide values of keys matching | `password\|passwd\|secret\|token\|authorization\|api[-_]?key\|cookie\|session` | In General. A case-insensitive pattern of key names. Store Export and Copy as test, Copy as JSON (inspector), Messaging Copy JSON and a row's Copy write `"[hidden]"` in place of the value of every matching key, at any depth. Values on screen stay visible. Empty keeps every value. A pattern that is not valid shows "Not a valid pattern; still using the last one." and is not saved. See below. |
