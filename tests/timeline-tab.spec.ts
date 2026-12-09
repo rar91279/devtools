@@ -1603,3 +1603,46 @@ describe('timeline-tab watched changes', () => {
     await tearDown();
   });
 });
+
+describe('timeline-tab durations', () => {
+  const titles = (root: Element) => options(root).map((o) => o.querySelector('.timeline-title')!.textContent);
+
+  it('Muted duration: shows "12.4 ms" after the title and ends the label with it', async () => {
+    const { appHost, shell, tearDown } = await render();
+    shell.push(row({ duration: 12.43 }), row({ title: 'input' }));
+    await settle();
+    const [input, click] = options(appHost);
+    expect(click.querySelector('.timeline-duration')!.textContent).toBe('12.4 ms');
+    expect(click.getAttribute('aria-label')!.endsWith(', 12.4 ms')).toBe(true);
+    expect(input.querySelector('.timeline-duration')!.textContent).toBe('');
+    expect(input.getAttribute('aria-label')!.endsWith('ms')).toBe(false);
+    await tearDown();
+  });
+
+  it('Threshold hides short rows and rows without a duration, also for rows that arrive while it is set', async () => {
+    const { appHost, shell, tab, tearDown } = await render();
+    shell.push(row({ title: 'two', duration: 2 }), row({ title: 'eight', duration: 8 }), row({ title: 'none' }));
+    await settle();
+    tab.filter = '>5';
+    await settle();
+    expect(titles(appHost)).toEqual(['eight']);
+    shell.push(row({ title: 'nine', duration: 9 }), row({ title: 'one', duration: 1 }));
+    await settle();
+    expect(titles(appHost)).toEqual(['nine', 'eight']);
+    tab.filter = 'nin >=5ms';
+    await settle();
+    expect(titles(appHost)).toEqual(['nine']);
+    tab.filter = '>x';
+    await settle();
+    expect(titles(appHost)).toEqual([]);
+    await tearDown();
+  });
+});
+
+describe('timeline-tab duration hint', () => {
+  it('titles the filter with the duration token', async () => {
+    const { appHost, tearDown } = await render();
+    expect(byLabel(appHost, 'Filter events').getAttribute('title')).toBe('Filter by text; >20 keeps events that took 20 ms or more');
+    await tearDown();
+  });
+});

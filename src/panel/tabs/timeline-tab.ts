@@ -5,7 +5,7 @@ import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
 import { formatTimestamp, siteLabel, toProperties } from '../../sidebar/format';
 import { PREF_TIMELINE_LAYERS, PREF_TIMELINE_LAYERS_OFF, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
-import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
+import { INVALID_REGEX, parseDurationFilter, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { BUFFER_FIELD_ID } from '../../sidebar/components/settings-page';
 import { HookCallError, ProfileSnapshotV3, Property, SourceSite, TimelineConfig, TimelineLayer, TimelineRow, isHookCallError } from '../../shared/types';
 import { activityAt } from '../../shared/profile';
@@ -17,6 +17,7 @@ export const FILTER_DEBOUNCE_MS = 150;
 const PAGE_ROWS = 10;
 const ROW_PX = 20;
 const MOMENT_MS = 1000;
+const FILTER_HINT = 'Filter by text; >20 keeps events that took 20 ms or more';
 const NO_MOMENT = 'The Timeline has no events from this moment. Record in the Timeline, then dispatch again.';
 
 const LAYERS: Array<{ layer: TimelineLayer; label: string; tag: string; hint: string }> = [
@@ -92,6 +93,7 @@ export interface TimelineItem {
   component: string;
   componentText: string;
   title: string;
+  durationText: string;
   isError: boolean;
   label: string;
   search: string;
@@ -131,6 +133,7 @@ function toItem(row: TimelineRow): TimelineItem {
   const component = row.componentName ?? '';
   const isError = row.detail?.error != null;
   const isChange = row.detail?.change === 'watched';
+  const durationText = row.duration === undefined ? '' : `${row.duration.toFixed(1)} ms`;
   const title = isChange ? `${row.title}: ${row.detail!.from} → ${row.detail!.to}` : (row.count ?? 0) > 1 ? `${row.title} (${row.count}×)` : row.title;
   return {
     row,
@@ -142,8 +145,9 @@ function toItem(row: TimelineRow): TimelineItem {
     component,
     componentText: component || '-',
     title: isError && row.layer === 'events' ? `${row.title}: handler threw` : title,
+    durationText,
     isError,
-    label: `${time}, ${info.label}, ${title}, ${component || '-'}`,
+    label: `${time}, ${info.label}, ${title}, ${component || '-'}${durationText ? `, ${durationText}` : ''}`,
     search: [row.title, component, row.detail?.target, row.detail?.channel].filter(Boolean).join('\n').toLowerCase(),
   };
 }
@@ -258,17 +262,26 @@ export class TimelineTab {
   }
 
   get matcher(): TextMatcher {
-    return textMatcher(this.filter, this.regex);
+    return textMatcher(parseDurationFilter(this.filter).rest, this.regex);
+  }
+
+  /** One predicate per filter or layer read, not per row */
+  private get shows(): (item: TimelineItem) => boolean {
+    const { min, rest } = parseDurationFilter(this.filter);
+    const matcher = textMatcher(rest, this.regex);
+    const layerOn = this.layerOn;
+    return min === null
+      ? (item) => layerOn[item.row.layer] && matcher.test(item.search)
+      : (item) => layerOn[item.row.layer] && (item.row.duration ?? -1) >= min && matcher.test(item.search);
   }
 
   get filterTitle(): string {
-    return this.matcher.invalid ? INVALID_REGEX : '';
+    return this.matcher.invalid ? INVALID_REGEX : FILTER_HINT;
   }
 
   @computed({ deps: [...LIST_DEPS, 'filter', 'regex'] })
   get visibleItems(): TimelineItem[] {
-    const matcher = this.matcher;
-    return this.items.filter((item) => this.layerOn[item.row.layer] && matcher.test(item.search)).reverse();
+    return this.items.filter(this.shows).reverse();
   }
 
   get visibleCount(): number {
@@ -447,7 +460,7 @@ export class TimelineTab {
       this.layerOn[best.row.layer] = true;
       void this.sendLayers();
     }
-    if (!this.matcher.test(best.search)) this.clearFilter();
+    if (!this.shows(best)) this.clearFilter();
     this.select(best);
     const id = best.row.id;
     this.focusId = id;
@@ -685,8 +698,7 @@ export class TimelineTab {
   // A long list has no rows for the browser's scroll anchoring to hold on to, so it moves down by the rows added above.
   // A repeat moved up from above the view was already above it.
   private keepPlace(added: TimelineItem[], movedFromAbove: number): void {
-    const matcher = this.matcher;
-    const shown = added.filter((item) => this.layerOn[item.row.layer] && matcher.test(item.search)).length - movedFromAbove;
+    const shown = added.filter(this.shows).length - movedFromAbove;
     if (shown <= 0) return;
     const shift = shown * this.rowHeight;
     // after the spacer has grown, or the browser would clamp the new position; a list still plain is anchored by the browser
@@ -716,11 +728,11 @@ export class TimelineTab {
     if (!fresh.some((row) => (row.count ?? 0) > 1)) return 0;
     const ids = new Set(fresh.map((row) => row.id));
     const firstInView = Math.floor(this.viewTop / this.rowHeight);
-    const matcher = this.matcher;
+    const shows = this.shows;
     let above = 0;
     for (let i = this.items.length - 1, shown = 0; i >= 0 && shown < firstInView; i--) {
       const item = this.items[i];
-      if (!this.layerOn[item.row.layer] || !matcher.test(item.search)) continue;
+      if (!shows(item)) continue;
       if (ids.has(item.row.id)) above++;
       shown++;
     }

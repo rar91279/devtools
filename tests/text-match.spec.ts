@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { regexPrefKey, textMatcher } from '../src/sidebar/text-match';
+import { parseDurationFilter, regexPrefKey, textMatcher } from '../src/sidebar/text-match';
 
 describe('textMatcher', () => {
   it('matches a plain substring case-insensitively and treats regex characters literally', () => {
@@ -37,5 +37,17 @@ describe('textMatcher', () => {
 
   it('names the per-tab preference key', () => {
     expect(regexPrefKey('timeline')).toBe('au-devtools.filter-regex.timeline');
+  });
+});
+
+describe('parseDurationFilter', () => {
+  it('Token forms: reads >N, >=N, > N and >Nms anywhere and leaves the rest as text', () => {
+    expect(parseDurationFilter('click >5ms')).toEqual({ min: 5, rest: 'click' });
+    expect(parseDurationFilter('>=2')).toEqual({ min: 2, rest: '' });
+    expect(parseDurationFilter('> 5')).toEqual({ min: 5, rest: '' });
+    expect(parseDurationFilter('>12.5MS counter')).toEqual({ min: 12.5, rest: 'counter' });
+    expect(parseDurationFilter('>x')).toEqual({ min: null, rest: '>x' });
+    expect(parseDurationFilter('a>5')).toEqual({ min: null, rest: 'a>5' });
+    expect(parseDurationFilter('')).toEqual({ min: null, rest: '' });
   });
 });

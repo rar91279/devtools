@@ -45,3 +45,12 @@ export function textMatcher(query: string, regex = false): TextMatcher {
     test: (value) => value.toLowerCase().includes(lower),
   };
 }
+
+const DURATION_TOKEN = /(^|\s)>=?\s*(\d+(?:\.\d+)?)(?:ms)?(?=\s|$)/i;
+
+/** Splits one duration threshold (`>5`, `>=5`, `> 5`, `>5ms`) off a filter; `min` is null when the text has none. */
+export function parseDurationFilter(text: string): { min: number | null; rest: string } {
+  const hit = DURATION_TOKEN.exec(text);
+  if (!hit) return { min: null, rest: text.trim() };
+  return { min: Number(hit[2]), rest: (text.slice(0, hit.index) + hit[1] + text.slice(hit.index + hit[0].length)).replace(/\s+/g, ' ').trim() };
+}

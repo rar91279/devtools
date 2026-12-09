@@ -193,6 +193,16 @@ timeline-tab {
 
 .timeline-title.error { color: var(--danger); }
 
+.timeline-duration {
+  flex: 0 0 auto;
+  color: var(--text-muted);
+  font-family: var(--font-code);
+  font-size: var(--size-code);
+  white-space: nowrap;
+}
+
+.timeline-duration:empty { display: none; }
+
 .timeline-component {
   flex: 0 0 30%;
   min-width: 0;
