@@ -348,6 +348,46 @@ describe('StoreTab view model', () => {
       tab.clear();
       expect(labels()).toEqual(['@cleared']);
     });
+
+    it('keeps at most the last 50 states across the kept pages', async () => {
+      shell.timelineBufferSize = 5000;
+      tab.setKeepOnReload(true);
+      await start();
+      await reload(page2(59));
+      await reload(page2(59));
+      await reload(page2());
+      const kept = tab.earlier.flatMap((page) => page.records).filter((record) => 'state' in record);
+      expect(kept.length).toBeLessThanOrEqual(50);
+      expect(tab.earlier.at(-1)!.records.at(-1)!.state).toEqual({ page: 2, n: 59 });
+    });
+
+    it('a trimmed earlier selection moves to the head of the current page', async () => {
+      shell.timelineBufferSize = 4;
+      tab.setKeepOnReload(true);
+      await start();
+      await reload(page2());
+      const oldest = tab.earlier[0];
+      tab.select(oldest.records[0].index, oldest.page);
+      expect(tab.selectedIsEarlier).toBe(true);
+      shell.push([rec(1, 'addItem', { page: 2, n: 1 }, { prev: 0 }), rec(2, 'addItem', { page: 2, n: 2 }, { prev: 1 })]);
+      expect([tab.selectedIsEarlier, tab.selectedIndex]).toEqual([false, 2]);
+      expect(tab.paneTitle).not.toContain('before the reload');
+      expect(tab.stateProperties.find((p) => p.name === 'n')?.value).toBe(2);
+    });
+
+    it('a new snapshot does not pick a current row by the index of a trimmed earlier selection', async () => {
+      shell.timelineBufferSize = 5;
+      tab.setKeepOnReload(true);
+      await start();
+      await reload(page2(1));
+      const oldest = tab.earlier[0];
+      tab.select(oldest.records[0].index, oldest.page);
+      oldest.records.splice(0);
+      tab.earlier.shift();
+      host.getStoreSnapshot.mockResolvedValue(page2(3));
+      await tab.refresh();
+      expect([tab.selectedIsEarlier, tab.selectedIndex]).toEqual([false, 3]);
+    });
   });
 
   describe('state pane', () => {

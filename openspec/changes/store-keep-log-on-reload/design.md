@@ -40,6 +40,8 @@ The Store tab's selection and fetch keys change; the pinned-path and dispatch te
 - On a page with several stores, kept rows of another store are hidden while the picker shows a different store.
 - `fetched` keys are `${page}:${index}`; a fetch that resolves after a reload only re-selects on its own page.
 - A page left before its store was read (no rows) is not kept, so it adds no divider.
+- The last 50 rows across the kept pages and the current page keep their states (plus the selected row, its previous, the current row and `@init`); older kept rows show "State not kept (page reloaded)". So keeping pages does not grow the held states past the 53 of a single page.
+- When the cap drops the selected earlier row, the selection moves to the newest row of the current page; a new snapshot never reuses the index of an earlier selection on the current page.
 
 ## Results (tasks 1.1 and 5.2)
 

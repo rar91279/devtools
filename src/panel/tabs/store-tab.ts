@@ -582,7 +582,7 @@ export class StoreTab {
   }
 
   private apply(snapshot: StoreSnapshot): void {
-    const keep = this.records.some((record) => record.index === this.selectedIndex) && snapshot.actions.some((record) => record.index === this.selectedIndex);
+    const keep = !this.selectedIsEarlier && this.records.some((record) => record.index === this.selectedIndex) && snapshot.actions.some((record) => record.index === this.selectedIndex);
     this.snapshot = snapshot;
     this.storeName = snapshot.store ?? null;
     this.records = snapshot.actions.slice();
@@ -609,6 +609,7 @@ export class StoreTab {
     this.commandError = null;
     this.paused = false;
     this.retriesLeft = NAVIGATION_RETRIES;
+    this.dropOldStates();
     void this.refresh(false);
   }
 
@@ -641,7 +642,7 @@ export class StoreTab {
       this.records.push(payload);
       this.currentIndex = payload.index;
       this.trim();
-      if (followHead) this.select(payload.index);
+      if (followHead || this.selectionTrimmed) this.select(payload.index);
       dropped = 0;
     }
     this.dropOldStates();
@@ -662,14 +663,30 @@ export class StoreTab {
   }
 
 
+  private get selectionTrimmed(): boolean {
+    return this.selectedIsEarlier && !this.recordsOf(this.selectedPage).some((record) => record.index === this.selectedIndex);
+  }
+
+  /** The last STATE_TAIL rows across the kept pages and the current one keep their states, plus the selected, its previous, the current and @init */
   private dropOldStates(): void {
-    const keep = new Set([this.selectedIndex, this.selected?.prev, this.currentIndex]);
-    for (let i = 1; i < this.records.length - STATE_TAIL; i++) {
-      const record = this.records[i];
-      if (!hasState(record) || keep.has(record.index)) continue;
-      delete record.state;
-      record.stateOmitted = true;
-      this.fetched.delete(`${this.page}:${record.index}`);
+    let tail = STATE_TAIL;
+    const pages = [...this.earlier, { page: this.page, records: this.records }];
+    for (let p = pages.length - 1; p >= 0; p--) {
+      const { page, records } = pages[p];
+      const current = page === this.page;
+      const keep = page === this.selectedPage ? [this.selectedIndex, this.selected?.prev] : [];
+      if (current) keep.push(this.currentIndex);
+      for (let i = records.length - 1; i >= (current ? 1 : 0); i--) {
+        if (tail > 0) {
+          tail--;
+          continue;
+        }
+        const record = records[i];
+        if (!hasState(record) || keep.includes(record.index)) continue;
+        delete record.state;
+        record.stateOmitted = true;
+        this.fetched.delete(`${page}:${record.index}`);
+      }
     }
   }
 
