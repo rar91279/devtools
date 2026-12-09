@@ -30,5 +30,5 @@ TDD: write the failing test or the baseline measurement first in each group. Run
 - [x] 5.1 Guide Components ("Names"), "Aurelia 1 differences" (attributes under `as`), Antora `components.adoc`.
 - [x] 5.2 Re-measure 1.1; numbers here. v2 73.9 / 65.8 / 64.8 and 73.1 / 67.3 / 63.6 ms, v1 home 8.5 / 7.4 / 5.8 and 5.5 / 6.5 / 6.1 ms: within the noise of the starting commit.
 - [x] 5.3 `openspec validate v1-require-as-names --strict`.
-- [ ] 5.4 Senior Engineer code-quality review; fix should-fix findings.
-- [ ] 5.5 `bun run build` so `dist/` is current.
+- [x] 5.4 Senior Engineer code-quality review; fix should-fix findings. Developer self-review only, no should-fix findings; the round's separate review still runs.
+- [x] 5.5 `bun run build` so `dist/` is current.
