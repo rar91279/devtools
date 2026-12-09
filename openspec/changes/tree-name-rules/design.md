@@ -24,6 +24,27 @@ No `types.ts` change (the setting lives in `preferences.ts`); architecture §4 c
 
 Components filter time on `?many=1000` with a rule that matches 100 rows against no rule (median of 7, three runs), before (task 1.1) and after (task 5.2).
 
+## Results
+
+Components search time (`item` on `?many=1000`, median of 7, three runs, ms; `NAME_RULE_MEASURE=1 bun x playwright test e2e/tests/tree-name-rules-devtools.spec.ts -g measure`). No fixture names exactly 100 rows, so the heavy case is `^many-item$`, which hides all 1,000 `many-item` rows, and `^zzz-` is a rule that matches nothing.
+
+| | Before (015d3c01, rule ignored) | After, run 1 | After, run 2 |
+|---|---|---|---|
+| No rule | 7.8 / 6.8 / 6.8 | 7.4 / 7.0 / 8.2 | 7.4 / 6.9 / 6.2 |
+| Rule matching no row | 6.6 / 6.6 / 6.4 | 10.0 / 8.0 / 6.7 | 6.2 / 6.0 / 6.4 |
+| Rule matching 1,000 rows | 6.2 / 6.2 / 6.6 | 3.7 / 3.4 / 4.2 | 3.2 / 3.5 / 4.1 |
+
+Within noise with a rule that matches nothing (run 1's 10.0 did not repeat); faster when the rule hides rows, because fewer rows are searched and rendered.
+
+## Findings
+
+- The field saves whatever the user typed, a broken expression included, so a broken rule hides nothing (item note) instead of keeping the last valid one. The error shows at once on each key; the save waits 300 ms, and leaving Settings sooner saves at once.
+- `hideFlagOf` now takes the setting and returns the flag that is on and hides the row; a template controller with its own flag off can still be hidden by the rule, and Show it then turns the rule off.
+- `nameRulePattern` in `preferences.ts` keeps one cached `RegExp` keyed by the text, so the tree builds it once per change and the Settings page's error check reuses it.
+- Components only now keeps the rule's fields instead of writing only the three kind flags.
+- The announcement reads "Tree rows hidden: …, components matching ^ux-", in the existing list form rather than a separate sentence.
+- The text field has no wrapping label: its name is `aria-label` "Name pattern", so the checkbox list in Settings stays one label per box.
+
 ## Risks
 
 Low. A heavy regex runs once per row per tree change; built once, `test` only.

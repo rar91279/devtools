@@ -7,6 +7,14 @@ While the name rule is on and valid, a row whose name or written tag matches SHA
 - **WHEN** the rule `^ux-` is on and `ux-card` has a child `user-card`
 - **THEN** `ux-card` is hidden and `user-card` shows under `ux-card`'s parent
 
+#### Scenario: Written tag [unit]
+- **WHEN** the rule `person` is on and a `user-card` row is written as `<ux-person>`
+- **THEN** that row is hidden
+
+#### Scenario: Components only keeps the rule [unit]
+- **WHEN** the rule is on and the user ticks or clears Components only
+- **THEN** the rule's text and its on/off state are unchanged
+
 #### Scenario: Rule off or invalid [unit]
 - **WHEN** the rule is off, or its text is not a valid expression
 - **THEN** no row is hidden by it
