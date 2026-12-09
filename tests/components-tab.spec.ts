@@ -360,6 +360,9 @@ describe('ComponentsTab', () => {
       await tab.loadComponentTree();
       expect(tab.inspectorNote).toBe(note);
     }
+    debugHost.getComponentTreeV2.mockResolvedValue(snapshot(node('app', 'app', [node('k', 'if', [node('inner', 'else-panel', [], { inactive: 'else' })], { kind: 'template-controller' })])));
+    await tab.loadComponentTree();
+    expect(tab.inspectorNote).toBe('Hidden by if: shows again when its condition is false.');
     tab.selectTreeNode('k');
     expect([tab.inspectorCached, tab.inspectorReadonly, tab.inspectorNote]).toEqual([false, false, null]);
   });

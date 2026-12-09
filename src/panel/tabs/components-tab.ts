@@ -623,7 +623,8 @@ export class ComponentsTab {
   get cachedNote(): string | null {
     const keeper = this.cachedBy;
     if (!keeper) return null;
-    const when = SHOWN_AGAIN_WHEN[keeper.name];
+    const inElse = findNode(keeper.children, this.selectedKey!)?.inactive === 'else';
+    const when = inElse ? 'its condition is false' : SHOWN_AGAIN_WHEN[keeper.name];
     return when ? `Hidden by ${keeper.name}: shows again when ${when}.` : `Hidden by ${keeper.name}.`;
   }
 

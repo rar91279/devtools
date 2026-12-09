@@ -59,7 +59,7 @@ The Elements-pane search is not affected.
 Such a component keeps its state and shows again as it was, which explains a form that comes back with its old values or a component "still in memory".
 It is listed under its template controller as a muted row with the badge `cached`, and `is:cached` finds it.
 Hovering it outlines nothing, and a double click does not reveal it, as it has no element on the page.
-Selecting it opens the inspector read-only, without *Reveal in Elements*, with a line such as "Hidden by if: shows again when its condition is true."
+Selecting it opens the inspector read-only, without *Reveal in Elements*, with a line such as "Hidden by if: shows again when its condition is true." (or "...is false." for a component in its `else` branch).
 An `if` with `cache: false` drops its view, so nothing is listed.
 Check for leaks and the Memory tab are not affected.
 The Elements pane never lists cached components.
