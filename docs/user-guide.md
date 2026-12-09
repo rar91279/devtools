@@ -175,7 +175,8 @@ the Timeline is not recording.
 under another name (Aurelia 1 `<require from="./user-card" as="person-card">`,
 Aurelia 2 `<import from="./user-card" as="person-card">` or an alias), the row
 and the inspector header read `person-card (user-card)`: the written tag first,
-the registered name muted after it. Search, Find and `-word` match either name.
+the registered name muted after it. Search, Find and `-word` match either name;
+a match only in the registered name is marked there.
 
 The tree updates by itself when components are added or removed. While another
 tab is shown, the tree is read once when you come back to Components. The count
@@ -302,7 +303,9 @@ The inspector header shows the component name and kind, the line
 - **Star** (☆, ★ when on) marks every component with this name on this site
   (the page's origin). Starred rows get a ★ in the tree, and `is:starred` finds
   them. Stars stay when you close DevTools; the extension keeps at most 200 per
-  site, dropping the oldest. Two components with the same name share a star.
+  site, dropping the oldest. Two components with the same name share a star;
+  one written under another tag is starred as `person-card (user-card)`, apart
+  from the plain `user-card` rows.
 
 - **Elements** (Alt+E) selects the component's host element in the
   Elements panel. For containerless components and template controllers it
@@ -1486,7 +1489,9 @@ The Store tab shows `@aurelia/state` stores (Aurelia 2) and the `aurelia-store`
 store (Aurelia 1).
 
 - With more than one store, a **Store** select picks the store. With one store
-  there is nothing to pick and no store name is shown.
+  there is nothing to pick and no store name is shown. After a reload or
+  navigation the select stays on the store you chose when the new page has a
+  store of that name.
 - The action log lists every action dispatched since DevTools attached, with
   its index and time. The newest action is on top and the initial state
   (`@init`) at the bottom; Down moves to older rows, Home selects the newest. The right pane shows the state after the selected

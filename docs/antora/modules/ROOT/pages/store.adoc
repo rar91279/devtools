@@ -4,9 +4,10 @@
 The Store tab shows `@aurelia/state` stores (Aurelia 2) and the `aurelia-store` store (Aurelia 1).
 
 .Action log with the state after `addItem`
-image::store.png[Store tab: action log with increment, addItem, increment and @init, newest on top; the Changes of #2 addItem (+ items[0]), the Find in state field with the State size line, and the state after it on the right]
+image::store.png[Store tab: action log with increment, addItem, increment and @init, newest on top; the Changes of #2 addItem (+ items[0]), the Find in state field with the State size line, and the state after it on the right, and Copy as test in the action detail]
 
 * With more than one store, a *Store* select picks the store.
+After a reload or navigation it stays on the store you chose when the new page has a store of that name.
 With one store there is nothing to pick and no store name is shown.
 * The action log lists every action dispatched since DevTools attached, with its index and time.
 The newest action is on top and the initial state (`@init`) at the bottom; kbd:[↓] moves to older rows, kbd:[Home] selects the newest.

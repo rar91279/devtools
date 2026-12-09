@@ -18,6 +18,7 @@ A red `!2` after a name means the component has two recorded errors (see xref:ti
 
 A row shows the tag the template wrote.
 When a component is used under another name (Aurelia 1 `<require from="./user-card" as="person-card">`, Aurelia 2 `<import from="./user-card" as="person-card">` or an alias), the row and the inspector header read `person-card (user-card)`: the written tag first, the registered name muted after it.
+Find marks a match in the registered name when the written tag has none.
 Search, Find and `-word` match either name.
 
 The tree updates by itself when components are added or removed. While another tab is shown, the tree is read once when you come back to Components.
@@ -106,7 +107,7 @@ The inspector header shows the component name and kind, the line "In the Console
 * *Star* (☆, ★ when on) marks every component with this name on this site (the page's origin).
 Starred rows get a ★ in the tree, and `is:starred` finds them.
 Stars stay when you close DevTools; the extension keeps at most 200 per site, dropping the oldest.
-Two components with the same name share a star.
+Two components with the same name share a star; one written under another tag is starred as `person-card (user-card)`, apart from the plain `user-card` rows.
 
 * *Elements* (kbd:[Alt+E]) selects the component's host element in the Elements panel.
 For containerless components and template controllers it selects the first element they render.

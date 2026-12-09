@@ -937,3 +937,18 @@ The inspector header SHALL show a component with a `tag` as the tag with the reg
 #### Scenario: Header and Dependencies [e2e]
 - **WHEN** the user selects the required element and then its requiring view on the Aurelia 1 fixture
 - **THEN** the header reads "person-card (user-card)" and the view's Dependencies list `person-card (user-card)`
+
+### Requirement: More actions survives a fresh read
+The inspector's More actions menu SHALL stay open when the inspector re-reads the component it shows, and SHALL close when another component is selected.
+
+#### Scenario: Same component re-read [unit]
+- **WHEN** More actions is open for `user-detail` and the inspector receives a fresh read of `user-detail`
+- **THEN** the menu is still open
+
+#### Scenario: Another component [unit]
+- **WHEN** More actions is open for `user-detail` and `user-card` is selected
+- **THEN** the menu is closed
+
+#### Scenario: Elements pane selection [e2e]
+- **WHEN** in the Elements pane the user selects `user-detail` and opens More actions right away
+- **THEN** the menu stays open with its entries, in 12 of 12 runs
