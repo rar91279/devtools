@@ -24,7 +24,7 @@ TDD: write the failing test first in each group. Run the touched spec files with
 
 ## 5. Close
 
-- [ ] 5.1 Retake only the docs screenshots that show the inspector header or Computed (`aurelia1-components.png`, `elements-pane.png` and any other the e2e docs suite changes); revert noise.
-- [ ] 5.2 `openspec validate round-28-leftovers --strict`.
+- [x] 5.1 Retake only the docs screenshots that show the inspector header or Computed (`aurelia1-components.png`, `elements-pane.png` and any other the e2e docs suite changes); revert noise. Retaken: `components.png`, `components-dark.png`, `computed.png`, `declared-in.png`, `aurelia1-components.png`, `elements-pane.png`; `settings.png` came out unchanged. Specs synced into `openspec/specs/component-inspector` and `elements-sidebar`; the user guide text needs no change.
+- [x] 5.2 `openspec validate round-28-leftovers --strict`.
 - [ ] 5.3 Senior Engineer code-quality review; fix should-fix findings.
-- [ ] 5.4 `bun run build` so `dist/` is current.
+- [x] 5.4 `bun run build` so `dist/` is current.
