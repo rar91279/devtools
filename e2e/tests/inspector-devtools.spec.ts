@@ -148,6 +148,26 @@ test.describe('Components inspector in real DevTools', () => {
     panel.close();
   });
 
+  test('the Elements pane on user-detail shows the AuditHooks.loading() row and the Open template entries', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto('http://localhost:4173/users/1');
+    await expect(app.locator('p.user-detail')).toHaveText('User 1');
+    const devtools = await inspectInElements(port, 'user-detail');
+    const sidebar = await connectSidebar(port);
+    const SIDEBAR = 'sidebar-app inspector-view';
+    await expect.poll(() => sidebar.eval<string>(`document.querySelector('${SIDEBAR} .component-name')?.textContent.trim()`), { timeout: 10000 }).toBe('user-detail');
+    await sidebar.eval(openInternals(SIDEBAR));
+    await sidebar.eval(`(document.querySelector(${js(`${SIDEBAR} .section-header[data-section="lifecycle"]`)}).click(), true)`);
+    const classRow = `(() => { const r = document.querySelector(${js(`${SIDEBAR} .hook-class-row`)}); if (!r) return null; const actions = r.querySelector('.open-actions'); return { text: r.textContent.replace(/\\s+/g, ' ').trim(), sources: !!actions?.querySelector('button[aria-label="Open AuditHooks.loading() in Sources"]'), atEnd: actions === r.lastElementChild }; })()`;
+    await expect.poll(() => sidebar.eval(classRow)).toEqual({ text: 'also runs AuditHooks.loading()', sources: true, atEnd: true });
+
+    // the menu sometimes closes again right after the selection settles, so open it again until the entries are there
+    const items = `(() => { const found = [...document.querySelectorAll(${js(`${SIDEBAR} [role="menuitem"]`)})].map((el) => el.textContent.trim()); if (!found.length) document.querySelector(${js(`${SIDEBAR} button[aria-label="More actions"]`)}).click(); return found; })()`;
+    await expect.poll(() => sidebar.eval<string[]>(items), { timeout: 10000 }).toEqual(expect.arrayContaining(['Open template in Sources', 'Open template in editor']));
+    sidebar.close();
+    devtools.close();
+  });
+
   for (const { version, url } of [
     { version: 2, url: 'http://localhost:4173/' },
     { version: 1, url: 'http://localhost:4175/' },

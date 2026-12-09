@@ -95,6 +95,25 @@ test.describe('Cached components in real DevTools', () => {
     });
   }
 
+  test('Aurelia 2 switch case and promise branch: the role-chip of the one no longer shown stays as a cached row', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto('http://localhost:4173/?branches');
+    await expect(app.locator('.branches role-chip')).toHaveCount(2);
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<string[]>(ROWS), { timeout: 15000 }).toContainEqual(expect.stringMatching(/^toggled-panel/));
+    await toggleSetting(panel, 'Show hidden (cached) components');
+    const cachedChipParents = `(() => { const rows = ${TAB}.treeView.rows; return rows.filter((r) => r.label === 'role-chip' && r.ariaLabel.endsWith(', cached')).map((r) => rows.find((p) => p.id === r.parentId)?.label ?? null); })()`;
+    await expect.poll(() => panel.eval<boolean>(`${TAB}.treeView.rows.some((r) => r.label === 'role-chip')`)).toBe(true);
+    expect(await panel.eval<string[]>(cachedChipParents)).toEqual([]);
+
+    await app.locator('.next-case-btn').click();
+    await expect.poll(() => panel.eval<string[]>(cachedChipParents)).toEqual(['case']);
+    await app.locator('.resolve-branch-btn').click();
+    await expect(app.locator('.branches role-chip').last()).toHaveText('branch resolved');
+    await expect.poll(() => panel.eval<string[]>(cachedChipParents)).toEqual(['case', 'pending']);
+    panel.close();
+  });
+
   test('measure: tree read time with the setting off and on', async () => {
     test.skip(!process.env.INACTIVE_MEASURE);
     test.setTimeout(600000);

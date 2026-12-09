@@ -24,6 +24,10 @@ No `types.ts` change expected; architecture §4 contracts unchanged (pull throug
 
 **D2 as built.** `readAfterReload` in `timeline-tab.ts`: after the reload's `configureTimeline` succeeds, the tab reads; while it has no row and is still recording it reads again every `NAVIGATION_RETRY_MS`, at most the retries left from `NAVIGATION_RETRIES`, on the same `resumeTimer` the navigation retry uses. A normal open (`syncAndCatchUp`) is unchanged and reads once; a reload whose first read has rows reads once; a push that lands between reads ends the loop after at most one more read. After the fix: 25 of 25 twice on Aurelia 1, and the whole `reload-and-record-devtools.spec.ts` (Aurelia 1 and 2) three times.
 
+**D3 result.** rc.2 keeps the views: `Case.deactivate` and the `pending`/`then`/`catch` controllers deactivate their `view` and keep it until `dispose`, so no limit is recorded and the guide's cached-components note already names `switch` cases and `promise` branches. The fixture's `promise.bind` only holds spans, so the v2 fixture got a `?branches` section (a `switch` and a `promise` with a `role-chip` in each case and branch, Next case and Resolve branch buttons). The e2e in `inactive-components-devtools.spec.ts` finds the `role-chip` under `case` as a cached row after Next case, and the one under `pending` after Resolve branch.
+
+**D4 result.** The e2e is in `inspector-devtools.spec.ts`. The pane's More actions menu was empty in 1 of 12 runs after one click (the menu closed again right after the selection settled); the test opens it again until the entries are there. Whether the menu closing on a fresh read of the same component bothers a user is a backlog notes row, not built here.
+
 ## Risks
 
 (a) is a race: the fix must not delay the first read on a normal open nor read twice when the first read had rows. Loops of 25 before and after are the check.

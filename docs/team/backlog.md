@@ -166,6 +166,7 @@ later round picks from here. Each row says why rounds 26 to 30 did not pick it (
 - (round 28 QA, 2026-12-09) A real switch of DevTools to the Aurelia tab from the Elements pane's Open in Aurelia panel is not covered by e2e: headless Chrome answers `shown: true` and ignores `panel.show()`; the round 27 e2e checks the selection once the panel is shown. Round 29: not picked, cannot be asserted headless; needs a person in headed DevTools (the user confirmed the link in round 22 Waiting). Round 30: not picked, cannot be asserted headless; needs a person in headed DevTools.
 - (round 29 QA, 2026-12-09) The Aurelia 2 dev-server template name (`user-card.html` for Open template) is unit-covered only: the e2e fixtures serve built bundles. Round 30: not picked, unit-covered and on the user's manual checklist; an e2e needs a dev-server fixture for no user-visible gain.
 - (round 29 QA, 2026-12-09) The dark-theme look of cached rows and pinned Store pills was not checked by eye. Round 30: not picked, the colours are tokens defined for `:root.dark`; on the user's manual checklist.
+- (round 30 `round-29-leftovers` build, 2026-12-09) In the Elements pane, the inspector's More actions menu closed again by itself in 1 of 12 e2e runs right after `user-detail` was selected (likely a fresh read of the same component, which resets the menu in `componentChanged`). Not verified by hand; the e2e opens the menu again. Candidate: keep the menu open when the fresh read is the same component.
 
 ## Deferred long-term
 

@@ -124,3 +124,10 @@ A star set with the Elements pane's Star button SHALL be the same star the panel
 #### Scenario: Star in the pane, find in the panel [e2e]
 - **WHEN** the user stars `user-card` in the Elements pane on either fixture and searches `is:starred` in the panel's Components tab
 - **THEN** only `user-card` rows and their ancestors are shown, and the pane's button has `aria-pressed` true
+
+### Requirement: Lifecycle hook classes and template in the Elements pane
+The Elements pane SHALL show the same lifecycle hook class sub-rows and the same Open template entries as the panel for the selected Aurelia 2 component.
+
+#### Scenario: user-detail in the Elements pane [e2e]
+- **WHEN** the user selects `user-detail` in the Elements panel on the Aurelia 2 fixture
+- **THEN** the pane's Lifecycle hooks read "also runs AuditHooks.loading()" and More actions lists Open template in Sources and Open template in editor

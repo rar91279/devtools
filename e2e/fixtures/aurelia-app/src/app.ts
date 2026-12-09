@@ -63,6 +63,11 @@ export class App {
   // ?profile shows Show profile card: profile-card sets its 1000 rows in its binding hook
   readonly profile = new URLSearchParams(location.search).has('profile');
   profileCardOn = false;
+  // ?branches shows a role-chip in each switch case and promise branch, for the cached rows of the ones not shown
+  readonly branches = new URLSearchParams(location.search).has('branches');
+  branchCase = 'first';
+  private resolveBranchFn: (value: string) => void = () => undefined;
+  branchLoad = new Promise<string>((resolve) => (this.resolveBranchFn = resolve));
   teams = [
     { name: 'Core', roleCounts: new Map([['admin', 1], ['user', 3]]) },
     { name: 'Docs', roleCounts: new Map([['editor', 2], ['admin', 1], ['guest', 4]]) },
@@ -149,6 +154,14 @@ export class App {
 
   private newLoad(): Promise<string> {
     return new Promise<string>((resolve) => (this.resolveLoadFn = resolve));
+  }
+
+  nextCase() {
+    this.branchCase = 'second';
+  }
+
+  resolveBranch() {
+    this.resolveBranchFn('done');
   }
 
   togglePanel() {

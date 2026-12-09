@@ -16,13 +16,13 @@ TDD: write the failing test or the baseline measurement first in each group. Run
 
 ## 3. Test gaps (b), (c)
 
-- [ ] 3.1 Check whether rc.2 keeps inactive `switch` and `promise` views (D3); write the finding in `design.md`.
-- [ ] 3.2 E2E "Inactive switch case" (and the promise branch), or the recorded limit and a guide note.
-- [ ] 3.3 E2E "user-detail in the Elements pane" (D4).
+- [x] 3.1 Check whether rc.2 keeps inactive `switch` and `promise` views (D3); write the finding in `design.md`.
+- [x] 3.2 E2E "Inactive switch case" (and the promise branch), or the recorded limit and a guide note.
+- [x] 3.3 E2E "user-detail in the Elements pane" (D4).
 
 ## 4. Docs and close
 
-- [ ] 4.1 Guide and Antora only where (b) records a limit; specs in sync.
+- [x] 4.1 Guide and Antora only where (b) records a limit; specs in sync.
 - [ ] 4.2 `openspec validate round-29-leftovers --strict`.
 - [ ] 4.3 Senior Engineer code-quality review; fix should-fix findings.
 - [ ] 4.4 `bun run build` so `dist/` is current.

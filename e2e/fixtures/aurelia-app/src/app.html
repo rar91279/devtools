@@ -123,6 +123,20 @@
       <role-chip label.bind="name"></role-chip>
     </div>
   </section>
+  <section if.bind="branches" class="branches card">
+    <h2>Switch and promise branches</h2>
+    <p class="hint"><code>?branches</code>: <b>Next case</b> moves the <code>switch</code> from <code>first</code> to <code>second</code>, <b>Resolve branch</b> settles the <code>promise</code>. With Settings &rsaquo; <b>Show hidden (cached) components</b> on, the <code>role-chip</code> of the case or branch that is no longer shown stays as a muted cached row.</p>
+    <button type="button" class="next-case-btn" click.trigger="nextCase()">Next case</button>
+    <button type="button" class="resolve-branch-btn" click.trigger="resolveBranch()">Resolve branch</button>
+    <div switch.bind="branchCase">
+      <role-chip case="first" label="first case"></role-chip>
+      <role-chip case="second" label="second case"></role-chip>
+    </div>
+    <div promise.bind="branchLoad">
+      <role-chip pending label="branch pending"></role-chip>
+      <role-chip then label="branch resolved"></role-chip>
+    </div>
+  </section>
 
   <section if.bind="many" class="many card">
     <h2>Large Tree</h2>
