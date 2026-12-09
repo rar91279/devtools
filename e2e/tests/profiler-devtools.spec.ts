@@ -181,6 +181,59 @@ test.describe('Profiler tab in real DevTools', () => {
     });
   }
 
+  const GRID_ZOOM = `Number(getComputedStyle(document.querySelector('#panel-profiler .wf-grid')).getPropertyValue('--wf-zoom'))`;
+  const RULER = `document.querySelector('#panel-profiler .wf-ruler .wf-track')`;
+
+  async function recordClick(url: string, click: string): Promise<Cdp> {
+    const { panel } = await record(url, async (app) => {
+      const target = app.locator(click).first();
+      await target.scrollIntoViewIfNeeded();
+      await target.click();
+      await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getProfilingStatus().activities as number)).toBeGreaterThan(0);
+    });
+    await expect.poll(() => panel.eval<boolean>(`!!${RULER} && ${button('Fit')}?.disabled === true`), { timeout: 10000 }).toBe(true);
+    return panel;
+  }
+
+  for (const [name, url, click] of [['Aurelia 2', 'http://localhost:4173/', 'counter button.increment'], ['Aurelia 1', 'http://localhost:4175/', 'button.increment-btn']]) {
+    test(`dragging over a quarter of the ruler zooms to that range on ${name}`, async () => {
+      const panel = await recordClick(url, click);
+      await panel.eval(`(${RULER}.scrollIntoView({ block: 'nearest' }), true)`);
+      const r = await panel.eval<{ x: number; y: number; width: number }>(`(() => { const r = ${RULER}.getBoundingClientRect(); return { x: r.x, y: r.y + r.height / 2, width: r.width }; })()`);
+      const mouse = (type: string, x: number) => panel.send('Input.dispatchMouseEvent', { type, x, y: r.y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
+      await mouse('mouseMoved', r.x + r.width * 0.25);
+      await mouse('mousePressed', r.x + r.width * 0.25);
+      for (const at of [0.3, 0.4, 0.5]) await mouse('mouseMoved', r.x + r.width * at);
+      await expect.poll(() => panel.eval<boolean>(`getComputedStyle(document.querySelector('#panel-profiler .wf-band')).display !== 'none'`)).toBe(true);
+      await mouse('mouseReleased', r.x + r.width * 0.5);
+      await expect.poll(() => panel.eval<boolean>(`${button('Zoom out')}.disabled`)).toBe(false);
+      expect(await panel.eval<number>(GRID_ZOOM)).toBeCloseTo(4, 1);
+      expect(await panel.eval<boolean>(`getComputedStyle(document.querySelector('#panel-profiler .wf-band')).display === 'none'`)).toBe(true);
+      const leftEdge = await panel.eval<number>(`(() => { const s = document.querySelector('#panel-profiler .wf-scroll'); return s.scrollLeft / ${RULER}.getBoundingClientRect().width; })()`);
+      expect(Math.abs(leftEdge - 0.25)).toBeLessThan(0.01);
+      panel.close();
+    });
+  }
+
+  test("a panel resize keeps each bar's share of the track", async ({ baseURL }) => {
+    const panel = await recordClick(`${baseURL}/`, 'counter button.increment');
+    const shares = `[...document.querySelectorAll('#panel-profiler .wf-row')].map((row) => { const t = row.querySelector('.wf-track').getBoundingClientRect(); const b = row.querySelector('.wf-bar').getBoundingClientRect(); return [(b.left - t.left) / t.width, b.width / t.width]; })`;
+    const before = await panel.eval<number[][]>(shares);
+    const trackBefore = await panel.eval<number>(`${RULER}.getBoundingClientRect().width`);
+    expect(before.length).toBeGreaterThan(0);
+    const devtools = await frontend(port);
+    await devtools.send('Emulation.setDeviceMetricsOverride', { width: 640, height: 900, deviceScaleFactor: 1, mobile: false });
+    await expect.poll(() => panel.eval<number>(`${RULER}.getBoundingClientRect().width`)).not.toBeCloseTo(trackBefore, 0);
+    const after = await panel.eval<number[][]>(shares);
+    expect(after.length).toBe(before.length);
+    after.forEach(([left, width], i) => {
+      expect(left).toBeCloseTo(before[i][0], 2);
+      if (before[i][1] * trackBefore > 2) expect(width).toBeCloseTo(before[i][1], 2);
+    });
+    devtools.close();
+    panel.close();
+  });
+
   test('Ctrl+wheel over the waterfall zooms the waterfall, not DevTools', async ({ baseURL }) => {
     const { panel } = await record(`${baseURL}/`, async (app) => {
       await app.locator('counter button.increment').first().click();
