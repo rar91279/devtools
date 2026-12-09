@@ -459,6 +459,12 @@ describe('InspectorView (rendered)', () => {
 
   const headers = (root: Element) => [...root.querySelectorAll('.section-header .section-title')].map((el) => el.textContent);
 
+  it('Header: a written tag comes first with the registered name muted after it', async () => {
+    const { appHost, tearDown } = await render(stubDebugHost(), { ...ci('user-card'), tag: 'person-card' });
+    expect([appHost.querySelector('.component-name')!.textContent!.trim(), appHost.querySelector('.registered-name')?.textContent!.trim()]).toEqual(['person-card', '(user-card)']);
+    await tearDown();
+  });
+
   it('shows the empty notice without a component', async () => {
     const { appHost, tearDown } = await render(stubDebugHost(), null);
     expect(appHost.textContent).toContain('Select a component in the tree or pick one on the page.');

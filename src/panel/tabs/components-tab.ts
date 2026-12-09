@@ -87,6 +87,7 @@ const SHOWN_AGAIN_WHEN: Record<string, string> = {
 
 export function badgesOf(node: ComponentNode, updates: UpdateCounts | null = null, errors: Record<string, number> = {}, pending: PendingStarts | null = null, starred?: Set<string>): TreeBadge[] {
   const badges: TreeBadge[] = [];
+  if (node.tag) badges.push({ text: `(${node.name})`, word: `registered as ${node.name}`, className: 'registered-name', title: `Registered as ${node.name}, written as ${node.tag}` });
   if (starred?.has(node.name)) badges.push(STAR_BADGE);
   if (node.kind === 'custom-attribute') badges.push(BADGE_WORDS.attr);
   if (node.containerless) badges.push(BADGE_WORDS.containerless);
@@ -104,7 +105,7 @@ export function badgesOf(node: ComponentNode, updates: UpdateCounts | null = nul
 
 export function toTreeItems(nodes: ComponentNode[], updates: UpdateCounts | null = null, errors: Record<string, number> = {}, pending: PendingStarts | null = null, starred?: Set<string>): TreeItem[] {
   return nodes.map((node) => {
-    const item: TreeItem = { id: node.componentId, label: node.name, badges: badgesOf(node, updates, errors, pending, starred), children: toTreeItems(node.children, updates, errors, pending, starred) };
+    const item: TreeItem = { id: node.componentId, label: node.tag ?? node.name, badges: badgesOf(node, updates, errors, pending, starred), children: toTreeItems(node.children, updates, errors, pending, starred) };
     if (node.inactive) Object.assign(item, { className: 'inactive', highlightId: null });
     return item;
   });

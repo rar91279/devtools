@@ -5,7 +5,7 @@ import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
 import { TreeView, type TreeItem, type TreeSearch } from '@/sidebar/components/tree-view';
 import { nextMatch } from '@/sidebar/components/tree-search';
-import { parseTreeQuery, rowFilterOf } from '@/panel/tabs/components-tab';
+import { parseTreeQuery, rowFilterOf, toTreeItems } from '@/panel/tabs/components-tab';
 import { defineElement } from './helpers';
 
 const TreeViewElement = await defineElement('tree-view', TreeView, 'src/sidebar/components/tree-view.html');
@@ -397,6 +397,21 @@ describe('tree-view', () => {
     expect(row(appHost, 'u2')).not.toBeNull();
     await tearDown();
   });
+  it('Label parts and Either name: a written tag row reads both names and matches a search for either', async () => {
+    const card = { componentId: 'pc', name: 'user-card', tag: 'person-card', kind: 'custom-element' as const, containerless: false, inShadowRoot: false, appIndex: 0, children: [] };
+    const { app, appHost, tearDown } = await render(toTreeItems([card]));
+    const el = row(appHost, 'pc');
+    expect([el.querySelector('.node-name')!.textContent!.trim(), el.querySelector('.registered-name')!.textContent!.trim()]).toEqual(['person-card', '(user-card)']);
+    expect(el.getAttribute('aria-label')).toBe('person-card, registered as user-card');
+    const tree = app.tree as TreeView;
+    for (const filter of ['person-card', 'user-card']) {
+      app.filter = filter;
+      await tasksSettled();
+      expect(tree.matchIds).toEqual(['pc']);
+    }
+    await tearDown();
+  });
+
   it('lists visible matches in display order, including badge-word matches', async () => {
     const { app, tearDown } = await render();
     const tree = app.tree as TreeView;

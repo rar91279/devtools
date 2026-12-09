@@ -54,6 +54,20 @@ describe('toTreeItems', () => {
   });
 });
 
+describe('written tag', () => {
+  it('Label parts: the row shows the written tag with the registered name after it', () => {
+    const [item] = toTreeItems([node('p', 'user-card', [], { tag: 'person-card' })]);
+    expect(item.label).toBe('person-card');
+    expect(item.badges!.map((b) => [b.text, b.word, b.className])).toEqual([['(user-card)', 'registered as user-card', 'registered-name']]);
+    expect(toTreeItems([node('q', 'user-card')])[0].badges).toEqual([]);
+  });
+
+  it('Either name: -word hides the row by its tag or its registered name', () => {
+    const [item] = toTreeItems([node('p', 'user-card', [], { tag: 'person-card' })]);
+    expect([rowFilterOf(parseTreeQuery('-person-card'))!(item), rowFilterOf(parseTreeQuery('-user-card'))!(item), rowFilterOf(parseTreeQuery('-counter'))!(item)]).toEqual([false, false, true]);
+  });
+});
+
 describe('cached rows', () => {
   it('Muted row: a cached node is a muted row with the cached badge last, so its name ends ", cached", and no hover overlay', () => {
     const [item] = toTreeItems([node('p', 'toggled-panel', [], { inactive: true, containerless: true })]);

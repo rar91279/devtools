@@ -516,6 +516,10 @@ export class InspectorView {
     return `${this.starred ? 'Unstar' : 'Star'} ${this.component?.name ?? ''}`;
   }
 
+  get headerName(): string {
+    return this.component?.tag ?? this.component?.name ?? '';
+  }
+
   get kindLabel(): string {
     return this.nodeType === 'custom-attribute' ? 'custom attribute' : 'custom element';
   }
