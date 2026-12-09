@@ -8,7 +8,7 @@ import { launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp
 // HOOK_MEASURE=1 prints hook.js bytes, install time, page heap, recording cost and Reload and profile time on both fixtures.
 
 const HOOK_PATH = path.join(__dirname, '..', '..', 'dist', 'build', 'hook.js');
-const HOOK_BYTE_BAR = 270000;
+const HOOK_BYTE_BAR = 249800;
 
 const FIXTURES = [
   { name: 'Aurelia 2', url: 'http://localhost:4173/', version: 2 },

@@ -74,7 +74,7 @@ w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = Object.assign(pre ?? {}, hooks, { __au_devt
 
 - Roots come from `pre.apps` first. The `$aurelia` scan stays only as a fallback when there is no pre-hook, and for v1.
 - `hooks.Aurelia` (dead today) is replaced by `getApps()`. `installRouterEventTap` uses `di.getByName(app.root.container, 'IEventAggregator')` until `app-timeline-tab` deletes it (its `EventAggregator.publish` patch records router channels; `router-tab` adds its own `subscribe` tap for `navigation` events).
-- `bun run build` minifies the hook with esbuild and `keepNames`, wrapped in one more IIFE so the name helpers stay out of the page's globals; `bun run start` keeps it readable; no source map ships (`hook-minify`).
+- `bun run build` minifies the hook with esbuild without `keepNames` (round 31 `round-30-leftovers`), wrapped in one more IIFE so esbuild helpers stay out of the page's globals; `bun run start` keeps it readable; no source map ships (`hook-minify`).
 - The `pre.buffer` contents are **not** replayed into the timeline (decision in `app-timeline-tab` design D10). The buffer holds only `app-started`/`app-stopped`, which no timeline layer shows, and apps are read from `pre.apps`. The buffer stays pull-only and feeds the sidebar's early-events note.
 
 ### 3.3 Mangling-safe helpers (`src/hook/di.ts`)

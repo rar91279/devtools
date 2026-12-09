@@ -13,4 +13,8 @@ describe('built hook', () => {
     expect(source).toMatch(/\bdebugger\b/);
     expect(source).not.toContain('sourceMappingURL');
   });
+
+  it.skipIf(!built)('keeps no function or class names', () => {
+    expect(readFileSync(hookPath, 'utf8')).not.toMatch(/"name",\{value:\w+,configurable:!0\}/);
+  });
 });

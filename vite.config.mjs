@@ -18,7 +18,7 @@ function wrapClassicScripts() {
   };
 }
 
-// esbuild's keepNames helpers land above a nameless IIFE; one more wrap keeps them out of the page's globals
+// esbuild helpers land above a nameless IIFE; one more wrap keeps them out of the page's globals
 function wrapHook() {
   return {
     name: 'aurelia-devtools:wrap-hook',
@@ -34,10 +34,9 @@ export default defineConfig(({ mode }) => {
   if (mode === 'hook') {
     // Page-side hook: a self-contained IIFE evaluated inside the inspected
     // page, so it must not emit import statements or top-level declarations
-    // Minified for the release, readable under `bun run start`; keepNames keeps fn.name and class.name
+    // Minified for the release, readable under `bun run start`
     return {
       plugins: [wrapHook()],
-      esbuild: { keepNames: true },
       build: {
         emptyOutDir: false,
         sourcemap: false,
