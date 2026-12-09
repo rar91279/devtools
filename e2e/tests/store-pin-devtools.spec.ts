@@ -56,6 +56,49 @@ test.describe('Pinned Store path in real DevTools', () => {
     await context.close();
   });
 
+  test('Aurelia 1 values per action: the two new rows show the two filter values', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    const panel = await openStore(app, port, 'http://localhost:4175/');
+    await pin(panel, 'filter');
+    await expect.poll(() => pinned(panel)).toEqual(['"all"']);
+    await app.locator('.toggle-filter-btn').click();
+    await app.locator('.toggle-filter-btn').click();
+    await expect.poll(() => labels(panel)).toEqual(['toggleFilter', 'toggleFilter', '@init']);
+    await expect.poll(() => pinned(panel)).toEqual(['"all"', '"open"', '"all"']);
+    expect(await panel.eval<string>(`${STORE}.querySelector('[role=option]').getAttribute('aria-label')`)).toContain('toggleFilter, filter "all"');
+    panel.close();
+  });
+
+  test('Reopen DevTools: the pin of this site comes back and new rows show its value', async () => {
+    const first = context.pages()[0] ?? (await context.newPage());
+    let panel = await openStore(first, port, 'http://localhost:4175/');
+    await pin(panel, 'filter');
+    panel.close();
+
+    // closing the tab closes its DevTools; the new tab opens a fresh DevTools window
+    const second = await context.newPage();
+    await first.close();
+    panel = await openStore(second, port, 'http://localhost:4175/');
+    await expect.poll(() => chip(panel), { timeout: 10000 }).toBe('filter');
+    await second.locator('.toggle-filter-btn').click();
+    await expect.poll(() => pinned(panel)).toEqual(['"open"', '"all"']);
+    await panel.eval(`(${STORE}.querySelector('.store-pin-chip button[aria-label="Unpin filter"]').click(), true)`);
+    await expect.poll(() => chip(panel)).toBe(null);
+    await expect.poll(() => pinned(panel)).toEqual(['', '']);
+    panel.close();
+  });
+
+  test('Aurelia 2 values per action: the two new rows show the two count values', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    const panel = await openStore(app, port, 'http://localhost:4173/');
+    await pin(panel, 'count');
+    await app.locator('.store-increment-btn').click();
+    await app.locator('.store-increment-btn').click();
+    await expect.poll(() => labels(panel)).toEqual(['increment', 'increment', '@init']);
+    await expect.poll(() => pinned(panel)).toEqual(['2', '1', '0']);
+    panel.close();
+  });
+
   test('dispatch cost with and without a pin (measure)', async () => {
     test.skip(!process.env.STORE_PIN_MEASURE);
     test.setTimeout(600000);
@@ -67,12 +110,13 @@ test.describe('Pinned Store path in real DevTools', () => {
       return median(times.slice(2));
     };
     const canPin = await panel.eval<boolean>(`!!${STORE}.querySelector('property-list')?.$au['au:resource:custom-element'].viewModel.pin`);
-    for (let run = 1; run <= 2; run++) {
-      if (canPin) await panel.eval(`(${STORE}.querySelector(".store-pin-chip button")?.click(), true)`);
+    const hookPin = (path: string[] | null) => app.evaluate((p) => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.storePin('default', p), path);
+    for (let run = 1; run <= 3; run++) {
+      if (canPin) await hookPin(null);
       const off = await series();
       let on = NaN;
       if (canPin) {
-        await pin(panel, 'filter');
+        await hookPin(['filter']);
         on = await series();
       }
       console.log(`run ${run}: no pin ${off.toFixed(1)} ms, pin ${on.toFixed(1)} ms per 500 dispatches`);
