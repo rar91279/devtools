@@ -17,6 +17,8 @@
       <p class="hint">Inspect <b>Main Counter</b>: Bindables <code>value</code> and <code>label</code>, Properties <code>note</code>, Custom attributes <code>highlight</code> (<code>color</code>). Click <b>+</b>: the inspector catches up within 500 ms.</p>
       <counter value.two-way="counter" label="Main Counter" highlight="color: rgba(227, 22, 106, 0.12)"></counter>
       <counter value="10" label="Static Counter"></counter>
+      <p class="hint"><b>Slow click</b> keeps the page busy for 300 ms, then adds 1 to Main Counter. Record in the Timeline, click it and filter <code>&gt;20</code>: only its row stays.</p>
+      <button type="button" class="slow-click-btn" click.trigger="slowClick()">Slow click</button>
     </section>
 
     <section class="users card">

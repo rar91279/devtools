@@ -164,7 +164,7 @@ test.describe('Timeline tab', () => {
     await expect(tab.getByRole('button', { name: 'Stop recording' })).toHaveAttribute('aria-pressed', 'true');
     await clickIncrement(app);
 
-    const option = tab.getByRole('option', { name: /Events, click, counter$/ }).first();
+    const option = tab.getByRole('option', { name: /Events, click, counter, [\d.]+ ms$/ }).first();
     await expect(option).toBeVisible();
     await option.click();
     const detail = tab.getByRole('region', { name: 'Event detail' });
@@ -214,7 +214,7 @@ test.describe('Timeline tab', () => {
     await expect(tab.getByRole('button', { name: 'Clear timeline' })).toBeDisabled();
     await tab.getByRole('button', { name: 'Start recording' }).click();
     await clickIncrement(app);
-    await expect(tab.getByRole('option', { name: /Events, click, counter$/ })).toHaveCount(1);
+    await expect(tab.getByRole('option', { name: /Events, click, counter, [\d.]+ ms$/ })).toHaveCount(1);
     await expect(tab.getByRole('option', { name: /Messages, counter:changed/ })).toHaveCount(1);
 
     const filter = tab.getByRole('searchbox', { name: 'Filter events' });
@@ -230,7 +230,7 @@ test.describe('Timeline tab', () => {
     await busChip.click();
     await expect(busChip).toHaveAttribute('aria-pressed', 'false');
     await expect(tab.getByRole('option', { name: /Messages,/ })).toHaveCount(0);
-    await expect(tab.getByRole('option', { name: /Events, click, counter$/ })).toHaveCount(1);
+    await expect(tab.getByRole('option', { name: /Events, click, counter, [\d.]+ ms$/ })).toHaveCount(1);
     await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().layers)).not.toContain('event-bus');
 
     await tab.getByRole('button', { name: 'Clear timeline' }).click();
@@ -341,7 +341,7 @@ test.describe('Timeline tab', () => {
       await tab.getByRole('button', { name: 'Start recording' }).click();
       await expect(toolbar.getByText('Stop', { exact: true })).toBeVisible();
       await clickIncrement(app);
-      const option = tab.getByRole('option', { name: /Events, click, counter$/ }).first();
+      const option = tab.getByRole('option', { name: /Events, click, counter, [\d.]+ ms$/ }).first();
       await expect(option).toBeVisible();
       await option.click();
 

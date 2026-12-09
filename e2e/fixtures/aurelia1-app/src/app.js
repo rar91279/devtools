@@ -103,6 +103,14 @@ export class App {
     this.counter++;
   }
 
+  slowClick() {
+    const until = performance.now() + 300;
+    while (performance.now() < until) {
+      // keeps the main thread busy, so the Timeline row takes 300 ms
+    }
+    this.counter++;
+  }
+
   login() {
     const auth = this.container.get(AuthService);
     auth.login();
