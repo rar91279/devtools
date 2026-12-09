@@ -32,7 +32,7 @@
 
 .star-btn {
   align-self: center;
-  margin-block: -2px;
+  margin-block: calc(-1 * var(--space-1));
   font-size: var(--size-ui);
 }
 
