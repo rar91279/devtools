@@ -16,5 +16,5 @@ TDD: write the failing test first in each group. Run the touched spec files with
 
 - [x] 3.1 Guide Profiler ("Zoom"), Antora `profiler.adoc`; one docs screenshot with a drag band if it can be held.
 - [x] 3.2 `openspec validate profiler-drag-zoom --strict`.
-- [ ] 3.3 Senior Engineer code-quality review; fix should-fix findings.
-- [ ] 3.4 `bun run build` so `dist/` is current.
+- [x] 3.3 Senior Engineer code-quality review; fix should-fix findings. Approved, no actionable finding (roadmap round 30 status).
+- [x] 3.4 `bun run build` so `dist/` is current. Done in the round 30 QA build.
