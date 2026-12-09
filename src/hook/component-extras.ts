@@ -1,5 +1,6 @@
 import type { LifecycleHookInfo } from '../shared/types';
 import { getAppRecords } from './apps';
+import { resolverMap } from './di';
 import { V1_LIFECYCLE_HOOKS, V2_LIFECYCLE_HOOKS } from './lifecycle';
 import * as router from './router';
 import { ROUTER_HOOKS, V1_ROUTER_HOOKS } from './vm-hooks';
@@ -11,6 +12,14 @@ interface ComponentExtrasDeps {
   pre: any;
   routerDeps: router.SnapshotDeps;
   setValueOnDebugInfo: (debugInfo: any, value: any, instance: any) => any;
+}
+
+// The router renders a routed component in a child of its route context's container, which owns IRouteContext
+function isRouted(controller: any): boolean {
+  for (const key of resolverMap(controller.container?.parent)?.keys() ?? []) {
+    if ((key as any)?.friendlyName === 'IRouteContext') return true;
+  }
+  return false;
 }
 
 export function createComponentExtras({ detectControllerVersion, formatPreview, getInstanceId, pre, routerDeps, setValueOnDebugInfo }: ComponentExtrasDeps) {
@@ -44,8 +53,10 @@ export function createComponentExtras({ detectControllerVersion, formatPreview, 
         return entries?.length ? { ...hook, classes: entries.map((entry, index) => ({ name: String(entry?.definition?.Type?.name || '?'), index })) } : hook;
       };
       const hooks: LifecycleHookInfo[] = hookNames.map((name) => withClasses(hookInfo(name)));
+      const routed = !!lookup && isRouted(controller);
       for (const name of version === 1 ? V1_ROUTER_HOOKS : ROUTER_HOOKS) {
-        const hook = withClasses({ ...hookInfo(name), router: true });
+        const own: LifecycleHookInfo = { ...hookInfo(name), router: true };
+        const hook = routed ? withClasses(own) : own;
         if (hook.implemented || hook.classes) hooks.push(hook);
       }
 

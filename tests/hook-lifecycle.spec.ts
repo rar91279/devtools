@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'bun:test';
+import { DI, Registration } from '@aurelia/kernel';
 import { lifecycleHookSource } from '@/hook/lifecycle';
 import { createPatches } from '@/hook/vm-hooks';
 import { createComponentExtras } from '@/hook/component-extras';
@@ -99,19 +100,32 @@ describe('lifecycle hook classes', () => {
   const extras = (version: number) => createComponentExtras({ detectControllerVersion: () => version, formatPreview: (v) => v, getInstanceId: () => 'aui-1', pre: { version, apps: [] }, routerDeps: {} as any, setValueOnDebugInfo: (d) => d });
   class AuditHooks { loading() {} binding() {} }
   const entry = (Type: any) => ({ definition: { Type }, instance: new Type() });
+  const routedContainer = () => {
+    const routeContext = DI.createContainer();
+    routeContext.register(Registration.instance(DI.createInterface('IRouteContext'), {}));
+    return routeContext.createChild();
+  };
 
   it('lists the classes that run a hook by name and place', () => {
     class UserDetail { binding() {} }
-    const controller = { definition: { key: 'au:ce:user-detail' }, viewModel: new UserDetail(), lifecycleHooks: { binding: [entry(AuditHooks)], loading: [entry(AuditHooks)] } };
+    const controller = { definition: { key: 'au:ce:user-detail' }, viewModel: new UserDetail(), container: routedContainer(), lifecycleHooks: { binding: [entry(AuditHooks)], loading: [entry(AuditHooks)] } };
     const hooks = extras(2).extractLifecycleHooks(controller)!.hooks;
     expect(hooks.find((hook) => hook.name === 'binding')).toEqual({ name: 'binding', implemented: true, isAsync: false, classes: [{ name: 'AuditHooks', index: 0 }] });
     expect(hooks.find((hook) => hook.name === 'loading')).toEqual({ name: 'loading', implemented: false, isAsync: false, router: true, classes: [{ name: 'AuditHooks', index: 0 }] });
     expect(hooks.filter((hook) => hook.name === 'loading')).toHaveLength(1);
   });
 
+  it('lists no router hook class on a component no route renders', () => {
+    class Counter { binding() {} }
+    const controller = { viewModel: new Counter(), container: DI.createContainer().createChild(), lifecycleHooks: { binding: [entry(AuditHooks)], loading: [entry(AuditHooks)] } };
+    const hooks = extras(2).extractLifecycleHooks(controller)!.hooks;
+    expect(hooks.filter((hook) => hook.classes).map((hook) => hook.name)).toEqual(['binding']);
+    expect(hooks.some((hook) => hook.name === 'loading')).toBe(false);
+  });
+
   it('lists a router hook once when the component and a class both run it', () => {
     class UserDetail { loading() {} }
-    const controller = { viewModel: new UserDetail(), lifecycleHooks: { loading: [entry(AuditHooks)] } };
+    const controller = { viewModel: new UserDetail(), container: routedContainer(), lifecycleHooks: { loading: [entry(AuditHooks)] } };
     const loading = extras(2).extractLifecycleHooks(controller)!.hooks.filter((hook) => hook.name === 'loading');
     expect(loading.map((hook) => [hook.implemented, hook.router, hook.classes?.map((c) => c.name)])).toEqual([[true, true, ['AuditHooks']]]);
   });
