@@ -137,6 +137,12 @@
                   disabled.bind="exportDisabled"
                   title="Download the shown state as JSON"
                   click.trigger="exportState()">Export</button>
+          <button if.bind="showCopyAsTest"
+                  type="button"
+                  class="text-btn store-copy-test"
+                  disabled.bind="copyAsTestDisabled"
+                  title.bind="copyAsTestTitle"
+                  click.trigger="copyAsTest()">Copy as test</button>
           <button type="button"
                   class="text-btn"
                   disabled.bind="importDisabled"

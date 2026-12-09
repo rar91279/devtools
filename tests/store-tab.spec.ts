@@ -909,6 +909,94 @@ describe('StoreTab view model', () => {
     });
   });
 
+  describe('copy as test', () => {
+    const NOT_KEPT = 'The state before or after this action was not kept';
+    let writeText: ReturnType<typeof mock>;
+    beforeEach(() => {
+      writeText = mock(async (_text: string) => undefined);
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    });
+    const withPrev = (extra: Partial<StoreSnapshot> = {}) =>
+      snapshot({ actions: [rec(0, '@init', { count: 0 }), rec(1, 'increment', { count: 1 }, { prev: 0 }), rec(2, 'increment', { count: 2 }, { prev: 1 })], ...extra });
+
+    it('copies the state before, the action and the state after, then announces', async () => {
+      host.getStoreSnapshot.mockResolvedValue(withPrev());
+      await start();
+      tab.select(2);
+      expect([tab.showCopyAsTest, tab.copyAsTestDisabled, tab.copyAsTestTitle]).toEqual([true, false, 'Copy the state before, the action and the state after as a test']);
+      await tab.copyAsTest();
+      const text = writeText.mock.calls[0][0] as string;
+      expect(text).toStartWith('// default action #2: increment\nconst before = {\n  "count": 1\n};');
+      expect(text).toContain('const after = {\n  "count": 2\n};');
+      expect(text).toEndWith('expect(handler(before, action)).toEqual(after);');
+      expect(announcer.message).toBe('Copied as test');
+    });
+
+    it('writes the aurelia-store assertion for a v1 store', async () => {
+      host.getStoreSnapshot.mockResolvedValue(withPrev({
+        stores: [{ name: 'default', source: 'store-v1' }],
+        actions: [rec(0, '@init', { count: 0 }), { ...rec(1, 'x', { count: 2 }, { prev: 0 }), action: { name: 'increment', params: [2] } }],
+        currentIndex: 1,
+      }));
+      await start();
+      tab.select(1);
+      await tab.copyAsTest();
+      expect(writeText.mock.calls[0][0] as string).toEndWith('expect(await increment(before, 2)).toEqual(after);');
+    });
+
+    it('fetches states the panel does not hold yet', async () => {
+      host.getStoreSnapshot.mockResolvedValue(withPrev({ actions: [rec(0, '@init', { count: 0 }), rec(1, 'a', undefined, { prev: 0, stateOmitted: true }), rec(2, 'b', { count: 2 }, { prev: 1 })] }));
+      host.getStoreState.mockResolvedValue({ count: 1 });
+      await start();
+      tab.select(2);
+      await tab.copyAsTest();
+      expect(writeText.mock.calls[0][0] as string).toContain('const before = {\n  "count": 1\n};');
+    });
+
+    it('Dropped state: disabled with the title when the state before was dropped', async () => {
+      host.getStoreSnapshot.mockResolvedValue(withPrev({ actions: [rec(0, '@init', {}), rec(1, 'big', undefined, { prev: 0, stateDropped: true }), rec(2, 'x', {}, { prev: 1 })] }));
+      await start();
+      tab.select(2);
+      expect([tab.copyAsTestDisabled, tab.copyAsTestTitle]).toEqual([true, NOT_KEPT]);
+      tab.select(1);
+      expect(tab.copyAsTestDisabled).toBe(true);
+      await tab.copyAsTest();
+      expect(writeText).not.toHaveBeenCalled();
+    });
+
+    it('is disabled when the state before is no longer in the log, and hidden for @init', async () => {
+      host.getStoreSnapshot.mockResolvedValue(withPrev({ actions: [rec(0, '@init', {}), rec(5, 'x', {})], currentIndex: 5 }));
+      await start();
+      tab.select(5);
+      expect(tab.copyAsTestDisabled).toBe(true);
+      tab.select(0);
+      expect(tab.showCopyAsTest).toBe(false);
+    });
+
+    it('is disabled for a row from before a reload', async () => {
+      localStorage.removeItem('au-devtools.store-keep-on-reload');
+      host.getStoreSnapshot.mockResolvedValue(withPrev());
+      tab.setKeepOnReload(true);
+      await start();
+      host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', {})], currentIndex: 0 }));
+      shell.navigate();
+      await flush();
+      const earlier = tab.rows.find((row) => row.isOption && row.index === 2)!;
+      tab.select(2, earlier.page);
+      expect([tab.copyAsTestDisabled, tab.copyAsTestTitle]).toEqual([true, NOT_KEPT]);
+      localStorage.removeItem('au-devtools.store-keep-on-reload');
+    });
+
+    it('announces when the clipboard refuses the write', async () => {
+      writeText.mockRejectedValue(new Error('denied'));
+      host.getStoreSnapshot.mockResolvedValue(withPrev());
+      await start();
+      tab.select(2);
+      await tab.copyAsTest();
+      expect(announcer.message).toBe('Could not copy');
+    });
+  });
+
   describe('states', () => {
     it('shows No store found', async () => {
       host.getStoreSnapshot.mockResolvedValue(none());
@@ -1154,6 +1242,20 @@ describe('StoreTab rendered', () => {
     expect([jump.disabled, jump.title]).toEqual([true, 'From before the reload']);
     expect(opts()[2].getAttribute('aria-label')).toContain('from before the reload');
     localStorage.removeItem('au-devtools.store-keep-on-reload');
+    await stop(true);
+  });
+
+  it('Dropped state: Copy as test sits after Export and is disabled with the title', async () => {
+    const host = makeHost();
+    host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { a: 1 }), rec(1, 'gone', undefined, { prev: 0, stateDropped: true }), rec(2, 'next', { a: 2 }, { prev: 1 })], currentIndex: 2 }));
+    const { root, stop } = await render(host);
+    const names = () => [...root.querySelector('.store-title')!.parentElement!.querySelectorAll('button')].map((b) => b.textContent!.trim());
+    expect(names().slice(0, 3)).toEqual(['Export', 'Copy as test', 'Import…']);
+    const button = () => root.querySelector<HTMLButtonElement>('.store-copy-test');
+    expect([button()!.disabled, button()!.title]).toEqual([true, 'The state before or after this action was not kept']);
+    root.querySelectorAll<HTMLElement>('[role="option"]')[2].click();
+    await settle();
+    expect(button()).toBeNull();
     await stop(true);
   });
 

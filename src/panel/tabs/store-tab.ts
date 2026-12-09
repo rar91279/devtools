@@ -7,7 +7,7 @@ import { originView, type OriginView } from './origin-note';
 import { formatTimestamp, formatValue } from '../../sidebar/format';
 import { stringifyHidden } from '../../shared/hide-secrets';
 import { diffStates, statePath, type StateChange } from '../../shared/state-diff';
-import { FIND_LIMIT, actionLabel, expandedPaths, findInState, stateSizeText, toProperties } from '../../sidebar/store-format';
+import { FIND_LIMIT, actionLabel, expandedPaths, findInState, stateSizeText, storeActionTest, toProperties } from '../../sidebar/store-format';
 import { downloadJson } from '../download';
 import { VIRTUAL_MIN_ROWS, scrollRowIntoView, sliceWindow, type RowWindow } from '../../sidebar/virtual-window';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
@@ -39,6 +39,7 @@ const CHANGES_UNAVAILABLE = 'Changes unavailable: the previous state was not kep
 const TOO_LARGE = 'Too large to compare (over 1 MB).';
 const STATE_DROPPED = 'State not kept: the Store tab keeps at most 8 MB of states and drops the oldest first.';
 const EARLIER = 'From before the reload';
+const BOTH_STATES_NOT_KEPT = 'The state before or after this action was not kept';
 const SIGNS: Record<StateChange['kind'], string> = { added: '+', removed: '−', changed: '~' };
 
 export interface StoreShell {
@@ -121,6 +122,7 @@ function editorKey(event: KeyboardEvent, submit: () => Promise<void>, close: () 
 }
 
 const hasState = (record: StoreActionRecord | undefined): boolean => !!record && 'state' in record;
+const kept = (record: StoreActionRecord | undefined): boolean => hasState(record) || !!record?.stateOmitted;
 
 export class StoreTab {
   shell: StoreShell | null = null;
@@ -137,6 +139,7 @@ export class StoreTab {
   selectedPage = 0;
   stateProperties: Property[] = [];
   stateNotKept = false;
+  copyAsTestDisabled = true;
   paused = false;
   payloadOpen = false;
   originOpen = true;
@@ -771,6 +774,7 @@ export class StoreTab {
     if (record && !hasState(record) && record.stateOmitted && !earlier) void this.fetchState(record);
     // A field, not a getter: `'state' in record` is not observed, so a fetched state would leave the field hidden
     this.showFind = hasState(record);
+    this.copyAsTestDisabled = earlier || !kept(record) || !kept(this.previousOf(record));
     this.sizeText = this.showFind ? this.sizeOf(record!) : '';
     this.showState();
     this.loadChanges(record);
@@ -832,7 +836,7 @@ export class StoreTab {
       this.changesNote = TOO_LARGE;
       return;
     }
-    const from = this.recordsOf(this.selectedPage).find((r) => r.index === record.prev);
+    const from = this.previousOf(record);
     if (from && !hasState(from) && from.stateOmitted && !this.selectedIsEarlier) {
       void this.fetchState(from);
       return;
@@ -947,6 +951,29 @@ export class StoreTab {
   }
 
   // Export and import
+
+  get showCopyAsTest(): boolean {
+    return !!this.selected && !this.isInitial;
+  }
+
+  get copyAsTestTitle(): string {
+    return this.copyAsTestDisabled ? BOTH_STATES_NOT_KEPT : 'Copy the state before, the action and the state after as a test';
+  }
+
+  async copyAsTest(): Promise<void> {
+    const record = this.selected;
+    const before = this.previousOf(record);
+    if (this.copyAsTestDisabled || !record || !before) return;
+    await Promise.all([before, record].filter((r) => !hasState(r)).map((r) => this.fetchState(r)));
+    if (!hasState(before) || !hasState(record)) return this.announcer.announce(BOTH_STATES_NOT_KEPT);
+    const text = storeActionTest(record, before.state, record.state, this.isV1Store, readHidePattern());
+    const copied = await navigator.clipboard?.writeText(text).then(() => true, () => false);
+    this.announcer.announce(copied ? 'Copied as test' : 'Could not copy');
+  }
+
+  private previousOf(record: StoreActionRecord | undefined): StoreActionRecord | undefined {
+    return record?.prev === undefined ? undefined : this.recordsOf(this.selectedPage).find((r) => r.index === record.prev);
+  }
 
   get exportDisabled(): boolean {
     return this.stateNotKept || (!!this.selected && !hasState(this.selected));
