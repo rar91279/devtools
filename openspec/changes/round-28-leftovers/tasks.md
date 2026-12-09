@@ -1,0 +1,30 @@
+# Tasks
+
+TDD: write the failing test first in each group. Run the touched spec files with `bun test <files>` and `bun run lint` (zero warnings) at the end of each group; QA runs the full suite. E2E headless, never `HEADED`, never ports 4180/4181; rebuild a changed fixture (`dist` and `dist-prod` for v2) before e2e. Never assert DOM elements with `toBe`/`toEqual`; compare ids, names, attributes and numbers. The pre-hook stays byte-identical (3753 bytes).
+
+## 1. Header height (a)
+
+- [ ] 1.1 Failing e2e "Title line height" (D1) in real DevTools, panel and Elements pane, both fixtures; record the measured heights on HEAD here.
+- [ ] 1.2 Fix in `inspector-header.css` only; the e2e passes; check the focus ring by keyboard focus in the same test (the outline box is not clipped by the header).
+
+## 2. Computed names (b)
+
+- [ ] 2.1 Failing e2e "Setter name aligned" (D2) on both fixtures; record the offset on HEAD here.
+- [ ] 2.2 Fix in `inspector-internals.css` only; the e2e and the round 27 "Children one step in" e2e pass on both fixtures.
+
+## 3. Elements-pane Star (c)
+
+- [ ] 3.1 E2E "Star in the pane, find in the panel" (D3) on both fixtures; a defect it shows is fixed with a failing unit test first.
+
+## 4. Aurelia 1 Parent.of (d)
+
+- [ ] 4.1 `grep` the e2e suite for `service-scope` dependency rows or counts; note what moves.
+- [ ] 4.2 Add `Parent.of(EventAggregator)` to the v1 fixture's `service-scope` `inject` (D4); rebuild the v1 fixture; adjust the tests 4.1 found.
+- [ ] 4.3 E2E "Parent.of row"; a defect it shows is fixed with a failing unit test first; three times.
+
+## 5. Close
+
+- [ ] 5.1 Retake only the docs screenshots that show the inspector header or Computed (`aurelia1-components.png`, `elements-pane.png` and any other the e2e docs suite changes); revert noise.
+- [ ] 5.2 `openspec validate round-28-leftovers --strict`.
+- [ ] 5.3 Senior Engineer code-quality review; fix should-fix findings.
+- [ ] 5.4 `bun run build` so `dist/` is current.
