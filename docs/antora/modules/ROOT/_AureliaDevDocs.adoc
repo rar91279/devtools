@@ -1,0 +1,48 @@
+= Aurelia DevTools
+:doctype: book
+:description: Chrome DevTools extension for inspecting Aurelia 2 and Aurelia 1 applications.
+:toc:
+:toclevels: 3
+:sectnums:
+:icons: font
+:experimental:
+:imagesdir: images
+:source-highlighter: highlight.js
+
+:leveloffset: +1
+
+include::index.adoc[]
+
+include::components.adoc[]
+
+include::timeline.adoc[]
+
+include::profiler.adoc[]
+
+include::memory.adoc[]
+
+include::router.adoc[]
+
+include::services.adoc[]
+
+include::resources.adoc[]
+
+include::store.adoc[]
+
+include::messaging.adoc[]
+
+include::plugins.adoc[]
+
+include::elements-pane.adoc[]
+
+include::console.adoc[]
+
+include::settings.adoc[]
+
+include::shortcuts.adoc[]
+
+include::aurelia-1.adoc[]
+
+include::troubleshooting.adoc[]
+
+:leveloffset: -1
