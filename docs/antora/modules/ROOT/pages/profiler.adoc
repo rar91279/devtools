@@ -72,6 +72,11 @@ The rows under a hidden one move up.
 *Zoom in*, *Zoom out* and *Fit*, or kbd:[+], kbd:[-] and kbd:[0] in the waterfall, zoom the time axis around the selected row; only the waterfall scrolls sideways.
 kbd:[Ctrl] and the mouse wheel (kbd:[Cmd] on macOS), or a trackpad pinch, zoom around the mouse pointer; the wheel alone scrolls.
 
+Drag across the ruler, the time axis above the rows, to zoom to that range: a band follows the pointer, and on release the range fills the waterfall (up to 64x) with its start at the left edge.
+kbd:[Esc] while dragging cancels, and *Fit* shows the whole activity again.
+
+image::profiler-drag-zoom.png[Profiler waterfall with a magenta band dragged across part of the ruler after 10 ms, about to zoom to that range]
+
 Below 480 px the list stacks above the waterfall and the Selected row lines wrap instead of being cut:
 
 .Profiler at 360 px

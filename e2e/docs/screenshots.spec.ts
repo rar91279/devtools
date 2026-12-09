@@ -255,6 +255,21 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await shot(panel, 'profiler-narrow');
   });
 
+  extensionTest('profiler drag zoom', async ({ context, extensionId }) => {
+    const panel = await profilerScene(context, extensionId);
+    const ruler = tab(panel, 'profiler').locator('.wf-ruler .wf-track');
+    await ruler.scrollIntoViewIfNeeded();
+    const box = (await ruler.boundingBox())!;
+    const y = box.y + box.height / 2;
+    await panel.mouse.move(box.x + box.width * 0.45, y);
+    await panel.mouse.down();
+    await panel.mouse.move(box.x + box.width * 0.7, y, { steps: 5 });
+    await expect(tab(panel, 'profiler').locator('.wf-band')).toBeVisible();
+    await panel.waitForTimeout(300);
+    await shot(panel, 'profiler-drag-zoom');
+    await panel.mouse.up();
+  });
+
   extensionTest('profiler request read', async ({ context, extensionId }) => {
     const panel = await profilerScene(context, extensionId);
     const profiler = tab(panel, 'profiler');

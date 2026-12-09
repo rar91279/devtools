@@ -1018,7 +1018,11 @@ named after it ("click → increment()"), one a binding update started
   "Waiting" key only when a row waited. The rows under a hidden one move up. **Zoom in**, **Zoom out**
   and **Fit** (or +, - and 0 in the waterfall) zoom the time axis around the
   selected row. Ctrl+wheel (Cmd+wheel on macOS) or a trackpad pinch zooms
-  around the mouse pointer; the wheel alone scrolls.
+  around the mouse pointer; the wheel alone scrolls. Drag across the ruler
+  (the time axis above the rows) to zoom to that range: a band follows the
+  pointer, and on release the range fills the waterfall (up to 64x) with its
+  start at the left edge. Esc while dragging cancels; Fit shows the whole
+  activity again. The bars keep their place when you resize the panel.
 - **Selected row**, directly under the waterfall, shows the selected row's
   details and actions, for example `user-detail · loading()
   · 212 ms · own 4.1 ms · waiting 208 ms · started 1 request`. A hook row
