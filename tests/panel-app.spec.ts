@@ -864,9 +864,18 @@ describe('PanelApp timeline hooks', () => {
   });
 
   it('marks the Timeline tab while recording without touching the shared tab list', () => {
-    app.setTimelineRecording(true);
+    app.setRecording('timeline', true);
     expect(app.tabs.find((tab: any) => tab.id === 'timeline').recording).toBe(true);
     expect(PANEL_TABS.find((tab) => tab.id === 'timeline')!.recording).toBeUndefined();
+  });
+
+  it('marks the Profiler and the Timeline tab each with its own dot title', () => {
+    app.setRecording('timeline', true);
+    app.setRecording('profiler', true);
+    const recording = app.tabs.filter((tab: any) => tab.recording).map((tab: any) => tab.recordingTitle);
+    expect(recording).toEqual(['Timeline is recording', 'Profiler is recording']);
+    app.setRecording('profiler', false);
+    expect(app.tabs.find((tab: any) => tab.id === 'profiler').recording).toBe(false);
   });
 
   it('opens the settings on a field and forwards buffer size changes to the timeline tab', () => {

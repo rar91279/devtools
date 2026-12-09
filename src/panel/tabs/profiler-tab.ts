@@ -4,7 +4,7 @@ import { IDebugHost } from '../../sidebar/di';
 import { downloadJson } from '../download';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
-import { Activity, ComponentNode, InteractionScript, ProfileSnapshotV3, SavedProfile, SlowInteraction, WaterfallSpan, isHookCallError } from '../../shared/types';
+import { Activity, BindingStat, ComponentNode, InteractionScript, ProfileSnapshotV3, SavedProfile, SlowInteraction, WaterfallSpan, isHookCallError } from '../../shared/types';
 import { profileFileName, readProfileFile, saveProfileFile, savedAtText } from '../profile-file';
 import { ProfileComparisonRow, compareActivities, matchActivity } from '../profile-compare';
 import { PREF_PROFILER_GROUP, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
@@ -33,6 +33,7 @@ export interface ProfilerShell {
   selectComponent(componentId: string): void;
   showTab?(id: string): void;
   showTimelineAt?(t: number): void;
+  setRecording?(tabId: string, recording: boolean): void;
 }
 
 export interface ActivityItem {
@@ -102,6 +103,7 @@ type View = 'waterfall' | 'ranked';
 
 const plural = (n: number, word: string, many = `${word}s`): string => `${n} ${n === 1 ? word : many}`;
 const ms = (n: number): string => `${formatMs(n)} ms`;
+const bindingLine = (b: BindingStat): string => `${b.target ? `${b.expression} → ${b.target}` : b.expression} · ${b.count}× · ${ms(b.time)}`;
 const wholeMs = (n: number): string => `${Math.round(n)} ms`;
 const share = (n: number, of: number): string => `${(n / of) * 100}%`;
 const fileOf = (url: string): string => url.replace(/[?#].*$/, '').split('/').pop() || url;
@@ -407,16 +409,21 @@ export class ProfilerTab {
     this.recordingPage = this.readPage();
     this.profile = null;
     this.selectedSpanId = this.selectedRankedKey = null;
-    this.recording = true;
+    this.setRecording(true);
     this.startedAt = Date.now();
     this.liveText = this.recordingText(0);
     this.announcer.announce('Recording started');
     this.pollTimer = setInterval(() => void this.poll(), STATUS_POLL_MS);
   }
 
+  private setRecording(on: boolean): void {
+    this.recording = on;
+    this.shell?.setRecording?.('profiler', on);
+  }
+
   async stop(): Promise<void> {
     this.stopPolling();
-    this.recording = false;
+    this.setRecording(false);
     this.liveText = '';
     const result = await this.debugHost.stopProfiling();
     if (isHookCallError(result) && result.error !== 'not recording') return this.fail(result.error, () => this.stop());
@@ -437,7 +444,7 @@ export class ProfilerTab {
     this.closeComparison();
     this.profile = null;
     this.selectedSpanId = this.selectedRankedKey = null;
-    this.recording = true;
+    this.setRecording(true);
     this.startedAt = Date.now();
     this.liveText = this.recordingText(0);
     this.announcer.announce('Reloading the page and recording');
@@ -767,7 +774,7 @@ export class ProfilerTab {
       case 'navigation':
         return { lines: [`${rowName(span)} · ${time} · ${!span.error ? 'ended' : span.error === 'cancelled' ? 'cancelled' : `failed: ${span.error}`}`] };
       case 'update':
-        return { lines: [`${span.name} · ${plural(span.count ?? 0, 'binding update')} · ${time}`], ...component };
+        return { lines: [`${span.name} · ${plural(span.count ?? 0, 'binding update')} · ${time}`, ...(span.bindings ?? []).map(bindingLine), ...(span.moreBindings ? [`and ${span.moreBindings} more`] : [])], ...component };
       case 'compile':
         return { lines: [`${span.label} · ${time} · first use only`] };
       default:

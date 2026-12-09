@@ -5,6 +5,7 @@ export interface TabDefinition {
   label: string;
   title?: string;
   recording?: boolean;
+  recordingTitle?: string;
 }
 
 const MORE_WIDTH = 28;

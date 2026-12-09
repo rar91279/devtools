@@ -30,12 +30,13 @@ export interface PanelTab {
   component: unknown;
   title: string;
   recording?: boolean;
+  recordingTitle?: string;
 }
 
 export const PANEL_TABS: PanelTab[] = [
   { id: 'components', label: 'Components', title: "Components: the component tree and the selected component's state (Alt+[ / Alt+] to switch tabs)", component: ComponentsTab },
-  { id: 'timeline', label: 'Timeline', title: 'Timeline: DOM events, event bus messages, navigations, errors and warnings over time (Alt+[ / Alt+] to switch tabs)', component: TimelineTab },
-  { id: 'profiler', label: 'Profiler', title: 'Profiler: how long components take to activate, deactivate and update while recording (Alt+[ / Alt+] to switch tabs)', component: ProfilerTab },
+  { id: 'timeline', label: 'Timeline', title: 'Timeline: DOM events, event bus messages, navigations, errors and warnings over time (Alt+[ / Alt+] to switch tabs)', component: TimelineTab, recordingTitle: 'Timeline is recording' },
+  { id: 'profiler', label: 'Profiler', title: 'Profiler: how long components take to activate, deactivate and update while recording (Alt+[ / Alt+] to switch tabs)', component: ProfilerTab, recordingTitle: 'Profiler is recording' },
   { id: 'memory', label: 'Memory', title: 'Memory: exact counts of components, bindings, DOM nodes and listeners, snapshot by snapshot (Alt+[ / Alt+] to switch tabs)', component: MemoryTab },
   { id: 'router', label: 'Router', title: 'Router: the current route, the route table and the navigation history (Alt+[ / Alt+] to switch tabs)', component: RouterTab },
   { id: 'services', label: 'Services', title: 'Services: DI registrations per container, with their lifetime and state (Alt+[ / Alt+] to switch tabs)', component: ServicesTab },
@@ -395,8 +396,8 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.timelineTab?.onBufferSizeChanged(this.timelineBufferSize);
   }
 
-  setTimelineRecording(recording: boolean): void {
-    const tab = this.tabs.find((t) => t.id === 'timeline');
+  setRecording(tabId: string, recording: boolean): void {
+    const tab = this.tabs.find((t) => t.id === tabId);
     if (tab) tab.recording = recording;
   }
 

@@ -76,7 +76,7 @@ export interface TimelineShell {
   onPageNavigated(listener: () => void): () => void;
   selectComponent(componentId: string): void;
   openSettings(fieldId: string): void;
-  setTimelineRecording(recording: boolean): void;
+  setRecording(tabId: string, recording: boolean): void;
   showMessagingChannel?(name: string): void;
   showNavigation?(target: NavigationTarget): void;
   profilerTab?: { profile: ProfileSnapshotV3 | null } | null;
@@ -581,7 +581,7 @@ export class TimelineTab {
 
   private adopt(config: TimelineConfig): void {
     this.recording = config.recording;
-    this.shell?.setTimelineRecording(config.recording);
+    this.shell?.setRecording('timeline', config.recording);
     for (const layer of ALL_LAYERS) this.layerOn[layer] = config.layers.includes(layer);
   }
 
@@ -608,7 +608,7 @@ export class TimelineTab {
     const result = await this.debugHost.configureTimeline({ recording: on, layers: this.activeLayers, bufferSize: this.bufferSize });
     if (!this.ok(result, `Could not ${on ? 'start' : 'stop'} recording`, () => void this.setRecording(on))) return;
     this.recording = result.recording;
-    this.shell?.setTimelineRecording(result.recording);
+    this.shell?.setRecording('timeline', result.recording);
     this.announcer.announce(result.recording ? 'Recording started' : 'Recording stopped');
   }
 
@@ -623,7 +623,7 @@ export class TimelineTab {
     this.retryAction = null;
     this.resetList();
     this.recording = true;
-    this.shell?.setTimelineRecording(true);
+    this.shell?.setRecording('timeline', true);
     this.announcer.announce('Reloading the page and recording');
   }
 

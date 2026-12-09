@@ -70,7 +70,7 @@ function makeShell(overrides: Record<string, unknown> = {}) {
     pushDropped: (dropped: number, ...rows: TimelineRow[]) => listener?.(rows, dropped),
     selectComponent: mock(),
     openSettings: mock(),
-    setTimelineRecording: mock(),
+    setRecording: mock(),
     ...overrides,
   };
 }
@@ -158,7 +158,7 @@ describe('timeline-tab controls', () => {
     expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('true');
     expect(recordBtn(appHost).getAttribute('aria-label')).toBe('Stop recording');
     expect(recordBtn(appHost).textContent!.trim()).toBe('Stop');
-    expect(shell.setTimelineRecording).toHaveBeenLastCalledWith(true);
+    expect(shell.setRecording).toHaveBeenLastCalledWith('timeline', true);
     expect(announcer.message).toBe('Recording started');
     expect(appHost.textContent).toContain('Recording. Interact with the page.');
     await tearDown();
@@ -379,7 +379,7 @@ describe('timeline-tab reload and record', () => {
     expect(host.reloadAndRecord).toHaveBeenCalledWith({ layers: ['navigation', 'errors'], bufferSize: 500 });
     expect(tab.items).toEqual([]);
     expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('true');
-    expect(shell.setTimelineRecording).toHaveBeenLastCalledWith(true);
+    expect(shell.setRecording).toHaveBeenLastCalledWith('timeline', true);
     expect(announce).toHaveBeenCalledWith('Reloading the page and recording');
     await tearDown();
   });

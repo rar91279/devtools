@@ -10,7 +10,7 @@
             hidden.bind="overflow[tab.id]"
             aria-selected="${tab.id === active}"
             tabindex="${tab.id === active ? 0 : -1}"
-            click.trigger="select(tab.id)">${tab.label}<span if.bind="tab.recording" class="recording-dot tab-dot" title="Timeline is recording" aria-hidden="true"></span></button>
+            click.trigger="select(tab.id)">${tab.label}<span if.bind="tab.recording" class="recording-dot tab-dot" title.bind="tab.recordingTitle" aria-hidden="true"></span></button>
   </div>
   <div if.bind="hasOverflow" class="tab-more">
     <button type="button"
@@ -30,7 +30,7 @@
               aria-checked="false"
               tabindex="-1"
               title.bind="tab.title"
-              click.trigger="chooseFromMenu(tab.id)">${tab.label}<span if.bind="tab.recording" class="recording-dot tab-dot" title="Timeline is recording" aria-hidden="true"></span></button>
+              click.trigger="chooseFromMenu(tab.id)">${tab.label}<span if.bind="tab.recording" class="recording-dot tab-dot" title.bind="tab.recordingTitle" aria-hidden="true"></span></button>
     </div>
   </div>
 </template>
