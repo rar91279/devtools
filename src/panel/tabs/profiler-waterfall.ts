@@ -23,6 +23,7 @@ export interface WaterfallItem extends WaterfallRow {
 const pct = (n: number): string => `${n.toFixed(3)}%`;
 const clamp = (n: number, min: number, max: number): number => Math.min(max, Math.max(min, n));
 const LINE_PX = 40;
+const MIN_DRAG_PX = 4;
 
 export class ProfilerWaterfall {
   @bindable spans: WaterfallSpan[] = [];
@@ -35,6 +36,9 @@ export class ProfilerWaterfall {
   zoom = 1;
   limit = ROW_CAP;
   focusId: number | null = null;
+  dragging = false;
+  bandLeft = '0%';
+  bandWidth = '0%';
 
   root: HTMLElement | null = null;
   scroller: HTMLElement | null = null;
@@ -46,13 +50,17 @@ export class ProfilerWaterfall {
   private wheelZoom: number | null = null;
   private wheelX = 0;
   private frame = 0;
+  private dragFrom = 0;
 
   attached(): void {
     this.scroller?.addEventListener('wheel', this.onWheel, { passive: false });
+    this.ruler?.addEventListener('pointerdown', this.onDragStart);
   }
 
   detaching(): void {
     this.scroller?.removeEventListener('wheel', this.onWheel);
+    this.ruler?.removeEventListener('pointerdown', this.onDragStart);
+    this.endDrag();
     cancelAnimationFrame(this.frame);
     this.frame = 0;
     this.wheelZoom = null;
@@ -237,6 +245,64 @@ export class ProfilerWaterfall {
     // Set now so the grid has its new width before scrolling
     this.grid?.style.setProperty('--wf-zoom', String(zoom));
     if (this.scroller && rect) this.scroller.scrollLeft += at * rect.width * (ratio - 1);
+  }
+
+  private readonly onDragStart = (event: PointerEvent): void => {
+    if (event.button !== 0 || !this.ruler) return;
+    event.preventDefault();
+    this.ruler.setPointerCapture?.(event.pointerId);
+    this.dragFrom = event.clientX;
+    this.dragging = true;
+    this.drawBand(event.clientX);
+    this.ruler.addEventListener('pointermove', this.onDragMove);
+    this.ruler.addEventListener('pointerup', this.onDragEnd);
+    this.ruler.addEventListener('lostpointercapture', this.endDrag);
+    document.addEventListener('keydown', this.onDragKey, true);
+  };
+
+  private readonly onDragMove = (event: PointerEvent): void => this.drawBand(event.clientX);
+
+  private readonly onDragKey = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.endDrag();
+  };
+
+  private readonly onDragEnd = (event: PointerEvent): void => {
+    const from = this.dragFrom;
+    this.endDrag();
+    const rect = this.ruler?.getBoundingClientRect();
+    if (Math.abs(event.clientX - from) < MIN_DRAG_PX || !rect?.width) return;
+    const [a, b] = this.trackRange(rect, from, event.clientX);
+    const zoom = Math.min(MAX_ZOOM, 1 / (b - a));
+    const visible = rect.width / this.zoom;
+    this.zoom = zoom;
+    this.grid?.style.setProperty('--wf-zoom', String(zoom));
+    if (this.scroller) this.scroller.scrollLeft = a * visible * zoom;
+  };
+
+  private readonly endDrag = (): void => {
+    if (!this.dragging) return;
+    this.dragging = false;
+    this.ruler?.removeEventListener('pointermove', this.onDragMove);
+    this.ruler?.removeEventListener('pointerup', this.onDragEnd);
+    this.ruler?.removeEventListener('lostpointercapture', this.endDrag);
+    document.removeEventListener('keydown', this.onDragKey, true);
+  };
+
+  /** Fractions of the full track, which do not depend on the zoom. */
+  private trackRange(rect: DOMRect, x1: number, x2: number): [number, number] {
+    const at = (x: number) => clamp((x - rect.left) / rect.width, 0, 1);
+    return [Math.min(at(x1), at(x2)), Math.max(at(x1), at(x2))];
+  }
+
+  private drawBand(x: number): void {
+    const rect = this.ruler?.getBoundingClientRect();
+    if (!rect?.width) return;
+    const [a, b] = this.trackRange(rect, this.dragFrom, x);
+    this.bandLeft = pct(a * 100);
+    this.bandWidth = pct((b - a) * 100);
   }
 
   private focusRow(id: number): void {

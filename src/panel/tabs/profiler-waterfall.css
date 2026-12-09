@@ -183,4 +183,20 @@ profiler-waterfall {
   .wf-read, .wf-swatch-read { opacity: 1; background: Canvas; border: 1px solid CanvasText; box-sizing: border-box; }
   .wf-wait, .wf-swatch-wait { border-color: CanvasText; background: repeating-linear-gradient(45deg, CanvasText 0 2px, Canvas 2px 5px); }
   .wf-row.selected .wf-name { outline: 1px solid Highlight; }
+  .wf-band { background: transparent; border-color: Highlight; }
+}
+
+.wf-ruler .wf-track {
+  cursor: col-resize;
+  user-select: none;
+}
+
+.wf-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  border-inline: 1px solid var(--accent);
+  pointer-events: none;
 }

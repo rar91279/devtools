@@ -461,6 +461,59 @@ describe('profiler-tab waterfall', () => {
       await f.tearDown();
     });
 
+    const point = (target: Element, type: string, clientX: number, button = 0) => {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.assign(event, { clientX, button, pointerId: 1 });
+      target.dispatchEvent(event);
+    };
+    const drag = (track: Element, from: number, to: number) => {
+      point(track, 'pointerdown', from);
+      point(track, 'pointermove', to);
+      point(track, 'pointerup', to);
+    };
+    const band = (root: Element) => root.querySelector('.wf-band') as HTMLElement;
+
+    it('zooms to a range dragged on the ruler with its start at the left edge, and clears the band', async () => {
+      const { f, scroller, waterfall } = await wheelSetup();
+      const track = f.appHost.querySelector('.wf-ruler .wf-track') as HTMLElement;
+      expect(track.title).toBe('Drag to zoom to a range');
+      point(track, 'pointerdown', 203);
+      point(track, 'pointermove', 306);
+      await settle();
+      expect(band(f.appHost).style.display).not.toBe('none');
+      expect([band(f.appHost).style.left, band(f.appHost).style.width]).toEqual(['25.000%', '25.000%']);
+      point(track, 'pointerup', 306);
+      await settle();
+      expect(waterfall.zoom).toBeCloseTo(4, 5);
+      expect(scroller.scrollLeft).toBeCloseTo(412, 0);
+      expect(band(f.appHost).style.display).toBe('none');
+      await f.tearDown();
+    });
+
+    it('stops a drag zoom at 64 and ignores a short drag and Esc', async () => {
+      const { f, scroller, waterfall } = await wheelSetup();
+      const track = f.appHost.querySelector('.wf-ruler .wf-track') as HTMLElement;
+      drag(track, 306, 303);
+      await settle();
+      expect(waterfall.zoom).toBe(1);
+      point(track, 'pointerdown', 203);
+      point(track, 'pointermove', 306);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      point(track, 'pointerup', 306);
+      await settle();
+      expect(waterfall.zoom).toBe(1);
+      expect(band(f.appHost).style.display).toBe('none');
+      waterfall.zoom = 32;
+      await settle();
+      const wide = { left: 100, width: 412 * 32, right: 100 + 412 * 32, top: 0, bottom: 20, height: 20, x: 100, y: 0, toJSON() {} } as DOMRect;
+      track.getBoundingClientRect = () => wide;
+      drag(track, 200, 303);
+      await settle();
+      expect(waterfall.zoom).toBe(64);
+      expect(scroller.scrollLeft).toBeCloseTo(200, 0);
+      await f.tearDown();
+    });
+
     it('leaves a plain wheel to scrolling', async () => {
       const { f, scroller, waterfall } = await wheelSetup();
       const event = wheel(scroller, { deltaY: -100, clientX: 400 });
