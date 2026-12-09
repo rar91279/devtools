@@ -4,7 +4,7 @@ import { IAnnouncer } from '../../sidebar/announcer';
 import type { DevtoolsShell } from '../../sidebar/devtools-shell';
 import { searchable, type TreeBadge, type TreeItem, type TreeSearch, type TreeView } from '../../sidebar/components/tree-view';
 import { textMatcher } from '../../sidebar/text-match';
-import { SHOW_ALL_ROWS, nameRulePattern, type TreeHide } from '../../sidebar/preferences';
+import { SHOW_ALL_ROWS, nameRulePattern, starKeyOf, type TreeHide } from '../../sidebar/preferences';
 import { nextMatch } from '../../sidebar/components/tree-search';
 import { ComponentNode, ComponentTreeSnapshot, ErrorEntry, type ActivationSettledPayload, type ActivationsPendingPayload, isHookCallError, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, type UpdateCountsPayload } from '../../shared/types';
 import { FRAMEWORK_ELEMENTS } from '../../shared/framework-elements';
@@ -88,7 +88,7 @@ const SHOWN_AGAIN_WHEN: Record<string, string> = {
 export function badgesOf(node: ComponentNode, updates: UpdateCounts | null = null, errors: Record<string, number> = {}, pending: PendingStarts | null = null, starred?: Set<string>): TreeBadge[] {
   const badges: TreeBadge[] = [];
   if (node.tag) badges.push({ text: `(${node.name})`, word: `registered as ${node.name}`, className: 'registered-name', title: `Registered as ${node.name}, written as ${node.tag}` });
-  if (starred?.has(node.name)) badges.push(STAR_BADGE);
+  if (starred?.has(starKeyOf(node))) badges.push(STAR_BADGE);
   if (node.kind === 'custom-attribute') badges.push(BADGE_WORDS.attr);
   if (node.containerless) badges.push(BADGE_WORDS.containerless);
   if (node.inShadowRoot) badges.push(BADGE_WORDS.shadow);

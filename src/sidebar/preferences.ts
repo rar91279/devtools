@@ -118,6 +118,9 @@ export const parseStars: PrefParser<string[]> = (raw) => {
   }
 };
 
+/** A component written under another tag is starred as "tag (name)", so starring it leaves the plain name alone */
+export const starKeyOf = (node: { name: string; tag?: string }): string => (node.tag ? `${node.tag} (${node.name})` : node.name);
+
 export const toggledStars = (stars: string[], name: string): string[] =>
   stars.includes(name) ? stars.filter((star) => star !== name) : [...stars, name].slice(-MAX_STARS);
 

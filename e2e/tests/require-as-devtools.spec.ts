@@ -70,6 +70,36 @@ test.describe('Components under another name in real DevTools', () => {
     panel.close();
   });
 
+  test('Aurelia 1 Find marks the registered name, and a star on person-card leaves plain user-card rows unstarred', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto('http://localhost:4175/');
+    await expect(app.locator('counter').first()).toBeVisible();
+    await app.locator('a.nav-about').click();
+    await expect(app.locator('person-card')).toBeVisible();
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval(rowText('person-card')), { timeout: 15000 }).not.toBeNull();
+
+    await search(panel, 'user-card');
+    const marks = `(() => { const r = ${rowOf('person-card')}; return [r.querySelectorAll('.node-name mark').length, [...r.querySelectorAll('.registered-name mark')].map((m) => m.textContent)]; })()`;
+    await expect.poll(() => panel.eval(marks)).toEqual([0, ['user-card']]);
+
+    await search(panel, '');
+    await select(panel, 'person-card');
+    await expect.poll(() => panel.eval(HEADER)).toEqual(['person-card', '(user-card)']);
+    const STAR = `document.querySelector('${INSPECTOR} .component-header .star-btn')`;
+    await panel.eval(`(${STAR}.click(), true)`);
+    await expect.poll(() => panel.eval<string>(`${STAR}.getAttribute('aria-pressed')`)).toBe('true');
+    await search(panel, 'is:starred');
+    const shown = `[...document.querySelectorAll('#component-tree [role=treeitem]')].filter((r) => r.checkVisibility() && r.querySelector('.node-kind.starred')).map((r) => r.querySelector('.node-name').textContent.trim())`;
+    await expect.poll(() => panel.eval<string[]>(shown)).toEqual(['person-card']);
+
+    await search(panel, '');
+    await app.locator('a.nav-home').click();
+    await expect.poll(() => panel.eval<boolean>(`!!${rowOf('user-card')}`), { timeout: 15000 }).toBe(true);
+    expect(await panel.eval<number>(`document.querySelectorAll('#component-tree [role=treeitem] .node-kind.starred').length`)).toBe(0);
+    panel.close();
+  });
+
   test('Aurelia 2 row: an element imported as another name reads team-chip (role-chip)', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4173/?branches');

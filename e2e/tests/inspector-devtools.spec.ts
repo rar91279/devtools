@@ -161,8 +161,8 @@ test.describe('Components inspector in real DevTools', () => {
     const classRow = `(() => { const r = document.querySelector(${js(`${SIDEBAR} .hook-class-row`)}); if (!r) return null; const actions = r.querySelector('.open-actions'); return { text: r.textContent.replace(/\\s+/g, ' ').trim(), sources: !!actions?.querySelector('button[aria-label="Open AuditHooks.loading() in Sources"]'), atEnd: actions === r.lastElementChild }; })()`;
     await expect.poll(() => sidebar.eval(classRow)).toEqual({ text: 'also runs AuditHooks.loading()', sources: true, atEnd: true });
 
-    // the menu sometimes closes again right after the selection settles, so open it again until the entries are there
-    const items = `(() => { const found = [...document.querySelectorAll(${js(`${SIDEBAR} [role="menuitem"]`)})].map((el) => el.textContent.trim()); if (!found.length) document.querySelector(${js(`${SIDEBAR} button[aria-label="More actions"]`)}).click(); return found; })()`;
+    await sidebar.eval(`(document.querySelector(${js(`${SIDEBAR} button[aria-label="More actions"]`)}).click(), true)`);
+    const items = `[...document.querySelectorAll(${js(`${SIDEBAR} [role="menuitem"]`)})].map((el) => el.textContent.trim())`;
     await expect.poll(() => sidebar.eval<string[]>(items), { timeout: 10000 }).toEqual(expect.arrayContaining(['Open template in Sources', 'Open template in editor']));
     sidebar.close();
     devtools.close();

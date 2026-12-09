@@ -11,7 +11,7 @@ import { withinTimeout, type SidebarDebugHost } from '../sidebar-debug-host';
 import { stringifyHidden } from '../../shared/hide-secrets';
 import type { EnhancedDependencyInfo, PluginActionResult, PluginInfo, PluginResult } from '../../shared/types';
 import { BINDING_TYPE_LABELS, formatExpandedValue, formatPath, formatTimestamp, modeTitle, propertyMatches, serializeProperties, siteLabel } from '../format';
-import { PREF_SECTIONS, readHidePattern, readPref, writePref } from '../preferences';
+import { PREF_SECTIONS, readHidePattern, readPref, starKeyOf, writePref } from '../preferences';
 import {
   ComputedPropertyInfo,
   ConsoleLogTarget,
@@ -456,13 +456,15 @@ export class InspectorView {
   private pendingTicker: ReturnType<typeof setInterval> | null = null;
 
   componentChanged(): void {
-    if (this.componentKey !== this.filterOwnerKey) this.propertyFilter = '';
+    if (this.componentKey !== this.filterOwnerKey) {
+      this.propertyFilter = '';
+      this.isMoreOpen = false;
+    }
     this.filterOwnerKey = this.componentKey;
     this.setNavNotice(null);
     this.hookError = null;
     this.memberErrors = {};
     this.watchesOpen = false;
-    this.isMoreOpen = false;
     this.clearReactivityTimer();
     this.dataFlow = null;
     this.flowExpanded = {};
@@ -512,8 +514,12 @@ export class InspectorView {
     return this.starred ? '★' : '☆';
   }
 
+  get starKey(): string {
+    return this.component ? starKeyOf(this.component) : '';
+  }
+
   get starTitle(): string {
-    return `${this.starred ? 'Unstar' : 'Star'} ${this.component?.name ?? ''}`;
+    return `${this.starred ? 'Unstar' : 'Star'} ${this.starKey}`;
   }
 
   get headerName(): string {

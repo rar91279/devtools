@@ -21,6 +21,7 @@ import {
   PREF_HIDE_KEYS,
   readHideKeys,
   parseStars,
+  starKeyOf,
   starsKey,
   toggledStars,
 } from './preferences';
@@ -584,13 +585,12 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   }
 
   get selectedStarred(): boolean {
-    const name = this.selectedElement?.name;
-    return !!name && this.stars.includes(name);
+    return !!this.selectedElement && this.stars.includes(starKeyOf(this.selectedElement));
   }
 
   readonly toggleStar = (): void => {
-    const name = this.selectedElement?.name;
-    if (!name || !this.starsOrigin) return;
+    if (!this.selectedElement?.name || !this.starsOrigin) return;
+    const name = starKeyOf(this.selectedElement);
     this.stars = toggledStars(this.stars, name);
     writePref(starsKey(this.starsOrigin), JSON.stringify(this.stars));
     this.announcer.announce(`${this.stars.includes(name) ? 'Starred' : 'Unstarred'} ${name}`);

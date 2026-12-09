@@ -542,6 +542,18 @@ describe('SidebarApp', () => {
       expect(localStorage.getItem('au-devtools.stars.http://localhost:4173')).toBe('[]');
     });
 
+    it('Star on a written tag: stores "tag (name)" and leaves the plain name unstarred', async () => {
+      debugHost.getPageUrl = mock().mockResolvedValue('http://localhost:4173/');
+      await app.refreshStars();
+      app.selectedElement = { ...ci('user-card'), tag: 'person-card' };
+      app.toggleStar();
+      expect(app.stars).toEqual(['person-card (user-card)']);
+      expect(app.selectedStarred).toBe(true);
+      expect(app.announcer.message).toBe('Starred person-card (user-card)');
+      app.selectedElement = ci('user-card');
+      expect(app.selectedStarred).toBe(false);
+    });
+
     it('picks up stars another surface wrote for the same origin', async () => {
       debugHost.getPageUrl = mock().mockResolvedValue('http://localhost:4173/');
       app.attaching();

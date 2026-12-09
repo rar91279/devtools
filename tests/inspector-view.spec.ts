@@ -108,6 +108,27 @@ describe('InspectorView', () => {
     });
   });
 
+  describe('More actions across a component change', () => {
+    const show = (info: IControllerInfo) => {
+      view.component = info;
+      view.componentChanged();
+    };
+
+    it('stays open when the same component is read again', () => {
+      show(ci('user-detail', 'aui-1'));
+      view.isMoreOpen = true;
+      show(ci('user-detail', 'aui-1'));
+      expect(view.isMoreOpen).toBe(true);
+    });
+
+    it('closes when another component is selected', () => {
+      show(ci('user-detail', 'aui-1'));
+      view.isMoreOpen = true;
+      show(ci('user-card', 'aui-2'));
+      expect(view.isMoreOpen).toBe(false);
+    });
+  });
+
   describe('enhanced info', () => {
     it('loads every snapshot for the selected component', async () => {
       debugHost.getLifecycleHooks.mockResolvedValue({ version: 2, hooks: [{ name: 'attached', implemented: true, isAsync: false }] });
@@ -499,6 +520,19 @@ describe('InspectorView (rendered)', () => {
     expect(star().getAttribute('aria-pressed')).toBe('true');
     expect(star().title).toBe('Unstar user-card');
     expect(star().textContent!.trim()).toBe('★');
+    await fixture.tearDown();
+  });
+
+  it('names a written tag star by its star key', async () => {
+    const fixture = createFixture(
+      '<inspector-view component.bind="component" node-type="custom-element" toggle-star.bind="toggle"></inspector-view>',
+      class { component = { ...ci('user-card'), tag: 'person-card' }; toggle = () => {}; },
+      [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, stubDebugHost())]
+    );
+    await fixture.startPromise;
+    await settle();
+    const star = fixture.appHost.querySelector<HTMLButtonElement>('.component-header .star-btn')!;
+    expect([star.getAttribute('aria-label'), star.title]).toEqual(['Star person-card (user-card)', 'Star person-card (user-card)']);
     await fixture.tearDown();
   });
 

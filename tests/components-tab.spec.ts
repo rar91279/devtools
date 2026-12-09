@@ -104,6 +104,14 @@ describe('search qualifiers', () => {
     expect(rowFilterOf(parseTreeQuery('user'))).toBeNull();
   });
 
+  it('Star on a written tag and Stored plain star: the star key is "tag (name)" for a written tag, the name otherwise', () => {
+    const written = node('p', 'user-card', [], { tag: 'person-card' });
+    const plain = node('u', 'user-card');
+    const starredOf = (n: ComponentNode, stars: string[]) => badgesOf(n, null, {}, null, new Set(stars)).some((b) => b.word === 'starred');
+    expect([starredOf(written, ['person-card (user-card)']), starredOf(plain, ['person-card (user-card)'])]).toEqual([true, false]);
+    expect([starredOf(written, ['user-card']), starredOf(plain, ['user-card'])]).toEqual([false, true]);
+  });
+
   it('tests the badges each qualifier names and leaves out excluded words', () => {
     const row = (label: string, badges: ReturnType<typeof badgesOf>) => ({ id: label, label, badges, children: [] });
     const starred = row('user-card', badgesOf(node('u', 'user-card'), null, {}, null, new Set(['user-card'])));
