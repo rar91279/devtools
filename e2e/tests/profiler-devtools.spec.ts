@@ -35,7 +35,7 @@ test.describe('Profiler tab in real DevTools', () => {
     await context.close();
   });
 
-  async function record(url: string, act: (app: Page) => Promise<void>): Promise<{ app: Page; panel: Cdp }> {
+  async function record(url: string, act: (app: Page, panel: Cdp) => Promise<void>): Promise<{ app: Page; panel: Cdp }> {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(url);
     await expect(app.locator('counter').first()).toBeVisible();
@@ -45,7 +45,7 @@ test.describe('Profiler tab in real DevTools', () => {
     await expect.poll(() => panel.eval<boolean>(`!!${RECORD}`)).toBe(true);
     await panel.eval(`(${RECORD}.click(), true)`);
     await expect.poll(() => panel.eval<string>(`${RECORD}.getAttribute('aria-pressed')`)).toBe('true');
-    await act(app);
+    await act(app, panel);
     await panel.eval(`(${RECORD}.click(), true)`);
     await expect.poll(() => panel.eval<string>(`${RECORD}.getAttribute('aria-pressed')`)).toBe('false');
     return { app, panel };
@@ -94,6 +94,25 @@ test.describe('Profiler tab in real DevTools', () => {
       await expect.poll(() => panel.eval<boolean>(`!!${row}`)).toBe(true);
       await panel.eval(`(${row}.click(), true)`);
       await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler .profiler-detail').innerText`)).toMatch(/^profile-card · activate · .+ · updates inside \d+(\.\d)? ms/m);
+      panel.close();
+    });
+  }
+
+  for (const [name, url] of [['Aurelia 2', 'http://localhost:4173/'], ['Aurelia 1', 'http://localhost:4175/']]) {
+    test(`lists the counter binding in its update detail and dots the tab while recording on ${name}`, async () => {
+      const dot = `document.querySelector('#tab-profiler .recording-dot')?.title ?? null`;
+      const { panel } = await record(url, async (app, live) => {
+        await expect.poll(() => live.eval<string | null>(dot)).toBe('Profiler is recording');
+        const increment = app.locator('counter .increment').first();
+        await increment.scrollIntoViewIfNeeded();
+        await increment.click();
+        await app.waitForTimeout(250);
+      });
+      await expect.poll(() => panel.eval<string | null>(dot)).toBeNull();
+      const row = `[...document.querySelectorAll('#panel-profiler [role=tree][aria-label=Waterfall] [role=treeitem]')].find((r) => r.getAttribute('aria-label').startsWith('counter updates'))`;
+      await expect.poll(() => panel.eval<boolean>(`!!${row}`), { timeout: 10000 }).toBe(true);
+      await panel.eval(`(${row}.click(), true)`);
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler .profiler-detail').innerText`)).toMatch(/^value → text · 1× · \d+\.\d ms$/m);
       panel.close();
     });
   }

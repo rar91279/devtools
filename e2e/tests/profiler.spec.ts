@@ -109,7 +109,7 @@ test.describe('Profiler tab', () => {
 
     await tab.getByRole('button', { name: 'Waterfall' }).click();
     await counterRow.click();
-    await expect(tab.locator('.profiler-detail-text')).toHaveText(/^counter · 3 binding updates · [\d.]+ ms$/);
+    await expect(tab.locator('.profiler-detail-text').first()).toHaveText(/^counter · 3 binding updates · [\d.]+ ms$/);
     await tab.getByRole('button', { name: 'Select in Components' }).click();
     await expect(panel.locator('#tab-components')).toHaveAttribute('aria-selected', 'true');
     await expect(panel.locator('#panel-components [role="treeitem"][aria-selected="true"]')).toHaveAttribute('aria-label', /^counter/);
