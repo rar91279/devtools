@@ -26,5 +26,5 @@ TDD: write the failing test or the check first in each group. Run the touched sp
 
 - [x] 5.1 Guide Components and Settings (editor), Antora `components.adoc`; the More menu docs screenshot.
 - [x] 5.2 `openspec validate open-template --strict`.
-- [ ] 5.3 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 5.3 Senior Engineer code-quality review; fix should-fix findings.
 - [x] 5.4 `bun run build` so `dist/` is current.

@@ -26,5 +26,5 @@ TDD: write the failing test or the baseline measurement first in each group. Run
 
 - [x] 5.1 Move the "search grows per search" note in `backlog.md` to done with the numbers.
 - [x] 5.2 `openspec validate components-search-cost --strict`.
-- [ ] 5.3 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 5.3 Senior Engineer code-quality review; fix should-fix findings.
 - [x] 5.4 `bun run build` so `dist/` is current.

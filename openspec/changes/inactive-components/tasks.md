@@ -27,5 +27,5 @@ TDD: write the failing test or the baseline measurement first in each group. Run
 - [x] 5.1 Guide Components and Settings "Components tree", Antora `components.adoc`; one docs screenshot with a cached row.
 - [x] 5.2 Re-measure 1.1 with the setting off and on; numbers here. Off 70.9 / 63.2 / 110.1 ms, on 63.0 / 108.8 / 101.1 ms: both within the noise of the starting commit (`INACTIVE_MEASURE=1` on `e2e/tests/inactive-components-devtools.spec.ts` prints them).
 - [x] 5.3 `openspec validate inactive-components --strict`.
-- [ ] 5.4 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 5.4 Senior Engineer code-quality review; fix should-fix findings.
 - [x] 5.5 `bun run build` so `dist/` is current.

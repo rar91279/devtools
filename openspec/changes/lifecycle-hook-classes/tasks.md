@@ -21,5 +21,5 @@ TDD: write the failing test first in each group. Run the touched spec files with
 
 - [x] 4.1 Guide Components "Lifecycle hooks" and "Aurelia 1 differences", Antora `components.adoc`; the Lifecycle hooks docs screenshot.
 - [x] 4.2 `openspec validate lifecycle-hook-classes --strict`.
-- [ ] 4.3 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 4.3 Senior Engineer code-quality review; fix should-fix findings.
 - [x] 4.4 `bun run build` so `dist/` is current.

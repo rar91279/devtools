@@ -22,5 +22,5 @@ TDD: write the failing test first in each group. Run the touched spec files with
 
 - [x] 4.1 Guide Router "Check match" (both versions descend), Antora `router.adoc`; retake the Router screenshots the fixture moved.
 - [x] 4.2 `openspec validate route-check-child-contexts --strict`.
-- [ ] 4.3 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 4.3 Senior Engineer code-quality review; fix should-fix findings.
 - [x] 4.4 `bun run build` so `dist/` is current.

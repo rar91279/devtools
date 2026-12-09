@@ -26,5 +26,5 @@ TDD: write the failing test or the baseline measurement first in each group. Run
 - [x] 5.1 Guide Store, Antora `store.adoc`; one docs screenshot of the log with a pinned path.
 - [x] 5.2 Re-measure 1.1 with no pin and with a pin; numbers here. Done: within noise (design.md, Measurement).
 - [x] 5.3 `openspec validate store-pinned-path --strict`.
-- [ ] 5.4 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 5.4 Senior Engineer code-quality review; fix should-fix findings.
 - [x] 5.5 `bun run build` so `dist/` is current.
