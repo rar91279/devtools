@@ -1573,6 +1573,17 @@ store (Aurelia 1).
   `token`, `password` and similar) written as `"[hidden]"`. **Import…**
   opens the shown state as JSON; edit it and **Apply** (Ctrl/Cmd+Enter) to set
   it as the page's state. The log gets an `@import` row.
+- **Copy as test** (after Export) copies a test body for the selected action:
+  a comment with the store, the action number and its name, the state before,
+  the action and the state after as JSON, and one assertion. On
+  `@aurelia/state` it reads `expect(handler(before, action)).toEqual(after);`
+  (rename `handler` to your action handler); on `aurelia-store`
+  `expect(await addTodo(before, "Todo 2")).toEqual(after);`. There are no
+  imports, so it fits Jest, Vitest and bun test, and secret keys are hidden as
+  in Export. Text over 1 MB is cut with a last line `// cut at 1 MB`. The
+  button is off, with the title "The state before or after this action was
+  not kept", when either state was dropped or the row is from before a reload;
+  `@init` has none.
 
 Notes:
 
@@ -1880,7 +1891,7 @@ panel the groups sit in two columns.
 | Components tree: Hide template controllers, Hide custom attributes, Hide framework elements | Off | Hides those rows in the Components tree; their children move up a level. Panel only. The Components toolbar's **Components only** switches all three at once. See [Component tree](#component-tree). |
 | Components tree: Show hidden (cached) components | Off | Lists the components an `if`, `switch` case or `promise` branch keeps while hidden, as muted read-only rows with the badge `cached`. Panel only. See [Component tree](#component-tree). |
 | Keep the last [500] Timeline events | 500 | In General. Rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Panel only. |
-| Hide values of keys matching | `password\|passwd\|secret\|token\|authorization\|api[-_]?key\|cookie\|session` | In General. A case-insensitive pattern of key names. Store Export, Copy as JSON (inspector), Messaging Copy JSON and a row's Copy write `"[hidden]"` in place of the value of every matching key, at any depth. Values on screen stay visible. Empty keeps every value. A pattern that is not valid shows "Not a valid pattern; still using the last one." and is not saved. See below. |
+| Hide values of keys matching | `password\|passwd\|secret\|token\|authorization\|api[-_]?key\|cookie\|session` | In General. A case-insensitive pattern of key names. Store Export and Copy as test, Copy as JSON (inspector), Messaging Copy JSON and a row's Copy write `"[hidden]"` in place of the value of every matching key, at any depth. Values on screen stay visible. Empty keeps every value. A pattern that is not valid shows "Not a valid pattern; still using the last one." and is not saved. See below. |
 | Editor: Project root, Open with, URL template | empty, JetBrains IDEs | Where Open in editor finds your files and which editor opens them. See [Open in editor](#open-in-editor). |
 
 Hide values matches key names only: a secret under a neutral name such as

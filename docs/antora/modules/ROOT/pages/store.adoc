@@ -77,6 +77,11 @@ The action appears in the log like any other.
 * *Export* downloads the shown state as `<store>-state.json`, with the values of keys matching xref:settings.adoc#hide[Hide values of keys matching] (by default `token`, `password` and similar) written as `"[hidden]"`.
 * *Import…* opens the shown state as JSON; edit it and *Apply* (kbd:[Ctrl+Enter] or kbd:[Cmd+Enter]) to set it as the page's state.
 The log gets an `@import` row.
+* *Copy as test* (after Export) copies a test body for the selected action: a comment with the store, the action number and its name, the state before, the action and the state after as JSON, and one assertion.
+On `@aurelia/state` it reads `expect(handler(before, action)).toEqual(after);` (rename `handler` to your action handler); on `aurelia-store` `expect(await addTodo(before, "Todo 2")).toEqual(after);`.
+There are no imports, so it fits Jest, Vitest and bun test, and secret keys are hidden as in Export.
+Text over 1 MB is cut with a last line `// cut at 1 MB`.
+The button is off, with the title "The state before or after this action was not kept", when either state was dropped or the row is from before a reload; `@init` has none.
 
 == Notes
 

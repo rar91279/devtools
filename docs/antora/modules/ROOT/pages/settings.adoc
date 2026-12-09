@@ -66,7 +66,7 @@ The page ends with a muted line naming the extension version, for example "Aurel
 == Hide values of keys matching
 
 A case-insensitive pattern of key names, in the General group.
-Store Export, the inspector's *Copy as JSON*, Messaging *Copy JSON* and a row's *Copy* write `"[hidden]"` in place of the value of every matching key, at any depth.
+Store *Export* and *Copy as test*, the inspector's *Copy as JSON*, Messaging *Copy JSON* and a row's *Copy* write `"[hidden]"` in place of the value of every matching key, at any depth.
 Values shown in the panel and the Elements pane stay visible.
 An empty field keeps every value.
 A pattern that is not valid shows "Not a valid pattern; still using the last one." and is not saved.
