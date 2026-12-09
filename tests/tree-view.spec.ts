@@ -539,6 +539,34 @@ describe('tree-view virtualisation', () => {
     await tearDown();
   });
 
+  it('renders only the shown rows of a large tree, search after search', async () => {
+    const { appHost, app, tearDown } = await render(many(1999));
+    await viewport(appHost, 200);
+    for (let i = 0; i < 20; i++) {
+      app.filter = 'item-123';
+      await tasksSettled();
+      app.filter = '';
+      await tasksSettled();
+    }
+    app.filter = 'item-123';
+    await tasksSettled();
+    expect(rows(appHost).map((r) => r.id)).toEqual(['tree-root', 'tree-item-123', 'tree-item-1230', ...Array.from({ length: 9 }, (_, i) => `tree-item-123${i + 1}`)]);
+    expect((app.tree as TreeView).matchIds).toHaveLength(11);
+    await tearDown();
+  });
+
+  it('gives a matched row scrolled in after the search its mark and full name', async () => {
+    const { appHost, app, tearDown } = await render([{ id: 'root', label: 'root', children: Array.from({ length: 1999 }, (_, i) => leaf(`item-${i}`, `item-${i}`, [{ text: 'shadow', word: 'shadow' }])) }]);
+    await viewport(appHost, 200);
+    app.filter = 'item-1';
+    await tasksSettled();
+    expect(row(appHost, 'item-1500')).toBeNull();
+    await scrollTo(appHost, 600 * 20);
+    expect(row(appHost, 'item-1500').querySelector('mark')!.textContent).toBe('item-1');
+    expect(row(appHost, 'item-1500').getAttribute('aria-label')).toBe('item-1500, shadow');
+    await tearDown();
+  });
+
   it('scrolls a far row into view and renders it', async () => {
     const { appHost, app, tearDown } = await render(many(1999));
     await viewport(appHost, 200);

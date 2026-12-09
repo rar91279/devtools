@@ -110,6 +110,8 @@ export class TreeView {
   focusedId: string | null = null;
   rows: TreeRow[] = [];
   visibleRows: TreeRow[] = [];
+  /** A field, not a getter: observing a getter would subscribe to every row of every search */
+  matchIds: string[] = [];
   range = { start: 0, end: 0 };
   rowHeight = FALLBACK_ROW_PX;
   body: HTMLElement | null = null;
@@ -222,6 +224,7 @@ export class TreeView {
   private refresh(): void {
     this.rows = this.flatten();
     this.visibleRows = this.rows.filter((row) => !row.hidden);
+    this.matchIds = this.rows.filter((row) => row.matched).map((row) => row.id);
     this.positions = new Map(this.visibleRows.map((row, i) => [row.id, i]));
     this.updateWindow();
   }
@@ -254,7 +257,7 @@ export class TreeView {
           matchBefore: hit ? item.label.slice(0, hit.at) : item.label,
           match: hit ? item.label.slice(hit.at, hit.at + hit.length) : '',
           matchAfter: hit ? item.label.slice(hit.at + hit.length) : '',
-          ariaLabel: [item.label, ...badges.map((b) => b.word)].filter(Boolean).join(', '),
+          ariaLabel: badges.length ? [item.label, ...badges.map((b) => b.word)].filter(Boolean).join(', ') : item.label,
           current: item.current,
           describedBy: item.describedBy,
           highlightId: item.highlightId === undefined ? item.id : item.highlightId,
@@ -278,7 +281,9 @@ export class TreeView {
   }
 
   get windowRows(): TreeRow[] {
-    return this.virtual ? this.visibleRows.slice(this.range.start, this.range.end) : this.rows;
+    if (this.virtual) return this.visibleRows.slice(this.range.start, this.range.end);
+    // a small tree keeps its filtered-out rows rendered and hidden; a large one would build thousands of views per search
+    return this.rows.length > VIRTUAL_MIN_ROWS ? this.visibleRows : this.rows;
   }
 
   get topSpacer(): number {
@@ -346,10 +351,6 @@ export class TreeView {
     else if (rowTop < scroller.scrollTop) scroller.scrollTop = rowTop;
     else if (rowTop + height > scroller.scrollTop + view) scroller.scrollTop = rowTop + height - view;
     this.updateWindow();
-  }
-
-  get matchIds(): string[] {
-    return this.rows.filter((row) => row.matched).map((row) => row.id);
   }
 
   get matchCount(): number {
