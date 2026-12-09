@@ -547,7 +547,15 @@ export class StoreTab {
     this.clearRetry();
     this.pending = true;
     if (!this.snapshot && !this.loadingTimer) this.loadingTimer = setTimeout(() => (this.loadingShown = true), LOADING_DELAY_MS);
-    const result = await this.debugHost.getStoreSnapshot(this.storeName ?? this.wantedStore ?? undefined);
+    let result = await this.debugHost.getStoreSnapshot(this.storeName ?? this.wantedStore ?? undefined);
+    if (!this.storeName && this.wantedStore && isHookCallError(result)) {
+      // the watched store is gone once the page answers with its own stores; before that the app may still be booting
+      const fallback = await this.debugHost.getStoreSnapshot();
+      if (!isHookCallError(fallback) && fallback.status === 'ok') {
+        this.wantedStore = null;
+        result = fallback;
+      }
+    }
     if (this.retriesLeft > 0 && (isHookCallError(result) || result.status !== 'ok')) {
       this.retriesLeft--;
       this.retryTimer = setTimeout(() => void this.refresh(announce), NAVIGATION_RETRY_MS);

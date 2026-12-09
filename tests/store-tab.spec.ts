@@ -291,7 +291,8 @@ describe('StoreTab view model', () => {
 
     const TWO = [{ name: 'default', source: 'state' as const }, { name: 'cart', source: 'state' as const }];
     const byName = (stores: StoreSnapshot['stores'], actions: (store: string) => StoreActionRecord[]) => async (name?: string) => {
-      const store = stores.some((s) => s.name === name) ? name! : stores[0].name;
+      if (name !== undefined && !stores.some((s) => s.name === name)) return { error: `No store named "${name}"` };
+      const store = name ?? stores[0].name;
       return snapshot({ stores, store, actions: actions(store), currentIndex: actions(store).length - 1 });
     };
 
