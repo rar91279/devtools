@@ -1,11 +1,11 @@
 ## ADDED Requirements
 
 ### Requirement: Star button keeps the header height
-The inspector header's Star button SHALL NOT make the title line taller than the component name's own line, in the panel and the Elements pane, and SHALL keep its visible focus ring.
+The inspector header's Star button SHALL NOT make the title line taller than it is without the button, in the panel and the Elements pane, and SHALL keep its visible focus ring.
 
 #### Scenario: Title line height [e2e]
 - **WHEN** the user selects `user-card` on either fixture in the panel or the Elements pane
-- **THEN** the title line's height is at most the component name's box height plus 0.5px
+- **THEN** the title line's height is at most its height without the Star button plus 0.5px, and the focused button has an outline the header does not clip
 
 ### Requirement: Computed names on one column
 Every Computed row's name SHALL start on the same column; a row that can expand SHALL draw its disclosure in the gutter that leaf rows keep empty, and its children SHALL stay one 12px step right of its name.

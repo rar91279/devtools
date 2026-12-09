@@ -4,13 +4,13 @@ TDD: write the failing test first in each group. Run the touched spec files with
 
 ## 1. Header height (a)
 
-- [ ] 1.1 Failing e2e "Title line height" (D1) in real DevTools, panel and Elements pane, both fixtures; record the measured heights on HEAD here.
-- [ ] 1.2 Fix in `inspector-header.css` only; the e2e passes; check the focus ring by keyboard focus in the same test (the outline box is not clipped by the header).
+- [x] 1.1 Failing e2e "Title line height" (D1) in real DevTools, panel and Elements pane, both fixtures; record the measured heights on HEAD here. HEAD: title 20px (the 20px icon button), 17.19px without it (the monospace name and the sans kind sit on one baseline 1px apart), so the check compares with the title line without the button, not with the name box.
+- [x] 1.2 Fix in `inspector-header.css` only; the e2e passes; check the focus ring by keyboard focus in the same test (the outline box is not clipped by the header).
 
 ## 2. Computed names (b)
 
-- [ ] 2.1 Failing e2e "Setter name aligned" (D2) on both fixtures; record the offset on HEAD here.
-- [ ] 2.2 Fix in `inspector-internals.css` only; the e2e and the round 27 "Children one step in" e2e pass on both fixtures.
+- [x] 2.1 Failing e2e "Setter name aligned" (D2) on both fixtures; record the offset on HEAD here. HEAD: `contact` 16px right of `initials` (12px disclosure + 4px gap).
+- [x] 2.2 Fix in `inspector-internals.css` only; the e2e and the round 27 "Children one step in" e2e pass on both fixtures.
 
 ## 3. Elements-pane Star (c)
 

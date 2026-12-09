@@ -30,14 +30,12 @@ describe('Shared component styles', () => {
 });
 
 describe('Computed setter rows', () => {
-  it('hides the disclosure spacer only on the top row of a setter row', () => {
+  it('keeps the disclosure gutter on a setter row and lines its name up with plain Computed rows (geometry: inspector-layout-devtools.spec.ts)', () => {
     const style = document.createElement('style');
     style.textContent = readFileSync(resolve(src, 'sidebar/styles/inspector-internals.css'), 'utf8');
     document.head.append(style);
-    document.body.innerHTML = '<div class="computed-row setter"><div class="property-list"><div class="property-row" id="top"><span class="disclosure-spacer"></span></div><div class="property-row" id="leaf"><span class="disclosure-spacer"></span></div></div></div>';
-    const display = (id: string) => getComputedStyle(document.querySelector(`#${id} .disclosure-spacer`)!).display;
-    expect(display('top')).toBe('none');
-    expect(display('leaf')).not.toBe('none');
+    document.body.innerHTML = '<div class="computed-row setter"><div class="property-list"><div class="property-row" id="top"><span class="disclosure-spacer"></span></div></div></div>';
+    expect(getComputedStyle(document.querySelector('#top .disclosure-spacer')!).display).not.toBe('none');
     style.remove();
     document.body.innerHTML = '';
   });

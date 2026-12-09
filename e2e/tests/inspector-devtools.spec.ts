@@ -416,7 +416,6 @@ test.describe('Components inspector in real DevTools', () => {
 
       const value = () => panel.eval<string>(`${rows('displayName')}[0]?.querySelector('.property-value').textContent.trim()`);
       await expect.poll(value).toBe('"John Doe"');
-      expect(await panel.eval<string>(`getComputedStyle(${rows('displayName')}[0].querySelector('.disclosure-spacer')).display`)).toBe('none');
       const initials = `[...document.querySelectorAll(${js(`${INSPECTOR} .computed-row`)})].find((r) => r.textContent.includes('initials'))`;
       expect(await panel.eval<number>(`${initials}.querySelectorAll('.property-value').length`)).toBe(0);
 
