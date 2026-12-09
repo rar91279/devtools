@@ -66,10 +66,13 @@ function titleOf(node: any): string | null {
   return typeof title === 'string' ? title : null;
 }
 
+// The router adds `<path>/*$$residue` routes for child routing; the bare one is what an unknown path lands on
+const withoutResidue = (path: unknown): string => String(path ?? '').replace(/\/?\*\$\$residue$/, '');
+
 function isActiveEntry(entry: any, children: any[]): boolean {
   const component = attempt(() => entry.component, undefined);
   const paths = attempt(() => entry.path, null);
-  return children.some((child) => (component && child.component?.Type === component) || (Array.isArray(paths) && paths.includes(child.path)));
+  return children.some((child) => (component && child.component?.Type === component) || (Array.isArray(paths) && paths.includes(withoutResidue(child.path))));
 }
 
 const HOOK_NAMES: RouteHookName[] = ['canLoad', 'loading', 'loaded', 'canUnload', 'unloading'];
@@ -216,7 +219,8 @@ function currentOf(router: Router, container: any, win: any): RouterSnapshot['cu
 function buildTree(router: Router, deps: SnapshotDeps, sources?: Sources): RouteNodeInfo {
   const controllerOf = controllers(deps);
   const walk = (node: any, parentId: string, parent: { raws: any[]; lookup: any }): RouteNodeInfo => {
-    const id = `${parentId}/${node.path}`;
+    const path = withoutResidue(node.path);
+    const id = `${parentId}/${path}`;
     const active = node.children ?? [];
     const configContext = node.context?.routeConfigContext;
     // shortcut: inactive routes only one level below active nodes; walk RouteConfig.routes for deeper ones
@@ -228,8 +232,8 @@ function buildTree(router: Router, deps: SnapshotDeps, sources?: Sources): Route
     const base: BaseInfo = {
       id,
       ...(componentId ? { componentId } : {}),
-      path: node.path,
-      finalPath: fillParams(node.finalPath, params),
+      path,
+      finalPath: fillParams(withoutResidue(node.finalPath), params),
       component: node.component?.name ?? null,
       params,
       queryParams: Object.fromEntries(node.queryParams ?? []),
@@ -245,7 +249,7 @@ function buildTree(router: Router, deps: SnapshotDeps, sources?: Sources): Route
       base,
       {
         config: () => configContext?.config,
-        lazy: isLazyRaw(rawEntry(parent.raws, node.path)),
+        lazy: isLazyRaw(rawEntry(parent.raws, path)),
         loaded: true,
         Type: () => typeOf(node.component),
         owner: String(node.component?.name ?? '?'),
@@ -424,8 +428,7 @@ function testV2(node: any, path: string, query: Record<string, string>): RouteTe
   const result = context.recognize(path);
   const recognized = Array.isArray(result) ? result[0] : result;
   const endpoint = recognized?.route?.endpoint?.route;
-  // The router adds `<path>/*$$residue` routes for child routing; the bare one is what an unknown path lands on
-  const route = String(endpoint?.path ?? '').replace(/\/?\*\$\$residue$/, '').replace(/^\/+/, '');
+  const route = withoutResidue(endpoint?.path).replace(/^\/+/, '');
   if (!endpoint || (route === '' && endpoint.path !== '')) {
     const fallback = attempt(() => context.config?.fallback, null);
     return { route: null, params: {}, query, ...(fallback != null ? { fallback: typeof fallback === 'function' ? fnLabel(fallback) : String(fallback) } : {}) };
@@ -435,7 +438,7 @@ function testV2(node: any, path: string, query: Record<string, string>): RouteTe
   const rest = recognized.residue;
   const level: RouteTestResult = { route, params: stringRecord(params), query, ...(redirectTo != null ? { redirectTo: String(redirectTo) } : {}), ...(rest ? { rest: String(rest) } : {}) };
   // Only an open route node has a child config context; the rest of a closed route stays unchecked, as on Aurelia 1
-  const open = rest ? (node.children ?? []).find((child: any) => String(child.path ?? '').replace(/^\/+/, '') === route && child.context) : undefined;
+  const open = rest ? (node.children ?? []).find((child: any) => withoutResidue(child.path).replace(/^\/+/, '') === route && child.context) : undefined;
   if (!open) return level;
   try {
     return { ...level, child: testV2(open, String(rest), {}) };

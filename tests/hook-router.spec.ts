@@ -204,6 +204,14 @@ describe('getRouterSnapshot', () => {
     expect(childByPath(snapshotOf([v2(container)], deps).tree!, 'users/:id').finalPath).toBe('users/2');
   });
 
+  it('drops the residue suffix the router adds to a route with child routes', () => {
+    const { container, deps, userNode } = routerFixture();
+    userNode.path = 'users/:id/*$$residue';
+    userNode.finalPath = 'users/:id/*$$residue';
+    const root = snapshotOf([v2(container)], deps).tree!;
+    expect(root.children.filter((c) => c.path.startsWith('users')).map((c) => [c.id, c.path, c.finalPath, c.active])).toEqual([['//users/:id', 'users/:id', 'users/2', true]]);
+  });
+
   it('turns a throwing title function into null', () => {
     const { container, deps, userNode } = routerFixture();
     userNode.title = () => {
