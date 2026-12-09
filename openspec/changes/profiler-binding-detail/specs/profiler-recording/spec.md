@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Per-binding stats in update spans
-At Stop, each update span SHALL carry the component's bindings ordered by time, at most 10, each with its expression text (at most 120 characters), its target property when known, its update count and its time, and SHALL carry the number of bindings left out; this SHALL be built from the stats kept while recording, with no new work per update. Saved profiles SHALL keep these fields and profiles without them SHALL still load.
+At Stop, each update span SHALL carry its component's bindings, longest first, at most 10, each with expression text (at most 120 characters), target when known (as the Components tab's recent updates name it), update count and time, plus the number left out. It SHALL be built from the stats kept while recording, with no new work per update. Saved profiles SHALL keep these fields.
 
 #### Scenario: Top ten bindings [unit]
 - **WHEN** an activity holds updates of 12 bindings of one component

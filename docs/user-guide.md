@@ -974,8 +974,9 @@ named after it ("click → increment()"), one a binding update started
   the app's first activation, its first navigation and its first requests
   are in the first activity ("app activate"). The Timeline does not start
   with it. Press **Stop** when the page has loaded.
-- While recording, the toolbar shows "Recording… 3 s, 2 activities".
-  Recording stops by itself at 500 activities or 20,000 spans and then says
+- While recording, the toolbar shows "Recording… 3 s, 2 activities" and the
+  Profiler tab label shows a red dot ("Profiler is recording"), also while
+  another tab is shown. Recording stops by itself at 500 activities or 20,000 spans and then says
   "Recording stopped at the limit of 500 activities." Closing DevTools stops
   it and drops the data.
 - **Save** (shown with a profile) downloads the profile as a JSON file named
@@ -1056,7 +1057,10 @@ named after it ("click → increment()"), one a binding update started
   buttons sit together at the right end. A request row says
   who started it, shows the full URL with **Copy URL** and its connect,
   waiting-for-server and download times, and `read 12 ms` when the app read
-  its body. For a component that is no longer
+  its body. A component's update row lists its bindings under the summary,
+  longest first, as `value → text · 1× · 0.1 ms` (expression, target,
+  updates, time): at most ten, then "and 2 more". Saved profiles keep these
+  lines; a profile saved before shows the summary only. For a component that is no longer
   on the page the buttons are disabled. Below 480 px its lines wrap instead
   of being cut.
 - **Long frames**, under the selected row, lists up to five long animation

@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Bindings in the update detail
-The detail of a selected update row SHALL list the component's bindings under its summary line, one line each with expression, target property when known, count and time, and an "and N more" line when some were left out.
+The detail of a selected update row SHALL list the component's bindings under its summary line, one line each as "<expression> → <target> · <count>× · <ms> ms" (without " → <target>" when the target is unknown), and an "and N more" line when some were left out.
 
 #### Scenario: Binding lines [unit]
 - **WHEN** an update row with the bindings `user.name` (textContent, 120 updates, 4.2 ms) and 2 left out is selected
@@ -9,11 +9,11 @@ The detail of a selected update row SHALL list the component's bindings under it
 
 #### Scenario: Counter bindings [e2e]
 - **WHEN** on the v2 fixture the user records one counter click and selects the counter's update row
-- **THEN** the detail lists the binding of `count` with its count
+- **THEN** the detail lists the binding `value → text` with 1×
 
 #### Scenario: Aurelia 1 counter bindings [e2e]
 - **WHEN** the same is done on the v1 fixture
-- **THEN** the detail lists the counter's binding with its expression
+- **THEN** the detail lists the counter's binding `value → text` with its expression
 
 ### Requirement: Profiler recording dot on the tab
 While the Profiler records, the Profiler tab label SHALL show the recording dot the Timeline tab shows while it records, and each dot's title SHALL name its own tab.

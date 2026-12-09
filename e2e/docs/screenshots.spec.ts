@@ -279,6 +279,24 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await shot(panel, 'profiler-request-read');
   });
 
+  extensionTest('profiler bindings', async ({ context, extensionId }) => {
+    const { app, panel } = await open(context, extensionId, 'profiler');
+    const profiler = tab(panel, 'profiler');
+    const record = profiler.locator('button.record-btn');
+    await record.click();
+    await expect(record).toHaveAttribute('aria-pressed', 'true');
+    await app.bringToFront();
+    await app.locator('counter .increment').first().scrollIntoViewIfNeeded();
+    await app.locator('counter .increment').first().click();
+    await app.waitForTimeout(300);
+    await panel.bringToFront();
+    await record.click();
+    await profiler.getByRole('tree', { name: 'Waterfall' }).getByRole('treeitem', { name: /^counter updates/ }).click();
+    await expect(profiler.locator('.profiler-detail-text').nth(1)).toContainText(' → ');
+    await panel.waitForTimeout(500);
+    await shot(panel, 'profiler-bindings');
+  });
+
   extensionTest('profiler slow interactions', async ({ context, extensionId }) => {
     const { app, panel } = await open(context, extensionId, 'profiler');
     const profiler = tab(panel, 'profiler');
