@@ -12,8 +12,8 @@ Dragging across the waterfall's ruler SHALL show a band over the dragged range a
 - **THEN** the zoom stops at 64, or nothing changes, or nothing changes
 
 #### Scenario: Drag in real DevTools [e2e]
-- **WHEN** the user records an activity on the Aurelia 2 fixture and drags over a quarter of the ruler
-- **THEN** Zoom out is enabled and the first visible tick is near the drag start
+- **WHEN** the user records an activity on the Aurelia 2 or the Aurelia 1 fixture and drags from 25% to 50% of the ruler
+- **THEN** the band shows while dragging, the zoom is 4, Zoom out is enabled, the band is gone and the 25% point is at the left edge
 
 ### Requirement: Bars follow a panel resize
 The waterfall bars SHALL keep their share of the track when the panel is resized.

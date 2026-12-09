@@ -4,17 +4,17 @@ TDD: write the failing test first in each group. Run the touched spec files with
 
 ## 1. Waterfall
 
-- [ ] 1.1 Failing unit tests "Quarter drag", "Cap, short drag and Esc" and the rendered ruler title. Not a recording path: no baseline measurement (panel-side).
-- [ ] 1.2 Pointer handling, band variables and math (D1-D4).
+- [x] 1.1 Failing unit tests "Quarter drag", "Cap, short drag and Esc" and the rendered ruler title. Not a recording path: no baseline measurement (panel-side).
+- [x] 1.2 Pointer handling, band variables and math (D1-D4).
 
 ## 2. E2E
 
-- [ ] 2.1 "Drag in real DevTools" and "Resize" on the Aurelia 2 fixture.
-- [ ] 2.2 "Drag in real DevTools" once on the Aurelia 1 fixture.
+- [x] 2.1 "Drag in real DevTools" and "Resize" on the Aurelia 2 fixture.
+- [x] 2.2 "Drag in real DevTools" once on the Aurelia 1 fixture.
 
 ## 3. Docs and close
 
-- [ ] 3.1 Guide Profiler ("Zoom"), Antora `profiler.adoc`; one docs screenshot with a drag band if it can be held.
-- [ ] 3.2 `openspec validate profiler-drag-zoom --strict`.
+- [x] 3.1 Guide Profiler ("Zoom"), Antora `profiler.adoc`; one docs screenshot with a drag band if it can be held.
+- [x] 3.2 `openspec validate profiler-drag-zoom --strict`.
 - [ ] 3.3 Senior Engineer code-quality review; fix should-fix findings.
 - [ ] 3.4 `bun run build` so `dist/` is current.
