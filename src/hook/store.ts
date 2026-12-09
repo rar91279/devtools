@@ -4,6 +4,7 @@ import { storeLabel, type PerformanceTrack } from './performance-track';
 import { timelineClock, type Timeline } from './timeline';
 import { v1Instance } from './v1';
 import { diffStates, statePath } from '../shared/state-diff';
+import { previewValue } from '../shared/value-preview';
 import type { OriginCapture, OriginFields } from './origins';
 
 // Public members only: @aurelia/state registerMiddleware, connectDevTools, getState, IStoreRegistry.getStore; aurelia-store registerMiddleware, state, initialState
@@ -31,6 +32,7 @@ export interface StoreInspector {
   storeDispatch(name: string, json: string, action?: string): StoreCommandResult;
   storeImport(name: string, json: string): StoreCommandResult;
   storeEditState(name: string, path: Array<string | number>, value: unknown): StoreCommandResult;
+  storePin(name: string, path: Array<string | number> | null): StoreCommandResult;
   configureStoreLog(config: { recording?: boolean }): StoreCommandResult;
   attachAll(): void;
 }
@@ -47,6 +49,7 @@ interface Entry {
   next: number;
   current: number;
   connection: ReduxConnectionRecord | null;
+  pin: Array<string | number> | null;
   parsed?: { index: number; value: unknown };
 }
 
@@ -57,6 +60,8 @@ const DEFAULT_BUFFER = 500;
 // String lengths, not encoded bytes: a guard against freezing the page, not an exact memory limit
 const STATE_BUDGET = 8 * 1024 * 1024;
 const DIFF_LIMIT = 1024 * 1024;
+const PIN_PREVIEW_MAX = 80;
+const MISSING = '–';
 
 const errorOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 const unknownStore = (name: string): HookCallError => ({ error: `No store named "${name}"` });
@@ -71,6 +76,21 @@ const isV1 = (store: Store): boolean => typeof store.getState !== 'function';
 // aurelia-store keeps registered actions in a TypeScript-private Map<reducer, { type }>; there is no public list
 function actionNamesOf(store: Store): string[] {
   return store.actions instanceof Map ? [...store.actions.values()].map((a: { type: string }) => a.type) : [];
+}
+
+// Own data properties only: a getter on the path gives MISSING instead of running
+function pinnedPreview(state: unknown, path: ReadonlyArray<string | number>): string {
+  try {
+    let value = state;
+    for (const key of path) {
+      const own = typeof value === 'object' && value !== null ? Object.getOwnPropertyDescriptor(value, key) : undefined;
+      if (!own || !('value' in own)) return MISSING;
+      value = own.value;
+    }
+    return previewValue(value).slice(0, PIN_PREVIEW_MAX);
+  } catch {
+    return MISSING;
+  }
 }
 
 function stateOf(store: Store): unknown {
@@ -157,6 +177,7 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
     const { json, value } = copy(state);
     const from = entry.records.find((r) => r.index === entry.current);
     const record: Kept = { store: entry.name, index: entry.next++, t: now(), action: copy(action).value, json, ...origin };
+    if (entry.pin) record.pinned = pinnedPreview(value, entry.pin);
     if (from) {
       record.prev = from.index;
       if (from.json === json) record.changes = 0;
@@ -187,7 +208,7 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
   function attach(name: string, store: Store): void {
     if (attached.has(store)) return;
     attached.add(store);
-    const entry: Entry = { name, store, records: [], next: 0, current: 0, connection: connect(name, store) };
+    const entry: Entry = { name, store, records: [], next: 0, current: 0, connection: connect(name, store), pin: null };
     entries.set(name, entry);
     if (entry.connection) {
       const first = push(entry, { type: '@init' }, entry.connection.initialState);
@@ -306,6 +327,7 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
           actions: view(entry),
           currentIndex: entry.current,
           timeTravel: !!entry.connection,
+          ...(entry.pin ? { pin: entry.pin } : {}),
           ...(isV1(found[1]) ? { actionNames: actionNamesOf(found[1]) } : {}),
         };
       } catch (error) {
@@ -390,6 +412,17 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
         push(entry, { type: '@edit', path: text, value }, state);
         return { ok: true };
       });
+    },
+    storePin(name, path) {
+      const entry = entries.get(name);
+      if (!entry) return unknownStore(name);
+      if (path !== null && !(Array.isArray(path) && path.every((key) => typeof key === 'string' || typeof key === 'number'))) return { error: 'The path must be a list of keys' };
+      entry.pin = path && [...path];
+      for (const record of entry.records) {
+        if (!path) delete record.pinned;
+        else record.pinned = record.stateDropped ? null : pinnedPreview(keptState(entry, record), path);
+      }
+      return { ok: true };
     },
     configureStoreLog(config) {
       if (typeof config?.recording === 'boolean') recording = config.recording;

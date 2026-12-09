@@ -764,12 +764,14 @@ export interface StoreInfo { name: string; source: 'state' | 'store-v1' | 'redux
 /** Who made a Store action or published message when the extension itself did: its Dispatch or Publish */
 export type RecordOrigin = 'store-tab' | 'messaging-tab';
 /** stack: the dispatching code's frames, kept while Record where actions and messages come from is on */
-export interface StoreActionRecord { store: string; index: number; t: number; action: unknown; state?: unknown; stateOmitted?: true; stateDropped?: true; tooLarge?: true; prev?: number; changes?: number; stack?: string; origin?: RecordOrigin }
+export interface StoreActionRecord { store: string; index: number; t: number; action: unknown; state?: unknown; stateOmitted?: true; stateDropped?: true; tooLarge?: true; prev?: number; changes?: number; stack?: string; origin?: RecordOrigin; /** The pinned path's value after this action; null when the state was dropped before the pin was set */ pinned?: string | null }
 export interface StoreSnapshot {
   status: 'ok' | 'none'; stores: StoreInfo[]; state: unknown; actions: StoreActionRecord[];
   store?: string;
   currentIndex: number;
   timeTravel: boolean;
+  /** The state path pinned in the log */
+  pin?: Array<string | number>;
   /** aurelia-store only: the registered action names, for Dispatch */
   actionNames?: string[];
 }

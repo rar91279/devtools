@@ -1509,6 +1509,10 @@ export class SidebarDebugHost {
     return withinTimeout(this.evalHook<StoreCommandResult>('storeEditState', name, path, value).then(orUnavailable));
   }
 
+  storePin(name: string, path: Array<string | number> | null): Promise<StoreCommandResult> {
+    return withinTimeout(this.evalHook<StoreCommandResult>('storePin', name, path).then(orUnavailable));
+  }
+
   configureStoreLog(config: { recording: boolean }): Promise<StoreCommandResult> {
     return this.evalHook<StoreCommandResult>('configureStoreLog', config).then(orUnavailable);
   }

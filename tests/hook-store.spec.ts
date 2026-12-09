@@ -687,10 +687,10 @@ function increment(state: any, by = 1) {
   return { ...state, count: state.count + by };
 }
 
-function setupV1(options: { shim?: boolean; origins?: OriginCapture } = {}) {
+function setupV1(options: { shim?: boolean; origins?: OriginCapture; initial?: any } = {}) {
   const shim = options.shim === false ? null : fakeShim();
   if (shim) w.__REDUX_DEVTOOLS_EXTENSION__ = shim.shim;
-  const store = new V1Store({ count: 0 });
+  const store = new V1Store(options.initial ?? { count: 0 });
   const container = { _resolvers: new Map<unknown, any>([[V1Store, { strategy: 0, state: store }]]) };
   const emit = mock();
   const inspector = createStoreInspector({
@@ -1043,5 +1043,95 @@ describe('edit the current state', () => {
     snapshot();
     expect(inspector.storeEditState('default', ['count'], 7)).toEqual({ ok: true });
     expect(store.current()).toEqual({ count: 7 });
+  });
+});
+
+describe('pinned state path', () => {
+  const last = (snap: StoreSnapshot) => snap.actions[snap.actions.length - 1];
+
+  it('Pinned preview: stores the path value on each new aurelia-store record', () => {
+    const { inspector, store, snapshot, emit } = setupV1({ initial: { count: 0, cart: { total: 0 } } });
+    snapshot();
+    expect(inspector.storePin('default', ['cart', 'total'])).toEqual({ ok: true });
+    store.dispatch((state: any, total: number) => ({ ...state, cart: { total } }), 42);
+    expect(last(snapshot()).pinned).toBe('42');
+    expect(emit).toHaveBeenLastCalledWith('store-action', expect.objectContaining({ pinned: '42' }));
+    expect(snapshot().pin).toEqual(['cart', 'total']);
+  });
+
+  it('Pinned preview: the same on @aurelia/state, cut at 80 characters', () => {
+    const { inspector, store, snapshot } = setup();
+    snapshot();
+    inspector.storePin('default', ['items', 0]);
+    store.dispatch({ type: 'addItem', text: 'x'.repeat(200) });
+    const preview = last(snapshot()).pinned!;
+    expect(preview.length).toBeLessThanOrEqual(80);
+    expect(preview.startsWith('"xxx')).toBe(true);
+  });
+
+  it('Missing path: a missing step gives –', () => {
+    const { inspector, store, snapshot } = setupV1();
+    snapshot();
+    inspector.storePin('default', ['cart', 'total']);
+    store.dispatch(increment, 1);
+    expect(last(snapshot()).pinned).toBe('–');
+  });
+
+  it('No pin, no read: a record without a pin has no pinned value', () => {
+    const { store, snapshot } = setupV1();
+    snapshot();
+    store.dispatch(increment, 1);
+    expect('pinned' in last(snapshot())).toBe(false);
+  });
+
+  it('reads the pinned path from the copy, so a getter in the page state runs no more often than without a pin', () => {
+    let reads = 0;
+    const withGetter = (count: number) => ({
+      count,
+      get cart() {
+        reads++;
+        return { total: count };
+      },
+    });
+    const store = new Store(withGetter(0), (state, action) => (action?.type === 'increment' ? withGetter(state.count + 1) : state));
+    const { inspector, snapshot } = setup({ stores: { default: store } });
+    snapshot();
+    reads = 0;
+    store.dispatch({ type: 'increment' });
+    const unpinned = reads;
+    inspector.storePin('default', ['cart', 'total']);
+    reads = 0;
+    store.dispatch({ type: 'increment' });
+    expect(reads).toBe(unpinned);
+    expect(last(snapshot()).pinned).toBe('2');
+  });
+
+  it('Kept and dropped records: setting a pin fills kept records and marks dropped ones not kept', () => {
+    const blob = 'b'.repeat(2.5 * 1024 * 1024);
+    const { inspector, store, snapshot } = setupV1({ initial: { count: 0, blob } });
+    snapshot();
+    for (let i = 0; i < 3; i++) store.dispatch(increment, 1);
+    expect(snapshot().actions.map((a) => !!a.stateDropped)).toEqual([false, true, false, false]);
+    expect(inspector.storePin('default', ['count'])).toEqual({ ok: true });
+    expect(snapshot().actions.map((a) => a.pinned)).toEqual(['0', null, '2', '3']);
+  });
+
+  it('Unpin: clears every pinned value and reads nothing on the next action', () => {
+    const { inspector, store, snapshot } = setupV1();
+    snapshot();
+    inspector.storePin('default', ['count']);
+    store.dispatch(increment, 1);
+    expect(inspector.storePin('default', null)).toEqual({ ok: true });
+    store.dispatch(increment, 1);
+    const snap = snapshot();
+    expect(snap.actions.some((a) => 'pinned' in a)).toBe(false);
+    expect(snap.pin).toBeUndefined();
+  });
+
+  it('refuses an unknown store and a path that is not a list of keys', () => {
+    const { inspector, snapshot } = setupV1();
+    snapshot();
+    expect(inspector.storePin('nope', ['count'])).toEqual({ error: 'No store named "nope"' });
+    expect(inspector.storePin('default', 'count' as any)).toMatchObject({ error: expect.any(String) });
   });
 });
