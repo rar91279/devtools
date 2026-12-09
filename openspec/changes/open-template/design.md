@@ -17,3 +17,11 @@ HEAD `6ef4acb` (product code as `bc19273`; names binding, lines not). Open in ed
 ## Risks
 
 Depends on source maps carrying the HTML; D1 decides before any code. A project with two components of the same name and no class file found gets no entry (unit-pinned), never the wrong file.
+
+## Build notes (2026-12-09)
+
+- **D1 result.** Map sources, read from the fixture builds and a Vite dev server: the v2 dev server serves `user-card.html` as a module whose map source is `user-card.html`. Both v2 builds (`dist`, `dist-prod`) list `src/components/user-card.$au.ts`, the Aurelia Vite plugin's build name for the `.html` module (its `load` reads `id.replace('.$au.ts', '.html')`), whose source text holds the template string. The v1 webpack build (`asset/source` views) lists no `.html` at all. So the v1 half is cut: the entries stay hidden there, and the guide says why.
+- **D2 dropped.** No hook call: the panel already has the component name, and the class path comes from the existing class lookup (`locateForEditor` with a `component` target). No hook, pre-hook or `install.ts` change.
+- **D3 as built.** `SourceLocator.templateFor(classFile, name)` takes a source ending in `.html` or `.$au.ts`, the class file's sibling first, else the only one named `<name>`. A `.$au.ts` source counts as its `.html` file: Sources opens the `.$au.ts` URL (what DevTools has), the editor the `.html` path (the file on disk). This is the plugin's fixed naming rule, not a guess.
+- **D4 as built.** `EditorTarget` `{ kind: 'template'; file }` carries the found file, so the editor open asks the page nothing. `SidebarDebugHost.findTemplate(id, name)` and `openTemplateInSources(url)` (line 1). The Definition section has a Template row (file name, Open in Sources and Open in editor in `open-actions`), as the header has no Definition-level actions to sit next to. The More menu items are not narrow-only.
+- **Cost.** One class lookup per selection (one eval plus searches in the cached script texts and maps the locator already keeps); no recording path.

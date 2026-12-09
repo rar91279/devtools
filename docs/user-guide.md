@@ -313,6 +313,15 @@ to open.
 - **Scroll into view** scrolls the page so the component is visible: its host
   element, or the first element a containerless component or template
   controller renders. Aurelia 1 and 2.
+- **Open template in Sources** and **Open template in editor** open the
+  component's HTML template at line 1. They are shown only when the template
+  file is among the page's source-map sources: the `.html` file next to the
+  class file, else the one source named after the component
+  (`user-card.html`). No other path is guessed, so an inline template, a page
+  without source maps or two same-named templates show neither. In a Vite
+  build the Aurelia plugin names the template module `user-card.$au.ts`:
+  Sources opens that file, which holds the template text, and the editor
+  opens `user-card.html`.
 - **Log to console** (Alt+L) logs the live view-model in the page console.
 - **Copy as JSON** copies the inspected data to the clipboard, with secret keys
   hidden (see [Settings](#settings)).
@@ -380,7 +389,7 @@ another component. When nothing matches, `No properties match "foo".` and a
 | Internals › Reactivity | Where each property's value comes from, what reacts to it and where it goes: see [Reactivity](#reactivity) below. Loaded only while the section is open. |
 | Internals › Scope chain | The scopes that bindings on the element look up names in, nearest first: see [Scope chain](#scope-chain) below. Shown only when there is more than the component's own view-model. |
 | Internals › Dependency injection | Injected dependencies and the container hierarchy. In the panel, the dependency's name is a link to Services (**Show <name> in Services**): it selects that registration in the Services tab (in the component's container, or the nearest parent container that has it). In the Elements pane the name is plain text. Under each name a faint line says where the dependency comes from: **from <owner> · <lifetime>** (for example **from service-scope · singleton**), the owner being the component whose container has the nearest registration, as a link that selects it, or in the Elements pane opens the Aurelia panel at it (**Root** for the root container). When a farther container registers the same key too, a second line says **also registered in Root (not used)**. A key nobody registers reads **not registered** (a class adds **Aurelia registers a class in the root container on first use**); the container key reads **this component's container**; a resolver says what it does (Aurelia 1, for example **a new instance for this component** for `NewInstance.of(...)`; Aurelia 2 resolvers such as `lazy(...)` keep their key hidden, so they read **a resolver (lazy, all, optional, factory or a new instance), not a registration**). This reads the registrations only and creates nothing. In the container hierarchy, a parent container whose owner component is known shows the owner's name as a link (**Root** for the root container, which belongs to the app root): it selects that component in Components, or, in the Elements pane, opens the Aurelia panel with it selected. Every service of a container is listed in the Services tab. The instance shown is the one the app already created; the inspector never creates one, so a transient, a callback, a singleton not created yet or a resolver such as `lazy(...)` shows no instance. On Aurelia 1 the dependencies come from the class's `inject` (an array or a static `inject()`); a resolver such as `NewInstance.of(ScopedCounter)` is listed under that name, and its name link selects `ScopedCounter`. The container hierarchy follows the page structure. |
-| Internals › Definition | Collapsed by default. The public definition fields: Name, Aliases, Containerless, Shadow DOM (`open`, `closed` or `none`), Native &lt;slot&gt; (shadow DOM `<slot>` elements only; `<au-slot>` projections are listed under Slots), Capture, Dependencies (the count; hover for the names) and Watches (the count; on Aurelia 2 click it to list each `@watch`: its expression, or "function" for a getter function, and its callback with **Open in Sources** and **Open in editor**). On Aurelia 1, Native &lt;slot&gt; is Yes when the element's compiled template keeps a real `<slot>` (a shadow DOM element; Aurelia 1 replaces the `<slot>`s of a light DOM element with its own anchors) and Dependencies are the resources its template `<require>`s (0 when it uses only global ones, an aliased resource counted once); Aliases lists a custom attribute's aliases and shows "–" for an element; Capture and Watches show "–". Anything the definition does not have shows "–". |
+| Internals › Definition | Collapsed by default. The public definition fields: Name, Aliases, Containerless, Shadow DOM (`open`, `closed` or `none`), Native &lt;slot&gt; (shadow DOM `<slot>` elements only; `<au-slot>` projections are listed under Slots), Capture, Dependencies (the count; hover for the names) and Watches (the count; on Aurelia 2 click it to list each `@watch`: its expression, or "function" for a getter function, and its callback with **Open in Sources** and **Open in editor**). When the template file is found (see Open template in More actions), a **Template** row names it, for example `user-card.html`, with **Open in Sources** and **Open in editor**. On Aurelia 1, Native &lt;slot&gt; is Yes when the element's compiled template keeps a real `<slot>` (a shadow DOM element; Aurelia 1 replaces the `<slot>`s of a light DOM element with its own anchors) and Dependencies are the resources its template `<require>`s (0 when it uses only global ones, an aliased resource counted once); Aliases lists a custom attribute's aliases and shows "–" for an element; Capture and Watches show "–". Anything the definition does not have shows "–". |
 | Internals › Template | The template's bindings (kind, target, mode and expression; click a row for its value). The target is the property, attribute (`class.active`, `style.color`), event, `text` for `${…}` in text, or `ref`. The mode reads the Aurelia way: `toView`, `fromView`, `twoWay` or `oneTime`, and `event` for a listener; hover it for the direction (for example "twoWay: parent ⇄ component", or "element" for an element target). An event binding that calls a method of the component (`click.trigger="save()"`, `click.delegate` on Aurelia 1) has **Open in Sources** and **Open in editor** for that method; any other expression has none. Template controllers are listed too (condition, cached views, repeat items). Tags show slots, shadow DOM mode and containerless (Aurelia 1 and 2); a template with tags and no bindings still shows the section. |
 | Evaluate | Run a JavaScript expression with the component as `this`, for example `this.items.length`. Enter or **Run** evaluates; earlier expressions are listed below for reuse. A large result shows its first 30 keys or 50 items, up to 5 levels deep, and says how many more there are. After a result, **Log to console** logs the value to the Console (see [Console references](#console-references)). |
 
@@ -2021,6 +2030,8 @@ event detail. Set it up once in the **Editor** group of the settings:
   source map and joins the original path with the project root, so the app
   must ship source maps. If the code is in no script, a component is matched
   by file name (`user-card.ts`, `UserCard.ts`) and opened at line 1.
+- **Open template in editor** (inspector More actions and Definition) opens
+  the component's `.html` template at line 1 when the source maps hold it.
 - **Project folder from your dev server.** Dev servers that support Chrome's
   Automatic Workspace Folders publish the project folder in
   `/.well-known/appspecific/com.chrome.devtools.json`. On `localhost`,
@@ -2201,7 +2212,9 @@ They differ from Aurelia 2 only here:
   aurelia-logging `WARN [logger]` messages.
 - **Names**: lifecycle hooks are `bind`, `attached`, `detached` and `unbind`
   (Memory reasons, Timeline errors, Profiler rows). Aurelia 1 has no
-  `@lifecycleHooks` classes, so Lifecycle hooks lists only the view-model's own. Messaging reads
+  `@lifecycleHooks` classes, so Lifecycle hooks lists only the view-model's own.
+  Webpack keeps no view file in its source maps, so Open template is not
+  shown on an Aurelia 1 webpack build. Messaging reads
   `aurelia-event-aggregator` and `BindingSignaler` (signals once a `& signal`
   binding has created it); the Store tab reads `aurelia-store` (the `default`
   store); the Plugins built-ins read aurelia-i18n, aurelia-dialog and

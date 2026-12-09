@@ -206,6 +206,19 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await panel.locator('#panel-components inspector-view .component-header').screenshot({ path: path.join(IMAGES, 'declared-in.png') });
   });
 
+  extensionTest('more actions with open template', async ({ context, extensionId }) => {
+    const { panel } = await open(context, extensionId, 'components');
+    // the bridged panel has no DevTools resources to search; real DevTools finds this file (open-template-devtools.spec.ts)
+    await panel.evaluate(() => {
+      (window as any).__vm.debugHost.findTemplate = async () => ({ file: { relative: 'src/components/user-card.html' }, url: `${location.origin}/src/components/user-card.$au.ts`, line: 1, column: 1 });
+    });
+    await selectComponent(panel, 'user-card');
+    await panel.locator('#panel-components inspector-view button[aria-label="More actions"]').click();
+    await expect(panel.locator('#panel-components inspector-view [role="menuitem"]', { hasText: 'Open template in editor' })).toBeVisible();
+    await panel.waitForTimeout(300);
+    await shot(panel, 'more-actions');
+  });
+
   extensionTest('cached component', async ({ context, extensionId }) => {
     const { app, panel } = await open(context, extensionId, 'components');
     await panel.evaluate(() => (window as any).__vm.applySetting('treeCached', true));
