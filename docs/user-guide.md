@@ -836,6 +836,13 @@ Each row's **Type** column uses the chip's name in the singular:
   expression; an invalid one gets a red border and hides nothing. The button
   is remembered per tab and is also in the Messaging and Services filters, but
   not in Find component or Find route, which step through matches.
+- **Durations.** While the Timeline records, an Events row shows how long its
+  handler ran and a "Navigated to" (or cancelled or failed) row how long the
+  navigation took, muted after the title: `12.4 ms`. Other rows have none.
+  Type `>20` in the filter (also `>20ms`, `> 20` or `>=20`) to keep only rows
+  of 20 ms or more; rows without a duration hide while it is set, and the rest
+  of the text filters as usual (`click >20`). A token that is not a number,
+  such as `>x`, is plain text.
 - The newest row is on top; older rows move down as new ones arrive.
 - A long list (more than 300 rows) puts only the rows in view on the page, so
   DevTools' own Find (Ctrl+F) finds only those; use **Filter** to find any row.
