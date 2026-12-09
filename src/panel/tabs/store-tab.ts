@@ -11,7 +11,7 @@ import { FIND_LIMIT, actionLabel, expandedPaths, findInState, stateSizeText, toP
 import { downloadJson } from '../download';
 import { VIRTUAL_MIN_ROWS, scrollRowIntoView, sliceWindow, type RowWindow } from '../../sidebar/virtual-window';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
-import { parseBoolean, readHidePattern, readPref, writePref } from '../../sidebar/preferences';
+import { parseBoolean, parseStorePins, readHidePattern, readPref, storePinKey, writePref, type StorePins } from '../../sidebar/preferences';
 import { INVALID_REGEX, regexPrefKey, textMatcher, type TextMatcher } from '../../sidebar/text-match';
 import {
   ConsoleLogTarget,
@@ -62,6 +62,8 @@ export interface LogRow {
   time: string;
   changes: string;
   changesTitle: string;
+  /** The pinned path's value after this action */
+  pinned: string;
 }
 
 export interface ChangeRow {
@@ -166,6 +168,9 @@ export class StoreTab {
   private retriesLeft = 0;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private findTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The inspected page's origin, for the kept pins; undefined until read, null when the address cannot be read */
+  private pinOrigin: string | null | undefined = undefined;
+  private pinSynced = false;
   private resizeObserver: ResizeObserver | null = null;
   private readonly onVisibility = (event: Event) =>
     this.setVisible((event as CustomEvent<PanelVisibilityDetail>).detail?.visible !== false);
@@ -286,7 +291,7 @@ export class StoreTab {
     for (const record of this.records) {
       if (filtering && record !== this.records[0] && !matcher.test(actionLabel(record.action))) continue;
       for (const note of filtering ? [] : this.notes) {
-        if (note.before === record.index) rows.push({ key: `note-${note.before}-${note.text}`, isOption: false, index: -1, position: 0, label: note.text, time: '', changes: '', changesTitle: '' });
+        if (note.before === record.index) rows.push({ key: `note-${note.before}-${note.text}`, isOption: false, index: -1, position: 0, label: note.text, time: '', changes: '', changesTitle: '', pinned: '' });
       }
       rows.push({
         key: `row-${record.store}-${record.index}-${record.t}`,
@@ -297,6 +302,7 @@ export class StoreTab {
         time: this.timeOf(record),
         changes: record.changes ? plural(record.changes, 'change', 'changes') : '',
         changesTitle: record.changes ? `${plural(record.changes, 'state path', 'state paths')} changed` : '',
+        pinned: record.pinned === null ? 'not kept' : record.pinned ?? '',
       });
     }
     rows.reverse();
@@ -337,9 +343,10 @@ export class StoreTab {
   }
 
   // A keyed repeat keeps a row's first item, so everything that follows selection or the current index lives here
-  @computed({ deps: ['rendered', 'currentIndex', 'selectedIndex'] })
+  @computed({ deps: ['rendered', 'currentIndex', 'selectedIndex', 'pinText'] })
   get marks(): Record<number, RowMark> {
     const marks: Record<number, RowMark> = {};
+    const pin = this.pinText;
     for (const row of this.rendered.items) {
       if (!row.isOption) continue;
       const current = row.index === this.currentIndex;
@@ -347,7 +354,7 @@ export class StoreTab {
       const selected = row.index === this.selectedIndex;
       const suffix = current ? ', current state' : after ? ', after current state' : '';
       marks[row.index] = {
-        name: `#${row.index} ${row.label}, ${row.time.slice(0, 8)}${suffix}`,
+        name: `#${row.index} ${row.label}${row.pinned ? `, ${pin} ${row.pinned}` : ''}, ${row.time.slice(0, 8)}${suffix}`,
         className: `${selected ? 'selected' : ''} ${after ? 'after' : ''} ${current ? 'current' : ''}`,
         current,
         selected,
@@ -498,6 +505,15 @@ export class StoreTab {
     }
     this.error = null;
     this.apply(result);
+    if (result.status === 'ok' && !this.pinSynced && (await this.syncPin(result))) {
+      // one re-read: a page that does not take the pin must not start a loop
+      this.pinSynced = true;
+      try {
+        return await this.refresh(announce);
+      } finally {
+        this.pinSynced = false;
+      }
+    }
     // Closing DevTools turns the page's log off; reopening resumes it unless the user paused
     if (result.status === 'ok') void this.debugHost.configureStoreLog({ recording: !this.paused });
     if (announce && result.status === 'ok') this.announcer.announce(`${this.records.length - 1} actions`);
@@ -524,6 +540,7 @@ export class StoreTab {
 
   // The new page has neither the store middleware (attached by the first snapshot) nor, at first, the hook or the app
   private onPageNavigated(): void {
+    this.pinOrigin = undefined;
     this.snapshot = null;
     this.storeName = null;
     this.records = [];
@@ -600,6 +617,57 @@ export class StoreTab {
   private trim(): void {
     const overflow = this.records.length - (this.shell?.timelineBufferSize ?? 500);
     if (overflow > 0) this.records.splice(1, overflow);
+  }
+
+  // Pinned path
+
+  get pinText(): string {
+    const pin = this.snapshot?.pin;
+    return pin ? statePath(pin) : '';
+  }
+
+  readonly pinRow = (path: Array<string | number>): void => void this.setPin(path);
+
+  unpin(): void {
+    void this.setPin(null);
+  }
+
+  private storedPins(): StorePins {
+    return this.pinOrigin ? readPref(storePinKey(this.pinOrigin), parseStorePins, {}) : {};
+  }
+
+  private async setPin(path: Array<string | number> | null): Promise<void> {
+    const name = this.storeName;
+    if (!name) return;
+    if (this.pinOrigin) {
+      const pins = this.storedPins();
+      if (path) pins[name] = path;
+      else delete pins[name];
+      writePref(storePinKey(this.pinOrigin), JSON.stringify(pins));
+    }
+    const result = await this.debugHost.storePin(name, path);
+    if (isHookCallError(result)) {
+      this.announcer.announce(`Could not ${path ? 'pin' : 'unpin'}: ${result.error}`);
+      return;
+    }
+    this.announcer.announce(path ? `Pinned ${statePath(path)} in the log` : 'Unpinned');
+    await this.refresh(false);
+  }
+
+  /** Sets the page's pin to the one kept for this site and store; true when the snapshot must be read again */
+  private async syncPin(snapshot: StoreSnapshot): Promise<boolean> {
+    if (this.pinOrigin === undefined) {
+      try {
+        this.pinOrigin = new URL(await this.debugHost.getPageUrl()).origin;
+      } catch {
+        this.pinOrigin = null;
+      }
+    }
+    const name = snapshot.store;
+    if (!this.pinOrigin || !name) return false;
+    const stored = this.storedPins()[name] ?? null;
+    if (JSON.stringify(stored) === JSON.stringify(snapshot.pin ?? null)) return false;
+    return !isHookCallError(await this.debugHost.storePin(name, stored));
   }
 
   // Selection and state

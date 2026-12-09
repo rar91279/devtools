@@ -122,6 +122,51 @@ store-tab {
   font-size: var(--size-small);
 }
 
+.store-pinned {
+  flex: 0 1 auto;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-code);
+  font-size: var(--size-code);
+  color: var(--syntax-string);
+}
+
+.store-pin-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  max-width: 16em;
+  padding: 0 var(--space-1) 0 var(--space-2);
+  border: 1px solid var(--divider);
+  border-radius: var(--radius);
+  font-size: var(--size-small);
+}
+
+.store-pin-label { color: var(--text-muted); }
+
+.store-pin-path {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-code);
+  color: var(--syntax-name);
+}
+
+.store-pin-unpin {
+  border: 0;
+  padding: 0 var(--space-1);
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.store-pin-unpin:hover { color: var(--text); }
+
 .store-change-list {
   margin: 0;
   padding: 0;

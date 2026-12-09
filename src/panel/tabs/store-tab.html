@@ -49,6 +49,11 @@
                    value.bind="filterText">
             <button type="button" class="filter-regex" aria-pressed="${regex}" aria-label="Use regular expression" title="Use regular expression" click.trigger="toggleRegex()">.* <span class="filter-regex-word">Regex</span></button>
           </span>
+          <span if.bind="pinText" class="store-pin-chip" title="Pinned in the log: each action shows this value after it">
+            <span class="store-pin-label">Pinned</span>
+            <span class="store-pin-path">${pinText}</span>
+            <button type="button" class="store-pin-unpin" aria-label="Unpin ${pinText}" title="Unpin" click.trigger="unpin()">×</button>
+          </span>
           <span class="toolbar-spacer"></span>
           <refresh-button things="store state" refresh.bind="() => refresh()"></refresh-button>
         </div>
@@ -106,6 +111,7 @@
                    dblclick.trigger="jump(row.index)">
                 <span class="store-index">${row.index}</span>
                 <span class="store-label" title.bind="row.label">${row.label}</span>
+                <span if.bind="row.pinned" class="store-pinned" title.bind="row.pinned">${row.pinned}</span>
                 <span if.bind="row.changes" class="store-changes" title.bind="row.changesTitle">${row.changes}</span>
                 <span if.bind="marks[row.index].current" class="store-marker" aria-hidden="true">current</span>
                 <span class="store-time">${row.time}</span>
@@ -199,7 +205,7 @@
           <p class="store-size">${sizeText}</p>
         </div>
         <p if.bind="stateNotKept" class="empty small store-state-not-kept">${stateNotKeptText}</p>
-        <property-list else properties.bind="stateProperties" owner.bind="null" editable.bind="stateEditable" set-path.bind="editState" mark.bind="findQuery" read-only-title.bind="stateReadOnlyTitle" copyable.bind="true" loggable.bind="true" log-target.bind="stateLogTarget" log-label.bind="stateLogLabel"></property-list>
+        <property-list else properties.bind="stateProperties" owner.bind="null" editable.bind="stateEditable" set-path.bind="editState" mark.bind="findQuery" read-only-title.bind="stateReadOnlyTitle" copyable.bind="true" loggable.bind="true" log-target.bind="stateLogTarget" log-label.bind="stateLogLabel" pin.bind="pinRow"></property-list>
         <section if.bind="showPayload" class="section" role="region" aria-label="Action payload">
           <button type="button" class="section-header" aria-expanded="${payloadOpen}" click.trigger="togglePayload()">
             <span class="disclosure ${payloadOpen ? 'open' : ''}"></span>

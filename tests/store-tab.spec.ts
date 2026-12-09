@@ -51,6 +51,8 @@ function makeHost() {
     storeImport: mock(async (_name: string, _json: string): Promise<unknown> => ({ ok: true })),
     configureStoreLog: mock(async (_config: { recording: boolean }): Promise<unknown> => ({ ok: true })),
     storeEditState: mock(async (_name: string, _path: unknown[], _value: unknown): Promise<unknown> => ({ ok: true })),
+    storePin: mock(async (_name: string, _path: unknown[] | null): Promise<unknown> => ({ ok: true })),
+    getPageUrl: mock(async (): Promise<string> => 'http://localhost:4175/todos'),
   };
 }
 
@@ -1262,14 +1264,14 @@ describe('StoreTab state editing', () => {
   it('offers edit on primitive values of the current row only, without add or delete', async () => {
     const { root, stop } = await render();
     expect(editableNames(root)).toEqual(['count']);
-    expect(await menuItems(root, 'count')).toEqual(['Edit value', 'Log to console']);
-    expect(await menuItems(root, 'todos')).toEqual(['Log to console']);
+    expect(await menuItems(root, 'count')).toEqual(['Edit value', 'Log to console', 'Pin in log']);
+    expect(await menuItems(root, 'todos')).toEqual(['Log to console', 'Pin in log']);
     root.querySelector<HTMLButtonElement>('button[aria-label="Toggle todos"]')!.click();
     await settle();
     root.querySelector<HTMLButtonElement>('button[aria-label="Toggle 0"]')!.click();
     await settle();
     expect(editableNames(root)).toEqual(['count', 'id']);
-    expect(await menuItems(root, '0')).toEqual(['Log to console']);
+    expect(await menuItems(root, '0')).toEqual(['Log to console', 'Pin in log']);
     await stop(true);
   });
 
@@ -1517,6 +1519,91 @@ describe('StoreTab long action log', () => {
     await scrollTo(1000 * 20);
     expect(root.querySelectorAll('[role="option"]').length).toBeLessThanOrEqual(400 / 20 + 40);
     expect(root.querySelector('.store-log')!.classList.contains('virtual')).toBe(true);
+    await stop(true);
+  });
+});
+
+describe('StoreTab pinned path', () => {
+  const PINS = 'au-devtools.store-pin.http://localhost:4175';
+  beforeEach(() => localStorage.removeItem(PINS));
+  afterEach(() => localStorage.removeItem(PINS));
+
+  const pinned = (root: Element) => [...root.querySelectorAll('[role="option"]')].map((row) => row.querySelector('.store-pinned')?.textContent?.trim() ?? '');
+  const chooseItem = async (root: Element, name: string, item: string) => {
+    root.querySelector<HTMLButtonElement>(`button[aria-label="More actions for ${name}"]`)!.click();
+    await settle();
+    root.querySelector<HTMLButtonElement>(`[role="menuitem"][aria-label="${item}"]`)!.click();
+    await settle();
+  };
+
+  it('Row action and chip: Pin in log pins the row path, stores it per site and store, and Unpin clears it', async () => {
+    const host = makeHost();
+    const { root, stop } = await render(host);
+    expect(!!root.querySelector('.store-pin-chip')).toBe(false);
+    host.getStoreSnapshot.mockResolvedValue(snapshot({ pin: ['count'] }));
+    await chooseItem(root, 'count', 'Pin count in the log');
+    expect(host.storePin.mock.calls.at(-1)).toEqual(['default', ['count']]);
+    expect(JSON.parse(localStorage.getItem(PINS)!)).toEqual({ default: ['count'] });
+    expect(root.querySelector('.store-pin-chip .store-pin-path')!.textContent!.trim()).toBe('count');
+    const unpin = root.querySelector<HTMLButtonElement>('.store-pin-chip button')!;
+    expect(unpin.getAttribute('aria-label')).toBe('Unpin count');
+    host.getStoreSnapshot.mockResolvedValue(snapshot());
+    unpin.click();
+    await settle();
+    await settle();
+    expect(host.storePin.mock.calls.at(-1)).toEqual(['default', null]);
+    expect(JSON.parse(localStorage.getItem(PINS)!)).toEqual({});
+    expect(!!root.querySelector('.store-pin-chip')).toBe(false);
+    await stop(true);
+  });
+
+  it('labels Pin in log with the nested path', async () => {
+    const { root, host, stop } = await render();
+    root.querySelector<HTMLButtonElement>('button[aria-label="Toggle todos"]')!.click();
+    await settle();
+    await chooseItem(root, '0', 'Pin todos[0] in the log');
+    expect(host.storePin.mock.calls.at(-1)).toEqual(['default', ['todos', 0]]);
+    await stop(true);
+  });
+
+  it('Row value: shows the pinned value, – and not kept on the log rows, with the value as tooltip', async () => {
+    const host = makeHost();
+    localStorage.setItem(PINS, JSON.stringify({ default: ['filter'] }));
+    host.getStoreSnapshot.mockResolvedValue(
+      snapshot({
+        pin: ['filter'],
+        actions: [rec(0, '@init', { filter: 'all' }, { pinned: '"all"' }), rec(1, 'drop', undefined, { stateDropped: true, pinned: null }), rec(2, 'clear', {}, { pinned: '–' })],
+      })
+    );
+    const { root, stop } = await render(host);
+    expect(pinned(root)).toEqual(['–', 'not kept', '"all"']);
+    expect(root.querySelector('[role="option"] .store-pinned')!.getAttribute('title')).toBe('–');
+    expect(root.querySelectorAll('[role="option"]')[2].getAttribute('aria-label')).toContain('filter "all"');
+    expect(host.storePin).not.toHaveBeenCalled();
+    await stop(true);
+  });
+
+  it('restores the stored pin of this site and store when the page has none', async () => {
+    const host = makeHost();
+    localStorage.setItem(PINS, JSON.stringify({ default: ['count'], other: ['x'] }));
+    host.storePin.mockImplementation(async () => {
+      host.getStoreSnapshot.mockResolvedValue(snapshot({ pin: ['count'] }));
+      return { ok: true };
+    });
+    const { root, stop } = await render(host);
+    await settle();
+    expect(host.storePin.mock.calls).toEqual([['default', ['count']]]);
+    expect(root.querySelector('.store-pin-chip .store-pin-path')!.textContent!.trim()).toBe('count');
+    await stop(true);
+  });
+
+  it('leaves the page pin alone when the page address cannot be read', async () => {
+    const host = makeHost();
+    host.getPageUrl.mockResolvedValue('');
+    host.getStoreSnapshot.mockResolvedValue(snapshot({ pin: ['count'] }));
+    const { stop } = await render(host);
+    await settle();
+    expect(host.storePin).not.toHaveBeenCalled();
     await stop(true);
   });
 });

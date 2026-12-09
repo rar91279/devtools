@@ -94,3 +94,20 @@ export const parseStars: PrefParser<string[]> = (raw) => {
 
 export const toggledStars = (stars: string[], name: string): string[] =>
   stars.includes(name) ? stars.filter((star) => star !== name) : [...stars, name].slice(-MAX_STARS);
+
+/** The pinned Store path per store name, per inspected origin */
+export const storePinKey = (origin: string): string => `au-devtools.store-pin.${origin}`;
+
+export type StorePins = Record<string, Array<string | number>>;
+
+export const parseStorePins: PrefParser<StorePins> = (raw) => {
+  try {
+    const value: unknown = JSON.parse(raw);
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+    const isPath = (path: unknown): path is Array<string | number> =>
+      Array.isArray(path) && path.length > 0 && path.every((key) => typeof key === 'string' || typeof key === 'number');
+    return Object.fromEntries(Object.entries(value).filter(([, path]) => isPath(path)));
+  } catch {
+    return undefined;
+  }
+};

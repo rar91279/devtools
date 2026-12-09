@@ -83,6 +83,7 @@
       <button if.bind="row.addKind === 'entry'" type="button" role="menuitem" class="more-item" tabindex="-1" click.trigger="addFromMenu(row)">Add entry</button>
       <button if.bind="row.canDelete" type="button" role="menuitem" class="more-item" tabindex="-1" click.trigger="deleteFromMenu(row)">Delete</button>
       <button if.bind="loggable" type="button" role="menuitem" class="more-item" tabindex="-1" aria-keyshortcuts="Alt+L" click.trigger="logFromMenu(row)">Log to console</button>
+      <button if.bind="row.pinLabel" type="button" role="menuitem" class="more-item" tabindex="-1" aria-label.bind="row.pinLabel" click.trigger="pinFromMenu(row)">Pin in log</button>
       <button if.bind="row.canReveal" type="button" role="menuitem" class="more-item" tabindex="-1" click.trigger="revealFromMenu(row)">Reveal in Elements</button>
       <template if.bind="row.canWatch">
         <button type="button" role="menuitemcheckbox" class="more-item" tabindex="-1" aria-keyshortcuts="W" aria-checked="${watchOn(row.property.watch, 'log', detached)}" click.trigger="watchFromMenu(row.property, 'log')">Log changes to console</button>

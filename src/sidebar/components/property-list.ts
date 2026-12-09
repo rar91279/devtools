@@ -6,6 +6,7 @@ import { ConsoleLogTarget, ConsolePathSegment, ExpandedValue, IControllerInfo, P
 import { IHighlightService } from '../highlight-service';
 import { copyText, flattenProperties, type PropertyRow, formatPath, modeTitle, shownValue, typeClass } from '../format';
 import { readHidePattern } from '../preferences';
+import { statePath } from '../../shared/state-diff';
 
 const EDITABLE_TYPES = new Set(['string', 'number', 'boolean', 'bigint', 'null', 'undefined']);
 const isEditableType = (property: Property): boolean =>
@@ -46,6 +47,7 @@ export interface PropertyListRow {
   showWatch: boolean;
   canWatch: boolean;
   canReveal: boolean;
+  pinLabel: string;
   title: string;
   isGroup: boolean;
   nameTitle: string;
@@ -113,6 +115,8 @@ export class PropertyList implements ICustomElementViewModel {
   @bindable loggable = false;
   @bindable logTarget: ConsoleLogTarget | null = null;
   @bindable logLabel = '';
+  /** When set, each row whose path is plain keys offers Pin in log */
+  @bindable pin: ((path: Array<string | number>) => void) | null = null;
   @bindable watchable = false;
   @bindable detached = false;
   @bindable mark = '';
@@ -182,13 +186,14 @@ export class PropertyList implements ICustomElementViewModel {
     const value = row.property.value;
     const markedValue = this.marked(this.displayValue(value, row.property.type), value === null || typeof value !== 'object');
     const placeholder = TYPE_CHANGING.has(row.property.type) ? NEW_VALUE_HINT : null;
-    return { ...row, editable, addKind, canDelete, showWatch, canWatch, canReveal, title, placeholder, isGroup: false, nameTitle: row.property.name, markedName: this.marked(row.property.name), markedValue, hasMenu: editable || this.loggable || canWatch || canReveal || !!addKind || canDelete };
+    const pinLabel = this.pin && row.path.every((key) => typeof key !== 'object') ? `Pin ${statePath(row.path as Array<string | number>)} in the log` : '';
+    return { ...row, editable, addKind, canDelete, showWatch, canWatch, canReveal, title, placeholder, pinLabel, isGroup: false, nameTitle: row.property.name, markedName: this.marked(row.property.name), markedValue, hasMenu: editable || this.loggable || canWatch || canReveal || !!addKind || canDelete || !!pinLabel };
   }
 
   private groupRow(row: PropertyRow): PropertyListRow {
     const [first, last] = row.property.name.slice(1, -1).split(' … ');
     const title = `Items ${first} to ${last}`;
-    return { ...row, editable: false, addKind: null, canDelete: false, placeholder: null, showWatch: false, canWatch: false, canReveal: false, hasMenu: false, isGroup: true, title, nameTitle: title, markedName: this.marked(row.property.name, false), markedValue: this.marked('', false) };
+    return { ...row, editable: false, addKind: null, canDelete: false, placeholder: null, showWatch: false, canWatch: false, canReveal: false, pinLabel: '', hasMenu: false, isGroup: true, title, nameTitle: title, markedName: this.marked(row.property.name, false), markedValue: this.marked('', false) };
   }
 
   private marked(text: string, markable = true): MarkedText {
@@ -385,6 +390,12 @@ ${this.readOnlyTitle}` : value;
 
   private announceCollection(property: Property): void {
     if (isCollectionRow(property)) this.host.dispatchEvent(new CustomEvent(COLLECTION_EXPANDED_EVENT, { bubbles: true }));
+  }
+
+  pinFromMenu(row: PropertyListRow): void {
+    this.closeMenu();
+    this.focusRowOf(row.property);
+    this.pin?.(row.path as Array<string | number>);
   }
 
   logFromMenu(row: PropertyListRow): Promise<void> {
