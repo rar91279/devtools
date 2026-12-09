@@ -8,8 +8,10 @@ export interface WalkedController {
   controller: Controller;
   parent: Controller | null;
   appIndex: number;
-  inactive?: true;
+  inactive?: Inactive;
 }
+
+type Inactive = NonNullable<ComponentNode['inactive']>;
 
 const isActive = (c: Controller) => c?.isActive !== false;
 const isControllerLike = (v: unknown) => typeof v === 'object' && v !== null && 'vmKind' in v;
@@ -47,16 +49,18 @@ export function innermostViewHolding(node: Node, component: Controller): Control
 // Template controllers whose hidden view stays cached, ready to show again (if/else, switch, promise branches); an if with cache false still holds its old view but never shows it again
 const KEEPERS = new Set(['if', 'case', 'default-case', 'pending', 'then', 'catch']);
 
-// cached: also yield what a keeper holds in a deactivated view, marked inactive, with everything under it
-function* walk(controller: Controller, parent: Controller | null, appIndex: number, seen: Set<Controller>, cached = false, inactive = false): Generator<WalkedController> {
+// cached: also yield what a keeper holds in a deactivated view, marked inactive, with everything under it; inside it other template controllers add only the views they show
+function* walk(controller: Controller, parent: Controller | null, appIndex: number, seen: Set<Controller>, cached = false, inactive: Inactive | false = false): Generator<WalkedController> {
   if (!controller || seen.has(controller) || (!inactive && !isActive(controller))) return;
   seen.add(controller);
   const synthetic = controller.vmKind === 'synthetic';
   if (!synthetic) yield inactive ? { controller, parent, appIndex, inactive } : { controller, parent, appIndex };
   const logicalParent = synthetic ? parent : controller;
   for (const child of controller.children ?? []) yield* walk(child, logicalParent, appIndex, seen, cached, inactive);
-  const keeps = cached && !inactive && KEEPERS.has(controller.definition?.name) && controller.viewModel?.cache !== false;
-  for (const view of viewsOf(controller)) yield* walk(view, logicalParent, appIndex, seen, cached, inactive || (keeps && !isActive(view)));
+  const vm = controller.viewModel;
+  const keeps = cached && KEEPERS.has(controller.definition?.name) && vm?.cache !== false;
+  const views = inactive && !keeps ? viewsOf(controller).filter((view) => view === vm.view || vm.views?.includes(view)) : viewsOf(controller);
+  for (const view of views) yield* walk(view, logicalParent, appIndex, seen, cached, inactive || (keeps && !isActive(view) && (view === vm.elseView ? 'else' : true)));
 }
 
 export function* walkControllers(roots: Controller[], seen = new Set<Controller>(), cached = false): Generator<WalkedController> {
@@ -141,7 +145,7 @@ export function collectTree(roots: Controller[], getId: (c: Controller) => strin
       appIndex,
       children: [],
     };
-    if (inactive) node.inactive = true;
+    if (inactive) node.inactive = inactive;
     const branch = branchOf(controller);
     if (branch) {
       node.branch = branch;

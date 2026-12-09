@@ -488,6 +488,24 @@ describe('cached components', () => {
     expect(rows(snap(buildTree([ce('app', { children: [ifCtrl] })], getId, undefined, true)).apps)).toEqual([['app', false, [['if', false, []]]]]);
   });
 
+  it('Aurelia 2 if showing: its cached else view is marked as the else branch, down to its children', () => {
+    const ifView = view([ce('toggled-panel')]);
+    const ifCtrl = ca('if', { ifView, view: ifView, elseView: view([ce('else-panel', { children: [ce('inner', { isActive: false })], isActive: false })], false) }, true);
+    expect(rows(snap(buildTree([ce('app', { children: [ifCtrl] })], getId, undefined, true)).apps)).toEqual([['app', false, [
+      ['if', false, [['toggled-panel', false, []], ['else-panel', 'else', [['inner', 'else', []]]]]],
+    ]]]);
+  });
+
+  it('Inside a cached view: an if with cache false lists only the view it shows, a repeat only its views', () => {
+    const shown = view([ce('shown-panel', { isActive: false })], false);
+    const inner = ca('if', { cache: false, view: shown, ifView: view([ce('stale-panel', { isActive: false })], false), elseView: shown }, true);
+    const repeat = ca('repeat', { views: [view([ce('user-card', { isActive: false })], false)], _oldViews: [view([ce('old-card', { isActive: false })], false)] }, true);
+    const outer = ca('if', { ifView: view([inner, repeat], false) }, true);
+    expect(rows(snap(buildTree([ce('app', { children: [outer] })], getId, undefined, true)).apps)).toEqual([['app', false, [
+      ['if', false, [['if', true, [['shown-panel', true, []]]], ['repeat', true, [['user-card', true, []]]]]],
+    ]]]);
+  });
+
   it('Option off: the snapshot is as without the option', () => {
     const root = v2App();
     const plain = snap(buildTree([root], getId)).apps;

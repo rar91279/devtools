@@ -609,8 +609,8 @@ export interface ComponentNode {
   pending?: true;
   /** The rendered branch of a promise template controller */
   branch?: 'pending' | 'resolved' | 'rejected';
-  /** Kept by a template controller in a hidden, cached view (tree read with the cached option) */
-  inactive?: true;
+  /** Kept by a template controller in a hidden, cached view (tree read with the cached option); 'else' when an Aurelia 2 if keeps it in its else view */
+  inactive?: true | 'else';
 }
 
 export interface ComponentTreeSnapshot { version: 1 | 2; apps: ComponentNode[]; generatedAt: number }
