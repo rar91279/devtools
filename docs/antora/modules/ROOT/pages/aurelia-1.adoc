@@ -32,6 +32,7 @@ Warnings are aurelia-logging `WARN [logger]` messages.
 Names::
 Lifecycle hooks are `bind`, `attached`, `detached` and `unbind` (Memory reasons, Timeline errors, Profiler rows).
 Aurelia 1 has no `@lifecycleHooks` classes, so Lifecycle hooks lists only the view-model's own.
+A custom attribute required under an `as` name keeps its registered name in the tree and the inspector; an element shows both (see xref:components.adoc#_component_tree[Component tree]).
 Webpack keeps no view file in its source maps, so Open template is not shown on an Aurelia 1 webpack build.
 Messaging reads `aurelia-event-aggregator` and `BindingSignaler` (signals once a `& signal` binding has created it; a signal subscriber's component is the one whose template holds the binding); the Store tab reads `aurelia-store` (the `default` store, see xref:store.adoc#_aurelia_1[Store]); the Plugins built-ins read aurelia-i18n, aurelia-dialog and aurelia-validation.
 Services lists the root container and the containers of custom elements with app registrations, see xref:services.adoc#_aurelia_1[Services].

@@ -29,3 +29,11 @@ Tree read time on `?many=1000` (v2) and the v1 tree read, median of 7, before (t
 ## Risks
 
 Every place that shows a component name reads the label; kept to nodes whose tag differs, so all current fixtures but the new `<require as>` render as before.
+
+## Findings (build)
+
+- **D2 confirmed.** On rc.2 an element `user-card` with the alias `person-card`, rendered as `<person-card>`, has `controller.host.localName` "person-card" and `definition.name` "user-card" (`tests/hook-written-tag.spec.ts`); `aliasedResourcesRegistry` (`<import as>`) registers the same definition under the alias, so both paths have the gap. `buildTree` and the inspector info set `tag` for Aurelia 2 too (`v2HostTag`): not on a root, whose host is any element the app was started on.
+- **Owned host (v1).** `container.element` of a routed, composed or root controller is an element that belongs to another controller (`router-view`, `compose`) or none. `v1HostTag` reads the tag only when `element.au.controller` is the controller itself, which `HtmlBehaviorResource.create` sets for an element it creates.
+- **as-element.** A host tag without a hyphen (`<div as-element="user-card">`) keeps the registered name on both versions.
+- **D3/D4 as built.** The registered name is a first badge (`registered-name`, text "(user-card)", word "registered as user-card") after the tag label, so search, Find and `-word` already match it through the badge path, the badge styling mutes it and the row's `aria-label` reads "person-card, registered as user-card". Find marks the tag text when the tag matched, as for other badge matches. No CSS change. The header shows `tag ?? name` with "(user-card)" in the muted `component-kind` style.
+- **D6 fixture.** Aurelia 1: `about-page` requires `user-card` as `person-card` and renders one (the home page is unchanged, so no test that counts `user-card` rows moves). Aurelia 2: `app.html` imports `role-chip` as `team-chip` and renders one in the `?branches` section. No screenshot shows either page.
