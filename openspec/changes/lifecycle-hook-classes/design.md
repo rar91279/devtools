@@ -15,3 +15,11 @@ HEAD `6ef4acb` (product code as `bc19273`; names binding, lines not). `controlle
 ## Risks
 
 A minified production build shortens class names; the row then shows what `definition.Type.name` gives, as the Router tab already does.
+
+## Build notes
+
+- Aurelia's lookup (`LifecycleHooks.resolve`) keys every registered class by every method name on its prototype, so `AuditHooks.loading` sat in the lookup of every component. The router calls `canLoad`/`loading`/`loaded`/`canUnload`/`unloading` only on a component a route renders, so a router hook class is listed only when the component's container's parent owns a non-root `IRouteContext` (`RouteContext._createComponentAgent` builds the routed component in a child of its context's container; the app sits under the root context, whose hooks never run). Found by the "Internals rows" e2e on `app`; new requirement "Router hook classes only on routed components".
+- A hook only a class runs is listed without buttons of its own. The hook rows' own buttons moved into the shared `open-actions` at the right end, so hook rows and class rows line up (round rule).
+- Each hook and its class rows sit in one `.hook-group`, so the section's direct rows still start one step right of the header (the indent e2e measures direct children); the class row is one 12px step further in.
+- The editor target for a class carries `classIndex` and no `componentName`; nothing else falls back on the component name for lifecycle targets.
+- Docs screenshot: new `lifecycle-hooks.png` (user-detail on `/users/1`).

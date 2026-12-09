@@ -187,11 +187,15 @@ Refreshed when the component's count changes.
 |Controller details, including its `bindings` (and `instructions` on Aurelia 1).
 
 |Internals › Lifecycle hooks
-|The lifecycle hooks the view-model implements, with their count, and which are async.
+a|The lifecycle hooks the view-model implements, with their count, and which are async.
 Router hooks the view-model implements follow, marked "(router)": `canLoad`, `loading`, `loaded`, `canUnload` and `unloading` on Aurelia 2, `canActivate`, `activate`, `canDeactivate` and `deactivate` on Aurelia 1 (where `activate` also runs for a `compose` view-model).
 "This component implements no lifecycle hooks." when there are none.
-Each hook has *Open in Sources* and *Open in editor*; a hook inherited from a base class opens in the base class.
+Each hook has *Open in Sources* and *Open in editor* at the right end of its row; a hook inherited from a base class opens in the base class.
+On Aurelia 2, each hook also lists, one step in, the `@lifecycleHooks` classes that run it for this component ("also runs AuditHooks.loading()", or "runs AuditHooks.loading()" when the component has no such method itself, which then lists the hook too), each with its own *Open in Sources* and *Open in editor*.
+A class's router hooks are listed only on a component a route renders, since the router calls them on no other.
 Aurelia 1 and 2.
+
+image::lifecycle-hooks.png[Lifecycle hooks section of user-detail: canLoad and loading marked (router), loading async, and under loading the row "also runs AuditHooks.loading()", each row with Open in Sources and Open in editor at the right end]
 
 |Internals › Computed
 a|Getters and setters, marked `get` and `set`.

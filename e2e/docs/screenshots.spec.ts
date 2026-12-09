@@ -179,6 +179,23 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await section.screenshot({ path: path.join(IMAGES, 'computed.png') });
   });
 
+  extensionTest('lifecycle hooks', async ({ context, extensionId }) => {
+    const { panel } = await open(context, extensionId, 'components', '/users/1');
+    await panel.evaluate(() => {
+      const w = window as any;
+      w.__vm.debugHost.getLifecycleHooks = (key: string) => w.__hookCall('getLifecycleHooks', [key]);
+    });
+    await selectComponent(panel, 'user-detail');
+    const internals = panel.locator('#panel-components [data-section="internals"]');
+    if ((await internals.getAttribute('aria-expanded')) !== 'true') await internals.click();
+    const section = panel.locator('#panel-components section:has(> [data-section="lifecycle"])');
+    const header = section.locator('[data-section="lifecycle"]');
+    if ((await header.getAttribute('aria-expanded')) !== 'true') await header.click();
+    await expect(section.locator('.hook-class-row')).toHaveText('also runs AuditHooks.loading()');
+    await panel.waitForTimeout(300);
+    await section.screenshot({ path: path.join(IMAGES, 'lifecycle-hooks.png') });
+  });
+
   extensionTest('declared in', async ({ context, extensionId }) => {
     const { panel } = await open(context, extensionId, 'components', '/?slots');
     const frameBox = panel.locator('#panel-components [role="treeitem"][aria-label^="frame-box"]');
