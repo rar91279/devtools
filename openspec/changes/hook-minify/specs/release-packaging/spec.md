@@ -5,7 +5,7 @@ The production build SHALL minify `build/hook.js` while keeping function and cla
 
 #### Scenario: Size and install [e2e]
 - **WHEN** the production build's `hook.js` is loaded into a blank page
-- **THEN** it is under the byte bar and `window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__` is defined
+- **THEN** it is under the byte bar, `window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__` is defined and no other page global is added outside `__AURELIA_DEVTOOLS_*`
 
 #### Scenario: Hook behaviour unchanged [e2e]
 - **WHEN** the hook e2e groups run on the minified build on both fixtures
