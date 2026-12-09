@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Open the component template
-The inspector's More menu SHALL offer **Open template in Sources** and **Open template in editor**, and the Definition section a **Template** row naming the file with both actions at its right end, when the component's template file is found among the page's source-map sources. They SHALL open it at line 1 through the same Sources and editor paths as the class, and SHALL be hidden when no template file is found. The lookup SHALL run at most once per selected component, only once More actions opens or the Definition section is open, and never for a custom attribute.
+The inspector's More menu SHALL offer **Open template in Sources** and **Open template in editor**, and Definition a **Template** row naming the file with both actions at its right end, when the template file is found among the page's source-map sources. They SHALL open it at line 1 like the class and be hidden when no template file is found. The lookup SHALL run at most once per selected component, only once More actions opens or Definition is open, never for a custom attribute.
 
 #### Scenario: Hidden without a template [unit]
 - **WHEN** the template lookup for the selected component finds nothing
