@@ -15,5 +15,5 @@ TDD: write the failing test first in each group. Run the touched spec files with
 ## 3. Close
 
 - [x] 3.1 `openspec validate profiler-waits-for --strict`.
-- [ ] 3.2 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 3.2 Senior Engineer code-quality review; fix should-fix findings. Approved, no actionable finding.
 - [x] 3.3 `bun run build` so `dist/` is current.

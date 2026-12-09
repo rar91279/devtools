@@ -24,5 +24,5 @@ TDD: write the failing test first in each group. Run the touched spec files with
 ## 5. Close
 
 - [x] 5.1 `openspec validate tree-stars-and-qualifiers --strict`.
-- [ ] 5.2 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 5.2 Senior Engineer code-quality review; fix should-fix findings. Changes asked, two findings fixed: qualifier lookup by own key (`596f296`) and one tree walk per search (`51d98f9`).
 - [x] 5.3 `bun run build` so `dist/` is current.

@@ -25,5 +25,5 @@ TDD: write the failing test first in each group. Run the touched spec files with
 ## 5. Close
 
 - [x] 5.1 `openspec validate profiler-long-frames --strict`.
-- [ ] 5.2 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 5.2 Senior Engineer code-quality review; fix should-fix findings. Approved, no actionable finding.
 - [x] 5.3 `bun run build` so `dist/` is current.

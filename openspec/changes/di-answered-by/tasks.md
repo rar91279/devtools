@@ -21,5 +21,5 @@ TDD: write the failing test first in each group. Run the touched spec files with
 ## 4. Close
 
 - [x] 4.1 `openspec validate di-answered-by --strict`.
-- [ ] 4.2 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 4.2 Senior Engineer code-quality review; fix should-fix findings. Changes asked, one should-fix (Aurelia 1 `Parent.of` answered from the parent container), fixed in `9c362f0`.
 - [x] 4.3 `bun run build` so `dist/` is current.

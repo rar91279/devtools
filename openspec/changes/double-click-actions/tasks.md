@@ -19,5 +19,5 @@ TDD: write the failing test first in each group. Run the touched spec files with
 ## 4. Close
 
 - [x] 4.1 `openspec validate double-click-actions --strict`.
-- [ ] 4.2 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 4.2 Senior Engineer code-quality review; fix should-fix findings. Approved, no actionable finding.
 - [x] 4.3 `bun run build` so `dist/` is current.
