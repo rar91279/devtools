@@ -253,6 +253,103 @@ describe('StoreTab view model', () => {
     });
   });
 
+  describe('keep on reload', () => {
+    const KEEP = 'au-devtools.store-keep-on-reload';
+    const DIVIDER = /^Page reloaded at \d\d:\d\d:\d\d$/;
+    const page2 = (count = 0) =>
+      snapshot({ actions: Array.from({ length: count + 1 }, (_, i) => rec(i, i ? 'addItem' : '@init', { page: 2, n: i }, i ? { prev: i - 1 } : {})), currentIndex: count, state: { page: 2 } });
+    const reload = async (next: StoreSnapshot) => {
+      host.getStoreSnapshot.mockResolvedValue(next);
+      shell.navigate();
+      await flush();
+    };
+    const labels = () => tab.rows.map((row) => (row.divider ? 'divider' : row.label));
+
+    beforeEach(() => localStorage.removeItem(KEEP));
+    afterEach(() => localStorage.removeItem(KEEP));
+
+    it('is off by default and remembers the choice, not the log', async () => {
+      expect(tab.keepOnReload).toBe(false);
+      tab.setKeepOnReload(true);
+      expect(localStorage.getItem(KEEP)).toBe('true');
+      create();
+      expect(tab.keepOnReload).toBe(true);
+      expect(tab.rows).toEqual([]);
+    });
+
+    it('Kept under a divider: the two earlier actions, a divider, then the new action', async () => {
+      tab.setKeepOnReload(true);
+      await start();
+      await reload(page2());
+      shell.push([rec(1, 'addItem', { page: 2 }, { prev: 0 })]);
+      expect(labels()).toEqual(['addItem', '@init', 'divider', 'increment', 'increment', '@init']);
+      expect(tab.rows.find((row) => row.divider)!.label).toMatch(DIVIDER);
+      expect(tab.selectedIndex).toBe(1);
+      expect(tab.selectedIsEarlier).toBe(false);
+      expect(new Set(tab.rows.map((row) => row.key)).size).toBe(tab.rows.length);
+    });
+
+    it('Option off: a reload empties the log, the kept rows included', async () => {
+      tab.setKeepOnReload(true);
+      await start();
+      await reload(page2(1));
+      tab.setKeepOnReload(false);
+      await reload(page2());
+      expect(labels()).toEqual(['@init']);
+    });
+
+    it('Earlier row: index 3 before and after the reload keep their own states, the earlier one read only', async () => {
+      host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { page: 1, n: 0 }), rec(1, 'a', undefined, { prev: 0, stateOmitted: true }), rec(2, 'b', { page: 1, n: 2 }, { prev: 1 }), rec(3, 'c', { page: 1, n: 3 }, { prev: 2 })], currentIndex: 3 }));
+      tab.setKeepOnReload(true);
+      await start();
+      await reload(page2(3));
+      const earlier = tab.rows.filter((row) => row.isOption && row.page !== tab.rows[0].page);
+      expect(earlier.map((row) => row.index)).toEqual([3, 2, 1, 0]);
+      const value = (name: string) => tab.stateProperties.find((p) => p.name === name)?.value;
+
+      tab.select(3, earlier[0].page);
+      expect([tab.selectedIsEarlier, value('page'), value('n')]).toEqual([true, 1, 3]);
+      expect([tab.showJump, tab.jumpDisabled, tab.jumpTitle, tab.stateEditable, tab.showTimelineButton]).toEqual([true, true, 'From before the reload', false, false]);
+      expect(tab.paneTitle).toBe('State after #3 c, before the reload');
+      await tab.jump();
+      expect(host.storeJumpTo).not.toHaveBeenCalled();
+
+      tab.select(3);
+      expect([tab.selectedIsEarlier, value('page'), value('n')]).toEqual([false, 2, 3]);
+
+      tab.select(1, earlier[0].page);
+      await flush();
+      expect(host.getStoreState).not.toHaveBeenCalled();
+      expect([tab.stateNotKept, tab.stateNotKeptText]).toEqual([true, 'State not kept (page reloaded)']);
+    });
+
+    it('a new action does not move the selection off an earlier row', async () => {
+      tab.setKeepOnReload(true);
+      await start();
+      await reload(page2());
+      const page = tab.rows.find((row) => row.label === 'increment')!.page;
+      tab.select(1, page);
+      shell.push([rec(1, 'addItem', { page: 2 }, { prev: 0 })]);
+      expect([tab.selectedIndex, tab.selectedIsEarlier]).toEqual([1, true]);
+      expect(tab.marks[tab.rows.find((row) => row.label === 'increment' && row.index === 1)!.key].selected).toBe(true);
+      expect(tab.marks[tab.rows[0].key].selected).toBe(false);
+    });
+
+    it('Cap and Clear: the oldest earlier rows go first, then their divider, and Clear empties everything', async () => {
+      shell.timelineBufferSize = 6;
+      tab.setKeepOnReload(true);
+      await start();
+      await reload(page2());
+      shell.push([rec(1, 'addItem', {}), rec(2, 'addItem', {}), rec(3, 'addItem', {})]);
+      expect(labels()).toEqual(['addItem', 'addItem', 'addItem', '@init', 'divider', 'increment']);
+      shell.push([rec(4, 'addItem', {})]);
+      expect(labels()).toEqual(['addItem', 'addItem', 'addItem', 'addItem', '@init']);
+      await reload(page2());
+      tab.clear();
+      expect(labels()).toEqual(['@cleared']);
+    });
+  });
+
   describe('state pane', () => {
     it('shows the selected state read only and keeps expansion across selection', async () => {
       await start();
@@ -478,7 +575,8 @@ describe('StoreTab view model', () => {
     it('marks current and later rows', async () => {
       host.getStoreSnapshot.mockResolvedValue(snapshot({ currentIndex: 1 }));
       await start();
-      const { 1: one, 2: two } = tab.marks;
+      const mark = (index: number) => tab.marks[tab.rows.find((row) => row.index === index)!.key];
+      const [one, two] = [mark(1), mark(2)];
       expect(one.current).toBe(true);
       expect(one.name).toContain('current state');
       expect(two.className).toContain('after');
@@ -972,7 +1070,7 @@ describe('StoreTab rendered', () => {
     const { root, stop } = await render(host);
     expect(root.querySelectorAll('.store-pane')[0].querySelectorAll(':scope > .pane-toolbar')).toHaveLength(1);
     expect(controlNames(root, '.store-pane > .toolbar-wrap')).toEqual([
-      'select', 'Dispatch an action', 'Pause', 'Clear action log', 'Filter actions', 'Use regular expression', 'Refresh store state',
+      'select', 'Dispatch an action', 'Pause', 'Clear action log', 'Keep on reload', 'Filter actions', 'Use regular expression', 'Refresh store state',
     ]);
     const clear = root.querySelector<HTMLButtonElement>('button[aria-label="Clear action log"]')!;
     expect(clear.querySelector('.btn-text')!.textContent).toBe('Clear');
@@ -984,6 +1082,38 @@ describe('StoreTab rendered', () => {
     pause.click();
     await settle();
     expect([pause.textContent!.trim(), pause.title, pause.getAttribute('aria-pressed')]).toEqual(['Resume', 'Resume recording actions', 'true']);
+    await stop(true);
+  });
+
+  it('keeps the log under a divider on reload; an earlier row is read only', async () => {
+    localStorage.removeItem('au-devtools.store-keep-on-reload');
+    const host = makeHost();
+    host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { a: 0 }), rec(1, 'gone', undefined, { prev: 0, stateOmitted: true }), rec(2, 'kept', { a: 2 })], currentIndex: 2 }));
+    const { root, stop, shell } = await render(host);
+    const keep = root.querySelector<HTMLInputElement>('input[aria-label="Keep on reload"]')!;
+    expect([keep.checked, keep.type, keep.closest('label')!.textContent!.trim()]).toEqual([false, 'checkbox', 'Keep on reload']);
+    keep.click();
+    await settle();
+    host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { b: 0 })], currentIndex: 0 }));
+    shell.navigate();
+    await settle();
+    await settle();
+    const divider = root.querySelector('.store-divider')!;
+    expect(divider.textContent!.trim()).toMatch(/^Page reloaded at \d\d:\d\d:\d\d$/);
+    const opts = () => [...root.querySelectorAll<HTMLElement>('[role="option"]')];
+    expect(opts().map((o) => [o.querySelector('.store-label')!.textContent, o.title])).toEqual([
+      ['@init', ''],
+      ['kept', 'From before the reload'],
+      ['gone', 'From before the reload'],
+      ['@init', 'From before the reload'],
+    ]);
+    opts()[2].click();
+    await settle();
+    expect(root.querySelector('.store-state-not-kept')!.textContent).toBe('State not kept (page reloaded)');
+    const jump = root.querySelector<HTMLButtonElement>('.store-jump')!;
+    expect([jump.disabled, jump.title]).toEqual([true, 'From before the reload']);
+    expect(opts()[2].getAttribute('aria-label')).toContain('from before the reload');
+    localStorage.removeItem('au-devtools.store-keep-on-reload');
     await stop(true);
   });
 

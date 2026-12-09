@@ -39,6 +39,10 @@
             <span class="clear-icon" aria-hidden="true">⊘</span>
             <span class="btn-text">Clear</span>
           </button>
+          <label class="toolbar-check" title="Keep the log when the page reloads or navigates. The kept rows are lost when DevTools closes.">
+            <input type="checkbox" aria-label="Keep on reload" checked.to-view="keepOnReload" change.trigger="setKeepOnReload($event.target.checked)">
+            Keep on reload
+          </label>
           <span class="filter-field store-filter">
             <input type="search"
                    class="search-input filter-input"
@@ -102,21 +106,22 @@
                    role="option"
                    aria-setsize.bind="optionCount"
                    aria-posinset.bind="row.position"
-                   class="store-row ${marks[row.index].className}"
-                   aria-selected="${marks[row.index].selected}"
-                   aria-current.bind="marks[row.index].current ? 'true' : null"
-                   aria-label.bind="marks[row.index].name"
-                   tabindex="${marks[row.index].selected ? 0 : -1}"
-                   click.trigger="select(row.index)"
+                   class="store-row ${marks[row.key].className}"
+                   aria-selected="${marks[row.key].selected}"
+                   aria-current.bind="marks[row.key].current ? 'true' : null"
+                   aria-label.bind="marks[row.key].name"
+                   tabindex="${marks[row.key].selected ? 0 : -1}"
+                   title.bind="marks[row.key].title"
+                   click.trigger="select(row.index, row.page)"
                    dblclick.trigger="jump(row.index)">
                 <span class="store-index">${row.index}</span>
                 <span class="store-label" title.bind="row.label">${row.label}</span>
                 <span if.bind="row.pinned" class="store-pinned" title.bind="row.pinned">${row.pinned}</span>
                 <span if.bind="row.changes" class="store-changes" title.bind="row.changesTitle">${row.changes}</span>
-                <span if.bind="marks[row.index].current" class="store-marker" aria-hidden="true">current</span>
+                <span if.bind="marks[row.key].current" class="store-marker" aria-hidden="true">current</span>
                 <span class="store-time">${row.time}</span>
               </div>
-              <div else role="none" class="empty small store-note" title.bind="row.label">${row.label}</div>
+              <div else role="none" class="empty small store-note" store-divider.class="row.divider" title.bind="row.label">${row.label}</div>
             </template>
           </div>
         </div>

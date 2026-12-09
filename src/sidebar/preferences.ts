@@ -8,6 +8,7 @@ export const PREF_RECORD_ORIGINS = 'au-devtools.recordOrigins';
 export const PREF_SECTIONS = 'au-devtools.sections';
 export const PREF_PANEL_TAB = 'au-devtools.panel.tab';
 export const PREF_PROFILER_GROUP = 'au-devtools.profiler.group';
+export const PREF_STORE_KEEP_ON_RELOAD = 'au-devtools.store-keep-on-reload';
 
 export const PREF_TREE_HIDE = 'au-devtools.tree.hide';
 export const PREF_TREE_CACHED = 'au-devtools.tree.cached';

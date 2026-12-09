@@ -80,7 +80,8 @@ store-tab {
 .store-row:hover { background: var(--bg-hover); }
 .store-row:active { background: var(--bg-active); }
 .store-row.selected { background: var(--bg-selected); color: var(--text); }
-.store-row.after { color: var(--text-muted); }
+.store-row.after,
+.store-row.earlier { color: var(--text-muted); }
 
 .store-index,
 .store-time {
@@ -105,7 +106,8 @@ store-tab {
   color: var(--syntax-name);
 }
 
-.store-row.after .store-label { color: var(--text-muted); }
+.store-row.after .store-label,
+.store-row.earlier .store-label { color: var(--text-muted); }
 
 .store-marker {
   flex: 0 0 auto;
@@ -215,6 +217,11 @@ store-tab {
 
 .store-note {
   border-bottom: 1px solid var(--divider-soft);
+}
+
+.store-note.store-divider {
+  border-bottom-color: var(--divider);
+  font-weight: 600;
 }
 
 .store-log.virtual {

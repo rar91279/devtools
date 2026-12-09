@@ -11,7 +11,7 @@ import { FIND_LIMIT, actionLabel, expandedPaths, findInState, stateSizeText, toP
 import { downloadJson } from '../download';
 import { VIRTUAL_MIN_ROWS, scrollRowIntoView, sliceWindow, type RowWindow } from '../../sidebar/virtual-window';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
-import { parseBoolean, parseStorePins, readHidePattern, readPref, storePinKey, writePref, type StorePins } from '../../sidebar/preferences';
+import { PREF_STORE_KEEP_ON_RELOAD, parseBoolean, parseStorePins, readHidePattern, readPref, storePinKey, writePref, type StorePins } from '../../sidebar/preferences';
 import { INVALID_REGEX, regexPrefKey, textMatcher, type TextMatcher } from '../../sidebar/text-match';
 import {
   ConsoleLogTarget,
@@ -38,6 +38,7 @@ const BRANCH_TEXT = 'Earlier branch: you jumped back and dispatched again, so th
 const CHANGES_UNAVAILABLE = 'Changes unavailable: the previous state was not kept.';
 const TOO_LARGE = 'Too large to compare (over 1 MB).';
 const STATE_DROPPED = 'State not kept: the Store tab keeps at most 8 MB of states and drops the oldest first.';
+const EARLIER = 'From before the reload';
 const SIGNS: Record<StateChange['kind'], string> = { added: '+', removed: '−', changed: '~' };
 
 export interface StoreShell {
@@ -55,6 +56,10 @@ export interface StoreShell {
 export interface LogRow {
   key: string;
   isOption: boolean;
+  /** A "Page reloaded at" row between two pages' actions */
+  divider: boolean;
+  /** The page the row's action ran on: earlier pages are read only */
+  page: number;
   index: number;
   /** 1-based place among the option rows, 0 for a note */
   position: number;
@@ -87,12 +92,24 @@ export interface RowMark {
   className: string;
   current: boolean;
   selected: boolean;
+  title: string;
 }
 
 interface Note {
   before: number;
   text: string;
 }
+
+/** A page's log kept by Keep on reload, shown above a divider with the time it was left */
+interface EarlierPage {
+  page: number;
+  at: number;
+  records: StoreActionRecord[];
+  notes: Note[];
+}
+
+const noteRow = (key: string, label: string, page: number, divider = false): LogRow =>
+  ({ key, isOption: false, divider, page, index: -1, position: 0, label, time: '', changes: '', changesTitle: '', pinned: '' });
 
 function editorKey(event: KeyboardEvent, submit: () => Promise<void>, close: () => void): boolean {
   if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) void submit();
@@ -111,8 +128,13 @@ export class StoreTab {
   storeName: string | null = null;
   records: StoreActionRecord[] = [];
   notes: Note[] = [];
+  earlier: EarlierPage[] = [];
+  /** Counts page loads; rows and selection carry it, so index 3 before and after a reload stay apart */
+  page = 0;
+  keepOnReload = readPref(PREF_STORE_KEEP_ON_RELOAD, parseBoolean, false);
   currentIndex = 0;
   selectedIndex = 0;
+  selectedPage = 0;
   stateProperties: Property[] = [];
   stateNotKept = false;
   paused = false;
@@ -159,7 +181,7 @@ export class StoreTab {
   // toLocaleTimeString is the costliest part of a row; a 5000-row log rebuilds its rows on every filter keystroke
   private readonly timeTexts = new WeakMap<StoreActionRecord, string>();
   showFind = false;
-  private readonly fetched = new Map<number, Promise<void>>();
+  private readonly fetched = new Map<string, Promise<void>>();
   private visible = true;
   private retry: (() => Promise<void>) | null = null;
   private loadingTimer: ReturnType<typeof setTimeout> | null = null;
@@ -266,7 +288,16 @@ export class StoreTab {
   }
 
   get noActions(): boolean {
-    return this.records.length === 1;
+    return this.records.length === 1 && !this.earlier.length;
+  }
+
+  setKeepOnReload(on: boolean): void {
+    this.keepOnReload = on;
+    writePref(PREF_STORE_KEEP_ON_RELOAD, String(on));
+  }
+
+  get selectedIsEarlier(): boolean {
+    return this.selectedPage !== this.page;
   }
 
   get matcher(): TextMatcher {
@@ -283,19 +314,35 @@ export class StoreTab {
   }
 
   // Explicit deps: records and notes are read raw (.length sees the in-place push and trim), so no record gets an observer
-  @computed({ deps: ['records', 'records.length', 'notes', 'notes.length', 'filterText', 'regex'] })
+  @computed({ deps: ['records', 'records.length', 'notes', 'notes.length', 'earlier', 'earlier.length', 'page', 'storeName', 'filterText', 'regex'] })
   get rows(): LogRow[] {
     const rows: LogRow[] = [];
+    for (const earlier of this.earlier) {
+      this.pageRows(rows, earlier.page, earlier.records, earlier.notes);
+      rows.push(noteRow(`divider-${earlier.page}`, `Page reloaded at ${formatTimestamp(earlier.at).slice(0, 8)}`, earlier.page, true));
+    }
+    this.pageRows(rows, this.page, this.records, this.notes);
+    rows.reverse();
+    let position = 0;
+    for (const row of rows) if (row.isOption) row.position = ++position;
+    return rows;
+  }
+
+  private pageRows(rows: LogRow[], page: number, records: StoreActionRecord[], notes: Note[]): void {
     const matcher = this.matcher;
     const filtering = !!this.filterText.trim() && !matcher.invalid;
-    for (const record of this.records) {
-      if (filtering && record !== this.records[0] && !matcher.test(actionLabel(record.action))) continue;
-      for (const note of filtering ? [] : this.notes) {
-        if (note.before === record.index) rows.push({ key: `note-${note.before}-${note.text}`, isOption: false, index: -1, position: 0, label: note.text, time: '', changes: '', changesTitle: '', pinned: '' });
+    for (const record of records) {
+      // the store picker shows one store; a kept page may hold rows of another
+      if (record.store !== this.storeName && page !== this.page) continue;
+      if (filtering && record !== records[0] && !matcher.test(actionLabel(record.action))) continue;
+      for (const note of filtering ? [] : notes) {
+        if (note.before === record.index) rows.push(noteRow(`note-${page}-${note.before}-${note.text}`, note.text, page));
       }
       rows.push({
-        key: `row-${record.store}-${record.index}-${record.t}`,
+        key: `row-${page}-${record.store}-${record.index}-${record.t}`,
         isOption: true,
+        divider: false,
+        page,
         index: record.index,
         position: 0,
         label: actionLabel(record.action),
@@ -305,10 +352,6 @@ export class StoreTab {
         pinned: record.pinned === null ? 'not kept' : record.pinned ?? '',
       });
     }
-    rows.reverse();
-    let position = 0;
-    for (const row of rows) if (row.isOption) row.position = ++position;
-    return rows;
   }
 
   @computed({ deps: ['rows'] })
@@ -338,34 +381,41 @@ export class StoreTab {
 
   /** The list holds the tab stop while the selected row is scrolled out of the window */
   get listTabIndex(): number | null {
-    const selected = this.selectedIndex;
-    return this.virtual && !this.rendered.items.some((row) => row.isOption && row.index === selected) ? 0 : null;
+    const { selectedIndex, selectedPage } = this;
+    return this.virtual && !this.rendered.items.some((row) => row.isOption && row.index === selectedIndex && row.page === selectedPage) ? 0 : null;
   }
 
   // A keyed repeat keeps a row's first item, so everything that follows selection or the current index lives here
-  @computed({ deps: ['rendered', 'currentIndex', 'selectedIndex', 'pinText'] })
-  get marks(): Record<number, RowMark> {
-    const marks: Record<number, RowMark> = {};
+  // Keyed by row key: the same index can stand on two pages
+  @computed({ deps: ['rendered', 'currentIndex', 'selectedIndex', 'selectedPage', 'page', 'pinText'] })
+  get marks(): Record<string, RowMark> {
+    const marks: Record<string, RowMark> = {};
     const pin = this.pinText;
     for (const row of this.rendered.items) {
       if (!row.isOption) continue;
-      const current = row.index === this.currentIndex;
-      const after = row.index > this.currentIndex;
-      const selected = row.index === this.selectedIndex;
-      const suffix = current ? ', current state' : after ? ', after current state' : '';
-      marks[row.index] = {
+      const earlier = row.page !== this.page;
+      const current = !earlier && row.index === this.currentIndex;
+      const after = !earlier && row.index > this.currentIndex;
+      const selected = row.page === this.selectedPage && row.index === this.selectedIndex;
+      const suffix = earlier ? ', from before the reload' : current ? ', current state' : after ? ', after current state' : '';
+      marks[row.key] = {
         name: `#${row.index} ${row.label}${row.pinned ? `, ${pin} ${row.pinned}` : ''}, ${row.time.slice(0, 8)}${suffix}`,
-        className: `${selected ? 'selected' : ''} ${after ? 'after' : ''} ${current ? 'current' : ''}`,
+        className: `${selected ? 'selected' : ''} ${after ? 'after' : ''} ${current ? 'current' : ''} ${earlier ? 'earlier' : ''}`,
         current,
         selected,
+        title: earlier ? EARLIER : '',
       };
     }
     return marks;
   }
 
-  @computed({ deps: ['records', 'records.length', 'selectedIndex'], flush: 'sync' })
+  @computed({ deps: ['records', 'records.length', 'earlier', 'earlier.length', 'page', 'selectedIndex', 'selectedPage'], flush: 'sync' })
   get selected(): StoreActionRecord | undefined {
-    return this.records.find((record) => record.index === this.selectedIndex);
+    return this.recordsOf(this.selectedPage).find((record) => record.index === this.selectedIndex);
+  }
+
+  private recordsOf(page: number): StoreActionRecord[] {
+    return page === this.page ? this.records : this.earlier.find((earlier) => earlier.page === page)?.records ?? [];
   }
 
   get selectedLabel(): string {
@@ -373,11 +423,12 @@ export class StoreTab {
   }
 
   get paneTitle(): string {
+    if (this.selected && this.selectedIsEarlier) return `State after #${this.selectedIndex} ${this.selectedLabel}, before the reload`;
     return !this.selected || this.selectedIndex === this.currentIndex ? 'Current state' : `State after #${this.selectedIndex} ${this.selectedLabel}`;
   }
 
   get stateLogTarget(): ConsoleLogTarget | null {
-    if (!this.storeName) return null;
+    if (!this.storeName || this.selectedIsEarlier) return null;
     const past = !!this.selected && this.selectedIndex !== this.currentIndex;
     return past ? { kind: 'store', name: this.storeName, index: this.selectedIndex } : { kind: 'store', name: this.storeName };
   }
@@ -395,10 +446,11 @@ export class StoreTab {
   }
 
   get stateEditable(): boolean {
-    return this.timeTravel && this.selectedIndex === this.currentIndex && !!this.selected && !this.selected.tooLarge;
+    return this.timeTravel && !this.selectedIsEarlier && this.selectedIndex === this.currentIndex && !!this.selected && !this.selected.tooLarge;
   }
 
   get stateReadOnlyTitle(): string {
+    if (this.selectedIsEarlier) return EARLIER;
     return this.timeTravel && this.selectedIndex !== this.currentIndex ? 'Jump to this row to edit its state.' : '';
   }
 
@@ -452,7 +504,7 @@ export class StoreTab {
   }
 
   get showTimelineButton(): boolean {
-    return !!this.selected && !this.isInitial;
+    return !!this.selected && !this.isInitial && !this.selectedIsEarlier;
   }
 
   showInTimeline(): void {
@@ -461,18 +513,20 @@ export class StoreTab {
   }
 
   get showJump(): boolean {
-    return !!this.selected && this.selectedIndex !== this.currentIndex;
+    return !!this.selected && (this.selectedIsEarlier || this.selectedIndex !== this.currentIndex);
   }
 
   get stateNotKeptText(): string {
+    if (this.selectedIsEarlier) return 'State not kept (page reloaded)';
     return this.selected?.stateDropped ? STATE_DROPPED : 'This store does not keep the state of past actions.';
   }
 
   get jumpDisabled(): boolean {
-    return this.busy || !this.timeTravel || this.stateNotKept;
+    return this.busy || !this.timeTravel || this.stateNotKept || this.selectedIsEarlier;
   }
 
   get jumpTitle(): string {
+    if (this.selectedIsEarlier) return EARLIER;
     if (!this.timeTravel) return TIME_TRAVEL_OFF;
     return this.stateNotKept ? 'The state after this action was not kept' : 'Set the page store to the state after this action (Enter)';
   }
@@ -535,11 +589,16 @@ export class StoreTab {
     this.notes = [];
     this.fetched.clear();
     this.currentIndex = snapshot.currentIndex;
-    this.select(keep ? this.selectedIndex : snapshot.currentIndex);
+    this.trim();
+    if (this.selectedIsEarlier && this.selected) this.select(this.selectedIndex, this.selectedPage);
+    else this.select(keep ? this.selectedIndex : snapshot.currentIndex);
   }
 
   // The new page has neither the store middleware (attached by the first snapshot) nor, at first, the hook or the app
   private onPageNavigated(): void {
+    if (this.keepOnReload && this.records.length) this.earlier.push({ page: this.page, at: Date.now(), records: this.records, notes: this.notes });
+    else if (this.earlier.length) this.earlier = [];
+    this.selectedPage = ++this.page;
     this.pinOrigin = undefined;
     this.snapshot = null;
     this.storeName = null;
@@ -578,7 +637,7 @@ export class StoreTab {
       const missing = payload.index - last.index - 1 || dropped;
       if (missing > 0) this.notes.push({ before: payload.index, text: `${missing} actions not recorded` });
       if (this.currentIndex !== last.index) this.notes.push({ before: payload.index, text: BRANCH_TEXT });
-      const followHead = this.selectedIndex === this.currentIndex;
+      const followHead = !this.selectedIsEarlier && this.selectedIndex === this.currentIndex;
       this.records.push(payload);
       this.currentIndex = payload.index;
       this.trim();
@@ -610,12 +669,23 @@ export class StoreTab {
       if (!hasState(record) || keep.has(record.index)) continue;
       delete record.state;
       record.stateOmitted = true;
-      this.fetched.delete(record.index);
+      this.fetched.delete(`${this.page}:${record.index}`);
     }
   }
 
+  /** Kept pages and their dividers count toward the buffer and go first, oldest rows first */
   private trim(): void {
-    const overflow = this.records.length - (this.shell?.timelineBufferSize ?? 500);
+    let overflow = this.earlier.reduce((total, earlier) => total + earlier.records.length + 1, this.records.length) - (this.shell?.timelineBufferSize ?? 500);
+    while (overflow > 0 && this.earlier.length) {
+      const oldest = this.earlier[0];
+      const drop = Math.min(overflow, oldest.records.length);
+      oldest.records.splice(0, drop);
+      overflow -= drop;
+      if (!oldest.records.length) {
+        this.earlier.shift();
+        overflow--;
+      }
+    }
     if (overflow > 0) this.records.splice(1, overflow);
   }
 
@@ -672,13 +742,16 @@ export class StoreTab {
 
   // Selection and state
 
-  select(index: number): void {
+  select(index: number, page = this.page): void {
     if (!this.findQuery) expandedPaths(this.stateProperties, this.expanded);
     this.selectedIndex = index;
+    this.selectedPage = page;
     this.commandError = null;
     const record = this.selected;
-    this.stateNotKept = !!record && !hasState(record) && !record.stateOmitted;
-    if (record && !hasState(record) && record.stateOmitted) void this.fetchState(record);
+    // the page that held an earlier row's state is gone
+    const earlier = this.selectedIsEarlier;
+    this.stateNotKept = !!record && !hasState(record) && (earlier || !record.stateOmitted);
+    if (record && !hasState(record) && record.stateOmitted && !earlier) void this.fetchState(record);
     // A field, not a getter: `'state' in record` is not observed, so a fetched state would leave the field hidden
     this.showFind = hasState(record);
     this.sizeText = this.showFind ? this.sizeOf(record!) : '';
@@ -742,8 +815,8 @@ export class StoreTab {
       this.changesNote = TOO_LARGE;
       return;
     }
-    const from = this.records.find((r) => r.index === record.prev);
-    if (from && !hasState(from) && from.stateOmitted) {
+    const from = this.recordsOf(this.selectedPage).find((r) => r.index === record.prev);
+    if (from && !hasState(from) && from.stateOmitted && !this.selectedIsEarlier) {
       void this.fetchState(from);
       return;
     }
@@ -758,15 +831,17 @@ export class StoreTab {
   }
 
   private fetchState(record: StoreActionRecord): Promise<void> {
-    let pending = this.fetched.get(record.index);
+    const page = this.page;
+    const key = `${page}:${record.index}`;
+    let pending = this.fetched.get(key);
     if (!pending) {
       pending = this.debugHost.getStoreState(record.store, record.index).then((state: unknown) => {
         if (!isHookCallError(state)) record.state = state;
         else if (state.error === 'not-kept') record.stateDropped = true;
         delete record.stateOmitted;
-        if (this.selectedIndex === record.index || this.selected?.prev === record.index) this.select(this.selectedIndex);
+        if (this.selectedPage === page && (this.selectedIndex === record.index || this.selected?.prev === record.index)) this.select(this.selectedIndex, page);
       });
-      this.fetched.set(record.index, pending);
+      this.fetched.set(key, pending);
     }
     return pending;
   }
@@ -937,6 +1012,7 @@ export class StoreTab {
     const state = hasState(current) ? current!.state : this.snapshot?.state;
     this.records = [{ store: this.storeName ?? '', index: this.currentIndex, t: Date.now(), action: { type: '@cleared' }, state }];
     this.notes = [];
+    this.earlier = [];
     this.select(this.currentIndex);
     queueMicrotask(() => this.log?.querySelector<HTMLElement>('[role="option"]')?.focus());
   }
@@ -944,19 +1020,20 @@ export class StoreTab {
   // Keyboard
 
   onLogKeydown(event: KeyboardEvent): boolean {
-    const indices = this.rows.filter((row) => row.isOption).map((row) => row.index);
-    const at = indices.indexOf(this.selectedIndex);
+    const options = this.rows.filter((row) => row.isOption);
+    const at = options.findIndex((row) => row.index === this.selectedIndex && row.page === this.selectedPage);
     const step = Math.floor((this.pane?.clientHeight ?? 0) / this.rowHeight) || PAGE_ROWS;
     const moves: Record<string, number> = {
       ArrowDown: at + 1,
       ArrowUp: at - 1,
       Home: 0,
-      End: indices.length - 1,
+      End: options.length - 1,
       PageDown: at + step,
       PageUp: at - step,
     };
-    if (event.key in moves && indices.length) {
-      this.select(indices[Math.max(0, Math.min(indices.length - 1, moves[event.key]))]);
+    if (event.key in moves && options.length) {
+      const row = options[Math.max(0, Math.min(options.length - 1, moves[event.key]))];
+      this.select(row.index, row.page);
       this.focusSelected();
     } else if (event.key === 'Enter') {
       void this.jump();
@@ -972,7 +1049,7 @@ export class StoreTab {
   /** Scrolls the selected row of a long log into the rendered window, then focuses it */
   private focusSelected(): void {
     const { pane, log } = this;
-    const at = this.rows.findIndex((row) => row.isOption && row.index === this.selectedIndex);
+    const at = this.rows.findIndex((row) => row.isOption && row.index === this.selectedIndex && row.page === this.selectedPage);
     if (this.virtual && pane && log && at >= 0) {
       scrollRowIntoView(pane, at, this.rowHeight, log.offsetTop, 'nearest');
       this.updateView();
