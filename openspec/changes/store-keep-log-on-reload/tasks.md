@@ -4,28 +4,28 @@ TDD: write the failing test or the baseline measurement first in each group. Run
 
 ## 1. Baseline and checks
 
-- [ ] 1.1 Panel heap after 20 reloads with 50 dispatches each on the starting commit (v1 fixture); number here.
-- [ ] 1.2 Check that `onPageNavigated` fires before the new page's first snapshot on both fixtures (D6); finding in `design.md`.
+- [x] 1.1 Panel heap after 20 reloads with 50 dispatches each on the starting commit (v1 fixture); number here. 13.0 MB (see design Results).
+- [x] 1.2 Check that `onPageNavigated` fires before the new page's first snapshot on both fixtures (D6); finding in `design.md`.
 
 ## 2. Panel, Aurelia 1 first
 
-- [ ] 2.1 Failing unit tests "Kept under a divider", "Option off", "Earlier row", "Cap and Clear".
-- [ ] 2.2 Pages, divider rows, `${page}:${index}` fetch keys, read-only getter, cap and Clear (D2-D5).
+- [x] 2.1 Failing unit tests "Kept under a divider", "Option off", "Earlier row", "Cap and Clear".
+- [x] 2.2 Pages, divider rows, `${page}:${index}` fetch keys, read-only getter, cap and Clear (D2-D5).
 
 ## 3. Rendered
 
-- [ ] 3.1 Failing rendered tests: the checkbox, the divider text, the read-only title and "State not kept (page reloaded)".
-- [ ] 3.2 Toolbar checkbox with `preferences.ts` key (D1), divider row style from tokens.
+- [x] 3.1 Failing rendered tests: the checkbox, the divider text, the read-only title and "State not kept (page reloaded)".
+- [x] 3.2 Toolbar checkbox with `preferences.ts` key (D1), divider row style from tokens.
 
 ## 4. E2E
 
-- [ ] 4.1 "Aurelia 1 reload" and "Earlier row selected"; three times.
-- [ ] 4.2 The same once on the Aurelia 2 fixture.
+- [x] 4.1 "Aurelia 1 reload" and "Earlier row selected"; three times.
+- [x] 4.2 The same once on the Aurelia 2 fixture.
 
 ## 5. Docs and close
 
-- [ ] 5.1 Guide Store ("Keep on reload"), Antora `store.adoc`; one docs screenshot of the log with a divider.
-- [ ] 5.2 Re-measure 1.1 with the option off and on; numbers here.
-- [ ] 5.3 `openspec validate store-keep-log-on-reload --strict`.
+- [x] 5.1 Guide Store ("Keep on reload"), Antora `store.adoc`; one docs screenshot of the log with a divider.
+- [x] 5.2 Re-measure 1.1 with the option off and on; numbers here. Off 13.1 MB, on 13.5 MB (see design Results).
+- [x] 5.3 `openspec validate store-keep-log-on-reload --strict`.
 - [ ] 5.4 Senior Engineer code-quality review; fix should-fix findings.
 - [ ] 5.5 `bun run build` so `dist/` is current.
