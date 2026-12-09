@@ -412,6 +412,23 @@ describe('tree-view', () => {
     await tearDown();
   });
 
+  it('Match only on the registered name: the registered-name part marks the match, the label none', async () => {
+    const card = { componentId: 'pc', name: 'user-card', tag: 'person-card', kind: 'custom-element' as const, containerless: false, inShadowRoot: false, appIndex: 0, children: [] };
+    const { app, appHost, tearDown } = await render(toTreeItems([card]));
+    app.filter = 'USER-card';
+    await tasksSettled();
+    const el = row(appHost, 'pc');
+    expect((app.tree as TreeView).matchIds).toEqual(['pc']);
+    expect(el.querySelectorAll('.node-name mark').length).toBe(0);
+    expect([...el.querySelectorAll('.registered-name mark')].map((m) => m.textContent)).toEqual(['user-card']);
+    expect(el.querySelector('.registered-name')!.textContent).toBe('(user-card)');
+    app.filter = 'person';
+    await tasksSettled();
+    expect(el.querySelectorAll('.registered-name mark').length).toBe(0);
+    expect([...el.querySelectorAll('.node-name mark')].map((m) => m.textContent)).toEqual(['person']);
+    await tearDown();
+  });
+
   it('lists visible matches in display order, including badge-word matches', async () => {
     const { app, tearDown } = await render();
     const tree = app.tree as TreeView;

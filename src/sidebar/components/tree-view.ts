@@ -11,9 +11,21 @@ export interface TreeBadge {
   alias?: string;
   className?: string;
   title?: string;
+  /** Set on the row's copy when Find matches only this badge's text */
+  mark?: { before: string; match: string; after: string };
 }
 
 export const searchable = (badges: TreeBadge[], matcher: TextMatcher) => badges.some((b) => !b.count && (matcher.test(b.word) || matcher.test(b.text) || (!!b.alias && matcher.test(b.alias))));
+
+function markBadge(badges: TreeBadge[], matcher: TextMatcher): TreeBadge[] {
+  const i = badges.findIndex((badge) => !badge.count && matcher.find(badge.text));
+  if (i < 0) return badges;
+  const { text } = badges[i];
+  const hit = matcher.find(text)!;
+  const shown = [...badges];
+  shown[i] = { ...badges[i], mark: { before: text.slice(0, hit.at), match: text.slice(hit.at, hit.at + hit.length), after: text.slice(hit.at + hit.length) } };
+  return shown;
+}
 
 export interface TreeItem {
   id: string;
@@ -241,11 +253,12 @@ export class TreeView {
         const hasChildren = item.children.length > 0;
         const hit = matcher?.find(item.label) ?? null;
         const matches = filtering && (!matcher || !!hit || searchable(badges, matcher)) && (!rowFilter || rowFilter(item));
+        const shown = matches && matcher && !hit ? markBadge(badges, matcher) : badges;
         const open = filtering || !this.collapsed[item.id];
         const row: TreeRow = {
           id: item.id,
           label: item.label,
-          badges,
+          badges: shown,
           level,
           setsize: items.length,
           posinset: i + 1,
