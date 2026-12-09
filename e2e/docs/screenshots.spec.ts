@@ -4,6 +4,7 @@ import type { BrowserContext, Page } from '@playwright/test';
 import { test as extensionTest, expect } from '../helpers/extension-fixture';
 import { test as plainTest } from '@playwright/test';
 import { clickInPage, openBridgedPanel } from '../helpers/panel-bridge';
+import { injectHook, waitForAureliaDetection } from '../helpers/extension-utils';
 import { type Cdp, connectSidebar, frontend, inspectInElements, launchWithDevTools, showPanel } from '../helpers/devtools-cdp';
 
 // Writes the screenshots of the Antora user docs (docs/antora/modules/ROOT/images); see e2e/docs/playwright.config.ts.
@@ -458,6 +459,35 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await expect(store.locator('.store-row .store-pinned')).toHaveText(['2', '1', '1', '0']);
     await panel.waitForTimeout(500);
     await shot(panel, 'store-pinned');
+  });
+
+  extensionTest('store keep on reload', async ({ context, extensionId }) => {
+    const { app, panel } = await open(context, extensionId, 'store');
+    await panel.evaluate(() => ((window as any).__vm.status.hasPreHook = true));
+    const store = tab(panel, 'store');
+    await expect(store.getByRole('option')).toHaveCount(1);
+    await store.getByRole('checkbox', { name: 'Keep on reload' }).check();
+    await clickInPage(app, '.store-add-btn');
+    await clickInPage(app, '.store-add-btn');
+    await expect(store.getByRole('option')).toHaveCount(3);
+    await app.reload();
+    // the bridged panel has no chrome.devtools navigation event: inject and stream again as devtools.ts would
+    await waitForAureliaDetection(app);
+    await injectHook(app);
+    await app.evaluate(() => {
+      window.addEventListener('message', (e) => {
+        if (e.data?.source === 'aurelia-devtools-hook') void (window as any).__forwardBatch(e.data);
+      });
+      (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.setStreaming(true);
+    });
+    await panel.evaluate(() => (window as any).__vm.pageListeners.forEach((listener: () => void) => listener()));
+    await expect(store.locator('.store-divider')).toBeVisible();
+    await expect(store.getByRole('option')).toHaveCount(4);
+    await clickInPage(app, '.store-increment-btn');
+    await expect(store.getByRole('option')).toHaveCount(5);
+    await store.getByRole('option').nth(3).click();
+    await panel.waitForTimeout(500);
+    await shot(panel, 'store-keep-on-reload');
   });
 
   extensionTest('messaging messages and subscribers', async ({ context, extensionId }) => {

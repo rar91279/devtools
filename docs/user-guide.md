@@ -1540,6 +1540,16 @@ store (Aurelia 1).
   "Dispatched from the Store tab."
 - **Clear** (Clear action log, Ctrl/Cmd+L) only clears the tab. It is
   disabled while the log holds only the initial state.
+- **Keep on reload** (after Clear, off by default) keeps the log when the
+  page reloads or navigates: the earlier rows stay below a row "Page
+  reloaded at 14:03:21" and the new page's actions follow above it. Earlier
+  rows are read only ("From before the reload"): they show their action,
+  changes, pinned value and any state the tab already had, but Jump to state
+  is disabled, and a state the tab never had reads "State not kept (page
+  reloaded)". Kept rows count toward the
+  [Timeline buffer size](#settings), oldest first, and **Clear** empties
+  them too. The checkbox is remembered; the kept rows are only in DevTools' memory
+  and are lost when DevTools closes.
 - **Refresh store state** (the last toolbar button) re-reads the store and
   says how many actions the log has, on `@aurelia/state` and `aurelia-store`.
   The picker, the actions, the filter and Refresh share one toolbar row; below
