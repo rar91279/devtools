@@ -10,7 +10,7 @@ HEAD `23dcbff1` (names binding, lines not). `profiler-waterfall.ts`: `MAX_ZOOM` 
 
 **D2 Band.** Two CSS custom properties on the grid element, `--wf-band-start` and `--wf-band-width` (fractions of the full track as percentages), set from code; a `.wf-band` element in the ruler shows only while dragging (`dragging` boolean bound with `show.bind`). Colour: the accent token at low opacity from `tokens.css`. Cleared on release and cancel.
 
-**D3 Math.** With track fraction `a` and `b` (`a < b`) of the full (zoomed) track: new zoom = `min(MAX_ZOOM, zoom / (b - a) * visibleFraction)` where `visibleFraction` is the visible width over the full track width; scrollLeft = `a * newTrackWidth`. Same helpers as `applyWheelZoom`, through `setZoom`. A drag under 4 px of pointer travel changes nothing.
+**D3 Math.** With track fraction `a` and `b` (`a < b`) of the full (zoomed) track: new zoom = `min(MAX_ZOOM, 1 / (b - a))` (fractions of the full track do not depend on the zoom); scrollLeft = `a * newTrackWidth`. A drag over a quarter of the visible track at zoom 32 asks for 128 and stops at 64. Same helpers as `applyWheelZoom`, through `setZoom`. A drag under 4 px of pointer travel changes nothing.
 
 **D4 Title.** The ruler gets `title="Drag to zoom to a range"`. The ruler stays `aria-hidden`; zoom stays reachable by the buttons and `+`/`-`/`0` keys, so no accessibility loss.
 

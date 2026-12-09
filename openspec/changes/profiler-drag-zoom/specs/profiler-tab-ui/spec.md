@@ -8,7 +8,7 @@ Dragging across the waterfall's ruler SHALL show a band over the dragged range a
 - **THEN** the zoom is 4 and the 25% point is at the left edge, and the band is cleared
 
 #### Scenario: Cap, short drag and Esc [unit]
-- **WHEN** the same drag starts at zoom 32, or the drag is 3 px, or Esc is pressed while dragging
+- **WHEN** at zoom 32 the user drags over a quarter of the visible track, or the drag is 3 px, or Esc is pressed while dragging
 - **THEN** the zoom stops at 64, or nothing changes, or nothing changes
 
 #### Scenario: Drag in real DevTools [e2e]
