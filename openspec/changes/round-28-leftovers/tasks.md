@@ -14,7 +14,7 @@ TDD: write the failing test first in each group. Run the touched spec files with
 
 ## 3. Elements-pane Star (c)
 
-- [ ] 3.1 E2E "Star in the pane, find in the panel" (D3) on both fixtures; a defect it shows is fixed with a failing unit test first.
+- [x] 3.1 E2E "Star in the pane, find in the panel" (D3) on both fixtures; a defect it shows is fixed with a failing unit test first. Passed on first run on both fixtures; no defect.
 
 ## 4. Aurelia 1 Parent.of (d)
 

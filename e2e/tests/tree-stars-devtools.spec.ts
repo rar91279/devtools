@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
-import { launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { connectSidebar, inspectInElements, launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
 // Stars and search qualifiers in the Components tab of the real DevTools panel
 
@@ -59,6 +59,35 @@ test.describe('Stars and search qualifiers in real DevTools', () => {
       expect(await panel.eval<boolean>(`${ROW('user-card')}.hidden`)).toBe(false);
       const shown = await panel.eval<string[]>(`${ROWS}.filter((r) => !r.hidden).map((r) => ${NAME('r')})`);
       expect(shown).not.toContain('counter');
+      panel.close();
+    });
+  }
+
+  for (const [name, url] of [['Aurelia 2', 'http://localhost:4173/'], ['Aurelia 1', 'http://localhost:4175/']]) {
+    test(`Star in the pane, find in the panel on ${name}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('user-card').first()).toBeVisible();
+      const devtools = await inspectInElements(port, 'user-card');
+      const pane = await connectSidebar(port);
+      const paneStar = `document.querySelector('sidebar-app inspector-view .component-header .star-btn')`;
+      await expect.poll(() => pane.eval<string>(`document.querySelector('sidebar-app inspector-view .component-name')?.textContent.trim()`), { timeout: 10000 }).toBe('user-card');
+      expect(await pane.eval<string>(`${paneStar}.getAttribute('aria-pressed')`)).toBe('false');
+      await pane.eval(`(${paneStar}.click(), true)`);
+      await expect.poll(() => pane.eval<string>(`${paneStar}.getAttribute('aria-pressed')`)).toBe('true');
+      devtools.close();
+
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await expect.poll(() => panel.eval<boolean>(`!!${ROW('user-card')}`), { timeout: 15000 }).toBe(true);
+      const cards = await panel.eval<number>(`${ROWS}.filter((r) => ${NAME('r')} === 'user-card').length`);
+      await expect.poll(() => panel.eval<number>(`${ROWS}.filter((r) => r.querySelector('.node-kind.starred')).length`)).toBe(cards);
+      await search(panel, 'is:starred');
+      await expect.poll(() => panel.eval<string[]>(MATCH_NAMES), { timeout: 10000 }).toEqual(Array(cards).fill('user-card'));
+      const shown = await panel.eval<string[]>(`${ROWS}.filter((r) => !r.hidden).map((r) => ${NAME('r')})`);
+      expect(shown).toContain('user-card');
+      expect(shown).not.toContain('counter');
+      expect(await pane.eval<string>(`${paneStar}.getAttribute('aria-pressed')`)).toBe('true');
+      pane.close();
       panel.close();
     });
   }
