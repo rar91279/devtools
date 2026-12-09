@@ -277,7 +277,25 @@ test.describe('Aurelia 1 in real DevTools', () => {
       'from service-scope · singleton | a new instance for this component',
       "this component's container",
       'from service-scope · singleton | also registered in Root (not used)',
+      'from Root · singleton | from the parent container',
     ]);
+    panel.close();
+  });
+
+  test('Parent.of row: Parent.of(EventAggregator) on service-scope comes from the parent container, not its own', async () => {
+    await openV1(context);
+    const panel = await openPanel(port);
+    const I = PANEL_INSPECTOR;
+    const parentRow = `[...document.querySelectorAll('${I} .dep-row')].find((r) => r.textContent.includes('from the parent container'))`;
+
+    await showTab(panel, 'Components');
+    await selectRow(panel, 'service-scope');
+    await expand(panel, I, 'Dependency injection');
+    await expect.poll(() => panel.eval<boolean>(`!!${parentRow}`), { timeout: 10000 }).toBe(true);
+    const lines = await panel.eval<string[]>(`[...${parentRow}.querySelectorAll('.dep-from')].map((l) => l.textContent.replace(/\\s+/g, ' ').trim())`);
+    expect(lines).toEqual(['from Root · singleton', 'from the parent container']);
+    expect(await panel.eval<string>(`${parentRow}.querySelector('.dep-main').textContent.trim()`)).toBe('EventAggregator');
+    expect(await panel.eval<boolean>(`!!${parentRow}.querySelector('button[aria-label="Select service-scope in Components"]')`)).toBe(false);
     panel.close();
   });
 

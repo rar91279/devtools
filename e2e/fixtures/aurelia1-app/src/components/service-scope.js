@@ -1,4 +1,4 @@
-import { Container, NewInstance } from 'aurelia-framework';
+import { Container, NewInstance, Parent } from 'aurelia-framework';
 import { EventAggregator } from 'aurelia-event-aggregator';
 import { PLATFORM } from 'aurelia-pal';
 import { ScopedCounter } from '../services';
@@ -10,7 +10,8 @@ PLATFORM.moduleName('components/local-tag');
 // so Messaging lists it as "service-scope event aggregator" with the scope:ping channel
 export class ServiceScope {
   // EventAggregator is listed so Dependency injection shows the own registration hiding the root one; the constructor uses the own one
-  static inject = [NewInstance.of(ScopedCounter), Container, EventAggregator];
+  // Parent.of(EventAggregator) is unused; Dependency injection shows it answered by the root even though this container registers one
+  static inject = [NewInstance.of(ScopedCounter), Container, EventAggregator, Parent.of(EventAggregator)];
 
   pings = 0;
 

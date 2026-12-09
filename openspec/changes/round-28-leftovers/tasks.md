@@ -10,7 +10,7 @@ TDD: write the failing test first in each group. Run the touched spec files with
 ## 2. Computed names (b)
 
 - [x] 2.1 Failing e2e "Setter name aligned" (D2) on both fixtures; record the offset on HEAD here. HEAD: `contact` 16px right of `initials` (12px disclosure + 4px gap).
-- [x] 2.2 Fix in `inspector-internals.css` only; the e2e and the round 27 "Children one step in" e2e pass on both fixtures.
+- [x] 2.2 Fix in `inspector-internals.css` and one spacer in `inspector-view.html` (see D2); the e2e and the round 27 "Children one step in" e2e pass on both fixtures.
 
 ## 3. Elements-pane Star (c)
 
@@ -18,9 +18,9 @@ TDD: write the failing test first in each group. Run the touched spec files with
 
 ## 4. Aurelia 1 Parent.of (d)
 
-- [ ] 4.1 `grep` the e2e suite for `service-scope` dependency rows or counts; note what moves.
-- [ ] 4.2 Add `Parent.of(EventAggregator)` to the v1 fixture's `service-scope` `inject` (D4); rebuild the v1 fixture; adjust the tests 4.1 found.
-- [ ] 4.3 E2E "Parent.of row"; a defect it shows is fixed with a failing unit test first; three times.
+- [x] 4.1 `grep` the e2e suite for `service-scope` dependency rows or counts; note what moves. Moves: `aurelia1-devtools.spec.ts` "service-scope EventAggregator is answered by its own container" (fourth row). The v2 `service-scope` and the v1 Definition "Dependencies: 1" (view resources) do not move.
+- [x] 4.2 Add `Parent.of(EventAggregator)` to the v1 fixture's `service-scope` `inject` (D4); rebuild the v1 fixture; adjust the tests 4.1 found.
+- [x] 4.3 E2E "Parent.of row"; a defect it shows is fixed with a failing unit test first; three times. No defect: the row reads `EventAggregator`, "from Root · singleton" and "from the parent container", like the `NewInstance.of` row reads its class and resolver line. 3 of 3 green.
 
 ## 5. Close
 
