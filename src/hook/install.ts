@@ -672,7 +672,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         return [];
       }
     },
-    getComponentTreeV2: (options) => {
+    getComponentTreeV2: (options?: { cached?: boolean }) => {
       try {
         const cached = options?.cached === true;
         const records = appRecords();

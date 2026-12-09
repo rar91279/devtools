@@ -60,7 +60,7 @@ function* walk(controller: Controller, parent: Controller | null, appIndex: numb
   const vm = controller.viewModel;
   const keeps = cached && KEEPERS.has(controller.definition?.name) && vm?.cache !== false;
   const views = inactive && !keeps ? viewsOf(controller).filter((view) => view === vm.view || vm.views?.includes(view)) : viewsOf(controller);
-  for (const view of views) yield* walk(view, logicalParent, appIndex, seen, cached, inactive || (keeps && !isActive(view) && (view === vm.elseView ? 'else' : true)));
+  for (const view of views) yield* walk(view, logicalParent, appIndex, seen, cached, inactive || (keeps && !isActive(view) ? (view === vm.elseView ? 'else' : true) : false));
 }
 
 export function* walkControllers(roots: Controller[], seen = new Set<Controller>(), cached = false): Generator<WalkedController> {
