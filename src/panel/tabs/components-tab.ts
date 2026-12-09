@@ -698,13 +698,15 @@ export class ComponentsTab {
     this.announcer.announce('All rows collapsed');
   }
 
-  /** Turns off only the Hide setting that hides the selected row, then focuses it */
+  /** Turns off only the Hide settings that hide the selected row, then focuses it */
   showSelection(): void {
     const id = this.selectedKey;
     const node = id ? findNode(this.snapshot?.apps ?? [], id) : null;
-    const flag = node && this.shell ? hideFlagOf(node, this.shell.treeHide) : null;
-    if (!id || !flag || !this.shell) return;
-    this.shell.applySetting('treeHide', { ...this.shell.treeHide, [flag]: false });
+    if (!id || !node || !this.shell) return;
+    let next = this.shell.treeHide;
+    for (let flag = hideFlagOf(node, next); flag; flag = hideFlagOf(node, next)) next = { ...next, [flag]: false };
+    if (next === this.shell.treeHide) return;
+    this.shell.applySetting('treeHide', next);
     queueTask(() => {
       this.treeView?.reveal(id);
       this.treeView?.focusRow(id);

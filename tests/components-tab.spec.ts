@@ -315,6 +315,14 @@ describe('ComponentsTab', () => {
       expect(tab.selectionHidden).toBe(false);
     });
 
+    it('Show it: a row hidden by its kind and the name rule turns both off', () => {
+      shell.treeHide = { ...all, names: '^rep', namesOn: true };
+      shell.selectedComponentKey = 'repeat';
+      tab.showSelection();
+      expect(shell.applySetting.mock.calls).toEqual([['treeHide', { ...all, templateControllers: false, names: '^rep', namesOn: false }]]);
+      expect(tab.selectionHidden).toBe(false);
+    });
+
     it('Components only keeps the name rule', () => {
       shell.treeHide = { ...none, names: '^user-', namesOn: true };
       tab.setComponentsOnly(true);

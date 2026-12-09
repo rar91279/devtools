@@ -230,7 +230,7 @@ panel. A single click only selects the row and keeps you in the Aurelia panel.
 are shown by default. The children of a hidden row move up a level, and the
 keyboard, search and levels follow the shown rows. When the selected component
 is hidden, the tree says "The selected component is hidden by a tree setting."
-and the inspector still shows it; **Show it** turns off only the setting that
+and the inspector still shows it; **Show it** turns off only the settings that
 hides it and focuses its row. The Elements-pane search is not affected.
 
 **Settings > Components tree > Hide components whose name matches** hides

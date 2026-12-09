@@ -401,7 +401,7 @@ The Components toolbar SHALL show the buttons "Expand all" (title "Expand every 
 - **THEN** only app root rows are expanded and the app root row is selected
 
 ### Requirement: Show a hidden selection
-The note "The selected component is hidden by a tree setting." SHALL have a button "Show it" (aria-label "Show the selected component in the tree"). Pressing it SHALL turn off only the Hide setting that hides the selected row and focus that row.
+The note "The selected component is hidden by a tree setting." SHALL have a button "Show it" (aria-label "Show the selected component in the tree"). Pressing it SHALL turn off only the Hide settings that hide the selected row (a kind setting and the name rule when both match) and focus that row.
 
 #### Scenario: Hidden repeat [unit]
 - **GIVEN** `repeat` is selected and template controllers, custom attributes and framework elements are hidden
