@@ -1285,6 +1285,7 @@ describe('InspectorView open in editor (rendered)', () => {
     const host = stubDebugHost({ openInEditor, highlight: mock().mockResolvedValue(true), openFileInEditor: mock().mockResolvedValue({ ok: true, message: 'Opened src/p1/user-card.ts:1 in JetBrains IDEs' }) });
     const App = class {
       component: IControllerInfo | null = { ...ci('user-card', 'aui-4'), instanceId: 'aui-4' };
+      nodeType = 'custom-element';
       version = state.version ?? 2;
     };
     const container = DI.createContainer();
@@ -2732,9 +2733,9 @@ describe('InspectorView open template (rendered)', () => {
   const TEMPLATE = { file: { relative: 'src/components/user-card.html' }, url: 'http://app.test/src/components/user-card.$au.ts', line: 1, column: 1 };
   const definition = { name: 'user-card', aliases: [], containerless: false, shadow: 'none', hasSlots: false, capture: false, dependencies: [], watches: [] };
 
-  async function render(found: typeof TEMPLATE | null) {
+  async function render(found: typeof TEMPLATE | null, sections: Record<string, boolean> = { internals: true, definition: true }) {
     localStorage.clear();
-    localStorage.setItem('au-devtools.sections', JSON.stringify({ internals: true, definition: true }));
+    localStorage.setItem('au-devtools.sections', JSON.stringify(sections));
     localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/app', preset: 'jetbrains', template: '' }));
     const host = stubDebugHost({
       findTemplate: mock().mockResolvedValue(found),
@@ -2744,24 +2745,75 @@ describe('InspectorView open template (rendered)', () => {
     });
     const App = class {
       component: IControllerInfo | null = { ...ci('user-card', 'aui-4'), instanceId: 'aui-4' };
+      nodeType = 'custom-element';
     };
     const container = DI.createContainer();
     container.register(Registration.instance(SidebarDebugHost, host));
     container.get(IEditorOpener).load();
     const fixture = createFixture(
-      '<inspector-view component.bind="component"></inspector-view>',
+      '<inspector-view component.bind="component" node-type.bind="nodeType"></inspector-view>',
       App,
       [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IEditorOpener, container.get(IEditorOpener))]
     );
     await fixture.startPromise;
     await settle();
-    fixture.appHost.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!.click();
-    await tasksSettled();
     return Object.assign(fixture, { host });
   }
 
+  async function renderWithMenu(found: typeof TEMPLATE | null) {
+    const fixture = await render(found);
+    fixture.appHost.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!.click();
+    await settle();
+    return fixture;
+  }
+
+  it('looks the template up only once More actions opens, and once per component', async () => {
+    const { appHost, host, tearDown } = await render(TEMPLATE, { internals: true });
+    expect(host.findTemplate).not.toHaveBeenCalled();
+    const more = appHost.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!;
+    more.click();
+    await settle();
+    expect(menuItemNamed(appHost, 'Open template in editor')).not.toBeNull();
+    more.click();
+    await settle();
+    more.click();
+    await settle();
+    expect(host.findTemplate).toHaveBeenCalledTimes(1);
+    await tearDown();
+  });
+
+  it('looks the template up when Definition is expanded', async () => {
+    const { appHost, host, tearDown } = await render(TEMPLATE, { internals: true });
+    appHost.querySelector<HTMLButtonElement>('[data-section="definition"]')!.click();
+    await settle();
+    expect(host.findTemplate).toHaveBeenCalledTimes(1);
+    expect(appHost.querySelectorAll('.template-file-row').length).toBe(1);
+    await tearDown();
+  });
+
+  it('keeps the template when the same component is picked again', async () => {
+    const { appHost, host, component, tearDown } = await renderWithMenu(TEMPLATE);
+    expect(host.findTemplate).toHaveBeenCalledTimes(1);
+    component.component = { ...ci('user-card', 'aui-4'), instanceId: 'aui-4' };
+    await settle();
+    expect(host.findTemplate).toHaveBeenCalledTimes(1);
+    expect(appHost.querySelectorAll('.template-file-row').length).toBe(1);
+    await tearDown();
+  });
+
+  it('does not look a template up for a custom attribute', async () => {
+    const { appHost, host, component, tearDown } = await render(TEMPLATE, { internals: true });
+    component.nodeType = 'custom-attribute';
+    component.component = { ...ci('tooltip', 'aui-9'), instanceId: 'aui-9' };
+    await settle();
+    appHost.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!.click();
+    await settle();
+    expect(host.findTemplate).not.toHaveBeenCalled();
+    await tearDown();
+  });
+
   it('Hidden without a template: neither entry is rendered', async () => {
-    const { appHost, host, tearDown } = await render(null);
+    const { appHost, host, tearDown } = await renderWithMenu(null);
     expect(host.findTemplate).toHaveBeenCalledWith('aui-4', 'user-card');
     expect(menuItemNamed(appHost, 'Open template in Sources')).toBeNull();
     expect(menuItemNamed(appHost, 'Open template in editor')).toBeNull();
@@ -2770,7 +2822,7 @@ describe('InspectorView open template (rendered)', () => {
   });
 
   it('opens the found template in Sources and in the editor, from More actions and from Definition', async () => {
-    const { appHost, host, tearDown } = await render(TEMPLATE);
+    const { appHost, host, tearDown } = await renderWithMenu(TEMPLATE);
     menuItemNamed(appHost, 'Open template in Sources')!.click();
     await settle();
     expect(host.openTemplateInSources).toHaveBeenCalledWith(TEMPLATE.url);
@@ -2787,7 +2839,7 @@ describe('InspectorView open template (rendered)', () => {
   });
 
   it('says when Sources could not open the template', async () => {
-    const { appHost, host, tearDown } = await render(TEMPLATE);
+    const { appHost, host, tearDown } = await renderWithMenu(TEMPLATE);
     host.openTemplateInSources.mockResolvedValue({ error: 'DevTools has not loaded user-card.$au.ts. Reload the page with DevTools open and try again.' });
     menuItemNamed(appHost, 'Open template in Sources')!.click();
     await settle();

@@ -403,6 +403,7 @@ export class InspectorView {
   templateSnapshot: TemplateSnapshot | null = null;
   definition: DefinitionInfo | null = null;
   templateFile: LocatedFile | null = null;
+  private templateKey: string | null = null;
   dataFlow: DataFlowSnapshot | null = null;
   scopeChain: ScopeChain | null = null;
   scopeExpanded: Record<number, boolean> = {};
@@ -532,6 +533,7 @@ export class InspectorView {
     this.expandedSections[id] = !this.expandedSections[id];
     this.persistSections();
     if (id === 'updates') void this.loadRecentUpdates();
+    if (id === 'definition') void this.loadTemplateFile();
     if (id !== 'reactivity' && id !== 'internals') return;
     if (this.canLoadReactivity) void this.loadReactivity();
     else this.clearReactivityTimer();
@@ -543,6 +545,7 @@ export class InspectorView {
 
   toggleMoreActions(): void {
     this.isMoreOpen = !this.isMoreOpen;
+    void this.loadTemplateFile();
   }
 
   // Loaded sections
@@ -1535,16 +1538,24 @@ export class InspectorView {
     return this.navigate('editor');
   }
 
+  nodeTypeChanged(): void {
+    void this.loadTemplateFile();
+  }
+
+  // Scans the page scripts and their source maps, so it waits until a template entry could be shown
   private async loadTemplateFile(): Promise<void> {
-    const id = this.componentKey;
-    const name = this.component?.name;
+    const id = this.nodeType === 'custom-element' ? this.componentKey : null;
+    if (id === this.templateKey) return;
+    this.templateKey = null;
     this.templateFile = null;
-    if (!id || !name || this.detached) return;
+    const name = this.component?.name;
+    if (!id || !name || this.detached || !(this.isMoreOpen || this.expandedSections.definition)) return;
+    this.templateKey = id;
     try {
       const found = await this.debugHost.findTemplate(id, name);
-      if (id === this.componentKey) this.templateFile = found;
+      if (id === this.templateKey) this.templateFile = found;
     } catch {
-      // no template entries when the lookup fails
+      if (id === this.templateKey) this.templateKey = null;
     }
   }
 
