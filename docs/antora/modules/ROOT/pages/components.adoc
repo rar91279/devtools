@@ -26,7 +26,7 @@ You can also search by badge words such as `no host element`, `shadow DOM` or `a
 kbd:[Enter] (or the ↓ button) selects the next match and wraps around, kbd:[Shift+Enter] (or ↑) the previous one; focus stays in the search box.
 kbd:[↓] moves focus into the tree at the current match, and kbd:[Esc] clears the search.
 Clearing restores the expanded rows you had.
-Search words:: `is:starred` (starred components), `is:activating` (still activating), `has:errors` (a red error count), `is:updated` (an update count, with Track updates on) and `-word` (leave out rows whose name or badge matches the word) narrow the search.
+Search words:: `is:starred` (starred components), `is:activating` (still activating), `is:cached` (hidden, cached components), `has:errors` (a red error count), `is:updated` (an update count, with Track updates on) and `-word` (leave out rows whose name or badge matches the word) narrow the search.
 Words combine, so `is:starred -compose user` finds starred rows named like "user" that are not "compose".
 A left-out row stays visible when a match is inside it.
 An unknown word such as `is:foo` is named under the search box.
@@ -54,6 +54,17 @@ All are shown by default.
 The children of a hidden row move up a level, and the keyboard, search and levels follow the shown rows.
 When the selected component is hidden, the tree says "The selected component is hidden by a tree setting." and the inspector still shows it; *Show it* turns off only the setting that hides it and focuses its row.
 The Elements-pane search is not affected.
+
+*Settings > Components tree > Show hidden (cached) components* (off by default, kept across sessions) also lists what a template controller keeps while it hides it: an `if` (Aurelia 1 and 2) with `cache` on, the other branch of an `if`/`else`, a `switch` case and a `promise` branch.
+Such a component keeps its state and shows again as it was, which explains a form that comes back with its old values or a component "still in memory".
+It is listed under its template controller as a muted row with the badge `cached`, and `is:cached` finds it.
+Hovering it outlines nothing, and a double click does not reveal it, as it has no element on the page.
+Selecting it opens the inspector read-only, without *Reveal in Elements*, with a line such as "Hidden by if: shows again when its condition is true."
+An `if` with `cache: false` drops its view, so nothing is listed.
+Check for leaks and the Memory tab are not affected.
+The Elements pane never lists cached components.
+
+image::cached-component.png[Components tree with a muted cached toggled-panel row under its if, and the read-only inspector with the Hidden by if note]
 
 The Components toolbar has the same switches in place: *Components only* turns all three Hide settings on (checked) or off (unchecked); it is checked only while all three are on.
 *Expand all* opens every row; *Collapse all* closes every row below the app roots and, when the selected row ends up inside a closed row, selects its app root.

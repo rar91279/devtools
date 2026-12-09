@@ -18,7 +18,7 @@ Roadmap feature id: `inactive-components` (roadmap "Next: round 29", item 2). De
 None.
 
 ### Modified Capabilities
-- `component-tree`: ADDED "Cached components in the snapshot", "Cached controllers stay out of other walks".
+- `component-tree`: ADDED "Cached components in the snapshot", "Cached components stay inspectable", "Cached controllers stay out of other walks".
 - `component-tree-ui`: ADDED "Show hidden (cached) components setting", "Cached rows", "is:cached qualifier".
 - `component-inspector`: ADDED "Inspector for a cached component".
 

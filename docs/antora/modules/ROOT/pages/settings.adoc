@@ -43,6 +43,10 @@ image::settings-narrow.png[Settings page at 360 pixels wide: the groups in one c
 |Off
 |Hides those rows in the Components tree; their children move up a level. Panel only. The Components toolbar's *Components only* switches all three at once. See xref:components.adoc#_component_tree[Component tree].
 
+|Components tree: Show hidden (cached) components
+|Off
+|Lists the components an `if`, `switch` case or `promise` branch keeps while hidden, as muted read-only rows with the badge `cached`. Panel only. See xref:components.adoc#_component_tree[Component tree].
+
 |Keep the last [500] Timeline events
 |500
 |In General. Rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Panel only.

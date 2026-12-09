@@ -185,7 +185,7 @@ re-reads the tree by hand.
   the search box. Down moves focus into the tree at the current match, and
   Escape clears the search. Clearing restores the expanded rows you had.
 - **Search words**: `is:starred` (starred components), `is:activating`
-  (still activating), `has:errors` (a red error count), `is:updated` (an
+  (still activating), `is:cached` (hidden, cached components), `has:errors` (a red error count), `is:updated` (an
   update count, with Track updates on) and `-word` (leave out rows whose name
   or badge matches the word) narrow the search. Words combine, so
   `is:starred -compose user` finds starred rows named like "user" that are not
@@ -226,6 +226,21 @@ keyboard, search and levels follow the shown rows. When the selected component
 is hidden, the tree says "The selected component is hidden by a tree setting."
 and the inspector still shows it; **Show it** turns off only the setting that
 hides it and focuses its row. The Elements-pane search is not affected.
+
+**Settings > Components tree > Show hidden (cached) components** (off by
+default, kept across sessions) also lists what a template controller keeps
+while it hides it: an `if` (Aurelia 1 and 2) with `cache` on, the other
+branch of an `if`/`else`, a `switch` case and a `promise` branch. Such a
+component keeps its state and shows again as it was, which explains a form
+that comes back with its old values or a component "still in memory". It is
+listed under its template controller as a muted row with the badge
+`cached`, and `is:cached` finds it. Hovering it outlines nothing, and a
+double click does not reveal it, as it has no element on the page. Selecting
+it opens the inspector read-only, without **Reveal in Elements**, with a line
+such as "Hidden by if: shows again when its condition is true." An `if` with
+`cache: false` drops its view, so nothing is listed. Check for leaks and the
+Memory tab are not affected. The Elements pane never lists cached components.
+
 
 The Components toolbar has the same switches in place: **Components only**
 turns all three Hide settings on (checked) or off (unchecked); it is checked
@@ -1824,6 +1839,7 @@ panel the groups sit in two columns.
 | Show Aurelia in the Performance panel | Off | Adds an Aurelia track group to Chrome Performance recordings. See below. |
 | Record where actions and messages come from | Off | Keeps a stack trace with each Store action and published message, for Dispatched from and Published from. Panel only. See below. |
 | Components tree: Hide template controllers, Hide custom attributes, Hide framework elements | Off | Hides those rows in the Components tree; their children move up a level. Panel only. The Components toolbar's **Components only** switches all three at once. See [Component tree](#component-tree). |
+| Components tree: Show hidden (cached) components | Off | Lists the components an `if`, `switch` case or `promise` branch keeps while hidden, as muted read-only rows with the badge `cached`. Panel only. See [Component tree](#component-tree). |
 | Keep the last [500] Timeline events | 500 | In General. Rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Panel only. |
 | Hide values of keys matching | `password\|passwd\|secret\|token\|authorization\|api[-_]?key\|cookie\|session` | In General. A case-insensitive pattern of key names. Store Export, Copy as JSON (inspector), Messaging Copy JSON and a row's Copy write `"[hidden]"` in place of the value of every matching key, at any depth. Values on screen stay visible. Empty keeps every value. A pattern that is not valid shows "Not a valid pattern; still using the last one." and is not saved. See below. |
 | Editor: Project root, Open with, URL template | empty, JetBrains IDEs | Where Open in editor finds your files and which editor opens them. See [Open in editor](#open-in-editor). |

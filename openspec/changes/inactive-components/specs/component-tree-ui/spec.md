@@ -16,7 +16,7 @@ While the setting is on, the Components tree SHALL show each cached component as
 
 #### Scenario: Aurelia 1 toggled panel [e2e]
 - **WHEN** the setting is on and the user clicks Toggle Panel on the Aurelia 1 fixture
-- **THEN** `toggled-panel` stays as a muted cached row under its `if`, and turns into a normal row when toggled back
+- **THEN** `toggled-panel` stays as a muted cached row under its `if`, selecting it shows the read-only inspector with the "Hidden by if" note, and it turns into a normal row when toggled back
 
 #### Scenario: Aurelia 2 toggled panel and no cache [e2e]
 - **WHEN** the setting is on and the user hides `toggled-panel` on the Aurelia 2 fixture

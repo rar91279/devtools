@@ -881,3 +881,10 @@ On Aurelia 1, an Injected row for a `Parent.of(Key)` dependency SHALL say that t
 #### Scenario: Parent.of row [e2e]
 - **WHEN** the user selects `service-scope` on the Aurelia 1 fixture and opens Dependency injection
 - **THEN** the `Parent.of(EventAggregator)` row says the value comes from the parent container (Root), not from `service-scope`
+
+### Requirement: Inspector for a cached component
+Selecting a cached row SHALL show the component in the inspector read-only, with a note naming the template controller that hides it ("Hidden by if: shows again when its condition is true."), and without Reveal in Elements, highlight or any edit control. Open in Sources and Open in editor stay available, as the class is still there.
+
+#### Scenario: Read-only cached component [unit]
+- **WHEN** the inspector shows a component whose node has `inactive: true`
+- **THEN** the note is shown, Reveal in Elements is absent, no property row offers an edit control and Open in Sources is enabled

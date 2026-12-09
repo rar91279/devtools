@@ -189,6 +189,21 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await panel.locator('#panel-components inspector-view .component-header').screenshot({ path: path.join(IMAGES, 'declared-in.png') });
   });
 
+  extensionTest('cached component', async ({ context, extensionId }) => {
+    const { app, panel } = await open(context, extensionId, 'components');
+    await panel.evaluate(() => (window as any).__vm.applySetting('treeCached', true));
+    await clickInPage(app, '.toggle-panel-btn');
+    await expect(app.locator('toggled-panel')).toHaveCount(0);
+    // the bridged panel gets no tree-changed push, so the tree is read again by hand
+    await panel.evaluate(() => (window as any).__vm.componentsTab.loadComponentTree());
+    const cached = panel.locator('#panel-components [role="treeitem"][aria-label="toggled-panel, cached"]');
+    await expect(cached).toBeVisible();
+    await cached.click();
+    await expect(panel.locator('#panel-components .inspector-note')).toHaveText('Hidden by if: shows again when its condition is true.');
+    await panel.waitForTimeout(500);
+    await shot(panel, 'cached-component');
+  });
+
   extensionTest('timeline', async ({ context, extensionId }) => {
     const panel = await timelineScene(context, extensionId);
     await panel.waitForTimeout(500);

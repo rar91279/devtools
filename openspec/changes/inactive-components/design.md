@@ -16,6 +16,15 @@ HEAD `6ef4acb` (product code as `bc19273`; names binding, lines not). rc.2 keeps
 
 **D5 Qualifier.** `is:cached` matches rows with the "cached" badge, in the same one-pass parser as the round 28 qualifiers. With the setting off it matches nothing and says nothing extra.
 
+## Build notes
+
+- **Keepers by name.** The cached walk reads views only of `if`, `case`, `default-case`, `pending`, `then` and `catch`: rc.2 `Repeat` keeps removed views in `_oldViews` after a reconcile, and those never show again.
+- **`cache: false` in Aurelia 2.** rc.2 `If` still holds its last `ifView` with `cache` false (it creates a new view on the next show), so an `if` whose view-model has `cache === false` is not read. The fixture's `leaky-panel` showed this in the e2e.
+- **Inspecting by id.** The hook's id lookup refuses an inactive controller (Aurelia 2) or one whose host is off the page (Aurelia 1). It now accepts the ids the last cached tree read listed; a read without the option clears them, so with the setting off nothing changes.
+- **Open in Sources stays.** Only Reveal in Elements (header button and narrow menu item) is removed for a cached component; Open in Sources and Open in editor still open the class, and their titles no longer say "Component was detached".
+- **Debug host option.** `getComponentTreeV2` on the debug host takes the hook's own `{ cached: true }` object, so the docs bridge, which forwards arguments as they are, gets cached rows too.
+- **Note wording.** `else` (Aurelia 1): "the if condition is false"; `default-case`: "no case matches"; `pending`: "the promise is pending again"; any other keeper: "Hidden by <name>."
+
 ## Risks
 
 The tree walk is shared by many features; the flag is off by default and only the snapshot pull passes it, so with the setting off the snapshot is byte-equal to today's (unit-pinned). That rc.2 `Case` and promise-branch views fail `isActive` while kept is read from source; the unit tests use stubs with those field shapes and the e2e covers `if` on both fixtures.
