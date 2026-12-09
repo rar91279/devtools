@@ -159,6 +159,7 @@ const sourceTextVia = (lookup: 'getComponentType' | 'getRouteSource' | 'getMessa
 
 // A root aggregator call carries no containerId at all, so its page code stays what it was
 const childArg = (containerId?: string): string[] => (containerId ? [containerId] : []);
+const classArg = (classIndex?: number): number[] => (classIndex === undefined ? [] : [classIndex]);
 
 // getEventListeners and queryObjects are Command Line API functions, available to inspectedWindow.eval only
 const MEMORY_COUNTS = (measure: boolean) =>
@@ -1152,8 +1153,8 @@ export class SidebarDebugHost {
     return this.navigate(inspectSource('getWatchSource', componentId, index));
   }
 
-  openLifecycleHook(componentId: string, hook: string): Promise<SourceNavResult> {
-    return this.navigate(inspectSource('getLifecycleHookSource', componentId, hook));
+  openLifecycleHook(componentId: string, hook: string, classIndex?: number): Promise<SourceNavResult> {
+    return this.navigate(inspectSource('getLifecycleHookSource', componentId, hook, ...classArg(classIndex)));
   }
 
   revealSlot(componentId: string, slotIndex: number): Promise<SourceNavResult> {
@@ -1222,7 +1223,7 @@ export class SidebarDebugHost {
   async locateForEditor(target: EditorTarget): Promise<Located | { error: string; choices: SourcePath[] }> {
     if (target.kind === 'site') return this.locator.locate(target.site.url, target.site.line - 1, target.site.column - 1);
     const code = target.kind === 'component' ? sourceTextVia('getComponentType', target.id)
-      : target.kind === 'lifecycle' ? sourceTextVia('getLifecycleHookSource', target.id, target.hook)
+      : target.kind === 'lifecycle' ? sourceTextVia('getLifecycleHookSource', target.id, target.hook, ...classArg(target.classIndex))
       : target.kind === 'member' ? sourceTextVia('getMemberSource', target.id, target.member)
       : target.kind === 'watch' ? sourceTextVia('getWatchSource', target.id, target.index)
       : target.kind === 'route' ? sourceTextVia('getRouteSource', target.routeId, target.target)

@@ -223,6 +223,8 @@ export interface LifecycleHookInfo {
   implemented: boolean;
   isAsync: boolean;
   router?: boolean;
+  /** Aurelia 2 `@lifecycleHooks` classes that run this hook for the component; index is the entry's place in `controller.lifecycleHooks[name]` */
+  classes?: Array<{ name: string; index: number }>;
 }
 
 export interface LifecycleHooksSnapshot {

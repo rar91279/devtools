@@ -94,3 +94,42 @@ describe('extractLifecycleHooks router hooks', () => {
     expect(extras(2).extractLifecycleHooks({ viewModel: new Widget() })!.hooks.some((hook) => hook.router)).toBe(false);
   });
 });
+
+describe('lifecycle hook classes', () => {
+  const extras = (version: number) => createComponentExtras({ detectControllerVersion: () => version, formatPreview: (v) => v, getInstanceId: () => 'aui-1', pre: { version, apps: [] }, routerDeps: {} as any, setValueOnDebugInfo: (d) => d });
+  class AuditHooks { loading() {} binding() {} }
+  const entry = (Type: any) => ({ definition: { Type }, instance: new Type() });
+
+  it('lists the classes that run a hook by name and place', () => {
+    class UserDetail { binding() {} }
+    const controller = { definition: { key: 'au:ce:user-detail' }, viewModel: new UserDetail(), lifecycleHooks: { binding: [entry(AuditHooks)], loading: [entry(AuditHooks)] } };
+    const hooks = extras(2).extractLifecycleHooks(controller)!.hooks;
+    expect(hooks.find((hook) => hook.name === 'binding')).toEqual({ name: 'binding', implemented: true, isAsync: false, classes: [{ name: 'AuditHooks', index: 0 }] });
+    expect(hooks.find((hook) => hook.name === 'loading')).toEqual({ name: 'loading', implemented: false, isAsync: false, router: true, classes: [{ name: 'AuditHooks', index: 0 }] });
+    expect(hooks.filter((hook) => hook.name === 'loading')).toHaveLength(1);
+  });
+
+  it('lists a router hook once when the component and a class both run it', () => {
+    class UserDetail { loading() {} }
+    const controller = { viewModel: new UserDetail(), lifecycleHooks: { loading: [entry(AuditHooks)] } };
+    const loading = extras(2).extractLifecycleHooks(controller)!.hooks.filter((hook) => hook.name === 'loading');
+    expect(loading.map((hook) => [hook.implemented, hook.router, hook.classes?.map((c) => c.name)])).toEqual([[true, true, ['AuditHooks']]]);
+  });
+
+  it('lists no classes without lifecycleHooks', () => {
+    class Widget { binding() {} bind() {} }
+    for (const version of [1, 2]) {
+      expect(extras(version).extractLifecycleHooks({ viewModel: new Widget() })!.hooks.some((hook) => 'classes' in hook)).toBe(false);
+    }
+    expect(extras(2).extractLifecycleHooks({ viewModel: new Widget(), lifecycleHooks: { binding: [] } })!.hooks.some((hook) => 'classes' in hook)).toBe(false);
+  });
+
+  it('returns the class method by its place for a class source', () => {
+    class Other { loading() {} }
+    const controller = { definition: { key: 'au:ce:user-detail' }, viewModel: {}, lifecycleHooks: { loading: [entry(AuditHooks), entry(Other)] } };
+    expect(lifecycleHookSource(controller, 'loading', 0)).toBe(AuditHooks.prototype.loading);
+    expect(lifecycleHookSource(controller, 'loading', 1)).toBe(Other.prototype.loading);
+    expect(lifecycleHookSource(controller, 'loading', 2)).toEqual({ error: 'Hook class not found' });
+    expect(lifecycleHookSource(controller, 'loading')).toEqual({ error: 'Hook not implemented' });
+  });
+});

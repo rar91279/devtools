@@ -38,10 +38,15 @@ export function createComponentExtras({ detectControllerVersion, formatPreview, 
 
         return { name, implemented, isAsync };
       };
-      const hooks: LifecycleHookInfo[] = hookNames.map(hookInfo);
+      const lookup = version === 2 ? controller.lifecycleHooks : undefined;
+      const withClasses = (hook: LifecycleHookInfo): LifecycleHookInfo => {
+        const entries = lookup?.[hook.name];
+        return entries?.length ? { ...hook, classes: entries.map((entry, index) => ({ name: String(entry?.definition?.Type?.name || '?'), index })) } : hook;
+      };
+      const hooks: LifecycleHookInfo[] = hookNames.map((name) => withClasses(hookInfo(name)));
       for (const name of version === 1 ? V1_ROUTER_HOOKS : ROUTER_HOOKS) {
-        const hook = hookInfo(name);
-        if (hook.implemented) hooks.push({ ...hook, router: true });
+        const hook = withClasses({ ...hookInfo(name), router: true });
+        if (hook.implemented || hook.classes) hooks.push(hook);
       }
 
       return { version, hooks };

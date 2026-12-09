@@ -4,7 +4,7 @@ import type { Located } from './source-locator';
 
 export type EditorTarget =
   | { kind: 'component'; id: string; componentName?: string }
-  | { kind: 'lifecycle'; id: string; hook: string; componentName?: string }
+  | { kind: 'lifecycle'; id: string; hook: string; classIndex?: number; componentName?: string }
   | { kind: 'member'; id: string; member: string; componentName?: string }
   | { kind: 'watch'; id: string; index: number; componentName?: string }
   | { kind: 'route'; routeId: string; target?: RouteSourceTarget; componentName?: string }

@@ -9,9 +9,13 @@ export const V1_LIFECYCLE_HOOKS = ['created', 'bind', 'attached', 'detached', 'u
 export const isV1Controller = (controller: Controller): boolean => !controller?.definition?.key && !!controller?.behavior;
 
 /** The hook function itself (own instance property, then the prototype chain), so inherited hooks open in the base class; never a profiler wrapper. */
-export function lifecycleHookSource(controller: Controller, hook: string): Function | HookCallError {
+export function lifecycleHookSource(controller: Controller, hook: string, classIndex?: number): Function | HookCallError {
   if (!controller) return { error: 'Component not found' };
   if (!(isV1Controller(controller) ? [...V1_LIFECYCLE_HOOKS, ...V1_ROUTER_HOOKS] : [...V2_LIFECYCLE_HOOKS, ...ROUTER_HOOKS]).includes(hook)) return { error: `Unknown lifecycle hook ${hook}` };
+  if (classIndex !== undefined) {
+    const fn = controller.lifecycleHooks?.[hook]?.[classIndex]?.instance?.[hook];
+    return typeof fn === 'function' ? originalOf(fn) : { error: 'Hook class not found' };
+  }
   const viewModel = controller.viewModel;
   for (let owner = viewModel; owner && owner !== Object.prototype; owner = Object.getPrototypeOf(owner)) {
     const fn = Object.getOwnPropertyDescriptor(owner, hook)?.value;

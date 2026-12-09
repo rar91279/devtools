@@ -899,6 +899,10 @@ describe('SidebarDebugHost', () => {
       expect(code).toContain('getLifecycleHookSource("aui-4", "binding")');
       expect(code).not.toContain('inspect(');
       ChromeTest.setEvalToReturn([{ result: { text: 'binding() {}' } }]);
+      ChromeTest.setEvalToReturn([{ result: { text: 'class UserCard { x = 1 }' } }]);
+      await host.openInEditor({ kind: 'lifecycle', id: 'aui-4', hook: 'loading', classIndex: 0, componentName: 'user-card' }, JETBRAINS);
+      expect(String(devtools().inspectedWindow.eval.mock.calls.at(-1)[0])).toContain('getLifecycleHookSource("aui-4", "loading", 0)');
+      ChromeTest.setEvalToReturn([{ result: { text: 'binding() {}' } }]);
       expect(await host.openInEditor({ kind: 'lifecycle', id: 'aui-1', hook: 'binding', componentName: 'user-card' }, JETBRAINS)).toEqual({ ok: false, message: "Could not find this code in the page's scripts. Reload the page with DevTools open, or turn on source maps in your build." });
     });
 
@@ -1489,6 +1493,12 @@ describe('SidebarDebugHost', () => {
       expect(lastCode()).toContain('inspect(');
       ChromeTest.setEvalToReturn([{ result: { error: 'Hook not implemented' } }]);
       expect(await host.openLifecycleHook('aui-4', 'bound')).toEqual({ error: 'Hook not implemented' });
+    });
+
+    it('openLifecycleHook passes a hook class place', async () => {
+      ChromeTest.setEvalToReturn([{ result: true }]);
+      expect(await host.openLifecycleHook('aui-4', 'loading', 1)).toBe(true);
+      expect(lastCode()).toContain('getLifecycleHookSource("aui-4", "loading", 1)');
     });
 
     it('openWatchSource inspects getWatchSource with JSON arguments', async () => {

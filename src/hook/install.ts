@@ -965,7 +965,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       const controller = findControllerByKey(componentKey);
       return extractLifecycleHooks(controller);
     },
-    getLifecycleHookSource: (componentKey: string, hook: string) => lifecycleHookSource(findControllerByKey(componentKey), String(hook)),
+    getLifecycleHookSource: (componentKey: string, hook: string, classIndex?: number) => lifecycleHookSource(findControllerByKey(componentKey), String(hook), classIndex === undefined ? undefined : Number(classIndex)),
 
     getComputedProperties: (componentKey) => {
       const controller = findControllerByKey(componentKey);
