@@ -325,7 +325,7 @@
             <p if.bind="memberErrors.computed" class="hook-error" role="alert">${memberErrors.computed}</p>
             <div repeat.for="computed of filtered.computed.rows" class="computed-row ${computed.row ? 'setter' : ''}">
               <property-list if.bind="computed.row" properties.bind="[computed.row]" owner.bind="component" editable.bind="!readonly" set-value.bind="writeComputed"></property-list>
-              <span else class="property-name">${computed.name}</span>
+              <template else><span class="disclosure-spacer"></span><span class="property-name">${computed.name}</span></template>
               <span class="computed-kind">${computed.hasGetter ? 'get' : ''}${computed.hasSetter ? ' set' : ''}</span>
               <span if.bind="computedWatchBadge(computed.watch, readonly)" class="watch-badge">${computedWatchBadge(computed.watch, readonly)}</span>
               <template if.bind="computed.watchable && !readonly">

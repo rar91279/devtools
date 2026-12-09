@@ -2119,6 +2119,14 @@ describe('InspectorView watch and break (rendered)', () => {
       await tearDown();
     });
 
+    it('starts a getter-only name after a disclosure spacer, like the setter row next to it', async () => {
+      const { appHost, tearDown } = await render([setter('Ann Lee'), getterOnly]);
+      const first = (name: string) => computedRow(appHost, name).querySelector('.disclosure-spacer, .property-name')!.className;
+      expect(first('initials')).toBe('disclosure-spacer');
+      expect(computedRow(appHost, 'displayName').querySelector('.property-row')!.firstElementChild!.className).toBe('disclosure-spacer');
+      await tearDown();
+    });
+
     it('keeps the Computed row actions on a setter row', async () => {
       const { appHost, tearDown } = await render([setter('Ann Lee')]);
       const row = computedRow(appHost, 'displayName');
