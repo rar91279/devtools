@@ -3564,7 +3564,7 @@ No row is closed. Each verdict was checked against `src/` and the constraints (n
 ### Round 34 proposal (planned in full after the round 33 QA)
 
 0. `round-33-leftovers` (S-M): the round 33 QA points, the navigation-recovery watch if it fails again, and item 0 (a)'s fix if it was L.
-1. `sources-pane` (M), only if the item 3 spike says go: a third `DevtoolsShell` surface in Sources showing the last selected component in compact form, on both fixtures. If the spike says no, this slot is empty and #89 closes.
+1. `sources-pane` (M). The item 3 spike said go (2026-12-11). It adds a third `DevtoolsShell` surface `sources.html` in Sources that shows the last selected component in compact form, on both fixtures. It reads on `onShown` and on each `sources.onSelectionChanged`, which fires at every pause. There is no live update while paused. The main risk is that evals run in the paused frame, so its locals can shadow the globals an expression uses. The outline is in `openspec/changes/sources-pane-spike/design.md` Results.
 2. `goes-to-inner-bindings` (S): closing review row 4.
 3. `resource-framework-names` (S): closing review row 5.
 4. `plugin-extras-a` (M): row hints, closing dialogs and i18n missing keys (row 2's first three parts), Aurelia 2 and Aurelia 1 built-ins.
