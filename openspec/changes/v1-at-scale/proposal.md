@@ -8,8 +8,8 @@ Roadmap feature id: `v1-at-scale` (roadmap "Next: round 33", item 1). Dependenci
 
 - The v1 fixture gains `?many=<n>`, `?stress` and `?soak` pages with the v2 fixture's hint words, and `?starthook`, which gives the start page `home-page` a `canActivate` router hook.
 - `tree-stress-devtools`, `tree-virtualisation-devtools`, `search-cost-devtools`, `hook-size` (tree read on `?many=1000`) and the opt-in `soak` gain an Aurelia 1 case; `reload-and-record-devtools` gains the v1 start-hook case.
-- Measure first: the `tree-changed` handler time for a stress toggle with Track updates and Events on, v1 and v2 the same hour. Only if the v1 median is more than twice the v2 median and above 5 ms does Aurelia 1 get the added-only patch (`collectV1` returns the walked controllers; `bindingsToPatch` indexes only the added subtrees).
-- A failing test first for rows added without a component. If it fails, a Track updates miss on Aurelia 1 re-indexes at most once per tree-change generation, so such rows count for their owner.
+- Measure first: the `tree-changed` handler time for a stress toggle with Track updates and Events on, v1 and v2 the same hour. Only if the v1 median is more than twice the v2 median and above 5 ms does Aurelia 1 get the added-only patch (`collectV1` returns the walked controllers; `bindingsToPatch` indexes only the added subtrees). Not built: the bar was not met (see design Results).
+- A failing test first for rows added without a component. If it fails, a Track updates miss on Aurelia 1 re-indexes at once, at most once per task, so such rows count for their owner (built: the test failed).
 
 No change on Aurelia 2. No change to what Track updates or the Timeline show beyond the counted rows.
 
@@ -19,7 +19,7 @@ No change on Aurelia 2. No change to what Track updates or the Timeline show bey
 None.
 
 ### Modified Capabilities
-- `component-update-highlighting`: MODIFIED "Aurelia 1 update owner" (a binding with no known owner re-indexes on the miss when no tree change follows, at most once per tree-change generation).
+- `component-update-highlighting`: MODIFIED "Aurelia 1 update owner" (a binding with no known owner whose target is in the document re-indexes on the miss, at most once per task).
 
 ## Impact
 
