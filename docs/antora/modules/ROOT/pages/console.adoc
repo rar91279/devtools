@@ -73,6 +73,8 @@ With the switch on, a component view-model, for example `$au0`, a logged view-mo
 Expanded, it lists the bindables first, then the other properties with their current values, without Aurelia's internal `$` properties, at most 100 of them followed by "… N more", and last `$controller`.
 A getter the app defined shows `(getter)` and is not called, so logging a view-model never runs app code.
 
+image::console-formatter.png[The Console with custom formatters on: a logged user-card shows as UserCard <user-card>, expanded to name, email and role, then $controller]
+
 Every other object looks as before.
 A component shows this way once the extension has read it, for example in the panel's component tree or the Elements pane.
 A page that defines its own formatters keeps them, ahead of the extension's.

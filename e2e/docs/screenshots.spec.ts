@@ -622,6 +622,37 @@ plainTest.describe('docs screenshots (real DevTools)', () => {
       await context.close();
     }
   });
+  plainTest('console formatter', async ({ baseURL }) => {
+    const { context, port } = await launchWithDevTools({ preferences: { devtools: { preferences: { 'custom-formatters': 'true' } } } });
+    try {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(`${baseURL}/`);
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      const row = `[...document.querySelectorAll('#panel-components [role=treeitem]')].find((r) => r.querySelector('.node-name').textContent.trim() === 'user-card')`;
+      await expect.poll(() => panel.eval<boolean>(`!!${row}`), { timeout: 15000 }).toBe(true);
+      await panel.eval(`(${row}.querySelector('.node-name').click(), true)`);
+      panel.close();
+      await expect.poll(() => app.evaluate(() => (window as any).$au0?.constructor?.name)).toBe('UserCard');
+      const devtools = await frontend(port);
+      await devtools.eval(`(async () => (await import('./ui/legacy/legacy.js')).InspectorView.InspectorView.instance().showPanel('console'))()`);
+      await app.evaluate(() => {
+        console.clear();
+        console.log((window as any).$au0);
+      });
+      // DevTools renders custom formatters into shadow roots
+      const expand = `(() => {
+        const walk = (root) => [...root.querySelectorAll('*')].flatMap((el) => el.shadowRoot ? [el, ...walk(el.shadowRoot)] : [el]);
+        const header = walk(document).find((el) => el.classList.contains('custom-expandable-section-header'));
+        header?.click();
+        return !!header;
+      })()`;
+      await expect.poll(() => devtools.eval<boolean>(expand), { timeout: 10000 }).toBe(true);
+      await devtoolsShot(devtools, 'console-formatter');
+      devtools.close();
+    } finally {
+      await context.close();
+    }
+  });
 });
 
 const STORE_SIZE = { width: 1280, height: 800 };
