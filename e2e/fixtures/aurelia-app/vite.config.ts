@@ -33,8 +33,21 @@ function isolated(): Plugin {
   };
 }
 
+// indexed.js has no sourceMappingURL comment: its index map is announced only in the SourceMap response header
+function sourceMapHeader(): Plugin {
+  const serve: Connect.NextHandleFunction = (request, response, next) => {
+    if (request.url?.split('?')[0] === '/indexed/indexed.js') response.setHeader('SourceMap', 'indexed.js.map');
+    next();
+  };
+  return {
+    name: 'source-map-header',
+    configureServer: (server) => void server.middlewares.use(serve),
+    configurePreviewServer: (server) => void server.middlewares.use(serve),
+  };
+}
+
 export default defineConfig({
-  plugins: [aurelia(), devtoolsJson(), isolated()],
+  plugins: [aurelia(), devtoolsJson(), isolated(), sourceMapHeader()],
   build: {
     sourcemap: true,
   },

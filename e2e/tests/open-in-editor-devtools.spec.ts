@@ -360,6 +360,33 @@ test.describe('Open in editor in real DevTools', () => {
     panel.close();
   });
 
+  // indexed.js carries no sourceMappingURL comment: its two-section index map comes from the SourceMap header,
+  // and the second section is loaded from its own url; inlineFailure sits in an inline <script> of index.html
+  for (const [label, fn, file] of [
+    ['an index map from the SourceMap header', 'indexedFailure', 'src/indexed/second.js'],
+    ['an inline script with an inline map', 'inlineFailure', 'src/inline/inline-helper.js'],
+  ] as const) {
+    test(`a Timeline stack frame in ${label} opens its original file`, async () => {
+      const panel = await openPanel(context, port, 'http://localhost:4173/', (app) => expect(app.locator('counter').first()).toBeVisible());
+      await useCustomEditor(panel);
+      await panel.eval(`(${VM}.activeTab = 'timeline', true)`);
+      const record = `document.querySelector('#panel-timeline button[aria-label="Start recording"]')`;
+      await expect.poll(() => panel.eval<boolean>(`!!${record}`)).toBe(true);
+      await panel.eval(`(${record}.click(), true)`);
+      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline button[aria-label="Stop recording"]')`)).toBe(true);
+      await context.pages()[0].evaluate((name) => void setTimeout(() => (window as unknown as Record<string, () => void>)[name]()), fn);
+      const row = `[...document.querySelectorAll('#panel-timeline [role="option"]')].find((o) => /Fixture (indexed|inline) failure/.test(o.textContent))`;
+      await expect.poll(() => panel.eval<boolean>(`!!${row}`), { timeout: 10000 }).toBe(true);
+      await panel.eval(`(${row}.click(), true)`);
+      const editor = `[...document.querySelectorAll('#panel-timeline ol.stack-trace li')].find((li) => li.querySelector('.stack-fn')?.textContent.includes(${js(fn)}))?.querySelector('button.stack-editor')`;
+      await expect.poll(() => panel.eval<string>(`${editor}?.textContent.trim()`)).toBe('Editor');
+      await panel.eval(`(${editor}.click(), true)`);
+      await expectOpened(file);
+      expect(opened[0].searchParams.get('line')).toBe('2');
+      panel.close();
+    });
+  }
+
   test('the Router detail opens the user-detail route component', async () => {
     const panel = await openPanel(context, port, 'http://localhost:4173/users/1', (app) => expect(app.locator('p.user-detail')).toHaveText('User 1'));
     await useCustomEditor(panel);

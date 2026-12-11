@@ -19,6 +19,14 @@
       }
     })();
   </script>
+  <!-- An inline helper with its own inline source map, and a script whose index map comes from the SourceMap header -->
+<script>
+window.inlineFailure = function inlineFailure() {
+  throw new Error('Fixture inline failure');
+};
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbInNyYy9pbmxpbmUvaW5saW5lLWhlbHBlci5qcyJdLCJtYXBwaW5ncyI6IjtBQUFBO0FBQ0E7QUFDQSJ9
+</script>
+  <script src="/indexed/indexed.js"></script>
 </head>
 <body>
   <app></app>
