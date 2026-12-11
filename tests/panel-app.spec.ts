@@ -265,24 +265,28 @@ describe('PanelApp', () => {
     expect(stamps.mock.calls).toEqual([[[7]], [[7]]]);
   });
 
-  it('tells the Components and Timeline tabs whether they are shown', () => {
+  it('tells the Components, Timeline and Store tabs whether they are shown', () => {
     const components = { onTabActive: mock() };
     const timeline = { onTabActive: mock(), onBufferSizeChanged: mock(), showMoment: mock() };
+    const store = { onTabActive: mock() };
     app.componentsTab = components as any;
     app.timelineTab = timeline;
-    const last = () => [components.onTabActive.mock.calls.at(-1)?.[0], timeline.onTabActive.mock.calls.at(-1)?.[0]];
+    app.storeTab = store as any;
+    const last = () => [components, timeline, store].map((tab) => tab.onTabActive.mock.calls.at(-1)?.[0]);
     app.activeTab = 'timeline';
-    expect(last()).toEqual([false, true]);
+    expect(last()).toEqual([false, true, false]);
+    app.activeTab = 'store';
+    expect(last()).toEqual([false, false, true]);
     app.activeTab = 'components';
-    expect(last()).toEqual([true, false]);
+    expect(last()).toEqual([true, false, false]);
     app.openSettings(null);
-    expect(last()).toEqual([false, false]);
+    expect(last()).toEqual([false, false, false]);
     app.closeSettings();
-    expect(last()).toEqual([true, false]);
+    expect(last()).toEqual([true, false, false]);
     app.setVisible(false);
-    expect(last()).toEqual([false, false]);
+    expect(last()).toEqual([false, false, false]);
     app.setVisible(true);
-    expect(last()).toEqual([true, false]);
+    expect(last()).toEqual([true, false, false]);
   });
 
   it('tells the Services tab when the active tab changes', () => {

@@ -100,6 +100,30 @@ test.describe('Update highlighting in real DevTools', () => {
     panel.close();
   });
 
+  test('showing the panel again with Components selected keeps the Alt+U announcement over the Store tab load', async () => {
+    const app: Page = context.pages()[0] ?? (await context.newPage());
+    await app.goto('http://localhost:4173/');
+    await expect(app.locator('counter').first()).toBeVisible();
+
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    const vm = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`), { timeout: 10000 }).toBe(true);
+    await panel.eval(`(${vm}.activeTab = 'store', true)`);
+    await expect.poll(() => panel.eval<number>(`document.querySelectorAll('#panel-store .store-label').length`)).toBeGreaterThan(0);
+    await panel.eval(`(${vm}.activeTab = 'components', true)`);
+    panel.close();
+
+    const said = await pressAltU(port);
+    await expect.poll(() => said.eval<string[]>(`window.__said`)).toContain('Track updates on');
+    (await showPanel(port, 'console', '/panel.html')).close();
+    (await showPanel(port, 'Aurelia', '/panel.html')).close();
+    // the Store tab re-reads its snapshot on show; give it time to (not) announce
+    await said.eval(`new Promise((r) => setTimeout(() => r(true), 1500))`);
+    expect(await said.eval<string[]>(`window.__said.filter((text) => / actions$/.test(text))`)).toEqual([]);
+    expect(await said.eval<string>(`document.querySelector('[role=status]').textContent.trim()`)).toBe('Track updates on');
+    said.close();
+  });
+
   test('flashing continues with the Console panel shown and after a reload, and Alt+U turns it off', async () => {
     const app: Page = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4173/');

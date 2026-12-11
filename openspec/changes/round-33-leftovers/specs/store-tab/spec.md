@@ -30,4 +30,4 @@ When a snapshot load completes (first load, refresh or store switch) while the S
 
 #### Scenario: Other announcement kept [e2e]
 - **WHEN** on the v2 fixture the user visits Store, selects Components, presses Alt+U, then hides and shows the panel
-- **THEN** the live region still says "Track updates off"
+- **THEN** the live region still says "Track updates on" and no "N actions" was announced

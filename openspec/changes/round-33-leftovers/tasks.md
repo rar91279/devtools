@@ -4,9 +4,9 @@ TDD: write the failing test or the reproduction first in each group. Run the tou
 
 ## 1. Store announcement (a)
 
-- [ ] 1.1 Failing unit test: the panel is shown with Components selected and the Store tab mounted; the live region gets no "N actions". A second test: with Store selected a refresh announces "2 actions" as before, and a store switch announces its count.
-- [ ] 1.2 `onTabActive` on the Store tab from `syncTabActivity`; `refresh` announces only while active (D1).
-- [ ] 1.3 e2e: on the v2 fixture, visit Store, switch to Components, turn Track updates off with Alt+U, hide and show the panel; the live region still holds "Track updates off" (the round 33 flake path, now asserted). Aurelia 1 Store e2e once.
+- [x] 1.1 Failing unit test: the panel is shown with Components selected and the Store tab mounted; the live region gets no "N actions". A second test: with Store selected a refresh announces "2 actions" as before, and a store switch announces its count.
+- [x] 1.2 `onTabActive` on the Store tab from `syncTabActivity`; `refresh` announces only while active (D1).
+- [x] 1.3 e2e: on the v2 fixture, visit Store, switch to Components, press Alt+U (Track updates on), hide and show the panel; the live region still holds "Track updates on" (the round 33 flake path, now asserted). Aurelia 1 Store e2e once.
 
 ## 2. Expand after a refresh (b)
 

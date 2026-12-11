@@ -52,6 +52,7 @@ export interface StoreShell {
   recordOrigins?: boolean;
   openSettings?(fieldId: string): void;
   applySetting?(key: 'recordOrigins', value: boolean): void;
+  storeTab?: StoreTab | null;
 }
 
 export interface LogRow {
@@ -188,6 +189,8 @@ export class StoreTab {
   showFind = false;
   private readonly fetched = new Map<string, Promise<void>>();
   private visible = true;
+  /** Mounted on its first selection; the shell says when another tab is selected */
+  private active = true;
   private retry: (() => Promise<void>) | null = null;
   private loadingTimer: ReturnType<typeof setTimeout> | null = null;
   private stopEvents: (() => void) | null = null;
@@ -204,6 +207,11 @@ export class StoreTab {
 
   activate(shell: StoreShell): void {
     this.shell = shell;
+    shell.storeTab = this;
+  }
+
+  onTabActive(active: boolean): void {
+    this.active = active;
   }
 
   attaching(): void {
@@ -214,6 +222,7 @@ export class StoreTab {
   }
 
   detaching(): void {
+    if (this.shell?.storeTab === this) this.shell.storeTab = null;
     this.stopEvents?.();
     this.stopEvents = null;
     this.stopNavigation?.();
@@ -588,7 +597,7 @@ export class StoreTab {
     }
     // Closing DevTools turns the page's log off; reopening resumes it unless the user paused
     if (result.status === 'ok') void this.debugHost.configureStoreLog({ recording: !this.paused });
-    if (announce && result.status === 'ok') this.announcer.announce(`${this.records.length - 1} actions`);
+    if (announce && this.active && result.status === 'ok') this.announcer.announce(`${this.records.length - 1} actions`);
   }
 
   async selectStore(name: string): Promise<void> {

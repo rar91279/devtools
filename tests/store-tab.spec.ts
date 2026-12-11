@@ -143,6 +143,25 @@ describe('StoreTab view model', () => {
       await start();
       expect(announcer.message).toBe('2 actions');
     });
+
+    it('announces a store switch while the Store tab is selected', async () => {
+      await start();
+      host.getStoreSnapshot.mockResolvedValue(snapshot({ store: 'cart', actions: [rec(0, '@init', {}, { store: 'cart' }), rec(1, 'a', {}), rec(2, 'b', {}), rec(3, 'c', {})], currentIndex: 3 }));
+      await tab.selectStore('cart');
+      expect(announcer.message).toBe('3 actions');
+    });
+
+    it('reads one snapshot and announces nothing when the panel is shown with another tab selected', async () => {
+      await start();
+      announcer.announce('Track updates off');
+      tab.onTabActive(false);
+      host.getStoreSnapshot.mockClear();
+      setVisible(false);
+      setVisible(true);
+      await flush();
+      expect(host.getStoreSnapshot).toHaveBeenCalledTimes(1);
+      expect(announcer.message).toBe('Track updates off');
+    });
   });
 
   describe('live rows', () => {
