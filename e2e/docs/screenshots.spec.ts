@@ -235,6 +235,32 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await shot(panel, 'cached-component');
   });
 
+  extensionTest('cached rows, dark', async ({ context, extensionId }) => {
+    const { app, panel } = await open(context, extensionId, 'components', '/?branches');
+    await panel.evaluate(() => {
+      const w = window as any;
+      w.__vm.applySetting('treeCached', true);
+      w.__vm.debugHost.getTemplateSnapshot = (key: string) => w.__hookCall('getTemplateSnapshot', [key]);
+    });
+    await clickInPage(app, '.next-case-btn');
+    await clickInPage(app, '.resolve-branch-btn');
+    await panel.evaluate(() => (window as any).__vm.componentsTab.loadComponentTree());
+    const cached = panel.locator('#panel-components [role="treeitem"][aria-label*="cached"]').last();
+    await expect(cached).toBeVisible();
+    await selectComponent(panel, 'app');
+    for (const section of ['internals', 'template']) {
+      const header = panel.locator(`#panel-components inspector-view [data-section="${section}"]`);
+      if ((await header.getAttribute('aria-expanded')) !== 'true') await header.click();
+    }
+    const inactive = panel.locator('#panel-components inspector-view .controller-row.inactive').first();
+    await inactive.scrollIntoViewIfNeeded();
+    await cached.scrollIntoViewIfNeeded();
+    await panel.emulateMedia({ colorScheme: 'dark' });
+    await expect(panel.locator('html')).toHaveClass(/dark/);
+    await panel.waitForTimeout(500);
+    await shot(panel, 'cached-rows-dark');
+  });
+
   extensionTest('components sort:updates', async ({ context, extensionId }) => {
     const { app, panel } = await open(context, extensionId, 'components');
     await panel.evaluate(() => (window as any).__vm.applySetting('updateHighlight', true));
@@ -503,6 +529,10 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await expect(store.locator('.store-row .store-pinned')).toHaveText(['2', '1', '1', '0']);
     await panel.waitForTimeout(500);
     await shot(panel, 'store-pinned');
+    await panel.emulateMedia({ colorScheme: 'dark' });
+    await expect(panel.locator('html')).toHaveClass(/dark/);
+    await panel.waitForTimeout(300);
+    await shot(panel, 'store-pinned-dark');
   });
 
   extensionTest('store keep on reload', async ({ context, extensionId }) => {
