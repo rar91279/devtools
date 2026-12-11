@@ -16,5 +16,5 @@ TDD: the failing unit test first. Run `bun test tests/tokens.spec.ts tests/spaci
 - [x] 3.1 The two dark screenshots (D3); retake images whose token changed, revert the rest.
 - [x] 3.2 Close the round 29 notes row in `backlog.md` with the test and both image paths.
 - [x] 3.3 `openspec validate dark-look-checks --strict`.
-- [ ] 3.4 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 3.4 Senior Engineer code-quality review; fix should-fix findings.
 - [x] 3.5 `bun run build` so `dist/` is current.

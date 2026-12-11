@@ -20,7 +20,7 @@ TDD: write the failing test or the baseline measurement first in each group. Run
 ## 4. E2E
 
 - [x] 4.1 `force-branches-devtools.spec.ts`, v2 `?branches`: force the `promise` to Rejected, then Restore; force a `switch` case, then Restore; check the page DOM each time.
-- [ ] 4.2 v1 fixture: an `if` Show, Hide and Restore, three times; `aurelia1-hook` and `aurelia1-devtools` three times.
+- [x] 4.2 v1 fixture: an `if` Show, Hide and Restore, three times; `aurelia1-hook` and `aurelia1-devtools` three times.
 - [x] 4.3 The Elements pane shows the same Force line for the same component.
 
 ## 5. Docs and close
@@ -28,5 +28,5 @@ TDD: write the failing test or the baseline measurement first in each group. Run
 - [x] 5.1 Guide Components "Force a branch", Antora `components.adoc`, one screenshot via `e2e/docs/screenshots.spec.ts`.
 - [x] 5.2 Re-measure 1.1; numbers in `design.md`.
 - [x] 5.3 `openspec validate force-branches --strict`.
-- [ ] 5.4 Senior Engineer code-quality review; fix should-fix findings.
-- [ ] 5.5 `bun run build` so `dist/` is current.
+- [x] 5.4 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 5.5 `bun run build` so `dist/` is current.

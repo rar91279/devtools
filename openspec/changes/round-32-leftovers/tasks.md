@@ -27,5 +27,5 @@ TDD: write the failing test, the reproduction or the baseline measurement first 
 - [x] 4.1 Guide Memory and Known limitations, Antora `memory.adoc` and `troubleshooting.adoc`, if (a)'s finding changes what the user sees; the Store section only if (b) changes a visible word.
 - [x] 4.2 If hook code changed: re-measure 1.3 as interleaved A, B, A, B pairs the same hour; numbers in `design.md`.
 - [x] 4.3 `openspec validate round-32-leftovers --strict`.
-- [ ] 4.4 Senior Engineer code-quality review; fix should-fix findings.
-- [ ] 4.5 `bun run build` so `dist/` is current.
+- [x] 4.4 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 4.5 `bun run build` so `dist/` is current.

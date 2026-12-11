@@ -28,5 +28,5 @@ TDD: write the failing test or the baseline measurement first in each group. Run
 - [x] 4.2 Re-measure 1.2 and 1.3 (interleaved A, B, A, B the same hour if hook code changed); v1 soak heap range in the background; numbers in `design.md`.
   - Ran B, A, B in one hour (the starting commit as A, built by swapping in its `updates.ts`); the fixture pages were built first, so 1.2 and 1.3 are the A run. Track updates alone is not timed by the RC1 scripts; D4 runs with it on.
 - [x] 4.3 `openspec validate v1-at-scale --strict`; if neither 3.1 nor 3.2 builds code, drop the delta spec and say so in the proposal.
-- [ ] 4.4 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 4.4 Senior Engineer code-quality review; fix should-fix findings.
 - [x] 4.5 `bun run build` so `dist/` is current.

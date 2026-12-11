@@ -23,4 +23,4 @@ The spike ships nothing. E2E headless, never `HEADED`, never ports 4180/4181. No
 - [x] 4.1 Remove the spike registration and flag; keep the spike e2e only if it guards the round 34 build, else remove it. Removed: it drives a throwaway page the round 34 surface replaces, so it would only fail in the suite. The round 34 e2e reuses its method (design.md Results).
 - [x] 4.2 `bun run build`; `dist/` byte-identical to 1.1 except docs. All 25 hashes identical.
 - [x] 4.3 `openspec validate sources-pane-spike --strict`.
-- [ ] 4.4 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 4.4 Senior Engineer code-quality review; fix should-fix findings.

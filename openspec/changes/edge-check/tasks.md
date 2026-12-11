@@ -15,5 +15,5 @@ TDD: the failing launch check first. E2E headless, never `HEADED`, never ports 4
 
 - [x] 3.1 Install sentence in `docs/user-guide.md` and Antora `index.adoc` (D3), same commit as 2.1; record the outcome on `backlog.md` #114.
 - [x] 3.2 `openspec validate edge-check --strict`.
-- [ ] 3.3 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 3.3 Senior Engineer code-quality review; fix should-fix findings.
 - [x] 3.4 `bun run build` so `dist/` is current.

@@ -17,5 +17,5 @@ TDD: the failing e2e first. E2E headless, never `HEADED`, never ports 4180/4181.
 
 - [x] 3.1 Screenshot in `e2e/docs/screenshots.spec.ts` (D4); the guide's Console references and Antora `console.adoc` reference it.
 - [x] 3.2 `openspec validate console-formatter-rendered --strict`.
-- [ ] 3.3 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 3.3 Senior Engineer code-quality review; fix should-fix findings.
 - [x] 3.4 `bun run build` so `dist/` is current.
