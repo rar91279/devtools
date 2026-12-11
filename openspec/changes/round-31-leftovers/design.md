@@ -21,4 +21,23 @@ HEAD `d2340510` (names binding, lines not). Round 31 `timeline-duration-filter` 
 
 ## Results
 
-(filled by the build)
+**Builds.** A is `8cc1a3a6` built from a `git archive` export in `%TEMP%\ab-8cc1a3a6` with this checkout's `node_modules` joined in: `hook.js` 245,425 bytes (it still has esbuild `keepNames`, dropped in `bf964f69`). B is the round 32 start `9c36bca7`: `hook.js` 228,081 bytes. Pre-hook 3.75 kB, unchanged.
+
+**A/B (2026-12-11, 16:17-16:19, one run each, A, B, A, B).** `HOOK_MEASURE=1`, 500 counter clicks, real DevTools with the panel open, median of 7, in ms.
+
+| Fixture | Run | Idle | Timeline | Profiler |
+| --- | --- | --- | --- | --- |
+| Aurelia 2 | A1 | 6.0 | 9.4 | 5.8 |
+| Aurelia 2 | B1 | 5.2 | 7.6 | 4.8 |
+| Aurelia 2 | A2 | 5.4 | 9.8 | 5.3 |
+| Aurelia 2 | B2 | 4.8 | 8.9 | 4.8 |
+| Aurelia 1 | A1 | 3.0 | 6.4 | 4.1 |
+| Aurelia 1 | B1 | 2.9 | 8.1 | 3.4 |
+| Aurelia 1 | A2 | 3.1 | 6.5 | 3.5 |
+| Aurelia 1 | B2 | 3.2 | 6.2 | 3.2 |
+
+Reload and profile to first activity stayed at 1032-1043 ms in every run.
+
+**Decision (D2): bar not crossed, group 2 not needed.** Over the four pairs (two per fixture), B's Timeline recording is slower in one pair only (Aurelia 1, first pair: 8.1 against 6.4 ms, +27%). The second Aurelia 1 pair has B 5% faster (6.2 against 6.5). On Aurelia 2, B is faster in both pairs (7.6 against 9.4, 8.9 against 9.8). The round 31 QA rise was a comparison with round 30 numbers from another session. Idle is within noise (2.9-3.2 and 4.8-6.0 ms). If the round 32 QA sees Aurelia 1 Timeline recording above 8 ms, it measures again.
+
+**Docs check (D4).** The user guide, the Antora pages (`timeline.adoc`, `profiler.adoc`, `components.adoc`, `settings.adoc`, `plugins.adoc`, `shortcuts.adoc`) and the main specs agree on all six features: the Timeline duration filter (forms `>20`, `>20ms`, `> 20`, `>=20`, rows without a duration hidden, `>x` as text, `12.4 ms`), the Profiler bindings (`value → text · 1× · 0.1 ms`, at most ten, "and N more", old profiles show the summary) and the tab dot ("Profiler is recording"), the update outline strengths (3 and 10, matching `HOT`/`HOTTER` in `src/hook/updates.ts`) and `sort:updates`, the plugin section refresh, `/` with Ctrl/Cmd+F ("Ctrl+F / Cmd+F or /" in `src/shared/shortcuts.ts`), and source-map coverage (header, index maps, inline scripts). No contradiction found, so nothing is changed. The `af6f2d7d` behaviour (a `text/html` answer to a script request counts as not fetched) is in no doc, and no doc says anything that contradicts it. It is covered by `tests/editor-link.spec.ts`.

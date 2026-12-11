@@ -538,6 +538,16 @@ describe('timeline recorder: durations', () => {
     expect(s.deps.now).not.toHaveBeenCalled();
   });
 
+  it('No row, no clock: with only the Navigation layer and the track off a handled event reads no clock', () => {
+    const s = setup();
+    s.record(['navigation']);
+    s.binding.handler = () => 'handled';
+    (s.deps.now as any).mockClear();
+    expect(s.binding.handleEvent(click())).toBe('handled');
+    expect(s.deps.now).not.toHaveBeenCalled();
+    expect(s.rows()).toHaveLength(0);
+  });
+
   it('Navigation duration: the end row carries the time from start to end, the start row none', () => {
     const s = setup();
     s.record(['navigation']);
