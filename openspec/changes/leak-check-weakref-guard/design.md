@@ -25,4 +25,23 @@ Recorded default (user "proceed", 2026-12-11): during the second trip the inspec
 
 ## Results
 
-(filled by the build)
+Built in 4e1d41d8 (site list), 768e48a7 (guard), 8f6745e8 (e2e).
+
+**Deviation from D1.** `heldOut` is not built once in `next`: the ids removed during the second trip are the ones the check classifies, and a set built at `next` would miss them. `createLeakCheck` keeps one `removed` set of ids, filled where a record is made and cleared in `end`; `removedIds()` reads it and `isHeldOut(id)` is `step === 'second-trip' && removed.has(id)`.
+
+**D4 site list on the tree** (11 calls, found through the TypeScript syntax tree, not a text scan): `install.ts:install` (finalizer cleanup), `install.ts:getStoredController` (the one guarded controller path), `leaks.ts:reasonsOf`, `leaks.ts:candidates` x2, `leaks.ts:classify` x2, `leaks.ts:log` (the check's own records), `message-log.ts:live` (a payload), `timeline.ts:target` (a DOM target), `updates.ts:liveOf` (a binding).
+
+**E2E.** "does not report a route component that was inspected and had a value expanded" now runs on both fixtures (the Aurelia 1 `user-detail` keeps its loaded `user` so it has a value to expand) and keeps the removed component selected on the Components tab while the second trip removes it. It also passes on a build without the guard: within one task a `deref()` keeps its target only until the job ends, so the reads never outlived the check's collection in practice. The test is a regression guard; the unit tests are the ones that fail without the guard. Aurelia 1 specs ran three times, all passed.
+
+**Measurements** (2026-12-11, real DevTools, headless, HOOK_MEASURE=1, 500 clicks, median of 7, ms; A = 11f27966 hook, B = this change; three interleaved pairs, A1 B1 A2 B2 A3 B3):
+
+| Fixture | Mode | A1 | B1 | A2 | B2 | A3 | B3 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Aurelia 2 | idle | 2.6 | 5.2 | 5.1 | 4.8 | 4.9 | 5.8 |
+| Aurelia 2 | Timeline | 8.3 | 7.4 | 8.3 | 8.7 | 8.9 | 10.1 |
+| Aurelia 2 | Profiler | 5.0 | 5.0 | 5.0 | 5.4 | 5.0 | 5.9 |
+| Aurelia 1 | idle | 2.9 | 3.4 | 3.1 | 3.5 | 3.4 | 3.3 |
+| Aurelia 1 | Timeline | 6.2 | 7.7 | 7.7 | 7.3 | 6.7 | 6.8 |
+| Aurelia 1 | Profiler | 3.4 | 3.4 | 3.3 | 3.5 | 3.8 | 3.2 |
+
+No direction holds across the pairs; the guard is not on any recording path (one string compare per controller lookup by id, only in the second trip a `Set` lookup). Check for leaks, route round trip test duration, median of 7 (end to end, includes navigation and the collection): Aurelia 2 A 2540, B 2632; Aurelia 1 A 2541, B 2620; every run reported no leak. The ~90 ms gap is within the spread of single sessions (A 2365-2708, B 2570-2802) and was measured in one A then B session. The pre-hook is unchanged (3.75 kB).

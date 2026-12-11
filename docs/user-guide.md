@@ -1273,7 +1273,9 @@ Console or select another element, so they can show up as leaks. The
 extension itself keeps no removed component: the Messages log holds message
 payloads weakly, so a router navigation message does not keep its pages, and
 the values you inspected or expanded of a removed component are let go when
-the check collects garbage. `@aurelia/fetch-client` keeps the container of the
+the check collects garbage. During the second round trip the extension does
+not read a removed component, so one you still have selected shows as no
+longer on the page until you press **Check** or **Cancel**. `@aurelia/fetch-client` keeps the container of the
 first component that resolved `IHttpClient`, so that one component always
 shows as still in memory; this is how the framework works, not a leak in your
 app. Rarely, mostly when the computer is busy, Chrome keeps a
