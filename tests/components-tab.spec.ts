@@ -96,6 +96,11 @@ describe('search qualifiers', () => {
     expect(parseTreeQuery('-user', true)).toEqual({ text: '-user', include: [], exclude: [], unknown: [] });
   });
 
+  it('Parser: reads sort:updates as an order, not a filter, and other sort words as unknown', () => {
+    expect(parseTreeQuery('Sort:Updates is:updated user')).toEqual({ text: 'user', include: ['is:updated'], exclude: [], unknown: [], sort: 'updates' });
+    expect(parseTreeQuery('sort:name')).toEqual({ text: '', include: [], exclude: [], unknown: ['sort:name'] });
+  });
+
   it('Parser: keeps words that only look like object keys as text', () => {
     expect(parseTreeQuery('constructor __proto__ toString')).toEqual({ text: 'constructor __proto__ toString', include: [], exclude: [], unknown: [] });
   });
@@ -252,6 +257,32 @@ describe('ComponentsTab', () => {
     expect(tab.selectionHidden).toBe(false);
     shell.selectedComponentKey = 'repeat';
     expect(tab.selectionHidden).toBe(true);
+  });
+
+  it('Ordered flat: sort:updates lists the counted rows by count, highest first, at the first level', async () => {
+    tab.attaching();
+    await flush();
+    shell.updateHighlight = true;
+    (tab as any).applyCounts({ u1: 1, panel: 7, app: 3, u2: 3 }, []);
+    tab.filter = 'sort:updates';
+    expect(tab.shownItems.map((i) => [i.id, i.children.length])).toEqual([['panel', 0], ['app', 0], ['u2', 0], ['u1', 0]]);
+    expect(tab.search.test!(tab.shownItems[0])).toBe(true);
+  });
+
+  it('Rows without updates left out: sort:updates drops rows with no count and lists nothing while tracking is off', async () => {
+    tab.attaching();
+    await flush();
+    shell.updateHighlight = true;
+    (tab as any).applyCounts({ u1: 2, if: 0 }, []);
+    for (const filter of ['sort:updates', 'is:updated sort:updates']) {
+      tab.filter = filter;
+      expect(tab.shownItems.map((i) => i.id)).toEqual(['u1']);
+    }
+    shell.updateHighlight = false;
+    (tab as any).rebuildItems();
+    expect(tab.shownItems).toHaveLength(0);
+    tab.filter = '';
+    expect(tab.shownItems.map((i) => i.id)).toEqual(['app']);
   });
 
   describe('in-place tree switches', () => {
@@ -492,7 +523,7 @@ describe('ComponentsTab', () => {
 
   it('Unknown qualifier: says so instead of no matches and passes only the known parts to the tree', () => {
     tab.filter = 'is:foo user';
-    expect(tab.unknownFilterText).toBe('Unknown filter is:foo. Use is:starred, is:activating, is:cached, has:errors, is:updated or -word.');
+    expect(tab.unknownFilterText).toBe('Unknown filter is:foo. Use is:starred, is:activating, is:cached, has:errors, is:updated, sort:updates or -word.');
     expect(tab.query.text).toBe('user');
     tab.treeView = { matchIds: [], matchCount: 0 } as any;
     expect(tab.noMatches).toBe(false);

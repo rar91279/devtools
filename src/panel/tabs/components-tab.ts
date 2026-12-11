@@ -126,6 +126,7 @@ export interface TreeQuery {
   include: TreeQualifier[];
   exclude: string[];
   unknown: string[];
+  sort?: 'updates';
 }
 
 const isQualifier = (word: string): word is TreeQualifier => Object.hasOwn(QUALIFIERS, word);
@@ -137,7 +138,8 @@ export function parseTreeQuery(search: string, regex = false): TreeQuery {
   for (const word of search.split(/\s+/)) {
     const lower = word.toLowerCase();
     if (isQualifier(lower)) query.include.push(lower);
-    else if (/^(is|has):/.test(lower)) query.unknown.push(word);
+    else if (lower === 'sort:updates') query.sort = 'updates';
+    else if (/^(is|has|sort):/.test(lower)) query.unknown.push(word);
     else if (!regex && word.length > 1 && word.startsWith('-')) query.exclude.push(word.slice(1));
     else if (word) text.push(word);
   }
@@ -147,13 +149,24 @@ export function parseTreeQuery(search: string, regex = false): TreeQuery {
 
 /** One test per row for the qualifiers and exclusions, run inside the tree's own filter pass; null when there are none */
 export function rowFilterOf(query: TreeQuery): ((item: TreeItem) => boolean) | null {
-  if (!query.include.length && !query.exclude.length) return null;
+  if (!query.include.length && !query.exclude.length && !query.sort) return null;
   const tests = query.include.map((q) => QUALIFIERS[q]);
   const excluded = query.exclude.map((word) => textMatcher(word, false));
   return (item) => {
     const badges = item.badges ?? [];
     return tests.every((test) => badges.some(test)) && !excluded.some((m) => m.test(item.label) || searchable(badges, m));
   };
+}
+
+/** Rows with an update count, flat and most updated first; sort is stable, so ties keep tree order */
+function mostUpdated(items: TreeItem[], counts: Record<string, number>): TreeItem[] {
+  const flat: TreeItem[] = [];
+  const walk = (list: TreeItem[]) => list.forEach((item) => {
+    if (counts[item.id]) flat.push({ ...item, children: [] });
+    walk(item.children);
+  });
+  walk(items);
+  return flat.sort((a, b) => counts[b.id] - counts[a.id]);
 }
 
 /** Pending rows and their ancestors */
@@ -666,7 +679,8 @@ export class ComponentsTab {
 
   get shownItems(): TreeItem[] {
     const items = withoutRows(this.items, this.hiddenIds);
-    return this.pendingOnly ? onlyPending(items, this.pendingStarts) : items;
+    const shown = this.pendingOnly ? onlyPending(items, this.pendingStarts) : items;
+    return this.query.sort ? mostUpdated(shown, this.tracking ? this.updateCounts : {}) : shown;
   }
 
   get selectionHidden(): boolean {
@@ -751,7 +765,7 @@ export class ComponentsTab {
 
   get unknownFilterText(): string | null {
     const { unknown } = this.query;
-    return unknown.length ? `Unknown filter ${unknown.join(', ')}. Use is:starred, is:activating, is:cached, has:errors, is:updated or -word.` : null;
+    return unknown.length ? `Unknown filter ${unknown.join(', ')}. Use is:starred, is:activating, is:cached, has:errors, is:updated, sort:updates or -word.` : null;
   }
 
   get noMatchText(): string {

@@ -13,13 +13,13 @@ TDD: write the failing test or the baseline measurement first in each group. Run
 
 ## 3. Most updated order
 
-- [ ] 3.1 Failing unit tests "Ordered flat", "Rows without updates left out" and the unknown-filter text.
-- [ ] 3.2 `sort:updates` in `QUALIFIERS`, `parseTreeQuery`, the flat item list (D2, D3).
+- [x] 3.1 Failing unit tests "Ordered flat", "Rows without updates left out" and the unknown-filter text.
+- [x] 3.2 `sort:updates` in `QUALIFIERS`, `parseTreeQuery`, the flat item list (D2, D3).
 
 ## 4. E2E
 
-- [ ] 4.1 "Hot flash" and "Most updated first" on the v2 fixture.
-- [ ] 4.2 The same on the v1 fixture, three times.
+- [x] 4.1 "Hot flash" and "Most updated first" on the v2 fixture.
+- [x] 4.2 The same on the v1 fixture, three times.
 
 ## 5. Docs and close
 

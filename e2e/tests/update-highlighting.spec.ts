@@ -174,6 +174,24 @@ test.describe('Update rate outline', () => {
       await app.close();
     });
 
+    test(`sort:updates lists counter first after 5 clicks on ${fixture.name}`, async ({ context, extensionId }) => {
+      const { app, panel } = await openBridgedPanel(context, extensionId, { url: fixture.url, version: fixture.version });
+      await panel.waitForSelector('[role=tree][aria-label=Components] [role=treeitem]');
+      const checkbox = await settingsCheckbox(panel);
+      await checkbox.check();
+      await panel.keyboard.press('Escape');
+      await expect.poll(() => hook(app, 'getUpdateCounts')).toEqual({});
+      for (let n = 0; n < 5; n++) await clickInPage(app, PLUS);
+      await expect(counterRow(panel).locator('.node-kind.count')).toHaveText(/×\d+/);
+      await panel.locator('components-tab input.tree-search').fill('sort:updates');
+      const rows = panel.locator('[role=tree][aria-label=Components] [role=treeitem]');
+      await expect(rows.first().locator('.node-name')).toHaveText('counter');
+      await expect(rows.first()).toHaveAttribute('aria-level', '1');
+      await expect(panel.getByText(/No components match/)).toHaveCount(0);
+      await app.close();
+      await panel.close();
+    });
+
     // MEASURE=1: 500 counter clicks with Track updates on, each followed by its flash frame; median of 7
     test(`measure the update-flash cost on ${fixture.name}`, async ({ context }) => {
       test.skip(!process.env.MEASURE, 'measurement only');
