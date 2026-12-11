@@ -17,6 +17,8 @@ const flashesAfterSettledClick = async (app: Page) => {
 async function pressAltU(port: string): Promise<Cdp> {
   const panel = await showPanel(port, 'Aurelia', '/panel.html');
   await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au && !!document.querySelector('[role=tab]')`), { timeout: 10000 }).toBe(true);
+  // The live region is shared, so a Store announcement can replace ours before a poll reads it
+  await panel.eval(`(window.__said = [], new MutationObserver(() => window.__said.push(document.querySelector('[role=status]').textContent.trim())).observe(document.querySelector('[role=status]'), { childList: true, characterData: true, subtree: true }), true)`);
   await panel.eval(`(document.querySelector('[role=tab]').focus(), true)`);
   await realKey(panel, 'KeyU', 'u');
   return panel;
@@ -123,7 +125,7 @@ test.describe('Update highlighting in real DevTools', () => {
 
     const again = await pressAltU(port);
     await expect.poll(() => again.eval<string | null>(`localStorage.getItem('au-devtools.updateHighlight')`)).toBe('false');
-    await expect.poll(() => again.eval<string>(`document.querySelector('[role=status]')?.textContent.trim() ?? ''`)).toBe('Track updates off');
+    await expect.poll(() => again.eval<string[]>(`window.__said`)).toContain('Track updates off');
     again.close();
     await expect.poll(() => flashesAfterSettledClick(app), { timeout: 10000 }).toEqual([]);
   });
