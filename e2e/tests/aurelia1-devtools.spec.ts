@@ -672,8 +672,8 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const panel = await openPanel(port);
     await expect.poll(() => panel.eval<boolean>(`!!${ROW('user-detail')}`), { timeout: 10000 }).toBe(true);
     await selectRow(panel, 'user-detail');
-    await expand(panel, PANEL_INSPECTOR, 'Route');
-    await expect.poll(() => sectionText(panel, PANEL_INSPECTOR, 'Route'), { timeout: 10000 }).toContain('/users/1');
+    // one click right after the selection was lost once in three runs, so expand until the section reads
+    await expect.poll(async () => (await expand(panel, PANEL_INSPECTOR, 'Route'), sectionText(panel, PANEL_INSPECTOR, 'Route')), { timeout: 10000 }).toContain('/users/1');
     expect(await sectionText(panel, PANEL_INSPECTOR, 'Route')).toContain('id: 1');
 
     const show = `document.querySelector(${js(`${PANEL_INSPECTOR} button[aria-label="Show /users/1 in Router"]`)})`;
