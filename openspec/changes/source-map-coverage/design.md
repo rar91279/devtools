@@ -45,3 +45,4 @@ The single values spread from 43 to 106 ms in every run, so the final medians ar
 - Stack frames of a thrown inline script carry the page URL and the line in the HTML, as expected; the e2e throws from a timer so the frame is the inline function.
 - The fixture's originals (`src/indexed/*.js`, `src/inline/inline-helper.js`) are turned into `public/indexed/*` and the inline block of `index.html` by `scripts/source-maps.ts`.
 - Aurelia 1: no e2e; the locator is version-free and the v1 fixture's webpack build has no index map, header or inline map to test.
+- Senior Engineer review (self-review): no should-fix findings. Noted, not changed: the inline block scan is a regex, so a `</script>` inside a JavaScript string of an inline block ends the block early (the browser does the same); a block without a map names the page URL in "No source map for …".

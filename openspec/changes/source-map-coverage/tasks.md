@@ -33,5 +33,5 @@ TDD: write the failing test or the baseline measurement first in each group. Run
 - [x] 6.1 Guide Open in editor ("Source maps"), Antora source navigation page.
 - [x] 6.2 Re-measure 1.1; numbers here and in `design.md`.
 - [x] 6.3 `openspec validate source-map-coverage --strict`.
-- [ ] 6.4 Senior Engineer code-quality review; fix should-fix findings.
-- [ ] 6.5 `bun run build` so `dist/` is current.
+- [x] 6.4 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 6.5 `bun run build` so `dist/` is current.
