@@ -124,7 +124,16 @@ test.describe('Built page hook in real DevTools', () => {
         await toggle('profiler');
         const profiler = await sevenClicks();
         await toggle('profiler');
-        console.log(`${fixture.name} 500 clicks median idle ${median(idle).toFixed(1)} ${round(idle)}, Timeline ${median(timeline).toFixed(1)} ${round(timeline)}, Profiler ${median(profiler).toFixed(1)} ${round(profiler)} ms`);
+        const setting = (name: string, on: boolean) => panel.eval(`(document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel.applySetting(${JSON.stringify(name)}, ${on}), true)`);
+        await setting('performanceTrack', true);
+        await toggle('profiler');
+        const track = await sevenClicks();
+        await toggle('profiler');
+        await setting('performanceTrack', false);
+        await setting('updateHighlight', true);
+        const updates = await sevenClicks();
+        await setting('updateHighlight', false);
+        console.log(`${fixture.name} 500 clicks median idle ${median(idle).toFixed(1)} ${round(idle)}, Timeline ${median(timeline).toFixed(1)} ${round(timeline)}, Profiler ${median(profiler).toFixed(1)} ${round(profiler)}, Profiler and track ${median(track).toFixed(1)} ${round(track)}, Track updates ${median(updates).toFixed(1)} ${round(updates)} ms`);
         const reloads: number[] = [];
         for (let i = 0; i < 5; i++) reloads.push(await reloadAndProfile(panel));
         console.log(`${fixture.name} Reload and profile to first activity median ${median(reloads).toFixed(0)} ms ${round(reloads)}`);
