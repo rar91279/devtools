@@ -9,11 +9,11 @@ TDD: write the failing test first in each group. Run the touched spec files with
 
 ## 2. E2E
 
-- [ ] 2.1 "Validation follows typing" on the v2 fixture's forms page.
+- [x] 2.1 "Validation follows typing" on the v2 fixture's forms page.
 
 ## 3. Docs and close
 
-- [ ] 3.1 Guide Plugins ("Inspector sections"), Antora plugins page.
-- [ ] 3.2 `openspec validate plugin-section-refresh --strict`.
+- [x] 3.1 Guide Plugins ("Inspector sections"), Antora plugins page.
+- [x] 3.2 `openspec validate plugin-section-refresh --strict`.
 - [ ] 3.3 Senior Engineer code-quality review; fix should-fix findings.
 - [ ] 3.4 `bun run build` so `dist/` is current.

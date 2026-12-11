@@ -18,4 +18,11 @@ Not a recording path. Count of `getPluginSections` requests during 50 pushes in 
 
 ## Results
 
+- 50 pushes over 5 s with one section expanded: 10 `getPluginSections` requests (one per 500 ms window), unit test "pulls at most 10 times for 50 pushes in 5 s".
+- Real DevTools e2e: after Validate now (Errors 1), typing a name and leaving the field brings Errors to 0 with the section still open; the same test fails on the code before this change.
+- No hook, pre-hook or permission change; prehook.js stays at 3753 bytes.
+
 ## Findings
+
+- The e2e sits in the real-DevTools spec (tests/plugins-devtools.spec.ts): the bridged panel stubs `watchComponent`, so it receives no property pushes.
+- Validation re-runs on focusout, so the e2e leaves the field after typing; the push from typing schedules the pull, which reads the result 500 ms later.

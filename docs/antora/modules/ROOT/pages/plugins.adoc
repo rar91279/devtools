@@ -3,7 +3,7 @@
 
 Aurelia plugins and the app itself can add their own state to the inspector and to a *Plugins* tab, on Aurelia 1 and 2.
 The tab appears, last in the tab list, once a plugin has registered a panel.
-Plugin functions run only when you look: when the Plugins tab is shown, on *Refresh plugin data*, when you expand a plugin section and after an action.
+Plugin functions run only when you look: when the Plugins tab is shown, on *Refresh plugin data*, when you expand a plugin section, while an expanded section's component changes and after an action.
 
 .The i18n panel on a page that registers @aurelia/i18n
 image::plugins.png[Plugins tab with the plugin panel list and the i18n panel showing the current locale and Change locale]
@@ -27,6 +27,7 @@ On the Aurelia 1 fixture, *Turn on plugins (i18n, validation, dialog and the V1 
 
 Plugins with an inspector part get a section after the built-in ones, in the panel and in the Elements pane.
 It has a `plugin` badge, starts collapsed and remembers whether it is open.
+An open section follows the component: when its properties change (for example while you type into a validated field), the section reloads, at most twice a second.
 A failed action shows "Action failed: <message>".
 
 == Built-in views

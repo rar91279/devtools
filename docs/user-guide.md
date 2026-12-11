@@ -1781,7 +1781,8 @@ inspector and to a **Plugins** tab (Aurelia 1 and 2). The tab appears, last in
 the tab list, once a plugin has registered a panel. Plugin
 functions run only when you look: when the Plugins tab is shown, when you
 press **Refresh plugin data** (the Refresh button), when you expand a
-plugin section and after an action.
+plugin section, while an expanded section's component changes and after an
+action.
 
 - The **Plugins** tab lists the panels in the "Plugin panels" list (built-in
   ones say `built-in`) and shows the selected panel: rows, tables and the
@@ -1790,8 +1791,10 @@ plugin section and after an action.
   ends with "Some content was left out (limit reached)."
 - Plugins with an inspector part get a section after the built-in ones in
   the inspector, in the panel and in the Elements pane. It has a `plugin`
-  badge, starts collapsed and remembers whether it is open. A failed action
-  shows "Action failed: <message>".
+  badge, starts collapsed and remembers whether it is open. An open section
+  follows the component: when its properties change (for example while you
+  type into a validated field), the section reloads, at most twice a second.
+  A failed action shows "Action failed: <message>".
 - A page without plugin panels has no Plugins tab. To add one, register a
   plugin as shown in the [Plugin API](#plugin-api-experimental) section below.
   After a reload the tab follows the new page.

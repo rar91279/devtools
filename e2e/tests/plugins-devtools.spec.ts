@@ -79,7 +79,7 @@ test.describe('Plugins tab in real DevTools', () => {
     panel.close();
   });
 
-  test('shows the Validation section for the forms page and hides the tab after turning plugins off', async () => {
+  test('shows the Validation section for the forms page, follows typing and hides the tab after turning plugins off', async () => {
     const app = await turnOn(context);
     await app.locator('.plugins-forms').click();
     await expect(app).toHaveURL(/\/forms\?plugins=?$/);
@@ -96,6 +96,11 @@ test.describe('Plugins tab in real DevTools', () => {
     await expect.poll(() => rowValue(panel, section, 'Errors')).toBe('0');
     await clickButton(panel, section, 'Validate now');
     await expect.poll(() => rowValue(panel, section, 'Errors')).toBe('1');
+
+    await app.locator('.forms-name').fill('Ann');
+    await app.locator('.forms-name').blur();
+    await expect.poll(() => rowValue(panel, section, 'Errors'), { timeout: 5000 }).toBe('0');
+    expect(await panel.eval<string>(`${header}.getAttribute('aria-expanded')`)).toBe('true');
 
     await app.getByRole('link', { name: 'Turn off plugins' }).click();
     await expect(app).toHaveURL(HOME);
