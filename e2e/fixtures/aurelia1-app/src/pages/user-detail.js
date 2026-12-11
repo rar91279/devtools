@@ -1,6 +1,7 @@
 export class UserDetail {
   constructor() {
     this.id = '';
+    this.user = null;
   }
 
   canActivate() {
@@ -14,6 +15,7 @@ export class UserDetail {
     return fetch(`/api/users/${this.id}`)
       .then((response) => response.json())
       .then((user) => {
+        this.user = user;
         this.name = user.name;
       });
   }
