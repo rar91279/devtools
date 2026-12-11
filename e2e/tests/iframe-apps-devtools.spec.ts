@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
-import { connect, frontend, launchWithDevTools, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
+import { connect, connectSidebar, frontend, launchWithDevTools, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
 
 // Aurelia apps inside iframes in real DevTools: inspectedWindow.eval with frameURL only exists there.
 // frames.html (v2 fixture) has no app of its own, a same-origin iframe (4173) and a cross-origin one (4174); frames-v1.html embeds the v1 fixture (4175).
@@ -115,6 +115,46 @@ test.describe('Aurelia apps in iframes in real DevTools', () => {
     await expect.poll(sidebarFrame, { timeout: 15000 }).toBe(CROSS);
     await expect.poll(shown).toBe('counter');
     await expect.poll(() => hookInstalled(app, CROSS)).toBe(true);
+    sidebar.close();
+    devtools.close();
+    panel.close();
+  });
+
+  for (const [path, url, top] of [['frames.html', CROSS, 'localhost:4174'], ['frames-v1.html', 'http://localhost:4175/', 'localhost:4175']]) {
+    test(`lists a cross-origin iframe app that moved with pushState by its current path, inspectable (${path})`, async () => {
+      const app = await openFrames(context, path, [url]);
+      await app.frame({ url })!.evaluate(() => history.pushState({}, '', '/moved'));
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await expect.poll(() => panel.eval<string[]>(FRAME_OPTIONS), { timeout: 15000 }).toContain(`${top}/moved`);
+      expect(await panel.eval<string[]>(FRAME_OPTIONS)).not.toContain(`${top}/ (cannot inspect)`);
+      await chooseFrame(panel, `${top}/moved`);
+      await selectRow(panel, 'counter');
+      panel.close();
+    });
+  }
+
+  test('Open in Aurelia panel in the Elements pane switches the panel to the iframe of the component', async () => {
+    const app = await openFrames(context, 'frames.html', [SAME]);
+    await app.frame({ url: SAME })!.evaluate(() => history.pushState({}, '', '/moved'));
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<string[]>(FRAME_OPTIONS), { timeout: 15000 }).toContain('localhost:4173/moved');
+    expect(await panel.eval<string>(`document.querySelector('.frame-select').selectedOptions[0].textContent.trim()`)).toBe('Top frame (no Aurelia)');
+    await panel.eval(`new Promise((r) => chrome.devtools.inspectedWindow.eval("inspect(document.querySelector('user-card'))", { frameURL: ${js(SAME)} }, () => r(true)))`);
+    const devtools = await frontend(port);
+    await expect.poll(() => devtools.eval<number>(`(async () => {
+      const Elements = await import('./panels/elements/elements.js');
+      const pane = Elements.ElementsPanel.ElementsPanel.instance().sidebarPaneView.tabbedPane();
+      const builtIn = ['styles', 'computed', 'elements.layout', 'elements.event-listeners', 'elements.dom-breakpoints', 'elements.dom-properties', 'accessibility.view'];
+      const ids = pane.tabIds().filter((id) => !builtIn.includes(id));
+      if (ids.length) pane.selectTab(ids[0]);
+      return ids.length;
+    })()`), { timeout: 10000 }).toBe(1);
+    const sidebar = await connectSidebar(port);
+    await expect.poll(() => sidebar.eval<string>(`document.querySelector('sidebar-app inspector-view .component-name')?.textContent.trim()`), { timeout: 15000 }).toBe('user-card');
+    expect(await sidebar.eval<string | null>(`document.querySelector('sidebar-app').$au['au:resource:custom-element'].viewModel.debugHost.frameURL`)).toBe(SAME);
+    await sidebar.eval(`(document.querySelector('.open-panel-link').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('.frame-select').selectedOptions[0].textContent.trim()`), { timeout: 15000 }).toBe('localhost:4173/moved');
+    await expect.poll(() => panel.eval<string>(`${ROW('user-card')}?.getAttribute('aria-selected')`), { timeout: 15000 }).toBe('true');
     sidebar.close();
     devtools.close();
     panel.close();
