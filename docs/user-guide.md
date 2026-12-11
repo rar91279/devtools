@@ -490,7 +490,10 @@ An open row has three groups:
   of users`) and continues into its rendered views, one step in: for app's
   `users`, `user-card · name` with "in each of 2 items". Identical bindings are
   grouped ("in each of 4 items"), and at most 200 views are read; the rest show
-  as "and 37 more".
+  as "and 37 more". A `repeat`, `with` or `if` whose own binding does not
+  read the value is listed too when a binding in its views reads it: for
+  `<p if.bind="open">${user.name}</p>`, `user` goes to `if · open` and,
+  one step in, `p · text`.
 
 A "<component> · <property>" hop is a button: it selects that component and
 opens and focuses its row for the property ("Showing <property> of
@@ -2375,9 +2378,8 @@ supported" and "The Router tab reads @aurelia/router. Components, Timeline and t
 - The Store tab does not remember the selected store between sessions.
 - Log changes to console and Pause when it changes work only on properties that already have an observer; the
   extension never creates one.
-- The Reactivity section follows a `repeat`, `with` or `if` view downstream
-  only when the controller's own binding reads the value, and a getter's reads
-  as of its last run. A plain attribute value (`label="Main Counter"`)
+- The Reactivity section shows a getter's reads as of its last run. A plain
+  attribute value (`label="Main Counter"`)
   creates no binding, so it reads "not bound".
 - The Performance panel track misses the first app activation of a "Reload
   and record".

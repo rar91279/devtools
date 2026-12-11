@@ -300,6 +300,7 @@ The note names the item by its position: "item 2 of 4, key "admin"" for a Map, "
 *Goes to*:: The bindings in this component's template that read the value: a child component as "<child> · <property>" with its mode and what reacts there ("reacts: countChanged()" or "reacts: none"), or an element as "<element> · <target>" (for example `span · text`), or "none".
 A binding into `repeat`, `with` or `if` shows as plain text (`repeat · user of users`) and continues into its rendered views, one step in: for app's `users`, `user-card · name` with "in each of 2 items".
 Identical bindings are grouped ("in each of 4 items"), and at most 200 views are read; the rest show as "and 37 more".
+A `repeat`, `with` or `if` whose own binding does not read the value is listed too when a binding in its views reads it: for `<p if.bind="open">${user.name}</p>`, `user` goes to `if · open` and, one step in, `p · text`.
 
 A "<component> · <property>" hop is a button: it selects that component and opens and focuses its row for the property ("Showing <property> of <component>" is announced).
 In the Elements pane it opens the Aurelia panel at that component.
@@ -310,7 +311,7 @@ The section shows the state as of the last change and reloads shortly after a pr
 A component with nothing bound or observed says "This component has no bound or observed properties."
 
 .Limits
-* A `repeat`, `with` or `if` view is followed downstream only when the controller's own binding reads the value; `au-slot` projections and `au-compose` end the chain.
+* `au-slot` projections and `au-compose` end the chain downstream.
 * Getters that nothing has observed yet are not listed (Computed still shows them).
 * A plain attribute value (`label="Main Counter"`) creates no binding, so it reads "not bound".
 * Aurelia 1 shows modes, Comes from, Goes to, `xxxChanged()` and `propertyChanged()`, and getters only through `@computedFrom`, with the note "@watch and getter dependencies need Aurelia 2."
