@@ -457,6 +457,23 @@ Both work on Aurelia 1 and 2.
 While the page is paused, DevTools shows Sources.
 The Aurelia panel keeps its content without an error, and after you resume it shows the values written during the pause within a few seconds.
 
+== Sources panel
+
+The Sources panel has an *Aurelia* tab next to Scope and Watch.
+It shows the component you last selected in the Aurelia panel or the Elements pane, in the same compact inspector as the Elements pane.
+Before you select one, it says "Shows the component last selected in the Aurelia panel or the Elements pane."
+
+.Paused in `increment()`: the Aurelia tab shows the app at the pause
+image::sources-pane.png[Sources paused at this.counter++ in app.ts; the Aurelia tab next to Scope and Watch shows app with its console reference, Elements, Sources and Editor]
+
+The tab reads the component when it is shown, when you press *Refresh*, and each time the page pauses.
+So while the page is paused at a breakpoint, it shows the values at the pause, for example the count before `counter++` runs.
+Live updates wait until you resume.
+
+The tab does not edit or force values: under its toolbar it says "Edit values in the Aurelia panel or the Elements pane."
+Reveal in Elements, Open in Sources, Open in editor and the watches work as in the other two places.
+It works the same on Aurelia 1 and 2.
+
 == Highlight, picker and reveal
 
 Hover highlight:: When *Highlight on hover* is on (Settings or kbd:[Alt+H]), hovering or focusing a component anywhere in the UI (tree rows, breadcrumb, Elements-pane search results, Timeline rows) draws a box over it in the page. Pointing at an inspector row whose value is an element boxes that element.

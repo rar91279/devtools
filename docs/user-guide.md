@@ -724,6 +724,23 @@ Manual checks, once per release in real Chrome (for maintainers):
 - [ ] Light and dark themes: the active toggle colour (`--accent`) is readable
   on a plain and on a selected row.
 
+### Sources panel
+
+The Sources panel has an **Aurelia** tab next to Scope and Watch. It shows the
+component you last selected in the Aurelia panel or the Elements pane, in the
+same compact inspector as the Elements pane. Before you select one, it says
+"Shows the component last selected in the Aurelia panel or the Elements pane."
+
+The tab reads the component when it is shown, when you press **Refresh**, and
+each time the page pauses. So while the page is paused at a breakpoint, it
+shows the values at the pause, for example the count before `counter++` runs.
+Live updates wait until you resume.
+
+The tab does not edit or force values: under its toolbar it says "Edit values
+in the Aurelia panel or the Elements pane." Reveal in Elements, Open in
+Sources, Open in editor and the watches work as in the other two places. It
+works the same on Aurelia 1 and 2.
+
 ### Console references
 
 The page keeps the view-models of the last five components you selected, in

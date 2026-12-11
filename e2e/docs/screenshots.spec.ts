@@ -5,7 +5,7 @@ import { test as extensionTest, expect } from '../helpers/extension-fixture';
 import { test as plainTest } from '@playwright/test';
 import { clickInPage, openBridgedPanel } from '../helpers/panel-bridge';
 import { injectHook, waitForAureliaDetection } from '../helpers/extension-utils';
-import { type Cdp, connectSidebar, frontend, inspectInElements, launchWithDevTools, showPanel } from '../helpers/devtools-cdp';
+import { type Cdp, connect, connectSidebar, frontend, inspectInElements, launchWithDevTools, showPanel, targets } from '../helpers/devtools-cdp';
 
 // Writes the screenshots of the Antora user docs (docs/antora/modules/ROOT/images); see e2e/docs/playwright.config.ts.
 
@@ -665,6 +665,47 @@ plainTest.describe('docs screenshots (real DevTools)', () => {
       await app.goto(`${baseURL}/`);
       const devtools = await elementsPaneScene(port);
       await devtoolsShot(devtools, 'elements-pane');
+      devtools.close();
+    } finally {
+      await context.close();
+    }
+  });
+
+  plainTest('sources pane', async ({ baseURL }) => {
+    const { context, port } = await launchWithDevTools();
+    try {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(`${baseURL}/`);
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      const row = `document.querySelector('#panel-components [role=treeitem] .node-name')`;
+      await expect.poll(() => panel.eval<boolean>(`!!${row}`), { timeout: 15000 }).toBe(true);
+      await panel.eval(`(${row}.click(), true)`);
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components inspector-view .component-name')?.textContent.trim()`)).toBeTruthy();
+      panel.close();
+      // Paused in the app's increment() through the test's own connection to the page
+      const target = (await targets(port)).find((t) => t.url.startsWith(baseURL!));
+      const page = await connect(target!.webSocketDebuggerUrl);
+      await page.send('Debugger.enable');
+      const increment = `[...document.querySelectorAll('*')].map((el) => el.$au?.['au:resource:custom-element']?.viewModel).find((vm) => vm && typeof vm.increment === 'function' && 'counter' in vm).increment`;
+      const { result } = await page.send('Runtime.evaluate', { expression: increment });
+      await page.send('Debugger.setBreakpointOnFunctionCall', { objectId: result.result.objectId });
+      const paused = new Promise((resolve) => page.on('Debugger.paused', resolve));
+      void page.send('Runtime.evaluate', { expression: `document.querySelector('.increment-btn').click()` });
+      await paused;
+      const devtools = await frontend(port);
+      // Wide enough that Sources keeps its sidebar beside the editor
+      await devtools.send('Emulation.setDeviceMetricsOverride', { width: 1100, height: 700, deviceScaleFactor: 1, mobile: false });
+      await expect.poll(() => devtools.eval<boolean>(`(async () => {
+        await (await import('./ui/legacy/legacy.js')).InspectorView.InspectorView.instance().showPanel('sources');
+        const tabs = (await import('./panels/sources/sources.js')).SourcesPanel.SourcesPanel.instance().extensionSidebarPanesContainer?.tabbedPane?.();
+        if (!tabs?.tabIds().includes('aurelia')) return false;
+        tabs.selectTab('aurelia');
+        return true;
+      })()`), { timeout: 10000 }).toBe(true);
+      await expect.poll(async () => !!(await targets(port)).find((t) => t.url.endsWith('/sources.html'))).toBe(true);
+      await devtoolsShot(devtools, 'sources-pane');
+      await page.send('Debugger.resume');
+      page.close();
       devtools.close();
     } finally {
       await context.close();
