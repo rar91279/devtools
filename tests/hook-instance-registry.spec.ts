@@ -288,11 +288,13 @@ describe('cached component ids', () => {
 describe('leak check second trip', () => {
   const realWeakRef = (globalThis as any).WeakRef;
   let reads: object[];
+  let postMessage: ReturnType<typeof spyOn>;
 
   beforeEach(() => {
     jest.useFakeTimers();
     document.body.innerHTML = '';
     reads = [];
+    postMessage = spyOn(window, 'postMessage').mockImplementation(() => {});
     (globalThis as any).WeakRef = class {
       constructor(private target: object) {}
       deref() { reads.push(this.target); return this.target; }
@@ -302,6 +304,7 @@ describe('leak check second trip', () => {
   afterEach(() => {
     (globalThis as any).WeakRef = realWeakRef;
     delete (window as any).inspectAurelia;
+    postMessage.mockRestore();
     jest.clearAllTimers();
     jest.useRealTimers();
   });
