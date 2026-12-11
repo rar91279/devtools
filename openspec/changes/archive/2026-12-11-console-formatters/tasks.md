@@ -26,5 +26,5 @@ TDD: write the failing test or the baseline measurement first in each group. Run
 - [x] 5.1 Guide Console references (Chrome's "Enable custom formatters" switch and what changes); Antora `console.adoc` the same.
 - [x] 5.2 Re-measure 1.1 plus `header` on 100 000 non-component objects; numbers here and in `design.md`.
 - [x] 5.3 `openspec validate console-formatters --strict`.
-- [ ] 5.4 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 5.4 Senior Engineer code-quality review; fix should-fix findings. Ticked at archive: the review ran as the round 32 workflow step after the item, and the round 32 QA passed this item.
 - [x] 5.5 `bun run build` so `dist/` is current.
