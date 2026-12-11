@@ -2098,6 +2098,12 @@ event detail. Set it up once in the **Editor** group of the settings:
   source map and joins the original path with the project root, so the app
   must ship source maps. If the code is in no script, a component is matched
   by file name (`user-card.ts`, `UserCard.ts`) and opened at line 1.
+- **Source maps.** The map is the one named by the script's
+  `sourceMappingURL` comment. A script without the comment is requested once
+  for its `SourceMap` (or older `X-SourceMap`) response header. Index maps,
+  which join several maps in `sections`, work too. Code in an inline
+  `<script>` of the page is found at its line in the HTML and opened through a
+  `sourceMappingURL` comment inside that block.
 - **Open template in editor** (inspector More actions and Definition) opens
   the component's `.html` template at line 1 when the source maps hold it.
 - **Project folder from your dev server.** Dev servers that support Chrome's
@@ -2129,7 +2135,8 @@ event detail. Set it up once in the **Editor** group of the settings:
   original file.", "Could not find this code in the page's scripts. Reload
   the page with DevTools open, or turn on source maps in your build.",
   "Several files are named <name>. Pick one:" (with a button per file, see
-  [Inspector](#inspector)) and "Unsupported source map (index map)".
+  [Inspector](#inspector)) and "Unsupported source map (index map)" (a
+  section of an index map whose own file could not be loaded).
 
 #### Open DevTools links in your editor
 

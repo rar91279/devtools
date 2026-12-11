@@ -24,4 +24,24 @@ Not a recording path. Open in editor time on the v2 fixture for `user-card` (pan
 
 ## Results
 
+Open in editor for `user-card` on the v2 fixture, real DevTools headless, click to announcement, each of 7 clicks on a fresh page load (`MEASURE=1` case in `e2e/tests/open-in-editor-devtools.spec.ts`):
+
+| | First click (cold page) | Median of 7 |
+| --- | --- | --- |
+| Before (`38f08450`), 3 runs | 122.8, 123.6, 117.5 ms | 60.3, 64.9, 71.4 ms |
+| After, first version, 3 runs | 126.3, 131.2, 131.7 ms | 65.7, 77.8, 90.7 ms |
+| After, HTML searched last and known maps skip the resource list, 3 runs | 121.9, 126.6, 126.2 ms | 65.0, 61.7, 79.8 ms |
+
+The single values spread from 43 to 106 ms in every run, so the final medians are within noise of the baseline. The first version read the page's HTML before the bundle (the document comes first in `getResources`) and asked for the resource list once more per locate; both were removed. No request is made for a script with a `sourceMappingURL` comment (unit test "No request while a comment exists").
+
 ## Findings
+
+- `getResources` in the panel's inspected frame returns the document (`type: 'document'`, the page URL) and `getContent` gives the HTML as served (checked in real DevTools on the v2 fixture). The resource list also holds the extension's own content scripts.
+- The e2e static server (Vite preview) can send a `SourceMap` header: a small `configurePreviewServer` middleware in the fixture's `vite.config.ts` sets it for `/indexed/indexed.js`, so the header case is covered end to end, together with the index map.
+- D3 was built inside the locator rather than in `scripts()`: the hosts only mark the document (`document: true`), and the locator splits its HTML into inline blocks. Both hosts (`devtools.ts` and `sidebar-debug-host.ts`) stay one line each, and `findFunction` finds code in the HTML at its HTML position without offsets.
+- D2: `LocatorDeps` keeps `fetchText` for maps and adds `fetchScript` (`src/shared/editor-link.ts`); the response of one request serves both the text of a script outside the resource list and its header.
+- An index map with an empty `sections` list is now a valid map with no mappings ("Could not find this code …"), not "Unsupported source map (index map)".
+- A section loaded by `url` resolves its sources against the index map, not against the section's own file (a `shortcut:` comment in `source-locator.ts`); tools write both in one folder.
+- Stack frames of a thrown inline script carry the page URL and the line in the HTML, as expected; the e2e throws from a timer so the frame is the inline function.
+- The fixture's originals (`src/indexed/*.js`, `src/inline/inline-helper.js`) are turned into `public/indexed/*` and the inline block of `index.html` by `scripts/source-maps.ts`.
+- Aurelia 1: no e2e; the locator is version-free and the v1 fixture's webpack build has no index map, header or inline map to test.
