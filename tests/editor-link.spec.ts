@@ -129,4 +129,10 @@ describe('fetchScript', () => {
     expect(await fetchScript('http://app.test/app.js')).toEqual({ text: null, sourceMap: null });
     fetch.mockRestore();
   });
+
+  it('gives nothing for an HTML page a single-page-app server sends for an unknown path', async () => {
+    const fetch = answer({ 'Content-Type': 'text/html; charset=utf-8' });
+    expect(await fetchScript('http://app.test/src/components/broken-widget.ts')).toEqual({ text: null, sourceMap: null });
+    fetch.mockRestore();
+  });
 });

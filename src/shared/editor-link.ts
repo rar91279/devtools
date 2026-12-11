@@ -123,7 +123,7 @@ const NOT_FETCHED = { text: null, sourceMap: null };
 
 /** A script's text with the source map its response header names, for scripts without a `sourceMappingURL` comment */
 export const fetchScript = (url: string): Promise<{ text: string | null; sourceMap: string | null }> => fetch(url).then(
-  async (response) => (response.ok ? { text: await response.text(), sourceMap: response.headers.get('SourceMap') ?? response.headers.get('X-SourceMap') } : NOT_FETCHED),
+  async (response) => (response.ok && !response.headers.get('Content-Type')?.includes('text/html') ? { text: await response.text(), sourceMap: response.headers.get('SourceMap') ?? response.headers.get('X-SourceMap') } : NOT_FETCHED),
   () => NOT_FETCHED,
 );
 
