@@ -577,7 +577,7 @@ export interface OpenPanelMessage {
 export interface InspectRequestPayload { componentId: string }
 
 // iframe-apps
-export type FrameSurface = 'panel' | 'sidebar';
+export type FrameSurface = 'panel' | 'sidebar' | 'sources';
 
 /** url null: the top frame */
 export interface InspectedFrame {
@@ -597,6 +597,13 @@ export interface FrameSelectMessage {
 }
 
 export const PANEL_VISIBILITY_EVENT = 'au-devtools:visibility' as const;
+
+// Panel and Elements pane window -> devtools page: each selection
+export const SELECTION_REPORT_EVENT = 'au-devtools:selection' as const;
+export interface SelectionReport { componentId: string; frameUrl: string | null }
+// Devtools page -> Sources pane window: the last selection, kept on the window for a pane that is still starting
+export const LAST_SELECTION_KEY = '__auDevtoolsLastSelection' as const;
+export const LAST_SELECTION_EVENT = 'au-devtools:last-selection' as const;
 
 // Devtools page -> panel window: the request stays on the window, so a panel that is still starting reads it when it attaches
 export const OPEN_REQUEST_KEY = '__auDevtoolsOpenRequest' as const;

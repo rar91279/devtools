@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, mock, spyOn, jest } from 'bun:test';
 import './setup';
 import { importFresh } from './helpers';
-import { OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY } from '@/shared/types';
+import { LAST_SELECTION_EVENT, LAST_SELECTION_KEY, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, SELECTION_REPORT_EVENT } from '@/shared/types';
 
 type Listener = (...args: any[]) => void;
 const event = () => {
@@ -12,6 +12,7 @@ const event = () => {
 function installChrome(panelOverrides: Record<string, unknown> = {}) {
   const panel = { show: mock(), onShown: event(), onHidden: event(), ...panelOverrides };
   const pane = { setPage: mock(), onShown: event(), onHidden: event() };
+  const sourcesPane = { setPage: mock(), onShown: event(), onHidden: event() };
   const onMessage = event();
   const chrome = {
     runtime: { id: 'test', onMessage, onConnect: event(), getURL: (path: string) => path },
@@ -20,6 +21,7 @@ function installChrome(panelOverrides: Record<string, unknown> = {}) {
       panels: {
         create: mock((_title: string, _icon: string, _page: string, callback: (p: unknown) => void) => callback(panel)),
         elements: { onSelectionChanged: event(), createSidebarPane: mock((_title: string, callback: (p: unknown) => void) => callback(pane)) },
+        sources: { onSelectionChanged: event(), createSidebarPane: mock((_title: string, callback: (p: unknown) => void) => callback(sourcesPane)) },
       },
       network: { onNavigated: event() },
     },
@@ -30,7 +32,7 @@ function installChrome(panelOverrides: Record<string, unknown> = {}) {
     onMessage.fire(message, sender, (reply: unknown) => (response = reply));
     return response;
   };
-  return { chrome, panel, pane, send };
+  return { chrome, panel, pane, sourcesPane, send };
 }
 
 describe('devtools page: Aurelia panel', () => {
@@ -712,5 +714,96 @@ describe('devtools page: detection after navigation', () => {
     jest.advanceTimersByTime(30000);
     expect(calls.readyState).toBeLessThanOrEqual(41);
     expect(calls.detection).toBe(1);
+  });
+});
+
+describe('devtools page: Sources pane', () => {
+  let original: unknown;
+
+  beforeEach(() => {
+    original = (globalThis as any).chrome;
+  });
+
+  afterEach(() => {
+    (globalThis as any).chrome = original;
+  });
+
+  const surfaceWindow = () => new EventTarget() as unknown as Window & Record<string, unknown>;
+  const report = (win: EventTarget, componentId: string, frameUrl: string | null = null) =>
+    win.dispatchEvent(new CustomEvent(SELECTION_REPORT_EVENT, { detail: { componentId, frameUrl } }));
+
+  it('creates an Aurelia pane in Sources with sources.html', async () => {
+    const { chrome, sourcesPane } = installChrome();
+    await importFresh('@/devtools/devtools');
+    expect(chrome.devtools.panels.sources.createSidebarPane.mock.calls[0][0]).toBe('Aurelia');
+    expect(sourcesPane.setPage).toHaveBeenCalledWith('../sources.html');
+  });
+
+  it('hands the last selection of the panel or the Elements pane to the Sources pane when it shows', async () => {
+    const { panel, pane, sourcesPane } = installChrome();
+    await importFresh('@/devtools/devtools');
+    const panelWindow = surfaceWindow();
+    const paneWindow = surfaceWindow();
+    const sourcesWindow = surfaceWindow();
+    panel.onShown.fire(panelWindow);
+    pane.onShown.fire(paneWindow);
+    report(panelWindow, 'aui-1');
+    report(paneWindow, 'aui-2', 'http://localhost:4173/frame.html');
+
+    let delivered = 0;
+    sourcesWindow.addEventListener(LAST_SELECTION_EVENT, () => delivered++);
+    sourcesPane.onShown.fire(sourcesWindow);
+    expect(sourcesWindow[LAST_SELECTION_KEY]).toEqual({ componentId: 'aui-2', frameUrl: 'http://localhost:4173/frame.html' });
+    expect(delivered).toBe(1);
+
+    report(panelWindow, 'aui-3');
+    sourcesPane.onHidden.fire();
+    sourcesPane.onShown.fire(sourcesWindow);
+    expect(sourcesWindow[LAST_SELECTION_KEY]).toEqual({ componentId: 'aui-3', frameUrl: null });
+    expect(delivered).toBe(2);
+  });
+
+  it('delivers nothing before any selection', async () => {
+    const { sourcesPane } = installChrome();
+    await importFresh('@/devtools/devtools');
+    const sourcesWindow = surfaceWindow();
+    let delivered = 0;
+    sourcesWindow.addEventListener(LAST_SELECTION_EVENT, () => delivered++);
+    sourcesPane.onShown.fire(sourcesWindow);
+    expect(delivered).toBe(0);
+  });
+
+  it('streams while the Sources pane is shown', async () => {
+    const { chrome, sourcesPane } = installChrome();
+    await importFresh('@/devtools/devtools');
+    const sourcesWindow = surfaceWindow();
+    const streaming = () => chrome.devtools.inspectedWindow.eval.mock.calls.map((call: unknown[]) => String(call[0]).match(/setStreaming\((true|false)\)/)?.[1]).filter(Boolean);
+    sourcesPane.onShown.fire(sourcesWindow);
+    sourcesPane.onHidden.fire();
+    expect(streaming()).toEqual(['true', 'false']);
+  });
+
+  it('reaches the hook through globalThis, so a paused frame local named window cannot shadow it', async () => {
+    const { chrome, sourcesPane } = installChrome();
+    await importFresh('@/devtools/devtools');
+    sourcesPane.onShown.fire(surfaceWindow());
+    const expressions = chrome.devtools.inspectedWindow.eval.mock.calls.map((call: unknown[]) => String(call[0]));
+    expect(expressions.filter((expression: string) => /\bwindow\.__AURELIA_DEVTOOLS_GLOBAL_HOOK__/.test(expression))).toEqual([]);
+  });
+
+  it('forgets the selection when the page navigates', async () => {
+    const { chrome, panel, sourcesPane } = installChrome();
+    let origin = 1;
+    chrome.devtools.inspectedWindow.eval.mockImplementation((expression: string, callback?: (r: unknown) => void) => callback?.(expression === 'performance.timeOrigin' ? origin : undefined));
+    await importFresh('@/devtools/devtools');
+    const panelWindow = surfaceWindow();
+    panel.onShown.fire(panelWindow);
+    report(panelWindow, 'aui-1');
+    origin = 2;
+    chrome.devtools.network.onNavigated.fire('http://x/');
+    await new Promise((r) => setTimeout(r, 0));
+    const sourcesWindow = surfaceWindow();
+    sourcesPane.onShown.fire(sourcesWindow);
+    expect(sourcesWindow[LAST_SELECTION_KEY]).toBeUndefined();
   });
 });

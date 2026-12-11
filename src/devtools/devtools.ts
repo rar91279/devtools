@@ -1,4 +1,4 @@
-import type { DEVTOOLS_PAGE_PORT_PREFIX, FrameSelectMessage, FrameSurface, InspectRequestPayload, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, RuntimeHookBatch } from '../shared/types';
+import type { DEVTOOLS_PAGE_PORT_PREFIX, FrameSelectMessage, FrameSurface, InspectRequestPayload, LAST_SELECTION_EVENT, LAST_SELECTION_KEY, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, RuntimeHookBatch, SELECTION_REPORT_EVENT, SelectionReport } from '../shared/types';
 import type { PREF_PERFORMANCE_TRACK, PREF_RECORD_ORIGINS, PREF_UPDATE_HIGHLIGHT } from '../sidebar/preferences';
 import { PREF_EDITOR, readPref } from '../sidebar/preferences';
 import { DEFAULT_EDITOR, fetchScript, fetchText, parseEditorPrefs } from '../shared/editor-link';
@@ -11,6 +11,9 @@ const VISIBILITY_EVENT: typeof PANEL_VISIBILITY_EVENT = 'au-devtools:visibility'
 const PORT_PREFIX: typeof DEVTOOLS_PAGE_PORT_PREFIX = 'au-devtools-page:';
 const OPEN_KEY: typeof OPEN_REQUEST_KEY = '__auDevtoolsOpenRequest';
 const OPEN_EVENT: typeof OPEN_REQUEST_EVENT = 'au-devtools:open-request';
+const REPORT_EVENT: typeof SELECTION_REPORT_EVENT = 'au-devtools:selection';
+const SELECTION_KEY: typeof LAST_SELECTION_KEY = '__auDevtoolsLastSelection';
+const SELECTION_EVENT: typeof LAST_SELECTION_EVENT = 'au-devtools:last-selection';
 const PERFORMANCE_TRACK_PREF: typeof PREF_PERFORMANCE_TRACK = 'au-devtools.performanceTrack';
 const UPDATE_HIGHLIGHT_PREF: typeof PREF_UPDATE_HIGHLIGHT = 'au-devtools.updateHighlight';
 const RECORD_ORIGINS_PREF: typeof PREF_RECORD_ORIGINS = 'au-devtools.recordOrigins';
@@ -32,10 +35,11 @@ function readFlag(key: string): boolean {
 
 // null is the top frame; each surface inspects one frame, and the hook streams and follows the settings in the frames shown surfaces inspect
 type Frame = string | null;
-const surfaceFrames: Record<FrameSurface, Frame> = { panel: null, sidebar: null };
+const surfaceFrames: Record<FrameSurface, Frame> = { panel: null, sidebar: null, sources: null };
 
 function activeFrames(): Frame[] {
-  const shown = (['panel', 'sidebar'] as const).filter((surface) => (surface === 'panel' ? panelWindow : sidebarWindow));
+  const windows: Record<FrameSurface, Window | null> = { panel: panelWindow, sidebar: sidebarWindow, sources: sourcesWindow };
+  const shown = (['panel', 'sidebar', 'sources'] as const).filter((surface) => windows[surface]);
   return shown.length ? [...new Set(shown.map((surface) => surfaceFrames[surface]))] : [null];
 }
 
@@ -46,7 +50,7 @@ function evalIn<T>(frame: Frame, expression: string, callback: (result: T) => vo
 
 const hookCall = (method: string, arg: unknown) => `(function() {
     try {
-      const hook = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+      const hook = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
       if (hook && typeof hook.${method} === 'function') hook.${method}(${JSON.stringify(arg)});
     } catch (e) {}
   })()`;
@@ -81,8 +85,10 @@ let sidebarCreated = false;
 let aureliaPanel: chrome.devtools.panels.ExtensionPanel | null = null;
 let panelWindow: Window | null = null;
 let sidebarWindow: Window | null = null;
+let sourcesWindow: Window | null = null;
 let panelVisible = false;
 let sidebarVisible = false;
+let sourcesVisible = false;
 let streaming = false;
 
 // One owner for both visibilities: the hook has a single streaming flag, so it gets the OR of panel and sidebar
@@ -91,7 +97,7 @@ function evalStreaming(on: boolean, frames = activeFrames()) {
 }
 
 function syncStreaming() {
-  const on = panelVisible || sidebarVisible;
+  const on = panelVisible || sidebarVisible || sourcesVisible;
   if (on === streaming) return;
   streaming = on;
   evalStreaming(on);
@@ -100,7 +106,7 @@ function syncStreaming() {
 const optOutCheckExpression = `
   (function() {
     try {
-      const w = window;
+      const w = globalThis;
       const doc = w.document;
       const meta = doc && doc.querySelector('meta[name="aurelia-devtools"]');
       const metaContent = (meta && meta.getAttribute('content') || '').toLowerCase();
@@ -125,7 +131,8 @@ const optOutCheckExpression = `
   })()
 `;
 
-const HOOK_PRESENCE_CHECK = `!!(window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ && window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.__au_devtools_installed__)`;
+// globalThis, not window: while the page is paused, evals run in the paused call frame, where a local named window shadows the global
+const HOOK_PRESENCE_CHECK = `!!(globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ && globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.__au_devtools_installed__)`;
 
 let hookSourcePromise: Promise<string> | null = null;
 // Frames with an install in flight, and who waits for it
@@ -192,7 +199,7 @@ chrome.runtime.onMessage.addListener((message: Partial<FrameSelectMessage>, _sen
 function initializeDetectionState() {
   chrome.devtools.inspectedWindow.eval(`
     if (!(${optOutCheckExpression})) {
-      window.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'checking';
+      globalThis.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'checking';
     }
   `);
   installHooksIfAllowed();
@@ -226,6 +233,7 @@ function createElementsSidebar() {
         pane.onShown.addListener((win: Window) => {
           sidebarWindow = win;
           sidebarVisible = true;
+          win.addEventListener(REPORT_EVENT, keepSelection);
           installHooksIfAllowed();
           dispatchPanelVisibility(win, true);
           syncStreaming();
@@ -242,7 +250,7 @@ function createElementsSidebar() {
         if (!elementsSidebarPane) return;
         const expr = `(() => {
           try {
-            const hook = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+            const hook = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
             if (!hook) {
               return { status: 'no-hook', message: 'Aurelia DevTools hook not available' };
             }
@@ -315,8 +323,8 @@ function createElementsSidebar() {
 // Update detection state when version is detected
 function updateDetectionState(version) {
   chrome.devtools.inspectedWindow.eval(`
-    window.__AURELIA_DEVTOOLS_DETECTED_VERSION__ = ${version};
-    window.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'detected';
+    globalThis.__AURELIA_DEVTOOLS_DETECTED_VERSION__ = ${version};
+    globalThis.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'detected';
   `);
 }
 
@@ -339,9 +347,9 @@ const DETECTION_EXPRESSION = `
       return { status: 'disabled', version: null };
     }
 
-    const preHookVersion = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ && window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.version;
-    if (preHookVersion || window.__AURELIA_DEVTOOLS_DETECTED_VERSION__) {
-      return { status: 'detected', version: preHookVersion || window.__AURELIA_DEVTOOLS_DETECTED_VERSION__ };
+    const preHookVersion = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ && globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.version;
+    if (preHookVersion || globalThis.__AURELIA_DEVTOOLS_DETECTED_VERSION__) {
+      return { status: 'detected', version: preHookVersion || globalThis.__AURELIA_DEVTOOLS_DETECTED_VERSION__ };
     }
 
     // Try to detect Aurelia directly
@@ -377,12 +385,12 @@ const DETECTION_EXPRESSION = `
     }
 
     if (version) {
-      window.__AURELIA_DEVTOOLS_DETECTED_VERSION__ = version;
-      window.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'detected';
+      globalThis.__AURELIA_DEVTOOLS_DETECTED_VERSION__ = version;
+      globalThis.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'detected';
       return { status: 'detected', version };
     }
 
-    window.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'not-found';
+    globalThis.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'not-found';
     return { status: 'not-found', version: null };
   })();
 `;
@@ -396,7 +404,7 @@ function runDetection() {
       updateDetectionState(result.version);
     } else if (sidebarCreated && result.status === 'not-found') {
       chrome.devtools.inspectedWindow.eval(`
-        window.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'not-found';
+        globalThis.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'not-found';
       `);
     }
   });
@@ -439,6 +447,8 @@ chrome.devtools.network.onNavigated.addListener(() => readTimeOrigin((changed) =
   if (changed) {
     surfaceFrames.panel = null;
     surfaceFrames.sidebar = null;
+    surfaceFrames.sources = null;
+    lastSelection = null;
     workspaceRoots.clear();
     locator.clear();
     installHooksIfAllowed();
@@ -501,6 +511,37 @@ function dispatchPanelVisibility(win: Window, visible: boolean) {
   win.dispatchEvent(new CustomEvent<PanelVisibilityDetail>(VISIBILITY_EVENT, { detail: { visible } }));
 }
 
+// The component last selected in the panel or the Elements pane, for the Sources pane
+let lastSelection: SelectionReport | null = null;
+
+function keepSelection(event: Event) {
+  const detail = (event as CustomEvent<SelectionReport>).detail;
+  if (detail?.componentId) lastSelection = { componentId: detail.componentId, frameUrl: detail.frameUrl ?? null };
+}
+
+function createSourcesPane() {
+  const sources = chrome?.devtools?.panels?.sources as (typeof chrome.devtools.panels.sources & { createSidebarPane?: typeof chrome.devtools.panels.elements.createSidebarPane }) | undefined;
+  if (!sources?.createSidebarPane) return;
+  sources.createSidebarPane('Aurelia', (pane) => {
+    pane.setPage('../sources.html');
+    pane.onShown.addListener((win: Window) => {
+      sourcesWindow = win;
+      sourcesVisible = true;
+      installHooksIfAllowed();
+      dispatchPanelVisibility(win, true);
+      syncStreaming();
+      if (!lastSelection) return;
+      (win as any)[SELECTION_KEY] = lastSelection;
+      win.dispatchEvent(new Event(SELECTION_EVENT));
+    });
+    pane.onHidden.addListener(() => {
+      sourcesVisible = false;
+      if (sourcesWindow) dispatchPanelVisibility(sourcesWindow, false);
+      syncStreaming();
+    });
+  });
+}
+
 function createAureliaPanel() {
   if (!chrome?.devtools?.panels?.create) return;
 
@@ -508,6 +549,7 @@ function createAureliaPanel() {
     aureliaPanel = panel;
     panel.onShown.addListener((win: Window) => {
       panelWindow = win;
+      win.addEventListener(REPORT_EVENT, keepSelection);
       if (pendingOpen) deliverOpen(win, pendingOpen);
       pendingOpen = null;
       panelVisible = true;
@@ -565,4 +607,5 @@ connectLifetimePort();
 initializeDetectionState();
 createElementsSidebar();
 createAureliaPanel();
+createSourcesPane();
 registerLinkHandler();

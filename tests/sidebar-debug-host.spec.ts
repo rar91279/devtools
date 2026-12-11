@@ -47,6 +47,44 @@ describe('SidebarDebugHost', () => {
     });
   });
 
+  describe('Sources pane', () => {
+    const panels = () => (global as any).chrome.devtools.panels;
+
+    afterEach(() => {
+      delete panels().sources;
+    });
+
+    it('calls the listener on each Sources selection until unsubscribed', () => {
+      const changed = ChromeTest.mkEvent();
+      panels().sources = { onSelectionChanged: changed };
+      const listener = mock();
+      const stop = host.onSourcesSelectionChanged(listener);
+      changed._trigger({ url: 'http://localhost:4173/src/app.ts', lineNumber: 98 });
+      stop();
+      changed._trigger({});
+      expect(listener).toHaveBeenCalledTimes(1);
+    });
+
+    it('does nothing without the Sources API', () => {
+      expect(() => host.onSourcesSelectionChanged(mock())()).not.toThrow();
+    });
+
+    it('reaches page globals through globalThis, so a paused frame local named window cannot shadow them', async () => {
+      const expressions: string[] = [];
+      ChromeTest.setEvalImplementation((expression: string, callback: (result: any) => void) => {
+        expressions.push(expression);
+        callback?.(null);
+      });
+      host.attach({ ...consumer, followChromeSelection: false });
+      host.selectComponentByKey('aui-1');
+      await host.getDetectionState();
+      await host.getPropertySnapshot('aui-1');
+      await host.watchComponent('aui-1');
+      expect(expressions.length).toBeGreaterThan(3);
+      expect(expressions.filter((expression) => /window.__AURELIA/.test(expression))).toEqual([]);
+    });
+  });
+
   describe('onThemeChange', () => {
     const panels = () => (global as any).chrome.devtools.panels;
 

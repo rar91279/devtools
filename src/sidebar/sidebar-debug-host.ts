@@ -144,19 +144,19 @@ interface PickerStart {
   streaming: boolean;
 }
 
-const PICKER_START = `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const started = !!(h && typeof h.startPicker === 'function' && h.startPicker()); return { started, streaming: !!h && typeof h.setStreaming === 'function' }; } catch (e) { return { started: false, streaming: false }; } })()`;
+const PICKER_START = `(() => { try { const h = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const started = !!(h && typeof h.startPicker === 'function' && h.startPicker()); return { started, streaming: !!h && typeof h.setStreaming === 'function' }; } catch (e) { return { started: false, streaming: false }; } })()`;
 
 // inspect() is the DevTools Command Line API, available to inspectedWindow.eval
 const inspectVia = (lookup: 'getComponentHost' | 'getComponentType', id: string) =>
-  `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${JSON.stringify(id)}); if (!n) return false; inspect(n); return true; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
+  `(() => { try { const h = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${JSON.stringify(id)}); if (!n) return false; inspect(n); return true; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
 // The page resolves the function; the eval only carries the arguments as JSON
 const inspectSource = (lookup: 'getConnectedAncestor' | 'getValueNode' | 'getRouteSource' | 'getMessagingSource' | 'getLifecycleHookSource' | 'getServiceSource' | 'getResourceSource' | 'getSlotNode' | 'getTimelineTarget' | 'getLeakSource' | 'getMemberSource' | 'getWatchSource', ...args: unknown[]) =>
-  `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${args.map((arg) => String(JSON.stringify(arg))).join(', ')}); if (!n) return false; if (typeof n !== 'function' && !n.nodeType) return n.url ? { site: { url: String(n.url), line: Number(n.line), column: Number(n.column) } } : n.error ? { error: String(n.error) } : false; inspect(n); return true; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
+  `(() => { try { const h = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${args.map((arg) => String(JSON.stringify(arg))).join(', ')}); if (!n) return false; if (typeof n !== 'function' && !n.nodeType) return n.url ? { site: { url: String(n.url), line: Number(n.line), column: Number(n.column) } } : n.error ? { error: String(n.error) } : false; inspect(n); return true; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
 // Same lookups as Open in Sources, but the page returns the function's text (or a known site) instead of calling inspect()
 const sourceTextVia = (lookup: 'getComponentType' | 'getRouteSource' | 'getMessagingSource' | 'getLifecycleHookSource' | 'getServiceSource' | 'getMemberSource' | 'getWatchSource', ...args: unknown[]) =>
-  `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${args.map((arg) => String(JSON.stringify(arg))).join(', ')}); if (!n) return false; if (typeof n === 'function') return { text: Function.prototype.toString.call(n).slice(0, 200000) }; return n.url ? { site: { url: String(n.url), line: Number(n.line), column: Number(n.column) } } : n.error ? { error: String(n.error) } : false; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
+  `(() => { try { const h = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${args.map((arg) => String(JSON.stringify(arg))).join(', ')}); if (!n) return false; if (typeof n === 'function') return { text: Function.prototype.toString.call(n).slice(0, 200000) }; return n.url ? { site: { url: String(n.url), line: Number(n.line), column: Number(n.column) } } : n.error ? { error: String(n.error) } : false; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
 // A root aggregator call carries no containerId at all, so its page code stays what it was
 const childArg = (containerId?: string): string[] => (containerId ? [containerId] : []);
@@ -164,12 +164,12 @@ const classArg = (classIndex?: number): number[] => (classIndex === undefined ? 
 
 // getEventListeners and queryObjects are Command Line API functions, available to inspectedWindow.eval only
 const MEMORY_COUNTS = (measure: boolean) =>
-  `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; if (!h || typeof h.getMemoryCounts !== 'function') return null; if (${measure} && typeof h.measurePageMemory === 'function') h.measurePageMemory(); const l = typeof getEventListeners === 'function' ? { window: getEventListeners(window), document: getEventListeners(document) } : undefined; return h.getMemoryCounts(l); } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
+  `(() => { try { const h = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; if (!h || typeof h.getMemoryCounts !== 'function') return null; if (${measure} && typeof h.measurePageMemory === 'function') h.measurePageMemory(); const l = typeof getEventListeners === 'function' ? { window: getEventListeners(window), document: getEventListeners(document) } : undefined; return h.getMemoryCounts(l); } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
 const LISTENERS = "typeof getEventListeners === 'function' ? { window: getEventListeners(window), document: getEventListeners(document) } : undefined";
-const LEAK_NEXT = `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; if (!h || typeof h.nextLeakCheck !== 'function') return null; return h.nextLeakCheck(${LISTENERS}); } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
+const LEAK_NEXT = `(() => { try { const h = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; if (!h || typeof h.nextLeakCheck !== 'function') return null; return h.nextLeakCheck(${LISTENERS}); } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 // The full garbage collection runs first, so the hook reads its weak references after it
-const LEAK_FINISH = `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; if (!h || typeof h.finishLeakCheck !== 'function') return null; const gc = typeof queryObjects === 'function'; if (gc) queryObjects(function AureliaDevtoolsGc() {}); return h.finishLeakCheck(gc, ${LISTENERS}, typeof $0 === 'undefined' ? undefined : $0); } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
+const LEAK_FINISH = `(() => { try { const h = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; if (!h || typeof h.finishLeakCheck !== 'function') return null; const gc = typeof queryObjects === 'function'; if (gc) queryObjects(function AureliaDevtoolsGc() {}); return h.finishLeakCheck(gc, ${LISTENERS}, typeof $0 === 'undefined' ? undefined : $0); } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
 const LEAK_GC_ROUNDS = 5;
 
@@ -201,11 +201,11 @@ interface FrameProbe {
 
 // Reads the pre-hook's apps without the full hook, plus the current urls of same-origin child frames
 const FRAME_PROBE = `(function __au_frame_probe__() {
-  const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
-  const version = (h && h.version) || window.__AURELIA_DEVTOOLS_DETECTED_VERSION__ || null;
+  const h = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+  const version = (h && h.version) || globalThis.__AURELIA_DEVTOOLS_DETECTED_VERSION__ || null;
   const running = h && Array.isArray(h.apps) ? h.apps.filter((app) => !app.stopped).length : 0;
   const frames = [];
-  for (let i = 0; i < window.frames.length; i++) { try { frames.push(String(window.frames[i].location.href)); } catch (e) {} }
+  for (let i = 0; i < globalThis.frames.length; i++) { try { frames.push(String(globalThis.frames[i].location.href)); } catch (e) {} }
   return { href: location.href, apps: running || (version ? 1 : 0), version: version === 1 || version === 2 ? version : null, frames };
 })()`;
 
@@ -387,17 +387,25 @@ export class SidebarDebugHost {
     };
   }
 
+  /** Sources reports a new selection at each pause; not in @types/chrome */
+  onSourcesSelectionChanged(listener: () => void): () => void {
+    const changed = (chrome?.devtools?.panels as { sources?: { onSelectionChanged?: chrome.events.Event<() => void> } } | undefined)?.sources?.onSelectionChanged;
+    if (!changed?.addListener) return () => {};
+    changed.addListener(listener);
+    return () => changed.removeListener?.(listener);
+  }
+
   refreshSelection(): void {
     this.getSelectedElementInfo();
   }
 
   getDetectionState(): Promise<DetectionSnapshot | null> {
     return this.evalExpression<DetectionSnapshot | null>(`(function() {
-      const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+      const h = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
       const pre = !!(h && h.__au_devtools_prehook__);
       return {
-        state: window.__AURELIA_DEVTOOLS_DETECTION_STATE__ || null,
-        version: (pre && h.version) || window.__AURELIA_DEVTOOLS_DETECTED_VERSION__ || null,
+        state: globalThis.__AURELIA_DEVTOOLS_DETECTION_STATE__ || null,
+        version: (pre && h.version) || globalThis.__AURELIA_DEVTOOLS_DETECTED_VERSION__ || null,
         hasPreHook: pre
       };
     })()`, null);
@@ -621,7 +629,7 @@ export class SidebarDebugHost {
 
   getExpandedValue(debugId: number): Promise<ExpandedValue | null> {
     return this.evalExpression<ExpandedValue | null>(
-      `window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getExpandedDebugValueForId(${JSON.stringify(debugId)})`,
+      `globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getExpandedDebugValueForId(${JSON.stringify(debugId)})`,
       null
     );
   }
@@ -630,7 +638,7 @@ export class SidebarDebugHost {
     const code = `
       (function() {
         try {
-          const hook = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+          const hook = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
           if (!hook || typeof hook.evaluateInComponentContext !== 'function') {
             return { success: false, error: 'DevTools hook not available' };
           }
@@ -692,7 +700,7 @@ export class SidebarDebugHost {
     const selectionEval = `
       (function() {
         const target = typeof $0 !== 'undefined' ? $0 : null;
-        const hook = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+        const hook = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
         if (!hook || !target) {
           return null;
         }
@@ -930,7 +938,7 @@ export class SidebarDebugHost {
       const expr = `
         (function() {
           try {
-            const hook = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+            const hook = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
             if (!hook || typeof hook.attachPropertyWatchers !== 'function') return false;
             return hook.attachPropertyWatchers(${JSON.stringify(componentKey)});
           } catch { return false; }
@@ -965,7 +973,7 @@ export class SidebarDebugHost {
       this.evalIn(`
         (function() {
           try {
-            const hook = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+            const hook = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
             if (hook && typeof hook.detachPropertyWatchers === 'function') {
               hook.detachPropertyWatchers(${JSON.stringify(componentKey)});
             }
@@ -1056,7 +1064,7 @@ export class SidebarDebugHost {
       const expr = `
         (function() {
           try {
-            const hook = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+            const hook = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
             if (!hook) return [];
 
             const results = [];
@@ -1101,7 +1109,7 @@ export class SidebarDebugHost {
     const expr = `
       (function() {
         try {
-          const hook = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+          const hook = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
           if (!hook) return null;
 
           const targetKey = ${JSON.stringify(key)};
@@ -1613,7 +1621,7 @@ export class SidebarDebugHost {
     return this.evalCode<T>(`
         (function() {
           try {
-            const hook = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+            const hook = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
             if (!hook || typeof hook.${method} !== 'function') return null;
             return hook.${method}(${args.map(argumentSource).join(', ')});
           } catch (e) { return { error: String(e) }; }

@@ -34,7 +34,7 @@ import { DEFAULT_HIDE_KEYS } from '../shared/hide-secrets';
 import { IHighlightService } from './highlight-service';
 import { noticeHeading } from './components/state-notice';
 import { InspectorView, SelectedNodeType, componentKeyOf } from './components/inspector-view';
-import { AureliaInfo, ConsoleSlots, ErrorEntry, HookCallError, isHookCallError, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, Property, PanelVisibilityDetail, PickerHoverPayload, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, RouterNavigationEvent, StoreActionRecord, TimelineRow, TreeChangedPayload, UpdateCountsPayload, type ActivationSettledPayload, type ActivationsPendingPayload, type WatchStoppedPayload } from '../shared/types';
+import { AureliaInfo, ConsoleSlots, ErrorEntry, HookCallError, isHookCallError, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, Property, PanelVisibilityDetail, SELECTION_REPORT_EVENT, type SelectionReport, PickerHoverPayload, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, RouterNavigationEvent, StoreActionRecord, TimelineRow, TreeChangedPayload, UpdateCountsPayload, type ActivationSettledPayload, type ActivationsPendingPayload, type WatchStoppedPayload } from '../shared/types';
 import { applyExpandedValue, applyPushedValue, COLLECTION_EXPANDED_EVENT, isCollectionRow } from './components/property-list';
 
 export interface PickedElementInfo extends AureliaInfo {
@@ -87,6 +87,8 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   pickerError: string | null = null;
   pickerHoverId: string | null = null;
   followChromeSelection = true;
+  /** The Sources pane shows the last selection of the other surfaces, never the Elements selection */
+  protected readonly followsElements: boolean = true;
   hoverHighlight = true;
   performanceTrack = false;
   performanceTrackError: string | null = null;
@@ -388,7 +390,10 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     }
 
     const componentKey = this.selectedComponentKey;
-    if (componentKey) this.watchSelected(componentKey);
+    if (componentKey) {
+      this.watchSelected(componentKey);
+      window.dispatchEvent(new CustomEvent<SelectionReport>(SELECTION_REPORT_EVENT, { detail: { componentId: componentKey, frameUrl: this.debugHost.frameURL ?? null } }));
+    }
     if (this.announcePick) {
       this.announcePick = false;
       this.announcer.announce(`Selected ${this.selectedElement?.name ?? ''}`);
@@ -817,7 +822,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   }
 
   private restoreSettings(): void {
-    this.followChromeSelection = readPref(PREF_FOLLOW_SELECTION, parseBoolean, true);
+    this.followChromeSelection = this.followsElements && readPref(PREF_FOLLOW_SELECTION, parseBoolean, true);
     this.hoverHighlight = readPref(PREF_HOVER_HIGHLIGHT, parseBoolean, true);
     this.performanceTrack = readPref(PREF_PERFORMANCE_TRACK, parseBoolean, false);
     this.updateHighlight = readPref(PREF_UPDATE_HIGHLIGHT, parseBoolean, false);

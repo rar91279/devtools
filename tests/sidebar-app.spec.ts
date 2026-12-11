@@ -6,7 +6,7 @@ import { DI, Registration } from 'aurelia';
 import type { AureliaInfo, IControllerInfo } from '@/shared/types';
 import { SidebarApp } from '@/sidebar/sidebar-app';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
-import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
+import { PANEL_VISIBILITY_EVENT, SELECTION_REPORT_EVENT } from '@/shared/types';
 import { readSharedStyles } from './helpers';
 import { COLLECTION_EXPANDED_EVENT } from '@/sidebar/components/property-list';
 
@@ -270,6 +270,17 @@ describe('SidebarApp', () => {
       expect(app.selectedNodeType).toBe('custom-element');
       expect(app.selectedKindLabel).toBe('custom element');
       expect(app.selectedElementAttributes).toEqual([attr]);
+    });
+
+    it('reports the selection on its window for the Sources pane', () => {
+      debugHost.frameURL = 'http://localhost:4173/frame.html';
+      const reports: unknown[] = [];
+      const listener = (event: Event) => reports.push((event as CustomEvent).detail);
+      window.addEventListener(SELECTION_REPORT_EVENT, listener);
+      app.onElementPicked(ai({ ...ci('user-card'), instanceId: 'aui-4' }));
+      app.onElementPicked(null);
+      window.removeEventListener(SELECTION_REPORT_EVENT, listener);
+      expect(reports).toEqual([{ componentId: 'aui-4', frameUrl: 'http://localhost:4173/frame.html' }]);
     });
 
     it('falls back to the first custom attribute', () => {
