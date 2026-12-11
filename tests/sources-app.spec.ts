@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
 import { DI } from 'aurelia';
 import { SourcesApp } from '@/sources/sources-app';
-import { LAST_SELECTION_EVENT, LAST_SELECTION_KEY } from '@/shared/types';
+import { LAST_SELECTION_EVENT, LAST_SELECTION_KEY, PANEL_VISIBILITY_EVENT } from '@/shared/types';
 
 function stubDebugHost() {
   let sourcesListener: () => void = () => {};
@@ -32,6 +32,8 @@ function stubDebugHost() {
     stopPicker: mock(),
     getPropertySnapshot: mock().mockResolvedValue(null),
     selectConsoleReference: mock().mockResolvedValue([]),
+    getConsoleReferences: mock().mockResolvedValue([]),
+    collectionStamps: mock().mockResolvedValue([]),
     watchComponent: mock().mockResolvedValue(true),
     unwatchComponent: mock().mockResolvedValue(true),
     stopPropertyWatching: mock(),
@@ -95,6 +97,22 @@ describe('SourcesApp', () => {
     debugHost.firePause();
     app.refresh();
     expect(debugHost.selectComponentByKey).toHaveBeenCalledTimes(3);
+  });
+
+  it('skips pauses while hidden and reads once when shown again', async () => {
+    (window as any)[LAST_SELECTION_KEY] = { componentId: 'aui-4', frameUrl: null };
+    app.attaching();
+    await flush();
+    debugHost.selectComponentByKey.mockClear();
+    window.dispatchEvent(new CustomEvent(PANEL_VISIBILITY_EVENT, { detail: { visible: false } }));
+    debugHost.firePause();
+    debugHost.firePause();
+    expect(debugHost.selectComponentByKey).not.toHaveBeenCalled();
+    window.dispatchEvent(new CustomEvent(PANEL_VISIBILITY_EVENT, { detail: { visible: true } }));
+    expect(debugHost.selectComponentByKey).toHaveBeenCalledTimes(1);
+    window.dispatchEvent(new CustomEvent(PANEL_VISIBILITY_EVENT, { detail: { visible: false } }));
+    window.dispatchEvent(new CustomEvent(PANEL_VISIBILITY_EVENT, { detail: { visible: true } }));
+    expect(debugHost.selectComponentByKey).toHaveBeenCalledTimes(1);
   });
 
   it('stops listening for pauses when detached', () => {

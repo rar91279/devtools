@@ -1,6 +1,6 @@
 import { ICustomElementViewModel } from 'aurelia';
 import { DevtoolsShell } from '../sidebar/devtools-shell';
-import { LAST_SELECTION_EVENT, LAST_SELECTION_KEY, type SelectionReport } from '../shared/types';
+import { LAST_SELECTION_EVENT, LAST_SELECTION_KEY, PANEL_VISIBILITY_EVENT, type PanelVisibilityDetail, type SelectionReport } from '../shared/types';
 
 /** The Aurelia pane in Sources: the component last selected in the panel or the Elements pane, read at each pause */
 export class SourcesApp extends DevtoolsShell implements ICustomElementViewModel {
@@ -8,16 +8,31 @@ export class SourcesApp extends DevtoolsShell implements ICustomElementViewModel
   readonly emptyText = 'Shows the component last selected in the Aurelia panel or the Elements pane.';
   private componentId: string | null = null;
   private readonly onLastSelection = () => void this.showLastSelection();
+  private hidden = false;
+  private pausedWhileHidden = false;
+  // Stepping stays quiet while the pane is hidden; one read on show catches up
+  private readonly onVisibility = (event: Event) => {
+    this.hidden = (event as CustomEvent<PanelVisibilityDetail>).detail?.visible === false;
+    if (this.hidden || !this.pausedWhileHidden) return;
+    this.pausedWhileHidden = false;
+    this.refresh();
+  };
+  private readonly onPause = () => {
+    if (this.hidden) this.pausedWhileHidden = true;
+    else this.refresh();
+  };
 
   override attaching(): void {
     super.attaching();
     window.addEventListener(LAST_SELECTION_EVENT, this.onLastSelection);
-    this.unsubscribers.push(this.debugHost.onSourcesSelectionChanged(() => this.refresh()));
+    window.addEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
+    this.unsubscribers.push(this.debugHost.onSourcesSelectionChanged(this.onPause));
     void this.showLastSelection();
   }
 
   override detaching(): void {
     window.removeEventListener(LAST_SELECTION_EVENT, this.onLastSelection);
+    window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
     super.detaching();
   }
 
