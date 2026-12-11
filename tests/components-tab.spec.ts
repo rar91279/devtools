@@ -43,6 +43,7 @@ describe('toTreeItems', () => {
       ['shadow DOM', 'Rendered inside a shadow root'],
     ]);
     expect(badgesOf(node('i', 'if', [], { kind: 'template-controller' }))).toEqual([]);
+    expect(badgesOf(node('i', 'if', [], { kind: 'template-controller', forced: true })).map((b) => [b.text, b.title])).toEqual([['forced', 'Branch forced by Aurelia DevTools; Restore in the inspector']]);
     expect(badgesOf(node('n', 'plain-note', [], { containerless: true }))[0]).toMatchObject({ text: 'no host element', word: 'no host element', title: 'Renders without a host element' });
   });
 

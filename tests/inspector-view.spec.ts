@@ -47,6 +47,8 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     revealSlot: mock().mockResolvedValue(true),
     findTemplate: mock().mockResolvedValue(null),
     openTemplateInSources: mock().mockResolvedValue(true),
+    forceBranch: mock().mockResolvedValue({ error: 'not stubbed' }),
+    restoreBranch: mock().mockResolvedValue({ error: 'not stubbed' }),
     ...overrides,
   };
 }
@@ -2898,6 +2900,83 @@ describe('InspectorView open template (rendered)', () => {
     menuItemNamed(appHost, 'Open template in Sources')!.click();
     await settle();
     expect(appHost.querySelector('.notice-error[role="alert"]')!.textContent).toContain('Could not open the template in Sources: DevTools has not loaded user-card.$au.ts.');
+    await tearDown();
+  });
+});
+
+describe('InspectorView force line', () => {
+  const elements = Promise.all([
+    defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
+    defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+    defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
+  ]);
+  const settle = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await tasksSettled();
+  };
+  async function render(host: ReturnType<typeof stubDebugHost>, component: IControllerInfo) {
+    localStorage.clear();
+    const fixture = createFixture(
+      '<inspector-view component.bind="component" node-type="custom-attribute"></inspector-view>',
+      class { component = component; },
+      [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host)]
+    );
+    await fixture.startPromise;
+    await settle();
+    return fixture;
+  }
+  const choices = (root: Element) => [...root.querySelectorAll('.force-line .force-choice')].map((b) => `${b.textContent!.trim()}:${b.getAttribute('aria-pressed')}`);
+  const restore = (root: Element) => root.querySelector<HTMLButtonElement>('.force-line .force-restore')!;
+  const ifInfo = (forced: number | null): IControllerInfo => ({ ...ci('if', 'aui-7'), instanceId: 'aui-7', force: { kind: 'if', choices: ['Show', 'Hide'], forced } });
+
+  it('shows Show and Hide for an if, forces one and enables Restore only while forced', async () => {
+    const host = stubDebugHost({
+      forceBranch: mock().mockResolvedValue({ ok: true, force: { kind: 'if', choices: ['Show', 'Hide'], forced: 1 } }),
+      restoreBranch: mock().mockResolvedValue({ ok: true, force: { kind: 'if', choices: ['Show', 'Hide'], forced: null } }),
+    });
+    const { appHost, tearDown } = await render(host, ifInfo(null));
+    expect(choices(appHost)).toEqual(['Show:false', 'Hide:false']);
+    expect(restore(appHost).disabled).toBe(true);
+    appHost.querySelectorAll<HTMLButtonElement>('.force-line .force-choice')[1].click();
+    await settle();
+    expect(host.forceBranch).toHaveBeenCalledWith('aui-7', 1);
+    expect(choices(appHost)).toEqual(['Show:false', 'Hide:true']);
+    expect(restore(appHost).disabled).toBe(false);
+    restore(appHost).click();
+    await settle();
+    expect(host.restoreBranch).toHaveBeenCalledWith('aui-7');
+    expect(restore(appHost).disabled).toBe(true);
+    await tearDown();
+  });
+
+  it('offers Pending, Resolved and Rejected for a promise', async () => {
+    const { appHost, tearDown } = await render(stubDebugHost(), { ...ci('promise'), instanceId: 'aui-8', force: { kind: 'promise', choices: ['Pending', 'Resolved', 'Rejected'], forced: 2 } });
+    expect(choices(appHost)).toEqual(['Pending:false', 'Resolved:false', 'Rejected:true']);
+    await tearDown();
+  });
+
+  it('offers a case picker for a switch', async () => {
+    const host = stubDebugHost({ forceBranch: mock().mockResolvedValue({ ok: true, force: { kind: 'switch', choices: ['first', 'second'], forced: 1 } }) });
+    const { appHost, tearDown } = await render(host, { ...ci('switch'), instanceId: 'aui-9', force: { kind: 'switch', choices: ['first', 'second'], forced: null } });
+    const select = appHost.querySelector<HTMLSelectElement>('.force-line select')!;
+    expect([...select.options].map((o) => o.textContent!.trim())).toEqual(['As the app sets it', 'first', 'second']);
+    select.selectedIndex = 2;
+    select.dispatchEvent(new Event('change'));
+    await settle();
+    expect(host.forceBranch).toHaveBeenCalledWith('aui-9', 1);
+    expect(restore(appHost).disabled).toBe(false);
+    await tearDown();
+  });
+
+  it('shows no force line for other components and says why a force failed', async () => {
+    const host = stubDebugHost({ forceBranch: mock().mockResolvedValue({ error: 'This branch has no binding, so it could not be restored. It is not forced.' }) });
+    const plain = await render(host, ci('user-card'));
+    expect(!!plain.appHost.querySelector('.force-line')).toBe(false);
+    await plain.tearDown();
+    const { appHost, tearDown } = await render(host, ifInfo(null));
+    appHost.querySelector<HTMLButtonElement>('.force-line .force-choice')!.click();
+    await settle();
+    expect(appHost.querySelector('.force-error')?.textContent).toContain('It is not forced.');
     await tearDown();
   });
 });

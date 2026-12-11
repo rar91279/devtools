@@ -16,6 +16,7 @@ import {
   HookEvent,
   RuntimeHookBatch,
   SetPropertyResult,
+  ForceResult,
   LifecycleHooksSnapshot,
   OpenPanelMessage,
   Property,
@@ -587,6 +588,14 @@ export class SidebarDebugHost {
     return this.evalHook<SetPropertyResult>('setPropertyById', componentId, name, value).then(
       (r) => r ?? { error: 'DevTools hook not available' }
     );
+  }
+
+  forceBranch(componentId: string, choice: number): Promise<ForceResult> {
+    return this.evalHook<ForceResult>('forceBranch', componentId, choice).then((r) => r ?? { error: 'DevTools hook not available' });
+  }
+
+  restoreBranch(componentId: string): Promise<ForceResult> {
+    return this.evalHook<ForceResult>('restoreBranch', componentId).then((r) => r ?? { error: 'DevTools hook not available' });
   }
 
   setPropertyPath(componentId: string, path: ConsolePathSegment[], value: unknown): Promise<SetPropertyResult> {

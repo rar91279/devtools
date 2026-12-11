@@ -105,6 +105,26 @@
                             click.trigger="selectWaitingFor()">${pendingActivation.waitingFor.name}</button>.
       </template>
     </p>
+    <div if.bind="force" class="force-line" role="group" aria-label="Force a branch">
+      <span class="force-label">Force</span>
+      <select if.bind="forceIsSwitch" class="force-case" aria-label="Force a case" value.bind="forceCase" change.trigger="forceBranch(forceCase)">
+        <option model.bind="null">As the app sets it</option>
+        <option repeat.for="choice of forceChoices" model.bind="choice.index">${choice.label}</option>
+      </select>
+      <template else>
+        <button repeat.for="choice of forceChoices"
+                type="button"
+                class="text-btn force-choice"
+                aria-pressed="${choice.pressed}"
+                click.trigger="forceBranch(choice.index)">${choice.label}</button>
+      </template>
+      <button type="button"
+              class="text-btn force-restore"
+              title="Put the branch back to what the app's binding gives now"
+              disabled.bind="!isForced"
+              click.trigger="restoreBranch()">Restore</button>
+    </div>
+    <p if.bind="forceError" class="notice notice-error force-error" role="alert">${forceError}</p>
     <div if.bind="navError" class="notice notice-error" role="alert">
       <p class="notice-title">${navError} <a href.bind="troubleshootingUrl" target="_blank" rel="noopener noreferrer">Why?</a></p>
       <ul if.bind="navChoices.length" class="nav-choices">

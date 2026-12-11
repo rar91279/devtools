@@ -22,6 +22,8 @@ import {
   DIUnavailableReason,
   EnhancedDISnapshot,
   ErrorEntry,
+  ForceInfo,
+  ForceResult,
   IControllerInfo,
   LifecycleHooksSnapshot,
   RouteSnapshot,
@@ -457,8 +459,15 @@ export class InspectorView {
   private pendingFlowFocus: { componentId: string; property: string } | null = null;
   private recentUpdatesTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingTicker: ReturnType<typeof setInterval> | null = null;
+  /** The force state the last Force or Restore answered, until another component is selected */
+  forceState: ForceInfo | null = null;
+  forceError: string | null = null;
+  forceCase: number | null = null;
 
   componentChanged(): void {
+    this.forceState = null;
+    this.forceError = null;
+    this.forceCase = this.component?.force?.forced ?? null;
     if (this.componentKey !== this.filterOwnerKey) {
       this.propertyFilter = '';
       this.isMoreOpen = false;
@@ -529,6 +538,48 @@ export class InspectorView {
 
   get headerName(): string {
     return this.component?.tag ?? this.component?.name ?? '';
+  }
+
+  get force(): ForceInfo | null {
+    return this.readonly ? null : this.forceState ?? this.component?.force ?? null;
+  }
+
+  get forceIsSwitch(): boolean {
+    return this.force?.kind === 'switch';
+  }
+
+  get forceChoices(): Array<{ index: number; label: string; pressed: boolean }> {
+    const force = this.force;
+    return force ? force.choices.map((label, index) => ({ index, label, pressed: force.forced === index })) : [];
+  }
+
+  get isForced(): boolean {
+    return this.force?.forced != null;
+  }
+
+  async forceBranch(choice: number | null): Promise<void> {
+    const id = this.component?.instanceId;
+    if (!id || choice == null) return;
+    this.applyForce(await this.debugHost.forceBranch(id, choice), id);
+  }
+
+  async restoreBranch(): Promise<void> {
+    const id = this.component?.instanceId;
+    if (id) this.applyForce(await this.debugHost.restoreBranch(id), id);
+  }
+
+  private applyForce(result: ForceResult, id: string): void {
+    const name = this.component?.name;
+    if (id !== this.component?.instanceId) return;
+    if (isHookCallError(result)) {
+      this.forceError = result.error;
+      return;
+    }
+    this.forceError = null;
+    this.forceState = result.force;
+    this.forceCase = result.force.forced;
+    const forced = result.force.forced;
+    this.announcer.announce(forced == null ? `${name} restored` : `${name} forced to ${result.force.choices[forced]}`);
   }
 
   get kindLabel(): string {

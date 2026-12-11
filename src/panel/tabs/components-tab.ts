@@ -75,6 +75,7 @@ function errorBadge(count: number): TreeBadge {
 
 const STAR_BADGE: TreeBadge = { text: '★', word: 'starred', className: 'starred', title: 'Starred' };
 const CACHED_BADGE: TreeBadge = { text: 'cached', word: 'cached', title: 'Kept by its template controller while hidden' };
+const FORCED_BADGE: TreeBadge = { text: 'forced', word: 'forced', title: 'Branch forced by Aurelia DevTools; Restore in the inspector' };
 
 /** When the template controller that keeps a cached component shows it again */
 const SHOWN_AGAIN_WHEN: Record<string, string> = {
@@ -97,6 +98,7 @@ export function badgesOf(node: ComponentNode, updates: UpdateCounts | null = nul
   if (node.name === 'repeat') badges.push({ text: `${node.children.length} items`, word: `${node.children.length} items` });
   const since = pending?.starts[node.componentId];
   if (since !== undefined) badges.push(pendingBadge(since, pending!.now));
+  if (node.forced) badges.push(FORCED_BADGE);
   if (node.branch) badges.push({ text: node.branch, word: `promise ${node.branch}`, title: 'Promise state as shown by promise.bind' });
   const count = updates?.counts[node.componentId];
   if (count) badges.push(countBadge(count, !!updates!.recent[node.componentId], updates!.last?.[node.componentId]));
