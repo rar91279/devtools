@@ -21,4 +21,8 @@ HEAD `f854b500`. Edge 158.0.4370.61 is installed at `C:\Program Files (x86)\Micr
 
 ## Results
 
-To be filled by the build: the launch path that worked (or why none), the Edge version, pass counts on both fixtures.
+- **Launch path:** the first one. Playwright `channel: 'msedge'` with the usual `--load-extension`, `--auto-open-devtools-for-tabs` and `--headless=new` loads the unpacked `dist` in Edge; `Extensions.loadUnpacked` was not needed, and D4 did not apply.
+- **Version:** `/json/version` reports `Edg/158.0.4370.61`. The spec asserts the `Edg/` prefix, so a run that silently falls back to Chromium fails; it did fail that way (2/2, "Chrome/151.0.7922.34") with the channel removed, which was the failing check of task 1.1.
+- **Passes:** `EDGE=1 ... edge-devtools.spec.ts --repeat-each=3`: 6/6 on both fixtures (detector popup `enabled-v1`/`enabled-v2`, `user-card` in the panel tree, `user-card` in the Elements pane). Without `EDGE` both tests skip.
+- **Deviation:** D2 said v1 runs once; both fixtures ran three times in the repeat run since the spec is opt-in and short (about 9 s for both).
+- No Edge-specific code; the extension needed no change.
