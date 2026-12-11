@@ -70,7 +70,7 @@ async function readActivePort(userDataDir: string): Promise<string> {
 }
 
 /** `preferences` is written to the profile's Default/Preferences before Chrome starts (e.g. devtools.file_system_paths). */
-export async function launchWithDevTools(options: { preferences?: Record<string, unknown> } = {}) {
+export async function launchWithDevTools(options: { preferences?: Record<string, unknown>; channel?: string } = {}) {
   const extensionPath = path.join(__dirname, '..', '..', 'dist');
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'au-devtools-e2e-'));
   if (options.preferences) {
@@ -78,6 +78,7 @@ export async function launchWithDevTools(options: { preferences?: Record<string,
     fs.writeFileSync(path.join(userDataDir, 'Default', 'Preferences'), JSON.stringify(options.preferences));
   }
   const context = await chromium.launchPersistentContext(userDataDir, {
+    channel: options.channel,
     headless: false,
     args: [
       `--disable-extensions-except=${extensionPath}`,

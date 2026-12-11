@@ -65,6 +65,9 @@ Then load the build:
 2. Turn on **Developer mode**.
 3. Click **Load unpacked** and select the `dist` folder.
 
+Microsoft Edge: load the same `dist` folder in `edge://extensions` with
+Developer mode on; checked with Edge 158.
+
 The extension is listed as "AureliaDevTools". Pin it to the toolbar if you
 want to see detection at a glance: its icon lights up on pages that run
 Aurelia, and its popup says "Aurelia 2 detected on this page." (or the
