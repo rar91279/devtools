@@ -4,8 +4,8 @@ TDD: write the failing test first in each group. Run the touched spec files with
 
 ## 1. Refresh on pushes
 
-- [ ] 1.1 Failing unit tests "Two pushes, one pull", "Collapsed costs nothing", "Other component" and the 50-push count (fake timers).
-- [ ] 1.2 `pluginTimer` in `notifyPropertyChanged`, cleared in `componentChanged` and `detaching` (D1, D2).
+- [x] 1.1 Failing unit tests "Two pushes, one pull", "Collapsed costs nothing", "Other component" and the 50-push count (fake timers).
+- [x] 1.2 `pluginTimer` in `notifyPropertyChanged`, cleared in `componentChanged` and `detaching` (D1, D2).
 
 ## 2. E2E
 

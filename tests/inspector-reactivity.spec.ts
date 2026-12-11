@@ -419,3 +419,79 @@ describe('DevtoolsShell forwards property changes to the inspector', () => {
     expect(app.inspector.notifyPropertyChanged.mock.calls).toEqual([['aui-4']]);
   });
 });
+
+describe('Plugin sections refresh on property changes', () => {
+  let view: any;
+  let host: ReturnType<typeof stubDebugHost>;
+  const plugin = (id: string) => ({ id, label: id, order: 0, builtIn: true, hasInspector: true });
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    localStorage.clear();
+    host = stubDebugHost();
+    view = DI.createContainer()
+      .register(Registration.instance(SidebarDebugHost, host), Registration.instance(INode, document.createElement('div')))
+      .get(InspectorView);
+    view.component = card();
+    view.aureliaVersion = 2;
+    view.pluginSections = [plugin('au:validation'), plugin('au:i18n')];
+    view.expandedPlugins = { 'au:validation': true, 'au:i18n': false };
+  });
+
+  afterEach(() => {
+    jest.clearAllTimers();
+    jest.useRealTimers();
+  });
+
+  it('pulls the expanded sections once for two pushes within 500 ms', () => {
+    view.notifyPropertyChanged('aui-4');
+    jest.advanceTimersByTime(200);
+    view.notifyPropertyChanged('aui-4');
+    jest.advanceTimersByTime(299);
+    expect(host.getPluginSections).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(1);
+    expect(host.getPluginSections.mock.calls).toEqual([['aui-4', ['au:validation']]]);
+  });
+
+  it('pulls nothing while every section is collapsed', () => {
+    view.expandedPlugins['au:validation'] = false;
+    view.notifyPropertyChanged('aui-4');
+    jest.advanceTimersByTime(1000);
+    expect(host.getPluginSections).not.toHaveBeenCalled();
+  });
+
+  it('pulls nothing for another component', () => {
+    view.notifyPropertyChanged('aui-5');
+    jest.advanceTimersByTime(1000);
+    expect(host.getPluginSections).not.toHaveBeenCalled();
+  });
+
+  it('refreshes even while Reactivity is collapsed', () => {
+    view.expandedSections.reactivity = false;
+    view.notifyPropertyChanged('aui-4');
+    jest.advanceTimersByTime(500);
+    expect(host.getPluginSections).toHaveBeenCalledTimes(1);
+  });
+
+  it('pulls at most 10 times for 50 pushes in 5 s', () => {
+    for (let i = 0; i < 50; i++) {
+      view.notifyPropertyChanged('aui-4');
+      jest.advanceTimersByTime(100);
+    }
+    jest.advanceTimersByTime(500);
+    expect(host.getPluginSections.mock.calls.length).toBeLessThanOrEqual(10);
+    expect(host.getPluginSections.mock.calls.length).toBeGreaterThan(0);
+  });
+
+  it('drops a pending refresh when the component changes or the view detaches', () => {
+    view.notifyPropertyChanged('aui-4');
+    view.component = card('aui-7');
+    view.componentChanged();
+    jest.advanceTimersByTime(1000);
+    view.component = card('aui-7');
+    view.notifyPropertyChanged('aui-7');
+    view.detaching();
+    jest.advanceTimersByTime(1000);
+    expect(host.getPluginSections).not.toHaveBeenCalled();
+  });
+});

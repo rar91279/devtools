@@ -282,6 +282,7 @@ function emptyErrors(): Record<LoadedSection, string | null> {
 }
 
 export const REACTIVITY_DEBOUNCE_MS = 150;
+export const PLUGIN_REFRESH_MS = 500;
 const FLOW_COLLAPSE_ABOVE = 8;
 
 export interface FlowHopView {
@@ -451,6 +452,7 @@ export class InspectorView {
   };
   private readonly host = resolve(INode) as HTMLElement;
   private reactivityTimer: ReturnType<typeof setTimeout> | null = null;
+  private pluginTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingFlowFocus: { componentId: string; property: string } | null = null;
   private recentUpdatesTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingTicker: ReturnType<typeof setInterval> | null = null;
@@ -466,6 +468,7 @@ export class InspectorView {
     this.memberErrors = {};
     this.watchesOpen = false;
     this.clearReactivityTimer();
+    this.clearPluginTimer();
     this.dataFlow = null;
     this.flowExpanded = {};
     this.sectionErrors.reactivity = null;
@@ -501,6 +504,7 @@ export class InspectorView {
   detaching(): void {
     window.removeEventListener('keydown', this.onShortcut);
     this.clearReactivityTimer();
+    this.clearPluginTimer();
     if (this.recentUpdatesTimer) clearTimeout(this.recentUpdatesTimer);
     this.recentUpdatesTimer = null;
     this.setPendingActivation(null);
@@ -822,12 +826,28 @@ export class InspectorView {
   }
 
   notifyPropertyChanged(componentKey: string): void {
-    if (componentKey !== this.componentKey || !this.canLoadReactivity) return;
+    if (componentKey !== this.componentKey) return;
+    this.schedulePluginRefresh();
+    if (!this.canLoadReactivity) return;
     this.clearReactivityTimer();
     this.reactivityTimer = setTimeout(() => {
       this.reactivityTimer = null;
       void this.loadReactivity();
     }, REACTIVITY_DEBOUNCE_MS);
+  }
+
+  private schedulePluginRefresh(): void {
+    if (this.pluginTimer) return;
+    this.pluginTimer = setTimeout(() => {
+      this.pluginTimer = null;
+      const open = this.pluginSections.filter((plugin) => this.expandedPlugins[plugin.id]).map((plugin) => plugin.id);
+      if (open.length) void this.loadPluginSections(open);
+    }, PLUGIN_REFRESH_MS);
+  }
+
+  private clearPluginTimer(): void {
+    if (this.pluginTimer) clearTimeout(this.pluginTimer);
+    this.pluginTimer = null;
   }
 
   private clearReactivityTimer(): void {
