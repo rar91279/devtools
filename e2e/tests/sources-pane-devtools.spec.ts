@@ -1,0 +1,155 @@
+import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { countTreeChanges, waitForRow } from '../helpers/row-wait';
+import { connect, frontend, launchWithDevTools, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
+
+// The Aurelia pane in the Sources sidebar in real DevTools: it shows the component last selected in the panel,
+// and while the page is paused it reads the values at the pause. The test pauses through its own CDP connection to the page.
+
+const js = JSON.stringify;
+const ROW = (name: string) => `[...document.querySelectorAll('#panel-components [role=treeitem]')].find((r) => r.querySelector('.node-name').textContent.trim() === ${js(name)})`;
+const PANE_NAME = `document.querySelector('sources-app inspector-view .component-name')?.textContent.trim()`;
+const paneValue = (name: string) =>
+  `[...document.querySelectorAll('sources-app .property-row')].find((r) => r.querySelector('.property-name')?.textContent.trim() === ${js(name)})?.querySelector('.property-value')?.textContent.trim()`;
+
+// The view-model whose increment() the Increment Main button calls, on Aurelia 2 ($au) and Aurelia 1 (the aurelia-app host's root)
+const INCREMENT = `(() => {
+  for (const el of document.querySelectorAll('*')) {
+    const vm = el.$au?.['au:resource:custom-element']?.viewModel ?? el.au?.controller?.viewModel ?? el.aurelia?.root?.viewModel;
+    if (vm && typeof vm.increment === 'function' && 'counter' in vm) return vm.increment;
+  }
+  return null;
+})()`;
+
+async function selectInPanel(panel: Cdp, name: string) {
+  await waitForRow(panel, name);
+  await panel.eval(`(${ROW(name)}.querySelector('.node-name').click(), true)`);
+  await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components inspector-view .component-name')?.textContent.trim()`)).toBe(name);
+}
+
+/** Shows Sources and its Aurelia sidebar tab, then connects to the pane's page */
+async function showSourcesPane(port: string): Promise<Cdp> {
+  const devtools = await frontend(port);
+  await expect.poll(() => devtools.eval<boolean>(`(async () => {
+    const UI = await import('./ui/legacy/legacy.js');
+    const view = UI.InspectorView.InspectorView.instance();
+    await view.showPanel('sources');
+    const Sources = await import('./panels/sources/sources.js');
+    const tabs = Sources.SourcesPanel.SourcesPanel.instance().extensionSidebarPanesContainer?.tabbedPane?.();
+    if (!tabs?.tabIds().includes('aurelia')) return false;
+    tabs.selectTab('aurelia');
+    return true;
+  })()`), { timeout: 10000 }).toBe(true);
+  devtools.close();
+  let target: { webSocketDebuggerUrl: string } | undefined;
+  await expect.poll(async () => (target = (await targets(port)).find((t) => t.url.endsWith('/sources.html')))).toBeTruthy();
+  const pane = await connect(target!.webSocketDebuggerUrl);
+  await expect.poll(() => pane.eval<boolean>(`!!document.querySelector('sources-app')?.$au`), { timeout: 10000 }).toBe(true);
+  return pane;
+}
+
+async function pageConnection(port: string, url: string): Promise<Cdp> {
+  let target: { webSocketDebuggerUrl: string } | undefined;
+  await expect.poll(async () => (target = (await targets(port)).find((t) => t.url === url))).toBeTruthy();
+  const page = await connect(target!.webSocketDebuggerUrl);
+  await page.send('Debugger.enable');
+  return page;
+}
+
+function nextPause(page: Cdp): Promise<void> {
+  return new Promise((resolve) => page.on('Debugger.paused', () => resolve()));
+}
+
+async function openPanel(port: string): Promise<Cdp> {
+  const panel = await showPanel(port, 'Aurelia', '/panel.html');
+  await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+  await countTreeChanges(panel);
+  return panel;
+}
+
+test.describe('Aurelia pane in Sources in real DevTools', () => {
+  let context: BrowserContext;
+  let port: string;
+
+  test.beforeEach(async () => {
+    ({ context, port } = await launchWithDevTools());
+  });
+
+  test.afterEach(async () => {
+    await context.close();
+  });
+
+  async function open(url: string): Promise<Page> {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(url);
+    await expect(app.locator('user-card').first()).toBeVisible();
+    return app;
+  }
+
+  for (const [name, url] of [['Aurelia 2', 'http://localhost:4173/'], ['Aurelia 1', 'http://localhost:4175/']]) {
+    test(`shows the panel selection and the values at a pause on ${name}`, async () => {
+      await open(url);
+      const panel = await openPanel(port);
+      await selectInPanel(panel, 'user-card');
+
+      const pane = await showSourcesPane(port);
+      await expect.poll(() => pane.eval<string>(PANE_NAME), { timeout: 10000 }).toBe('user-card');
+      expect(await pane.eval<string>(`document.querySelector('sources-app .inspector-note')?.textContent.trim()`)).toBe('Edit values in the Aurelia panel or the Elements pane.');
+      expect(await pane.eval<number>(`document.querySelectorAll('sources-app .property-value.editable').length`)).toBe(0);
+
+      const rootName = await panel.eval<string>(`document.querySelector('#panel-components [role=treeitem] .node-name')?.textContent.trim()`);
+      (await showPanel(port, 'Aurelia', '/panel.html')).close();
+      await selectInPanel(panel, rootName);
+
+      const page = await pageConnection(port, url);
+      const { result } = await page.send('Runtime.evaluate', { expression: INCREMENT });
+      expect(result.result.objectId).toBeTruthy();
+      await page.send('Debugger.setBreakpointOnFunctionCall', { objectId: result.result.objectId });
+      const paused = nextPause(page);
+      void page.send('Runtime.evaluate', { expression: `document.querySelector('.increment-btn').click()`, userGesture: true });
+      await paused;
+
+      const atPause = await showSourcesPane(port);
+      await expect.poll(() => atPause.eval<string>(PANE_NAME), { timeout: 10000 }).toBe(rootName);
+      await expect.poll(() => atPause.eval<string>(paneValue('counter')), { timeout: 10000 }).toBe('0');
+
+      await page.send('Debugger.resume');
+      await expect.poll(() => atPause.eval<string>(paneValue('counter')), { timeout: 10000 }).toBe('1');
+      page.close();
+      pane.close();
+      atPause.close();
+      panel.close();
+    });
+  }
+
+  test('reads while paused in a function with locals named window, document and hook', async () => {
+    const url = 'http://localhost:4173/';
+    const app = await open(url);
+    const panel = await openPanel(port);
+    await selectInPanel(panel, 'user-card');
+    await app.evaluate(() => {
+      (window as any).__shadowingLocals = function () {
+        const window = { name: 'local' };
+        const document = { name: 'local' };
+        const hook = { name: 'local' };
+        // eslint-disable-next-line no-debugger
+        debugger;
+        return [window, document, hook];
+      };
+    });
+
+    const page = await pageConnection(port, url);
+    const paused = nextPause(page);
+    void page.send('Runtime.evaluate', { expression: '__shadowingLocals()' });
+    await paused;
+
+    const pane = await showSourcesPane(port);
+    await pane.eval(`(document.querySelector('sources-app [aria-label=Refresh]').click(), true)`);
+    await expect.poll(() => pane.eval<string>(PANE_NAME), { timeout: 10000 }).toBe('user-card');
+    await expect.poll(() => pane.eval<string>(paneValue('name')), { timeout: 10000 }).toBeTruthy();
+
+    await page.send('Debugger.resume');
+    page.close();
+    pane.close();
+    panel.close();
+  });
+});
