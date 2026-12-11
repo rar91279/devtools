@@ -83,14 +83,14 @@ const fileName = (url: string) => url.replace(/[?#].*$/, '').split('/').pop() ||
 export class SourceLocator {
   private readonly texts = new Map<string, Promise<string | null>>();
   private readonly maps = new Map<string, Promise<LoadedMap | { error: string }>>();
-  private readonly fetched = new Map<string, Promise<FetchedScript>>();
+  private readonly headers = new Map<string, Promise<string | null>>();
 
   constructor(private readonly deps: LocatorDeps) {}
 
   clear(): void {
     this.texts.clear();
     this.maps.clear();
-    this.fetched.clear();
+    this.headers.clear();
   }
 
   async findFunction(text: string): Promise<GeneratedPosition | null> {
@@ -180,13 +180,15 @@ export class SourceLocator {
     return map;
   }
 
+  /** Keeps only the header, so a fetched script body is held once, in `texts` */
   private fetchScript(url: string): Promise<FetchedScript> {
-    let fetched = this.fetched.get(url);
-    if (!fetched) {
-      fetched = this.deps.fetchScript(url);
-      this.fetched.set(url, fetched);
-    }
-    return fetched;
+    const response = this.deps.fetchScript(url);
+    this.headers.set(url, response.then((entry) => entry.sourceMap));
+    return response;
+  }
+
+  private sourceMapHeader(url: string): Promise<string | null> {
+    return this.headers.get(url) ?? this.fetchScript(url).then((entry) => entry.sourceMap);
   }
 
   private text(url: string, script?: ScriptSource): Promise<string | null> {
@@ -214,7 +216,7 @@ export class SourceLocator {
 
   /** The comment first; only a script without one is requested, once, for its header */
   private async loadMap(url: string, text: string | null, header: boolean): Promise<LoadedMap | { error: string }> {
-    const reference = sourceMappingUrl(text ?? '') ?? (header ? (await this.fetchScript(url)).sourceMap : null);
+    const reference = sourceMappingUrl(text ?? '') ?? (header ? await this.sourceMapHeader(url) : null);
     if (!reference) return { error: `${NO_SOURCE_MAP} ${fileName(url)}. Turn on source maps in your build to open the original file.` };
     const inline = readDataUrl(reference);
     const mapUrl = inline === null ? new URL(reference, url).href : url;

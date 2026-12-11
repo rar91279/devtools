@@ -68,6 +68,7 @@ describe('SourceLocator', () => {
       const { locator: l, fetchScript } = locator({ [B]: PLAIN }, [B], { [B]: 'index.js.map' });
       expect(await l.locate(B, 1, 2)).toEqual({ file: { relative: 'src/components/user-card.ts' }, url: ORIGINAL, line: 12, column: 3 });
       await l.locate(B, 0, 0);
+      await l.byName('user-card');
       expect(fetchScript).toHaveBeenCalledTimes(1);
     });
 
