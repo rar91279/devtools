@@ -2,7 +2,7 @@ import type { HookCallError, ResourceKind, ResourceList, ResourceRow, ResourceUs
 import type { AppRecord } from './apps';
 import { resolverMap, strategyOf } from './di';
 import { forEachResourceUse } from './expression';
-import { FRAMEWORK_NAMES } from './framework-names';
+import { FRAMEWORK_NAMES, FRAMEWORK_RESOURCES } from './framework-names';
 import { viewsOf, walkRendered } from './tree';
 import { componentName, v1Aliases, walkV1Owned } from './v1';
 
@@ -50,11 +50,8 @@ function typeOf(resolver: any, map: Map<unknown, any>, depth = 0): Function | nu
 
 const definitionOf = (Type: any, kind: string): any => Type?.[METADATA]?.[`${PREFIX}${kind}`] ?? Type?.$au ?? null;
 
-// shortcut: bundlers shorten Aurelia's class names but keep the app's decorated resource classes, so a minified name counts as framework; revisit if an app resource shows as framework
-const isV2Framework = (Type: unknown): boolean => {
-  const name = classNameOf(Type) ?? '';
-  return FRAMEWORK_NAMES.has(name) || name.length <= 2;
-};
+// Bundlers shorten Aurelia's class names, so the registered kind and name decide too; an app resource reusing one replaces Aurelia's
+const isV2Framework = (Type: unknown, kindWord: string, name: string): boolean => FRAMEWORK_NAMES.has(classNameOf(Type) ?? '') || FRAMEWORK_RESOURCES.has(`${kindWord}:${name}`);
 
 const MAX_USED_IN = 200;
 const isConverterOrBehavior = (kind: ResourceKind): kind is 'value-converter' | 'binding-behavior' => kind === 'value-converter' || kind === 'binding-behavior';
@@ -155,7 +152,7 @@ export function createResources(deps: ResourcesDeps) {
           name,
           aliases: Array.isArray(definition?.aliases) ? definition.aliases.map(String) : [],
           ...(definition?.isTemplateController && { templateController: true as const }),
-          framework: isV2Framework(Type),
+          framework: isV2Framework(Type, kindWord, name),
           className: classNameOf(Type),
           containerId,
           containerLabel,

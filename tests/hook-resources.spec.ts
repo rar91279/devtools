@@ -108,18 +108,23 @@ describe('listResources on Aurelia 2', () => {
     expect(resources.getResourceSource('element:nope@root:0')).toEqual({ error: 'no-class' });
   });
 
-  it('marks a minified class as the framework and a readable app class as the app', () => {
-    const fw: any = class {};
-    Object.defineProperty(fw, 'name', { value: 'nl' });
-    fw.$au = { type: 'custom-attribute', name: 'show' };
-    const app: any = class {};
-    Object.defineProperty(app, 'name', { value: 'MyThing' });
-    app[METADATA] = { 'au:resource:custom-element': { name: 'my-thing', aliases: [], Type: app } };
-    const root = container([['au:resource:custom-attribute:show', new Resolver(1, fw)], ['au:resource:custom-element:my-thing', new Resolver(1, app)]]);
+  it('decides framework by registered kind and name or class name, never by class name length', () => {
+    const named = (className: string, kind: string, name: string): any => {
+      const Type: any = class {};
+      Object.defineProperty(Type, 'name', { value: className });
+      Type.$au = { type: kind, name };
+      return [`au:resource:${kind}:${name}`, new Resolver(1, Type)];
+    };
+    const root = container([
+      named('e', 'custom-element', 'my-card'),
+      named('t', 'custom-attribute', 'if'),
+      named('Portal', 'custom-attribute', 'teleport'),
+      named('nl', 'value-converter', 'sanitize'),
+    ]);
     const record = { aurelia: { root: { controller: null } }, container: root, host: null, version: 2 } as AppRecord;
     const list = setup([record]).listResources();
     if ('error' in list) throw new Error(list.error);
-    expect(list.rows.map((r) => [r.name, r.framework])).toEqual([['my-thing', false], ['show', true]]);
+    expect(list.rows.map((r) => [r.name, r.framework])).toEqual([['my-card', false], ['if', true], ['teleport', true], ['sanitize', true]]);
   });
 });
 
