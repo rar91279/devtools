@@ -1,0 +1,10 @@
+import Aurelia from 'aurelia';
+
+import { PropertyList } from '../sidebar/components/property-list';
+import { PluginContent } from '../sidebar/components/plugin-content';
+import { StateNotice } from '../sidebar/components/state-notice';
+import { InspectorView } from '../sidebar/components/inspector-view';
+import { SourcesApp } from './sources-app';
+
+// No CSS import: sources.html links build/sidebar.css, and a second importer would move those styles into a shared chunk
+new Aurelia().register(PropertyList, PluginContent, StateNotice, InspectorView).app(SourcesApp).start();

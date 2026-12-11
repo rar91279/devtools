@@ -1,0 +1,113 @@
+import { describe, it, expect, beforeEach, afterEach, mock } from 'bun:test';
+import './setup';
+import { readFileSync } from 'node:fs';
+import { resolve as resolvePath } from 'node:path';
+import { DI } from 'aurelia';
+import { SourcesApp } from '@/sources/sources-app';
+import { LAST_SELECTION_EVENT, LAST_SELECTION_KEY } from '@/shared/types';
+
+function stubDebugHost() {
+  let sourcesListener: () => void = () => {};
+  return {
+    frameURL: null as string | null,
+    attach: mock(),
+    detach: mock(),
+    setActive: mock(),
+    isRuntimeAvailable: mock().mockReturnValue(true),
+    getExtensionVersion: mock().mockReturnValue('2.0.0'),
+    detectWorkspaceRoot: mock().mockResolvedValue(null),
+    getThemeName: mock().mockReturnValue('default'),
+    onThemeChange: mock().mockReturnValue(mock()),
+    onRuntimeMessage: mock().mockReturnValue(mock()),
+    onSourcesSelectionChanged: mock((listener: () => void) => {
+      sourcesListener = listener;
+      return mock();
+    }),
+    firePause: () => sourcesListener(),
+    refreshSelection: mock(),
+    getDetectionState: mock().mockResolvedValue({ state: 'detected', version: 2 }),
+    getPageUrl: mock().mockResolvedValue(''),
+    selectFrame: mock().mockResolvedValue(true),
+    selectComponentByKey: mock(),
+    stopPicker: mock(),
+    getPropertySnapshot: mock().mockResolvedValue(null),
+    selectConsoleReference: mock().mockResolvedValue([]),
+    watchComponent: mock().mockResolvedValue(true),
+    unwatchComponent: mock().mockResolvedValue(true),
+    stopPropertyWatching: mock(),
+  };
+}
+
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+describe('SourcesApp', () => {
+  let app: any;
+  let debugHost: ReturnType<typeof stubDebugHost>;
+
+  beforeEach(() => {
+    localStorage.clear();
+    delete (window as any)[LAST_SELECTION_KEY];
+    debugHost = stubDebugHost();
+    app = DI.createContainer().get(SourcesApp);
+    app.debugHost = debugHost;
+  });
+
+  afterEach(() => {
+    app.detaching();
+    delete (window as any)[LAST_SELECTION_KEY];
+  });
+
+  it('shows the empty state with no selection', async () => {
+    app.attaching();
+    await flush();
+    expect(debugHost.selectComponentByKey).not.toHaveBeenCalled();
+    expect(app.showEmpty).toBe(true);
+    expect(app.emptyText).toBe('Shows the component last selected in the Aurelia panel or the Elements pane.');
+  });
+
+  it('never follows the Elements selection, whatever the setting says', () => {
+    localStorage.setItem('au-devtools.followSelection', 'true');
+    app.attaching();
+    expect(app.followChromeSelection).toBe(false);
+  });
+
+  it('reads the selection handed over before it started', async () => {
+    (window as any)[LAST_SELECTION_KEY] = { componentId: 'aui-4', frameUrl: null };
+    app.attaching();
+    await flush();
+    expect(debugHost.selectFrame).not.toHaveBeenCalled();
+    expect(debugHost.selectComponentByKey).toHaveBeenCalledWith('aui-4');
+  });
+
+  it('reads the selection handed over on show, in its frame', async () => {
+    app.attaching();
+    (window as any)[LAST_SELECTION_KEY] = { componentId: 'aui-7', frameUrl: 'http://localhost:4173/frame.html' };
+    window.dispatchEvent(new Event(LAST_SELECTION_EVENT));
+    await flush();
+    expect(debugHost.selectFrame).toHaveBeenCalledWith('http://localhost:4173/frame.html', 'sources');
+    expect(debugHost.selectComponentByKey).toHaveBeenCalledWith('aui-7');
+  });
+
+  it('reads again at each pause and on Refresh', async () => {
+    (window as any)[LAST_SELECTION_KEY] = { componentId: 'aui-4', frameUrl: null };
+    app.attaching();
+    await flush();
+    debugHost.firePause();
+    app.refresh();
+    expect(debugHost.selectComponentByKey).toHaveBeenCalledTimes(3);
+  });
+
+  it('stops listening for pauses when detached', () => {
+    app.attaching();
+    const stop = debugHost.onSourcesSelectionChanged.mock.results[0].value;
+    app.detaching();
+    expect(stop).toHaveBeenCalled();
+  });
+
+  it('shows the inspector read-only with the note under the header', () => {
+    const html = readFileSync(resolvePath(import.meta.dir, '../src/sources/sources-app.html'), 'utf8');
+    expect(html).toContain('readonly.bind="true"');
+    expect(html).toContain('Edit values in the Aurelia panel or the Elements pane.');
+    expect(html).not.toContain('<settings-page');
+  });
+});

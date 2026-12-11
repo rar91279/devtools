@@ -1,0 +1,36 @@
+<template>
+  <div class="sr-only" role="status" aria-live="polite" aria-atomic="true">${announcer.message}</div>
+
+  <div class="sidebar">
+    <div class="toolbar" role="toolbar" aria-label="Aurelia inspector">
+      <button type="button"
+              class="tool-btn"
+              aria-label="Refresh"
+              title="Read the values again"
+              disabled.bind="!selectedElement"
+              click.trigger="refresh()">
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <span class="toolbar-spacer"></span>
+      <span if.bind="versionLabel" class="toolbar-version" title="Aurelia version detected on the page">${versionLabel}</span>
+    </div>
+
+    <p class="inspector-note">Edit values in the Aurelia panel or the Elements pane.</p>
+
+    <state-notice if.bind="status.notice" state.bind="status.notice" reload.bind="() => reloadPage()"></state-notice>
+
+    <div if.bind="status.isDetected" class="sidebar-body">
+      <p if.bind="showEmpty" class="empty">${emptyText}</p>
+      <inspector-view else
+                      component.bind="selectedElement"
+                      attributes.bind="selectedElementAttributes"
+                      node-type.bind="selectedNodeType"
+                      aurelia-version.bind="status.version"
+                      console-slot.bind="selectedConsoleSlot"
+                      readonly.bind="true"
+                      component.ref="inspector"></inspector-view>
+    </div>
+  </div>
+</template>
