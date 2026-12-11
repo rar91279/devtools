@@ -88,13 +88,15 @@ test.describe('Components search cost in real DevTools', () => {
       tab.applyCounts(Object.fromEntries([...tab.parents.keys()].map((id, i) => [id, (i % 17) + 1])), []);
       return true;
     })()`);
-    for (let run = 1; run <= 3; run++) {
-      const times: number[] = [];
-      for (let i = 0; i < 7; i++) {
-        times.push(await panel.eval<number>(SEARCH('sort:updates')));
-        await panel.eval<number>(SEARCH(''));
+    for (const query of ['sort:updates', 'is:updated']) {
+      for (let run = 1; run <= 3; run++) {
+        const times: number[] = [];
+        for (let i = 0; i < 7; i++) {
+          times.push(await panel.eval<number>(SEARCH(query)));
+          await panel.eval<number>(SEARCH(''));
+        }
+        console.log(`${query} run ${run}: median ${median(times).toFixed(1)} ms`, times.map(Math.round).join(', '));
       }
-      console.log(`sort:updates run ${run}: median ${median(times).toFixed(1)} ms`, times.map(Math.round).join(', '));
     }
   });
 
