@@ -63,6 +63,21 @@ When the component lives in an iframe, the panel switches its Frame select to th
 A page that defines its own `inspectAurelia` keeps it.
 The function exists once DevTools has been opened for the tab.
 
+== Readable view-models in the Console
+
+Aurelia turns a component's observed properties into accessors, so the Console normally shows them as `(...)` until you click each one.
+Turn on Chrome's custom formatters to see the values at once: open DevTools' Settings (F1), and under Preferences > Console tick *Enable custom formatters*.
+The extension has no setting of its own for this.
+
+With the switch on, a component view-model, for example `$au0`, a logged view-model or `this` in the Sources Scope pane, shows as its class name and tag, such as `UserCard <user-card>`, on Aurelia 1 and Aurelia 2.
+Expanded, it lists the bindables first, then the other properties with their current values, without Aurelia's internal `$` properties, at most 100 of them followed by "… N more", and last `$controller`.
+A getter the app defined shows `(getter)` and is not called, so logging a view-model never runs app code.
+
+Every other object looks as before.
+A component shows this way once the extension has read it, for example in the panel's component tree or the Elements pane.
+A page that defines its own formatters keeps them, ahead of the extension's.
+This works once DevTools has been opened for the tab.
+
 == Evaluate in the Console
 
 After *Run* shows a result in the inspector's Evaluate section, *Log to console* under it logs the expression's value with the page console as `[Aurelia DevTools] <expression>`, so you get the Console's full object viewer instead of the flat text Evaluate prints.

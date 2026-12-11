@@ -21,7 +21,7 @@ While the hook is in the page it SHALL add one entry to `window.devtoolsFormatte
 
 #### Scenario: Formatter in the page [e2e]
 - **WHEN** the user selects `user-card` in the panel on either fixture
-- **THEN** the Aurelia entry's `header($au0)` names `<user-card>` and its `body($au0)` holds the bindable `user` with its value
+- **THEN** the Aurelia entry's `header($au0)` names `<user-card>` and its `body($au0)` holds the bindable `name` with its value
 
 ### Requirement: Console formatter is safe for other objects
 For any object that is not a listed view-model, the formatter SHALL return `null` after one map lookup, without reading a property of the object, and no entry function SHALL throw into the Console.
