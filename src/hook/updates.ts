@@ -116,10 +116,10 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
   let v1 = false;
   // one re-index per recording for bindings the index missed
   let reindexed = false;
-  // plain repeat rows add bindings without a tree change: a burst of misses costs one walk, a binding still unknown after it none.
+  // plain repeat rows add bindings without a tree change: a miss walks at once, at most once per task, and a binding still unknown after a walk never again.
   // A first write into a view not yet in the document waits for the tree change that view brings
   let misses = new WeakSet<object>();
-  let missTimer: unknown = null;
+  let walkedThisTask = false;
   const stamp = deps.stamp ?? now;
   let enabled = false;
   let rootCtor: unknown = undefined;
@@ -131,8 +131,7 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
   function componentToCount(binding: object): Controller | null {
     if (v1) {
       // View.attached runs after bind, so first-render writes of a view shown again are skipped as on v2
-      const holder = v1Owners.holderOf(binding);
-      if (!holder && (binding as any).target?.isConnected) missed(binding);
+      const holder = v1Owners.holderOf(binding) ?? ((binding as any).target?.isConnected ? holderAfterMiss(binding) : undefined);
       return holder?.owner.isAttached && holder.view.isAttached ? holder.owner : null;
     }
     if (feedsTemplateController(binding)) return null;
@@ -140,13 +139,14 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
     return owner?.state === ACTIVATED ? owners.componentOf(owner) : null;
   }
 
-  function missed(binding: object): void {
-    if (misses.has(binding)) return;
-    misses.add(binding);
-    missTimer ??= deps.setTimeout(() => {
-      missTimer = null;
-      if (enabled) v1Owners.index(deps.getV1Roots?.() ?? []);
-    }, 0);
+  function holderAfterMiss(binding: object) {
+    if (walkedThisTask || misses.has(binding)) return undefined;
+    walkedThisTask = true;
+    deps.setTimeout(() => (walkedThisTask = false), 0);
+    v1Owners.index(deps.getV1Roots?.() ?? []);
+    const holder = v1Owners.holderOf(binding);
+    if (!holder) misses.add(binding);
+    return holder;
   }
 
   function onUpdate(binding: object): void {

@@ -183,7 +183,7 @@ describe('update highlighter on Aurelia 1', () => {
     expect(s.hl.counts()).toEqual({ [s.getInstanceId(s.counter)]: 1 });
   });
 
-  it('re-indexes once after a burst of misses, so plain repeat rows added without a tree change count', () => {
+  it('re-indexes once per task on a miss, so plain repeat rows added without a tree change count', () => {
     const s = fakes();
     s.hl.enable(true);
     const rows = [1, 2, 3].map((i) => new s.r(document.createElement('li'), 'textContent', s.expr(`row ${i}`)));
@@ -191,18 +191,16 @@ describe('update highlighter on Aurelia 1', () => {
     const orphan = new s.r(document.createTextNode(''), 'textContent', s.expr('orphan'));
     s.getV1Roots.mockClear();
     rows.forEach((row) => row.updateTarget('before insert'));
-    expect(s.timers.length).toBe(0);
+    expect(s.getV1Roots).not.toHaveBeenCalled();
     document.body.append(...rows.map((row) => row.target), orphan.target);
-    rows.forEach((row) => row.updateTarget('first'));
     orphan.updateTarget('first');
-    expect(s.hl.counts()).toEqual({});
-    expect(s.timers.length).toBe(1);
-    s.timers.shift()!();
-    rows.forEach((row) => row.updateTarget('second'));
-    orphan.updateTarget('second');
+    rows.forEach((row) => row.updateTarget('first'));
     expect(s.hl.counts()).toEqual({ [s.getInstanceId(s.userList)]: 3 });
     expect(s.getV1Roots).toHaveBeenCalledTimes(1);
-    expect(s.timers.length).toBe(0);
+    s.timers.splice(0).forEach((fn) => fn());
+    orphan.updateTarget('second');
+    expect(s.getV1Roots).toHaveBeenCalledTimes(1);
+    expect(s.hl.counts()).toEqual({ [s.getInstanceId(s.userList)]: 3 });
     rows.forEach((row) => row.target.remove());
     orphan.target.remove();
   });
