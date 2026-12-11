@@ -3,6 +3,8 @@ import { injectHook, waitForAureliaDetection } from './extension-utils';
 
 const BRIDGED = [
   'getComponentTreeV2',
+  'forceBranch',
+  'restoreBranch',
   'configureTimeline',
   'getTimeline',
   'clearTimeline',

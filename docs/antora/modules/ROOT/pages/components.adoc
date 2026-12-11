@@ -396,6 +396,26 @@ From a focused row, kbd:[Tab] reaches *Copy* and then *More actions*.
 kbd:[Enter], kbd:[Space] or kbd:[↓] on More actions, or kbd:[Shift+F10] or the context-menu key on the row, open the menu on its first item.
 kbd:[↑], kbd:[↓], kbd:[Home] and kbd:[End] move through the items, kbd:[Esc] closes the menu and goes back to More actions, and kbd:[Tab] closes it and moves on.
 
+== Force a branch
+
+Select an `if`, `switch` or `promise` row in the tree to see a *Force* line under the inspector header.
+It renders a branch without changing app state:
+
+* `if`: *Show* or *Hide*.
+* `switch`: a case picker listing the case values its template declares, and `default` for a `default-case`. *As the app sets it* leaves it alone.
+* `promise`: *Pending*, *Resolved* (with `undefined`) or *Rejected* (with `Error("Forced by Aurelia DevTools")`). The forced rejection never reaches the page's `unhandledrejection` handlers.
+
+image::force-branch.png[The Force line of a promise forced to Rejected, with Restore at its right end and the forced badge on the promise row]
+
+While a branch is forced its tree row shows a *forced* badge, and the app's own changes to the bound value wait.
+*Restore*, at the right end of the line, reads the binding again, so the branch shows what the app's value gives now, even if it changed while forced.
+Closing DevTools restores every forced branch; a reload starts fresh.
+If the page throws while switching the branch, the error is shown under the line and Restore still works.
+A controller set from a plain attribute (`if="true"`) has no binding to restore from, so it cannot be forced.
+
+The Elements pane shows the same line when you select the comment Aurelia leaves in the controller's place (`<!--au-end-->` on Aurelia 2, `<!--anchor-->` on Aurelia 1).
+On Aurelia 1 only `if` can be forced.
+
 == Log changes and pause on change
 
 Rows in Bindables, Properties and Custom attributes have two more items in their *More actions* menu.

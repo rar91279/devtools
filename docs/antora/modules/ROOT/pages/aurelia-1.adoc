@@ -11,6 +11,8 @@ image::aurelia1-components.png[The Aurelia panel docked in DevTools on an Aureli
 
 Activations::
 Not available: no activating badges and no *Still activating* button.
+Force a branch::
+`if` only; Aurelia 1 has no `switch` or `promise` template controller.
 Reactivity::
 Getters are followed only through `@computedFrom`; the section says "@watch and getter dependencies need Aurelia 2."
 Router::

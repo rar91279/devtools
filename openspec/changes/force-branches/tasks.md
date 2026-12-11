@@ -25,7 +25,7 @@ TDD: write the failing test or the baseline measurement first in each group. Run
 
 ## 5. Docs and close
 
-- [ ] 5.1 Guide Components "Force a branch", Antora `components.adoc`, one screenshot via `e2e/docs/screenshots.spec.ts`.
+- [x] 5.1 Guide Components "Force a branch", Antora `components.adoc`, one screenshot via `e2e/docs/screenshots.spec.ts`.
 - [x] 5.2 Re-measure 1.1; numbers in `design.md`.
 - [x] 5.3 `openspec validate force-branches --strict`.
 - [ ] 5.4 Senior Engineer code-quality review; fix should-fix findings.

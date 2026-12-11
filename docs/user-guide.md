@@ -631,6 +631,31 @@ the row, open the menu on its first item. Up, Down, Home and End move through
 the items, Escape closes the menu and goes back to More actions, and Tab
 closes it and moves on.
 
+### Force a branch
+
+Select an `if`, `switch` or `promise` row in the tree to see a **Force** line
+under the inspector header. It renders a branch without changing app state:
+
+- `if`: **Show** or **Hide**.
+- `switch`: a case picker listing the case values its template declares, and
+  `default` for a `default-case`. **As the app sets it** leaves it alone.
+- `promise`: **Pending**, **Resolved** (with `undefined`) or **Rejected** (with
+  `Error("Forced by Aurelia DevTools")`). The forced rejection never reaches the
+  page's `unhandledrejection` handlers.
+
+While a branch is forced its tree row shows a **forced** badge, and the app's
+own changes to the bound value wait. **Restore**, at the right end of the line,
+reads the binding again, so the branch shows what the app's value gives now,
+even if it changed while forced. Closing DevTools restores every forced branch;
+a reload starts fresh. If the page throws while switching the branch, the
+error is shown under the line and Restore still works. A controller set from
+a plain attribute (`if="true"`) has no binding to restore from, so it cannot
+be forced.
+
+The Elements pane shows the same line when you select the comment Aurelia
+leaves in the controller's place (`<!--au-end-->` on Aurelia 2, `<!--anchor-->`
+on Aurelia 1). On Aurelia 1 only `if` can be forced.
+
 ### Log changes and pause on change
 
 Rows in Bindables, Properties and Custom attributes have two more items in
@@ -2294,6 +2319,8 @@ They differ from Aurelia 2 only here:
 
 - **Activations**: not available, so there are no activating badges and no
   **Still activating** button.
+- **Force a branch**: `if` only; Aurelia 1 has no `switch` or `promise`
+  template controller.
 - **Reactivity**: getters are followed only through `@computedFrom`; the
   section says "@watch and getter dependencies need Aurelia 2."
 - **Router**: `/` shows the component that configured the router (`app`) and lists the

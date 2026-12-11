@@ -261,6 +261,24 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await shot(panel, 'cached-rows-dark');
   });
 
+  extensionTest('force branch', async ({ context, extensionId }) => {
+    const { app, panel } = await open(context, extensionId, 'components', '/?branches');
+    const id = await app.evaluate(() => {
+      type Node = { name: string; componentId: string; children: Node[] };
+      const chip = (n: Node): boolean => n.name === 'role-chip' || n.children.some(chip);
+      const find = (nodes: Node[]): string | null => nodes.reduce<string | null>((found, n) => found ?? (n.name === 'promise' && n.children.some(chip) ? n.componentId : find(n.children)), null);
+      return find((window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getComponentTreeV2().apps);
+    });
+    await panel.evaluate((componentId) => (window as any).__vm.componentsTab.selectComponent(componentId), id!);
+    const line = panel.locator('#panel-components inspector-view .force-line');
+    await line.getByRole('button', { name: 'Rejected' }).click();
+    await expect(line.getByRole('button', { name: 'Rejected' })).toHaveAttribute('aria-pressed', 'true');
+    await panel.evaluate(() => (window as any).__vm.componentsTab.loadComponentTree());
+    await expect(panel.locator('#panel-components [role="treeitem"][aria-selected="true"]')).toHaveAttribute('aria-label', /forced/);
+    await panel.waitForTimeout(500);
+    await shot(panel, 'force-branch');
+  });
+
   extensionTest('components sort:updates', async ({ context, extensionId }) => {
     const { app, panel } = await open(context, extensionId, 'components');
     await panel.evaluate(() => (window as any).__vm.applySetting('updateHighlight', true));
