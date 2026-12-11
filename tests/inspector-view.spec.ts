@@ -1071,6 +1071,20 @@ describe('InspectorView (rendered)', () => {
       await fixture.tearDown();
     });
 
+    it('/ inside the inspector focuses the filter, but not while typing in it', async () => {
+      const { appHost, tearDown } = await render(stubDebugHost(), counter());
+      document.body.appendChild(appHost);
+      const header = appHost.querySelector<HTMLElement>('.section-header')!;
+      const event = new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true });
+      header.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(true);
+      expect(document.activeElement?.getAttribute('aria-label')).toBe('Filter properties');
+      const typed = new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true });
+      document.activeElement!.dispatchEvent(typed);
+      expect(typed.defaultPrevented).toBe(false);
+      await tearDown();
+    });
+
     it('Ctrl+F inside the inspector focuses the filter and does not bubble to the tab', async () => {
       const { appHost, tearDown } = await render(stubDebugHost(), counter());
       document.body.appendChild(appHost);

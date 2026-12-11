@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { SHORTCUTS, isClearShortcut } from '@/shared/shortcuts';
+import { SHORTCUTS, isClearShortcut, isFindShortcut } from '@/shared/shortcuts';
 
 const plain = (cell: string) =>
   cell
@@ -58,6 +58,36 @@ describe('isClearShortcut', () => {
     input.addEventListener('keydown', (event) => { seen = isClearShortcut(event); });
     press({ key: 'l', ctrlKey: true }, input);
     expect(seen).toBe(false);
+    input.remove();
+  });
+});
+
+describe('isFindShortcut', () => {
+  const seen = (init: KeyboardEventInit, target: Element = document.body) => {
+    let result: boolean | null = null;
+    const listen = (event: Event) => { result = isFindShortcut(event as KeyboardEvent); };
+    target.addEventListener('keydown', listen);
+    target.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, ...init }));
+    target.removeEventListener('keydown', listen);
+    return result;
+  };
+
+  it('Find keys: Ctrl+F, Cmd+F, / and Shift+7 giving /, never / inside an input or with Ctrl', () => {
+    const row = document.createElement('div');
+    row.tabIndex = 0;
+    const input = document.createElement('input');
+    document.body.append(row, input);
+    expect(seen({ key: 'f', ctrlKey: true })).toBe(true);
+    expect(seen({ key: 'F', metaKey: true })).toBe(true);
+    expect(seen({ key: '/' }, row)).toBe(true);
+    expect(seen({ key: '/', code: 'Digit7', shiftKey: true }, row)).toBe(true);
+    expect(seen({ key: '/' }, input)).toBe(false);
+    expect(seen({ key: '/', ctrlKey: true }, row)).toBe(false);
+    expect(seen({ key: '/', altKey: true }, row)).toBe(false);
+    expect(seen({ key: 'f', ctrlKey: true, shiftKey: true })).toBe(false);
+    expect(seen({ key: 'f', ctrlKey: true, altKey: true })).toBe(false);
+    expect(seen({ key: 'f' })).toBe(false);
+    row.remove();
     input.remove();
   });
 });

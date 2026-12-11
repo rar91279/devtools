@@ -1,4 +1,4 @@
-import { isClearShortcut } from '../../shared/shortcuts';
+import { isClearShortcut, isFindShortcut } from '../../shared/shortcuts';
 import { resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { downloadJson } from '../download';
@@ -856,7 +856,7 @@ export class ProfilerTab {
       this.clear();
       return;
     }
-    if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'f' && this.showRanked && this.hasResults) {
+    if (isFindShortcut(event) && this.showRanked && this.hasResults) {
       event.preventDefault();
       this.filterInput?.focus();
       return;

@@ -9,6 +9,7 @@ import type { EditorFileChoice } from '../editor-open';
 import type { LocatedFile } from '../source-locator';
 import { withinTimeout, type SidebarDebugHost } from '../sidebar-debug-host';
 import { stringifyHidden } from '../../shared/hide-secrets';
+import { isFindShortcut } from '../../shared/shortcuts';
 import type { EnhancedDependencyInfo, PluginActionResult, PluginInfo, PluginResult } from '../../shared/types';
 import { BINDING_TYPE_LABELS, formatExpandedValue, formatPath, formatTimestamp, modeTitle, propertyMatches, serializeProperties, siteLabel } from '../format';
 import { PREF_SECTIONS, readHidePattern, readPref, starKeyOf, writePref } from '../preferences';
@@ -972,7 +973,7 @@ export class InspectorView {
   }
 
   onInspectorKeydown(event: KeyboardEvent): void {
-    if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== 'f') return;
+    if (!isFindShortcut(event)) return;
     event.preventDefault();
     event.stopPropagation();
     this.filterInput?.focus();

@@ -1,5 +1,5 @@
 import { hideInJson } from '../../shared/hide-secrets';
-import { isClearShortcut } from '../../shared/shortcuts';
+import { isClearShortcut, isFindShortcut } from '../../shared/shortcuts';
 import { computed, observable, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
@@ -200,7 +200,7 @@ export class MessagingTab {
     const mod = event.ctrlKey || event.metaKey;
     const alt = event.altKey && !mod && !event.shiftKey;
     const subscribers = this.subTab === 'subscribers';
-    if (mod && !event.altKey && !event.shiftKey && event.code === 'KeyF') this.focusFilter();
+    if (isFindShortcut(event)) this.focusFilter();
     else if (subscribers && alt && event.code === 'KeyO' && this.canOpenSource) void this.openSource();
     else if (subscribers && alt && event.code === 'KeyC' && this.canSelectComponent) void this.selectOwner();
     else if (subscribers && alt && event.code === 'KeyL' && this.canLog) void this.log();

@@ -882,6 +882,16 @@ describe('timeline-tab keyboard', () => {
     await tearDown();
   });
 
+  it('Slash in the Timeline: / on the list focuses the filter', async () => {
+    const { appHost, tearDown } = await withRows(1);
+    const list = q(appHost, '[role="listbox"]')!;
+    const event = new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true });
+    list.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Filter events');
+    await tearDown();
+  });
+
   it('Ctrl+C copies the focused row as one tab-separated line', async () => {
     const writeText = mock(async () => undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });

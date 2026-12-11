@@ -9,6 +9,7 @@ import { SHOW_ALL_ROWS, nameRulePattern, starKeyOf, type TreeHide } from '../../
 import { nextMatch } from '../../sidebar/components/tree-search';
 import { ComponentNode, ComponentTreeSnapshot, ErrorEntry, type ActivationSettledPayload, type ActivationsPendingPayload, isHookCallError, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, type UpdateCountsPayload } from '../../shared/types';
 import { FRAMEWORK_ELEMENTS } from '../../shared/framework-elements';
+import { isFindShortcut } from '../../shared/shortcuts';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import { matchPath, selectionPath, type PathStep } from './selection-path';
 
@@ -871,7 +872,7 @@ export class ComponentsTab {
   }
 
   onKeydown(event: KeyboardEvent): void {
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
+    if (isFindShortcut(event)) {
       event.preventDefault();
       this.searchInput?.focus();
     }

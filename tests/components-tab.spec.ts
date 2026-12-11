@@ -521,6 +521,18 @@ describe('ComponentsTab', () => {
     expect((tab.searchInput as any).focus).toHaveBeenCalledTimes(2);
   });
 
+  it('Slash in Components: / on a tree row focuses the search and prevents the default', () => {
+    tab.searchInput = { focus: mock() } as any;
+    const row = document.createElement('div');
+    document.body.append(row);
+    const event = new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true });
+    row.addEventListener('keydown', (e) => tab.onKeydown(e));
+    row.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect((tab.searchInput as any).focus).toHaveBeenCalledTimes(1);
+    row.remove();
+  });
+
   it('Unknown qualifier: says so instead of no matches and passes only the known parts to the tree', () => {
     tab.filter = 'is:foo user';
     expect(tab.unknownFilterText).toBe('Unknown filter is:foo. Use is:starred, is:activating, is:cached, has:errors, is:updated, sort:updates or -word.');

@@ -5,6 +5,7 @@ import { parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { textMatcher } from '../../sidebar/text-match';
 import type { TreeBadge, TreeItem } from '../../sidebar/components/tree-view';
 import { ContainerLookup, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, ResourceKind, ResourceRow, ResourceUsage, isHookCallError } from '../../shared/types';
+import { isFindShortcut } from '../../shared/shortcuts';
 
 export const TREE_COALESCE_MS = 250;
 export const FILTER_DEBOUNCE_MS = 150;
@@ -215,7 +216,7 @@ export class ResourcesTab {
   }
 
   onKeydown(event: KeyboardEvent): boolean {
-    if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'f') return true;
+    if (!isFindShortcut(event)) return true;
     this.filterInput?.focus();
     event.preventDefault();
     return false;

@@ -4,6 +4,7 @@ import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
 import { noServiceClass } from '../../sidebar/editor-open';
 import { toProperties } from '../../sidebar/format';
+import { isFindShortcut } from '../../shared/shortcuts';
 import { parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import type { TreeItem, TreeView } from '../../sidebar/components/tree-view';
@@ -624,7 +625,7 @@ export class ServicesTab {
   }
 
   onKeydown(event: KeyboardEvent): boolean {
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
+    if (isFindShortcut(event)) {
       this.filterInput?.focus();
       event.preventDefault();
       return false;

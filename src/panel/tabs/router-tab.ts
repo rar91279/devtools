@@ -3,6 +3,7 @@ import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
 import { formatTimestamp, toProperties } from '../../sidebar/format';
+import { isFindShortcut } from '../../shared/shortcuts';
 import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
 import { nextMatch } from '../../sidebar/components/tree-search';
 import type { TabDefinition } from '../../sidebar/components/tab-bar';
@@ -214,7 +215,7 @@ export class RouterTab {
   private readonly onShortcut = (event: KeyboardEvent) => {
     if (this.root?.closest('[hidden]') || !this.isReady) return;
     const mod = event.ctrlKey || event.metaKey;
-    if (mod && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'f') this.focusSearch();
+    if (isFindShortcut(event)) this.focusSearch();
     else if (event.altKey && !mod && !event.shiftKey && event.code === 'KeyO') void this.openSource();
     else if (event.altKey && !mod && !event.shiftKey && event.key.toLowerCase() === 'c') this.selectInComponents();
     else return;
