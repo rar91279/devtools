@@ -24,8 +24,15 @@ Headless, the same hour; base = `833371bd`. Flash cost: the `MEASURE=1` case in 
 
 | | Base | After |
 | --- | --- | --- |
-| v2 500 flash frames | 130.5, 127.6 ms | |
-| v1 500 flash frames | 81.5, 79.4 ms | |
-| `sort:updates` on 1,000 rows | 4.7, 4.4, 4.4 ms | |
+| v2 500 flash frames | 130.5, 127.6 ms | 126.0, 127.3 ms |
+| v1 500 flash frames | 81.5, 79.4 ms | 84.8, 82.2 ms |
+| `sort:updates` on 1,000 rows (2,044 tree rows) | 4.7, 4.4, 4.4 ms (matches nothing) | 13.9, 12.7, 11.2 ms (lists 2,044 rows) |
+| `is:updated` on the same rows | 5.0, 4.9, 6.6 ms | 5.0, 4.3, 4.2 ms |
+
+The flash cost is unchanged within noise: the strength is one map add per update and one lookup per drawn box. The first `sort:updates` build measured 37-41 ms, of which 17-24 ms was the `shownItems` getter walking the tree through Aurelia's observation proxies (the same walk on the raw objects took 4 ms). `items` and `updateCounts` are always replaced, never mutated, so `shownItems` walks them through `ProxyObservable.unwrap` (it still subscribes to the two fields): the getter takes 0.5 ms and the rest is the tree-view rebuilding its rows for a new list. `@nowrap` on the fields was tried first and dropped: it stops the getter from observing the fields at all, so the tree never re-rendered. The order is its own boolean field (`sortByUpdates`), so a search that does not change it does not rebuild the shown rows; `is:updated` stays where it was. `hook.js` 227 780 to 228 080 bytes; `prehook.js` unchanged (3.75 kB).
 
 ## Findings
+
+- D1 deviation (user's test, `833371bd`): the strength follows the updates since the box appeared, not the lifetime total the label shows. A box that is redrawn before it expires keeps adding; after it has gone a new box starts from the updates of its frame. So a component updated 12 times long ago and 5 times now shows `box hot` with `×17`. `getUpdateFlashes()` reports each box's class (`className`) so the e2e can read it from the closed shadow root.
+- D2: with only `sort:updates` the tree has no text or qualifier filter, so the tab passes a row test that accepts every row; the flat rows count as matches ("1 of N", Enter steps through them) and "No components match" shows only when no row has a count. `sort:name` and other `sort:` words are unknown filters.
+- Aurelia 1 batches writes of clicks made in one task into one update, so the hot-flash e2e clicks once per task on both fixtures.

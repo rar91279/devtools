@@ -5,7 +5,7 @@ The Components search SHALL accept the qualifier `sort:updates`, which lists the
 
 #### Scenario: Ordered flat [unit]
 - **WHEN** rows `a`, `b` and `c` have update counts 1, 7 and 3 and the search is `sort:updates`
-- **THEN** the tree shows `b`, `c`, `a`, all at the first level
+- **THEN** the tree shows `b`, `c`, `a`, all at the first level, each counted as a match
 
 #### Scenario: Rows without updates left out [unit]
 - **WHEN** the search is `is:updated sort:updates` or `sort:updates` and row `d` has no count

@@ -23,8 +23,8 @@ TDD: write the failing test or the baseline measurement first in each group. Run
 
 ## 5. Docs and close
 
-- [ ] 5.1 Guide Track updates and Components ("Search"), Antora `components.adoc`; a docs screenshot of a `sort:updates` search.
-- [ ] 5.2 Re-measure 1.1; numbers here and in `design.md`.
-- [ ] 5.3 `openspec validate update-rate-outline --strict`.
+- [x] 5.1 Guide Track updates and Components ("Search"), Antora `components.adoc`; a docs screenshot of a `sort:updates` search.
+- [x] 5.2 Re-measure 1.1; numbers here and in `design.md`.
+- [x] 5.3 `openspec validate update-rate-outline --strict`.
 - [ ] 5.4 Senior Engineer code-quality review; fix should-fix findings.
 - [ ] 5.5 `bun run build` so `dist/` is current.

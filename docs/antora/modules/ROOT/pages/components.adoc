@@ -35,6 +35,11 @@ Search words:: `is:starred` (starred components), `is:activating` (still activat
 Words combine, so `is:starred -compose user` finds starred rows named like "user" that are not "compose".
 A left-out row stays visible when a match is inside it.
 An unknown word such as `is:foo` is named under the search box.
+Most updated first:: `sort:updates` lists the rows with an update count as a flat list, the most updated first, so the component that re-renders most is on top.
+The other words narrow the list first, for example `sort:updates user`.
+Rows without a count are left out; with Track updates off the list is empty.
++
+image::components-sort-updates.png[Components search sort:updates: counter first, then app, each with its update count]
 Keyboard:: kbd:[↑] and kbd:[↓] move between rows, kbd:[→] expands or moves to the first child, kbd:[←] collapses or moves to the parent, kbd:[Home] and kbd:[End] go to the first and last row, kbd:[*] expands all siblings, and kbd:[Enter] or kbd:[Space] selects.
 kbd:[Alt+Enter] on the focused row does the same as a double click.
 Typing letters jumps to the next row whose name starts with them.

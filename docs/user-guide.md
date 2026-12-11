@@ -198,6 +198,11 @@ re-reads the tree by hand.
   `is:starred -compose user` finds starred rows named like "user" that are not
   "compose". A left-out row stays visible when a match is inside it. An unknown
   word such as `is:foo` is named under the search box.
+- **Most updated first**: `sort:updates` lists the rows with an update count
+  as a flat list, the most updated first, so the component that re-renders most
+  is on top. The other words narrow the list first, for example
+  `sort:updates user`. Rows without a count are left out; with Track updates
+  off the list is empty.
 - **Keyboard**: Up and Down move between rows, Right expands or moves to the
   first child, Left collapses or moves to the parent, Home and End go to the
   first and last row, `*` expands all siblings, and Enter or Space selects.
@@ -1941,8 +1946,10 @@ writes to the DOM gets a short magenta outline in the page (with its name and
 count when the box is large enough), and its row in the Components tree shows
 how many times that happened, for example `×3` (above 9999 it shows `×9999+`,
 with the exact number in its tooltip). The outline stays 600 ms after the last
-update. With reduced motion turned on in the OS it does not fade, and in
-forced-colours mode it uses the system highlight colour.
+update. A component that keeps updating gets a stronger outline: thicker from
+3 updates while its outline shows, thicker still and lightly filled from 10, so
+the busiest spot stands out. With reduced motion turned on in the OS it does not fade, and in
+forced-colours mode it uses the system highlight colour without the fill.
 
 - Turn it on in the settings or with **Alt+U** in the panel or the Elements
   pane.

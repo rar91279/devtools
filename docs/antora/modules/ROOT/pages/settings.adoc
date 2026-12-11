@@ -85,7 +85,8 @@ A Store file imported with `"[hidden]"` values sets those values to the text `[h
 Shows which components re-render.
 While it is on, a component whose template writes to the DOM gets a short magenta outline in the page (with its name and count when the box is large enough), and its row in the Components tree shows how many times that happened, for example `×3` (above 9999 it shows `×9999+`, with the exact number in its tooltip).
 The outline stays 600 ms after the last update.
-With reduced motion turned on in the OS it does not fade, and in forced-colours mode it uses the system highlight colour.
+A component that keeps updating gets a stronger outline: thicker from 3 updates while its outline shows, thicker still and lightly filled from 10, so the busiest spot stands out.
+With reduced motion turned on in the OS it does not fade, and in forced-colours mode it uses the system highlight colour without the fill.
 
 * Turn it on in the settings or with kbd:[Alt+U] in the panel or the Elements pane.
 * What counts: one update each time a binding in the component's own template writes to the DOM after the component has finished activating.
