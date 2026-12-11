@@ -2061,7 +2061,7 @@ describe('SidebarDebugHost', () => {
       chromeMock().runtime.sendMessage.mockImplementation((_message: unknown, callback: Function) => callback({ shown: true }));
       expect(await host.openPanel('aui-7')).toBe(true);
       expect(chromeMock().runtime.sendMessage).toHaveBeenCalledWith(
-        { type: 'au-devtools:open-panel', tabId: 42, componentId: 'aui-7' },
+        { type: 'au-devtools:open-panel', tabId: 42, componentId: 'aui-7', frameUrl: null },
         expect.any(Function)
       );
     });
@@ -2069,19 +2069,33 @@ describe('SidebarDebugHost', () => {
     it('resolves false without a response', async () => {
       chromeMock().runtime.sendMessage.mockImplementation((_message: unknown, callback: Function) => callback(undefined));
       expect(await host.openPanel()).toBe(false);
-      expect(chromeMock().runtime.sendMessage.mock.calls[0][0]).toEqual({ type: 'au-devtools:open-panel', tabId: 42 });
+      expect(chromeMock().runtime.sendMessage.mock.calls[0][0]).toEqual({ type: 'au-devtools:open-panel', tabId: 42, frameUrl: null });
     });
 
     it('names the tab to show', async () => {
       chromeMock().runtime.sendMessage.mockImplementation((_message: unknown, callback: Function) => callback({ shown: true }));
       await host.openPanel(undefined, 'timeline');
-      expect(chromeMock().runtime.sendMessage.mock.calls[0][0]).toEqual({ type: 'au-devtools:open-panel', tabId: 42, tab: 'timeline' });
+      expect(chromeMock().runtime.sendMessage.mock.calls[0][0]).toEqual({ type: 'au-devtools:open-panel', tabId: 42, tab: 'timeline', frameUrl: null });
     });
 
     it('asks the panel to focus its Frame select', async () => {
       chromeMock().runtime.sendMessage.mockImplementation((_message: unknown, callback: Function) => callback({ shown: true }));
       await host.openPanel(undefined, undefined, 'frame');
-      expect(chromeMock().runtime.sendMessage.mock.calls[0][0]).toEqual({ type: 'au-devtools:open-panel', tabId: 42, focus: 'frame' });
+      expect(chromeMock().runtime.sendMessage.mock.calls[0][0]).toEqual({ type: 'au-devtools:open-panel', tabId: 42, focus: 'frame', frameUrl: null });
+    });
+
+    it('sends the Elements pane frame so the panel can switch to it', async () => {
+      chromeMock().runtime.sendMessage.mockImplementation((_message: unknown, callback: Function) => callback({ shown: true }));
+      await host.selectFrame('http://localhost:4173/', 'sidebar');
+      await host.openPanel('aui-7');
+      expect(chromeMock().runtime.sendMessage.mock.calls.at(-1)[0]).toEqual({ type: 'au-devtools:open-panel', tabId: 42, componentId: 'aui-7', frameUrl: 'http://localhost:4173/' });
+    });
+
+    it('keeps the panel on its frame when the panel itself asks', async () => {
+      chromeMock().runtime.sendMessage.mockImplementation((_message: unknown, callback: Function) => callback({ shown: true }));
+      await host.selectFrame('http://localhost:4173/', 'panel');
+      await host.openPanel('aui-7');
+      expect(chromeMock().runtime.sendMessage.mock.calls.at(-1)[0]).toEqual({ type: 'au-devtools:open-panel', tabId: 42, componentId: 'aui-7' });
     });
 
     it('resolves false outside DevTools', async () => {
@@ -2222,6 +2236,12 @@ describe('SidebarDebugHost', () => {
       expect(evalMock().mock.calls.length).toBe(3);
     });
 
+    it('labels a frame by its current host and path and keeps the url DevTools evaluates it at', async () => {
+      probes[CROSS] = { href: `${CROSS}moved`, apps: 1, version: 2 };
+      const frames = await host.listFrames();
+      expect(frames[2]).toEqual({ url: CROSS, label: 'localhost:4174/moved', title: `${CROSS}moved`, apps: 1, version: 2, inspectable: true });
+    });
+
     it('runs no probe when the page has no iframe documents', async () => {
       docs = [TOP];
       const frames = await host.listFrames();
@@ -2325,6 +2345,15 @@ describe('SidebarDebugHost', () => {
         expect(host.frameURL).toBe(IFRAME);
         expect(chromeMock().runtime.sendMessage.mock.calls[0][0]).toMatchObject({ type: 'au-devtools:frame', frameURL: IFRAME, surface: 'sidebar' });
         expect(consumer.onElementPicked).toHaveBeenCalledWith({ customElementInfo: { name: 'counter' } });
+      });
+
+      it('names a same-origin iframe by the url it loaded, where DevTools still finds it after a pushState', async () => {
+        host.attach(consumer);
+        ChromeTest.triggerSelectionChanged();
+        await flush();
+        const expression = evalMock().mock.calls.map((call: unknown[]) => String(call[0])).find((source: string) => source.includes(SELECTION));
+        const ownerDocument = { location: { href: `${IFRAME}moved` }, defaultView: { performance: { getEntriesByType: (type: string) => (type === 'navigation' ? [{ name: IFRAME }] : []) } } };
+        expect(new Function('$0', `return ${expression}`)({ ownerDocument })).toEqual({ top: location.href, url: IFRAME });
       });
 
       it('asks each other document for $0 when the top frame cannot see it', async () => {

@@ -208,11 +208,15 @@ const FRAME_PROBE = `(function __au_frame_probe__() {
   return { href: location.href, apps: running || (version ? 1 : 0), version: version === 1 || version === 2 ? version : null, frames };
 })()`;
 
-// Same-origin iframe elements are visible to the top frame; a cross-origin frame has its own $0
+// Same-origin iframe elements are visible to the top frame; a cross-origin frame has its own $0.
+// DevTools finds a frame by the url it loaded, not the one pushState gave it
 const SELECTION_FRAME = `(function __au_selection_frame__() {
   const target = typeof $0 !== 'undefined' ? $0 : null;
   const doc = target && target.ownerDocument;
-  return { top: location.href, url: !doc ? undefined : doc === document ? null : String(doc.location.href) };
+  if (!doc) return { top: location.href, url: undefined };
+  if (doc === document) return { top: location.href, url: null };
+  const loaded = doc.defaultView && doc.defaultView.performance.getEntriesByType('navigation')[0];
+  return { top: location.href, url: String(loaded ? loaded.name : doc.location.href) };
 })()`;
 const SELECTION_IN_FRAME = `(function __au_selection_frame__() { return typeof $0 !== 'undefined' && !!$0; })()`;
 
@@ -430,7 +434,8 @@ export class SidebarDebugHost {
   }
 
   openPanel(componentId?: string, tab?: string, focus?: OpenPanelMessage['focus']): Promise<boolean> {
-    return this.sendToDevtoolsPage<{ shown?: boolean }>((tabId): OpenPanelMessage => ({ type: 'au-devtools:open-panel', tabId, ...(componentId ? { componentId } : {}), ...(tab ? { tab } : {}), ...(focus ? { focus } : {}) })).then((response) => response?.shown === true);
+    const frame = this.surface === 'sidebar' ? { frameUrl: this.selectedFrame } : {};
+    return this.sendToDevtoolsPage<{ shown?: boolean }>((tabId): OpenPanelMessage => ({ type: 'au-devtools:open-panel', tabId, ...(componentId ? { componentId } : {}), ...(tab ? { tab } : {}), ...(focus ? { focus } : {}), ...frame })).then((response) => response?.shown === true);
   }
 
   private sendToDevtoolsPage<R>(message: (tabId: number) => object): Promise<R | undefined> {
@@ -456,7 +461,6 @@ export class SidebarDebugHost {
     if (documents.length < 2) return [{ url: null, label: 'Top frame', title: documents[0] ?? '', apps: 0, version: null, inspectable: true }];
     const top = await this.probeFrame(null);
     const topOrigin = top ? originOf(top.href) : null;
-    // The selected frame's url follows pushState, so it may be newer than its document resource
     const candidates = [...new Set([...documents, ...(top?.frames ?? []), ...(this.selectedFrame ? [this.selectedFrame] : [])])].filter((url) => url !== top?.href);
     const probed = await Promise.all(candidates.map(async (url) => ({ url, probe: await this.probeFrame(url) })));
     const frames: InspectedFrame[] = probed
@@ -464,8 +468,9 @@ export class SidebarDebugHost {
       .filter(({ url, probe }) => (probe ? probe.apps > 0 : originOf(url) !== topOrigin))
       .map(({ url, probe }) => ({
         url,
-        label: probe ? frameLabel(url) : `${frameLabel(url)} (cannot inspect)`,
-        title: url,
+        // DevTools evaluates at the url the frame loaded; the label shows where its app is now
+        label: probe ? frameLabel(probe.href) : `${frameLabel(url)} (cannot inspect)`,
+        title: probe?.href ?? url,
         apps: probe?.apps ?? 0,
         version: probe?.version ?? null,
         inspectable: !!probe,
@@ -528,7 +533,7 @@ export class SidebarDebugHost {
     if (!this.selectedFrame) return sender?.frameId === 0;
     if (!sender?.frameId || !sender.url) return false;
     if (sender.frameId !== this.selectedFrameId && withoutHash(sender.url) !== withoutHash(this.selectedFrame)) return false;
-    // DevTools finds a frame by its current url, which follows pushState and hash changes inside the frame
+    // sender.url, like DevTools, names the frame by the url it loaded, not by pushState
     this.selectedFrameId = sender.frameId;
     this.selectedFrame = sender.url;
     return true;
