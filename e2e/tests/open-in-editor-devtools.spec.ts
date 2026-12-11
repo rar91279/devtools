@@ -149,6 +149,31 @@ test.describe('Open in editor in real DevTools', () => {
     await context.close();
   });
 
+  // MEASURE=1: click to announcement for user-card, each on a fresh page load so the locator starts cold
+  test('measure Open in editor for user-card', async () => {
+    test.skip(!process.env.MEASURE, 'measurement only');
+    const panel = await openPanel(context, port, 'http://localhost:4173/', (app) => expect(app.locator('user-card').first()).toBeVisible());
+    await useCustomEditor(panel);
+    const times: number[] = [];
+    for (let i = 0; i < 7; i++) {
+      if (i) {
+        await context.pages()[0].reload();
+        await expect(context.pages()[0].locator('user-card').first()).toBeVisible();
+        await countTreeChanges(panel);
+      }
+      await expect(() => selectComponent(panel, 'user-card')).toPass({ timeout: 20000 });
+      times.push(await panel.eval<number>(`new Promise((done) => {
+        const start = performance.now();
+        const live = document.querySelector('.sr-only[role="status"]');
+        const observer = new MutationObserver(() => { if (live.textContent.includes('user-card.ts')) { observer.disconnect(); done(performance.now() - start); } });
+        observer.observe(live, { childList: true, characterData: true, subtree: true });
+        ${MENU_ITEM('Open in editor')}.click();
+      })`));
+    }
+    console.log(`Open in editor ms: ${times.map((t) => t.toFixed(1)).join(', ')}; median ${[...times].sort((a, b) => a - b)[3].toFixed(1)}`);
+    panel.close();
+  });
+
   test('without a saved or detected project root the inspector action opens Settings at the project root', async () => {
     const panel = await openPanel(context, port, 'http://localhost:4173/', (app) => expect(app.locator('user-card').first()).toBeVisible());
     await expectDetectedRoot(panel, FIXTURE_V2);
