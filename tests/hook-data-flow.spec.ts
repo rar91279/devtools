@@ -377,6 +377,24 @@ describe('buildDataFlow on Aurelia 1', () => {
       const again = (buildDataFlow(app, flowDeps) as DataFlowSnapshot).chains.find((c) => c.property === 'users')!.to;
       expect(again.slice(3).map((h) => [h.depth ?? 0, `${h.componentName} · ${h.property || h.expression}`])).toEqual([[0, 'if · users'], [1, 'toggled-panel · list']]);
     });
+
+    it('enters an unread if and lists its inner hop once', () => {
+      const appEl = document.body.appendChild(document.createElement('app'));
+      const appVm = { open: true, user: { name: 'a' } };
+      const app = v1('app', appVm, ['user'], appEl);
+      const appOc = { bindingContext: appVm, parentOverrideContext: null };
+      const source = { bindingContext: appVm, overrideContext: appOc };
+      const cardEl = appEl.appendChild(document.createElement('user-card'));
+      const card = v1('user-card', { name: '' }, ['name'], cardEl);
+      app.view.lastChild = cardEl;
+      card.boundProperties.push({ binding: { sourceExpression: new AccessMember(new AccessScope('user'), 'name'), targetProperty: 'name', mode: 1, source } });
+      const ifView = { controllers: [card], bindings: [{ sourceExpression: new AccessMember(new AccessScope('user'), 'name'), target: document.createTextNode(''), mode: 1, source }], bindingContext: appVm, overrideContext: appOc };
+      app.view.controllers = [{ behavior: { attributeName: 'if', liftsContent: true }, viewModel: { view: ifView, showing: true }, boundProperties: [{ binding: { sourceExpression: new AccessScope('open'), targetProperty: 'condition', mode: 1, source } }] }];
+      const chains = (buildDataFlow(app, flowDeps) as DataFlowSnapshot).chains;
+      const to = (property: string) => chains.find((c) => c.property === property)!.to.map((h) => [h.depth ?? 0, `${h.componentName} · ${h.property || h.expression}`]);
+      expect(to('user')).toEqual([[0, 'if · open'], [1, 'element · text'], [1, 'user-card · name']]);
+      expect(to('open')).toEqual([[0, 'if · open']]);
+    });
   });
 });
 
@@ -393,8 +411,8 @@ describe('buildDataFlow through template controllers (Aurelia 2)', () => {
   const hops = (controller: any, property = 'name') => flow(controller).find((c) => c.property === property)!.from;
   const say = (hop: any) => [`${hop.componentName} · ${hop.property || hop.expression}`, hop.binding, hop.note].filter(Boolean).join('  ');
 
-  function app(vm: any) {
-    const controller = ce('app', vm);
+  function app(vm: any, bindables: string[] = []) {
+    const controller = ce('app', vm, bindables);
     controller.scope = Scope.create(vm, null, true);
     return controller;
   }
@@ -604,6 +622,35 @@ describe('buildDataFlow through template controllers (Aurelia 2)', () => {
       const numbers = repeat(root, forOf(ident('i'), scope('count')), 3, [0, 1, 2].map((i) => ({ i })));
       numbers.viewModel.views.forEach((view: any) => text(view, scope('i')));
       expect(goes(root, 'count')).toEqual(['repeat · i of count', '  li · text  in each of 3 items']);
+    });
+
+    const ifOn = (holder: any, condition: string) => {
+      const view: any = { vmKind: 'synthetic', bindings: [], scope: holder.scope, isActive: true };
+      tc('if', holder, scope(condition), { value: true, ifView: view, view });
+      return view;
+    };
+
+    it('enters an if that does not read the value and keeps it only with an inner hop', () => {
+      const root = app({ open: true, user: { name: 'a' }, other: 1 }, ['user', 'other']);
+      text(ifOn(root, 'open'), member(scope('user'), 'name'));
+      expect(goes(root, 'user')).toEqual(['if · open', '  li · text']);
+      expect(goes(root, 'other')).toEqual([]);
+    });
+
+    it('drops an unread repeat whose views do not read the value', () => {
+      const root = app({ users, user: { name: 'a' } }, ['user']);
+      const r = repeat(root, forOf(ident('u'), scope('users')), users, users.map((u) => ({ u })));
+      r.viewModel.views.forEach((view: any) => text(view, member(scope('u'), 'name')));
+      expect(goes(root, 'user')).toEqual([]);
+    });
+
+    it('reads the views of a controller that reads the value before an unread one uses up the cap', () => {
+      const items = Array.from({ length: 300 }, (_, i) => ({ name: String(i) }));
+      const root = app({ items, user: { name: 'a' } });
+      const r = repeat(root, forOf(ident('item'), scope('items')), items, items.map((item) => ({ item })));
+      r.viewModel.views.forEach((view: any) => text(view, member(scope('item'), 'name')));
+      text(ifOn(root, 'user'), member(scope('user'), 'name'));
+      expect(goes(root, 'user')).toEqual(['if · user', '  li · text']);
     });
 
     it('reads at most 200 views and counts the rest', () => {

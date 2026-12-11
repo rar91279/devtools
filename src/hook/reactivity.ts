@@ -370,34 +370,61 @@ function childHop(child: Obj, binding: Obj, expression: string, mode: BindingMod
   return { componentId: deps.idOf(child), componentName: nameOf(child), property: binding.targetProperty, expression, mode, listeners: reactsOf(child, binding.targetProperty).map((l) => l.label) };
 }
 
-/** The hops of one binding list (a component's own template or one view), in binding order */
+/** `read`: the controller's own binding reads the value, so its frame carries it into the views */
+function tcNode(tc: Obj, binding: Obj, read: boolean, frames: Set<unknown> | null, flow: Flow): FlowNode {
+  const v1 = versionOf(tc) === 1;
+  const expression = flow.deps.unparse(v1 ? bindingAst(binding) : readAst(binding)) ?? '';
+  return controllerNode(tc, binding, v1 && nameOf(tc) === 'repeat' ? `${v1Declaration(tc.viewModel)} of ${expression}` : expression, modeName(binding.mode, v1 ? 1 : 2) ?? 'toView', read, frames, flow);
+}
+
+/** The hops of one binding list (a component's own template or one view), in binding order; template controllers that do not read the value are entered last and kept only with an inner hop */
 function hopsIn(controller: Obj, bindings: Obj[], v1Controllers: Obj[] | null, frames: Set<unknown> | null, flow: Flow): FlowNode[] {
   const version = versionOf(controller);
   const out: FlowNode[] = [];
+  const entered = new Set<Obj>();
+  const unread = new Map<Obj, Obj>();
   for (const binding of bindings) {
     const ast = binding && readAst(binding);
     if (!ast) continue;
     const type = classifyBinding(binding, ast as Obj);
-    if (type === 'listener' || type === 'ref' || type === 'let' || !flow.reads(binding, frames)) continue;
+    if (type === 'listener' || type === 'ref' || type === 'let') continue;
     const child = binding.target?.$controller;
+    if (!flow.reads(binding, frames)) {
+      if (isTemplateController(child) && !unread.has(child)) unread.set(child, binding);
+      continue;
+    }
+    if (isTemplateController(child)) {
+      entered.add(child);
+      out.push(tcNode(child, binding, true, frames, flow));
+      continue;
+    }
     const mode = modeName(binding.mode, version) ?? 'toView';
     const expression = flow.deps.unparse(ast) ?? '';
-    if (isTemplateController(child)) out.push(controllerNode(child, binding, expression, mode, frames, flow));
-    else if (child && child !== controller) out.push(leaf(childHop(child, binding, expression, mode, flow.deps)));
+    if (child && child !== controller) out.push(leaf(childHop(child, binding, expression, mode, flow.deps)));
     else out.push(leaf({ componentId: null, componentName: elementName(binding.target), property: binding.target?.nodeType === 3 ? 'text' : bindingTarget(binding, type), expression, mode, listeners: [] }));
   }
   // Aurelia 1 keeps the bindings into template controllers and children on their controllers (boundProperties)
   for (const child of v1Controllers ?? []) {
+    const tc = isTemplateController(child);
     for (const { binding } of (child.boundProperties ?? []) as Obj[]) {
-      if (!binding || !flow.reads(binding, frames) || (!frames && binding.source?.bindingContext !== flow.owner.viewModel)) continue;
-      const mode = modeName(binding.mode, 1) ?? 'toView';
-      const expression = flow.deps.unparse(bindingAst(binding)) ?? '';
-      if (isTemplateController(child)) out.push(controllerNode(child, binding, nameOf(child) === 'repeat' ? `${v1Declaration(child.viewModel)} of ${expression}` : expression, mode, frames, flow));
-      else if (frames) {
+      if (!binding) continue;
+      if (!flow.reads(binding, frames) || (!frames && binding.source?.bindingContext !== flow.owner.viewModel)) {
+        if (tc && !unread.has(child)) unread.set(child, binding);
+        continue;
+      }
+      if (tc) {
+        entered.add(child);
+        out.push(tcNode(child, binding, true, frames, flow));
+      } else if (frames) {
         flow.listed.add(child);
-        out.push(leaf(childHop(child, binding, expression, mode, flow.deps)));
+        out.push(leaf(childHop(child, binding, flow.deps.unparse(bindingAst(binding)) ?? '', modeName(binding.mode, 1) ?? 'toView', flow.deps)));
       }
     }
+  }
+  for (const [tc, binding] of unread) {
+    if (entered.has(tc)) continue;
+    const node = tcNode(tc, binding, false, frames, flow);
+    if (node.children!.size) out.push(node);
   }
   return out;
 }
@@ -420,7 +447,7 @@ function merge(into: Map<string, FlowNode>, node: FlowNode, counted?: Set<string
 }
 
 /** A template controller's hop, with the hops of its rendered views grouped under it */
-function controllerNode(tc: Obj, binding: Obj, expression: string, mode: BindingModeName, frames: Set<unknown> | null, flow: Flow): FlowNode {
+function controllerNode(tc: Obj, binding: Obj, expression: string, mode: BindingModeName, read: boolean, frames: Set<unknown> | null, flow: Flow): FlowNode {
   const node: FlowNode = { hop: { componentId: null, componentName: nameOf(tc), property: '', expression, mode, listeners: [], controller: true }, count: 1, children: new Map(), more: 0 };
   const v1 = versionOf(tc) === 1;
   for (const view of renderedViews(tc)) {
@@ -429,7 +456,7 @@ function controllerNode(tc: Obj, binding: Obj, expression: string, mode: Binding
       continue;
     }
     flow.views++;
-    const frame = CARRIES.has(nameOf(tc)) ? (v1 ? view.overrideContext : view.scope) : null;
+    const frame = read && CARRIES.has(nameOf(tc)) ? (v1 ? view.overrideContext : view.scope) : null;
     const inner = new Set(frames);
     if (frame) inner.add(frame);
     const counted = new Set<string>();
