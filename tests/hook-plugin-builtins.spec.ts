@@ -1,5 +1,5 @@
 import { describe, it, expect, mock } from 'bun:test';
-import { i18nPlugin } from '@/hook/plugins/i18n';
+import { i18nPlugin, restoreI18nWatch } from '@/hook/plugins/i18n';
 import { dialogPlugin } from '@/hook/plugins/dialog';
 import { validationPlugin, findValidationController } from '@/hook/plugins/validation';
 import { registeredInstance } from '@/hook/di';
@@ -31,7 +31,7 @@ describe('i18n built-in', () => {
           { label: 'Namespaces', value: 'translation' },
         ],
       }],
-      actions: [{ id: 'locale', label: 'Change locale', choices: ['en', 'de'], value: 'en' }],
+      actions: [{ id: 'locale', label: 'Change locale', choices: ['en', 'de'], value: 'en' }, { id: 'watch', label: 'Watch missing keys' }],
     });
   });
 
@@ -57,6 +57,81 @@ describe('i18n built-in', () => {
   it('is skipped when the service does not have the expected shape', () => {
     expect(i18nPlugin(undefined)).toBeNull();
     expect(i18nPlugin({ getLocale: () => 'en' })).toBeNull();
+  });
+});
+
+describe('i18n missing keys watch', () => {
+  const resources: Record<string, Record<string, string>> = { en: { hello: 'Hello', onlyEn: 'Only English' }, de: { hello: 'Hallo' } };
+  class Service {
+    locale = 'de';
+    getLocale() { return this.locale; }
+    setLocale() { return Promise.resolve(); }
+    i18next = {
+      language: 'de',
+      options: { fallbackLng: ['en'], ns: ['translation'], defaultNS: 'translation' },
+      store: { data: {} },
+      exists: (key: string, options?: any) => {
+        const lng = options?.lng ?? this.i18next.language;
+        return [lng, 'en'].some((l) => key in (resources[l] ?? {}));
+      },
+    };
+    tr(key: string) { return resources[this.i18next.language]?.[key] ?? resources.en[key] ?? key; }
+  }
+  const missingSection = (i18n: any) => i18nPlugin(i18n)!.panel!()!.sections!.find((section) => section.title === 'Missing keys');
+  const watchAction = (i18n: any) => i18nPlugin(i18n)!.panel!()!.actions!.find((action) => action.id === 'watch');
+
+  it('offers Watch missing keys, then Stop watching while it runs', () => {
+    const i18n = new Service();
+    expect(watchAction(i18n)).toEqual({ id: 'watch', label: 'Watch missing keys' });
+    expect(missingSection(i18n)).toBeUndefined();
+    i18nPlugin(i18n)!.onAction!('watch', undefined, null);
+    expect(watchAction(i18n)).toEqual({ id: 'watch', label: 'Stop watching' });
+    expect(missingSection(i18n)).toEqual({ title: 'Missing keys', rows: [{ label: 'No missing keys yet', value: '' }] });
+    i18nPlugin(i18n)!.onAction!('watch', undefined, null);
+    expect(watchAction(i18n)).toEqual({ id: 'watch', label: 'Watch missing keys' });
+  });
+
+  it('records a missing key once, ignores present and fallback-only keys, and keeps the translation', () => {
+    const i18n = new Service();
+    i18nPlugin(i18n)!.onAction!('watch', undefined, null);
+    expect(i18n.tr('hello')).toBe('Hallo');
+    expect(i18n.tr('onlyEn')).toBe('Only English');
+    expect(i18n.tr('gone')).toBe('gone');
+    i18n.tr('gone');
+    i18n.tr('shop:cart');
+    expect(missingSection(i18n)).toEqual({
+      title: 'Missing keys',
+      table: { columns: ['Key', 'Namespace', 'Locale'], rows: [['gone', 'translation', 'de'], ['cart', 'shop', 'de']] },
+    });
+    restoreI18nWatch();
+  });
+
+  it('keeps at most 200 keys and counts the rest', () => {
+    const i18n = new Service();
+    i18nPlugin(i18n)!.onAction!('watch', undefined, null);
+    for (let i = 0; i < 205; i++) i18n.tr(`missing${i}`);
+    i18n.tr('missing204');
+    const sections = i18nPlugin(i18n)!.panel!()!.sections!;
+    expect(missingSection(i18n)!.table!.rows.length).toBe(200);
+    expect(sections.at(-1)).toEqual({ title: '', rows: [{ label: 'and 5 more', value: '' }] });
+    restoreI18nWatch();
+  });
+
+  it('leaves the exact original tr on Stop and on restoreI18nWatch', () => {
+    const i18n = new Service();
+    i18nPlugin(i18n)!.onAction!('watch', undefined, null);
+    expect(Object.hasOwn(i18n, 'tr')).toBe(true);
+    i18nPlugin(i18n)!.onAction!('watch', undefined, null);
+    expect(Object.hasOwn(i18n, 'tr')).toBe(false);
+
+    const own = function tr() { return 'own'; };
+    const withOwn: any = new Service();
+    withOwn.tr = own;
+    i18nPlugin(withOwn)!.onAction!('watch', undefined, null);
+    expect(withOwn.tr === own).toBe(false);
+    restoreI18nWatch();
+    expect(withOwn.tr === own).toBe(true);
+    expect(watchAction(withOwn)!.label).toBe('Watch missing keys');
   });
 });
 
@@ -286,5 +361,19 @@ describe('Aurelia 1 built-ins', () => {
     expect(labels(plugins)).toEqual(['i18n', 'Dialogs', 'Validation']);
     expect(plugins[1].panel!()).toEqual({ sections: [{ title: 'Open dialogs', rows: [{ label: 'No open dialogs', value: '' }] }] });
     expect(container.get).not.toHaveBeenCalled();
+  });
+});
+
+describe('i18n watch through the hook', () => {
+  it('restores tr when DevTools closes', async () => {
+    await import('./setup');
+    const { install } = await import('@/hook/install');
+    install({});
+    const tr = function tr(key: string) { return key; };
+    const service = { getLocale: () => 'en', setLocale: () => Promise.resolve(), i18next: { language: 'en', options: {}, exists: () => false }, tr };
+    i18nPlugin(service)!.onAction!('watch', undefined, null);
+    expect(service.tr === tr).toBe(false);
+    window.dispatchEvent(new MessageEvent('message', { data: { source: 'aurelia-devtools-content', type: 'devtools-closed' }, source: window }));
+    expect(service.tr === tr).toBe(true);
   });
 });

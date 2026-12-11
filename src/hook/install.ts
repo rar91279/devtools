@@ -5,6 +5,7 @@ import { listen } from './listen';
 import { listRegistrations, getByName, protoOf, resolverInstance } from './di';
 import { createPlugins } from './plugins';
 import { builtInPlugins } from './plugins/builtins';
+import { restoreI18nWatch } from './plugins/i18n';
 import { componentName, isEventAggregator, v1Roots, v1TemplateController, v1ViewHolding } from './v1';
 import { getAppRecords, getApps } from './apps';
 import { adaptV1Tree, buildTree, buildV1Tree, collectIds, createTreeObserver, inactiveIds, innermostViewHolding, markForced, walkControllers } from './tree';
@@ -473,6 +474,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     profiler.drop();
     leakCheck.cancel();
     forceBranches.restoreAll();
+    restoreI18nWatch();
     try {
       messageLog.configure({ recording: false });
     } catch {}
