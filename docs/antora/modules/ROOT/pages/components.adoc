@@ -455,6 +455,7 @@ When an iframe on the page runs an Aurelia 1 or Aurelia 2 app, the panel toolbar
 It lists *Top frame* ("Top frame (no Aurelia)" when the page itself has no app) and one entry per iframe with an app, named by host and path.
 Hover an entry to see its full URL.
 Same-origin and cross-origin iframes both work.
+An iframe whose app changed its URL after loading (for example a router redirect) is named by where it is now.
 
 Choose a frame to inspect its app.
 Every tab loads again for that frame, and the screen reader hears "Inspecting localhost:4173/." (for example).

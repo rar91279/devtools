@@ -806,7 +806,9 @@ When an iframe on the page runs an Aurelia 1 or Aurelia 2 app, the panel
 toolbar shows a **Frame** select before the picker. It lists **Top frame**
 ("Top frame (no Aurelia)" when the page itself has no app) and one entry per
 iframe with an app, named by host and path. Hover an entry to see its full
-URL. Same-origin and cross-origin iframes both work.
+URL. Same-origin and cross-origin iframes both work. An iframe whose app
+changed its URL after loading (for example a router redirect) is named by
+where it is now.
 
 Choose a frame to inspect its app. Every tab loads again for that frame, and
 the screen reader hears "Inspecting localhost:4173/." (for example). Hover
@@ -1922,7 +1924,10 @@ opens the Aurelia panel with its Frame select focused; if the panel shows no
 Frame select, it says "This page has no other frames with an Aurelia app."
 
 **Open in Aurelia panel** at the bottom switches to the Aurelia panel and
-selects the same component. On Chrome versions that cannot switch panels from
+selects the same component. When the component is inside an iframe, the
+panel switches its Frame select to that frame first; a frame the panel cannot
+inspect is announced as "This component is in a frame the panel cannot
+inspect." On Chrome versions that cannot switch panels from
 an extension, the link changes to "Switch to the Aurelia tab" and screen readers hear
 "Click the Aurelia tab at the top of DevTools to see the component"; click the
 Aurelia tab yourself.
@@ -2362,10 +2367,6 @@ supported" and "The Router tab reads @aurelia/router. Components, Timeline and t
 - The panel inspects one frame at a time. Of two iframes with the same URL,
   only the first can be inspected. `about:blank` and `srcdoc` iframes are
   not listed.
-- A cross-origin iframe whose app changed its URL after loading (for example
-  a router redirect to another path) may be listed as "(cannot inspect)".
-- **Open in Aurelia panel** in the Elements pane finds the component only
-  when the panel inspects the same frame.
 - An app that starts more than 3 seconds after the page has loaded shows no
   "Subscribed at" for subscriptions made at startup and no time travel in the
   Store tab.

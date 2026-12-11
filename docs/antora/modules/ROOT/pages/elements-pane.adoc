@@ -34,6 +34,7 @@ The link opens the Aurelia panel with its Frame select focused; if the panel sho
 The pane's *Select parent* after a gone component selects the nearest ancestor host in Elements (see xref:components.adoc#_inspector[Inspector]).
 
 *Open in Aurelia panel* at the bottom switches to the Aurelia panel and selects the same component.
+When the component is inside an iframe, the panel switches its Frame select to that frame first; a frame the panel cannot inspect is announced as "This component is in a frame the panel cannot inspect."
 On Chrome versions that cannot switch panels from an extension, the link changes to "Switch to the Aurelia tab" and screen readers hear "Click the Aurelia tab at the top of DevTools to see the component"; click the Aurelia tab yourself.
 
 TIP: Turn off *Follow Elements selection* in Settings to keep a component in the pane while you click around the Elements tree.
