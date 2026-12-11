@@ -17,10 +17,10 @@ TDD: write the failing test, the reproduction or the baseline measurement first 
 
 ## 3. Store picker (b)
 
-- [ ] 3.1 Failing unit test: a fake host answers `No store named "cart"` on the first read after a reload and `ok` with `cart` on the next; the picker ends on `cart` with the kept rows shown. A second test: the store never appears, so after the retries the picker shows the default store.
-- [ ] 3.2 In `store-keep-devtools`, log the hook's store list on the failing read to confirm `cart` is missing from `discover`; record the log in `design.md`.
-- [ ] 3.3 Fix in `store-tab.ts` `refresh` (D3).
-- [ ] 3.4 `store-keep-devtools` 20/20 alone and once in a parallel run; the Aurelia 1 Store e2e once.
+- [x] 3.1 Failing unit test: a fake host answers `No store named "cart"` on the first read after a reload and `ok` with `cart` on the next; the picker ends on `cart` with the kept rows shown. A second test: the store never appears, so after the retries the picker shows the default store.
+- [x] 3.2 In `store-keep-devtools`, log the hook's store list on the failing read to confirm `cart` is missing from `discover`; record the log in `design.md`.
+- [x] 3.3 Fix in `store-tab.ts` `refresh` (D3).
+- [x] 3.4 `store-keep-devtools` 20/20 alone and once in a parallel run; the Aurelia 1 Store e2e once.
 
 ## 4. Docs and close
 

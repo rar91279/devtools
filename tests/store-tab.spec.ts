@@ -317,9 +317,44 @@ describe('StoreTab view model', () => {
       shell.navigate();
       await flush();
       expect(tab.storeName).toBe('default');
+      for (let i = 0; i < 60; i++) {
+        jest.advanceTimersByTime(NAVIGATION_RETRY_MS);
+        await flush();
+      }
+      expect(tab.storeName).toBe('default');
       host.getStoreSnapshot.mockClear();
       await tab.refresh();
       expect(host.getStoreSnapshot.mock.calls).toEqual([['default']]);
+    });
+
+    it('Read lost to the reload: a failed read of the watched store asks again at once when the page lists it', async () => {
+      tab.setKeepOnReload(true);
+      host.getStoreSnapshot.mockImplementation(byName(TWO, (store) => [rec(0, '@init', {}, { store }), rec(1, `${store}-add`, {}, { store })]));
+      await start();
+      await tab.selectStore('cart');
+      host.getStoreSnapshot.mockImplementation(byName(TWO, (store) => [rec(0, '@init', {}, { store })]));
+      host.getStoreSnapshot.mockImplementationOnce(async () => ({ error: 'Operation failed: http://localhost:4173/ has no execution context' }));
+      shell.navigate();
+      await flush();
+      await flush();
+      expect(tab.storeName).toBe('cart');
+      expect(labels()).toEqual(['@init', 'divider', 'cart-add', '@init']);
+    });
+
+    it('Chosen store registered late: the default store shows until the page registers the watched store', async () => {
+      tab.setKeepOnReload(true);
+      host.getStoreSnapshot.mockImplementation(byName(TWO, (store) => [rec(0, '@init', {}, { store }), rec(1, `${store}-add`, {}, { store })]));
+      await start();
+      await tab.selectStore('cart');
+      host.getStoreSnapshot.mockImplementation(byName([{ name: 'default', source: 'state' }], (store) => [rec(0, '@init', {}, { store })]));
+      shell.navigate();
+      await flush();
+      expect(tab.storeName).toBe('default');
+      host.getStoreSnapshot.mockImplementation(byName(TWO, (store) => [rec(0, '@init', {}, { store })]));
+      jest.advanceTimersByTime(NAVIGATION_RETRY_MS);
+      await flush();
+      expect(tab.storeName).toBe('cart');
+      expect(labels()).toEqual(['@init', 'divider', 'cart-add', '@init']);
     });
 
     it('Option off: a reload empties the log, the kept rows included', async () => {

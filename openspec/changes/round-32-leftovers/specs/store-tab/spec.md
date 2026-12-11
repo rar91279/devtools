@@ -7,6 +7,10 @@ After a page reload or navigation, the Store tab SHALL ask for the store the use
 - **WHEN** the user watches the second store with Keep on reload on and the page reloads with the same two stores
 - **THEN** the first snapshot is asked for the second store, the picker shows it and its kept rows show above the divider
 
+#### Scenario: Read lost to the reload [unit]
+- **WHEN** the user watched `cart`, the page reloads, the first read fails because the old page is gone, and the page already lists `cart`
+- **THEN** the tab asks for `cart` again at once and the picker shows it without showing the default store first
+
 #### Scenario: Chosen store registered late [unit]
 - **WHEN** the user watched `cart`, the page reloads, and the first read after the reload answers `No store named "cart"` while the next answers `ok` with `cart`
 - **THEN** the picker ends on `cart` and its kept rows show above the divider

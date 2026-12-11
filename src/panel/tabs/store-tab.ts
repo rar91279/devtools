@@ -547,16 +547,21 @@ export class StoreTab {
     this.clearRetry();
     this.pending = true;
     if (!this.snapshot && !this.loadingTimer) this.loadingTimer = setTimeout(() => (this.loadingShown = true), LOADING_DELAY_MS);
-    let result = await this.debugHost.getStoreSnapshot(this.storeName ?? this.wantedStore ?? undefined);
-    if (!this.storeName && this.wantedStore && isHookCallError(result)) {
-      // the watched store is gone once the page answers with its own stores; before that the app may still be booting
+    let result = await this.debugHost.getStoreSnapshot(this.wantedStore ?? this.storeName ?? undefined);
+    let stillWanted = false;
+    if (this.wantedStore && isHookCallError(result)) {
+      // the page may register the watched store after its default one; it is gone only once the retries run out
+      const wanted = this.wantedStore;
       const fallback = await this.debugHost.getStoreSnapshot();
-      if (!isHookCallError(fallback) && fallback.status === 'ok') {
-        this.wantedStore = null;
+      // the first read can fail on the old page's context while the new page already lists the store
+      if (!isHookCallError(fallback) && fallback.stores.some((store) => store.name === wanted)) result = await this.debugHost.getStoreSnapshot(wanted);
+      else if (!isHookCallError(fallback) && fallback.status === 'ok') {
+        stillWanted = this.retriesLeft > 0;
+        if (!stillWanted) this.wantedStore = null;
         result = fallback;
       }
     }
-    if (this.retriesLeft > 0 && (isHookCallError(result) || result.status !== 'ok')) {
+    if (this.retriesLeft > 0 && (stillWanted || isHookCallError(result) || result.status !== 'ok')) {
       this.retriesLeft--;
       this.retryTimer = setTimeout(() => void this.refresh(announce), NAVIGATION_RETRY_MS);
       if (isHookCallError(result)) return;
@@ -589,6 +594,7 @@ export class StoreTab {
   async selectStore(name: string): Promise<void> {
     if (name === this.storeName) return;
     this.storeName = name;
+    this.wantedStore = null;
     this.records = [];
     this.fetched.clear();
     await this.refresh();
@@ -598,7 +604,7 @@ export class StoreTab {
     const keep = !this.selectedIsEarlier && this.records.some((record) => record.index === this.selectedIndex) && snapshot.actions.some((record) => record.index === this.selectedIndex);
     this.snapshot = snapshot;
     this.storeName = snapshot.store ?? null;
-    if (this.storeName) this.wantedStore = null;
+    if (this.storeName === this.wantedStore) this.wantedStore = null;
     this.records = snapshot.actions.slice();
     this.notes = [];
     this.fetched.clear();
