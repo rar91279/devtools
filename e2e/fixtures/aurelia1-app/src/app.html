@@ -62,6 +62,20 @@
       <button class="warn-btn" click.trigger="warnTwice()">Warn twice</button>
     </section>
 
+    <section if.bind="stress" class="stress card">
+      <h2>Tree Stress</h2>
+      <p class="hint"><code>?stress</code>: <b>Toggle stress</b> removes or adds 200 <code>many-item</code> rows and the <code>last-item</code> under an <code>if</code>; the Components count must match a fresh read afterwards.</p>
+      <button class="toggle-stress-btn" click.trigger="toggleStress()">Toggle stress</button>
+      <many-item repeat.for="i of stressItems" index.bind="i"></many-item>
+      <last-item if.bind="stressOn"></last-item>
+      <p class="hint"><b>Add plain row</b> adds a list row without a component, so the tree does not change; with Track updates on, <b>Rename plain rows</b> counts each row's update on <code>app</code>.</p>
+      <button class="add-plain-row-btn" click.trigger="addPlainRow()">Add plain row</button>
+      <button class="rename-plain-rows-btn" click.trigger="renamePlainRows()">Rename plain rows</button>
+      <ul class="plain-rows">
+        <li repeat.for="row of plainRows">${row.label}</li>
+      </ul>
+    </section>
+
     <section if.bind="profile" class="profile card">
       <h2>Profiler</h2>
       <p class="hint"><code>?profile</code>: while the Profiler records, <b>Show profile card</b> activates <code>profile-card</code>, which sets its 1000 rows in its own <code>bind</code> hook. Its row updates run inside its activation; Ranked counts them once, in Updates, and the activation's details say "updates inside".</p>
@@ -79,6 +93,12 @@
       <button class="add-todo-btn" click.trigger="addTodo()">Add Todo</button>
       <button class="toggle-filter-btn" click.trigger="toggleFilter()">Toggle Filter</button>
       <span class="store-state">${todoCount} todos, filter ${filter}</span>
+    </section>
+
+    <section if.bind="many" class="many card">
+      <h2>Large Tree</h2>
+      <p class="hint"><code>?many=${many}</code> renders ${many} <code>many-item</code> rows, each with an <code>if</code>, then <code>last-item</code>: the Components tree renders only the rows in view.</p>
+      <many-items count.bind="many"></many-items>
     </section>
 
     <section class="routing card">

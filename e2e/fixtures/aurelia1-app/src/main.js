@@ -2,6 +2,14 @@ import { PLATFORM } from 'aurelia-pal';
 import { ApiClient, AuthService, IAppConfig, registerServices } from './services';
 import { initialState } from './store';
 import { pluginOn, registerFixturePlugin } from './plugin';
+import { startSoak } from './soak';
+import { HomePage } from './pages/home-page';
+
+const params = new URLSearchParams(location.search);
+// ?starthook gives the start page a router hook, for Reload and profile's router hook row
+if (params.has('starthook')) HomePage.prototype.canActivate = function canActivate() {
+  return true;
+};
 
 export function configure(aurelia) {
   aurelia.use
@@ -24,6 +32,9 @@ export function configure(aurelia) {
       PLATFORM.moduleName('components/di-modes'),
       PLATFORM.moduleName('components/value-zoo'),
       PLATFORM.moduleName('components/profile-card'),
+      PLATFORM.moduleName('components/many-items'),
+      PLATFORM.moduleName('components/many-item'),
+      PLATFORM.moduleName('components/last-item'),
       PLATFORM.moduleName('attributes/highlight'),
       PLATFORM.moduleName('pages/probe-locale'),
     ]);
@@ -41,5 +52,7 @@ export function configure(aurelia) {
       .plugin(PLATFORM.moduleName('aurelia-validation'));
   }
 
-  return aurelia.start().then(() => aurelia.setRoot(PLATFORM.moduleName('app')));
+  return aurelia.start().then(() => aurelia.setRoot(PLATFORM.moduleName('app'))).then(() => {
+    if (params.has('soak')) startSoak(aurelia);
+  });
 }

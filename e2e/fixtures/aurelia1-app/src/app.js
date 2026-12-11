@@ -10,6 +10,7 @@ import { pluginHref, pluginOn } from './plugin';
 
 const leakOn = new URLSearchParams(location.search).has('leak');
 const collectionsOn = new URLSearchParams(location.search).has('collections');
+const stressRows = (on) => (on ? Array.from({ length: 200 }, (_, i) => i) : []);
 
 // Aurelia listens through handleEvent objects, which Chrome cannot attribute to a file; a plain function listener has a source position
 function busyScript() {
@@ -47,6 +48,13 @@ export class App {
     // ?profile shows Show profile card: profile-card sets its 1000 rows in its bind hook
     this.profile = new URLSearchParams(location.search).has('profile');
     this.profileCardOn = false;
+    // ?many=<n> renders n small components for the large-tree tests
+    this.many = Number(new URLSearchParams(location.search).get('many') ?? 0);
+    // ?stress shows Toggle stress, which swaps 200 rows and an if for the tree churn test
+    this.stress = new URLSearchParams(location.search).has('stress');
+    this.stressOn = true;
+    this.stressItems = stressRows(true);
+    this.plainRows = [];
     this.message = 'Aurelia 1 E2E Test App';
     this.counter = 0;
     this.showPanel = true;
@@ -138,6 +146,19 @@ export class App {
 
   throwInAttached() {
     this.showFailing = true;
+  }
+
+  toggleStress() {
+    this.stressOn = !this.stressOn;
+    this.stressItems = stressRows(this.stressOn);
+  }
+
+  addPlainRow() {
+    this.plainRows.push({ label: `Row ${this.plainRows.length + 1}` });
+  }
+
+  renamePlainRows() {
+    this.plainRows.forEach((row) => (row.label = `${row.label.split(' (')[0]} (${Date.now() % 1000})`));
   }
 
   togglePanel() {
