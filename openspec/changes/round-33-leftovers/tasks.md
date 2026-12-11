@@ -19,4 +19,4 @@ TDD: write the failing test or the reproduction first in each group. Run the tou
 - [x] 3.1 Guide: no visible word changes for (a); (b) adds the sentence to the inspector part ("If a value changes while it opens, the panel says so; click again."), and the Antora components page.
 - [x] 3.2 `openspec validate round-33-leftovers --strict`.
 - [x] 3.3 Senior Engineer code-quality review; fix should-fix findings.
-- [ ] 3.4 `bun run build` so `dist/` is current.
+- [x] 3.4 `bun run build` so `dist/` is current.
