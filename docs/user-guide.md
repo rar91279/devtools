@@ -1550,8 +1550,11 @@ converters** and **Binding behaviors**, each with its count.
   it is hidden, a change in the component tree only marks it out of date; it
   reads once when you come back. It never reads on a timer.
 
-Production builds shorten Aurelia's class names, so a resource class with a
-name of two characters or fewer counts as Aurelia's own. On Aurelia 1, Show in
+A resource counts as Aurelia's own when its class has an Aurelia class name or
+when its kind and registered name are one Aurelia 2 registers (`if`, `repeat`,
+`au-compose`, `debounce`, `sanitize`, ...), so minified production builds sort
+the same way. An app resource registered under one of those names (your own
+`if`) replaces Aurelia's and is listed as Aurelia's own too. On Aurelia 1, Show in
 Services is not offered (resources are not DI registrations there) and
 Registered in reads "Global resources" or the component whose view
 `<require>`s it.
