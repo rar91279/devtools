@@ -105,7 +105,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
 
   function getStoredController(instanceId) {
     const ref = instanceId ? instanceRegistry.get(instanceId) : null;
-    if (!ref) return null;
+    if (!ref || leakCheck.isHeldOut(instanceId)) return null;
     const controller = typeof ref.deref === 'function' ? ref.deref() : ref;
     if (!controller) instanceRegistry.delete(instanceId);
     return controller || null;

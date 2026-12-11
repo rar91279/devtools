@@ -284,3 +284,94 @@ describe('cached component ids', () => {
     expect(hooks.getComponentByKey(id)?.instanceId).toBe(id);
   });
 });
+
+describe('leak check second trip', () => {
+  const realWeakRef = (globalThis as any).WeakRef;
+  let reads: object[];
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    document.body.innerHTML = '';
+    reads = [];
+    (globalThis as any).WeakRef = class {
+      constructor(private target: object) {}
+      deref() { reads.push(this.target); return this.target; }
+    };
+  });
+
+  afterEach(() => {
+    (globalThis as any).WeakRef = realWeakRef;
+    delete (window as any).inspectAurelia;
+    jest.clearAllTimers();
+    jest.useRealTimers();
+  });
+
+  class Ctrl {
+    vmKind = 'customElement';
+    isActive = true;
+    children: Ctrl[] = [];
+    definition: any;
+    viewModel: any = {};
+    host: HTMLElement;
+    constructor(name: string) {
+      this.definition = { name, key: `au:resource:custom-element:${name}`, bindables: {} };
+      this.host = document.createElement(name);
+      (this.host as any).$au = { 'au:resource:custom-element': this };
+      this.viewModel.$controller = this;
+    }
+    activate() { this.isActive = true; }
+    deactivate() { this.isActive = false; }
+    dispose() {}
+  }
+
+  function app() {
+    const hooks: Hooks = install(undefined as any).hooks;
+    const root = new Ctrl('my-app');
+    const removed = new Ctrl('user-detail');
+    const live = new Ctrl('user-list');
+    root.children = [removed, live];
+    root.host.append(removed.host, live.host);
+    (root.host as any).$aurelia = { root: { controller: root } };
+    document.body.appendChild(root.host);
+    const idOf = (c: Ctrl) => hooks.getCustomElementInfo(c.host, false).customElementInfo.instanceId;
+    const removedId = idOf(removed);
+    const liveId = idOf(live);
+    return { hooks, removed, live, removedId, liveId };
+  }
+
+  it('does not read a removed component and still resolves live ones', () => {
+    const { hooks, removed, live, removedId, liveId } = app();
+    hooks.startLeakCheck();
+    removed.deactivate();
+    hooks.nextLeakCheck();
+    removed.activate();
+    reads = [];
+    expect(hooks.getComponentByKey(removedId)).toBeNull();
+    expect(reads.includes(removed)).toBe(false);
+    expect(hooks.getComponentByKey(liveId)?.instanceId).toBe(liveId);
+    expect(reads.includes(live)).toBe(true);
+    hooks.finishLeakCheck(false);
+    expect(hooks.getComponentByKey(removedId)?.instanceId).toBe(removedId);
+  });
+
+  it('resolves a removed component again after Cancel', () => {
+    const { hooks, removed, removedId } = app();
+    hooks.startLeakCheck();
+    removed.deactivate();
+    hooks.nextLeakCheck();
+    removed.activate();
+    hooks.cancelLeakCheck();
+    expect(hooks.getComponentByKey(removedId)?.instanceId).toBe(removedId);
+  });
+
+  it('inspectAurelia with a view-model does not read a removed component', () => {
+    const { hooks, removed } = app();
+    hooks.startLeakCheck();
+    removed.deactivate();
+    hooks.nextLeakCheck();
+    reads = [];
+    (window as any).inspectAurelia({ unknown: true });
+    expect(reads.includes(removed)).toBe(false);
+    hooks.cancelLeakCheck();
+  });
+});

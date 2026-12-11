@@ -179,6 +179,32 @@ describe('hook leak check', () => {
     expect(p.leaks.removedIds()).toEqual([]);
   });
 
+  it('holds out removed ids only during the second trip, those removed in it included', () => {
+    const p = page();
+    (Leaky as any).ea = p.ea;
+    const live = getInstanceId({});
+    p.leaks.start();
+    const first = p.show(Leaky, 'leaky-panel');
+    p.hide(first, { dispose: true });
+    const firstId = getInstanceId(first);
+    expect(p.leaks.isHeldOut(firstId)).toBe(false);
+    p.leaks.next();
+    expect(p.leaks.isHeldOut(firstId)).toBe(true);
+    const second = p.show(Leaky, 'leaky-panel');
+    p.hide(second);
+    expect(p.leaks.isHeldOut(getInstanceId(second))).toBe(true);
+    expect(p.leaks.isHeldOut(live)).toBe(false);
+    p.leaks.finish(true);
+    expect(p.leaks.isHeldOut(firstId)).toBe(false);
+    p.leaks.start();
+    const third = p.show(Leaky, 'leaky-panel');
+    p.hide(third);
+    p.leaks.next();
+    expect(p.leaks.isHeldOut(getInstanceId(third))).toBe(true);
+    p.leaks.cancel();
+    expect(p.leaks.isHeldOut(getInstanceId(third))).toBe(false);
+  });
+
   it('ignores first-trip removals, freed components and components active again', () => {
     const p = page();
     (Leaky as any).ea = p.ea;

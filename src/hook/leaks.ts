@@ -124,6 +124,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
   let boundIds = new WeakMap<object, string>();
   let tracked = new WeakMap<Controller, Tracked>();
   let records: Tracked[] = [];
+  let removed = new Set<string>();
   let items = new Set<Item>();
   let before: MemoryCounts | null = null;
   let last = new Map<string, { type: unknown; viewModels: Array<Ref<object>> }>();
@@ -172,6 +173,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
       };
       tracked.set(controller, record);
       records.push(record);
+      removed.add(record.componentId);
     }
     if (disposed) record.disposed = true;
     else {
@@ -329,6 +331,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
     boundIds = new WeakMap();
     tracked = new WeakMap();
     records = [];
+    removed = new Set();
     items = new Set();
     before = null;
   };
@@ -475,7 +478,12 @@ export function createLeakCheck(deps: LeakCheckDeps) {
 
     /** Ids of every component removed since Start, read from the records without touching the components. */
     removedIds(): string[] {
-      return records.map((record) => record.componentId);
+      return [...removed];
+    },
+
+    /** In the second trip a removed component is not read through its weak reference, so nothing the panel asks for keeps it alive for the collection. */
+    isHeldOut(id: string): boolean {
+      return step === 'second-trip' && removed.has(id);
     },
 
     /** The second round trip starts: only what it removes counts, against the counts taken now. */
