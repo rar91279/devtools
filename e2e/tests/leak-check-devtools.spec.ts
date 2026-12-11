@@ -8,6 +8,7 @@ const showTab = (panel: Cdp, tab: string) => panel.eval(`([...document.querySele
 const press = (panel: Cdp, name: string) =>
   panel.eval<boolean>(`(() => { const b = [...document.querySelectorAll('#panel-memory button')].find((b) => b.textContent.trim() === ${js(name)} && !b.disabled); if (!b) return false; b.click(); return true; })()`);
 const text = (panel: Cdp, selector: string) => panel.eval<string | null>(`document.querySelector(${js(`#panel-memory ${selector}`)})?.textContent.trim() ?? null`);
+const NO_LEAKS = 'No leaks found. Everything the second round trip removed was freed.';
 const texts = (panel: Cdp, selector: string) => panel.eval<string[]>(`[...document.querySelectorAll(${js(`#panel-memory ${selector}`)})].map((n) => n.textContent.trim())`);
 
 test.describe('Leak check in real DevTools', () => {
@@ -25,24 +26,32 @@ test.describe('Leak check in real DevTools', () => {
   async function openMemory(url: string): Promise<{ app: Page; panel: Cdp }> {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(url);
+    // LEAK_THROTTLE=4 slows the page's CPU like a loaded full-suite run (test-only CDP)
+    if (process.env.LEAK_THROTTLE) await (await context.newCDPSession(app)).send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.LEAK_THROTTLE) });
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au && [...document.querySelectorAll('[role=tab]')].some((t) => t.textContent.trim() === 'Memory')`), { timeout: 15000 }).toBe(true);
     await showTab(panel, 'Memory');
     return { app, panel };
   }
 
-  async function runCheck(panel: Cdp, roundTrip: () => Promise<void>) {
-    await expect.poll(() => press(panel, 'Check for leaks')).toBe(true);
+  async function runCheck(panel: Cdp, firstTrip: () => Promise<void>, secondTrip = firstTrip, again = true) {
+    if (again) await expect.poll(() => press(panel, 'Check for leaks')).toBe(true);
     await expect.poll(() => text(panel, '.leak-step-heading')).toBe('Step 1 of 3');
     expect(await press(panel, 'Start')).toBe(true);
     await expect.poll(() => text(panel, '.leak-step-heading')).toBe('Step 2 of 3');
-    await roundTrip();
+    await firstTrip();
     expect(await press(panel, 'Next')).toBe(true);
     await expect.poll(() => text(panel, '.leak-step-heading')).toBe('Step 3 of 3');
     expect(await text(panel, '.leak-no-gc')).toBeNull();
-    await roundTrip();
+    await secondTrip();
     expect(await press(panel, 'Check')).toBe(true);
     await expect.poll(() => text(panel, '.leak-result-heading'), { timeout: 10000 }).not.toBeNull();
+    // As the guide advises: Chrome can keep a removed component past the check's collection without any holder (heap snapshot, round 33), so confirm once
+    const unexplained = (await texts(panel, '.leak-reasons li')).filter((reason) => !reason.startsWith('No reason the extension can see'));
+    if (again && (await text(panel, '.leak-result-heading')) !== NO_LEAKS && !unexplained.length) {
+      expect(await press(panel, 'Start again')).toBe(true);
+      await runCheck(panel, firstTrip, secondTrip, false);
+    }
   }
 
   test('finds the leaky panel with its resize listener after garbage collection', async ({ baseURL }) => {
@@ -115,7 +124,7 @@ test.describe('Leak check in real DevTools', () => {
       await app.click('.toggle-panel-btn');
       await expect(app.locator('toggled-panel')).toBeVisible();
     });
-    expect(await text(panel, '.leak-result-heading')).toBe('No leaks found. Everything the second round trip removed was freed.');
+    expect(await text(panel, '.leak-result-heading')).toBe(NO_LEAKS);
     panel.close();
   });
 
@@ -131,7 +140,7 @@ test.describe('Leak check in real DevTools', () => {
         await app.click('.nav-home');
         await expect(app.locator('.home-page')).toBeVisible();
       });
-      expect(await text(panel, '.leak-result-heading')).toBe('No leaks found. Everything the second round trip removed was freed.');
+      expect(await text(panel, '.leak-result-heading')).toBe(NO_LEAKS);
       panel.close();
     });
   }
@@ -167,33 +176,34 @@ test.describe('Leak check in real DevTools', () => {
         // The tree can still be re-rendering after the route change, so click until the inspector shows it
         await expect.poll(() => panel.eval<string>(`(${ROWS}[0]?.querySelector('.node-name').click(), document.querySelector('#panel-components inspector-view .component-name')?.textContent.trim())`), { timeout: 10000 }).toBe('user-detail');
         await expect.poll(() => panel.eval<boolean>(`!!${VALUE_ROW}?.querySelector('button.disclosure')`), { timeout: 10000 }).toBe(true);
-        // The inspector keeps a row expanded across selections, so click only a closed one
-        await panel.eval(`(() => { const b = ${VALUE_ROW}.querySelector('button.disclosure'); if (b.getAttribute('aria-expanded') === 'false') b.click(); return true; })()`);
-        await expect.poll(() => panel.eval<string>(`${VALUE_ROW}.querySelector('button.disclosure').getAttribute('aria-expanded')`)).toBe('true');
+        // The inspector keeps a row expanded across selections, so click only a closed one; a refresh of the inspector can drop the value a click asked for, so click again
+        await expect
+          .poll(() => panel.eval<string>(`(() => { const b = ${VALUE_ROW}.querySelector('button.disclosure'); if (b.getAttribute('aria-expanded') === 'false') b.click(); return b.getAttribute('aria-expanded'); })()`), { timeout: 15000, intervals: [1000] })
+          .toBe('true');
       };
       // The fetch client keeps the container of the first user-detail that resolved it, so that one is made before the check
       await app.click('.nav-user');
       await expect(app.locator('.user-detail')).toBeVisible();
       await app.click('.nav-home');
       await expect(app.locator('.home-page')).toBeVisible();
-      await expect.poll(() => press(panel, 'Check for leaks')).toBe(true);
-      expect(await press(panel, 'Start')).toBe(true);
-      await expect.poll(() => text(panel, '.leak-step-heading')).toBe('Step 2 of 3');
-      await inspectUserDetail();
-      await showTab(panel, 'Memory');
-      expect(await press(panel, 'Next')).toBe(true);
-      await expect.poll(() => text(panel, '.leak-step-heading')).toBe('Step 3 of 3');
-      await app.click('.nav-home');
-      await expect(app.locator('.home-page')).toBeVisible();
-      await inspectUserDetail();
-      // Removed while it stays selected with a value expanded: the inspector keeps asking for it during the second trip
-      await app.click('.nav-home');
-      await expect(app.locator('.home-page')).toBeVisible();
-      await expect.poll(() => panel.eval<number>(`${ROWS}.length`), { timeout: 15000 }).toBe(0);
-      await showTab(panel, 'Memory');
-      expect(await press(panel, 'Check')).toBe(true);
-      await expect.poll(() => text(panel, '.leak-result-heading'), { timeout: 10000 }).not.toBeNull();
-      expect(await text(panel, '.leak-result-heading')).toBe('No leaks found. Everything the second round trip removed was freed.');
+      await runCheck(
+        panel,
+        async () => {
+          await inspectUserDetail();
+          await showTab(panel, 'Memory');
+        },
+        async () => {
+          await app.click('.nav-home');
+          await expect(app.locator('.home-page')).toBeVisible();
+          await inspectUserDetail();
+          // Removed while it stays selected with a value expanded: the inspector keeps asking for it during the second trip
+          await app.click('.nav-home');
+          await expect(app.locator('.home-page')).toBeVisible();
+          await expect.poll(() => panel.eval<number>(`${ROWS}.length`), { timeout: 15000 }).toBe(0);
+          await showTab(panel, 'Memory');
+        },
+      );
+      expect(await text(panel, '.leak-result-heading')).toBe(NO_LEAKS);
       panel.close();
     });
   }
@@ -207,7 +217,7 @@ test.describe('Leak check in real DevTools', () => {
       await app.click('.toggle-panel-btn');
       await expect(app.locator('toggled-panel')).toBeVisible();
     });
-    expect(await text(panel, '.leak-result-heading')).toBe('No leaks found. Everything the second round trip removed was freed.');
+    expect(await text(panel, '.leak-result-heading')).toBe(NO_LEAKS);
     expect(await press(panel, 'Close')).toBe(true);
     await expect.poll(() => text(panel, '.memory-empty')).not.toBeNull();
     panel.close();

@@ -20,7 +20,7 @@ None.
 
 ### Modified Capabilities
 - `store-tab`: MODIFIED "Store picker across a reload" (the chosen store is kept while the page registers it).
-- `leak-check`: ADDED "Values of removed components stay dropped during the check" (finding (i), the expected one); replaced by the finding's own requirement before the item's last commit if the diagnosis names (ii), (iii) or (iv).
+- `leak-check`: MODIFIED "Rare false report is documented" (finding (iv), see design Results; the planned ADDED requirement for finding (i) was replaced because the diagnosis named (iv)).
 
 ## Impact
 

@@ -1,12 +1,16 @@
-## ADDED Requirements
+## MODIFIED Requirements
 
-### Requirement: Values of removed components stay dropped during the check
-During the second trip of Check for leaks, a read or an expansion of a stored inspector value whose root belongs to a component the check counts as removed SHALL answer that the value is gone and SHALL NOT store a new entry for it, so values the panel read or expanded before the removal do not keep the component alive and are not reported as a leak.
+### Requirement: Rare false report is documented
+The user guide's Check for leaks section, its Known limitations, and the Antora Memory and Troubleshooting pages SHALL say that on both Aurelia versions Chrome sometimes keeps a removed component past the check's garbage collection although nothing holds it, so it shows with "No reason the extension can see", and that running the check again confirms it. The panel SHALL NOT wait or repeat the collection rounds for it: measured waits of up to 15 s did not free such a component.
 
-#### Scenario: Expansion after the drop [unit]
-- **WHEN** during the second trip the panel expands a value of a removed component after its stored values were dropped
-- **THEN** the hook answers that the value is gone and holds no entry for that component
+#### Scenario: Guide names the false report on both versions [manual]
+- **WHEN** a reader opens the Check for leaks section of the user guide or the Antora Memory page
+- **THEN** it says "On Aurelia 1 and Aurelia 2, Chrome sometimes keeps a removed component past the check's garbage collection although nothing holds it, so it shows with "No reason the extension can see". Press Start again and repeat the round trips to confirm."
 
-#### Scenario: Inspected and expanded route component [e2e]
-- **WHEN** on either fixture the user inspects a route component, expands one of its values, navigates away and back, and runs the check with the page's CPU throttled 4x, twenty times
-- **THEN** no run reports that component as still in memory
+#### Scenario: No extra wait [unit]
+- **WHEN** `collectLeakGarbage()` returns 1 five times
+- **THEN** the panel calls `finishLeakCheck` right after the fifth call, without a wait
+
+#### Scenario: Start again confirms [e2e]
+- **WHEN** on either fixture a check whose second trip removes only freed components reports removed components with no reason other than "No reason the extension can see", with the page's CPU throttled 4x, twenty times
+- **THEN** the e2e presses Start again once, repeats the round trips, and the second result says no leaks were found

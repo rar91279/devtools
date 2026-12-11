@@ -1301,8 +1301,8 @@ not read a removed component, so one you still have selected shows as no
 longer on the page until you press **Check** or **Cancel**. `@aurelia/fetch-client` keeps the container of the
 first component that resolved `IHttpClient`, so that one component always
 shows as still in memory; this is how the framework works, not a leak in your
-app. Rarely, mostly when the computer is busy, Chrome keeps a
-removed component until a later, deeper garbage collection, and it shows
+app. On Aurelia 1 and Aurelia 2, Chrome sometimes keeps a removed component
+past the check's garbage collection although nothing holds it, so it shows
 with "No reason the extension can see". Press **Start again** and repeat the
 round trips to confirm.
 
@@ -2361,9 +2361,9 @@ supported" and "The Router tab reads @aurelia/router. Components, Timeline and t
   console opens the Console drawer instead.
 - Profiler waiting time runs from a hook returning its promise to the promise
   settling, so other work the page did meanwhile counts as waiting.
-- Check for leaks can rarely list a removed component with "No reason the
-  extension can see" that Chrome frees only in a later, deeper garbage
-  collection; press **Start again** to confirm.
+- On Aurelia 1 and Aurelia 2, Check for leaks can list a removed component
+  with "No reason the extension can see" that nothing holds but Chrome has
+  not freed yet; press **Start again** to confirm.
 - The panel inspects one frame at a time. Of two iframes with the same URL,
   only the first can be inspected. `about:blank` and `srcdoc` iframes are
   not listed.
