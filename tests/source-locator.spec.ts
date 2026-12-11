@@ -7,12 +7,16 @@ const MAP = JSON.stringify({ version: 3, sources: ['../src/components/user-card.
 const BUNDLE = `var a=1;\n  class UserCard { x = 1 }\n//# sourceMappingURL=index.js.map`;
 const ORIGINAL = 'http://app.test/src/components/user-card.ts';
 
-function locator(files: Record<string, string | null> = {}, scripts: string[] = [B]) {
+function locator(files: Record<string, string | null> = {}, scripts: string[] = [B], headers: Record<string, string> = {}, documents: string[] = []) {
   const all: Record<string, string | null> = { [B]: BUNDLE, [`${B}.map`]: MAP, ...files };
   const content = mock(async (url: string) => all[url] ?? null);
   const fetchText = mock(async (url: string) => all[url] ?? null);
-  const scriptsFn = mock(async () => scripts.map((url) => ({ url, content: () => content(url) })));
-  return { locator: new SourceLocator({ scripts: scriptsFn, fetchText }), content, fetchText, scriptsFn };
+  const fetchScript = mock(async (url: string) => ({ text: all[url] ?? null, sourceMap: headers[url] ?? null }));
+  const scriptsFn = mock(async () => [
+    ...documents.map((url) => ({ url, document: true, content: () => content(url) })),
+    ...scripts.map((url) => ({ url, content: () => content(url) })),
+  ]);
+  return { locator: new SourceLocator({ scripts: scriptsFn, fetchText, fetchScript }), content, fetchText, fetchScript, scriptsFn };
 }
 
 describe('SourceLocator', () => {
@@ -35,9 +39,75 @@ describe('SourceLocator', () => {
   });
 
   it('fetches a script that the resource list does not have', async () => {
-    const { locator: l, fetchText } = locator({}, []);
+    const { locator: l, fetchScript } = locator({}, []);
     expect(await l.locate(B, 0, 0)).toEqual({ file: { relative: 'src/components/user-card.ts' }, url: ORIGINAL, line: 1, column: 1 });
-    expect(fetchText).toHaveBeenCalledWith(B);
+    expect(fetchScript).toHaveBeenCalledTimes(1);
+    expect(fetchScript).toHaveBeenCalledWith(B);
+  });
+
+  describe('index maps', () => {
+    const PART = JSON.stringify({ version: 3, sources: ['../src/part.ts'], mappings: 'AAAA;AACA' });
+    const INDEX = JSON.stringify({ version: 3, sections: [{ offset: { line: 0, column: 0 }, url: 'part.js.map' }] });
+
+    it('Section url fetched once: both positions map', async () => {
+      const { locator: l, fetchText } = locator({ [`${B}.map`]: INDEX, 'http://app.test/assets/part.js.map': PART });
+      expect(await l.locate(B, 0, 0)).toEqual({ file: { relative: 'src/part.ts' }, url: 'http://app.test/src/part.ts', line: 1, column: 1 });
+      expect(await l.locate(B, 1, 0)).toEqual({ file: { relative: 'src/part.ts' }, url: 'http://app.test/src/part.ts', line: 2, column: 1 });
+      expect(fetchText.mock.calls.filter(([url]) => url.endsWith('part.js.map'))).toHaveLength(1);
+    });
+
+    it('names the index map when a section url cannot be loaded', async () => {
+      expect(await locator({ [`${B}.map`]: INDEX }).locator.locate(B, 0, 0)).toEqual({ error: 'Unsupported source map (index map)' });
+    });
+  });
+
+  describe('response header', () => {
+    const PLAIN = 'var a=1;\n  class UserCard { x = 1 }\n';
+
+    it('SourceMap header: a script without a comment maps through the map its response names', async () => {
+      const { locator: l, fetchScript } = locator({ [B]: PLAIN }, [B], { [B]: 'index.js.map' });
+      expect(await l.locate(B, 1, 2)).toEqual({ file: { relative: 'src/components/user-card.ts' }, url: ORIGINAL, line: 12, column: 3 });
+      await l.locate(B, 0, 0);
+      expect(fetchScript).toHaveBeenCalledTimes(1);
+    });
+
+    it('fetches a script outside the resource list once for both its text and its header', async () => {
+      const { locator: l, fetchScript } = locator({ [B]: PLAIN }, [], { [B]: 'index.js.map' });
+      expect(await l.locate(B, 1, 2)).toEqual({ file: { relative: 'src/components/user-card.ts' }, url: ORIGINAL, line: 12, column: 3 });
+      expect(fetchScript).toHaveBeenCalledTimes(1);
+    });
+
+    it('No request while a comment exists', async () => {
+      const { locator: l, fetchScript } = locator();
+      await l.locate(B, 1, 2);
+      expect(fetchScript).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('inline scripts', () => {
+    const DOC = 'http://app.test/';
+    const INLINE_MAP = JSON.stringify({ version: 3, sources: ['src/inline-helper.ts'], mappings: 'AAAA;AACA;AACA' });
+    const blank = (count: number) => '\n'.repeat(count);
+    // The second block's <script> tag is on line 29, so its function starts on line 30 (0-based 29)
+    const HTML = `<!DOCTYPE html>\n<script>var first = 1;</script>${blank(27)}<script>\nfunction inlineFailure() { throw new Error('x'); }\n//# sourceMappingURL=data:application/json;base64,${btoa(INLINE_MAP)}\n</script>\n<script src="/a.js"></script>\n`;
+
+    it('Inline script block: found at its line in the HTML and mapped through the block map', async () => {
+      const { locator: l } = locator({ [DOC]: HTML }, [B], {}, [DOC]);
+      const position = await l.findFunction("function inlineFailure() { throw new Error('x'); }");
+      expect(position).toEqual({ url: DOC, line: 29, column: 0 });
+      expect(await l.locate(DOC, position!.line, position!.column)).toEqual({ file: { relative: 'src/inline-helper.ts' }, url: 'http://app.test/src/inline-helper.ts', line: 2, column: 1 });
+    });
+
+    it('lists the sources of inline maps by name', async () => {
+      expect(await locator({ [DOC]: HTML }, [], {}, [DOC]).locator.byName('inline-helper')).toEqual([{ relative: 'src/inline-helper.ts' }]);
+    });
+
+    it('explains a document position outside every inline block, and a block without a map', async () => {
+      const { locator: l, fetchScript } = locator({ [DOC]: HTML }, [], {}, [DOC]);
+      expect(await l.locate(DOC, 0, 0)).toEqual({ error: NOT_FOUND });
+      expect(await l.locate(DOC, 1, 10)).toEqual({ error: 'No source map for http://app.test/. Turn on source maps in your build to open the original file.' });
+      expect(fetchScript).not.toHaveBeenCalled();
+    });
   });
 
   it('caches script texts and maps until cleared', async () => {
@@ -53,9 +123,9 @@ describe('SourceLocator', () => {
     expect(fetchText).toHaveBeenCalledTimes(2);
   });
 
-  it('explains a missing map, an index map, an unreadable map and an unmapped position', async () => {
+  it('explains a missing map, an index map section that cannot be loaded, an unreadable map and an unmapped position', async () => {
     expect(await locator({ [B]: 'class X {}' }).locator.locate(B, 0, 0)).toEqual({ error: 'No source map for index.js. Turn on source maps in your build to open the original file.' });
-    expect(await locator({ [`${B}.map`]: '{"version":3,"sections":[]}' }).locator.locate(B, 0, 0)).toEqual({ error: 'Unsupported source map (index map)' });
+    expect(await locator({ [`${B}.map`]: '{"version":3,"sections":[{"offset":{"line":0,"column":0},"url":"missing.js.map"}]}' }).locator.locate(B, 0, 0)).toEqual({ error: 'Unsupported source map (index map)' });
     expect(await locator({ [`${B}.map`]: null }).locator.locate(B, 0, 0)).toEqual({ error: 'Could not load the source map for index.js.' });
     expect(await locator({ [`${B}.map`]: '<html>' }).locator.locate(B, 0, 0)).toEqual({ error: 'Could not load the source map for index.js.' });
     expect(await locator().locator.locate(B, 5, 0)).toEqual({ error: NOT_FOUND });

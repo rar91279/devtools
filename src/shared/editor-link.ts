@@ -119,6 +119,14 @@ export function nameMatches(source: string, name: string): boolean {
 
 export const fetchText = (url: string): Promise<string | null> => fetch(url).then((response) => (response.ok ? response.text() : null), () => null);
 
+const NOT_FETCHED = { text: null, sourceMap: null };
+
+/** A script's text with the source map its response header names, for scripts without a `sourceMappingURL` comment */
+export const fetchScript = (url: string): Promise<{ text: string | null; sourceMap: string | null }> => fetch(url).then(
+  async (response) => (response.ok ? { text: await response.text(), sourceMap: response.headers.get('SourceMap') ?? response.headers.get('X-SourceMap') } : NOT_FETCHED),
+  () => NOT_FETCHED,
+);
+
 const ANSWER_MS = 3000;
 
 /** The JetBrains built-in server opens files under `/api/file` */

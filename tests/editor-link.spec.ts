@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'bun:test';
-import { DEFAULT_EDITOR, editorTemplate, editorUrl, isValidTemplate, nameMatches, parseEditorPrefs, projectFile, sourcePath } from '@/shared/editor-link';
+import { describe, it, expect, spyOn } from 'bun:test';
+import { DEFAULT_EDITOR, editorTemplate, editorUrl, fetchScript, isValidTemplate, nameMatches, parseEditorPrefs, projectFile, sourcePath } from '@/shared/editor-link';
 
 const MAP = 'http://localhost:4173/assets/index-abc.js.map';
 
@@ -104,5 +104,29 @@ describe('nameMatches', () => {
     expect(nameMatches('src/components/UserCard.js?x=1', 'user-card')).toBe(true);
     expect(nameMatches('src/components/user-card.$au.ts', 'user-card')).toBe(false);
     expect(nameMatches('src/components/user-cards.ts', 'user-card')).toBe(false);
+  });
+});
+
+describe('fetchScript', () => {
+  const answer = (headers: Record<string, string>, status = 200) => spyOn(globalThis, 'fetch').mockResolvedValue(new Response('var a;', { status, headers }));
+
+  it('SourceMap header: gives the text and the header', async () => {
+    const fetch = answer({ SourceMap: 'app.js.map', 'X-SourceMap': 'old.js.map' });
+    expect(await fetchScript('http://app.test/app.js')).toEqual({ text: 'var a;', sourceMap: 'app.js.map' });
+    fetch.mockRestore();
+  });
+
+  it('X-SourceMap header: read when SourceMap is absent', async () => {
+    const fetch = answer({ 'X-SourceMap': 'app.js.map' });
+    expect(await fetchScript('http://app.test/app.js')).toEqual({ text: 'var a;', sourceMap: 'app.js.map' });
+    fetch.mockRestore();
+  });
+
+  it('gives nothing for a failed or refused request', async () => {
+    const fetch = answer({ SourceMap: 'app.js.map' }, 404);
+    expect(await fetchScript('http://app.test/app.js')).toEqual({ text: null, sourceMap: null });
+    fetch.mockRejectedValue(new TypeError('offline'));
+    expect(await fetchScript('http://app.test/app.js')).toEqual({ text: null, sourceMap: null });
+    fetch.mockRestore();
   });
 });

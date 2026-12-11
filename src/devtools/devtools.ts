@@ -1,7 +1,7 @@
 import type { DEVTOOLS_PAGE_PORT_PREFIX, FrameSelectMessage, FrameSurface, InspectRequestPayload, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, RuntimeHookBatch } from '../shared/types';
 import type { PREF_PERFORMANCE_TRACK, PREF_RECORD_ORIGINS, PREF_UPDATE_HIGHLIGHT } from '../sidebar/preferences';
 import { PREF_EDITOR, readPref } from '../sidebar/preferences';
-import { DEFAULT_EDITOR, fetchText, parseEditorPrefs } from '../shared/editor-link';
+import { DEFAULT_EDITOR, fetchScript, fetchText, parseEditorPrefs } from '../shared/editor-link';
 import { isLocalOrigin, parseDevtoolsJson, WORKSPACE_JSON_PATH } from '../shared/workspace-root';
 import { SourceLocator, type ScriptSource } from '../sidebar/source-locator';
 import { createLinkHandler } from './link-handler';
@@ -452,14 +452,15 @@ type PageResource = chrome.devtools.inspectedWindow.Resource & { type?: string }
 function pageScripts(): Promise<ScriptSource[]> {
   return new Promise((resolve) => {
     if (typeof chrome.devtools.inspectedWindow.getResources !== 'function') return resolve([]);
-    chrome.devtools.inspectedWindow.getResources((resources: PageResource[]) => resolve(resources.filter((resource) => resource.type === 'script').map((resource) => ({
+    chrome.devtools.inspectedWindow.getResources((resources: PageResource[]) => resolve(resources.filter((resource) => resource.type === 'script' || resource.type === 'document').map((resource) => ({
       url: resource.url,
+      document: resource.type === 'document',
       content: () => new Promise<string | null>((done) => resource.getContent((content) => done(content ?? null))),
     }))));
   });
 }
 
-const locator = new SourceLocator({ scripts: pageScripts, fetchText });
+const locator = new SourceLocator({ scripts: pageScripts, fetchText, fetchScript });
 const workspaceRoots = new Map<string, Promise<string | null>>();
 
 const inspectedOrigin = () => new Promise<string | null>((resolve) =>

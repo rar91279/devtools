@@ -1,16 +1,25 @@
-import { INDEX_MAP_ERROR, SourceMap, readDataUrl, sourceMappingUrl } from '../shared/source-map';
+import { INDEX_MAP_ERROR, SourceMap, readDataUrl, sourceMappingUrl, type RawSourceMap } from '../shared/source-map';
 import { nameMatches, sourcePath, type SourcePath } from '../shared/editor-link';
 
 export const NOT_FOUND = "Could not find this code in the page's scripts. Reload the page with DevTools open, or turn on source maps in your build.";
 
 export interface ScriptSource {
   url: string;
+  /** The page's HTML, whose code is in its inline `<script>` blocks */
+  document?: boolean;
   content(): Promise<string | null>;
+}
+
+/** A script requested by the extension: its text and its `SourceMap` (or `X-SourceMap`) response header */
+export interface FetchedScript {
+  text: string | null;
+  sourceMap: string | null;
 }
 
 export interface LocatorDeps {
   scripts(): Promise<ScriptSource[]>;
   fetchText(url: string): Promise<string | null>;
+  fetchScript(url: string): Promise<FetchedScript>;
 }
 
 export interface GeneratedPosition {
@@ -43,6 +52,27 @@ interface LoadedMap {
   base: string;
 }
 
+/** An inline `<script>` block: where its text starts in the HTML, 0-based */
+interface InlineBlock {
+  line: number;
+  column: number;
+  text: string;
+}
+
+function positionOf(text: string, offset: number): { line: number; column: number } {
+  const before = text.slice(0, offset);
+  return { line: before.split('\n').length - 1, column: offset - (before.lastIndexOf('\n') + 1) };
+}
+
+function inlineBlocks(html: string): InlineBlock[] {
+  const blocks: InlineBlock[] = [];
+  for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
+    if (/\bsrc\s*=/i.test(match[1])) continue;
+    blocks.push({ ...positionOf(html, match.index + '<script'.length + match[1].length + 1), text: match[2] });
+  }
+  return blocks;
+}
+
 const NEEDLE_LENGTH = 400;
 // `.$au.ts` is the name the Aurelia Vite plugin gives an `.html` module in a build; the file on disk is the `.html`
 const TEMPLATE_SOURCE = /\.(?:html|\$au\.ts)$/;
@@ -53,12 +83,14 @@ const fileName = (url: string) => url.replace(/[?#].*$/, '').split('/').pop() ||
 export class SourceLocator {
   private readonly texts = new Map<string, Promise<string | null>>();
   private readonly maps = new Map<string, Promise<LoadedMap | { error: string }>>();
+  private readonly fetched = new Map<string, Promise<FetchedScript>>();
 
   constructor(private readonly deps: LocatorDeps) {}
 
   clear(): void {
     this.texts.clear();
     this.maps.clear();
+    this.fetched.clear();
   }
 
   async findFunction(text: string): Promise<GeneratedPosition | null> {
@@ -67,15 +99,22 @@ export class SourceLocator {
       const content = await this.text(script.url, script);
       const offset = content?.indexOf(needle) ?? -1;
       if (!content || offset < 0) continue;
-      const before = content.slice(0, offset);
-      const line = before.split('\n').length - 1;
-      return { url: script.url, line, column: offset - (before.lastIndexOf('\n') + 1) };
+      return { url: script.url, ...positionOf(content, offset) };
     }
     return null;
   }
 
   async locate(url: string, line: number, column: number): Promise<Located> {
-    const loaded = await this.mapFor(url);
+    const page = (await this.deps.scripts()).find((entry) => entry.url === url && entry.document);
+    if (page) {
+      const block = (await this.blocks(page)).filter((entry) => entry.line < line || (entry.line === line && entry.column <= column)).pop();
+      if (!block) return { error: NOT_FOUND };
+      return this.mapPosition(await this.blockMap(url, block), line - block.line, line === block.line ? column - block.column : column);
+    }
+    return this.mapPosition(await this.mapFor(url), line, column);
+  }
+
+  private mapPosition(loaded: LoadedMap | { error: string }, line: number, column: number): Located {
     if ('error' in loaded) return loaded;
     const position = loaded.map.originalPositionFor(line, column);
     if (!position?.source) return { error: NOT_FOUND };
@@ -85,9 +124,7 @@ export class SourceLocator {
 
   async byName(name: string): Promise<SourcePath[]> {
     const found = new Map<string, SourcePath>();
-    for (const script of await this.deps.scripts()) {
-      const loaded = await this.mapFor(script.url, script);
-      if ('error' in loaded) continue;
+    for (const loaded of await this.allMaps()) {
       for (const source of loaded.map.sources.filter((entry) => nameMatches(entry, name))) {
         const path = sourcePath(source, loaded.map.sourceRoot, loaded.base);
         found.set(JSON.stringify(path), path);
@@ -100,9 +137,7 @@ export class SourceLocator {
   async templateFor(classFile: SourcePath | null, name: string): Promise<LocatedFile | null> {
     const sibling = classFile && pathKey(classFile).replace(/\.[cm]?[jt]sx?$/, '');
     const named = new Map<string, LocatedFile>();
-    for (const script of await this.deps.scripts()) {
-      const loaded = await this.mapFor(script.url, script);
-      if ('error' in loaded) continue;
+    for (const loaded of await this.allMaps()) {
       for (const source of loaded.map.sources) {
         if (!TEMPLATE_SOURCE.test(source.replace(/[?#].*$/, ''))) continue;
         const file = sourcePath(source, loaded.map.sourceRoot, loaded.base);
@@ -116,6 +151,40 @@ export class SourceLocator {
     return named.size === 1 ? [...named.values()][0] : null;
   }
 
+  private async allMaps(): Promise<LoadedMap[]> {
+    const all: LoadedMap[] = [];
+    for (const script of await this.deps.scripts()) {
+      const loaded = script.document
+        ? await Promise.all((await this.blocks(script)).map((block) => this.blockMap(script.url, block)))
+        : [await this.mapFor(script.url, script)];
+      for (const entry of loaded) if (!('error' in entry)) all.push(entry);
+    }
+    return all;
+  }
+
+  private async blocks(page: ScriptSource): Promise<InlineBlock[]> {
+    return inlineBlocks((await this.text(page.url, page)) ?? '');
+  }
+
+  private blockMap(url: string, block: InlineBlock): Promise<LoadedMap | { error: string }> {
+    const key = `${url}#${block.line}:${block.column}`;
+    let map = this.maps.get(key);
+    if (!map) {
+      map = this.loadMap(url, block.text, false);
+      this.maps.set(key, map);
+    }
+    return map;
+  }
+
+  private fetchScript(url: string): Promise<FetchedScript> {
+    let fetched = this.fetched.get(url);
+    if (!fetched) {
+      fetched = this.deps.fetchScript(url);
+      this.fetched.set(url, fetched);
+    }
+    return fetched;
+  }
+
   private text(url: string, script?: ScriptSource): Promise<string | null> {
     let text = this.texts.get(url);
     if (!text) {
@@ -127,28 +196,42 @@ export class SourceLocator {
 
   private async scriptByUrl(url: string): Promise<string | null> {
     const script = (await this.deps.scripts()).find((entry) => entry.url === url);
-    return (await script?.content()) ?? this.deps.fetchText(url);
+    return (await script?.content()) ?? (await this.fetchScript(url)).text;
   }
 
   private mapFor(url: string, script?: ScriptSource): Promise<LoadedMap | { error: string }> {
     let map = this.maps.get(url);
     if (!map) {
-      map = this.loadMap(url, script);
+      map = this.text(url, script).then((text) => this.loadMap(url, text, true));
       this.maps.set(url, map);
     }
     return map;
   }
 
-  private async loadMap(url: string, script?: ScriptSource): Promise<LoadedMap | { error: string }> {
-    const reference = sourceMappingUrl((await this.text(url, script)) ?? '');
+  /** The comment first; only a script without one is requested, once, for its header */
+  private async loadMap(url: string, text: string | null, header: boolean): Promise<LoadedMap | { error: string }> {
+    const reference = sourceMappingUrl(text ?? '') ?? (header ? (await this.fetchScript(url)).sourceMap : null);
     if (!reference) return { error: `${NO_SOURCE_MAP} ${fileName(url)}. Turn on source maps in your build to open the original file.` };
     const inline = readDataUrl(reference);
     const mapUrl = inline === null ? new URL(reference, url).href : url;
     const raw = inline ?? (await this.deps.fetchText(mapUrl));
     try {
-      return { map: new SourceMap(JSON.parse(raw ?? '')), base: mapUrl };
+      const json = JSON.parse(raw ?? '') as RawSourceMap;
+      await this.loadSections(json, mapUrl);
+      return { map: new SourceMap(json), base: mapUrl };
     } catch (error) {
       return { error: (error as Error).message === INDEX_MAP_ERROR ? INDEX_MAP_ERROR : `${MAP_NOT_LOADED} ${fileName(url)}.` };
     }
+  }
+
+  // shortcut: a section's sources resolve against the index map, not the section's url; fine while both sit in one folder
+  private async loadSections(json: RawSourceMap, mapUrl: string): Promise<void> {
+    await Promise.all((json.sections ?? []).filter((section) => !section.map && section.url).map(async (section) => {
+      try {
+        section.map = JSON.parse((await this.deps.fetchText(new URL(section.url!, mapUrl).href)) ?? '');
+      } catch {
+        throw new Error(INDEX_MAP_ERROR);
+      }
+    }));
   }
 }

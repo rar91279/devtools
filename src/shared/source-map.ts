@@ -5,7 +5,14 @@ export interface RawSourceMap {
   sources?: string[];
   sourceRoot?: string;
   mappings?: string;
-  sections?: unknown;
+  sections?: IndexSection[];
+}
+
+/** A section of an index map; the locator replaces `url` with the loaded `map` */
+export interface IndexSection {
+  offset: { line: number; column: number };
+  map?: RawSourceMap;
+  url?: string;
 }
 
 export interface OriginalPosition {
@@ -45,8 +52,18 @@ export class SourceMap {
   readonly sourceRoot: string;
   private lines: Segment[][] | null = null;
 
+  private readonly sections: { line: number; column: number; map: SourceMap }[] = [];
+
   constructor(private readonly raw: RawSourceMap) {
-    if (raw.sections) throw new Error(INDEX_MAP_ERROR);
+    if (raw.sections) {
+      if (raw.sections.some((section) => !section.map)) throw new Error(INDEX_MAP_ERROR);
+      this.sections = [...raw.sections]
+        .sort((a, b) => a.offset.line - b.offset.line || a.offset.column - b.offset.column)
+        .map(({ offset, map }) => ({ ...offset, map: new SourceMap(map!) }));
+      this.sources = this.sections.flatMap(({ map }) => map.sources.map((source) => (map.sourceRoot ? `${map.sourceRoot.replace(/\/?$/, '/')}${source}` : source)));
+      this.sourceRoot = '';
+      return;
+    }
     this.sources = raw.sources ?? [];
     this.sourceRoot = raw.sourceRoot ?? '';
   }
@@ -67,6 +84,7 @@ export class SourceMap {
   // Source, line and column deltas carry across lines, so the whole string is decoded once
   private decoded(): Segment[][] {
     if (this.lines) return this.lines;
+    if (this.sections.length) return (this.lines = this.joinSections());
     let source = 0;
     let originalLine = 0;
     let originalColumn = 0;
@@ -83,6 +101,21 @@ export class SourceMap {
       }).sort((a, b) => a[0] - b[0]);
     });
     return this.lines;
+  }
+
+  // Each section's lines move down by its line offset, its first line right by its column offset, its source indexes past the sources before it
+  private joinSections(): Segment[][] {
+    const lines: Segment[][] = [];
+    let sourceBase = 0;
+    for (const { line, column, map } of this.sections) {
+      map.decoded().forEach((segments, index) => {
+        const shift = index ? 0 : column;
+        const target = (lines[line + index] ??= []);
+        for (const segment of segments) target.push(segment.length < 4 ? [segment[0] + shift] : [segment[0] + shift, segment[1] + sourceBase, segment[2], segment[3]]);
+      });
+      sourceBase += map.sources.length;
+    }
+    return lines;
   }
 }
 

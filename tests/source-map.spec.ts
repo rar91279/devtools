@@ -40,8 +40,30 @@ describe('SourceMap.originalPositionFor', () => {
     expect(sample.originalPositionFor(2, 0)).toEqual({ source: 'b.ts', line: 2, column: 1 });
   });
 
-  it('rejects index maps', () => {
-    expect(() => new SourceMap({ version: 3, sections: [] })).toThrow(INDEX_MAP_ERROR);
+  describe('index maps', () => {
+    const section = (line: number, column: number, map: object) => ({ offset: { line, column }, map: { version: 3, ...map } });
+
+    it('Two sections: positions map into the section that holds their line', () => {
+      const map = new SourceMap({ version: 3, sections: [section(40, 0, { sources: ['b.ts'], mappings: 'AAAA;;;;;AAKA' }), section(0, 0, { sources: ['a.ts'], mappings: 'AAAA;AACA' })] });
+      expect(map.originalPositionFor(1, 0)).toEqual({ source: 'a.ts', line: 2, column: 1 });
+      expect(map.originalPositionFor(45, 0)).toEqual({ source: 'b.ts', line: 6, column: 1 });
+      expect(map.sources).toEqual(['a.ts', 'b.ts']);
+    });
+
+    it('shifts the columns of a section only on its first line', () => {
+      const map = new SourceMap({ version: 3, sections: [section(0, 10, { sources: ['a.ts'], mappings: 'AAAA,KAAK;AACL' })] });
+      expect(map.originalPositionFor(0, 12)).toEqual({ source: 'a.ts', line: 1, column: 1 });
+      expect(map.originalPositionFor(0, 16)).toEqual({ source: 'a.ts', line: 1, column: 6 });
+      expect(map.originalPositionFor(1, 0)).toEqual({ source: 'a.ts', line: 2, column: 1 });
+    });
+
+    it('folds a section sourceRoot into its sources', () => {
+      expect(new SourceMap({ version: 3, sections: [section(0, 0, { sourceRoot: 'src', sources: ['a.ts'], mappings: 'AAAA' })] }).sources).toEqual(['src/a.ts']);
+    });
+
+    it('rejects a section that names a url instead of a map', () => {
+      expect(() => new SourceMap({ version: 3, sections: [{ offset: { line: 0, column: 0 }, url: 'part.js.map' }] })).toThrow(INDEX_MAP_ERROR);
+    });
   });
 });
 

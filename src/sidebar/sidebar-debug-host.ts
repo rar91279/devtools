@@ -70,7 +70,7 @@ import {
   ScopeChainTarget,
   CollectionChange,
 } from '../shared/types';
-import { fetchText, type EditorPrefs, type SourcePath } from '../shared/editor-link';
+import { fetchScript, fetchText, type EditorPrefs, type SourcePath } from '../shared/editor-link';
 import { noServiceClass, openEditorAt, openLocated, type EditorFileChoice, type EditorOpenResult, type EditorTarget } from './editor-open';
 import { MAP_NOT_LOADED, NOT_FOUND, NO_SOURCE_MAP, SourceLocator, type Located, type LocatedFile, type ScriptSource } from './source-locator';
 import { siteLabel } from './format';
@@ -181,8 +181,9 @@ function pageScripts(): Promise<ScriptSource[]> {
   return new Promise((resolve) => {
     const getResources = chrome?.devtools?.inspectedWindow?.getResources;
     if (typeof getResources !== 'function') return resolve([]);
-    getResources((resources: PageResource[]) => resolve(resources.filter((resource) => resource.type === 'script').map((resource) => ({
+    getResources((resources: PageResource[]) => resolve(resources.filter((resource) => resource.type === 'script' || resource.type === 'document').map((resource) => ({
       url: resource.url,
+      document: resource.type === 'document',
       content: () => new Promise<string | null>((done) => resource.getContent((content) => done(content ?? null))),
     }))));
   });
@@ -282,7 +283,7 @@ export class SidebarDebugHost {
   private propertyPollMs = 500;
   private pausedPolls: { picker: boolean; properties: boolean } | null = null;
   private stopHookEvents: (() => void) | null = null;
-  private readonly locator = new SourceLocator({ scripts: pageScripts, fetchText });
+  private readonly locator = new SourceLocator({ scripts: pageScripts, fetchText, fetchScript });
   private readonly workspaceRoots = new Map<string, Promise<string | null>>();
   private selectedFrame: string | null = null;
   private selectedFrameId: number | null = null;

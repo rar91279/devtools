@@ -753,7 +753,7 @@ describe('SidebarDebugHost', () => {
 
     beforeEach(() => {
       devtools().inspectedWindow.getResources = mock((cb: (resources: unknown[]) => void) => cb([
-        { url: 'http://app.test/', type: 'document', getContent: mock() },
+        { url: 'http://app.test/', type: 'document', getContent: mock((done: (content: string) => void) => done('<html><script>var inline;</script></html>')) },
         { url: B, type: 'script', getContent: mock((done: (content: string) => void) => done(BUNDLE)) },
       ]));
       fetchMock = mock(async (url: string) => new Response(url === `${B}.map` ? MAP : ''));
