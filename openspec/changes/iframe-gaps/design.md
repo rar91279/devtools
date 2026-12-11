@@ -26,4 +26,12 @@ Recorded default (user "proceed", 2026-12-11): the panel asks the tab's frames f
 
 ## Results
 
-(filled by the build)
+**1.2 checks (real DevTools, frames.html, Playwright's Chromium).** The panel page may call `chrome.tabs.sendMessage` (it resolved). But the premise of D1-D3 does not hold: after the cross-origin (4174) or same-origin (4173) iframe calls `pushState` to `/moved` (before or after the panel opens), `inspectedWindow.eval` with `frameURL: 'http://localhost:4174/'` still answers (with `location.href` `…/moved`), and `frameURL: '…/moved'` fails with `E_NOTFOUND`. A hash change behaves the same (`…/#/x` not found, `…/` found). After `location.replace`, `getResources` lists the new document and DevTools finds it at that URL. `MessageSender.url` of a content-script message after `pushState` is the loaded URL too. So the moved frame was already listed and inspectable, only labelled by its old path; asking the frames for their current URL would have added candidates that fail the probe.
+
+**Built instead (deviation from D1-D3, user default "the panel asks the tab's frames for their current URL" not needed).**
+- `listFrames` labels and titles each probed frame by the probe's `href` (its current URL) and keeps the document URL as the frame's `url`. No message, no 150 ms wait, no `types.ts`, content script or background change.
+- One real bug found on the way: `SELECTION_FRAME` named a same-origin iframe by `doc.location.href`, its current URL, so after a `pushState` the Elements pane selected a frame DevTools cannot find. It now uses the frame's navigation entry (`performance.getEntriesByType('navigation')[0].name`), falling back to `location.href`.
+- D4 as designed: `openPanel` adds `frameUrl: this.selectedFrame` while the surface is `sidebar`.
+- The `frames-v1.html` moved-frame e2e also passed on the build before this change (cause not investigated), so on Aurelia 1 it is a regression guard; on `frames.html` it failed before and passes now.
+
+**Measurements.** Frame listing on `frames.html` (7 `listFrames()` calls in the panel, real DevTools): before 4.1 4.7 5.3 **7.5** 7.8 16.6 17.8 ms, after 3.8 4.1 4.7 **5.2** 9.0 9.2 12.4 ms (median in bold; same code path, noise). `dist/build/prehook.js` 3.75 kB, unchanged; `manifest.json` unchanged.

@@ -6,7 +6,7 @@ Roadmap feature id: `iframe-gaps` (roadmap "Next: round 32", item 3, closes #77 
 
 ## What Changes
 
-- On a page with more than one document, the panel asks the tab's frames once per frame list for their current URL; only frames where the extension detected Aurelia answer. Those URLs are probed as well, so a moved cross-origin frame is inspectable and labelled by its current host and path.
+- A frame that moved after it loaded is listed by its current host and path and stays inspectable. Built differently from the first plan: the 1.2 check showed DevTools evaluates a frame at the URL it loaded even after `pushState`, so no request to the frames was needed (design Results).
 - **Open in Aurelia panel** in the Elements pane sends the pane's frame; the panel switches its Frame select to that frame (with the "Inspecting …" announcement) and selects the component, or says "This component is in a frame the panel cannot inspect." as today.
 - The guide's Known limitations lose the two lines for these gaps; the same-URL and `about:blank`/`srcdoc` lines stay.
 
@@ -23,4 +23,4 @@ None.
 
 ## Impact
 
-`src/contentscript/contentscript.ts` (answers the frame URL request), maybe `src/background/background.ts` (relays the request to the tab's frames), `src/sidebar/sidebar-debug-host.ts` (`listFrames`, `openPanel`), `src/shared/types.ts` (`FrameUrlRequest`, `FrameUrlReport`); unit tests; `e2e/tests/iframe-apps-devtools.spec.ts`; `docs/user-guide.md` (Apps in iframes, Known limitations), Antora `components.adoc` (Apps in iframes), `elements-pane.adoc`, `troubleshooting.adoc`. No permission, no manifest change, no hook code, no pre-hook byte. Frame listing waits up to 150 ms only on pages with iframes: measured.
+`src/sidebar/sidebar-debug-host.ts` (`listFrames`, `SELECTION_FRAME`, `openPanel`); unit tests; `e2e/tests/iframe-apps-devtools.spec.ts`; `docs/user-guide.md` (Apps in iframes, Known limitations), Antora `components.adoc` (Apps in iframes), `elements-pane.adoc`, `troubleshooting.adoc`. No permission, no manifest change, no hook code, no pre-hook byte, no added wait.
