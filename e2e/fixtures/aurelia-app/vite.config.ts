@@ -46,7 +46,9 @@ function sourceMapHeader(): Plugin {
   };
 }
 
-export default defineConfig({
+// the dev server keeps esbuild's esnext target, which leaves the TC39 decorators to Chrome; the builds lower them already
+export default defineConfig(({ command }) => ({
+  esbuild: command === 'serve' ? { target: 'es2022' } : undefined,
   plugins: [aurelia(), devtoolsJson(), isolated(), sourceMapHeader()],
   build: {
     sourcemap: true,
@@ -55,4 +57,4 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
   },
-});
+}));

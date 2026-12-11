@@ -1,4 +1,6 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import path from 'node:path';
 import { SELECTED_PANEL, SOURCES_SELECTION, frontend, launchWithDevTools, openInternals, showPanel, type Cdp } from '../helpers/devtools-cdp';
 import { waitForRow } from '../helpers/row-wait';
 
@@ -6,6 +8,8 @@ import { waitForRow } from '../helpers/row-wait';
 // the Aurelia 1 webpack build keeps no view in its source maps, so the entries stay hidden there.
 
 const js = JSON.stringify;
+const DEV_URL = 'http://localhost:4178/';
+const FIXTURE = path.join(__dirname, '..', 'fixtures', 'aurelia-app');
 const INSPECTOR = '#panel-components inspector-view';
 const COMPONENT_ID = (name: string) =>
   `[...document.querySelectorAll('[role=treeitem][id^="tree-aui-"]')].find((r) => r.querySelector('.node-name').textContent.trim() === ${js(name)})?.id.slice(5)`;
@@ -56,6 +60,31 @@ test.describe('Open template in real DevTools', () => {
       panel.close();
     });
   }
+
+  test.describe('dev server', () => {
+    let server: ChildProcess;
+
+    test.beforeAll(async () => {
+      server = spawn('bun', ['x', 'vite', '--port', '4178', '--strictPort'], { cwd: FIXTURE, stdio: 'ignore' });
+      await expect.poll(() => fetch(DEV_URL).then((r) => r.ok, () => false), { timeout: 60000 }).toBe(true);
+    });
+
+    test.afterAll(() => {
+      if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(server.pid), '/T', '/F']);
+      else server.kill();
+    });
+
+    test('Aurelia 2 dev server: the template row names user-card.html', async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(DEV_URL);
+      await expect(app.locator('user-card').first()).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await selectWithMenu(panel, 'user-card');
+      await expect.poll(() => panel.eval<string[]>(MENU_ITEMS), { timeout: 10000 }).toEqual(expect.arrayContaining(['Open template in Sources', 'Open template in editor']));
+      await expect.poll(() => panel.eval<string | null>(TEMPLATE_ROW)).toBe('Template: user-card.html');
+      panel.close();
+    });
+  });
 
   test('Aurelia 1: no view file in the source maps, so no template entries', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
