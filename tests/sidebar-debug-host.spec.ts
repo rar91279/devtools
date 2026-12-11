@@ -2129,6 +2129,13 @@ describe('SidebarDebugHost', () => {
       expect(chromeMock().runtime.sendMessage.mock.calls.at(-1)[0]).toEqual({ type: 'au-devtools:open-panel', tabId: 42, componentId: 'aui-7', frameUrl: 'http://localhost:4173/' });
     });
 
+    it('sends the Sources pane frame so the panel can switch to it', async () => {
+      chromeMock().runtime.sendMessage.mockImplementation((_message: unknown, callback: Function) => callback({ shown: true }));
+      await host.selectFrame('http://localhost:4173/', 'sources');
+      await host.openPanel('aui-7');
+      expect(chromeMock().runtime.sendMessage.mock.calls.at(-1)[0]).toEqual({ type: 'au-devtools:open-panel', tabId: 42, componentId: 'aui-7', frameUrl: 'http://localhost:4173/' });
+    });
+
     it('keeps the panel on its frame when the panel itself asks', async () => {
       chromeMock().runtime.sendMessage.mockImplementation((_message: unknown, callback: Function) => callback({ shown: true }));
       await host.selectFrame('http://localhost:4173/', 'panel');

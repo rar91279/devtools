@@ -443,7 +443,7 @@ export class SidebarDebugHost {
   }
 
   openPanel(componentId?: string, tab?: string, focus?: OpenPanelMessage['focus']): Promise<boolean> {
-    const frame = this.surface === 'sidebar' ? { frameUrl: this.selectedFrame } : {};
+    const frame = this.surface !== 'panel' ? { frameUrl: this.selectedFrame } : {};
     return this.sendToDevtoolsPage<{ shown?: boolean }>((tabId): OpenPanelMessage => ({ type: 'au-devtools:open-panel', tabId, ...(componentId ? { componentId } : {}), ...(tab ? { tab } : {}), ...(focus ? { focus } : {}), ...frame })).then((response) => response?.shown === true);
   }
 
