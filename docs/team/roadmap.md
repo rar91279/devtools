@@ -3140,3 +3140,517 @@ Building goes ahead with each default; each goes into its item's `design.md`.
 (a) Buildable: none, apart from what the round 32 QA adds. (b) Blocked on the user, 6: #101 with `save-page-and-ide-refusal` 2.1-2.2, #114, #57, #89, the screen-reader pass, the dark-theme look. (c) Close without work, 11: round 31's nine (#151; #85 to Deferred long-term; narrower `host_permissions`; Goes to through views read only by an inner binding; two-character class names as Framework; the start page's router hooks under Reload and profile; the real DevTools tab switch; the Aurelia 2 dev-server template name; the Aurelia 1 leak-check flake to "Waiting"), plus #84 (superseded by Data flow) and #77 rest (same-URL frames, `about:blank`/`srcdoc`, merged tree). (d) Watches, 5, as in round 31. Round 33 is then a leftovers round that also takes whatever (b) the user unblocks.
 
 Status 2026-12-11: all four round 32 items are built (round-31-leftovers `762bc3d5` to `11f27966`, no product code; leak-check-weakref-guard `4e1d41d8` to `06b536e9`; console-formatters `21fc6ce9` to `7ad49be0`; iframe-gaps `5bd998ab` to `02168300`, part 1 without the frame URL request because DevTools finds a moved frame by the URL it loaded), each followed by a Senior Engineer review (the one actionable finding fixed in `11f27966`). Round 32 QA: NOT passed, two open defects. `bun test` 3388/3388 in one process after a test fix (`6c49b4d5`: the new `hook-instance-registry` second-trip tests posted through happy-dom's `postMessage` under fake timers, which left real `setTimeout` stuck, so `hook-leaks` and every later file timed out and the one-process run hung); `bun run lint` clean; `openspec validate --all --strict` 52/52; `bun run build` done. Playwright 724 tests in one run, no rerun: 697 passed, 3 failed, 24 skipped (opt-in measurements; the soak ran on its own). (1) `leak-check-devtools` "does not report a route component that was inspected and had a value expanded on Aurelia 2" reported "3 removed components are still in memory": a false leak under full-suite load, the item 1 scenario; the leak-check specs then passed 39 of 39 (three runs) and that test 10 of 10 alone, so it does not reproduce in isolation (round 33 leftovers: find what keeps the three alive under load). (2) `store-keep-devtools` "Aurelia 2 second store: the picker keeps the store across a reload" fails about one run in four, also alone (2 of 8, 1 of 8): after the reload the picker shows `default` instead of `cart`, so the kept `cart` rows are hidden; a product race in the round 30 Store picker, not a round 32 change (round 33 leftovers). (3) `navigation-recovery-devtools` "Select parent in the Elements pane" timed out once and passed 3 of 3 alone (flake, watch). The `broken-widget` and Aurelia 1 missing-row watches did not show; `link-handler-devtools` passed. Aurelia 1 three times: `aurelia1-devtools` and `aurelia1-hook` 155/156, the one failure the Route section reading only its title after a single expand click (test fixed in `4bcb9e64`, then 8 of 8); the Aurelia 1 tests of the other spec files 198 passed, 27 skipped (measurement only). Soak `SOAK_MINUTES=10` (9.4 min, passed): 46 rows, 0 stale rows, refresh 8-10 ms, Timeline 500/500 in page and panel, Messaging 500, activities 2-19, spans 0, measures 0, page heap 6.93-7.31 MB (round 31: 6.96-7.29 MB, item 2's map does not show), panel heap 17.3-18.4 MB (rounds 26-31: 16.0-19.5 MB), interactions 0. Recording cost (`HOOK_MEASURE=1`, 500 counter clicks, median of 7, interleaved A, B, A, B the same hour, A = the round 31 hook from `9c36bca7` 228,081 bytes, B = HEAD 229,659 bytes): v2 idle 4.8 / 5.2 / 5.8 / 5.3 ms, Timeline 9.1 / 8.6 / 7.8 / 8.4 ms, Profiler 6.0 / 5.0 / 4.9 / 5.1 ms; v1 idle 3.1 / 3.2 / 3.0 / 3.0 ms, Timeline 6.9 / 7.3 / 6.5 / 6.3 ms, Profiler 3.3 / 3.2 / 3.4 / 3.5 ms: no rise beyond noise; install v2 20.4 / 20.3 / 21.0 / 20.3 ms, v1 21.1 / 21.3 / 20.8 / 20.9 ms; page heap after install v2 4.85 MB both, v1 4.28 / 4.29 MB; 100 x `inspectAurelia({})` on `?many=1000` 8.8-9.1 ms (A) and 0.0 ms (B); the Profiler with the track on and Track updates on were not measured separately. The opt-in "Aurelia 1 Reload and profile" step failed in A1 and B1 (measurement only, the flake item 1 noted). Docs screenshots 32 passed, 6 skipped; all 36 changed images were rendering noise (no UI changed in round 32) and were reverted; no Frame select or Console formatter screenshot (the fixture frames do not move; a formatted view-model needs a headed run with Chrome's custom formatters on). `dist/build/prehook.js` 3753 bytes, `src/prehook` unchanged; `dist/build/hook.js` 229,659 bytes; `package.json`, `manifest.json` and the fixture lockfiles unchanged since round 31 (one fixture source change, `aurelia1-app/src/pages/user-detail.js`); no new dependency, permission or theme setting; no fixture lockfile names the private registry; no `au-devtools-e2e-*` profile left. None of the four changes is archived yet; the proposed backlog closings are untouched. Update 2026-12-11: the four changes are archived (`40aa5f51` to `5abe7762`, after the duplicated `console-formatters/design.md` text was repaired in `5c851938`) and their backlog rows marked done (#118, #77 parts 1 and 4, the WeakRef row). The two open defects (the false leak report under full-suite load and the Store picker race across a reload) and the navigation-recovery watch go to round 33 item 0, `round-32-leftovers`.
+
+## Next: round 33
+
+Decided 2026-12-11 by the Project Owner with the Architect. Drafted read-only on HEAD `7ad49be0` while round 32 was being built, then revised the same day on HEAD `25bbcee5` after the round 32 QA (`qa32.txt`: not passed, two open defects) and the user's answers, and re-checked on HEAD `f854b500` after the round 32 archive (`5c851938` to `f854b500`, docs only: no file under `src`, `e2e` or `tests` changed since `25bbcee5`, so the premises and line numbers hold). User request to build (verbatim, 2026-12-11): "start round 33, plan and queue 34". User requests (verbatim, 2026-12-11): "plan round 33"; on the held rows: "#89 Sources pane spike, #57 force branches"; on the proposed closings: "review for implementation each". Standing user rules: "let project owner decide about including or backlog"; "don't wait for my review, start build phase automatically"; "preffer Aurelia 1 if some items still open"; prefer performance and memory over idiomatic style; a Senior Engineer code-quality review after each item; developers run targeted tests only and QA runs the full suite once at the end; Copy as Markdown is deferred long-term and never planned. #57 is no longer held: the user asked for it. #101 and the screen-reader pass stay blocked.
+
+Sources: the round 32 QA report and status line (`25bbcee5`); roadmap round 31 and 32 "Backlog burn-down"; `backlog.md` (Post-RC1, Waiting, the round 32 rows); `grep -rn "shortcut:" src` (15 lines); `audit-perf-memory.md` (F1-F18 and its Decisions table); the round 28-32 QA status lines; `explore-round-21.md` §4-§7; `closeout-round-22.md` rows 48-52; the original row texts (`724a858:docs/team/backlog.md` D3-6, D3-35, D3-36, R8-8, R15-17); a version-gate sweep of `src/hook`, `src/panel` and `src/sidebar`; the archived `tree-change-cost` design; the open round 32 changes; `manifest.json`; Aurelia 2 `@aurelia/runtime-html` as installed in the v2 fixture (`index.dev.mjs`: `If` :8455, `Switch` :9715, `PromiseTemplateController` :10055, each with `value` and `valueChanged`).
+
+Goal: fix the two round 32 QA defects; build the two held rows the user released (#57 force branches, and #89's spike); give Aurelia 1 the scale checks Aurelia 2 has had since round 23; turn three "not checked" points into checks (the rendered Console formatter, the dark look, Edge). The twelve proposed closings get a verdict each (section "Closing review"). The implementable ones are planned: one rides in item 1, one is item 5, the rest go to the round 34 proposal.
+
+Selection: Aurelia 1 first. Item 1 is Aurelia 1 only. Items 0, 2 and 4 are checked on the v1 fixture three times (item 2 builds an Aurelia 1 `if`). Item 0 holds the QA defects, and both carry risk for every later item: a false leak report and a store picker that forgets the user's choice. Items 2 and 3 are the user's picks. Items 4-6 are hardening with no user feature. That makes item 0 plus six items, S to M, and no L.
+
+Rows closed:
+- #57, built in item 2.
+- #114, in item 6, if Edge loads the build.
+- The round 29 notes row "dark-theme look of cached rows and pinned Store pills", in item 5 (closed with its test and two images; the user may still look).
+- The round 25 notes row "start page's router hooks under Reload and profile", in item 1.
+
+#89 is closed only if its spike says no. Otherwise its build is round 34 item 1.
+
+Rules per item as in rounds 15-32:
+- One OpenSpec change under `openspec/changes/<id>/` (`proposal.md`, `design.md`, delta specs, and a TDD `tasks.md` whose first task is a failing test or a baseline measurement), validated `--strict`.
+- Targeted `bun test` files, `bun run lint` at zero warnings, `bun run build`.
+- Headless e2e of the item's specs. Never `HEADED`, never ports 4180/4181. Rebuild a changed fixture before e2e: `dist` and `dist-prod` for v2, the webpack build for v1.
+- Page-facing code goes inside `try` and rethrows the page's error unchanged.
+- Aurelia 1 specs run three times when an item touches hook code (items 0 if (a) changes code, 1, 2).
+- `dist/build/prehook.js` stays byte-identical. No item touches `src/prehook` or the manifest's content scripts; it is 3753 of 3840 bytes.
+- New v1 logic goes in `src/hook/v1.ts`, `router-v1.ts`, `v1-timeline.ts`, `v1-bindings.ts` or a sibling `v1-*.ts` (R16-5).
+- Specs, the user guide and the Antora pages go in the same commit group as the behaviour.
+- Before an item's last commit:
+  - `tests/spacing.spec.ts` and `tests/styles.spec.ts` when it touches CSS (items 2, 5).
+  - `e2e/tests/performance-track.spec.ts` "settings order" when it adds a Settings control (none planned).
+  - `tests/shortcuts.spec.ts` when it changes a shortcut (none planned).
+- No new dependency, no new permission, no `chrome.debugger`, no own theme setting.
+- Plain words, one place per action, hidden when it can never work, one 12px indent step per nesting level.
+- Binding modes only toView, fromView, twoWay, oneTime.
+- Recording overhead only while recording; every patch restored on Stop. Item 2's forced branches are restored when DevTools closes.
+- Never create a git worktree in this repo. Local only: nothing is pushed or published.
+
+"Measured" as in rounds 23-32: the first task measures on the commit the item starts from, the last task on the item's last commit, and both numbers go into `tasks.md` and the round 33 QA report.
+- Page recording cost for hook changes (items 1 and 2, and item 0 if it changes hook code) uses the RC1 method (`qa-rc1.md` "D2 measurements"): headless, real DevTools with the panel open, 500 counter clicks, page `performance.now` around the clicks, median of 7. It runs as interleaved A, B, A, B pairs against a build of the item's starting commit in the same hour (as the round 32 QA did), on both fixtures, idle plus the modes the item touches.
+- Hook install time and page heap after install as in the archived `hook-minify` design (`HOOK_MEASURE=1`).
+- Panel-side costs: the panel in real DevTools on the `?many=1000` page (on both fixtures from item 1), `performance.now` from the change to the next frame, median of 7 after two warm-up runs, three runs.
+- Items that add no recording-path code say so.
+
+### Premises checked (2026-12-11, HEAD `25bbcee5`)
+
+Function names are binding; line numbers are as read on `25bbcee5`.
+
+**Round 32**
+- The QA has not passed. On `25bbcee5` all four changes were open in `openspec/changes/` and `console-formatters/design.md` held its text twice (`## Context` twice, line 46 breaking off mid-sentence). Both are done since: the text was repaired in `5c851938` and the four changes were archived (`40aa5f51` to `5abe7762`) with the user's go to start round 33, so item 0 (d) and (e) are done before the round starts.
+- The rendered formatter was not seen. The QA's manual checklist item 1 asks for it, and its screenshot note says a formatted view-model "needs a headed run with Chrome's custom formatters switch on".
+
+**QA defect 1 (false leak under load)**
+- The guard holds a component out only through `getStoredController` (`install.ts:109-115`, `leaks.ts` `isHeldOut` :485-487). The removed set is filled when a record is made (`leaks.ts:176`).
+- Stored debug values of a removed component are dropped only when the panel asks for a collection: `collectLeakGarbage` (`install.ts:565`) calls `dropRemovedValues` (`install.ts:148-152`), which calls `dropDeadRoots` (`debug-values.ts:130-131`).
+- An expansion reads `debugValueLookup` by debug id (`expandId`, `debug-values.ts:84`) without passing `getStoredController`.
+- The panel runs at most `LEAK_GC_ROUNDS = 5` allocation rounds (`sidebar-debug-host.ts:173`, loop :1397-1401), then `LEAK_FINISH` with `queryObjects` and `$0` (:171).
+- The known Aurelia 1 flake under parallel load (removed components freed only in a memory-reducing collection) is the same symptom.
+- Which of these four caused the round 32 report is not known. Item 0 (a) finds it first.
+
+**QA defect 2 (Store picker race)**
+- After a reload, `onPageNavigated` keeps the chosen store as `wantedStore` (`store-tab.ts:612-630`).
+- `refresh` asks for it (:550). On an error it falls back to the default store at once and forgets `wantedStore` once the fallback answers `ok` (:551-557).
+- The hook answers `No store named "cart"` while `discover` (`store.ts:139-152`, `IStoreRegistry` :147-149) does not list it yet (:319-320, `unknownStore` :67).
+- A reload read made before the page has registered `cart`, while `default` already exists, therefore lands on `default` for good. This matches the QA's log: the picker shows `default`, the kept rows are hidden, 1 to 2 in 8.
+
+**Backlog and earlier analysis**
+- `explore-round-21.md` §4-§7 are decided (`closeout-round-22.md` rows 48-52).
+- `audit-perf-memory.md` F1-F18 are built (rounds 22-23), except F16, which is #151.
+
+**`shortcut:` sweep (15 lines)**
+- No upgrade trigger is met. Each trigger is a user report or a concrete app, and none exists.
+- `leaks.ts:266` (once and signal listeners) waits on a false leak from such a listener. The round 32 report names route components, not listeners.
+- `resources.ts:53` is reviewed under "Closing review".
+
+**Aurelia 1 parity**
+- Every version gate in `src/panel`, `src/sidebar` and `src/hook` is a concept Aurelia 1 lacks, matching `user-guide.md:2281`. The exception is scale.
+- The v1 fixture (`e2e/fixtures/aurelia1-app/src/app.js:11-94`) has no `?many`, `?stress` or `?soak` page. The v2 fixture has all three (`aurelia-app/src/app.ts:52-56`, `app.html:90-95` and :143-146, `soak.ts`).
+- These checks run on v2 only:
+  - `tree-stress-devtools.spec.ts:28`
+  - `tree-virtualisation-devtools.spec.ts:36`
+  - `search-cost-devtools.spec.ts:64`
+  - `hook-size.spec.ts:65`
+  - `inactive-components-devtools.spec.ts:121`
+  - `soak.spec.ts:99`
+
+**Aurelia 1 tree-change cost**
+- `collectV1` returns `controllers: undefined` (`tree.ts:361-370`), so on v1 every tree change runs `v1Owners.index` over every binding of the app while Track updates is on or the Profiler records (`tree.ts:395`, `install.ts:242-247`, `updates.ts:152-158`, `v1-bindings.ts:20-46`).
+- Round 23 `tree-change-cost` D2 removed this walk for v2 only, and its measurement ran on v2 only.
+
+**Aurelia 1 rows added without a component**
+- A `repeat` of plain rows (`message-log.html:4` in the v1 fixture) adds no controller. `recollect` therefore returns before `emit` (`tree.ts:393`), the new bindings are not indexed, and Track updates does not count their later updates (`updates.ts:127-133`).
+- This is read from the code, not run.
+
+**#57 force branches**
+- Aurelia 2 `If`, `Switch` and `PromiseTemplateController` each keep the bound value in `value` and react in `valueChanged`. Aurelia 1's `If` uses `condition` and `conditionChanged` (aurelia-templating-resources, unverified line).
+- The tree lists template controllers (`kind: 'template-controller'`, `tree.ts` `v1KindOf`; v2 through `isTemplateController`).
+- The hook's DevTools-closed handler is `install.ts:449-460`.
+
+**#89 Sources pane**
+- `devtools.ts:203-206` creates the Elements pane with `chrome.devtools.panels.elements.createSidebarPane`. No code uses `chrome.devtools.panels.sources`.
+- The row text (`724a858` R8-8) asks for a pane showing the last selected component in compact mode, with the empty state "Shows the component last selected in the Aurelia panel or the Elements pane.". Its spike question is whether `inspectedWindow.eval` reads work while the debugger is paused.
+
+**Console formatter seen rendered**
+- `e2e/helpers/devtools-cdp.ts:72-79` writes a temporary profile's `Default/Preferences` before Chrome starts.
+- `frontend` (:104-108) and `realKey` (:167) drive the DevTools front end.
+
+**Dark look**
+- `tests/tokens.spec.ts:40-65` does not check:
+  - `--syntax-string` on `--bg-active` (`store-tab.css:127-139`)
+  - `--syntax-name` (`:155-162`)
+  - `--text-muted` on the selected and hover backgrounds (`component-tree.css:89-92`)
+  - the 0.6-opacity cached controller row (`inspector-internals.css:355`)
+- Computed by hand from `tokens.css:83`, `:100`, the dark pinned value is about 4.3:1.
+
+**#114 Edge**
+- Edge 158.0.4370.61 is installed on the build machine (`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`).
+- "What the extension does on other pages" is in the guide since `4ef506dc` (`user-guide.md:77-92`).
+
+**Manifest**
+- The three content scripts match `<all_urls>` in all frames.
+- `host_permissions` are `file:///*`, `http://*/*`, `https://*/*`.
+- No `scripting`, `webNavigation` or `debugger` permission.
+- `minimum_chrome_version` is 111.
+
+### Item 0. `round-32-leftovers` (M) - the round 32 QA open points
+
+Filled 2026-12-11 from `qa32.txt`. Each point is classified:
+
+**(a) Fix: false leak report under load (QA defect 1).**
+- Case: `leak-check-devtools.spec.ts:157`, "does not report a route component that was inspected and had a value expanded on Aurelia 2". It reported "3 removed components are still in memory" once in the full suite and passed in isolation (39/39, 10/10).
+- First task: reproduce it, then name the holder.
+  - Run the case `--repeat-each=20` alone with the page's CPU throttled 4x through CDP `Emulation.setCPUThrottlingRate` from the test. This is test-only CDP; the product still uses no `chrome.debugger`.
+  - On a failure, take a heap snapshot from the test (CDP `HeapProfiler.takeHeapSnapshot` on the page target) and record the retainer path of each reported `UserDetail` in `design.md`.
+- Then fix by finding:
+  - (i) **A stored value kept past `dropRemovedValues`.** A panel poll or expansion re-creates an entry for the removed root between the drop and `LEAK_FINISH`, through `expandId`/`readRoot`, which do not consult the guard. Fix: during the second trip, expansion and reads of a held-out root answer "value gone" (route `readRoot` and `expandId` through `leakCheck.isHeldOut` on the root's component id). A unit test fails first.
+  - (ii) **`$0` holds the host** (`LEAK_FINISH`, `sidebar-debug-host.ts:171`). Fix: report it as the reason "selected in Elements" (the classifier already takes `selected`), not as a leak. A unit test fails first.
+  - (iii) **Another hook or panel holder.** Route it through `getStoredController` or a `WeakRef`, and add a site test like round 32's `hook-weakref-sites`.
+  - (iv) **No retainer path:** Chrome frees the components only in a memory-reducing collection, the known Aurelia 1 limit, now also seen on Aurelia 2. No product fix exists without `chrome.debugger`. The e2e then follows the guide's own advice (press **Start again** once when the first result lists removed components with "No reason the extension can see"). The guide's Known limitations sentence stops saying it is rare under load and names both versions.
+
+**(b) Fix: Store picker race across a reload (QA defect 2).**
+- Case: `store-keep-devtools` "Aurelia 2 second store: the picker keeps the store across a reload", failing 1 to 2 in 8 alone.
+- Failing unit test first: a fake host answers `No store named "cart"` on the first read after a reload and `ok` with `cart` on the next. The picker must end on `cart` with the kept rows shown.
+- Fix in `store-tab.ts` `refresh` (:550-557): while `retriesLeft > 0`, an unknown wanted store keeps `wantedStore`, shows the default store's snapshot meanwhile, and schedules the normal navigation retry. `wantedStore` is dropped only when the retries run out (the store really is gone).
+- The first task also logs the hook's store list on the failing read in the e2e, to confirm `cart` is missing from `discover` at that moment. If it is not missing, the cause is recorded and the fix follows the log.
+
+**(c) Watch: navigation-recovery "Select parent in the Elements pane".**
+- It failed once in the full suite and passed 3/3 alone. It stays in the round 33 full suite.
+- If it fails again, it becomes a round 34 item 0 Fix with its own repeat run.
+
+**(d) Docs: duplicated `console-formatters/design.md`.**
+- Keep one copy and finish the Deviations sentence from the item's report. One commit, before the archive. Done in `5c851938`.
+
+**(e) Archive.** The four round 32 changes are archived (`40aa5f51` to `5abe7762`) and their backlog rows marked done (`f854b500`): #118, the WeakRef row, and #77 parts 1 and 4. The user's go to start round 33 came before (a) and (b) were fixed, so the archive did not wait: the two defects are tracked here, and the `leak-check-weakref-guard` review task names this item.
+
+**Closed without work:**
+- The QA's two test fixes (`6c49b4d5` postMessage stub, `4bcb9e64` the v1 Route section poll).
+- The Aurelia 1 "Reload and profile" measurement step that failed in runs A1 and B1. It is opt-in, measurement only, and the same flaky step the leak-check developer saw. Item 1 runs it on v1 again with its new pages and records whether it still fails. It is not a product path.
+
+**Acceptance** (binding: `openspec/changes/round-32-leftovers`):
+- (a) the retainer finding in `design.md` first; a unit test failing first for (i)-(iii); the leak specs 20/20 under 4x throttling on both fixtures, v1 three times; recording cost before and after (interleaved pairs) if hook code changes.
+- (b) unit failing first; `store-keep-devtools` 20/20 alone and once in a parallel run.
+- (d) one commit.
+
+Size M: (a) is a diagnosis of unknown depth, the rest is S. Cap: if (a) turns out to be L, its fix moves to round 34 item 0 and (a) closes with the diagnosis.
+
+Risk: medium for (a) (the cause may be (iv), which has no product fix); low for the rest.
+
+### 1. `v1-at-scale` (M) - Aurelia 1 measured and churned at scale; closes the "start page's router hooks" notes row
+
+**Why:** every large-tree, churn and soak check runs on Aurelia 2 only. On Aurelia 1, every tree change re-indexes every binding while Track updates is on. Round 23 removed that cost for Aurelia 2.
+
+**Scope:**
+1. The v1 fixture gains the three pages the v2 fixture has, with the same hint words:
+   - `?many=<n>`
+   - `?stress`
+   - `?soak`: every 50 ms an `ea.publish`, an aurelia-store dispatch and a bound value change.
+
+   It also gains `?starthook`: the start page `home-page` gets a `canActivate` router hook, so Reload and profile on Aurelia 1 shows a start-page router hook row. This closes the round 25 notes row, which was unit-only.
+2. The v2-only specs gain an Aurelia 1 case:
+   - `tree-stress-devtools` (51 toggles leave the same count as Refresh)
+   - `tree-virtualisation-devtools` (only rows in view render on `?many=1000`)
+   - `search-cost-devtools` (seven searches stay flat)
+   - `hook-size` (tree read on `?many=1000`, measure)
+   - `soak` (opt-in as today)
+
+   `reload-and-record-devtools` gains the v1 start-hook case.
+3. Measure first: the `tree-changed` handler time (round 23 M1) for a stress toggle with Track updates and Events on, v1 and v2 in the same hour.
+   - If the v1 median is more than twice the v2 median and above 5 ms, Aurelia 1 gets the added-only patch: `collectV1` returns the walked controllers, and `bindingsToPatch` on v1 indexes only the added subtrees.
+   - Otherwise the numbers are recorded.
+4. The rows-without-a-component gap, with a failing test first. If it fails, a v1 Track updates miss re-indexes at most once per tree-change generation, with a `WeakSet` of misses as `v1-timeline.ts:53-64` keeps.
+
+**Non-goals:** no change on Aurelia 2; no page beyond the ones named; no soak in the default suite; no change to what Track updates or the Timeline show.
+
+**Design notes:**
+- Fixture: `e2e/fixtures/aurelia1-app/src/app.js` query flags next to :11-12 and :46-48, `app.html`, `many-item` and `last-item` components, and `soak.js` mirroring `aurelia-app/src/soak.ts`.
+- `?starthook` sets `canActivate` on the `HomePage` prototype in `main.js` before the app starts, so no other page or spec changes.
+- Specs take a `{ name, url, version }` fixture list as `update-highlighting.spec.ts:147` does.
+- Code changes (only if 3 or 4 calls for them):
+  - `tree.ts` `collectV1` (:361-370) returns `{ ids, controllers }`.
+  - `v1-bindings.ts` `createV1BindingOwners` (:17) gains `indexFrom(added, parentOf)`. The owner of an added controller is the nearest ancestor on the walk's `parent` chain for which `ownsTemplate` holds; its host view is the parent's view in `v1Views(parent)` that lists it.
+  - `updates.ts` `bindingsToPatch` (:152-158).
+
+**Acceptance** (binding: `openspec/changes/v1-at-scale`):
+- Unit tests, failing first where code changes:
+  - (4) a plain repeat row added after Track updates was turned on counts its later update for the owner.
+  - If (3) builds: `indexFrom` gives the same holders as a full `index` for nested elements, `if`, `repeat` and containerless elements; `collectV1` returns controllers aligned with ids.
+- e2e on the v1 fixture: the cases in (2), with `update-highlighting` v1, `aurelia1-hook` and `aurelia1-devtools` three times when hook code changes.
+- Measured:
+  - (3) before and after.
+  - v1 tree read and Components search on `?many=1000`.
+  - Recording cost idle, Track updates, Timeline (Events) and Profiler on both fixtures when hook code changes.
+  - v1 soak heap range against v2's (round 32: 6.93-7.31 MB).
+
+Size M (S-M if (3) and (4) close without code).
+
+Risk: low-medium. A wrong owner for an added subtree flashes the wrong box; the full index stays the fallback when no list is passed.
+
+### 2. `force-branches` (S-M) - closes #57 (user, 2026-12-11)
+
+**Why:** to see the rejected branch of a `promise`, the other side of an `if` or a different `switch` case, the user changes app state by hand or edits code.
+
+**Scope:**
+- For a selected template controller, the inspector shows one **Force** line:
+  - `if`: **Show** / **Hide**
+  - `switch`: a case picker listing the case values the template declares
+  - `promise`: **Pending** / **Resolved** / **Rejected**; resolved with `undefined`, rejected with an `Error("Forced by Aurelia DevTools")`
+- **Restore** sits beside the Force line. While forced, the tree row carries a "forced" badge.
+- Restore puts the controller back to what its own binding gives now: the binding is re-evaluated, never a stored copy.
+- Forced controllers are restored when DevTools closes, on a reload (nothing persists), and when the controller is removed (nothing to restore).
+- Aurelia 1: `if` only. Aurelia 1 has no `switch` or `promise` template controller, so those lines are hidden.
+
+**Non-goals:** no forcing of `repeat`, `with`, `au-slot` or route views; no forcing through the Console; no persistence across reloads; nothing in the Elements pane beyond what the shared inspector shows (it is the same component, so the Force line shows there too).
+
+**Design notes:**
+- New `src/hook/force-branches.ts` (Aurelia 2) and `src/hook/v1-force.ts` (Aurelia 1 `If.condition`), wired in `install.ts` next to the other inspector writers.
+- A `WeakMap<controller, true>` records what is forced, holding no strong reference.
+- Force sets `viewModel.value` (Aurelia 2 `If`, `Switch`, `PromiseTemplateController`) or `condition` (Aurelia 1). These setters run `valueChanged`/`conditionChanged`.
+- Restore re-runs the controller's own `value` binding. The candidates are Aurelia 2 `PropertyBinding.handleChange()` and Aurelia 1 `Binding.updateTarget(sourceExpression.evaluate(source))`; the first task picks the public path on both versions.
+- The forced set is restored in the DevTools-closed handler (`install.ts:449-460`). Leak check: a forced controller that is removed drops out of the `WeakMap` on its own.
+- Panel: `inspector-view.ts`/`.html` gains the Force line in a template-controller section, with getters for the choices and the forced state (no method calls in the template). `sidebar-debug-host.ts` gains `forceBranch(id, choice)` and `restoreBranch(id)`.
+- The `switch` case values come from the `Case` controllers' `value` in the rendered and cached views. If a value is not a primitive, the picker shows its preview and keeps an index.
+- Guide: a "Force a branch" part under Components and the Antora components page; spec `component-inspector` gains a requirement (the plan draft said `component-inspection`, which does not exist).
+
+**Acceptance** (binding: `openspec/changes/force-branches`):
+- Unit tests, failing first:
+  - Restore of a forced `if` gives the binding's current value even after the source changed while forced.
+  - `switch` lists its case values and forces each.
+  - `promise` forced Rejected shows the `catch` view without an unhandled rejection reaching the page's `unhandledrejection`.
+  - DevTools closing restores all forced controllers.
+  - A removed forced controller is not read during a leak check (round 32 guard).
+  - The Aurelia 1 `if` path.
+- e2e:
+  - v2 fixture `?branches`: force the `promise` to Rejected, then Restore; force a `switch` case, then Restore; check the page DOM each time.
+  - v1 fixture: an `if` (Show/Hide/Restore), three times.
+  - The Elements pane shows the same line for the same component.
+- Measured: not a recording path. Hook install time and heap (one more module) before and after; recording cost idle on both fixtures, to show no change.
+
+Size S-M.
+
+Risk: medium. It writes into app state. Restore through the binding is the safety net, and a page whose controller throws in `valueChanged` gets its error rethrown unchanged.
+
+### 3. `sources-pane-spike` (S) - #89's spike; its build is round 34 item 1 if the spike says yes (user, 2026-12-11)
+
+**Why:** while paused at a breakpoint, the user wants the selected component beside the code, not in another panel.
+
+**Scope.** A spike with tests and a throwaway branch of code only (no shipped pane). It answers four questions in `design.md`:
+1. Does `chrome.devtools.panels.sources.createSidebarPane` create a pane next to Scope and Watch?
+2. While the v2 fixture is paused at a breakpoint in a component method, does `chrome.devtools.inspectedWindow.eval` run, in which context (global or the paused frame), and can it call the hook (`__AURELIA_DEVTOOLS_GLOBAL_HOOK__`)? The same question for Aurelia 1.
+3. Do the shell's stream messages (`window.postMessage`, then the content script) arrive while paused, or only after Resume?
+4. Can the pane learn that the debugger paused without `chrome.debugger`? (The candidate is `chrome.devtools.panels.sources.onSelectionChanged` or nothing; then the pane only shows the last selected component.)
+
+**Output:** a go/no-go with the pane's exact behaviour:
+- Go: the M build plan for round 34 item 1, a third `DevtoolsShell` surface `sources.html` with a compact inspector, wired like `sidebar.html`.
+- No-go: #89 closes with the reason.
+
+**Non-goals:** no shipped UI, no manifest change, no `chrome.debugger`.
+
+**Design notes:** the spike pane is registered next to `devtools.ts:203-206` in a local, uncommitted build or behind a test-only build flag removed before the item's last commit. Pausing comes from the e2e (CDP `Debugger.pause` from the test's own connection to the page target; test-only).
+
+**Acceptance** (binding: `openspec/changes/sources-pane-spike`): the four answers with evidence (e2e output or screenshots) in `design.md` on both fixtures; `dist` byte-identical to before the item except docs; the decision recorded in `backlog.md` #89.
+
+Size S. Risk: low (nothing ships).
+
+### 4. `console-formatter-rendered` (S) - the round 32 formatter seen in the real Console
+
+**Why:** the round 32 QA left the rendered formatter for a manual headed check, which takes focus. The e2e can turn Chrome's setting on in its temporary profile and read the front end headless.
+
+**Scope:**
+- One e2e per fixture:
+  - Start Chrome with "Enable custom formatters" on.
+  - Select `user-card` in the panel.
+  - Log `$au0` from the page (`console.log`), then open the Console drawer (Esc).
+  - The header reads `UserCard <user-card>`; expanding it shows `user` first and `$controller` last.
+  - A plain object logged next to it renders as Chrome's own.
+- If the setting cannot be turned on this way, the item records how in `design.md`, keeps the page-side check and closes. QA manual checklist item 1 stays manual.
+
+**Non-goals:** no product code; no Sources Scope check; no assertion on DevTools markup beyond visible text.
+
+**Design notes:**
+- `launchWithDevTools({ preferences: { devtools: { preferences: { customFormatters: 'true' } } } })` (`devtools-cdp.ts:73`; checking the key name is the first task).
+- `frontend(port)` (:104), Esc via `realKey` (:167), a deep text search through shadow roots.
+- The cases go into `console-formatter-devtools.spec.ts` (:13).
+- One docs screenshot of a formatted view-model by `e2e/docs/screenshots.spec.ts` with the same preference (the screenshot the round 32 QA could not take).
+
+**Acceptance** (binding: `openspec/changes/console-formatter-rendered`): e2e on both fixtures (v1 three times), the plain-object case on v2, the screenshot in the guide's Console references and the Antora console page.
+
+Measured: not a recording path, no hook code. Size S. Risk: low; front-end text can change with Chrome, so a failure names the Chrome version.
+
+### 5. `dark-look-checks` (S) - closes the round 29 notes row "dark-theme look of cached rows and pinned Store pills"
+
+**Why:** the row waited on a person in dark DevTools. Its question (are muted rows and pinned pills readable) is a contrast question the token test answers, and the hand computation says the dark pinned value is under 4.5:1.
+
+**Scope:**
+1. `tests/tokens.spec.ts` gains these pairs in both themes, each at least 4.5:1:
+   - `--syntax-string` on `--bg-active` over `--bg`
+   - `--syntax-name` and `--text-muted` on `--bg`
+   - `--text-muted` on `--bg-selected` and `--bg-hover`
+   - the cached controller row's text at `opacity: 0.6` over `--bg`
+2. A failing pair is fixed in the dark block of `tokens.css` (same hue, lighter or darker). A failing 0.6-opacity row instead swaps the opacity for `--text-muted` and the italic the tree row already uses. Light values change only if a light pair fails.
+3. Two dark docs screenshots: Components with cached rows on v2 `?branches`, and Store with a pinned path. Their paths are named in the row's closing line.
+
+**Non-goals:** no new token unless no existing one fits; no behaviour change; no own theme setting.
+
+**Design notes:** the test's `over` and `contrast` helpers (`tokens.spec.ts:33-39`) blend `rgba` tokens. Screenshots whose token changed are retaken; the rest are reverted as noise.
+
+**Acceptance** (binding: `openspec/changes/dark-look-checks`): unit tests (failing first for the dark pinned value), the styles and spacing tests, and the screenshots.
+
+Measured: CSS custom property values only. Size S. Risk: low; a dark token change shows wherever it is used, and the docs screenshots are the check.
+
+### 6. `edge-check` (S) - closes #114
+
+**Why:** the guide does not say whether the extension runs in Edge. The row's blocker, Edge not being installed, no longer holds on the build machine.
+
+**Scope:**
+1. First task: launch Edge 158 headless through Playwright (`channel: 'msedge'`, a temporary profile, `--headless=new`) with `--load-extension`. If Edge ignores that flag, try `--enable-unsafe-extension-debugging` with CDP `Extensions.loadUnpacked`. Record which works.
+2. If one works: an opt-in `e2e/tests/edge-devtools.spec.ts` (`EDGE=1`) on both fixtures. The detector lights up, the Aurelia panel opens, the tree loads, and the Elements pane shows the component.
+3. Install gains one sentence ("Microsoft Edge: load the same `dist` folder in `edge://extensions` with Developer mode on; checked with Edge 158"), and the Antora install page gains the same.
+4. If neither works: the row goes back to the user with a two-minute check by hand, and the sentence waits for it.
+
+**Non-goals:** no Edge Add-ons listing, no Edge-specific code, no Edge in the default suite.
+
+**Design notes:** `launchWithDevTools` (`devtools-cdp.ts:73-101`) gains an optional `channel`; the spec reuses `showPanel` (:151) and `inspectInElements` (:190).
+
+**Acceptance** (binding: `openspec/changes/edge-check`): (1) recorded; (2) passing on both fixtures, v1 once (no hook code); (3) docs in the same commit.
+
+Measured: not a recording path. Size S. Risk: low; the only unknown is (1).
+
+### Build order
+
+0, 1, 2, 3, 4, 5, 6.
+- Item 0 goes first: (a) and (b) are open QA defects, and (a)'s diagnosis tells item 2 whether a forced, removed controller needs more than the round 32 guard.
+- Item 1 next, Aurelia 1 first. It rebuilds the v1 fixture that items 2, 4 and 6 run on.
+- Item 2 after item 1: both touch `install.ts`. Item 2 adds a module next to the inspector writers; item 1 touches `tree.ts`, `updates.ts` and `v1-bindings.ts` only.
+- Item 3 can run any time after item 0. It ships nothing.
+- Items 4-6 touch no hook code and no shared source file with each other.
+
+Shared files:
+
+| File | Items |
+| --- | --- |
+| `src/hook/install.ts` | 0 (a) if (i)/(iii), 2 |
+| `src/hook/debug-values.ts` | 0 (a) (i) |
+| `src/panel/tabs/store-tab.ts` | 0 (b) |
+| `src/sidebar/components/inspector-view.*` | 2 |
+| `src/sidebar/sidebar-debug-host.ts` | 0 (a) (ii), 2 |
+| `e2e/helpers/devtools-cdp.ts` | 4 reads it, 6 adds `channel` |
+| `e2e/docs/screenshots.spec.ts` | 4, 5 |
+| `e2e/fixtures/aurelia1-app/` | 1 |
+| user guide and Antora pages | 0, 1 (if (4) changes counting), 2, 4, 5, 6 |
+
+Aurelia 1 three-times runs: items 0 (a), 1, 2, 4.
+
+### Why these
+
+- **Aurelia 1 first:** item 1 is Aurelia 1 only. Items 0 (a), 2 and 4 run on the v1 fixture three times, and item 2 builds the Aurelia 1 `if` path.
+- **User's picks:** items 2 and 3 are the held rows the user released. #57 is S-M and fits whole; #89 is a spike, with its M build in round 34.
+- **Performance and memory:** item 0 (a) protects the one memory tool from false reports. Item 1 is measure-first and gives the first Aurelia 1 heap range.
+- **Hardening over features:** items 4-6 add no user feature. They turn the rendered formatter, the dark look and Edge into checks.
+- **The rest of the implementable closings** go to round 34 (the proposal below), so round 33 keeps to seven items with no L.
+
+### Round 33 QA note
+
+On the round 33 commit, compared with the round 32 status line:
+- `bun test` (all files, once), `bun run lint`, `bun run build`, `openspec validate --all --strict`, production e2e.
+- The full Playwright suite once with no rerun. It now includes the Aurelia 1 stress, virtual tree and search-cost cases. The leak specs must not report a false leak. Watch for the `broken-widget` and Aurelia 1 missing-row watches and for navigation-recovery "Select parent".
+- The leak specs 20/20 under 4x throttling once more.
+- `store-keep-devtools` 20/20 alone.
+- Aurelia 1 specs three times, with a file list at least as wide as round 31's (237 tests outside the two v1 describes; round 32 ran 198).
+- `EDGE=1` once if item 6 built its spec.
+- Pre-hook bytes: 3753, byte-identical. `hook.js` bytes under the `tests/hook-build.spec.ts` bar. `manifest.json` unchanged.
+- Docs screenshots: item 2's Force line, item 4's formatted view-model, item 5's dark images and any page whose token changed; the rest is noise.
+- Soak `SOAK_MINUTES=10` in the background on both fixtures, one after the other, finished before QA returns. Compare v2 page heap with round 32, v1 with item 1's first run, and panel heap with rounds 26-32.
+- Recording cost: 500 counter clicks, median of 7, interleaved A, B, A, B against the round 32 QA build in the same hour.
+  - Modes: idle, Timeline, Profiler recording, Profiler with the track on, Track updates on. The last two were not measured separately in round 32.
+  - On both fixtures.
+- Hook install time and page heap after install, and the per-item numbers in each `tasks.md`.
+
+A number worse than run noise is a defect for the round 34 leftovers slot.
+
+### Closing review (user, 2026-12-11: "review for implementation each")
+
+No row is closed. Each verdict was checked against `src/` and the constraints (no `chrome.debugger`, no new permission or dependency, pre-hook at most 3840 bytes, recording overhead only while recording, local only).
+
+| # | Row | Verdict | Size, approach or reason | Where |
+| --- | --- | --- | --- | --- |
+| 1 | #151 Audit F16 long-lived port | Implementable | M. The content script opens `chrome.runtime.connect` per frame; `background.ts` keeps tabId → the DevTools page's port and forwards batches only to that tab's DevTools, instead of `chrome.runtime.sendMessage` to every extension page. No new permission. The page side (`window.postMessage(batch, '*')`, seen by the app's own `message` listeners) cannot change without a new channel the pre-hook budget does not allow. Measure first: the cost of the broadcast per batch with two DevTools windows open. Build only past a bar, since nine QA rounds measured no stream cost. | Round 34, measure-gated |
+| 2 | #85 Plugin API extras | Implementable in parts | Row hints (S: `PluginRow.hint` is in the contract, `types.ts:81`, and the hook passes it, `plugins.ts:51`, but `plugin-content.html` drops it; show it as the row's secondary text). Closing dialogs (S: a Close action on the dialog built-in calling the dialog controller's `cancel()`, both versions). i18n missing keys (S-M: while the i18n section is expanded, listen to i18next's `missingKey` event where `saveMissing` allows it, else wrap `tr` only while expanded). Editing plugin values (M: a new `onEdit` contract method and editable plugin rows). Plugin Timeline layers (M: a contract method and a layer per plugin). The **npm helper package is not implementable** under "local only": it means publishing to npm. | Round 34: hints, dialogs, missing keys. Round 35 or the user: editing, Timeline layers |
+| 3 | Narrower `host_permissions` | Implementable, no visible gain | M. Use `http://localhost/*` and `http://127.0.0.1/*` plus `optional_host_permissions` asked through `chrome.permissions.request` on the first source-map or workspace read of another origin. But the three content scripts match `<all_urls>`, so Chrome's install warning ("read and change all your data on all websites") stays the same, and every source-map read gains a permission prompt. No user gain. | Not planned; user decision (ASK USER 6) |
+| 4 | Goes to through views read only by an inner binding | Implementable | S. `hopsIn` (`reactivity.ts:381`) skips a template controller whose own binding does not read the value, so its views are never visited. Visit its rendered views anyway (`controllerNode` :423-440, within the existing `VIEW_CAP`) and keep the controller node only if a child hop exists. Cost only while Data flow is open. | Round 34 |
+| 5 | Two-character class names as Framework | Implementable | S. `isV2Framework` (`resources.ts:53-57`) calls any class name of 2 or fewer characters framework. Resource names survive minification (they are strings). Generate the Aurelia 2 built-in resource names (`if`, `repeat`, `au-compose`, `debounce`, …) next to `FRAMEWORK_NAMES` with `scripts/gen-framework-names.ts`. A minified class is framework only when its definition name is in that set; drop the length rule and the `shortcut:`. | Round 34 |
+| 6 | Start page's router hooks under Reload and profile | Implementable | S. The v1 fixture's `?starthook` gives `home-page` a `canActivate`, plus one e2e. | Round 33 item 1 |
+| 7 | Real DevTools tab switch from Open in Aurelia panel | Unknown, spike | S spike. Round 28 QA saw headless Chrome answer `shown: true` and ignore `panel.show()`; headed runs are ruled out (they take focus). Untried: read the front end's selected tab over CDP (`frontend(port)`) after the click. If the tab switches, add an e2e; if headless never switches, this is not implementable as an automated check, and the user's round 22 confirmation stands. | Round 34, with row 8 |
+| 8 | Aurelia 2 dev-server template name | Implementable | S-M. A dev-server fixture run (`vite` dev on a free port, not 4180/4181) and one Open template e2e that expects `user-card.html`. Cost: one more server in the e2e setup. | Round 34 |
+| 9 | Aurelia 1 leak-check flake under parallel load | Not implementable | A collection that frees these components is a memory-reducing GC (heap snapshot). Extensions get it only through `chrome.debugger` (CDP `HeapProfiler.collectGarbage` or `takeHeapSnapshot`), which is excluded. `queryObjects` and allocation rounds are what the check already does. Item 0 (a) checks whether the round 32 Aurelia 2 report is the same case. | Stays a guide limit; move to "Waiting" (a memory-reducing GC API for extensions) |
+| 10 | #84 Reactivity graph zoom and cross-component graph | Not implementable as written | There is no graph: `f2b2adf6` removed it for Data flow (the user's ASK USER default, 2026-12-06), and Data flow hops already cross components. A new graph view would be a new L feature that reverses that decision. | Close as superseded unless the user asks for a new graph |
+| 11a | #77 rest: same-URL frames | Not implementable within the constraints | `inspectedWindow.eval` addresses frames only by `frameURL`, so Chrome takes the first. A frame id needs `chrome.debugger`, or `scripting` plus `webNavigation` (two new permissions). A message relay into that frame's hook would be a second transport for every tab, which is L. | Stays a guide limit |
+| 11b | #77 rest: `about:blank`/`srcdoc` | Not implementable meaningfully | `match_origin_as_fallback` (Chrome 119, so `minimum_chrome_version` rises from 111) would run three content scripts in every blank frame of every page. Those frames are still addressable only by URL, and every one is `about:blank` or `about:srcdoc`, so they hit 11a. | Stays a guide limit |
+| 11c | #77 rest: merged multi-frame tree | Implementable, L | Read each frame's tree and merge in the panel with frame-qualified ids. Every tab's selection and every hook call then needs a frame, which replaces the one-frame contract (R6-6). | Not planned; user decision (ASK USER 7) |
+| 12 | Dark-theme look | Implementable | S. A token contrast test, a fix where it fails, and two screenshots. | Round 33 item 5 |
+
+### Round 34 proposal (planned in full after the round 33 QA)
+
+0. `round-33-leftovers` (S-M): the round 33 QA points, the navigation-recovery watch if it fails again, and item 0 (a)'s fix if it was L.
+1. `sources-pane` (M), only if the item 3 spike says go: a third `DevtoolsShell` surface in Sources showing the last selected component in compact form, on both fixtures. If the spike says no, this slot is empty and #89 closes.
+2. `goes-to-inner-bindings` (S): closing review row 4.
+3. `resource-framework-names` (S): closing review row 5.
+4. `plugin-extras-a` (M): row hints, closing dialogs and i18n missing keys (row 2's first three parts), Aurelia 2 and Aurelia 1 built-ins.
+5. `e2e-coverage-gaps` (S-M): the dev-server template name e2e (row 8) and the DevTools tab-switch spike (row 7).
+6. `stream-port-measure` (S, or M if built): #151, measure first, the port only past a bar (row 1).
+
+Not in round 34 unless the user asks: editing plugin values and plugin Timeline layers (M each); narrower `host_permissions` (no visible gain); the merged multi-frame tree (L); #101 (waits on the JetBrains check). This gives six items plus item 0 and no L.
+
+### Not picked in round 33 (Post-RC1 stays)
+
+Each row gets "Round 33: not picked, <reason>" in `backlog.md`, and every proposed closing gets "Round 33 review: <verdict>" from the table above.
+- #77 rest, 11a-11c (see the table).
+- #84 (see the table).
+- #85 (round 34 in part).
+- #101 (Waiting 1).
+- #151 (round 34, measure-gated).
+- Narrower `host_permissions` (no visible gain).
+- Goes to through inner bindings (round 34).
+- Two-character class names (round 34).
+- Real tab switch (round 34 spike).
+- Dev-server template name (round 34).
+- The Aurelia 1 leak-check flake (not implementable).
+- The `broken-widget` and Aurelia 1 missing-row watch (the round 33 full suite).
+- Waiting 1 (JetBrains check), 6 (screen-reader pass, blocked: needs a person listening, though Narrator ships with Windows 11), and 7-10.
+- Copy as Markdown: deferred long-term, never planned.
+
+### Conditional items (still blocked on the user)
+
+- **#101 `jetbrains-toolbox-preset` (S-M), after Waiting 1.** The user runs the JetBrains check: WebStorm with "Allow unsigned requests" off and on, twelve results.
+  - First task: record them in `save-page-and-ide-refusal` 2.1 and build outcome A or B (2.2: unit first; `/api/about` 200 with file 403 gives the refusal text, 404 the could-not-find text). Then archive that change.
+  - Then the preset: `EditorPreset` (`editor-link.ts:3`) gains `toolbox` with `jetbrains://<tool>/navigate/reference?project={project}&path={relpath}:{line}` (presets at :17-20). `{relpath}` comes from the `root` setting.
+  - A Project name field shows only for that preset.
+  - Tests: unit for the URL and the missing-name message; e2e that the handler builds the URL.
+- **Screen-reader pass (Waiting 6):** not buildable by the team. Findings from a user's Narrator run would become a later item 0's Fix points.
+
+### ASK USER (round 33)
+
+Building goes ahead with each default (standing rule "don't wait for my review, start build phase automatically"); each goes into its item's `design.md`.
+1. **Item 0 (a):** if the false leak turns out to be Chrome freeing components only in a memory-reducing collection (no product fix without `chrome.debugger`), the e2e presses Start again once, as the guide advises, and the guide's limit names both versions. Default: yes.
+2. **Item 0 (b):** after a reload the picker shows the default store until the chosen store appears, for up to the navigation retries, then switches to it. Default: yes.
+3. **Item 2:** Force covers `if` (both versions), and `switch` and `promise` (Aurelia 2). A forced `promise` rejects with `Error("Forced by Aurelia DevTools")` and resolves with `undefined`. Everything forced is restored when DevTools closes. Default: yes.
+4. **Item 3:** the spike ships nothing; a go plans the Sources pane as round 34 item 1. Default: yes.
+5. **Items 4-6:**
+   - The e2e turns on Chrome's custom formatters in its temporary profile.
+   - Dark tokens under 4.5:1 change in the dark theme only, and the dark-look row closes with its test and two images.
+   - The Edge check is an opt-in automated spec.
+
+   Default: yes.
+6. **Narrower `host_permissions`:** implementable, but the install warning stays because the content scripts match all sites, and source-map reads would prompt. Default: keep as is and close the row.
+7. **Merged multi-frame tree (#77 rest, 11c):** implementable as an L that changes every tab. Default: not planned and the row stays open; say if you want it in a later round.
+8. **#84, the Aurelia 1 leak flake, same-URL and blank frames (#77 rest, 11a and 11b):** not implementable within the constraints (table). Default: they stay open with the review verdict until you say close.
+9. **#101 and the screen-reader pass:** still blocked. Default: unchanged.
+
+### Could not verify (planning, no code run)
+
+- **Item 0 (a):** which of the four holders caused the round 32 report (the first task finds it); whether 4x CPU throttling reproduces full-suite load.
+- **Item 0 (b):** that `cart` is missing from `IStoreRegistry` on the failing read (the e2e log in the first task confirms); the race is read from the code.
+- **Item 1:**
+  - The Aurelia 1 un-indexed rows gap and the cost of the full re-index are read from the code.
+  - That `walkV1Controllers` parents are enough to find an added subtree's owner and host view in every v1 case.
+  - That a prototype `canActivate` set in `main.js` before start is seen by aurelia-router on the start page.
+- **Item 2:** the public Restore path on both versions (`PropertyBinding.handleChange()` on Aurelia 2, `Binding.updateTarget(...)` on Aurelia 1); the Aurelia 1 `If.condition` line; that a forced rejection reaches no `unhandledrejection`.
+- **Item 3:** everything it asks is its own question.
+- **Item 4:** the preference key and that DevTools reads it in a fresh profile.
+- **Item 5:** the contrast numbers are by hand.
+- **Item 6:** whether Edge 158 loads an unpacked extension from the command line or CDP; Playwright 1.62.1 driving Edge 158 headless.
+- **Closing review:**
+  - Row 2: that i18next's `missingKey` fires without `saveMissing` in the fixture's i18n setup.
+  - Row 7: that the front end's selected tab can be read over CDP.
+  - Row 1: the broadcast's cost.
+
+### Backlog burn-down (after round 33)
+
+- **(a) Buildable, 7:** the round 34 proposal's six rows (one conditional on the spike) plus whatever the round 33 QA adds.
+- **(b) Blocked on the user, 2:** #101 with `save-page-and-ide-refusal` 2.1-2.2, and the screen-reader pass. Add #114 if Edge cannot be automated.
+- **(c) User decision on an implementable but unplanned row, 4:** narrower `host_permissions` (no visible gain), the merged multi-frame tree (L), editing plugin values and plugin Timeline layers (M each).
+- **(d) Not implementable within the constraints, 4:** #84 (superseded), the Aurelia 1 leak flake (to "Waiting"), same-URL frames, and `about:blank`/`srcdoc` frames. They stay open until the user says close.
+- **(e) Watches, 6:**
+  - the `broken-widget` and Aurelia 1 missing-row watch
+  - navigation-recovery "Select parent"
+  - Waiting 7 (Chrome 158 in Playwright)
+  - Waiting 8 (Store recheck on a newer 2.1 build)
+  - Waiting 9 (waits on 8)
+  - Waiting 10 (`AsyncContext`)
+
+**Rounds:**
+- Round 34 is needed for (a).
+- After round 34, (a) holds only that QA's leftovers. A round 35 follows only if the user picks a (c) row or unblocks a (b) row, or if the round 34 QA leaves defects.
+- If none of that happens, round 34 is the last planned round. The backlog then holds only (b), (c) and (d) rows waiting on user decisions, and (e) watches waiting on outside events.
