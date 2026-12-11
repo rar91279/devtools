@@ -20,4 +20,12 @@ Not a recording path.
 
 ## Results
 
+- `isFindShortcut` in `src/shared/shortcuts.ts`; the eight handlers call it and keep their own conditions (Profiler: Ranked with results). Ctrl/Cmd+F now ignores Alt and Shift everywhere, which Components, Services, Resources and Timeline did not before.
+- Messaging tests `event.key` instead of `event.code`, so layouts that move F work there too.
+- E2E `e2e/tests/find-slash-devtools.spec.ts` (real DevTools): a Components row on both fixtures and the Timeline list on v2; a trusted `/` would type the character if the default were not prevented, and a second `/` in the search field does type it.
+- Pre-hook unchanged at 3753 bytes; no hook change.
+
 ## Findings
+
+- The tree-view type-ahead also sees `/` before the tab handler; no row label starts with `/`, so it finds nothing and the buffer resets after its timeout.
+- The shortcut row now names Resources, which had Ctrl+F before but was missing from the list.

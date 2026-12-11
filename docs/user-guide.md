@@ -183,7 +183,7 @@ tab is shown, the tree is read once when you come back to Components. The count
 next to the search box reads, for example, `32 components`. **Refresh components**
 re-reads the tree by hand.
 
-- **Search**: type in **Find component** (Ctrl/Cmd+F focuses it). Matching
+- **Search**: type in **Find component** (Ctrl/Cmd+F or / focuses it). Matching
   rows are marked, their ancestors stay visible, other rows are hidden, and the
   count shows "current of matches", for example `2 of 5`. You can also search by badge words such as
   `no host element`, `shadow DOM` or `attribute` (the older words
@@ -391,7 +391,7 @@ empty; Evaluate stays.
 The matched text is marked. An expanded row also stays when one of its loaded
 children matches, and then shows only those children; values never expanded are
 matched by their shown one-line text only, and nothing is loaded for the filter.
-Long text cut short in the row is matched only as far as it is shown. Ctrl/Cmd+F
+Long text cut short in the row is matched only as far as it is shown. Ctrl/Cmd+F or /
 focuses the filter while focus is in the inspector (in the tree it still
 focuses Find component), Escape clears it, and it resets when you select
 another component. When nothing matches, `No properties match "foo".` and a
@@ -1093,7 +1093,7 @@ named after it ("click → increment()"), one a binding update started
     filter text to match parts of names again.
   - **Filter components** keeps the rows whose name contains the text (case
     does not matter), grouped or not, and stays when you select another
-    activity. Ctrl/Cmd+F focuses it while Ranked is shown and Escape empties
+    activity. Ctrl/Cmd+F or / focuses it while Ranked is shown and Escape empties
     it. With no match the list says "No component matches "<text>"."
     Loaded profiles work the same; the Compare table is not filtered.
 
@@ -1326,7 +1326,7 @@ state (Aurelia 1).
   `(not loaded)` while that import has not run, and `→ <target>` for
   redirect routes. On Aurelia 1 the root row shows the component whose
   `configureRouter` set up the app router, usually `app`.
-- **Find route** (Ctrl/Cmd+F from anywhere in the tab) filters the tree by
+- **Find route** (Ctrl/Cmd+F or / from anywhere in the tab) filters the tree by
   path, component name and the row markers. While it has text it shows the
   number of matches and the **Previous match** / **Next match** buttons.
   Enter and Shift+Enter, or the **Next match** and **Previous match** buttons,
@@ -1413,7 +1413,7 @@ and 2).
   so they are not listed.
 - The **App** and **Framework** chips filter by origin (only App is on at
   first), and **Filter** filters services by name (`.*` for a
-  regular expression, as in the Timeline). Ctrl/Cmd+F focuses
+  regular expression, as in the Timeline). Ctrl/Cmd+F or / focuses
   the filter. The chips are remembered. The filter, the chips and **Refresh
   services** share one toolbar row; below 480px the filter takes a line of its
   own.
@@ -1475,7 +1475,7 @@ converters** and **Binding behaviors**, each with its count.
   routes) are not counted.
 - **Framework** (off at first, remembered) shows Aurelia's own resources
   (`if`, `repeat`, `au-compose`, `sanitize`, `debounce`…). **Filter**
-  filters by name; Ctrl/Cmd+F focuses it. When nothing matches, the list says
+  filters by name; Ctrl/Cmd+F or / focuses it. When nothing matches, the list says
   "No resources match."
 - Select a resource to see its **Class**, where it is **Registered in** (the
   root container or a component) and its **Aliases**. **Show in Services**
@@ -2181,7 +2181,7 @@ do not show it.
 | Alt+L | Inspector, Services, Store | Log the focused value, or the component, to the console |
 | Alt+Enter | Any tree (Components, ...) | Open the focused row, same as a double click (Components: Reveal in Elements) |
 | W / B | Focused property row | Log changes to console / Pause when it changes |
-| Ctrl/Cmd+F | Components, Timeline, Services, Router, Messaging, Profiler (Ranked), inspector | Focus the search or filter (inside the inspector: Filter properties) |
+| Ctrl/Cmd+F or / | Components, Timeline, Services, Router, Messaging, Profiler (Ranked), Resources, inspector | Focus the search or filter (inside the inspector: Filter properties; / not while typing in a text field) |
 | Ctrl/Cmd+E | Timeline | Start or stop recording |
 | Ctrl/Cmd+E | Profiler | Start or stop recording |
 | Ctrl/Cmd+Shift+E | Timeline | Reload the page and record from the start |
@@ -2215,7 +2215,7 @@ Every double-click is a shortcut for a visible control and a key:
 | A divider between two panes | The divider itself: drag it | Enter on the focused divider |
 
 Shortcuts work only while focus is inside the panel or pane, and tab-specific
-ones only while their tab is shown (not while Settings covers it). The Router and Messaging tabs' Ctrl/Cmd+F,
+ones only while their tab is shown (not while Settings covers it). The Router and Messaging tabs' Ctrl/Cmd+F, /,
 Alt+O, Alt+C (and Alt+L in Messaging) work with focus anywhere in the panel,
 including the tab bar. The Messaging tab keeps its shortcuts from DevTools,
 so Ctrl/Cmd+F focuses its filter instead of opening the DevTools Find bar. The

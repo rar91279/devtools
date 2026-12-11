@@ -22,7 +22,7 @@ An interface created without a name (such as Aurelia's own `IModuleLoader`) is n
 * The *App* and *Framework* chips filter by origin (only App is on at first).
 * Custom elements, attributes, value converters and binding behaviors are not listed here; the xref:resources.adoc[Resources] tab shows them.
 * *Filter* filters services by name (`.*` for a regular expression, as in the xref:timeline.adoc[Timeline]).
-kbd:[Ctrl+F] (kbd:[Cmd+F]) focuses the filter.
+kbd:[Ctrl+F] (kbd:[Cmd+F]) or kbd:[/] focuses the filter.
 * The chips are remembered.
 * The filter, the chips and *Refresh services* share one toolbar row; below 480px the filter takes a line of its own.
 

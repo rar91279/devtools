@@ -25,7 +25,7 @@ The tree updates by itself when components are added or removed. While another t
 The count next to the search box reads, for example, `32 components`.
 *Refresh components* re-reads the tree by hand.
 
-Search:: Type in *Find component* (kbd:[Ctrl+F] or kbd:[Cmd+F] focuses it).
+Search:: Type in *Find component* (kbd:[Ctrl+F], kbd:[Cmd+F] or kbd:[/] focuses it; kbd:[/] not while you type in a text field).
 Matching rows are marked, their ancestors stay visible, other rows are hidden, and the count shows "current of matches", for example `2 of 5`.
 You can also search by badge words such as `no host element`, `shadow DOM` or `attribute` (the older words `containerless` and `pending` still match).
 kbd:[Enter] (or the ↓ button) selects the next match and wraps around, kbd:[Shift+Enter] (or ↑) the previous one; focus stays in the search box.
@@ -168,7 +168,7 @@ Updates, Route, Slots, Lifecycle hooks, Reactivity, Dependency injection, Defini
 The matched text is marked.
 An expanded row also stays when one of its loaded children matches, and then shows only those children; values never expanded are matched by their shown one-line text only, and nothing is loaded for the filter.
 Long text cut short in the row is matched only as far as it is shown.
-kbd:[Ctrl+F] or kbd:[Cmd+F] focuses the filter while focus is in the inspector (in the tree it still focuses *Find component*), kbd:[Esc] clears it, and it resets when you select another component.
+kbd:[Ctrl+F], kbd:[Cmd+F] or kbd:[/] focuses the filter while focus is in the inspector (in the tree it still focuses *Find component*), kbd:[Esc] clears it, and it resets when you select another component.
 When nothing matches, `No properties match "foo".` and a *Clear filter* button appear.
 
 [cols="1,3"]

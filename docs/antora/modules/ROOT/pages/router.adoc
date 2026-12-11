@@ -25,7 +25,7 @@ A single click only selects a route; it never navigates the page.
 Rows are marked `lazy` for routes whose component is imported on demand, `(not loaded)` while that import has not run, and `→ <target>` for redirect routes.
 On Aurelia 1 the root row shows the component whose `configureRouter` set up the app router, usually `app`.
 
-Find route:: kbd:[Ctrl+F] (kbd:[Cmd+F]) from anywhere in the tab focuses it.
+Find route:: kbd:[Ctrl+F] (kbd:[Cmd+F]) or kbd:[/] from anywhere in the tab focuses it.
 It filters the tree by path, component name and the row markers.
 While it has text it shows the number of matches and the *Previous match* / *Next match* buttons.
 kbd:[Enter] and kbd:[Shift+Enter], or the buttons, select the next or previous match and wrap at the ends; the count then shows `current / total`.
