@@ -559,7 +559,8 @@ export class InspectorView {
 
   async forceBranch(choice: number | null): Promise<void> {
     const id = this.component?.instanceId;
-    if (!id || choice == null) return;
+    if (!id) return;
+    if (choice == null) return this.isForced ? this.restoreBranch() : undefined;
     this.applyForce(await this.debugHost.forceBranch(id, choice), id);
   }
 

@@ -2968,6 +2968,19 @@ describe('InspectorView force line', () => {
     await tearDown();
   });
 
+  it('restores a forced switch when the picker goes back to As the app sets it', async () => {
+    const host = stubDebugHost({ restoreBranch: mock().mockResolvedValue({ ok: true, force: { kind: 'switch', choices: ['first', 'second'], forced: null } }) });
+    const { appHost, tearDown } = await render(host, { ...ci('switch'), instanceId: 'aui-9', force: { kind: 'switch', choices: ['first', 'second'], forced: 1 } });
+    const select = appHost.querySelector<HTMLSelectElement>('.force-line select')!;
+    select.selectedIndex = 0;
+    select.dispatchEvent(new Event('change'));
+    await settle();
+    expect(host.restoreBranch).toHaveBeenCalledWith('aui-9');
+    expect(host.forceBranch).not.toHaveBeenCalled();
+    expect(restore(appHost).disabled).toBe(true);
+    await tearDown();
+  });
+
   it('shows no force line for other components and says why a force failed', async () => {
     const host = stubDebugHost({ forceBranch: mock().mockResolvedValue({ error: 'This branch has no binding, so it could not be restored. It is not forced.' }) });
     const plain = await render(host, ci('user-card'));
