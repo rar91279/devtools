@@ -26,3 +26,4 @@ Not a recording path. Count of `getPluginSections` requests during 50 pushes in 
 
 - The e2e sits in the real-DevTools spec (tests/plugins-devtools.spec.ts): the bridged panel stubs `watchComponent`, so it receives no property pushes.
 - Validation re-runs on focusout, so the e2e leaves the field after typing; the push from typing schedules the pull, which reads the result 500 ms later.
+- Review: approve, no should-fix findings. A refresh replaces the section result; `plugin-content` keeps a chosen action value across results, and the read-only pane lists no sections, so it pulls nothing.

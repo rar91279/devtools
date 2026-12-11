@@ -15,5 +15,5 @@ TDD: write the failing test first in each group. Run the touched spec files with
 
 - [x] 3.1 Guide Plugins ("Inspector sections"), Antora plugins page.
 - [x] 3.2 `openspec validate plugin-section-refresh --strict`.
-- [ ] 3.3 Senior Engineer code-quality review; fix should-fix findings.
-- [ ] 3.4 `bun run build` so `dist/` is current.
+- [x] 3.3 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 3.4 `bun run build` so `dist/` is current.
