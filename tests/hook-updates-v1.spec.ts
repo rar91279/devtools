@@ -190,6 +190,9 @@ describe('update highlighter on Aurelia 1', () => {
     s.repeat.container.viewSlot.children.push(...rows.map((row) => new s.w([row])));
     const orphan = new s.r(document.createTextNode(''), 'textContent', s.expr('orphan'));
     s.getV1Roots.mockClear();
+    rows.forEach((row) => row.updateTarget('before insert'));
+    expect(s.timers.length).toBe(0);
+    document.body.append(...rows.map((row) => row.target), orphan.target);
     rows.forEach((row) => row.updateTarget('first'));
     orphan.updateTarget('first');
     expect(s.hl.counts()).toEqual({});
@@ -200,6 +203,8 @@ describe('update highlighter on Aurelia 1', () => {
     expect(s.hl.counts()).toEqual({ [s.getInstanceId(s.userList)]: 3 });
     expect(s.getV1Roots).toHaveBeenCalledTimes(1);
     expect(s.timers.length).toBe(0);
+    rows.forEach((row) => row.target.remove());
+    orphan.target.remove();
   });
 
   it('does only a flag check while off', () => {

@@ -116,7 +116,8 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
   let v1 = false;
   // one re-index per recording for bindings the index missed
   let reindexed = false;
-  // plain repeat rows add bindings without a tree change: a burst of misses costs one walk, a binding still unknown after it none
+  // plain repeat rows add bindings without a tree change: a burst of misses costs one walk, a binding still unknown after it none.
+  // A first write into a view not yet in the document waits for the tree change that view brings
   let misses = new WeakSet<object>();
   let missTimer: unknown = null;
   const stamp = deps.stamp ?? now;
@@ -131,7 +132,7 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
     if (v1) {
       // View.attached runs after bind, so first-render writes of a view shown again are skipped as on v2
       const holder = v1Owners.holderOf(binding);
-      if (!holder) missed(binding);
+      if (!holder && (binding as any).target?.isConnected) missed(binding);
       return holder?.owner.isAttached && holder.view.isAttached ? holder.owner : null;
     }
     if (feedsTemplateController(binding)) return null;
