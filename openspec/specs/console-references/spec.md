@@ -269,6 +269,14 @@ While the hook is in the page it SHALL add one entry to `window.devtoolsFormatte
 - **WHEN** the user selects `user-card` in the panel on either fixture
 - **THEN** the Aurelia entry's `header($au0)` names `<user-card>` and its `body($au0)` holds the bindable `name` with its value
 
+#### Scenario: Rendered in the Console [e2e]
+- **WHEN** Chrome's "Enable custom formatters" is on, the user selects `user-card` in the panel on either fixture, and the page logs `$au0`
+- **THEN** the Console shows the header `UserCard <user-card>`, and expanding it lists `name` first and `$controller` last
+
+#### Scenario: Plain object unchanged [e2e]
+- **WHEN** with the setting on the page logs a plain object next to the view-model on the v2 fixture
+- **THEN** the plain object renders as Chrome's own, without an Aurelia header
+
 ### Requirement: Console formatter is safe for other objects
 For any object that is not a listed view-model, the formatter SHALL return `null` after one map lookup, without reading a property of the object, and no entry function SHALL throw into the Console.
 

@@ -23,4 +23,11 @@ HEAD `f854b500`. `e2e/helpers/devtools-cdp.ts` `launchWithDevTools` (:73) writes
 
 ## Results
 
-To be filled by the build: the preference key that works, the Chrome version, pass counts (v1 three times), the screenshot path.
+- **Key (D1):** DevTools reads `devtools.preferences["custom-formatters"] = "true"` from the profile's `Default/Preferences` at start, headless included. The design's `customFormatters` is ignored: Chrome 151 names its settings in kebab case. Checked by reading `Common.Settings` in the front end with no preference, each key, and the setting off.
+- **Chrome:** HeadlessChrome 151.0.0.0 (Playwright's bundled Chromium).
+- **Failing first (1.1):** with the preference set to `"false"` both new tests fail at the header (received null); the reading was never the problem.
+- **Console drawer (D2):** Esc from the CDP connection to the front end opens the drawer. `realKey` derives the key code from the first letter, so the test sends Escape with key code 27 itself. Custom formatter output sits in a shadow root; the test walks shadow roots, skips `<style>` text, and clicks `.custom-expandable-section-header` to expand.
+- **Cases (D3):** header `UserCard <user-card>`, first row `name:`, last row `$controller:`, one Aurelia section in the message, and the plain object next to it renders as Chrome's own `{plain: 1}`. The plain-object check runs on both fixtures, not only v2, as it costs nothing.
+- **Passes:** `console-formatter-devtools.spec.ts` with `--repeat-each=3`: 12/12 (both new tests and the round 32 page-side tests, so Aurelia 1 three times).
+- **Screenshot (D4):** `docs/antora/modules/ROOT/images/console-formatter.png`, from `e2e/docs/screenshots.spec.ts` "console formatter" (the Console panel, not the drawer, after `console.clear()`, so the image holds only the view-model). The Antora console page shows it. The user guide has no images anywhere, so it keeps its text, which already describes the rendered output.
+- **Fallback (D5):** not needed; the QA manual checklist item 1 is now covered by the e2e.
