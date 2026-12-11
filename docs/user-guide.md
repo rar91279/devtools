@@ -2007,7 +2007,8 @@ forced-colours mode it uses the system highlight colour without the fill.
   navigation.
 - Aurelia 1: works the same. An update counts once the component is attached,
   and only bindings in component templates count; a binding a plugin creates
-  outside any view is not counted.
+  outside any view is not counted. Rows a `repeat` adds without a component
+  of their own count on the component around them from their first update.
 - If the extension cannot attach to the page's bindings, the setting shows
   "Could not attach to bindings: …" with **Retry**.
 
