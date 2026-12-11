@@ -20,4 +20,12 @@ Recording cost with Track updates on (RC1 method, 500 counter clicks, median of 
 
 ## Results
 
+Headless, the same hour; base = `833371bd`. Flash cost: the `MEASURE=1` case in `e2e/tests/update-highlighting.spec.ts` clicks the counter 500 times with Track updates on and runs each click's flash frame by hand (the page's `requestAnimationFrame` captured), summing only the frame time; median of 7, two runs. Filter: the `SEARCH_COST_MEASURE=1` case "sort:updates with counts on every row" in `e2e/tests/search-cost-devtools.spec.ts` (real DevTools, `?many=1000`, counts on all rows), search up to layout, median of 7, three runs; on the base `sort:updates` is plain text that matches nothing.
+
+| | Base | After |
+| --- | --- | --- |
+| v2 500 flash frames | 130.5, 127.6 ms | |
+| v1 500 flash frames | 81.5, 79.4 ms | |
+| `sort:updates` on 1,000 rows | 4.7, 4.4, 4.4 ms | |
+
 ## Findings

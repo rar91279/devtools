@@ -80,6 +80,24 @@ test.describe('Components search cost in real DevTools', () => {
     expect(median(times), shown).toBeLessThan(60);
   });
 
+  test('measure: sort:updates with counts on every row', async () => {
+    test.skip(!process.env.SEARCH_COST_MEASURE);
+    await panel.eval(`(() => {
+      const tab = ${TAB};
+      tab.shell.updateHighlight = true;
+      tab.applyCounts(Object.fromEntries([...tab.parents.keys()].map((id, i) => [id, (i % 17) + 1])), []);
+      return true;
+    })()`);
+    for (let run = 1; run <= 3; run++) {
+      const times: number[] = [];
+      for (let i = 0; i < 7; i++) {
+        times.push(await panel.eval<number>(SEARCH('sort:updates')));
+        await panel.eval<number>(SEARCH(''));
+      }
+      console.log(`sort:updates run ${run}: median ${median(times).toFixed(1)} ms`, times.map(Math.round).join(', '));
+    }
+  });
+
   test('measure: series, single search, heap growth', async () => {
     test.skip(!process.env.SEARCH_COST_MEASURE);
     test.setTimeout(600000);

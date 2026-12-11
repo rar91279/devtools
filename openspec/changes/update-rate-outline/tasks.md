@@ -4,7 +4,7 @@ TDD: write the failing test or the baseline measurement first in each group. Run
 
 ## 1. Baseline
 
-- [ ] 1.1 Recording cost with Track updates on, both fixtures, and the Components filter time on `?many=1000`, on the starting commit; numbers in `design.md` Results.
+- [x] 1.1 Recording cost with Track updates on, both fixtures, and the Components filter time on `?many=1000`, on the starting commit; numbers in `design.md` Results.
 
 ## 2. Outline strength
 

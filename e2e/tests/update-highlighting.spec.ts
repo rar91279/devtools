@@ -7,7 +7,7 @@ const PROD_URL = 'http://localhost:4174/';
 const SETTING = 'Track updates';
 const PLUS = 'counter button.increment';
 
-interface Flash { componentId: string; name: string; count: number; rect: { x: number; y: number; width: number; height: number } }
+interface Flash { componentId: string; name: string; count: number; className: string; rect: { x: number; y: number; width: number; height: number } }
 
 const hook = (app: Page, method: string, ...args: unknown[]) =>
   app.evaluate(({ m, a }) => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__[m](...a), { m: method, a: args });
@@ -140,4 +140,68 @@ test.describe('Update highlighting', () => {
     await app.close();
     await panel.close();
   });
+});
+
+const FIXTURES = [
+  { name: 'Aurelia 2', url: 'http://localhost:4173/', version: 2 as const },
+  { name: 'Aurelia 1', url: 'http://localhost:4175/', version: 1 as const },
+];
+const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
+
+async function openFixture(context: BrowserContext, fixture: (typeof FIXTURES)[number]) {
+  const app = await context.newPage();
+  await app.goto(fixture.url);
+  await waitForAureliaDetection(app, fixture.version);
+  await injectHook(app);
+  await expect(app.locator(PLUS).first()).toBeVisible();
+  return app;
+}
+
+test.describe('Update rate outline', () => {
+  for (const fixture of FIXTURES) {
+    test(`12 quick counter clicks make the counter flash hotter on ${fixture.name}`, async ({ context }) => {
+      const app = await openFixture(context, fixture);
+      expect(await hook(app, 'enableUpdateHighlight', true)).toMatchObject({ enabled: true });
+      await app.evaluate((selector) => {
+        const button = document.querySelector(selector) as HTMLElement;
+        for (let n = 0; n < 12; n++) button.click();
+      }, PLUS);
+      await expect.poll(async () => (await flashes(app)).find((f) => f.name === 'counter')?.className).toBe('box hotter');
+      await app.close();
+    });
+
+    // MEASURE=1: 500 counter clicks with Track updates on, each followed by its flash frame; median of 7
+    test(`measure the update-flash cost on ${fixture.name}`, async ({ context }) => {
+      test.skip(!process.env.MEASURE, 'measurement only');
+      const app = await openFixture(context, fixture);
+      const draws: number[] = [];
+      for (let i = 0; i < 7; i++) {
+        await hook(app, 'enableUpdateHighlight', true);
+        draws.push(await app.evaluate(async (selector) => {
+          const frames: FrameRequestCallback[] = [];
+          const orig = window.requestAnimationFrame;
+          window.requestAnimationFrame = (fn) => frames.push(fn);
+          const tick = () => new Promise((resolve) => {
+            const channel = new MessageChannel();
+            channel.port1.onmessage = resolve;
+            channel.port2.postMessage(0);
+          });
+          const button = document.querySelector(selector) as HTMLElement;
+          let spent = 0;
+          for (let n = 0; n < 500; n++) {
+            button.click();
+            await tick();
+            const start = performance.now();
+            for (const fn of frames.splice(0)) fn(start);
+            spent += performance.now() - start;
+          }
+          window.requestAnimationFrame = orig;
+          return spent;
+        }, PLUS));
+        await hook(app, 'enableUpdateHighlight', false);
+      }
+      console.log(`${fixture.name} 500 flash frames median ${median(draws).toFixed(1)} ms ${JSON.stringify(draws.map((r) => +r.toFixed(1)))}`);
+      await app.close();
+    });
+  }
 });
