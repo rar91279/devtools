@@ -227,7 +227,7 @@ describe('update highlighter', () => {
     expect(s.c.raf).toHaveBeenCalledTimes(1);
     s.c.frame();
     const flashes = s.hl.flashes();
-    expect(flashes).toEqual([{ componentId: s.getInstanceId(s.counter), name: 'counter', count: 100, rect: { x: 10, y: 20, width: 200, height: 50 } }]);
+    expect(flashes).toEqual([{ componentId: s.getInstanceId(s.counter), name: 'counter', count: 100, className: 'box hotter', rect: { x: 10, y: 20, width: 200, height: 50 } }]);
   });
 
   it('restarts the box timer instead of stacking', () => {

@@ -793,7 +793,7 @@ export interface WatchStoppedPayload { componentId: string; path: string[]; segm
 /** since is null when the activation began before tracking */
 export interface PendingActivation { since: number | null; waitingFor?: { componentId: string; name: string } }
 export interface UpdateHighlightStatus { enabled: boolean; status: 'ok' | 'pending' | 'unsupported' }
-export interface UpdateFlash { componentId: string; name: string; count: number; rect: { x: number; y: number; width: number; height: number } }
+export interface UpdateFlash { componentId: string; name: string; count: number; className: string; rect: { x: number; y: number; width: number; height: number } }
 
 // message-bus-tab
 // published and lastT count publishes since the Messaging log started recording

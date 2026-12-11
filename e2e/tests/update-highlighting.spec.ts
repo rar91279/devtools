@@ -162,9 +162,13 @@ test.describe('Update rate outline', () => {
     test(`12 quick counter clicks make the counter flash hotter on ${fixture.name}`, async ({ context }) => {
       const app = await openFixture(context, fixture);
       expect(await hook(app, 'enableUpdateHighlight', true)).toMatchObject({ enabled: true });
-      await app.evaluate((selector) => {
+      // a click per task: Aurelia 1 batches the writes of clicks in one task into one update
+      await app.evaluate(async (selector) => {
         const button = document.querySelector(selector) as HTMLElement;
-        for (let n = 0; n < 12; n++) button.click();
+        for (let n = 0; n < 12; n++) {
+          button.click();
+          await new Promise((resolve) => setTimeout(resolve));
+        }
       }, PLUS);
       await expect.poll(async () => (await flashes(app)).find((f) => f.name === 'counter')?.className).toBe('box hotter');
       await app.close();

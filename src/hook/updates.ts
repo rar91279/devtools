@@ -32,8 +32,10 @@ export interface UpdateHighlighterDeps {
 export type UpdateHighlighter = ReturnType<typeof createUpdateHighlighter>;
 
 const LIFETIME = 600;
-// shortcut: busy pages lose flashes beyond the cap (counts stay exact); upgrade to a heat-map tint if users ask
+// shortcut: busy pages lose flashes beyond the cap (counts stay exact); raise it if users miss boxes
 const MAX_BOXES = 50;
+const HOT = 3;
+const HOTTER = 10;
 const LABEL_MIN_WIDTH = 40;
 const LABEL_MIN_HEIGHT = 20;
 const ACTIVATED = 2;
@@ -45,17 +47,23 @@ const CSS = `
 .label { position: absolute; left: 0; top: 0; max-width: 100%; padding: 0 4px; background: ${LABEL_BG}; color: ${LABEL_TEXT};
   font: 11px/16px system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .name { color: ${LABEL_NAME}; }
+.hot { border-width: 3px; }
+.hotter { border-width: 4px; background: ${ACCENT}1f; }
 @keyframes au-fade { 0%, 50% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .box { animation: none; } }
 @media (forced-colors: active) {
-  .box { border-color: Highlight; }
+  .box { border-color: Highlight; background: none; }
   .label, .name { background: Canvas; color: CanvasText; }
 }`;
 
 interface Box extends UpdateFlash {
   el: HTMLElement;
   expires: number;
+  /** Updates since the box appeared; sets the outline strength */
+  hits: number;
 }
+
+const strengthOf = (hits: number) => (hits >= HOTTER ? 'box hotter' : hits >= HOT ? 'box hot' : 'box');
 
 // if.bind / repeat.for write a template controller's value, which renders or removes views (activation), not an update
 const feedsTemplateController = (binding: any): boolean => {
@@ -95,6 +103,8 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
   const doc = () => deps.doc ?? document;
   const counts = new Map<string, number>();
   const dirty = new Map<string, Controller>();
+  // updates per component since the last drawn frame
+  const fresh = new Map<string, number>();
   const boxes = new Map<string, Box>();
   const recent = new Map<string, Array<{ t: number; ref: { deref(): any } }>>();
   const refOf = (binding: object) => (typeof WeakRef === 'function' ? new WeakRef(binding) : { deref: () => binding });
@@ -134,6 +144,7 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
     ring.push({ t: stamp(), ref: refOf(binding) });
     if (ring.length > RECENT_MAX) ring.shift();
     dirty.set(id, component);
+    fresh.set(id, (fresh.get(id) ?? 0) + 1);
     if (!frame) frame = deps.raf(draw);
   }
 
@@ -183,8 +194,10 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
   function drawBox(id: string, component: Controller, rect: DOMRect, count: number): void {
     const shadow = ensureHost();
     const name = componentName(component);
+    const live = boxes.get(id);
+    const hits = (live && live.expires > now() ? live.hits : 0) + (fresh.get(id) ?? 0);
     const el = doc().createElement('div');
-    el.className = 'box';
+    el.className = strengthOf(hits);
     el.setAttribute('style', `left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px`);
     if (rect.width >= LABEL_MIN_WIDTH && rect.height >= LABEL_MIN_HEIGHT) {
       const label = doc().createElement('div');
@@ -195,10 +208,10 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
       label.append(nameEl, ` ×${count}`);
       el.append(label);
     }
-    boxes.get(id)?.el.remove();
+    live?.el.remove();
     shadow.append(el);
     const r = { x: rect.left, y: rect.top, width: rect.width, height: rect.height };
-    boxes.set(id, { componentId: id, name, count, rect: r, el, expires: now() + LIFETIME });
+    boxes.set(id, { componentId: id, name, count, rect: r, el, expires: now() + LIFETIME, hits });
   }
 
   function draw(): void {
@@ -218,6 +231,7 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
       const rect = rectOf(component);
       if (visible(rect)) drawBox(id, component, rect, counts.get(id) ?? 0);
     }
+    fresh.clear();
     scheduleSweep();
   }
 
@@ -277,6 +291,7 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
     counts.clear();
     recent.clear();
     dirty.clear();
+    fresh.clear();
   }
 
   function enable(on: boolean): UpdateHighlightStatus {
@@ -308,7 +323,7 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
       if (deps.isLive && !deps.isLive(componentId)) return { error: 'gone' };
       return liveOf(componentId).map(({ t, binding }) => ({ t, ...describe(binding) })).reverse();
     },
-    flashes: (): UpdateFlash[] => [...boxes.values()].map(({ componentId, name, count, rect }) => ({ componentId, name, count, rect })),
+    flashes: (): UpdateFlash[] => [...boxes.values()].map(({ componentId, name, count, rect, el }) => ({ componentId, name, count, rect, className: el.className })),
     onTreeChanged(added?: Controller[]): void {
       if (enabled || profiling) patch(added);
     },

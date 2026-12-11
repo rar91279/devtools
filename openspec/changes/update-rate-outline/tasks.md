@@ -8,8 +8,8 @@ TDD: write the failing test or the baseline measurement first in each group. Run
 
 ## 2. Outline strength
 
-- [ ] 2.1 Failing unit tests "Strength by count" and the label at 12.
-- [ ] 2.2 `drawBox` classes, CSS, forced colours, `shortcut:` wording (D1).
+- [x] 2.1 Failing unit tests "Strength by count" and the label at 12.
+- [x] 2.2 `drawBox` classes, CSS, forced colours, `shortcut:` wording (D1).
 
 ## 3. Most updated order
 
