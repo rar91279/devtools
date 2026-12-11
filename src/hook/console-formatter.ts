@@ -79,9 +79,11 @@ export function createConsoleFormatter({ win, idOf, controllerOf }: ConsoleForma
   return {
     install(): void {
       const existing = win.devtoolsFormatters;
-      if (existing !== undefined && !Array.isArray(existing)) return;
-      if (existing?.some((item: any) => item?.[MARKER])) return;
-      win.devtoolsFormatters = [...(existing ?? []), entry];
+      if (existing === undefined) {
+        Object.defineProperty(win, 'devtoolsFormatters', { value: [entry], configurable: true, writable: true, enumerable: false });
+      } else if (Array.isArray(existing) && !existing.some((item: any) => item?.[MARKER])) {
+        existing.push(entry);
+      }
     },
   };
 }

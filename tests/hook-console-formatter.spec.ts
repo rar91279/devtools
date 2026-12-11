@@ -153,6 +153,11 @@ describe('createConsoleFormatter', () => {
     expect(win.devtoolsFormatters[0] === page).toBe(true);
   });
 
+  it('adds no enumerable global when the page has no formatters', () => {
+    expect(Object.keys(win)).toEqual([]);
+    expect(win.devtoolsFormatters.length).toBe(1);
+  });
+
   it('leaves a devtoolsFormatters that is not an array alone', () => {
     const own = { mine: true };
     win = { devtoolsFormatters: own };
