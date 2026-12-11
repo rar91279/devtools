@@ -19,4 +19,18 @@ HEAD `f854b500`. `tests/tokens.spec.ts:33-65` blends `rgba` tokens over `--bg` (
 
 ## Results
 
-To be filled by the build: each pair's ratio before and after, the token values changed, the two image paths.
+Failing test first (644a7870), four failures: dark `--syntax-string` on `--bg-active`, dark `--text-muted` on `--bg-selected`, and the cached controller row in both themes.
+
+| Pair | Light | Dark before | Dark after |
+| --- | --- | --- | --- |
+| `--syntax-string` on `--bg-active` | 4.78 | 4.33 | 4.64 |
+| `--syntax-name` on `--bg` | 8.24 | 5.91 | 5.91 |
+| `--text-muted` on `--bg-selected` | 5.05 | 4.36 | 4.63 |
+| `--text-muted` on `--bg-hover` | 5.29 | 4.80 | 5.10 |
+| `--text-muted` on `--bg` / `--bg-toolbar` / `--bg-inset` | unchanged | 6.10 / 5.43 / 5.43 | 6.47 / 5.77 / 5.77 |
+| Cached controller row at 0.6 (`--text`, `--syntax-tag`, `--syntax-string`, `--text-faint`) | 4.30, 3.48, 3.06, 2.36 | 5.68, 3.28, 3.30, 2.79 | no opacity; muted italic |
+
+- Dark tokens: `--syntax-string` `#f28b82` to `#f3948b` (hue 4.8 to 5.2, rounding), `--text-muted` `#9aa0a6` to `#9fa5ab` (hue 210). No light value changed.
+- The test reads the cached row as rendered: it takes the row's opacity from the shared styles and checks every text colour in the row. At 0.6 the row failed in both themes, so `.controller-row.inactive` now sets `--text-muted` and italic on the head's text, as the cached tree row does, and drops the opacity.
+- Images: `docs/antora/modules/ROOT/images/cached-rows-dark.png` and `store-pinned-dark.png` (new); `components-dark.png` retaken for the dark muted text; the light images were reverted as noise.
+- `tests/tokens.spec.ts`, `tests/spacing.spec.ts`, `tests/styles.spec.ts`: 71 pass.

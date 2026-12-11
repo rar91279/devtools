@@ -55,6 +55,17 @@ Secondary text inside selected rows and labels of pressed toolbar buttons SHALL 
 - **WHEN** a toolbar toggle has `aria-pressed="true"`
 - **THEN** its computed text colour equals the computed `--text`
 
+### Requirement: Syntax, pinned and muted text contrast
+In both themes `--syntax-string` on `--bg-active`, `--syntax-name` and `--text-muted` on `--bg`, `--text-muted` on `--bg-selected` and `--bg-hover`, and the cached controller row's text as rendered SHALL each reach a contrast ratio of at least 4.5:1, with translucent backgrounds composited over `--bg`. A dark fix SHALL keep the token's hue and change only the dark value.
+
+#### Scenario: Pinned pill, syntax names and muted rows [unit]
+- **WHEN** the unit token test composites `--bg-active`, `--bg-selected` and `--bg-hover` over `--bg` and blends the cached controller row's text as rendered
+- **THEN** each listed pair reaches 4.5:1 in both themes
+
+#### Scenario: Dark look [manual]
+- **WHEN** the docs screenshots are taken in dark DevTools of Components with cached rows on the v2 `?branches` page and of Store with a pinned path
+- **THEN** the cached rows and the pinned pill read clearly in both images
+
 ### Requirement: DevTools-style filter field
 The search and filter inputs of the Components tab, Timeline, Router (Find route), Services, Messaging, the inspector (Filter properties) and the Elements sidebar SHALL share one `filter-input` style that matches the Chrome DevTools Console filter as measured in real DevTools: 20px high pill (`--filter-height`, `--filter-radius`), `--filter-bg` background, no border (`--filter-border`), a 2px inset focus ring (`--filter-focus`), and a funnel icon at the left (`--filter-icon`).
 
