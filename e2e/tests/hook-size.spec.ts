@@ -89,6 +89,43 @@ test.describe('Built page hook', () => {
   });
 });
 
+test('measure tr cost with the missing keys watch off and on', async ({ context }) => {
+  test.skip(!process.env.HOOK_MEASURE, 'measurement only');
+  test.setTimeout(120000);
+  const source = fs.readFileSync(HOOK_PATH, 'utf8');
+  const pages = [
+    { name: 'Aurelia 2', url: 'http://localhost:4173/?plugins', version: 2, key: 'forms.title' },
+    { name: 'Aurelia 1', url: 'http://localhost:4175/plugin-demo?plugin', version: 1, key: 'greeting' },
+  ];
+  for (const fixture of pages) {
+    const page = await context.newPage();
+    await page.goto(fixture.url);
+    await waitForAureliaDetection(page, fixture.version);
+    await page.waitForFunction(() => !!(window as any).__fixtureI18n);
+    const times = await page.evaluate(({ src, key }) => {
+      (0, eval)(src);
+      const hook = (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+      const i18n = (window as any).__fixtureI18n;
+      const run = () => {
+        const start = performance.now();
+        for (let i = 0; i < 1000; i++) i18n.tr(key);
+        return performance.now() - start;
+      };
+      const off: number[] = [];
+      const on: number[] = [];
+      for (let i = 0; i < 7; i++) off.push(run());
+      hook.runPluginAction('au:i18n', 'watch');
+      const watching = Object.hasOwn(i18n, 'tr');
+      for (let i = 0; i < 7; i++) on.push(run());
+      hook.runPluginAction('au:i18n', 'watch');
+      return { off, on, watching };
+    }, { src: source, key: fixture.key });
+    expect(times.watching).toBe(true);
+    console.log(`${fixture.name} 1000 tr calls: watch off median ${median(times.off).toFixed(2)} ms ${round(times.off)}, on median ${median(times.on).toFixed(2)} ms ${round(times.on)}`);
+    await page.close();
+  }
+});
+
 test('measure Data flow on 1000 components', async ({ context }) => {
   test.skip(!process.env.HOOK_MEASURE, 'measurement only');
   test.setTimeout(300000);
