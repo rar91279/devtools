@@ -566,7 +566,8 @@ value at users[5].name is no longer there". On Aurelia 2, a binding to a
 deleted key shows `undefined` only when it is read again. Nested values in
 the Services tab's State stay read-only; its top-level values can be edited.
 
-Rows with nested values have a disclosure arrow. A collapsed object or array
+Rows with nested values have a disclosure arrow. If a value changes while it
+opens, the panel says so; click again. A collapsed object or array
 shows a one-line preview of its first entries, like the Console does, for
 example `Array(3) [{…}, {…}, {…}]` or `User {name: "User 6", role: "user"}`.
 Maps show `Map(1) {"ann" => {…}}` and Sets `Set(2) {1, "a"}`. A `Date`,

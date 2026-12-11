@@ -12,7 +12,7 @@ Expand: `PropertyList.toggleExpand` (`property-list.ts:564-587`) asks `debugHost
 
 **D1 Store announcement (a).** The Store tab gets `onTabActive(active)` from `syncTabActivity` like the Timeline tab and keeps `active` in a field. `refresh` announces only when `announce && this.active`. `setVisible(true)` keeps its one snapshot request ("No work while hidden") and does not announce when the tab is not selected. Selecting the Store tab does not announce by itself; the next load does. No new type in `types.ts`.
 
-**D2 Expand after a refresh (b).** On an empty answer `toggleExpand` looks up the row now at the property's path in the list (`this.rows` by path); when its `debugId` differs, it asks once with that id and opens that row. Otherwise it announces "Couldn't open <name>: it changed while loading. Click again." No retry loop, no timer.
+**D2 Expand after a refresh (b).** When the answer arrives, `toggleExpand` looks up the row now at the property's path in the list (`this.rows` by name and path, Map and Set entries by entry index); when its `debugId` differs, it asks once with that id and opens that row. An empty answer otherwise announces "Couldn't open <name>: it changed while loading. Click again." No retry loop, no timer. Measured under `LEAK_THROTTLE=4`: the answer was not empty; a repeated pick of the same component had replaced the whole row (new `Property`, new debug id) while it loaded, so the value opened on a row no longer shown. The lookup therefore runs on every answer, not only on an empty one.
 
 **D3 Watches (c).** No code. The watches run in the round 34 full suite; a failure there is a round 35 item 0 fix.
 

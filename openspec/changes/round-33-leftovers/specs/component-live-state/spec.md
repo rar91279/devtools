@@ -1,7 +1,11 @@
 ## ADDED Requirements
 
 ### Requirement: Expand click after a refresh
-When the user opens a closed value and the hook answers nothing because a refresh replaced the row's debug value, the property list SHALL ask once more with the debug id of the row now at the same path and open it. If no row is at that path, or the second ask answers nothing too, the live region SHALL say "Couldn't open <name>: it changed while loading. Click again."
+When the user opens a closed value and a refresh replaces the row, or the page's debug value behind it, while the value loads, the property list SHALL open the row now at the same path, asking once more with that row's debug id when it differs. If the answer is empty and no row with another debug id is at that path, or the second ask answers nothing too, the live region SHALL say "Couldn't open <name>: it changed while loading. Click again."
+
+#### Scenario: Row replaced while loading [unit]
+- **WHEN** a new pick of the same component replaces the clicked row with a new row (new debug id) before the answer arrives
+- **THEN** the new row opens with the value read through its debug id
 
 #### Scenario: Debug id replaced [unit]
 - **WHEN** a refresh swaps a closed row's debug id between the render and the click and the old id answers nothing

@@ -176,10 +176,9 @@ test.describe('Leak check in real DevTools', () => {
         // The tree can still be re-rendering after the route change, so click until the inspector shows it
         await expect.poll(() => panel.eval<string>(`(${ROWS}[0]?.querySelector('.node-name').click(), document.querySelector('#panel-components inspector-view .component-name')?.textContent.trim())`), { timeout: 10000 }).toBe('user-detail');
         await expect.poll(() => panel.eval<boolean>(`!!${VALUE_ROW}?.querySelector('button.disclosure')`), { timeout: 10000 }).toBe(true);
-        // The inspector keeps a row expanded across selections, so click only a closed one; a refresh of the inspector can drop the value a click asked for, so click again
-        await expect
-          .poll(() => panel.eval<string>(`(() => { const b = ${VALUE_ROW}.querySelector('button.disclosure'); if (b.getAttribute('aria-expanded') === 'false') b.click(); return b.getAttribute('aria-expanded'); })()`), { timeout: 15000, intervals: [1000] })
-          .toBe('true');
+        // The inspector keeps a row expanded across selections, so click only a closed one, once
+        await panel.eval(`(() => { const b = ${VALUE_ROW}.querySelector('button.disclosure'); if (b.getAttribute('aria-expanded') === 'false') b.click(); return true; })()`);
+        await expect.poll(() => panel.eval<string | null>(`${VALUE_ROW}?.querySelector('button.disclosure')?.getAttribute('aria-expanded') ?? null`), { timeout: 15000 }).toBe('true');
       };
       // The fetch client keeps the container of the first user-detail that resolved it, so that one is made before the check
       await app.click('.nav-user');

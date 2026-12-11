@@ -94,6 +94,9 @@ const NEW_VALUE_HINT = 'Number, true, false, null, text or JSON';
 const COMPARED_BY_VALUE = new Set<string>(['path', 'markedName', 'markedValue']);
 const sameRow = (a: PropertyListRow, b: PropertyListRow): boolean =>
   (Object.keys(b) as Array<keyof PropertyListRow>).every((key) => a[key] === b[key] || (COMPARED_BY_VALUE.has(key) && JSON.stringify(a[key]) === JSON.stringify(b[key])));
+// Map and Set entry segments carry the debug id a refresh replaces; their entry index stays
+const samePath = (a: ConsolePathSegment[], b: ConsolePathSegment[]): boolean =>
+  a.length === b.length && a.every((segment, i) => (typeof segment === 'object' ? segment.entry === (b[i] as { entry?: number }).entry : segment === b[i]));
 const TYPE_CHANGING = new Set(['null', 'undefined']);
 const ADD_KINDS: Record<string, AddKind> = { array: 'item', set: 'item', object: 'property', map: 'entry' };
 const VALUE_HINT = 'Number, true, false, null, text or JSON';
@@ -578,11 +581,18 @@ ${this.readOnlyTitle}` : value;
     }
     if (property.debugId === undefined) return;
 
-    this.debugHost.getExpandedValue(property.debugId).then((expanded) => {
-      if (!expanded) return;
-      property.expandedValue = expanded;
-      property.isExpanded = true;
-      this.announceCollection(property);
+    const path = this.rows.find((row) => row.property === property)?.path;
+    void this.debugHost.getExpandedValue(property.debugId).then(async (expanded) => {
+      // a refresh can replace the row, and the page's debug value behind it, while the value loads
+      const target = (path ? this.rows.find((row) => row.property.name === property.name && samePath(row.path, path))?.property : null) ?? property;
+      if (target.debugId !== undefined && target.debugId !== property.debugId) expanded = await this.debugHost.getExpandedValue(target.debugId);
+      if (!expanded) {
+        this.announcer.announce(`Couldn't open ${property.name}: it changed while loading. Click again.`);
+        return;
+      }
+      target.expandedValue = expanded;
+      target.isExpanded = true;
+      this.announceCollection(target);
     });
   }
 

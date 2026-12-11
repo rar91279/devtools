@@ -10,13 +10,13 @@ TDD: write the failing test or the reproduction first in each group. Run the tou
 
 ## 2. Expand after a refresh (b)
 
-- [ ] 2.1 Failing unit test: a fake host answers `null` for the old debug id after a refresh swapped the row's id; the click opens the row through the new id. A second test: no row at the path, the live region says "Couldn't open <name>: it changed while loading. Click again."
-- [ ] 2.2 Fix in `toggleExpand` (D2).
-- [ ] 2.3 e2e: the leak spec's expand step goes back to one click (the round 33 click-until-open loop goes) under `LEAK_THROTTLE=4`, 20/20 on v2; once on v1.
+- [x] 2.1 Failing unit test: a fake host answers `null` for the old debug id after a refresh swapped the row's id; the click opens the row through the new id. A second test: no row at the path, the live region says "Couldn't open <name>: it changed while loading. Click again."
+- [x] 2.2 Fix in `toggleExpand` (D2).
+- [x] 2.3 e2e: the leak spec's expand step goes back to one click (the round 33 click-until-open loop goes) under `LEAK_THROTTLE=4`, 20/20 on v2; once on v1.
 
 ## 3. Close
 
-- [ ] 3.1 Guide: no visible word changes for (a); (b) adds the sentence to the inspector part ("If a value changes while it opens, the panel says so; click again."), and the Antora components page.
-- [ ] 3.2 `openspec validate round-33-leftovers --strict`.
-- [ ] 3.3 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 3.1 Guide: no visible word changes for (a); (b) adds the sentence to the inspector part ("If a value changes while it opens, the panel says so; click again."), and the Antora components page.
+- [x] 3.2 `openspec validate round-33-leftovers --strict`.
+- [x] 3.3 Senior Engineer code-quality review; fix should-fix findings.
 - [ ] 3.4 `bun run build` so `dist/` is current.

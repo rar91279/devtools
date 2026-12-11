@@ -101,6 +101,7 @@ describe('PropertyList view model', () => {
     (list as any).debugHost = debugHost;
     (list as any).lastRows = new Map();
     (list as any).mapEntries = new WeakSet();
+    (list as any).announcer = new Announcer();
   });
 
   afterEach(() => {
@@ -272,6 +273,51 @@ describe('PropertyList view model', () => {
     expect(debugHost.getExpandedValue).toHaveBeenCalledWith(12);
     expect(property.expandedValue).toBe(expanded as any);
     expect(property.isExpanded).toBe(true);
+  });
+
+  it('toggleExpand opens the row through its new debug id when a refresh replaced the old one', async () => {
+    const expanded = { properties: [prop({ name: 'name', value: 'Ann' })] };
+    const old = prop({ name: 'user', type: 'object', canExpand: true, debugId: 5 });
+    list.properties = [old];
+    (debugHost.getExpandedValue as Mock<any>).mockImplementation(async (id: number) => {
+      if (id === 5) list.properties = [prop({ name: 'user', type: 'object', canExpand: true, debugId: 9 })];
+      return id === 9 ? expanded : null;
+    });
+    list.toggleExpand(old);
+    for (let i = 0; i < 4; i++) await Promise.resolve();
+    const now = list.properties[0];
+    expect((debugHost.getExpandedValue as Mock<any>).mock.calls).toEqual([[5], [9]]);
+    expect([now.isExpanded, now.expandedValue === (expanded as any)]).toEqual([true, true]);
+    expect((list as any).announcer.message).toBe('');
+  });
+
+  it('toggleExpand opens the row that replaced the clicked one while its value loaded', async () => {
+    const fresh = { properties: [prop({ name: 'name', value: 'Bo' })] };
+    const old = prop({ name: 'user', type: 'object', canExpand: true, debugId: 5 });
+    list.properties = [old];
+    (debugHost.getExpandedValue as Mock<any>).mockImplementation(async (id: number) => {
+      if (id === 5) list.properties = [prop({ name: 'user', type: 'object', canExpand: true, debugId: 9 })];
+      return id === 9 ? fresh : { properties: [] };
+    });
+    list.toggleExpand(old);
+    for (let i = 0; i < 4; i++) await Promise.resolve();
+    const now = list.properties[0];
+    expect((debugHost.getExpandedValue as Mock<any>).mock.calls).toEqual([[5], [9]]);
+    expect([now.isExpanded, now.expandedValue === (fresh as any)]).toEqual([true, true]);
+  });
+
+  it('toggleExpand says the value changed when no row is at its path any more', async () => {
+    const old = prop({ name: 'user', type: 'object', canExpand: true, debugId: 5 });
+    list.properties = [old];
+    (debugHost.getExpandedValue as Mock<any>).mockImplementation(async () => {
+      list.properties = [];
+      return null;
+    });
+    list.toggleExpand(old);
+    for (let i = 0; i < 4; i++) await Promise.resolve();
+    expect(debugHost.getExpandedValue).toHaveBeenCalledTimes(1);
+    expect(old.isExpanded).toBeFalsy();
+    expect((list as any).announcer.message).toBe("Couldn't open user: it changed while loading. Click again.");
   });
 
   it('toggleExpand rereads a reopened page Map and tells the shell a Map or Set opened', async () => {

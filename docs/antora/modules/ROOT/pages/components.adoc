@@ -355,6 +355,7 @@ On Aurelia 2, a binding to a deleted key shows `undefined` only when it is read 
 Nested values in the Services tab's State stay read-only; its top-level values can be edited.
 
 Rows with nested values have a disclosure arrow.
+If a value changes while it opens, the panel says so; click again.
 A collapsed object or array shows a one-line preview of its first entries, like the Console does, for example `Array(3) [{…}, {…}, {…}]` or `User {name: "User 6", role: "user"}`.
 Maps show `Map(1) {"ann" => {…}}` and Sets `Set(2) {1, "a"}`.
 A `Date`, `RegExp`, `URL` or `Error` reads as text: `Date 2026-12-07T10:00:00.000Z` (UTC; an invalid date shows `Invalid Date`), `/a+/g`, `URL https://example.com/a?b=1` and `TypeError: boom`, also inside a preview.
