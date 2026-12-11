@@ -116,6 +116,9 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
   let v1 = false;
   // one re-index per recording for bindings the index missed
   let reindexed = false;
+  // plain repeat rows add bindings without a tree change: a burst of misses costs one walk, a binding still unknown after it none
+  let misses = new WeakSet<object>();
+  let missTimer: unknown = null;
   const stamp = deps.stamp ?? now;
   let enabled = false;
   let rootCtor: unknown = undefined;
@@ -128,11 +131,21 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
     if (v1) {
       // View.attached runs after bind, so first-render writes of a view shown again are skipped as on v2
       const holder = v1Owners.holderOf(binding);
+      if (!holder) missed(binding);
       return holder?.owner.isAttached && holder.view.isAttached ? holder.owner : null;
     }
     if (feedsTemplateController(binding)) return null;
     const owner = owners.ownerOf(binding, rootCtor);
     return owner?.state === ACTIVATED ? owners.componentOf(owner) : null;
+  }
+
+  function missed(binding: object): void {
+    if (misses.has(binding)) return;
+    misses.add(binding);
+    missTimer ??= deps.setTimeout(() => {
+      missTimer = null;
+      if (enabled) v1Owners.index(deps.getV1Roots?.() ?? []);
+    }, 0);
   }
 
   function onUpdate(binding: object): void {
@@ -150,7 +163,10 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
 
   // ownerOf finds an unindexed binding's owner by itself, so added controllers skip the index
   function bindingsToPatch(added?: Controller[]): Iterable<object> {
-    if (v1) return v1Owners.index(deps.getV1Roots?.() ?? []);
+    if (v1) {
+      misses = new WeakSet();
+      return v1Owners.index(deps.getV1Roots?.() ?? []);
+    }
     if (added) return [...bindingHosts(added)].flatMap((c) => (c.bindings ?? []).filter((b: unknown) => b && typeof b === 'object'));
     const roots = deps.getRoots();
     rootCtor = roots[0]?.constructor;

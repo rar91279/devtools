@@ -68,23 +68,25 @@ function fakes() {
     return ids.get(c)!;
   };
   const raf = mock((_fn: () => void) => 1);
+  const timers: Array<() => void> = [];
+  const getV1Roots = mock(() => [app]);
   const hl = createUpdateHighlighter({
     owners: createBindingOwners({ walk: walkControllers }),
     getRoots: () => [],
-    getV1Roots: () => [app],
+    getV1Roots,
     getInstanceId,
     emit: () => {},
     raf,
     cancelRaf: () => {},
     now: () => 0,
-    setTimeout: () => 0,
+    setTimeout: (fn: () => void) => timers.push(fn),
     clearTimeout: () => {},
     rectOf: () => null,
     isV1: () => true,
     stamp: () => 1000,
     unparse: () => undefined,
   });
-  return { w, q, e, r, expr, app, counter, userList, badge, repeat, countBinding, badgeBinding, itemBinding, getInstanceId, raf, hl };
+  return { w, q, e, r, expr, app, counter, userList, badge, repeat, countBinding, badgeBinding, itemBinding, getInstanceId, raf, timers, getV1Roots, hl };
 }
 
 afterEach(() => document.querySelector('au-devtools-updates')?.remove());
@@ -179,6 +181,25 @@ describe('update highlighter on Aurelia 1', () => {
     s.hl.onTreeChanged();
     late.updateTarget(2);
     expect(s.hl.counts()).toEqual({ [s.getInstanceId(s.counter)]: 1 });
+  });
+
+  it('re-indexes once after a burst of misses, so plain repeat rows added without a tree change count', () => {
+    const s = fakes();
+    s.hl.enable(true);
+    const rows = [1, 2, 3].map((i) => new s.r(document.createElement('li'), 'textContent', s.expr(`row ${i}`)));
+    s.repeat.container.viewSlot.children.push(...rows.map((row) => new s.w([row])));
+    const orphan = new s.r(document.createTextNode(''), 'textContent', s.expr('orphan'));
+    s.getV1Roots.mockClear();
+    rows.forEach((row) => row.updateTarget('first'));
+    orphan.updateTarget('first');
+    expect(s.hl.counts()).toEqual({});
+    expect(s.timers.length).toBe(1);
+    s.timers.shift()!();
+    rows.forEach((row) => row.updateTarget('second'));
+    orphan.updateTarget('second');
+    expect(s.hl.counts()).toEqual({ [s.getInstanceId(s.userList)]: 3 });
+    expect(s.getV1Roots).toHaveBeenCalledTimes(1);
+    expect(s.timers.length).toBe(0);
   });
 
   it('does only a flag check while off', () => {
