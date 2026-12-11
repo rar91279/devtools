@@ -64,6 +64,17 @@ test.describe('Resources tab in real DevTools', () => {
     panel.close();
   });
 
+  test('Aurelia 2 production build: user-card is app and if shows only with Framework on', async () => {
+    await openApp(context, PROD_URL, 'p.home-page');
+    const panel = await openResources(port, 'user-card,');
+    expect(await panel.eval<string[]>(LABELS)).toContain('user-card, 2 rendered');
+    expect((await panel.eval<string[]>(LABELS)).some((l) => l.startsWith('if,'))).toBe(false);
+    await panel.eval(`(document.querySelector('#panel-resources .layer-chip[aria-pressed]').click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!${ITEM('if,')}`)).toBe(true);
+    expect(await panel.eval<string[]>(LABELS)).toContain('user-card, 2 rendered');
+    panel.close();
+  });
+
   test('Aurelia 2: Open in Sources on user-card opens the UserCard class', async () => {
     await openApp(context, PROD_URL, 'p.home-page');
     const panel = await openResources(port, 'user-card,');
