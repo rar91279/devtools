@@ -95,7 +95,9 @@ export class SourceLocator {
 
   async findFunction(text: string): Promise<GeneratedPosition | null> {
     const needle = text.slice(0, NEEDLE_LENGTH);
-    for (const script of await this.deps.scripts()) {
+    // The page's HTML last: most code is in script files, and it spares reading the HTML
+    const scripts = await this.deps.scripts();
+    for (const script of [...scripts.filter((entry) => !entry.document), ...scripts.filter((entry) => entry.document)]) {
       const content = await this.text(script.url, script);
       const offset = content?.indexOf(needle) ?? -1;
       if (!content || offset < 0) continue;
@@ -105,13 +107,15 @@ export class SourceLocator {
   }
 
   async locate(url: string, line: number, column: number): Promise<Located> {
-    const page = (await this.deps.scripts()).find((entry) => entry.url === url && entry.document);
-    if (page) {
+    const cached = this.maps.get(url);
+    if (cached) return this.mapPosition(await cached, line, column);
+    const page = (await this.deps.scripts()).find((entry) => entry.url === url);
+    if (page?.document) {
       const block = (await this.blocks(page)).filter((entry) => entry.line < line || (entry.line === line && entry.column <= column)).pop();
       if (!block) return { error: NOT_FOUND };
       return this.mapPosition(await this.blockMap(url, block), line - block.line, line === block.line ? column - block.column : column);
     }
-    return this.mapPosition(await this.mapFor(url), line, column);
+    return this.mapPosition(await this.mapFor(url, page), line, column);
   }
 
   private mapPosition(loaded: LoadedMap | { error: string }, line: number, column: number): Located {
