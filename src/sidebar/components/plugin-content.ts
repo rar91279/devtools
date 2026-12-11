@@ -44,7 +44,7 @@ export class PluginContent {
   get sections(): SectionView[] {
     return (this.result?.content?.sections ?? []).map((section) => ({
       title: section.title,
-      properties: (section.rows ?? []).map((row) => ({ name: row.label, value: row.value, type: typeOf(row.value) })),
+      properties: (section.rows ?? []).map((row) => ({ name: row.label, value: row.value, type: typeOf(row.value), title: row.hint })),
       columns: section.table?.columns ?? [],
       cells: (section.table?.rows ?? []).map((row) => row.map((cell) => formatValue(cell))),
     }));

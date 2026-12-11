@@ -49,6 +49,16 @@ describe('plugin-content', () => {
     await tearDown();
   });
 
+  it('shows a row hint as the hover text and none without a hint', async () => {
+    const { appHost, tearDown } = await render({
+      ...base,
+      content: { sections: [{ title: 'Totals', rows: [{ label: 'Total', value: 3, hint: 'Items in the cart' }, { label: 'Plain', value: 1 }] }] },
+    });
+    const values = [...appHost.querySelectorAll('.property-value')].map((el) => el.getAttribute('title'));
+    expect(values).toEqual(['3\nItems in the cart', '1']);
+    await tearDown();
+  });
+
   it('keeps markup as text', async () => {
     const { appHost, tearDown } = await render({ ...base, content: { sections: [{ title: 'T', table: { columns: ['V'], rows: [['<b>x</b>']] } }] } });
     expect(appHost.querySelector('b')).toBeNull();
