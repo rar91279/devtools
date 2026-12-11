@@ -1868,11 +1868,21 @@ Built in, on apps that register the plugin (Aurelia 2 package, Aurelia 1
 package in brackets):
 
 - **i18n** (`@aurelia/i18n`; `aurelia-i18n`): Current locale, Available locales, Fallback and
-  Namespaces, and **Change locale** with a list of the locales.
+  Namespaces, **Change locale** with a list of the locales, and **Watch missing
+  keys**. While the watch runs (the button then says **Stop watching**), each
+  key the app translates that is missing in the current locale and its
+  fallback is listed once in the "Missing keys" table (Key, Namespace,
+  Locale), up to 200, then "and N more". Press Refresh to see new ones. Stop,
+  a reload and closing DevTools end the watch and leave the app's `tr` as it
+  was.
 - **Dialogs** (`@aurelia/dialog`; `aurelia-dialog`): the "Open dialogs" table
   with Component, Modal, Lock and Order, or "No open dialogs" (also before the
   app opens its first dialog). On Aurelia 1 the table has Component, Lock and
   Order, and the panel appears once the app has created its `DialogService`.
+  While a dialog is open, **Close dialog** closes the dialog picked in its list
+  (`<order>. <Component>`, the topmost first) the way its own cancel button
+  would, so the app's cancel code runs. A dialog that closed meanwhile says
+  "That dialog is already closed".
 - **Validation** (`@aurelia/validation-html`; `aurelia-validation`): an inspector section for a
   component whose view-model holds a validation controller, with Errors, one
   row per error (`name: Name is required.`), Objects and **Validate now**.
@@ -1908,7 +1918,8 @@ window.addEventListener('aurelia-devtools-ready', register);
 - Content is `{ summary?, sections: [{ title, rows?: [{ label, value, hint? }],
   table?: { columns, rows } }], actions?: [{ id, label, choices?, value? }] }`.
   An action with `choices` shows a list next to its button; the choice is
-  passed to `onAction` as `value`.
+  passed to `onAction` as `value`. A row's `hint` shows when you hover its
+  value.
 - Values are copied like other inspector values and shown as text. Limits per
   pull: 20 sections, 200 rows or table rows per section and 64 KB per plugin.
 - `aurelia-devtools-plugin-unregister` with `{ id }` removes the plugin.

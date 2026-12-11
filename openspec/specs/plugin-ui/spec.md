@@ -106,3 +106,10 @@ When the shown component's properties change, the inspector SHALL pull its expan
 #### Scenario: Validation follows typing [e2e]
 - **WHEN** on the v2 fixture's forms page the user expands "Validation", runs Validate now with an empty name and then types a name
 - **THEN** the section's Errors row changes without collapsing the section
+
+### Requirement: Plugin row hints
+A plugin row with a `hint` SHALL show the hint as the row's hover text in the Plugins tab and in plugin inspector sections. A row without a hint SHALL show no hover text.
+
+#### Scenario: Hinted row [unit]
+- **WHEN** a plugin section has the row `{ label: 'Total', value: 3, hint: 'Items in the cart' }`
+- **THEN** the row's property carries the title "Items in the cart"

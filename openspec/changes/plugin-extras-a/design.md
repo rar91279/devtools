@@ -19,6 +19,26 @@ HEAD `10409a92` (names binding). Contracts: the plugin API (`docs/team/architect
 
 **D4 Recorded defaults (user 2026-12-11).** Missing keys come from a watch the user starts, restored on Stop and when DevTools closes; editing plugin values and Timeline layers are not built.
 
+## Changes while building
+
+- D2: the picked choice is looked up in the current choice list, so a dialog whose order moved because another one closed also answers "That dialog is already closed" instead of closing a different dialog. `cancel()` is not awaited; a rejected cancel (`rejectOnCancel`) reaches the app's own `open()` promise.
+- D3: the "and N more" row is a second, untitled section under the table, so it shows below the table rather than above it. The fixtures translate a `title` key their resources lack (`forms.nameHint` on the v2 Forms page, `demo.nameHint` on the v1 plugin demo) and keep their i18n service on `window.__fixtureI18n` for the page-side restore checks.
+
+## Measurements
+
+Median of 7, starting build (`039da552`) and this change interleaved, two runs each (`HOOK_MEASURE=1`, `HOOK_FILE`):
+
+| | Starting build | This change |
+| --- | --- | --- |
+| `hook.js` | 232 991 bytes | 234 361 bytes (+1 370) |
+| Install time v2 / v1 | 20.2-21.6 / 20.4-20.5 ms | 20.1-20.3 / 20.4-21.0 ms |
+| Page heap v2 / v1 | 4.87 / 4.35 MB | 4.87 / 4.35 MB |
+| Pre-hook | 3753 bytes | 3753 bytes |
+
+Recording cost, 500 counter clicks (the measure runs the extension's own `dist` hook, so both runs are this change; the watch adds no listener and no patch while off): v2 idle 2.9-4.8 ms, Timeline 8.8-9.3 ms; v1 idle 2.9-3.3 ms, Timeline 6.3-6.5 ms, within run noise of earlier rounds.
+
+`tr` cost, 1 000 calls of a present key, median of 7 (`measure tr cost` in `hook-size.spec.ts`): v2 1.4-1.5 ms with the watch off, 2.1-2.3 ms on; v1 2.7-2.9 ms off, 4.2-4.3 ms on. About 1 µs per call while watching (one `i18next.exists`), nothing while off.
+
 ## Risks / Trade-offs
 
 - [Close dialog runs app code] That is its point; errors reach the Plugins tab's action error line.
