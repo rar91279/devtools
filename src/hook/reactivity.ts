@@ -62,7 +62,7 @@ export const modeName = (mode: unknown, version: 1 | 2): BindingModeName | null 
 const versionOf = (controller: Obj): 1 | 2 => (controller.behavior && !controller.definition ? 1 : 2);
 const nameOf = (controller: Obj): string => controller.definition?.name ?? controller.behavior?.elementName ?? controller.behavior?.attributeName ?? '?';
 const bindingsOf = (controller: Obj): Obj[] => (versionOf(controller) === 1 ? controller.view?.bindings : controller.bindings) ?? [];
-const bindablesOf = (controller: Obj): string[] =>
+export const bindablesOf = (controller: Obj): string[] =>
   versionOf(controller) === 1 ? (controller.behavior.properties ?? []).map((p: Obj) => p.name) : Object.keys(controller.definition?.bindables ?? {});
 const kindOf = (node: Obj): string | undefined => node.$kind ?? node.kind ?? node.type ?? node.constructor?.name;
 const kebab = (name: string) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);

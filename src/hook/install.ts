@@ -26,6 +26,7 @@ import { createResources } from './resources';
 import { createStoreInspector, timelineBufferSize } from './store';
 import { createPageLog } from './page-console';
 import { createConsoleRefs, isCspBlock } from './console-refs';
+import { createConsoleFormatter } from './console-formatter';
 import { createPropertyWatch } from './property-watch';
 import { createBindingOwners } from './binding-owners';
 import { createUpdateHighlighter } from './updates';
@@ -353,6 +354,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   });
   const extractControllerInfo = (controller) => (controller ? readRoot(getInstanceId(controller), () => readControllerInfo(controller)) : null);
   const { attachPropertyWatchers, detachPropertyWatchers } = createPropertyWatchers({ emitDevtoolsEvent, findControllerByKey });
+  createConsoleFormatter({ win: window, idOf: (value) => viewModelToInstanceId.get(value as object), controllerOf: getControllerByInstanceId }).install();
   const consoleRefs = createConsoleRefs({
     win: window,
     getController: getControllerByInstanceId,

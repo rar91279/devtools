@@ -404,6 +404,22 @@ describe('leak check second trip', () => {
     hooks.cancelLeakCheck();
   });
 
+  it('formats a listed view-model in the Console and not a removed one during the second trip', () => {
+    delete (window as any).devtoolsFormatters;
+    const { hooks, removed, live } = app();
+    const entry = (window as any).devtoolsFormatters.at(-1);
+    expect(JSON.stringify(entry.header(live.viewModel))).toContain('<user-list>');
+    hooks.startLeakCheck();
+    removed.deactivate();
+    hooks.nextLeakCheck();
+    removed.activate();
+    reads = [];
+    expect(entry.header(removed.viewModel)).toBeNull();
+    expect(reads.includes(removed)).toBe(false);
+    hooks.cancelLeakCheck();
+    delete (window as any).devtoolsFormatters;
+  });
+
   it('inspectAurelia with a view-model does not read a removed component', () => {
     const { hooks, removed } = app();
     hooks.startLeakCheck();
