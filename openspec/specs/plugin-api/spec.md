@@ -119,7 +119,7 @@ On both versions, while at least one dialog is open, the Dialogs panel SHALL off
 - **THEN** the panel offers no "Close dialog" action
 
 ### Requirement: Watch missing translation keys
-On both versions the i18n panel SHALL offer "Watch missing keys" and, while watching, "Stop watching". While watching, each `tr` call whose key is missing in the current locale and its fallback SHALL be recorded once with key, namespace and locale, at most 200, then "and N more", and the panel SHALL show them in a "Missing keys" table. Stop, a page reload and DevTools closing SHALL leave the service's `tr` exactly as before the watch.
+On both versions the i18n panel SHALL offer "Watch missing keys" and, while watching, "Stop watching". While watching, each `tr` call whose key is missing in the current locale and its fallback SHALL be recorded once with key, namespace and locale, at most 200, then "and N more" (remembering at most 1000 more keys, then "and at least 1000 more"), and the panel SHALL show them in a "Missing keys" table. One watch SHALL run per page: the panel of another app on the page SHALL offer "Watch missing keys", and pressing it SHALL stop the first watch. Stop, a page reload and DevTools closing SHALL leave the service's `tr` exactly as before the watch.
 
 #### Scenario: Missing key shown [e2e]
 - **WHEN** the user starts the watch and the page translates a key its resources lack, on the v2 `?plugins` page and on the v1 fixture

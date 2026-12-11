@@ -1872,7 +1872,9 @@ package in brackets):
   keys**. While the watch runs (the button then says **Stop watching**), each
   key the app translates that is missing in the current locale and its
   fallback is listed once in the "Missing keys" table (Key, Namespace,
-  Locale), up to 200, then "and N more". Press Refresh to see new ones. Stop,
+  Locale), up to 200, then "and N more" ("and at least 1000 more" past
+  that). One watch runs per page: watching the i18n of another app on the
+  page stops the first watch. Press Refresh to see new ones. Stop,
   a reload and closing DevTools end the watch and leave the app's `tr` as it
   was.
 - **Dialogs** (`@aurelia/dialog`; `aurelia-dialog`): the "Open dialogs" table
