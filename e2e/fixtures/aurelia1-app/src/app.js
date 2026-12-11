@@ -45,6 +45,8 @@ export class App {
     this.pluginOffHref = pluginHref(false);
     // ?values shows value-zoo with typed arrays, a buffer, a WeakMap, a Promise and a Temporal date when the browser has one
     this.values = new URLSearchParams(location.search).has('values');
+    // ?flow shows flow-card, which reads its user only inside an if on open
+    this.flow = new URLSearchParams(location.search).has('flow');
     // ?profile shows Show profile card: profile-card sets its 1000 rows in its bind hook
     this.profile = new URLSearchParams(location.search).has('profile');
     this.profileCardOn = false;

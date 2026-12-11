@@ -32,6 +32,7 @@ export function configure(aurelia) {
       PLATFORM.moduleName('components/di-modes'),
       PLATFORM.moduleName('components/value-zoo'),
       PLATFORM.moduleName('components/profile-card'),
+      PLATFORM.moduleName('components/flow-card'),
       PLATFORM.moduleName('components/many-items'),
       PLATFORM.moduleName('components/many-item'),
       PLATFORM.moduleName('components/last-item'),

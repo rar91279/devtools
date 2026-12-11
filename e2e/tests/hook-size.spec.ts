@@ -5,9 +5,9 @@ import { test, expect } from '../helpers/extension-fixture';
 import { waitForAureliaDetection } from '../helpers/extension-utils';
 import { launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
-// HOOK_MEASURE=1 prints hook.js bytes, install time, page heap, recording cost and Reload and profile time on both fixtures.
+// HOOK_MEASURE=1 prints hook.js bytes, install time, page heap, Data flow time, recording cost and Reload and profile time on both fixtures; HOOK_FILE measures another hook.js build.
 
-const HOOK_PATH = path.join(__dirname, '..', '..', 'dist', 'build', 'hook.js');
+const HOOK_PATH = process.env.HOOK_FILE ?? path.join(__dirname, '..', '..', 'dist', 'build', 'hook.js');
 const HOOK_BYTE_BAR = 249800;
 
 const FIXTURES = [
@@ -87,6 +87,34 @@ test.describe('Built page hook', () => {
       await page.close();
     }
   });
+});
+
+test('measure Data flow on 1000 components', async ({ context }) => {
+  test.skip(!process.env.HOOK_MEASURE, 'measurement only');
+  test.setTimeout(300000);
+  const source = fs.readFileSync(HOOK_PATH, 'utf8');
+  for (const fixture of FIXTURES) {
+    const page = await context.newPage();
+    await page.goto(`${fixture.url}?many=1000`);
+    await waitForAureliaDetection(page, fixture.version);
+    await expect(page.locator('last-item')).toBeAttached();
+    const runs = await page.evaluate((src) => {
+      (0, eval)(src);
+      const hook = (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+      const flatten = (nodes: any[]): any[] => nodes.flatMap((n) => [n, ...flatten(n.children)]);
+      const nodes = flatten(hook.getComponentTreeV2().apps);
+      return Object.fromEntries(['app', 'many-items'].map((name) => {
+        const id = nodes.find((n) => n.name === name).componentId;
+        return [name, Array.from({ length: 7 }, () => {
+          const start = performance.now();
+          hook.getDataFlow(id);
+          return performance.now() - start;
+        })];
+      }));
+    }, source);
+    for (const [name, times] of Object.entries(runs)) console.log(`${fixture.name} many=1000 Data flow ${name} median ${median(times).toFixed(2)} ms ${round(times)}`);
+    await page.close();
+  }
 });
 
 test.describe('Built page hook in real DevTools', () => {

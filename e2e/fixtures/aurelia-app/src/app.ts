@@ -58,6 +58,8 @@ export class App {
   readonly scopes = new URLSearchParams(location.search).has('scopes');
   // ?values shows value-zoo with typed arrays, a buffer, a WeakMap, a Promise and a Temporal date when the browser has one
   readonly values = new URLSearchParams(location.search).has('values');
+  // ?flow shows flow-card, which reads its user only inside an if on open
+  readonly flow = new URLSearchParams(location.search).has('flow');
   // ?slots projects a user-card into frame-box's au-slot, so the inspector says it is declared in app
   readonly slots = new URLSearchParams(location.search).has('slots');
   // ?profile shows Show profile card: profile-card sets its 1000 rows in its binding hook

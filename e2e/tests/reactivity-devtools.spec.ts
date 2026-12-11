@@ -80,6 +80,20 @@ test.describe('Reactivity section in real DevTools', () => {
     panel.close();
   });
 
+  for (const [fixture, url] of [['Aurelia 2', PROD_URL], ['Aurelia 1', V1_URL]]) test(`flow-card's user goes to the if on open and one step in to the text on ${fixture}`, async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(`${url}?flow`);
+    await expect(app.locator('flow-card p')).toBeVisible();
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await openCounterReactivity(panel, 'flow-card');
+    await expect.poll(() => panel.eval<boolean>(`!!${ROW('user')}?.querySelector('.flow-to .flow-hop')`), { timeout: 10000 }).toBe(true);
+    expect(await panel.eval<string[][]>(`[...${ROW('user')}.querySelectorAll('.flow-to .flow-hop')].map((d) => [d.style.getPropertyValue('--depth'), d.textContent.replace(/\\s+/g, ' ').trim()])`)).toEqual([
+      ['0', 'if · open toView'],
+      ['1', 'p · text toView'],
+    ]);
+    panel.close();
+  });
+
   test('a burst of property changes on the page reloads the expanded section once', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(PROD_URL);
