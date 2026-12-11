@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
-// Opt-in (SOAK=1, bun run e2e:soak): ten minutes on a page that publishes, dispatches and updates every 50 ms.
+// Opt-in (SOAK=1, bun run e2e:soak): ten minutes on each fixture's page that publishes, dispatches and updates every 50 ms.
 // Run once at each round's QA. The caps mirror src/hook/profiler.ts, src/hook/interactions.ts and src/panel/tabs/messaging-tab.ts.
 
 const MINUTES = Number(process.env.SOAK_MINUTES ?? 10);
@@ -10,6 +10,10 @@ const MAX_ACTIVITIES = 500;
 const MAX_SPANS = 20000;
 const MAX_INTERACTIONS = 100;
 const MAX_MEASURES = 1000;
+const FIXTURES = [
+  { name: 'Aurelia 2', url: 'http://localhost:4173' },
+  { name: 'Aurelia 1', url: 'http://localhost:4175' },
+];
 const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
 
 interface Reading {
@@ -92,11 +96,11 @@ test.describe('Soak check in real DevTools', () => {
   test.skip(!process.env.SOAK, 'opt-in: SOAK=1 (bun run e2e:soak)');
   test.setTimeout(MINUTES * 60_000 + 120_000);
 
-  test('stays within the caps and answers a refresh every minute', async () => {
+  for (const fixture of FIXTURES) test(`${fixture.name}: stays within the caps and answers a refresh every minute`, async () => {
     const { context, port } = await launchWithDevTools();
     try {
       const app = context.pages()[0] ?? (await context.newPage());
-      await app.goto('http://localhost:4173/?soak');
+      await app.goto(`${fixture.url}/?soak`);
       await expect(app.locator('counter').first()).toBeVisible();
 
       const panel = await showPanel(port, 'Aurelia', '/panel.html');
@@ -123,7 +127,7 @@ test.describe('Soak check in real DevTools', () => {
         const panelHeap = await heapAfterGc(async (method) => (await panel.send(method)).result);
         const reading: Reading = { minute, ...answered, ...shown, ...(await hook(app)), pageHeap, panelHeap };
         readings.push(reading);
-        console.log(`soak ${JSON.stringify(reading)}`);
+        console.log(`soak ${fixture.name} ${JSON.stringify(reading)}`);
         lowest.pageHeap = lower(lowest.pageHeap, reading.pageHeap);
         lowest.panelHeap = lower(lowest.panelHeap, reading.panelHeap);
         check(reading, lowest);
@@ -132,7 +136,7 @@ test.describe('Soak check in real DevTools', () => {
       await panel.eval(`(${VM}.activeTab = 'profiler', document.querySelector('#panel-profiler .record-btn.recording')?.click(), true)`);
       await expect.poll(() => panel.eval<boolean>(`!!${VM}.profilerTab.profile`), { timeout: 15000 }).toBe(true);
       const interactions = await panel.eval<number>(`${VM}.profilerTab.profile.interactions?.length ?? 0`);
-      console.log(`soak interactions ${interactions}`);
+      console.log(`soak ${fixture.name} interactions ${interactions}`);
       expect(interactions, 'interactions').toBeLessThanOrEqual(MAX_INTERACTIONS);
       panel.close();
     } finally {

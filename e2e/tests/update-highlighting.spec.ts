@@ -157,6 +157,23 @@ async function openFixture(context: BrowserContext, fixture: (typeof FIXTURES)[n
   return app;
 }
 
+test('Aurelia 1: a plain repeat row added while tracking counts its updates on the component around it', async ({ context }) => {
+  const app = await context.newPage();
+  await app.goto('http://localhost:4175/?stress');
+  await waitForAureliaDetection(app, 1);
+  await injectHook(app);
+  await expect(app.locator('last-item')).toBeAttached();
+  expect(await hook(app, 'enableUpdateHighlight', true)).toMatchObject({ enabled: true });
+  await clickInPage(app, '.add-plain-row-btn');
+  await clickInPage(app, '.add-plain-row-btn');
+  await expect(app.locator('.plain-rows li')).toHaveCount(2);
+  const appId = (await hook(app, 'getComponentTreeV2') as any).apps[0].componentId;
+  const before = ((await hook(app, 'getUpdateCounts')) as Record<string, number>)[appId] ?? 0;
+  await clickInPage(app, '.rename-plain-rows-btn');
+  await expect.poll(async () => ((await hook(app, 'getUpdateCounts')) as Record<string, number>)[appId] ?? 0).toBe(before + 2);
+  await app.close();
+});
+
 test.describe('Update rate outline', () => {
   for (const fixture of FIXTURES) {
     test(`12 quick counter clicks make the counter flash hotter on ${fixture.name}`, async ({ context }) => {

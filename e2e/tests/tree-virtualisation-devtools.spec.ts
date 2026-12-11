@@ -24,19 +24,54 @@ async function toggle(panel: Cdp, label: string) {
   await panel.eval(`(document.querySelector('button[aria-label="Settings"]').click(), true)`);
 }
 
+async function expectSmallDom(panel: Cdp) {
+  const shape = await panel.eval<{ rendered: number; visible: number; height: number; row: number }>(`(() => {
+    const tree = ${TREE};
+    return { rendered: ${ROWS}.length, visible: tree.visibleRows.length, height: document.querySelector('#component-tree .tree-body').scrollHeight, row: tree.rowHeight };
+  })()`);
+  expect(shape.visible).toBeGreaterThan(2000);
+  expect(shape.rendered).toBeLessThanOrEqual(120);
+  expect(Math.abs(shape.height - shape.visible * shape.row)).toBeLessThanOrEqual(8);
+
+  const paint = await panel.eval<number>(`(async () => {
+    const tab = ${TAB};
+    const fetch = tab.debugHost.getComponentTreeV2.bind(tab.debugHost);
+    let received = 0;
+    tab.debugHost.getComponentTreeV2 = async (...args) => { const snapshot = await fetch(...args); received = performance.now(); return snapshot; };
+    await tab.loadComponentTree();
+    await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
+    return performance.now() - received;
+  })()`);
+  expect(paint).toBeLessThanOrEqual(300);
+}
+
+async function openMany(url: string) {
+  const { context, port } = await launchWithDevTools();
+  const app = context.pages()[0] ?? (await context.newPage());
+  await app.goto(`${url}/?many=1000`);
+  await expect(app.locator('last-item')).toBeAttached();
+  const panel = await showPanel(port, 'Aurelia', '/panel.html');
+  await expect.poll(() => panel.eval<number>(`${TAB}?.componentTreeCount ?? 0`), { timeout: 15000 }).toBeGreaterThan(1000);
+  return { context, app, panel };
+}
+
+test('Aurelia 1: a page with 1,000 components keeps the DOM small and paints a refreshed snapshot quickly', async () => {
+  const { context, panel } = await openMany('http://localhost:4175');
+  try {
+    await expectSmallDom(panel);
+  } finally {
+    panel.close();
+    await context.close();
+  }
+});
+
 test.describe('Large component tree in real DevTools', () => {
   let context: BrowserContext;
-  let port: string;
   let app: Page;
   let panel: Cdp;
 
   test.beforeEach(async () => {
-    ({ context, port } = await launchWithDevTools());
-    app = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4173/?many=1000');
-    await expect(app.locator('last-item')).toBeAttached();
-    panel = await showPanel(port, 'Aurelia', '/panel.html');
-    await expect.poll(() => panel.eval<number>(`${TAB}?.componentTreeCount ?? 0`), { timeout: 15000 }).toBeGreaterThan(1000);
+    ({ context, app, panel } = await openMany('http://localhost:4173'));
   });
 
   test.afterEach(async () => {
@@ -45,24 +80,7 @@ test.describe('Large component tree in real DevTools', () => {
   });
 
   test('keeps the DOM small, keeps the full scroll height and paints a refreshed snapshot quickly', async () => {
-    const shape = await panel.eval<{ rendered: number; visible: number; height: number; row: number }>(`(() => {
-      const tree = ${TREE};
-      return { rendered: ${ROWS}.length, visible: tree.visibleRows.length, height: document.querySelector('#component-tree .tree-body').scrollHeight, row: tree.rowHeight };
-    })()`);
-    expect(shape.visible).toBeGreaterThan(2000);
-    expect(shape.rendered).toBeLessThanOrEqual(120);
-    expect(Math.abs(shape.height - shape.visible * shape.row)).toBeLessThanOrEqual(8);
-
-    const paint = await panel.eval<number>(`(async () => {
-      const tab = ${TAB};
-      const fetch = tab.debugHost.getComponentTreeV2.bind(tab.debugHost);
-      let received = 0;
-      tab.debugHost.getComponentTreeV2 = async (...args) => { const snapshot = await fetch(...args); received = performance.now(); return snapshot; };
-      await tab.loadComponentTree();
-      await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
-      return performance.now() - received;
-    })()`);
-    expect(paint).toBeLessThanOrEqual(300);
+    await expectSmallDom(panel);
   });
 
   test('End, Find component and the picker reach far rows, and the tree body hands the tab stop back', async () => {

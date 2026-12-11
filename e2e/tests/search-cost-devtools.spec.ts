@@ -27,6 +27,11 @@ async function series(panel: Cdp, count: number): Promise<number[]> {
   return times;
 }
 
+const FIXTURES = [
+  { name: 'Aurelia 2', url: 'http://localhost:4173' },
+  { name: 'Aurelia 1', url: 'http://localhost:4175' },
+];
+
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 
 async function heapCounts(panel: Cdp): Promise<Map<string, number>> {
@@ -52,7 +57,7 @@ async function heapUsed(panel: Cdp): Promise<number> {
   return (await panel.send('Runtime.getHeapUsage')).result.usedSize;
 }
 
-test.describe('Components search cost in real DevTools', () => {
+for (const fixture of FIXTURES) test.describe(`${fixture.name}: Components search cost in real DevTools`, () => {
   let context: BrowserContext;
   let port: string;
   let app: Page;
@@ -61,7 +66,7 @@ test.describe('Components search cost in real DevTools', () => {
   test.beforeEach(async () => {
     ({ context, port } = await launchWithDevTools());
     app = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4173/?many=1000');
+    await app.goto(`${fixture.url}/?many=1000`);
     await expect(app.locator('last-item')).toBeAttached();
     panel = await showPanel(port, 'Aurelia', '/panel.html');
     await expect.poll(() => panel.eval<number>(`${TAB}?.componentTreeCount ?? 0`), { timeout: 15000 }).toBeGreaterThan(1000);

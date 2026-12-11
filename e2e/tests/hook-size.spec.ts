@@ -61,29 +61,31 @@ test.describe('Built page hook', () => {
     test.skip(!process.env.HOOK_MEASURE, 'measurement only');
     test.setTimeout(300000);
     const source = fs.readFileSync(HOOK_PATH, 'utf8');
-    const page = await context.newPage();
-    await page.goto('http://localhost:4173/?many=1000');
-    await waitForAureliaDetection(page, 2);
-    await expect(page.locator('last-item')).toBeAttached();
-    const { tree, inspect, header } = await page.evaluate((src) => {
-      (0, eval)(src);
-      const hook = (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
-      const time = (fn: () => void) => {
-        const start = performance.now();
-        fn();
-        return performance.now() - start;
-      };
-      const tree = Array.from({ length: 7 }, () => time(() => hook.getComponentTreeV2()));
-      // an object without $controller goes through findByViewModel, which walked every id before the view-model map
-      const inspect = Array.from({ length: 7 }, () => time(() => { for (let n = 0; n < 100; n++) (window as any).inspectAurelia({}); }));
-      const entry = ((window as any).devtoolsFormatters ?? []).find((f: any) => f.__auDevtoolsFormatter);
-      const objects = Array.from({ length: 100000 }, (_, n) => ({ n }));
-      const header = entry ? Array.from({ length: 7 }, () => time(() => objects.forEach((o) => entry.header(o)))) : [];
-      return { tree, inspect, header };
-    }, source);
-    console.log(`many=1000 tree read median ${median(tree).toFixed(2)} ms ${round(tree)}, 100 x inspectAurelia({}) median ${median(inspect).toFixed(2)} ms ${round(inspect)}`);
-    if (header.length) console.log(`formatter header on 100000 plain objects median ${median(header).toFixed(2)} ms ${round(header)}`);
-    await page.close();
+    for (const fixture of FIXTURES) {
+      const page = await context.newPage();
+      await page.goto(`${fixture.url}?many=1000`);
+      await waitForAureliaDetection(page, fixture.version);
+      await expect(page.locator('last-item')).toBeAttached();
+      const { tree, inspect, header } = await page.evaluate((src) => {
+        (0, eval)(src);
+        const hook = (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+        const time = (fn: () => void) => {
+          const start = performance.now();
+          fn();
+          return performance.now() - start;
+        };
+        const tree = Array.from({ length: 7 }, () => time(() => hook.getComponentTreeV2()));
+        // an object without $controller goes through findByViewModel, which walked every id before the view-model map
+        const inspect = Array.from({ length: 7 }, () => time(() => { for (let n = 0; n < 100; n++) (window as any).inspectAurelia({}); }));
+        const entry = ((window as any).devtoolsFormatters ?? []).find((f: any) => f.__auDevtoolsFormatter);
+        const objects = Array.from({ length: 100000 }, (_, n) => ({ n }));
+        const header = entry ? Array.from({ length: 7 }, () => time(() => objects.forEach((o) => entry.header(o)))) : [];
+        return { tree, inspect, header };
+      }, source);
+      console.log(`${fixture.name} many=1000 tree read median ${median(tree).toFixed(2)} ms ${round(tree)}, 100 x inspectAurelia({}) median ${median(inspect).toFixed(2)} ms ${round(inspect)}`);
+      if (header.length) console.log(`formatter header on 100000 plain objects median ${median(header).toFixed(2)} ms ${round(header)}`);
+      await page.close();
+    }
   });
 });
 

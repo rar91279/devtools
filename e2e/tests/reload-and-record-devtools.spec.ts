@@ -151,6 +151,25 @@ test.describe('Reload and record in real DevTools', () => {
     panel.close();
   });
 
+  test('Aurelia 1: Reload and profile shows the start page router hook', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(`${V1_URL}?starthook`);
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+    await showTab(panel, 'Profiler');
+    await panel.eval(`(document.querySelector('#panel-profiler button[aria-label="Reload and profile"]').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler [role=status]').textContent`), { timeout: 15000 }).toMatch(/Recording… \d+ s, [1-9]\d* activit/);
+    await app.waitForTimeout(300);
+    await panel.eval(`(document.querySelector('#panel-profiler .record-btn').click(), true)`);
+    const first = `document.querySelector('#panel-profiler [role=listbox][aria-label="Activities"] [role=option]')`;
+    await expect.poll(() => panel.eval<string | null>(`${first}?.getAttribute('aria-label') ?? null`), { timeout: 10000 }).toBeTruthy();
+    await panel.eval(`(${first}.click(), true)`);
+    const rows = () => panel.eval<string[]>(`[...document.querySelectorAll('#panel-profiler [role=tree] [role=treeitem]')].map((r) => r.getAttribute('aria-label'))`);
+    await expect.poll(async () => (await rows()).join('\n')).toMatch(/^app activate, /m);
+    expect((await rows()).join('\n')).toMatch(/^canActivate\(\), /m);
+    panel.close();
+  });
+
   test('Aurelia 1: records the initial route without pressing Record', async () => {
     const panel = await openTimeline(V1_URL);
     await reloadButton(panel);
