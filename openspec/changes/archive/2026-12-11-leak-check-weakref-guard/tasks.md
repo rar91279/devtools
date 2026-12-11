@@ -26,5 +26,5 @@ TDD: write the failing test or the baseline measurement first in each group. Run
 - [x] 5.1 Guide Memory, Check for leaks (one sentence); Antora `memory.adoc` the same.
 - [x] 5.2 Re-measure 1.1; numbers here and in `design.md`.
 - [x] 5.3 `openspec validate leak-check-weakref-guard --strict`.
-- [ ] 5.4 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 5.4 Senior Engineer code-quality review; fix should-fix findings. Ticked at archive: the review ran as the round 32 workflow step after the item. The false leak report the round 32 QA saw under full-suite load goes to round-32-leftovers (a).
 - [x] 5.5 `bun run build` so `dist/` is current.
