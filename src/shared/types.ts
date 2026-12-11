@@ -56,7 +56,18 @@ export interface IControllerInfo {
   declaredIn?: { componentId: string; name: string };
   /** The tag the template wrote when it is not `name` */
   tag?: string;
+  /** An if, switch or promise template controller: its branches and the one forced, if any */
+  force?: ForceInfo;
 }
+
+export interface ForceInfo {
+  kind: 'if' | 'switch' | 'promise';
+  choices: string[];
+  /** Index into choices while forced */
+  forced: number | null;
+}
+
+export type ForceResult = { ok: true; force: ForceInfo } | HookCallError;
 
 export type AureliaInfo = {
   customElementInfo: IControllerInfo | null;
@@ -617,6 +628,8 @@ export interface ComponentNode {
   inactive?: true | 'else';
   /** The tag the template wrote when it is not `name` (Aurelia 1 require as, Aurelia 2 aliases) */
   tag?: string;
+  /** Its branch is forced from the inspector */
+  forced?: true;
 }
 
 export interface ComponentTreeSnapshot { version: 1 | 2; apps: ComponentNode[]; generatedAt: number }

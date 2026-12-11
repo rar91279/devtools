@@ -295,6 +295,14 @@ export function inactiveIds(nodes: ComponentNode[], out = new Set<string>()): Se
   return out;
 }
 
+export function markForced(nodes: ComponentNode[], forced: Set<string>): void {
+  if (!forced.size) return;
+  for (const node of nodes) {
+    if (forced.has(node.componentId)) node.forced = true;
+    markForced(node.children, forced);
+  }
+}
+
 export function adaptV1Tree(roots: AureliaComponentTreeNode[], fallbackId: (node: AureliaComponentTreeNode) => string): ComponentTreeSnapshot {
   const convert = (node: AureliaComponentTreeNode, appIndex: number): ComponentNode => {
     const info = node.customElementInfo ?? node.customAttributesInfo[0];

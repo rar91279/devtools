@@ -7,10 +7,11 @@ import { createPlugins } from './plugins';
 import { builtInPlugins } from './plugins/builtins';
 import { componentName, isEventAggregator, v1Roots, v1TemplateController, v1ViewHolding } from './v1';
 import { getAppRecords, getApps } from './apps';
-import { adaptV1Tree, buildTree, buildV1Tree, collectIds, createTreeObserver, inactiveIds, innermostViewHolding, walkControllers } from './tree';
+import { adaptV1Tree, buildTree, buildV1Tree, collectIds, createTreeObserver, inactiveIds, innermostViewHolding, markForced, walkControllers } from './tree';
 import { createTimeline, timelineClock } from './timeline';
 import { createErrorLog } from './errors';
-import { buildDataFlow, hostOf, memberSource, modeName, v1ControllerOf, watchSource, type DataFlowDeps } from './reactivity';
+import { buildDataFlow, hostOf, memberSource, modeName, parentBinding, v1ControllerOf, watchSource, type DataFlowDeps } from './reactivity';
+import { createForceBranches } from './force-branches';
 import { createPerformanceTrack } from './performance-track';
 import { RECORD_ON_START_KEY, type ContentToPageMessage, type ExpandedValue, type PropertySnapshot, type HookBatchMessage, type MessagingGroup, type RecordOnStart, type RouteSourceTarget, type ScopeChainTarget } from '../shared/types';
 import { trapFirstController, trapV1Aurelia } from './startup';
@@ -352,7 +353,23 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     setValueOnDebugInfo,
     v1Refs,
   });
-  const extractControllerInfo = (controller) => (controller ? readRoot(getInstanceId(controller), () => readControllerInfo(controller)) : null);
+  const forceBranches = createForceBranches({
+    getController: getControllerByInstanceId,
+    getStoredController,
+    bindingOf: (controller, key) => parentBinding(controller, key, dataFlowDeps)?.binding ?? null,
+    preview: previewValue,
+  });
+  // A forced branch whose views do not change brings no tree change, so the badge would wait for the next one
+  const forceChanged = <T,>(result: T): T => {
+    stream.emit('tree-changed', { added: [], removed: [] });
+    return result;
+  };
+  const extractControllerInfo = (controller) => {
+    const info = controller ? readRoot(getInstanceId(controller), () => readControllerInfo(controller)) : null;
+    const force = info && forceBranches.info(controller);
+    if (force) info.force = force;
+    return info;
+  };
   const { attachPropertyWatchers, detachPropertyWatchers } = createPropertyWatchers({ emitDevtoolsEvent, findControllerByKey });
   createConsoleFormatter({ win: window, idOf: (value) => viewModelToInstanceId.get(value as object), controllerOf: getControllerByInstanceId }).install();
   const consoleRefs = createConsoleRefs({
@@ -455,6 +472,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     origins.set(false);
     profiler.drop();
     leakCheck.cancel();
+    forceBranches.restoreAll();
     try {
       messageLog.configure({ recording: false });
     } catch {}
@@ -516,6 +534,8 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     setPropertyById: (componentId: string, name: string, value: unknown) => watcher.setPropertyById(componentId, name, value),
     ...propertyPaths,
     setPropertyWatch: propertyWatch.setPropertyWatch,
+    forceBranch: (componentId: string, choice: number) => forceChanged(forceBranches.force(String(componentId), Number(choice))),
+    restoreBranch: (componentId: string) => forceChanged(forceBranches.restore(String(componentId))),
     highlight: overlay.highlight,
     getValueNode: valueNode,
     highlightValue: (id: number | null) => overlay.highlightElement(id == null ? null : valueNode(id)),
@@ -687,6 +707,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         }
         // Only the Components tab passes the option; other tree reads (Profiler, Timeline, search) keep its ids
         if (options) cachedIds = cached && 'apps' in tree ? inactiveIds(tree.apps) : new Set();
+        if ('apps' in tree) markForced(tree.apps, forceBranches.forcedIds());
         return tree;
       } catch (e) {
         return { error: errorMessage(e) };
