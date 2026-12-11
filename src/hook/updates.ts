@@ -56,7 +56,7 @@ const CSS = `
   .label, .name { background: Canvas; color: CanvasText; }
 }`;
 
-interface Box extends UpdateFlash {
+interface Box extends Omit<UpdateFlash, 'className'> {
   el: HTMLElement;
   expires: number;
   /** Updates since the box appeared; sets the outline strength */
