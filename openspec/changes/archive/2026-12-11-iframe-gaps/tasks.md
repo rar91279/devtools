@@ -28,5 +28,5 @@ TDD: write the failing test or the baseline measurement first in each group. Run
 - [x] 5.1 Guide Apps in iframes and Known limitations (drop the changed-URL and Open in panel lines; keep same-URL and `about:blank`/`srcdoc`); Antora `components.adoc`, `elements-pane.adoc`, `troubleshooting.adoc` the same.
 - [x] 5.2 Re-measure 1.1; `dist/build/prehook.js` byte-identical; numbers here and in `design.md`.
 - [x] 5.3 `openspec validate iframe-gaps --strict`.
-- [ ] 5.4 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 5.4 Senior Engineer code-quality review; fix should-fix findings. Ticked at archive: the review ran as the round 32 workflow step after the item, and the round 32 QA passed this item.
 - [x] 5.5 `bun run build` so `dist/` is current.
