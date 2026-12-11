@@ -586,7 +586,7 @@ ${this.readOnlyTitle}` : value;
       // a refresh can replace the row, and the page's debug value behind it, while the value loads
       const target = (path ? this.rows.find((row) => row.property.name === property.name && samePath(row.path, path))?.property : null) ?? property;
       if (target.debugId !== undefined && target.debugId !== property.debugId) expanded = await this.debugHost.getExpandedValue(target.debugId);
-      if (!expanded) {
+      if (!expanded || (target !== property && (!target.canExpand || target.debugId === undefined))) {
         this.announcer.announce(`Couldn't open ${property.name}: it changed while loading. Click again.`);
         return;
       }

@@ -306,6 +306,21 @@ describe('PropertyList view model', () => {
     expect([now.isExpanded, now.expandedValue === (fresh as any)]).toEqual([true, true]);
   });
 
+  it('toggleExpand does not open a replacement row that can no longer expand', async () => {
+    const old = prop({ name: 'user', type: 'object', canExpand: true, debugId: 5 });
+    list.properties = [old];
+    (debugHost.getExpandedValue as Mock<any>).mockImplementation(async () => {
+      list.properties = [prop({ name: 'user', type: 'string', value: 'Ann' })];
+      return { properties: [prop({ name: 'name', value: 'Bo' })] };
+    });
+    list.toggleExpand(old);
+    for (let i = 0; i < 4; i++) await Promise.resolve();
+    const now = list.properties[0];
+    expect(debugHost.getExpandedValue).toHaveBeenCalledTimes(1);
+    expect([now.isExpanded, now.expandedValue]).toEqual([undefined, undefined]);
+    expect((list as any).announcer.message).toBe("Couldn't open user: it changed while loading. Click again.");
+  });
+
   it('toggleExpand says the value changed when no row is at its path any more', async () => {
     const old = prop({ name: 'user', type: 'object', canExpand: true, debugId: 5 });
     list.properties = [old];
