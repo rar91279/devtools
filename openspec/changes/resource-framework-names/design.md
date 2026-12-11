@@ -18,3 +18,20 @@ HEAD `10409a92` (names binding; `resources.ts` unchanged since `25bbcee5`). `isV
 
 - [A wrong set mislabels a row] The pinned test guards it.
 - [Hook bytes] About 60-100 short strings; `hook.js` bytes before and after in `tasks.md`; `tests/hook-build.spec.ts` stays under its bar.
+
+## Results
+
+Median of 7 (`HOOK_MEASURE=1`, `hook-size.spec.ts`), starting build c54aaaa9 against this change:
+
+| | Starting build | This change |
+| --- | --- | --- |
+| hook.js (file bytes) | 234 535 | 235 759 (+1 224) |
+| Install time, v2 / v1 | 20.1 / 20.6 ms | 20.1 / 20.6 ms |
+| Page heap after install, v2 / v1 | 4.87 / 4.35 MB | 4.88 / 4.35 MB |
+| Pre-hook | 3753 bytes | 3753 bytes |
+
+Built as designed, with these notes:
+
+- The generator finds 46 resources. Router-direct adds `considered-active`, `au-viewport-scope`, `href`, `load` and `au-viewport`, which share names with the router; i18n `t`, `df`, `nf` and `rt` come from const enum members, resolved by their full `Enum.member` name so an object property such as `existingDefs.name` is not taken as a name.
+- Binding commands are not resources in the Resources tab, so they are left out; no source uses a `@customElement`-style decorator for a framework resource, so the decorator forms are not parsed.
+- The unit tests use classes named `e`, `t`, `nl` and `Portal`: a short app class is app, a short class registered as `if` or `sanitize` is framework, and a readable framework class name is framework through `FRAMEWORK_NAMES`.
