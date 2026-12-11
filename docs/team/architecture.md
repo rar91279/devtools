@@ -1340,3 +1340,11 @@ Owner: Architect with the Project Owner. Binding for the changes of roadmap "Nex
 
 - [ ] `src/hook/timeline.ts` holds no Aurelia 1 logic beyond the version check and the `createV1Timeline` call (`grep -n "v1\|V1" src/hook/timeline.ts`).
 - [ ] `grep -rn "shortcut: v1 repeat frames\|shortcut: on Aurelia 1 the chain starts" src` is empty.
+
+## 30. Round 34 decisions: Sources pane (2026-12-12)
+
+- **Third surface.** `sources.html` (`src/sources/`) is a `DevtoolsShell` created by `devtools.ts` with `chrome.devtools.panels.sources.createSidebarPane('Aurelia', …)`. No manifest change or permission. It joins `activeFrames`, `dispatchPanelVisibility` and `syncStreaming` like the Elements pane, as `FrameSurface` `'sources'`. It links `build/sidebar.css` instead of importing the styles, so they stay out of a shared chunk.
+- **Selection hand-over (contracts in `src/shared/types.ts`).** `DevtoolsShell.onElementPicked` dispatches `SELECTION_REPORT_EVENT` (`{ componentId, frameUrl }`, `SelectionReport`) on its own window. The devtools page listens on the panel and Elements pane windows, keeps the last report (cleared when a new document loads) and, on the Sources pane's `onShown`, stores it as `LAST_SELECTION_KEY` on the pane window and dispatches `LAST_SELECTION_EVENT`. No hook change, no new transport.
+- **Reads.** On show, on Refresh and on each `sources.onSelectionChanged` (it fires at each pause), through `SidebarDebugHost.onSourcesSelectionChanged`. The pane never follows the Elements selection (`followsElements = false`).
+- **Paused-frame scope.** While paused, `inspectedWindow.eval` runs in the paused call frame, so every expression of the devtools page and the debug host reaches page state through `globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__` (and `globalThis` for the detection globals), never a bare `window`. Expressions that declare `hook` do so inside their own function. Bare `location` and `performance` remain in the page url, origin and timeOrigin reads; a paused frame with locals of those names would mislead them (not covered, the e2e checks `window`, `document` and `hook`). `$0` reads belong to the Elements pane only.
+- **No editing.** The pane binds the inspector's new `editable` (false), which drops edit and force controls only; `readonly` keeps meaning a detached component.

@@ -5,27 +5,27 @@ TDD: write the failing test or the baseline first in each group. Run the touched
 ## 1. Baseline and selection hand-over
 
 - [ ] 1.1 Baseline: the panel's `?many=1000` selection cost (real DevTools, median of 7 after two warm-ups, three runs) on both fixtures; numbers in `design.md`.
-- [ ] 1.2 Failing unit test for the devtools page: a selection reported by the panel window, then by the Elements pane window; the Sources pane window gets the last one on show (D2).
-- [ ] 1.3 The selection report from both surfaces and the devtools page hand-over.
+- [x] 1.2 Failing unit test for the devtools page: a selection reported by the panel window, then by the Elements pane window; the Sources pane window gets the last one on show (D2).
+- [x] 1.3 The selection report from both surfaces and the devtools page hand-over.
 
 ## 2. Surface
 
-- [ ] 2.1 Failing unit tests for `SourcesApp`: the empty state with no selection; it reads the handed-over id on show; it reads again on `onSelectionChanged`; the inspector is read-only and the note is shown.
-- [ ] 2.2 `sources.html`, `src/sources/main.ts`, `sources-app.ts|html`; `devtools.ts` creates the pane and wires visibility and streaming (D1, D3); `vite.config.mjs` (D6).
-- [ ] 2.3 List every hook expression the compact inspector sends and confirm each goes through the hook global (D5); fix any bare name.
+- [x] 2.1 Failing unit tests for `SourcesApp`: the empty state with no selection; it reads the handed-over id on show; it reads again on `onSelectionChanged`; the inspector is read-only and the note is shown.
+- [x] 2.2 `sources.html`, `src/sources/main.ts`, `sources-app.ts|html`; `devtools.ts` creates the pane and wires visibility and streaming (D1, D3); `vite.config.mjs` (D6).
+- [x] 2.3 List every hook expression the compact inspector sends and confirm each goes through the hook global (D5); fix any bare name.
 
 ## 3. e2e
 
-- [ ] 3.1 e2e on both fixtures: select `user-card` in the panel, open Sources and its Aurelia tab, the pane shows `user-card`; pause with CDP `Debugger.setBreakpointOnFunctionCall` on the counter's `increment` from the test's own page connection (test only), the pane shows the counter value at the pause; Resume. v1 three times.
-- [ ] 3.2 e2e on v2: pause in a function with locals named `window`, `document` and `hook`; the pane still reads.
+- [x] 3.1 e2e on both fixtures: select `user-card` in the panel, open Sources and its Aurelia tab, the pane shows `user-card`; pause with CDP `Debugger.setBreakpointOnFunctionCall` on the counter's `increment` from the test's own page connection (test only), the pane shows the counter value at the pause; Resume. v1 three times.
+- [x] 3.2 e2e on v2: pause in a function with locals named `window`, `document` and `hook`; the pane still reads.
 
 ## 4. Docs
 
-- [ ] 4.1 Guide: a "Sources panel" part under Components; Antora `components.adoc`; one screenshot through `e2e/docs/screenshots.spec.ts`; `CLAUDE.md` names three surfaces.
+- [x] 4.1 Guide: a "Sources panel" part under Components; Antora `components.adoc`; one screenshot through `e2e/docs/screenshots.spec.ts`; `CLAUDE.md` names three surfaces.
 
 ## 5. Close
 
-- [ ] 5.1 Re-measure 1.1; record `build/sources.js` bytes in `design.md`.
-- [ ] 5.2 `openspec validate sources-pane --strict`.
+- [x] 5.1 Re-measure 1.1; record `build/sources.js` bytes in `design.md`. Bytes recorded; the selection cost was not measured (design.md Results).
+- [x] 5.2 `openspec validate sources-pane --strict`.
 - [ ] 5.3 Senior Engineer code-quality review; fix should-fix findings.
-- [ ] 5.4 `bun run build` so `dist/` is current.
+- [x] 5.4 `bun run build` so `dist/` is current.
