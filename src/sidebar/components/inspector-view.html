@@ -178,7 +178,7 @@
           <span class="section-count">${filtered.bindables.count}</span>
         </button>
         <div if.bind="expandedSections.bindables" class="section-body">
-          <property-list properties.bind="filtered.bindables.rows" filter.bind="filtered.query" owner.bind="component" editable.bind="!readonly" loggable.bind="true" watchable.bind="true" detached.bind="readonly"></property-list>
+          <property-list properties.bind="filtered.bindables.rows" filter.bind="filtered.query" owner.bind="component" editable.bind="canEdit" loggable.bind="true" watchable.bind="true" detached.bind="readonly"></property-list>
         </div>
       </section>
 
@@ -190,7 +190,7 @@
           <span class="section-count">${filtered.properties.count}</span>
         </button>
         <div if.bind="expandedSections.properties" class="section-body">
-          <property-list properties.bind="filtered.properties.rows" filter.bind="filtered.query" owner.bind="component" editable.bind="!readonly" loggable.bind="true" watchable.bind="true" detached.bind="readonly"></property-list>
+          <property-list properties.bind="filtered.properties.rows" filter.bind="filtered.query" owner.bind="component" editable.bind="canEdit" loggable.bind="true" watchable.bind="true" detached.bind="readonly"></property-list>
         </div>
       </section>
 
@@ -204,7 +204,7 @@
         <div if.bind="expandedSections.attributes" class="section-body">
           <div repeat.for="attr of filtered.attributes.rows" class="attribute-group">
             <div class="attribute-name">${attr.name}</div>
-            <property-list properties.bind="attr.bindables" filter.bind="filtered.query" owner.bind="attr" editable.bind="!readonly" loggable.bind="true" watchable.bind="true" detached.bind="readonly"></property-list>
+            <property-list properties.bind="attr.bindables" filter.bind="filtered.query" owner.bind="attr" editable.bind="canEdit" loggable.bind="true" watchable.bind="true" detached.bind="readonly"></property-list>
           </div>
         </div>
       </section>
@@ -359,7 +359,7 @@
           <div if.bind="expandedSections.computed" class="section-body">
             <p if.bind="memberErrors.computed" class="hook-error" role="alert">${memberErrors.computed}</p>
             <div repeat.for="computed of filtered.computed.rows" class="computed-row ${computed.row ? 'setter' : ''}">
-              <property-list if.bind="computed.row" properties.bind="[computed.row]" owner.bind="component" editable.bind="!readonly" set-value.bind="writeComputed"></property-list>
+              <property-list if.bind="computed.row" properties.bind="[computed.row]" owner.bind="component" editable.bind="canEdit" set-value.bind="writeComputed"></property-list>
               <template else><span class="disclosure-spacer"></span><span class="property-name">${computed.name}</span></template>
               <span class="computed-kind">${computed.hasGetter ? 'get' : ''}${computed.hasSetter ? ' set' : ''}</span>
               <span if.bind="computedWatchBadge(computed.watch, readonly)" class="watch-badge">${computedWatchBadge(computed.watch, readonly)}</span>

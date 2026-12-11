@@ -2072,9 +2072,10 @@ describe('InspectorView watch and break (rendered)', () => {
       component: IControllerInfo | null = component();
       attributes: IControllerInfo[] = [{ ...ci('tooltip'), instanceId: 'aui-9', bindables: [watched('text', { log: false, break: true }) as any] }];
       readonly = false;
+      editable = true;
     };
     const fixture = createFixture(
-      '<inspector-view component.bind="component" attributes.bind="attributes" readonly.bind="readonly" aurelia-version.bind="2"></inspector-view>',
+      '<inspector-view component.bind="component" attributes.bind="attributes" readonly.bind="readonly" editable.bind="editable" aurelia-version.bind="2"></inspector-view>',
       App,
       [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, announcer)]
     );
@@ -2116,6 +2117,16 @@ describe('InspectorView watch and break (rendered)', () => {
     app.readonly = true;
     await settle();
     expect(value().classList.contains('editable')).toBe(false);
+    await tearDown();
+  });
+
+  it('editable false drops the edit controls but keeps watches, unlike a detached component', async () => {
+    const { appHost, app, tearDown } = await render();
+    app.editable = false;
+    await settle();
+    expect(appHost.querySelectorAll('.property-value.editable').length).toBe(0);
+    expect(appHost.querySelectorAll('.watch-badge').length).toBeGreaterThan(0);
+    expect(appHost.querySelector('[title="Component was detached"]')).toBeNull();
     await tearDown();
   });
 

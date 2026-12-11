@@ -104,9 +104,10 @@ describe('SourcesApp', () => {
     expect(stop).toHaveBeenCalled();
   });
 
-  it('shows the inspector read-only with the note under the header', () => {
+  it('shows the inspector without edit controls, with the note under the header', () => {
     const html = readFileSync(resolvePath(import.meta.dir, '../src/sources/sources-app.html'), 'utf8');
-    expect(html).toContain('readonly.bind="true"');
+    expect(html).toContain('editable.bind="false"');
+    expect(html).not.toContain('readonly.bind');
     expect(html).toContain('Edit values in the Aurelia panel or the Elements pane.');
     expect(html).not.toContain('<settings-page');
   });

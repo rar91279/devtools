@@ -363,6 +363,8 @@ export class InspectorView {
   @bindable nodeType: SelectedNodeType = 'custom-element';
   @bindable contextTag: string | null = null;
   @bindable readonly = false;
+  /** False shows the values without edit or force controls, as the Sources pane does; unlike readonly, the component is still there */
+  @bindable editable = true;
   /** Kept hidden by a template controller: still there, but with no element on the page */
   @bindable cached = false;
   @bindable aureliaVersion: number | null = null;
@@ -541,7 +543,11 @@ export class InspectorView {
   }
 
   get force(): ForceInfo | null {
-    return this.readonly ? null : this.forceState ?? this.component?.force ?? null;
+    return this.canEdit ? this.forceState ?? this.component?.force ?? null : null;
+  }
+
+  get canEdit(): boolean {
+    return this.editable && !this.readonly;
   }
 
   get forceIsSwitch(): boolean {
@@ -1229,7 +1235,7 @@ export class InspectorView {
 
   get scopeFrames(): ScopeFrameView[] {
     const frames = this.scopeChain?.frames ?? [];
-    return frames.map((frame, index) => scopeFrameView(frame, index, frames[index - 1], this.isOwnFrame(frame, index), !this.readonly));
+    return frames.map((frame, index) => scopeFrameView(frame, index, frames[index - 1], this.isOwnFrame(frame, index), this.canEdit));
   }
 
   toggleScopeFrame(key: number): void {
