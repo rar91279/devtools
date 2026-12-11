@@ -3,6 +3,7 @@ import type { PluginRegistration } from '../plugins';
 const list = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : typeof value === 'string' ? [value] : []);
 
 const MAX_MISSING = 200;
+const MAX_MORE = 1000;
 
 interface Watch { service: any; own: boolean; original: unknown; missing: Map<string, string[]>; more: Set<string> }
 let watch: Watch | null = null;
@@ -16,7 +17,7 @@ function record(i18next: any, key: unknown, options: any): void {
   const id = JSON.stringify(row);
   if (watch!.missing.has(id)) return;
   if (watch!.missing.size < MAX_MISSING) watch!.missing.set(id, row);
-  else watch!.more.add(id);
+  else if (watch!.more.size < MAX_MORE) watch!.more.add(id);
 }
 
 function startWatch(service: any): void {
@@ -38,11 +39,12 @@ export function restoreI18nWatch(): void {
   watch = null;
 }
 
-function missingSections() {
-  if (!watch) return [];
+function missingSections(service: any) {
+  if (watch?.service !== service) return [];
   if (!watch.missing.size) return [{ title: 'Missing keys', rows: [{ label: 'No missing keys yet', value: '' }] }];
   const table = { title: 'Missing keys', table: { columns: ['Key', 'Namespace', 'Locale'], rows: [...watch.missing.values()] } };
-  return watch.more.size ? [table, { title: '', rows: [{ label: `and ${watch.more.size} more`, value: '' }] }] : [table];
+  const more = watch.more.size < MAX_MORE ? `and ${watch.more.size} more` : `and at least ${MAX_MORE} more`;
+  return watch.more.size ? [table, { title: '', rows: [{ label: more, value: '' }] }] : [table];
 }
 
 function locales(i18next: any): string[] {
@@ -70,14 +72,15 @@ export function i18nPlugin(i18n: any): PluginRegistration | null {
             { label: 'Fallback', value: list(options.fallbackLng).join(', ') },
             { label: 'Namespaces', value: [...new Set(list(options.ns))].join(', ') },
           ],
-        }, ...missingSections()],
-        actions: [{ id: 'locale', label: 'Change locale', choices: available, value: current }, { id: 'watch', label: watch ? 'Stop watching' : 'Watch missing keys' }],
+        }, ...missingSections(i18n)],
+        actions: [{ id: 'locale', label: 'Change locale', choices: available, value: current }, { id: 'watch', label: watch?.service === i18n ? 'Stop watching' : 'Watch missing keys' }],
       };
     },
     onAction: (actionId, value) => {
       if (actionId === 'watch') {
-        if (watch) restoreI18nWatch();
-        else startWatch(i18n);
+        const mine = watch?.service === i18n;
+        restoreI18nWatch();
+        if (!mine) startWatch(i18n);
         return;
       }
       if (!value) throw new Error('Pick a locale');

@@ -117,6 +117,29 @@ describe('i18n missing keys watch', () => {
     restoreI18nWatch();
   });
 
+  it('stops remembering keys past 1000 more so page memory stays bounded', () => {
+    const i18n = new Service();
+    i18nPlugin(i18n)!.onAction!('watch', undefined, null);
+    for (let i = 0; i < 1500; i++) i18n.tr(`missing${i}`);
+    expect(i18nPlugin(i18n)!.panel!()!.sections!.at(-1)).toEqual({ title: '', rows: [{ label: 'and at least 1000 more', value: '' }] });
+    restoreI18nWatch();
+  });
+
+  it('keeps one watch per page and shows it only on the app it watches', () => {
+    const a = new Service();
+    const b = new Service();
+    i18nPlugin(a)!.onAction!('watch', undefined, null);
+    a.tr('gone');
+    expect(watchAction(b)!.label).toBe('Watch missing keys');
+    expect(missingSection(b)).toBeUndefined();
+    i18nPlugin(b)!.onAction!('watch', undefined, null);
+    expect(Object.hasOwn(a, 'tr')).toBe(false);
+    expect(Object.hasOwn(b, 'tr')).toBe(true);
+    expect(watchAction(a)!.label).toBe('Watch missing keys');
+    expect(watchAction(b)!.label).toBe('Stop watching');
+    restoreI18nWatch();
+  });
+
   it('leaves the exact original tr on Stop and on restoreI18nWatch', () => {
     const i18n = new Service();
     i18nPlugin(i18n)!.onAction!('watch', undefined, null);
