@@ -84,7 +84,7 @@
   --bg-selected: rgba(231, 123, 182, 0.2);
 
   --text: #e8eaed;
-  --text-muted: #9aa0a6;
+  --text-muted: #9fa5ab;
   --text-faint: #8f949a;
   --divider: #494c50;
   --divider-soft: #3c4043;
@@ -97,7 +97,7 @@
   --warn: #fdd663;
 
   --syntax-name: #e36eec;
-  --syntax-string: #f28b82;
+  --syntax-string: #f3948b;
   --syntax-number: #9980ff;
   --syntax-boolean: #9980ff;
   --syntax-null: #9aa0a6;

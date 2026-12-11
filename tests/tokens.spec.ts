@@ -60,6 +60,26 @@ describe('design tokens', () => {
       expect(contrast(color('--accent-text'), color('--bg-selected'))).toBeGreaterThanOrEqual(4.5);
     });
 
+    const PAIRS: [string, string][] = [
+      ['--syntax-string', '--bg-active'],
+      ['--syntax-name', '--bg'],
+      ['--text-muted', '--bg-selected'],
+      ['--text-muted', '--bg-hover'],
+    ];
+    for (const [text, bg] of PAIRS) {
+      it(`${name}: ${text} on ${bg} is at least 4.5:1`, () => {
+        expect(contrast(color(text), color(bg))).toBeGreaterThanOrEqual(4.5);
+      });
+    }
+
+    it(`${name}: the cached controller row's text as rendered is at least 4.5:1`, () => {
+      const opacity = Number(readSharedStyles().match(/\.controller-row\.inactive\s*\{[^}]*opacity:\s*([\d.]+)/)?.[1] ?? 1);
+      for (const text of ['--text', '--text-muted', '--syntax-tag', '--syntax-string', '--text-faint']) {
+        const [r, g, b, a] = color(text);
+        expect([text, contrast(over([r, g, b, a * opacity], color('--bg')), color('--bg')) >= 4.5]).toEqual([text, true]);
+      }
+    });
+
     it(`${name}: --on-accent on --accent is at least 4.5:1`, () => {
       expect(contrast(color('--on-accent'), color('--accent'))).toBeGreaterThanOrEqual(4.5);
     });

@@ -352,7 +352,7 @@ button.container-owner:hover {
 .controller-row.else { border-left-color: var(--syntax-boolean); }
 .controller-row.repeat { border-left-color: var(--ok); }
 .controller-row.with { border-left-color: var(--syntax-name); }
-.controller-row.inactive { opacity: 0.6; }
+.controller-row.inactive .controller-head > * { color: var(--text-muted); font-style: italic; }
 
 .controller-type {
   flex: 0 0 auto;
