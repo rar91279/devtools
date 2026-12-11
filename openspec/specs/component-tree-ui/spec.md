@@ -679,3 +679,10 @@ The Components search SHALL accept the qualifier `sort:updates`, which lists the
 #### Scenario: Aurelia 1 most updated first [e2e]
 - **WHEN** the same is done on the v1 fixture
 - **THEN** the first row is the counter component
+
+### Requirement: Forced badge
+While a template controller is forced from the inspector, its tree row SHALL show the badge "forced" with the title "Branch forced by Aurelia DevTools; Restore in the inspector", and the badge SHALL go when the controller is restored.
+
+#### Scenario: Badge follows the force [unit]
+- **WHEN** an `if` row is forced and then restored
+- **THEN** the row shows "forced" while forced and no "forced" badge after Restore

@@ -31,4 +31,25 @@ HEAD `f854b500` (names binding, lines as read on `25bbcee5`). Aurelia 2 `If`, `S
 
 ## Results
 
-To be filled by the build: the Restore path per version; hook install time and page heap after install before and after (one more module); recording cost idle on both fixtures, to show no change.
+**Restore path.** Aurelia 2: `PropertyBinding.handleChange()`, which re-evaluates the AST against the binding's scope, reconnects its observation and calls `updateTarget`. Aurelia 1: `Binding.call('Binding:source')`, which does the same. The binding is found with `parentBinding` (reactivity), the lookup the inspector already uses for binding modes.
+
+**Holding the force.** Setting the value alone is undone by the app's next write through the binding, so while forced the binding's own `updateTarget` is replaced on the instance by a no-op; the binding keeps evaluating and observing. Restore puts back what was there (an own `updateTarget` a binding behaviour such as `throttle` set, else the prototype's) and then re-runs the binding. A unit test checks a source change while forced and Restore afterwards (`tests/hook-force-branches.spec.ts`).
+
+**Deviations.**
+- D1: one module, `src/hook/force-branches.ts`, covers both versions; the Aurelia 1 part is `condition` in place of `value` and `call('Binding:source')` in place of `handleChange()`, too small for its own file.
+- D2: the record is a `Set` of instance ids, not a `WeakMap` plus `WeakRef`s. The saved state sits on the binding under `Symbol.for('au-devtools:forced-branch')`, and the close handler resolves ids through `getStoredController`, which already returns nothing for an id a leak check holds out. No new `.deref()` site.
+- A controller whose value comes from a plain attribute (`if="true"`) has no binding; forcing it is refused with a message, since Restore could not read anything.
+- The tree badge: a force whose views do not change (Show on a shown `if`) brings no tree change, so `forceBranch` and `restoreBranch` emit an empty `tree-changed` to make the Components tab read the tree again.
+- Elements pane: a template controller has no element of its own; the pane shows the Force line when the comment Aurelia leaves in its place is selected (`<!--au-end-->` on Aurelia 2, `<!--anchor-->` on Aurelia 1). The spec scenario says so.
+
+**Measurements** (`HOOK_MEASURE=1`, medians of 7; before = hook of `5f3360ab`, after = `1fc73fad`):
+
+| | before | after |
+| --- | --- | --- |
+| hook.js bytes | 229,862 | 232,642 |
+| Aurelia 2 install / heap after install | 19.3 ms / 4.85 MB | 19.8 ms / 4.86 MB |
+| Aurelia 1 install / heap after install | 20.1 ms / 4.32 MB | 20.4 ms / 4.33 MB |
+| Aurelia 2 500 clicks idle / Timeline / Profiler | 4.6 / 7.9 / 4.7 ms | 5.0 / 7.5 / 4.8 ms |
+| Aurelia 1 500 clicks idle / Timeline / Profiler | 2.8 / 6.4 / 3.2 ms | 2.9 / 6.2 / 3.2 ms |
+
+All within noise; forcing adds no work to any recording path. The pre-hook is unchanged (3.75 kB).

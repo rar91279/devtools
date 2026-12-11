@@ -12,7 +12,7 @@ For a selected template controller the inspector SHALL show one Force line: for 
 - **THEN** the guarded content leaves the page DOM, then returns, and no Force line for `switch` or `promise` is shown
 
 #### Scenario: Same line in the Elements pane [e2e]
-- **WHEN** the user selects the same template controller's element in Elements
+- **WHEN** the user selects in Elements the comment Aurelia leaves in the template controller's place
 - **THEN** the Elements pane shows the same Force line
 
 ### Requirement: Forced promise values and page errors
