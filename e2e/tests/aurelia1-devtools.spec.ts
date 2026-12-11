@@ -1,7 +1,7 @@
 import { test, expect, type BrowserContext, type ConsoleMessage, type Page } from '@playwright/test';
 import { stable } from '../helpers/stable';
 import { countTreeChanges, waitForRow } from '../helpers/row-wait';
-import { builtVersion, chooseRowAction, connectSidebar, expectAppSource, frontend, inspectInElements, launchWithDevTools, openInternals, realKey, SELECTED_PANEL, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { builtVersion, chooseRowAction, connectSidebar, expectAppSource, frontend, inspectInElements, launchWithDevTools, openInternals, realKey, SELECTED_PANEL, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
 
 // The Aurelia 1 fixture (e2e/fixtures/aurelia1-app, a webpack build of aurelia-framework 1.4) in real DevTools: devtools.ts injects the hook
 // and every call goes through inspectedWindow.eval, so the v1 branches run exactly as a user sees them.
@@ -923,6 +923,57 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => propertyValue(panel, section, 'Errors')).toBe('1');
     expect(await propertyValue(panel, section, 'name')).toBeTruthy();
     panel.close();
+  });
+
+  test('v1 fixture plugins: Close dialog and Watch missing keys, restored on Stop and when DevTools closes', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(`${V1_URL}plugin-demo?plugin`);
+    await expect(app.locator('.greeting')).toHaveText('Hello');
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<boolean>(`!!${ROW('plugin-demo')}`), { timeout: 15000 }).toBe(true);
+    await showTab(panel, 'Plugins');
+    await expect.poll(() => panel.eval<string[]>(PLUGIN_OPTIONS)).toEqual(['V1 Cart', 'i18n', 'Dialogs']);
+    const buttons = () => panel.eval<string[]>(`[...document.querySelectorAll('#panel-plugins .plugin-actions button')].map((b) => b.textContent.trim())`);
+    const click = (label: string) => panel.eval(`([...document.querySelectorAll('#panel-plugins button')].find((b) => b.textContent.trim() === ${js(label)}).click(), true)`);
+    const refresh = () => panel.eval(`(document.querySelector('#panel-plugins button[aria-label="Refresh plugin data"]').click(), true)`);
+    const ownTr = () => app.evaluate(() => Object.hasOwn((window as any).__fixtureI18n, 'tr'));
+
+    await choosePlugin(panel, 'i18n');
+    await expect.poll(buttons).toEqual(['Change locale', 'Watch missing keys']);
+    await click('Watch missing keys');
+    await expect.poll(buttons).toEqual(['Change locale', 'Stop watching']);
+    await panel.eval(`(() => { const s = document.querySelector('#panel-plugins select[aria-label="Change locale"]'); s.selectedIndex = [...s.options].findIndex((o) => o.textContent.trim() === 'de'); s.dispatchEvent(new Event('change')); return true; })()`);
+    await click('Change locale');
+    await expect(app.locator('.greeting')).toHaveText('Hallo');
+    await expect.poll(async () => {
+      await refresh();
+      return panel.eval<string[]>(`[...document.querySelectorAll('#panel-plugins table.plugin-table tbody td')].map((td) => td.textContent.trim())`);
+    }).toEqual(['"demo.nameHint"', '"translation"', '"de"']);
+    await click('Stop watching');
+    await expect.poll(buttons).toEqual(['Change locale', 'Watch missing keys']);
+    expect(await ownTr()).toBe(false);
+
+    await choosePlugin(panel, 'Dialogs');
+    await app.getByRole('button', { name: 'Open dialog' }).click();
+    await expect(app.locator('.fixture-dialog-text')).toHaveText('Fixture dialog');
+    // aurelia-dialog lists the dialog only after its open transition ends
+    await expect.poll(async () => {
+      await refresh();
+      return panel.eval<string>(`document.querySelector('#panel-plugins select[aria-label="Close dialog"]')?.value`);
+    }).toBe('0. fixture-dialog');
+    await click('Close dialog');
+    await expect(app.locator('.fixture-dialog-text')).toHaveCount(0);
+    await expect.poll(async () => {
+      await refresh();
+      return panel.eval<string>(`document.querySelector('#panel-plugins .property-name')?.textContent.trim()`);
+    }).toBe('No open dialogs');
+
+    await choosePlugin(panel, 'i18n');
+    await click('Watch missing keys');
+    await expect.poll(ownTr).toBe(true);
+    const devtools = (await targets(port)).find((t) => t.url.startsWith('devtools://')) as unknown as { id: string };
+    await fetch(`http://127.0.0.1:${port}/json/close/${devtools.id}`);
+    await expect.poll(ownTr, { timeout: 10000 }).toBe(false);
   });
 
   test('Messaging logs a counter publish with the named v1 subscriber', async () => {

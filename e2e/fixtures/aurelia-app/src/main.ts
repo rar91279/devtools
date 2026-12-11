@@ -30,6 +30,7 @@ import { StoreConfiguration, storeWithCartConfiguration } from './store';
 import { AuditHooks } from './audit-hooks';
 import { ProbeLocaleValueConverter } from './pages/home-page';
 import { PluginsConfiguration, registerFixturePlugin } from './plugins';
+import { I18N } from '@aurelia/i18n';
 
 const params = new URLSearchParams(location.search);
 
@@ -62,6 +63,8 @@ function start() {
   const started = au.app(App).start();
   // ?reduxApp makes the app open its own Redux DevTools connection, as an app using Redux DevTools would
   if (params.has('reduxApp')) void Promise.resolve(started).then(() => au.container.get(IStore).connectDevTools({}));
+  // e2e reads the i18n service to check that the devtools put its tr back
+  if (params.has('plugins')) void Promise.resolve(started).then(() => ((window as any).__fixtureI18n = au.container.get(I18N)));
   if (params.has('soak')) void Promise.resolve(started).then(() => startSoak(au));
 }
 

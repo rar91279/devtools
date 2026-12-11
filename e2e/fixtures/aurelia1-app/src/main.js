@@ -47,8 +47,11 @@ export function configure(aurelia) {
   if (pluginOn) {
     registerFixturePlugin();
     aurelia.use
-      .plugin(PLATFORM.moduleName('aurelia-i18n'), (i18n) =>
-        i18n.setup({ lng: 'en', fallbackLng: 'en', resources: { en: { translation: { greeting: 'Hello' } }, de: { translation: { greeting: 'Hallo' } } } }))
+      .plugin(PLATFORM.moduleName('aurelia-i18n'), (i18n) => {
+        // e2e reads the i18n service to check that the devtools put its tr back
+        window.__fixtureI18n = i18n;
+        return i18n.setup({ lng: 'en', fallbackLng: 'en', resources: { en: { translation: { greeting: 'Hello' } }, de: { translation: { greeting: 'Hallo' } } } });
+      })
       .plugin(PLATFORM.moduleName('aurelia-dialog'))
       .plugin(PLATFORM.moduleName('aurelia-validation'));
   }

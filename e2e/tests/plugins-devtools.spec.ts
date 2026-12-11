@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
-import { launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { launchWithDevTools, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
 
 // The v2 fixture's Plugins card in the real DevTools panel: turned on from the home page, every plugin shows real content, and turning off hides the tab.
 
@@ -13,6 +13,10 @@ const rowValue = (panel: Cdp, scope: string, name: string) =>
 const clickButton = (panel: Cdp, scope: string, label: string) =>
   panel.eval(`([...document.querySelectorAll(${js(`${scope} button`)})].find((b) => b.textContent.trim() === ${js(label)}).click(), true)`);
 const showTab = (panel: Cdp, tab: string) => panel.eval(`([...document.querySelectorAll('.panel-bar [role=tab]')].find((t) => t.textContent.trim() === ${js(tab)}).click(), true)`);
+const refreshPlugin = (panel: Cdp) => panel.eval(`(document.querySelector('#panel-plugins button[aria-label="Refresh plugin data"]').click(), true)`);
+const buttons = (panel: Cdp) => panel.eval<string[]>(`[...document.querySelectorAll('#panel-plugins .plugin-actions button')].map((b) => b.textContent.trim())`);
+const cells = (panel: Cdp) => panel.eval<string[]>(`[...document.querySelectorAll('#panel-plugins table.plugin-table tbody td')].map((td) => td.textContent.trim())`);
+const ownTr = (app: Page) => app.evaluate(() => Object.hasOwn((window as any).__fixtureI18n, 'tr'));
 const choose = (panel: Cdp, label: string) =>
   panel.eval(`([...document.querySelectorAll('#panel-plugins [role=option]')].find((o) => o.querySelector('.timeline-title').textContent.trim() === ${js(label)}).click(), true)`);
 
@@ -108,5 +112,48 @@ test.describe('Plugins tab in real DevTools', () => {
     await expect.poll(() => panel.eval<string[]>(TABS), { timeout: 15000 }).toContain('Messaging');
     await expect.poll(() => panel.eval<string[]>(TABS)).not.toContain('Plugins');
     panel.close();
+  });
+
+  test('closes the open dialog and lists a missing translation key while watching, restored on Stop and when DevTools closes', async () => {
+    const app = await turnOn(context);
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<string>(`${TABS}.at(-1)`), { timeout: 15000 }).toBe('Plugins');
+    await showTab(panel, 'Plugins');
+    await expect.poll(() => panel.eval<string[]>(OPTIONS)).toEqual(['Cart', 'i18n', 'Dialogs']);
+    await choose(panel, 'i18n');
+    await expect.poll(() => buttons(panel)).toEqual(['Change locale', 'Watch missing keys']);
+    await clickButton(panel, '#panel-plugins', 'Watch missing keys');
+    await expect.poll(() => buttons(panel)).toEqual(['Change locale', 'Stop watching']);
+    expect(await ownTr(app)).toBe(true);
+    await app.locator('.nav-forms').click();
+    await expect(app.locator('.forms-name')).toHaveAttribute('title', 'forms.nameHint');
+    await expect.poll(async () => {
+      await refreshPlugin(panel);
+      return cells(panel);
+    }).toEqual(['"forms.nameHint"', '"translation"', '"en"']);
+    await clickButton(panel, '#panel-plugins', 'Stop watching');
+    await expect.poll(() => buttons(panel)).toEqual(['Change locale', 'Watch missing keys']);
+    expect(await ownTr(app)).toBe(false);
+
+    await choose(panel, 'Dialogs');
+    await app.locator('.open-dialog').click();
+    await expect(app.locator('.fixture-dialog')).toBeVisible();
+    await expect.poll(async () => {
+      await refreshPlugin(panel);
+      return panel.eval<string>(`document.querySelector('#panel-plugins select[aria-label="Close dialog"]')?.value`);
+    }).toBe('0. fixture-dialog');
+    await clickButton(panel, '#panel-plugins', 'Close dialog');
+    await expect(app.locator('.fixture-dialog')).toHaveCount(0);
+    await expect.poll(async () => {
+      await refreshPlugin(panel);
+      return panel.eval<string>(`document.querySelector('#panel-plugins .property-name')?.textContent.trim()`);
+    }).toBe('No open dialogs');
+
+    await choose(panel, 'i18n');
+    await clickButton(panel, '#panel-plugins', 'Watch missing keys');
+    await expect.poll(() => ownTr(app)).toBe(true);
+    const devtools = (await targets(port)).find((t) => t.url.startsWith('devtools://')) as unknown as { id: string };
+    await fetch(`http://127.0.0.1:${port}/json/close/${devtools.id}`);
+    await expect.poll(() => ownTr(app), { timeout: 10000 }).toBe(false);
   });
 });

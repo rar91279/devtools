@@ -1,6 +1,6 @@
 <section class="forms-page">
   <h2 class="forms-title" t="forms.title">Forms</h2>
-  <label><span t="forms.name">Name</span> <input class="forms-name" value.bind="name & validate"></label>
+  <label><span t="forms.name">Name</span> <input class="forms-name" value.bind="name & validate" t="[title]forms.nameHint"></label>
   <button type="button" class="forms-validate" click.trigger="submit()">Validate</button>
   <button type="button" class="locale-en" click.trigger="setLocale('en')">en</button>
   <button type="button" class="locale-de" click.trigger="setLocale('de')">de</button>
