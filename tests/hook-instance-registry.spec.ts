@@ -364,6 +364,46 @@ describe('leak check second trip', () => {
     expect(hooks.getComponentByKey(removedId)?.instanceId).toBe(removedId);
   });
 
+  it('inspectAurelia finds a listed view-model without walking the registry', () => {
+    const { live } = app();
+    delete live.viewModel.$controller;
+    reads = [];
+    expect((window as any).inspectAurelia(live.viewModel)).toContain('user-list');
+    expect(reads.length).toBe(1);
+    expect(reads[0] === live).toBe(true);
+  });
+
+  it('inspectAurelia finds a listed Aurelia 1 view-model', () => {
+    const hooks: Hooks = install(undefined as any).hooks;
+    const viewModel = {};
+    const controller = { behavior: { elementName: 'v1-card', properties: [] }, viewModel, view: {} };
+    (document.body as any).aurelia = { root: { behavior: { elementName: 'app', properties: [] }, viewModel: {}, view: {} } };
+    const card = document.createElement('v1-card');
+    (card as any).au = { controller };
+    document.body.appendChild(card);
+    try {
+      hooks.getComponentTree();
+      reads = [];
+      expect((window as any).inspectAurelia(viewModel)).toContain('v1-card');
+      expect(reads.length).toBe(1);
+    } finally {
+      delete (document.body as any).aurelia;
+    }
+  });
+
+  it('inspectAurelia does not resolve a removed view-model during the second trip', () => {
+    const { hooks, removed } = app();
+    delete removed.viewModel.$controller;
+    hooks.startLeakCheck();
+    removed.deactivate();
+    hooks.nextLeakCheck();
+    removed.activate();
+    reads = [];
+    expect((window as any).inspectAurelia(removed.viewModel)).toContain('pass an element');
+    expect(reads.includes(removed)).toBe(false);
+    hooks.cancelLeakCheck();
+  });
+
   it('inspectAurelia with a view-model does not read a removed component', () => {
     const { hooks, removed } = app();
     hooks.startLeakCheck();

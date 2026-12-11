@@ -56,6 +56,31 @@ test.describe('Built page hook', () => {
       console.log(`${fixture.name} install median ${median(installs).toFixed(2)} ms ${round(installs)}, heap after install median ${median(heaps).toFixed(2)} MB ${round(heaps)}`);
     }
   });
+
+  test('measure tree read and inspectAurelia with a view-model on 1000 components', async ({ context }) => {
+    test.skip(!process.env.HOOK_MEASURE, 'measurement only');
+    test.setTimeout(300000);
+    const source = fs.readFileSync(HOOK_PATH, 'utf8');
+    const page = await context.newPage();
+    await page.goto('http://localhost:4173/?many=1000');
+    await waitForAureliaDetection(page, 2);
+    await expect(page.locator('last-item')).toBeAttached();
+    const { tree, inspect } = await page.evaluate((src) => {
+      (0, eval)(src);
+      const hook = (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+      const time = (fn: () => void) => {
+        const start = performance.now();
+        fn();
+        return performance.now() - start;
+      };
+      const tree = Array.from({ length: 7 }, () => time(() => hook.getComponentTreeV2()));
+      // an object without $controller goes through findByViewModel, which walked every id before the view-model map
+      const inspect = Array.from({ length: 7 }, () => time(() => { for (let n = 0; n < 100; n++) (window as any).inspectAurelia({}); }));
+      return { tree, inspect };
+    }, source);
+    console.log(`many=1000 tree read median ${median(tree).toFixed(2)} ms ${round(tree)}, 100 x inspectAurelia({}) median ${median(inspect).toFixed(2)} ms ${round(inspect)}`);
+    await page.close();
+  });
 });
 
 test.describe('Built page hook in real DevTools', () => {

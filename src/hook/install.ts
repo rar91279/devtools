@@ -70,6 +70,8 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   // first matching instance; instance ids disambiguate repeated components.
   let nextInstanceId = 0;
   const controllerToInstanceId = new WeakMap();
+  // ids, never controllers: a view-model must not keep its Aurelia 1 controller alive
+  const viewModelToInstanceId = new WeakMap<object, string>();
   const instanceRegistry = new Map();
   // Aurelia 2 clears controller.parent on unbind; Select parent needs it after the component is gone
   const knownParents = new WeakMap();
@@ -85,6 +87,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       for (let c = controller; c && c.parent && !knownParents.has(c); c = c.parent) knownParents.set(c, c.parent);
       id = `aui-${++nextInstanceId}`;
       controllerToInstanceId.set(controller, id);
+      if (controller.viewModel && typeof controller.viewModel === 'object') viewModelToInstanceId.set(controller.viewModel, id);
       instanceRegistry.set(
         id,
         typeof WeakRef === 'function' ? new WeakRef(controller) : { deref: () => controller }
@@ -357,13 +360,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     nearest: overlay.nearest,
     findController: findControllerByKey,
     getInstanceId,
-    findByViewModel: (viewModel) => {
-      for (const id of instanceRegistry.keys()) {
-        const controller = getControllerByInstanceId(id);
-        if (controller && controller.viewModel === viewModel) return controller;
-      }
-      return null;
-    },
+    findByViewModel: (viewModel) => getControllerByInstanceId(viewModelToInstanceId.get(viewModel as object)),
     // Sent at once, outside the stream: the Console is the visible surface, so streaming is usually off
     postInspect: (componentId) => {
       const batch: HookBatchMessage = { source: 'aurelia-devtools-hook', v: 1, events: [{ kind: 'inspect-request', seq: 0, t: Date.now(), payload: { componentId } }], dropped: 0 };
