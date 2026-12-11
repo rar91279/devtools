@@ -13,6 +13,8 @@ function componentName(dialog: any): string {
 export function dialogPlugin(found: any, registered = false, version: 1 | 2 = 2): PluginRegistration | null {
   const service = found ?? (registered ? { controllers: [] } : undefined);
   if (!service || !Array.isArray(service.controllers)) return null;
+  const choices = (): string[] => service.controllers.map((dialog: any, order: number) => `${order}. ${componentName(dialog)}`);
+  const closeAction = () => { const picks = choices(); return [{ id: 'close', label: 'Close dialog', choices: picks, value: picks.at(-1) }]; };
   return {
     id: 'au:dialog',
     label: 'Dialogs',
@@ -23,13 +25,18 @@ export function dialogPlugin(found: any, registered = false, version: 1 | 2 = 2)
       if (!dialogs.length) return { sections: [{ title: 'Open dialogs', rows: [{ label: 'No open dialogs', value: '' }] }] };
       if (version === 1) {
         const rows = dialogs.map((dialog, order) => [componentName(dialog), dialog?.settings?.lock ?? '', order]);
-        return { sections: [{ title: 'Open dialogs', table: { columns: ['Component', 'Lock', 'Order'], rows } }] };
+        return { sections: [{ title: 'Open dialogs', table: { columns: ['Component', 'Lock', 'Order'], rows } }], actions: closeAction() };
       }
       const rows = dialogs.map((dialog, order) => {
         const options = dialog?.settings?.options ?? {};
         return [componentName(dialog), options.modal ?? '', options.lock ?? '', order];
       });
-      return { sections: [{ title: 'Open dialogs', table: { columns: ['Component', 'Modal', 'Lock', 'Order'], rows } }] };
+      return { sections: [{ title: 'Open dialogs', table: { columns: ['Component', 'Modal', 'Lock', 'Order'], rows } }], actions: closeAction() };
+    },
+    onAction: (_actionId, value) => {
+      const dialog = service.controllers[choices().indexOf(value ?? '')];
+      if (!dialog) throw new Error('That dialog is already closed');
+      void dialog.cancel();
     },
   };
 }

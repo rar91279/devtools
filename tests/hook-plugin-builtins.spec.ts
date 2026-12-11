@@ -73,7 +73,32 @@ describe('dialog built-in', () => {
         title: 'Open dialogs',
         table: { columns: ['Component', 'Modal', 'Lock', 'Order'], rows: [['confirm-dialog', true, '', 0], ['EditUser', '', false, 1]] },
       }],
+      actions: [{ id: 'close', label: 'Close dialog', choices: ['0. confirm-dialog', '1. EditUser'], value: '1. EditUser' }],
     });
+  });
+
+  it('closes the picked dialog through its cancel', () => {
+    const first = { cancel: mock(() => Promise.resolve()), settings: { component: function First() {} } };
+    const second = { cancel: mock(() => Promise.resolve()), settings: { component: function Second() {} } };
+    const plugin = dialogPlugin({ controllers: [first, second] })!;
+    plugin.onAction!('close', '0. First', null);
+    expect(first.cancel).toHaveBeenCalledTimes(1);
+    expect(second.cancel).not.toHaveBeenCalled();
+  });
+
+  it('answers that a dialog closed meanwhile is already closed', () => {
+    const controllers: any[] = [{ cancel: mock(() => Promise.resolve()), settings: { component: function Only() {} } }];
+    const plugin = dialogPlugin({ controllers })!;
+    controllers.length = 0;
+    expect(() => plugin.onAction!('close', '0. Only', null)).toThrow('That dialog is already closed');
+  });
+
+  it('rethrows a page error from cancel unchanged', () => {
+    const error = new Error('page broke');
+    const plugin = dialogPlugin({ controllers: [{ cancel: () => { throw error; }, settings: { component: function Only() {} } }] })!;
+    let thrown: unknown;
+    try { plugin.onAction!('close', '0. Only', null); } catch (e) { thrown = e; }
+    expect(thrown === error).toBe(true);
   });
 
   it('says when no dialog is open', () => {
@@ -202,7 +227,14 @@ describe('Aurelia 1 built-ins', () => {
     expect(labels(plugins)).toEqual(['Dialogs']);
     expect(plugins[0].panel!()).toEqual({
       sections: [{ title: 'Open dialogs', table: { columns: ['Component', 'Lock', 'Order'], rows: [['FixtureDialog', true, 0]] } }],
+      actions: [{ id: 'close', label: 'Close dialog', choices: ['0. FixtureDialog'], value: '0. FixtureDialog' }],
     });
+  });
+
+  it('closes a v1 dialog through its cancel', () => {
+    const controller = { cancel: mock(() => Promise.resolve()), settings: { viewModel: 'components/edit-user' } };
+    dialogPlugin(dialogService([controller]), false, 1)!.onAction!('close', '0. components/edit-user', null);
+    expect(controller.cancel).toHaveBeenCalledTimes(1);
   });
 
   it('names a v1 dialog after its composed controller, else its module id', () => {
