@@ -65,6 +65,7 @@ test.describe('Open template in real DevTools', () => {
     let server: ChildProcess;
 
     test.beforeAll(async () => {
+      test.setTimeout(90000);
       server = spawn('bun', ['x', 'vite', '--port', '4178', '--strictPort'], { cwd: FIXTURE, stdio: 'ignore' });
       await expect.poll(() => fetch(DEV_URL).then((r) => r.ok, () => false), { timeout: 60000 }).toBe(true);
     });
