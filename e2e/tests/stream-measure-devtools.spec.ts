@@ -68,7 +68,7 @@ async function ownScripts(cdp: Cdp): Promise<Set<string>> {
 
 type Node = { id: number; parent?: number; children?: number[]; callFrame: { scriptId: string; functionName: string } };
 
-// Script ms per page: samples whose stack holds one of the page's scripts; a null page takes every busy sample.
+// Script ms per page: samples whose stack holds one of the page's scripts; a null page takes every script sample.
 // The last entry is the thread's busy time no page claimed: (program), GC and other pages, a ceiling for native dispatch.
 function split(profile: { nodes: Node[]; samples: number[]; timeDeltas: number[] }, pages: Array<Set<string> | null>): number[] {
   const byId = new Map(profile.nodes.map((n) => [n.id, n]));
@@ -148,7 +148,7 @@ test.describe('Stream cost in a second DevTools window', () => {
         if (sw) await profile(sw);
         await tabA.waitForTimeout(SECONDS * 1000);
         const [b, pane, a, unclaimed] = split((await panelB.send('Profiler.stop')).result.profile, scripts);
-        const [worker2] = sw ? split((await sw.send('Profiler.stop')).result.profile, [null]) : [NaN];
+        const swBusy = sw ? split((await sw.send('Profiler.stop')).result.profile, [null]).reduce((sum, ms) => sum + ms, 0) : NaN;
         const perMinute = (ms: number) => Math.round((ms * 600) / SECONDS) / 10;
         const native = await panelB.eval<{ ms: number; bytes: number }>(NATIVE);
         const counts = await Promise.all([panelB, paneB, panelA, ...(sw ? [sw] : [])].map((cdp) => cdp.eval<number>('globalThis.__streamCount')));
@@ -160,7 +160,7 @@ test.describe('Stream cost in a second DevTools window', () => {
           paneBMs: perMinute(pane),
           panelAMs: perMinute(a),
           unclaimedMs: perMinute(unclaimed),
-          swMs: perMinute(worker2),
+          swMs: perMinute(swBusy),
           parseProxyBMs: perMinute(native.ms * 2),
           batchBytes: Math.round(native.bytes),
           scriptsB: scripts[0].size + scripts[1].size,

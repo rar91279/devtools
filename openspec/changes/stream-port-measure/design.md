@@ -42,7 +42,9 @@ Change from D1: `Performance.getMetrics` `TaskDuration` cannot isolate B. All ex
 | B's panel script time | 1.0 ms (0.5-2.1) | 0.6 ms (0.5-3.3) |
 | B's pane script time | 0 ms (0-1.1) | 0 ms |
 | B's deserialization stand-in (panel plus pane) | 6.2 ms (5.8-7.8) | 7.8 ms (7.6-8.6) |
-| Service worker, all busy samples | 1.9 ms (1.1-3.8) | 1.6 ms (1.2-2.3) |
+| Service worker, all busy samples (re-run, see below) | 45.5 ms (44.1-46.6) | 52.5 ms (36.7-53.0) |
 | A's own panel, for scale | 7 041 ms | 7 247 ms |
 
-Decision (D2): **below the bar, not built.** B's panel and pane cost under 10 ms per minute with the stand-in added (bar 50 ms); the service worker under 5 ms per minute (bar 100 ms). Every batch does reach every window (B gets two deliveries per batch, as the audit said), but each one is dropped in microseconds. Tasks 3.x are not done; `skip_specs` stays; no product code, guide or architecture text changes. The backlog #151 row carries the numbers; closing it waits on the user.
+Correction after review: the first run counted only the worker's script samples, so its 1.9 / 1.6 ms left out the worker's native time ((program) and GC, where message deserialization runs). The spec now sums script and native samples. Re-run 2026-12-12 on `dddd676a`, same method, 3 runs per fixture, service worker row above from it; the other rows of that re-run agree with the first (B's deliveries 932 per minute; B's panel 1.6 / 1.6 ms, pane 0.6 / 0 ms, stand-in 6.4 / 8.2 ms).
+
+Decision (D2): **below the bar, not built.** B's panel and pane cost under 10 ms per minute with the stand-in added (bar 50 ms); the service worker about 45-55 ms per minute with all its busy time, about half its bar (100 ms). Every batch does reach every window (B gets two deliveries per batch, as the audit said), but each one is dropped in microseconds. Tasks 3.x are not done; `skip_specs` stays; no product code, guide or architecture text changes. The backlog #151 row carries the numbers; closing it waits on the user.
