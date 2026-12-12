@@ -18,15 +18,15 @@ TDD: the failing test, the failing repeat run or the baseline measurement first 
 
 ## 3. Aurelia 1 Track updates watch (c)
 
-- [ ] 3.1 Build A's `dist/` from `8c266079` outside the repo (D3).
-- [ ] 3.2 Interleaved A, B, A, B, A, B, `HOOK_MEASURE=1`: Aurelia 1 idle and Track updates; numbers in `design.md` Results.
-- [ ] 3.3 Verdict against the bar. Below it: record and close the watch. Past it: profile both builds, name the cause, failing test, fix, A/B again.
+- [x] 3.1 Build A's `dist/` from `8c266079` outside the repo (D3).
+- [x] 3.2 Interleaved A, B, A, B, A, B, `HOOK_MEASURE=1`: Aurelia 1 idle and Track updates; numbers in `design.md` Results.
+- [x] 3.3 Verdict against the bar. Below it: record and close the watch. Past it: profile both builds, name the cause, failing test, fix, A/B again. Below the bar (0 of 3 pairs); the watch is closed.
 
 ## 4. Sources pane selection cost (d)
 
-- [ ] 4.1 Opt-in `SELECT_MEASURE=1` e2e (D4) on both fixtures; it fails until the inspector shows the far row's name.
-- [ ] 4.2 Build A's `dist/` from `7d9d43a7`; interleaved A, B pairs, three runs, both fixtures; numbers in `design.md` Results.
-- [ ] 4.3 Verdict against the bar. Past it: cause, failing test, fix, re-measure.
+- [x] 4.1 Opt-in `SELECT_MEASURE=1` e2e (D4) on both fixtures; it fails until the inspector shows the far row's name.
+- [x] 4.2 Build A's `dist/` from `7d9d43a7`; interleaved A, B pairs, three runs, both fixtures; numbers in `design.md` Results.
+- [x] 4.3 Verdict against the bar. Past it: cause, failing test, fix, re-measure. Below the bar (largest rise 5%); no fix.
 
 ## 5. Close
 

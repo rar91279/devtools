@@ -41,3 +41,23 @@ Filled during the build: the (b) cause and fix, the (c) A/B numbers and verdict,
 Cause: none of H1-H3. The panel was recording when the step began, and the recording had started less than a second before. The measure's `toggle` clicked the record button and went on without waiting. While the page runs 500 clicks per `page.evaluate`, the panel's `startProfiling` eval waits behind them, so the "Profiler and track" stop click could land while `start()` was still waiting: the button still said Record, so that click started a second recording instead of stopping. It is a test cause. In the product a second click before the page answers restarts the recording, which the button text explains, so the product is unchanged and no delta spec is needed.
 
 Fix (test): `toggle` reads `aria-pressed`, clicks, and polls until `aria-pressed` changes. The repeat mode stays, and a poll that does not see Record is now always logged. After the fix: `RELOAD_REPEAT=10` 10 of 10 (median 1041 ms), and the full measure 5 of 5 on both fixtures (Aurelia 1 medians 1028-1050 ms, Aurelia 2 1043-1055 ms).
+
+**(c) Aurelia 1 Track updates.** A = `dist/` from `8c266079` (`git archive` into `C:/tmp/aurelia-ab`, `bun install --frozen-lockfile`, `bun run build`; hook.js 232,695 bytes), B = HEAD's `dist/` (235,759 bytes). `HOOK_MEASURE=1`, A, B, A, B, A, B back to back, 500 clicks, median of 7, ms:
+
+| Pair | v1 idle A / B | v1 Track updates A / B | v2 idle A / B | v2 Track updates A / B |
+|---|---|---|---|---|
+| 1 | 2.9 / 3.1 | 2.9 / 2.7 | 4.9 / 5.1 | 5.2 / 5.0 |
+| 2 | 3.0 / 3.0 | 3.0 / 3.0 | 4.7 / 5.5 | 4.9 / 4.7 |
+| 3 | 3.1 / 2.9 | 3.3 / 2.9 | 4.6 / 4.7 | 4.9 / 4.8 |
+
+Verdict: below the bar. B is never above A on Aurelia 1 Track updates (0 of 3 pairs over 15%). The watch is closed; the round 34 QA reading (3.3-3.6 against 2.9-3.3 ms) was noise.
+
+**(d) Sources pane selection cost.** `SELECT_MEASURE=1` (`e2e/tests/select-cost-devtools.spec.ts`): a picker click on `last-item` of `?many=1000` to the frame after the panel inspector shows `last-item`, median of 7 after two warm-ups, three runs per fixture. A = `dist/` from `7d9d43a7`, B = HEAD's `dist/`, A, B pairs back to back in the same hour as (c). Run medians, ms:
+
+| Pair | v2 A | v2 B | v1 A | v1 B |
+|---|---|---|---|---|
+| 1 | 143, 147, 142 | 146, 144, 137 | 147, 145, 141 | 154, 144, 152 |
+| 2 | 146, 134, 151 | 142, 141, 138 | 149, 149, 139 | 139, 151, 141 |
+| 3 | 139, 144, 140 | 144, 143, 144 | 139, 136, 141 | 141, 153, 146 |
+
+Median of the run medians, A / B: v2 143 / 144, 146 / 141, 140 / 144; v1 145 / 152, 149 / 141, 139 / 146. The largest rise is 5% (v1, pairs 1 and 3), so no pair is over 15%. Verdict: below the bar, no fix. The picker round trip of about 140 ms is the same on both builds; the one window event per selection does not show.
