@@ -14,3 +14,8 @@ HEAD `10409a92`. `open-template-devtools.spec.ts:43-50` expects `Template: user-
 
 - [Dev server start time and flakes] One spec only; it must pass 5/5 alone and once in the full suite.
 - [A stray dev server] `afterAll` kills it; the task checks no process listens on 4178 after the run.
+
+## Results
+
+- (1) The dev-server case passes 5/5 alone (the whole spec 20/20 with `--repeat-each=5`), and nothing listens on 4178 afterwards. First run without a server: red at `goto`. Then red on the page itself: the `vite` dev server keeps esbuild's `esnext` target, so the TC39 decorators reached Chrome unlowered ("Invalid or unexpected token" in every decorated module). The fixture's `vite.config.ts` now sets `esbuild.target` to `es2022` for `serve` only; the builds do not change.
+- (2) `--repeat-each=20` headless: Aurelia 2 0 of 20 switched, Aurelia 1 0 of 20 switched (all 40 passed through the "test showed the panel" path). No switch, so the backlog row records "not automatable headless" and stays open as a manual check.
