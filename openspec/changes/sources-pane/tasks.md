@@ -4,7 +4,7 @@ TDD: write the failing test or the baseline first in each group. Run the touched
 
 ## 1. Baseline and selection hand-over
 
-- [ ] 1.1 Baseline: the panel's `?many=1000` selection cost (real DevTools, median of 7 after two warm-ups, three runs) on both fixtures; numbers in `design.md`.
+- [x] 1.1 Baseline: the panel's `?many=1000` selection cost (real DevTools, median of 7 after two warm-ups, three runs) on both fixtures; numbers in `design.md`. Not measured in round 34 (round 34 QA); moved to round 35 `round-34-leftovers`, which measures it and records the numbers there.
 - [x] 1.2 Failing unit test for the devtools page: a selection reported by the panel window, then by the Elements pane window; the Sources pane window gets the last one on show (D2).
 - [x] 1.3 The selection report from both surfaces and the devtools page hand-over.
 
@@ -27,5 +27,5 @@ TDD: write the failing test or the baseline first in each group. Run the touched
 
 - [x] 5.1 Re-measure 1.1; record `build/sources.js` bytes in `design.md`. Bytes recorded; the selection cost was not measured (design.md Results).
 - [x] 5.2 `openspec validate sources-pane --strict`.
-- [ ] 5.3 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 5.3 Senior Engineer code-quality review; fix should-fix findings. Ran in round 34; the actionable findings fixed in `70a3ab69` (send the pane's frame when it opens the panel) and `0173e5ea` (skip reads at a pause while the pane is hidden); ticked at the archive.
 - [x] 5.4 `bun run build` so `dist/` is current.

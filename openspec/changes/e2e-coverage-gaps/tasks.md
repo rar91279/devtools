@@ -17,5 +17,5 @@ TDD for tests: the new case runs red against a missing server first. E2E headles
 
 - [x] 3.1 Guide: drop "unit-checked only" from the dev-server sentence if present; Antora the same.
 - [x] 3.2 `openspec validate e2e-coverage-gaps --strict`.
-- [ ] 3.3 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 3.3 Senior Engineer code-quality review; fix should-fix findings. Ran in round 34; the actionable finding (no room for a slow Vite start in the dev-server hook) fixed in `f5ad4573`; ticked at the archive.
 - [x] 3.4 `bun run build` so `dist/` is current.

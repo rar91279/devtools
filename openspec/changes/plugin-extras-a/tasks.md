@@ -30,5 +30,5 @@ TDD: write the failing test or the baseline first in each group. Run the touched
 - [x] 5.1 Guide Plugins (hints, Close dialog, Watch missing keys) and Antora `plugins.adoc`.
 - [x] 5.2 Re-measure 1.1 on the last commit, interleaved with the starting build; numbers in `design.md`.
 - [x] 5.3 `openspec validate plugin-extras-a --strict`.
-- [ ] 5.4 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 5.4 Senior Engineer code-quality review; fix should-fix findings. Ran in round 34; the actionable findings (an unbounded missing keys overflow and a watch that left its app) fixed in `ba1c45ff`; ticked at the archive.
 - [x] 5.5 `bun run build` so `dist/` is current.

@@ -23,5 +23,5 @@ TDD: write the failing test or the baseline first in each group. Run the touched
 
 - [x] 4.1 Re-measure 1.1 on the last commit, interleaved with the starting build; numbers in `design.md`.
 - [x] 4.2 `openspec validate goes-to-inner-bindings --strict`.
-- [ ] 4.3 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 4.3 Senior Engineer code-quality review; fix should-fix findings. Ran in round 34 (roadmap round 34 status line); no actionable finding, nothing to fix; ticked at the archive.
 - [x] 4.4 `bun run build` so `dist/` is current.
