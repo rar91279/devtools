@@ -6,7 +6,7 @@ The tab appears, last in the tab list, once a plugin has registered a panel.
 Plugin functions run only when you look: when the Plugins tab is shown, on *Refresh plugin data*, when you expand a plugin section, while an expanded section's component changes and after an action.
 
 .The i18n panel on a page that registers @aurelia/i18n
-image::plugins.png[Plugins tab with the plugin panel list and the i18n panel showing the current locale, Change locale and Watch missing keys]
+image::plugins.png[Plugins tab with the plugin panel list and the i18n panel while watching: the current locale, the Missing keys table with the forms.nameHint row, Change locale and Stop watching]
 
 == Plugins tab
 
@@ -44,6 +44,9 @@ The "Open dialogs" table with Component, Modal, Lock and Order, or "No open dial
 On Aurelia 1 the table has Component, Lock and Order, and the panel appears once the app has created its `DialogService`.
 While a dialog is open, *Close dialog* closes the dialog picked in its list (`<order>. <Component>`, the topmost first) the way its own cancel button would, so the app's cancel code runs.
 A dialog that closed meanwhile says "That dialog is already closed".
++
+.The Dialogs panel with a dialog open
+image::plugins-dialogs.png[Dialogs panel with the Open dialogs table listing fixture-dialog and the Close dialog list and button]
 Validation (`@aurelia/validation-html`, `aurelia-validation`)::
 An inspector section for a component whose view-model holds a validation controller: Errors, one row per error, Objects and *Validate now*.
 

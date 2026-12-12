@@ -12,9 +12,9 @@ TDD: the failing test, the failing repeat run or the baseline measurement first 
 
 ## 2. Plugin images (a)
 
-- [ ] 2.1 The "plugins" screenshot waits for the missing keys table (fails until the spec drives the watch): Watch missing keys, `.nav-forms`, Refresh plugin data, the `forms.nameHint` row, shot `plugins`, then Stop watching (D1).
-- [ ] 2.2 A "plugins dialogs" screenshot: Dialogs, `.open-dialog`, Refresh plugin data, the Close dialog select shows `0. fixture-dialog`, shot `plugins-dialogs`.
-- [ ] 2.3 Antora `plugins.adoc`: `plugins.png` alt text names the missing keys table; `plugins-dialogs.png` added at the Dialogs part with alt text. Run only the two screenshots (`e2e/docs/playwright.config.ts`); commit only `plugins.png` and `plugins-dialogs.png`.
+- [x] 2.1 The "plugins" screenshot waits for the missing keys table (fails until the spec drives the watch): Watch missing keys, `.nav-forms`, Refresh plugin data, the `forms.nameHint` row, shot `plugins`, then Stop watching (D1).
+- [x] 2.2 A "plugins dialogs" screenshot: Dialogs, `.open-dialog`, Refresh plugin data, the Close dialog select shows `0. fixture-dialog`, shot `plugins-dialogs`.
+- [x] 2.3 Antora `plugins.adoc`: `plugins.png` alt text names the missing keys table; `plugins-dialogs.png` added at the Dialogs part with alt text. Run only the two screenshots (`e2e/docs/playwright.config.ts`); commit only `plugins.png` and `plugins-dialogs.png`.
 
 ## 3. Aurelia 1 Track updates watch (c)
 

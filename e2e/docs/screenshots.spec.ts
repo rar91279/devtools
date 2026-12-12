@@ -455,12 +455,38 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
   });
 
   extensionTest('plugins', async ({ context, extensionId }) => {
-    const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/forms?plugins', tab: 'plugins' });
+    const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/?plugins', tab: 'plugins' });
+    const plugins = tab(panel, 'plugins');
+    await plugins.getByRole('option', { name: /^i18n/ }).click();
+    await plugins.getByRole('button', { name: 'Watch missing keys' }).click();
+    await expect(plugins.getByRole('button', { name: 'Stop watching' })).toBeVisible();
+    await clickInPage(app, '.nav-forms');
     await expect(app.locator('.forms-page')).toBeVisible();
-    await tab(panel, 'plugins').getByRole('option', { name: /^i18n/ }).click();
-    await expect(tab(panel, 'plugins').getByRole('button', { name: 'Change locale' })).toBeVisible();
+    const row = plugins.locator('table.plugin-table tbody td', { hasText: 'forms.nameHint' });
+    await expect.poll(async () => {
+      await plugins.getByRole('button', { name: 'Refresh plugin data' }).click();
+      return row.count();
+    }).toBe(1);
     await panel.waitForTimeout(500);
     await shot(panel, 'plugins');
+    await plugins.getByRole('button', { name: 'Stop watching' }).click();
+    await expect(plugins.getByRole('button', { name: 'Watch missing keys' })).toBeVisible();
+  });
+
+  extensionTest('plugins dialogs', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/forms?plugins', tab: 'plugins' });
+    await expect(app.locator('.forms-page')).toBeVisible();
+    const plugins = tab(panel, 'plugins');
+    await plugins.getByRole('option', { name: /^Dialogs/ }).click();
+    await clickInPage(app, '.open-dialog');
+    await expect(app.locator('.fixture-dialog')).toBeVisible();
+    const close = plugins.locator('select[aria-label="Close dialog"]');
+    await expect.poll(async () => {
+      await plugins.getByRole('button', { name: 'Refresh plugin data' }).click();
+      return close.count() ? close.inputValue() : '';
+    }).toBe('0. fixture-dialog');
+    await panel.waitForTimeout(500);
+    await shot(panel, 'plugins-dialogs');
   });
 
   extensionTest('timeline errors', async ({ context, extensionId }) => {
