@@ -30,7 +30,7 @@ TDD: the failing test, the failing repeat run or the baseline measurement first 
 
 ## 5. Close
 
-- [ ] 5.1 Rebuild HEAD's `dist/` after the A/B swaps; `dist/build/prehook.js` 3753 bytes.
-- [ ] 5.2 `openspec validate round-34-leftovers --strict` and `openspec validate --all --strict`.
-- [ ] 5.3 Senior Engineer code-quality review; fix should-fix findings.
-- [ ] 5.4 `bun run build` so `dist/` is current.
+- [x] 5.1 Rebuild HEAD's `dist/` after the A/B swaps; `dist/build/prehook.js` 3753 bytes.
+- [x] 5.2 `openspec validate round-34-leftovers --strict` and `openspec validate --all --strict`.
+- [x] 5.3 Senior Engineer code-quality review; fix should-fix findings. One finding: the plugins dialogs screenshot tested an unawaited `count()` Promise, so a missing select would wait on `inputValue` instead of polling; fixed with `await`.
+- [x] 5.4 `bun run build` so `dist/` is current.

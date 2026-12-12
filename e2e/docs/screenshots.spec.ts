@@ -483,7 +483,7 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     const close = plugins.locator('select[aria-label="Close dialog"]');
     await expect.poll(async () => {
       await plugins.getByRole('button', { name: 'Refresh plugin data' }).click();
-      return close.count() ? close.inputValue() : '';
+      return (await close.count()) ? close.inputValue() : '';
     }).toBe('0. fixture-dialog');
     await panel.waitForTimeout(500);
     await shot(panel, 'plugins-dialogs');
