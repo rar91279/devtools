@@ -35,3 +35,9 @@ Whichever holds is fixed test-first: a failing unit test for a product cause, a 
 ## Results
 
 Filled during the build: the (b) cause and fix, the (c) A/B numbers and verdict, the (d) A/B numbers and verdict.
+
+**(b) Aurelia 1 Reload and profile.** `HOOK_MEASURE=1 RELOAD_REPEAT=10` (Aurelia 1 only, ten reloads): 10 of 10 passed, every first poll showed `{"button":true,"text":"Record","fileOnly":false,"detection":"detected"}`, median 1030 ms. The full measure (Aurelia 2, then Aurelia 1 in the same DevTools) failed 1 of 4 runs, on reload 0 of Aurelia 1. Every poll of that reload logged `{"button":true,"text":"Stop","fileOnly":false,"detection":"detected","status":"Recording… 0 s, 0 activities"}`, rising to "4 s, 1 activity" until the 5 s timeout.
+
+Cause: none of H1-H3. The panel was recording when the step began, and the recording had started less than a second before. The measure's `toggle` clicked the record button and went on without waiting. While the page runs 500 clicks per `page.evaluate`, the panel's `startProfiling` eval waits behind them, so the "Profiler and track" stop click could land while `start()` was still waiting: the button still said Record, so that click started a second recording instead of stopping. It is a test cause. In the product a second click before the page answers restarts the recording, which the button text explains, so the product is unchanged and no delta spec is needed.
+
+Fix (test): `toggle` reads `aria-pressed`, clicks, and polls until `aria-pressed` changes. The repeat mode stays, and a poll that does not see Record is now always logged. After the fix: `RELOAD_REPEAT=10` 10 of 10 (median 1041 ms), and the full measure 5 of 5 on both fixtures (Aurelia 1 medians 1028-1050 ms, Aurelia 2 1043-1055 ms).

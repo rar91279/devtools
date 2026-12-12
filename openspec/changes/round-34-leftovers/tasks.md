@@ -4,11 +4,11 @@ TDD: the failing test, the failing repeat run or the baseline measurement first 
 
 ## 1. Aurelia 1 Reload and profile (b), Aurelia 1 first
 
-- [ ] 1.1 Repeat mode (D2): `HOOK_MEASURE=1 RELOAD_REPEAT=10` runs only the Aurelia 1 Reload and profile step and logs per poll the record button, its text, `fileOnly`, detection and the profiler status, and the failing reload's index. Run it and record the failing count and the log in `design.md` Results.
-- [ ] 1.2 Name the cause (H1, H2, H3 or another) from 1.1 in `design.md`.
-- [ ] 1.3 Failing test for the cause: a unit test in `tests/profiler-tab*.spec.ts` for a product cause, or the repeat run for a test cause.
-- [ ] 1.4 The fix; 1.3 passes. A product fix that changes behaviour: delta spec, `skip_specs` removed, guide and Antora in the same commit group.
-- [ ] 1.5 The step passes `RELOAD_REPEAT=10` 10 of 10 on Aurelia 1 and the full measure 3 of 3 on Aurelia 2. If product code changed: the Aurelia 1 profiler specs three times.
+- [x] 1.1 Repeat mode (D2): `HOOK_MEASURE=1 RELOAD_REPEAT=10` runs only the Aurelia 1 Reload and profile step and logs per poll the record button, its text, `fileOnly`, detection and the profiler status, and the failing reload's index. Run it and record the failing count and the log in `design.md` Results.
+- [x] 1.2 Name the cause (H1, H2, H3 or another) from 1.1 in `design.md`.
+- [x] 1.3 Failing test for the cause: a unit test in `tests/profiler-tab*.spec.ts` for a product cause, or the repeat run for a test cause. Test cause: the full measure failed 1 of 4 runs with the logged state (design.md Results).
+- [x] 1.4 The fix; 1.3 passes. A product fix that changes behaviour: delta spec, `skip_specs` removed, guide and Antora in the same commit group. Test fix in `toggle`; no product change, so no delta.
+- [x] 1.5 The step passes `RELOAD_REPEAT=10` 10 of 10 on Aurelia 1 and the full measure 3 of 3 on Aurelia 2. If product code changed: the Aurelia 1 profiler specs three times. 10 of 10, and the full measure 5 of 5 on both fixtures.
 
 ## 2. Plugin images (a)
 

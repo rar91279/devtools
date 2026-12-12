@@ -6,6 +6,7 @@ import { waitForAureliaDetection } from '../helpers/extension-utils';
 import { launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
 // HOOK_MEASURE=1 prints hook.js bytes, install time, page heap, Data flow time, recording cost and Reload and profile time on both fixtures; HOOK_FILE measures another hook.js build.
+// RELOAD_REPEAT=n runs only Aurelia 1 and repeats its Reload and profile step n times, logging the panel state on every poll.
 
 const HOOK_PATH = process.env.HOOK_FILE ?? path.join(__dirname, '..', '..', 'dist', 'build', 'hook.js');
 const HOOK_BYTE_BAR = 249800;
@@ -14,6 +15,8 @@ const FIXTURES = [
   { name: 'Aurelia 2', url: 'http://localhost:4173/', version: 2 },
   { name: 'Aurelia 1', url: 'http://localhost:4175/', version: 1 },
 ];
+
+const RELOAD_REPEAT = Number(process.env.RELOAD_REPEAT) || 0;
 
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 const round = (values: number[]) => JSON.stringify(values.map((v) => +v.toFixed(2)));
@@ -161,7 +164,7 @@ test.describe('Built page hook in real DevTools', () => {
     const { context, port } = await launchWithDevTools();
     try {
       const app = context.pages()[0] ?? (await context.newPage());
-      for (const fixture of FIXTURES) {
+      for (const fixture of RELOAD_REPEAT ? FIXTURES.filter((f) => f.version === 1) : FIXTURES) {
         await app.goto(fixture.url);
         await waitForAureliaDetection(app, fixture.version);
         const panel = await showPanel(port, 'Aurelia', '/panel.html');
@@ -178,7 +181,13 @@ test.describe('Built page hook in real DevTools', () => {
           for (let i = 0; i < 7; i++) runs.push(await clicks(app));
           return runs;
         };
-        const toggle = (tab: string) => panel.eval(`(document.querySelector('#panel-${tab} .record-btn').click(), true)`);
+        const toggle = async (tab: string) => {
+          const button = `document.querySelector('#panel-${tab} .record-btn')`;
+          const pressed = await panel.eval<string>(`${button}.getAttribute('aria-pressed')`);
+          await panel.eval(`(${button}.click(), true)`);
+          // a click before the page answered the last one would start a second recording instead of stopping
+          await expect.poll(() => panel.eval<string>(`${button}.getAttribute('aria-pressed')`)).not.toBe(pressed);
+        };
         const showTab = (tab: string) => panel.eval(`([...document.querySelectorAll('[role=tab]')].find((t) => t.textContent.trim() === ${JSON.stringify(tab)}).click(), true)`);
         const idle = await sevenClicks();
         await showTab('Timeline');
@@ -200,7 +209,7 @@ test.describe('Built page hook in real DevTools', () => {
         await setting('updateHighlight', false);
         console.log(`${fixture.name} 500 clicks median idle ${median(idle).toFixed(1)} ${round(idle)}, Timeline ${median(timeline).toFixed(1)} ${round(timeline)}, Profiler ${median(profiler).toFixed(1)} ${round(profiler)}, Profiler and track ${median(track).toFixed(1)} ${round(track)}, Track updates ${median(updates).toFixed(1)} ${round(updates)} ms`);
         const reloads: number[] = [];
-        for (let i = 0; i < 5; i++) reloads.push(await reloadAndProfile(panel));
+        for (let i = 0; i < (RELOAD_REPEAT || 5); i++) reloads.push(await reloadAndProfile(panel, i));
         console.log(`${fixture.name} Reload and profile to first activity median ${median(reloads).toFixed(0)} ms ${round(reloads)}`);
         panel.close();
       }
@@ -210,9 +219,19 @@ test.describe('Built page hook in real DevTools', () => {
   });
 });
 
-async function reloadAndProfile(panel: Cdp): Promise<number> {
+const PANEL_STATE = `(() => {
+  const button = document.querySelector('#panel-profiler .record-btn');
+  const shell = document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel;
+  return JSON.stringify({ button: !!button, text: button?.textContent.trim() ?? null, fileOnly: shell.fileOnly, detection: shell.status.state, notice: shell.status.notice, status: document.querySelector('#panel-profiler [role=status]')?.textContent.trim() ?? null });
+})()`;
+
+async function reloadAndProfile(panel: Cdp, index: number): Promise<number> {
   const record = `document.querySelector('#panel-profiler .record-btn')`;
-  await expect.poll(() => panel.eval<string>(`${record}.textContent.trim()`)).toBe('Record');
+  await expect.poll(async () => {
+    const state = await panel.eval<string>(PANEL_STATE);
+    if (RELOAD_REPEAT || !state.includes('"text":"Record"')) console.log(`reload ${index} ${Date.now()} ${state}`);
+    return JSON.parse(state).text;
+  }, { message: `reload ${index}: the record button never showed Record` }).toBe('Record');
   const start = Date.now();
   await panel.eval(`(document.querySelector('#panel-profiler button[aria-label="Reload and profile"]').click(), true)`);
   await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler [role=status]').textContent`), { timeout: 15000, intervals: [20] }).toMatch(/Recording… \d+ s, [1-9]\d* activit/);
