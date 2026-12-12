@@ -4,14 +4,16 @@ TDD: the baseline measurement first; if built, a failing unit test first in each
 
 ## 1. Measurement harness
 
-- [ ] 1.1 Opt-in `STREAM_MEASURE=1` e2e with two DevTools windows (D1); it fails until both panels and the pane report counts.
+- [x] 1.1 Opt-in `STREAM_MEASURE=1` e2e with two DevTools windows (D1); it fails until both panels and the pane report counts.
 
 ## 2. Measure and decide
 
-- [ ] 2.1 Median of 3 runs per fixture on the starting commit: B's deliveries per minute, B's panel and pane CPU ms per minute, the service worker's CPU ms per minute; numbers under `design.md` Results.
-- [ ] 2.2 Decide against the bar (D2) and record the decision. Below the bar: update the backlog #151 row with the numbers (no closing), skip to 4.
+- [x] 2.1 Median of 3 runs per fixture on the starting commit: B's deliveries per minute, B's panel and pane CPU ms per minute, the service worker's CPU ms per minute; numbers under `design.md` Results.
+- [x] 2.2 Decide against the bar (D2) and record the decision. Below the bar: update the backlog #151 row with the numbers (no closing), skip to 4.
 
 ## 3. Build (only past the bar)
+
+Not built: measured below the bar (design.md Results). These tasks stay open on purpose.
 
 - [ ] 3.1 Remove `skip_specs`; add `hook-event-stream` MODIFIED deltas (proposal); `openspec validate stream-port-measure --strict`.
 - [ ] 3.2 Baseline recording cost idle, Timeline and Track updates on both fixtures (RC1 method) on the starting commit.
@@ -23,7 +25,7 @@ TDD: the baseline measurement first; if built, a failing unit test first in each
 
 ## 4. Close
 
-- [ ] 4.1 Guide and architecture doc only if built (the transport sentence).
-- [ ] 4.2 `openspec validate stream-port-measure --strict`.
+- [x] 4.1 Guide and architecture doc only if built (the transport sentence). Not built: no change.
+- [x] 4.2 `openspec validate stream-port-measure --strict`.
 - [ ] 4.3 Senior Engineer code-quality review; fix should-fix findings.
-- [ ] 4.4 `bun run build` so `dist/` is current.
+- [x] 4.4 `bun run build` so `dist/` is current.

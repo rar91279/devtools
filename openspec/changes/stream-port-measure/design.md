@@ -27,3 +27,22 @@ Contracts: the hook event stream (`docs/team/architecture.md` section 4). No `ty
 
 - [`TaskDuration` may not isolate B's pages] Then B's counts of deliveries decide alone, and the numbers say so.
 - [If built: every streaming feature rides this path] Full streaming e2e set on both fixtures, v1 three times; the soak's panel heap within run noise.
+
+## Results
+
+Measured 2026-12-12 on `f5ad4573` with `STREAM_MEASURE=1 bun x playwright test --config=e2e/playwright.config.ts stream-measure` (`e2e/tests/stream-measure-devtools.spec.ts`): headless, two tabs in one browser, each with real DevTools; tab B on `/` with its Elements pane and then the Aurelia panel shown; tab A on `?soak` with Track updates on and the Timeline recording. 60 s, 3 runs per fixture, values per minute.
+
+Change from D1: `Performance.getMetrics` `TaskDuration` cannot isolate B. All extension pages of both windows share one renderer thread, so every target reported the same ~10 s per minute (the first risk). Instead one CPU profile of that thread (200 µs sampling) is split by script: a sample counts for a page when one of that page's scripts (`Debugger.scriptParsed` on its own target) is on the stack. The service worker has its own thread and is profiled whole. Native message deserialization runs outside page scripts, so the spec also parses B's received messages once as JSON in B's panel, doubled for panel and pane, as a stand-in for it.
+
+| Per minute, median of 3 | Aurelia 2 | Aurelia 1 |
+| --- | --- | --- |
+| Batches A sends (A's panel deliveries) | 462 | 462 |
+| Deliveries to B's panel plus pane | 924 | 924 |
+| Mean batch size (JSON) | 2 145 bytes | 3 039 bytes |
+| B's panel script time | 1.0 ms (0.5-2.1) | 0.6 ms (0.5-3.3) |
+| B's pane script time | 0 ms (0-1.1) | 0 ms |
+| B's deserialization stand-in (panel plus pane) | 6.2 ms (5.8-7.8) | 7.8 ms (7.6-8.6) |
+| Service worker, all busy samples | 1.9 ms (1.1-3.8) | 1.6 ms (1.2-2.3) |
+| A's own panel, for scale | 7 041 ms | 7 247 ms |
+
+Decision (D2): **below the bar, not built.** B's panel and pane cost under 10 ms per minute with the stand-in added (bar 50 ms); the service worker under 5 ms per minute (bar 100 ms). Every batch does reach every window (B gets two deliveries per batch, as the audit said), but each one is dropped in microseconds. Tasks 3.x are not done; `skip_specs` stays; no product code, guide or architecture text changes. The backlog #151 row carries the numbers; closing it waits on the user.
