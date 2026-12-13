@@ -29,5 +29,5 @@ TDD: the failing repeat run or the failing unit test first in each group. Run th
 ## 5. Close
 
 - [x] 5.1 `openspec validate round-35-leftovers --strict` and `openspec validate --all --strict`.
-- [ ] 5.2 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 5.2 Senior Engineer code-quality review; fix should-fix findings (fix `646e8c01`: clear the running poll before starting the recording state).
 - [x] 5.3 `bun run build` so `dist/` is current; `dist/build/prehook.js` 3753 bytes.
