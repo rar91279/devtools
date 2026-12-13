@@ -202,3 +202,10 @@ The hook SHALL draw the overlay box for an element value by its debug value id, 
 #### Scenario: Text node [unit]
 - **WHEN** it is called with the id of a text node
 - **THEN** the overlay is cleared and the call answers false
+
+### Requirement: Picker and highlight end when DevTools closes
+When the hook receives the DevTools-closed message, it SHALL stop the element picker and remove the highlight overlay from the page.
+
+#### Scenario: Close while picking [unit]
+- **WHEN** the picker is active with a highlight shown and the devtools-closed message arrives
+- **THEN** the picker listeners are removed and the overlay host is hidden (`display:none`)

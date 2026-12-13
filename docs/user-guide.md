@@ -684,7 +684,7 @@ section header shows "N watched". Edits you
 make in the inspector are logged but never pause. While the Timeline records
 the Events layer, each logged change is also a Change row there (see
 [Timeline tab](#timeline-tab)). A nested watch logs and records its path:
-`toggled-panel.selectedUser.name: …`.
+`toggled-panel.selectedUser.name: …`. Closing DevTools ends every watch.
 
 A Computed row whose getter Aurelia already observes has two buttons for the
 same switches, **Log changes of <name> to console** and **Pause when <name>
@@ -882,7 +882,7 @@ The Timeline tab records app-wide events. Nothing is recorded until you press
   **Stop** and the Timeline tab label shows a red dot. Recording keeps running in the page when
   you switch tabs or close the panel; when you come back, the missed rows are
   loaded. When the page reloads or you type a URL, recording continues on the
-  new page and the earlier rows stay.
+  new page and the earlier rows stay. Closing DevTools stops recording.
 - **Reload and record** (Ctrl/Cmd+Shift+E) clears the list and reloads the
   page with recording already on, for the layers that are on. The app's first
   navigation and its startup messages are recorded, and the Store log starts
@@ -1031,8 +1031,11 @@ stack, and the stack. Which component caused the warning is not shown,
 because Aurelia does not say while it prints. Up to 200 different warnings
 are kept per page; **Clear** starts counting again.
 
-The Console still shows every warning as before. Production builds print no
-warnings, so the layer stays empty there.
+The Console still shows every warning as before. While the Warnings layer
+records, the Console's source link of an Aurelia warning points at an
+extension VM script and the app's line is next in the stack; when the layer is
+off, the extension leaves `console.warn` alone and the link points at the app.
+Production builds print no warnings, so the layer stays empty there.
 
 ## Profiler tab
 

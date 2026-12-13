@@ -5,4 +5,4 @@ When the hook receives the DevTools-closed message, it SHALL stop the element pi
 
 #### Scenario: Close while picking [unit]
 - **WHEN** the picker is active with a highlight shown and the devtools-closed message arrives
-- **THEN** the picker listeners are removed and no overlay element is left in the document
+- **THEN** the picker listeners are removed and the overlay host is hidden (`display:none`)

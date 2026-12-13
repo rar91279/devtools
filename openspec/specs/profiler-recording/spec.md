@@ -388,3 +388,10 @@ At Stop, each update span SHALL carry its component's bindings, longest first, a
 #### Scenario: Old profile [unit]
 - **WHEN** a saved profile without binding fields is imported
 - **THEN** it loads and its update rows show as before
+
+### Requirement: Start while recording changes nothing
+`startProfiling()` while profiling SHALL return the current status, keep the recorded activities and create no second resource observer.
+
+#### Scenario: Double start [unit]
+- **WHEN** profiling records one activity and `startProfiling()` is called again
+- **THEN** the status still shows one activity and exactly one resource `PerformanceObserver` is observing

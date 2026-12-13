@@ -438,6 +438,7 @@ A row with one on says so next to its value, "logs changes", "pauses on change" 
 Edits you make in the inspector are logged but never pause.
 While the Timeline records the Events layer, each logged change is also a Change row there (see xref:timeline.adoc[Timeline]).
 A nested watch logs and records its path: `toggled-panel.selectedUser.name: …`.
+Closing DevTools ends every watch.
 
 A Computed row whose getter Aurelia already observes has two buttons for the same switches, *Log changes of <name> to console* and *Pause when <name> changes*, and its own "N watched" count in the Computed header.
 
