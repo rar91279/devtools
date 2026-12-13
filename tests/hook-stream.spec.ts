@@ -113,4 +113,19 @@ describe('hook stream', () => {
     jest.advanceTimersByTime(100);
     expect(batches()[0].events[0]).toMatchObject({ kind: 'navigation', t: 42 });
   });
+
+  it('keeps flushing and reports the lost batch as dropped when a post throws', () => {
+    const { post, stream, batches } = makeStream();
+    post.mockImplementationOnce(() => {
+      throw new Error('DataCloneError');
+    });
+    stream.setStreaming(true);
+    for (let i = 0; i < 53; i++) stream.emit('timeline', i);
+    jest.advanceTimersByTime(0);
+    jest.advanceTimersByTime(100);
+
+    expect(post).toHaveBeenCalledTimes(2);
+    expect(batches()[1].events.map((e) => e.payload)).toEqual([50, 51, 52]);
+    expect(batches()[1].dropped).toBe(50);
+  });
 });

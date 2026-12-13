@@ -208,15 +208,15 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
 
   function attach(name: string, store: Store): void {
     if (attached.has(store)) return;
-    attached.add(store);
     const entry: Entry = { name, store, records: [], next: 0, current: 0, connection: connect(name, store), pin: null };
-    entries.set(name, entry);
     if (entry.connection) {
       const first = push(entry, { type: '@init' }, entry.connection.initialState);
       if (copy(stateOf(store)).json !== first.json) push(entry, { type: '@attached' }, stateOf(store));
     } else {
       push(entry, { type: '@attached' }, stateOf(store));
     }
+    attached.add(store);
+    entries.set(name, entry);
     if (deps.track) trackDispatch(name, store, deps.track);
     if (deps.origins) tapOrigins(store, deps.origins);
     const record = (state: unknown, action: unknown) => {

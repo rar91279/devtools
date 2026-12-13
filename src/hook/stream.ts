@@ -44,9 +44,14 @@ export function createStream({ post, now, setTimeout, clearTimeout, cap = 500 }:
     timer = null;
     if (!queue.length) return;
     const events = queue.splice(0, BATCH_SIZE);
-    post({ source: 'aurelia-devtools-hook', v: 1, events, dropped });
-    dropped = 0;
-    if (queue.length) scheduleFor(queue.length);
+    try {
+      post({ source: 'aurelia-devtools-hook', v: 1, events, dropped });
+      dropped = 0;
+    } catch {
+      dropped += events.length;
+    } finally {
+      if (queue.length) scheduleFor(queue.length);
+    }
   }
 
   return {

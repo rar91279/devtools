@@ -1135,3 +1135,32 @@ describe('pinned state path', () => {
     expect(inspector.storePin('default', 'count' as any)).toMatchObject({ error: expect.any(String) });
   });
 });
+
+describe('store attach is all or nothing', () => {
+  it('attaches and records a store whose state holds a BigInt', async () => {
+    const { sanitizeForTransport } = await import('@/hook/sanitize');
+    const store = new Store({ total: 10n }, (state, action: any) => (action?.type === 'add' ? { total: state.total + 1n } : state));
+    const { inspector, snapshot } = setup({ stores: { default: store }, shim: false, sanitize: sanitizeForTransport });
+    inspector.attachAll();
+    store.dispatch({ type: 'add' });
+    const snap = snapshot();
+    expect(types(snap)).toEqual(['@attached', 'add']);
+    expect(snap.state).toEqual({ total: '11n' });
+  });
+
+  it('attaches again on the next discovery when the first attach throws', () => {
+    const store = new Store(initial(), reducer);
+    let reads = 0;
+    const getState = store.getState.bind(store);
+    store.getState = () => {
+      if (reads++ === 0) throw new Error('not ready');
+      return getState();
+    };
+    const { inspector, snapshot } = setup({ stores: { default: store }, shim: false });
+    inspector.attachAll();
+    inspector.attachAll();
+    store.dispatch({ type: 'increment' });
+    expect(types(snapshot())).toEqual(['@attached', 'increment']);
+    expect(store.middlewares.size).toBe(1);
+  });
+});
