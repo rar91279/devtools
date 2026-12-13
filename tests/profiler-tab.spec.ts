@@ -928,6 +928,30 @@ describe('profiler-tab reload and profile', () => {
     await f.tearDown();
   });
 
+  it('keeps recording when the page that is still unloading answers not recording', async () => {
+    jest.useFakeTimers();
+    const host = Object.assign(makeHost(), { reloadAndRecord: mock(async (_cfg: unknown) => true) });
+    host.getProfilingStatus.mockImplementation(async () => status({ recording: false }));
+    const f = await render({ host });
+    await click(button(f.appHost, 'Reload and profile'));
+    jest.advanceTimersByTime(STATUS_POLL_MS);
+    await settle();
+    expect(host.stopProfiling).not.toHaveBeenCalled();
+    expect(recordBtn(f.appHost).textContent!.trim()).toBe('Stop');
+
+    host.getProfilingStatus.mockImplementation(async () => status({ activities: 1 }));
+    jest.advanceTimersByTime(STATUS_POLL_MS);
+    await settle();
+    expect(f.appHost.querySelector('[role="status"]')!.textContent).toMatch(/^Recording… \d+ s, 1 activity$/);
+
+    host.getProfilingStatus.mockImplementation(async () => status({ recording: false, truncated: 'activities' }));
+    jest.advanceTimersByTime(STATUS_POLL_MS);
+    await settle();
+    expect(host.stopProfiling).toHaveBeenCalledTimes(1);
+    expect(recordBtn(f.appHost).textContent!.trim()).toBe('Record');
+    await f.tearDown();
+  });
+
   it('starts no poll and marks nothing when the reload call resolves after detaching', async () => {
     jest.useFakeTimers();
     let resolveReload!: (ok: boolean) => void;

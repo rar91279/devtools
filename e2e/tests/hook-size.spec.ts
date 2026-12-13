@@ -226,7 +226,7 @@ const PANEL_STATE = `(() => {
   const button = document.querySelector('#panel-profiler .record-btn');
   const shell = document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel;
   const panels = [...document.querySelectorAll('#panel-profiler')].map((p) => ({ text: p.querySelector('.record-btn')?.textContent.trim() ?? null, hidden: p.hidden, connected: p.isConnected }));
-  return JSON.stringify({ profilers: panels.length, panels, button: !!button, text: button?.textContent.trim() ?? null, fileOnly: shell.fileOnly, detection: shell.status.state, tab: shell.profilerTab && { recording: shell.profilerTab.recording, liveText: shell.profilerTab.liveText }, notice: shell.status.notice, status: document.querySelector('#panel-profiler [role=status]')?.textContent.trim() ?? null });
+  return JSON.stringify({ profilers: panels.length, panels, button: !!button, text: button?.textContent.trim() ?? null, fileOnly: shell.fileOnly, detection: shell.status.state, tab: shell.profilerTab && { recording: shell.profilerTab.recording, liveText: shell.profilerTab.liveText, activities: shell.profilerTab.profile?.activities.length ?? null }, notice: shell.status.notice, status: document.querySelector('#panel-profiler [role=status]')?.textContent.trim() ?? null });
 })()`;
 
 async function expectOneProfiler(panel: Cdp, step: string): Promise<void> {

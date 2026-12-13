@@ -155,6 +155,8 @@ export class ProfilerTab {
   private recorded: { profile: ProfileSnapshotV3 | null; page: SavedProfile['page'] } | null = null;
   private recordingPage: Promise<SavedProfile['page']> | null = null;
   private detached = false;
+  // After Reload and profile the old page answers until it unloads; its "not recording" must not stop the new recording
+  private awaitingReload = false;
 
   activate(shell: ProfilerShell): void {
     this.shell = shell;
@@ -418,7 +420,8 @@ export class ProfilerTab {
     this.announcer.announce('Recording started');
   }
 
-  private startRecordingState(activities: number): void {
+  private startRecordingState(activities: number, awaitingReload = false): void {
+    this.awaitingReload = awaitingReload;
     this.setRecording(true);
     this.startedAt = Date.now();
     this.liveText = this.recordingText(activities);
@@ -463,7 +466,7 @@ export class ProfilerTab {
     this.closeComparison();
     this.profile = null;
     this.selectedSpanId = this.selectedRankedKey = null;
-    this.startRecordingState(0);
+    this.startRecordingState(0, true);
     this.announcer.announce('Reloading the page and recording');
   }
 
@@ -855,8 +858,10 @@ export class ProfilerTab {
     if (!this.recording || !this.visible) return;
     const status = await this.debugHost.getProfilingStatus();
     if (!this.recording || isHookCallError(status)) return;
-    if (status.recording) this.liveText = this.recordingText(status.activities);
-    else await this.stop();
+    if (status.recording) {
+      this.awaitingReload = false;
+      this.liveText = this.recordingText(status.activities);
+    } else if (!this.awaitingReload) await this.stop();
   }
 
   private stopPolling(): void {
