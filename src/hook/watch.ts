@@ -72,5 +72,5 @@ export function createWatcher({ getController, emit, sanitize, now = Date.now }:
     }
   }
 
-  return { watchComponent, unwatchComponent, setPropertyById, isSelfWrite: () => selfWrite };
+  return { watchComponent, unwatchComponent, unwatchAll: () => [...watched.keys()].forEach(unwatchComponent), setPropertyById, isSelfWrite: () => selfWrite };
 }

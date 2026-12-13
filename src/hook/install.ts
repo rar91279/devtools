@@ -213,11 +213,25 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     onError: (error, controller) => void errors.record(error, 'lifecycle', { componentId: getInstanceId(controller), componentName: componentName(controller) }),
   });
   timeline.onTreeChanged();
-  const restoreWarn = wrapConsoleWarn(console, (args) => {
-    if (!timeline.recordsWarnings) return;
-    if (hasDevtoolsOptedOut(window)) return restoreWarn();
-    timeline.recordWarning(warningText(args, previewValue), callerStack);
-  });
+  let restoreWarn: (() => void) | null = null;
+  const unwrapWarn = () => {
+    restoreWarn?.();
+    restoreWarn = null;
+  };
+  // console.warn is the page's own unless the warnings layer records
+  const configureTimeline = (cfg?: Parameters<typeof timeline.configure>[0]) => {
+    const result = timeline.configure(cfg);
+    if (!timeline.recordsWarnings) unwrapWarn();
+    else if (!restoreWarn) {
+      const restore = wrapConsoleWarn(console, (args) => {
+        if (restoreWarn !== restore) return;
+        if (hasDevtoolsOptedOut(window)) return unwrapWarn();
+        timeline.recordWarning(warningText(args, previewValue), callerStack);
+      });
+      restoreWarn = restore;
+    }
+    return result;
+  };
   const updates = createUpdateHighlighter({
     owners: createBindingOwners({ walk: walkControllers }),
     getRoots: v2Roots,
@@ -444,7 +458,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   if (armed) {
     delete (window as any)[RECORD_ON_START_KEY];
     if (armed.layers) {
-      timeline.configure({ recording: true, layers: armed.layers, bufferSize: armed.bufferSize });
+      configureTimeline({ recording: true, layers: armed.layers, bufferSize: armed.bufferSize });
       messageLog.configure({ recording: true });
     }
     if (armed.profile) profiler.start();
@@ -475,6 +489,13 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     leakCheck.cancel();
     forceBranches.restoreAll();
     restoreI18nWatch();
+    configureTimeline({ recording: false });
+    watcher.unwatchAll();
+    propertyWatch.clearAll();
+    try {
+      overlay.stopPicker();
+      overlay.highlight(null);
+    } catch {}
     try {
       messageLog.configure({ recording: false });
     } catch {}
@@ -553,8 +574,8 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getPluginSections: plugins.sections,
     runPluginAction: plugins.runAction,
     emitDevtoolsEvent: (eventName, payload) => emitDevtoolsEvent(eventName, payload),
-    getOverrideContextForNode: (node) => resolveOverrideContextFromNode(node),
-    configureTimeline: timeline.configure,
+    getOverrideContextForNode: (node) => readRoot('node#context', () => resolveOverrideContextFromNode(node)),
+    configureTimeline,
     getTimeline: timeline.get,
     clearTimeline: timeline.clear,
     getTimelineTarget: timeline.target,
@@ -607,7 +628,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     testRoute: (path: unknown) => router.testRoute(appRecords(), path),
     listContainers: services.listContainers,
     listRegistrations: services.listRegistrations,
-    getServiceState: services.getServiceState,
+    getServiceState: (containerId: string, name: string) => readRoot(`service#${containerId}#${name}`, () => services.getServiceState(containerId, name)),
     getServiceSource: services.getServiceSource,
     setServiceProperty: services.setServiceProperty,
     findContainerId: services.findContainerId,

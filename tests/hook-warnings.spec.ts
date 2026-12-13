@@ -165,6 +165,23 @@ describe('aurelia warnings: timeline rows', () => {
 });
 
 describe('aurelia warnings: installed hook', () => {
+  it('wraps console.warn only while the warnings layer records', () => {
+    const warn = console.warn;
+    try {
+      const { hooks } = install(undefined as any);
+      expect(console.warn === warn).toBe(true);
+      hooks.configureTimeline({ recording: true, layers: ['warnings'], bufferSize: 500 });
+      expect(console.warn === warn).toBe(false);
+      hooks.configureTimeline({ recording: true, layers: ['events'] });
+      expect(console.warn === warn).toBe(true);
+      hooks.configureTimeline({ recording: true, layers: ['warnings'] });
+      window.dispatchEvent(new MessageEvent('message', { data: { source: 'aurelia-devtools-content', type: 'devtools-closed' }, source: window }));
+      expect(console.warn === warn).toBe(true);
+    } finally {
+      console.warn = warn;
+    }
+  });
+
   it('builds no warning text while the warnings layer is not recording', () => {
     const warn = console.warn;
     try {

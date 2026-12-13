@@ -164,5 +164,5 @@ export function createPropertyWatch({ getController, isSelfWrite, pageLog, pause
     }
   }
 
-  return { setPropertyWatch, getWatchState, dropComponent, annotate, annotateNested };
+  return { setPropertyWatch, getWatchState, dropComponent, clearAll: () => [...components.keys()].forEach(dropComponent), annotate, annotateNested };
 }

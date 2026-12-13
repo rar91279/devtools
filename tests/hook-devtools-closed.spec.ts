@@ -1,0 +1,110 @@
+import { describe, it, expect, spyOn } from 'bun:test';
+import './setup';
+import { createFixture } from '@aurelia/testing';
+import { tasksSettled } from '@aurelia/runtime';
+import { IPlatform, PLATFORM, Registration } from 'aurelia';
+import { install } from '@/hook/install';
+
+class AuthService {
+  user = { name: 'Ada' };
+  loggedIn = true;
+}
+
+class App {
+  show = false;
+  items = [{ name: 'a' }];
+}
+
+const closeDevtools = () =>
+  window.dispatchEvent(new MessageEvent('message', { data: { source: 'aurelia-devtools-content', type: 'devtools-closed' }, source: window }));
+
+async function setup() {
+  document.body.innerHTML = '';
+  document.querySelectorAll('au-devtools-overlay').forEach((n) => n.remove());
+  const log = spyOn(console, 'log').mockImplementation(() => {});
+  const lookup: Record<number, any> = {};
+  const auth = new AuthService();
+  const hooks: any = install(lookup).hooks;
+  const fixture = createFixture('<p if.bind="show" class="guarded">shown</p><span repeat.for="item of items">${item.name}</span>', App, [
+    Registration.instance(IPlatform, PLATFORM),
+    Registration.instance(AuthService, auth),
+  ]);
+  await fixture.startPromise;
+  const app = (fixture.appHost as any).$au['au:resource:custom-element'];
+  (fixture.appHost as any).$aurelia = { root: { controller: app }, container: fixture.container };
+  const appId = hooks.getComponentTreeV2().apps[0].componentId;
+  const pageLogs = () => log.mock.calls.filter((call) => String(call[0]).includes('[Aurelia DevTools]')).length;
+  const done = async () => {
+    log.mockRestore();
+    await fixture.tearDown();
+  };
+  return { hooks, lookup, auth, fixture, app, appId, vm: fixture.component as App, pageLogs, done };
+}
+
+describe('hook on DevTools close', () => {
+  it('turns Timeline recording off', async () => {
+    const s = await setup();
+    s.hooks.configureTimeline({ recording: true, layers: ['events', 'warnings'], bufferSize: 500 });
+    closeDevtools();
+    expect(s.hooks.getTimeline().config.recording).toBe(false);
+    await s.done();
+  });
+
+  it('ends a live watch', async () => {
+    const s = await setup();
+    expect(s.hooks.watchComponent(s.appId)).toBe(true);
+    closeDevtools();
+    expect(s.hooks.unwatchComponent(s.appId)).toBe(false);
+    await s.done();
+  });
+
+  it('ends Log and Break watches', async () => {
+    const s = await setup();
+    expect(s.hooks.setPropertyWatch(s.appId, 'show', { log: true, break: false })).toEqual({ log: true, break: false });
+    s.vm.show = true;
+    await tasksSettled();
+    expect(s.pageLogs()).toBe(1);
+    closeDevtools();
+    s.vm.show = false;
+    await tasksSettled();
+    expect(s.pageLogs()).toBe(1);
+    await s.done();
+  });
+
+  it('stops the picker and hides the highlight', async () => {
+    const s = await setup();
+    s.hooks.highlight({ componentId: s.appId });
+    s.hooks.startPicker();
+    const removed = spyOn(window, 'removeEventListener');
+    closeDevtools();
+    expect(removed.mock.calls.some(([type]) => type === 'keydown')).toBe(true);
+    removed.mockRestore();
+    expect(document.querySelector('au-devtools-overlay')?.getAttribute('style')).toContain('display:none');
+    await s.done();
+  });
+});
+
+describe('hook debug values of repeated reads', () => {
+  it('roots the values of a service state poll and keeps the lookup size over ten polls', async () => {
+    const s = await setup();
+    expect(s.hooks.getServiceState('root:0', 'AuthService')).toEqual(expect.arrayContaining([expect.objectContaining({ name: 'loggedIn', value: true })]));
+    const size = Object.keys(s.lookup).length;
+    for (let i = 0; i < 10; i++) {
+      s.auth.user = { name: `Ada ${i}` };
+      s.hooks.getServiceState('root:0', 'AuthService');
+    }
+    expect(Object.keys(s.lookup).length).toBe(size);
+    expect(Object.values(s.lookup).filter((entry) => !entry.root)).toHaveLength(0);
+    await s.done();
+  });
+
+  it('keeps the lookup size over ten override context reads', async () => {
+    const s = await setup();
+    const span = s.fixture.appHost.querySelector('span')!;
+    expect(s.hooks.getOverrideContextForNode(span).properties.map((row: any) => row.name)).toContain('item');
+    const size = Object.keys(s.lookup).length;
+    for (let i = 0; i < 10; i++) s.hooks.getOverrideContextForNode(span);
+    expect(Object.keys(s.lookup).length).toBe(size);
+    await s.done();
+  });
+});
