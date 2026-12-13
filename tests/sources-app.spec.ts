@@ -99,6 +99,20 @@ describe('SourcesApp', () => {
     expect(debugHost.selectComponentByKey).toHaveBeenCalledTimes(3);
   });
 
+  it('forgets its component when the page navigates or reloads', async () => {
+    (window as any)[LAST_SELECTION_KEY] = { componentId: 'aui-3', frameUrl: null };
+    app.attaching();
+    await flush();
+    app.selectedElement = { name: 'user-card', key: 'aui-3' };
+    debugHost.selectComponentByKey.mockClear();
+    app.onInspectedPageNavigated();
+    debugHost.firePause();
+    app.refresh();
+    expect(debugHost.selectComponentByKey).not.toHaveBeenCalled();
+    expect(app.selectedElement).toBeNull();
+    expect(app.showEmpty).toBe(true);
+  });
+
   it('skips pauses while hidden and reads once when shown again', async () => {
     (window as any)[LAST_SELECTION_KEY] = { componentId: 'aui-4', frameUrl: null };
     app.attaching();

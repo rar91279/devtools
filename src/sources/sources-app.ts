@@ -36,6 +36,12 @@ export class SourcesApp extends DevtoolsShell implements ICustomElementViewModel
     super.detaching();
   }
 
+  override onInspectedPageNavigated(): void {
+    super.onInspectedPageNavigated();
+    this.componentId = null;
+    this.clearSelection();
+  }
+
   get showEmpty(): boolean {
     return this.status.isDetected && !this.selectedElement;
   }
