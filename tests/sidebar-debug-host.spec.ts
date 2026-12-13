@@ -1047,6 +1047,45 @@ describe('SidebarDebugHost', () => {
     });
   });
 
+  describe('evaluate and expand run the page code', () => {
+    const w = globalThis as any;
+    const runInPage = () => w.chrome.devtools.inspectedWindow.eval.mockImplementation((expr: string, a?: unknown, b?: unknown) => {
+      const cb = (typeof a === 'function' ? a : b) as (result: unknown, exception?: unknown) => void;
+      let result: unknown;
+      try {
+        result = (0, eval)(expr);
+      } catch (e) {
+        return cb(undefined, { isException: true, value: String(e) });
+      }
+      cb(result);
+    });
+
+    beforeEach(runInPage);
+    afterEach(() => { delete w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; });
+
+    it('evaluateExpression: no hook, a throwing hook, an eval exception and a result', async () => {
+      expect(await host.evaluateExpression('k', 'this.a')).toEqual({ success: false, error: 'DevTools hook not available' });
+      w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { evaluateInComponentContext: () => { throw new Error('boom'); } };
+      const thrown = await host.evaluateExpression('k', 'this.a');
+      expect(thrown.success).toBe(false);
+      expect(thrown.error).toContain('boom');
+      w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { evaluateInComponentContext: (key: string, expression: string) => ({ success: true, value: `${key}:${expression}`, type: 'string' }) };
+      expect(await host.evaluateExpression('k', 'this.a')).toEqual({ success: true, value: 'k:this.a', type: 'string' } as any);
+      w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { evaluateInComponentContext: () => ({ success: false, error: 'Component not found: k' }) };
+      expect(await host.evaluateExpression('k', 'this.a')).toEqual({ success: false, error: 'Component not found: k' });
+      ChromeTest.setEvalToReturn([{ result: undefined, exception: { isException: true, value: 'SyntaxError: x' } }]);
+      expect(await host.evaluateExpression('k', 'this.a')).toEqual({ success: false, error: 'SyntaxError: x' });
+    });
+
+    it('getExpandedValue: null without a hook or on a throw, else the value', async () => {
+      expect(await host.getExpandedValue(3)).toBeNull();
+      w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { getExpandedDebugValueForId: () => { throw new Error('boom'); } };
+      expect(await host.getExpandedValue(3)).toBeNull();
+      w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { getExpandedDebugValueForId: (id: number) => ({ properties: [{ name: 'id', value: id }] }) };
+      expect(await host.getExpandedValue(3)).toEqual({ properties: [{ name: 'id', value: 3 }] } as any);
+    });
+  });
+
   describe('enhanced info methods', () => {
     it('getLifecycleHooks calls hook method', async () => {
       ChromeTest.setEvalToReturn([{

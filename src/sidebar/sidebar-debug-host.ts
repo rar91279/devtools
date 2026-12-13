@@ -608,46 +608,13 @@ export class SidebarDebugHost {
   }
 
   getExpandedValue(debugId: number): Promise<ExpandedValue | null> {
-    return this.evalExpression<ExpandedValue | null>(
-      `globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getExpandedDebugValueForId(${JSON.stringify(debugId)})`,
-      null
-    );
+    return this.evalHook<ExpandedValue>('getExpandedDebugValueForId', debugId).then((r) => (r && !isHookCallError(r) ? r : null));
   }
 
   evaluateExpression(componentKey: string, expression: string): Promise<ExpressionEvaluation> {
-    const code = `
-      (function() {
-        try {
-          const hook = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
-          if (!hook || typeof hook.evaluateInComponentContext !== 'function') {
-            return { success: false, error: 'DevTools hook not available' };
-          }
-          return hook.evaluateInComponentContext(${JSON.stringify(componentKey)}, ${JSON.stringify(expression)});
-        } catch (e) {
-          return { success: false, error: e && e.message ? e.message : String(e) };
-        }
-      })()
-    `;
-    return new Promise(resolve => {
-      if (!chrome?.devtools?.inspectedWindow) {
-        resolve({ success: false, error: 'DevTools not available' });
-        return;
-      }
-      this.evalIn<ExpressionEvaluation | null>(code, (result, exception) => {
-        if (exception && (exception.isException || exception.isError)) {
-          resolve({ success: false, error: exceptionMessage(exception) });
-          return;
-        }
-        if (!result) {
-          resolve({ success: false, error: 'Unknown response format' });
-          return;
-        }
-        if (result.error && !result.success) {
-          resolve({ success: false, error: String(result.error) });
-          return;
-        }
-        resolve(result);
-      });
+    return this.evalHook<ExpressionEvaluation>('evaluateInComponentContext', componentKey, expression).then((r) => {
+      if (!r) return { success: false, error: 'DevTools hook not available' };
+      return 'success' in r ? r : { success: false, error: r.error };
     });
   }
 

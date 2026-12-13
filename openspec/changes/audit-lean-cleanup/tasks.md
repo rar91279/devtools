@@ -18,8 +18,9 @@ Every deletion records its grep proof (command and hits) in this file before the
 
 ## 3. evalHook (audit 14)
 
-- [ ] 3.1 Unit tests pinning `evaluateExpression` (hook missing, throw, success) and `getExpandedValue` (missing, value) results.
-- [ ] 3.2 Rewrite both through `evalHook` (D3); 3.1 passes.
+- [x] 3.1 Unit tests pinning `evaluateExpression` (hook missing, throw, success) and `getExpandedValue` (missing, value) results.
+- [x] 3.2 Rewrite both through `evalHook` (D3); 3.1 passes.
+  The pinning tests (`evaluate and expand run the page code` in `tests/sidebar-debug-host.spec.ts`) run the eval code against a fake hook; they passed on the old code and pass unchanged on the new. One text differs only when a replaced page hook throws past `evaluateInComponentContext` (whose own try catches every evaluation error): the error now reads `Error: boom` instead of `boom`, so the test checks that it contains the message.
 
 ## 4. Dead CSS, tslib, src/images (audit 15)
 
