@@ -21,5 +21,5 @@ TDD: the failing unit test first in each group. Developers run only the touched 
 ## 4. Close
 
 - [x] 4.1 `openspec validate audit-panel-state --strict` and `openspec validate --all --strict`.
-- [ ] 4.2 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 4.2 Senior Engineer code-quality review; fix should-fix findings. Changes, 2 findings fixed: re-pick after a tree choice and reload clears the shell selection (`e3f4525f`, `616d4e85`, `7983daf5`).
 - [x] 4.3 `bun run build`.
