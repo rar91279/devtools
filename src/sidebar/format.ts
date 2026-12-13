@@ -55,6 +55,15 @@ export function copyText(property: Property, json: string | null | undefined, hi
   return json ? hideInJson(json, hide) : formatForClipboard(property.value, hide);
 }
 
+const PLAIN_TYPES = new Set(['string', 'number', 'boolean', 'null', 'undefined']);
+
+/** The row type after a push: objects keep theirs, and so does text standing in for a bigint, symbol or collection preview */
+export function pushedType(value: unknown, current: string): string {
+  if (value === null) return 'null';
+  if (typeof value === 'object' || (typeof value === 'string' && !PLAIN_TYPES.has(current))) return current;
+  return typeof value;
+}
+
 export function typeClass(type: string | undefined): string {
   const normalized = (type ?? '').replace(/^context-/, '');
   return TYPE_CLASSES[normalized] ?? 'type-default';

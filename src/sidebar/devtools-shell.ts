@@ -36,6 +36,7 @@ import { noticeHeading } from './components/state-notice';
 import { InspectorView, SelectedNodeType, componentKeyOf } from './components/inspector-view';
 import { AureliaInfo, ConsoleSlots, ErrorEntry, HookCallError, isHookCallError, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, Property, PanelVisibilityDetail, SELECTION_REPORT_EVENT, type SelectionReport, PickerHoverPayload, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, RouterNavigationEvent, StoreActionRecord, TimelineRow, TreeChangedPayload, UpdateCountsPayload, type ActivationSettledPayload, type ActivationsPendingPayload, type WatchStoppedPayload } from '../shared/types';
 import { applyExpandedValue, applyPushedValue, COLLECTION_EXPANDED_EVENT, isCollectionRow } from './components/property-list';
+import { pushedType } from './format';
 
 export interface PickedElementInfo extends AureliaInfo {
   __selectedElement?: string | null;
@@ -688,11 +689,13 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
       const bindable = this.selectedElement.bindables?.find((b) => b.name === change.propertyName);
       if (bindable) {
         bindable.value = change.newValue;
+        bindable.type = pushedType(change.newValue, bindable.type);
         continue;
       }
       const property = this.selectedElement.properties?.find((p) => p.name === change.propertyName);
       if (property) {
         property.value = change.newValue;
+        property.type = pushedType(change.newValue, property.type);
       }
     }
   }

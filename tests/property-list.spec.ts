@@ -55,7 +55,8 @@ describe('convertEditedValue', () => {
       value: BigInt('9007199254740993'),
       type: 'bigint',
     });
-    expect(convertEditedValue('bigint', '1.5')).toEqual({ applied: false, type: 'bigint' });
+    expect(convertEditedValue('bigint', '1.5')).toEqual({ applied: false, type: 'bigint', error: 'Enter a whole number' });
+    expect(convertEditedValue('bigint', '  ')).toEqual({ applied: false, type: 'bigint', error: 'Enter a whole number' });
   });
 
   it('keeps null and undefined on empty input and reads other text as a new value', () => {
@@ -224,6 +225,33 @@ describe('PropertyList view model', () => {
 
     expect(list.commitEdit(property, '9')).toEqual({ applied: false });
     expect(property.value).toBe(5);
+  });
+
+  it('writes nothing when the editor closes with the text it opened with', () => {
+    list.owner = { instanceId: 'aui-4' } as any;
+    const property = prop({ name: 'selectedName', type: 'string', value: '', isEditing: false });
+    applyPushedValue(property, null);
+    expect(property.type).toBe('null');
+    list.beginEdit(property);
+    expect(list.commitEdit(property, list.editorText(property))).toEqual({ applied: false });
+    expect(property.isEditing).toBe(false);
+    const text = prop({ name: 'title', type: 'string', value: 'Ann', isEditing: true });
+    list.commitEdit(text, 'Ann');
+    expect(text.isEditing).toBe(false);
+    expect((debugHost as any).setPropertyById).not.toHaveBeenCalled();
+    text.isEditing = true;
+    list.commitEdit(text, 'Bob');
+    expect((debugHost as any).setPropertyById.mock.calls).toEqual([['aui-4', 'title', 'Bob']]);
+  });
+
+  it('rejects empty BigInt text with a message and writes nothing', () => {
+    list.owner = { instanceId: 'aui-4' } as any;
+    const property = prop({ name: 'big', type: 'bigint', value: '10n', isEditing: true });
+    list.commitEdit(property, '');
+    expect(property.editError).toBe("Couldn't set value: Enter a whole number");
+    list.commitEdit(property, '1.5');
+    expect(property.editError).toBe("Couldn't set value: Enter a whole number");
+    expect((debugHost as any).setPropertyById).not.toHaveBeenCalled();
   });
 
   it('retypes null properties when text is entered', () => {
@@ -680,6 +708,24 @@ describe('PropertyList live state', () => {
     expect(property.isChanged).toBe(true);
     jest.advanceTimersByTime(1);
     expect(property.isChanged).toBe(false);
+  });
+
+  it('sets the type of a pushed primitive and keeps it for objects and sanitized text', () => {
+    const text = prop({ type: 'string', value: 'a' });
+    applyPushedValue(text, 42);
+    expect(text.type).toBe('number');
+    applyPushedValue(text, undefined);
+    expect(text.type).toBe('undefined');
+    applyPushedValue(text, 'b');
+    expect(text.type).toBe('string');
+    const big = prop({ type: 'bigint', value: '1n' });
+    applyPushedValue(big, '2n');
+    expect(big.type).toBe('bigint');
+    const object = prop({ type: 'object', value: '{…}' });
+    applyPushedValue(object, { a: 1 });
+    expect(object.type).toBe('object');
+    applyPushedValue(object, null);
+    expect(object.type).toBe('null');
   });
 
   it('holds a push during an edit and applies it on cancel', () => {
@@ -1793,6 +1839,19 @@ describe('PropertyList deep editing', () => {
     await key(field(appHost, 'New item value')!, 'Enter');
     await tasksSettled();
     expect(host.addPropertyEntry.mock.calls[1]).toEqual(['aui-1', ['tags'], null, 'y']);
+    await tearDown();
+  });
+
+  it('opens Add property inside a Map entry after the last child row', async () => {
+    const roles = collections()[0];
+    const entry = roles.expandedValue!.properties[1];
+    entry.expandedValue!.properties[1] = prop({ name: 'value', type: 'object', value: '{…}', canExpand: true, debugId: 15 });
+    const host: any = stubDebugHost({ getExpandedValue: mock().mockResolvedValue({ properties: [prop({ name: 'a', debugId: 16 }), prop({ name: 'b', debugId: 17 })] }) });
+    const { appHost, startPromise, tearDown } = render(host, [roles]);
+    await startPromise;
+    await chooseFromMenu(appHost, 'Add property', 4);
+    await tasksSettled();
+    expect(rowName(field(appHost, 'New property name')!.parentElement!.previousElementSibling)).toBe('b');
     await tearDown();
   });
 

@@ -603,13 +603,14 @@ describe('SidebarApp', () => {
       app.onPropertyChanges(
         [
           { componentKey: 'test-key', propertyName: 'count', propertyType: 'bindable', oldValue: 0, newValue: 5, timestamp: 1 },
-          { componentKey: 'test-key', propertyName: 'message', propertyType: 'property', oldValue: 'old', newValue: 'new', timestamp: 1 },
+          { componentKey: 'test-key', propertyName: 'message', propertyType: 'property', oldValue: 'old', newValue: null, timestamp: 1 },
         ],
         { componentKey: 'test-key', bindables: [], properties: [], timestamp: 1 }
       );
 
       expect(bindable.value).toBe(5);
-      expect(property.value).toBe('new');
+      expect(property.value).toBeNull();
+      expect(property.type).toBe('null');
     });
 
     it('ignores changes for another component or without selection', () => {

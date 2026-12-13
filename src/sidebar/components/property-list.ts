@@ -4,7 +4,7 @@ import { SidebarDebugHost, withinTimeout } from '../sidebar-debug-host';
 import { IAnnouncer } from '../announcer';
 import { ConsoleLogTarget, ConsolePathSegment, ExpandedValue, IControllerInfo, Property, PropertyWatchState, SetPropertyResult, isHookCallError } from '../../shared/types';
 import { IHighlightService } from '../highlight-service';
-import { copyText, flattenProperties, type PropertyRow, formatPath, modeTitle, shownValue, typeClass } from '../format';
+import { copyText, flattenProperties, type PropertyRow, formatPath, modeTitle, pushedType, shownValue, typeClass } from '../format';
 import { readHidePattern } from '../preferences';
 import { statePath } from '../../shared/state-diff';
 
@@ -336,7 +336,7 @@ ${this.readOnlyTitle}` : value;
     this.closeMenu();
     const parent = row.property;
     if (!parent.isExpanded) await this.refresh(parent);
-    const children = this.rows.filter((r) => r.path.length > row.path.length && row.path.every((key, i) => r.path[i] === key));
+    const children = this.rows.filter((r) => r.path.length > row.path.length && samePath(r.path.slice(0, row.path.length), row.path));
     const kind = row.addKind!;
     const [keyLabel, keyHint, valueLabel] = ADD_LABELS[kind];
     this.adding = { parent, path: row.path, anchor: children.at(-1)?.property ?? parent, kind, keyLabel, keyHint, valueLabel, indent: (row.depth + 1) * 12 + 16, name: '', value: '' };
@@ -475,6 +475,10 @@ ${this.readOnlyTitle}` : value;
 
   commitEdit(property: Property, rawValue: string, path: ConsolePathSegment[] = [property.name]): CommitResult {
     if (!property.isEditing) return { applied: false };
+    if (rawValue === this.editorText(property)) {
+      this.cancelEdit(property);
+      return { applied: false };
+    }
 
     const converted = convertEditedValue(property.type, rawValue);
     if (converted.error) {
@@ -650,11 +654,8 @@ export function convertEditedValue(type: string, rawValue: string): CommitResult
       return Number.isNaN(numeric) && text !== 'NaN' ? { applied: false, type, error: 'Enter a number' } : { applied: true, value: numeric, type };
     }
     case 'bigint': {
-      try {
-        return { applied: true, value: BigInt(rawValue.trim()), type };
-      } catch {
-        return { applied: false, type };
-      }
+      const text = rawValue.trim();
+      return /^-?\d+$/.test(text) ? { applied: true, value: BigInt(text), type } : { applied: false, type, error: 'Enter a whole number' };
     }
     case 'boolean': {
       const lower = rawValue.trim().toLowerCase();
@@ -682,6 +683,7 @@ export function applyPushedValue(property: Property, value: unknown): void {
     return;
   }
   property.value = value;
+  property.type = pushedType(value, property.type);
   property.isPending = false;
   property.isChanged = true;
   const previous = changedTimers.get(property);
