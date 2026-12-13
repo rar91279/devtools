@@ -474,21 +474,17 @@ describe('SidebarDebugHost', () => {
       expect(host.propertyWatchInterval).not.toBeNull();
     });
 
-    it('startPropertyWatching uses event-driven watching when available', async () => {
-      ChromeTest.setEvalToReturn([{ result: true }]);
-
+    it('startPropertyWatching polls the snapshot and never asks the hook for legacy watchers', () => {
+      const evalMock = (global as any).chrome.devtools.inspectedWindow.eval;
+      evalMock.mockClear();
       host.startPropertyWatching({ componentKey: 'test-key', pollInterval: 500 });
 
-      await Promise.resolve();
-      await Promise.resolve();
-
-      expect(host.watchingComponentKey).toBe('test-key');
-      expect((host as any).useEventDrivenWatching).toBe(true);
-      expect(host.propertyWatchInterval).toBeNull();
+      expect(host.propertyWatchInterval).not.toBeNull();
+      expect(evalMock.mock.calls.some((call: unknown[]) => String(call[0]).includes('attachPropertyWatchers'))).toBe(false);
     });
 
-    it('does not start the poll when watching stopped before the event-driven check answered', async () => {
-      ChromeTest.setEvalToReturn([{ result: false }, { result: null }]);
+    it('does not keep the first snapshot when watching stopped before it answered', async () => {
+      ChromeTest.setEvalToReturn([{ result: { componentKey: 'test-key', bindables: [], properties: [], timestamp: 1 } }]);
       host.startPropertyWatching({ componentKey: 'test-key', pollInterval: 500 });
       host.stopPropertyWatching();
 
@@ -496,6 +492,7 @@ describe('SidebarDebugHost', () => {
       await Promise.resolve();
 
       expect(host.propertyWatchInterval).toBeNull();
+      expect((host as any).lastPropertySnapshot).toBeNull();
     });
 
     it('stopPropertyWatching clears watching state', async () => {
@@ -514,25 +511,10 @@ describe('SidebarDebugHost', () => {
       expect(host.propertyWatchInterval).toBeNull();
     });
 
-    it('stopPropertyWatching makes no eval when no legacy watchers were attached', () => {
+    it('stopPropertyWatching makes no eval', () => {
       (global as any).chrome.devtools.inspectedWindow.eval.mockClear();
       host.stopPropertyWatching();
       expect((global as any).chrome.devtools.inspectedWindow.eval).not.toHaveBeenCalled();
-    });
-
-    it('stopPropertyWatching detaches event-driven watchers', async () => {
-      ChromeTest.setEvalToReturn([{ result: true }]);
-      host.startPropertyWatching({ componentKey: 'test-key' });
-
-      await Promise.resolve();
-      await Promise.resolve();
-
-      ChromeTest.setEvalToReturn([{ result: undefined }]);
-      host.stopPropertyWatching();
-
-      expect((global as any).chrome.devtools.inspectedWindow.eval).toHaveBeenCalled();
-      expect(host.watchingComponentKey).toBeNull();
-      expect((host as any).useEventDrivenWatching).toBe(false);
     });
   });
 
@@ -1986,7 +1968,7 @@ describe('SidebarDebugHost', () => {
       ChromeTest.setEvalImplementation((expression: string, callback?: Function) => {
         if (typeof callback !== 'function') return;
         if (expression.includes('h.startPicker')) callback({ started: true, streaming: false });
-        else callback(expression.includes('attachPropertyWatchers') ? false : null);
+        else callback(null);
       });
     }
 
@@ -2029,7 +2011,7 @@ describe('SidebarDebugHost', () => {
       host.attach(consumer);
       jest.advanceTimersByTime(500);
       ChromeTest.setEvalImplementation((expression: string, callback?: Function) => {
-        if (typeof callback === 'function') callback(expression.includes('attachPropertyWatchers') ? false : null);
+        if (typeof callback === 'function') callback(null);
       });
       host.setActive(false);
       host.startPropertyWatching({ componentKey: 'k', pollInterval: 500 });

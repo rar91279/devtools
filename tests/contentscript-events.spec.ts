@@ -49,9 +49,8 @@ describe('contentscript hook batch forwarder', () => {
     post.mockRestore();
   });
 
-  it('keeps the aurelia-devtools CustomEvent forwarders', () => {
-    listeners['aurelia-devtools:tree-change']({ detail: { a: 1 } });
-
-    expect(sent()).toEqual([{ type: 'au-devtools:tree-change', detail: { a: 1 } }]);
+  it('has no aurelia-devtools CustomEvent forwarders', () => {
+    expect(listeners['aurelia-devtools:tree-change']).toBeUndefined();
+    expect(listeners['aurelia-devtools:property-change']).toBeUndefined();
   });
 });

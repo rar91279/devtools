@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, jest } from 'bun:test';
 import { install } from '@/hook/install';
-import { serializePropertyValue } from '@/hook/property-watchers';
+import { serializePropertyValue } from '@/hook/sanitize';
 
 const big = () => Array.from({ length: 10000 }, (_, n) => ({ n }));
 const cyclic = () => {

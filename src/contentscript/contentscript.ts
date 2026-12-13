@@ -71,31 +71,6 @@ export function getAureliaV1Instance(): any | undefined {
 (window as any).getAureliaV1Instance = getAureliaV1Instance;
 (window as any).getAureliaV2Instance = getAureliaV2Instance;
 
-// Forward property change events from the injected hook to the extension
-try {
-  window.addEventListener('aurelia-devtools:property-change', (event: any) => {
-    try {
-      chrome.runtime.sendMessage({
-        type: 'au-devtools:property-change',
-        changes: event?.detail?.changes,
-        snapshot: event?.detail?.snapshot,
-      }, ignoreLastError);
-    } catch {}
-  });
-} catch {}
-
-// Forward component tree change events
-try {
-  window.addEventListener('aurelia-devtools:tree-change', (event: any) => {
-    try {
-      chrome.runtime.sendMessage({
-        type: 'au-devtools:tree-change',
-        detail: event?.detail,
-      }, ignoreLastError);
-    } catch {}
-  });
-} catch {}
-
 // Relay the DevTools-closed signal into the page, where the hook stops its DevTools-only work
 try {
   chrome.runtime.onMessage.addListener((message: Partial<DevtoolsClosedMessage>) => {

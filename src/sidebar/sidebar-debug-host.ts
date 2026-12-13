@@ -282,7 +282,6 @@ export class SidebarDebugHost {
   private propertyWatchInterval: number | null = null;
   private lastPropertySnapshot: PropertySnapshot | null = null;
   private watchingComponentKey: string | null = null;
-  private useEventDrivenWatching = false;
   private selectionListener: (() => void) | null = null;
   private initialSelectionTimer: ReturnType<typeof setTimeout> | null = null;
   private propertyPollMs = 500;
@@ -909,46 +908,12 @@ export class SidebarDebugHost {
   startPropertyWatching(options: WatchOptions) {
     this.stopPropertyWatching();
     this.watchingComponentKey = options.componentKey;
-
-    this.tryEventDrivenWatching(options.componentKey).then(success => {
-      // watchComponent may have stopped this fallback while the check was in flight
-      if (this.watchingComponentKey !== options.componentKey) return;
-      if (success) {
-        this.useEventDrivenWatching = true;
-      } else {
-        this.useEventDrivenWatching = false;
-        this.propertyPollMs = options.pollInterval || 500;
-
-        this.getPropertySnapshot(options.componentKey).then(snapshot => {
-          this.lastPropertySnapshot = snapshot;
-        });
-
-        this.startPropertyPoll();
-      }
+    this.propertyPollMs = options.pollInterval || 500;
+    this.getPropertySnapshot(options.componentKey).then(snapshot => {
+      // watchComponent may have stopped this fallback while the first read was in flight
+      if (this.watchingComponentKey === options.componentKey) this.lastPropertySnapshot = snapshot;
     });
-  }
-
-  private tryEventDrivenWatching(componentKey: string): Promise<boolean> {
-    return new Promise(resolve => {
-      if (!chrome?.devtools) {
-        resolve(false);
-        return;
-      }
-
-      const expr = `
-        (function() {
-          try {
-            const hook = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
-            if (!hook || typeof hook.attachPropertyWatchers !== 'function') return false;
-            return hook.attachPropertyWatchers(${JSON.stringify(componentKey)});
-          } catch { return false; }
-        })();
-      `;
-
-      this.evalIn(expr, (result: boolean) => {
-        resolve(result === true);
-      });
-    });
+    this.startPropertyPoll();
   }
 
   private startPropertyPoll(): void {
@@ -967,24 +932,8 @@ export class SidebarDebugHost {
 
   stopPropertyWatching() {
     this.stopPropertyPoll();
-
-    if (this.useEventDrivenWatching && this.watchingComponentKey && chrome?.devtools) {
-      const componentKey = this.watchingComponentKey;
-      this.evalIn(`
-        (function() {
-          try {
-            const hook = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
-            if (hook && typeof hook.detachPropertyWatchers === 'function') {
-              hook.detachPropertyWatchers(${JSON.stringify(componentKey)});
-            }
-          } catch {}
-        })();
-      `);
-    }
-
     this.watchingComponentKey = null;
     this.lastPropertySnapshot = null;
-    this.useEventDrivenWatching = false;
   }
 
   private checkForPropertyChanges() {

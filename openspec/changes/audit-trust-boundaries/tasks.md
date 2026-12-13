@@ -9,9 +9,15 @@ TDD: the failing unit test first for each behaviour fix; each deletion records a
 
 ## 2. Legacy relay (audit 4)
 
-- [ ] 2.1 Grep proof: `emitDevtoolsEvent`, `createPropertyWatchers`, `tryEventDrivenWatching`, `useEventDrivenWatching`, `property-change`, `tree-change`, `aurelia-devtools:` over `src`, `tests`, `e2e`; paste the hits here and name the user of `serializePropertyValue`.
-- [ ] 2.2 Delete the content-script forwarders, the shell listener, the sidebar event-driven watching and detach eval, `createPropertyWatchers` and `emitDevtoolsEvent` and their wiring; move `serializePropertyValue`; delete the tests that cover only deleted code. Re-grep: no hits outside the moved helper.
-- [ ] 2.3 Targeted: the property-watch unit specs and the property-watch e2e specs on both fixtures (Aurelia 1 first).
+- [x] 2.1 Grep proof: `emitDevtoolsEvent`, `createPropertyWatchers`, `tryEventDrivenWatching`, `useEventDrivenWatching`, `property-change`, `tree-change`, `aurelia-devtools:` over `src`, `tests`, `e2e`; paste the hits here and name the user of `serializePropertyValue`.
+  - Hits before the delete (src): `contentscript.ts:76-97` (the two forwarders), `install.ts:54,388,576,1073-1074,1094` (import, `createPropertyWatchers`, `emitDevtoolsEvent` on the hook, `attach/detachPropertyWatchers` on the hook, the dispatcher), `property-watchers.ts` (whole file), `types.ts:115` (`emitDevtoolsEvent?`), `devtools-shell.ts:191` (the `au-devtools:property-change` listener), `sidebar-debug-host.ts:285,913-951,971-987` (`useEventDrivenWatching`, `tryEventDrivenWatching`, the detach eval).
+  - Hits in tests: `contentscript.spec.ts:147-195` (three forwarder tests), `contentscript-events.spec.ts:52-56`, `sidebar-app.spec.ts:175-190` (relay handler), `sidebar-debug-host.spec.ts:477-535` (event-driven tests) and two eval stubs (1971, 2014). None in `e2e`.
+  - Not the relay (kept): the stream kinds `tree-changed` and `property-changed` (`tree.ts`, `watch.ts`, `devtools-shell.ts:631-632`), `reactivity.ts` `property-changed` kind, and the `aurelia-devtools-hook`/`aurelia-devtools-content` message sources.
+  - `serializePropertyValue` user: `install.ts` `getPropertySnapshot` (and `tests/hook-bounded-values.spec.ts`); moved to `src/hook/sanitize.ts` next to `sanitizeForTransport`, which it wraps.
+- [x] 2.2 Delete the content-script forwarders, the shell listener, the sidebar event-driven watching and detach eval, `createPropertyWatchers` and `emitDevtoolsEvent` and their wiring; move `serializePropertyValue`; delete the tests that cover only deleted code. Re-grep: no hits outside the moved helper.
+  - Re-grep over `src tests e2e`: only the tests that assert the relay is gone. `openspec/specs/component-live-state` "Watch before the fallback poll" no longer names the legacy watchers (delta added to this change). `docs/team/ux/reactivity-graph.md` no longer names the relay message.
+- [x] 2.3 Targeted: the property-watch unit specs and the property-watch e2e specs on both fixtures (Aurelia 1 first).
+  - Unit: `sidebar-debug-host`, `sidebar-app`, `contentscript`, `contentscript-events`, `hook-bounded-values`, `inspector-reactivity` 380/380; `hook-property-watch`, `hook-watch`, `hook-bounded-values` 58/58. E2E: `aurelia1-devtools`, `property-watch`, `property-watch-devtools` 63/63.
 
 ## 3. web_accessible_resources (audit 7)
 

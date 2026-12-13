@@ -104,7 +104,7 @@ describe('SidebarApp', () => {
 
       expect(debugHost.attach).toHaveBeenCalledWith(app);
       expect(app.followChromeSelection).toBe(false);
-      expect(debugHost.onRuntimeMessage).toHaveBeenCalledTimes(1);
+      expect(debugHost.onRuntimeMessage).not.toHaveBeenCalled();
 
       jest.advanceTimersByTime(2000);
       expect(debugHost.getDetectionState).toHaveBeenCalledTimes(2);
@@ -161,7 +161,7 @@ describe('SidebarApp', () => {
 
     it('detaching removes subscriptions, timers and the host binding', () => {
       const unsubscribe = mock();
-      debugHost.onRuntimeMessage.mockReturnValue(unsubscribe);
+      debugHost.onThemeChange.mockReturnValue(unsubscribe);
       app.attaching();
 
       app.detaching();
@@ -172,7 +172,7 @@ describe('SidebarApp', () => {
       expect(debugHost.getDetectionState).toHaveBeenCalledTimes(1);
     });
 
-    it('routes runtime messages to the matching handlers', () => {
+    it('listens to no legacy property-change or tree-change relay', () => {
       const handlers: Record<string, (message: any) => void> = {};
       debugHost.onRuntimeMessage.mockImplementation((type: string, handler: any) => {
         handlers[type] = handler;
@@ -180,14 +180,7 @@ describe('SidebarApp', () => {
       });
       app.attaching();
       expect(handlers['au-devtools:tree-change']).toBeUndefined();
-
-      const bindable = { name: 'count', value: 0, type: 'number' };
-      app.selectedElement = { ...ci('c', 'k'), bindables: [bindable] };
-      handlers['au-devtools:property-change']({
-        changes: [{ componentKey: 'k', propertyName: 'count', newValue: 3 }],
-        snapshot: { componentKey: 'k' },
-      });
-      expect(bindable.value).toBe(3);
+      expect(handlers['au-devtools:property-change']).toBeUndefined();
     });
 
     it('stops polling once the extension runtime is gone', () => {

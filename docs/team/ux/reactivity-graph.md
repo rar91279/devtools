@@ -150,7 +150,7 @@ When the target binding is not in the Template section (it was created after the
 ### 3.3 Freshness
 
 - The data loads lazily, when the section is first expanded and when the selected component changes. This is the same lifecycle as the other enhanced sections (`loadEnhancedInfo`).
-- While the section is expanded, it reloads on the existing `au-devtools:property-change` message for the selected component, debounced 150 ms. A getter's reads reflect its last evaluation, so a branch in a getter can change them. The section `title` says "Dependencies as of the last evaluation".
+- While the section is expanded, it reloads on a property-changed push (or a change the fallback poll finds) for the selected component, debounced 150 ms. A getter's reads reflect its last evaluation, so a branch in a getter can change them. The section `title` says "Dependencies as of the last evaluation".
 - The section has no refresh button. The general inspector refresh covers it.
 
 ## 4. Keyboard

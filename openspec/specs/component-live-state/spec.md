@@ -227,7 +227,7 @@ On a row whose value is `null` or `undefined`, the trimmed input `undefined` SHA
 - **THEN** the page receives the string "undefined"
 
 ### Requirement: Watch before the fallback poll
-On selection the shell SHALL ask the hook to watch the component first, and SHALL install the legacy property watchers and start the fallback poll only when the watch answers false. On Aurelia 2 a selection SHALL make no `attachPropertyWatchers` or `detachPropertyWatchers` call.
+On selection the shell SHALL ask the hook to watch the component first, and SHALL start the fallback poll only when the watch answers false. No selection SHALL make an `attachPropertyWatchers` or `detachPropertyWatchers` call: the legacy property-change relay is gone, and the hook, the content script and the shell have no `aurelia-devtools:property-change` or `aurelia-devtools:tree-change` path.
 
 #### Scenario: Aurelia 2 selection [unit]
 - **WHEN** a v2 component is selected and `watchComponent` answers true
@@ -235,7 +235,11 @@ On selection the shell SHALL ask the hook to watch the component first, and SHAL
 
 #### Scenario: Aurelia 1 selection [unit]
 - **WHEN** a component is selected and `watchComponent` answers false
-- **THEN** the legacy watchers are installed and the 500 ms poll runs
+- **THEN** the 500 ms poll runs and no `attachPropertyWatchers` eval is made
+
+#### Scenario: No relay listeners [unit]
+- **WHEN** the content script and the shell start
+- **THEN** neither listens for a property-change or tree-change relay message
 
 ### Requirement: Bounded property values
 Property values sent to the inspector by the watchers, the property snapshot and Evaluate SHALL be copied with the same bounds as the Timeline: depth 5, 30 keys per object, 50 items per array, cycles marked. Copying SHALL NOT throw for cyclic or very large values.

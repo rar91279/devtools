@@ -43,7 +43,7 @@ import { warningText, wrapConsoleWarn } from './warnings';
 import { hasDevtoolsOptedOut } from '../shared/devtools-optout';
 import { slotInfo, slotNode } from './slots';
 import { previewValue, toJson } from '../shared/value-preview';
-import { sanitizeForTransport } from './sanitize';
+import { sanitizeForTransport, serializePropertyValue } from './sanitize';
 import { unparseExpression } from './expression';
 import { createDebugValues, ValueRange } from './debug-values';
 import { createDISnapshots } from './di-snapshot';
@@ -51,7 +51,6 @@ import { createTemplateSnapshots } from './template-snapshot';
 import { createComponentExtras } from './component-extras';
 import { createComponentInfo, detectControllerVersion } from './component-info';
 import { createScopeChain, scopeOf } from './scope-chain';
-import { createPropertyWatchers, serializePropertyValue } from './property-watchers';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -385,7 +384,6 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     if (force) info.force = force;
     return info;
   };
-  const { attachPropertyWatchers, detachPropertyWatchers } = createPropertyWatchers({ emitDevtoolsEvent, findControllerByKey });
   createConsoleFormatter({ win: window, idOf: (value) => viewModelToInstanceId.get(value as object), controllerOf: getControllerByInstanceId }).install();
   const consoleRefs = createConsoleRefs({
     win: window,
@@ -573,7 +571,6 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getPluginPanels: plugins.panels,
     getPluginSections: plugins.sections,
     runPluginAction: plugins.runAction,
-    emitDevtoolsEvent: (eventName, payload) => emitDevtoolsEvent(eventName, payload),
     getOverrideContextForNode: (node) => readRoot('node#context', () => resolveOverrideContextFromNode(node)),
     configureTimeline,
     getTimeline: timeline.get,
@@ -1070,9 +1067,6 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       return extractTemplateSnapshot(controller);
     },
 
-    attachPropertyWatchers: (componentKey) => attachPropertyWatchers(componentKey),
-    detachPropertyWatchers: (componentKey) => detachPropertyWatchers(componentKey),
-
     getComponentByKey: (componentKey) => {
       const controller = findControllerByKey(componentKey);
       if (!controller) return null;
@@ -1090,16 +1084,4 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   };
 
   return { hooks, debugValueLookup };
-
-  function emitDevtoolsEvent(eventName, payload) {
-    if (!eventName || typeof window === 'undefined' || typeof window.dispatchEvent !== 'function') {
-      return false;
-    }
-    try {
-      window.dispatchEvent(new CustomEvent(eventName, { detail: payload }));
-      return true;
-    } catch {
-      return false;
-    }
-  }
 }

@@ -144,59 +144,14 @@ describe('contentscript utilities', () => {
   });
 
   describe('event forwarding', () => {
-    it('forwards property-change events to chrome.runtime', async () => {
-      await importFresh('@/contentscript/contentscript.ts');
-      const sendMessageSpy = chrome.runtime.sendMessage as Mock<any>;
-      sendMessageSpy.mockClear();
-
-      const event = new CustomEvent('aurelia-devtools:property-change', {
-        detail: { changes: [{ prop: 'a' }], snapshot: { ts: 1 } }
-      });
-      window.dispatchEvent(event);
-
-      expect(sendMessageSpy).toHaveBeenCalledWith({
-        type: 'au-devtools:property-change',
-        changes: [{ prop: 'a' }],
-        snapshot: { ts: 1 }
-      }, expect.any(Function));
-    });
-
-    it('forwards tree-change events to chrome.runtime', async () => {
-      await importFresh('@/contentscript/contentscript.ts');
-      const sendMessageSpy = chrome.runtime.sendMessage as Mock<any>;
-      sendMessageSpy.mockClear();
-
-      const event = new CustomEvent('aurelia-devtools:tree-change', {
-        detail: { tree: [] }
-      });
-      window.dispatchEvent(event);
-
-      expect(sendMessageSpy).toHaveBeenCalledWith({
-        type: 'au-devtools:tree-change',
-        detail: { tree: [] }
-      }, expect.any(Function));
-    });
-
-    it('handles event with undefined detail gracefully', async () => {
-      await importFresh('@/contentscript/contentscript.ts');
-      const sendMessageSpy = chrome.runtime.sendMessage as Mock<any>;
-      sendMessageSpy.mockClear();
-
-      const event = new CustomEvent('aurelia-devtools:tree-change');
-      window.dispatchEvent(event);
-
-      expect(sendMessageSpy).toHaveBeenCalledWith({
-        type: 'au-devtools:tree-change',
-        detail: null
-      }, expect.any(Function));
-    });
-
-    it('does not forward the removed interaction events', async () => {
+    it('does not forward the removed interaction, property-change and tree-change events', async () => {
       await importFresh('@/contentscript/contentscript.ts');
       const sendMessageSpy = chrome.runtime.sendMessage as Mock<any>;
       sendMessageSpy.mockClear();
 
       window.dispatchEvent(new CustomEvent('aurelia-devtools:interaction', { detail: { id: 'evt-1' } }));
+      window.dispatchEvent(new CustomEvent('aurelia-devtools:property-change', { detail: { changes: [] } }));
+      window.dispatchEvent(new CustomEvent('aurelia-devtools:tree-change', { detail: {} }));
 
       expect(sendMessageSpy).not.toHaveBeenCalled();
     });

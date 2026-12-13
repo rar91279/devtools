@@ -86,3 +86,12 @@ export function sanitizeForTransport(value: any, seen?: WeakSet<object>, depth?:
 
   return value;
 }
+
+export function serializePropertyValue(value: unknown): { value: unknown; type: string } {
+  if (value === null) return { value: null, type: 'null' };
+  if (value === undefined) return { value: undefined, type: 'undefined' };
+  const t = typeof value;
+  if (t === 'function') return { value: '[Function]', type: 'function' };
+  if (t === 'object') return { value: sanitizeForTransport(value), type: Array.isArray(value) ? 'array' : 'object' };
+  return { value, type: t };
+}

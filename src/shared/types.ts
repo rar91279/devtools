@@ -112,7 +112,6 @@ export interface AureliaHooks {
   getPluginPanels?(): PluginResult[] | HookCallError;
   getPluginSections?(componentId: string, ids?: string[]): PluginResult[] | HookCallError;
   runPluginAction?(pluginId: string, actionId: string, value?: string, componentId?: string): PluginActionResult;
-  emitDevtoolsEvent?: (eventName: string, payload?: unknown) => boolean;
   setStreaming?: (on: boolean) => void;
   getComponentTreeV2?: (options?: { cached?: boolean }) => ComponentTreeSnapshot | HookCallError;
   getPropertySnapshot?: (componentKey: string) => PropertySnapshot | null;

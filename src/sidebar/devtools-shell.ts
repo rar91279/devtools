@@ -187,12 +187,6 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.applyTheme();
     this.unsubscribers.push(this.debugHost.onThemeChange(this.onColorSchemeChange));
 
-    this.unsubscribers.push(
-      this.debugHost.onRuntimeMessage('au-devtools:property-change', (message) =>
-        this.onPropertyChanges(message.changes, message.snapshot)
-      )
-    );
-
     this.debugHost.attach(this);
     void this.refreshWorkspaceRoot();
     void this.refreshStars();
