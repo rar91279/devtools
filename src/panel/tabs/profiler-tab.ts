@@ -154,6 +154,7 @@ export class ProfilerTab {
   private fileChosenFor: 'load' | 'compare' = 'load';
   private recorded: { profile: ProfileSnapshotV3 | null; page: SavedProfile['page'] } | null = null;
   private recordingPage: Promise<SavedProfile['page']> | null = null;
+  private detached = false;
 
   activate(shell: ProfilerShell): void {
     this.shell = shell;
@@ -170,9 +171,11 @@ export class ProfilerTab {
 
   attaching(): void {
     window.addEventListener('keydown', this.onWindowKeydown);
+    if (!this.fileOnly) void this.readRecordingState();
   }
 
   detaching(): void {
+    this.detached = true;
     window.removeEventListener('keydown', this.onWindowKeydown);
     this.stopPolling();
     if (this.recording) this.shell?.setRecording?.('profiler', false);
@@ -403,6 +406,7 @@ export class ProfilerTab {
     this.closeLoaded();
     this.closeComparison();
     const result = await this.debugHost.startProfiling();
+    if (this.detached) return;
     if (isHookCallError(result)) {
       this.fail(result.error, () => this.start());
       return;
@@ -410,11 +414,23 @@ export class ProfilerTab {
     this.recordingPage = this.readPage();
     this.profile = null;
     this.selectedSpanId = this.selectedRankedKey = null;
+    this.startRecordingState(0);
+    this.announcer.announce('Recording started');
+  }
+
+  private startRecordingState(activities: number): void {
     this.setRecording(true);
     this.startedAt = Date.now();
-    this.liveText = this.recordingText(0);
-    this.announcer.announce('Recording started');
+    this.liveText = this.recordingText(activities);
     this.pollTimer = setInterval(() => void this.poll(), STATUS_POLL_MS);
+  }
+
+  // A tab that mounts while the page records (after Reload and profile or a remount) shows Stop; the seconds count from mount
+  private async readRecordingState(): Promise<void> {
+    const status = await this.debugHost.getProfilingStatus();
+    if (this.detached || this.recording || isHookCallError(status) || !status.recording) return;
+    this.recordingPage = this.readPage();
+    this.startRecordingState(status.activities);
   }
 
   private setRecording(on: boolean): void {
@@ -438,18 +454,17 @@ export class ProfilerTab {
   async reloadAndProfile(): Promise<void> {
     if (this.recording) await this.stop();
     const page = await this.readPage();
-    if (!(await this.debugHost.reloadAndRecord({ profile: true }))) return this.fail('Could not reload the page', () => this.reloadAndProfile());
+    const reloaded = await this.debugHost.reloadAndRecord({ profile: true });
+    if (this.detached) return;
+    if (!reloaded) return this.fail('Could not reload the page', () => this.reloadAndProfile());
     this.recordingPage = Promise.resolve(page);
     this.error = null;
     this.closeLoaded();
     this.closeComparison();
     this.profile = null;
     this.selectedSpanId = this.selectedRankedKey = null;
-    this.setRecording(true);
-    this.startedAt = Date.now();
-    this.liveText = this.recordingText(0);
+    this.startRecordingState(0);
     this.announcer.announce('Reloading the page and recording');
-    this.pollTimer = setInterval(() => void this.poll(), STATUS_POLL_MS);
   }
 
   showInTimeline(): void {

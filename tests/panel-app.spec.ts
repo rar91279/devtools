@@ -68,6 +68,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     getErrors: mock().mockResolvedValue([]),
     getPendingActivation: mock().mockResolvedValue(false),
     getPlugins: mock().mockResolvedValue([]),
+    getProfilingStatus: mock().mockResolvedValue({ recording: false, activities: 0, spans: 0, truncated: false }),
     getPluginPanels: mock().mockResolvedValue([]),
     getPluginSections: mock().mockResolvedValue([]),
     runPluginAction: mock().mockResolvedValue({ ok: true }),
@@ -797,6 +798,35 @@ describe('PanelApp saved profile without an app', () => {
     await tick();
     expect(document.activeElement?.textContent?.trim()).toBe('Open a saved profile');
     expect(vm.announcer.message).toBe('No Aurelia app on this page yet');
+    await tearDown();
+  });
+
+  it('keeps each tab mounted once while a reload passes through checking, and unmounts them when no app is found', async () => {
+    const { appHost, vm, host, tearDown } = await renderPanel();
+    const detected = { state: 'detected', version: 2, hasPreHook: true, earlyEvents: { count: 0, dropped: 0 } };
+    const checking = { state: null, version: null, hasPreHook: true, earlyEvents: { count: 0, dropped: 0 } };
+    host.getDetectionState.mockResolvedValue(detected);
+    await vm.refreshDetectionState();
+    vm.activeTab = 'profiler';
+    await settle();
+    const profiler = vm.profilerTab;
+    const panelIds = () => [...appHost.querySelectorAll('[role="tabpanel"]')].map((panel) => panel.id);
+    expect(panelIds()).toEqual(PANEL_TABS.map((tab) => `panel-${tab.id}`));
+
+    host.getDetectionState.mockResolvedValue(checking);
+    void vm.refreshDetectionState();
+    await Promise.resolve();
+    host.getDetectionState.mockResolvedValue(detected);
+    await vm.refreshDetectionState();
+    await settle();
+    expect(panelIds()).toEqual(PANEL_TABS.map((tab) => `panel-${tab.id}`));
+    expect(vm.profilerTab === profiler).toBe(true);
+
+    host.getDetectionState.mockResolvedValue({ ...detected, state: 'not-found', version: null });
+    await vm.refreshDetectionState();
+    await settle();
+    expect(panelIds()).toEqual([]);
+    expect(vm.profilerTab === null).toBe(true);
     await tearDown();
   });
 });

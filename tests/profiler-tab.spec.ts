@@ -49,10 +49,11 @@ const PROFILE = snapshot(
 const status = (extra: Partial<ProfilingStatus> = {}): ProfilingStatus => ({ recording: true, activities: 0, spans: 0, truncated: false, ...extra });
 
 function makeHost(profile: ProfileSnapshotV3 | { error: string } = PROFILE) {
+  let recording = false;
   return {
-    startProfiling: mock(async (): Promise<ProfilingStatus | { error: string }> => status()),
-    stopProfiling: mock(async () => profile),
-    getProfilingStatus: mock(async () => status({ activities: 12 })),
+    startProfiling: mock(async (): Promise<ProfilingStatus | { error: string }> => ((recording = true), status())),
+    stopProfiling: mock(async () => ((recording = false), profile)),
+    getProfilingStatus: mock(async () => status({ recording, activities: 12 })),
     getPageUrl: mock(async () => 'http://localhost:4173/users/1'),
     openInSources: mock(async (): Promise<boolean | { error: string }> => true),
     openLifecycleHook: mock(async (): Promise<boolean | { error: string }> => true),
@@ -159,7 +160,7 @@ describe('profiler-tab states', () => {
     f.appHost.querySelector('.tab-panel')!.setAttribute('hidden', '');
     jest.advanceTimersByTime(STATUS_POLL_MS * 3);
     await settle();
-    expect(f.host.getProfilingStatus).toHaveBeenCalledTimes(1);
+    expect(f.host.getProfilingStatus).toHaveBeenCalledTimes(2);
     await f.tearDown();
   });
 
@@ -924,6 +925,64 @@ describe('profiler-tab reload and profile', () => {
     await click(button(f.appHost, 'Reload and profile'));
     expect(recordBtn(f.appHost).textContent!.trim()).toBe('Record');
     expect(text(f.appHost)).toContain('Could not reload the page');
+    await f.tearDown();
+  });
+
+  it('starts no poll and marks nothing when the reload call resolves after detaching', async () => {
+    jest.useFakeTimers();
+    let resolveReload!: (ok: boolean) => void;
+    const host = Object.assign(makeHost(), { reloadAndRecord: mock(() => new Promise<boolean>((done) => (resolveReload = done))) });
+    const setRecording = mock();
+    const f = await render({ host, shell: makeShell({ setRecording }) });
+    const tab = f.tab;
+    const pending = tab.reloadAndProfile();
+    await settle();
+    await f.tearDown();
+    resolveReload(true);
+    await pending;
+    const polls = host.getProfilingStatus.mock.calls.length;
+    jest.advanceTimersByTime(STATUS_POLL_MS * 3);
+    await settle();
+    expect(host.getProfilingStatus.mock.calls.length).toBe(polls);
+    expect(setRecording.mock.calls.some(([, on]) => on === true)).toBe(false);
+    expect(tab.recording).toBe(false);
+  });
+});
+
+describe('profiler-tab recording state on mount', () => {
+  it('shows Stop and the live text and polls when the page records', async () => {
+    jest.useFakeTimers();
+    const host = makeHost();
+    host.getProfilingStatus.mockImplementation(async () => status({ activities: 3 }));
+    const setRecording = mock();
+    const f = await render({ host, shell: makeShell({ setRecording }) });
+    expect(recordBtn(f.appHost).textContent!.trim()).toBe('Stop');
+    expect(f.appHost.querySelector('[role="status"]')!.textContent).toBe('Recording… 0 s, 3 activities');
+    expect(setRecording).toHaveBeenLastCalledWith('profiler', true);
+    jest.advanceTimersByTime(STATUS_POLL_MS);
+    await settle();
+    expect(host.getProfilingStatus).toHaveBeenCalledTimes(2);
+    await f.tearDown();
+  });
+
+  it('stays idle with no poll when the page does not record or the call fails', async () => {
+    jest.useFakeTimers();
+    for (const answer of [status({ recording: false }), { error: 'no hook' }]) {
+      const host = makeHost();
+      host.getProfilingStatus.mockImplementation(async () => answer as ProfilingStatus);
+      const f = await render({ host });
+      expect(recordBtn(f.appHost).textContent!.trim()).toBe('Record');
+      jest.advanceTimersByTime(STATUS_POLL_MS * 3);
+      await settle();
+      expect(host.getProfilingStatus).toHaveBeenCalledTimes(1);
+      await f.tearDown();
+    }
+  });
+
+  it('does not ask the page for a file only', async () => {
+    const host = makeHost();
+    const f = await render({ host, shell: makeShell({ fileOnly: true }) });
+    expect(host.getProfilingStatus).not.toHaveBeenCalled();
     await f.tearDown();
   });
 });

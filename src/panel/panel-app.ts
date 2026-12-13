@@ -105,7 +105,12 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   }
 
   get hasTabs(): boolean {
-    return this.status.isDetected || this.fileOnly;
+    return this.status.isDetected || this.fileOnly || this.reloadingDetected;
+  }
+
+  /** A reload of a detected page passes through checking; unmounting there would mount every tab a second time */
+  private get reloadingDetected(): boolean {
+    return this.status.state === 'checking' && this.status.version !== null && !this.status.invalidated;
   }
 
   get showTabs(): boolean {
