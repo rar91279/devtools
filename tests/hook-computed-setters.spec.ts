@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, jest, mock } from 'bun:test';
+import { describe, it, expect, beforeEach, afterEach, jest, mock, spyOn } from 'bun:test';
 import { install } from '@/hook/install';
 
 class Card {
@@ -174,6 +174,14 @@ it('lists no aurelia 1 bindable accessor, marked by get.getObserver or named in 
     const entry = hooks.readComputed(id, 'draft');
     expect([entry.name, entry.type, entry.pending, entry.row.value, entry.row.canEdit, reads]).toEqual(['draft', 'string', undefined, 'x', true, 1]);
     expect(hooks.readComputed(id, 'missing')).toBeNull();
+  });
+
+  it('answers a stale instance id without scanning the page', () => {
+    v2Card(new Card());
+    const scan = spyOn(document, 'querySelectorAll');
+    expect(hooks.getComputedProperties('aui-999')).toEqual([]);
+    expect(scan).not.toHaveBeenCalled();
+    scan.mockRestore();
   });
 
   it('keeps the debug lookup bounded over repeated reads', () => {

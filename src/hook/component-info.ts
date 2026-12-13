@@ -67,6 +67,8 @@ export function createComponentInfo({ convertObjectToDebugInfo, dataFlowDeps, de
 
     const registered = getControllerByInstanceId(componentKey);
     if (registered) return registered;
+    // A registry miss for an instance id means the component is gone; definition keys never look like one
+    if (/^aui-\d+$/.test(componentKey)) return null;
 
     // Fallback: definition key/name lookup, which resolves to the first
     // matching instance in the document
