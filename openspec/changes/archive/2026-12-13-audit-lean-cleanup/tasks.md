@@ -35,5 +35,5 @@ Every deletion records its grep proof (command and hits) in this file before the
 ## 5. Close
 
 - [x] 5.1 `openspec validate audit-lean-cleanup --strict` and `openspec validate --all --strict`.
-- [ ] 5.2 Senior Engineer code-quality review; fix should-fix findings.
-- [ ] 5.3 `bun run build`.
+- [x] 5.2 Senior Engineer code-quality review; fix should-fix findings. Approve, 2 findings, none actionable; no fix commit.
+- [x] 5.3 `bun run build`. QA 37 ran it as its last step.
