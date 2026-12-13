@@ -213,7 +213,7 @@ Existing `TimelineEvent`, `EventInteractionRecord`, `RouteSnapshot` and `Compone
 
 ### 4.1 Hook methods (pull)
 
-Added to `AureliaHooks` as optional members:
+Members of the hook object built in `src/hook/install.ts` (the `AureliaHooks` interface in `types.ts` was deleted in round 37, audit 12, because nothing used it):
 
 | Feature | Methods |
 |---|---|

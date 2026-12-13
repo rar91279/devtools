@@ -29,8 +29,6 @@ export interface UpdateHighlighterDeps {
   doc?: Document;
 }
 
-export type UpdateHighlighter = ReturnType<typeof createUpdateHighlighter>;
-
 const LIFETIME = 600;
 // shortcut: busy pages lose flashes beyond the cap (counts stay exact); raise it if users miss boxes
 const MAX_BOXES = 50;

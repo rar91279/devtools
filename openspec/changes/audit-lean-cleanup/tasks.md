@@ -4,9 +4,11 @@ Every deletion records its grep proof (command and hits) in this file before the
 
 ## 1. Unused types and finders (audit 12)
 
-- [ ] 1.1 Grep proof for `AureliaHooks`, `IMessages`, `DefaultPayload`, `AureliaComponentSnapshot`, `ComponentTreeChangeRecord`, `PluginsChangedPayload`, `ErrorLog`, `UpdateHighlighter` and each exported finder in `src/contentscript/contentscript.ts` over `src`, `tests`, `e2e`, `docs`.
-- [ ] 1.2 Delete them and the tests that cover only the finders; `docs/team/architecture.md` if it names `AureliaHooks`.
-- [ ] 1.3 Re-scan `src/shared/types.ts` exports for names that became unused; delete with proof. `bun run lint` clean.
+- [x] 1.1 Grep proof for `AureliaHooks`, `IMessages`, `DefaultPayload`, `AureliaComponentSnapshot`, `ComponentTreeChangeRecord`, `PluginsChangedPayload`, `ErrorLog`, `UpdateHighlighter` and each exported finder in `src/contentscript/contentscript.ts` over `src`, `tests`, `e2e`, `docs`.
+  Proof: `grep -rnw <name> src tests e2e docs` per name. The eight types had one hit each, their declaration, plus `docs/team/architecture.md:216` for `AureliaHooks`. `getAureliaInstance`, `getAureliaV1Instance`, `getAureliaV2Instance`, `detectAureliaVersion`: hits only in `contentscript.ts` itself (including the `window.*` assignments in the isolated world, which no script reads) and `tests/contentscript.spec.ts`.
+- [x] 1.2 Delete them and the tests that cover only the finders; `docs/team/architecture.md` if it names `AureliaHooks`.
+- [x] 1.3 Re-scan `src/shared/types.ts` exports for names that became unused; delete with proof. `bun run lint` clean.
+  Proof: a bun script counted every `export` name of `types.ts` over `src`, `tests`, `e2e` (399 files). No name has only its declaration; nine (`DependencyInfo`, `DependencyOwner`, `ContainerHierarchy`, `RouteParamInfo`, `RepeatItem`, `TemplateInstructionInfo`, `StoreInfo`, `RequestTiming`, `LeakedComponent`) are used only inside `types.ts` by other used types, so they stay. Nothing more deleted.
 
 ## 2. Shared workspace-root and open-resource (audit 13)
 

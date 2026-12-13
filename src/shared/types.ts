@@ -83,11 +83,6 @@ export interface AureliaComponentTreeNode {
   children: AureliaComponentTreeNode[];
 }
 
-export interface AureliaComponentSnapshot {
-  tree: AureliaComponentTreeNode[];
-  flat: AureliaInfo[];
-}
-
 // plugin-api-v2
 export interface PluginRow { label: string; value: unknown; hint?: string }
 export interface PluginTable { columns: string[]; rows: unknown[][] }
@@ -98,123 +93,12 @@ export interface PluginContent { summary?: string; sections: PluginSection[]; ac
 export interface PluginInfo { id: string; label: string; order: number; builtIn: boolean; hasPanel: boolean; hasInspector: boolean }
 export interface PluginResult { id: string; label: string; order: number; builtIn: boolean; content?: PluginContent | null; error?: string; slowMs?: number }
 export type PluginActionResult = { ok: true } | { error: string };
-export interface PluginsChangedPayload { ids: string[] }
-
-export interface AureliaHooks {
-  getApps?: () => AppSummary[];
-  getCustomElementInfo?: (e: Element, traverse: boolean) => AureliaInfo;
-  getAllInfo: (e: Element) => AureliaInfo[];
-  copyValueForId?: (id: number) => string | null;
-  getExpandedDebugValueForId?: (
-    id: string
-  ) => ExpandedValue;
-  getPlugins?(): PluginInfo[];
-  getPluginPanels?(): PluginResult[] | HookCallError;
-  getPluginSections?(componentId: string, ids?: string[]): PluginResult[] | HookCallError;
-  runPluginAction?(pluginId: string, actionId: string, value?: string, componentId?: string): PluginActionResult;
-  setStreaming?: (on: boolean) => void;
-  getComponentTreeV2?: (options?: { cached?: boolean }) => ComponentTreeSnapshot | HookCallError;
-  getPropertySnapshot?: (componentKey: string) => PropertySnapshot | null;
-  watchComponent?: (componentId: string) => boolean;
-  unwatchComponent?: (componentId: string) => boolean;
-  setPropertyById?: (componentId: string, name: string, value: unknown) => SetPropertyResult;
-  setPropertyPath?(componentId: string, path: ConsolePathSegment[], value: unknown): SetPropertyResult;
-  addPropertyEntry?(componentId: string, path: ConsolePathSegment[], key: unknown, value: unknown): SetPropertyResult;
-  deletePropertyEntry?(componentId: string, path: ConsolePathSegment[]): SetPropertyResult;
-  highlight?: (req: HighlightRequest) => boolean;
-  highlightValue?(debugId: number | null): boolean;
-  startPicker?: () => boolean;
-  stopPicker?: () => void;
-  getPickedComponentId?: () => string | null;
-  configureTimeline?(cfg?: Partial<TimelineConfig>): TimelineConfig | HookCallError;
-  getTimeline?(sinceSeq?: number): TimelineSnapshot | HookCallError;
-  clearTimeline?(): true | HookCallError;
-  getTimelineTarget?(rowId: string): Element | HookCallError;
-  configurePerformanceTrack?(cfg?: { enabled?: boolean }): PerformanceTrackConfig | HookCallError;
-  enableUpdateHighlight?(on: boolean): UpdateHighlightStatus | HookCallError;
-  getUpdateCounts?(): Record<string, number>;
-  clearUpdateCounts?(): true;
-  getUpdateFlashes?(): UpdateFlash[];
-  getRecentUpdates?(componentId: string): RecentUpdate[] | HookCallError;
-  setOriginCapture?(on: boolean): true;
-  getPendingActivation?(componentId: string): PendingActivation | false | HookCallError;
-  startProfiling?(): ProfilingStatus | HookCallError;
-  stopProfiling?(): ProfileSnapshotV3 | HookCallError;
-  getProfilingStatus?(): ProfilingStatus;
-  getErrors?(componentId?: string): ErrorEntry[];
-  getErrorCounts?(): Record<string, number>;
-  clearErrors?(componentId?: string): true;
-  getRouterSnapshot?(): RouterSnapshot | HookCallError;
-  routerLoad?(path: string): boolean | HookCallError;
-  testRoute?(path: string): RouteTestResult | HookCallError;
-  listContainers?(): ServiceContainerInfo[] | HookCallError;
-  listRegistrations?(containerId: string): ServiceRegistration[] | HookCallError;
-  getServiceState?(containerId: string, name: string): Property[] | HookCallError;
-  setServiceProperty?(containerId: string, name: string, property: string, value: unknown): SetPropertyResult;
-  findContainerId?(componentId: string): ContainerLookup | HookCallError;
-  listResources?(): ResourceList | HookCallError;
-  getResourceSource?(key: string): Function | HookCallError;
-  getResourceUsage?(key: string): ResourceUsage | HookCallError;
-  getStoreSnapshot?(name?: string): StoreSnapshot | HookCallError;
-  getStoreState?(name: string, index: number): unknown;
-  storeJumpTo?(name: string, index: number): StoreCommandResult;
-  storeReset?(name: string): StoreCommandResult;
-  storeDispatch?(name: string, json: string, action?: string): StoreCommandResult;
-  storeImport?(name: string, json: string): StoreCommandResult;
-  storeEditState?(name: string, path: Array<string | number>, value: unknown): StoreCommandResult;
-  configureStoreLog?(config: { recording?: boolean }): StoreCommandResult;
-  selectConsoleReference?(componentId: string): ConsoleSlots;
-  getConsoleReferences?(): ConsoleSlots;
-  logToConsole?(target: ConsoleLogTarget, path: ConsolePathSegment[], label: string): ConsoleLogResult;
-  logExpression?(componentKey: string, expression: string): { ok: true } | HookCallError;
-  /** `prop` is a name or a path of names from the view-model */
-  setPropertyWatch?(instanceId: string, prop: string | string[], state: PropertyWatchState): SetPropertyWatchResult;
-  getDataFlow?(componentId: string): DataFlowSnapshot | HookCallError;
-  getScopeChain?(target: ScopeChainTarget): ScopeChain | HookCallError;
-  getMemberSource?(componentId: string, member: string): Function | HookCallError;
-  getWatchSource?(componentId: string, index: number): Function | HookCallError;
-  getMessagingSnapshot?(): MessagingSnapshot | HookCallError;
-  getMessagingListeners?(appIndex: number, group: MessagingGroup, name: string, containerId?: string): MessagingListeners | HookCallError;
-  dispatchSignal?(appIndex: number, name: string): DispatchSignalResult;
-  publishMessage?(appIndex: number, channel: string, json: string, containerId?: string): DispatchSignalResult;
-  configureMessageLog?(config?: Partial<MessageLogConfig>): MessageLogConfig | HookCallError;
-  getMessageLog?(sinceSeq?: number): MessageLogSnapshot | HookCallError;
-  clearMessageLog?(): true | HookCallError;
-  getMessageJson?(seq: number): string | HookCallError;
-  scrollComponentIntoView?: (id: string) => boolean | HookCallError;
-  // page-only: used inside inspect() evals, never transported
-  getMessagingSource?: (appIndex: number, group: MessagingGroup, name: string, index: number, containerId?: string) => Function | SourceSite | false | HookCallError;
-  getComponentHost?: (id: string) => Node | null;
-  getValueNode?(debugId: number): Node | null;
-  getConnectedAncestor?: (id: string) => Node | null | HookCallError;
-  getComponentType?: (id: string) => Function | null;
-  getRouteSource?: (routeId: string, target?: RouteSourceTarget) => Function | HookCallError;
-}
-
-type DefaultPayload = {
-  properties: IControllerInfo['properties'];
-  customElementInfo: IControllerInfo;
-  customAttributesInfo: IControllerInfo[];
-};
-
-export interface IMessages<T = DefaultPayload> {
-  type: string;
-  payload: T;
-}
-
 export interface PropertyChangeRecord {
   componentKey: string;
   propertyName: string;
   propertyType: 'bindable' | 'property';
   oldValue: unknown;
   newValue: unknown;
-  timestamp: number;
-}
-
-export interface ComponentTreeChangeRecord {
-  type: 'added' | 'removed' | 'changed';
-  componentKey: string;
-  componentName: string;
   timestamp: number;
 }
 

@@ -9,7 +9,6 @@ export interface ErrorLogDeps {
   capacity?: number;
 }
 
-export type ErrorLog = ReturnType<typeof createErrorLog>;
 type Component = { componentId?: string; componentName?: string };
 
 const CODE = /\bAUR\d{4}\b/;
