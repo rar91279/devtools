@@ -93,9 +93,9 @@ export function isBindingLike(value) {
   const hasAst = !!(value && (value.ast || value.sourceExpression || value.expression));
   const hasTargetMeta = 'targetProperty' in value || 'target' in value;
   const hasBindMethods = typeof value.updateTarget === 'function' || typeof value.callSource === 'function' || typeof value.updateSource === 'function';
-  const hasInstructionShape = typeof value === 'object' && value !== null && ('from' in value) && ('to' in value);
+  const hasInstructionShape = 'from' in value && 'to' in value && 'mode' in value && typeof value.type === 'string';
 
-  return looksLikeCtor || hasInstructionShape || (hasAst && (hasBindMethods || hasTargetMeta));
+  return hasInstructionShape || (hasAst && (hasBindMethods || hasTargetMeta)) || (looksLikeCtor && (hasAst || hasBindMethods));
 }
 
 function extractBindingExpression(binding) {

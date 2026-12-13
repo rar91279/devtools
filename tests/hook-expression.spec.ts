@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { extractReferencedNames, getBindingDetails, unparseExpression } from '@/hook/expression';
+import { extractReferencedNames, getBindingDetails, isBindingLike, unparseExpression } from '@/hook/expression';
 
 const scope = (name: string, ancestor = 0) => ({ $kind: 'AccessScope', name, ancestor });
 const member = (object: unknown, name: string) => ({ $kind: 'AccessMember', object, name });
@@ -67,5 +67,27 @@ describe('hook expression', () => {
 
   it('gives no details for a value that is not a binding', () => {
     expect(getBindingDetails({ x: 1 })).toBeNull();
+  });
+});
+
+describe('isBindingLike', () => {
+  it('does not count look-alikes as bindings', () => {
+    class KeyBindingService {}
+    expect(isBindingLike({ from: 'a', to: 'b' })).toBe(false);
+    expect(isBindingLike(new KeyBindingService())).toBe(false);
+  });
+
+  it('counts Aurelia 1 and 2 bindings and an Aurelia 2 instruction', () => {
+    class PropertyBinding {
+      ast = scope('name');
+      updateTarget() {}
+    }
+    class Binding {
+      sourceExpression = scope('name');
+      updateTarget() {}
+    }
+    expect(isBindingLike(new PropertyBinding())).toBe(true);
+    expect(isBindingLike(new Binding())).toBe(true);
+    expect(isBindingLike({ from: scope('name'), to: 'value', mode: 2, type: 'rg' })).toBe(true);
   });
 });
