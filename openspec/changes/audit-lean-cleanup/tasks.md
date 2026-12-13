@@ -12,8 +12,9 @@ Every deletion records its grep proof (command and hits) in this file before the
 
 ## 2. Shared workspace-root and open-resource (audit 13)
 
-- [ ] 2.1 Grep proof for `pageScripts`, `detectWorkspaceRoot`, `openResource` and the workspace-root cache in both files.
-- [ ] 2.2 If the guard is untested, a failing unit test for the shared module first; then move the sidebar's version to `src/shared/open-resource.ts` (D2); both callers import it; their specs pass.
+- [x] 2.1 Grep proof for `pageScripts`, `detectWorkspaceRoot`, `openResource` and the workspace-root cache in both files.
+  Proof: `grep -n "pageScripts\|detectWorkspaceRoot\|openResource\|workspaceRoots" src/devtools/devtools.ts src/sidebar/sidebar-debug-host.ts`: two copies of `pageScripts` and `openResource` (devtools.ts without the missing-API guards), two copies of the root cache (devtools.ts module `Map`, sidebar host field), no other file. The guards are covered by `sidebar-debug-host.spec.ts`; the shared module still gets its own spec, `tests/open-resource.spec.ts` (failed first: no module).
+- [x] 2.2 If the guard is untested, a failing unit test for the shared module first; then move the sidebar's version to `src/shared/open-resource.ts` (D2); both callers import it; their specs pass.
 
 ## 3. evalHook (audit 14)
 

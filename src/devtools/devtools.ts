@@ -2,8 +2,8 @@ import type { DEVTOOLS_PAGE_PORT_PREFIX, FrameSelectMessage, FrameSurface, Inspe
 import type { PREF_PERFORMANCE_TRACK, PREF_RECORD_ORIGINS, PREF_UPDATE_HIGHLIGHT } from '../sidebar/preferences';
 import { PREF_EDITOR, readPref } from '../sidebar/preferences';
 import { DEFAULT_EDITOR, fetchScript, fetchText, parseEditorPrefs } from '../shared/editor-link';
-import { isLocalOrigin, parseDevtoolsJson, WORKSPACE_JSON_PATH } from '../shared/workspace-root';
-import { SourceLocator, type ScriptSource } from '../sidebar/source-locator';
+import { createWorkspaceRoots, openResource, pageScripts } from '../shared/open-resource';
+import { SourceLocator } from '../sidebar/source-locator';
 import { createLinkHandler } from './link-handler';
 
 // Each literal is checked against the shared constant
@@ -456,42 +456,11 @@ chrome.devtools.network.onNavigated.addListener(() => readTimeOrigin((changed) =
   detectAfterLoad();
 }));
 
-// The runtime Resource carries `type`; @types/chrome leaves it out
-type PageResource = chrome.devtools.inspectedWindow.Resource & { type?: string };
-
-function pageScripts(): Promise<ScriptSource[]> {
-  return new Promise((resolve) => {
-    if (typeof chrome.devtools.inspectedWindow.getResources !== 'function') return resolve([]);
-    chrome.devtools.inspectedWindow.getResources((resources: PageResource[]) => resolve(resources.filter((resource) => resource.type === 'script' || resource.type === 'document').map((resource) => ({
-      url: resource.url,
-      document: resource.type === 'document',
-      content: () => new Promise<string | null>((done) => resource.getContent((content) => done(content ?? null))),
-    }))));
-  });
-}
-
 const locator = new SourceLocator({ scripts: pageScripts, fetchText, fetchScript });
-const workspaceRoots = new Map<string, Promise<string | null>>();
+const workspaceRoots = createWorkspaceRoots();
 
 const inspectedOrigin = () => new Promise<string | null>((resolve) =>
   chrome.devtools.inspectedWindow.eval<string>('location.origin', (origin) => resolve(typeof origin === 'string' ? origin : null)));
-
-// The folder a local dev server publishes in com.chrome.devtools.json, read once per origin and page load
-async function detectWorkspaceRoot(): Promise<string | null> {
-  const origin = await inspectedOrigin();
-  if (!origin || !isLocalOrigin(origin)) return null;
-  let root = workspaceRoots.get(origin);
-  if (!root) {
-    root = fetchText(origin + WORKSPACE_JSON_PATH).then((text) => (text === null ? null : parseDevtoolsJson(text)));
-    workspaceRoots.set(origin, root);
-  }
-  return root;
-}
-
-// openResource takes 0-based positions; older Chrome calls back without a status
-function openResource(url: string, line: number, column: number): Promise<boolean> {
-  return new Promise((resolve) => chrome.devtools.panels.openResource(url, Math.max(0, line), Math.max(0, column), (status?: { isError?: boolean }) => resolve(!status?.isError)));
-}
 
 // DevTools calls this for its own source links once the user picks AureliaDevTools under Link handling;
 // custom-scheme links go through the inspected tab, which needs no user gesture and leaves no blank tab
@@ -499,7 +468,7 @@ function registerLinkHandler() {
   if (typeof chrome.devtools.panels.setOpenResourceHandler !== 'function') return;
   chrome.devtools.panels.setOpenResourceHandler(createLinkHandler({
     prefs: () => readPref(PREF_EDITOR, parseEditorPrefs, DEFAULT_EDITOR),
-    detectRoot: detectWorkspaceRoot,
+    detectRoot: () => inspectedOrigin().then(workspaceRoots.detect),
     locate: (url, line, column) => locator.locate(url, line, column),
     inspectedOrigin,
     openExternal: (url) => chrome.tabs.update(chrome.devtools.inspectedWindow.tabId, { url }).then(() => true, () => false),

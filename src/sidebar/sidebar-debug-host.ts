@@ -73,9 +73,9 @@ import {
 } from '../shared/types';
 import { fetchScript, fetchText, type EditorPrefs, type SourcePath } from '../shared/editor-link';
 import { noServiceClass, openEditorAt, openLocated, type EditorFileChoice, type EditorOpenResult, type EditorTarget } from './editor-open';
-import { MAP_NOT_LOADED, NOT_FOUND, NO_SOURCE_MAP, SourceLocator, type Located, type LocatedFile, type ScriptSource } from './source-locator';
+import { MAP_NOT_LOADED, NOT_FOUND, NO_SOURCE_MAP, SourceLocator, type Located, type LocatedFile } from './source-locator';
 import { siteLabel } from './format';
-import { isLocalOrigin, parseDevtoolsJson, WORKSPACE_JSON_PATH } from '../shared/workspace-root';
+import { createWorkspaceRoots, openResource, pageScripts } from '../shared/open-resource';
 export interface DebugHostConsumer {
   followChromeSelection: boolean;
   onElementPicked(info: AureliaInfo | null): void;
@@ -178,18 +178,6 @@ export const COLLECT_GARBAGE ="typeof queryObjects === 'function' ? (queryObject
 // The runtime Resource carries `type`; @types/chrome leaves it out
 type PageResource = chrome.devtools.inspectedWindow.Resource & { type?: string };
 
-function pageScripts(): Promise<ScriptSource[]> {
-  return new Promise((resolve) => {
-    const getResources = chrome?.devtools?.inspectedWindow?.getResources;
-    if (typeof getResources !== 'function') return resolve([]);
-    getResources((resources: PageResource[]) => resolve(resources.filter((resource) => resource.type === 'script' || resource.type === 'document').map((resource) => ({
-      url: resource.url,
-      document: resource.type === 'document',
-      content: () => new Promise<string | null>((done) => resource.getContent((content) => done(content ?? null))),
-    }))));
-  });
-}
-
 type EvalCallback<T> = (result: T, exception?: chrome.devtools.inspectedWindow.EvaluationExceptionInfo) => void;
 
 interface FrameProbe {
@@ -256,13 +244,6 @@ function showConsoleDrawer(): void {
   document.dispatchEvent(event);
 }
 
-// openResource takes 0-based positions; older Chrome calls back without a status
-function openResource(url: string, line: number, column: number): Promise<boolean> {
-  const open = chrome?.devtools?.panels?.openResource;
-  if (typeof open !== 'function') return Promise.resolve(false);
-  return new Promise((resolve) => open(url, Math.max(0, line), Math.max(0, column), (status?: { isError?: boolean }) => resolve(!status?.isError)));
-}
-
 const pathLabel = (path: SourcePath) => ('relative' in path ? path.relative : path.absolute);
 
 const argumentSource = (arg: unknown): string => {
@@ -288,7 +269,7 @@ export class SidebarDebugHost {
   private pausedPolls: { picker: boolean; properties: boolean } | null = null;
   private stopHookEvents: (() => void) | null = null;
   private readonly locator = new SourceLocator({ scripts: pageScripts, fetchText, fetchScript });
-  private readonly workspaceRoots = new Map<string, Promise<string | null>>();
+  private readonly workspaceRoots = createWorkspaceRoots();
   private selectedFrame: string | null = null;
   private selectedFrameId: number | null = null;
   private surface: FrameSurface = 'sidebar';
@@ -1184,14 +1165,7 @@ export class SidebarDebugHost {
 
   /** The project folder a local dev server publishes for Chrome's automatic workspace folders, read once per origin and page load. */
   async detectWorkspaceRoot(): Promise<string | null> {
-    const origin = await this.evalPage<string>('location.origin');
-    if (typeof origin !== 'string' || !isLocalOrigin(origin)) return null;
-    let root = this.workspaceRoots.get(origin);
-    if (!root) {
-      root = fetchText(origin + WORKSPACE_JSON_PATH).then((text) => (text === null ? null : parseDevtoolsJson(text)));
-      this.workspaceRoots.set(origin, root);
-    }
-    return root;
+    return this.workspaceRoots.detect(await this.evalPage<string>('location.origin'));
   }
 
   openInEditor(target: EditorTarget, prefs: EditorPrefs): Promise<EditorOpenResult> {
