@@ -62,6 +62,24 @@ async function pressKey(cdp: Cdp, key: keyof typeof KEYS) {
   await cdp.send('Input.dispatchKeyEvent', { type: key === 'Enter' ? 'keyDown' : 'rawKeyDown', ...base, ...(key === 'Enter' ? { text: '\r' } : {}) });
   await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', ...base });
 }
+// Records each panel eval that answered an error or threw, so a failing notice check names the call behind it
+const RECORD_EVAL_ERRORS = `(() => {
+  const errors = (window.__evalErrors = []);
+  const iw = chrome.devtools.inspectedWindow;
+  const original = iw.eval.bind(iw);
+  iw.eval = (expression, ...rest) => {
+    const i = rest.findIndex((a) => typeof a === 'function');
+    if (i < 0) return original(expression, ...rest);
+    const done = rest[i];
+    rest[i] = (result, exception) => {
+      if (exception || (result && typeof result === 'object' && 'error' in result)) errors.push({ call: String(expression).slice(0, 200), error: exception ?? result.error });
+      done(result, exception);
+    };
+    return original(expression, ...rest);
+  };
+  return true;
+})()`;
+
 const focusedLabel = `(document.activeElement.getAttribute('aria-label') ?? document.activeElement.textContent.trim())`;
 
 test.describe('Watch and Break in real DevTools (production build)', () => {
@@ -152,6 +170,7 @@ test.describe('Watch and Break in real DevTools (production build)', () => {
     const { page, lines, panel, pressed, shown, choose } = await openCounter(context, port);
     await page.send('Debugger.enable');
     const paused = new Promise((resolve) => page.on('Debugger.paused', resolve));
+    await panel.eval(RECORD_EVAL_ERRORS);
 
     await choose('Pause when it changes');
     await expect.poll(() => pressed('Pause when it changes')).toBe('true');
@@ -169,8 +188,9 @@ test.describe('Watch and Break in real DevTools (production build)', () => {
     devtools.close();
     (await showPanel(port, 'Aurelia', '/panel.html')).close();
     await expect.poll(shown, { timeout: 3000 }).toBe('1');
-    // the notice texts, so a failure names the tab and the message
-    expect(await panel.eval<string[]>(`[...document.querySelectorAll('.notice-error')].map((n) => (n.closest('[role=tabpanel]')?.id ?? '') + ': ' + n.textContent.trim())`)).toEqual([]);
+    // the notice texts and the failed calls, so a failure names the tab, the message and its cause
+    const notices = await panel.eval<string[]>(`[...document.querySelectorAll('.notice-error')].map((n) => (n.closest('[role=tabpanel]')?.id ?? '') + ': ' + n.textContent.trim())`);
+    expect(notices, JSON.stringify(await panel.eval('window.__evalErrors'))).toEqual([]);
   });
 
   test('an inspector edit with Break on logs the change and never pauses', async () => {

@@ -37,4 +37,7 @@ D4. Break notice: the check in `property-watch-devtools.spec.ts` records, on fai
 
 ## Results
 
-(filled during the build)
+- Defect 1 cause: none of H1-H3. Aurelia 1 `defineOn` puts `name`, `email`, `role` on `UserCard.prototype` at definition time, so Computed listed them from the first read. A probe (10 reads over 3.7 s after selecting `user-card` on the Aurelia 1 fixture) showed all seven names on every read. The 1.5-3 s was the test: its poll counted the bindable `email` row (1) before the expanded `contact` child rendered, so it passed early; later the count was 2. Fix D2 in `extractComputedProperties` (`0d1d713d`); the probe then shows only `initials`, `isAdmin`, `displayName`, `contact`. The contact test now waits 3 s and checks one `email` row and no `name` row; it passes 3 of 3 runs on each fixture.
+- Reload wait: `RELOAD_WAIT_MS` timer (`3aed84ac`), two fake-timer tests.
+- Break notice: the Break and resume test records every panel `inspectedWindow.eval` that threw or answered `{ error }` and prints them as the failure message of the notice check.
+- Break notice watch: `property-watch-devtools` 10 runs, 60 of 60 passed, no error notice; not reproduced, so no product change.
