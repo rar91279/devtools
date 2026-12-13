@@ -95,8 +95,7 @@
   background: var(--text-muted);
 }
 
-.dep-name,
-.service-name {
+.dep-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -195,13 +194,6 @@ button.container-owner:hover {
 }
 
 .services-minified { color: var(--text-muted); }
-
-
-.service-origin {
-  padding: 0 var(--space-1);
-  border: 1px solid var(--divider-soft);
-  border-radius: var(--radius);
-}
 
 /* Route */
 

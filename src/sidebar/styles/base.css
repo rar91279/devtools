@@ -65,7 +65,6 @@ p {
 .preview-val,
 .container-owner,
 .container-id,
-.service-name,
 .route-path,
 .route-param,
 .slot-name,
@@ -79,12 +78,6 @@ p {
 .expression-input,
 .result-value,
 .history-item,
-.event-time,
-.event-name,
-.event-component,
-.event-handler,
-.snapshot-row,
-.event-error,
 .attribute-name {
   font-family: var(--font-code);
   font-size: var(--size-code);

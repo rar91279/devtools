@@ -8,8 +8,7 @@
   },
   "license": "MIT",
   "dependencies": {
-    "aurelia": "^2.0.0-rc.2",
-    "tslib": "^2.8.1"
+    "aurelia": "^2.0.0-rc.2"
   },
   "devDependencies": {
     "@aurelia/testing": "^2.0.0-rc.2",

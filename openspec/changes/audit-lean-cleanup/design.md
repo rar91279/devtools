@@ -29,4 +29,8 @@ D4 (audit 15). Grep each CSS class in `src/**/*.html`, `src/**/*.ts` and `tests`
 
 ## Results
 
-(filled during the build)
+- D1: eight types and aliases and the four content-script finders deleted with their 15 finder tests; the re-scan of `types.ts` found no further unused export. `docs/team/architecture.md` §4.1 now names the hook object instead of `AureliaHooks`.
+- D2: `src/shared/open-resource.ts` exports `pageScripts`, `openResource` and `createWorkspaceRoots()` (`detect(origin)`, `clear()`); the devtools page gains the missing-API guards. New `tests/open-resource.spec.ts` (4 tests). `bun test tests/sidebar-debug-host.spec.ts tests/devtools-panel.spec.ts` together is flaky on the old code too (devtools.ts's navigation listener stays on the shared chrome mock); each file passes alone.
+- D3: both methods call `evalHook`; pinning tests run the page code against a fake hook and passed before and after. Only a replaced page hook that throws past `evaluateInComponentContext` now reads `Error: boom` instead of `boom`.
+- D4: 11 dead classes removed; `tslib` and `importHelpers` removed (no TypeScript helper appears in `dist/build`); `src/images/` deleted.
+- Build sizes (bytes, before -> after): `contentscript.js` 1149 -> 580, `devtools.js` 13366 -> 12782, `devtools-shell-*.js` 480574 -> 479207, `preferences-*.js` 13707 -> 14395 (now holds the shared open-resource module), `panel.css` 72413 -> 71924, `sidebar.css` 34690 -> 34201; `hook.js` 234536, `prehook.js` 3753, `panel.js`, `sidebar.js`, `sources.js`, `background.js`, `detector.js` unchanged. Total 1,231,504 -> 1,228,694.

@@ -95,3 +95,10 @@ The same `dist` build SHALL be checked in Microsoft Edge by an opt-in end-to-end
 #### Scenario: Install names Edge [manual]
 - **WHEN** a reader opens Install in the user guide or the Antora index page
 - **THEN** it says "Microsoft Edge: load the same `dist` folder in `edge://extensions` with Developer mode on; checked with Edge 158."
+
+### Requirement: No unused runtime helper library
+The extension's `package.json` SHALL NOT list `tslib`, and `tsconfig.json` SHALL NOT set `importHelpers`; the lockfile SHALL hold no `private-registry.example` URL.
+
+#### Scenario: Package check [unit]
+- **WHEN** `package.json`, `tsconfig.json` and `bun.lock` are read
+- **THEN** no dependency is named `tslib`, `compilerOptions.importHelpers` is not true and no lockfile line contains `private-registry.example`

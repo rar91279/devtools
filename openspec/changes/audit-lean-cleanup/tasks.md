@@ -24,13 +24,16 @@ Every deletion records its grep proof (command and hits) in this file before the
 
 ## 4. Dead CSS, tslib, src/images (audit 15)
 
-- [ ] 4.1 Grep proof for each CSS class in `src` and `tests`; delete the unused rules.
-- [ ] 4.2 Failing unit test "Package check"; `bun remove tslib`, drop `importHelpers`; test passes; `bun.lock` has no `private-registry.example`.
-- [ ] 4.3 Proof `src/images/` equals `images/` (byte compare) and nothing references `src/images`; delete it.
-- [ ] 4.4 `bun run build`; compare `dist/build` sizes with before in Results.
+- [x] 4.1 Grep proof for each CSS class in `src` and `tests`; delete the unused rules.
+  Proof: `grep -rn -- <class> src tests e2e` (all file types) for the 11 classes: hits only in the CSS rules themselves (`component-tree.css`, `base.css`, `inspector-internals.css`); `event-error` also matches the unrelated event name `au-event-error` in `tests/hook-timeline.spec.ts`. No class is built from a template string (`grep -rnE "(event|service|tree|snapshot)-${" src`: none).
+- [x] 4.2 Failing unit test "Package check"; `bun remove tslib`, drop `importHelpers`; test passes; `bun.lock` has no `private-registry.example`.
+  `package.json` edited by hand and `bun install` run with `BUN_CONFIG_REGISTRY=https://registry.npmjs.org/` (the user registry is `private-registry.example`): the lockfile lost one line, the root `tslib` dependency; `tslib@2.8.1` stays as a dependency of `@swc/helpers`. `grep -c private-registry.example bun.lock`: 0. The test "Package check" in `tests/release-files.spec.ts` failed first.
+- [x] 4.3 Proof `src/images/` equals `images/` (byte compare) and nothing references `src/images`; delete it.
+  Proof: `diff -r src/images images`: no output (6 identical PNGs). `grep -rn "src/images"` outside `node_modules`, `dist`, `openspec/changes` and `docs/team`: no hits; `vite.config.mjs` copies the root `images`, `manifest.json` names `images/...`.
+- [x] 4.4 `bun run build`; compare `dist/build` sizes with before in Results.
 
 ## 5. Close
 
-- [ ] 5.1 `openspec validate audit-lean-cleanup --strict` and `openspec validate --all --strict`.
+- [x] 5.1 `openspec validate audit-lean-cleanup --strict` and `openspec validate --all --strict`.
 - [ ] 5.2 Senior Engineer code-quality review; fix should-fix findings.
 - [ ] 5.3 `bun run build`.
