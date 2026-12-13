@@ -8,7 +8,7 @@ TDD: the failing test, the failing repeat run or the baseline measurement first 
 - [x] 1.2 Name the cause (H1, H2, H3 or another) from 1.1 in `design.md`.
 - [x] 1.3 Failing test for the cause: a unit test in `tests/profiler-tab*.spec.ts` for a product cause, or the repeat run for a test cause. Test cause: the full measure failed 1 of 4 runs with the logged state (design.md Results).
 - [x] 1.4 The fix; 1.3 passes. A product fix that changes behaviour: delta spec, `skip_specs` removed, guide and Antora in the same commit group. Test fix in `toggle`; no product change, so no delta.
-- [x] 1.5 The step passes `RELOAD_REPEAT=10` 10 of 10 on Aurelia 1 and the full measure 3 of 3 on Aurelia 2. If product code changed: the Aurelia 1 profiler specs three times. 10 of 10, and the full measure 5 of 5 on both fixtures.
+- [x] 1.5 The step passes `RELOAD_REPEAT=10` 10 of 10 on Aurelia 1 and the full measure 3 of 3 on Aurelia 2. If product code changed: the Aurelia 1 profiler specs three times. 10 of 10, and the full measure 5 of 5 on both fixtures. QA round 35: `RELOAD_REPEAT=10` 10 of 10, but the full `HOOK_MEASURE=1` measure failed 9 of 25 runs for a different reason (the panel mounts the Profiler tab twice around Reload and profile); carried to `round-35-leftovers`.
 
 ## 2. Plugin images (a)
 
