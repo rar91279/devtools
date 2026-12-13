@@ -13,8 +13,11 @@ TDD order: in each group, write the failing test first, then make it pass. Every
 
 ## 2. JetBrains refusal (S2), only after the user's check (D3)
 
-- [ ] 2.1 Record the twelve results in this file and in roadmap item 4.
-- [ ] 2.2 Outcome A: add the observed statuses to `openspec/specs/component-source-navigation` (GIVEN lines) and the e2e stub comment. Outcome B: unit first (`/api/about` 200, file 403 gives the refusal text; file 404 gives the could-not-find text), then `openEditorUrl`, the e2e stub statuses, the spec and the user guide "Open in editor".
+Not done in this change. Moved to `docs/team/backlog.md` "Waiting" item 1 on 2026-12-13 (round 38 close-out), so the change is archived with group 1 only, as D3 allows. The two tasks as they stood:
+- 2.1 Record the twelve results in this file and in roadmap item 4.
+- 2.2 Outcome A: add the observed statuses to `openspec/specs/component-source-navigation` (GIVEN lines) and the e2e stub comment. Outcome B: unit first (`/api/about` 200, file 403 gives the refusal text; file 404 gives the could-not-find text), then `openEditorUrl`, the e2e stub statuses, the spec and the user guide "Open in editor".
+
+Observed on 2026-12-13 without changing any IDE setting (curl, no `Origin` header): WebStorm 2026.3.0.1 answers on 127.0.0.1:63342; `GET /api/about` 200 (`productName` WebStorm, build 263.7307.348); `GET /api/file/qa38-no-such-dir/qa38-no-such-file.ts` 404. Its `other.xml` (read only) has `BuiltInServerOptions allowUnsignedRequests="true"`, so both results are for the setting on. D3 needs `/api/about` with the setting off; that check is the user's own step.
 
 ## 3. Docs
 
