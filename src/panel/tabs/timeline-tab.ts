@@ -9,6 +9,7 @@ import { INVALID_REGEX, parseDurationFilter, regexPrefKey, textMatcher, TextMatc
 import { BUFFER_FIELD_ID } from '../../sidebar/components/settings-page';
 import { HookCallError, ProfileSnapshotV3, Property, SourceSite, TimelineConfig, TimelineLayer, TimelineRow, isHookCallError } from '../../shared/types';
 import { activityAt } from '../../shared/profile';
+import { isAureliaDocsUrl } from '../../shared/docs-url';
 import { VIRTUAL_MIN_ROWS, scrollRowIntoView, sliceWindow, type RowWindow } from '../../sidebar/virtual-window';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import type { NavigationTarget } from './router-tab';
@@ -484,7 +485,7 @@ export class TimelineTab {
 
   get docsUrl(): string {
     const docs = this.selected?.row.detail?.docs;
-    return typeof docs === 'string' ? docs : '';
+    return isAureliaDocsUrl(docs) ? docs : '';
   }
 
   get site(): SourceSite | null {

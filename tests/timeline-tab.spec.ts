@@ -1083,6 +1083,16 @@ describe('timeline-tab errors layer', () => {
     await tearDown();
   });
 
+  it('drops a docs link that is not an Aurelia docs URL, whoever sent it', async () => {
+    const { appHost, shell, tearDown } = await render();
+    shell.push(errorRow({ detail: { error: 'x', source: 'error', docs: 'https://evil.example/x' }, stack: undefined, site: undefined }));
+    await settle();
+    options(appHost)[0].click();
+    await settle();
+    expect(q(appHost, 'a.timeline-docs')).toBeNull();
+    await tearDown();
+  });
+
   it('toggles Errors with 4', async () => {
     const { appHost, shell, tearDown } = await render();
     shell.push(errorRow());
