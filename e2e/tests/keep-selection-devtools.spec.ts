@@ -49,6 +49,26 @@ for (const [version, url] of [['Aurelia 2', ''], ['Aurelia 1', 'http://localhost
       elements.close();
     });
 
+    test('an Elements pick of the earlier card after a tree choice moves the tree back to it', async ({ baseURL }) => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url || `${baseURL}/`);
+      await expect(app.locator('user-card').nth(1)).toBeVisible();
+      const pick = async (selector: string) => (await inspectInElements(port, selector)).close();
+      await pick('user-card');
+      let panel: Cdp = await showPanel(port, 'Aurelia', '/panel.html');
+      await expect.poll(() => panel.eval<number>(SELECTED), { timeout: 15000 }).toBe(0);
+      await panel.eval(`(${CARDS}[1].querySelector('.node-name').click(), true)`);
+      await expect.poll(() => panel.eval<number>(SELECTED)).toBe(1);
+      panel.close();
+
+      // Elements still selects the first card, and Chrome reports no change for a node it already selects
+      await pick('body');
+      await pick('user-card');
+      panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await expect.poll(() => panel.eval<number>(SELECTED), { timeout: 10000 }).toBe(0);
+      panel.close();
+    });
+
     test('a reload keeps the second user-card selected', async ({ baseURL }) => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url || `${baseURL}/`);
