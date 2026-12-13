@@ -361,6 +361,21 @@ describe('PanelApp', () => {
     expect(debugHost.revealInElements).not.toHaveBeenCalled();
   });
 
+  it('an Elements pick hands the shell selection back to the Components tree', () => {
+    app.attaching();
+    const followShell = mock();
+    app.componentsTab = { followShell, onTabActive: mock(), onStarsChanged: mock() };
+    app.onElementPicked(null);
+    expect(followShell).toHaveBeenCalledTimes(1);
+  });
+
+  it('forgets the selected component when the page navigates, so its old id is not read on the new page', () => {
+    app.attaching();
+    app.onElementPicked({ customElementInfo: { name: 'counter', key: 'aui-2', instanceId: 'aui-2', bindables: [], properties: [] }, customAttributesInfo: [] });
+    app.onInspectedPageNavigated();
+    expect(app.selectedComponentKey).toBeNull();
+  });
+
   const pressOn = (target: EventTarget, init: KeyboardEventInit) => {
     const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
     target.dispatchEvent(event);
@@ -490,7 +505,7 @@ describe('PanelApp', () => {
 
     it('a picked component stops the picker, selects it and announces it', async () => {
       await app.togglePicker();
-      app.componentsTab = { selectComponent: mock() };
+      app.componentsTab = { selectComponent: mock(), followShell: mock() };
       app.onComponentPicked('aui-2');
       expect(app.isElementPickerActive).toBe(false);
       expect(app.componentsTab.selectComponent).toHaveBeenCalledWith('aui-2');

@@ -1,5 +1,5 @@
 import { ICustomElementViewModel, observable, queueTask } from 'aurelia';
-import { DevtoolsShell } from '../sidebar/devtools-shell';
+import { DevtoolsShell, type PickedElementInfo } from '../sidebar/devtools-shell';
 import {
   DEFAULT_TIMELINE_BUFFER,
   PREF_PANEL_TAB,
@@ -186,8 +186,14 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.tabsShown = true;
   }
 
+  override onElementPicked(info: PickedElementInfo | null): void {
+    super.onElementPicked(info);
+    this.componentsTab?.followShell();
+  }
+
   override onInspectedPageNavigated(): void {
     super.onInspectedPageNavigated();
+    this.clearSelection();
     this.selectedFrame = null;
     void this.refreshFrames();
   }

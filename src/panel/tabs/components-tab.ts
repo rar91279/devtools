@@ -794,6 +794,11 @@ export class ComponentsTab {
     return path;
   }
 
+  /** Every shell pick, from Elements or the shell following a tree row, ends the tree choice */
+  followShell(): void {
+    this.selectedId = null;
+  }
+
   readonly onSelect = (id: string) => this.selectTreeNode(id);
   readonly onOpen = (id: string) => this.openTreeNode(id);
 

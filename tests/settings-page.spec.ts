@@ -142,6 +142,7 @@ function stubHost() {
     onThemeChange: mock().mockReturnValue(mock()),
     onRuntimeMessage: mock().mockReturnValue(mock()),
     refreshSelection: mock(),
+    stopPropertyWatching: mock(),
     getDetectionState: mock().mockResolvedValue(null),
     getExtensionVersion: mock().mockReturnValue('2.0.0'),
     listFrames: mock().mockResolvedValue([]),

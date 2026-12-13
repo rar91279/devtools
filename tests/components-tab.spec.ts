@@ -490,6 +490,27 @@ describe('ComponentsTab', () => {
     expect(tab.selectedKey).toBe('repeat');
   });
 
+  it('Elements pick of the earlier element after a tree choice: the tree follows the shell back', async () => {
+    await tab.loadComponentTree();
+    shell.selectedComponentKey = 'u1';
+    tab.selectTreeNode('panel');
+    shell.selectedComponentKey = 'panel';
+    tab.followShell();
+    shell.selectedComponentKey = 'u1';
+    tab.followShell();
+    expect(tab.selectedKey).toBe('u1');
+  });
+
+  it('a tree choice made from an empty shell does not come back when the shell is empty again', async () => {
+    await tab.loadComponentTree();
+    tab.selectTreeNode('panel');
+    shell.selectedComponentKey = 'panel';
+    tab.followShell();
+    shell.selectedComponentKey = null;
+    tab.followShell();
+    expect(tab.selectedKey).toBeNull();
+  });
+
   it('custom-attribute row after a tree choice: the shell selection wins before the tree choice caught up', async () => {
     await tab.loadComponentTree();
     shell.selectedComponentKey = 'u1';
