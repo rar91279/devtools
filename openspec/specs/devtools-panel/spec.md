@@ -7,7 +7,7 @@ Provides the top-level Aurelia DevTools panel: a tabbed surface (Components, Tim
 ## Requirements
 
 ### Requirement: Aurelia panel registration
-The extension SHALL register a DevTools panel titled "Aurelia" whose page is `panel.html`, packaged in the build output and listed in `web_accessible_resources`.
+The extension SHALL register a DevTools panel titled "Aurelia" whose page is `panel.html`, packaged in the build output. The manifest SHALL NOT list `panel.html`, `sidebar.html` or the devtools page in `web_accessible_resources`.
 
 #### Scenario: Panel page loads with a debug host
 - **WHEN** Playwright opens `chrome-extension://<id>/panel.html` without a DevTools window
@@ -17,6 +17,14 @@ The extension SHALL register a DevTools panel titled "Aurelia" whose page is `pa
 #### Scenario: Panel is created from the devtools page
 - **WHEN** the devtools page script runs with a mocked `chrome.devtools.panels.create`
 - **THEN** it is called once with title "Aurelia" and page `panel.html`
+
+#### Scenario: No web-accessible pages [unit]
+- **WHEN** `manifest.json` is read
+- **THEN** it has no `web_accessible_resources` key
+
+#### Scenario: Surfaces load in real DevTools [e2e]
+- **WHEN** the built extension is loaded and DevTools opens on each fixture
+- **THEN** the Aurelia panel, the Elements sidebar pane and the Sources pane render
 
 ### Requirement: Tab keyboard navigation
 The tab list SHALL use automatic activation with roving tabindex: arrow keys move focus and selection together, Home/End go to the first/last tab, and movement wraps at the ends.

@@ -12,18 +12,6 @@
     "48": "images/48.png",
     "128": "images/128.png"
   },
-  "web_accessible_resources": [
-    {
-      "resources": [
-        "devtools/devtools.html",
-        "sidebar.html",
-        "panel.html"
-      ],
-      "matches": [
-        "*://*/*"
-      ]
-    }
-  ],
   "content_scripts": [
     {
       "all_frames": true,

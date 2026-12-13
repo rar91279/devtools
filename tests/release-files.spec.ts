@@ -42,6 +42,10 @@ describe('manifest', () => {
   it('declares no permission without a use', () => {
     expect(manifest.permissions ?? []).not.toContain('activeTab');
   });
+
+  it('exposes no extension page to web pages', () => {
+    expect(Object.keys(manifest)).not.toContain('web_accessible_resources');
+  });
 });
 
 describe('privacy policy', () => {

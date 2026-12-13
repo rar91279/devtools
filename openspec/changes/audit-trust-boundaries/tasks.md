@@ -21,9 +21,11 @@ TDD: the failing unit test first for each behaviour fix; each deletion records a
 
 ## 3. web_accessible_resources (audit 7)
 
-- [ ] 3.1 Failing unit test: `manifest.json` has no `web_accessible_resources`.
-- [ ] 3.2 Grep proof for `web_accessible_resources` in the repo (manifest, specs, docs, build config); remove the block, update `docs/team/architecture.md` and any release-packaging check.
-- [ ] 3.3 E2E in real DevTools on both fixtures: the Aurelia panel, Elements sidebar and Sources pane render.
+- [x] 3.1 Failing unit test: `manifest.json` has no `web_accessible_resources`.
+- [x] 3.2 Grep proof for `web_accessible_resources` in the repo (manifest, specs, docs, build config); remove the block, update `docs/team/architecture.md` and any release-packaging check.
+  - Hits outside `tmp/` (third-party clones) and `archive/`: `manifest.json:15-26` (the block), `openspec/specs/devtools-panel/spec.md:10`, `docs/team/architecture.md:32`; the rest are this round's plan (roadmap, backlog, this change). No build config or release script names it; `vite.config.mjs` copies `manifest.json` as is. No page-side code loads a `chrome-extension://` URL (`getURL` is used only by the devtools page and the extension UIs). The release check is the new `tests/release-files.spec.ts` case.
+- [x] 3.3 E2E in real DevTools on both fixtures: the Aurelia panel, Elements sidebar and Sources pane render.
+  - `aurelia1-devtools`, `detection-states-devtools`, `sources-pane-devtools`, `open-in-aurelia-panel-devtools`, `sidebar-search-devtools`: 52/52 against the build without the block.
 
 ## 4. Docs link (audit 10)
 
