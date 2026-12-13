@@ -13,6 +13,7 @@ While recording, the toolbar shows "Recording… 3 s, 2 activities" and the Prof
 * *Reload and profile* reloads the page and records from the start, so the app's first activation, its first navigation and its first requests are in the first activity ("app activate").
 The Timeline does not start with it.
 Press *Stop* when the page has loaded.
+If the reloaded page has not started recording after 5 s, the tab stops and shows *Record* again.
 * Recording stops by itself at 500 activities or 20,000 spans and then says "Recording stopped at the limit of 500 activities."
 Closing DevTools stops it and drops the data.
 If the Profiler is set up again while the page records (for example after switching frames), it shows *Stop* and the running recording, with the seconds counted from then.
