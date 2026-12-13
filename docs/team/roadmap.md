@@ -4219,7 +4219,7 @@ Decided 2026-12-13 by the Project Owner with the Architect on HEAD `57d335dd`, a
 
 ### Watch
 
-- `saved-profile-devtools` "Open a saved profile on a plain page": the not-detected notice did not show within 10 s once under load in round 37 (5 of 5 alone). Watch in the next full suite.
+- `saved-profile-devtools` "Open a saved profile on a plain page": the not-detected notice did not show within 10 s once under load in round 37 (5 of 5 alone). Watch in the next full suite. Round 38 Developer run 2026-12-13: the spec alone with `--repeat-each=10`, 10 of 10 passed (35 s), the timeout did not show.
 
 ### Round 38 QA note
 
