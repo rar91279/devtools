@@ -264,7 +264,7 @@ describe('validation built-in', () => {
 
 describe('registeredInstance', () => {
   const iface = (friendlyName: string) => ({ friendlyName });
-  const resolver = (state: unknown) => ({ $isResolver: true, _state: state });
+  const resolver = (state: unknown) => ({ $isResolver: true, _strategy: 0, _state: state });
   const container = (entries: Array<[unknown, unknown]>, parent: any = null) => {
     const map = new Map<unknown, unknown>([[iface('IContainer'), resolver(null)], ...entries.map(([k, v]) => [k, resolver(v)] as [unknown, unknown])]);
     return { parent, _r: map, get: mock(() => { throw new Error('get must not be called'); }) };
@@ -377,7 +377,7 @@ describe('Aurelia 1 built-ins', () => {
 
   it('keeps the Aurelia 2 built-ins', () => {
     const iface = (friendlyName: string) => ({ friendlyName });
-    const resolver = (state: unknown) => ({ $isResolver: true, _state: state });
+    const resolver = (state: unknown) => ({ $isResolver: true, _strategy: 0, _state: state });
     const container = { parent: null, _r: new Map<unknown, unknown>([[iface('IContainer'), resolver(null)], [iface('I18N'), resolver(i18n())], [iface('IDialogService'), resolver(null)], [iface('IValidator'), resolver(null)]]), get: get() };
     const record: AppRecord = { version: 2, aurelia: { container }, container, host: null };
     const plugins = builtInPlugins([record]);

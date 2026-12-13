@@ -3,7 +3,7 @@ import { createProfiler, MAX_ACTIVITIES, MAX_SPANS } from '@/hook/profiler';
 import type { ProfileSnapshotV3, ProfilingStatus, WaterfallSpan } from '@/shared/types';
 import type { RequestPage } from '@/hook/requests';
 
-const resolver = (instance: unknown) => ({ $isResolver: true, _state: instance });
+const resolver = (instance: unknown) => ({ $isResolver: true, _strategy: 0, _state: instance });
 const containerWith = (entries: Record<string, unknown>) => ({
   map: new Map<unknown, unknown>([[{ friendlyName: 'IContainer' }, resolver({})], ...Object.entries(entries).map(([name, instance]) => [{ friendlyName: name }, resolver(instance)] as [unknown, unknown])]),
 });

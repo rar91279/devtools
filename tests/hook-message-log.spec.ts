@@ -65,7 +65,7 @@ function setup(stack = APP_STACK, version: 1 | 2 = 2, subscriptions?: Subscripti
   const { Ea } = classes(version);
   const ea = new Ea();
   const c: any = { parent: null };
-  const map = new Map<unknown, any>([[IContainer, { $isResolver: true, _state: c }], [IEventAggregator, { $isResolver: true, _state: ea }]]);
+  const map = new Map<unknown, any>([[IContainer, { $isResolver: true, _strategy: 0, _state: c }], [IEventAggregator, { $isResolver: true, _strategy: 0, _state: ea }]]);
   c.Xr = map;
   c.get = (key: unknown) => map.get(key)?._state;
   const v1 = { _resolvers: new Map<unknown, any>([[Ea, { strategy: 0, state: ea }]]), parent: null };
@@ -280,7 +280,7 @@ describe('message log', () => {
     const { Ea } = classes();
     const ea = new Ea();
     const refs: Array<{ value: object | undefined }> = [];
-    const c: any = { parent: null, Xr: new Map<unknown, any>([[IEventAggregator, { $isResolver: true, _state: ea }]]) };
+    const c: any = { parent: null, Xr: new Map<unknown, any>([[IEventAggregator, { $isResolver: true, _strategy: 0, _state: ea }]]) };
     c.get = (key: unknown) => c.Xr.get(key)?._state;
     let tap: any = null;
     const publish = (Ea.prototype as any).publish;
@@ -462,7 +462,7 @@ describe('child aggregator messages in the log', () => {
     const base = childSetup();
     const late = new (base.ea.constructor as any)();
     const c: any = { parent: null };
-    c.Xr = new Map<unknown, any>([[IContainer, { $isResolver: true, _state: c }], [IEventAggregator, { $isResolver: true, _state: late }]]);
+    c.Xr = new Map<unknown, any>([[IContainer, { $isResolver: true, _strategy: 0, _state: c }], [IEventAggregator, { $isResolver: true, _strategy: 0, _state: late }]]);
     c.get = (key: unknown) => c.Xr.get(key)?._state;
     const start = () => base.records.push({ aurelia: { root: { controller: null } }, container: c, host: null, version: 2 });
     return { ...base, late, start };

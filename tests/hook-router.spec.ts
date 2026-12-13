@@ -15,7 +15,7 @@ const IRouteContext = iface('IRouteContext');
 const ICurrentRoute = iface('ICurrentRoute');
 const IEventAggregator = iface('IEventAggregator');
 
-const resolver = (state: unknown) => ({ $isResolver: true, _state: state });
+const resolver = (state: unknown) => ({ $isResolver: true, _strategy: 0, _state: state });
 
 function fakeContainer(entries: Array<[unknown, unknown]>, parent: any = null) {
   const c: any = { parent };

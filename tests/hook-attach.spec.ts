@@ -58,7 +58,7 @@ describe('timeline router channels', () => {
     const IEventAggregator = { friendlyName: 'IEventAggregator' };
     const map = new Map<unknown, any>([
       [IContainer, { $isResolver: true }],
-      [IEventAggregator, { $isResolver: true, _state: ea }],
+      [IEventAggregator, { $isResolver: true, _strategy: 0, _state: ea }],
     ]);
     const container = { parent: null, r: map, get: (key: unknown) => map.get(key)?._state };
     const root = { controller: { vmKind: 'customElement', definition: { name: 'app' }, children: [] } };
@@ -84,7 +84,7 @@ describe('performance track on the hook', () => {
     const IEventAggregator = { friendlyName: 'IEventAggregator' };
     const map = new Map<unknown, any>([
       [IContainer, { $isResolver: true }],
-      [IEventAggregator, { $isResolver: true, _state: ea }],
+      [IEventAggregator, { $isResolver: true, _strategy: 0, _state: ea }],
     ]);
     const container = { parent: null, r: map, get: (key: unknown) => map.get(key)?._state };
     const root = { controller: { vmKind: 'customElement', definition: { name: 'app' }, children: [] } };
@@ -290,7 +290,7 @@ describe('closing DevTools stops message and store recording', () => {
     const registry = { storesByName: new Map([['default', store]]), getStore: () => store };
     const map = new Map<unknown, any>([
       [{ friendlyName: 'IContainer' }, { $isResolver: true }],
-      [{ friendlyName: 'IStoreRegistry' }, { $isResolver: true, _state: registry }],
+      [{ friendlyName: 'IStoreRegistry' }, { $isResolver: true, _strategy: 0, _state: registry }],
     ]);
     const container = { parent: null, r: map, get: (key: unknown) => map.get(key)?._state };
     const root = { controller: { vmKind: 'customElement', definition: { name: 'app' }, children: [] } };

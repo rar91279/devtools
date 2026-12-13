@@ -14,8 +14,8 @@ const ISignaler = iface('ISignaler');
 
 function container(entries: Array<[unknown, unknown]>) {
   const c: any = { parent: null };
-  const map = new Map<unknown, any>([[IContainer, { $isResolver: true, _state: c }]]);
-  for (const [key, value] of entries) map.set(key, { $isResolver: true, _state: value });
+  const map = new Map<unknown, any>([[IContainer, { $isResolver: true, _strategy: 0, _state: c }]]);
+  for (const [key, value] of entries) map.set(key, { $isResolver: true, _strategy: 0, _state: value });
   c.Xr = map;
   c.get = (key: unknown) => map.get(key)?._state;
   return c;

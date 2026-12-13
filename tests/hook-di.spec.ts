@@ -11,7 +11,7 @@ const IContainer = iface('IContainer');
 const IEventAggregator = iface('IEventAggregator');
 
 function resolver(state: unknown) {
-  return { $isResolver: true, _state: state };
+  return { $isResolver: true, _strategy: 0, _state: state };
 }
 
 function fakeContainer(entries: Array<[unknown, unknown]>, parent: any = null, mapProp = '_resolvers') {
@@ -44,6 +44,19 @@ describe('hook di helpers', () => {
     const store = new Store();
     const root = fakeContainer([[Store, store]]);
     expect(getByName(root, 'Store')).toBe(store);
+  });
+
+  it('creates no registered singleton nothing resolved yet and returns it once resolved', () => {
+    let created = 0;
+    class EventAggregator { constructor() { created++; } }
+    const IEA = DI.createInterface('IEventAggregator');
+    const container = DI.createContainer();
+    container.register(Registration.singleton(IEA, EventAggregator));
+    expect(getByName(container, 'IEventAggregator')).toBeUndefined();
+    expect(created).toBe(0);
+    const ea = container.get(IEA);
+    expect(getByName(container, 'IEventAggregator') === ea).toBe(true);
+    expect(created).toBe(1);
   });
 
   it('returns undefined for an unknown name without throwing', () => {

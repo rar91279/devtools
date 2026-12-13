@@ -20,12 +20,13 @@ export function resolverMap(container: any): Map<unknown, any> | undefined {
   return undefined;
 }
 
+/** The instance already created for a key with this friendlyName or name, nearest container first; never creates one */
 export function getByName(container: any, name: string): any {
   for (let x = container; x; x = x.parent) {
     const map = resolverMap(x);
     if (!map) continue;
     for (const key of map.keys()) {
-      if ((key as any)?.friendlyName === name || (key as any)?.name === name) return x.get(key);
+      if ((key as any)?.friendlyName === name || (key as any)?.name === name) return existingInstance(x, key)?.instance;
     }
   }
   return undefined;
