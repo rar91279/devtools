@@ -4051,7 +4051,7 @@ A number worse than run noise is a defect for a round 36 leftovers slot.
 
 Status 2026-12-12: round 35 item 0 `round-34-leftovers` is built (`58c7b47f` to `a6a87d37`, test and docs only, Senior Engineer review fix in `a6a87d37`). Round 35 QA: not passed, one open defect; everything else green. `bun test` 3460/3460 in one process; `bun run lint` clean; `openspec validate --all --strict` 50/50; `bun run build` done. Playwright 753 tests in 19 spec-file groups, no rerun: 719 passed, 0 failed, 34 skipped (opt-in measurements and `EDGE=1`; the soak ran on its own). The leak specs reported no false leak; the `broken-widget` and Aurelia 1 missing-row watches and navigation-recovery "Select parent" did not show. `EDGE=1` 2/2. Aurelia 1 three times: `aurelia1-devtools`, `aurelia1-hook` and `force-branches-devtools` 165/165; the Aurelia 1 tests of 56 other spec files 270 passed, 42 skipped (as round 34). Soak `SOAK_MINUTES=10` in the background, both fixtures one after the other, finished before QA returned (18.6 min, passed): v2 47 rows, v1 35 rows, 0 stale rows, refresh 7-16 ms, Timeline 500/500, Messaging 500, activities 2-19, spans 0, measures 0, interactions 0; page heap v2 6.91-7.30 MB (round 34: 6.65-7.03), v1 6.53-7.02 MB (round 34: 6.23-6.66); panel heap v2 16.6-18.8 MB, v1 18.4-19.3 MB with one reading of 20.5 MB at minute 10 (rounds 26-34: 16.0-19.5). No `src/` change since the round 34 QA build, so the heap readings are run noise (the unit run and the A build ran beside the first soak minutes). Recording cost (`HOOK_MEASURE=1`, 500 counter clicks, median of 7, interleaved A, B, A, B, A, B the same hour, A = the round 34 QA build `29dddac3`, B = HEAD, both 235,759 bytes), v2 A / B: idle 4.9-5.1 / 4.6-5.1 ms, Timeline 7.6-7.9 / 7.4-7.9 ms, Profiler 4.5-4.6 / 4.7-4.8 ms, Profiler and track 10.5-11.2 / 10.6-11.8 ms, Track updates 4.8-5.4 / 4.8-5.2 ms; v1 (the runs that reached it, A2, A3, B3): idle 2.8-2.9 / 2.9 ms, Timeline 6.4-6.6 / 6.2 ms, Profiler 3.2-3.4 / 3.5 ms, Profiler and track 8.7-8.8 / 8.9 ms, Track updates 2.7-2.9 / 2.9 ms: no rise beyond noise. Install v2 20.7-21.4 / 20.3-21.2 ms, v1 20.6-21.1 / 20.6-21.0 ms; page heap after install v2 4.88 / 4.88 MB, v1 4.35 / 4.35 MB. Sources pane selection (`SELECT_MEASURE=1`, HEAD): v2 142-151 ms, v1 138-142 ms, as the item's B. `RELOAD_REPEAT=10` 10 of 10 on Aurelia 1 (median 1048 ms). Docs screenshots 37 passed, 6 skipped; `plugins.png` matches its committed version and shows the missing keys table, `plugins-dialogs.png` shows the Close dialog (checked by eye); every changed image was noise and was reverted. `dist/build/prehook.js` 3753 bytes, byte-identical with round 34; `dist/build/hook.js` 235,759 bytes (bar 249,800); `package.json`, `manifest.json`, the fixture `package.json` files and lockfiles unchanged since round 34; no new dependency, permission or theme setting; no fixture lockfile names the private registry; no `au-devtools-e2e-*` profile left.
 
-Open defect (round 36 leftovers): the full `HOOK_MEASURE=1` measure's Reload and profile step still fails, so item (b)'s "full measure 3 of 3 on Aurelia 2" is not met: 9 of 25 QA runs (A and B alike; 5 on Aurelia 2, 4 on Aurelia 1, at reloads 1 to 3, after the click loops; `RELOAD_REPEAT=10` alone never fails). This is a new failure, not the round 34 one: the record button shows Record, but after Reload and profile the status stays empty for 15 s. A QA probe at the failure found two `#panel-profiler` tab panels in the panel. The first holds the Profiler view-model that started the recording: it is recording and polling, and its `liveText` says "Recording… 14 s, 1 activity", but its DOM is frozen at "Recording… 0 s, 0 activities". The second is a fresh, idle Profiler tab. So the panel can mount the Profiler tab twice around the reload and leave the recording instance unbound. A user would see Record while the page records. Likely a product race in the panel's tab mount (`panel-app.html` `if.bind="showTabs"` and `repeat.for="tab of mountedTabs"`) when detection changes during the reload; needs a failing test and a fix. QA changed no code for it.
+Open defect (round 36 leftovers): the full `HOOK_MEASURE=1` measure's Reload and profile step still fails, so item (b)'s "full measure 3 of 3 on Aurelia 2" is not met: 9 of 25 QA runs (A and B alike; 5 on Aurelia 2, 4 on Aurelia 1, at reloads 1 to 3, after the click loops; `RELOAD_REPEAT=10` alone never fails). This is a new failure, not the round 34 one: the record button shows Record, but after Reload and profile the status stays empty for 15 s. A QA probe at the failure found two `#panel-profiler` tab panels in the panel. The first holds the Profiler view-model that started the recording: it is recording and polling, and its `liveText` says "Recording… 14 s, 1 activity", but its DOM is frozen at "Recording… 0 s, 0 activities". The second is a fresh, idle Profiler tab. So the panel can mount the Profiler tab twice around the reload and leave the recording instance unbound. A user would see Record while the page records. Likely a product race in the panel's tab mount (`panel-app.html` `if.bind="showTabs"` and `repeat.for="tab of mountedTabs"`) when detection changes during the reload; needs a failing test and a fix. QA changed no code for it. Archived 2026-12-13 (`ab5eec72`, `--skip-specs`, no delta specs; task 1.5 notes the full-measure failure); the defect is round 36 item 0 `round-35-leftovers` (`cedebf36`).
 
 ### Not picked in round 35
 
@@ -4072,3 +4072,57 @@ Each open row gets "Round 35: not picked, <reason>" in `backlog.md`; none is clo
 ### Backlog burn-down (after round 35)
 
 - After round 35 the backlog holds only rows waiting on a user decision or an outside event, and the watches. A round 36 follows only if the user picks or unblocks a row, or if the round 35 QA leaves defects.
+
+## Next: round 36
+
+Decided 2026-12-13 by the Project Owner with the Architect on HEAD `a6b91f1c`, after the round 35 QA (not passed, one open defect) and the archive of `round-34-leftovers` (`ab5eec72`). User: "start round 36", a leftovers round to fix the round 35 QA defect; on the proposed closings earlier: "review for implementation each" (close nothing). Standing: the Project Owner decides what goes in; developers run targeted tests only and QA runs the full suite once at the end; performance and memory over idiomatic style.
+
+Sources: the round 35 QA report and status line; `src/panel/panel-app.html` (`<main if.bind="showTabs">`, `repeat.for="tab of mountedTabs"`), `src/panel/panel-app.ts` (`hasTabs`, `showTabs`, `mountedTabs`, `switchFrame`), `src/panel/tabs/profiler-tab.ts` (`reloadAndProfile`, `poll`, `detaching`), `e2e/tests/hook-size.spec.ts` (`reloadAndProfile`, `RELOAD_REPEAT`).
+
+Goal: the Aurelia panel mounts the Profiler tab once around Reload and profile, and never shows Record while the page records. No backlog row is picked or closed; the not-approved rows stay unbuilt.
+
+### Premises checked (2026-12-13, HEAD `ab5eec72`)
+
+- `hasTabs` is `status.isDetected || fileOnly`, so a detection flip during a reload removes and re-adds the whole tab set through `if.bind="showTabs"`.
+- `ProfilerTab.reloadAndProfile` awaits `stop()`, `readPage()` and `reloadAndRecord` before it sets `recording` and starts its poll; `detaching()` stops the poll, but nothing stops an `await` that resumes after it.
+- A mounting Profiler tab never asks the hook whether the page records (`getProfilingStatus` is called only from `poll`), so a fresh instance shows Record during a recording.
+- `ProfilingStatus` has no start time; a tab that mounts during a recording counts its seconds from mount.
+
+### Item 0. `round-35-leftovers` (S) - the round 35 QA defect
+
+- **Fix (product): the panel can mount the Profiler tab twice around Reload and profile.** Two `#panel-profiler` elements after the click loops and Reload and profile: the instance that started the recording records and polls, but its view is frozen at "Recording… 0 s, 0 activities"; the visible one is idle and shows Record. Reproduce with a repeat of the full step (the full `HOOK_MEASURE=1` measure failed 9 of 25), add a DOM-level check that exactly one `#panel-profiler` exists, name the cause, a failing unit test (panel mounting with a detection flip during a reload), the fix, then the repeat at least 25 of 25 and the full measure 25 of 25 across both fixtures.
+- **Fix (product): the Profiler never shows Record while the page records.** A mounting Profiler tab reads the status from the hook and shows Stop, the live text and polls.
+
+Size S. Risk: low-medium: the tab mount touches every panel tab; the unit test covers a settled not-detected page as well as the gap inside a reload. Aurelia 1: the defect shows on both versions; every check runs on both fixtures.
+
+Rules as in rounds 15-35: one OpenSpec change `round-35-leftovers` validated `--strict` (delta specs `devtools-panel` "Each tab is mounted once", `profiler-tab-ui` "Recording state from the page on mount"); targeted `bun test` files and `bun run lint` at zero warnings; headless e2e only, never `HEADED`, never ports 4180/4181; rebuild a changed fixture before e2e; the pre-hook byte-identical (3753 bytes); no hook code; `manifest.json` and `package.json` unchanged; never a git worktree; Senior Engineer code-quality review after the build; `bun run build` at the end.
+
+### Round 36 QA note
+
+On the round 36 commit, compared with the round 35 status line:
+- `bun test` (all files, once), `bun run lint`, `bun run build`, `openspec validate --all --strict`.
+- The full Playwright suite once with no rerun. Watch: `broken-widget` and Aurelia 1 missing-row, navigation-recovery "Select parent", the leak specs.
+- Aurelia 1 specs three times with a file list at least as wide as round 35's.
+- The full `HOOK_MEASURE=1` measure at least 25 runs across both fixtures, every Reload and profile step passing with exactly one `#panel-profiler`; recording cost in five modes against the round 35 QA build; install time and page heap after install.
+- `EDGE=1`.
+- Soak `SOAK_MINUTES=10` in the background on both fixtures, finished before QA returns; page heap against round 35, panel heap against rounds 26-35.
+- Pre-hook 3753 bytes, byte-identical; `hook.js` under the bar; `manifest.json` and `package.json` unchanged.
+- Clean up `C:/tmp/aurelia-ab` and `C:/tmp/qa35-*` / `C:/tmp/qa36-*` (any `node_modules` junction removed with `rmdir` first, never its contents).
+
+A number worse than run noise is a defect for a round 37 leftovers slot.
+
+### Not picked in round 36
+
+Each open row gets "Round 36: not picked, <reason>" in `backlog.md`; none is closed.
+- #77 rest: the merged tree is not approved to build; same-URL and blank frames are not implementable within the constraints.
+- #84: not approved to build; superseded, stays open until the user says close.
+- #85 rest: plugin value editing and plugin Timeline layers are not approved to build; the npm helper stays out under "local only".
+- #101: blocked on Waiting 1 (the JetBrains check).
+- Narrower `host_permissions`: not approved to build.
+- The Aurelia 1 leak-check flake under parallel load: not implementable without `chrome.debugger`.
+- The `broken-widget` and Aurelia 1 missing-row watch: a watch, in the round 36 full suite.
+- #151: measured below the bar in round 34; closing waits on the user.
+- The round 28 tab-switch row: not automatable headless; a manual check for the user.
+- The Data flow own-property row: a new item that adds rows to many components; round 36 holds only the round 35 QA defect.
+- Waiting 1 (JetBrains check), 6 (screen-reader pass, blocked), 7 (Chrome 158 in Playwright), 8, 9, 10.
+- Copy as Markdown: deferred long-term, never planned.
