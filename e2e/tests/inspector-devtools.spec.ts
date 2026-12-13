@@ -483,6 +483,8 @@ test.describe('Components inspector in real DevTools', () => {
 
       await expand(panel, 'contact');
       await expect.poll(() => panel.eval<number>(`${rows('email')}.filter((r) => r.closest('.computed-row')).length`)).toBe(1);
+      await app.waitForTimeout(3000);
+      expect(await panel.eval<number[]>(`[${rows('email')}.filter((r) => r.closest('.computed-row')).length, ${rows('name')}.filter((r) => r.closest('.computed-row')).length]`)).toEqual([1, 0]);
       expect(await panel.eval<number>(`${rows('contact')}[0].querySelectorAll('.property-editor, .property-value.editable').length`)).toBe(0);
       const nameLeft = (name: string) => panel.eval<number>(`${rows(name)}.find((r) => r.closest('.computed-row')).querySelector('.property-name').getBoundingClientRect().left`);
       expect(Math.abs((await nameLeft('email')) - (await nameLeft('contact')) - 12)).toBeLessThanOrEqual(1);

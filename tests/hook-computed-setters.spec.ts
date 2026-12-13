@@ -93,6 +93,24 @@ describe('computed setter rows', () => {
     expect(computed('displayName').row.value).toBe('Ann Lee');
   });
 
+it('lists no aurelia 1 bindable accessor, marked by get.getObserver or named in behavior.properties', () => {
+    class V1Card extends Card {}
+    const get = Object.assign(function (this: any) { return this._email; }, { getObserver: () => null });
+    Object.defineProperty(V1Card.prototype, 'email', { get, set(this: any, v: string) { this._email = v; }, configurable: true });
+    Object.defineProperty(V1Card.prototype, 'role', { get: () => 'user', set() {}, configurable: true });
+    const el = document.createElement('user-card');
+    (el as any).au = { controller: { behavior: { elementName: 'user-card', properties: [{ name: 'role' }] }, viewModel: new V1Card(), view: {} } };
+    document.body.appendChild(el);
+    expect(hooks.getComputedProperties('user-card').map((row: any) => row.name)).toEqual(['displayName', 'initials', 'home']);
+  });
+
+  it('lists no aurelia 2 definition bindable that has a class accessor', () => {
+    const el = v2Card(new Card());
+    (el as any).$au['au:resource:custom-element'].definition.bindables = { home: { name: 'home' } };
+    expect(hooks.getComputedProperties('user-card').map((row: any) => row.name)).toEqual(['displayName', 'initials']);
+  });
+
+
   it('keeps the debug lookup bounded over repeated reads', () => {
     const lookup: Record<number, unknown> = {};
     hooks = install(lookup).hooks;

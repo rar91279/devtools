@@ -75,13 +75,14 @@ export function createComponentExtras({ detectControllerVersion, formatPreview, 
       if (!viewModel) return [];
 
       const computed = [];
+      const bindables = new Set([...Object.keys(controller.definition?.bindables ?? {}), ...(controller.behavior?.properties ?? []).map((p) => p.name)]);
       let proto = Object.getPrototypeOf(viewModel);
 
       while (proto && proto !== Object.prototype) {
         const descriptors = Object.getOwnPropertyDescriptors(proto);
         for (const [name, desc] of Object.entries(descriptors)) {
           if (name === 'constructor' || name.startsWith('_') || name.startsWith('$')) continue;
-          if (typeof desc.get !== 'function') continue;
+          if (typeof desc.get !== 'function' || bindables.has(name) || typeof (desc.get as { getObserver?: unknown }).getObserver === 'function') continue;
 
           let value, type = 'unknown', row;
           try {
