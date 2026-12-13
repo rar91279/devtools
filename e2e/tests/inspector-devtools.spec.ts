@@ -144,7 +144,7 @@ test.describe('Components inspector in real DevTools', () => {
 
     await select(panel, 'nav-bar');
     await expect.poll(() => panel.eval<string>(`document.querySelector(${js(`${INSPECTOR} [data-section="lifecycle"] .section-count`)})?.textContent.trim()`)).toBeTruthy();
-    expect(await panel.eval<string[][]>(classRows)).toEqual([]);
+    await expect.poll(() => panel.eval<string[][]>(classRows)).toEqual([]);
     panel.close();
   });
 

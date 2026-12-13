@@ -43,4 +43,9 @@ D6 (audit 17). Before the DOM scan, `if (/^aui-\d+$/.test(componentKey)) return 
 
 ## Results
 
-(Filled in when built.)
+Built 2026-12-14 in `8df32736` (Computed, audits 4 and 5), `ef42e68f` (close, audit 11), `efa902c6` (getByName, audit 16), `71f22844` (stale ids, audit 17) and `7d141f29` (docs, specs, screenshot).
+- On both fixtures `user-card` shows `displayName` and `contact` as `(…)` rows (neither is used by the template); `initials` and `isAdmin` are getter-only names. The Computed screenshot shows `displayName` read and `contact` not yet read.
+- After a write through a setter row read on request, the inspector reads that row again, so the edited value stays visible.
+- D4: `dropAllRoots` forgets every stored debug value, also those read outside a root, which is a superset of dropping each root.
+- D5: `getByName` uses the existing `existingInstance` (strategy 0, one alias, InstanceProvider) rather than bare `resolverInstance`, because an unresolved Aurelia 2 singleton keeps its class in `_state`. Test container doubles now set `_strategy: 0`.
+- `hook.js` 235,427 bytes (round 38: 234,536; +891; bar 249,800). Pre-hook unchanged (3753 bytes).
