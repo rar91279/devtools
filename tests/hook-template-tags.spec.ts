@@ -35,3 +35,33 @@ describe('Template event bindings', () => {
     expect(members(extractTemplateSnapshot({ behavior: { elementName: 'x' }, viewModel, view: { bindings, controllers: [] } }))).toEqual(['save', null]);
   });
 });
+
+describe('Template expression hints', () => {
+  const { extractInterpolationMap, getControllerBindings } = createTemplateSnapshots({ detectControllerVersion: (c: any) => (c.behavior ? 1 : 2), formatPreview: String }) as any;
+  const firstName = { $kind: 'Interpolation', parts: ['', ''], expressions: [{ $kind: 'AccessScope', name: 'firstName', ancestor: 0 }] };
+
+  it('reads an Aurelia 2 interpolation from controller.bindings', () => {
+    expect(extractInterpolationMap({ vmKind: 'customElement', definition: { name: 'x' }, bindings: [{ ast: firstName }], children: [] })).toEqual({ firstName: ['${firstName}'] });
+  });
+
+  it('reads an Aurelia 1 interpolation from the view', () => {
+    expect(extractInterpolationMap({ behavior: {}, view: { bindings: [{ sourceExpression: firstName }] } })).toEqual({ firstName: ['${firstName}'] });
+  });
+
+  it('does not read a view getter on the view-model', () => {
+    let calls = 0;
+    const viewModel = {
+      get view() {
+        calls++;
+        return { bindings: [{ ast: firstName }] };
+      },
+      get $view() {
+        calls++;
+        return null;
+      },
+    };
+    getControllerBindings({ definition: { name: 'x' }, viewModel });
+    getControllerBindings({ behavior: {}, viewModel });
+    expect(calls).toBe(0);
+  });
+});

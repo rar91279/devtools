@@ -202,11 +202,13 @@ export function createTemplateSnapshots({ detectControllerVersion, formatPreview
     return controllers;
   }
 
+  // Never the view-model's own view or $view: they can be app getters
+  const viewOf = (controller) => controller && (controller.view || controller.viewCache?.peek?.());
+
   function getControllerBindings(controller) {
     try {
-      const view = controller && (controller.view || controller.viewModel?.view || controller.viewModel?.$view || controller.viewCache?.peek?.());
-      const bindings = view && Array.isArray(view.bindings) ? view.bindings : null;
-      return bindings && bindings.length ? bindings : null;
+      const bindings = controller?.definition && Array.isArray(controller.bindings) ? controller.bindings : viewOf(controller)?.bindings;
+      return Array.isArray(bindings) && bindings.length ? bindings : null;
     } catch {
       return null;
     }
@@ -255,7 +257,7 @@ export function createTemplateSnapshots({ detectControllerVersion, formatPreview
 
   function getControllerInstructions(controller) {
     try {
-      const view = controller && (controller.view || controller.viewModel?.view || controller.viewModel?.$view || controller.viewCache?.peek?.());
+      const view = viewOf(controller);
       const instructions = view && Array.isArray(view.instructions) ? view.instructions : null;
       if (instructions && instructions.length && Array.isArray(instructions[0])) {
         // Flatten instruction rows if needed
