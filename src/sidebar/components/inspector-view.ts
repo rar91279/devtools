@@ -473,6 +473,8 @@ export class InspectorView {
     if (this.componentKey !== this.filterOwnerKey) {
       this.propertyFilter = '';
       this.isMoreOpen = false;
+      this.clearExpressionResult();
+      this.resultExpression = '';
     }
     this.filterOwnerKey = this.componentKey;
     this.setNavNotice(null);
@@ -1420,6 +1422,7 @@ export class InspectorView {
     }
 
     const result = await this.debugHost.evaluateExpression(componentKey, expression);
+    if (componentKey !== this.componentKey) return;
     if (!result.success) {
       this.expressionError = evaluateErrorText(result.error || 'Evaluation failed');
       return;

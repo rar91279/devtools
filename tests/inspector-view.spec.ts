@@ -331,6 +331,35 @@ describe('InspectorView', () => {
       expect(view.expressionHistory).toEqual(['this.count']);
     });
 
+    it('clears the result when another component is shown and keeps the expression', async () => {
+      view.component = ci('counter', 'counter');
+      view.componentChanged();
+      view.expressionInput = 'this.value';
+      await view.evaluateExpression();
+      expect(view.expressionResult).toBe('1');
+      view.component = ci('user-card', 'user-card');
+      view.componentChanged();
+      expect(view.expressionResult).toBe('');
+      expect(view.expressionResultType).toBe('');
+      expect(view.expressionError).toBe('');
+      expect(view.expressionInput).toBe('this.value');
+    });
+
+    it('drops an answer that arrives after another component is shown', async () => {
+      let answer!: (value: unknown) => void;
+      debugHost.evaluateExpression.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+      view.component = ci('counter', 'counter');
+      view.componentChanged();
+      view.expressionInput = 'this.value';
+      const run = view.evaluateExpression();
+      view.component = ci('user-card', 'user-card');
+      view.componentChanged();
+      answer({ success: false, error: 'late' });
+      await run;
+      expect(view.expressionResult).toBe('');
+      expect(view.expressionError).toBe('');
+    });
+
     it('reports errors and missing selection', async () => {
       view.expressionInput = 'x';
       await view.evaluateExpression();
