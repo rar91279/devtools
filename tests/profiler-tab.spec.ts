@@ -3,7 +3,7 @@ import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
-import { ProfilerTab, EMPTY_TEXT, GONE_TITLE, HIDDEN_TIMING, NOTHING_RECORDED, STATUS_POLL_MS } from '@/panel/tabs/profiler-tab';
+import { ProfilerTab, EMPTY_TEXT, GONE_TITLE, HIDDEN_TIMING, NOTHING_RECORDED, RELOAD_WAIT_MS, STATUS_POLL_MS } from '@/panel/tabs/profiler-tab';
 import { ProfilerWaterfall } from '@/panel/tabs/profiler-waterfall';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
@@ -949,6 +949,39 @@ describe('profiler-tab reload and profile', () => {
     await settle();
     expect(host.stopProfiling).toHaveBeenCalledTimes(1);
     expect(recordBtn(f.appHost).textContent!.trim()).toBe('Record');
+    await f.tearDown();
+  });
+
+  it('stops waiting for the new page after RELOAD_WAIT_MS when it never records', async () => {
+    jest.useFakeTimers();
+    const host = Object.assign(makeHost(), { reloadAndRecord: mock(async (_cfg: unknown) => true) });
+    host.getProfilingStatus.mockImplementation(async () => status({ recording: false }));
+    const f = await render({ host });
+    await click(button(f.appHost, 'Reload and profile'));
+    for (let t = STATUS_POLL_MS; t < RELOAD_WAIT_MS; t += STATUS_POLL_MS) {
+      jest.advanceTimersByTime(STATUS_POLL_MS);
+      await settle();
+    }
+    expect(host.stopProfiling).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(STATUS_POLL_MS);
+    await settle();
+    expect(host.stopProfiling).toHaveBeenCalledTimes(1);
+    expect(recordBtn(f.appHost).textContent!.trim()).toBe('Record');
+    await f.tearDown();
+  });
+
+  it('keeps recording past RELOAD_WAIT_MS when the new page records in time', async () => {
+    jest.useFakeTimers();
+    const host = Object.assign(makeHost(), { reloadAndRecord: mock(async (_cfg: unknown) => true) });
+    const f = await render({ host });
+    await click(button(f.appHost, 'Reload and profile'));
+    host.getProfilingStatus.mockImplementation(async () => status({ activities: 1 }));
+    for (let t = 0; t < RELOAD_WAIT_MS * 2; t += STATUS_POLL_MS) {
+      jest.advanceTimersByTime(STATUS_POLL_MS);
+      await settle();
+    }
+    expect(host.stopProfiling).not.toHaveBeenCalled();
+    expect(recordBtn(f.appHost).textContent!.trim()).toBe('Stop');
     await f.tearDown();
   });
 

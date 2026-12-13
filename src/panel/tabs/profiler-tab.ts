@@ -11,6 +11,7 @@ import { PREF_PROFILER_GROUP, parseBoolean, readPref, writePref } from '../../si
 import { RankedComponent, activityAt, aureliaTime, childrenOf, spanAt, duration, formatMs, groupRanked, isActivation, isHookRow, longestActivity, ownTime, rankActivity, rowName, waitedFor, waterfallRows } from '../../shared/profile';
 
 export const STATUS_POLL_MS = 1000;
+export const RELOAD_WAIT_MS = 5000;
 
 export const EMPTY_TEXT = 'Press Record, use the app, then press Stop to see where the time went.';
 export const NOTHING_RECORDED = 'Nothing was recorded. Use the app while recording.';
@@ -157,6 +158,7 @@ export class ProfilerTab {
   private detached = false;
   // After Reload and profile the old page answers until it unloads; its "not recording" must not stop the new recording
   private awaitingReload = false;
+  private reloadWaitTimer: ReturnType<typeof setTimeout> | null = null;
 
   activate(shell: ProfilerShell): void {
     this.shell = shell;
@@ -423,6 +425,7 @@ export class ProfilerTab {
   private startRecordingState(activities: number, awaitingReload = false): void {
     this.stopPolling();
     this.awaitingReload = awaitingReload;
+    if (awaitingReload) this.reloadWaitTimer = setTimeout(() => (this.awaitingReload = false), RELOAD_WAIT_MS);
     this.setRecording(true);
     this.startedAt = Date.now();
     this.liveText = this.recordingText(activities);
@@ -861,13 +864,16 @@ export class ProfilerTab {
     if (!this.recording || isHookCallError(status)) return;
     if (status.recording) {
       this.awaitingReload = false;
+      if (this.reloadWaitTimer) clearTimeout(this.reloadWaitTimer);
+      this.reloadWaitTimer = null;
       this.liveText = this.recordingText(status.activities);
     } else if (!this.awaitingReload) await this.stop();
   }
 
   private stopPolling(): void {
     if (this.pollTimer) clearInterval(this.pollTimer);
-    this.pollTimer = null;
+    if (this.reloadWaitTimer) clearTimeout(this.reloadWaitTimer);
+    this.pollTimer = this.reloadWaitTimer = null;
   }
 
   private readonly onWindowKeydown = (event: KeyboardEvent) => {
