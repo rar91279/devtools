@@ -36,5 +36,5 @@ TDD: the failing unit test first for each behaviour fix; each deletion records a
 ## 5. Close
 
 - [x] 5.1 `openspec validate audit-trust-boundaries --strict` and `openspec validate --all --strict`.
-- [ ] 5.2 Senior Engineer code-quality review; fix should-fix findings.
-- [ ] 5.3 `bun run build`; `dist/manifest.json` has no `web_accessible_resources`.
+- [x] 5.2 Senior Engineer code-quality review; fix should-fix findings. Changes, 1 should-fix fixed: the Timeline Docs link is checked on the extension side (`fa5b0668`).
+- [x] 5.3 `bun run build`; `dist/manifest.json` has no `web_accessible_resources`. QA 37 built last; `grep -c web_accessible_resources dist/manifest.json` gives 0.
