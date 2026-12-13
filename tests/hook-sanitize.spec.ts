@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'bun:test';
 import { runInNewContext } from 'node:vm';
-import { sanitizeForTransport } from '@/hook/sanitize';
+import { sanitizeForTransport, serializePropertyValue } from '@/hook/sanitize';
 
 describe('sanitizeForTransport', () => {
   it('sends a Date, RegExp and URL as their text', () => {
@@ -34,5 +34,53 @@ describe('sanitizeForTransport built-in values', () => {
     const samples = sanitizeForTransport(new Float64Array(1_000_000));
     expect(samples).toHaveLength(51);
     expect(samples[50]).toBe('[...999950 more]');
+  });
+});
+
+describe('sanitizeForTransport copy budget', () => {
+  it('copies a shared non-circular graph within budget and marks the rest too large', () => {
+    let level: any = 1;
+    for (let d = 0; d < 6; d++) {
+      const list = Array.from({ length: 50 }, () => level);
+      const obj: any = {};
+      for (let k = 0; k < 30; k++) obj[`k${k}`] = list;
+      level = obj;
+    }
+    const start = performance.now();
+    const copy = sanitizeForTransport(level);
+    expect(performance.now() - start).toBeLessThan(50);
+    expect(JSON.stringify(copy)).toContain('[Too large]');
+    expect(JSON.stringify(copy)).not.toContain('[Circular]');
+  });
+
+  it('leaves a small payload unchanged', () => {
+    expect(sanitizeForTransport({ user: { name: 'Ann', tags: ['a', 'b'] } })).toEqual({ user: { name: 'Ann', tags: ['a', 'b'] } });
+  });
+
+  it('copies the same object twice when it is shared but not circular', () => {
+    const shared = { x: 1 };
+    expect(sanitizeForTransport({ a: shared, b: shared })).toEqual({ a: { x: 1 }, b: { x: 1 } });
+  });
+});
+
+describe('sanitizeForTransport transportable values', () => {
+  it('copies symbols, bigints, maps and sets so they can be cloned', () => {
+    const copy = structuredClone(sanitizeForTransport({ a: Symbol('id'), b: [10n], m: new Map([[1, 2]]), s: new Set(['x']) }));
+    expect(copy).toEqual({ a: 'Symbol(id)', b: ['10n'], m: { '1': 2 }, s: ['x'] });
+  });
+
+  it('caps map entries and set values', () => {
+    const map = new Map(Array.from({ length: 40 }, (_, i) => [i, i]));
+    const set = new Set(Array.from({ length: 60 }, (_, i) => i));
+    const copy = sanitizeForTransport({ map, set });
+    expect(Object.keys(copy.map)).toHaveLength(31);
+    expect(copy.map['...']).toBe('10 more keys');
+    expect(copy.set).toHaveLength(51);
+    expect(copy.set[50]).toBe('[...10 more]');
+  });
+
+  it('serializes symbols and bigints as text and keeps their type', () => {
+    expect(serializePropertyValue(Symbol('x'))).toEqual({ value: 'Symbol(x)', type: 'symbol' });
+    expect(serializePropertyValue(10n)).toEqual({ value: '10n', type: 'bigint' });
   });
 });

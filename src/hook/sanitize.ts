@@ -1,90 +1,87 @@
 import { builtinKind, builtinText, typedArrayTag, unlistedNote } from '../shared/value-preview';
 
-/** Plain, bounded JSON-safe copy of a page value for the stream: no functions, nodes, cycles or private keys. */
-export function sanitizeForTransport(value: any, seen?: WeakSet<object>, depth?: number) {
-  if (value == null) {
-    return value;
-  }
+const MAX_DEPTH = 5;
+const MAX_KEYS = 30;
+const MAX_ARRAY = 50;
+const MAX_VISITS = 2000;
 
-  if (!seen) {
-    seen = new Set();
-  }
-  if (depth === undefined) {
-    depth = 0;
-  }
+interface CopyState {
+  ancestors: Set<object>;
+  visits: number;
+}
 
-  const MAX_DEPTH = 5;
-  const MAX_KEYS = 30;
-  const MAX_ARRAY = 50;
+/** Plain, bounded copy of a page value that postMessage and JSON can carry: no functions, nodes, cycles or private keys, at most MAX_VISITS objects. */
+export function sanitizeForTransport(value: any) {
+  return copy(value, { ancestors: new Set(), visits: 0 }, 0);
+}
 
-  if (depth > MAX_DEPTH) {
-    return '[Max Depth]';
+function copyList(items: ArrayLike<unknown>, length: number, state: CopyState, depth: number) {
+  const slice = length > MAX_ARRAY ? Array.prototype.slice.call(items, 0, MAX_ARRAY) : items;
+  const mapped = Array.prototype.map.call(slice, (item) => copy(item, state, depth + 1));
+  if (length > MAX_ARRAY) mapped.push(`[...${length - MAX_ARRAY} more]`);
+  return mapped;
+}
+
+function firstValues(set: Set<unknown>) {
+  const items: unknown[] = [];
+  for (const item of set) {
+    if (items.length >= MAX_ARRAY) break;
+    items.push(item);
   }
+  return items;
+}
 
-  if (typeof value === 'function') {
-    return value.name ? `[Function: ${value.name}]` : '[Function]';
-  }
-
-  if (typeof Node !== 'undefined' && value instanceof Node) {
-    return `[${value.nodeName || 'Node'}]`;
-  }
-
-  if (typeof value === 'object') {
-    const kind = builtinKind(value);
-    if (kind === 'Date') return Date.prototype.toJSON.call(value) ?? 'Invalid Date';
-    if (kind === 'RegExp') return builtinText(value);
-    if (kind === 'URL') return String(value.href);
-    const text = kind === 'Temporal' ? builtinText(value) : null;
-    if (text) return text.slice(text.indexOf(' ') + 1);
-    if (kind === 'ArrayBuffer' || kind === 'SharedArrayBuffer' || kind === 'DataView') return { byteLength: value.byteLength };
-    if (unlistedNote(value)) return `[${kind}]`;
-    if (seen.has(value)) {
-      return '[Circular]';
+function copyEntries(keys: Iterable<unknown>, size: number, read: (key: any) => unknown, hidePrivate: boolean, state: CopyState, depth: number) {
+  const output = {};
+  let keyCount = 0;
+  for (const key of keys) {
+    if (keyCount >= MAX_KEYS) {
+      output['...'] = `${size - MAX_KEYS} more keys`;
+      break;
     }
-    seen.add(value);
-
-    if (Array.isArray(value) || typedArrayTag(value)) {
-      const slice = value.length > MAX_ARRAY ? value.slice(0, MAX_ARRAY) : value;
-      const mapped = Array.prototype.map.call(slice, (item) => sanitizeForTransport(item, seen, depth + 1));
-      if (value.length > MAX_ARRAY) {
-        mapped.push(`[...${value.length - MAX_ARRAY} more]`);
-      }
-      seen.delete(value);
-      return mapped;
+    if (hidePrivate && ((key as string).startsWith('_') || (key as string).startsWith('$'))) continue;
+    const name = String(key);
+    try {
+      output[name] = copy(read(key), state, depth + 1);
+    } catch {
+      output[name] = '[Unreadable]';
     }
+    keyCount++;
+  }
+  return output;
+}
 
-    if (kind === 'Error') {
-      const errorPayload = {
-        message: value.message,
-        stack: value.stack,
-        name: value.name,
-      };
-      seen.delete(value);
-      return errorPayload;
-    }
+function copy(value: any, state: CopyState, depth: number) {
+  if (value == null) return value;
+  if (typeof value === 'symbol') return String(value);
+  if (typeof value === 'bigint') return `${value}n`;
+  if (depth > MAX_DEPTH) return '[Max Depth]';
+  if (typeof value === 'function') return value.name ? `[Function: ${value.name}]` : '[Function]';
+  if (typeof Node !== 'undefined' && value instanceof Node) return `[${value.nodeName || 'Node'}]`;
+  if (typeof value !== 'object') return value;
 
-    const output = {};
-    let keyCount = 0;
+  const kind = builtinKind(value);
+  if (kind === 'Date') return Date.prototype.toJSON.call(value) ?? 'Invalid Date';
+  if (kind === 'RegExp') return builtinText(value);
+  if (kind === 'URL') return String(value.href);
+  const text = kind === 'Temporal' ? builtinText(value) : null;
+  if (text) return text.slice(text.indexOf(' ') + 1);
+  if (kind === 'ArrayBuffer' || kind === 'SharedArrayBuffer' || kind === 'DataView') return { byteLength: value.byteLength };
+  if (unlistedNote(value)) return `[${kind}]`;
+  if (kind === 'Error') return { message: value.message, stack: value.stack, name: value.name };
+  if (state.ancestors.has(value)) return '[Circular]';
+  if (++state.visits > MAX_VISITS) return '[Too large]';
+
+  state.ancestors.add(value);
+  try {
+    if (Array.isArray(value) || typedArrayTag(value)) return copyList(value, value.length, state, depth);
+    if (value instanceof Set) return copyList(firstValues(value), value.size, state, depth);
+    if (value instanceof Map) return copyEntries(value.keys(), value.size, (key) => value.get(key), false, state, depth);
     const keys = Object.keys(value);
-    for (const key of keys) {
-      if (keyCount >= MAX_KEYS) {
-        output['...'] = `${keys.length - MAX_KEYS} more keys`;
-        break;
-      }
-      if (key.startsWith('_') || key.startsWith('$')) continue;
-      try {
-        output[key] = sanitizeForTransport(value[key], seen, depth + 1);
-        keyCount++;
-      } catch {
-        output[key] = '[Unreadable]';
-        keyCount++;
-      }
-    }
-    seen.delete(value);
-    return output;
+    return copyEntries(keys, keys.length, (key) => value[key], true, state, depth);
+  } finally {
+    state.ancestors.delete(value);
   }
-
-  return value;
 }
 
 export function serializePropertyValue(value: unknown): { value: unknown; type: string } {
@@ -92,6 +89,6 @@ export function serializePropertyValue(value: unknown): { value: unknown; type: 
   if (value === undefined) return { value: undefined, type: 'undefined' };
   const t = typeof value;
   if (t === 'function') return { value: '[Function]', type: 'function' };
-  if (t === 'object') return { value: sanitizeForTransport(value), type: Array.isArray(value) ? 'array' : 'object' };
+  if (t === 'object' || t === 'symbol' || t === 'bigint') return { value: sanitizeForTransport(value), type: Array.isArray(value) ? 'array' : t };
   return { value, type: t };
 }
