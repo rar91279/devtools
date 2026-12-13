@@ -701,3 +701,11 @@ The Components tab's tree highlight, breadcrumb and Select parent SHALL name the
 #### Scenario: Shell selection after a tree choice [unit]
 - **WHEN** `panel` is chosen in the tree and the shell then selects a custom attribute `tooltip` before or after it caught up with `panel`
 - **THEN** the tab's selected key is `tooltip`
+
+#### Scenario: Elements pick of the earlier element after a tree choice [unit, e2e]
+- **WHEN** the first `user-card` is picked in Elements, the second is chosen in the tree and the first is then picked in Elements again
+- **THEN** the selected tree row is the first `user-card`
+
+#### Scenario: Reload forgets the panel's selection [unit]
+- **WHEN** the inspected page navigates
+- **THEN** the panel's shell selection is empty, so a restore that finds nothing shows no component from the earlier page
