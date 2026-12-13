@@ -131,6 +131,13 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
     return changed;
   }
 
+  /** Forgets every stored value, rooted or not, so nothing is held for a closed DevTools */
+  function dropAllRoots() {
+    roots.clear();
+    stamps.clear();
+    for (const id of Object.keys(debugValueLookup)) delete debugValueLookup[id];
+  }
+
   /** Deletes the entries of every root whose component is gone */
   function dropDeadRoots(isLive: (root: string) => boolean) {
     for (const root of [...roots.keys()]) if (!isLive(root)) dropRoot(root);
@@ -513,5 +520,5 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
     return props;
   }
 
-  return { readRoot, readInRoot, expandId, changedCollections, dropDeadRoots, setValueOnDebugInfo, convertObjectToDebugInfo, getDebugPropertyKeys, getNextDebugId, formatPreview };
+  return { readRoot, readInRoot, expandId, changedCollections, dropDeadRoots, dropAllRoots, setValueOnDebugInfo, convertObjectToDebugInfo, getDebugPropertyKeys, getNextDebugId, formatPreview };
 }

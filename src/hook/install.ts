@@ -143,7 +143,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     setTimeout: (fn: () => void, ms: number) => window.setTimeout(fn, ms),
     clearTimeout: (handle: number) => window.clearTimeout(handle),
   };
-  const { readRoot, readInRoot, expandId, changedCollections, dropDeadRoots, setValueOnDebugInfo, convertObjectToDebugInfo, getNextDebugId, formatPreview } = createDebugValues({ debugValueLookup, denyListProps });
+  const { readRoot, readInRoot, expandId, changedCollections, dropDeadRoots, dropAllRoots, setValueOnDebugInfo, convertObjectToDebugInfo, getNextDebugId, formatPreview } = createDebugValues({ debugValueLookup, denyListProps });
   // Reading a removed controller through its WeakRef would keep it alive for the garbage collection that follows, so the check's own ids are used
   // shortcut: a removed component that is shown again (cached view) loses its stored values and live watch until it is read again; fine for one check
   const dropRemovedValues = () => {
@@ -477,29 +477,31 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   listen(window, 'message', (event: MessageEvent) => {
     const data = event.data as Partial<ContentToPageMessage> | null;
     if (event.source !== window || data?.source !== 'aurelia-devtools-content' || data.type !== 'devtools-closed') return;
-    stream.setStreaming(false);
-    pending.setOn(false);
-    treeObserver.setActive(false);
-    timeline.configurePerformanceTrack({ enabled: false });
-    updates.onDevtoolsClosed();
-    origins.set(false);
-    profiler.drop();
-    leakCheck.cancel();
-    forceBranches.restoreAll();
-    restoreI18nWatch();
-    configureTimeline({ recording: false });
-    watcher.unwatchAll();
-    propertyWatch.clearAll();
-    try {
-      overlay.stopPicker();
-      overlay.highlight(null);
-    } catch {}
-    try {
-      messageLog.configure({ recording: false });
-    } catch {}
-    try {
-      stores.configureStoreLog({ recording: false });
-    } catch {}
+    const steps = [
+      () => stream.setStreaming(false),
+      () => pending.setOn(false),
+      () => treeObserver.setActive(false),
+      () => timeline.configurePerformanceTrack({ enabled: false }),
+      () => updates.onDevtoolsClosed(),
+      () => origins.set(false),
+      () => profiler.drop(),
+      () => leakCheck.cancel(),
+      () => forceBranches.restoreAll(),
+      () => restoreI18nWatch(),
+      () => configureTimeline({ recording: false }),
+      () => watcher.unwatchAll(),
+      () => propertyWatch.clearAll(),
+      () => overlay.stopPicker(),
+      () => overlay.highlight(null),
+      () => messageLog.configure({ recording: false }),
+      () => stores.configureStoreLog({ recording: false }),
+      dropAllRoots,
+    ];
+    for (const step of steps) {
+      try {
+        step();
+      } catch {}
+    }
   });
   const configurePerformanceTrack = (cfg?: { enabled?: boolean }) => {
     const result = timeline.configurePerformanceTrack(cfg);

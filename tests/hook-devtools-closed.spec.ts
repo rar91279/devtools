@@ -71,6 +71,29 @@ describe('hook on DevTools close', () => {
     await s.done();
   });
 
+  it('drops every stored debug value', async () => {
+    const s = await setup();
+    s.hooks.getCustomElementInfo(s.fixture.appHost, false);
+    s.hooks.getComputedProperties(s.appId);
+    expect(Object.keys(s.lookup).length).toBeGreaterThan(0);
+    closeDevtools();
+    expect(Object.keys(s.lookup)).toEqual([]);
+    await s.done();
+  });
+
+  it('runs the later steps when one step throws', async () => {
+    const s = await setup();
+    s.hooks.setPropertyWatch(s.appId, 'show', { log: true, break: false });
+    const observer = (s.vm as any).$observers.show;
+    const unsubscribe = spyOn(observer, 'unsubscribe').mockImplementation(() => { throw new Error('boom'); });
+    s.hooks.getCustomElementInfo(s.fixture.appHost, false);
+    closeDevtools();
+    expect(unsubscribe).toHaveBeenCalled();
+    expect(Object.keys(s.lookup)).toEqual([]);
+    unsubscribe.mockRestore();
+    await s.done();
+  });
+
   it('stops the picker and hides the highlight', async () => {
     const s = await setup();
     s.hooks.highlight({ componentId: s.appId });
