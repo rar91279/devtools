@@ -54,7 +54,7 @@ When DevTools closes, the hook SHALL drop every debug-value root, so no view-mod
 - **THEN** looking up any of their debug ids finds nothing
 
 #### Scenario: One step throws [unit]
-- **WHEN** stopping the profiler throws during close
+- **WHEN** a close step (ending a property watch) throws
 - **THEN** the debug-value roots are still dropped and the later steps still run
 
 ### Requirement: Stale instance ids skip the page scan

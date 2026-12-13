@@ -168,6 +168,7 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await panel.evaluate(() => {
       const w = window as any;
       w.__vm.debugHost.getComputedProperties = (key: string) => w.__hookCall('getComputedProperties', [key]);
+      w.__vm.debugHost.readComputed = (key: string, name: string) => w.__hookCall('readComputed', [key, name]);
     });
     await selectComponent(panel, 'user-card');
     const internals = panel.locator('#panel-components [data-section="internals"]');
@@ -175,7 +176,11 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     const section = panel.locator('#panel-components section:has(> [data-section="computed"])');
     const header = section.locator('[data-section="computed"]');
     if ((await header.getAttribute('aria-expanded')) !== 'true') await header.click();
+    await section.getByRole('button', { name: 'Read displayName' }).click();
     await expect(section.locator('.computed-row.setter .property-value').first()).toHaveText('"John Doe"');
+    await expect(section.getByRole('button', { name: 'Read contact' })).toBeVisible();
+    await panel.mouse.move(0, 0);
+    await panel.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await panel.waitForTimeout(300);
     await section.screenshot({ path: path.join(IMAGES, 'computed.png') });
   });

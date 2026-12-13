@@ -225,13 +225,13 @@ image::lifecycle-hooks.png[Lifecycle hooks section of user-detail: canLoad and l
 
 |Internals › Computed
 a|Getters and setters, marked `get` and `set`.
-Bindables are not listed here (they are under Bindables), also on Aurelia 1, where they are accessors on the class.
-A getter with a setter shows its value, read when the section loads, and you edit it like a property (click the value): the new value goes through the setter, and the row then shows what the getter returns.
+Bindables are not listed here (they are under Bindables), also on Aurelia 1, where they are accessors on the class. An Aurelia 2 class-level `@observable` is listed.
+A getter with a setter shows its value when Aurelia already runs that getter (`@computedFrom`, `@observable`, or used by the template or a watch). Any other one shows `(…)`, and its getter runs only when you click it (*Read <name>*), so selecting a component never runs app code. You edit the value like a property (click the value): the new value goes through the setter, and the row then shows what the getter returns.
 An object or array value is not editable there but expands like a property, and a setter that throws shows its message under the row.
-A getter without a setter shows no value.
+A getter without a setter shows no value and never runs.
 Each row has *Open in Sources* and *Open in editor*, which open the getter (the setter when there is no getter). Aurelia 1 and 2.
 
-image::computed.png[Computed section of user-card: initials and isAdmin show their names, displayName shows "John Doe" and get set, contact shows its email and role object with a disclosure and get set]
+image::computed.png[Computed section of user-card: initials and isAdmin show their names, displayName shows "John Doe" after Read displayName and get set, contact shows the (…) button Read contact and get set]
 
 |Internals › Reactivity
 |Where each property's value comes from, what reacts to it and where it goes, see <<reactivity>>. Loaded only while the section is open.
