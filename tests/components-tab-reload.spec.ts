@@ -75,6 +75,15 @@ describe('ComponentsTab keeps the selection on reload', () => {
     expect(tab.restoreNote).toBeNull();
   });
 
+  it('Reload with nothing restored: the tree choice is dropped and the shell selection shows', async () => {
+    await start(cards('a'));
+    tab.selectTreeNode('a4');
+    await reload(snapshot([node('b1', 'shell-root')]));
+    jest.advanceTimersByTime(5000);
+    expect(tab.selectedId).toBeNull();
+    expect(tab.selectedKey).toBeNull();
+  });
+
   it('waits for a later tree that has the path', async () => {
     await start(cards('a'));
     tab.selectTreeNode('a4');
@@ -148,13 +157,13 @@ describe('ComponentsTab keeps the selection on reload', () => {
       expect([tab.selectedKey, tab.isStale, tab.inspectorReadonly, tab.inspectorNote]).toEqual(['c4', false, false, null]);
     });
 
-    it('drops the note and shows the notices of today when the time runs out', async () => {
+    it('drops the note and the old tree choice when the time runs out', async () => {
       await start(cards('a'));
       tab.selectTreeNode('a4');
       await reload(snapshot([node('b1', 'other-app')]));
       jest.advanceTimersByTime(RESTORE_MS);
-      expect([tab.selectedKey, tab.isStale, tab.inspectorReadonly, tab.inspectorNote]).toEqual(['a4', true, true, null]);
-      expect(announced('Selected component was detached.')).toBe(1);
+      expect([tab.selectedKey, tab.isStale, tab.inspectorNote]).toEqual([null, false, null]);
+      expect(announced('Selected component was detached.')).toBe(0);
     });
   });
 
@@ -165,7 +174,7 @@ describe('ComponentsTab keeps the selection on reload', () => {
     navigated();
     jest.advanceTimersByTime(5000);
     await flush();
-    expect(tab.selectedKey).toBe('a4');
+    expect(tab.selectedKey).toBeNull();
     expect(tab.restoreNote).toBeNull();
   });
 });

@@ -10,3 +10,24 @@ The Components tab's tree highlight, breadcrumb and Select parent SHALL name the
 #### Scenario: Reload with nothing restored [unit]
 - **WHEN** `aui-5` is chosen in the tree, the page reloads and the restore finds no matching component
 - **THEN** no tree row is selected because of `aui-5`
+
+#### Scenario: Shell selection after a tree choice [unit]
+- **WHEN** `panel` is chosen in the tree and the shell then selects a custom attribute `tooltip` before or after it caught up with `panel`
+- **THEN** the tab's selected key is `tooltip`
+
+## MODIFIED Requirements
+
+### Requirement: No detached notice while a reload restore runs
+While the Components tab is still looking for the selected component after a page reload, it SHALL NOT show "Component was detached" and SHALL show the inspector note "Finding <name> on the reloaded page…" with the selected component's name. When the restore ends without the component or any ancestor, the tab SHALL drop the earlier tree choice and show the shell's selection, so no "Component was detached" notice names an id from the earlier page.
+
+#### Scenario: Reload with a selection [unit]
+- **WHEN** `user-card` is selected, the page reloads and the first snapshot does not contain it yet
+- **THEN** the tab shows "Finding user-card on the reloaded page…" and no "Component was detached"
+
+#### Scenario: Restore finds the component [unit]
+- **WHEN** a later snapshot within the restore time contains `user-card`
+- **THEN** `user-card` is selected and neither note is shown
+
+#### Scenario: Restore gives up [unit]
+- **WHEN** the restore time passes without `user-card` or an ancestor
+- **THEN** the finding note is gone, the earlier tree choice is dropped and "Selected component was detached." is not announced

@@ -479,6 +479,26 @@ describe('ComponentsTab', () => {
     expect(debugHost.selectComponentByKey.mock.calls.at(-1)).toEqual(['panel']);
   });
 
+  it('Elements pick after a tree choice: the tree, breadcrumb and Select parent follow the shell', async () => {
+    await tab.loadComponentTree();
+    tab.selectTreeNode('panel');
+    shell.selectedComponentKey = 'panel';
+    shell.selectedComponentKey = 'u2';
+    expect(tab.selectedKey).toBe('u2');
+    expect(tab.breadcrumb.map((step) => step.id)).toEqual(['app', 'repeat', 'u2']);
+    expect(tab.selectParent()).toBe(true);
+    expect(tab.selectedKey).toBe('repeat');
+  });
+
+  it('custom-attribute row after a tree choice: the shell selection wins before the tree choice caught up', async () => {
+    await tab.loadComponentTree();
+    shell.selectedComponentKey = 'u1';
+    tab.selectTreeNode('panel');
+    expect(tab.selectedKey).toBe('panel');
+    shell.selectedComponentKey = 'tooltip';
+    expect(tab.selectedKey).toBe('tooltip');
+  });
+
   it('selects the nearest present ancestor with Select parent', async () => {
     await tab.loadComponentTree();
     tab.selectTreeNode('panel');

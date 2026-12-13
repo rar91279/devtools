@@ -254,6 +254,7 @@ export class ComponentsTab {
   busy = false;
   looking = false;
   selectedId: string | null = null;
+  private choiceShellKey: string | null = null;
   @observable searchText = '';
   query: TreeQuery = parseTreeQuery('');
   search: TreeSearch = { text: '', test: null };
@@ -446,7 +447,10 @@ export class ComponentsTab {
   private finishRestore(): void {
     const { path, found } = this.restore!;
     this.endRestore();
-    if (!found) return this.trackStale();
+    if (!found) {
+      this.selectedId = null;
+      return this.trackStale();
+    }
     this.treeView?.reveal(found.id);
     this.selectTreeNode(found.id);
     const name = path[path.length - 1].name;
@@ -620,7 +624,8 @@ export class ComponentsTab {
   }
 
   get selectedKey(): string | null {
-    return this.selectedId ?? this.shell?.selectedComponentKey ?? null;
+    const shellKey = this.shell?.selectedComponentKey ?? null;
+    return this.selectedId !== null && shellKey === this.choiceShellKey ? this.selectedId : shellKey;
   }
 
   get isStale(): boolean {
@@ -796,6 +801,7 @@ export class ComponentsTab {
     this.endRestore();
     this.restoreNote = null;
     this.selectedId = id;
+    this.choiceShellKey = this.shell?.selectedComponentKey ?? null;
     this.selectedPath = selectionPath(this.snapshot?.apps ?? [], id);
     this.debugHost.selectComponentByKey(id);
   }
