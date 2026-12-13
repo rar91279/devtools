@@ -22,5 +22,5 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 ## 4. Close
 
 - [x] 4.1 `openspec validate round-36-leftovers --strict` and `openspec validate --all --strict`.
-- [ ] 4.2 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 4.2 Senior Engineer code-quality review; fix should-fix findings. Approve, 3 findings, none actionable; no fix commit.
 - [x] 4.3 `bun run build`; `dist/build/prehook.js` at most 3840 bytes.
