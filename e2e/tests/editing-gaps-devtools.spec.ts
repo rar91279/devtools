@@ -24,6 +24,15 @@ async function edit(panel: Cdp, scope: string, name: string, text: string) {
   await panel.eval(`(() => { const input = document.querySelector('${scope} .property-editor'); input.value = ${js(text)}; input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return true; })()`);
 }
 
+async function evaluate(panel: Cdp, expression: string) {
+  await panel.eval(`(() => { const h = [...document.querySelectorAll(${js(`${INSPECTOR} .section-header`)})].find((h) => h.textContent.includes('Evaluate')); if (h.getAttribute('aria-expanded') !== 'true') h.click(); return true; })()`);
+  await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('${INSPECTOR} .expression-input')`)).toBe(true);
+  await panel.eval(`(() => { const input = document.querySelector('${INSPECTOR} .expression-input'); input.value = ${js(expression)}; input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return true; })()`);
+}
+
+const VALUE = (name: string) => `${ROW(INSPECTOR, name)}?.querySelector('.property-value')?.textContent.trim()`;
+const RESULT = `document.querySelector('${INSPECTOR} .expression-result .result-value')?.textContent.trim() ?? null`;
+
 test.describe('Editing gaps in real DevTools', () => {
   let context: BrowserContext;
   let port: string;
@@ -63,6 +72,35 @@ test.describe('Editing gaps in real DevTools', () => {
       await select(panel, 'counter');
       await edit(panel, INSPECTOR, 'value', 'Infinity');
       await expect(app.locator('counter .counter-value').first()).toHaveText('Infinity');
+      panel.close();
+    });
+  }
+
+  for (const { version, url } of [
+    { version: 1, url: 'http://localhost:4175/' },
+    { version: 2, url: 'http://localhost:4173/' },
+  ]) {
+    test(`leaving an unchanged editor after the app set null writes nothing on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('toggled-panel')).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+
+      await select(panel, 'toggled-panel');
+      await edit(panel, INSPECTOR, 'selectedUser', 'Ann');
+      await expect.poll(() => panel.eval<string>(VALUE('selectedUser'))).toBe('"Ann"');
+      await evaluate(panel, 'this.selectedUser = null');
+      await expect.poll(() => panel.eval<string>(VALUE('selectedUser'))).toBe('null');
+      await panel.eval(`(${ROW(INSPECTOR, 'selectedUser')}.querySelector('.property-value').click(), true)`);
+      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('${INSPECTOR} .property-editor')`)).toBe(true);
+      await panel.eval(`(document.querySelector('${INSPECTOR} .property-editor').dispatchEvent(new FocusEvent('blur')), true)`);
+      await expect.poll(() => panel.eval<boolean>(`!document.querySelector('${INSPECTOR} .property-editor')`)).toBe(true);
+      await evaluate(panel, 'this.selectedUser === null');
+      await expect.poll(() => panel.eval<string | null>(RESULT)).toBe('true');
+
+      await select(panel, 'counter');
+      await expect.poll(() => panel.eval<string | null>(RESULT)).toBeNull();
+      expect(await panel.eval<string>(`document.querySelector('${INSPECTOR} .expression-input').value`)).toBe('this.selectedUser === null');
       panel.close();
     });
   }
