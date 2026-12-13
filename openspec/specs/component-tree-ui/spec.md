@@ -427,7 +427,7 @@ When the Components tab shows the "<name> is not on the reloaded page. …" note
 - **THEN** the announcer received that text once and the rendered note has no `role` attribute
 
 ### Requirement: No detached notice while a reload restore runs
-While the Components tab is still looking for the selected component after a page reload, it SHALL NOT show "Component was detached" and SHALL show the inspector note "Finding <name> on the reloaded page…" with the selected component's name. When the restore ends without the component, the existing notices SHALL apply.
+While the Components tab is still looking for the selected component after a page reload, it SHALL NOT show "Component was detached" and SHALL show the inspector note "Finding <name> on the reloaded page…" with the selected component's name. When the restore ends without the component or any ancestor, the tab SHALL drop the earlier tree choice and show the shell's selection, so no "Component was detached" notice names an id from the earlier page.
 
 #### Scenario: Reload with a selection [unit]
 - **WHEN** `user-card` is selected, the page reloads and the first snapshot does not contain it yet
@@ -439,7 +439,7 @@ While the Components tab is still looking for the selected component after a pag
 
 #### Scenario: Restore gives up [unit]
 - **WHEN** the restore time passes without `user-card` or an ancestor
-- **THEN** the finding note is gone and today's notices apply
+- **THEN** the finding note is gone, the earlier tree choice is dropped and "Selected component was detached." is not announced
 
 ### Requirement: Rows re-measured when their size changes
 A virtual list (the component tree and the Timeline) SHALL re-measure its row height when a rendered row changes size, such as after a font size or zoom change, and SHALL recompute its window and spacer with the new height.
@@ -686,3 +686,18 @@ While a template controller is forced from the inspector, its tree row SHALL sho
 #### Scenario: Badge follows the force [unit]
 - **WHEN** an `if` row is forced and then restored
 - **THEN** the row shows "forced" while forced and no "forced" badge after Restore
+
+### Requirement: Tree selection follows the inspected component
+The Components tab's tree highlight, breadcrumb and Select parent SHALL name the component the inspector shows. A tree choice SHALL NOT outlive a later selection of another component (Elements pick, custom-attribute row) or a reload after which the earlier component was not restored.
+
+#### Scenario: Elements pick after a tree choice [unit]
+- **WHEN** `counter` is chosen in the tree and then `user-card` is selected through the shell
+- **THEN** the selected tree row and the breadcrumb's last item are `user-card`
+
+#### Scenario: Reload with nothing restored [unit]
+- **WHEN** `aui-5` is chosen in the tree, the page reloads and the restore finds no matching component
+- **THEN** no tree row is selected because of `aui-5`
+
+#### Scenario: Shell selection after a tree choice [unit]
+- **WHEN** `panel` is chosen in the tree and the shell then selects a custom attribute `tooltip` before or after it caught up with `panel`
+- **THEN** the tab's selected key is `tooltip`

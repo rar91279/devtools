@@ -41,3 +41,10 @@ The Sources pane SHALL NOT offer editing or forcing. Under its header it SHALL s
 #### Scenario: No edit [unit]
 - **WHEN** a component is shown in the Sources pane
 - **THEN** its values have no edit control and the note is shown
+
+### Requirement: No component kept across navigation
+The Sources pane SHALL forget its component when the inspected page navigates or reloads, and show its empty state until the next selection.
+
+#### Scenario: Reload [unit]
+- **WHEN** the pane shows `aui-3` and the page reloads
+- **THEN** the pane shows its empty state and does not read `aui-3` from the new page

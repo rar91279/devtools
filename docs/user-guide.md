@@ -227,8 +227,14 @@ Screen readers hear "Selected user-card again after the page reloaded." When the
 its closest ancestor is selected and a line above the inspector says so, for
 example "counter is not on the reloaded page. Selected its parent app." or
 "user-detail is not on the reloaded page. Selected its closest ancestor app.".
-Selecting a row yourself before then keeps your choice. Hot module reloads and
+Selecting a row yourself before then keeps your choice. When neither the
+component nor an ancestor is on the reloaded page, the tree drops the old row
+and shows what Elements has selected, or nothing. Hot module reloads and
 route changes inside the page keep the selection as before.
+
+The tree, the path above the inspector and **Select parent** always follow the
+component the inspector shows: a row you chose gives way when you then select
+another component in the Elements panel or open a custom attribute.
 
 Double-click a row in the tree to select the component's element in the Elements
 panel. A single click only selects the row and keeps you in the Aurelia panel.
@@ -740,6 +746,10 @@ The tab does not edit or force values: under its toolbar it says "Edit values
 in the Aurelia panel or the Elements pane." Reveal in Elements, Open in
 Sources, Open in editor and the watches work as in the other two places. It
 works the same on Aurelia 1 and 2.
+
+When the page reloads or opens a new document, the tab forgets the component
+and shows its empty text until you select one again, so it never shows a
+component of the new page by an old id.
 
 ### Console references
 
@@ -1716,6 +1726,9 @@ Notes:
   not run (for example a tab opened before the extension was installed), the
   tab says "The extension was not active when this page loaded, so new
   actions are not shown and time travel is off." with **Reload page**.
+- A row "N actions not recorded" marks a gap in the store's action numbers;
+  N counts store actions only. Such rows go with the oldest actions when the
+  log is cut.
 - The log keeps as many actions as the Timeline buffer size.
 - The tab holds the state of the newest 50 actions; an older action reads its
   state from the page when you select it.

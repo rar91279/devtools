@@ -27,4 +27,8 @@ D3 (audit 9). On navigation (the pane's existing navigated/reload signal from th
 
 ## Results
 
-(filled during the build)
+- D1 (`5cdddb0c`): `selectedKey` returns the tree choice only while the shell key is still the one it had when the row was chosen (`choiceShellKey`); any other shell key wins, so an Elements pick or custom-attribute row replaces the choice even before the shell caught up with it. `finishRestore` clears `selectedId` when nothing was found. Two older reload tests asserted the stale `a4` and the detached notice after the restore gave up; they now assert no selection and no notice, and the "Restore gives up" scenario in `component-tree-ui` is modified to match.
+- D2 (`262fabd8`): the missing count uses store indices only; `onActions` no longer takes `dropped`. `trim()` drops the leading notes before the first kept record, on the current page (`records[1]`, since `records[0]` is the kept initial state) and on a trimmed earlier page.
+- D3 (`179de45d`): `SourcesApp.onInspectedPageNavigated` sets `componentId` to null and clears the selection. The devtools page already forgets its last selection on a new document, so nothing re-sends the old id.
+- E2E (`003ecb8b`): new real-DevTools test in `keep-selection-devtools` (tree choice, then Elements pick of the second user-card), both fixtures; it fails on the old code (row 0 stays selected) and passes now.
+- No screenshot changed: no layout or text in the UI changed.

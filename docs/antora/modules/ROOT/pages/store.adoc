@@ -91,6 +91,8 @@ Import needs time travel, so it is off when time travel is.
 * Actions dispatched before DevTools attached are not recorded.
 The log then starts with an `@attached` row holding the state at that moment.
 To record them, reload the page or use *Reload and record* in the xref:timeline.adoc[Timeline].
+* A row "N actions not recorded" marks a gap in the store's action numbers; N counts store actions only.
+Such rows go with the oldest actions when the log is cut.
 * Time travel needs the extension's early page hook.
 On a page where it did not run (for example a tab opened before the extension was installed), the tab says "The extension was not active when this page loaded, so new actions are not shown and time travel is off." with *Reload page*.
 * The log keeps as many actions as the Timeline buffer size.

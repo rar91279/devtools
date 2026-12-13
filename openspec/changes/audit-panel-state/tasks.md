@@ -4,22 +4,22 @@ TDD: the failing unit test first in each group. Developers run only the touched 
 
 ## 1. Components tab selection (audit 2)
 
-- [ ] 1.1 Failing unit tests: Elements pick after a tree choice; custom-attribute row after a tree choice; reload with nothing restored.
-- [ ] 1.2 Clear `selectedId` (D1); 1.1 passes.
-- [ ] 1.3 Targeted e2e: the Components selection and navigation-recovery specs on both fixtures (Aurelia 1 first).
+- [x] 1.1 Failing unit tests: Elements pick after a tree choice; custom-attribute row after a tree choice; reload with nothing restored.
+- [x] 1.2 Clear `selectedId` (D1); 1.1 passes.
+- [x] 1.3 Targeted e2e: the Components selection and navigation-recovery specs on both fixtures (Aurelia 1 first).
 
 ## 2. Store missing count and notes (audit 8)
 
-- [ ] 2.1 Failing unit tests: consecutive indices with stream drops show no note; trim drops old notes.
-- [ ] 2.2 D2; 2.1 passes.
+- [x] 2.1 Failing unit tests: consecutive indices with stream drops show no note; trim drops old notes.
+- [x] 2.2 D2; 2.1 passes.
 
 ## 3. Sources pane (audit 9)
 
-- [ ] 3.1 Failing unit test: reload clears the pane.
-- [ ] 3.2 D3; 3.1 passes. Targeted e2e: the Sources pane spec.
+- [x] 3.1 Failing unit test: reload clears the pane.
+- [x] 3.2 D3; 3.1 passes. Targeted e2e: the Sources pane spec.
 
 ## 4. Close
 
-- [ ] 4.1 `openspec validate audit-panel-state --strict` and `openspec validate --all --strict`.
+- [x] 4.1 `openspec validate audit-panel-state --strict` and `openspec validate --all --strict`.
 - [ ] 4.2 Senior Engineer code-quality review; fix should-fix findings.
-- [ ] 4.3 `bun run build`.
+- [x] 4.3 `bun run build`.
