@@ -421,6 +421,7 @@ export class ProfilerTab {
   }
 
   private startRecordingState(activities: number, awaitingReload = false): void {
+    this.stopPolling();
     this.awaitingReload = awaitingReload;
     this.setRecording(true);
     this.startedAt = Date.now();

@@ -1003,6 +1003,27 @@ describe('profiler-tab recording state on mount', () => {
     }
   });
 
+  it('leaves no poll timer behind when Record is pressed while the mount read is pending', async () => {
+    jest.useFakeTimers();
+    const set = spyOn(globalThis, 'setInterval');
+    const clear = spyOn(globalThis, 'clearInterval');
+    const host = makeHost();
+    const mountStatus = Promise.withResolvers<ProfilingStatus>();
+    const started = Promise.withResolvers<ProfilingStatus>();
+    host.getProfilingStatus.mockImplementationOnce(() => mountStatus.promise);
+    host.startProfiling.mockImplementationOnce(() => started.promise);
+    const f = await render({ host });
+    recordBtn(f.appHost).click();
+    await settle();
+    mountStatus.resolve(status({ activities: 3 }));
+    await settle();
+    started.resolve(status());
+    await settle();
+    await f.tearDown();
+    const cleared = new Set<unknown>(clear.mock.calls.map(([id]) => id));
+    expect(set.mock.results.filter((r) => !cleared.has(r.value)).length).toBe(0);
+  });
+
   it('does not ask the page for a file only', async () => {
     const host = makeHost();
     const f = await render({ host, shell: makeShell({ fileOnly: true }) });
