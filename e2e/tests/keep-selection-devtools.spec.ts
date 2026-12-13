@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
-import { launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { inspectInElements, launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
 // After F5 the Components tab selects the same component again, found by its path of names in the new tree; ids may repeat, so the announcement proves the restore ran
 
@@ -30,6 +30,23 @@ for (const [version, url] of [['Aurelia 2', ''], ['Aurelia 1', 'http://localhost
 
     test.afterEach(async () => {
       await context.close();
+    });
+
+    test('an Elements pick after a tree choice moves the tree selection', async ({ baseURL }) => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url || `${baseURL}/`);
+      await expect(app.locator('user-card').nth(1)).toBeVisible();
+      let panel: Cdp = await showPanel(port, 'Aurelia', '/panel.html');
+      await expect.poll(() => panel.eval<number>(`${CARDS}.length`), { timeout: 15000 }).toBeGreaterThan(1);
+      await panel.eval(`(${CARDS}[0].querySelector('.node-name').click(), true)`);
+      await expect.poll(() => panel.eval<number>(SELECTED)).toBe(0);
+      panel.close();
+
+      const elements = await inspectInElements(port, 'user-card ~ user-card');
+      panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await expect.poll(() => panel.eval<number>(SELECTED), { timeout: 10000 }).toBe(1);
+      panel.close();
+      elements.close();
     });
 
     test('a reload keeps the second user-card selected', async ({ baseURL }) => {
