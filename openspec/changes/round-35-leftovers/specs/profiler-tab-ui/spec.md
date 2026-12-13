@@ -16,3 +16,8 @@ When the Profiler tab mounts with an app (not for a file only), it SHALL ask the
 #### Scenario: Mount for a file only [unit]
 - **WHEN** the Profiler tab mounts to show a saved profile without an app
 - **THEN** `getProfilingStatus` is not called
+
+#### Scenario: The unloading page answers after Reload and profile [unit]
+- **GIVEN** the user pressed "Reload and profile"
+- **WHEN** the status poll is answered "not recording" before the reloaded page has answered "recording"
+- **THEN** the tab keeps showing "Stop" and does not stop; a "not recording" answer after that stops as before

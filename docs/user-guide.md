@@ -1055,7 +1055,9 @@ named after it ("click → increment()"), one a binding update started
   Profiler tab label shows a red dot ("Profiler is recording"), also while
   another tab is shown. Recording stops by itself at 500 activities or 20,000 spans and then says
   "Recording stopped at the limit of 500 activities." Closing DevTools stops
-  it and drops the data.
+  it and drops the data. If the Profiler is set up again while the page
+  records (for example after switching frames), it shows **Stop** and the
+  running recording, with the seconds counted from then.
 - **Save** (shown with a profile) downloads the profile as a JSON file named
   `aurelia-profile-localhost-2026-12-06-1412.json` (the page's host and the
   local time). The file holds the profile and the page where recording started,
