@@ -110,6 +110,12 @@ interface EarlierPage {
   notes: Note[];
 }
 
+/** Notes arrive in index order, so the ones before the first kept record lead the list */
+function dropNotesBefore(notes: Note[], index = Infinity): void {
+  const kept = notes.findIndex((note) => note.before >= index);
+  notes.splice(0, kept < 0 ? notes.length : kept);
+}
+
 const noteRow = (key: string, label: string, page: number, divider = false): LogRow =>
   ({ key, isOption: false, divider, page, index: -1, position: 0, label, time: '', changes: '', changesTitle: '', pinned: '' });
 
@@ -215,7 +221,7 @@ export class StoreTab {
   }
 
   attaching(): void {
-    this.stopEvents = this.shell?.onStoreActions((events, dropped) => this.onActions(events, dropped)) ?? null;
+    this.stopEvents = this.shell?.onStoreActions((events) => this.onActions(events)) ?? null;
     this.stopNavigation = this.shell?.onPageNavigated(() => this.onPageNavigated()) ?? null;
     window.addEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
     void this.refresh();
@@ -660,12 +666,12 @@ export class StoreTab {
 
   // Live rows
 
-  private onActions(events: HookEvent<StoreActionRecord>[], dropped: number): void {
+  private onActions(events: HookEvent<StoreActionRecord>[]): void {
     const firstKey = this.virtual ? this.rows[0]?.key : undefined;
     for (const { payload } of events) {
       if (payload.store !== this.storeName || !this.records.length) continue;
       const last = this.records[this.records.length - 1];
-      const missing = payload.index - last.index - 1 || dropped;
+      const missing = payload.index - last.index - 1;
       if (missing > 0) this.notes.push({ before: payload.index, text: `${missing} actions not recorded` });
       if (this.currentIndex !== last.index) this.notes.push({ before: payload.index, text: BRANCH_TEXT });
       const followHead = !this.selectedIsEarlier && this.selectedIndex === this.currentIndex;
@@ -673,7 +679,6 @@ export class StoreTab {
       this.currentIndex = payload.index;
       this.trim();
       if (followHead || this.selectionTrimmed) this.select(payload.index);
-      dropped = 0;
     }
     this.dropOldStates();
     this.keepPlace(firstKey);
@@ -727,13 +732,16 @@ export class StoreTab {
       const oldest = this.earlier[0];
       const drop = Math.min(overflow, oldest.records.length);
       oldest.records.splice(0, drop);
+      dropNotesBefore(oldest.notes, oldest.records[0]?.index);
       overflow -= drop;
       if (!oldest.records.length) {
         this.earlier.shift();
         overflow--;
       }
     }
-    if (overflow > 0) this.records.splice(1, overflow);
+    if (overflow <= 0) return;
+    this.records.splice(1, overflow);
+    dropNotesBefore(this.notes, this.records[1]?.index);
   }
 
   // Pinned path

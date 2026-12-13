@@ -187,12 +187,22 @@ describe('StoreTab view model', () => {
       expect(options()).toHaveLength(3);
     });
 
-    it('shows a gap row for an index gap and for dropped events', async () => {
+    it('shows a gap row only for an index gap, not for dropped events of other kinds', async () => {
       await start();
       shell.push([rec(5, 'add', {})]);
       expect(tab.rows.filter((row) => !row.isOption).map((row) => row.label)).toEqual(['2 actions not recorded']);
-      shell.push([rec(6, 'add', {})], 4);
-      expect(tab.rows.filter((row) => !row.isOption).map((row) => row.label)).toEqual(['4 actions not recorded', '2 actions not recorded']);
+      shell.push([rec(6, 'add', {})], 3);
+      expect(tab.rows.filter((row) => !row.isOption).map((row) => row.label)).toEqual(['2 actions not recorded']);
+    });
+
+    it('drops the notes of trimmed records', async () => {
+      shell.timelineBufferSize = 4;
+      await start();
+      shell.push([rec(5, 'add', {}), rec(9, 'add', {})]);
+      expect(tab.notes.map((note) => note.text)).toEqual(['2 actions not recorded', '3 actions not recorded']);
+      shell.push([rec(10, 'add', {}), rec(11, 'add', {})]);
+      expect(tab.records.map((record) => record.index)).toEqual([0, 9, 10, 11]);
+      expect(tab.notes.map((note) => note.before)).toEqual([9]);
     });
 
     it('keeps the state of the newest 50 actions and reads an older one once when selected', async () => {
