@@ -33,4 +33,10 @@ D5 (audit 10). First collect the docs URLs actually in Aurelia 1 and 2 error mes
 
 ## Results
 
-(filled during the build)
+- D1, D2 (`4a92603e`): the detection listener checks `sender.tab?.id === chrome.devtools.inspectedWindow.tabId`. The version guard sits in `updateDetectionState` itself, so the second caller (the DevTools-open detection, whose version also comes from the page) is covered too. Tests in `tests/devtools-panel.spec.ts` failed before the fix.
+- D3 (`9a0193ea`, `f96cfd12`): grep proof in tasks 2.1/2.2. Besides the listed parts, `attachPropertyWatchers`/`detachPropertyWatchers` on the hook object and `emitDevtoolsEvent?` in `HookApi` went. `startPropertyWatching` now starts the poll at once; a first snapshot that answers after a stop is dropped. On Aurelia 2 the legacy watchers had attached (and then delivered nothing, because the relay read `changes`/`snapshot`), so that fallback never polled; it now polls. `serializePropertyValue` moved to `src/hook/sanitize.ts`. The `component-live-state` "Watch before the fallback poll" requirement no longer names the legacy watchers (delta added).
+- D4 (`dc36c42b`): block removed; `tests/release-files.spec.ts` checks the manifest. The surfaces load in real DevTools (task 3.3).
+- D5: docs URLs printed by the frameworks, from the fixtures' installed packages (`../aurelia-core` is not on this machine):
+  - Aurelia 2 (`@aurelia/*` dist, 24 hits): `https://docs.aurelia.io/developer-guides/error-messages/<range>/aur<code>`.
+  - Aurelia 1 (`aurelia-templating-resources`, 6 hits, the innerHTML sanitizer warning): `https://aurelia.io/docs/binding/basics#element-content`.
+  - `DOCS_URL` matches only `https://docs.aurelia.io` or `https://aurelia.io/docs`, followed by a path, query, fragment or the end, and only as a URL of its own (not inside another URL's query). Unit tests: both framework forms kept; `https://evil.example/x`, `http://`, a look-alike host, `aurelia.io/docsevil` and an embedded URL give none; an Aurelia link after another URL is found.

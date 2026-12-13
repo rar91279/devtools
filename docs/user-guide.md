@@ -1002,7 +1002,7 @@ The last 200 errors are kept. While the Timeline records the **Errors** layer,
 each one is also a red Error row. Its Event section shows the message, the
 source (`error`, `promise`, `lifecycle` or `navigation`), the `AURnnnn` code
 when the message has one, **Open in Sources** and **Open in editor** for the
-first app frame of the stack, a **Docs** link only when the message itself contains one, and the
+first app frame of the stack, a **Docs** link only when the message itself contains an Aurelia docs link (`docs.aurelia.io` for Aurelia 2, `aurelia.io/docs` for Aurelia 1; any other link in the message gives none), and the
 stack.
 
 The stack is a list of frames: each shows its function name and, for a frame

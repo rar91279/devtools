@@ -38,6 +38,26 @@ describe('error log', () => {
     expect(entry!.docsUrl).toBe('https://docs.aurelia.io/errors/0101');
   });
 
+  it('keeps the Aurelia 2 and Aurelia 1 docs links as the frameworks print them', () => {
+    const { log } = setup();
+    const v2 = 'https://docs.aurelia.io/developer-guides/error-messages/0001-to-0023/aur0001';
+    const v1 = 'https://aurelia.io/docs/binding/basics#element-content';
+    expect(log.record(new Error(`AUR0001: x. For more information, see: ${v2}`), 'error')!.docsUrl).toBe(v2);
+    expect(log.record(new Error(`Binding to innerHTML is unsafe.\nPlease see ${v1}`), 'error')!.docsUrl).toBe(v1);
+  });
+
+  it('gives no docs link for a URL outside the Aurelia docs', () => {
+    const { log } = setup();
+    for (const url of ['https://evil.example/x', 'http://docs.aurelia.io/x', 'https://docs.aurelia.io.evil.example/x', 'https://aurelia.io/docsevil', 'https://evil.example/?u=https://docs.aurelia.io/x']) {
+      expect(log.record(new Error(`AUR0101: bad, see ${url}`), 'error')!.docsUrl).toBeUndefined();
+    }
+  });
+
+  it('takes the Aurelia docs link even after another URL', () => {
+    const { log } = setup();
+    expect(log.record(new Error('see https://evil.example/x or https://docs.aurelia.io/a'), 'error')!.docsUrl).toBe('https://docs.aurelia.io/a');
+  });
+
   it('records a thrown value that is not an Error', () => {
     const { log } = setup();
     expect(log.record('plain', 'promise')).toMatchObject({ message: 'plain', source: 'promise' });

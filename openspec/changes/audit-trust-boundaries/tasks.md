@@ -29,12 +29,12 @@ TDD: the failing unit test first for each behaviour fix; each deletion records a
 
 ## 4. Docs link (audit 10)
 
-- [ ] 4.1 List the docs URLs in Aurelia 1 and 2 error messages in `design.md` Results.
-- [ ] 4.2 Failing unit tests: Aurelia docs URL kept; other URL dropped.
-- [ ] 4.3 Narrow `DOCS_URL` (D5); 4.2 passes.
+- [x] 4.1 List the docs URLs in Aurelia 1 and 2 error messages in `design.md` Results.
+- [x] 4.2 Failing unit tests: Aurelia docs URL kept; other URL dropped.
+- [x] 4.3 Narrow `DOCS_URL` (D5); 4.2 passes.
 
 ## 5. Close
 
-- [ ] 5.1 `openspec validate audit-trust-boundaries --strict` and `openspec validate --all --strict`.
+- [x] 5.1 `openspec validate audit-trust-boundaries --strict` and `openspec validate --all --strict`.
 - [ ] 5.2 Senior Engineer code-quality review; fix should-fix findings.
 - [ ] 5.3 `bun run build`; `dist/manifest.json` has no `web_accessible_resources`.

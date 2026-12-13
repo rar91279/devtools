@@ -12,7 +12,8 @@ export type ErrorLog = ReturnType<typeof createErrorLog>;
 type Component = { componentId?: string; componentName?: string };
 
 const CODE = /\bAUR\d{4}\b/;
-const DOCS_URL = /https?:\/\/[^\s)'"<>]+/;
+// Only the hosts Aurelia 2 (docs.aurelia.io) and Aurelia 1 (aurelia.io/docs) print, and only as a URL of its own
+const DOCS_URL = /(?<![^\s('"<>])https:\/\/(?:docs\.aurelia\.io|aurelia\.io\/docs)(?=[/#?\s)'"<>]|$)[^\s)'"<>]*/;
 
 function messageOf(error: any): string {
   if (typeof error?.message === 'string') return error.message;

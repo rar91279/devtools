@@ -498,3 +498,14 @@ A Timeline row with a duration SHALL show it muted after its title in millisecon
 #### Scenario: Muted duration [unit]
 - **WHEN** a click row has a duration of 12.43
 - **THEN** the row shows "12.4 ms" after its title and its label ends with ", 12.4 ms"
+
+### Requirement: Docs link only to Aurelia docs
+An error row's Docs link SHALL be set only from an `https://` URL on an Aurelia docs host that Aurelia 1 or 2 error messages use; any other URL in the message SHALL give no Docs link.
+
+#### Scenario: Aurelia docs URL [unit]
+- **WHEN** an error message holds an AUR code and an Aurelia docs URL
+- **THEN** the row's `detail.docs` is that URL
+
+#### Scenario: Other URL [unit]
+- **WHEN** an error message holds `https://evil.example/x`
+- **THEN** the row has no `detail.docs` and the Event section shows no Docs link
