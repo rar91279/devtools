@@ -23,11 +23,11 @@ TDD: the failing repeat run or the failing unit test first in each group. Run th
 ## 4. Verify
 
 - [x] 4.1 The repeat (1.1) passes at least 25 of 25 runs across both fixtures.
-- [ ] 4.2 The full `HOOK_MEASURE=1` measure passes 25 of 25 runs across both fixtures; record the counts in Results.
-- [ ] 4.3 The Profiler and panel unit specs and the Aurelia 1 profiler e2e specs pass (targeted runs only).
+- [x] 4.2 The full `HOOK_MEASURE=1` measure passes 25 of 25 runs across both fixtures; record the counts in Results.
+- [x] 4.3 The Profiler and panel unit specs and the Aurelia 1 profiler e2e specs pass (targeted runs only).
 
 ## 5. Close
 
 - [x] 5.1 `openspec validate round-35-leftovers --strict` and `openspec validate --all --strict`.
 - [ ] 5.2 Senior Engineer code-quality review; fix should-fix findings.
-- [ ] 5.3 `bun run build` so `dist/` is current; `dist/build/prehook.js` 3753 bytes.
+- [x] 5.3 `bun run build` so `dist/` is current; `dist/build/prehook.js` 3753 bytes.
