@@ -208,6 +208,7 @@ export function createRequests<S extends RequestSpan>(patches: ReturnType<typeof
       if (body) for (const key of BODY_READS) patches.wrap(body, key, read);
       if (page.PerformanceObserver) {
         try {
+          observer?.disconnect();
           const created = new page.PerformanceObserver((list) => join(list.getEntries()));
           created.observe({ type: 'resource' });
           observer = created;

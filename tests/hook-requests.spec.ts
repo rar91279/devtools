@@ -124,6 +124,18 @@ function setup(containerFor: (page: RequestPage) => unknown = () => null, track?
   };
 }
 
+describe('profiler start while recording', () => {
+  it('keeps the recording and one resource observer', () => {
+    const s = setup();
+    s.profiler.start();
+    s.hook('loading', () => undefined);
+    expect(s.profiler.start()).toMatchObject({ recording: true, activities: 1 });
+    expect(s.observers).toHaveLength(1);
+    expect(s.stop().activities).toHaveLength(1);
+    expect(s.observers).toHaveLength(0);
+  });
+});
+
 describe('request wrappers', () => {
   it('records a fetch inside a running hook as in that hook and restores fetch at stop', async () => {
     const s = setup();

@@ -641,6 +641,7 @@ export function createProfiler(deps: ProfilerDeps) {
     },
 
     start(): ProfilingStatus | HookCallError {
+      if (profiler.on) return status();
       try {
         reset();
         startedAt = deps.now();
