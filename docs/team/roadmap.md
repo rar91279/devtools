@@ -4244,3 +4244,77 @@ Each open row gets "Round 38: not picked, <reason>" in `backlog.md`; none is clo
 - Copy as Markdown: deferred long-term, never planned.
 
 Status 2026-12-13: round 38 is a close-out with no `src/` change (`57d335dd` to `e5f3f89f` touch only `docs/team` and `openspec`). Round 38 QA: passed, no open defect; QA ran the full suite anyway, not the reduced one. `bun test` 3482/3482 in one process; `bun run lint` clean; `openspec validate --all --strict` 48/48; `openspec list` has no active change; `bun run build` done. Playwright 757 tests in eight spec-file groups, no rerun: 723 passed, 0 failed, 34 skipped (opt-in measurements and `EDGE=1`; the soak ran on its own). Watch: `saved-profile-devtools` "Open a saved profile on a plain page" passed under full-suite load, the round 37 notice timeout did not show; the Break and resume notice, the leak specs, the `broken-widget` and Aurelia 1 missing-row watches and navigation-recovery "Select parent" did not show. `EDGE=1` 2/2. Aurelia 1 three times: `aurelia1-devtools`, `aurelia1-hook` and `force-branches-devtools` 165/165; the Aurelia 1 tests (`--grep "Aurelia 1|v1"`) of 56 other spec files 276 passed, 0 failed, 42 skipped (round 37 the same). Soak `SOAK_MINUTES=10`, both fixtures one after the other, before the suite (18.6 min, passed): v2 47 rows, v1 35 rows, 0 stale rows, refresh 7-14 ms, Timeline 500/500, Messaging 500, activities 2-19, spans 0, measures 0, interactions 0; page heap v2 6.96-7.31 MB (round 37: 6.99-7.35), v1 6.52-7.04 MB (round 37: 6.55-7.03); panel heap v2 17.2-19.7 MB, v1 18.1-19.6 MB, no growth (rounds 26-37: 16.0-20.5). Recording cost (`HOOK_MEASURE=1`, 500 counter clicks, median of 7, one run on HEAD; no A/B because `hook.js` is unchanged since round 37), v2: idle 4.4 ms, Timeline 7.7 ms, Profiler 4.6 ms, Profiler and track 10.3 ms, Track updates 4.6 ms; v1: idle 2.9 ms, Timeline 6.1 ms, Profiler 3.3 ms, Profiler and track 8.3 ms, Track updates 3.0 ms: inside the round 37 ranges. Install v2 19.8 ms, v1 20.0 ms; page heap after install v2 4.88 MB, v1 4.35 MB; Reload and profile to first activity v2 1055 ms, v1 1034 ms. Docs screenshots 37 passed, 6 skipped; every changed image was noise (no `src/` change) and was reverted. `dist/build/prehook.js` 3753 bytes; `dist/build/hook.js` 234,536 bytes (bar 249,800); `package.json`, `manifest.json`, the fixture `package.json` files and lockfiles unchanged since round 37; `dist/manifest.json` has no `web_accessible_resources`; no lockfile names the private registry; no theme setting; no `au-devtools-e2e-*` profile and no `C:/tmp/qa38-*` left. No backlog row is closed; #101 stays blocked on Waiting 1 (the JetBrains check with the setting off, the user's own step).
+
+## Next: round 39
+
+Decided 2026-12-14 by the Project Owner with the Architect on HEAD `f2d320f2`, after the round 38 QA (passed, no open defect). User: "start round 39 with audit fixes 1-20". The audit is the second read-only audit of 2026-12-14 (`audit-round-39.md` in the session workflows), findings 1-20 in five changes as grouped there. Nothing is archived: no change is active. Standing: the Project Owner decides details; developers run targeted tests only and QA runs the full suite once at the end; performance and memory over idiomatic style; Aurelia 1 first when choosing an order.
+
+Sources: the round 38 QA report and status line; the audit findings with file and line references (re-grepped on `f2d320f2`): `src/sidebar/components/property-list.ts` (`commitEdit`, `applyPushedValue`, BigInt parse, add-form anchor), `src/sidebar/devtools-shell.ts` (push handlers, Alt shortcuts), `src/sidebar/components/inspector-view.ts` (shortcuts, expression result), `src/hook/sanitize.ts`, `src/hook/stream.ts`, `src/hook/store.ts`, `src/hook/expression.ts` (`isBindingLike`), `src/hook/template-snapshot.ts` (`getControllerBindings`), `src/hook/component-extras.ts` (`extractComputedProperties`), `src/hook/install.ts` (devtools-closed handler), `src/hook/debug-values.ts`, `src/hook/di.ts` (`getByName`), `src/hook/component-info.ts`, `src/panel/tabs/memory-tab.ts`, `src/sidebar/sidebar-debug-host.ts` (`selectComponentByKey`), `src/sidebar/components/plugin-content.ts`, `src/shared/editor-link.ts`, `src/sidebar/source-locator.ts`, `src/shared/stack.ts`, `src/shared/source-map.ts`.
+
+Goal: an edit never writes what the user did not type; hook value copies stay bounded and always transportable; selecting a component runs no getter the app did not already run; panel state follows the latest answer; source-map and stack parsing survive odd but valid input. No backlog row is closed (the findings are new; none of the open rows is resolved by them).
+
+### Premises checked (2026-12-14, HEAD `f2d320f2`)
+
+- `sanitizeForTransport` removes an object from `seen` on exit, so a shared (non-circular) graph is copied once per path; it returns symbols and BigInts unchanged and Maps and Sets as `{}`.
+- `extractComputedProperties` reads every prototype getter, also getter-only ones whose value the Computed section never shows (getter-only rows show their name only, spec "Computed setter rows show and edit their value"), and skips every accessor with `get.getObserver`, which on Aurelia 2 also hides a class-level `@observable`.
+- `getByName` ends in `container.get(key)`; `di.ts` already has `resolverInstance` (non-creating), used by `leaks.ts` and `di-snapshot.ts`.
+- `debug-values.ts` keeps the last 16 roots (`ROOTS_KEPT`) and has no drop-all; the devtools-closed handler in `install.ts` runs its steps without a guard.
+- `src/shared/shortcuts.ts` has `isTyping`, `inspector-view.ts` has `isEditable`; the Alt shortcuts in `devtools-shell.ts` and the Alt+E/O/S branch of `inspector-view.ts` do not use them.
+- `FRAMEWORK_URL` is `/\/(?:@aurelia|aurelia-[\w-]+|node_modules)\/|^chrome-extension:/`.
+
+### Item 1. `audit2-editing` (S) - audit 1, 10, 19, 20
+
+Blur without a change writes nothing; a pushed primitive also updates the row's type; an empty or invalid BigInt shows "Enter a whole number"; the expression result is cleared on component change and a late answer for an earlier component is dropped; the add-form anchor compares paths with `samePath`. Risk: low (sidebar only).
+
+### Item 2. `audit2-hook-values` (M) - audit 2, 3, 8, 15
+
+One copy budget of 2000 objects per `sanitizeForTransport` call (marker `[Too large]`); symbols and BigInts as text, Maps and Sets as capped entries; the stream flush always drains and reschedules; a store attach that throws leaves no half-attached store; `isBindingLike` needs a real binding shape; v2 template hints read `controller.bindings`. Risk: medium (hook code inside app `publish()`); recording cost must not rise.
+
+### Item 3. `audit2-hook-inspect` (M) - audit 4, 5, 11, 16, 17
+
+Computed reads a getter on selection only when Aurelia already runs it (Aurelia 1 `@computedFrom`, an accessor with an observer the framework created, an Aurelia 2 `@observable` accessor); other setter rows show `(…)` and read on click; getter-only rows are never read. The Aurelia 1-only `getObserver` skip brings back Aurelia 2 class-level `@observable`. DevTools close drops every debug-value root and runs each cleanup step on its own. `getByName` creates nothing. A stale `aui-N` id skips the DOM scan. Risk: medium (visible Computed change; guide, Antora and spec follow).
+
+### Item 4. `audit2-panel` (S) - audit 6, 9, 12, 18
+
+Alt shortcuts do nothing while typing; every snapshot still measuring gets the memory answer and Clear is disabled while taking; a superseded `selectComponentByKey` answer is dropped; a plugin action error goes when the plugin result changes to another id. Risk: low.
+
+### Item 5. `audit2-source-maps` (S) - audit 7, 13, 14
+
+Non-string map sources are skipped and a raw `%` decodes to itself; framework frames need a package path (`aurelia-*/dist|src/`, `@aurelia/`, `node_modules`); a 2- or 3-field mapping segment is column-only. Risk: low (shared parsing, both versions).
+
+Order: 1, 2, 3, 4, 5.
+
+Rules as in rounds 15-38: one OpenSpec change per item, each validated `--strict`; TDD, a failing test before each behaviour fix (unit where possible, e2e where it needs DevTools; re-grep each line reference first); targeted `bun test` files and `bun run lint` at zero warnings; headless e2e only, never `HEADED`, never ports 4180/4181; rebuild a changed fixture before e2e; the pre-hook at most 3840 bytes (3753 today) and unchanged by this round; `hook.js` under its bar (234,536 bytes in round 38); no new dependency or permission; `manifest.json` and `package.json` unchanged; no lockfile with `private-registry.example`; never a git worktree; commit each finished task; Senior Engineer code-quality review after each item; `bun run build` at the end.
+
+### Round 39 QA note
+
+On the round 39 commit, compared with the round 38 status line:
+- `bun test` (all files, once), `bun run lint`, `bun run build`, `openspec validate --all --strict`.
+- The full Playwright suite once with no rerun. Watch: the Break and resume notice, `broken-widget` and Aurelia 1 missing-row, navigation-recovery "Select parent", the leak specs, `saved-profile-devtools`.
+- Aurelia 1 specs three times with a file list at least as wide as round 38's.
+- `HOOK_MEASURE=1` at least 10 runs across both fixtures as an A/B against the round 38 build `f2d320f2`: the copy budget and the lazy Computed must not raise recording cost in the five modes, install time or page heap after install.
+- `EDGE=1`.
+- Soak `SOAK_MINUTES=10` in the background on both fixtures, finished before QA returns; page heap against round 38, panel heap against rounds 26-38.
+- Pre-hook at most 3840 bytes; `hook.js` under the bar; `dist/manifest.json` has no `web_accessible_resources`; no lockfile with `private-registry.example`.
+- Docs screenshots: the Computed section image changes only where `(…)` rows show.
+- Clean up `C:/tmp/qa39-*` (any `node_modules` junction removed with `rmdir` first, never its contents).
+
+A number worse than run noise is a defect for a round 40 leftovers slot.
+
+### Not picked in round 39
+
+Each open row gets "Round 39: not picked, <reason>" in `backlog.md`; none is closed.
+- First-audit 17, 19, 20: stay in the backlog (user).
+- Auto-open DevTools on toolbar icon click: not possible with Chrome APIs; backlog only.
+- #77 rest: the merged tree is not approved to build; same-URL and blank frames are not implementable within the constraints.
+- #84: not approved to build; stays open until the user says close.
+- #85 rest: plugin value editing and plugin Timeline layers are not approved to build; the npm helper stays out under "local only".
+- #101: blocked on Waiting 1 (the JetBrains check with the setting off).
+- Narrower `host_permissions`: not approved to build.
+- The Aurelia 1 leak-check flake under parallel load: not implementable without `chrome.debugger`.
+- The `broken-widget` and Aurelia 1 missing-row watch: did not show in round 38; stays a watch.
+- #151: measured below the bar; closing waits on the user.
+- The round 28 tab-switch row: not automatable headless; a manual check for the user.
+- The Data flow own-property row: the user picked the audit fixes only.
+- Waiting 1 (JetBrains check, setting off), 6 (screen-reader pass, blocked), 7 (Chrome 158 in Playwright), 8, 9, 10.
+- Copy as Markdown: deferred long-term, never planned.
