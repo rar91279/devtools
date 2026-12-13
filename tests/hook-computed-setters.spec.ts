@@ -52,16 +52,19 @@ describe('computed setter rows', () => {
     jest.useRealTimers();
   });
 
-  it('gives a setter accessor a typed, editable row and a getter-only accessor none', () => {
-    v2Card(new Card());
+  it('gives an observed setter accessor a typed, editable row and a getter-only accessor none', () => {
+    const vm: any = new Card();
+    vm.$observers = { displayName: {} };
+    v2Card(vm);
     const row = computed('displayName').row;
     expect([row.name, row.type, row.value, row.canEdit]).toEqual(['displayName', 'string', 'Ann Lee', true]);
     expect(computed('initials').row).toBeUndefined();
   });
 
   it('makes a setter row holding an object not editable', () => {
-    v2Card(new Card());
-    const row = computed('home').row;
+    const el = v2Card(new Card());
+    const id = hooks.getCustomElementInfo(el, false).customElementInfo.instanceId;
+    const row = hooks.readComputed(id, 'home').row;
     expect([row.type, row.canEdit, row.canExpand]).toEqual(['object', false, true]);
   });
 
@@ -82,7 +85,7 @@ describe('computed setter rows', () => {
     const id = hooks.getCustomElementInfo(el, false).customElementInfo.instanceId;
     expect(hooks.setPropertyPath(id, ['displayName'], 'Ada')).toEqual({ ok: true });
     expect(vm.name).toBe('Ada');
-    expect(computed('displayName').row.value).toBe('Ada');
+    expect(hooks.readComputed(id, 'displayName').row.value).toBe('Ada');
   });
 
   it('returns the message of a throwing setter and keeps the value', () => {
@@ -90,7 +93,7 @@ describe('computed setter rows', () => {
     const el = v2Card(vm);
     const id = hooks.getCustomElementInfo(el, false).customElementInfo.instanceId;
     expect(hooks.setPropertyPath(id, ['displayName'], 'boom')).toEqual({ error: 'read only now' });
-    expect(computed('displayName').row.value).toBe('Ann Lee');
+    expect(hooks.readComputed(id, 'displayName').row.value).toBe('Ann Lee');
   });
 
 it('lists no aurelia 1 bindable accessor, marked by get.getObserver or named in behavior.properties', () => {
@@ -110,6 +113,68 @@ it('lists no aurelia 1 bindable accessor, marked by get.getObserver or named in 
     expect(hooks.getComputedProperties('user-card').map((row: any) => row.name)).toEqual(['displayName', 'initials']);
   });
 
+  it('lists an aurelia 2 class-level observable with its value', () => {
+    class V2Card extends Card {}
+    const get = Object.assign(function (this: any) { return this._status ?? 'active'; }, { getObserver: () => null });
+    Object.defineProperty(V2Card.prototype, 'status', { get, set(this: any, v: string) { this._status = v; }, configurable: true });
+    v2Card(new V2Card());
+    expect(computed('status').row.value).toBe('active');
+  });
+
+  it('runs no getter-only and no unobserved getter on a section read', () => {
+    let reads = 0;
+    class Lazy {
+      get report() { reads++; return 1; }
+      get draft() { reads++; return 'x'; }
+      set draft(_v: string) {}
+    }
+    v2Card(new Lazy());
+    const rows = hooks.getComputedProperties('user-card');
+    expect(reads).toBe(0);
+    expect(rows.map((row: any) => [row.name, !!row.row, !!row.pending])).toEqual([['report', false, false], ['draft', false, true]]);
+  });
+
+  it('reads an observed accessor once on a section read', () => {
+    let reads = 0;
+    class Observed {
+      get displayName() { reads++; return 'Ann'; }
+      set displayName(_v: string) {}
+    }
+    const vm: any = new Observed();
+    vm.$observers = { displayName: {} };
+    v2Card(vm);
+    expect(computed('displayName').row.value).toBe('Ann');
+    expect(reads).toBe(1);
+  });
+
+  it('reads an aurelia 1 computedFrom getter and an aurelia 1 observed accessor', () => {
+    class V1 {
+      first = 'Ann';
+      get plain() { return 'p'; }
+      set plain(_v: string) {}
+    }
+    const get = Object.assign(function (this: any) { return this.first + ' Lee'; }, { dependencies: ['first'] });
+    Object.defineProperty(V1.prototype, 'fullName', { get, set() {}, configurable: true });
+    const vm: any = new V1();
+    v1Card(vm);
+    expect(computed('fullName').row.value).toBe('Ann Lee');
+    expect(computed('plain').pending).toBe(true);
+    vm.__observers__ = { plain: {} };
+    expect(computed('plain').row.value).toBe('p');
+  });
+
+  it('reads one getter on request as a typed row', () => {
+    let reads = 0;
+    class Lazy {
+      get draft() { reads++; return 'x'; }
+      set draft(_v: string) {}
+    }
+    const el = v2Card(new Lazy());
+    const id = hooks.getCustomElementInfo(el, false).customElementInfo.instanceId;
+    const entry = hooks.readComputed(id, 'draft');
+    expect([entry.name, entry.type, entry.pending, entry.row.value, entry.row.canEdit, reads]).toEqual(['draft', 'string', undefined, 'x', true, 1]);
+    expect(hooks.readComputed(id, 'missing')).toBeNull();
+  });
 
   it('keeps the debug lookup bounded over repeated reads', () => {
     const lookup: Record<number, unknown> = {};

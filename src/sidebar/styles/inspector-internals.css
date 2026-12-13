@@ -53,6 +53,20 @@
   padding-right: 0;
 }
 
+.computed-read {
+  padding: 0 var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--text-faint);
+  font: inherit;
+  cursor: pointer;
+}
+
+.computed-read:hover {
+  border-color: var(--divider);
+}
+
 .computed-kind {
   color: var(--text-faint);
   font-size: var(--size-small);

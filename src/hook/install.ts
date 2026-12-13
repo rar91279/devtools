@@ -143,7 +143,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     setTimeout: (fn: () => void, ms: number) => window.setTimeout(fn, ms),
     clearTimeout: (handle: number) => window.clearTimeout(handle),
   };
-  const { readRoot, expandId, changedCollections, dropDeadRoots, setValueOnDebugInfo, convertObjectToDebugInfo, getNextDebugId, formatPreview } = createDebugValues({ debugValueLookup, denyListProps });
+  const { readRoot, readInRoot, expandId, changedCollections, dropDeadRoots, setValueOnDebugInfo, convertObjectToDebugInfo, getNextDebugId, formatPreview } = createDebugValues({ debugValueLookup, denyListProps });
   // Reading a removed controller through its WeakRef would keep it alive for the garbage collection that follows, so the check's own ids are used
   // shortcut: a removed component that is shown again (cached view) loses its stored values and live watch until it is read again; fine for one check
   const dropRemovedValues = () => {
@@ -540,7 +540,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     sanitize: (value) => sanitizeForTransport(value),
   };
   const { extractDependencies, extractEnhancedDISnapshot } = createDISnapshots({ detectControllerVersion, getInstanceId, overlay, services, errorMessage });
-  const { extractLifecycleHooks, extractComputedProperties, extractRouteInfo } = createComponentExtras({ detectControllerVersion, formatPreview, getInstanceId, pre, routerDeps, setValueOnDebugInfo });
+  const { extractLifecycleHooks, extractComputedProperties, readComputedProperty, extractRouteInfo } = createComponentExtras({ detectControllerVersion, formatPreview, getInstanceId, pre, routerDeps, setValueOnDebugInfo });
   const hooks = {
     getApps: () => getApps(window, pre),
     setStreaming: (on: boolean) => {
@@ -1016,6 +1016,15 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       const rows = readRoot(`${id}#computed`, () => extractComputedProperties(controller));
       propertyWatch.annotate(id, controller, rows);
       return rows;
+    },
+
+    readComputed: (componentKey: string, name: string) => {
+      const controller = findControllerByKey(componentKey);
+      if (!controller) return null;
+      const id = getInstanceId(controller);
+      const entry = readInRoot(`${id}#computed`, () => readComputedProperty(controller, String(name)));
+      if (entry) propertyWatch.annotate(id, controller, [entry]);
+      return entry;
     },
 
     getDependencies: (componentKey) => {

@@ -666,9 +666,26 @@ export class InspectorView {
     const instanceId = this.component?.instanceId;
     if (!instanceId) return { error: 'Component is detached' };
     const result = await this.debugHost.setPropertyById(instanceId, name, value);
-    if (!isHookCallError(result)) await this.reload('computed');
+    if (isHookCallError(result) || !(await this.reload('computed'))) return result;
+    const written = this.computedProperties.find((row) => row.name === name);
+    if (written?.pending) await this.readComputed(written);
     return result;
   };
+
+  /** Runs one getter the page has not run for the section, and swaps its row for the value row */
+  async readComputed(computed: ComputedPropertyInfo): Promise<void> {
+    const instanceId = this.component?.instanceId;
+    if (!instanceId || computed.reading) return;
+    computed.reading = true;
+    const result = await withinTimeout(this.debugHost.readComputed(instanceId, computed.name));
+    computed.reading = false;
+    if (instanceId !== this.component?.instanceId) return;
+    if (!result || isHookCallError(result)) {
+      this.memberErrors = { computed: `Could not read ${computed.name}${isHookCallError(result) ? `: ${result.error}` : ''}` };
+      return;
+    }
+    this.computedProperties = this.computedProperties.map((row) => (row === computed ? result : row));
+  }
 
   private apply(section: LoadedSection, result: unknown): void {
     const error = isHookCallError(result) ? result.error : null;

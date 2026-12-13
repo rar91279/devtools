@@ -1,8 +1,9 @@
-import type { LifecycleHookInfo } from '../shared/types';
+import type { ComputedPropertyInfo, LifecycleHookInfo } from '../shared/types';
 import { getAppRecords } from './apps';
 import { resolverMap } from './di';
 import { V1_LIFECYCLE_HOOKS, V2_LIFECYCLE_HOOKS } from './lifecycle';
 import * as router from './router';
+import { observersOn } from './v1';
 import { ROUTER_HOOKS, V1_ROUTER_HOOKS } from './vm-hooks';
 
 interface ComponentExtrasDeps {
@@ -67,43 +68,60 @@ export function createComponentExtras({ detectControllerVersion, formatPreview, 
     }
   }
 
-  function extractComputedProperties(controller) {
+  const viewModelOf = (controller) => controller.viewModel || controller.bindingContext || controller;
+
+  /** Class accessors that are not bindables, nearest class first; on Aurelia 1 an accessor with get.getObserver is a bindable or @observable field */
+  function computedAccessors(controller, viewModel) {
+    const accessors: Array<[string, PropertyDescriptor]> = [];
+    const bindables = new Set([...Object.keys(controller.definition?.bindables ?? {}), ...(controller.behavior?.properties ?? []).map((p) => p.name)]);
+    for (let proto = Object.getPrototypeOf(viewModel); proto && proto !== Object.prototype; proto = Object.getPrototypeOf(proto)) {
+      for (const [name, desc] of Object.entries(Object.getOwnPropertyDescriptors(proto))) {
+        if (name === 'constructor' || name.startsWith('_') || name.startsWith('$')) continue;
+        if (typeof desc.get !== 'function' || bindables.has(name)) continue;
+        if (controller.behavior && typeof (desc.get as { getObserver?: unknown }).getObserver === 'function') continue;
+        accessors.push([name, desc]);
+      }
+    }
+    return accessors;
+  }
+
+  function readAccessor(viewModel, name: string, desc: PropertyDescriptor): ComputedPropertyInfo {
+    let value, type = 'unknown', row;
+    try {
+      value = viewModel[name];
+      type = value === null ? 'null' : value === undefined ? 'undefined' : Array.isArray(value) ? 'array' : typeof value;
+      if (desc.set) row = setValueOnDebugInfo({ name }, value, viewModel);
+      value = formatPreview(value);
+    } catch {
+      value = '[Error]';
+      type = 'error';
+    }
+    return { name, value, type, hasGetter: true, hasSetter: !!desc.set, ...(row && { row }) };
+  }
+
+  /** Runs a getter only when Aurelia already runs it: @computedFrom, an observed accessor or an @observable; other setter rows wait for a click */
+  function extractComputedProperties(controller): ComputedPropertyInfo[] {
     if (!controller) return [];
 
     try {
-      const viewModel = controller.viewModel || controller.bindingContext || controller;
+      const viewModel = viewModelOf(controller);
       if (!viewModel) return [];
-
-      const computed = [];
-      const bindables = new Set([...Object.keys(controller.definition?.bindables ?? {}), ...(controller.behavior?.properties ?? []).map((p) => p.name)]);
-      let proto = Object.getPrototypeOf(viewModel);
-
-      while (proto && proto !== Object.prototype) {
-        const descriptors = Object.getOwnPropertyDescriptors(proto);
-        for (const [name, desc] of Object.entries(descriptors)) {
-          if (name === 'constructor' || name.startsWith('_') || name.startsWith('$')) continue;
-          if (typeof desc.get !== 'function' || bindables.has(name) || typeof (desc.get as { getObserver?: unknown }).getObserver === 'function') continue;
-
-          let value, type = 'unknown', row;
-          try {
-            value = viewModel[name];
-            type = value === null ? 'null' : value === undefined ? 'undefined' : Array.isArray(value) ? 'array' : typeof value;
-            if (desc.set) row = setValueOnDebugInfo({ name }, value, viewModel);
-            value = formatPreview(value);
-          } catch {
-            value = '[Error]';
-            type = 'error';
-          }
-
-          computed.push({ name, value, type, hasGetter: true, hasSetter: !!desc.set, ...(row && { row }) });
-        }
-        proto = Object.getPrototypeOf(proto);
-      }
-
-      return computed;
+      const observers = observersOn(controller, viewModel);
+      return computedAccessors(controller, viewModel).map(([name, desc]) => {
+        if (!desc.set) return { name, hasGetter: true, hasSetter: false };
+        const get = desc.get as { dependencies?: unknown; getObserver?: unknown };
+        const eager = !!get.dependencies || typeof get.getObserver === 'function' || !!observers?.[name];
+        return eager ? readAccessor(viewModel, name, desc) : { name, hasGetter: true, hasSetter: true, pending: true };
+      });
     } catch {
       return [];
     }
+  }
+
+  function readComputedProperty(controller, name: string) {
+    const viewModel = controller && viewModelOf(controller);
+    const desc = viewModel && computedAccessors(controller, viewModel).find(([accessor]) => accessor === name)?.[1];
+    return desc ? readAccessor(viewModel, name, desc) : null;
   }
 
   function extractRouteInfo(controller) {
@@ -159,5 +177,5 @@ export function createComponentExtras({ detectControllerVersion, formatPreview, 
     }
   }
 
-  return { extractLifecycleHooks, extractComputedProperties, extractRouteInfo };
+  return { extractLifecycleHooks, extractComputedProperties, readComputedProperty, extractRouteInfo };
 }

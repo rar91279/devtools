@@ -460,6 +460,10 @@ test.describe('Components inspector in real DevTools', () => {
       await panel.eval(openInternals(INSPECTOR));
       await panel.eval(`(() => { const h = document.querySelector(${js(`${INSPECTOR} [data-section="computed"]`)}); if (h.getAttribute('aria-expanded') !== 'true') h.click(); return true; })()`);
 
+      const read = (name: string) => `document.querySelector(${js(`${INSPECTOR} .computed-row button[aria-label="Read ${name}"]`)})`;
+      await expect.poll(() => panel.eval<string>(`${read('displayName')}?.textContent.trim() ?? ''`)).toBe('(…)');
+      expect(await panel.eval<number>(`${rows('displayName')}.length`)).toBe(0);
+      await panel.eval(`(${read('displayName')}.click(), true)`);
       const value = () => panel.eval<string>(`${rows('displayName')}[0]?.querySelector('.property-value').textContent.trim()`);
       await expect.poll(value).toBe('"John Doe"');
       const initials = `[...document.querySelectorAll(${js(`${INSPECTOR} .computed-row`)})].find((r) => r.textContent.includes('initials'))`;
@@ -481,6 +485,9 @@ test.describe('Components inspector in real DevTools', () => {
       await panel.eval(openInternals(INSPECTOR));
       await panel.eval(`(() => { const h = document.querySelector(${js(`${INSPECTOR} [data-section="computed"]`)}); if (h.getAttribute('aria-expanded') !== 'true') h.click(); return true; })()`);
 
+      const read = `document.querySelector(${js(`${INSPECTOR} .computed-row button[aria-label="Read contact"]`)})`;
+      await expect.poll(() => panel.eval<boolean>(`!!${read}`)).toBe(true);
+      await panel.eval(`(${read}.click(), true)`);
       await expand(panel, 'contact');
       await expect.poll(() => panel.eval<number>(`${rows('email')}.filter((r) => r.closest('.computed-row')).length`)).toBe(1);
       await app.waitForTimeout(3000);

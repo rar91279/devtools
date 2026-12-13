@@ -1203,6 +1203,10 @@ export class SidebarDebugHost {
     return this.evalHook<ComputedPropertyInfo[]>('getComputedProperties', componentKey).then(r => isHookCallError(r) ? r : r || []);
   }
 
+  readComputed(componentKey: string, name: string): Promise<ComputedPropertyInfo | HookCallError | null> {
+    return this.evalHook<ComputedPropertyInfo | null>('readComputed', componentKey, name);
+  }
+
   getDependencies(componentKey: string): Promise<DISnapshot | HookCallError | null> {
     return this.evalHook('getDependencies', componentKey);
   }

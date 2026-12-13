@@ -80,6 +80,11 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
     return inRoot(root, true, read);
   }
 
+  /** Adds rows to a root without replacing its earlier rows */
+  function readInRoot<T>(root: string, read: () => T): T {
+    return inRoot(root, false, read);
+  }
+
   /** Expands a stored value inside the root it was read in, so its children live as long as that root */
   function expandId(id: number) {
     const entry = debugValueLookup[id];
@@ -508,5 +513,5 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
     return props;
   }
 
-  return { readRoot, expandId, changedCollections, dropDeadRoots, setValueOnDebugInfo, convertObjectToDebugInfo, getDebugPropertyKeys, getNextDebugId, formatPreview };
+  return { readRoot, readInRoot, expandId, changedCollections, dropDeadRoots, setValueOnDebugInfo, convertObjectToDebugInfo, getDebugPropertyKeys, getNextDebugId, formatPreview };
 }

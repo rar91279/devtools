@@ -21,6 +21,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     getExpandedValue: mock().mockResolvedValue(null),
     getLifecycleHooks: mock().mockResolvedValue(null),
     getComputedProperties: mock().mockResolvedValue([]),
+    readComputed: mock().mockResolvedValue(null),
     getEnhancedDISnapshot: mock().mockResolvedValue(null),
     getRouteInfo: mock().mockResolvedValue(null),
     getSlotInfo: mock().mockResolvedValue(null),
@@ -2274,6 +2275,33 @@ describe('InspectorView watch and break (rendered)', () => {
       const row = computedRow(appHost, 'displayName');
       expect(row.querySelector('.property-error')!.textContent).toContain('read only now');
       expect(row.querySelector('.property-value')!.textContent).toContain('Ann Lee');
+      await tearDown();
+    });
+
+    it('reads a not-yet-read row once on Read draft and turns it into an editable value row', async () => {
+      const pending = { name: 'draft', hasGetter: true, hasSetter: true, pending: true, watchable: false, watch: null };
+      const { appHost, host, tearDown } = await render([pending]);
+      (host as any).readComputed.mockResolvedValue({ name: 'draft', value: 'x', type: 'string', hasGetter: true, hasSetter: true, row: { name: 'draft', value: 'x', type: 'string', canEdit: true, debugId: 8 } });
+      const read = appHost.querySelector<HTMLButtonElement>('button[aria-label="Read draft"]')!;
+      expect([read.textContent!.trim(), read.getAttribute('title')]).toEqual(['(…)', 'Read draft (runs its getter)']);
+      read.click();
+      await settle();
+      await settle();
+      expect((host as any).readComputed.mock.calls).toEqual([['aui-3', 'draft']]);
+      expect(appHost.querySelector('button[aria-label="Read draft"]')).toBeNull();
+      const value = computedRow(appHost, 'draft').querySelector('.property-row .property-value')!;
+      expect([value.textContent!.includes('x'), value.classList.contains('editable')]).toEqual([true, true]);
+      await tearDown();
+    });
+
+    it('reads a row read on request again after a write', async () => {
+      const pending = { name: 'displayName', hasGetter: true, hasSetter: true, pending: true, watchable: false, watch: null };
+      const { appHost, host, tearDown } = await render([setter('Ann Lee')]);
+      (host as any).getComputedProperties.mockResolvedValue([pending]);
+      (host as any).readComputed.mockResolvedValue(setter('ADA'));
+      await edit(appHost, 'Ada');
+      expect((host as any).readComputed.mock.calls).toEqual([['aui-3', 'displayName']]);
+      expect(computedRow(appHost, 'displayName').querySelector('.property-value')!.textContent).toContain('ADA');
       await tearDown();
     });
 

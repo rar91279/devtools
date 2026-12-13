@@ -130,12 +130,16 @@ export interface LifecycleHooksSnapshot {
 
 export interface ComputedPropertyInfo {
   name: string;
-  value: unknown;
-  type: string;
+  /** Absent on rows whose getter did not run */
+  value?: unknown;
+  type?: string;
   hasGetter: boolean;
   hasSetter: boolean;
   /** Set on an accessor with a setter: its value as an editable property row */
   row?: Property;
+  /** A setter accessor Aurelia does not run on its own: its getter runs only on request */
+  pending?: boolean;
+  reading?: boolean;
   watchable?: boolean;
   watchReason?: string;
   watch?: PropertyWatchState | null;
