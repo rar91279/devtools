@@ -810,7 +810,7 @@ describe('PanelApp saved profile without an app', () => {
     vm.activeTab = 'profiler';
     await settle();
     const profiler = vm.profilerTab;
-    const panelIds = () => [...appHost.querySelectorAll('[role="tabpanel"]')].map((panel) => panel.id);
+    const panelIds = () => [...appHost.querySelectorAll('.panel-tabs > [role="tabpanel"]')].map((panel) => panel.id);
     expect(panelIds()).toEqual(PANEL_TABS.map((tab) => `panel-${tab.id}`));
 
     host.getDetectionState.mockResolvedValue(checking);
