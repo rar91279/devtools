@@ -169,7 +169,8 @@ test.describe('Watch and Break in real DevTools (production build)', () => {
     devtools.close();
     (await showPanel(port, 'Aurelia', '/panel.html')).close();
     await expect.poll(shown, { timeout: 3000 }).toBe('1');
-    expect(await panel.eval<number>(`document.querySelectorAll('.notice-error').length`)).toBe(0);
+    // the notice texts, so a failure names the tab and the message
+    expect(await panel.eval<string[]>(`[...document.querySelectorAll('.notice-error')].map((n) => (n.closest('[role=tabpanel]')?.id ?? '') + ': ' + n.textContent.trim())`)).toEqual([]);
   });
 
   test('an inspector edit with Break on logs the change and never pauses', async () => {
