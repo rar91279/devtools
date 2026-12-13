@@ -22,7 +22,7 @@ The log keeps the last 500 messages.
 * The *Filter* field matches channel names and payload previews (`.*` for a regular expression, as in the xref:timeline.adoc[Timeline]; Subscribers shares it).
 Aurelia's own `au:` (router) and `i18n:` messages are hidden until you check *Include Aurelia's own messages*; the checkbox is shared with Subscribers and remembered.
 * A long log (more than 300 messages) puts only the rows in view on the page, so DevTools' own Find (kbd:[Ctrl+F]) finds only those; use the *Filter* field to find any message.
-* Selecting a message shows its payload (objects in the same property list as the Components tab) and *Received by*: each subscriber's name, where it subscribed (`file:line`) and whether it was a `subscribeOnce` or a bound function.
+* Selecting a message shows its payload (objects in the same property list as the Components tab) and *Received by*: each subscriber's name, where it subscribed (`file:line`) and whether it was a `subscribeOnce` or a bound function. A payload is a copy of at most 2000 objects; past that each object reads `[Too large]`, and symbols and BigInts read as text (`Symbol(id)`, `10n`).
 * *Log payload* (kbd:[Alt+L]) logs the payload to the console and *Copy JSON* copies it as JSON, with secret keys hidden (see xref:settings.adoc#hide[Hide values of keys matching]).
 The log holds object payloads weakly, so once the app drops a payload both say it is no longer in memory; the payload shown in the tab stays.
 * *Published from* (after Payload) lists the code that published the message: each frame has a Sources link and an *Editor* button.

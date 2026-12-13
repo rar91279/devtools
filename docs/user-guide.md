@@ -936,7 +936,7 @@ Each row's **Type** column uses the chip's name in the singular:
 - Select a row to see its **Event**, **Payload** and **Component** sections.
   The Event section starts with **Type** (the row's type word, such as
   Message) and, on Message rows, **Subscribers** with how many subscribers
-  received it.
+  received it. A payload is a copy of at most 2000 objects; past that each object reads `[Too large]`, and symbols and BigInts read as text (`Symbol(id)`, `10n`).
   The component link (or Alt+Enter on a row, or a double-click) selects the
   component in the Components tab. Hovering a row highlights its component.
 - A Message row's Event section has a **Show subscribers** link that opens

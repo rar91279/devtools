@@ -74,7 +74,7 @@ A token that is not a number, such as `>x`, is plain text.
 * The newest row is on top; older rows move down as new ones arrive.
 * A long list (more than 300 rows) puts only the rows in view on the page, so DevTools' own Find (Ctrl+F) finds only those; use *Filter* to find any row.
 * Select a row to see its *Event*, *Payload* and *Component* sections.
-The Event section starts with *Type* (the row's type word, such as Message) and, on Message rows, *Subscribers* with how many subscribers received it.
+The Event section starts with *Type* (the row's type word, such as Message) and, on Message rows, *Subscribers* with how many subscribers received it. A payload is a copy of at most 2000 objects; past that each object reads `[Too large]`, and symbols and BigInts read as text (`Symbol(id)`, `10n`).
 The component link (or kbd:[Alt+Enter] on a row, or a double-click) selects the component in the xref:components.adoc[Components tab].
 Hovering a row highlights its component.
 * A Message row's Event section has a *Show subscribers* link that opens the xref:messaging.adoc#subscribers[Messaging tab] filtered to that channel.
