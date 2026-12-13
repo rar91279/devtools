@@ -1,0 +1,32 @@
+# Tasks
+
+Every deletion records its grep proof (command and hits) in this file before the code goes. The `evalHook` move pins today's results with unit tests first. Developers run only the touched spec files and `bun run lint` (zero warnings); QA runs the full suite. No new dependency; no lockfile with `private-registry.example`; pre-hook at most 3840 bytes; `manifest.json` unchanged by this change. Never a git worktree. Build after `audit-trust-boundaries`. Commit each finished group.
+
+## 1. Unused types and finders (audit 12)
+
+- [ ] 1.1 Grep proof for `AureliaHooks`, `IMessages`, `DefaultPayload`, `AureliaComponentSnapshot`, `ComponentTreeChangeRecord`, `PluginsChangedPayload`, `ErrorLog`, `UpdateHighlighter` and each exported finder in `src/contentscript/contentscript.ts` over `src`, `tests`, `e2e`, `docs`.
+- [ ] 1.2 Delete them and the tests that cover only the finders; `docs/team/architecture.md` if it names `AureliaHooks`.
+- [ ] 1.3 Re-scan `src/shared/types.ts` exports for names that became unused; delete with proof. `bun run lint` clean.
+
+## 2. Shared workspace-root and open-resource (audit 13)
+
+- [ ] 2.1 Grep proof for `pageScripts`, `detectWorkspaceRoot`, `openResource` and the workspace-root cache in both files.
+- [ ] 2.2 If the guard is untested, a failing unit test for the shared module first; then move the sidebar's version to `src/shared/open-resource.ts` (D2); both callers import it; their specs pass.
+
+## 3. evalHook (audit 14)
+
+- [ ] 3.1 Unit tests pinning `evaluateExpression` (hook missing, throw, success) and `getExpandedValue` (missing, value) results.
+- [ ] 3.2 Rewrite both through `evalHook` (D3); 3.1 passes.
+
+## 4. Dead CSS, tslib, src/images (audit 15)
+
+- [ ] 4.1 Grep proof for each CSS class in `src` and `tests`; delete the unused rules.
+- [ ] 4.2 Failing unit test "Package check"; `bun remove tslib`, drop `importHelpers`; test passes; `bun.lock` has no `private-registry.example`.
+- [ ] 4.3 Proof `src/images/` equals `images/` (byte compare) and nothing references `src/images`; delete it.
+- [ ] 4.4 `bun run build`; compare `dist/build` sizes with before in Results.
+
+## 5. Close
+
+- [ ] 5.1 `openspec validate audit-lean-cleanup --strict` and `openspec validate --all --strict`.
+- [ ] 5.2 Senior Engineer code-quality review; fix should-fix findings.
+- [ ] 5.3 `bun run build`.
