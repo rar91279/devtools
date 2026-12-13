@@ -32,5 +32,5 @@ TDD: the failing unit test first in each group. Developers run only the touched 
 
 - [x] 6.1 Targeted e2e on both fixtures: the property-watch, picker and Profiler specs.
 - [x] 6.2 `openspec validate audit-hook-cleanup --strict` and `openspec validate --all --strict`.
-- [ ] 6.3 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 6.3 Senior Engineer code-quality review; fix should-fix findings. Approve, 3 findings, none actionable; no fix commit.
 - [x] 6.4 `bun run build`; record `hook.js` and `prehook.js` sizes.
