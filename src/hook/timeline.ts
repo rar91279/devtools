@@ -337,11 +337,14 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   const eventWrapper = (owner: (binding: object) => Controller | undefined) => (orig: (...args: any[]) => any) =>
     function (this: any, event: any) {
       if (!gate.events && !profiler?.on) return orig.apply(this, arguments as any);
-      if (profiler?.on) profiler.event(eventType(this, event), handlerOf(this) ?? '?');
-      // Pushed before the handler runs, so rows it causes (a publish) come after it
-      const row = rec.events ? recordEvent(this, event, owner(this)) : undefined;
+      let row: TimelineRow | undefined;
       const tracking = track.on;
       const start = tracking ? track.now() : 0;
+      try {
+        if (profiler?.on) profiler.event(eventType(this, event), handlerOf(this) ?? '?');
+        // Pushed before the handler runs, so rows it causes (a publish) come after it
+        if (rec.events) row = recordEvent(this, event, owner(this));
+      } catch {}
       try {
         return orig.apply(this, arguments as any);
       } catch (error) {
@@ -349,8 +352,10 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         throw error;
       } finally {
         // The stream posts rows in a later task, so this still goes out with the row
-        if (row) row.duration = deps.now() - row.t;
-        if (tracking) spanEvent(this, event, start, owner);
+        try {
+          if (row) row.duration = deps.now() - row.t;
+          if (tracking) spanEvent(this, event, start, owner);
+        } catch {}
       }
     };
 

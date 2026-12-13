@@ -361,6 +361,14 @@ describe('timeline recorder: events rows', () => {
     expect(s.rows()[0].detail).not.toHaveProperty('error');
     expect(s.ListenerBinding.prototype).not.toHaveProperty('callSource');
   });
+  it('runs the handler once and returns its result when the target value getter throws', () => {
+    const s = setup();
+    s.record(['events']);
+    s.track.on = true;
+    const target = { get value(): string { throw new Error('getter failed'); } };
+    expect(s.binding.handleEvent(click(target))).toBe('handled');
+    expect(s.binding.calls).toHaveLength(1);
+  });
 });
 
 describe('timeline recorder: page load', () => {
