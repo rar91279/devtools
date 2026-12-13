@@ -323,7 +323,7 @@ function createElementsSidebar() {
 // Update detection state when version is detected
 function updateDetectionState(version) {
   chrome.devtools.inspectedWindow.eval(`
-    globalThis.__AURELIA_DEVTOOLS_DETECTED_VERSION__ = ${version};
+    globalThis.__AURELIA_DEVTOOLS_DETECTED_VERSION__ = ${version === 1 || version === 2 ? version : 'null'};
     globalThis.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'detected';
   `);
 }
@@ -331,7 +331,7 @@ function updateDetectionState(version) {
 // Listen for Aurelia detection messages
 chrome.runtime.onMessage.addListener((req, sender) => {
   // Iframes report their own apps; the panel finds those through its Frame select
-  if (sender.tab && sender.frameId === 0 && req.aureliaDetected && req.version) {
+  if (sender.tab?.id === chrome.devtools.inspectedWindow.tabId && sender.frameId === 0 && req.aureliaDetected && req.version) {
     chrome.devtools.inspectedWindow.eval(optOutCheckExpression, (disabled, isException) => {
       if (isException || disabled) return;
       updateDetectionState(req.version);

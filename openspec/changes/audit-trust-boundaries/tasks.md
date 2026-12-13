@@ -4,8 +4,8 @@ TDD: the failing unit test first for each behaviour fix; each deletion records a
 
 ## 1. Detection from the inspected tab (audits 3, 16)
 
-- [ ] 1.1 Failing unit tests: a message from another tab id runs no eval; a version `'2;alert(1)'` evals `null`.
-- [ ] 1.2 D1 and D2 in `src/devtools/devtools.ts`; 1.1 passes.
+- [x] 1.1 Failing unit tests: a message from another tab id runs no eval; a version `'2;alert(1)'` evals `null`.
+- [x] 1.2 D1 and D2 in `src/devtools/devtools.ts`; 1.1 passes.
 
 ## 2. Legacy relay (audit 4)
 

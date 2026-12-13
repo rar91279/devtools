@@ -555,6 +555,27 @@ describe('devtools page: frames', () => {
     (chrome.runtime.onMessage as any).fire({ aureliaDetected: true, version: 2 }, { tab: { id: 7 }, frameId: 0 });
     expect(calls.length).toBeGreaterThan(0);
   });
+
+  it('ignores detections from another tab', async () => {
+    const { chrome } = installChrome();
+    const { calls } = withFrames(chrome);
+    await importFresh('@/devtools/devtools');
+    calls.length = 0;
+    (chrome.runtime.onMessage as any).fire({ aureliaDetected: true, version: 2 }, { tab: { id: 8 }, frameId: 0 });
+    expect(calls).toEqual([]);
+  });
+
+  it('splices only 1 or 2 as the detected version, never page text', async () => {
+    const { chrome } = installChrome();
+    const { calls } = withFrames(chrome);
+    await importFresh('@/devtools/devtools');
+    calls.length = 0;
+    (chrome.runtime.onMessage as any).fire({ aureliaDetected: true, version: '2;alert(1)' }, { tab: { id: 7 }, frameId: 0 });
+    const marks = calls.map(([expression]) => expression).filter((expression) => expression.includes("__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'detected'"));
+    expect(marks.length).toBe(1);
+    expect(marks[0]).toContain('__AURELIA_DEVTOOLS_DETECTED_VERSION__ = null;');
+    expect(marks[0]).not.toContain('alert');
+  });
 });
 
 describe('devtools page: DevTools link handler', () => {
