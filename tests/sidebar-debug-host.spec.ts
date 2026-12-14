@@ -2321,6 +2321,17 @@ describe('SidebarDebugHost', () => {
       delete chromeMock().devtools.inspectedWindow.getResources;
     });
 
+    it('drops a frame DevTools could no longer find from the list, as gone, until a probe finds it again', async () => {
+      probes[CROSS] = { href: CROSS, apps: 1, version: 2 };
+      await host.getComponentTreeV2({ cached: false }, CROSS);
+      probes[CROSS] = new Error('gone');
+      frameEval((expression, frame) => (expression.includes('__au_frame_probe__') ? probes[frame] : frame === CROSS ? new Error('gone') : null));
+      await host.getComponentTreeV2({ cached: false }, CROSS);
+      expect((await host.listFrames()).map((frame: { url: string | null }) => frame.url)).toEqual([null, IFRAME]);
+      probes[CROSS] = { href: CROSS, apps: 1, version: 2 };
+      expect((await host.listFrames()).map((frame: { url: string | null }) => frame.url)).toEqual([null, IFRAME, CROSS]);
+    });
+
     it('lists the top frame and probes every other document once', async () => {
       expect(await host.listFrames()).toEqual([
         { url: null, label: 'Top frame (no Aurelia)', title: TOP, apps: 0, version: null, inspectable: true },

@@ -68,6 +68,8 @@ export type ComponentsShell = DevtoolsShell & {
   /** The frame of the selected component, null for the top frame */
   selectedFrame?: string | null;
   followFrame?(frame: string | null): Promise<void>;
+  /** The Elements pane asked for the frames before the tree was read */
+  pendingFrameFocus?: boolean;
   refreshFrames?(): Promise<void>;
 };
 
@@ -438,11 +440,17 @@ export class ComponentsTab {
     this.busy = false;
     if (hosts) this.frameOwners = Object.fromEntries(hosts.map(({ src, ownerId }) => [src, ownerId]));
     this.frameTrees.clear();
-    expanded.forEach((url, i) => {
+    // null: the hook is not installed there yet, so the row stays to be read on its next tree change
+    const failed = expanded.filter((url, i) => {
       const tree = trees[i];
       if (tree && !isHookCallError(tree)) this.frameTrees.set(url, inFrame(tree.apps, url));
-      else void this.shell?.refreshFrames?.();
+      return isHookCallError(tree);
     });
+    // A frame that no longer answers is gone or moved: stop reading it and list the frames again
+    if (failed.length) {
+      failed.forEach((url) => this.expandedFrames.delete(url));
+      void this.debugHost.readFrames([...this.expandedFrames]).then(() => this.shell?.refreshFrames?.());
+    }
     // The top frame of an iframe page may have no app, or no hook at all
     const result = listed.length && (!read || isHookCallError(read)) ? { version: listed[0].version ?? 2, apps: [], generatedAt: 0 } : read;
     const answered = !!result && !isHookCallError(result) && (result.apps.length > 0 || listed.length > 0);
@@ -466,6 +474,7 @@ export class ComponentsTab {
     this.applySnapshot({ ...result, apps: [...result.apps, ...[...this.frameTrees.values()].flat()] }, retried);
     void this.shell?.refreshConsoleSlots();
     if (!result.apps.length) this.expandFrames(listed.filter((frame) => frame.inspectable).map(({ url }) => url!));
+    if (this.shell?.pendingFrameFocus && this.focusFrameRow()) this.shell.pendingFrameFocus = false;
   }
 
   /** Frames listed as rows, in document order, at most MAX_FRAME_ROWS */
@@ -508,6 +517,8 @@ export class ComponentsTab {
   selectFirstTopComponent(): void {
     const first = this.topApps[0]?.componentId;
     this.selectedId = null;
+    // The gone frame's rows leave with it; that is announced instead of the new count
+    this.lastCount = null;
     if (first) this.selectComponent(first);
   }
 

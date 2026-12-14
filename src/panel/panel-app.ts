@@ -71,6 +71,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   /** The frame of the selected component, where every tab but Components reads; null for the top frame */
   selectedFrame: string | null = null;
   tabsShown = true;
+  pendingFrameFocus = false;
   /** A saved profile is shown while no app is detected: only the Profiler tab */
   fileOnly = false;
   openedProfile: OpenedProfile | null = null;
@@ -442,7 +443,11 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
 
   private async focusFrameRow(): Promise<void> {
     await this.refreshFrames();
+    if (!this.frames.some((frame) => frame.url !== null && (frame.apps > 0 || !frame.inspectable))) {
+      this.announcer.announce('This page has no other frames with an Aurelia app.');
+      return;
+    }
     this.activeTab = 'components';
-    if (!this.componentsTab?.focusFrameRow()) this.announcer.announce('This page has no other frames with an Aurelia app.');
+    if (!this.componentsTab?.focusFrameRow()) this.pendingFrameFocus = true;
   }
 }

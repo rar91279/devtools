@@ -279,6 +279,8 @@ export class SidebarDebugHost {
   /** Iframes the panel's tree reads besides its selected frame; the top frame is always read */
   private readFrameURLs: string[] = [];
   private highlightFrame: string | null | undefined = undefined;
+  /** Frames DevTools could no longer find (E_NOTFOUND); left out of the list while their document lingers in the resources */
+  private readonly goneFrames = new Set<string>();
   private surface: FrameSurface = 'sidebar';
   private timeOrigin: number | null = null;
 
@@ -461,7 +463,7 @@ export class SidebarDebugHost {
     const probed = await Promise.all(candidates.map(async (url) => ({ url, probe: await this.probeFrame(url) })));
     const frames: InspectedFrame[] = probed
       // A same-origin frame DevTools cannot find has moved on; the top frame already reported its current url
-      .filter(({ url, probe }) => (probe ? probe.apps > 0 : originOf(url) !== topOrigin))
+      .filter(({ url, probe }) => (probe ? probe.apps > 0 : originOf(url) !== topOrigin && !this.goneFrames.has(url)))
       .map(({ url, probe }) => ({
         url,
         // DevTools evaluates at the url the frame loaded; the label shows where its app is now
@@ -476,7 +478,7 @@ export class SidebarDebugHost {
   }
 
   private probeFrame(frameURL: string | null): Promise<FrameProbe | null> {
-    return new Promise((resolve) => this.evalAt<FrameProbe | null>(frameURL, FRAME_PROBE, (result, exception) => resolve(exception?.isError || exception?.isException ? null : result ?? null)));
+    return new Promise((resolve) => this.evalAt<FrameProbe | null>(frameURL, FRAME_PROBE, (result, exception) => resolve(exception?.isError || exception?.isException ? null : result ?? null), true));
   }
 
   /** Installs the hook in the frame through the DevTools page, then targets every eval of this surface there */
@@ -525,9 +527,16 @@ export class SidebarDebugHost {
     };
   }
 
-  private evalAt<T>(frameURL: string | null, expression: string, callback: EvalCallback<T>): void {
-    if (frameURL) chrome.devtools.inspectedWindow.eval<T>(expression, { frameURL }, callback);
-    else chrome.devtools.inspectedWindow.eval<T>(expression, callback);
+  /** A probe's failure only says the frame cannot be inspected; any other eval's E_NOTFOUND means the frame is gone */
+  private evalAt<T>(frameURL: string | null, expression: string, callback: EvalCallback<T>, probe = false): void {
+    if (!frameURL) return chrome.devtools.inspectedWindow.eval<T>(expression, callback);
+    chrome.devtools.inspectedWindow.eval<T>(expression, { frameURL }, (result, exception) => {
+      if (exception?.code === 'E_NOTFOUND') {
+        if (!probe) this.goneFrames.add(frameURL);
+      }
+      else if (!exception) this.goneFrames.delete(frameURL);
+      callback(result, exception);
+    });
   }
 
   private evalIn<T>(expression: string, callback: EvalCallback<T> = () => {}, frame = this.selectedFrame): void {
@@ -876,6 +885,7 @@ export class SidebarDebugHost {
     this.selectedFrameId = null;
     this.readFrameURLs = [];
     this.highlightFrame = undefined;
+    this.goneFrames.clear();
     this.consumer?.onInspectedPageNavigated?.();
     if (!this.picking) return;
     this.endPicking();

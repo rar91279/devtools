@@ -1358,6 +1358,9 @@ describe('PanelApp frames', () => {
     expect(app.activeTab).toBe('components');
     components.focusFrameRow.mockReturnValue(false);
     await frameRequest();
+    expect(app.pendingFrameFocus).toBe(true);
+    debugHost.listFrames.mockResolvedValue([{ ...TOP, label: 'Top frame', apps: 1 }]);
+    await frameRequest();
     expect(app.announcer.announce).toHaveBeenCalledWith('This page has no other frames with an Aurelia app.');
   });
 
