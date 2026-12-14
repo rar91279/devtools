@@ -33,4 +33,8 @@ D2. Delete the `bindings` row block from the Aurelia 2 branch of `extractControl
 
 ## Results
 
-(Filled in by the build.)
+- D2 in `ae72d143`: `tests/hook-bindings-row.spec.ts` (real Aurelia 2 fixture: no `bindings` row, `firstName` keeps its hint `firstName`; Aurelia 1 controller keeps the row) failed first, passes now; `hook-template-tags` and `hook-declared-in` pass.
+- D1 in `ba6ffd4e`: new unit test "records the console reference in the page for every choice" failed first, passes now; finding 12 test unchanged; `tests/sidebar-debug-host.spec.ts` 256/256.
+- E2E: `console-references-devtools` "panel selections fill $auN" 10/10 alone; whole spec 21/21 with `--repeat-each=3`; inspector, inspector-layout, inspector-links, hook-console-refs, hook-value-preview, components and panel-components pass. One run of "log actions" failed under a six-spec run and passed alone and in all repeats.
+- Docs screenshots: all round 38 images came back with only font anti-aliasing or VM-number noise and were reverted, except `force-branch.png`: the round 38 image already showed `bindings: Array(1)` on the promise template controller (9 instead of 10 Properties now), so it was refreshed in `6e681996` and the scenario was reworded.
+- Build: `dist/build/prehook.js` 3753 bytes, `dist/build/hook.js` 235871 bytes.

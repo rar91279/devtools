@@ -4,21 +4,21 @@ TDD: the failing test first in each group. Re-grep every line reference before e
 
 ## 1. No bindings row on Aurelia 2 (defect 2)
 
-- [ ] 1.1 Failing unit test: the info of an Aurelia 2 component whose controller has `bindings` has no `bindings` property row, and an interpolated property keeps its expression hint; an Aurelia 1 component keeps its `bindings` row (passes before and after).
-- [ ] 1.2 D2: remove the `bindings` row block from the Aurelia 2 branch of `src/hook/component-info.ts`; 1.1 passes; `tests/hook-template-tags.spec.ts` still passes.
-- [ ] 1.3 Docs screenshots (`e2e/docs/playwright.config.ts`): `components.png`, `components-dark.png`, `cached-*.png`, `force-branch.png`, `more-actions.png`, `elements-pane.png`, `sources-pane.png` match round 38; revert noise-only changes and note any real change in Results.
+- [x] 1.1 Failing unit test: the info of an Aurelia 2 component whose controller has `bindings` has no `bindings` property row, and an interpolated property keeps its expression hint; an Aurelia 1 component keeps its `bindings` row (passes before and after).
+- [x] 1.2 D2: remove the `bindings` row block from the Aurelia 2 branch of `src/hook/component-info.ts`; 1.1 passes; `tests/hook-template-tags.spec.ts` still passes.
+- [x] 1.3 Docs screenshots (`e2e/docs/playwright.config.ts`): `components.png`, `components-dark.png`, `cached-*.png`, `force-branch.png`, `more-actions.png`, `elements-pane.png`, `sources-pane.png` match round 38; revert noise-only changes and note any real change in Results.
 
 ## 2. Superseded selections fill a slot (defect 1)
 
-- [ ] 2.1 Failing unit test in `tests/sidebar-debug-host.spec.ts`: each `selectComponentByKey` eval calls `selectConsoleReference` in the page for the found component (run the expression against a stub hook); the finding 12 test "drops the answer of an earlier choice that arrives after a later one" still passes unchanged.
-- [ ] 2.2 D1: the selection eval records the console reference; 2.1 passes.
-- [ ] 2.3 `console-references-devtools` alone 10 of 10 (`--repeat-each=10` on the "panel selections fill $auN" test); Aurelia 1 tests of that spec once.
+- [x] 2.1 Failing unit test in `tests/sidebar-debug-host.spec.ts`: each `selectComponentByKey` eval calls `selectConsoleReference` in the page for the found component (run the expression against a stub hook); the finding 12 test "drops the answer of an earlier choice that arrives after a later one" still passes unchanged.
+- [x] 2.2 D1: the selection eval records the console reference; 2.1 passes.
+- [x] 2.3 `console-references-devtools` alone 10 of 10 (`--repeat-each=10` on the "panel selections fill $auN" test); Aurelia 1 tests of that spec once.
 
 ## 3. Close the change
 
-- [ ] 3.1 `openspec validate round-39-leftovers --strict` and `openspec validate --all --strict`.
+- [x] 3.1 `openspec validate round-39-leftovers --strict` and `openspec validate --all --strict`.
 - [ ] 3.2 Senior Engineer code-quality review; fix should-fix findings.
-- [ ] 3.3 `bun run build`; `dist/build/prehook.js` at most 3840 bytes; `dist/build/hook.js` under the bar.
+- [x] 3.3 `bun run build`; `dist/build/prehook.js` at most 3840 bytes; `dist/build/hook.js` under the bar.
 
 ## 4. Archive the round 39 changes
 

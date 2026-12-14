@@ -13,4 +13,4 @@ The Properties section of an Aurelia 2 component SHALL NOT show a synthetic `bin
 
 #### Scenario: Docs screenshots [e2e]
 - **WHEN** the docs screenshots are taken
-- **THEN** `components.png`, `components-dark.png`, `cached-*.png`, `force-branch.png`, `more-actions.png`, `elements-pane.png` and `sources-pane.png` are unchanged against round 38
+- **THEN** `components.png`, `components-dark.png`, `cached-*.png`, `more-actions.png`, `elements-pane.png` and `sources-pane.png` are unchanged against round 38, and `force-branch.png` differs only in that the promise has no `bindings` row
