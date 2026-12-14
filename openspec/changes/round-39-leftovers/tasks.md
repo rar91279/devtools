@@ -17,7 +17,7 @@ TDD: the failing test first in each group. Re-grep every line reference before e
 ## 3. Close the change
 
 - [x] 3.1 `openspec validate round-39-leftovers --strict` and `openspec validate --all --strict`.
-- [ ] 3.2 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 3.2 Senior Engineer code-quality review; fix should-fix findings. Review: approve, 2 findings, none actionable (round 40).
 - [x] 3.3 `bun run build`; `dist/build/prehook.js` at most 3840 bytes; `dist/build/hook.js` under the bar.
 
 ## 4. Archive the round 39 changes
