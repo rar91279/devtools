@@ -85,7 +85,7 @@ describe('nav-action', () => {
     expect(action).not.toHaveBeenCalled();
     (fixture.component as { disabled: boolean }).disabled = false;
     await tasksSettled();
-    expect(button().getAttribute('aria-disabled')).toBe('false');
+    expect(button().getAttribute('aria-disabled')).toBeNull();
     button().click();
     expect(action).toHaveBeenCalledTimes(1);
   });

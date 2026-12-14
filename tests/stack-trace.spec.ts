@@ -35,11 +35,11 @@ describe('stack-trace', () => {
   it('lists frames with a link per URL and leaves out extension frames', async () => {
     const { appHost, tearDown } = await render(STACK);
     expect(appHost.querySelector('ol')!.getAttribute('aria-label')).toBe('Stack trace');
-    expect(items(appHost)).toEqual(['Widget.binding widget.ts:12 Editor', 'Array.map']);
+    expect(items(appHost)).toEqual(['Widget.binding widget.ts:12', 'Array.map']);
     const [link, editor] = appHost.querySelectorAll('ol button');
     expect(link.getAttribute('aria-label')).toBe('Open widget.ts line 12 in Sources');
     expect(link.getAttribute('title')).toBe('Open in Sources');
-    expect(editor.textContent!.trim()).toBe('Editor');
+    expect([editor.className, editor.querySelector('.action-label')]).toEqual(['icon-btn nav-action nav-editor compact', null]);
     expect(editor.getAttribute('aria-label')).toBe('Open widget.ts line 12 in editor');
     expect(appHost.querySelectorAll('ol button')).toHaveLength(2);
     await tearDown();
@@ -85,7 +85,7 @@ describe('stack-trace', () => {
     const { appHost, component, tearDown } = await render(STACK);
     (component as unknown as { stack: string }).stack = 'Error\n    at g (http://x/b.js:4:1)';
     await tasksSettled();
-    expect(items(appHost)).toEqual(['g b.js:4 Editor']);
+    expect(items(appHost)).toEqual(['g b.js:4']);
     await tearDown();
   });
 });

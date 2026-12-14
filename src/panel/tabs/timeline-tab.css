@@ -292,9 +292,7 @@ timeline-tab {
   text-decoration: underline;
 }
 
-.stack-trace .stack-editor {
+.stack-trace .nav-action {
   height: 16px;
   margin-left: var(--space-2);
-  padding: 0 var(--space-2);
-  font-size: var(--size-small);
 }
