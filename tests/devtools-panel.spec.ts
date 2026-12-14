@@ -535,6 +535,28 @@ describe('devtools page: frames', () => {
     expect(inFrame(calls, null, /setStreaming\((true|false)\)/)).toEqual([]);
   });
 
+  it('streams in every frame the panel reads and turns a frame off when the panel stops reading it', async () => {
+    const { chrome, panel } = installChrome();
+    const { calls } = withFrames(chrome);
+    await importFresh('@/devtools/devtools');
+    panel.onShown.fire(window);
+    await tick();
+    calls.length = 0;
+
+    const read = (frameURL: string | null, reads: Array<string | null>) =>
+      new Promise((resolve) => (chrome.runtime.onMessage as any).fire({ type: 'au-devtools:frame', tabId: 7, frameURL, surface: 'panel', reads }, {}, resolve));
+    expect(await read(IFRAME, [null, OTHER])).toEqual({ installed: true });
+    expect(calls.some(([expression, at]) => expression === 'HOOK_SOURCE' && at === OTHER)).toBe(true);
+    expect(inFrame(calls, OTHER, /setStreaming\((true|false)\)/)).toEqual(['setStreaming(true)']);
+    expect(inFrame(calls, IFRAME, /setStreaming\((true|false)\)/)).toEqual(['setStreaming(true)']);
+    expect(inFrame(calls, null, /setStreaming\((true|false)\)/)).toEqual([]);
+    calls.length = 0;
+
+    await read(IFRAME, [null]);
+    expect(inFrame(calls, OTHER, /setStreaming\((true|false)\)/)).toEqual(['setStreaming(false)']);
+    expect(inFrame(calls, null, /setStreaming\((true|false)\)/)).toEqual([]);
+  });
+
   it('ignores a frame request for another tab', async () => {
     const { chrome } = installChrome();
     const { calls } = withFrames(chrome);

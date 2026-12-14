@@ -33,14 +33,16 @@ function readFlag(key: string): boolean {
   }
 }
 
-// null is the top frame; each surface inspects one frame, and the hook streams and follows the settings in the frames shown surfaces inspect
+// null is the top frame; each surface reads its frames (the panel: its selection's frame plus the frames its tree reads), and the hook streams and follows the settings in the frames shown surfaces read
 type Frame = string | null;
-const surfaceFrames: Record<FrameSurface, Frame> = { panel: null, sidebar: null, sources: null };
+// The top frame, the selection's frame and at most 8 frame rows
+const MAX_SURFACE_FRAMES = 10;
+const surfaceFrames: Record<FrameSurface, Frame[]> = { panel: [null], sidebar: [null], sources: [null] };
 
 function activeFrames(): Frame[] {
   const windows: Record<FrameSurface, Window | null> = { panel: panelWindow, sidebar: sidebarWindow, sources: sourcesWindow };
   const shown = (['panel', 'sidebar', 'sources'] as const).filter((surface) => windows[surface]);
-  return shown.length ? [...new Set(shown.map((surface) => surfaceFrames[surface]))] : [null];
+  return shown.length ? [...new Set(shown.flatMap((surface) => surfaceFrames[surface]))] : [null];
 }
 
 function evalIn<T>(frame: Frame, expression: string, callback: (result: T) => void = () => {}) {
@@ -185,13 +187,21 @@ chrome.runtime.onMessage.addListener((message: Partial<FrameSelectMessage>, _sen
   if (message?.type !== 'au-devtools:frame' || message.tabId !== chrome.devtools.inspectedWindow.tabId || !message.surface) return;
   const before = activeFrames();
   const frame = message.frameURL ?? null;
-  surfaceFrames[message.surface] = frame;
+  surfaceFrames[message.surface] = [...new Set([frame, ...(message.reads ?? [])])].slice(0, MAX_SURFACE_FRAMES);
   const after = activeFrames();
   for (const left of before.filter((f) => !after.includes(f))) {
     if (streaming) evalStreaming(false, [left]);
     PREF_HOOK_CALLS.forEach((row) => applyPref(row, [left], false));
   }
-  installIn(frame, (installed) => sendResponse({ installed }));
+  const added = after.filter((f) => f !== frame && !before.includes(f));
+  let left = added.length + 1;
+  let result = false;
+  const done = (installed: boolean, main: boolean) => {
+    if (main) result = installed;
+    if (--left === 0) sendResponse({ installed: result });
+  };
+  installIn(frame, (installed) => done(installed, true));
+  added.forEach((f) => installIn(f, (installed) => done(installed, false)));
   return true;
 });
 
@@ -445,9 +455,9 @@ readTimeOrigin(() => undefined);
 
 chrome.devtools.network.onNavigated.addListener(() => readTimeOrigin((changed) => {
   if (changed) {
-    surfaceFrames.panel = null;
-    surfaceFrames.sidebar = null;
-    surfaceFrames.sources = null;
+    surfaceFrames.panel = [null];
+    surfaceFrames.sidebar = [null];
+    surfaceFrames.sources = [null];
     lastSelection = null;
     workspaceRoots.clear();
     locator.clear();

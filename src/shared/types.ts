@@ -481,6 +481,8 @@ export interface FrameSelectMessage {
   tabId: number;
   frameURL: string | null;
   surface: FrameSurface;
+  /** Further frames the surface reads (the panel's top frame and expanded frame rows); they get the hook, streaming and the settings too */
+  reads?: Array<string | null>;
 }
 
 export const PANEL_VISIBILITY_EVENT = 'au-devtools:visibility' as const;
