@@ -69,8 +69,8 @@ async function readActivePort(userDataDir: string): Promise<string> {
   }
 }
 
-/** `preferences` is written to the profile's Default/Preferences before Chrome starts (e.g. devtools.file_system_paths). */
-export async function launchWithDevTools(options: { preferences?: Record<string, unknown>; channel?: string } = {}) {
+/** `preferences` is written to the profile's Default/Preferences before Chrome starts (e.g. devtools.file_system_paths); `args` are extra Chrome switches. */
+export async function launchWithDevTools(options: { preferences?: Record<string, unknown>; channel?: string; args?: string[] } = {}) {
   const extensionPath = path.join(__dirname, '..', '..', 'dist');
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'au-devtools-e2e-'));
   if (options.preferences) {
@@ -86,6 +86,7 @@ export async function launchWithDevTools(options: { preferences?: Record<string,
       '--auto-open-devtools-for-tabs',
       '--remote-debugging-port=0',
       '--no-first-run',
+      ...(options.args ?? []),
       ...(process.env.HEADED ? [] : ['--headless=new']),
     ],
   });

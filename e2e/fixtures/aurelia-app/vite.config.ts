@@ -53,6 +53,10 @@ export default defineConfig(({ command }) => ({
   build: {
     sourcemap: true,
   },
+  // the site-access e2e reaches the preview as aurelia.test, a host that is not always allowed
+  preview: {
+    allowedHosts: ['aurelia.test'],
+  },
   server: {
     port: 5173,
     strictPort: true,
