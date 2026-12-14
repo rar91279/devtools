@@ -259,7 +259,7 @@ An event binding that calls a method of the component (`click.trigger="save()"`,
 Tags show slots, shadow DOM mode and containerless (Aurelia 1 and 2); a template with tags and no bindings still shows the section.
 
 |Evaluate
-|Run a JavaScript expression with the component as `this`, for example `this.items.length`. kbd:[Enter] or *Run* evaluates; earlier expressions are listed below for reuse. A large result shows its first 30 keys or 50 items, up to 5 levels deep, and says how many more there are. After a result, *Log to console* logs the value to the Console (see xref:console.adoc#_evaluate_in_the_console[Evaluate in the Console]).
+|Run a JavaScript expression with the component as `this`, for example `this.items.length`. kbd:[Enter] or *Run* evaluates; earlier expressions are listed below for reuse. Selecting another component clears the result and keeps the expression. A large result shows its first 30 keys or 50 items, up to 5 levels deep, and says how many more there are. After a result, *Log to console* logs the value to the Console (see xref:console.adoc#_evaluate_in_the_console[Evaluate in the Console]).
 |===
 
 If one section cannot be read, only that section shows "Could not read <section>." with a *Retry* button.
@@ -330,9 +330,9 @@ An open Map or Set row (or one of its groups) is compared with the page once a s
 
 To edit a value, click it (its tooltip says "Click to edit"), or focus its row and press kbd:[Enter] or kbd:[F2].
 Clicking an object or array value expands it instead.
-kbd:[Enter] commits, kbd:[Esc] cancels.
-The text is converted to the property's current type: a number field accepts a number, `NaN`, `Infinity` or `-Infinity`, and a boolean only `true` or `false`.
-Other text keeps the editor open with "Couldn't set value: Enter a number" or "Couldn't set value: Enter true or false".
+kbd:[Enter] commits, kbd:[Esc] cancels; leaving the editor with its text unchanged writes nothing.
+The text is converted to the property's current type: a number field accepts a number, `NaN`, `Infinity` or `-Infinity`, a BigInt field a whole number, and a boolean only `true` or `false`.
+Other text keeps the editor open with "Couldn't set value: Enter a number", "Couldn't set value: Enter a whole number" or "Couldn't set value: Enter true or false".
 A `null` or `undefined` field, such as `selectedUser = null`, can be set too: its text is read as a number, `true`, `false`, `null` or JSON (an object, an array or a quoted string), anything else as text, so its type can change. Type undefined or null to set that value; type "undefined" in quotes for the text.
 Its editor opens empty and shows what it accepts; leaving it empty keeps the value.
 Bindables of custom attributes, in *Custom attributes*, are edited the same way.
