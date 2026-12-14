@@ -153,4 +153,25 @@ test.describe('Update highlighting in real DevTools', () => {
     again.close();
     await expect.poll(() => flashesAfterSettledClick(app), { timeout: 10000 }).toEqual([]);
   });
+
+  for (const [name, url] of [['Aurelia 1', 'http://localhost:4175/'], ['Aurelia 2', 'http://localhost:4173/']]) {
+    test(`${name}: Option+U and Option+P typed in Find component reach the field and toggle nothing`, async () => {
+      const app: Page = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      const FIND = `document.querySelector('#panel-components input[placeholder="Find component"]')`;
+      await expect.poll(() => panel.eval<boolean>(`!!${FIND}`), { timeout: 10000 }).toBe(true);
+      await panel.eval(`(${FIND}.focus(), true)`);
+      for (const [code, text] of [['KeyU', '¨'], ['KeyP', 'π']]) {
+        const keyCode = code.charCodeAt(3);
+        await panel.send('Input.dispatchKeyEvent', { type: 'keyDown', modifiers: 1, code, key: text, text, windowsVirtualKeyCode: keyCode });
+        await panel.send('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 1, code, key: text, windowsVirtualKeyCode: keyCode });
+      }
+      await expect.poll(() => panel.eval<string>(`${FIND}.value`)).toBe('¨π');
+      expect(await panel.eval<string | null>(`localStorage.getItem('au-devtools.updateHighlight')`)).toBeNull();
+      expect(await panel.eval<boolean>(`!!document.querySelector('.picker-strip')`)).toBe(false);
+      panel.close();
+    });
+  }
 });
