@@ -33,4 +33,11 @@ D5 (audit 20). The add-form anchor filter uses `samePath(r.path.slice(0, row.pat
 
 ## Results
 
-(Filled in when built.)
+Built on 9055c117 in 34a85206 (audit 1, 10, 20), f925d706 (audit 19), a94ab20b (e2e) and 174e01f5 (docs, spec sync).
+- D1: `commitEdit` compares the raw text with `editorText(property)` (the text the editor opened with, since pushes are held while editing) instead of a stored `startText`, and compares untrimmed, so `" Ann"` over `"Ann"` still writes. Unchanged text closes the editor through `cancelEdit`, which also applies a held push.
+- D2: the helper is `pushedType(value, current)` in `format.ts`. Objects keep their type, and so does text on a row that is not a plain primitive: the hook now sends BigInts and symbols as text (`10n`, `Symbol(id)`) and `applyExpandedValue` pushes collection previews, so `typeof` alone would turn those rows into strings. Set in `applyPushedValue` (which covers `refreshSelectedValues` and `applyPropertyPush`) and in `onPropertyChanges`.
+- D3: the BigInt branch accepts `/^-?d+$/` only, so hex text is rejected too.
+- D4: the reset runs only when the component key changes, so a refresh of the same component keeps its result.
+- Unit: property-list, sidebar-app, inspector-view, inspector-reactivity, format: 430/430; each new test failed first (the shell type check was confirmed failing with the shell change stashed).
+- E2E (headless): editing-gaps-devtools 7/7, including the new test on Aurelia 1 and 2, which fails on the old build (`this.selectedUser === null` was `false`); aurelia1-devtools, map-set-editing, inspector-devtools, live-map-set, hook-live-state 76/76; property-watch(-devtools), store-devtools, iframe-apps 40/40.
+- `bun run lint` zero warnings. Senior Engineer review (own read of the diff): approve, no should-fix findings; open edge: a real string pushed onto an `object` row keeps type `object`.
