@@ -29,4 +29,13 @@ D4 (audit 18). `resultChanged(newResult, oldResult)` clears `actionError` when `
 
 ## Results
 
-(Filled in when built.)
+Built on 78891f08.
+
+- D1 (9c20d3b7): `isTyping` is exported from `src/shared/shortcuts.ts` and the shell drops its own copy. The inspector checks `isEditable(document.activeElement)` once at the top of its handler, which also covers Alt+Shift+O and Alt+L that checked it separately before.
+- D2 (41938a72): as designed. The poll keeps going while Chrome still answers `measuring` and applies the first measured answer to every snapshot still measuring.
+- D3 (3b397349): as designed.
+- D4 (9884c743): as designed; `binding()` still calls `resultChanged()` without arguments, which keeps the error state.
+- E2E (ae9c9baa): Option+U and Option+P typed into Find component in real DevTools, Aurelia 1 then Aurelia 2; failed on both fixtures against the build without D1.
+- Docs and specs (70652e87): user guide, Antora Shortcuts, Memory and Plugins pages; deltas synced. No screenshot shows the changed behaviour, so none was regenerated.
+- Tests: unit panel-app, inspector-view, shortcuts, sidebar-app, memory-tab, sidebar-debug-host, component-search, components-tab*, highlight-source, sources-app, plugin-content, plugins-tab all pass; e2e memory-devtools, panel-shortcuts-devtools, plugins-devtools, plugins, panel-components, components (44/44) and update-highlighting-devtools (6/6).
+- Senior Engineer review: own read of the diff, no should-fix findings.
