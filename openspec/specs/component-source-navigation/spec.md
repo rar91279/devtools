@@ -126,7 +126,7 @@ The debug host SHALL put only paths inside the configured project root into an e
 - **THEN** no URL is built and the message is shown
 
 ### Requirement: Opening and feedback
-An `http(s)` editor URL SHALL be requested with `fetch` (see "Editor answer is checked") and any other scheme opened with `window.open`; when the file is not opened, the absolute path SHALL be copied to the clipboard and the message SHALL say why, ending with "The path is copied." (left out when copying fails). Every outcome SHALL be announced with the texts in the scenarios.
+An `http(s)` editor URL SHALL be requested with `fetch` (see "Editor answer is checked") and any other scheme handed to the inspected tab (see "Custom-scheme editor links open through the inspected tab"); when the file is not opened, the absolute path SHALL be copied to the clipboard and the message SHALL say why, ending with "The path is copied." (left out when copying fails). Every outcome SHALL be announced with the texts in the scenarios.
 
 #### Scenario: Opened [unit]
 - **WHEN** the URL for `src/components/user-card.ts` line 12 is opened with the VS Code preset
@@ -468,3 +468,20 @@ Open in editor, Open template and Open in Sources SHALL find the original files 
 - **GIVEN** the fixtures are opened as `http://aurelia.test:<port>/` and `chrome.permissions.contains` answers `false` for `http://aurelia.test/*`
 - **WHEN** Open in editor runs on the `attached` hook of the Aurelia 1 `message-log`, Open in editor and Open template run on the Aurelia 2 `user-card`, and Open in Sources runs on the `counter:changed` page subscriber in Messaging
 - **THEN** the opened URLs name `src/components/message-log.js` (line 11), `src/components/user-card.ts` and `src/components/user-card.html`, and Sources shows `about-page.ts` at `onCounterChanged`, as on localhost
+
+### Requirement: Custom-scheme editor links open through the inspected tab
+Open in editor on every surface SHALL hand a link that is not `http(s)` (VS Code, Zed, a Custom URL with another scheme) to the OS by updating the inspected tab with that URL, the way the DevTools link handler does, and SHALL NOT call `window.open` or create a tab. Every open SHALL do this, the first and each later one. Tests SHALL stub the opener and never start a real editor.
+
+#### Scenario: No window.open [unit]
+- **GIVEN** the Zed preset and a project root
+- **WHEN** Open in editor runs for `user-card` and then for a second component
+- **THEN** the stubbed inspected-tab opener receives two `zed://file/…` links, one per component, and `window.open` is never called
+
+#### Scenario: VS Code the same way [unit]
+- **WHEN** Open in editor runs with the VS Code preset
+- **THEN** the opener receives a `vscode://file/…` link and `window.open` is never called
+
+#### Scenario: Two opens in real DevTools [e2e]
+- **GIVEN** the panel's custom-scheme opener is replaced by a recording stub and the Editor select is set to "Zed" through a real `change` event
+- **WHEN** the user presses Open in editor for the first `user-card`, then selects the second component and presses Open in editor again
+- **THEN** the stub recorded two `zed://file/…` links, the browser context has the same number of pages as before, and the inspector announces "Opened … in Zed" both times

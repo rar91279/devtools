@@ -2257,6 +2257,9 @@ event detail. Set it up once in the **Editor** group of the settings:
   once whether to open Visual Studio Code.
 - **Zed** opens `zed://file/{path}:{line}:{column}`. Chrome may ask once
   whether to open Zed.
+- VS Code, Zed and Custom URL links that are not `http(s)` are handed to
+  the inspected tab, so Chrome asks there; no new tab opens and the page
+  stays where it is, the second time as the first.
 - The extension finds the code in the page's scripts, follows the script's
   source map and joins the original path with the project root, so the app
   must ship source maps. If the code is in no script, a component is matched
