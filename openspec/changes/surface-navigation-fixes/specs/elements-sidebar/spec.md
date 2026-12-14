@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Open in Aurelia panel link
-The sidebar SHALL show a sticky bottom link "Open in Aurelia panel" that sends an open-panel request for the inspected tab, including the selected component id when one is selected. The request SHALL report the panel as shown only when the panel's `onShown` fired within 1000 ms of `show()`.
+The sidebar SHALL show a sticky bottom link "Open in Aurelia panel" that sends an open-panel request for the inspected tab, including the selected component id when one is selected. The request SHALL report the panel as shown only when the panel's `onShown` fired within 1000 ms of `show()`, or the panel is the shown panel.
 
 #### Scenario: Link is visible and focusable
 - **WHEN** `sidebar.html` is detected and shown at 200px wide
@@ -11,6 +11,10 @@ The sidebar SHALL show a sticky bottom link "Open in Aurelia panel" that sends a
 - **WHEN** the user activates the link with a component selected (unit test with a `chrome` mock)
 - **THEN** one runtime message `{ type: 'au-devtools:open-panel', tabId, componentId }` is sent with the inspected tab id
 
+#### Scenario: Chrome ignores show from the pane [e2e]
+- **WHEN** the link is activated in real DevTools (Chrome runs `ExtensionPanel.show()` only inside a DevTools-dispatched user action, never from a runtime message)
+- **THEN** DevTools stays on Elements and the request reports the panel as not shown
+
 #### Scenario: Show ignored [unit]
 - **GIVEN** a `chrome` mock whose `panel.show` exists but never fires `onShown`
 - **WHEN** the devtools page handles an open-panel request
@@ -18,7 +22,7 @@ The sidebar SHALL show a sticky bottom link "Open in Aurelia panel" that sends a
 
 #### Scenario: Fallback without panel.show
 - **WHEN** the open-panel request reports that the panel was not shown
-- **THEN** the link text changes to "Switch to the Aurelia tab" and a visible note under it reads "Selected user-card in the Aurelia panel. Click the Aurelia tab at the top of DevTools to see it."
+- **THEN** the link text changes to "Switch to the Aurelia tab", a visible note under it reads "Selected user-card in the Aurelia panel. Click the Aurelia tab at the top of DevTools to see it." (without a component: "Click the Aurelia tab at the top of DevTools to open the Aurelia panel.") and the live region announces "Click the Aurelia tab at the top of DevTools to see the component"
 
 ### Requirement: Open in Aurelia panel shows the panel
 Activating **Open in Aurelia panel** in the Elements pane SHALL select the pane's component in the Aurelia panel, whether the panel page was loaded before or not, and SHALL show the panel when Chrome allows it; when it does not, the pane SHALL say so visibly and the panel SHALL have the component selected when the user opens it.

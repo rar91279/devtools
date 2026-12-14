@@ -30,11 +30,11 @@
 |Toggle Track updates
 
 |kbd:[Alt+E]
-|Inspector
+|Inspector (panel, Sources)
 |Reveal in Elements
 
 |kbd:[Alt+O]
-|Inspector
+|Inspector (panel, Elements pane)
 |Open in Sources
 
 |kbd:[Alt+Shift+O]

@@ -126,6 +126,9 @@ See xref:settings.adoc#editor[Open in editor].
 
 Sources and Editor work on Aurelia 1 and 2. They are not shown when the page's Aurelia version does not report the component class, because there is nothing to open.
 
+Each pane leaves out the action that points at itself: the Elements pane has no *Elements* button, menu entry or kbd:[Alt+E], and the Aurelia tab in Sources has no *Sources* button, menu entry or kbd:[Alt+O].
+The panel shows all three.
+
 On Aurelia 2, a component projected into another component's `<au-slot>` sits under that component in the tree, but its bindings read the component whose template declared it.
 The header then says "Declared in app", and the name selects that component in Components (in the Elements pane it opens the Aurelia panel there).
 
@@ -141,12 +144,13 @@ Aurelia 1 and 2.
 * *Open template in Sources* and *Open template in editor* open the component's HTML template at line 1.
 They are shown only when the template file is among the page's source-map sources: the `.html` file next to the class file, else the one source named after the component (`user-card.html`).
 No other path is guessed, so an inline template, a page without source maps or two same-named templates show neither.
-In a Vite build the Aurelia plugin names the template module `user-card.$au.ts`: Sources opens that file, which holds the template text, and the editor opens `user-card.html`.
+*Open template in Sources* is shown only when DevTools has the template's HTML at that address.
+The Aurelia build plugins often serve the template as a compiled JavaScript module (`export const template = "…"`, in a Vite build named `user-card.$au.ts`); then only *Open template in editor* is shown, and it opens `user-card.html`.
 * *Log to console* (kbd:[Alt+L]) logs the live view-model in the page console.
 * *Copy as JSON* copies the inspected data to the clipboard, with secret keys hidden (see xref:settings.adoc#hide[Hide values of keys matching]).
 * *Show in Services* (kbd:[Alt+S], panel only, custom elements, Aurelia 1 and 2) opens the xref:services.adoc[Services tab] on the component's nearest DI container.
 
-image::more-actions.png[More actions of user-card open: Open template in Sources, Open template in editor, Scroll into view, Log to console, Copy as JSON and Show in Services]
+image::more-actions.png[More actions of user-card open: Open template in editor, Scroll into view, Log to console, Copy as JSON and Show in Services]
 
 When the inspector is narrower than 260 px, Elements, Sources and Editor move to the top of the More actions menu.
 
@@ -469,14 +473,14 @@ It shows the component you last selected in the Aurelia panel or the Elements pa
 Before you select one, it says "Shows the component last selected in the Aurelia panel or the Elements pane."
 
 .Paused in `increment()`: the Aurelia tab shows the app at the pause
-image::sources-pane.png[Sources paused at this.counter++ in app.ts; the Aurelia tab next to Scope and Watch shows app with its console reference, Elements, Sources and Editor]
+image::sources-pane.png[Sources paused at this.counter++ in app.ts; the Aurelia tab next to Scope and Watch says Read only in its toolbar and shows app with its console reference, Elements and Editor]
 
 The tab reads the component when it is shown, when you press *Refresh*, and each time the page pauses.
 So while the page is paused at a breakpoint, it shows the values at the pause, for example the count before `counter++` runs.
 Live updates wait until you resume.
 
-The tab does not edit or force values: under its toolbar it says "Edit values in the Aurelia panel or the Elements pane."
-Reveal in Elements, Open in Sources, Open in editor and the watches work as in the other two places.
+The tab does not edit or force values: its toolbar says "Read only. Edit values in the Aurelia panel or the Elements pane." on the same line as *Refresh*, so the short Sources sidebar keeps its room for the Bindables rows.
+Reveal in Elements, Open in editor and the watches work as in the other two places; there is no Open in Sources for the component, because you are already in Sources.
 It works the same on Aurelia 1 and 2.
 
 When the page reloads or opens a new document, the tab forgets the component and shows its empty text until you select one again, so it never shows a component of the new page by an old id.

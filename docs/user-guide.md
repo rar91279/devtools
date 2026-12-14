@@ -336,6 +336,10 @@ The inspector header shows the component name and kind, the line
 - **Editor** (Alt+Shift+O) opens the component class in your editor. See
   [Open in editor](#open-in-editor).
 
+Each pane leaves out the action that points at itself: the Elements pane has no
+**Elements** button, menu entry or Alt+E, and the Aurelia tab in Sources has no
+**Sources** button, menu entry or Alt+O. The panel shows all three.
+
 On Aurelia 2, a component projected into another component's `<au-slot>`
 sits under that component in the tree, but its bindings read the component whose
 template declared it. The header then says "Declared in app", and the name
@@ -359,10 +363,12 @@ to open.
   file is among the page's source-map sources: the `.html` file next to the
   class file, else the one source named after the component
   (`user-card.html`). No other path is guessed, so an inline template, a page
-  without source maps or two same-named templates show neither. In a Vite
-  build the Aurelia plugin names the template module `user-card.$au.ts`:
-  Sources opens that file, which holds the template text, and the editor
-  opens `user-card.html`.
+  without source maps or two same-named templates show neither. **Open
+  template in Sources** is shown only when DevTools has the template's HTML
+  at that address. The Aurelia build plugins often serve the template as a
+  compiled JavaScript module (`export const template = "…"`, in a Vite build
+  named `user-card.$au.ts`); then only **Open template in editor** is shown,
+  and it opens `user-card.html`.
 - **Log to console** (Alt+L) logs the live view-model in the page console.
 - **Copy as JSON** copies the inspected data to the clipboard, with secret keys
   hidden (see [Settings](#settings)).
@@ -751,10 +757,12 @@ each time the page pauses. So while the page is paused at a breakpoint, it
 shows the values at the pause, for example the count before `counter++` runs.
 Live updates wait until you resume.
 
-The tab does not edit or force values: under its toolbar it says "Edit values
-in the Aurelia panel or the Elements pane." Reveal in Elements, Open in
-Sources, Open in editor and the watches work as in the other two places. It
-works the same on Aurelia 1 and 2.
+The tab does not edit or force values: its toolbar says "Read only. Edit values
+in the Aurelia panel or the Elements pane." on the same line as **Refresh**, so
+the short Sources sidebar keeps its room for the Bindables rows. Reveal in
+Elements, Open in editor and the watches work as in the other two places; there
+is no Open in Sources for the component, because you are already in Sources.
+It works the same on Aurelia 1 and 2.
 
 When the page reloads or opens a new document, the tab forgets the component
 and shows its empty text until you select one again, so it never shows a
@@ -2054,14 +2062,16 @@ opens the Aurelia panel with the first frame row of the Components tree
 expanded and focused; if the tree has no frame row, it says "This page has no
 other frames with an Aurelia app."
 
-**Open in Aurelia panel** at the bottom switches to the Aurelia panel and
-selects the same component. When the component is inside an iframe, the
-panel expands that iframe's frame row and selects the component in it; a
-frame the panel cannot inspect is announced as "This component is in a frame the panel cannot
-inspect." On Chrome versions that cannot switch panels from
-an extension, the link changes to "Switch to the Aurelia tab" and screen readers hear
-"Click the Aurelia tab at the top of DevTools to see the component"; click the
-Aurelia tab yourself.
+**Open in Aurelia panel** at the bottom selects the same component in the
+Aurelia panel. When the component is inside an iframe, the panel expands that
+iframe's frame row and selects the component in it; a frame the panel cannot
+inspect is announced as "This component is in a frame the panel cannot
+inspect." Chrome lets an extension switch DevTools to its panel only while
+DevTools itself hands it a click, which a click in this pane is not, so the
+pane cannot switch tabs for you. After the click the link reads "Switch to the
+Aurelia tab" and a note under it says, for example, "Selected user-card in the
+Aurelia panel. Click the Aurelia tab at the top of DevTools to see it." Click
+the Aurelia tab: the component is selected there.
 
 ## Settings
 
@@ -2347,8 +2357,8 @@ do not show it.
 | Escape | While picking | Cancel the picker |
 | Alt+H | Panel, pane | Toggle hover highlight |
 | Alt+U | Panel, pane | Toggle Track updates |
-| Alt+E | Inspector | Reveal in Elements |
-| Alt+O | Inspector | Open in Sources |
+| Alt+E | Inspector (panel, Sources) | Reveal in Elements |
+| Alt+O | Inspector (panel, Elements pane) | Open in Sources |
 | Alt+Shift+O | Inspector | Open in editor (not while typing in a text field) |
 | Alt+S | Inspector (panel) | Show the component's container in Services |
 | Alt+L | Inspector, Services, Store | Log the focused value, or the component, to the console |

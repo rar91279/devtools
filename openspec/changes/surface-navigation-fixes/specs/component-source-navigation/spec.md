@@ -43,7 +43,7 @@ The template SHALL be the `.html` source next to the located class file, else th
 
 #### Scenario: Vite build name [unit]
 - **WHEN** the sources hold `src/components/user-card.$au.ts` next to the located `src/components/user-card.ts`
-- **THEN** the editor gets `src/components/user-card.html` and Sources gets no URL
+- **THEN** the editor gets `src/components/user-card.html`, and Sources gets no URL while DevTools holds the compiled module at `user-card.$au.ts`
 
 #### Scenario: Ambiguous name [unit]
 - **WHEN** two sources are named `user-card.html` and no class file was located
