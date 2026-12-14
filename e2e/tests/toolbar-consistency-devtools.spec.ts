@@ -76,3 +76,57 @@ test.describe('Toolbars in real DevTools', () => {
     panel.close();
   });
 });
+
+const ACTION_LOOK = (tab: string, toolbar: string) => `(() => {
+  const buttons = [...document.querySelectorAll(${JSON.stringify(`#panel-${tab} ${toolbar} button`)})]
+    .filter((b) => b.checkVisibility() && !b.matches('.filter-regex, .layer-chip'));
+  return {
+    count: buttons.length,
+    off: buttons.filter((b) => getComputedStyle(b).borderTopWidth !== '0px' || getComputedStyle(b, '::before').width !== '12px')
+      .map((b) => b.getAttribute('aria-label') || b.textContent.trim()),
+  };
+})()`;
+
+for (const [name, url] of [['Aurelia 1', 'http://localhost:4175/'], ['Aurelia 2', '']] as const) {
+  test.describe(`Action buttons in real DevTools (${name})`, () => {
+    let context: BrowserContext;
+    let port: string;
+
+    test.beforeEach(async () => {
+      ({ context, port } = await launchWithDevTools());
+    });
+
+    test.afterEach(async () => {
+      await context.close();
+    });
+
+    test('toolbars show borderless buttons with an icon, and Record and Clear still work', async ({ baseURL }) => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url || baseURL!);
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+
+      const toolbars: [string, string][] = [['components', '.components-toolbar'], ['messaging', '.messaging-log-toolbar'], ['timeline', '.timeline-toolbar'], ['profiler', '.profiler-toolbar'], ['store', '.store-toolbar']];
+      for (const [tab, toolbar] of toolbars) {
+        await panel.eval(`(${VM}.activeTab = ${js(tab)}, true)`);
+        await expect.poll(() => panel.eval<{ count: number; off: string[] }>(ACTION_LOOK(tab, toolbar)), { timeout: 10000 }).toMatchObject({ off: [] });
+        expect((await panel.eval<{ count: number }>(ACTION_LOOK(tab, toolbar))).count).toBeGreaterThan(0);
+      }
+
+      await panel.eval(`(${VM}.activeTab = 'timeline', true)`);
+      const record = `document.querySelector('#panel-timeline .record-btn')`;
+      await panel.eval(`(${record}.click(), true)`);
+      await expect.poll(() => panel.eval<string[]>(`[${record}.getAttribute('aria-pressed'), ${record}.getAttribute('data-icon')]`)).toEqual(['true', 'stop']);
+      await panel.eval(`(${record}.click(), true)`);
+      await expect.poll(() => panel.eval<string>(`${record}.getAttribute('data-icon')`)).toBe('record');
+
+      const rows = () => panel.eval<number>(`document.querySelectorAll('#panel-timeline [role=option]').length`);
+      await panel.eval(`(document.querySelector('#panel-timeline button[data-icon="reload"]').click(), true)`);
+      await expect.poll(() => rows(), { timeout: 15000 }).toBeGreaterThan(0);
+      await panel.eval(`(document.querySelector('#panel-timeline button[data-icon="clear"]').click(), true)`);
+      await expect.poll(() => rows()).toBe(0);
+      await panel.eval(`(${record}.click(), true)`);
+      panel.close();
+    });
+  });
+}
