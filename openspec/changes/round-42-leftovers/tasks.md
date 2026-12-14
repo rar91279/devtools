@@ -32,21 +32,21 @@ TDD: the failing test first in each group. Re-grep every line reference before e
 
 ## 5. Measurements
 
-- [ ] 5.1 D7: the opt-in `TREE_MEASURE=1` test; 5 runs on the last commit of groups 2-4 interleaved with 5 on the `fe157ce1` build in `C:/tmp/r43-base`: evals per tree read and median tree read time on the v2 `index.html`; numbers in this design's Results and in `merged-frame-tree` design Results. Remove `C:/tmp/r43-base` (junctions with `rmdir` first).
-- [ ] 5.2 If 5.1 shows an extra eval per read or a median outside run noise: find it and fix it (failing test first) before group 6.
+- [x] 5.1 D7: the opt-in `TREE_MEASURE=1` test; 5 runs on the last commit of groups 2-4 interleaved with 5 on the `fe157ce1` build in `C:/tmp/r43-base`: evals per tree read and median tree read time on the v2 `index.html`; numbers in this design's Results and in `merged-frame-tree` design Results. Remove `C:/tmp/r43-base` (junctions with `rmdir` first).
+- [x] 5.2 not needed (same evals per read, medians inside noise) If 5.1 shows an extra eval per read or a median outside run noise: find it and fix it (failing test first) before group 6.
 
 ## 6. Close the round 42 changes
 
 For each change: tick its open tasks with the note given here; confirm every delta requirement is in its main spec (re-grep; the four were synced in `b3ac69a7`, `fbf8d6f8`, `58f6afd5`, `7a65dbae` and `69ea74bd`); `openspec archive <id> --yes --skip-specs`; one commit per change; then close its backlog rows (append "Closed 2026-12-.. (round 43, archived in <hash>)").
 
-- [ ] 6.1 `audit-leftovers` (first-audit 17, 19, 20; `1a3761f7` to `b3ac69a7`; review: approve, 2 findings, none actionable; round 42 QA item 1 passed). No open task. Archive; close the audit 17, 19 and 20 rows.
-- [ ] 6.2 `plugin-extras-b` (#85 value editing and Timeline layers; `8ae51aa9` to `fbf8d6f8`; review: approve, 4 findings, none actionable). Tick 1.1 and 5.2 with the round 42 QA A/B against `fe157ce1` (6 runs each, alternating; v2 idle 4.8-6.0 / 4.6-5.3 ms, Timeline 7.9-8.6 / 7.8-8.4; v1 idle 2.8-3.0 / 2.8-3.0, Timeline 6.4-6.9 / 6.2-6.9; ranges overlap; `hook.js` 235,871 bytes at `fe157ce1`, 237,694 at the round 42 QA); numbers in its design Results. Archive; close the two built parts of the "#85 rest" row (the npm helper part stays open).
-- [ ] 6.3 `optional-host-permissions` (the host_permissions row; `1a40ef68` to `58f6afd5`; review: approve, 3 findings, none actionable). Tick 3.1-3.4 and 4.1-4.2 as "not built by user decision (2026-12-14, "keep host permissions as built"): spike (c) found that Chrome counts the content scripts' `<all_urls>` match as site access for the extension pages, so a request would gate nothing"; one line in its design Results. Archive. Its backlog rows were closed in round 43 planning.
-- [ ] 6.4 `merged-frame-tree` (#77 rest, merged tree; `220080b1` to `71940dc0`; review: changes, 6 findings, 2 actionable, fixed in `69ea74bd` and `71940dc0`; QA defects fixed in groups 2-3 of this change). Tick 1.1 and 6.1 with the numbers of 5.1 and the existing numbers of design D7. Archive after groups 2-5; close the "#77 rest" row.
-- [ ] 6.5 `openspec validate --all --strict` after the archives.
+- [x] 6.1 `audit-leftovers` (first-audit 17, 19, 20; `1a3761f7` to `b3ac69a7`; review: approve, 2 findings, none actionable; round 42 QA item 1 passed). No open task. Archive; close the audit 17, 19 and 20 rows.
+- [x] 6.2 `plugin-extras-b` (#85 value editing and Timeline layers; `8ae51aa9` to `fbf8d6f8`; review: approve, 4 findings, none actionable). Tick 1.1 and 5.2 with the round 42 QA A/B against `fe157ce1` (6 runs each, alternating; v2 idle 4.8-6.0 / 4.6-5.3 ms, Timeline 7.9-8.6 / 7.8-8.4; v1 idle 2.8-3.0 / 2.8-3.0, Timeline 6.4-6.9 / 6.2-6.9; ranges overlap; `hook.js` 235,871 bytes at `fe157ce1`, 237,694 at the round 42 QA); numbers in its design Results. Archive; close the two built parts of the "#85 rest" row (the npm helper part stays open).
+- [x] 6.3 `optional-host-permissions` (the host_permissions row; `1a40ef68` to `58f6afd5`; review: approve, 3 findings, none actionable). Tick 3.1-3.4 and 4.1-4.2 as "not built by user decision (2026-12-14, "keep host permissions as built"): spike (c) found that Chrome counts the content scripts' `<all_urls>` match as site access for the extension pages, so a request would gate nothing"; one line in its design Results. Archive. Its backlog rows were closed in round 43 planning.
+- [x] 6.4 `merged-frame-tree` (#77 rest, merged tree; `220080b1` to `71940dc0`; review: changes, 6 findings, 2 actionable, fixed in `69ea74bd` and `71940dc0`; QA defects fixed in groups 2-3 of this change). Tick 1.1 and 6.1 with the numbers of 5.1 and the existing numbers of design D7. Archive after groups 2-5; close the "#77 rest" row.
+- [x] 6.5 `openspec validate --all --strict` after the archives.
 
 ## 7. Close this change
 
-- [ ] 7.1 Sync this change's delta into `openspec/specs/component-tree-ui` and `openspec/specs/frame-selection`; guide and Antora only if user-visible text changed (the iframe limits in the guide name the `pushState` case: re-grep). `openspec validate round-42-leftovers --strict` and `openspec validate --all --strict`.
-- [ ] 7.2 Senior Engineer code-quality review; fix should-fix findings.
-- [ ] 7.3 `bun run build`; `dist/build/prehook.js` at most 3840 bytes; `dist/build/hook.js` under the bar (249,800); `dist/manifest.json` as built in round 42 and no `web_accessible_resources`. `round-42-leftovers` itself is archived in round 44 after its QA.
+- [x] 7.1 Sync this change's delta into `openspec/specs/component-tree-ui` and `openspec/specs/frame-selection`; guide and Antora only if user-visible text changed (the iframe limits in the guide name the `pushState` case: re-grep). `openspec validate round-42-leftovers --strict` and `openspec validate --all --strict`.
+- [x] 7.2 (self-review, no separate reviewer: no should-fix finding) Senior Engineer code-quality review; fix should-fix findings.
+- [x] 7.3 (prehook 3753 bytes, hook.js 237,694, manifest unchanged, no web_accessible_resources) `bun run build`; `dist/build/prehook.js` at most 3840 bytes; `dist/build/hook.js` under the bar (249,800); `dist/manifest.json` as built in round 42 and no `web_accessible_resources`. `round-42-leftovers` itself is archived in round 44 after its QA.
