@@ -4451,3 +4451,62 @@ Each open row gets "Round 42: not picked, <reason>" in `backlog.md`.
 Closed in round 42 planning: #84 (superseded, user decision); the same-URL and `about:blank`/`srcdoc` parts of #77 rest (not buildable, user decision).
 
 Status 2026-12-14 (round 42 QA): the four round 42 items are built (`audit-leftovers`, `plugin-extras-b`, `optional-host-permissions` without the prompt flow per R42-3, `merged-frame-tree`). Round 42 QA: **not passed, 2 open defects**, both in `merged-frame-tree`. `bun test` 3593/3593 in one process; `bun run lint` clean; `openspec validate --all --strict` 52/52 after `abdba15d` (the more-frames sentence had pushed the Frame rows requirement past 500 characters); `bun run build` done. Playwright 766 tests in 13 spec-file groups, no rerun: 728 passed, 4 failed, 34 skipped (opt-in measurements and `EDGE=1`; the soak ran on its own). Failures: `background` manifest check still expected the old host list (fixed in `34ec7834`); `plugins-devtools` Cart edit, a refresh dropping the scripted keystroke 1 in 9 (fixed in `62da5b7f`, then 20/20); defect 1 and defect 2 below. Frame specs alone (`iframe-apps-devtools`, `navigation-recovery-devtools`, `site-access-devtools`, `open-in-aurelia-panel-devtools`): 12 passed, 2 failed; `site-access-devtools` Aurelia 2 lost the first row click after the navigation 3 in 8, also on the item 3 commit `58f6afd5` (the click now repeats, `e52d51e9`, then 16/16). Defect 1: `keep-selection-devtools` "a reload keeps the second user-card selected" announces "Selected user-card again after the page reloaded." but no row stays selected, 4 in 30 on both fixtures; 30/30 on `fe157ce1` and on `58f6afd5`, so `merged-frame-tree` brought it. Defect 2: `iframe-apps-devtools` "Open in Aurelia panel in the Elements pane": once DevTools tracks a same-origin iframe at its `history.pushState` URL, the Elements pane shows no component for an element inspected in it (4 of 4 such runs; 8 of 8 pass while DevTools still knows the loaded URL); the test fails 1 in 3 to 6. Aurelia 1 three times: `aurelia1-devtools`, `aurelia1-hook` and `force-branches-devtools` 168/168; the Aurelia 1 tests (`--grep "Aurelia 1|v1"`) of 51 other spec files 241 passed, 2 failed (defect 1; the known Aurelia 1 leak-check flake, "2 removed components"), 39 skipped. `EDGE=1` 2/2. Soak `SOAK_MINUTES=10` in the background, both fixtures, finished before the suite (18.6 min, passed): v2 47 rows, v1 35 rows, 0 stale rows, refresh 6-22 ms, Timeline 500/500, Messaging 500, activities 2-19, spans 0, measures 0, interactions 0; page heap v2 7.02-7.36 MB (round 40: 6.95-7.31), v1 6.61-7.10 MB (round 40: 6.55-7.03); panel heap v2 16.3-17.7 MB, v1 18.4-20.4 MB (rounds 26-40: 16.0-20.5), no growth. Recording cost A/B (`HOOK_MEASURE=1`, 6 runs each, alternating, 500 counter clicks, median of 7), ranges of the run medians HEAD against `fe157ce1`: v2 idle 4.8-6.0 / 4.6-5.3 ms, Timeline 7.9-8.6 / 7.8-8.4, Profiler 4.8-5.2 / 4.6-5.1, Profiler and track 10.2-10.6 / 10.9-12.3, Track updates 4.8-5.1 / 4.8-5.3; v1 idle 2.8-3.0 / 2.8-3.0, Timeline 6.4-6.9 / 6.2-6.9, Profiler 3.1-3.4 / 3.0-3.3, Profiler and track 8.3-9.1 / 8.1-9.2, Track updates 2.8-3.0 / 2.8-3.0; install v2 20.3-21.4 / 19.9-20.9 ms, v1 20.8-22.0 / 20.4-21.0; page heap after install v2 4.89 / 4.88 MB, v1 4.36 / 4.36; Reload and profile v2 1035-1051 / 1036-1052 ms, v1 1032-1041 / 1023-1047; Data flow on 1000 components v2 0.6-0.8 / 0.6-0.8, v1 5.3-5.5 / 5.5-6.7: the ranges overlap, so no cost above run noise. Docs screenshots 37 passed, 6 skipped; 35 images differed only by timestamps, durations, bundle hashes and anti-aliasing (no image showed the Frame select) and were reverted. `dist/build/prehook.js` 3753 bytes; `dist/build/hook.js` 237,694 bytes (bar 249,800); `dist/manifest.json` has `host_permissions` localhost and 127.0.0.1, `optional_host_permissions` `file:///*`, `http://*/*`, `https://*/*` and no `web_accessible_resources`; `package.json` and the fixture lockfiles unchanged since `fe157ce1`; no lockfile names the private registry; no theme setting; `C:/tmp/qa42-*` removed. No backlog row is closed: the item rows close after the defects are fixed and QA passes.
+
+## Next: round 43
+
+Decided 2026-12-14 by the Project Owner with the Architect on HEAD `99629a75`, after the round 42 QA (not passed, two open defects, both in `merged-frame-tree`). User: "start round 43, keep host permissions as built". A defect round: one change, `round-42-leftovers`, then the four round 42 changes are archived after its fixes. Standing: the Project Owner decides details; developers run targeted tests only and QA runs the full suite once at the end; performance and memory over idiomatic style; Aurelia 1 first when choosing an order.
+
+Sources: the round 42 QA report and status line; `src/panel/panel-app.ts` (`onInspectedPageNavigated`, `refreshFrames`, `followFrame`); `src/panel/tabs/components-tab.ts` (`loadComponentTree`, `onFramesChanged`, `scheduleReload`, `startRestore`/`finishRestore`, `selectTreeNode`); `src/sidebar/sidebar-debug-host.ts` (`SELECTION_FRAME`, `selectionFrame`, `evalAt`, `evalIn`, `fromSelectedFrame`, `listFrames`); `e2e/tests/keep-selection-devtools.spec.ts`, `iframe-apps-devtools.spec.ts`, `site-access-devtools.spec.ts` (`e52d51e9`); reviews of round 42 in the session workflows (`reviews42.txt`).
+
+Goal: a reload keeps the restored selection; the Elements pane finds a same-origin iframe after `pushState`; the lost first click after a navigation is explained and, if the panel drops it, kept; the measurements left open in round 42 are taken; `audit-leftovers`, `plugin-extras-b`, `optional-host-permissions` and `merged-frame-tree` are archived and their rows closed.
+
+### Host permissions decision (2026-12-14)
+
+User: "keep host permissions as built". The manifest stays as round 42 built it: `http://localhost/*` and `http://127.0.0.1/*` required, `file:///*`, `http://*/*` and `https://*/*` optional and reserved, no `chrome.permissions.request`, no declined or CDN notices (architecture R42-3). Tasks 3.x and 4.x of `optional-host-permissions` close as not built by user decision with the spike reason (Chrome counts the content scripts' `<all_urls>` match as site access for the extension pages, so a request would gate nothing). The host_permissions row and the per-site prompt row are closed in the backlog now.
+
+### Premises checked (2026-12-14, HEAD `99629a75`)
+
+- `PanelApp.onInspectedPageNavigated` runs the Components tab's navigation listener (restore, navigation retry), then `clearSelection()` and `refreshFrames()`; since `0007ce0d` a changed frame list calls `onFramesChanged` → `scheduleReload(0)`, also on a page without iframes when only the top frame's entry changes, and that replaces the pending navigation retry timer.
+- `loadComponentTree` applies answers in arrival order (no sequence check); `finishRestore` selects once.
+- `SELECTION_FRAME` names a same-origin iframe by its navigation entry's URL only; an `E_NOTFOUND` there marks the frame gone and the pane falls back to the top frame.
+- `listFrames` already probes both the loaded and the current URL of a same-origin iframe and keeps the one DevTools answers at.
+- After a navigation the tree shows the previous document's rows until the first new read, `aui-N` ids restart per document, and a row click ends the restore.
+
+### Item 1. `round-42-leftovers` (M) - QA defects 1 and 2, the click watch, measurements, then the round 42 archive
+
+(a) Defect 1: log first (H1 overlapping reads out of order, H2 the retry timer replaced, H3 a late `clearSelection`); then the latest tree read wins (D1) and a frame-list change reads the tree only when frame rows change (D2); `keep-selection-devtools` reload test 30/30 on each fixture. (b) Defect 2: log first (H4 DevTools at the `pushState` URL, H5 a batch re-keying the frame); then the pane tries the loaded and the current URL and keeps the one that answers (D4); `iframe-apps-devtools` "Open in Aurelia panel in the Elements pane" 30/30 on each fixture. (c) Watch: log first (H6 a click on the previous page's tree, H7 a test race); if H6, the click replaces the restore path and the new tree selects it (D6) and `site-access-devtools` goes back to one click, 16/16; if H7 only, the test retry stays and the watch closes as a test race. (e) Measurements: evals per tree read and tree read time on the v2 `index.html` (no iframes), 5 runs each interleaved against `fe157ce1` (built from `git archive` in `C:/tmp/r43-base`, never a worktree); `plugin-extras-b` 1.1 and 5.2 cite the round 42 QA A/B against `fe157ce1`. (d) After (a), (b), (c), (e): archive `audit-leftovers`, `plugin-extras-b`, `optional-host-permissions` and `merged-frame-tree` (`--skip-specs`, their deltas are already in the main specs), one commit each, and close their rows (first-audit 17, 19, 20; "#77 rest"; the value editing and Timeline layers of "#85 rest"). `round-42-leftovers` itself is archived in round 44 after its QA. Risk: low to medium; D1 and D2 touch every tree read of the busiest tab, D4 adds a probe only when the loaded URL does not answer.
+
+Order: (a), (b), (c), (e), (d); Aurelia 1 first in each e2e check.
+
+Rules as in rounds 15-42: one OpenSpec change, validated `--strict`; TDD, a failing test before each behaviour fix; targeted `bun test` files and `bun run lint` at zero warnings; headless e2e only, never `HEADED`, never ports 4180/4181; rebuild a changed fixture before e2e (v2 `dist` and `dist-prod`) and normalize its lockfile (no `private-registry.example`); the pre-hook at most 3840 bytes (3753 today) and unchanged by this round; `hook.js` under its bar (237,694 bytes in round 42, bar 249,800); no new dependency or permission; `manifest.json` and `package.json` unchanged; no `chrome.debugger`; never a git worktree; commit each finished task; Senior Engineer code-quality review; `bun run build` at the end.
+
+### Round 43 QA note
+
+On the round 43 commit, compared with the round 42 status line:
+- `bun test` (all files, once), `bun run lint`, `bun run build`, `openspec validate --all --strict`.
+- The full Playwright suite once with no rerun; `keep-selection-devtools` and `iframe-apps-devtools` 30 runs each (both fixtures); the frame specs (`iframe-apps`, `navigation-recovery`, `site-access`, `open-in-aurelia-panel`) on their own. Watch: the Break and resume notice, `broken-widget` and Aurelia 1 missing-row, navigation-recovery "Select parent", the leak specs, `saved-profile-devtools`, the first click after a navigation.
+- Aurelia 1 specs three times with a file list at least as wide as round 42's.
+- `HOOK_MEASURE=1` at least 3 runs across both fixtures.
+- `EDGE=1`.
+- Soak `SOAK_MINUTES=10` in the background on both fixtures, finished before QA returns; page heap against round 42, panel heap against rounds 26-42.
+- Pre-hook at most 3840 bytes; `hook.js` under the bar; `dist/manifest.json` with the round 42 host lists and no `web_accessible_resources`; no lockfile with `private-registry.example`.
+- Docs screenshots: no image should change beyond noise.
+- Clean up `C:/tmp/qa43-*` (any `node_modules` junction removed with `rmdir` first, never its contents).
+
+A number worse than run noise is a defect for a round 44 leftovers slot.
+
+### Not picked in round 43
+
+Each open row gets "Round 43: not picked, <reason>" in `backlog.md`.
+- Auto-open DevTools on toolbar icon click: not possible with Chrome APIs and not approved; backlog only.
+- The npm helper (#85 rest): not approved; ruled out by "local only".
+- #101: blocked on Waiting 1 (the JetBrains check with the setting off).
+- The Aurelia 1 leak-check flake under parallel load: not implementable without `chrome.debugger`.
+- The `broken-widget` and Aurelia 1 missing-row watch: did not show in round 42; stays a watch.
+- #151: measured below the bar; closing waits on the user.
+- The round 28 tab-switch row: not automatable headless; a manual check for the user.
+- The Data flow own-property row: a defect round builds no new item.
+- Waiting 1 (JetBrains check, setting off), 6 (screen-reader pass, blocked), 7 (Chrome 158 in Playwright), 8, 9, 10.
+- Copy as Markdown: deferred long-term, not approved.
+
+Closed in round 43 planning: the host_permissions row (kept as built) and the per-site prompt row (not built), both by user decision.
