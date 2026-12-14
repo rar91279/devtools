@@ -201,15 +201,16 @@ const FRAME_PROBE = `(function __au_frame_probe__() {
 })()`;
 
 // Same-origin iframe elements are visible to the top frame; a cross-origin frame has its own $0.
-// DevTools finds a frame by the url it loaded, not the one pushState gave it
+// DevTools finds a frame by the url it loaded, after a pushState at times by its current one
 const SELECTION_FRAME = `(function __au_selection_frame__() {
   const target = typeof $0 !== 'undefined' ? $0 : null;
   const doc = target && target.ownerDocument;
   if (!doc) return { top: location.href, url: undefined };
   if (doc === document) return { top: location.href, url: null };
   const loaded = doc.defaultView && doc.defaultView.performance.getEntriesByType('navigation')[0];
-  return { top: location.href, url: String(loaded ? loaded.name : doc.location.href) };
+  return { top: location.href, url: String(loaded ? loaded.name : doc.location.href), current: String(doc.location.href) };
 })()`;
+type SelectionWhere = { top: string; url?: string | null; current?: string };
 const SELECTION_IN_FRAME = `(function __au_selection_frame__() { return typeof $0 !== 'undefined' && !!$0; })()`;
 
 const withoutHash = (url: string): string => url.replace(/#.*$/, '');
@@ -281,6 +282,7 @@ export class SidebarDebugHost {
   private highlightFrame: string | null | undefined = undefined;
   /** Frames DevTools could no longer find (E_NOTFOUND); left out of the list while their document lingers in the resources */
   private readonly goneFrames = new Set<string>();
+  private findingFrame = false;
   private surface: FrameSurface = 'sidebar';
   private timeOrigin: number | null = null;
 
@@ -541,12 +543,20 @@ export class SidebarDebugHost {
 
   private evalIn<T>(expression: string, callback: EvalCallback<T> = () => {}, frame = this.selectedFrame): void {
     this.evalAt<T>(frame, expression, (result, exception) => {
-      if (frame && frame === this.selectedFrame && exception?.code === 'E_NOTFOUND') this.onSelectedFrameGone();
+      if (frame && frame === this.selectedFrame && exception?.code === 'E_NOTFOUND') void this.onSelectedFrameGone(frame);
       callback(result, exception);
     });
   }
 
-  private onSelectedFrameGone(): void {
+  /** The pane looks for the frame of $0 once more first, since DevTools may have moved a same-origin frame to its pushState url */
+  private async onSelectedFrameGone(frame: string): Promise<void> {
+    if (this.consumer?.followSelectionFrame) {
+      if (this.findingFrame) return;
+      this.findingFrame = true;
+      const found = await this.selectionFrame().finally(() => (this.findingFrame = false));
+      if (frame !== this.selectedFrame) return;
+      if (typeof found === 'string' && found !== frame) return this.getSelectedElementInfo();
+    }
     void this.selectFrame(null);
     this.consumer?.onFrameGone?.();
   }
@@ -563,13 +573,21 @@ export class SidebarDebugHost {
 
   /** The frame that owns $0; undefined when nothing is selected */
   private async selectionFrame(): Promise<string | null | undefined> {
-    const where = await new Promise<{ top: string; url?: string | null } | null>((resolve) => this.evalAt<{ top: string; url?: string | null } | null>(null, SELECTION_FRAME, (result) => resolve(result ?? null)));
+    const where = await new Promise<SelectionWhere | null>((resolve) => this.evalAt<SelectionWhere | null>(null, SELECTION_FRAME, (result) => resolve(result ?? null)));
+    if (where?.url && where.current && withoutHash(where.current) !== withoutHash(where.url)) {
+      if (await this.answersAt(where.url)) return where.url;
+      return (await this.answersAt(where.current)) ? where.current : where.url;
+    }
     if (!where || where.url !== undefined) return where?.url;
     for (const url of (await pageDocuments()).filter((doc) => doc !== where.top)) {
       const owns = await new Promise<boolean>((resolve) => this.evalAt<boolean>(url, SELECTION_IN_FRAME, (result) => resolve(result === true)));
       if (owns) return url;
     }
     return undefined;
+  }
+
+  private answersAt(frameURL: string): Promise<boolean> {
+    return new Promise((resolve) => this.evalAt(frameURL, SELECTION_IN_FRAME, (_result, exception) => resolve(exception?.code !== 'E_NOTFOUND'), true));
   }
 
   /** A frame the panel reads besides its selected one: null for the top frame, undefined for none */

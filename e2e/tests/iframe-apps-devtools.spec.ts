@@ -9,6 +9,7 @@ const js = JSON.stringify;
 const SAME = 'http://localhost:4173/';
 const CROSS = 'http://localhost:4174/';
 const V1 = 'http://localhost:4175/';
+const MOVED = `${SAME}moved`;
 const INSPECTOR = '#panel-components inspector-view';
 const FRAME_ROWS = `[...document.querySelectorAll('#panel-components .tree-node.frame-row')].map((r) => r.querySelector('.node-name').textContent.trim())`;
 const FRAME_LABEL = `document.querySelector('.panel-bar .toolbar-frame')?.textContent.trim() ?? null`;
@@ -154,11 +155,14 @@ test.describe('Aurelia apps in iframes in real DevTools', () => {
     await app.frame({ url: SAME })!.evaluate(() => history.pushState({}, '', '/moved'));
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     await expect.poll(() => panel.eval<string[]>(FRAME_ROWS), { timeout: 15000 }).toContain('iframe localhost:4173/moved');
-    await panel.eval(`new Promise((r) => chrome.devtools.inspectedWindow.eval("inspect(document.querySelector('user-card'))", { frameURL: ${js(SAME)} }, () => r(true)))`);
+    // DevTools may track the frame at its pushState url; the element is inspected at the url DevTools finds it at (inspect() itself answers no value)
+    const inspect = (frame: string) => panel.eval<string>(`new Promise((r) => chrome.devtools.inspectedWindow.eval("inspect(document.querySelector('user-card'))", { frameURL: ${js(frame)} }, (x, e) => r(e?.code ?? 'ok')))`);
+    const inspectedAt = (await inspect(SAME)) !== 'E_NOTFOUND' ? SAME : MOVED;
+    if (inspectedAt === MOVED) expect(await inspect(MOVED)).not.toBe('E_NOTFOUND');
     const devtools = await showElementsPane(port);
     const sidebar = await connectSidebar(port);
     await expect.poll(() => sidebar.eval<string>(`document.querySelector('sidebar-app inspector-view .component-name')?.textContent.trim()`), { timeout: 15000 }).toBe('user-card');
-    expect(await sidebar.eval<string | null>(`document.querySelector('sidebar-app').$au['au:resource:custom-element'].viewModel.debugHost.frameURL`)).toBe(SAME);
+    expect(await sidebar.eval<string | null>(`document.querySelector('sidebar-app').$au['au:resource:custom-element'].viewModel.debugHost.frameURL`)).toBe(inspectedAt);
     await sidebar.eval(`(document.querySelector('.open-panel-link').click(), true)`);
     await expect.poll(() => panel.eval<string>(`${ROW(SAME, 'user-card')}?.getAttribute('aria-selected')`), { timeout: 15000 }).toBe('true');
     expect(await panel.eval<string | null>(FRAME_LABEL)).toBe('App in localhost:4173/moved');

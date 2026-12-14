@@ -2533,7 +2533,69 @@ describe('SidebarDebugHost', () => {
         await flush();
         const expression = evalMock().mock.calls.map((call: unknown[]) => String(call[0])).find((source: string) => source.includes(SELECTION));
         const ownerDocument = { location: { href: `${IFRAME}moved` }, defaultView: { performance: { getEntriesByType: (type: string) => (type === 'navigation' ? [{ name: IFRAME }] : []) } } };
-        expect(new Function('$0', `return ${expression}`)({ ownerDocument })).toEqual({ top: location.href, url: IFRAME });
+        expect(new Function('$0', `return ${expression}`)({ ownerDocument })).toEqual({ top: location.href, url: IFRAME, current: `${IFRAME}moved` });
+      });
+
+      describe('after a pushState in a same-origin iframe', () => {
+        const MOVED = `${IFRAME}moved`;
+        const selectIn = (answering: string) =>
+          frameEval((expression, frame) => {
+            if (expression.includes(SELECTION)) return frame === '' ? { top: TOP, url: IFRAME, current: MOVED } : frame === answering ? true : new Error('gone');
+            return frame === answering ? { customElementInfo: { name: 'user-card' } } : frame ? new Error('gone') : null;
+          });
+        beforeEach(() => {
+          consumer.onFrameGone = mock();
+          consumer.onFrameChanged = mock();
+        });
+        const select = async () => {
+          ChromeTest.triggerSelectionChanged();
+          await flush();
+        };
+
+        it('keeps the loaded url while DevTools answers there', async () => {
+          selectIn(IFRAME);
+          host.attach(consumer);
+          await select();
+          expect(host.frameURL).toBe(IFRAME);
+          expect(consumer.onElementPicked).toHaveBeenCalledWith({ customElementInfo: { name: 'user-card' } });
+        });
+
+        it('uses the current url when DevTools moved the frame there, leaves the loaded url unmarked and opens the panel on it', async () => {
+          selectIn(MOVED);
+          host.attach(consumer);
+          await select();
+          expect(host.frameURL).toBe(MOVED);
+          expect(consumer.onElementPicked).toHaveBeenCalledWith({ customElementInfo: { name: 'user-card' } });
+          expect(consumer.onFrameGone).not.toHaveBeenCalled();
+          expect((host as any).goneFrames.has(IFRAME)).toBe(false);
+          chromeMock().runtime.sendMessage.mockClear();
+          await host.openPanel('aui-3');
+          expect(chromeMock().runtime.sendMessage.mock.calls[0][0]).toMatchObject({ type: 'au-devtools:open-panel', componentId: 'aui-3', frameUrl: MOVED });
+        });
+
+        it('finds the frame of $0 again when DevTools stops answering at the selected url, before falling back to the top frame', async () => {
+          selectIn(IFRAME);
+          host.attach(consumer);
+          await select();
+          expect(host.frameURL).toBe(IFRAME);
+          selectIn(MOVED);
+          await host.getComponentTreeV2({ cached: false });
+          await flush();
+          expect(host.frameURL).toBe(MOVED);
+          expect(consumer.onFrameGone).not.toHaveBeenCalled();
+          expect(consumer.onElementPicked).toHaveBeenCalledTimes(2);
+        });
+
+        it('falls back to the top frame when $0 is in no frame DevTools answers', async () => {
+          selectIn(IFRAME);
+          host.attach(consumer);
+          await select();
+          selectIn('nowhere');
+          await host.getComponentTreeV2({ cached: false });
+          await flush();
+          expect(host.frameURL).toBeNull();
+          expect(consumer.onFrameGone).toHaveBeenCalledTimes(1);
+        });
       });
 
       it('asks each other document for $0 when the top frame cannot see it', async () => {
