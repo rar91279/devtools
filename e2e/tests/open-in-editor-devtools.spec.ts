@@ -28,7 +28,7 @@ let server: http.Server;
 let opened: URL[] = [];
 let template = '';
 let jetbrainsTemplate = '';
-// /api/about and /api/file stand in for a WebStorm that cannot find the file
+// /api/about and /api/file stand in for a WebStorm 2026.3 without the open-file service
 let refused: http.IncomingHttpHeaders[] = [];
 
 // Free ports outside 63340-63359, which blockIdePorts closes so a real IDE is never reached
@@ -280,20 +280,35 @@ test.describe('Open in editor in real DevTools', () => {
     expect(second.isClosed()).toBe(false);
   });
 
-  test('a JetBrains IDE that cannot find the file names the path and the project root, and the request carries no origin or referrer', async () => {
-    refused = [];
-    const panel = await openPanel(context, port, 'http://localhost:4173/', (app) => expect(app.locator('user-card').first()).toBeVisible());
-    await panel.eval(`(${VM}.applySetting('editor', { root: 'C:/dev/fixture', preset: 'custom', template: ${js(jetbrainsTemplate)} }), true)`);
-    await selectComponent(panel, 'user-card');
-    await panel.eval(`(${MENU_ITEM('Open in editor')}.click(), true)`);
-    await expect.poll(() => panel.eval<string>(LIVE), { timeout: 10000 }).toMatch(
-      /^WebStorm could not find C:\/dev\/fixture\/src\/\S*user-card\.ts\. Check that the project root in Settings is the folder WebStorm has open\.( The path is copied\.)?$/,
-    );
-    expect(refused).toHaveLength(1);
-    // The built-in server refuses chrome-extension:// in Origin or Referer; with host permissions neither is sent
-    expect([refused[0].origin, refused[0].referer, refused[0].cookie]).toEqual([undefined, undefined, undefined]);
-    panel.close();
-  });
+  // WebStorm 2026.3 without "IDE Remote Control" answers /api/about but 404 to /api/file; chrome.tabs.update is a recorder so no IDE starts
+  for (const [version, url, component, file] of [['Aurelia 1', 'http://localhost:4175/', 'counter', 'src/components/counter.js'], ['Aurelia 2', 'http://localhost:4173/', 'user-card', 'src/components/user-card.ts']] as const) {
+    test(`${version}: a JetBrains IDE without the open-file service gets a jetbrains:// link through the inspected tab, and the request carries no origin or referrer`, async () => {
+      refused = [];
+      const panel = await openPanel(context, port, url, (app) => expect(app.locator(component).first()).toBeVisible());
+      await panel.eval(`(${VM}.applySetting('editor', { root: 'C:/dev/fixture', preset: 'custom', template: ${js(jetbrainsTemplate)} }), true)`);
+      await panel.eval(`(() => {
+        window.__editorLinks = []; window.__windowOpens = [];
+        chrome.tabs.update = (tabId, props) => { window.__editorLinks.push([tabId, props.url]); return Promise.resolve({}); };
+        window.open = (url) => { window.__windowOpens.push(String(url)); return null; };
+        return true;
+      })()`);
+      await selectComponent(panel, component);
+      await panel.eval(`(${MENU_ITEM('Open in editor')}.click(), true)`);
+      await expect.poll(async () => (await panel.eval<string>(LIVE))?.replace(/ The path is copied\.$/, ''), { timeout: 10000 }).toBe(
+        'WebStorm has no open-file service for the browser, so the file went to WebStorm through a jetbrains:// link. If it does not open, install the "IDE Remote Control" plugin in WebStorm (Settings > Plugins) and try again.',
+      );
+      const links = await panel.eval<Array<[number, string]>>(`window.__editorLinks`);
+      expect(links.map(([id]) => id)).toEqual([await panel.eval<number>(`chrome.devtools.inspectedWindow.tabId`)]);
+      const [prefix, position] = links[0][1].split(`${file}:`);
+      expect(prefix).toBe('jetbrains://web-storm/navigate/reference?project=fixture&path=');
+      expect(position).toMatch(/^\d+:\d+$/);
+      expect(await panel.eval<string[]>(`window.__windowOpens`)).toEqual([]);
+      expect(refused).toHaveLength(1);
+      // The built-in server refuses chrome-extension:// in Origin or Referer; with host permissions neither is sent
+      expect([refused[0].origin, refused[0].referer, refused[0].cookie]).toEqual([undefined, undefined, undefined]);
+      panel.close();
+    });
+  }
 
   test('a JetBrains IDE that refuses /api/about and the file names the Allow unsigned requests setting', async () => {
     const ide = await stubIde(null, 404);
@@ -340,10 +355,11 @@ test.describe('Open in editor in real DevTools', () => {
     expect(webstorm.files).toEqual([]);
 
     rustrover.fileStatus = 404;
+    await panel.eval(`(chrome.tabs.update = () => Promise.resolve({}), true)`);
     await panel.eval(`(document.querySelector(${js(`${INSPECTOR} button[aria-label="More actions"]`)}).click(), true)`);
     await expect.poll(() => panel.eval<boolean>(`!!${MENU_ITEM('Open in editor')}`)).toBe(true);
     await panel.eval(`(${MENU_ITEM('Open in editor')}.click(), true)`);
-    await expect.poll(() => panel.eval<string>(LIVE), { timeout: 10000 }).toMatch(/^RustRover could not find C:\/dev\/fixture\/src\/\S*user-card\.ts\. Check that the project root in Settings is the folder RustRover has open\./);
+    await expect.poll(() => panel.eval<string>(LIVE), { timeout: 10000 }).toMatch(/^RustRover has no open-file service for the browser, so the file went to RustRover through a jetbrains:\/\/ link\./);
     panel.close();
     await webstorm.close();
     await rustrover.close();
