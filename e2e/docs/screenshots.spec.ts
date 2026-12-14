@@ -214,9 +214,10 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
 
   extensionTest('more actions with open template', async ({ context, extensionId }) => {
     const { panel } = await open(context, extensionId, 'components');
-    // the bridged panel has no DevTools resources to search; real DevTools finds this file (open-template-devtools.spec.ts)
+    // the bridged panel has no DevTools resources to search; real DevTools finds this file (open-template-devtools.spec.ts),
+    // and in a build it holds only the compiled template module, so there is no Sources url
     await panel.evaluate(() => {
-      (window as any).__vm.debugHost.findTemplate = async () => ({ file: { relative: 'src/components/user-card.html' }, url: `${location.origin}/src/components/user-card.$au.ts`, line: 1, column: 1 });
+      (window as any).__vm.debugHost.findTemplate = async () => ({ file: { relative: 'src/components/user-card.html' }, line: 1, column: 1 });
     });
     await selectComponent(panel, 'user-card');
     await panel.locator('#panel-components inspector-view button[aria-label="More actions"]').click();
