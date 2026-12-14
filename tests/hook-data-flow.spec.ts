@@ -395,6 +395,27 @@ describe('buildDataFlow on Aurelia 1', () => {
       expect(to('user')).toEqual([[0, 'if · open'], [1, 'element · text'], [1, 'user-card · name']]);
       expect(to('open')).toEqual([[0, 'if · open']]);
     });
+
+    it('lists a property read only by an if inside another if, but no repeat local', () => {
+      const appEl = document.body.appendChild(document.createElement('app'));
+      const appVm = { stress: true, stressOn: true, stressItems: [1, 2] };
+      const app = v1('app', appVm, [], appEl);
+      const appOc = { bindingContext: appVm, parentOverrideContext: null };
+      const source = { bindingContext: appVm, overrideContext: appOc };
+      const lastEl = appEl.appendChild(document.createElement('last-item'));
+      const last = v1('last-item', {}, [], lastEl);
+      const innerIf = { behavior: { attributeName: 'if', liftsContent: true }, viewModel: { view: { controllers: [last], bindings: [], bindingContext: appVm, overrideContext: appOc }, showing: true }, boundProperties: [{ binding: { sourceExpression: new AccessScope('stressOn'), targetProperty: 'condition', mode: 1, source } }] };
+      const rowViews = appVm.stressItems.map((i) => {
+        const itemOc = { bindingContext: { i }, parentOverrideContext: appOc };
+        return { controllers: [], bindings: [{ sourceExpression: new AccessScope('i'), target: document.createTextNode(''), mode: 1, source: { bindingContext: { i }, overrideContext: itemOc } }], bindingContext: { i }, overrideContext: itemOc };
+      });
+      const rows = { behavior: { attributeName: 'repeat', liftsContent: true }, viewModel: { local: 'i', items: appVm.stressItems, viewSlot: { children: rowViews } }, boundProperties: [{ binding: { sourceExpression: new AccessScope('stressItems'), targetProperty: 'items', mode: 1, source } }] };
+      const section = { controllers: [rows, innerIf], bindings: [], bindingContext: appVm, overrideContext: appOc };
+      app.view.controllers = [{ behavior: { attributeName: 'if', liftsContent: true }, viewModel: { view: section, showing: true }, boundProperties: [{ binding: { sourceExpression: new AccessScope('stress'), targetProperty: 'condition', mode: 1, source } }] }];
+      const chains = (buildDataFlow(app, flowDeps) as DataFlowSnapshot).chains;
+      expect(chains.map((c) => c.property)).toEqual(['stress', 'stressItems', 'stressOn']);
+      expect(chains.find((c) => c.property === 'stressOn')!.to.map((h) => [h.depth ?? 0, `${h.componentName} · ${h.property || h.expression}`])).toEqual([[0, 'if · stress'], [1, 'if · stressOn']]);
+    });
   });
 });
 
@@ -651,6 +672,41 @@ describe('buildDataFlow through template controllers (Aurelia 2)', () => {
       r.viewModel.views.forEach((view: any) => text(view, member(scope('item'), 'name')));
       text(ifOn(root, 'user'), member(scope('user'), 'name'));
       expect(goes(root, 'user')).toEqual(['if · user', '  li · text']);
+    });
+
+    it('lists an own property read only inside a nested view, with its Goes to', () => {
+      const root = app({ many: false, showSlow: true });
+      const outer = ifOn(root, 'many');
+      const inner = ifOn(outer, 'showSlow');
+      const slow = ce('slow-panel', { open: null }, ['open']);
+      slow.parent = inner;
+      inner.bindings.push({ ast: scope('showSlow'), target: slow.viewModel, targetProperty: 'open', mode: 2, _scope: inner.scope });
+      const rows = flow(root).map((c) => c.property);
+      expect(rows).toEqual(['many', 'showSlow']);
+      expect(goes(root, 'showSlow')).toEqual(['if · many', '  if · showSlow', '    slow-panel · open']);
+      expect(flow(root).find((c) => c.property === 'showSlow')).toMatchObject({ bindable: false });
+    });
+
+    it('lists no row for a repeat local or a let inside a view', () => {
+      const root = app({ open: true, users, user: { name: 'me' }, secret: 1 });
+      const view = ifOn(root, 'open');
+      const r = repeat(view, forOf(ident('user'), scope('users')), users, users.map((user) => ({ user })));
+      r.viewModel.views.forEach((v: any) => text(v, member(scope('user'), 'name')));
+      const letView: any = { vmKind: 'synthetic', bindings: [], scope: Scope.fromParent(root.scope, new BindingContext(), { secret: 2 } as any), isActive: true };
+      tc('if', root, scope('open'), { value: true, view: letView });
+      text(letView, scope('secret'));
+      expect(flow(root).map((c) => c.property)).toEqual(['open', 'users']);
+    });
+
+    it('stops the view walk at 200 views without an error', () => {
+      const items = Array.from({ length: 250 }, (_, i) => ({ name: String(i) }));
+      const root = app({ open: true, items, late: 1 });
+      const view = ifOn(root, 'open');
+      const r = repeat(view, forOf(ident('item'), scope('items')), items, items.map((item) => ({ item })));
+      r.viewModel.views.forEach((v: any, i: number) => text(v, i === 249 ? scope('late') : member(scope('item'), 'name')));
+      const result = buildDataFlow(root, flowDeps);
+      expect('error' in result).toBe(false);
+      expect(flow(root).map((c) => c.property)).toEqual(['items', 'open']);
     });
 
     it('reads at most 200 views and counts the rest', () => {

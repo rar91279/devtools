@@ -364,6 +364,32 @@ function renderedViews(tc: Obj): Obj[] {
   return vm.view && vm.showing !== false ? [vm.view] : [];
 }
 
+/** Adds the roots that bindings inside the rendered template-controller views read from `vm` itself (not from a view local or `let`), up to VIEW_CAP views */
+function viewReads(controller: Obj, vm: unknown, own: Set<string>) {
+  const v1 = versionOf(controller) === 1;
+  let views = 0;
+  const add = (binding: Obj | undefined) => {
+    const ast = binding && readAst(binding);
+    const scope = ast && scopeOf(binding);
+    if (!scope || classifyBinding(binding!, ast as Obj) === 'listener') return;
+    for (const root of rootsOf(ast)) if (whereIs(scope, root)?.context === vm) own.add(root);
+  };
+  const controllersIn = (bindings: Obj[], v1Controllers: Obj[]): Obj[] => (v1 ? v1Controllers : [...new Set(bindings.map((b) => b?.target?.$controller))]).filter(isTemplateController);
+  const visit = (tcs: Obj[]) => {
+    for (const tc of tcs) {
+      for (const view of renderedViews(tc)) {
+        if (++views > VIEW_CAP) return;
+        const bindings: Obj[] = view.bindings ?? [];
+        const children: Obj[] = v1 ? (view.controllers ?? []) : [];
+        bindings.forEach(add);
+        for (const child of children) for (const bound of (child.boundProperties ?? []) as Obj[]) add(bound?.binding);
+        visit(controllersIn(bindings, children));
+      }
+    }
+  };
+  visit(controllersIn(bindingsOf(controller), controller.view?.controllers ?? []));
+}
+
 const leaf = (hop: DataFlowHop): FlowNode => ({ hop, count: 1, children: null, more: 0 });
 
 function childHop(child: Obj, binding: Obj, expression: string, mode: BindingModeName, deps: DataFlowDeps): DataFlowHop {
@@ -551,6 +577,7 @@ export function buildDataFlow(controller: Obj, deps: DataFlowDeps): DataFlowSnap
         for (const { binding } of (child.boundProperties ?? []) as Obj[]) if (binding?.source?.bindingContext === vm) rootsOf(readAst(binding), own);
       }
     }
+    viewReads(controller, vm, own);
     for (const watch of (controller.definition?.watches ?? []) as Obj[]) {
       const root = typeof watch.expression === 'string' ? watch.expression.match(/^\s*([\w$]+)/)?.[1] : null;
       if (root) own.add(root);

@@ -94,6 +94,22 @@ test.describe('Reactivity section in real DevTools', () => {
     panel.close();
   });
 
+  for (const [fixture, url, property, outer] of [['Aurelia 1', `${V1_URL}?stress`, 'stressOn', 'if · stress toView'], ['Aurelia 2', PROD_URL, 'showSlow', 'if · (!many) toView']]) test(`app lists ${property}, read only inside an if view, and it goes to the inner if on ${fixture}`, async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(url);
+    await expect(app.locator('user-card').first()).toBeVisible();
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await openCounterReactivity(panel, 'app');
+    await expect.poll(() => panel.eval<boolean>(`!!${ROW(property)}`), { timeout: 10000 }).toBe(true);
+    expect(await panel.eval<string>(`${HEAD(property)}.querySelector('.flow-kind').textContent.trim()`)).toBe('property');
+    await panel.eval(`(${HEAD(property)}.getAttribute('aria-expanded') !== 'true' && ${HEAD(property)}.click(), true)`);
+    await expect.poll(() => panel.eval<string[][]>(`[...${ROW(property)}.querySelectorAll('.flow-to .flow-hop')].map((d) => [d.style.getPropertyValue('--depth'), d.textContent.replace(/\\s+/g, ' ').trim()])`), { timeout: 10000 }).toEqual([
+      ['0', outer],
+      ['1', `if · ${property} toView`],
+    ]);
+    panel.close();
+  });
+
   test('a burst of property changes on the page reloads the expanded section once', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(PROD_URL);
