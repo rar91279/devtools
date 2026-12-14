@@ -14,3 +14,17 @@ The Layers toolbar SHALL show a sixth chip "Plugins" (hint "Rows added by Aureli
 #### Scenario: Plugin rows on Aurelia 2 [e2e]
 - **WHEN** on the v2 fixture with `?plugins` the user records, presses Add item, then turns the Plugins chip off and presses Add item again
 - **THEN** one row "Item added" tagged "Cart" is shown and the second press adds none
+
+## MODIFIED Requirements
+
+### Requirement: Layer chips filter capture and view
+Toggling a layer chip SHALL send `configureTimeline` with the new `layers` and hide existing rows of that layer. Chip state SHALL persist in settings storage, with all layers on by default.
+
+#### Scenario: Turn a layer off
+- **GIVEN** rows of layers events and event-bus are shown
+- **WHEN** the Messages chip is toggled off
+- **THEN** `configureTimeline` is called without `event-bus`, the event-bus rows are hidden, and the chip has `aria-pressed="false"`
+
+#### Scenario: All layers off
+- **WHEN** all shown chips are off (five, or six while the Plugins chip is shown)
+- **THEN** the list shows "All layers are off." with a "Show all" button that turns all of them back on

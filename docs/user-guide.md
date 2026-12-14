@@ -903,8 +903,10 @@ The Timeline tab records app-wide events. Nothing is recorded until you press
 - **Layers** choose what is captured and shown. A chip that is on is filled
   and starts with a check mark (✓ Messages); a chip that is off is outlined.
   Each chip shows its row count. Keys 1 to 5 toggle them while the list has
-  focus. The layers you turn off are remembered, so a layer added in a later
-  version starts on. Aurelia 1 has the same chips.
+  focus, and 6 toggles Plugins when it is shown. The layers you turn off are
+  remembered, so a layer added in a later version starts on. Aurelia 1 has the
+  same chips. The sixth chip, **Plugins**, is shown only while a plugin on the
+  page adds Timeline rows (see [Plugin API](#plugin-api-experimental)).
 - With no rows, the list says "Press Record, use the app, then press Stop.
   Events, messages and navigations show up here."
 
@@ -917,6 +919,7 @@ Each row's **Type** column uses the chip's name in the singular:
 | Navigation | Navigation | Router events: `au:router:*` on Aurelia 2, `router:navigation:*` on Aurelia 1. On Aurelia 1 also `pushState`, `replaceState` and `popstate` rows, but only for a history change the router did not make (app code); a router link or Back gives no such row. On both, one `page load` row for a full page load, such as a typed URL: `page load /users/1`, or `page load /old-users → /users/1` when a redirect route moved it. Each in-app navigation gives "Navigating to /users/1" and "Navigated to /users/1" (or "Navigation to /x cancelled", "Navigation to /x failed: &lt;error&gt;"); the "Navigated to" row names the routed component, and its Event section lists Path, Trigger ("link or code", "back or forward"), Components (`app > user-detail`), Redirected from and Error. A redirect ends with "Navigated to /users/1 (redirected from /old-users)". A router link click is not a page change: rows, Messaging and Store stay, each row once. |
 | Errors | Error | Uncaught errors, failed lifecycle hooks and navigations: see [Errors](#errors). |
 | Warnings | Warning | Aurelia warnings printed to the Console by development builds: see [Warnings](#warnings). |
+| Plugins | the plugin's name | A row a plugin recorded, such as "Item added" tagged "Cart". Detail names the plugin and lists what it passed. |
 
 - **Filter** filters events by title, component, target and channel. It only
   changes what is shown, not what is recorded. The `.*` **Regex** button inside the
@@ -1945,12 +1948,17 @@ const register = () => window.dispatchEvent(new CustomEvent('aurelia-devtools-pl
     label: 'Cart',
     api: 2,
     panel: () => ({
-      sections: [{ title: 'Cart', rows: [{ label: 'Items', value: cart.items.length }] }],
+      sections: [{ title: 'Cart', rows: [{ label: 'Items', value: cart.items.length, edit: 'items' }] }],
       actions: [{ id: 'clear', label: 'Clear cart' }],
     }),
     inspector: ({ name, viewModel }) =>
       viewModel.cartLine ? { sections: [{ title: 'Line', rows: [{ label: 'Sku', value: viewModel.cartLine.sku }] }] } : null,
     onAction: (actionId, value, context) => { if (actionId === 'clear') cart.clear(); },
+    onEdit: (editId, value, context) => {
+      if (!Number.isInteger(value) || value < 0) throw new Error('Items must be a whole number');
+      cart.resize(value);
+    },
+    timeline: (record) => { cart.record = record; },
   },
 }));
 register();
@@ -1966,6 +1974,20 @@ window.addEventListener('aurelia-devtools-ready', register);
   An action with `choices` shows a list next to its button; the choice is
   passed to `onAction` as `value`. A row's `hint` shows when you hover its
   value.
+- A row with `edit` (an id of your choice) is editable like an inspector
+  value when the plugin has `onEdit(editId, value, context)`; `context` is
+  `null` for panel rows. Only text, numbers, true/false and null are passed.
+  After the edit the content is pulled again. Throw to refuse a value: the
+  panel shows "Could not set Items: <your message>". Rows are matched by
+  label, so two editable rows with the same label in one section edit the
+  first.
+- `timeline(record)` is called with a `record` function while the Timeline
+  records its Plugins layer, and with `null` when that stops (Stop, the
+  chip turned off, Clear, unregistering or DevTools closing; after Clear it is
+  called again with a new `record`). `record({ title, detail?, duration? })`
+  adds a row tagged with the plugin's label; the title is cut at 200
+  characters and `duration` is in ms. A `record` kept after it ended does
+  nothing. While the Timeline does not record, the plugin is not called.
 - Values are copied like other inspector values and shown as text. Limits per
   pull: 20 sections, 200 rows or table rows per section and 64 KB per plugin.
 - `aurelia-devtools-plugin-unregister` with `{ id }` removes the plugin.
@@ -1973,8 +1995,8 @@ window.addEventListener('aurelia-devtools-ready', register);
   `table`) still work and show as static panels; `aurelia-devtools-panel-remove`
   and `aurelia-devtools-panel-clear` remove them.
 
-The API is experimental and may change. Values cannot be edited, there is no
-custom rendering and plugins cannot add Timeline layers.
+The API is experimental and may change. Only plain values can be edited, there
+is no custom rendering and all plugins share the one Plugins layer.
 
 ## Elements pane
 

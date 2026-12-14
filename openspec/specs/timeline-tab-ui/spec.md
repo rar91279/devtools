@@ -63,8 +63,8 @@ Toggling a layer chip SHALL send `configureTimeline` with the new `layers` and h
 - **THEN** `configureTimeline` is called without `event-bus`, the event-bus rows are hidden, and the chip has `aria-pressed="false"`
 
 #### Scenario: All layers off
-- **WHEN** all five chips are off
-- **THEN** the list shows "All layers are off." with a "Show all" button that turns all five back on
+- **WHEN** all shown chips are off (five, or six while the Plugins chip is shown)
+- **THEN** the list shows "All layers are off." with a "Show all" button that turns all of them back on
 
 ### Requirement: Text filter
 The filter SHALL hide the rows whose title, component name, target and channel do not contain the text (case-insensitive), after a 150 ms debounce. With the `.*` toggle on (see ui-theme "Filter regular expression toggle") the text SHALL be matched as a regular expression instead. It SHALL NOT affect capture.
@@ -509,3 +509,18 @@ An error row's Docs link SHALL be set only from an `https://` URL on an Aurelia 
 #### Scenario: Other URL [unit]
 - **WHEN** an error message holds `https://evil.example/x`
 - **THEN** the row has no `detail.docs` and the Event section shows no Docs link
+
+### Requirement: Plugins chip
+The Layers toolbar SHALL show a sixth chip "Plugins" (hint "Rows added by Aurelia plugins", key 6) only when a registered plugin has `timeline` (`getPlugins()` lists `hasTimeline`). It SHALL be on by default and persist like the other chips; while it is shown, "All layers are off." needs all six chips off and Show all turns all six on. Plugin rows SHALL show the plugin label as their tag.
+
+#### Scenario: No timeline plugin [unit]
+- **WHEN** no plugin has `timeline`
+- **THEN** the toolbar has the five chips Events, Messages, Navigation, Errors and Warnings
+
+#### Scenario: Plugin rows on Aurelia 1 [e2e]
+- **WHEN** on the v1 fixture with `?plugin` the user records and presses Add item in the Plugins tab
+- **THEN** the Timeline shows the Plugins chip and a row "Item added" tagged "V1 Cart"
+
+#### Scenario: Plugin rows on Aurelia 2 [e2e]
+- **WHEN** on the v2 fixture with `?plugins` the user records, presses Add item, then turns the Plugins chip off and presses Add item again
+- **THEN** one row "Item added" tagged "Cart" is shown and the second press adds none

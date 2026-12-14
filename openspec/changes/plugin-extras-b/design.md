@@ -35,4 +35,14 @@ D6. Fixtures. Both fixture plugins mark Items `edit: 'items'`; `onEdit` accepts 
 
 ## Results
 
-(filled by the developer: commits, test names, measurements)
+Commits: 8ae51aa9 (hook contract: `onEdit`, `editPluginValue`, `timeline(record)`, `plugins` layer), 568bd338 (editable rows in `plugin-content`, Plugins tab and inspector), 0f50b0cb (Plugins chip, key 6, plugin label as row tag), 38dcfb09 (fixtures, e2e, default layer lists, shortcut rows), then the docs and spec sync commit.
+
+Tests (targeted only): `hook-plugins` 33/33 (new: plugin value editing 5, plugin Timeline rows 6), `hook-timeline` 135/135 (new: plugin rows 2), `hook-devtools-closed` + `hook-instance-registry` + `hook-warnings` 48/48 (new: Clear and close end plugin sessions), `plugin-content` 12/12 (new: 4), `plugins-tab` + `inspector-view` + `plugin-content` + `hook-plugins` 238/238, `timeline-tab` + `panel-app` 200/200 (new: plugins layer 5, panel 1), shortcuts and styles/spacing 979/979. E2E headless: `aurelia1-devtools` "V1 Cart: Items is editable and Add item records a Plugins row in the Timeline" 3/3 (repeat-each 3), `plugins-devtools` + `plugins` 11/11 (new: "Cart: Items is editable, a refused value says why, and Add item records a Plugins row only while the chip is on"), `timeline.spec.ts` 17/17, v1 "Timeline shows every chip" and "Plugins tab lists the V1 Cart" 2/2.
+
+Deviation: the v2 refused value is `1.5`, not `abc`. The value editor already refuses `abc` in a number row ("Enter a number") before the plugin is asked, so `1.5` is the value that reaches `onEdit` and shows the plugin's message. The plugin-ui scenario says `1.5`.
+
+Sizes: `hook.js` 236,059 → 237,561 bytes (+1,502, bar 249,800); `prehook.js` 3753 bytes, unchanged; `manifest.json` and `package.json` unchanged.
+
+Measurements (1.1, 5.2): not run by the developer. Recording cost is unchanged by design: a page without a `timeline` plugin pays one boolean check per `configureTimeline` call and nothing per event; `HOOK_MEASURE=1` A/B against fe157ce1 is in the round 42 QA note.
+
+Review (5.4): self-review of the diff, no separate reviewer. Found and kept: a legacy `aurelia-devtools-panel-data` event that reuses the id of a timeline plugin replaces it without a `timeline(null)` call; its kept `record` is still a no-op because the registry entry changed.

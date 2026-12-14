@@ -20,9 +20,10 @@ Recording state does not change.
 A chip that is on is filled and starts with a check mark (✓ Messages); a chip that is off is outlined.
 Each chip shows its row count.
 The layers you turn off are remembered, so a layer added in a later version starts on.
-Keys kbd:[1] to kbd:[5] toggle them while the list has focus.
+Keys kbd:[1] to kbd:[5] toggle them while the list has focus, and kbd:[6] toggles Plugins when it is shown.
 The choice is remembered.
 Aurelia 1 has the same chips.
+The sixth chip, *Plugins*, is shown only while a plugin on the page adds Timeline rows (see xref:plugins.adoc#_plugin_api_experimental[Plugin API]).
 * With no rows, the list says "Press Record, use the app, then press Stop. Events, messages and navigations show up here."
 
 == Layers
@@ -59,6 +60,10 @@ A router link click changes only the address, not the page: the list, Messaging 
 |Warnings
 |Warning
 |Aurelia warnings printed to the Console by development builds: see <<warnings>>.
+
+|Plugins
+|the plugin's name
+|A row a plugin recorded, such as "Item added" tagged "Cart". Detail names the plugin and lists what it passed.
 |===
 
 == Working with rows

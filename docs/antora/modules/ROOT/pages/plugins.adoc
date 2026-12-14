@@ -63,12 +63,17 @@ const register = () => window.dispatchEvent(new CustomEvent('aurelia-devtools-pl
     label: 'Cart',
     api: 2,
     panel: () => ({
-      sections: [{ title: 'Cart', rows: [{ label: 'Items', value: cart.items.length }] }],
+      sections: [{ title: 'Cart', rows: [{ label: 'Items', value: cart.items.length, edit: 'items' }] }],
       actions: [{ id: 'clear', label: 'Clear cart' }],
     }),
     inspector: ({ name, viewModel }) =>
       viewModel.cartLine ? { sections: [{ title: 'Line', rows: [{ label: 'Sku', value: viewModel.cartLine.sku }] }] } : null,
     onAction: (actionId, value, context) => { if (actionId === 'clear') cart.clear(); },
+    onEdit: (editId, value, context) => {
+      if (!Number.isInteger(value) || value < 0) throw new Error('Items must be a whole number');
+      cart.resize(value);
+    },
+    timeline: (record) => { cart.record = record; },
   },
 }));
 register();
@@ -81,10 +86,17 @@ Return `null` for nothing.
 * Content is `{ summary?, sections: [{ title, rows?: [{ label, value, hint? }], table?: { columns, rows } }], actions?: [{ id, label, choices?, value? }] }`.
 An action with `choices` shows a list next to its button, and the choice is passed to `onAction` as `value`.
 A row's `hint` shows when you hover its value.
+* A row with `edit` (an id of your choice) is editable like an inspector value when the plugin has `onEdit(editId, value, context)`; `context` is `null` for panel rows.
+Only text, numbers, true/false and null are passed, and the content is pulled again after the edit.
+Throw to refuse a value: the panel shows "Could not set Items: <your message>".
+Rows are matched by label, so two editable rows with the same label in one section edit the first.
+* `timeline(record)` is called with a `record` function while the Timeline records its Plugins layer, and with `null` when that stops (Stop, the chip turned off, Clear, unregistering or DevTools closing; after Clear it is called again with a new `record`).
+`record({ title, detail?, duration? })` adds a row tagged with the plugin's label; the title is cut at 200 characters and `duration` is in ms.
+A `record` kept after it ended does nothing, and while the Timeline does not record the plugin is not called.
 * Values are copied like other inspector values and shown as text.
 Limits per pull: 20 sections, 200 rows or table rows per section and 64 KB per plugin.
 * `aurelia-devtools-plugin-unregister` with `{ id }` removes the plugin.
 * The older `aurelia-devtools-panel-data` events (with `rows`, `sections` or `table`) still work and show as static panels; `aurelia-devtools-panel-remove` and `aurelia-devtools-panel-clear` remove them.
 
 The API is experimental and may change.
-Values cannot be edited, there is no custom rendering and plugins cannot add Timeline layers.
+Only plain values can be edited, there is no custom rendering and all plugins share the one Plugins layer.

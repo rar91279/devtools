@@ -480,3 +480,10 @@ Raising the count of a repeated warning and dropping the oldest row from a full 
 - **GIVEN** a buffer size of 50 (the smallest) and the warning `[DEV:aurelia] x` pushed out by 50 newer rows
 - **WHEN** `[DEV:aurelia] x` is printed again
 - **THEN** a new warnings row with `count: 1` is added
+
+### Requirement: Plugins layer rows
+The Timeline SHALL have the layer `plugins` for rows that plugins record (plugin-api "Plugin Timeline rows"). It SHALL be part of the layer list and filtered, buffered, cleared and streamed like every other layer. Titles SHALL be cut to 200 characters and details sanitized like other payloads.
+
+#### Scenario: Layer off [unit]
+- **WHEN** recording runs without the `plugins` layer
+- **THEN** no plugin `timeline` is called and no `plugins` row is added
