@@ -1,4 +1,4 @@
-import { describe, it, expect, mock } from 'bun:test';
+import { describe, it, expect, mock, spyOn } from 'bun:test';
 import { isAureliaWarning, warningText, wrapConsoleWarn } from '@/hook/warnings';
 import { createTimeline } from '@/hook/timeline';
 import { install } from '@/hook/install';
@@ -133,6 +133,37 @@ describe('aurelia warnings: timeline rows', () => {
     expect(s.trace).toHaveBeenCalledTimes(2);
     const pushed = s.emit.mock.calls.map(([, row]) => (row as TimelineRow).id);
     expect(pushed).toEqual(['tl-1', 'tl-2', 'tl-1']);
+  });
+
+  it('moves a repeat in a full 5000-row buffer to the end without scanning the buffer', () => {
+    const s = setup();
+    s.timeline.configure({ recording: true, layers: ['warnings', 'errors'], bufferSize: 5000 });
+    s.warn('[DEV:aurelia] x');
+    for (let i = 0; i < 4999; i++) s.timeline.recordError({ id: i, t: 0, message: `e${i}`, source: 'error' });
+    const indexOf = spyOn(Array.prototype, 'indexOf');
+    const splice = spyOn(Array.prototype, 'splice');
+    try {
+      s.warn('[DEV:aurelia] x');
+      expect(indexOf).not.toHaveBeenCalled();
+      expect(splice).not.toHaveBeenCalled();
+    } finally {
+      indexOf.mockRestore();
+      splice.mockRestore();
+    }
+    const rows = s.snapshot().rows;
+    expect(rows).toHaveLength(5000);
+    expect([rows.at(-1)?.title, rows.at(-1)?.count]).toEqual(['x', 2]);
+  });
+
+  it('starts a trimmed warning again at count 1', () => {
+    const s = setup();
+    s.timeline.configure({ recording: true, layers: ['warnings', 'errors'], bufferSize: 50 });
+    s.warn('[DEV:aurelia] x');
+    for (let i = 0; i < 50; i++) s.timeline.recordError({ id: i, t: 0, message: `e${i}`, source: 'error' });
+    s.warn('[DEV:aurelia] x');
+    const rows = s.snapshot().rows;
+    expect(rows).toHaveLength(50);
+    expect(rows.filter((r) => r.layer === 'warnings').map((r) => r.count)).toEqual([1]);
   });
 
   it('keeps at most 200 distinct warnings and counts the rest as dropped', () => {

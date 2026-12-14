@@ -133,7 +133,8 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   const patched = { bus: false, lifecycle: false, v1Lifecycle: false, v1Events: false, nav: false };
   let misses = new WeakSet<object>();
   const navStarts = new Map<unknown, { start: number; instructions: string; trigger: string }>();
-  let rows: TimelineRow[] = [];
+  // Keyed by row id in insertion order, so a repeated warning moves to the end and a trim drops the oldest in constant time
+  let rows = new Map<string, TimelineRow>();
   // Weak, and pruned with the buffer, so a recorded row never keeps a removed node alive
   const targets = new Map<string, WeakRef<Element>>();
   let seq = 0;
@@ -163,8 +164,12 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   }
 
   const trim = () => {
-    while (rows.length > config.bufferSize) {
-      targets.delete(rows.shift()!.id);
+    while (rows.size > config.bufferSize) {
+      const oldest = rows.values().next().value!;
+      rows.delete(oldest.id);
+      targets.delete(oldest.id);
+      const text = oldest.detail?.message;
+      if (typeof text === 'string' && warnings.get(text) === oldest) warnings.delete(text);
       dropped++;
     }
   };
@@ -172,7 +177,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   const push = (row: Omit<TimelineRow, 'id' | 'seq'>): TimelineRow => {
     const next = ++seq;
     const full = { ...row, id: `tl-${next}`, seq: next } as TimelineRow;
-    rows.push(full);
+    rows.set(full.id, full);
     trim();
     deps.emit('timeline', full);
     return full;
@@ -518,13 +523,13 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     get(sinceSeq) {
       try {
         const since = Number(sinceSeq) || 0;
-        return { rows: rows.filter((row) => row.seq > since), dropped, config: { ...config, layers: [...config.layers] }, timeOrigin: performance.timeOrigin };
+        return { rows: [...rows.values()].filter((row) => row.seq > since), dropped, config: { ...config, layers: [...config.layers] }, timeOrigin: performance.timeOrigin };
       } catch (error) {
         return { error: errorOf(error) };
       }
     },
     clear() {
-      rows = [];
+      rows = new Map();
       targets.clear();
       warnings = new Map();
       dropped = 0;
@@ -588,10 +593,8 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         known.count = (known.count ?? 1) + 1;
         known.t = deps.now();
         known.seq = ++seq;
-        const at = rows.indexOf(known);
-        if (at >= 0) rows.splice(at, 1);
-        rows.push(known);
-        trim();
+        rows.delete(known.id);
+        rows.set(known.id, known);
         deps.emit('timeline', { ...known });
         return;
       }
