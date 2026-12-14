@@ -116,7 +116,7 @@
         <p if.bind="detectedRoot" class="setting-hint">${workspaceHint}</p>
         <label class="setting setting-field">
           Open with
-          <select value.to-view="editor.preset" change.trigger="emitEditorPreset($event)">
+          <select value.bind="editor.preset" change.trigger="emitEditorPreset($event)">
             <option repeat.for="preset of presets" value.bind="preset.value">${preset.label}</option>
           </select>
         </label>

@@ -940,6 +940,29 @@ describe('settings-page editor group', () => {
     });
   });
 
+  it.each([
+    ['zed', 'Zed'],
+    ['vscode', 'VS Code'],
+    ['custom', 'Custom URL'],
+  ])('shows the stored %s preset when Settings opens', async (preset, label) => {
+    const { appHost, tearDown } = await renderEditor({ root: 'C:/dev/app', preset, template: '' });
+    const select = field(appHost, 'Open with') as unknown as HTMLSelectElement;
+    expect([select.value, select.selectedOptions[0]?.textContent!.trim()]).toEqual([preset, label]);
+    await tearDown();
+  });
+
+  it('keeps showing a chosen preset after Settings closes and opens again', async () => {
+    const first = await renderEditor({ root: 'C:/a', preset: 'jetbrains', template: '' });
+    first.onChange.mockImplementation((_key: string, value: any) => (first.component.editor = value));
+    change(field(first.appHost, 'Open with')!, 'vscode');
+    const stored = first.component.editor;
+    await first.tearDown();
+    const again = await renderEditor(stored as any);
+    const select = field(again.appHost, 'Open with') as unknown as HTMLSelectElement;
+    expect([stored.preset, select.value, select.selectedOptions[0]?.textContent!.trim()]).toEqual(['vscode', 'vscode', 'VS Code']);
+    await again.tearDown();
+  });
+
   it('emits the root and the preset with the other values kept', async () => {
     const { appHost, onChange, tearDown } = await renderEditor({ root: '', preset: 'jetbrains', template: 'x://{path}' });
     change(field(appHost, 'Project root')!, 'C:\\dev\\app');
@@ -999,6 +1022,19 @@ describe('shell editor settings', () => {
     expect(panel.announcer.message).toBe('Editor settings saved');
     window.dispatchEvent(new StorageEvent('storage', { key: 'au-devtools.editor' }));
     expect(sidebar.editor.prefs.root).toBe('C:\\dev\\app');
+    panel.detaching();
+    sidebar.detaching();
+  });
+
+  it('keeps the preset one surface stored when the other then changes only the root', () => {
+    const panel = create(PanelApp);
+    const sidebar = create(SidebarApp);
+    panel.attaching();
+    sidebar.attaching();
+    panel.applySetting('editor', { ...panel.editor.prefs, preset: 'zed' });
+    window.dispatchEvent(new StorageEvent('storage', { key: 'au-devtools.editor' }));
+    sidebar.applySetting('editor', { ...sidebar.editor.prefs, root: 'C:/dev/app' });
+    expect(JSON.parse(localStorage.getItem('au-devtools.editor')!)).toEqual({ root: 'C:/dev/app', preset: 'zed', template: '' });
     panel.detaching();
     sidebar.detaching();
   });
