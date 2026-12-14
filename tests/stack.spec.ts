@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { appFrameFirst, parseStack } from '@/shared/stack';
+import { FRAMEWORK_URL, appFrameFirst, parseStack } from '@/shared/stack';
 
 describe('parseStack', () => {
   it('reads named, anonymous, async and new frames with line and column', () => {
@@ -49,5 +49,21 @@ describe('appFrameFirst', () => {
     expect(appFrameFirst('at a (http://x/src/a.ts:1:1)\nat b (http://x/node_modules/b.js:1:1)')).toBe('at a (http://x/src/a.ts:1:1)\nat b (http://x/node_modules/b.js:1:1)');
     expect(appFrameFirst('at b (http://x/node_modules/b.js:1:1)')).toBe('at b (http://x/node_modules/b.js:1:1)');
     expect(appFrameFirst('')).toBe('');
+  });
+
+  it('App path named aurelia: a path segment starting with aurelia- is app code', () => {
+    const stack = 'at a (https://example.test/aurelia-admin/assets/index.js:10:5)\nat b (https://example.test/src/main.ts:1:1)';
+    expect(appFrameFirst(stack)).toBe(stack);
+  });
+
+  it.each([
+    'http://x/node_modules/aurelia-binding/dist/native-modules/aurelia-binding.js',
+    'https://cdn.test/aurelia-templating@1.11.1/dist/amd/aurelia-templating.js',
+    'http://x/node_modules/.vite/deps/@aurelia_runtime.js',
+    'http://x/@aurelia/runtime/dist/esm/index.mjs',
+    'http://x/jspm_packages/aurelia-framework/src/index.js',
+    'chrome-extension://abc/build/hook.js',
+  ])('Aurelia 1 and 2 packages: %s is framework code', (url) => {
+    expect(FRAMEWORK_URL.test(url)).toBe(true);
   });
 });

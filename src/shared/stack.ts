@@ -23,8 +23,8 @@ export function parseStack(stack: string | undefined): StackFrame[] {
     .map(frameOf);
 }
 
-/** Aurelia packages, node_modules and the extension: not the app code that started a call. */
-export const FRAMEWORK_URL = /\/(?:@aurelia|aurelia-[\w-]+|node_modules)\/|^chrome-extension:/;
+/** Aurelia package files, node_modules and the extension: not the app code that started a call. */
+export const FRAMEWORK_URL = /\/(?:@aurelia\/|aurelia-[\w-]+(?:@[^/]+)?\/(?:dist|src)\/|node_modules\/)|^chrome-extension:/;
 
 /** The stack with its first app frame moved to the top, so the code that made the call comes first. */
 export function appFrameFirst(stack: string): string {
