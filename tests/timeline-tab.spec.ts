@@ -23,7 +23,7 @@ const PropertyListElement = await defineElement('property-list', PropertyList, '
 const SplitPaneElement = await defineElement('split-pane', SplitPane, 'src/sidebar/components/split-pane.html');
 const StackTraceElement = await defineElement('stack-trace', StackTrace, 'src/sidebar/components/stack-trace.html');
 
-const ALL: TimelineLayer[] = ['events', 'event-bus', 'navigation', 'errors', 'warnings'];
+const ALL: TimelineLayer[] = ['events', 'event-bus', 'navigation', 'errors', 'warnings', 'plugins'];
 const T0 = new Date(2026, 0, 1, 12, 1, 3, 120).getTime();
 let nextSeq = 0;
 
@@ -201,7 +201,7 @@ describe('timeline-tab controls', () => {
     await settle();
     chips(appHost)[1].click();
     await settle();
-    expect(host.configureTimeline).toHaveBeenLastCalledWith({ layers: ['events', 'navigation', 'errors', 'warnings'] });
+    expect(host.configureTimeline).toHaveBeenLastCalledWith({ layers: ['events', 'navigation', 'errors', 'warnings', 'plugins'] });
     expect(options(appHost)).toHaveLength(1);
     expect(chips(appHost)[1].getAttribute('aria-pressed')).toBe('false');
     expect(chips(appHost)[1].textContent!.trim()).toBe('Messages 1');
@@ -211,14 +211,14 @@ describe('timeline-tab controls', () => {
 
   it('turns every layer on when nothing is saved', async () => {
     const { host, tearDown } = await render();
-    expect(host.configureTimeline.mock.calls[0][0].layers).toEqual(['events', 'event-bus', 'navigation', 'errors', 'warnings']);
+    expect(host.configureTimeline.mock.calls[0][0].layers).toEqual(['events', 'event-bus', 'navigation', 'errors', 'warnings', 'plugins']);
     await tearDown();
   });
 
   it('reads a layer list saved before warnings existed once, with warnings on', async () => {
     localStorage.setItem(PREF_TIMELINE_LAYERS, JSON.stringify(['events', 'navigation', 'errors']));
     const { host, tearDown } = await render();
-    expect(host.configureTimeline.mock.calls[0][0].layers).toEqual(['events', 'navigation', 'errors', 'warnings']);
+    expect(host.configureTimeline.mock.calls[0][0].layers).toEqual(['events', 'navigation', 'errors', 'warnings', 'plugins']);
     expect(JSON.parse(localStorage.getItem(PREF_TIMELINE_LAYERS_OFF)!)).toEqual(['event-bus']);
     expect(localStorage.getItem(PREF_TIMELINE_LAYERS)).toBeNull();
     await tearDown();
@@ -230,7 +230,7 @@ describe('timeline-tab controls', () => {
     await settle();
     await first.tearDown();
     const { host, tearDown } = await render();
-    expect(host.configureTimeline.mock.calls[0][0].layers).toEqual(['events', 'event-bus', 'navigation', 'errors']);
+    expect(host.configureTimeline.mock.calls[0][0].layers).toEqual(['events', 'event-bus', 'navigation', 'errors', 'plugins']);
     await tearDown();
   });
 
@@ -570,7 +570,7 @@ describe('timeline-tab buffer and catch-up', () => {
     host.configureTimeline.mockImplementation(async (cfg) => (order.push('configure'), config(cfg)));
     host.getTimeline.mockImplementation(async () => (order.push('get'), { rows: [], dropped: 0, config: config() }));
     const { tearDown } = await render({ host, shell: makeShell({ timelineBufferSize: 1000 }) });
-    expect(host.configureTimeline.mock.calls[0][0]).toEqual({ layers: ['events', 'navigation', 'warnings'], bufferSize: 1000 });
+    expect(host.configureTimeline.mock.calls[0][0]).toEqual({ layers: ['events', 'navigation', 'warnings', 'plugins'], bufferSize: 1000 });
     expect(order.slice(0, 2)).toEqual(['configure', 'get']);
     await tearDown();
   });
@@ -1329,7 +1329,7 @@ describe('timeline-tab cached lists', () => {
   });
 
   it('updates the rows and chips for each input: pushed rows, a new list, filter, regex and every layer', async () => {
-    const { appHost, shell, tab, tearDown } = await render();
+    const { appHost, shell, tab, tearDown } = await render({ shell: makeShell({ hasTimelinePlugins: true }) });
     shell.push(row({ title: 'click' }), row({ title: 'cl.ck', layer: 'event-bus' }));
     await settle();
     expect(titles(appHost)).toEqual(['cl.ck', 'click']);
@@ -1663,6 +1663,69 @@ describe('timeline-tab duration hint', () => {
   it('titles the filter with the duration token', async () => {
     const { appHost, tearDown } = await render();
     expect(byLabel(appHost, 'Filter events').getAttribute('title')).toBe('Filter by text; >20 keeps events that took 20 ms or more');
+    await tearDown();
+  });
+});
+
+describe('timeline-tab plugins layer', () => {
+  const pluginRow = (extra: Partial<TimelineRow> = {}) =>
+    row({ layer: 'plugins', title: 'Item added', componentId: undefined, componentName: undefined, detail: { Plugin: 'Cart', items: 3 }, ...extra });
+
+  it('shows five chips when no plugin adds timeline rows', async () => {
+    const { appHost, tearDown } = await render();
+    expect(chips(appHost).map((c) => c.textContent!.replace('✓', '').trim())).toEqual(['Events', 'Messages', 'Navigation', 'Errors', 'Warnings']);
+    await tearDown();
+  });
+
+  it('shows the Plugins chip with its hint when a plugin adds timeline rows and tags rows with the plugin label', async () => {
+    const { appHost, shell, tearDown } = await render({ shell: makeShell({ hasTimelinePlugins: true }) });
+    shell.push(pluginRow());
+    await settle();
+    const chip = chips(appHost)[5];
+    expect(chip.textContent!.trim()).toBe('✓ Plugins 1');
+    expect(chip.title).toBe('Show or hide rows added by Aurelia plugins');
+    expect(options(appHost)[0].querySelector('.timeline-tag')!.textContent).toBe('Cart');
+    expect(options(appHost)[0].classList.contains('layer-plugins')).toBe(true);
+    await tearDown();
+  });
+
+  it('toggles Plugins with 6 only while the chip is shown', async () => {
+    const hidden = await render();
+    hidden.shell.push(row());
+    await settle();
+    key(options(hidden.appHost)[0], '6');
+    await settle();
+    expect(hidden.tab.layerOn.plugins).toBe(true);
+    await hidden.tearDown();
+    nextSeq = 0;
+    const { appHost, shell, tearDown } = await render({ shell: makeShell({ hasTimelinePlugins: true }) });
+    shell.push(pluginRow());
+    await settle();
+    key(options(appHost)[0], '6');
+    await settle();
+    expect(chips(appHost)[5].getAttribute('aria-pressed')).toBe('false');
+    await tearDown();
+  });
+
+  it('needs all six chips off for the all-off note and Show all turns all six on', async () => {
+    const { appHost, tearDown } = await render({ shell: makeShell({ hasTimelinePlugins: true }) });
+    for (const chip of chips(appHost).slice(0, 5)) chip.click();
+    await settle();
+    expect(appHost.textContent).not.toContain('All layers are off.');
+    chips(appHost)[5].click();
+    await settle();
+    expect(appHost.textContent).toContain('All layers are off.');
+    [...appHost.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Show all')!.click();
+    await settle();
+    expect(chips(appHost).map((c) => c.getAttribute('aria-pressed'))).toEqual(['true', 'true', 'true', 'true', 'true', 'true']);
+    await tearDown();
+  });
+
+  it('counts the five shown chips for the all-off note while the Plugins chip is hidden', async () => {
+    const { appHost, tearDown } = await render();
+    for (const chip of chips(appHost)) chip.click();
+    await settle();
+    expect(appHost.textContent).toContain('All layers are off.');
     await tearDown();
   });
 });

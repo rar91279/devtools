@@ -27,11 +27,12 @@ const LAYERS: Array<{ layer: TimelineLayer; label: string; tag: string; hint: st
   { layer: 'navigation', label: 'Navigation', tag: 'Navigation', hint: 'router navigations' },
   { layer: 'errors', label: 'Errors', tag: 'Error', hint: 'uncaught errors, failed lifecycle hooks and navigations' },
   { layer: 'warnings', label: 'Warnings', tag: 'Warning', hint: 'Aurelia warnings printed by development builds' },
+  { layer: 'plugins', label: 'Plugins', tag: 'Plugin', hint: 'rows added by Aurelia plugins' },
 ];
 const LAYER_INFO = Object.fromEntries(LAYERS.map((info) => [info.layer, info])) as Record<TimelineLayer, (typeof LAYERS)[number]>;
 const ALL_LAYERS = LAYERS.map((info) => info.layer);
 // items.length sees the in-place push and evict; items sees a new list
-const LIST_DEPS = ['items', 'items.length', ...ALL_LAYERS.map((layer) => `layerOn['${layer}']`)];
+const LIST_DEPS = ['items', 'items.length', ...ALL_LAYERS.map((layer) => `layerOn['${layer}']`), 'shell.hasTimelinePlugins'];
 const LEGACY_LAYERS: TimelineLayer[] = ['events', 'event-bus', 'navigation', 'errors'];
 
 const parseLayers = (raw: string): TimelineLayer[] | undefined => {
@@ -82,6 +83,8 @@ export interface TimelineShell {
   showNavigation?(target: NavigationTarget): void;
   profilerTab?: { profile: ProfileSnapshotV3 | null } | null;
   showProfilerAt?(t: number, navigation: boolean): void;
+  /** A registered plugin adds Timeline rows: the Plugins chip is shown */
+  hasTimelinePlugins?: boolean;
 }
 
 export interface TimelineItem {
@@ -142,7 +145,7 @@ function toItem(row: TimelineRow): TimelineItem {
     time,
     shortTime: time.slice(6),
     layerLabel: info.label,
-    tag: isChange ? 'Change' : info.tag,
+    tag: isChange ? 'Change' : row.layer === 'plugins' && row.detail?.Plugin != null ? String(row.detail.Plugin) : info.tag,
     component,
     componentText: component || '-',
     title: isError && row.layer === 'events' ? `${row.title}: handler threw` : title,
@@ -157,7 +160,7 @@ export class TimelineTab {
   shell: TimelineShell | null = null;
 
   items: TimelineItem[] = [];
-  layerOn: Record<TimelineLayer, boolean> = { events: true, 'event-bus': true, navigation: true, errors: true, warnings: true };
+  layerOn: Record<TimelineLayer, boolean> = { events: true, 'event-bus': true, navigation: true, errors: true, warnings: true, plugins: true };
   recording = false;
   bufferSize = 500;
   dropped = 0;
@@ -249,12 +252,18 @@ export class TimelineTab {
     return ALL_LAYERS.filter((layer) => this.layerOn[layer]);
   }
 
+  /** The Plugins chip only shows while a plugin adds Timeline rows; the hidden layer still records when on */
+  get shownLayers(): TimelineLayer[] {
+    return this.shell?.hasTimelinePlugins ? ALL_LAYERS : ALL_LAYERS.filter((layer) => layer !== 'plugins');
+  }
+
   // Explicit deps: the list is read raw, so no row gets an observer
   @computed({ deps: LIST_DEPS })
   get chips(): Chip[] {
     const counts: Partial<Record<TimelineLayer, number>> = {};
     for (const item of this.items) counts[item.row.layer] = (counts[item.row.layer] ?? 0) + 1;
-    return LAYERS.map(({ layer, label, hint }) => ({
+    const shown = this.shownLayers;
+    return LAYERS.filter(({ layer }) => shown.includes(layer)).map(({ layer, label, hint }) => ({
       layer,
       text: counts[layer] ? `${label} ${counts[layer]}` : label,
       pressed: this.layerOn[layer],
@@ -326,7 +335,7 @@ export class TimelineTab {
   }
 
   get allLayersOff(): boolean {
-    return this.activeLayers.length === 0;
+    return !this.shownLayers.some((layer) => this.layerOn[layer]);
   }
 
   get noMatches(): boolean {
@@ -916,7 +925,7 @@ export class TimelineTab {
       queueMicrotask(() => this.detail?.querySelector<HTMLElement>('button, [tabindex]')?.focus());
     } else if (mod && event.key.toLowerCase() === 'c' && current) {
       void navigator.clipboard?.writeText([current.time, current.layerLabel, current.row.title, current.component].join('\t'));
-    } else if (!mod && !event.altKey && ['1', '2', '3', '4', '5'].includes(event.key)) this.toggleLayer(ALL_LAYERS[Number(event.key) - 1]);
+    } else if (!mod && !event.altKey && /^[1-6]$/.test(event.key) && Number(event.key) <= this.shownLayers.length) this.toggleLayer(this.shownLayers[Number(event.key) - 1]);
     else return true;
     event.preventDefault();
     return false;

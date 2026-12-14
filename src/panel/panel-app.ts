@@ -215,6 +215,8 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
 
   /** Whether the page has a plugin panel; null until the plugin list is read */
   hasPluginPanels: boolean | null = null;
+  /** A plugin adds Timeline rows: the Timeline shows its Plugins chip */
+  hasTimelinePlugins = false;
   // A reload keeps the detection state at detected, so onDetected does not run for the new page
   private pluginListStale = false;
 
@@ -229,6 +231,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.pluginListStale = false;
     const had = this.hasPluginPanels;
     this.hasPluginPanels = plugins.some((plugin) => plugin.hasPanel);
+    this.hasTimelinePlugins = plugins.some((plugin) => plugin.hasTimeline);
     if (this.hasPluginPanels || this.activeTab !== 'plugins') return;
     this.activeTab = 'components';
     if (had) this.announcer.announce('Plugins tab closed: no plugin panels on this page');

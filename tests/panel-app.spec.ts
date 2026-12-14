@@ -1207,6 +1207,16 @@ describe('PanelApp plugins tab', () => {
     expect(app.activeTab).toBe('plugins');
   });
 
+  it('shows the Timeline Plugins chip only while a plugin adds Timeline rows', async () => {
+    const { app, debugHost } = create([{ ...panel, hasPanel: false, hasTimeline: true }]);
+    await app.refreshDetectionState();
+    expect(app.hasTimelinePlugins).toBe(true);
+    expect(ids(app)).not.toContain('plugins');
+    debugHost.getPlugins.mockResolvedValue([panel]);
+    await app.refreshPluginPanels();
+    expect(app.hasTimelinePlugins).toBe(false);
+  });
+
   it('reads the plugin list again when plugins change', async () => {
     const { app, debugHost } = create();
     app.attaching();
