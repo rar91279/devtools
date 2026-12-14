@@ -1146,16 +1146,17 @@ describe('InspectorView source navigation (rendered)', () => {
   };
   const comp = (id: string, name = 'counter') => ({ ...ci(name, id), instanceId: id });
 
-  async function render(host: ReturnType<typeof stubDebugHost>, state: { version?: number; readonly?: boolean; cached?: boolean; selectParent?: (id: string) => Promise<boolean> } = {}) {
+  async function render(host: ReturnType<typeof stubDebugHost>, state: { version?: number; readonly?: boolean; cached?: boolean; selectParent?: (id: string) => Promise<boolean>; surface?: string } = {}) {
     const App = class {
       component: IControllerInfo | null = comp('aui-4');
       version = state.version ?? 2;
       readonly = state.readonly ?? false;
       cached = state.cached ?? false;
       selectParent = state.selectParent ?? null;
+      surface = state.surface ?? 'panel';
     };
     const fixture = createFixture(
-      '<inspector-view component.bind="component" aurelia-version.bind="version" readonly.bind="readonly" cached.bind="cached" select-parent.bind="selectParent"></inspector-view>',
+      '<inspector-view component.bind="component" aurelia-version.bind="version" readonly.bind="readonly" cached.bind="cached" select-parent.bind="selectParent" surface.bind="surface"></inspector-view>',
       App,
       [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host)]
     );
@@ -1277,6 +1278,55 @@ describe('InspectorView source navigation (rendered)', () => {
     expect(appHost.querySelector('.notice-error[role="alert"]')).toBeNull();
     await scroll();
     expect(appHost.querySelector('.notice-error[role="alert"]')!.textContent).toContain('This component has nothing rendered to scroll to.');
+    await tearDown();
+  });
+
+  async function headerAndMenu(appHost: Element): Promise<{ header: string[]; menu: string[] }> {
+    const header = [...appHost.querySelectorAll('.header-actions button')].map((b) => b.getAttribute('aria-label')!);
+    appHost.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!.click();
+    await tasksSettled();
+    const menu = [...appHost.querySelectorAll('[role="menuitem"].narrow-only')].map((el) => el.textContent!.trim());
+    return { header, menu };
+  }
+
+  it('the panel keeps Elements, Sources and Editor in the header and the narrow menu', async () => {
+    const { appHost, tearDown } = await render(navHost());
+    expect(await headerAndMenu(appHost)).toEqual({
+      header: ['Reveal in Elements panel', 'Open in Sources', 'Open in editor'],
+      menu: ['Reveal in Elements panel', 'Open in Sources', 'Open in editor'],
+    });
+    await tearDown();
+  });
+
+  it('the Elements pane offers no Reveal in Elements, and Alt+E does nothing there', async () => {
+    const host = navHost();
+    const { appHost, tearDown } = await render(host, { surface: 'elements' });
+    expect(await headerAndMenu(appHost)).toEqual({
+      header: ['Open in Sources', 'Open in editor'],
+      menu: ['Open in Sources', 'Open in editor'],
+    });
+    altKey('KeyE');
+    await settle();
+    expect(host.revealInElements).not.toHaveBeenCalled();
+    altKey('KeyO');
+    await settle();
+    expect(host.openInSources).toHaveBeenCalledWith('aui-4');
+    await tearDown();
+  });
+
+  it('the Sources pane offers no Open in Sources, and Alt+O does nothing there', async () => {
+    const host = navHost();
+    const { appHost, tearDown } = await render(host, { surface: 'sources' });
+    expect(await headerAndMenu(appHost)).toEqual({
+      header: ['Reveal in Elements panel', 'Open in editor'],
+      menu: ['Reveal in Elements panel', 'Open in editor'],
+    });
+    altKey('KeyO');
+    await settle();
+    expect(host.openInSources).not.toHaveBeenCalled();
+    altKey('KeyE');
+    await settle();
+    expect(host.revealInElements).toHaveBeenCalledWith('aui-4');
     await tearDown();
   });
 

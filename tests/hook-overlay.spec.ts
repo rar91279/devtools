@@ -190,6 +190,15 @@ describe('hook overlay', () => {
       expect(overlay.scrollIntoView('aui-99999')).toEqual({ error: 'gone' });
     });
 
+    it('reports a component whose host left the page as gone', () => {
+      const c = ce('toggled-panel');
+      (c.host as Element).remove();
+      const scroll = mock();
+      (c.host as any).scrollIntoView = scroll;
+      expect(overlay.scrollIntoView(getInstanceId(c))).toEqual({ error: 'gone' });
+      expect(scroll).not.toHaveBeenCalled();
+    });
+
     it('finds the host of the nearest ancestor element still on the page', () => {
       const shell = ce('page-shell');
       const attr = ca('tooltip', shell.host);

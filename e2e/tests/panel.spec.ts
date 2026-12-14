@@ -762,18 +762,18 @@ test.describe('Panel and sidebar together', () => {
     await expect(sidebar.getByRole('button', { name: 'Open in Sources' })).toBeHidden();
     await sidebar.getByRole('button', { name: 'More actions', exact: true }).click();
     const items = sidebar.getByRole('menu', { name: 'More actions' }).getByRole('menuitem');
-    await expect(items).toHaveText(['Reveal in Elements panel', 'Open in Sources', 'Open in editor', 'Scroll into view', 'Log to console', 'Copy as JSON']);
+    await expect(items).toHaveText(['Open in Sources', 'Open in editor', 'Scroll into view', 'Log to console', 'Copy as JSON']);
     expect(await sidebar.getByText('Components', { exact: true }).count()).toBe(0);
     await sidebar.close();
   });
 
   for (const width of [260, 320]) {
-    test(`sidebar at ${width}px shows Elements, Sources and Editor as words without overflow`, async ({ context, extensionId }) => {
+    test(`sidebar at ${width}px shows Sources and Editor as words without overflow and no Elements button`, async ({ context, extensionId }) => {
       const sidebar = await context.newPage();
       await openSidebar(sidebar, extensionId, width);
       const header = sidebar.locator('inspector-view .component-header');
-      await expect(header.locator('.header-actions button')).toHaveText(['Elements', 'Sources', 'Editor']);
-      for (const name of ['Reveal in Elements panel', 'Open in Sources', 'Open in editor']) await expect(header.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+      await expect(header.locator('.header-actions button')).toHaveText(['Sources', 'Editor']);
+      for (const name of ['Open in Sources', 'Open in editor']) await expect(header.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
       await expect(header.getByRole('button', { name: 'More actions' })).toBeInViewport({ ratio: 1 });
       expect(await header.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
       await sidebar.getByRole('button', { name: 'More actions', exact: true }).click();

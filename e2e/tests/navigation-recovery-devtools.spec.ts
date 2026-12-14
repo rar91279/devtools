@@ -54,11 +54,22 @@ test.describe('Navigation recovery in real DevTools', () => {
     await inspect(sidebar, 'toggled-panel');
     await expect.poll(() => sidebar.eval<string>(PANE_NAME), { timeout: 15000 }).toBe('toggled-panel');
 
+    // Not following keeps the pane on the removed component instead of the node DevTools selects next
+    await sidebar.eval(`(document.querySelector('sidebar-app').$au['au:resource:custom-element'].viewModel.applySetting('follow', false), true)`);
     await app.locator('.toggle-panel-btn').click();
     await expect(app.locator('toggled-panel')).toHaveCount(0);
-    await sidebar.eval(`(document.querySelector('sidebar-app .header-actions button[aria-keyshortcuts="Alt+E"]').click(), true)`);
+    // The pane has no Reveal in Elements; Scroll into view finds the component gone the same way
+    await sidebar.eval(`(async () => {
+      document.querySelector('sidebar-app inspector-view button[aria-label="More actions"]').click();
+      const item = () => [...document.querySelectorAll('sidebar-app [role=menuitem]')].find((i) => i.textContent.trim() === 'Scroll into view');
+      for (let i = 0; i < 40 && !item(); i++) await new Promise((resolve) => setTimeout(resolve, 50));
+      item().click();
+      return true;
+    })()`);
     await expect.poll(() => sidebar.eval<string | null>(NAV_NOTICE), { timeout: 10000 }).toContain('This component is no longer on the page.');
 
+    // Following again without a resync, so the pane takes the ancestor Select parent reveals
+    await sidebar.eval(`(document.querySelector('sidebar-app').$au['au:resource:custom-element'].viewModel.followChromeSelection = true, true)`);
     await sidebar.eval(`(${button('sidebar-app inspector-view .notice-error', 'Select parent')}.click(), true)`);
     await expect.poll(() => sidebar.eval<string>(PANE_NAME), { timeout: 10000 }).toBe('app');
     expect(await sidebar.eval<string | null>(NAV_NOTICE)).toBeNull();

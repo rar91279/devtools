@@ -396,6 +396,7 @@ export function createOverlay({ getController, getStoredController = getControll
       if (!c) return { error: 'gone' };
       const node = hostOf(c);
       if (!isElement(node)) return false;
+      if (!node.isConnected) return { error: 'gone' };
       const instant = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       node.scrollIntoView({ behavior: instant ? 'auto' : 'smooth', block: 'center', inline: 'nearest' });
       return true;

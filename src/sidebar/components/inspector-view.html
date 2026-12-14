@@ -29,7 +29,7 @@
         <div if.bind="consoleRef" class="console-ref" title="Type ${consoleRef} in the Console to use this component">In the Console: ${consoleRef}</div>
       </div>
       <div class="header-actions">
-        <button if.bind="!cached"
+        <button if.bind="showReveal"
                 type="button"
                 class="icon-btn labelled"
                 title="${revealTitle}"
@@ -42,7 +42,7 @@
           </svg>
           <span class="action-label" aria-hidden="true">Elements</span>
         </button>
-        <button if.bind="showOpenActions"
+        <button if.bind="showSourcesAction"
                 type="button"
                 class="icon-btn labelled"
                 title="${openTitle}"
@@ -83,8 +83,8 @@
           </svg>
         </button>
         <div if.bind="isMoreOpen" class="more-menu" role="menu" aria-label="More actions" keydown.trigger="onMenuKeydown($event)">
-          <button if.bind="!cached" type="button" role="menuitem" class="more-item narrow-only" aria-keyshortcuts="Alt+E" aria-disabled.bind="revealDisabled" click.trigger="revealInElements()">Reveal in Elements panel</button>
-          <button if.bind="showOpenActions" type="button" role="menuitem" class="more-item narrow-only" aria-keyshortcuts="Alt+O" aria-disabled.bind="openDisabled" click.trigger="openInSources()">Open in Sources</button>
+          <button if.bind="showReveal" type="button" role="menuitem" class="more-item narrow-only" aria-keyshortcuts="Alt+E" aria-disabled.bind="revealDisabled" click.trigger="revealInElements()">Reveal in Elements panel</button>
+          <button if.bind="showSourcesAction" type="button" role="menuitem" class="more-item narrow-only" aria-keyshortcuts="Alt+O" aria-disabled.bind="openDisabled" click.trigger="openInSources()">Open in Sources</button>
           <button if.bind="showOpenActions" type="button" role="menuitem" class="more-item narrow-only" aria-keyshortcuts="Alt+Shift+O" aria-disabled.bind="editorDisabled" title.bind="editorTitle" click.trigger="openInEditor()">Open in editor</button>
           <button if.bind="templateFile.url" type="button" role="menuitem" class="more-item" click.trigger="openTemplateInSources()">Open template in Sources</button>
           <button if.bind="templateFile" type="button" role="menuitem" class="more-item" title.bind="templateEditorTitle" click.trigger="openTemplateInEditor()">Open template in editor</button>

@@ -367,6 +367,8 @@ export class InspectorView {
   @bindable editable = true;
   /** Kept hidden by a template controller: still there, but with no element on the page */
   @bindable cached = false;
+  /** The surface showing the inspector: a pane hides the action that points at itself */
+  @bindable surface: 'panel' | 'elements' | 'sources' = 'panel';
   @bindable aureliaVersion: number | null = null;
   @bindable showContainer: ((componentId: string, componentName: string) => void) | null = null;
   @bindable showRegistration: ((componentId: string, componentName: string, key: string) => void) | null = null;
@@ -449,8 +451,8 @@ export class InspectorView {
       const active = document.activeElement;
       if (event.defaultPrevented || active?.closest('.property-row')) return;
       void this.logComponent();
-    } else if (event.code === 'KeyE') void this.revealInElements();
-    else if (event.code === 'KeyO') void this.openInSources();
+    } else if (event.code === 'KeyE' && this.showReveal) void this.revealInElements();
+    else if (event.code === 'KeyO' && this.showSourcesAction) void this.openInSources();
     else if (event.code === 'KeyS' && this.canShowContainer) this.showOwnContainer();
     else return;
     event.preventDefault();
@@ -1550,6 +1552,14 @@ export class InspectorView {
   /** Hooks that do not report the class can never open it, so the actions are not shown */
   get showOpenActions(): boolean {
     return this.definition?.hasType !== false;
+  }
+
+  get showReveal(): boolean {
+    return !this.cached && this.surface !== 'elements';
+  }
+
+  get showSourcesAction(): boolean {
+    return this.showOpenActions && this.surface !== 'sources';
   }
 
   get openUnavailable(): boolean {
