@@ -26,4 +26,9 @@ D3 (audit 14). In `decoded()` a segment whose line field is missing (`dl === und
 
 ## Results
 
-(Filled in when built.)
+- Built in 978d6682 (audit 7 and 14) and 97f5eda0 (audit 13); docs and spec sync in the close commit.
+- D1: `SourceMap.sources` and `OriginalPosition.source` are typed `(string | null)[]` / `string | null`, so the compiler finds every loop; `byName` and `templateFor` skip non-strings, an index-map section keeps a `null` source as `null`, and `sourcePath` uses `safeDecode`.
+- D3, small deviation: the check is `doc === undefined` rather than `dl === undefined`, so a 3-field segment (line present, column missing) also maps the column only instead of turning later columns into `NaN`.
+- D2 as designed. The user guide and the Antora Settings page now name the framework paths; no screenshot shows them.
+- Tests: editor-link, source-locator, stack, source-map, stack-trace and hook-message-log specs 106/106, each new test failing first; `bun run lint` clean. E2E headless: aurelia1-devtools and aurelia1-hook 53/53; messaging-devtools, messaging, store-devtools, open-in-editor-devtools, sources-pane-devtools, member-sources-devtools and console-references-devtools 63 passed, 1 skipped.
+- Sizes: hook.js 235,941 bytes (bar 249,800); pre-hook unchanged at 3753 bytes.
