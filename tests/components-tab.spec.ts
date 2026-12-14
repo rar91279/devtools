@@ -529,6 +529,39 @@ describe('ComponentsTab', () => {
     expect(tab.selectedKey).toBe('if');
   });
 
+  it('keeps known parents only for the current tree and the selected chain', async () => {
+    const known = () => [...(tab as any).knownParents.keys()].sort();
+    for (let i = 0; i < 50; i++) {
+      debugHost.getComponentTreeV2.mockResolvedValue(snapshot(node(`a${i}`, 'app', [node(`c${i}`, 'child')])));
+      await tab.loadComponentTree();
+    }
+    expect(known()).toEqual(['a49', 'c49']);
+
+    debugHost.getComponentTreeV2.mockResolvedValue(snapshot(node('app', 'app', [node('outer', 'outer', [node('inner', 'inner')])])));
+    await tab.loadComponentTree();
+    tab.selectTreeNode('inner');
+    debugHost.getComponentTreeV2.mockResolvedValue(snapshot(node('app', 'app')));
+    await tab.loadComponentTree();
+    debugHost.getComponentTreeV2.mockResolvedValue(snapshot(node('app', 'app', [node('other', 'other')])));
+    await tab.loadComponentTree();
+    expect(known()).toEqual(['app', 'inner', 'other', 'outer']);
+    expect(tab.isStale).toBe(true);
+    expect(tab.selectParent()).toBe(true);
+    expect(tab.selectedKey).toBe('app');
+  });
+
+  it('forgets every known parent on navigation', async () => {
+    let navigated = () => {};
+    shell.onPageNavigated = mock((fn: () => void) => {
+      navigated = fn;
+      return mock();
+    });
+    tab.attaching();
+    await tab.loadComponentTree();
+    navigated();
+    expect((tab as any).knownParents.size).toBe(0);
+  });
+
   it('keeps the selection by id across a refresh with an inserted sibling', async () => {
     await tab.loadComponentTree();
     tab.selectTreeNode('u2');

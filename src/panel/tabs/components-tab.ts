@@ -321,6 +321,7 @@ export class ComponentsTab {
       this.unsubscribers.push(
         this.shell.onUpdateCounts((counts, replace, last) => this.onUpdateCounts(counts, replace, last)),
         this.shell.onPageNavigated(() => {
+          this.knownParents = new Map();
           this.onUpdateCounts({}, true);
           this.errorCounts = {};
           this.setPendingStarts({});
@@ -410,7 +411,7 @@ export class ComponentsTab {
     this.snapshot = snapshot;
     this.setPendingStarts(pendingStartsOf(snapshot.apps));
     this.parents = indexParents(snapshot.apps, null, new Map());
-    for (const [id, parent] of this.parents) this.knownParents.set(id, parent);
+    this.knownParents = this.keptParents();
 
     const count = this.parents.size;
     if (this.lastCount !== null && count !== this.lastCount) this.announcer.announceThrottled(`Tree updated, ${count} components.`);
@@ -608,6 +609,18 @@ export class ComponentsTab {
     await this.debugHost.clearUpdateCounts();
     this.onUpdateCounts({}, true);
     this.announcer.announce('Update counts cleared');
+  }
+
+  /** The new tree's parents plus the detached selected component's chain, so stale and Select parent still work */
+  private keptParents(): Map<string, string | null> {
+    const kept = new Map(this.parents);
+    let id = this.selectedKey;
+    for (let steps = 0; id && !this.parents.has(id) && this.knownParents.has(id) && steps < 256; steps++) {
+      const parent = this.knownParents.get(id) ?? null;
+      kept.set(id, parent);
+      id = parent;
+    }
+    return kept;
   }
 
   private trackStale(): void {
