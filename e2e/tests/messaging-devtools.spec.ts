@@ -212,6 +212,10 @@ test.describe('Messaging tab in real DevTools', () => {
     expect(await countOf(panel, 'counter:changed')).not.toContain('published');
     for (let i = 0; i < 3; i++) await app.evaluate(() => (document.querySelector('counter .increment') as HTMLElement).click());
     await expect.poll(() => countOf(panel, 'counter:changed'), { timeout: 10000 }).toContain('3 published');
+    await panel.eval(`(${VM}.messagingTab.subTab = 'messages', true)`);
+    await panel.eval(`(document.querySelector('#panel-messaging button[aria-label="Clear the message log"]').click(), true)`);
+    await panel.eval(`(${VM}.messagingTab.subTab = 'subscribers', true)`);
+    await expect.poll(() => countOf(panel, 'counter:changed'), { timeout: 10000 }).not.toContain('published');
     panel.close();
   });
 

@@ -656,7 +656,7 @@ export class MessagingTab {
       if (growth[id]) badges.push({ text: `+${growth[id]}`, word: `${growth[id]} more than the previous snapshot`, count: true, className: 'messaging-growth', title: GROWTH_TITLE });
       if (item.published) {
         const last = item.lastT ? `, last ${formatTimestamp(item.lastT)}` : '';
-        badges.push({ text: `${item.published} published`, word: `${item.published} published`, count: true, className: 'messaging-published', title: `${item.published} published since the panel opened${last}` });
+        badges.push({ text: `${item.published} published`, word: `${item.published} published`, count: true, className: 'messaging-published', title: `${item.published} published since the panel opened or the log was cleared${last}` });
       }
       if (unheard) badges.push({ text: '⚠', word: 'published with no subscribers', count: true, className: 'messaging-warning', title: NO_SUBSCRIBERS });
       return {

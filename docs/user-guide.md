@@ -1804,8 +1804,8 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   `<name> (class)`), **Framework channels** (`au:` and `i18n:` channels,
   shown only with **Include Aurelia's own messages** and collapsed at first) and **Signals** (`& signal` bindings and value converters
   with `signals`). Each name shows its subscriber count, and how
-  often it was published since the panel opened ("14 published"; the tooltip
-  has the last time). A channel published while nobody listens is listed too,
+  often it was published since the panel opened or the message log was last
+  cleared ("14 published"; the tooltip has the last time; Clear resets it). A channel published while nobody listens is listed too,
   with a ⚠. With several apps on the page each app gets its own top level.
 - The Channels and Message types groups are the app's root event aggregator
   (the Channels group's tooltip says "Root container only"). An event
