@@ -31,4 +31,12 @@ D4. `rows` becomes `Map<string, TimelineRow>` keyed by row id. `push` sets, `tri
 
 ## Results
 
-(filled by the developer: commits, test names, measurements)
+Built 2026-12-14:
+- `1a3761f7` D1: `tests/devtools-panel.spec.ts` "re-checks the hook only for a port from the inspected tab".
+- `41ed6f0f` D2: `tests/components-tab.spec.ts` "keeps known parents only for the current tree and the selected chain", "forgets every known parent on navigation".
+- `48773b88` D3: `tests/hook-message-log.spec.ts` "caps publish stats at 1000 names, least recently published first, and clears them".
+- `1b1b4887` D4: `tests/hook-warnings.spec.ts` "moves a repeat in a full 5000-row buffer to the end without scanning the buffer" (spies on `Array.prototype.indexOf`/`splice`), "starts a trimmed warning again at count 1" (buffer 50, the smallest the clamp allows; the spec scenario said 3).
+- The Published badge tooltip reads "N published since the panel opened or the log was cleared"; guide, Antora Messaging page and `openspec/specs` synced. E2E `messaging-devtools` "Subscribers counts publishes" now also checks that Clear resets the badge.
+- Tests: the touched unit files pass; e2e `aurelia1-devtools` "Warn twice" x3, `timeline.spec.ts` 17/17, `messaging-devtools` "Subscribers counts" 1/1, `navigation-recovery-devtools`, `detection-states-devtools`, `detection`, `panel-components`, `panel-components-live` 42/42.
+- Review (self, as Senior Engineer): no should-fix finding.
+- `dist/build/prehook.js` 3753 bytes (unchanged); `dist/build/hook.js` 236,059 bytes (bar 249,800). Recording cost is measured by QA (`HOOK_MEASURE=1`).

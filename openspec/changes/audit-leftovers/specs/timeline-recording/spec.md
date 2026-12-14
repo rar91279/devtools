@@ -9,6 +9,6 @@ Raising the count of a repeated warning and dropping the oldest row from a full 
 - **THEN** that row is the last one returned by `get()`, with `count: 2`, and no array search or splice over the buffer runs (the buffer is keyed by row id)
 
 #### Scenario: Trimmed warning starts again [unit]
-- **GIVEN** a buffer size of 3 and the warning `[DEV:aurelia] x` pushed out by three newer rows
+- **GIVEN** a buffer size of 50 (the smallest) and the warning `[DEV:aurelia] x` pushed out by 50 newer rows
 - **WHEN** `[DEV:aurelia] x` is printed again
 - **THEN** a new warnings row with `count: 1` is added
