@@ -57,7 +57,7 @@ test.describe('Open template in real DevTools', () => {
       const panel = await showPanel(port, 'Aurelia', '/panel.html');
       await selectWithMenu(panel, 'user-card');
       await expect.poll(() => panel.eval<string[]>(MENU_ITEMS), { timeout: 10000 }).toContain('Open template in editor');
-      await expect.poll(() => panel.eval<string | null>(TEMPLATE_ROW)).toBe('Template: user-card.html');
+      await expect.poll(() => panel.eval<string | null>(TEMPLATE_ROW)).toBe('Template: user-card.html Editor');
       expect(await panel.eval<string[]>(MENU_ITEMS)).not.toContain('Open template in Sources');
       expect(await panel.eval<boolean>(TEMPLATE_SOURCES_BUTTON)).toBe(false);
       panel.close();
@@ -85,7 +85,7 @@ test.describe('Open template in real DevTools', () => {
       const panel = await showPanel(port, 'Aurelia', '/panel.html');
       await selectWithMenu(panel, 'user-card');
       await expect.poll(() => panel.eval<string[]>(MENU_ITEMS), { timeout: 10000 }).toContain('Open template in editor');
-      await expect.poll(() => panel.eval<string | null>(TEMPLATE_ROW)).toBe('Template: user-card.html');
+      await expect.poll(() => panel.eval<string | null>(TEMPLATE_ROW)).toBe('Template: user-card.html Sources Editor');
       await expect.poll(() => panel.eval<string[]>(MENU_ITEMS), { timeout: 10000 }).toContain('Open template in Sources');
       await panel.eval(`(${MENU_ITEM('Open template in Sources')}.click(), true)`);
       const devtools = await frontend(port);
