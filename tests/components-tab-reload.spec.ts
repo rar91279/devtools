@@ -51,6 +51,8 @@ describe('ComponentsTab keeps the selection on reload', () => {
       unwatchComponent: mock().mockResolvedValue(true),
       getUpdateCounts: mock().mockResolvedValue({}),
       getErrorCounts: mock().mockResolvedValue({}),
+      getFrameHosts: mock().mockResolvedValue([]),
+      readFrames: mock().mockResolvedValue(undefined),
     };
     announcer = new Announcer();
     announcer.announce = mock();
@@ -164,6 +166,101 @@ describe('ComponentsTab keeps the selection on reload', () => {
       jest.advanceTimersByTime(RESTORE_MS);
       expect([tab.selectedKey, tab.isStale, tab.inspectorNote]).toEqual([null, false, null]);
       expect(announced('Selected component was detached.')).toBe(0);
+    });
+  });
+
+  it('Latest tree read wins: an earlier read answering last leaves the restored row selected', async () => {
+    await start(cards('a'));
+    tab.selectTreeNode('a4');
+    const answers: Array<(value: unknown) => void> = [];
+    debugHost.getComponentTreeV2.mockImplementation(() => new Promise((resolve) => answers.push(resolve)));
+    navigated();
+    const earlier = tab.loadComponentTree();
+    const later = tab.loadComponentTree();
+    answers[1](cards('b'));
+    await later;
+    expect(tab.selectedKey).toBe('b4');
+    answers[0](snapshot([node('b1', 'app', [node('b2', 'repeat', [node('b3', 'user-card')])])]));
+    await earlier;
+    expect(tab.selectedKey).toBe('b4');
+    expect(tab.items.flatMap(function ids(item): string[] { return [item.id, ...item.children.flatMap(ids)]; })).toContain('b4');
+    expect(tab.busy).toBe(false);
+  });
+
+  describe('a new frame list', () => {
+    const top = { url: null, label: 'Top frame', title: '', apps: 1, version: 2 as const, inspectable: true };
+    const frame = { url: 'http://localhost/frame.html', label: 'localhost/frame.html', title: 'Frame', apps: 1, version: 2 as const, inspectable: true };
+    const reads = () => debugHost.getComponentTreeV2.mock.calls.length;
+
+    it('reads no tree when only the top frame title or apps changed, and keeps the navigation retry timer', async () => {
+      await start(cards('a'));
+      tab.shell!.frames = [top];
+      tab.onFramesChanged();
+      jest.advanceTimersByTime(0);
+      await flush();
+      const before = reads();
+      navigated();
+      tab.shell!.frames = [{ ...top, title: 'Reloaded', apps: 0 }];
+      tab.onFramesChanged();
+      jest.advanceTimersByTime(NAVIGATION_RETRY_MS - 1);
+      await flush();
+      expect(reads()).toBe(before);
+      jest.advanceTimersByTime(1);
+      await flush();
+      expect(reads()).toBe(before + 1);
+    });
+
+    it('reads the tree when a frame row comes or goes', async () => {
+      await start(cards('a'));
+      const before = reads();
+      tab.shell!.frames = [top, frame];
+      tab.onFramesChanged();
+      jest.advanceTimersByTime(0);
+      await flush();
+      expect(reads()).toBeGreaterThan(before);
+      const added = reads();
+      tab.shell!.frames = [top];
+      tab.onFramesChanged();
+      jest.advanceTimersByTime(0);
+      await flush();
+      expect(reads()).toBeGreaterThan(added);
+    });
+  });
+
+  describe('a click on the previous page tree', () => {
+    it('selects the clicked path in the first new tree with new ids, without a reload note', async () => {
+      await start(cards('a'));
+      debugHost.getComponentTreeV2.mockResolvedValue(cards('b'));
+      navigated();
+      tab.selectTreeNode('a4');
+      expect(debugHost.selectComponentByKey).not.toHaveBeenCalled();
+      tab.followShell();
+      jest.advanceTimersByTime(NAVIGATION_RETRY_MS);
+      await flush();
+      expect(tab.selectedKey).toBe('b4');
+      expect(debugHost.selectComponentByKey).toHaveBeenLastCalledWith('b4');
+      expect(tab.restoreNote).toBeNull();
+    });
+
+    it('replaces the path of a running reload restore', async () => {
+      await start(cards('a'));
+      tab.selectTreeNode('a4');
+      debugHost.getComponentTreeV2.mockResolvedValue(cards('b'));
+      navigated();
+      tab.selectTreeNode('a3');
+      jest.advanceTimersByTime(NAVIGATION_RETRY_MS);
+      await flush();
+      expect(tab.selectedKey).toBe('b3');
+    });
+
+    it('a click on the new tree ends the restore', async () => {
+      await start(cards('a'));
+      tab.selectTreeNode('a4');
+      await reload(snapshot([node('b1', 'app')]));
+      tab.selectTreeNode('b1');
+      debugHost.getComponentTreeV2.mockResolvedValue(cards('c'));
+      await tab.loadComponentTree();
+      expect(tab.selectedKey).toBe('b1');
     });
   });
 

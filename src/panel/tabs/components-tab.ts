@@ -313,6 +313,10 @@ export class ComponentsTab {
   private stopTreeListener: (() => void) | null = null;
   private treeTimer: ReturnType<typeof setTimeout> | null = null;
   private navigationRetries = 0;
+  private treeReads = 0;
+  /** From a new document until its first tree: the rows are the previous page's */
+  private previousTree = false;
+  private frameRows = '[]';
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
   private lookingTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingSelection: string | null = null;
@@ -368,6 +372,7 @@ export class ComponentsTab {
           this.onUpdateCounts({}, true);
           this.errorCounts = {};
           this.setPendingStarts({});
+          this.previousTree = true;
           this.startRestore();
           // The new page's hook may install after its app composed, so no tree-changed would replace the old page's tree
           this.navigationRetries = NAVIGATION_RETRIES;
@@ -430,6 +435,7 @@ export class ComponentsTab {
 
   async loadComponentTree(): Promise<void> {
     const retried = this.retryId;
+    const started = ++this.treeReads;
     this.busy = true;
     const options = { cached: !!this.shell?.treeCached };
     const listed = this.listedFrames;
@@ -441,6 +447,8 @@ export class ComponentsTab {
       listed.length ? this.debugHost.getFrameHosts() : null,
       ...expanded.map((url) => this.debugHost.getComponentTreeV2(options, url)),
     ]);
+    // Reads overlap; an older answer arriving last would replace the newer tree the restore selected in
+    if (started !== this.treeReads) return;
     this.busy = false;
     if (hosts) this.frameOwners = Object.fromEntries(hosts.map(({ src, ownerId }) => [src, ownerId]));
     this.frameTrees.clear();
@@ -474,6 +482,7 @@ export class ComponentsTab {
       return;
     }
     this.error = null;
+    this.previousTree = false;
     this.topApps = result.apps;
     this.applySnapshot({ ...result, apps: [...result.apps, ...[...this.frameTrees.values()].flat()] }, retried);
     void this.shell?.refreshConsoleSlots();
@@ -492,7 +501,11 @@ export class ComponentsTab {
     const gone = [...this.expandedFrames].filter((url) => !listed.has(url));
     gone.forEach((url) => this.expandedFrames.delete(url));
     if (gone.length) void this.debugHost.readFrames([...this.expandedFrames]);
-    this.scheduleReload(0);
+    // A top frame's title or app count changes while a page loads; reading then would race the navigation retry
+    const rows = JSON.stringify(this.listedFrames.map(({ url, label, version, inspectable }) => [url, label, version, inspectable]));
+    if (rows === this.frameRows) return;
+    this.frameRows = rows;
+    if (!this.treeTimer) this.scheduleReload(0);
   }
 
   readonly onToggle = (id: string, expanded: boolean): void => {
@@ -566,6 +579,14 @@ export class ComponentsTab {
     this.restore = { path: this.selectedPath, found: null };
     this.restoreTimer = setTimeout(() => this.finishRestore(), RESTORE_MS);
     this.announcer.announce(this.findingNote!);
+  }
+
+  /** A row of the previous page's tree was clicked: its id means nothing on the new page, so its path is found in the new tree */
+  private restoreClicked(id: string): void {
+    this.selectedId = id;
+    this.choiceShellKey = this.shell?.selectedComponentKey ?? null;
+    this.selectedPath = selectionPath(this.snapshot?.apps ?? [], id);
+    this.startRestore();
   }
 
   private continueRestore(apps: ComponentNode[]): void {
@@ -987,6 +1008,7 @@ export class ComponentsTab {
   readonly onOpen = (id: string) => this.openTreeNode(id);
 
   selectTreeNode(id: string): void {
+    if (this.previousTree && !isFrameRow(id)) return this.restoreClicked(id);
     this.endRestore();
     this.restoreNote = null;
     this.selectedId = id;
