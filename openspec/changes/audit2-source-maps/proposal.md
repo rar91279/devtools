@@ -10,7 +10,7 @@ Roadmap feature id: `audit2-source-maps` (roadmap "Next: round 39", item 5). Dep
 ## What Changes
 
 - Map sources that are not strings are skipped; a path that does not decode stays as it is.
-- Framework frames need a package path: `@aurelia/`, `aurelia-<name>[@version]/dist/` or `/src/`, `node_modules`, or the extension.
+- Framework frames need a package path: `@aurelia/`, `aurelia-<name>[@version]/dist/` or `/src/`, `node_modules`, `jspm_packages`, or the extension.
 - A mapping segment without a line field maps the column only.
 
 ## Capabilities

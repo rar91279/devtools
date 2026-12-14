@@ -61,7 +61,7 @@ describe('appFrameFirst', () => {
     'https://cdn.test/aurelia-templating@1.11.1/dist/amd/aurelia-templating.js',
     'http://x/node_modules/.vite/deps/@aurelia_runtime.js',
     'http://x/@aurelia/runtime/dist/esm/index.mjs',
-    'http://x/jspm_packages/aurelia-framework/src/index.js',
+    'http://x/jspm_packages/npm/aurelia-binding@1.7.3/aurelia-binding.js',
     'chrome-extension://abc/build/hook.js',
   ])('Aurelia 1 and 2 packages: %s is framework code', (url) => {
     expect(FRAMEWORK_URL.test(url)).toBe(true);

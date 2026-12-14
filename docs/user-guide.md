@@ -2169,7 +2169,8 @@ Notes:
 - The stack is taken synchronously, in the call to `dispatch` or `publish`.
   A dispatch from a promise callback or a timer shows the frames up to that
   callback, not the code that scheduled it (no async stacks).
-- Frames of the extension, of `node_modules` and of Aurelia package files
+- Frames of the extension, of `node_modules`, of `jspm_packages` (the Aurelia 1
+  jspm skeleton) and of Aurelia package files
   (`@aurelia/…`, `aurelia-<name>/dist/…` or `/src/…`, also from a CDN with a
   version) are dropped or listed after the app frame. App code on a path such
   as `/aurelia-admin/` stays an app frame. In a production bundle that inlines
