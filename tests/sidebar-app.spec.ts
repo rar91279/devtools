@@ -651,6 +651,24 @@ describe('SidebarApp', () => {
       expect(announce).toHaveBeenCalledWith('Click the Aurelia tab at the top of DevTools to see the component');
     });
 
+    it('drops the panel note once another element is selected and keeps it while the same one refreshes', async () => {
+      debugHost.openPanel = mock().mockResolvedValue(false);
+      app.onElementPicked(ai({ ...ci('user-card'), instanceId: 'aui-7' }));
+      await app.openPanel();
+      app.onElementPicked(ai({ ...ci('user-card'), instanceId: 'aui-7' }));
+      expect(app.panelNote).toContain('user-card');
+      expect(app.openPanelLabel).toBe('Switch to the Aurelia tab');
+      app.onElementPicked(ai({ ...ci('user-list'), instanceId: 'aui-9' }));
+      expect(app.panelNote).toBe('');
+      expect(app.openPanelLabel).toBe('Open in Aurelia panel');
+      app.onElementPicked(null);
+      await app.openFrames();
+      app.onElementPicked(null);
+      expect(app.panelNote).toContain('frames');
+      app.onElementPicked(ai({ ...ci('user-card'), instanceId: 'aui-7' }));
+      expect(app.panelNote).toBe('');
+    });
+
     it('openPanel without a component tells the user to click the Aurelia tab', async () => {
       debugHost.openPanel = mock().mockResolvedValue(false);
       app.selectedElement = null;
