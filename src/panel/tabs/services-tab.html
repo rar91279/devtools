@@ -88,8 +88,8 @@
             <span class="services-lifetime-chip">${selectedLifetime}</span>
             <span if.bind="stateMarker" class="services-summary">${stateMarker}</span>
             <span class="open-actions">
-              <button type="button" class="text-btn" aria-label="Open ${selected.name} in Sources" title="Open the ${selected.name} class in Sources" click.trigger="openSource()">Open in Sources</button>
-              <button type="button" class="text-btn" aria-label="Open ${selected.name} in editor" title.bind="editorTitle" click.trigger="openInEditor()">Open in editor</button>
+              <nav-action kind="sources" subject.bind="selected.name" tip="Open the ${selected.name} class in Sources" action.bind="() => openSource()"></nav-action>
+              <nav-action kind="editor" subject.bind="selected.name" tip.bind="editorTitle" action.bind="() => openInEditor()"></nav-action>
             </span>
           </div>
           <section class="section" role="region" aria-label="Registration">

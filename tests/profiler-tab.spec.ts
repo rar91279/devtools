@@ -94,7 +94,8 @@ async function settle() {
 }
 
 const text = (root: Element) => root.textContent!.replace(/\s+/g, ' ');
-const button = (root: Element, name: string) => [...root.querySelectorAll('button')].find((b) => (b.querySelector('.btn-text') ?? b).textContent!.trim() === name) as HTMLButtonElement;
+const NAV_LABELS: Record<string, string> = { 'Open in Sources': 'Sources', 'Open in editor': 'Editor' };
+const button = (root: Element, name: string) => [...root.querySelectorAll('button')].find((b) => (b.querySelector('.btn-text') ?? b).textContent!.trim() === (NAV_LABELS[name] ?? name)) as HTMLButtonElement;
 const recordBtn = (root: Element) => root.querySelector('button.record-btn') as HTMLButtonElement;
 const activities = (root: Element) => [...root.querySelectorAll('[role="listbox"][aria-label="Activities"] [role="option"]')] as HTMLElement[];
 const rows = (root: Element) => [...root.querySelectorAll('[role="tree"][aria-label="Waterfall"] [role="treeitem"]')] as HTMLElement[];

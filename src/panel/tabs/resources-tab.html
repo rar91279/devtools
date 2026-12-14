@@ -38,7 +38,7 @@
           <div class="pane-toolbar toolbar-wrap resources-detail-toolbar">
             <span class="resources-detail-name" title.bind="selected.name">${selected.name}</span>
             <span class="open-actions">
-              <button type="button" class="text-btn" aria-label="Open ${selected.name} in Sources" title="Open the ${selected.name} class in Sources" click.trigger="openSource()">Open in Sources</button>
+              <nav-action kind="sources" subject.bind="selected.name" tip="Open the ${selected.name} class in Sources" action.bind="() => openSource()"></nav-action>
             </span>
           </div>
           <dl class="resources-facts">

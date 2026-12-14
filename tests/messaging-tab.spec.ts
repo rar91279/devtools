@@ -122,7 +122,8 @@ async function render(host = makeHost(), shell = makeShell()) {
   await settle();
   const root = fixture.appHost;
   const row = (name: string) => [...root.querySelectorAll<HTMLElement>('[role="treeitem"]')].find((r) => r.getAttribute('aria-label')?.split(', ')[0] === name)!;
-  const button = (text: string) => [...root.querySelectorAll<HTMLButtonElement>('.messaging-actions button')].find((b) => b.textContent?.trim() === text)!;
+  const nav: Record<string, string> = { 'Open in Sources': '.nav-sources', 'Open in editor': '.nav-editor' };
+  const button = (text: string) => (nav[text] ? root.querySelector<HTMLButtonElement>(`.messaging-actions ${nav[text]}`) : [...root.querySelectorAll<HTMLButtonElement>('.messaging-actions button')].find((b) => b.textContent?.trim() === text))!;
   const options = () => [...root.querySelectorAll<HTMLElement>('.messaging-listeners [role="option"]')];
   const messages = () => [...root.querySelectorAll<HTMLElement>('.messaging-log [role="option"]')];
   const subTab = (name: string) => root.querySelector<HTMLElement>(`#tab-${name}`)!;
@@ -389,14 +390,14 @@ describe('MessagingTab rendered: selection and actions', () => {
   it('disables actions without a selected subscriber and labels them with their target', async () => {
     const { row, button, options, click, stop } = await render();
     await click(row('user:saved'));
-    expect([...button('Open in Sources').closest('.messaging-actions')!.querySelectorAll('button')].map((b) => b.textContent!.trim())).toEqual(['Log to console', 'Publish…', 'Open in Sources', 'Open in editor']);
+    expect([...button('Open in Sources').closest('.messaging-actions')!.querySelectorAll('button')].map((b) => b.textContent!.trim())).toEqual(['Log to console', 'Publish…', 'Sources', 'Editor']);
     expect(button('Open in editor').parentElement!.className).toBe('open-actions');
     expect(button('Open in Sources').getAttribute('aria-disabled')).toBe('true');
     expect(button('Open in Sources').title).toBe('Select a subscriber');
     expect(button('Log to console').getAttribute('aria-disabled')).toBe('true');
     expect(button('Log to console').title).toBe('Select a subscriber');
     await click(options()[0]);
-    expect(button('Open in Sources').getAttribute('aria-disabled')).toBe('false');
+    expect(button('Open in Sources').getAttribute('aria-disabled')).toBeNull();
     expect(button('Open in Sources').getAttribute('aria-label')).toBe('Open onUserSaved in Sources');
     expect(button('Open in Sources').getAttribute('aria-keyshortcuts')).toBe('Alt+O');
     await stop(true);
@@ -1080,7 +1081,7 @@ describe('MessagingTab subscribers', () => {
     expect(button('Open in Sources').title).toBe('Source unknown: this subscribeOnce was made before AureliaDevTools could record it. Reload the page to record it from the start.');
     expect(options()[1].textContent!.replace(/\s+/g, ' ').trim()).toBe('onStep once wizard.ts:12');
     await click(options()[1]);
-    expect(button('Open in Sources').getAttribute('aria-disabled')).toBe('false');
+    expect(button('Open in Sources').getAttribute('aria-disabled')).toBeNull();
     await stop(true);
   });
 

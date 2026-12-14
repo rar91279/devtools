@@ -643,7 +643,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
       await panel.eval(`(${route(label)}.click(), true)`);
     };
     const hookRows = `[...document.querySelectorAll('#panel-router .route-hook')].map((r) => r.querySelector('.property-name').textContent.trim() + ' ' + r.querySelector('.route-hook-owner').textContent.trim())`;
-    const open = `document.querySelector('#panel-router button.open-source')`;
+    const open = `document.querySelector('#panel-router button.nav-sources')`;
 
     await select('users/:id');
     await expect.poll(() => panel.eval<string[]>(hookRows)).toEqual(['canActivate UserDetail', 'activate UserDetail']);

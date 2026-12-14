@@ -17,7 +17,7 @@ const MENU_ITEM = (text: string) => `[...document.querySelectorAll(${js(`${INSPE
 const ROUTE = (label: string) => `[...document.querySelectorAll('#panel-router [role="treeitem"]')].find((el) => el.getAttribute('aria-label').startsWith(${js(label + ',')}))`;
 const CHANNEL = (name: string) => `[...document.querySelectorAll('#panel-messaging [role="treeitem"]')].find((el) => el.getAttribute('aria-label').startsWith(${js(name + ',')}))`;
 const FIRST_LISTENER = `document.querySelector('#panel-messaging .messaging-listeners [role="option"]')`;
-const MESSAGING_EDITOR = `[...document.querySelectorAll('#panel-messaging .messaging-actions button')].find((b) => b.textContent.trim() === 'Open in editor')`;
+const MESSAGING_EDITOR = `document.querySelector('#panel-messaging .messaging-actions .nav-editor')`;
 const FIXTURE_V2 = path.join(__dirname, '..', 'fixtures', 'aurelia-app');
 const FIXTURE_V1 = path.join(__dirname, '..', 'fixtures', 'aurelia1-app');
 const FROM_DEV_SERVER = '(project folder from your dev server)';
@@ -394,8 +394,8 @@ test.describe('Open in editor in real DevTools', () => {
     const row = `[...document.querySelectorAll('#panel-timeline [role="option"]')].find((o) => o.textContent.includes('AUR0000: fixture failure'))`;
     await expect.poll(() => panel.eval<boolean>(`!!${row}`), { timeout: 10000 }).toBe(true);
     await panel.eval(`(${row}.click(), true)`);
-    const editor = `[...document.querySelectorAll('#panel-timeline ol.stack-trace li')].find((li) => li.querySelector('.stack-fn').textContent.includes('binding'))?.querySelector('button.stack-editor')`;
-    await expect.poll(() => panel.eval<string>(`${editor}?.textContent.trim()`)).toBe('Editor');
+    const editor = `[...document.querySelectorAll('#panel-timeline ol.stack-trace li')].find((li) => li.querySelector('.stack-fn').textContent.includes('binding'))?.querySelector('button.nav-editor')`;
+    await expect.poll(() => panel.eval<string>(`${editor}?.getAttribute('aria-label')`)).toMatch(/ line \d+ in editor$/);
     expect(await panel.eval<string>(`${editor}.getAttribute('aria-label')`)).toMatch(/^Open \S+ line \d+ in editor$/);
     await panel.eval(`(${editor}.click(), true)`);
     await expectOpened('src/components/broken-widget.ts');
@@ -420,8 +420,8 @@ test.describe('Open in editor in real DevTools', () => {
       const row = `[...document.querySelectorAll('#panel-timeline [role="option"]')].find((o) => /Fixture (indexed|inline) failure/.test(o.textContent))`;
       await expect.poll(() => panel.eval<boolean>(`!!${row}`), { timeout: 10000 }).toBe(true);
       await panel.eval(`(${row}.click(), true)`);
-      const editor = `[...document.querySelectorAll('#panel-timeline ol.stack-trace li')].find((li) => li.querySelector('.stack-fn')?.textContent.includes(${js(fn)}))?.querySelector('button.stack-editor')`;
-      await expect.poll(() => panel.eval<string>(`${editor}?.textContent.trim()`)).toBe('Editor');
+      const editor = `[...document.querySelectorAll('#panel-timeline ol.stack-trace li')].find((li) => li.querySelector('.stack-fn')?.textContent.includes(${js(fn)}))?.querySelector('button.nav-editor')`;
+      await expect.poll(() => panel.eval<string>(`${editor}?.getAttribute('aria-label')`)).toMatch(/ line \d+ in editor$/);
       await panel.eval(`(${editor}.click(), true)`);
       await expectOpened(file);
       expect(opened[0].searchParams.get('line')).toBe('2');
@@ -435,7 +435,7 @@ test.describe('Open in editor in real DevTools', () => {
     await panel.eval(`(${VM}.activeTab = 'router', true)`);
     await expect.poll(() => panel.eval<boolean>(`!!${ROUTE('users/:id')}`), { timeout: 10000 }).toBe(true);
     await panel.eval(`(${ROUTE('users/:id')}.click(), true)`);
-    const button = `document.querySelector('#panel-router .router-detail-toolbar .open-editor')`;
+    const button = `document.querySelector('#panel-router .router-detail-toolbar .nav-editor')`;
     await expect.poll(() => panel.eval<string>(`${button}?.getAttribute('aria-label')`)).toBe('Open user-detail in editor');
     await panel.eval(`(${button}.click(), true)`);
     await expectOpened('src/pages/user-detail.ts');

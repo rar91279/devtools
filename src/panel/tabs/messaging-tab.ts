@@ -836,8 +836,8 @@ export class MessagingTab {
     return this.rowReason ?? this.selectedRow?.listener.sourceless ?? 'Open in Sources (Alt+O)';
   }
 
-  get openLabel(): string {
-    return this.selectedRow ? `Open ${this.selectedRow.label} in Sources` : 'Open in Sources';
+  get selectedSubject(): string {
+    return this.selectedRow?.label ?? '';
   }
 
   get canOpenInEditor(): boolean {
@@ -846,10 +846,6 @@ export class MessagingTab {
 
   get editorTitle(): string {
     return this.rowReason ?? this.selectedRow?.listener.sourceless ?? this.editor.unavailableReason ?? 'Open in your editor';
-  }
-
-  get editorLabel(): string {
-    return this.selectedRow ? `Open ${this.selectedRow.label} in editor` : 'Open in editor';
   }
 
   get selectTitle(): string {

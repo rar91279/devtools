@@ -52,8 +52,8 @@ test.describe('Timeline and Store links in real DevTools', () => {
     await record(panel, app);
     await app.locator('counter button.increment').first().click();
     await selectRow(panel, '^click$');
-    await expect.poll(() => panel.eval<string>(`${DETAIL_BUTTON('Reveal in Elements')}?.getAttribute('aria-label')`)).toBe('Reveal button.increment in Elements');
-    await panel.eval(`(${DETAIL_BUTTON('Reveal in Elements')}.click(), true)`);
+    await expect.poll(() => panel.eval<string>(`${DETAIL_BUTTON('Elements')}?.getAttribute('aria-label')`)).toBe('Reveal button.increment in Elements');
+    await panel.eval(`(${DETAIL_BUTTON('Elements')}.click(), true)`);
 
     const devtools = await frontend(port);
     await expect.poll(() => devtools.eval<string>(SELECTED_PANEL), { timeout: 10000 }).toBe('elements');

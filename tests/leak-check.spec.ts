@@ -147,7 +147,7 @@ describe('leak check', () => {
       'Still listening on window for "resize" (added in attached())',
       'Message subscription to "leaky:ping" was not disposed (added in binding())',
     ]);
-    expect(controlNames(t.el, '.leak-row-actions')).toEqual(['Open in Sources', 'Log to console']);
+    expect(controlNames(t.el, '.leak-row-actions')).toEqual(['Open leaky-panel in Sources', 'Log to console']);
     expect(t.el.querySelector('.leak-row-actions button:last-child')!.getAttribute('title')).toBe(LOG_TITLE);
     expect(t.texts('.leak-growth')).toEqual(['Message subscribers: 9 → 10 on the second round trip.']);
     const kept = t.el.querySelector('.leak-kept-toggle')!;
@@ -160,7 +160,7 @@ describe('leak check', () => {
     expect(t.texts('.leak-kept-body li')).toEqual(['cached-panel ×1', 'user-detail ×1']);
     expect(t.text('.leak-footer')).toBe(FOOTER);
 
-    await t.press('Open in Sources');
+    await t.press('Sources');
     expect(t.host.openLeakSource.mock.calls[0]).toEqual(['leaky-panel']);
     await t.press('Log to console');
     expect(t.host.logLeak.mock.calls[0]).toEqual(['leaky-panel']);

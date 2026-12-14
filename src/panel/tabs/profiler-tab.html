@@ -227,21 +227,11 @@
                 <button if.bind="timelineTarget" type="button" class="text-btn" aria-label="Show ${timelineTarget.name} in Timeline" aria-disabled="${!!loaded}" title.bind="showInTimelineTitle" click.trigger="showInTimeline()">Show in Timeline</button>
                 <button if.bind="detail.url" type="button" class="text-btn" click.trigger="copyUrl()">Copy URL</button>
                 <span if.bind="canOpenScript" class="open-actions">
-                  <button type="button" class="text-btn" aria-disabled="${!!loaded}" title.bind="scriptTitle" click.trigger="openScript()">Open in Sources</button>
+                  <nav-action kind="sources" subject.bind="detail.script.name" tip.bind="scriptTitle" disabled.bind="!!loaded" action.bind="() => openScript()"></nav-action>
                 </span>
                 <span if.bind="detail.code && detail.componentId" class="open-actions">
-                  <button type="button"
-                          class="text-btn"
-                          aria-label="Open ${codeTarget} in Sources"
-                          aria-disabled="${liveDisabled}"
-                          title.bind="openInSourcesTitle"
-                          click.trigger="openInSources()">Open in Sources</button>
-                  <button type="button"
-                          class="text-btn"
-                          aria-label="Open ${codeTarget} in editor"
-                          aria-disabled="${liveDisabled}"
-                          title.bind="openInEditorTitle"
-                          click.trigger="openInEditor()">Open in editor</button>
+                  <nav-action kind="sources" subject.bind="codeTarget" tip.bind="openInSourcesTitle" disabled.bind="liveDisabled" action.bind="() => openInSources()"></nav-action>
+                  <nav-action kind="editor" subject.bind="codeTarget" tip.bind="openInEditorTitle" disabled.bind="liveDisabled" action.bind="() => openInEditor()"></nav-action>
                 </span>
               </span>
             </template>
@@ -250,18 +240,8 @@
               <div repeat.for="frame of longFrameItems" class="profiler-frame">
                 <span class="profiler-detail-text profiler-frame-text" title.bind="frame.text">${frame.text}</span>
                 <span if.bind="frame.script" class="open-actions">
-                  <button type="button"
-                          class="text-btn"
-                          aria-label="Open ${frame.script.name} in Sources"
-                          aria-disabled="${!!loaded}"
-                          title.bind="frame.sourcesTitle"
-                          click.trigger="openFrameScript(frame.script)">Open in Sources</button>
-                  <button type="button"
-                          class="text-btn"
-                          aria-label="Open ${frame.script.name} in editor"
-                          aria-disabled="${!!loaded}"
-                          title.bind="frame.editorTitle"
-                          click.trigger="openFrameInEditor(frame.script)">Open in editor</button>
+                  <nav-action kind="sources" subject.bind="frame.script.name" tip.bind="frame.sourcesTitle" disabled.bind="!!loaded" action.bind="() => openFrameScript(frame.script)"></nav-action>
+                  <nav-action kind="editor" subject.bind="frame.script.name" tip.bind="frame.editorTitle" disabled.bind="!!loaded" action.bind="() => openFrameInEditor(frame.script)"></nav-action>
                 </span>
               </div>
             </div>

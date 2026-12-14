@@ -197,19 +197,8 @@
                         title="Publish a message with a JSON payload on this channel"
                         click.trigger="openPublish()">Publish…</button>
                 <span if.bind="!isSignal" class="open-actions">
-                  <button type="button"
-                          class="text-btn"
-                          aria-label.bind="openLabel"
-                          aria-keyshortcuts="Alt+O"
-                          aria-disabled="${!canOpenSource}"
-                          title.bind="openTitle"
-                          click.trigger="openSource()">Open in Sources</button>
-                  <button type="button"
-                          class="text-btn"
-                          aria-label.bind="editorLabel"
-                          aria-disabled="${!canOpenInEditor}"
-                          title.bind="editorTitle"
-                          click.trigger="openInEditor()">Open in editor</button>
+                  <nav-action kind="sources" subject.bind="selectedSubject" tip.bind="openTitle" shortcut="Alt+O" disabled.bind="!canOpenSource" action.bind="() => openSource()"></nav-action>
+                  <nav-action kind="editor" subject.bind="selectedSubject" tip.bind="editorTitle" disabled.bind="!canOpenInEditor" action.bind="() => openInEditor()"></nav-action>
                 </span>
               </div>
               <div if.bind="publishOpen" class="messaging-publish">

@@ -1000,7 +1000,7 @@ describe('RouterTab Config and Hooks', () => {
       const hooks = region('Hooks');
       expect([...hooks.querySelectorAll('.route-hook .property-name')].map((n) => n.textContent)).toEqual(['canActivate', 'activate']);
       expect(hooks.textContent).toContain('UserDetail');
-      const open = root.querySelector('button.open-source') as HTMLButtonElement;
+      const open = root.querySelector('button.nav-sources') as HTMLButtonElement;
       expect(open.getAttribute('aria-disabled')).not.toBe('true');
       expect(root.textContent).not.toContain('Not supported in Aurelia 1');
       await stop(true);
@@ -1021,7 +1021,7 @@ describe('RouterTab Config and Hooks', () => {
       const { root, item, stop } = await renderDetail(routeHost({ getRouterSnapshot: mock(async () => v1) }));
       item('(root)').click();
       await settle();
-      const open = root.querySelector('button.open-source') as HTMLButtonElement;
+      const open = root.querySelector('button.nav-sources') as HTMLButtonElement;
       expect(open.getAttribute('aria-disabled')).toBe('true');
       expect(open.title).toBe('The root route has no component');
       await stop(true);
@@ -1033,8 +1033,8 @@ describe('RouterTab Config and Hooks', () => {
       const { root, item, stop } = await renderDetail(routeHost({ getRouterSnapshot: mock(async () => v1) }));
       item('(root)').click();
       await settle();
-      const open = root.querySelector('button.open-source') as HTMLButtonElement;
-      expect([open.getAttribute('aria-disabled'), open.getAttribute('aria-label')]).toEqual(['false', 'Open app in Sources']);
+      const open = root.querySelector('button.nav-sources') as HTMLButtonElement;
+      expect([open.getAttribute('aria-disabled'), open.getAttribute('aria-label')]).toEqual([null, 'Open app in Sources']);
       await stop(true);
     });
 
@@ -1043,23 +1043,23 @@ describe('RouterTab Config and Hooks', () => {
       item('about').click();
       await settle();
       expect(region('Hooks').textContent).toContain('Hooks are shown while this route is active.');
-      const open = root.querySelector('button.open-source') as HTMLButtonElement;
+      const open = root.querySelector('button.nav-sources') as HTMLButtonElement;
       expect(open.getAttribute('aria-disabled')).toBe('true');
       expect(open.title).toBe("Open the route first: Aurelia 1 keeps only the active route's component");
       await stop(true);
     });
   });
 
-  it('shows Open in Sources then Open in editor as text buttons, and a text button on a fallback function', async () => {
+  it('shows the Sources then Editor buttons, and a Sources button on a fallback function', async () => {
     const snap = detailSnapshot();
     snap.tree!.children[0].config = { ...DEFAULT_CONFIG, fallback: 'ƒ pickFallback()' };
     const { host, root, item, stop } = await renderDetail(routeHost({ getRouterSnapshot: mock(async () => snap) }));
     item('users/:id').click();
     await settle();
-    const toolbar = [...root.querySelectorAll('.router-detail-toolbar button.text-btn')].map((b) => b.textContent!.trim());
-    expect(toolbar.filter((t) => t.startsWith('Open in'))).toEqual(['Open in Sources', 'Open in editor']);
+    const toolbar = [...root.querySelectorAll('.router-detail-toolbar button.nav-action')].map((b) => b.textContent!.trim());
+    expect(toolbar).toEqual(['Sources', 'Editor']);
     const fallback = root.querySelector('button[aria-label="Open fallback in Sources"]') as HTMLButtonElement;
-    expect([fallback.className, fallback.textContent!.trim()]).toEqual(['text-btn route-open', 'Open in Sources']);
+    expect([fallback.className, fallback.textContent!.trim()]).toEqual(['icon-btn nav-action nav-sources', 'Sources']);
     fallback.click();
     await settle();
     expect(host.openRouteSource.mock.calls).toEqual([['//users/:id', 'fallback']]);
@@ -1081,7 +1081,7 @@ describe('RouterTab Config and Hooks', () => {
   it('opens the route component in the editor once a project root is set', async () => {
     const openInEditor = mock(async () => ({ ok: false, message: 'The file src/pages/user-detail.ts is outside the project folder C:/app. Check the project root in Settings.' }));
     const noRoot = await renderDetail(routeHost({ openInEditor }));
-    expect(noRoot.button('Open user-detail in editor').getAttribute('aria-disabled')).toBe('false');
+    expect(noRoot.button('Open user-detail in editor').getAttribute('aria-disabled')).toBeNull();
     expect(noRoot.button('Open user-detail in editor').title).toBe('Open in editor needs your project folder. Set it in Settings, or let your dev server publish it in com.chrome.devtools.json.');
     noRoot.button('Open user-detail in editor').click();
     await settle();
@@ -1090,7 +1090,7 @@ describe('RouterTab Config and Hooks', () => {
     localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/app', preset: 'vscode', template: '' }));
     const { button, root, stop } = await renderDetail(routeHost({ openInEditor }));
     const open = button('Open user-detail in editor');
-    expect(open.getAttribute('aria-disabled')).toBe('false');
+    expect(open.getAttribute('aria-disabled')).toBeNull();
     open.click();
     await settle();
     expect(openInEditor.mock.calls as unknown[]).toEqual([[{ kind: 'route', routeId: '//users/:id', componentName: 'user-detail' }, { root: 'C:/app', preset: 'vscode', template: '' }]]);
@@ -1101,7 +1101,7 @@ describe('RouterTab Config and Hooks', () => {
 
   it('disables Open in Sources with a reason for lazy and redirect routes', async () => {
     const { host, item, root, stop } = await renderDetail();
-    const toolbarOpen = () => root.querySelector('.router-detail-toolbar .open-source') as HTMLButtonElement;
+    const toolbarOpen = () => root.querySelector('.router-detail-toolbar .nav-sources') as HTMLButtonElement;
     item('reports').click();
     await settle();
     expect(toolbarOpen().getAttribute('aria-disabled')).toBe('true');

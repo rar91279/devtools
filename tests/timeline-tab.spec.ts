@@ -1022,7 +1022,7 @@ describe('timeline-tab errors layer', () => {
     expect(q(appHost, 'ol.stack-trace')!.textContent).toContain('BrokenWidget.binding');
     expect(q(appHost, 'a.timeline-docs')).toBeNull();
     const sourceButtons = [byLabel(appHost, 'Open broken-widget.ts:5 in Sources'), byLabel(appHost, 'Open broken-widget.ts:5 in editor')];
-    expect(sourceButtons.map((b) => [b.className, b.textContent!.trim()])).toEqual([['text-btn', 'Open in Sources'], ['text-btn', 'Open in editor']]);
+    expect(sourceButtons.map((b) => [b.className, b.textContent!.trim()])).toEqual([['icon-btn nav-action nav-sources', 'Sources'], ['icon-btn nav-action nav-editor', 'Editor']]);
     expect(sourceButtons[0].compareDocumentPosition(sourceButtons[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     byLabel(appHost, 'Open broken-widget.ts:5 in Sources').click();
     expect(host.openSourceSite).toHaveBeenCalledWith({ url: 'http://localhost/src/broken-widget.ts', line: 5, column: 11 });
@@ -1145,7 +1145,7 @@ describe('timeline-tab warnings layer', () => {
     expect(options(appHost)[0].getAttribute('aria-selected')).toBe('true');
     expect(q(appHost, '.timeline-printed')!.textContent!.trim()).toBe('Printed 2 times');
     expect(q(appHost, 'ol.stack-trace')!.textContent).toContain('App.warnTwice');
-    expect(byLabel(appHost, 'Open app.ts:90 in Sources').textContent!.trim()).toBe('Open in Sources');
+    expect(byLabel(appHost, 'Open app.ts:90 in Sources').textContent!.trim()).toBe('Sources');
     await tearDown();
   });
 
@@ -1179,10 +1179,10 @@ describe('timeline-tab links', () => {
     await settle();
     options(appHost)[1].click();
     await settle();
-    expect(linkByText(appHost, 'Reveal in Elements')).toBeNull();
+    expect(linkByText(appHost, 'Elements')).toBeNull();
     options(appHost)[0].click();
     await settle();
-    const reveal = linkByText(appHost, 'Reveal in Elements')!;
+    const reveal = linkByText(appHost, 'Elements')!;
     expect(reveal.getAttribute('aria-label')).toBe('Reveal button#save in Elements');
     reveal.click();
     await settle();

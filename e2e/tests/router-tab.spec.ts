@@ -364,7 +364,7 @@ test.describe('Router tab', () => {
       (window as any).__opened = 0;
       (window as any).__vm.debugHost.openRouteSource = async () => ((window as any).__opened++, true);
     });
-    const open = routerTab(panel).locator('.router-detail-toolbar .open-source');
+    const open = routerTab(panel).locator('.router-detail-toolbar .nav-sources');
     await expect(open).toHaveAttribute('aria-disabled', 'true');
     await expect(open).toHaveAttribute('title', 'Redirect routes have no component');
     await open.click({ force: true });

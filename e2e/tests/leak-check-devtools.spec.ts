@@ -74,7 +74,7 @@ test.describe('Leak check in real DevTools', () => {
     expect(await texts(panel, '.leak-growth')).toContainEqual(expect.stringMatching(/^Message subscribers: \d+ → \d+ on the second round trip\.$/));
     expect(await devtools.eval<string>(SELECTED_PANEL)).toMatch(/Aurelia$/);
 
-    expect(await press(panel, 'Open in Sources')).toBe(true);
+    expect(await panel.eval<boolean>(`(() => { const b = document.querySelector('#panel-memory .leak-row-actions .nav-sources'); if (!b) return false; b.click(); return true; })()`)).toBe(true);
     await expect.poll(() => devtools.eval<string>(SELECTED_PANEL), { timeout: 10000 }).toMatch(/sources$/i);
     expect(await app.evaluate(() => EventTarget.prototype.addEventListener.toString().includes('[native code]'))).toBe(true);
     devtools.close();

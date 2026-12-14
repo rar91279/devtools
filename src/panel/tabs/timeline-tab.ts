@@ -445,6 +445,10 @@ export class TimelineTab {
     return this.isBusRow || !!this.targetName || !!this.navigationTarget || !!this.profilerTitle || !!this.site || !!this.docsUrl;
   }
 
+  get hasOpenActions(): boolean {
+    return !!this.targetName || !!this.site || !!this.docsUrl;
+  }
+
   showInProfiler(): void {
     const row = this.selected?.row;
     if (row) this.shell?.showProfilerAt?.(row.t, row.layer === 'navigation');

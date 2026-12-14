@@ -657,9 +657,7 @@ describe('ServicesTab class source', () => {
     const sources = root.querySelector<HTMLButtonElement>('button[aria-label="Open AuthService in Sources"]')!;
     const editor = root.querySelector<HTMLButtonElement>('button[aria-label="Open AuthService in editor"]')!;
     expect([sources.title, editor.title]).toEqual(['Open the AuthService class in Sources', 'Open the AuthService class in your editor']);
-    const textButtons = [...root.querySelectorAll('.services-detail button.text-btn')].map((b) => b.textContent!.trim());
-    expect(textButtons.filter((t) => t.startsWith('Open in'))).toEqual(['Open in Sources', 'Open in editor']);
-    expect([sources.className, editor.className]).toEqual(['text-btn', 'text-btn']);
+    expect([sources, editor].map((b) => [b.className, b.textContent!.trim()])).toEqual([['icon-btn nav-action nav-sources', 'Sources'], ['icon-btn nav-action nav-editor', 'Editor']]);
     sources.click();
     await settle();
     expect(host.openServiceSource.mock.calls).toEqual([['root:0', 'AuthService']]);

@@ -128,19 +128,8 @@
             </button>
             <button if.bind="selected" type="button" class="text-btn use-in-navigate" title="Put this route's path into Navigate to path (Alt+Enter or double-click on a route)" click.trigger="prefill()">Use in Navigate</button>
             <span if.bind="selected" class="open-actions">
-              <button type="button"
-                      class="text-btn open-source"
-                      aria-label.bind="openSourceLabel"
-                      aria-keyshortcuts="Alt+O"
-                      aria-disabled.bind="openSourceDisabled"
-                      title.bind="openSourceTitle"
-                      click.trigger="openSource()">Open in Sources</button>
-              <button type="button"
-                      class="text-btn open-editor"
-                      aria-label.bind="openEditorLabel"
-                      aria-disabled.bind="openEditorDisabled"
-                      title.bind="openEditorTitle"
-                      click.trigger="openInEditor()">Open in editor</button>
+              <nav-action kind="sources" subject.bind="sourceName" tip.bind="openSourceTitle" shortcut="Alt+O" disabled.bind="openSourceDisabled" action.bind="() => openSource()"></nav-action>
+              <nav-action kind="editor" subject.bind="sourceName" tip.bind="openEditorTitle" disabled.bind="openEditorDisabled" action.bind="() => openInEditor()"></nav-action>
             </span>
           </div>
           <p if.bind="openError" class="notice-error route-open-error" role="alert">${openError}</p>
@@ -168,7 +157,7 @@
                   <span class="property-name">fallback</span>
                   <span class="property-colon">:</span>
                   <span class="property-value">${fallbackText}</span>
-                  <button type="button" class="text-btn route-open" aria-label="Open fallback in Sources" title="Open the fallback function in Sources" click.trigger="openSource('fallback')">Open in Sources</button>
+                  <nav-action kind="sources" subject="fallback" tip="Open the fallback function in Sources" action.bind="() => openSource('fallback')"></nav-action>
                 </div>
               </div>
             </section>
@@ -184,7 +173,7 @@
                   <span class="disclosure-spacer"></span>
                   <span class="property-name">${hook.name}</span>
                   <span class="property-value route-hook-owner" title.bind="hook.owner">${hook.owner}</span>
-                  <button type="button" class="row-action route-open" aria-label.bind="hook.label" title.bind="hook.label" click.trigger="openSource(hook.index)"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 2.5c-1.5 0-2 .7-2 2v1.8c0 .9-.5 1.5-1.5 1.7 1 .2 1.5.8 1.5 1.7v1.8c0 1.3.5 2 2 2M10 2.5c1.5 0 2 .7 2 2v1.8c0 .9.5 1.5 1.5 1.7-1 .2-1.5.8-1.5 1.7v1.8c0 1.3-.5 2-2 2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
+                  <nav-action kind="sources" compact.bind="true" subject="${hook.name} of ${hook.owner}" action.bind="() => openSource(hook.index)"></nav-action>
                 </div>
                 <p if.bind="hooksNotice" class="empty small">${hooksNotice}</p>
               </div>

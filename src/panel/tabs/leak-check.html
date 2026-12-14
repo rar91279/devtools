@@ -29,7 +29,7 @@
           <li repeat.for="reason of row.reasons">${reason}</li>
         </ul>
         <div class="leak-row-actions">
-          <button type="button" class="text-btn" click.trigger="openInSources(row.name)">Open in Sources</button>
+          <nav-action kind="sources" subject.bind="row.name" action.bind="() => openInSources(row.name)"></nav-action>
           <button type="button" class="text-btn" title.bind="logTitle" click.trigger="log(row.name)">Log to console</button>
         </div>
       </li>

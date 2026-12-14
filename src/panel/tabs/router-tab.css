@@ -226,10 +226,6 @@ router-tab {
   color: var(--text-muted);
 }
 
-.route-hook .row-action:focus-visible {
-  opacity: 1;
-}
-
 .router-history-row:focus-visible {
   outline: 1px solid var(--accent);
   outline-offset: -1px;

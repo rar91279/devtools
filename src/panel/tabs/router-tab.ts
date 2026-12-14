@@ -56,7 +56,6 @@ export interface HookRow {
   index: number;
   name: string;
   owner: string;
-  label: string;
 }
 
 interface DetailSection {
@@ -377,7 +376,7 @@ export class RouterTab {
   get hookRows(): HookRow[] {
     return (this.selected?.hooks ?? []).map((hook, index) => {
       const owner = hook.source === 'component' ? hook.owner : `${hook.owner} (${hook.source})`;
-      return { index, name: hook.name, owner, label: `Open ${hook.name} of ${owner} in Sources` };
+      return { index, name: hook.name, owner };
     });
   }
 
@@ -396,10 +395,6 @@ export class RouterTab {
 
   get sourceName(): string {
     return this.selected?.component ?? this.selectedLabel;
-  }
-
-  get openSourceLabel(): string {
-    return `Open ${this.sourceName} in Sources`;
   }
 
   get isV1Router(): boolean {
@@ -422,10 +417,6 @@ export class RouterTab {
 
   get openSourceTitle(): string {
     return this.openSourceReason ?? `Open ${this.sourceName} in Sources (Alt+O)`;
-  }
-
-  get openEditorLabel(): string {
-    return `Open ${this.sourceName} in editor`;
   }
 
   get openEditorReason(): string | null {

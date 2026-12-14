@@ -33,7 +33,7 @@ test.describe('Router tab in real DevTools', () => {
     await expect(app.locator('p.user-detail')).toHaveText('User 1');
     const panel = await openRouterTab(port);
     await panel.eval(`(${ROUTE('users/:id')}.click(), true)`);
-    const open = `document.querySelector('#panel-router .router-detail-toolbar .open-source')`;
+    const open = `document.querySelector('#panel-router .router-detail-toolbar .nav-sources')`;
     await expect.poll(() => panel.eval<string>(`${open}?.getAttribute('aria-label')`)).toBe('Open user-detail in Sources');
     await panel.eval(`(${open}.click(), true)`);
 
@@ -66,7 +66,7 @@ test.describe('Router tab in real DevTools', () => {
     await expect(app.locator('p.user-detail')).toHaveText('User 1');
     const panel = await openRouterTab(port);
     await panel.eval(`(${ROUTE('users/:id')}.click(), true)`);
-    const hook = `[...document.querySelectorAll('#panel-router .route-hook .route-open')].find((el) => el.getAttribute('aria-label').endsWith('(lifecycle) in Sources'))`;
+    const hook = `[...document.querySelectorAll('#panel-router .route-hook .nav-sources')].find((el) => el.getAttribute('aria-label').endsWith('(lifecycle) in Sources'))`;
     await expect.poll(() => panel.eval<boolean>(`!!${hook}`)).toBe(true);
     await panel.eval(`(${hook}.click(), true)`);
 
@@ -94,7 +94,7 @@ test.describe('Router tab in real DevTools', () => {
     await panel.eval(`(${VM}.activeTab = 'router', true)`);
     await expect.poll(() => panel.eval<boolean>(`!!${ROUTE('users/:id')}`), { timeout: 10000 }).toBe(true);
     await panel.eval(`(${ROUTE('users/:id')}.click(), true)`);
-    const hook = `[...document.querySelectorAll('#panel-router .route-hook .route-open')].find((el) => /^Open loading of (?!.*\\(lifecycle\\))/.test(el.getAttribute('aria-label')))`;
+    const hook = `[...document.querySelectorAll('#panel-router .route-hook .nav-sources')].find((el) => /^Open loading of (?!.*\\(lifecycle\\))/.test(el.getAttribute('aria-label')))`;
     await expect.poll(() => panel.eval<boolean>(`!!${hook}`)).toBe(true);
     await panel.eval(`(${hook}.click(), true)`);
 
