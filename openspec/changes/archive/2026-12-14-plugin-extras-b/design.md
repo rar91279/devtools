@@ -43,6 +43,6 @@ Deviation: the v2 refused value is `1.5`, not `abc`. The value editor already re
 
 Sizes: `hook.js` 236,059 → 237,561 bytes (+1,502, bar 249,800); `prehook.js` 3753 bytes, unchanged; `manifest.json` and `package.json` unchanged.
 
-Measurements (1.1, 5.2): not run by the developer. Recording cost is unchanged by design: a page without a `timeline` plugin pays one boolean check per `configureTimeline` call and nothing per event; `HOOK_MEASURE=1` A/B against fe157ce1 is in the round 42 QA note.
+Measurements (1.1, 5.2), closed in round 43 with the round 42 QA A/B (`HOOK_MEASURE=1`, 6 runs per build, alternating, round 42 QA build against `fe157ce1`): v2 idle 4.8-6.0 ms against 4.6-5.3 ms, Timeline 7.9-8.6 against 7.8-8.4; v1 idle 2.8-3.0 against 2.8-3.0, Timeline 6.4-6.9 against 6.2-6.9. The ranges overlap, so the recording cost did not rise beyond noise. `hook.js` 235,871 bytes at `fe157ce1`, 237,694 at the round 42 QA.
 
 Review (5.4): self-review of the diff, no separate reviewer. Found and kept: a legacy `aurelia-devtools-panel-data` event that reuses the id of a timeline plugin replaces it without a `timeline(null)` call; its kept `record` is still a no-op because the registry entry changed.

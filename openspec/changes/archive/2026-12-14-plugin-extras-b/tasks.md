@@ -4,7 +4,7 @@ TDD: the failing test first in each group. Re-grep every line reference before e
 
 ## 1. Baseline
 
-- [ ] 1.1 On the starting commit: `hook.js` bytes, recording cost idle and Timeline on both fixtures (`HOOK_MEASURE=1`, 3 runs); numbers in `design.md`.
+- [x] 1.1 (round 43: the round 42 QA A/B against `fe157ce1`, see design Results) On the starting commit: `hook.js` bytes, recording cost idle and Timeline on both fixtures (`HOOK_MEASURE=1`, 3 runs); numbers in `design.md`.
 
 ## 2. Value editing
 
@@ -28,7 +28,7 @@ TDD: the failing test first in each group. Re-grep every line reference before e
 ## 5. Close
 
 - [x] 5.1 Docs for plugin authors: guide Plugins (editable rows, Plugins layer, an example registration with `onEdit` and `timeline`), Antora `plugins.adoc` "Plugin API (experimental)" and the Timeline page's layer list; `docs/team/architecture.md` decision row for the two contract methods.
-- [ ] 5.2 Re-measure 1.1 on the last commit, interleaved with the starting build; the idle and Timeline numbers must not rise beyond noise; numbers in `design.md`.
+- [x] 5.2 (round 43: the round 42 QA A/B against `fe157ce1`, see design Results) Re-measure 1.1 on the last commit, interleaved with the starting build; the idle and Timeline numbers must not rise beyond noise; numbers in `design.md`.
 - [x] 5.3 `openspec validate plugin-extras-b --strict`.
 - [x] 5.4 Senior Engineer code-quality review; fix should-fix findings.
 - [x] 5.5 `bun run build`; pre-hook at most 3840 bytes; `hook.js` under the bar.
