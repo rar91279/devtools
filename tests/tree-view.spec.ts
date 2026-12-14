@@ -237,6 +237,27 @@ describe('tree-view', () => {
     await tearDown();
   });
 
+  it('shows a lazy row as expandable before its children load and reports each toggle', async () => {
+    const lazy = (children: TreeItem[] = []): TreeItem[] => [...fixtureTree(), { id: 'frame@http://x/', label: 'iframe x/', children, lazy: children.length === 0, collapsed: true }];
+    const { appHost, app, tearDown } = await render(lazy());
+    const row = (root: Element, id: string) => root.querySelector<HTMLElement>(`[id="tree-${id}"]`)!;
+    const toggled = mock();
+    app.tree.onToggle = toggled;
+    expect(row(appHost, 'frame@http://x/').getAttribute('aria-expanded')).toBe('false');
+    app.tree.toggle('frame@http://x/');
+    await tasksSettled();
+    expect(toggled.mock.calls).toEqual([['frame@http://x/', true]]);
+    expect(row(appHost, 'frame@http://x/').getAttribute('aria-expanded')).toBe('true');
+    app.nodes = lazy([leaf('aui-1@http://x/', 'app')]);
+    await tasksSettled();
+    expect(row(appHost, 'aui-1@http://x/').getAttribute('aria-level')).toBe('2');
+    app.tree.toggle('frame@http://x/');
+    expect(toggled.mock.calls.at(-1)).toEqual(['frame@http://x/', false]);
+    app.tree.expandAll();
+    expect(toggled.mock.calls.at(-1)).toEqual(['frame@http://x/', true]);
+    await tearDown();
+  });
+
   it('expands all siblings with *', async () => {
     const { appHost, tearDown } = await render();
     row(appHost, 'if').focus();

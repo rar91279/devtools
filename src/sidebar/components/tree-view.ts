@@ -40,6 +40,8 @@ export interface TreeItem {
   className?: string;
   /** Initial state the first time this id appears; the user's toggles win afterwards */
   collapsed?: boolean;
+  /** Set on rows whose children load on expand (frame rows): true shows the row expandable before they load, and its toggles reach onToggle */
+  lazy?: boolean;
 }
 
 export interface TreeRow {
@@ -115,6 +117,8 @@ export class TreeView {
   @bindable onSelect: ((id: string) => void) | null = null;
   @bindable onFocus: ((id: string) => void) | null = null;
   @bindable onOpen: ((id: string) => void) | null = null;
+  /** Expanding or collapsing a lazy row (one with `lazy` set) */
+  @bindable onToggle: ((id: string, expanded: boolean) => void) | null = null;
   /** the row under the page picker's pointer */
   @bindable hoverId: string | null = null;
 
@@ -193,8 +197,14 @@ export class TreeView {
   }
 
   setCollapsed(id: string, collapsed: boolean): void {
-    this.collapsed[id] = collapsed;
+    this.collapse(id, collapsed);
     this.refresh();
+  }
+
+  private collapse(id: string, collapsed: boolean): void {
+    const was = !!this.collapsed[id];
+    this.collapsed[id] = collapsed;
+    if (was !== collapsed && this.index.get(id)?.item.lazy !== undefined) this.onToggle?.(id, !collapsed);
   }
 
   nodesChanged(nodes: TreeItem[]): void {
@@ -250,7 +260,7 @@ export class TreeView {
       let anyVisible = false;
       items.forEach((item, i) => {
         const badges = item.badges ?? [];
-        const hasChildren = item.children.length > 0;
+        const hasChildren = item.children.length > 0 || !!item.lazy;
         const hit = matcher?.find(item.label) ?? null;
         const matches = filtering && (!matcher || !!hit || searchable(badges, matcher)) && (!rowFilter || rowFilter(item));
         const shown = matches && matcher && !hit ? markBadge(badges, matcher) : badges;
@@ -411,13 +421,13 @@ export class TreeView {
   }
 
   expandAll(): void {
-    for (const id of this.index.keys()) this.collapsed[id] = false;
+    for (const id of this.index.keys()) this.collapse(id, false);
     this.refresh();
   }
 
   /** Collapses every row below the roots; the roots stay expanded */
   collapseAll(): void {
-    for (const [id, { parentId }] of this.index) this.collapsed[id] = parentId !== null;
+    for (const [id, { parentId }] of this.index) this.collapse(id, parentId !== null);
     this.refresh();
   }
 
@@ -481,7 +491,7 @@ export class TreeView {
         break;
       case '*':
         for (const sibling of this.index.get(row.id)?.siblings ?? []) {
-          if (sibling.children.length) this.collapsed[sibling.id] = false;
+          if (sibling.children.length || sibling.lazy) this.collapse(sibling.id, false);
         }
         this.refresh();
         break;
