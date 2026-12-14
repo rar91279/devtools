@@ -221,7 +221,6 @@ Picked on 2026-12-14 (roadmap "Next: round 43"; user: "start round 43, keep host
 
 Picked on 2026-12-14 (roadmap "Next: round 44"; user bug report after testing `dist/` in branded Chrome, ending "fix this first"). A user bug round: nine bugs in three changes, no backlog row picked. `editor-opening-fixes` (bugs 6-8: Zed opens only once and then a blank tab; Settings shows JetBrains while Zed opens; the Zed and VS Code choice looks unsaved), `surface-navigation-fixes` (bugs 1-5: Open in Aurelia panel does nothing visible; Open template in Sources opens the compiled module; Reveal in Elements in the Elements pane and Open in Sources in the Sources pane point at the surface the user is on; the Sources pane Bindables have no usable rows), `action-button-consistency` (bug 9: one Elements/Sources/Editor button style everywhere, the Components inspector style). `round-42-leftovers` is archived (`dd0401d1`). Not approved and not built: any backlog row, Copy as Markdown, auto-open DevTools, the npm helper, the host-permission prompt. Every open row says "Round 44: not picked, user bugs first".
 
-
 ## Round 45
 
 Picked on 2026-12-14 (roadmap "Next: round 45"; user: "apply new button style to all other buttons", the WebStorm "could not find" report ending "fix it", "add other leftovers from backlog", "next round"). Three changes: `button-style-everywhere` (every other button in the `nav-action` look; no backlog row), `jetbrains-open-fix` (the WebStorm 2026.3 open; takes #101 and settles Waiting 1 as far as code can) and `round-45-backlog`. The Project Owner's decision per open row, one reason each:
@@ -237,6 +236,7 @@ Picked on 2026-12-14 (roadmap "Next: round 45"; user: "apply new button style to
 - Tab switch: closed in round 44; the real click stays a checklist item.
 
 Not approved and not built: Copy as Markdown, anything that publishes, new permissions, `chrome.debugger`, new dependencies. The picked rows close when their item passes QA.
+
 ## Post-RC1
 
 Feature ideas, valuable but not needed for RC1. Not built in round 22; a
