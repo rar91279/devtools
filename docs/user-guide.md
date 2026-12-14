@@ -485,8 +485,10 @@ where does the value come from, what runs here when it changes, and where
 does it go? Each row is one property: its name, `bindable` or `property`,
 and, when the parent binds it, the binding mode (`toView`, `fromView`,
 `twoWay` or `oneTime`; hover for the direction). Bindables come first, then
-other properties that a binding, `@watch` or getter of the component reads,
-then paths into other objects such as an injected service (`counter.count`).
+other properties that a binding, `@watch` or getter of the component reads
+(bindings inside its rendered `if`, `repeat` and `with` views count too, so
+`showSlow` of `<slow-panel if.bind="showSlow">` inside another `if` has its
+row; a `repeat` item or a `let` is no row), then paths into other objects such as an injected service (`counter.count`).
 
 An open row has three groups:
 
