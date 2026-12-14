@@ -4320,3 +4320,59 @@ Each open row gets "Round 39: not picked, <reason>" in `backlog.md`; none is clo
 - Copy as Markdown: deferred long-term, never planned.
 
 Status 2026-12-14: all five round 39 items are built (audit2-hook-inspect `8df32736` to `32d5db02`; audit2-hook-values `c5954a90` to `9055c117`; audit2-editing `34a85206` to `78891f08`; audit2-panel `9c20d3b7` to `988fb700`; audit2-source-maps `978d6682` to `09993c53`, review fix `b9fa69c9`), each followed by a Senior Engineer review (the developers' own read of the diff). Round 39 QA: not passed, two open defects, both from round 39 changes. `bun test` 3529/3529 in one process; `bun run lint` clean; `openspec validate --all --strict` 53/53; `bun run build` done. Playwright 761 tests in 13 spec-file groups, no rerun: 726 passed, 1 failed, 34 skipped (opt-in measurements and `EDGE=1`; the soak ran on its own). Defect 1 (audit2-panel, finding 12, `3b397349`): `console-references-devtools` "panel selections fill $auN" fails 3 of 6 alone on HEAD and passes 6 of 6 on the round 38 build `f2d320f2`. The sequence number in `selectComponentByKey` drops the answer for `counter` when `app` is clicked before it arrives, so `counter` never reaches `$au1`; the console-references spec says selecting `counter` then `app` gives `$au1` = `counter`. Defect 2 (audit2-hook-values, finding 15, `b7f9a6ad`): `getControllerBindings` now finds Aurelia 2 bindings, so `component-info.ts` adds its synthetic `bindings: Array(n)` row to Properties on every Aurelia 2 component (Aurelia 1 already had it). No spec or doc names this row, and the docs screenshots of Aurelia 2 inspectors (`components.png`, `components-dark.png`, `cached-*.png`, `force-branch.png`, `more-actions.png`, `elements-pane.png`, `sources-pane.png`) change because of it; they were reverted pending a Project Owner decision (keep the row and regenerate, or hide it on Aurelia 2). Watch: the Break and resume notice, the leak specs, `saved-profile-devtools`, the `broken-widget` and Aurelia 1 missing-row watches and navigation-recovery "Select parent" did not show. The new e2e checks passed on both fixtures: Read on click for `user-card` Computed rows and the Aurelia 1 user-card after a wait (`inspector-devtools`), unchanged edit after a null push and the cleared Evaluate result (`editing-gaps-devtools`), Option+U / Option+P typed into Find component (`update-highlighting-devtools`), Memory and plugin action errors (`memory-devtools`, `plugins-devtools`). `EDGE=1` 2/2. Aurelia 1 three times: `aurelia1-devtools`, `aurelia1-hook` and `force-branches-devtools` 165/165; the Aurelia 1 tests (`--grep "Aurelia 1|v1"`) of 57 other spec files 282 passed, 0 failed, 42 skipped (round 38: 276 passed in 56 files). Soak `SOAK_MINUTES=10` in the background, both fixtures one after the other, finished before the suite (18.6 min, passed): v2 47 rows, v1 35 rows, 0 stale rows, refresh 7-15 ms, Timeline 500/500, Messaging 500, activities 2-19, spans 0, measures 0, interactions 0; page heap v2 6.98-7.33 MB (round 38: 6.96-7.31), v1 6.57-7.06 MB (round 38: 6.52-7.04); panel heap v2 17.2-19.6 MB, v1 18.2-19.7 MB, no growth (rounds 26-38: 16.0-20.5). Recording cost (`HOOK_MEASURE=1`, 500 counter clicks, median of 7, 20 runs interleaved A, B ten times the same hour, A = the round 38 build `f2d320f2` 234,536 bytes, B = HEAD 235,957 bytes), ranges of the run medians, v2 A / B: idle 4.3-5.3 / 4.5-5.0 ms, Timeline 7.2-9.1 / 7.4-8.0 ms, Profiler 4.5-5.2 / 4.5-5.1 ms, Profiler and track 10.1-11.0 / 9.9-13.2 ms (median 10.5 / 10.3), Track updates 4.5-5.3 / 4.7-7.0 ms (median 5.0 / 4.8); v1: idle 2.7-3.1 / 2.8-3.0 ms, Timeline 5.9-6.3 / 6.0-6.4 ms, Profiler 3.0-3.2 / 3.0-3.4 ms, Profiler and track 8.1-9.3 / 8.0-8.7 ms, Track updates 2.7-3.1 / 2.6-3.0 ms: no rise beyond noise. Install v2 19.5-19.9 / 19.8-20.2 ms, v1 19.8-20.7 / 20.0-21.6 ms (medians 19.7 / 19.9 and 20.2 / 20.4); page heap after install v2 4.88 / 4.88 MB, v1 4.35 / 4.36 MB; Reload and profile to first activity 1031-1056 ms on both builds and fixtures; Data flow on 1000 components v2 0.6 / 0.7 ms, v1 5.4 / 5.3 ms (medians). The copy budget and the lazy Computed do not raise cost. Docs screenshots 37 passed, 6 skipped; `computed.png` unchanged (regenerated in `7d141f29`), the Aurelia 2 inspector images changed by defect 2 were reverted, every other changed image was timing or anti-aliasing noise and was reverted. `dist/build/prehook.js` 3753 bytes; `dist/build/hook.js` 235,957 bytes (bar 249,800); `package.json`, `manifest.json`, the fixture `package.json` files and lockfiles unchanged since round 38; `dist/manifest.json` has no `web_accessible_resources`; no lockfile names the private registry; no theme setting; no `au-devtools-e2e-*` profile left; `C:/tmp/qa39-*` removed (the one `node_modules` junction removed with `rmdir` first). No backlog row is closed. Both defects are for a round 40 leftovers slot.
+
+## Next: round 40
+
+Decided 2026-12-14 by the Project Owner with the Architect on HEAD `81318ef9`, after the round 39 QA (not passed, two open defects, both from round 39 changes). User: "start round 40, hide bindings row on v2", the answer to "Should round 40 fix defect 1 and hide the bindings row on Aurelia 2, then archive the five round 39 changes?". A defect round: one change, `round-39-leftovers`, then the five round 39 changes are archived after its build. Standing: the Project Owner decides details; developers run targeted tests only and QA runs the full suite once at the end; performance and memory over idiomatic style; Aurelia 1 first when choosing an order.
+
+Sources: the round 39 QA report and status line; `src/sidebar/sidebar-debug-host.ts` (`selectComponentByKey`, `selectSeq`, about line 1000-1036, round 39 `3b397349`); `src/sidebar/devtools-shell.ts` (`watchSelected`, which records the console reference from `onElementPicked`); `src/hook/console-refs.ts` (`select`); `src/hook/component-info.ts` (the Aurelia 2 `bindings` row at about line 310; the Aurelia 1 rows at about lines 378 and 437); `src/hook/template-snapshot.ts` (`getControllerBindings`, round 39 `b7f9a6ad`); reviews of round 39 in the session workflows (`reviews39.txt`).
+
+Goal: fast tree clicks fill the console slots in click order again, while the inspector still shows only the last choice; Aurelia 2 Properties show no made-up `bindings` row, Aurelia 1 keeps it, and the Aurelia 2 expression hints stay; the round 39 changes are archived. No backlog row is closed.
+
+### Premises checked (2026-12-14, HEAD `81318ef9`)
+
+- `selectComponentByKey` drops an answer whose `seq` is not the latest, so `onElementPicked` and with it `watchSelected` → `selectConsoleReference` never run for the earlier click.
+- `chrome.devtools.inspectedWindow.eval` calls run in the page in the order they are sent; recording the reference in the page inside the selection eval keeps click order, while recording it from the panel for a dropped answer would put it in front of the later one.
+- `consoleRefs.select` of the id already in `$au0` changes no slot (console-references "Refreshing the same selection does not reorder").
+- `component-info.ts` adds `bindings` to Properties in the Aurelia 2 branch (`controller.definition && controller.viewModel`) and in both Aurelia 1 branches; the expression hints come from `extractInterpolationMap`, not from that row.
+
+### Item 1. `round-39-leftovers` (S) - QA defects 1 and 2, then the round 39 archive
+
+(a) Defect 1: the selection eval also records the console reference in the page when it finds the component; the panel still drops the superseded answer and shows only the last choice. `console-references-devtools` passes 10 of 10 alone and the finding 12 unit test still holds. (b) Defect 2: the Aurelia 2 branch of `component-info.ts` no longer adds the `bindings` row; Aurelia 1 keeps it; the v2 expression hints stay. The docs screenshots (`components.png`, `components-dark.png`, `cached-*.png`, `force-branch.png`, `more-actions.png`, `elements-pane.png`, `sources-pane.png`) must come back unchanged against round 38. (c) After (a) and (b): archive `audit2-hook-inspect`, `audit2-hook-values`, `audit2-editing`, `audit2-panel` and `audit2-source-maps` (`--skip-specs`, their deltas are already in the main specs), one commit each. `round-39-leftovers` itself is archived in round 41 after its QA. Risk: low; (a) adds one hook call to an eval that already runs, (b) removes a row.
+
+Order: (b) (both versions, Aurelia 1 checked first), (a), (c).
+
+Rules as in rounds 15-39: one OpenSpec change, validated `--strict`; TDD, a failing test before each behaviour fix; targeted `bun test` files and `bun run lint` at zero warnings; headless e2e only, never `HEADED`, never ports 4180/4181; rebuild a changed fixture before e2e; the pre-hook at most 3840 bytes (3753 today) and unchanged by this round; `hook.js` under its bar (235,957 bytes in round 39); no new dependency or permission; `manifest.json` and `package.json` unchanged; no lockfile with `private-registry.example`; never a git worktree; commit each finished task; Senior Engineer code-quality review; `bun run build` at the end.
+
+### Round 40 QA note
+
+On the round 40 commit, compared with the round 39 status line:
+- `bun test` (all files, once), `bun run lint`, `bun run build`, `openspec validate --all --strict`.
+- The full Playwright suite once with no rerun; `console-references-devtools` alone 10 of 10. Watch: the Break and resume notice, `broken-widget` and Aurelia 1 missing-row, navigation-recovery "Select parent", the leak specs, `saved-profile-devtools`.
+- Aurelia 1 specs three times with a file list at least as wide as round 39's.
+- `HOOK_MEASURE=1` at least 3 runs across both fixtures.
+- `EDGE=1`.
+- Soak `SOAK_MINUTES=10` in the background on both fixtures, finished before QA returns; page heap against round 39, panel heap against rounds 26-39.
+- Pre-hook at most 3840 bytes; `hook.js` under the bar; `dist/manifest.json` has no `web_accessible_resources`; no lockfile with `private-registry.example`.
+- Docs screenshots: the images listed in item 1 (b) unchanged against round 38; every other change is noise or explained.
+- Clean up `C:/tmp/qa40-*` (any `node_modules` junction removed with `rmdir` first, never its contents).
+
+A number worse than run noise is a defect for a round 41 leftovers slot.
+
+### Not picked in round 40
+
+Each open row gets "Round 40: not picked, <reason>" in `backlog.md`; none is closed.
+- First-audit 17, 19, 20: stay in the backlog (user).
+- Auto-open DevTools on toolbar icon click: not possible with Chrome APIs; backlog only.
+- #77 rest: the merged tree is not approved to build; same-URL and blank frames are not implementable within the constraints.
+- #84: not approved to build; stays open until the user says close.
+- #85 rest: plugin value editing and plugin Timeline layers are not approved to build; the npm helper stays out under "local only".
+- #101: blocked on Waiting 1 (the JetBrains check with the setting off).
+- Narrower `host_permissions`: not approved to build.
+- The Aurelia 1 leak-check flake under parallel load: not implementable without `chrome.debugger`.
+- The `broken-widget` and Aurelia 1 missing-row watch: did not show in round 39; stays a watch.
+- #151: measured below the bar; closing waits on the user.
+- The round 28 tab-switch row: not automatable headless; a manual check for the user.
+- The Data flow own-property row: a defect round builds no new item.
+- Waiting 1 (JetBrains check, setting off), 6 (screen-reader pass, blocked), 7 (Chrome 158 in Playwright), 8, 9, 10.
+- Copy as Markdown: deferred long-term, never planned.
