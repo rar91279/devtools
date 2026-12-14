@@ -5,7 +5,7 @@ import { SELECTED_PANEL, frontend, launchWithDevTools, openInternals, showPanel,
 import { waitForRow } from '../helpers/row-wait';
 
 // Open template in real DevTools. The Aurelia Vite plugin names each .html module `<name>.$au.ts` in a build and serves
-// the compiled module, so Open template in Sources is offered only where DevTools has the HTML itself;
+// the compiled module, so Open template in Sources is offered only where DevTools has the HTML itself (the dev server);
 // the Aurelia 1 webpack build keeps no view in its source maps, so the entries stay hidden there.
 
 const js = JSON.stringify;
@@ -78,7 +78,7 @@ test.describe('Open template in real DevTools', () => {
       else server.kill();
     });
 
-    test('Aurelia 2 dev server: the template row names user-card.html and Sources never shows the compiled module', async () => {
+    test('Aurelia 2 dev server: Open template in Sources shows the user-card.html markup, not the compiled module', async () => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(DEV_URL);
       await expect(app.locator('user-card').first()).toBeVisible();
@@ -86,16 +86,12 @@ test.describe('Open template in real DevTools', () => {
       await selectWithMenu(panel, 'user-card');
       await expect.poll(() => panel.eval<string[]>(MENU_ITEMS), { timeout: 10000 }).toContain('Open template in editor');
       await expect.poll(() => panel.eval<string | null>(TEMPLATE_ROW)).toBe('Template: user-card.html');
-      const offered = (await panel.eval<string[]>(MENU_ITEMS)).includes('Open template in Sources');
-      test.info().annotations.push({ type: 'path', description: offered ? 'DevTools has the template HTML' : 'DevTools has only the compiled module' });
-      console.log('dev server template in Sources offered:', offered);
-      if (offered) {
-        await panel.eval(`(${MENU_ITEM('Open template in Sources')}.click(), true)`);
-        const devtools = await frontend(port);
-        await expect.poll(() => devtools.eval<string>(SELECTED_PANEL)).toBe('sources');
-        await expect.poll(() => devtools.eval<string>(SOURCES_TEXT), { timeout: 10000 }).toMatch(/^<div class="user-card/);
-        devtools.close();
-      }
+      await expect.poll(() => panel.eval<string[]>(MENU_ITEMS), { timeout: 10000 }).toContain('Open template in Sources');
+      await panel.eval(`(${MENU_ITEM('Open template in Sources')}.click(), true)`);
+      const devtools = await frontend(port);
+      await expect.poll(() => devtools.eval<string>(SELECTED_PANEL)).toBe('sources');
+      await expect.poll(() => devtools.eval<string>(SOURCES_TEXT), { timeout: 10000 }).toMatch(/^<div class="user-card/);
+      devtools.close();
       panel.close();
     });
   });
