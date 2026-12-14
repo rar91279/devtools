@@ -709,3 +709,10 @@ The Components tab's tree highlight, breadcrumb and Select parent SHALL name the
 #### Scenario: Reload forgets the panel's selection [unit]
 - **WHEN** the inspected page navigates
 - **THEN** the panel's shell selection is empty, so a restore that finds nothing shows no component from the earlier page
+
+### Requirement: The last tree choice wins
+When components are chosen in quick succession, the inspector SHALL show the last one chosen; an answer for an earlier choice that arrives later SHALL be dropped.
+
+#### Scenario: First answer last [unit]
+- **WHEN** `aui-1` and then `aui-2` are selected by key and the `aui-2` answer arrives before the `aui-1` answer
+- **THEN** `onElementPicked` is called once, with `aui-2`

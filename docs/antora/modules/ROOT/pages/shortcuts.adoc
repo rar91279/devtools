@@ -124,6 +124,8 @@
 
 The Settings page lists the same table: press kbd:[?] or open Settings with the gear.
 
+The Alt shortcuts of the shell and the inspector (kbd:[Alt+P], kbd:[Alt+H], kbd:[Alt+U], kbd:[Alt+E], kbd:[Alt+O], kbd:[Alt+S]) do nothing while focus is in a text field, so a character typed with Option on a Mac reaches the field.
+
 Shortcuts work only while focus is inside the panel or pane, and tab-specific ones only while their tab is shown (not while Settings covers it).
 The Router and Messaging tabs' kbd:[Ctrl+F], kbd:[/], kbd:[Alt+O], kbd:[Alt+C] (and kbd:[Alt+L] in Messaging) work with focus anywhere in the panel, including the tab bar.
 The Messaging tab keeps its shortcuts from DevTools, so kbd:[Ctrl+F] focuses its filter instead of opening the DevTools Find bar.

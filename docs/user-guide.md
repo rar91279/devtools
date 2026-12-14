@@ -1304,7 +1304,9 @@ Console: that is the DevTools command (`queryObjects`) the button uses.
 **Page memory** is only reported on cross-origin isolated pages, where Chrome
 can measure it (`performance.measureUserAgentSpecificMemory`). Chrome
 measures at its next garbage collection, which can take up to 20 s; the tab
-shows "Measuring…" and runs one garbage collection to speed it up. On other
+shows "Measuring…" and runs one garbage collection to speed it up. Every
+snapshot still measuring gets the same answer, since Chrome measures the whole
+page. **Clear** waits until the snapshot being taken is done. On other
 pages the tab says so under the table; use Chrome's **Memory** panel for heap
 size. The tab never shows `performance.memory`, which is rounded and updated
 too rarely to compare.
@@ -1892,7 +1894,8 @@ action.
   badge, starts collapsed and remembers whether it is open. An open section
   follows the component: when its properties change (for example while you
   type into a validated field), the section reloads, at most twice a second.
-  A failed action shows "Action failed: <message>".
+  A failed action shows "Action failed: <message>" until another plugin
+  section is shown.
 - A page without plugin panels has no Plugins tab. To add one, register a
   plugin as shown in the [Plugin API](#plugin-api-experimental) section below.
   After a reload the tab follows the new page.
@@ -2321,7 +2324,9 @@ do not show it.
 | Ctrl/Cmd+Enter | Store editor | Dispatch the action, or apply the imported state |
 
 The Keyboard shortcuts view lists the same table: press ? or open Settings with
-the gear and choose **Keyboard shortcuts**.
+the gear and choose **Keyboard shortcuts**. The Alt shortcuts do nothing while
+focus is in a text field, so a character typed with Option on a Mac reaches the
+field.
 
 Every double-click is a shortcut for a visible control and a key:
 
