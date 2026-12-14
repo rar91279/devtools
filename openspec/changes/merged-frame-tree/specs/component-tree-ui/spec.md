@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Frame rows
-Each iframe with an Aurelia app and a distinct URL SHALL show as a row "iframe <host/path>" (title the full URL, badge with its Aurelia version) after the children of the component that renders the iframe, or at the end of the top level when no owner is found. At most 8 frame rows SHALL be listed, then "<n> more frames not listed". Frames DevTools cannot evaluate SHALL show "(cannot inspect)" and not expand. Frame rows SHALL start collapsed, except when the top frame has no app.
+Each iframe with an Aurelia app and a distinct URL SHALL show as a row "iframe <host/path>" (title the full URL, badge with its Aurelia version) after the children of the component that renders the iframe, or at the end of the top level when no owner is found. At most 8 frame rows SHALL be listed, then "<n> more frames not listed"; selecting that row SHALL hide the inspector and say "The tree lists the first 8 frames only.". Frames DevTools cannot evaluate SHALL show "(cannot inspect)" and not expand. Frame rows SHALL start collapsed, except when the top frame has no app.
 
 #### Scenario: Owner placement [unit]
 - **GIVEN** `getFrameHosts()` reports the iframe `http://localhost:4174/` inside component `aui-2`

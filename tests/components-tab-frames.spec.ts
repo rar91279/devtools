@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, mock, jest } from 'bun:test';
 import './setup';
 import { DI, Registration } from 'aurelia';
-import { ComponentsTab } from '@/panel/tabs/components-tab';
+import { ComponentsTab, MAX_FRAME_ROWS } from '@/panel/tabs/components-tab';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import type { ComponentNode, InspectedFrame } from '@/shared/types';
@@ -128,6 +128,14 @@ describe('ComponentsTab frame rows', () => {
     await tab.loadComponentTree();
     expect(tab.items.filter((item) => item.id.startsWith('frame@')).length).toBe(8);
     expect(tab.items.at(-1)).toMatchObject({ label: '2 more frames not listed', className: 'frames-more', highlightId: null });
+  });
+
+  it('a selected "more frames" row hides the inspector and says why the frames are missing', async () => {
+    await tab.loadComponentTree();
+    tab.selectTreeNode('frames-more');
+    expect(debugHost.selectComponentByKey).not.toHaveBeenCalled();
+    expect(tab.frameRowSelected).toBe(true);
+    expect(tab.inspectorNote).toBe(`The tree lists the first ${MAX_FRAME_ROWS} frames only.`);
   });
 
   it('Top frame without an app: the frame rows start expanded and are read', async () => {

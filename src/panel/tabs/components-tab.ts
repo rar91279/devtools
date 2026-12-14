@@ -26,6 +26,8 @@ const GONE_NOTICE = 'This component is no longer on the page.';
 export const MAX_FRAME_ROWS = 8;
 const FRAME_ROW = 'frame@';
 const FRAME_ROW_NOTE = 'This row is an iframe. Expand it to see its app.';
+const FRAMES_MORE = 'frames-more';
+const FRAMES_MORE_NOTE = `The tree lists the first ${MAX_FRAME_ROWS} frames only.`;
 const isFrameRow = (id: string | null) => !!id?.startsWith(FRAME_ROW);
 
 /** A frame's tree with every id keyed by its frame */
@@ -628,7 +630,7 @@ export class ComponentsTab {
       (owner ? owner.children : items).push(row);
     }
     const more = (this.shell?.frames ?? []).filter((frame) => frame.url !== null && (frame.apps > 0 || !frame.inspectable)).length - frames.length;
-    if (more > 0) items.push({ id: 'frames-more', label: `${more} more frames not listed`, children: [], className: 'frames-more', highlightId: null });
+    if (more > 0) items.push({ id: FRAMES_MORE, label: `${more} more frames not listed`, children: [], className: 'frames-more', highlightId: null });
     return items;
   }
 
@@ -805,7 +807,7 @@ export class ComponentsTab {
   }
 
   get frameRowSelected(): boolean {
-    return isFrameRow(this.selectedKey);
+    return isFrameRow(this.selectedKey) || this.selectedKey === FRAMES_MORE;
   }
 
   get isStale(): boolean {
@@ -841,6 +843,7 @@ export class ComponentsTab {
   }
 
   get inspectorNote(): string | null {
+    if (this.selectedKey === FRAMES_MORE) return FRAMES_MORE_NOTE;
     return this.frameRowSelected ? FRAME_ROW_NOTE : this.restoreNote ?? this.findingNote ?? this.cachedNote;
   }
 
@@ -989,7 +992,7 @@ export class ComponentsTab {
     this.selectedId = id;
     this.choiceShellKey = this.shell?.selectedComponentKey ?? null;
     this.selectedPath = selectionPath(this.snapshot?.apps ?? [], id);
-    if (isFrameRow(id) || id === 'frames-more') return;
+    if (this.frameRowSelected) return;
     const { id: raw, frame = null } = splitFrameKey(id);
     const follow = this.shell?.followFrame;
     if (follow && frame !== (this.shell?.selectedFrame ?? null)) void follow.call(this.shell, frame).then(() => this.debugHost.selectComponentByKey(raw));

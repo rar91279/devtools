@@ -880,7 +880,7 @@ loading (for example a router redirect) is named by where it is now.
 Expand a frame row to see that iframe's component tree. Its tree is read only
 while the row is expanded, so iframes you do not look at cost nothing. When
 the page itself has no app, the frame rows start expanded. At most 8 frame
-rows are listed; more iframes show as "<n> more frames not listed". **Find
+rows are listed; more iframes show as "<n> more frames not listed" (selecting it shows no component). **Find
 component** and its filters search the rows that are loaded: the top frame
 and the expanded frame rows. A frame that DevTools cannot reach is listed as
 "(cannot inspect)" and does not expand.
