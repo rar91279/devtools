@@ -242,6 +242,8 @@ test.describe('Console references in real DevTools', () => {
     expect(await lastArg().jsonValue()).toEqual({ name: 'Ana' });
     // The log opens the Console drawer after the page has printed, which takes focus from the panel
     await expect.poll(live).toBe('Logged user to console');
+    // The status shows before the forwarded Show Console key lands; let it take focus before giving it back
+    await app.waitForTimeout(500);
     await expect.poll(() => panel.eval<boolean>(`(() => { const r = ${row('#panel-services', 'loggedIn')}; r.focus(); return document.hasFocus() && document.activeElement === r; })()`)).toBe(true);
     await realKey(panel, 'KeyL', 'l');
     await expect.poll(() => logs.length).toBe(7);
