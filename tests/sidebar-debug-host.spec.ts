@@ -636,6 +636,32 @@ describe('SidebarDebugHost', () => {
       expect(consumer.onElementPicked.mock.calls[0][0].customElementInfo.key).toBe('aui-2');
     });
 
+    it('records the console reference in the page for every choice, even one the inspector drops', () => {
+      const w = window as any;
+      const recorded: string[] = [];
+      w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = {
+        getComponentByKey: (key: string) => ({ name: key, instanceId: key }),
+        selectConsoleReference: (id: string) => recorded.push(id),
+      };
+      const pending: Array<() => void> = [];
+      ChromeTest.setEvalImplementation((expression, callback) => {
+        const result = (0, eval)(expression);
+        pending.push(() => callback(result));
+      });
+
+      try {
+        host.selectComponentByKey('aui-1');
+        host.selectComponentByKey('aui-2');
+        pending[1]();
+        pending[0]();
+        expect(recorded).toEqual(['aui-1', 'aui-2']);
+        expect(consumer.onElementPicked).toHaveBeenCalledTimes(1);
+        expect(consumer.onElementPicked.mock.calls[0][0].customElementInfo.instanceId).toBe('aui-2');
+      } finally {
+        delete w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+      }
+    });
+
     it('keeps an explicit selection made before the initial Elements selection runs', () => {
       ChromeTest.setEvalToReturn([{ result: null }]);
       host.selectComponentByKey('aui-1');

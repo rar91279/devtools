@@ -1021,6 +1021,7 @@ export class SidebarDebugHost {
               const onHost = hostNode && hook.getCustomElementInfo?.(hostNode, false);
               const sameElement = onHost?.customElementInfo?.instanceId === info.instanceId;
               result = { customElementInfo: info, customAttributesInfo: sameElement ? onHost.customAttributesInfo : [] };
+              hook.selectConsoleReference?.(info.instanceId || targetKey);
             }
           }
 
