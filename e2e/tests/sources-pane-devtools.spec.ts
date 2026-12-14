@@ -93,7 +93,7 @@ test.describe('Aurelia pane in Sources in real DevTools', () => {
 
       const pane = await showSourcesPane(port);
       await expect.poll(() => pane.eval<string>(PANE_NAME), { timeout: 10000 }).toBe('user-card');
-      expect(await pane.eval<string>(`document.querySelector('sources-app .inspector-note')?.textContent.trim()`)).toBe('Edit values in the Aurelia panel or the Elements pane.');
+      expect(await pane.eval<string>(`document.querySelector('sources-app .toolbar .toolbar-note')?.textContent.trim()`)).toBe('Read only. Edit values in the Aurelia panel or the Elements pane.');
       expect(await pane.eval<number>(`document.querySelectorAll('sources-app .property-value.editable').length`)).toBe(0);
 
       const rootName = await panel.eval<string>(`document.querySelector('#panel-components [role=treeitem] .node-name')?.textContent.trim()`);
@@ -117,6 +117,61 @@ test.describe('Aurelia pane in Sources in real DevTools', () => {
       page.close();
       pane.close();
       atPause.close();
+      panel.close();
+    });
+  }
+
+  // The Sources sidebar is short (about 200 px by default): the Bindables rows must show without scrolling the pane
+  const BINDABLES = `(() => {
+    const header = document.querySelector('sources-app [data-section="bindables"]') ?? [...document.querySelectorAll('sources-app .section-header')].find((h) => h.querySelector('.section-title')?.textContent.trim() === 'Bindables');
+    const rows = [...(header?.closest('.section')?.querySelectorAll('.property-row') ?? [])].map((row) => {
+      const rect = row.getBoundingClientRect();
+      return { name: row.querySelector('.property-name')?.textContent.trim() ?? '', value: row.querySelector('.property-value')?.textContent.trim() ?? '', top: rect.top, bottom: rect.bottom, height: rect.height };
+    });
+    return { expanded: header?.getAttribute('aria-expanded'), count: Number(header?.querySelector('.section-count, .count')?.textContent.trim() ?? NaN), rows, viewport: innerHeight, scrollTop: document.scrollingElement.scrollTop };
+  })()`;
+  type Bindables = { expanded: string; count: number; rows: { name: string; value: string; top: number; bottom: number; height: number }[]; viewport: number; scrollTop: number };
+
+  for (const [name, url] of [['Aurelia 1', 'http://localhost:4175/'], ['Aurelia 2', 'http://localhost:4173/']]) {
+    test(`shows the Bindables rows at a pause without scrolling the pane on ${name}`, async () => {
+      await open(url);
+      const panel = await openPanel(port);
+      await selectInPanel(panel, 'user-card');
+      const page = await pageConnection(port, url);
+      const { result } = await page.send('Runtime.evaluate', { expression: INCREMENT });
+      await page.send('Debugger.setBreakpointOnFunctionCall', { objectId: result.result.objectId });
+      let paused = nextPause(page);
+      void page.send('Runtime.evaluate', { expression: `document.querySelector('.increment-btn').click()`, userGesture: true });
+      await paused;
+
+      const pane = await showSourcesPane(port);
+      await expect.poll(() => pane.eval<string>(PANE_NAME), { timeout: 10000 }).toBe('user-card');
+      expect(await pane.eval<string[]>(`[...document.querySelectorAll('sources-app .header-actions button')].map((b) => b.getAttribute('aria-label'))`)).toEqual(['Reveal in Elements panel', 'Open in editor']);
+      await expect.poll(async () => (await pane.eval<Bindables>(BINDABLES)).rows.length, { timeout: 10000 }).toBe(3);
+      const atPause = await pane.eval<Bindables>(BINDABLES);
+      expect(atPause.expanded).toBe('true');
+      expect(atPause.count).toBe(3);
+      expect(atPause.rows.map((row) => row.name)).toEqual(['name', 'email', 'role']);
+      expect(atPause.rows.every((row) => row.height > 0 && row.value !== '')).toBe(true);
+      expect(atPause.scrollTop).toBe(0);
+      expect(atPause.rows[0].bottom).toBeLessThanOrEqual(atPause.viewport);
+      await pane.eval(`(document.scrollingElement.scrollTop = document.scrollingElement.scrollHeight, true)`);
+      const scrolled = await pane.eval<Bindables>(BINDABLES);
+      expect(scrolled.rows[2].top).toBeLessThan(scrolled.viewport);
+      await pane.eval(`(document.scrollingElement.scrollTop = 0, true)`);
+
+      await page.send('Debugger.resume');
+      paused = nextPause(page);
+      void page.send('Runtime.evaluate', { expression: `document.querySelector('.increment-btn').click()`, userGesture: true });
+      await paused;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      const next = await pane.eval<Bindables>(BINDABLES);
+      expect(next.expanded).toBe('true');
+      expect(next.rows.map((row) => row.name)).toEqual(['name', 'email', 'role']);
+      expect(next.rows[0].bottom).toBeLessThanOrEqual(next.viewport);
+      await page.send('Debugger.resume');
+      page.close();
+      pane.close();
       panel.close();
     });
   }
