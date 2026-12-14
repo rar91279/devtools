@@ -2314,7 +2314,7 @@ do not show it.
 | Ctrl/Cmd+E | Profiler | Start or stop recording |
 | Ctrl/Cmd+Shift+E | Timeline | Reload the page and record from the start |
 | Ctrl+L / Cmd+L | Timeline, Store, Messaging (Messages), Profiler | Clear the recording (not while typing in a text field) |
-| 1 to 5 | Timeline list | Toggle a layer |
+| 1 to 6 | Timeline list | Toggle a layer (6: Plugins, when shown) |
 | Alt+Enter | Timeline list | Select the row's component |
 | Ctrl/Cmd+C | Timeline list | Copy the row |
 | Alt+C | Router | Select in Components |

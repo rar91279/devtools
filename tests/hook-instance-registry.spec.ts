@@ -184,7 +184,7 @@ describe('hook timeline surface', () => {
     }
     expect(EventTarget.prototype.addEventListener).toBe(addEventListener);
     expect((EventTarget.prototype as any).__auDevtoolsPatched).toBeUndefined();
-    expect(hooks.configureTimeline()).toEqual({ recording: false, layers: ['events', 'event-bus', 'navigation', 'errors', 'warnings'], bufferSize: 500 });
+    expect(hooks.configureTimeline()).toEqual({ recording: false, layers: ['events', 'event-bus', 'navigation', 'errors', 'warnings', 'plugins'], bufferSize: 500 });
   });
 
   it('installs the v1 router patch when an Aurelia 1 app composes after the track was turned on', () => {

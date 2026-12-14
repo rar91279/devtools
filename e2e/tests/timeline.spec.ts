@@ -5,7 +5,7 @@ import { misplaced, sectionIndents } from '../helpers/indent';
 
 // The flag-only cost of the patches when not recording (AC3) is a unit test: tests/hook-timeline.spec.ts, "flag-only cost".
 
-const ALL = ['events', 'event-bus', 'navigation', 'errors', 'warnings'];
+const ALL = ['events', 'event-bus', 'navigation', 'errors', 'warnings', 'plugins'];
 
 async function openApp(context: BrowserContext) {
   const app = await context.newPage();

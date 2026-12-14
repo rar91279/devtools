@@ -11,15 +11,25 @@ export function pluginHref(on) {
 
 export function registerFixturePlugin() {
   const cart = { items: 1 };
+  let record = null;
   const register = () =>
     window.dispatchEvent(new CustomEvent('aurelia-devtools-plugin-register', {
       detail: {
         id: 'v1-cart',
         label: 'V1 Cart',
         api: 2,
-        panel: () => ({ sections: [{ title: 'Cart', rows: [{ label: 'Items', value: cart.items }] }], actions: [{ id: 'add', label: 'Add item' }] }),
+        panel: () => ({ sections: [{ title: 'Cart', rows: [{ label: 'Items', value: cart.items, edit: 'items' }] }], actions: [{ id: 'add', label: 'Add item' }] }),
         onAction: (actionId) => {
-          if (actionId === 'add') cart.items++;
+          if (actionId !== 'add') return;
+          cart.items++;
+          record?.({ title: 'Item added', detail: { items: cart.items } });
+        },
+        onEdit: (editId, value) => {
+          if (!Number.isInteger(value) || value < 0) throw new Error('Items must be a whole number');
+          if (editId === 'items') cart.items = value;
+        },
+        timeline: (next) => {
+          record = next;
         },
       },
     }));

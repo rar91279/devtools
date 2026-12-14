@@ -24,6 +24,8 @@ const expand = async (cdp: Cdp, scope: string, title: string) => {
   await cdp.eval(`(() => { const h = ${sectionHeader(scope, title)}; if (h.getAttribute('aria-expanded') === 'false') h.click(); return true; })()`);
 };
 const sectionText = (cdp: Cdp, scope: string, title: string) => cdp.eval<string>(`${sectionHeader(scope, title)}?.closest('section')?.innerText ?? ''`);
+const editValue = (cdp: Cdp, scope: string, name: string, value: string) =>
+  cdp.eval(`(async () => { const row = ${propertyRow(scope, name)}; row.querySelector('.property-value').click(); await new Promise((r) => setTimeout(r, 50)); const input = row.querySelector('.property-editor'); input.value = ${js(value)}; input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return true; })()`);
 const showTab = (panel: Cdp, tab: string) => panel.eval(`([...document.querySelectorAll('[role=tab]')].find((t) => t.textContent.trim() === ${js(tab)} || t.id === ${js(`tab-${tab.toLowerCase()}`)}).click(), true)`);
 const PLUGIN_OPTIONS = `[...document.querySelectorAll('#panel-plugins [role=option] .timeline-title')].map((o) => o.textContent.trim())`;
 const choosePlugin = (panel: Cdp, label: string) =>
@@ -880,6 +882,32 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => propertyValue(panel, '#panel-plugins', 'Items')).toBe('2');
     await app.evaluate(() => window.dispatchEvent(new CustomEvent('aurelia-devtools-plugin-unregister', { detail: { id: 'v1-cart' } })));
     await expect.poll(() => panel.eval<string[]>(PLUGIN_OPTIONS)).toEqual(['i18n']);
+    panel.close();
+  });
+
+  test('V1 Cart: Items is editable and Add item records a Plugins row in the Timeline', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(`${V1_URL}?plugin`);
+    await expect(app.locator('.plugins-on')).toBeVisible();
+    const panel = await openPanel(port);
+    await expect.poll(() => panel.eval<string>(`[...document.querySelectorAll('.panel-bar [role=tab]')].at(-1)?.textContent.trim()`)).toBe('Plugins');
+    await showTab(panel, 'Plugins');
+    await expect.poll(() => propertyValue(panel, '#panel-plugins', 'Items')).toBe('1');
+    await editValue(panel, '#panel-plugins', 'Items', '7');
+    await expect.poll(() => propertyValue(panel, '#panel-plugins', 'Items')).toBe('7');
+
+    await showTab(panel, 'Timeline');
+    const chips = `[...document.querySelectorAll('.timeline-layers .layer-chip')].map((c) => c.textContent.replace('✓', '').trim())`;
+    await expect.poll(() => panel.eval<string[]>(chips)).toEqual(['Events', 'Messages', 'Navigation', 'Errors', 'Warnings', 'Plugins']);
+    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline button[aria-label="Stop recording"]')`)).toBe(true);
+    await showTab(panel, 'Plugins');
+    await panel.eval(`([...document.querySelectorAll('#panel-plugins button')].find((b) => b.textContent.trim() === 'Add item').click(), true)`);
+    await expect.poll(() => propertyValue(panel, '#panel-plugins', 'Items')).toBe('8');
+    await showTab(panel, 'Timeline');
+    const pluginRows = `[...document.querySelectorAll('#panel-timeline [role=option].layer-plugins')].map((o) => o.querySelector('.timeline-title').textContent.trim() + ' | ' + o.querySelector('.timeline-tag').textContent.trim())`;
+    await expect.poll(() => panel.eval<string[]>(pluginRows)).toEqual(['Item added | V1 Cart']);
+    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Stop recording"]').click(), true)`);
     panel.close();
   });
 

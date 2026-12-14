@@ -20,6 +20,11 @@ const ownTr = (app: Page) => app.evaluate(() => Object.hasOwn((window as any).__
 const choose = (panel: Cdp, label: string) =>
   panel.eval(`([...document.querySelectorAll('#panel-plugins [role=option]')].find((o) => o.querySelector('.timeline-title').textContent.trim() === ${js(label)}).click(), true)`);
 
+const CHIPS = `[...document.querySelectorAll('.timeline-layers .layer-chip')].map((c) => c.textContent.replace('✓', '').trim())`;
+const PLUGIN_ROWS = `[...document.querySelectorAll('#panel-timeline [role=option].layer-plugins')].map((o) => o.querySelector('.timeline-title').textContent.trim() + ' | ' + o.querySelector('.timeline-tag').textContent.trim())`;
+const editValue = (panel: Cdp, name: string, value: string) =>
+  panel.eval(`(async () => { const row = [...document.querySelectorAll('#panel-plugins .property-row')].find((r) => r.querySelector('.property-name')?.textContent.trim() === ${js(name)}); row.querySelector('.property-value').click(); await new Promise((r) => setTimeout(r, 50)); const input = row.querySelector('.property-editor'); input.value = ${js(value)}; input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return true; })()`);
+
 async function turnOn(context: BrowserContext): Promise<Page> {
   const app = context.pages()[0] ?? (await context.newPage());
   await app.goto(HOME);
@@ -155,5 +160,39 @@ test.describe('Plugins tab in real DevTools', () => {
     const devtools = (await targets(port)).find((t) => t.url.startsWith('devtools://')) as unknown as { id: string };
     await fetch(`http://127.0.0.1:${port}/json/close/${devtools.id}`);
     await expect.poll(() => ownTr(app), { timeout: 10000 }).toBe(false);
+  });
+
+  test('Cart: Items is editable, a refused value says why, and Add item records a Plugins row only while the chip is on', async () => {
+    await turnOn(context);
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<string>(`${TABS}.at(-1)`), { timeout: 15000 }).toBe('Plugins');
+    await showTab(panel, 'Plugins');
+    await expect.poll(() => rowValue(panel, '#panel-plugins', 'Items')).toBe('2');
+    await editValue(panel, 'Items', '7');
+    await expect.poll(() => rowValue(panel, '#panel-plugins', 'Items')).toBe('7');
+    await editValue(panel, 'Items', '1.5');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-plugins .plugin-edit-error')?.textContent.trim()`)).toBe('Could not set Items: Items must be a whole number');
+    await expect.poll(() => rowValue(panel, '#panel-plugins', 'Items')).toBe('7');
+
+    await showTab(panel, 'Timeline');
+    await expect.poll(() => panel.eval<string[]>(CHIPS)).toEqual(['Events', 'Messages', 'Navigation', 'Errors', 'Warnings', 'Plugins']);
+    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline button[aria-label="Stop recording"]')`)).toBe(true);
+    await showTab(panel, 'Plugins');
+    await clickButton(panel, '#panel-plugins', 'Add item');
+    await expect.poll(() => rowValue(panel, '#panel-plugins', 'Items')).toBe('8');
+    await showTab(panel, 'Timeline');
+    await expect.poll(() => panel.eval<string[]>(PLUGIN_ROWS)).toEqual(['Item added | Cart']);
+
+    await panel.eval(`([...document.querySelectorAll('.timeline-layers .layer-chip')].find((c) => c.textContent.includes('Plugins')).click(), true)`);
+    await expect.poll(() => panel.eval<string>(`[...document.querySelectorAll('.timeline-layers .layer-chip')].find((c) => c.textContent.includes('Plugins')).getAttribute('aria-pressed')`)).toBe('false');
+    await showTab(panel, 'Plugins');
+    await clickButton(panel, '#panel-plugins', 'Add item');
+    await expect.poll(() => rowValue(panel, '#panel-plugins', 'Items')).toBe('9');
+    await showTab(panel, 'Timeline');
+    await panel.eval(`([...document.querySelectorAll('.timeline-layers .layer-chip')].find((c) => c.textContent.includes('Plugins')).click(), true)`);
+    await expect.poll(() => panel.eval<string[]>(PLUGIN_ROWS)).toEqual(['Item added | Cart']);
+    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Stop recording"]').click(), true)`);
+    panel.close();
   });
 });

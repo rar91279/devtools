@@ -50,6 +50,23 @@ describe('hook on DevTools close', () => {
     await s.done();
   });
 
+  it('ends plugin Timeline sessions on Clear (with a fresh record) and on close', async () => {
+    const s = await setup();
+    const calls: Array<((row: unknown) => void) | null> = [];
+    window.dispatchEvent(new CustomEvent('aurelia-devtools-plugin-register', { detail: { id: 'tl-cart', label: 'Cart', api: 2, timeline: (record: (row: unknown) => void) => void calls.push(record) } }));
+    s.hooks.configureTimeline({ recording: true, layers: ['plugins'], bufferSize: 500 });
+    calls[0]!({ title: 'Item added' });
+    expect(s.hooks.getTimeline().rows.map((r: { layer: string; title: string }) => `${r.layer} ${r.title}`)).toEqual(['plugins Item added']);
+    s.hooks.clearTimeline();
+    expect(calls.map((c) => typeof c)).toEqual(['function', 'object', 'function']);
+    closeDevtools();
+    expect(calls.at(-1)).toBeNull();
+    calls[2]!({ title: 'late' });
+    expect(s.hooks.getTimeline().rows).toEqual([]);
+    window.dispatchEvent(new CustomEvent('aurelia-devtools-plugin-unregister', { detail: { id: 'tl-cart' } }));
+    await s.done();
+  });
+
   it('ends a live watch', async () => {
     const s = await setup();
     expect(s.hooks.watchComponent(s.appId)).toBe(true);
