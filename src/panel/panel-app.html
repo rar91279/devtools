@@ -6,16 +6,7 @@
     <tab-bar if.bind="hasTabs" hidden.bind="settingsOpen" tabs.bind="barTabs" active.two-way="activeTab" keyshortcuts.bind="cycleShortcuts" hint="Previous / next tab: Alt+[ / Alt+]"></tab-bar>
     <span class="panel-spacer"></span>
     <span if.bind="status.isDetected && versionLabel" class="toolbar-version" title="Aurelia version detected on the page">${versionLabel}</span>
-    <select if.bind="showFrameSelect"
-            class="frame-select"
-            ref="frameSelect"
-            aria-label="Frame"
-            title="Choose which frame's Aurelia app to inspect"
-            value.bind="selectedFrame"
-            change.trigger="chooseFrame()"
-            focus.trigger="refreshFrames()">
-      <option repeat.for="frame of frames" model.bind="frame.url" disabled.bind="!frame.inspectable" title.bind="frame.title">${frame.label}</option>
-    </select>
+    <span if.bind="frameLabel" class="toolbar-frame" title.bind="frameTitle">App in ${frameLabel}</span>
     <div class="panel-actions" role="toolbar" aria-label="Panel actions">
       <button if.bind="status.isDetected"
               type="button"

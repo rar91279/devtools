@@ -714,15 +714,15 @@ it('openPanel sends the selected instance id and keeps the link text when shown'
       app.detaching();
     });
 
-    it('opens the panel at its Frame select and announces it', async () => {
+    it('opens the panel at its frame rows and announces it', async () => {
       debugHost.openPanel = mock().mockResolvedValue(true);
       const announce = spyOn(app.announcer, 'announce');
       await app.openFrames();
       expect(debugHost.openPanel).toHaveBeenCalledWith(undefined, undefined, 'frame');
-      expect(announce).toHaveBeenLastCalledWith('Choose a frame');
+      expect(announce).toHaveBeenLastCalledWith('Showing the frames in the Aurelia panel');
       debugHost.openPanel = mock().mockResolvedValue(false);
       await app.openFrames();
-      expect(announce).toHaveBeenLastCalledWith('Click the Aurelia tab at the top of DevTools to choose a frame');
+      expect(announce).toHaveBeenLastCalledWith('Click the Aurelia tab at the top of DevTools to see the frames');
     });
 
     it('selects the parent of a gone component in Elements', async () => {

@@ -33,7 +33,7 @@ describe('state-notice', () => {
     expect(appHost.querySelector('.notice-title')!.textContent).toBe('No Aurelia app on this page yet');
     expect(text(appHost)).toContain('It is picked up automatically when it starts.');
     expect([...appHost.querySelectorAll('.notice-checks li')].map(text)).toEqual([
-      'App in an iframe? Choose the frame in the Aurelia panel.',
+      'App in an iframe? Show the frames in the Aurelia panel.',
       'Production build? Some builds remove what DevTools needs to find the app.',
       'Opened the page before installing the extension? Reload the page.',
     ]);
@@ -49,9 +49,9 @@ describe('state-notice', () => {
     const openFrames = mock();
     const { appHost, tearDown } = await render('<state-notice state="not-found" open-frames.bind="openFrames"></state-notice>', { openFrames });
     const first = appHost.querySelector('.notice-checks li')!;
-    expect(text(first)).toBe('App in an iframe? Choose the frame in the Aurelia panel');
+    expect(text(first)).toBe('App in an iframe? Show the frames in the Aurelia panel');
     const button = first.querySelector('button')!;
-    expect(button.textContent!.trim()).toBe('Choose the frame in the Aurelia panel');
+    expect(button.textContent!.trim()).toBe('Show the frames in the Aurelia panel');
     button.click();
     expect(openFrames).toHaveBeenCalledTimes(1);
     await tearDown();

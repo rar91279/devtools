@@ -12,6 +12,7 @@ import {
 import type { SettingKey, SettingValue } from '../sidebar/components/settings-page';
 import { ContainerLookup, InspectedFrame, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, ProfileSnapshotV3, isHookCallError } from '../shared/types';
 import { ComponentsTab } from './tabs/components-tab';
+import { frameKey } from '../shared/frame-key';
 import { TimelineTab } from './tabs/timeline-tab';
 import { ProfilerTab, type OpenedProfile } from './tabs/profiler-tab';
 import { readProfileFile } from './profile-file';
@@ -52,7 +53,7 @@ const CYCLE_CODES: Record<string, number> = { BracketLeft: -1, BracketRight: 1 }
 const isTextField = (target: EventTarget | null) => target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
 
 export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
-  readonly tabs: PanelTab[] = PANEL_TABS.map((tab) => ({ ...tab }));
+  tabs: PanelTab[] = PANEL_TABS.map((tab) => ({ ...tab }));
   @observable activeTab = readPref(PREF_PANEL_TAB, parseTab, 'components');
   componentsTab: ComponentsTab | null = null;
   pendingComponentId: string | null = null;
@@ -67,9 +68,8 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   timelineTab: { onBufferSizeChanged(size: number): void; showMoment(t: number): void; onTabActive(active: boolean): void } | null = null;
   profilerTab: { profile: ProfileSnapshotV3 | null; showMoment(t: number, navigation: boolean): void } | null = null;
   frames: InspectedFrame[] = [];
-  /** url of the inspected iframe, null for the top frame */
+  /** The frame of the selected component, where every tab but Components reads; null for the top frame */
   selectedFrame: string | null = null;
-  /** false while switching frames, so every tab mounts again against the new frame */
   tabsShown = true;
   /** A saved profile is shown while no app is detected: only the Profiler tab */
   fileOnly = false;
@@ -98,10 +98,15 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.activeTab = tabs[(index + step + tabs.length) % tabs.length].id;
   };
 
-  frameSelect: HTMLSelectElement | null = null;
+  /** "App in <frame>" while the other tabs read an iframe */
+  get frameLabel(): string | null {
+    const url = this.selectedFrame;
+    return url === null ? null : this.frames.find((frame) => frame.url === url)?.label ?? url;
+  }
 
-  get showFrameSelect(): boolean {
-    return this.frames.some((frame) => frame.url !== null && frame.apps > 0);
+  get frameTitle(): string | null {
+    const url = this.selectedFrame;
+    return url === null ? null : this.frames.find((frame) => frame.url === url)?.title ?? url;
   }
 
   get hasTabs(): boolean {
@@ -145,22 +150,40 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
 
   async refreshFrames(): Promise<void> {
     const frames = await this.debugHost.listFrames();
-    if (JSON.stringify(frames) !== JSON.stringify(this.frames)) this.frames = frames;
+    if (JSON.stringify(frames) !== JSON.stringify(this.frames)) {
+      this.frames = frames;
+      this.componentsTab?.onFramesChanged();
+    }
     const current = this.debugHost.frameURL ?? null;
     if (current !== null && !frames.some((frame) => frame.url === current && frame.apps > 0)) return this.onFrameGone();
     this.selectedFrame = current;
+    // A top frame without an app leaves the other tabs nothing to show, so they read the first iframe app
+    const first = frames[0]?.apps === 0 && current === null ? frames.find((frame) => frame.url !== null && frame.inspectable && frame.apps > 0) : undefined;
+    if (first) await this.followFrame(first.url, false);
   }
 
-  async chooseFrame(): Promise<void> {
-    const frame = this.frames.find((f) => f.url === this.selectedFrame);
-    await this.switchFrame(this.selectedFrame);
-    this.announcer.announce(`Inspecting ${frame?.label ?? 'Top frame'}.`);
+  /** The selected component's frame: the debug host reads there and every tab but Components mounts again */
+  async followFrame(url: string | null, announce = true): Promise<void> {
+    if (url === this.selectedFrame && url === (this.debugHost.frameURL ?? null)) return;
+    this.selectedFrame = url;
+    this.clearSelection();
+    await this.debugHost.selectFrame(url, 'panel');
+    this.tabs = this.tabs.map((tab) => (tab.id === 'components' ? tab : { ...tab }));
+    void this.refreshWorkspaceRoot();
+    void this.refreshStars();
+    await this.refreshDetectionState();
+    if (announce) this.announcer.announce(`Other tabs now show the app in ${this.frameLabel ?? 'the top frame'}.`);
   }
 
   override async onFrameGone(): Promise<void> {
-    await this.switchFrame(null);
-    this.announcer.announce('The selected frame is gone. Showing the top frame.');
+    await this.followFrame(null, false);
+    this.componentsTab?.selectFirstTopComponent();
+    this.announcer.announce('The frame of the selected component is gone.');
     void this.refreshFrames();
+  }
+
+  onFrameTreeChanged(): void {
+    this.componentsTab?.onFrameTreeChanged();
   }
 
   private async enterFrame(url: string | null): Promise<boolean> {
@@ -171,19 +194,8 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
         return false;
       }
     }
-    await this.switchFrame(url);
+    await this.followFrame(url, false);
     return true;
-  }
-
-  private async switchFrame(url: string | null): Promise<void> {
-    this.selectedFrame = url;
-    this.tabsShown = false;
-    this.clearSelection();
-    await this.debugHost.selectFrame(url, 'panel');
-    void this.refreshWorkspaceRoot();
-    void this.refreshStars();
-    await this.refreshDetectionState();
-    this.tabsShown = true;
   }
 
   override onElementPicked(info: PickedElementInfo | null): void {
@@ -424,13 +436,13 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
       this.activeTab = message.tab;
       this.showAvailableTab();
     }
-    if (message.componentId) this.selectComponent(message.componentId);
-    if (message.focus === 'frame') await this.focusFrameSelect();
+    if (message.componentId) this.selectComponent(frameKey(message.componentId, message.frameUrl ?? null));
+    if (message.focus === 'frame') await this.focusFrameRow();
   }
 
-  private async focusFrameSelect(): Promise<void> {
+  private async focusFrameRow(): Promise<void> {
     await this.refreshFrames();
-    if (this.showFrameSelect) queueTask(() => this.frameSelect?.focus());
-    else this.announcer.announce('This page has no other frames with an Aurelia app.');
+    this.activeTab = 'components';
+    if (!this.componentsTab?.focusFrameRow()) this.announcer.announce('This page has no other frames with an Aurelia app.');
   }
 }

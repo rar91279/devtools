@@ -7,7 +7,8 @@ import { searchable, type TreeBadge, type TreeItem, type TreeSearch, type TreeVi
 import { textMatcher } from '../../sidebar/text-match';
 import { SHOW_ALL_ROWS, nameRulePattern, starKeyOf, type TreeHide } from '../../sidebar/preferences';
 import { nextMatch } from '../../sidebar/components/tree-search';
-import { ComponentNode, ComponentTreeSnapshot, ErrorEntry, type ActivationSettledPayload, type ActivationsPendingPayload, isHookCallError, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, type UpdateCountsPayload } from '../../shared/types';
+import { ComponentNode, ComponentTreeSnapshot, ErrorEntry, type ActivationSettledPayload, type ActivationsPendingPayload, type InspectedFrame, isHookCallError, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, type UpdateCountsPayload } from '../../shared/types';
+import { frameKey, splitFrameKey } from '../../shared/frame-key';
 import { FRAMEWORK_ELEMENTS } from '../../shared/framework-elements';
 import { isFindShortcut } from '../../shared/shortcuts';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
@@ -22,6 +23,27 @@ export const PENDING_TICK_MS = 1000;
 export const RESTORE_MS = 5000;
 const COUNT_MAX = 9999;
 const GONE_NOTICE = 'This component is no longer on the page.';
+export const MAX_FRAME_ROWS = 8;
+const FRAME_ROW = 'frame@';
+const FRAME_ROW_NOTE = 'This row is an iframe. Expand it to see its app.';
+const isFrameRow = (id: string | null) => !!id?.startsWith(FRAME_ROW);
+
+/** A frame's tree with every id keyed by its frame */
+function inFrame(nodes: ComponentNode[], frame: string): ComponentNode[] {
+  return nodes.map((node) => ({ ...node, componentId: frameKey(node.componentId, frame), children: inFrame(node.children, frame) }));
+}
+
+function keyedBy<T>(record: Record<string, T>, frame: string | null): Record<string, T> {
+  return frame ? Object.fromEntries(Object.entries(record).map(([id, value]) => [frameKey(id, frame), value])) : record;
+}
+
+/** Top-frame rows name the top frame for hover while an iframe is selected, since a plain id means the selected frame */
+function highlightInTop(items: TreeItem[]): void {
+  for (const item of items) {
+    if (item.highlightId === undefined) item.highlightId = `${item.id}@`;
+    highlightInTop(item.children);
+  }
+}
 
 export interface UpdateCounts {
   counts: Record<string, number>;
@@ -37,7 +59,17 @@ export interface PendingStarts {
   now: number;
 }
 
-export type ComponentsShell = DevtoolsShell & { componentsTab?: ComponentsTab | null; pendingComponentId?: string | null; activeTab?: string };
+export type ComponentsShell = DevtoolsShell & {
+  componentsTab?: ComponentsTab | null;
+  pendingComponentId?: string | null;
+  activeTab?: string;
+  /** Every frame the panel found; iframes with an app (or that cannot be inspected) become frame rows */
+  frames?: InspectedFrame[];
+  /** The frame of the selected component, null for the top frame */
+  selectedFrame?: string | null;
+  followFrame?(frame: string | null): Promise<void>;
+  refreshFrames?(): Promise<void>;
+};
 
 const BADGE_WORDS: Record<string, TreeBadge> = {
   containerless: { text: 'no host element', word: 'no host element', alias: 'containerless', title: 'Renders without a host element' },
@@ -269,6 +301,10 @@ export class ComponentsTab {
   private readonly debugHost = resolve(IDebugHost);
   private readonly announcer = resolve(IAnnouncer);
   private parents = new Map<string, string | null>();
+  private topApps: ComponentNode[] = [];
+  private readonly frameTrees = new Map<string, ComponentNode[]>();
+  private readonly expandedFrames = new Set<string>();
+  private frameOwners: Record<string, string | null> = {};
   private knownParents = new Map<string, string | null>();
   private stopTreeListener: (() => void) | null = null;
   private treeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -322,6 +358,9 @@ export class ComponentsTab {
         this.shell.onUpdateCounts((counts, replace, last) => this.onUpdateCounts(counts, replace, last)),
         this.shell.onPageNavigated(() => {
           this.knownParents = new Map();
+          this.frameTrees.clear();
+          this.expandedFrames.clear();
+          this.frameOwners = {};
           this.onUpdateCounts({}, true);
           this.errorCounts = {};
           this.setPendingStarts({});
@@ -368,6 +407,10 @@ export class ComponentsTab {
     this.scheduleReload();
   }
 
+  onFrameTreeChanged(): void {
+    this.onTreeChanged();
+  }
+
   private onTreeChanged(): void {
     if (this.active) this.scheduleReload();
     else this.treeStale = true;
@@ -384,9 +427,25 @@ export class ComponentsTab {
   async loadComponentTree(): Promise<void> {
     const retried = this.retryId;
     this.busy = true;
-    const result = await this.debugHost.getComponentTreeV2({ cached: !!this.shell?.treeCached });
+    const options = { cached: !!this.shell?.treeCached };
+    const listed = this.listedFrames;
+    const expanded = listed.filter(({ url }) => this.expandedFrames.has(url!)).map(({ url }) => url!);
+    const [read, hosts, ...trees] = await Promise.all([
+      this.debugHost.getComponentTreeV2(options, null),
+      listed.length ? this.debugHost.getFrameHosts() : null,
+      ...expanded.map((url) => this.debugHost.getComponentTreeV2(options, url)),
+    ]);
     this.busy = false;
-    const answered = !!result && !isHookCallError(result) && result.apps.length > 0;
+    if (hosts) this.frameOwners = Object.fromEntries(hosts.map(({ src, ownerId }) => [src, ownerId]));
+    this.frameTrees.clear();
+    expanded.forEach((url, i) => {
+      const tree = trees[i];
+      if (tree && !isHookCallError(tree)) this.frameTrees.set(url, inFrame(tree.apps, url));
+      else void this.shell?.refreshFrames?.();
+    });
+    // The top frame of an iframe page may have no app, or no hook at all
+    const result = listed.length && (!read || isHookCallError(read)) ? { version: listed[0].version ?? 2, apps: [], generatedAt: 0 } : read;
+    const answered = !!result && !isHookCallError(result) && (result.apps.length > 0 || listed.length > 0);
     if (!answered && this.navigationRetries > 0) {
       this.navigationRetries--;
       this.scheduleReload(NAVIGATION_RETRY_MS);
@@ -403,8 +462,63 @@ export class ComponentsTab {
       return;
     }
     this.error = null;
-    this.applySnapshot(result, retried);
+    this.topApps = result.apps;
+    this.applySnapshot({ ...result, apps: [...result.apps, ...[...this.frameTrees.values()].flat()] }, retried);
     void this.shell?.refreshConsoleSlots();
+    if (!result.apps.length) this.expandFrames(listed.filter((frame) => frame.inspectable).map(({ url }) => url!));
+  }
+
+  /** Frames listed as rows, in document order, at most MAX_FRAME_ROWS */
+  private get listedFrames(): InspectedFrame[] {
+    return (this.shell?.frames ?? []).filter((frame) => frame.url !== null && (frame.apps > 0 || !frame.inspectable)).slice(0, MAX_FRAME_ROWS);
+  }
+
+  /** The panel listed the frames again: rows of frames that are gone go, and the tree is read again */
+  onFramesChanged(): void {
+    const listed = new Set(this.listedFrames.map(({ url }) => url!));
+    const gone = [...this.expandedFrames].filter((url) => !listed.has(url));
+    gone.forEach((url) => this.expandedFrames.delete(url));
+    if (gone.length) void this.debugHost.readFrames([...this.expandedFrames]);
+    this.scheduleReload(0);
+  }
+
+  readonly onToggle = (id: string, expanded: boolean): void => {
+    if (!isFrameRow(id)) return;
+    const url = id.slice(FRAME_ROW.length);
+    if (expanded) this.expandFrames([url]);
+    else if (this.expandedFrames.delete(url)) {
+      this.frameTrees.delete(url);
+      void this.debugHost.readFrames([...this.expandedFrames]);
+      if (this.snapshot) this.applySnapshot({ ...this.snapshot, apps: [...this.topApps, ...[...this.frameTrees.values()].flat()] }, null);
+    }
+  };
+
+  /** Reads the frames' trees from now on; the DevTools page installs the hook there first */
+  private expandFrames(urls: string[]): void {
+    const added = urls.filter((url) => !this.expandedFrames.has(url));
+    if (!added.length) return;
+    added.forEach((url) => {
+      this.expandedFrames.add(url);
+      if (this.treeView) this.treeView.collapsed[FRAME_ROW + url] = false;
+    });
+    void this.debugHost.readFrames([...this.expandedFrames]).then(() => this.loadComponentTree());
+  }
+
+  /** The frame of the selection is gone: the top frame's first component is selected */
+  selectFirstTopComponent(): void {
+    const first = this.topApps[0]?.componentId;
+    this.selectedId = null;
+    if (first) this.selectComponent(first);
+  }
+
+  /** The Elements pane asked for the frames: the first frame row is expanded and focused; false when there is none */
+  focusFrameRow(): boolean {
+    const first = this.listedFrames.find((frame) => frame.inspectable) ?? this.listedFrames[0];
+    if (!first) return false;
+    const id = FRAME_ROW + first.url;
+    if (first.inspectable) this.expandFrames([first.url!]);
+    this.treeView?.focusLater(id);
+    return true;
   }
 
   private applySnapshot(snapshot: ComponentTreeSnapshot, retried: string | null): void {
@@ -471,7 +585,38 @@ export class ComponentsTab {
   private rebuildItems(): void {
     const updates = this.tracking ? { counts: this.updateCounts, recent: this.recentIds, last: this.lastUpdates } : null;
     const stars = this.shell?.stars;
-    this.items = toTreeItems(this.snapshot?.apps ?? [], updates, this.errorCounts, { starts: this.pendingStarts, now: Date.now() }, stars?.length ? new Set(stars) : undefined);
+    const build = (apps: ComponentNode[]) => toTreeItems(apps, updates, this.errorCounts, { starts: this.pendingStarts, now: Date.now() }, stars?.length ? new Set(stars) : undefined);
+    const items = build(this.snapshot ? this.topApps : []);
+    if (this.shell?.selectedFrame) highlightInTop(items);
+    this.items = this.withFrameRows(items, build);
+  }
+
+  private withFrameRows(items: TreeItem[], build: (apps: ComponentNode[]) => TreeItem[]): TreeItem[] {
+    const frames = this.listedFrames;
+    if (!frames.length) return items;
+    const byId = new Map<string, TreeItem>();
+    const index = (list: TreeItem[]) => list.forEach((item) => (byId.set(item.id, item), index(item.children)));
+    index(items);
+    const startOpen = this.topApps.length === 0;
+    for (const frame of frames) {
+      const url = frame.url!;
+      const loaded = this.frameTrees.get(url);
+      const row: TreeItem = {
+        id: FRAME_ROW + url,
+        label: `iframe ${frame.label}`,
+        title: frame.title,
+        badges: frame.version ? [{ text: `Aurelia ${frame.version}`, word: `Aurelia ${frame.version}`, className: 'frame-version' }] : [],
+        children: loaded ? build(loaded) : [],
+        highlightId: null,
+        className: 'frame-row',
+        ...(frame.inspectable ? { lazy: !loaded, collapsed: !startOpen } : {}),
+      };
+      const owner = byId.get(this.frameOwners[url] ?? '');
+      (owner ? owner.children : items).push(row);
+    }
+    const more = (this.shell?.frames ?? []).filter((frame) => frame.url !== null && (frame.apps > 0 || !frame.inspectable)).length - frames.length;
+    if (more > 0) items.push({ id: 'frames-more', label: `${more} more frames not listed`, children: [], className: 'frames-more', highlightId: null });
+    return items;
   }
 
   onStarsChanged(): void {
@@ -480,11 +625,12 @@ export class ComponentsTab {
 
   private onActivations(pending: ActivationsPendingPayload['items'], settled: ActivationSettledPayload[]): void {
     const starts = { ...this.pendingStarts };
-    for (const { componentId, since } of pending) starts[componentId] = since;
-    for (const { componentId } of settled) delete starts[componentId];
+    const frame = this.shell?.selectedFrame ?? null;
+    for (const { componentId, since } of pending) starts[frameKey(componentId, frame)] = since;
+    for (const { componentId } of settled) delete starts[frameKey(componentId, frame)];
     this.setPendingStarts(starts);
     // A component waiting in binding() has not touched the DOM, so no tree-changed brought its row
-    if (pending.some(({ componentId }) => !this.parents.has(componentId))) this.onTreeChanged();
+    if (pending.some(({ componentId }) => !this.parents.has(frameKey(componentId, frame)))) this.onTreeChanged();
   }
 
   // One ticker while anything is pending, so the seconds in the badges count up
@@ -516,16 +662,18 @@ export class ComponentsTab {
 
   private onErrors(entries: ErrorEntry[]): void {
     const counts = { ...this.errorCounts };
-    for (const { componentId } of entries) if (componentId) counts[componentId] = (counts[componentId] ?? 0) + 1;
+    const frame = this.shell?.selectedFrame ?? null;
+    const keys = entries.flatMap(({ componentId }) => (componentId ? [frameKey(componentId, frame)] : []));
+    for (const key of keys) counts[key] = (counts[key] ?? 0) + 1;
     this.errorCounts = counts;
     this.rebuildItems();
     // A failed activation can leave the DOM as it was, so no tree-changed brings its row
-    if (entries.some(({ componentId }) => componentId && !this.parents.has(componentId))) this.onTreeChanged();
+    if (keys.some((key) => !this.parents.has(key))) this.onTreeChanged();
   }
 
   onErrorsCleared(componentId: string): void {
     const counts = { ...this.errorCounts };
-    delete counts[componentId];
+    delete counts[frameKey(componentId, this.shell?.selectedFrame ?? null)];
     this.errorCounts = counts;
     this.rebuildItems();
   }
@@ -533,7 +681,7 @@ export class ComponentsTab {
   private async pullErrorCounts(): Promise<void> {
     const counts = await this.debugHost.getErrorCounts();
     if (isHookCallError(counts) || !counts) return;
-    this.errorCounts = counts;
+    this.errorCounts = keyedBy(counts, this.shell?.selectedFrame ?? null);
     this.rebuildItems();
   }
 
@@ -548,8 +696,9 @@ export class ComponentsTab {
       return;
     }
     if (this.hidden) return;
-    this.lastUpdates = { ...this.lastUpdates, ...last };
-    this.pendingCounts = { ...this.pendingCounts, ...counts };
+    const frame = this.shell?.selectedFrame ?? null;
+    this.lastUpdates = { ...this.lastUpdates, ...keyedBy(last, frame) };
+    this.pendingCounts = { ...this.pendingCounts, ...keyedBy(counts, frame) };
     this.countsTimer ??= setTimeout(() => this.flushCounts(), COUNTS_FLUSH_MS);
   }
 
@@ -588,7 +737,7 @@ export class ComponentsTab {
     const counts = await this.debugHost.getUpdateCounts();
     if (isHookCallError(counts) || !counts) return;
     this.cancelCountsFlush();
-    this.applyCounts(counts, []);
+    this.applyCounts(keyedBy(counts, this.shell?.selectedFrame ?? null), []);
   }
 
   private get tracking(): boolean {
@@ -628,17 +777,22 @@ export class ComponentsTab {
     if (!id) return;
     if (!this.parents.has(id) && this.knownParents.has(id) && this.staleId !== id) {
       this.staleId = id;
-      void this.debugHost.unwatchComponent(id);
+      void this.debugHost.unwatchComponent(splitFrameKey(id).id);
       this.announcer.announce('Selected component was detached.');
     } else if (this.parents.has(id) && this.staleId === id) {
       this.staleId = null;
-      this.debugHost.selectComponentByKey(id);
+      this.debugHost.selectComponentByKey(splitFrameKey(id).id);
     }
   }
 
   get selectedKey(): string | null {
     const shellKey = this.shell?.selectedComponentKey ?? null;
-    return this.selectedId !== null && shellKey === this.choiceShellKey ? this.selectedId : shellKey;
+    if (this.selectedId !== null && shellKey === this.choiceShellKey) return this.selectedId;
+    return shellKey === null ? null : frameKey(shellKey, this.shell?.selectedFrame ?? null);
+  }
+
+  get frameRowSelected(): boolean {
+    return isFrameRow(this.selectedKey);
   }
 
   get isStale(): boolean {
@@ -674,7 +828,7 @@ export class ComponentsTab {
   }
 
   get inspectorNote(): string | null {
-    return this.restoreNote ?? this.findingNote ?? this.cachedNote;
+    return this.frameRowSelected ? FRAME_ROW_NOTE : this.restoreNote ?? this.findingNote ?? this.cachedNote;
   }
 
   get consoleHints(): Record<string, string> {
@@ -687,7 +841,8 @@ export class ComponentsTab {
 
   private mapConsoleSlots(text: (n: number) => string): Record<string, string> {
     const slots = this.shell?.consoleSlots ?? {};
-    return Object.fromEntries(Object.entries(slots).map(([id, n]) => [id, text(n)]));
+    const frame = this.shell?.selectedFrame ?? null;
+    return Object.fromEntries(Object.entries(slots).map(([id, n]) => [frameKey(id, frame), text(n)]));
   }
 
   get componentTreeCount(): number {
@@ -821,13 +976,19 @@ export class ComponentsTab {
     this.selectedId = id;
     this.choiceShellKey = this.shell?.selectedComponentKey ?? null;
     this.selectedPath = selectionPath(this.snapshot?.apps ?? [], id);
-    this.debugHost.selectComponentByKey(id);
+    if (isFrameRow(id) || id === 'frames-more') return;
+    const { id: raw, frame = null } = splitFrameKey(id);
+    const follow = this.shell?.followFrame;
+    if (follow && frame !== (this.shell?.selectedFrame ?? null)) void follow.call(this.shell, frame).then(() => this.debugHost.selectComponentByKey(raw));
+    else this.debugHost.selectComponentByKey(raw);
   }
 
   openTreeNode(id: string): void {
+    if (isFrameRow(id)) return this.treeView?.toggle(id);
+    const key = splitFrameKey(id).frame === undefined && this.shell?.selectedFrame ? `${id}@` : id;
     this.selectTreeNode(id);
     if (this.inspectorCached) return;
-    void this.debugHost.revealInElements(id);
+    void this.debugHost.revealInElements(key);
   }
 
   /** Selects, reveals and focuses the row; the shell's one entry point for cross-tab links. An unknown id waits for one more tree read. */
@@ -838,7 +999,9 @@ export class ComponentsTab {
     }
     if (!this.parents.has(id)) {
       this.pendingSelection = this.retryId = id;
-      void this.loadComponentTree();
+      const { frame } = splitFrameKey(id);
+      if (frame && !this.expandedFrames.has(frame)) this.expandFrames([frame]);
+      else void this.loadComponentTree();
       return;
     }
     this.retryId = null;

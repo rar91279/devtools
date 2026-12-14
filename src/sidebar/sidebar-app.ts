@@ -41,7 +41,7 @@ export class SidebarApp extends DevtoolsShell implements ICustomElementViewModel
   readonly openFrames = async (): Promise<void> => {
     const shown = await this.debugHost.openPanel(undefined, undefined, 'frame');
     this.panelFallback = !shown;
-    this.announcer.announce(shown ? 'Choose a frame' : 'Click the Aurelia tab at the top of DevTools to choose a frame');
+    this.announcer.announce(shown ? 'Showing the frames in the Aurelia panel' : 'Click the Aurelia tab at the top of DevTools to see the frames');
   };
 
   readonly selectParent = (componentId: string): Promise<boolean> =>

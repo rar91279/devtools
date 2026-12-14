@@ -495,7 +495,8 @@ export class SidebarDebugHost {
 
   private async sendFrames(): Promise<boolean> {
     const { selectedFrame: frameURL, surface } = this;
-    const reads = this.readFrameURLs.length ? { reads: [null, ...this.readFrameURLs] } : {};
+    // The panel's tree reads the top frame whichever frame its selection is in
+    const reads = this.surface === 'panel' && (frameURL || this.readFrameURLs.length) ? { reads: [null, ...this.readFrameURLs] } : {};
     const response = await this.sendToDevtoolsPage<{ installed?: boolean }>((tabId): FrameSelectMessage => ({ type: 'au-devtools:frame', tabId, frameURL, surface, ...reads }));
     return response?.installed === true;
   }

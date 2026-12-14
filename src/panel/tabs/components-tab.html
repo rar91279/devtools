@@ -71,6 +71,7 @@
                  hints.bind="consoleHints"
                  hint-descriptions.bind="consoleHintDescriptions"
                  on-select.bind="onSelect"
+                 on-toggle.bind="onToggle"
                  hover-id.bind="pickerHoverId"
                  on-open.bind="onOpen"></tree-view>
     </div>
@@ -87,7 +88,8 @@
         <p><button type="button" class="text-btn" click.trigger="selectParent()">Select parent</button></p>
       </div>
       <p if.bind="inspectorNote" class="inspector-note">${inspectorNote}</p>
-      <inspector-view component.bind="shell.selectedElement"
+      <inspector-view show.bind="!frameRowSelected"
+                      component.bind="shell.selectedElement"
                       show-container.bind="shell.showContainer"
                       show-registration.bind="shell.showRegistration"
                       select-component.bind="shell.selectComponent"

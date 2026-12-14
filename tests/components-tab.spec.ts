@@ -440,7 +440,7 @@ describe('ComponentsTab', () => {
     await tab.loadComponentTree();
     shell.treeCached = true;
     await tab.loadComponentTree();
-    expect(debugHost.getComponentTreeV2.mock.calls).toEqual([[{ cached: false }], [{ cached: true }]]);
+    expect(debugHost.getComponentTreeV2.mock.calls).toEqual([[{ cached: false }, null], [{ cached: true }, null]]);
   });
 
   it('Read-only cached component: a note names what hides it, the inspector is read-only and a double click does not reveal', async () => {

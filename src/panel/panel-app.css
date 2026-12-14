@@ -28,17 +28,16 @@ panel-app {
   flex: 1 1 auto;
 }
 
-.frame-select {
+.toolbar-frame {
   flex: 0 1 auto;
   min-width: 0;
   max-width: 240px;
-  height: 20px;
-  font: inherit;
-  color: var(--text);
-  background: var(--bg);
-  border: 1px solid var(--divider);
-  border-radius: 2px;
+  padding: 0 var(--space-2);
+  overflow: hidden;
+  color: var(--text-faint);
+  font-size: var(--size-ui);
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .panel-actions {
@@ -217,5 +216,5 @@ button.crumb:hover {
 }
 
 @container (max-width: 399.98px) {
-  .frame-select { max-width: 120px; }
+  .toolbar-frame { max-width: 120px; }
 }

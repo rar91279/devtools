@@ -69,6 +69,15 @@
   font-style: italic;
 }
 
+.tree-node.frame-row .node-name {
+  color: var(--text);
+}
+
+.tree-node.frames-more .node-name {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
 .tree-node.selected .node-name {
   color: var(--accent-text);
   font-weight: 600;

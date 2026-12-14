@@ -543,7 +543,7 @@ test.describe('Aurelia panel states', () => {
 
     await expect(page.getByText(/picked up automatically/i)).toBeVisible();
     await expect(page.locator('.notice-checks li')).toHaveText([
-      'App in an iframe? Choose the frame in the Aurelia panel.',
+      'App in an iframe? Show the frames in the Aurelia panel.',
       'Production build? Some builds remove what DevTools needs to find the app.',
       'Opened the page before installing the extension? Reload the page.',
     ]);

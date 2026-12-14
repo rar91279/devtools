@@ -2354,7 +2354,7 @@ describe('SidebarDebugHost', () => {
 
     it('evaluates every call in the selected frame, and in the top frame again after selecting it', async () => {
       expect(await host.selectFrame(IFRAME, 'panel')).toBe(true);
-      expect(chromeMock().runtime.sendMessage.mock.calls[0][0]).toEqual({ type: 'au-devtools:frame', tabId: 42, frameURL: IFRAME, surface: 'panel' });
+      expect(chromeMock().runtime.sendMessage.mock.calls[0][0]).toEqual({ type: 'au-devtools:frame', tabId: 42, frameURL: IFRAME, surface: 'panel', reads: [null] });
       expect(host.frameURL).toBe(IFRAME);
       evalMock().mockClear();
       await host.getComponentTreeV2();

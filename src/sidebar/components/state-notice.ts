@@ -11,7 +11,7 @@ export type NoticeState =
   | 'error';
 
 const NOT_DETECTED = 'No Aurelia application detected';
-const IFRAME_CHECK = 'App in an iframe? Choose the frame in the Aurelia panel.';
+const IFRAME_CHECK = 'App in an iframe? Show the frames in the Aurelia panel.';
 const NOT_FOUND_CHECKS = [
   IFRAME_CHECK,
   'Production build? Some builds remove what DevTools needs to find the app.',
