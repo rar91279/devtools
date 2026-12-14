@@ -49,3 +49,5 @@ Outcome: the stop rule names only (a) and (b), and both pass, so D1 and D6 are b
 Commits: 1a40ef68 (manifest, `tests/release-files.spec.ts`, listing, privacy policy, R42-3), 85ad9c14 (launch `args`, fixture `preview.allowedHosts`, `e2e/tests/site-access-devtools.spec.ts`), then the docs and spec sync.
 
 Tests: `tests/release-files.spec.ts` 12/12 (the new manifest and "Granted" checks failed first). E2E `site-access-devtools` 2/2 (Aurelia 1 `message-log` attached hook to `message-log.js` line 11; Aurelia 2 subscriber in Sources at `about-page.ts` `onCounterChanged`, `user-card.ts` and `user-card.html` in the editor; `contains` is `false` before and after). Localhost unchanged: `open-in-editor-devtools`, `open-template-devtools`, `inspector-links-devtools` 28 passed, 1 skipped (MEASURE only).
+
+Round 43 (2026-12-14): the user decided "keep host permissions as built" (architecture R42-3); tasks 3.1-3.4 and 4.1-4.2 are closed as not built by user decision, for the reason of spike (c).

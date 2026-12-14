@@ -13,15 +13,15 @@ TDD: the failing test first in each group. Re-grep every line reference before e
 
 ## 3. Asking from the click
 
-- [ ] 3.1 (not built: spike (c), see design Results) Failing unit tests (`src/shared/site-access.ts`): `originPattern` for `https://shop.example/app`, `http://localhost:4173/`, `http://127.0.0.1:8080/`, `file:///C:/app/index.html`, `chrome://x`; `askAccess` answers `false` on a rejection.
-- [ ] 3.2 (not built) D2; 3.1 passes.
-- [ ] 3.3 (not built) Failing unit tests: Open in editor, Open in Sources and Open template call `chrome.permissions.request` synchronously in the click for another host (spy checked before the first `await` resolves), not for localhost; the link handler never calls it.
-- [ ] 3.4 (not built) D3 in `src/sidebar/editor-opener.ts` and its callers; 3.3 passes.
+- [x] 3.1 (not built by user decision (2026-12-14, "keep host permissions as built"): spike (c) found that Chrome counts the content scripts' `<all_urls>` match as site access for the extension pages, so a request would gate nothing; see design Results) Failing unit tests (`src/shared/site-access.ts`): `originPattern` for `https://shop.example/app`, `http://localhost:4173/`, `http://127.0.0.1:8080/`, `file:///C:/app/index.html`, `chrome://x`; `askAccess` answers `false` on a rejection.
+- [x] 3.2 (not built by user decision (2026-12-14, "keep host permissions as built"): spike (c) found that Chrome counts the content scripts' `<all_urls>` match as site access for the extension pages, so a request would gate nothing;) D2; 3.1 passes.
+- [x] 3.3 (not built by user decision (2026-12-14, "keep host permissions as built"): spike (c) found that Chrome counts the content scripts' `<all_urls>` match as site access for the extension pages, so a request would gate nothing;) Failing unit tests: Open in editor, Open in Sources and Open template call `chrome.permissions.request` synchronously in the click for another host (spy checked before the first `await` resolves), not for localhost; the link handler never calls it.
+- [x] 3.4 (not built by user decision (2026-12-14, "keep host permissions as built"): spike (c) found that Chrome counts the content scripts' `<all_urls>` match as site access for the extension pages, so a request would gate nothing;) D3 in `src/sidebar/editor-opener.ts` and its callers; 3.3 passes.
 
 ## 4. Notices
 
-- [ ] 4.1 (not built: the notices cannot occur while reads need no grant) Failing unit tests: the declined notice text, the `file:` addition, the CDN notice with "Allow cdn.example" that asks and repeats the open; other tabs and selection keep working after a declined request.
-- [ ] 4.2 (not built) D4 and D5 in the locator result and the shared open notice; 4.1 passes.
+- [x] 4.1 (not built by user decision (2026-12-14, "keep host permissions as built"): spike (c) found that Chrome counts the content scripts' `<all_urls>` match as site access for the extension pages, so a request would gate nothing;) Failing unit tests: the declined notice text, the `file:` addition, the CDN notice with "Allow cdn.example" that asks and repeats the open; other tabs and selection keep working after a declined request.
+- [x] 4.2 (not built by user decision (2026-12-14, "keep host permissions as built"): spike (c) found that Chrome counts the content scripts' `<all_urls>` match as site access for the extension pages, so a request would gate nothing;) D4 and D5 in the locator result and the shared open notice; 4.1 passes.
 
 ## 5. E2E
 
