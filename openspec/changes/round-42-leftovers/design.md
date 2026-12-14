@@ -59,5 +59,19 @@ D7. Measurements. Evals per tree read and tree read time on the v2 `index.html` 
 
 - D1 drops a slower answer even when it is newer data than nothing; the latest read always answers, so the tree only lags by one read.
 - D2 removes a tree read the round 42 build made on every frame-list change with no iframe rows; a top-frame app that appears later still sends tree-changed (and the navigation retry covers a hook that installs late).
-- D4 adds one probe eval when the loaded URL does not answer; frames DevTools still finds at the loaded URL cost nothing extra.
-- D6 makes a click during the first few hundred milliseconds after a reload select the clicked component on the new page by its path; if the path is gone, nothing is selected and the reload note says so.
+- D4 adds a probe eval per selection in a same-origin frame that moved with `pushState` (two when DevTools tracks it at the new URL); other frames cost nothing extra.
+- D6 makes a click during the first few hundred milliseconds after a reload select the clicked component on the new page by its path; if the path is gone, the reload restore's ancestor rule and note apply.
+
+## Results
+
+Diagnosis (temporary log in the panel and pane builds, not committed):
+- Defect 1, `keep-selection-devtools` "a reload keeps the second user-card selected" x30 on Aurelia 1 at `8ad126c0`: 4 failures. In every failing run `onFramesChanged` read the tree 15-20 ms after the navigation (the top frame's entry changed), the restore finished on that read at about 430 ms, and DevTools' own pick of the new page (`followShell`, shell key of the root) arrived 20-50 ms later and dropped the tree choice. No answer was applied out of order (H1 not seen) and no `clearSelection` came after the restore (H3 not seen): H2, with the late Elements pick as the step that drops the row. In the passing runs the restore ran on the navigation retry at about 800 ms, after that pick. D2 restores that timing; D1 was built as well, as the design said, since overlapping reads remain possible. D3 not needed.
+- Defect 2, `iframe-apps-devtools` "Open in Aurelia panel in the Elements pane" x12 with D4 and its log: DevTools tracked the frame at the `pushState` URL in 4 of 12 runs (`getResources` listed `http://localhost:4173/moved`, the loaded URL answered `E_NOTFOUND`); the pane took the current URL in those runs and the loaded URL in the other 8. No hook batch re-keyed the frame (H5 not seen). H4 confirmed. The test now inspects the element at the URL DevTools answers (`inspect()` answers `E_PROTOCOLERROR` where the frame is found, `E_NOTFOUND` where it is not) and expects the pane at that URL. D5 not needed.
+- Watch, `site-access-devtools` Aurelia 2 with the single click x16 after D1/D2: 16 of 16 lost the click. The click landed 40-55 ms after the navigation on the previous page's tree (the row existed, `selectTreeNode` ran), DevTools' pick of the new page (`followShell`, no component) then dropped the tree choice, and the first new tree came with the navigation retry at about 1160 ms. H6 confirmed, H7 not seen (the clicked row was in the DOM every time). Before D2 the extra frame-list read made the new tree arrive earlier, so the click hit it in 5 of 8 runs. D6 built; `e52d51e9`'s retry reverted.
+
+After the fixes (final build):
+- `keep-selection-devtools` "a reload keeps the second user-card selected" x30: Aurelia 1 30/30, Aurelia 2 30/30.
+- `iframe-apps-devtools` "Open in Aurelia panel in the Elements pane" x30: 30/30 (`frames.html` is the only fixture page with a same-origin iframe, so there is no Aurelia 1 run of it).
+- `site-access-devtools` Aurelia 2 with the single click x16: 16/16.
+- D4 costs one probe eval per selection in a same-origin frame whose current URL differs from its loaded one, and a second when DevTools tracks it at the current URL; frames without `pushState` cost nothing extra.
+- D6 behaves like the reload restore when the clicked path is not on the new page: the closest ancestor after 5 s with its note, or nothing.

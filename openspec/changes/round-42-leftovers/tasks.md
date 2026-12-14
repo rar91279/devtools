@@ -4,31 +4,31 @@ TDD: the failing test first in each group. Re-grep every line reference before e
 
 ## 1. Diagnose (no product change)
 
-- [ ] 1.1 Defect 1: add the temporary log of design "Hypotheses" to the panel build, run `keep-selection-devtools` "a reload keeps the second user-card selected" with `--repeat-each=30` (Aurelia 1 first) until at least 2 failures are logged; record which of H1-H3 the failing runs show in design Results. Remove the log.
-- [ ] 1.2 Defect 2: the same for `iframe-apps-devtools` "Open in Aurelia panel in the Elements pane" (`--repeat-each=12`): log the URL `SELECTION_FRAME` returns, the `frameURL` of each pane eval with its exception code, `selectedFrame` after each hook batch; record H4/H5 in Results. Remove the log.
-- [ ] 1.3 Watch: run `site-access-devtools` Aurelia 2 with the single click of `85ad9c14` (the retry of `e52d51e9` taken out locally) `--repeat-each=16`, logging per click the clicked id, whether `selectTreeNode` ran, whether that id is in the next applied tree, and the time since `onInspectedPageNavigated`; record H6/H7 in Results. Remove the log.
+- [x] 1.1 Defect 1: add the temporary log of design "Hypotheses" to the panel build, run `keep-selection-devtools` "a reload keeps the second user-card selected" with `--repeat-each=30` (Aurelia 1 first) until at least 2 failures are logged; record which of H1-H3 the failing runs show in design Results. Remove the log.
+- [x] 1.2 Defect 2: the same for `iframe-apps-devtools` "Open in Aurelia panel in the Elements pane" (`--repeat-each=12`): log the URL `SELECTION_FRAME` returns, the `frameURL` of each pane eval with its exception code, `selectedFrame` after each hook batch; record H4/H5 in Results. Remove the log.
+- [x] 1.3 Watch: run `site-access-devtools` Aurelia 2 with the single click of `85ad9c14` (the retry of `e52d51e9` taken out locally) `--repeat-each=16`, logging per click the clicked id, whether `selectTreeNode` ran, whether that id is in the next applied tree, and the time since `onInspectedPageNavigated`; record H6/H7 in Results. Remove the log.
 
 ## 2. Latest tree read wins (defect 1)
 
-- [ ] 2.1 Failing unit test (`tests/components-tab*.spec.ts`): with a reload restore of the second `user-card` running, a later tree read (both cards) answers first and finishes the restore, then an earlier read (one card) answers; the second card row stays `aria-selected="true"` and `selectedKey` keeps its id.
-- [ ] 2.2 D1 in `loadComponentTree`; 2.1 passes, the existing restore and frame-row tests still pass.
-- [ ] 2.3 Failing unit test: `onFramesChanged` after a frame list that differs only in the top frame's title or apps starts no tree read and leaves a pending navigation retry timer as it was; a new or removed frame row still reads the tree.
-- [ ] 2.4 D2 in `onFramesChanged`; 2.3 passes.
-- [ ] 2.5 If 1.1 showed H3: D3 after the Project Owner's confirmation, with its own failing test first; otherwise mark "not needed (log: <H>)".
-- [ ] 2.6 `keep-selection-devtools` "a reload keeps the second user-card selected" `--repeat-each=30` on each fixture (Aurelia 1 first): 30/30 each.
+- [x] 2.1 Failing unit test (`tests/components-tab*.spec.ts`): with a reload restore of the second `user-card` running, a later tree read (both cards) answers first and finishes the restore, then an earlier read (one card) answers; the second card row stays `aria-selected="true"` and `selectedKey` keeps its id.
+- [x] 2.2 D1 in `loadComponentTree`; 2.1 passes, the existing restore and frame-row tests still pass.
+- [x] 2.3 Failing unit test: `onFramesChanged` after a frame list that differs only in the top frame's title or apps starts no tree read and leaves a pending navigation retry timer as it was; a new or removed frame row still reads the tree.
+- [x] 2.4 D2 in `onFramesChanged`; 2.3 passes.
+- [x] 2.5 not needed (log: H2, see design Results) If 1.1 showed H3: D3 after the Project Owner's confirmation, with its own failing test first; otherwise mark "not needed (log: <H>)".
+- [x] 2.6 `keep-selection-devtools` "a reload keeps the second user-card selected" `--repeat-each=30` on each fixture (Aurelia 1 first): 30/30 each.
 
 ## 3. Elements pane after pushState (defect 2)
 
-- [ ] 3.1 Failing unit tests (`tests/sidebar-debug-host.spec.ts`): `SELECTION_FRAME` returns the loaded and the current URL; the pane's frame is the loaded URL when DevTools answers there; when the loaded URL answers `E_NOTFOUND` and the current URL answers, the pane's frame is the current URL, the loaded URL is not marked gone and the open-panel message carries the current URL; an `E_NOTFOUND` in the selected frame resolves the frame of `$0` once before falling back to the top frame.
-- [ ] 3.2 D4 in `SELECTION_FRAME`, `selectionFrame` and the `evalIn` gone path; 3.1 passes.
-- [ ] 3.3 If 1.2 showed H5: failing test, then D5 in `fromSelectedFrame`; otherwise mark "not needed".
-- [ ] 3.4 `iframe-apps-devtools` "Open in Aurelia panel in the Elements pane" `--repeat-each=30` on each fixture (Aurelia 1 first): 30/30; the log of 1.2 (re-added locally, not committed) shows at least one run with DevTools at the `pushState` URL, or Results says none occurred.
+- [x] 3.1 Failing unit tests (`tests/sidebar-debug-host.spec.ts`): `SELECTION_FRAME` returns the loaded and the current URL; the pane's frame is the loaded URL when DevTools answers there; when the loaded URL answers `E_NOTFOUND` and the current URL answers, the pane's frame is the current URL, the loaded URL is not marked gone and the open-panel message carries the current URL; an `E_NOTFOUND` in the selected frame resolves the frame of `$0` once before falling back to the top frame.
+- [x] 3.2 D4 in `SELECTION_FRAME`, `selectionFrame` and the `evalIn` gone path; 3.1 passes.
+- [x] 3.3 not needed (log: H4 only) If 1.2 showed H5: failing test, then D5 in `fromSelectedFrame`; otherwise mark "not needed".
+- [x] 3.4 `iframe-apps-devtools` "Open in Aurelia panel in the Elements pane" `--repeat-each=30` on each fixture (Aurelia 1 first): 30/30; the log of 1.2 (re-added locally, not committed) shows at least one run with DevTools at the `pushState` URL, or Results says none occurred.
 
 ## 4. Click on the previous page's tree (watch)
 
-- [ ] 4.1 If 1.3 showed H6: failing unit test: after a new document and before the first new tree, a click on the old `user-card` row replaces the restore path; the new tree with new ids selects the new `user-card` row and shows no reload note; a click after the first new tree ends the restore (spec "User selects first" still passes).
-- [ ] 4.2 If H6: D6 in `selectTreeNode` and the restore; 4.1 passes; `site-access-devtools` back to a single click (revert the retry of `e52d51e9`) and 16/16 on Aurelia 2.
-- [ ] 4.3 If 1.3 showed H7 only: remove the "Click on the previous page's tree" requirement from this change's delta, keep `e52d51e9`, and record the watch as a test race in Results and the backlog.
+- [x] 4.1 If 1.3 showed H6: failing unit test: after a new document and before the first new tree, a click on the old `user-card` row replaces the restore path; the new tree with new ids selects the new `user-card` row and shows no reload note; a click after the first new tree ends the restore (spec "User selects first" still passes).
+- [x] 4.2 If H6: D6 in `selectTreeNode` and the restore; 4.1 passes; `site-access-devtools` back to a single click (revert the retry of `e52d51e9`) and 16/16 on Aurelia 2.
+- [x] 4.3 not needed (log: H6) If 1.3 showed H7 only: remove the "Click on the previous page's tree" requirement from this change's delta, keep `e52d51e9`, and record the watch as a test race in Results and the backlog.
 
 ## 5. Measurements
 

@@ -234,7 +234,8 @@ Screen readers hear "Selected user-card again after the page reloaded." When the
 its closest ancestor is selected and a line above the inspector says so, for
 example "counter is not on the reloaded page. Selected its parent app." or
 "user-detail is not on the reloaded page. Selected its closest ancestor app.".
-Selecting a row yourself before then keeps your choice. When neither the
+Selecting a row yourself before then keeps your choice; a row you click while
+the tree still shows the previous page is found the same way on the new page. When neither the
 component nor an ancestor is on the reloaded page, the tree drops the old row
 and shows what Elements has selected, or nothing. Hot module reloads and
 route changes inside the page keep the selection as before.

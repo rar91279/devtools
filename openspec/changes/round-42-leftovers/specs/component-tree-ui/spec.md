@@ -17,7 +17,7 @@ The Components tab SHALL apply only the answer of the latest tree read it starte
 - **THEN** it passes 30 of 30
 
 ### Requirement: Click on the previous page's tree
-From a new document until the first tree of that document is applied, a row click SHALL replace the reload restore's path with the clicked row's path instead of ending the restore, and the first new tree with that path SHALL select it and announce "Selected <name>". A click on a row of the new tree SHALL end the restore.
+From a new document until the first tree of that document is applied, a row click SHALL replace the reload restore's path with the clicked row's path instead of ending the restore, and the first new tree with that path SHALL select it as the reload restore does ("Selected <name> again after the page reloaded."). A click on a row of the new tree SHALL end the restore.
 
 #### Scenario: Click before the new tree [unit]
 - **GIVEN** the page reloaded and the tree still shows the previous document's rows

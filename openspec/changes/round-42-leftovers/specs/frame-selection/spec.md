@@ -21,5 +21,5 @@ Frame discovery SHALL address each iframe by the URL DevTools evaluates it at, i
 - **THEN** the tree has the frame row "iframe <host>/moved", no "(cannot inspect)" row, and its component tree can be selected
 
 #### Scenario: Elements pane after pushState in Chrome [e2e]
-- **WHEN** `iframe-apps-devtools` "Open in Aurelia panel in the Elements pane" runs 30 times on each fixture
+- **WHEN** `iframe-apps-devtools` "Open in Aurelia panel in the Elements pane" runs 30 times on `frames.html`, the only fixture page with a same-origin iframe
 - **THEN** it passes 30 of 30, and the Elements pane shows the component whichever URL DevTools tracks the frame at
