@@ -16,6 +16,13 @@ Each iframe with an Aurelia app and a distinct URL SHALL show as a row "iframe <
 - **WHEN** the panel opens on `frames-v1.html`, then on `frames.html`
 - **THEN** the frame rows are expanded and show the iframe apps' components
 
+### Requirement: Selected frame row
+A selected frame row SHALL show "This row is an iframe. Expand it to see its app." in place of the inspector and select no component.
+
+#### Scenario: Frame row selected [unit]
+- **WHEN** the user selects the row "iframe localhost:4173/"
+- **THEN** the inspector area shows "This row is an iframe. Expand it to see its app." and no component is selected
+
 ### Requirement: Components in frames
 Selecting a component inside a frame row SHALL inspect it in its frame (inspector, editing, hover highlight, Reveal in Elements, console references) without mounting the Components tab again. Rows inside a frame SHALL have the key `aui-N@<frame URL>`; top-frame keys SHALL stay `aui-N`.
 
@@ -32,7 +39,7 @@ Selecting a component inside a frame row SHALL inspect it in its frame (inspecto
 - **THEN** the rows have the keys `aui-3` and `aui-3@http://localhost:4173/` and selecting either inspects the right component
 
 ### Requirement: Other tabs follow the selected frame
-The tabs other than Components SHALL follow the frame of the selected component, mounting again when it changes. While that frame is not the top frame the toolbar SHALL show "App in <host/path>" (title the full URL), and a change SHALL be announced as "Other tabs now show the app in <host/path>.".
+The tabs other than Components SHALL follow the frame of the selected component, mounting again when it changes. While that frame is not the top frame the toolbar SHALL show "App in <host/path>" (title the full URL), and a change SHALL be announced as "Other tabs now show the app in <host/path>." ("... in the top frame." back in the top frame). When the top frame has no app, the other tabs SHALL follow the first iframe app.
 
 #### Scenario: Other tabs follow [unit]
 - **WHEN** a component in `http://localhost:4174/` is selected after one in the top frame

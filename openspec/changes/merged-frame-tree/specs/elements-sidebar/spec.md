@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Frame link in the not-found notice
-When the page has iframes, the Elements pane's not-found notice SHALL show "App in an iframe?" with a link "Show the frames in the Aurelia panel" that opens the Aurelia panel with its first frame row expanded and focused. When the tree has no frame row it SHALL announce "This page has no other frames with an Aurelia app.".
+When the page has iframes, the Elements pane's not-found notice SHALL show "App in an iframe?" with a link "Show the frames in the Aurelia panel" that opens the Aurelia panel with its first frame row expanded and focused (once the tree is read, when the panel was not shown yet) and announces "Showing the frames in the Aurelia panel". When the tree has no frame row it SHALL announce "This page has no other frames with an Aurelia app.".
 
 #### Scenario: Link opens the frame chooser [e2e]
 - **WHEN** the pane shows the not-found notice on the iframe fixture page and the user activates "Show the frames in the Aurelia panel"

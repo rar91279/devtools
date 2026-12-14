@@ -1,3 +1,12 @@
+## ADDED Requirements
+
+### Requirement: Gone frames are not listed
+A frame where an eval other than the discovery probe failed with `E_NOTFOUND` SHALL be left out of the frame list while its probe fails, even when its document is still among the resources, and listed again once a probe finds it.
+
+#### Scenario: Gone frame not listed [unit]
+- **WHEN** an eval in `http://localhost:4174/` failed with `E_NOTFOUND` and its document is still among the resources
+- **THEN** the frames are listed without it, and with it again once its probe succeeds
+
 ## MODIFIED Requirements
 
 ### Requirement: Frames with Aurelia apps are discovered
@@ -19,7 +28,7 @@ While the panel is shown, discovery SHALL run when the panel is attached or show
 - **THEN** no discovery runs until the panel is shown again
 
 ### Requirement: DevTools page follows the inspected frames
-The DevTools page SHALL keep the set of frames each surface reads (the Elements pane: the frame of `$0`; the panel: the top frame, its expanded frame rows and the frame of its selection, at most 8), stream and apply the stored hook settings in the frames of the surfaces shown so far, and turn them off in a frame no surface reads any more. A top navigation SHALL reset both surfaces to the top frame.
+The DevTools page SHALL keep the frames each surface reads (the pane: the frame of `$0`; the panel: its selection's frame plus the message's `reads`, the top frame and its expanded frame rows; at most 10), stream and apply the stored hook settings in the frames of the surfaces shown so far, and turn them off in a frame no surface reads any more. A top navigation SHALL reset both surfaces to the top frame.
 
 #### Scenario: Panel moves to an iframe [unit]
 - **WHEN** only the panel was shown and it expands the frame row of `http://localhost:4173/`
@@ -30,11 +39,11 @@ The DevTools page SHALL keep the set of frames each surface reads (the Elements 
 - **THEN** streaming and the settings are turned off in `http://localhost:4173/`
 
 ### Requirement: Selected frame disappears
-When an eval in a frame the panel reads fails with `E_NOTFOUND`, or a discovery run no longer lists that frame with an app, its frame row SHALL go. If the selected component was inside it, the panel SHALL select the top frame's first component, move the other tabs back to the top frame and announce "The frame of the selected component is gone.". A navigation of the top page SHALL clear every frame row.
+When an eval in a frame the panel reads fails with `E_NOTFOUND`, or a discovery run no longer lists that frame with an app, its frame row SHALL go and the panel SHALL stop reading it. If the selected component was inside it, the panel SHALL select the top frame's first component, move the other tabs back to the top frame and announce "The frame of the selected component is gone.". A navigation of the top page SHALL clear every frame row.
 
 #### Scenario: Frame removed
 - **WHEN** a component in the cross-origin iframe of `frames.html` is selected and that iframe is removed
-- **THEN** the announcement is made, its frame row is gone and the "App in" label is not shown
+- **THEN** the announcement is made, its frame row is gone and the "App in" label names the same-origin iframe, the remaining app
 
 ### Requirement: Frames found at their current URL
 Frame discovery SHALL address each iframe by the URL its document loaded, where DevTools evaluates it even after `pushState`, and SHALL label and title it by the URL its probe reports, so a moved frame is listed once, inspectable, by its current host and path. The Elements pane SHALL name a same-origin iframe by its navigation entry's URL. Discovery SHALL send no message to the frames and add no wait.
@@ -50,7 +59,7 @@ Frame discovery SHALL address each iframe by the URL its document loaded, where 
 
 #### Scenario: Moved frame in DevTools [e2e]
 - **WHEN** the cross-origin iframe on `frames.html` calls `pushState` to `/moved` before the panel lists the frames, and on `frames-v1.html` the same
-- **THEN** the tree has the frame row "iframe <host>/moved", no "(cannot inspect)" row, and expanding it shows its component tree
+- **THEN** the tree has the frame row "iframe <host>/moved", no "(cannot inspect)" row, and its component tree can be selected
 
 ## REMOVED Requirements
 

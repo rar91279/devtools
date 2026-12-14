@@ -59,7 +59,7 @@ inspectAurelia(document.querySelector('user-card'))
 ----
 
 The Console prints "Selecting <name> in the Aurelia panel.", or "inspectAurelia: this element is not inside an Aurelia component." and "inspectAurelia: pass an element, a component view-model or a controller." when there is nothing to select.
-When the component lives in an iframe, the panel switches its Frame select to that frame; a frame the panel cannot inspect is announced instead.
+When the component lives in an iframe, the panel expands that iframe's frame row and selects the component in it; a frame the panel cannot inspect is announced instead.
 A page that defines its own `inspectAurelia` keeps it.
 The function exists once DevTools has been opened for the tab.
 

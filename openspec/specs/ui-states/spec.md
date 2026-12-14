@@ -115,7 +115,7 @@ The `not-found` notice SHALL read heading "No Aurelia app on this page yet" and 
 - **THEN** the heading, the text, all three list items and the "Troubleshooting" link are rendered
 
 ### Requirement: Not-found next steps
-The `not-found` list of next steps SHALL read "App in an iframe? Choose the frame in the Aurelia panel." (in the pane only when `listFrames` reports an iframe with an app), "Production build? Some builds remove what DevTools needs to find the app." and "Opened the page before installing the extension? Reload the page.".
+The `not-found` list of next steps SHALL read "App in an iframe? Show the frames in the Aurelia panel." (in the pane only when `listFrames` reports an iframe with an app), "Production build? Some builds remove what DevTools needs to find the app." and "Opened the page before installing the extension? Reload the page.".
 
 #### Scenario: Pane without iframes [unit]
 - **WHEN** the pane shows `not-found` on a page with no iframe app

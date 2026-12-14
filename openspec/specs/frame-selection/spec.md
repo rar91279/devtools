@@ -2,70 +2,45 @@
 
 ## Purpose
 
-Inspecting Aurelia apps inside iframes: discovering frames with apps, the Frame select of the panel, switching the inspected frame, per-frame hook install and streaming, a frame that goes away, and the Elements sidebar following the selected element into its frame.
+Inspecting Aurelia apps inside iframes: discovering frames with apps for the frame rows of the Components tree, per-frame hook install and streaming in every frame a surface reads, a frame that goes away, and the Elements sidebar following the selected element into its frame.
 
 ## Requirements
 
 ### Requirement: Frames with Aurelia apps are discovered
-The debug host SHALL list the page's documents from `chrome.devtools.inspectedWindow.getResources()`, add the current URLs of the top frame's same-origin child frames and the selected frame's current URL, and probe each candidate once per discovery run with an eval in that frame that reads the pre-hook's `apps`. A failed probe of a frame with the top frame's origin SHALL be dropped, because the top frame already reported that frame's current URL.
+The debug host SHALL list the page's documents from `getResources()`, add the current URLs of the top frame's same-origin child frames and of each frame the panel reads, and probe each candidate once per discovery run with an eval that reads the pre-hook's `apps`. A failed probe of a frame with the top frame's origin SHALL be dropped (the top frame already reported its current URL). Frames with an app SHALL become frame rows of the Components tree.
 
 #### Scenario: Two iframes found
 - **WHEN** the panel opens on the v2 fixture's `frames.html`
-- **THEN** the Frame select lists "Top frame (no Aurelia)", the same-origin iframe and the cross-origin iframe, each iframe with its Aurelia 2 app
+- **THEN** the Components tree lists a frame row for the same-origin iframe and one for the cross-origin iframe, each with its Aurelia 2 app
 
 #### Scenario: No iframes [unit]
 - **WHEN** the page has no iframe documents
-- **THEN** no probe runs and no Frame select is rendered
+- **THEN** no probe and no frame owner read runs, no frame row is rendered, and the tree is read with the same evals as before
 
 ### Requirement: Discovery runs on events only
-While the panel is shown, discovery SHALL run when the panel is attached or shown, on navigation, on new document resources (debounced 300 ms), when the Frame select gets focus and after the selected frame is gone, and never on a timer.
+While the panel is shown, discovery SHALL run when the panel is attached or shown, on navigation, on new document resources (debounced 300 ms) and after a frame the panel reads is gone, and never on a timer.
 
 #### Scenario: Hidden panel [unit]
 - **WHEN** a document resource is added while the panel is hidden
 - **THEN** no discovery runs until the panel is shown again
 
-### Requirement: Frame select
-The panel toolbar SHALL show a select labelled "Frame" with the title "Choose which frame's Aurelia app to inspect", before the picker, only when at least one iframe has an Aurelia app. Its first option SHALL be "Top frame" ("Top frame (no Aurelia)" when the top frame has no app), followed by one option per Aurelia iframe labelled with host and path and titled with the full URL. Frames that cannot be evaluated SHALL be disabled options with the suffix " (cannot inspect)".
-
-#### Scenario: Options [unit]
-- **WHEN** the top frame has no app, `http://localhost:4173/` in an iframe has an app and `http://localhost:4174/` cannot be evaluated
-- **THEN** the options are "Top frame (no Aurelia)", "localhost:4173/" and the disabled "localhost:4174/ (cannot inspect)"
-
-### Requirement: Frame select in narrow layouts
-Below a 400 px container width the Frame select SHALL be at most 120 px wide and cut long labels with an ellipsis.
-
-#### Scenario: Narrow panel
-- **WHEN** the panel is 360 px wide
-- **THEN** the select is at most 120 px wide and the toolbar does not overflow
-
-### Requirement: Switching frames
-Choosing a frame SHALL make every eval of the panel target that frame through `inspectedWindow.eval(..., { frameURL })`, ask the DevTools page to install the hook there (`au-devtools:frame` with the surface), mount every tab again, re-read the detection state of that frame and announce "Inspecting <option label>.".
-
-#### Scenario: Inspect the iframe app
-- **WHEN** the user chooses the same-origin iframe on `frames.html`
-- **THEN** the Components tree shows that app, selecting `counter` fills the inspector, editing `value` updates the iframe, and hovering its row highlights it inside the iframe
-
-#### Scenario: Cross-origin iframe
-- **WHEN** the user chooses the cross-origin iframe on `frames.html`
-- **THEN** the hook is installed in that frame and its tree is shown
-
-#### Scenario: Every eval carries the frame [unit]
-- **WHEN** an iframe is selected and any debug host method evaluates in the page
-- **THEN** `inspectedWindow.eval` receives `{ frameURL }` with the selected URL, and the class calls `inspectedWindow.eval` in one helper only
-
 ### Requirement: DevTools page follows the inspected frames
-The DevTools page SHALL keep one frame per surface, stream and apply the stored hook settings (performance track, update highlighting) in the frames of the surfaces shown so far (the top frame when none was shown), and turn streaming and those settings off in a frame that no surface inspects any more. A top navigation SHALL reset both surfaces to the top frame.
+The DevTools page SHALL keep the frames each surface reads (the pane: the frame of `$0`; the panel: its selection's frame plus the message's `reads`, the top frame and its expanded frame rows; at most 10), stream and apply the stored hook settings in the frames of the surfaces shown so far, and turn them off in a frame no surface reads any more. A top navigation SHALL reset both surfaces to the top frame.
 
 #### Scenario: Panel moves to an iframe [unit]
-- **WHEN** only the panel was shown and it selects `http://localhost:4173/`
-- **THEN** the hook is installed there with streaming and the stored settings, and streaming and the settings are turned off in the top frame
+- **WHEN** only the panel was shown and it expands the frame row of `http://localhost:4173/`
+- **THEN** the hook is installed there with streaming and the stored settings, and the top frame keeps streaming
+
+#### Scenario: Frame row collapsed [unit]
+- **WHEN** that frame row is collapsed again and no selected component is in it
+- **THEN** streaming and the settings are turned off in `http://localhost:4173/`
 
 ### Requirement: Selected frame disappears
-When an eval in the selected frame fails with `E_NOTFOUND`, or a discovery run no longer lists the selected frame with an app, the panel SHALL switch to the top frame, then announce "The selected frame is gone. Showing the top frame." and list the frames again. A navigation of the top page SHALL reset the selection to the top frame.
+When an eval in a frame the panel reads fails with `E_NOTFOUND`, or a discovery run no longer lists that frame with an app, its frame row SHALL go and the panel SHALL stop reading it. If the selected component was inside it, the panel SHALL select the top frame's first component, move the other tabs back to the top frame and announce "The frame of the selected component is gone.". A navigation of the top page SHALL clear every frame row.
 
 #### Scenario: Frame removed
-- **WHEN** the selected cross-origin iframe is removed from `frames.html`
-- **THEN** the announcement is made and the Frame select shows "Top frame (no Aurelia)" selected, without the removed frame
+- **WHEN** a component in the cross-origin iframe of `frames.html` is selected and that iframe is removed
+- **THEN** the announcement is made, its frame row is gone and the "App in" label names the same-origin iframe, the remaining app
 
 ### Requirement: Elements sidebar follows the selected element's frame
 The Elements sidebar pane SHALL evaluate in the frame of the element selected in Elements: it first asks the top frame for the document of `$0` (which covers same-origin iframes), and otherwise asks each other document whether it holds `$0`. When the frame changes, it SHALL ask the DevTools page to install the hook there and re-read the detection state. The panel SHALL not follow.
@@ -92,4 +67,11 @@ Frame discovery SHALL address each iframe by the URL its document loaded, where 
 
 #### Scenario: Moved frame in DevTools [e2e]
 - **WHEN** the cross-origin iframe on `frames.html` calls `pushState` to `/moved` before the panel lists the frames, and on `frames-v1.html` the same
-- **THEN** the Frame select lists that frame as `<host>/moved`, no "(cannot inspect)" row, and choosing it shows its component tree
+- **THEN** the tree has the frame row "iframe <host>/moved", no "(cannot inspect)" row, and its component tree can be selected
+
+### Requirement: Gone frames are not listed
+A frame where an eval other than the discovery probe failed with `E_NOTFOUND` SHALL be left out of the frame list while its probe fails, even when its document is still among the resources, and listed again once a probe finds it.
+
+#### Scenario: Gone frame not listed [unit]
+- **WHEN** an eval in `http://localhost:4174/` failed with `E_NOTFOUND` and its document is still among the resources
+- **THEN** the frames are listed without it, and with it again once its probe succeeds

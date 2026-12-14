@@ -497,19 +497,25 @@ Reveal:: See *Reveal in Elements* and *Open in Sources* in the <<_inspector,insp
 
 == Apps in iframes
 
-When an iframe on the page runs an Aurelia 1 or Aurelia 2 app, the panel toolbar shows a *Frame* select before the picker.
-It lists *Top frame* ("Top frame (no Aurelia)" when the page itself has no app) and one entry per iframe with an app, named by host and path.
-Hover an entry to see its full URL.
+When an iframe on the page runs an Aurelia 1 or Aurelia 2 app, the Components tree shows it as a frame row, "iframe localhost:4173/" for example, with a badge for its Aurelia version.
+Hover the row to see the iframe's full URL.
+The row sits after the children of the component that renders the iframe, or at the end of the tree when no component does.
 Same-origin and cross-origin iframes both work.
 An iframe whose app changed its URL after loading (for example a router redirect) is named by where it is now.
 
-Choose a frame to inspect its app.
-Every tab loads again for that frame, and the screen reader hears "Inspecting localhost:4173/." (for example).
-Hover highlight, the picker, editing, Reveal in Elements, live updates, *Track updates* and *Show Aurelia in the Performance panel* all work inside that frame.
-The panel inspects one frame at a time.
-A frame that DevTools cannot reach is listed as "(cannot inspect)" and cannot be chosen.
+Expand a frame row to see that iframe's component tree.
+Its tree is read only while the row is expanded, so iframes you do not look at cost nothing.
+When the page itself has no app, the frame rows start expanded.
+At most 8 frame rows are listed; more iframes show as "<n> more frames not listed".
+*Find component* and its filters search the rows that are loaded: the top frame and the expanded frame rows.
+A frame that DevTools cannot reach is listed as "(cannot inspect)" and does not expand.
 
-If the chosen iframe is removed, the panel goes back to the top frame and says "The selected frame is gone. Showing the top frame."
-Reloading or navigating the page also goes back to the top frame.
+Select a component in a frame row to inspect it there: the inspector, editing, hover highlight, Reveal in Elements, `$au` console references, live updates and *Track updates* all work inside that frame.
+The other tabs (Timeline, Router, Store and so on) show one app at a time: the app of the selected component's frame.
+While that is an iframe, the panel toolbar says "App in localhost:4173/" (for example), and screen readers hear "Other tabs now show the app in localhost:4173/." when it changes.
+When the page itself has no app, the other tabs show the first iframe app.
+
+If the iframe of the selected component is removed, its row goes, the top frame's first component is selected and the panel says "The frame of the selected component is gone."
+Reloading or navigating the page clears every frame row.
 
 The xref:elements-pane.adoc[Elements pane] needs no choice: it always inspects the element selected in Elements, in whichever frame that element is.

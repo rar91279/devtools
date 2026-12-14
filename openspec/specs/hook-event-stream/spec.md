@@ -50,12 +50,12 @@ The content script SHALL forward each window message from the same window whose 
 - **THEN** the consumer receives nothing
 
 #### Scenario: Iframe dropped
-- **WHEN** no iframe is selected and a batch arrives from the inspected tab with `frameId: 1`
+- **WHEN** no iframe is selected or read and a batch arrives from the inspected tab with `frameId: 1`
 - **THEN** the consumer receives nothing
 
 #### Scenario: Selected iframe accepted
 - **WHEN** the iframe `http://localhost:4173/` is selected and a batch arrives with `frameId: 3` and `url: 'http://localhost:4173/#/users'`
-- **THEN** the consumer receives it, and a batch from `frameId: 0` is dropped
+- **THEN** the consumer receives it, and a batch from `frameId: 0` is not passed as events
 
 ### Requirement: Selected frame follows its URL
 An accepted batch from a selected iframe SHALL update the selected frame URL to `sender.url`, so evals keep finding the frame after pushState and hash changes inside it.
@@ -99,3 +99,10 @@ The DevTools page SHALL re-run the hook install on a `chrome.runtime.onConnect` 
 #### Scenario: Port from the inspected tab [unit]
 - **WHEN** a port connects from an iframe of the inspected tab
 - **THEN** the hook presence check runs in the active frames as before
+
+### Requirement: Tree changes of the other frames the panel reads
+From the other frames the panel reads (the top frame while an iframe is selected, and its expanded frame rows, matched by `sender.url` without its hash), `SidebarDebugHost` SHALL pass only that a tree changed, as `onFrameTreeChanged(frame)` (null for the top frame).
+
+#### Scenario: Tree changes of the other read frames [unit]
+- **WHEN** the panel has selected `http://localhost:4173/`, reads `http://localhost:4174/`, and batches with a `tree-changed` event arrive from `http://localhost:4174/#/x` and from `frameId: 0`
+- **THEN** `onFrameTreeChanged` is called with `http://localhost:4174/` and with `null`, and `onHookEvents` is not called for them

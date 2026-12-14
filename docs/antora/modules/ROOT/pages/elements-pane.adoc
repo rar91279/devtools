@@ -29,12 +29,12 @@ The pane always says what it shows for the selected element:
 * an element inside a component: the component around it, with the line "Showing user-card, the component that contains div.user-avatar.";
 * an element outside any component (for example `<body>`): no component, and the notice "<body> is not inside an Aurelia component. Select an element inside the app, or pick one on the page."
 
-When the pane finds no app and the page has iframes, its notice says "App in an iframe?" with the link *Choose the frame in the Aurelia panel*.
-The link opens the Aurelia panel with its Frame select focused; if the panel shows no Frame select, it says "This page has no other frames with an Aurelia app."
+When the pane finds no app and the page has iframes, its notice says "App in an iframe?" with the link *Show the frames in the Aurelia panel*.
+The link opens the Aurelia panel with the first frame row of the Components tree expanded and focused; if the tree has no frame row, it says "This page has no other frames with an Aurelia app."
 The pane's *Select parent* after a gone component selects the nearest ancestor host in Elements (see xref:components.adoc#_inspector[Inspector]).
 
 *Open in Aurelia panel* at the bottom switches to the Aurelia panel and selects the same component.
-When the component is inside an iframe, the panel switches its Frame select to that frame first; a frame the panel cannot inspect is announced as "This component is in a frame the panel cannot inspect."
+When the component is inside an iframe, the panel expands that iframe's frame row and selects the component in it; a frame the panel cannot inspect is announced as "This component is in a frame the panel cannot inspect."
 On Chrome versions that cannot switch panels from an extension, the link changes to "Switch to the Aurelia tab" and screen readers hear "Click the Aurelia tab at the top of DevTools to see the component"; click the Aurelia tab yourself.
 
 TIP: Turn off *Follow Elements selection* in Settings to keep a component in the pane while you click around the Elements tree.

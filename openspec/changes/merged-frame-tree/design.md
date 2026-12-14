@@ -40,4 +40,22 @@ D8. Removed. The Frame select, its narrow-layout rule, `chooseFrame` and `focusF
 
 ## Results
 
-(filled by the developer: commits, measurements, e2e runs)
+Built on 2026-12-14 on `feat/aurelia-panel`:
+- `220080b1` hook `getFrameHosts()` (overlay `frameHosts`: each iframe's resolved `src` and `nearest(iframe)` id), both versions.
+- `abdd8b3d` `devtools.ts`: `au-devtools:frame` takes `reads`; each surface keeps a frame list (at most 10), new frames get the hook, streaming and the settings, dropped ones are turned off.
+- `2f801e6a` debug host: `getComponentTreeV2(options, frameURL)`, `getFrameHosts()`, `readFrames(urls)`; frame keys `id@<url>` (and `id@` for the top frame) highlight and reveal in their frame; `onFrameTreeChanged(frame)` for tree changes of the other read frames.
+- `968e522b` tree view: `lazy` rows and `onToggle`.
+- `0007ce0d` Components frame rows, `followFrame`, the "App in" label, Frame select removed, Elements pane link text.
+- `51dbc332` gone frames (an `E_NOTFOUND` outside the probe) are not listed; a frame with no hook yet keeps its row; the pane's frame request waits for the first tree read.
+- `c55772ef` e2e; `f1384888` the selection's frame stays read when its row collapses.
+
+Deviations from the decisions above:
+- D2: the owner read runs with every tree read on a page with frame rows (one top-frame eval), not once per discovery; a page without frame rows makes none.
+- D3: the read set sent to the DevTools page is the top frame plus the expanded frames; the selection's frame is the surface's own frame, so the cap is 10 per surface (top, selection, 8 rows).
+- D5: when the top frame has no app, the other tabs follow the first iframe app (otherwise the panel would show no tabs at all). So the "Frame removed" scenario on `frames.html` ends with "App in localhost:4173/", the remaining app.
+- D6: a gone frame is also kept out of the list while DevTools still reports its document (`goneFrames`), which the e2e showed after removing the cross-origin iframe.
+- Frame rows that move with `pushState` may be re-keyed by their new URL once a batch reports it (`fromSelectedFrame`), as the selected frame was before.
+
+Tests (targeted): unit `hook-overlay` 50, `devtools-panel` 47, `sidebar-debug-host` 262, `tree-view` 42, `components-tab*` (with the new `components-tab-frames`, 15) and `panel-app` 227, `sidebar-app` + `state-notice` 89, `spacing` + `styles` 9. E2E headless: `iframe-apps-devtools` 8/8 (Aurelia 1 first), its Aurelia 1 tests 6/6 with repeat-each 3, `navigation-recovery-devtools` 2/2, `panel` + `panel-components` + `panel-components-live` 72/72, `aurelia1-devtools` + `panel-components-devtools` + `tree-virtualisation-devtools` 46/46. `openspec validate merged-frame-tree --strict` and `--specs --strict` (48/48) pass. `hook.js` 237,694 bytes (+133), `prehook.js` 3753 bytes, unchanged.
+
+Not measured: 1.1 and 6.1 (`HOOK_MEASURE` and eval counts against `fe157ce1`) need the starting commit built, which needs a worktree (not allowed); left for the round 42 QA A/B. By construction a page without iframes makes the same single tree eval as before (unit "No iframes").

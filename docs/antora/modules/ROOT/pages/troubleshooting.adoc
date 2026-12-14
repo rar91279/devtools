@@ -16,7 +16,7 @@ No app has started yet.
 If the app starts later it is picked up.
 The notice also appears after the tab navigates to a page without Aurelia.
 Check that the page really runs Aurelia and has not xref:settings.adoc#opting-out[opted out].
-If the app runs in an iframe, choose that frame in the Aurelia panel's *Frame* select (the Elements pane links to it).
+If the app runs in an iframe, look for its frame row in the Components tree (the Elements pane links to it).
 A production build may remove what DevTools needs to find the app.
 If you installed the extension after opening the page, reload the page.
 
@@ -27,8 +27,8 @@ Use *Open a saved profile* on the Aurelia panel's notice (see xref:profiler.adoc
 Close and reopen DevTools.
 
 My app runs in an iframe and the panel finds nothing::
-Choose the iframe in the *Frame* select of the panel toolbar (see xref:components.adoc#_apps_in_iframes[Apps in iframes]).
-If there is no Frame select, the app in the iframe has not started yet, or the page was loaded before the extension was active: reload the page.
+Expand the iframe's frame row in the Components tree (see xref:components.adoc#_apps_in_iframes[Apps in iframes]).
+If there is no frame row, the app in the iframe has not started yet, its iframe has the same URL as another one or is an `about:blank` or `srcdoc` frame, or the page was loaded before the extension was active: reload the page.
 
 "This component is no longer on the page."::
 The component left the page, for example under an `if` that turned false.
@@ -115,9 +115,9 @@ Subscribe sites, and the callback inside a `subscribeOnce`, are known only for s
 * Chrome gives extensions no way to switch to the Console panel; Log to console opens the Console drawer instead.
 * Profiler waiting time runs from a hook returning its promise to the promise settling, so other work the page did meanwhile counts as waiting.
 * On Aurelia 1 and Aurelia 2, Check for leaks can list a removed component with "No reason the extension can see" that nothing holds but Chrome has not freed yet; press *Start again* to confirm.
-* The panel inspects one frame at a time.
-Of two iframes with the same URL, only the first can be inspected.
-`about:blank` and `srcdoc` iframes are not listed.
+* The tabs other than Components show one frame's app at a time.
+Of two iframes with the same URL, only the first is listed.
+`about:blank` and `srcdoc` iframes are not listed: DevTools can only reach a frame by its URL.
 * An app that starts more than 3 seconds after the page has loaded shows no "Subscribed at" for subscriptions made at startup and no time travel in the Store tab.
 
 See xref:aurelia-1.adoc[] for the Aurelia 1 limits.

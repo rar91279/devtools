@@ -805,8 +805,8 @@ Console prints "Selecting <name> in the Aurelia panel.", or
 "inspectAurelia: this element is not inside an Aurelia component." and
 "inspectAurelia: pass an element, a component view-model or a controller."
 when there is nothing to select. When the component lives in an iframe, the
-panel switches its Frame select to that frame; a frame the panel cannot
-inspect is announced instead. A page that defines its own `inspectAurelia`
+panel expands that iframe's frame row and selects the component in it; a
+frame the panel cannot inspect is announced instead. A page that defines its own `inspectAurelia`
 keeps it. The function exists once DevTools has been opened for the tab.
 
 #### Readable view-models in the Console
@@ -869,24 +869,35 @@ longer exists". DevTools stays on the current panel.
 
 ## Apps in iframes
 
-When an iframe on the page runs an Aurelia 1 or Aurelia 2 app, the panel
-toolbar shows a **Frame** select before the picker. It lists **Top frame**
-("Top frame (no Aurelia)" when the page itself has no app) and one entry per
-iframe with an app, named by host and path. Hover an entry to see its full
-URL. Same-origin and cross-origin iframes both work. An iframe whose app
-changed its URL after loading (for example a router redirect) is named by
-where it is now.
+When an iframe on the page runs an Aurelia 1 or Aurelia 2 app, the
+Components tree shows it as a frame row, "iframe localhost:4173/" for
+example, with a badge for its Aurelia version. Hover the row to see the
+iframe's full URL. The row sits after the children of the component that
+renders the iframe, or at the end of the tree when no component does. Same-origin
+and cross-origin iframes both work. An iframe whose app changed its URL after
+loading (for example a router redirect) is named by where it is now.
 
-Choose a frame to inspect its app. Every tab loads again for that frame, and
-the screen reader hears "Inspecting localhost:4173/." (for example). Hover
-highlight, the picker, editing, Reveal in Elements, live updates, **Track
-updates** and **Show Aurelia in the Performance panel** all work
-inside that frame. The panel inspects one frame at a time. A frame that
-DevTools cannot reach is listed as "(cannot inspect)" and cannot be chosen.
+Expand a frame row to see that iframe's component tree. Its tree is read only
+while the row is expanded, so iframes you do not look at cost nothing. When
+the page itself has no app, the frame rows start expanded. At most 8 frame
+rows are listed; more iframes show as "<n> more frames not listed". **Find
+component** and its filters search the rows that are loaded: the top frame
+and the expanded frame rows. A frame that DevTools cannot reach is listed as
+"(cannot inspect)" and does not expand.
 
-If the chosen iframe is removed, the panel goes back to the top frame and
-says "The selected frame is gone. Showing the top frame." Reloading or
-navigating the page also goes back to the top frame.
+Select a component in a frame row to inspect it there: the inspector, editing,
+hover highlight, Reveal in Elements, `$au` console references, live updates
+and **Track updates** all work inside that frame. The other tabs (Timeline,
+Router, Store and so on) show one app at a time: the app of the selected
+component's frame. While that is an iframe, the panel toolbar says "App in
+localhost:4173/" (for example), and screen readers hear "Other tabs now show
+the app in localhost:4173/." when it changes. When the page itself has no
+app, the other tabs show the first iframe app.
+
+If the iframe of the selected component is removed, its row goes, the top
+frame's first component is selected and the panel says "The frame of the
+selected component is gone." Reloading or navigating the page clears every
+frame row.
 
 The [Elements pane](#elements-pane) needs no choice: it always inspects the
 element selected in Elements, in whichever frame that element is.
@@ -2037,14 +2048,15 @@ The pane always says what it shows for the selected element:
   inside the app, or pick one on the page."
 
 When the pane finds no app and the page has iframes, its notice says "App in
-an iframe?" with the link **Choose the frame in the Aurelia panel**. The link
-opens the Aurelia panel with its Frame select focused; if the panel shows no
-Frame select, it says "This page has no other frames with an Aurelia app."
+an iframe?" with the link **Show the frames in the Aurelia panel**. The link
+opens the Aurelia panel with the first frame row of the Components tree
+expanded and focused; if the tree has no frame row, it says "This page has no
+other frames with an Aurelia app."
 
 **Open in Aurelia panel** at the bottom switches to the Aurelia panel and
 selects the same component. When the component is inside an iframe, the
-panel switches its Frame select to that frame first; a frame the panel cannot
-inspect is announced as "This component is in a frame the panel cannot
+panel expands that iframe's frame row and selects the component in it; a
+frame the panel cannot inspect is announced as "This component is in a frame the panel cannot
 inspect." On Chrome versions that cannot switch panels from
 an extension, the link changes to "Switch to the Aurelia tab" and screen readers hear
 "Click the Aurelia tab at the top of DevTools to see the component"; click the
@@ -2489,9 +2501,9 @@ supported" and "The Router tab reads @aurelia/router. Components, Timeline and t
 - On Aurelia 1 and Aurelia 2, Check for leaks can list a removed component
   with "No reason the extension can see" that nothing holds but Chrome has
   not freed yet; press **Start again** to confirm.
-- The panel inspects one frame at a time. Of two iframes with the same URL,
-  only the first can be inspected. `about:blank` and `srcdoc` iframes are
-  not listed.
+- The tabs other than Components show one frame's app at a time. Of two
+  iframes with the same URL, only the first is listed. `about:blank` and
+  `srcdoc` iframes are not listed: DevTools can only reach a frame by its URL.
 - An app that starts more than 3 seconds after the page has loaded shows no
   "Subscribed at" for subscriptions made at startup and no time travel in the
   Store tab.
@@ -2509,8 +2521,8 @@ loaded before the extension was active. Reload the page.
 yet. If the app starts later it is picked up. The notice also appears after
 the tab navigates to a page without Aurelia. Check that the page really runs
 Aurelia and has not [opted out](#opting-out). If the app runs in an iframe,
-choose that frame in the Aurelia panel's **Frame** select (the Elements pane
-links to it). A production build may
+look for its frame row in the Components tree (the Elements pane links to
+it). A production build may
 remove what DevTools needs to find the app. If you installed the extension
 after opening the page, reload the page.
 
@@ -2520,11 +2532,11 @@ after opening the page, reload the page.
 
 **"Extension was reloaded".** Close and reopen DevTools.
 
-**My app runs in an iframe and the panel finds nothing.** Choose the iframe
-in the **Frame** select of the panel toolbar (see
-[Apps in iframes](#apps-in-iframes)). If there is no Frame select, the app in
-the iframe has not started yet, or the page was loaded before the extension
-was active: reload the page.
+**My app runs in an iframe and the panel finds nothing.** Expand the iframe's
+frame row in the Components tree (see [Apps in iframes](#apps-in-iframes)). If
+there is no frame row, the app in the iframe has not started yet, its iframe
+has the same URL as another one or is an `about:blank` or `srcdoc` frame, or
+the page was loaded before the extension was active: reload the page.
 
 **"This component is no longer on the page."** The component left the page,
 for example under an `if` that turned false. Use **Select parent** to go to
