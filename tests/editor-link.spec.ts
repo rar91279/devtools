@@ -1,5 +1,5 @@
 import { describe, it, expect, spyOn } from 'bun:test';
-import { DEFAULT_EDITOR, editorTemplate, editorUrl, fetchScript, isValidTemplate, nameMatches, parseEditorPrefs, projectFile, sourcePath } from '@/shared/editor-link';
+import { DEFAULT_EDITOR, editorTemplate, editorUrl, fetchScript, isValidTemplate, jetbrainsNavigateUrl, nameMatches, parseEditorPrefs, projectFile, sourcePath } from '@/shared/editor-link';
 
 const MAP = 'http://localhost:4173/assets/index-abc.js.map';
 
@@ -62,6 +62,23 @@ describe('editorUrl', () => {
 
   it('does not double the slash before a POSIX path in custom schemes', () => {
     expect(editorUrl('vscode://file/{path}:{line}', { absolute: '/home/me/a.ts', relative: 'a.ts' }, 1, 1)).toBe('vscode://file/home/me/a.ts:1');
+  });
+});
+
+describe('jetbrainsNavigateUrl', () => {
+  it('names the project by the root folder and gives a 0-based line and column after the relative path', () => {
+    expect(jetbrainsNavigateUrl('WebStorm', 'C:\\dev\\WebstormProjects\\AureliaDevTools\\', 'e2e/fixtures/aurelia-app/src/components/counter.ts', 12, 3))
+      .toBe('jetbrains://web-storm/navigate/reference?project=AureliaDevTools&path=e2e/fixtures/aurelia-app/src/components/counter.ts:11:2');
+  });
+
+  it('encodes spaces and # in the project name and path', () => {
+    expect(jetbrainsNavigateUrl('PhpStorm', '/home/me/my app', 'src/a#b c.ts', 1, 1)).toBe('jetbrains://php-storm/navigate/reference?project=my%20app&path=src/a%23b%20c.ts:0:0');
+  });
+
+  it.each([
+    ['IntelliJ IDEA', 'idea'], ['PyCharm', 'pycharm'], ['RubyMine', 'rubymine'], ['Rider', 'rd'], ['GoLand', 'goland'], ['DataGrip', 'dbe'], ['CLion', 'clion'], ['RustRover', 'idea'], [null, 'idea'],
+  ] as const)('uses the tool host of %s', (product, tool) => {
+    expect(jetbrainsNavigateUrl(product, 'C:/p', 'a.ts', 1, 1).startsWith(`jetbrains://${tool}/navigate/reference?`)).toBe(true);
   });
 });
 

@@ -46,10 +46,10 @@ describe('openEditorUrl', () => {
     }
   });
 
-  it.each([404, 403])('reports a missing file for %i while /api/about answers, and scans no other ports', async (status) => {
+  it.each([404, 403])('reports no file service for %i while /api/about answers, and scans no other ports', async (status) => {
     answer('http://localhost:63342/api/about', () => about('WebStorm'));
     answer(FILE, () => new Response('', { status }));
-    expect(await link.openEditorUrl(FILE, noExternal)).toEqual({ kind: 'missing', product: 'WebStorm' });
+    expect(await link.openEditorUrl(FILE, noExternal)).toEqual({ kind: 'no-file-service', product: 'WebStorm' });
     expect(urls().sort()).toEqual(['http://localhost:63342/api/about', FILE]);
   });
 

@@ -748,7 +748,7 @@ describe('settings-page editor group', () => {
     expect(select.value).toBe('jetbrains');
     expect(field(appHost, 'URL template')).toBeUndefined();
     const hints = [...group(appHost).querySelectorAll('.setting-hint')].map((p) => p.textContent!.trim());
-    expect(hints).toEqual(['Turn on "Allow unsigned requests" in the IDE\'s Settings (search for it). Each running JetBrains IDE uses its own port from 63342.']);
+    expect(hints).toEqual(['Turn on "Allow unsigned requests" in the IDE\'s Settings (search for it). IDEs from 2026 also need the "IDE Remote Control" plugin to open files directly. Each running JetBrains IDE uses its own port from 63342.']);
     await tearDown();
   });
 

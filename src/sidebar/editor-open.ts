@@ -1,4 +1,4 @@
-import { editorName, editorTemplate, editorUrl, isJetBrainsUrl, openEditorUrl, projectFile, type EditorPrefs, type SourcePath } from '../shared/editor-link';
+import { editorName, editorTemplate, editorUrl, isJetBrainsUrl, jetbrainsNavigateUrl, openEditorUrl, projectFile, type EditorPrefs, type SourcePath } from '../shared/editor-link';
 import type { EditorOpenOutcome, MessagingGroup, RouteSourceTarget, SourceSite } from '../shared/types';
 import type { Located } from './source-locator';
 
@@ -19,13 +19,18 @@ function editorChoice(root: string, match: SourcePath): EditorFileChoice {
   return file ? { path: file.relative, absolute: file.absolute } : { path: raw, absolute: raw };
 }
 
-function notOpened(outcome: Exclude<EditorOpenOutcome, { kind: 'opened' }>, link: string, path: string, copied: boolean): string {
-  const copiedNote = copied ? ' The path is copied.' : '';
+const capital = (text: string) => `${text[0].toUpperCase()}${text.slice(1)}`;
+
+function noFileService(product: string | null, handedOver: boolean, copiedNote: string): string {
+  const ide = product ?? 'your JetBrains IDE';
+  const plugin = `install the "IDE Remote Control" plugin in ${ide} (Settings > Plugins) and try again.${copiedNote}`;
+  return handedOver
+    ? `${capital(ide)} has no open-file service for the browser, so the file went to ${ide} through a jetbrains:// link. If it does not open, ${plugin}`
+    : `${capital(ide)} has no open-file service for the browser and the jetbrains:// link could not be opened. ${capital(plugin)}`;
+}
+
+function notOpened(outcome: Exclude<EditorOpenOutcome, { kind: 'opened' | 'no-file-service' }>, link: string, copiedNote: string): string {
   const jetbrains = isJetBrainsUrl(link);
-  if (outcome.kind === 'missing') {
-    const ide = outcome.product ?? 'your JetBrains IDE';
-    return `${ide[0].toUpperCase()}${ide.slice(1)} could not find ${path}. Check that the project root in Settings is the folder ${ide} has open.${copiedNote}`;
-  }
   if (outcome.kind === 'refused') {
     if (!jetbrains) return `Your editor answered ${outcome.status} and did not open the file.${copiedNote}`;
     return `Your JetBrains IDE did not open the file. In the IDE open Settings, search for "Allow unsigned requests", turn it on and try again.${copiedNote}`;
@@ -65,5 +70,10 @@ export async function openEditorAt(path: SourcePath, line: number, column: numbe
   const outcome = await openEditorUrl(link, openExternal);
   if (outcome.kind === 'opened') return { ok: true, message: `Opened ${label} in ${outcome.product ?? (prefs.preset === 'jetbrains' ? 'your JetBrains IDE' : editorName(prefs))}` };
   const copied = await navigator.clipboard?.writeText(`${file.absolute}:${line}:${column}`).then(() => true, () => false);
-  return { ok: false, message: notOpened(outcome, link, file.absolute, !!copied) };
+  const copiedNote = copied ? ' The path is copied.' : '';
+  if (outcome.kind === 'no-file-service') {
+    const handedOver = await openExternal(jetbrainsNavigateUrl(outcome.product, prefs.root, file.relative, line, column)).catch(() => false);
+    return { ok: handedOver, message: noFileService(outcome.product, handedOver, copiedNote) };
+  }
+  return { ok: false, message: notOpened(outcome, link, copiedNote) };
 }

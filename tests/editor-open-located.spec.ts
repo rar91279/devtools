@@ -86,18 +86,30 @@ describe('openLocated', () => {
       expect(await run(await host.locateForEditor(site), prefs('jetbrains'))).toEqual({ ok: true, message: 'Opened src/a.ts:12 in WebStorm' });
     });
 
-    it('names the missing file and the project root when the IDE answers /api/about but not the file, and copies the path', async () => {
+    it('hands a jetbrains:// link to the inspected-tab opener when the IDE answers /api/about but has no file service, and copies the path', async () => {
       about(63342, 'WebStorm');
       answers.set(FILE, () => new Response('', { status: 404 }));
-      expect(await run(await host.locateForEditor(site), prefs('jetbrains'))).toEqual({ ok: false, message: 'WebStorm could not find C:/dev/app/src/a.ts. Check that the project root in Settings is the folder WebStorm has open. The path is copied.' });
+      expect(await run(await host.locateForEditor(site), prefs('jetbrains'))).toEqual({ ok: true, message: 'WebStorm has no open-file service for the browser, so the file went to WebStorm through a jetbrains:// link. If it does not open, install the "IDE Remote Control" plugin in WebStorm (Settings > Plugins) and try again. The path is copied.' });
+      expect(external.mock.calls).toEqual([['jetbrains://web-storm/navigate/reference?project=app&path=src/a.ts:11:2']]);
       expect(writeText.mock.calls).toEqual([['C:/dev/app/src/a.ts:12:3']]);
       expect(fetchMock.mock.calls.find(([url]) => url === FILE)![1]).toMatchObject({ referrerPolicy: 'no-referrer', credentials: 'omit' });
     });
 
-    it('says your JetBrains IDE for a missing file when /api/about has no product name', async () => {
+    it('says your JetBrains IDE and names the plugin when the jetbrains:// link cannot be opened', async () => {
       answers.set('http://localhost:63342/api/about', () => new Response('{}'));
       answers.set(FILE, () => new Response('', { status: 403 }));
-      expect((await run(await host.locateForEditor(site), prefs('jetbrains'))).message).toBe('Your JetBrains IDE could not find C:/dev/app/src/a.ts. Check that the project root in Settings is the folder your JetBrains IDE has open. The path is copied.');
+      external.mockImplementation(async () => false);
+      const { message, ok } = await run(await host.locateForEditor(site), prefs('jetbrains'));
+      expect({ message, ok }).toEqual({ ok: false, message: 'Your JetBrains IDE has no open-file service for the browser and the jetbrains:// link could not be opened. Install the "IDE Remote Control" plugin in your JetBrains IDE (Settings > Plugins) and try again. The path is copied.' });
+      expect(external.mock.calls).toEqual([['jetbrains://idea/navigate/reference?project=app&path=src/a.ts:11:2']]);
+      expect(message).not.toContain('could not find');
+    });
+
+    it('does not use the jetbrains:// link when the file opens directly', async () => {
+      about(63342, 'WebStorm');
+      answers.set(FILE, () => new Response(''));
+      expect((await run(await host.locateForEditor(site), prefs('jetbrains'))).message).toStartWith('Opened');
+      expect(external).not.toHaveBeenCalled();
     });
 
     it('names the setting when /api/about is refused too', async () => {

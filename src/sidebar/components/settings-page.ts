@@ -23,7 +23,7 @@ export const ROOT_PLACEHOLDER = 'C:\\dev\\my-app';
 export const WORKSPACE_HINT = 'To edit files on disk from Sources, connect this folder in Sources > Workspace.';
 const folderKey = (path: string) => path.trim().replace(/\\/g, '/').replace(/\/+$/, '');
 export const EDITOR_HINT = 'Placeholders: {path}, {relativePath}, {line}, {column}';
-export const JETBRAINS_HINT = 'Turn on "Allow unsigned requests" in the IDE\'s Settings (search for it). Each running JetBrains IDE uses its own port from 63342.';
+export const JETBRAINS_HINT = 'Turn on "Allow unsigned requests" in the IDE\'s Settings (search for it). IDEs from 2026 also need the "IDE Remote Control" plugin to open files directly. Each running JetBrains IDE uses its own port from 63342.';
 export const SCANNING_IDES = 'Searching for JetBrains IDEs…';
 export const SEARCH_AGAIN_TITLE = 'Look for running JetBrains IDEs on ports 63342 to 63352';
 export const INVALID_TEMPLATE = 'The template needs {path} or {relativePath}';
