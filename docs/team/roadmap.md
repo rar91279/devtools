@@ -4380,3 +4380,72 @@ Each open row gets "Round 40: not picked, <reason>" in `backlog.md`; none is clo
 Status 2026-12-14: the round 40 item is built (`round-39-leftovers`: `ae72d143` hides the Aurelia 2 `bindings` row, `ba6ffd4e` records the console reference for a superseded tree choice, `6e681996` refreshes `force-branch.png`, `6ecf5525` syncs the specs; Senior Engineer review: approve, 2 findings, none actionable) and the five round 39 changes are archived (`782a9c21`, `ef660510`, `d1b1db1a`, `601cae8b`, `5c61ec70`, tasks ticked in `90b09104`). Round 40 QA: passed, no open defect; both round 39 defects are fixed. `bun test` 3532/3532 in one process; `bun run lint` clean; `openspec validate --all --strict` 49/49; `bun run build` done. Playwright 761 tests in 13 spec-file groups, no rerun: 726 passed, 1 failed, 34 skipped (opt-in measurements and `EDGE=1`; the soak ran on its own). The failure was `console-references-devtools` "log actions" (the Services log key pressed before the forwarded Show Console key took focus from the row): a test race, fixed in `6c9b95e8` (a short wait before the row gets focus back), then 10/10 alone. `console-references-devtools` "panel selections fill $auN" alone 10/10 and the whole spec 7/7 (defect 1). Watch: the Break and resume notice, the leak specs, `saved-profile-devtools`, the `broken-widget` and Aurelia 1 missing-row watches and navigation-recovery "Select parent" did not show. Aurelia 1 three times: `aurelia1-devtools`, `aurelia1-hook` and `force-branches-devtools` 165/165; the Aurelia 1 tests (`--grep "Aurelia 1|v1"`) of 57 other spec files 282 passed, 0 failed, 42 skipped (round 39: the same). `EDGE=1` 2/2. Soak `SOAK_MINUTES=10` in the background, both fixtures one after the other, finished before the suite (18.6 min, passed): v2 47 rows, v1 35 rows, 0 stale rows, refresh 6-17 ms, Timeline 500/500, Messaging 500, activities 2-19, spans 0, measures 0, interactions 0; page heap v2 6.95-7.31 MB (round 39: 6.98-7.33), v1 6.55-7.03 MB (round 39: 6.57-7.06); panel heap v2 16.5-17.6 MB, v1 18.2-19.7 MB, no growth (rounds 26-39: 16.0-20.5). Recording cost (`HOOK_MEASURE=1`, 3 runs, 500 counter clicks, median of 7), ranges of the run medians, v2: idle 4.4-5.1 ms, Timeline 7.5-7.7 ms, Profiler 4.5-5.0 ms, Profiler and track 10.5-10.7 ms, Track updates 4.6-5.1 ms; v1: idle 2.9-3.0 ms, Timeline 6.1-6.5 ms, Profiler 3.1-3.4 ms, Profiler and track 7.9-8.8 ms, Track updates 2.8-2.9 ms; install v2 19.8-20.2 ms, v1 20.2-20.3 ms; page heap after install v2 4.88 MB, v1 4.36 MB; Reload and profile to first activity 1029-1045 ms; Data flow on 1000 components v2 0.6-0.7 ms, v1 5.1-5.9 ms: all inside the round 39 ranges. Docs screenshots 37 passed, 6 skipped; `force-branch.png` unchanged against its round 40 commit; `components.png`, `components-dark.png`, `cached-component.png`, `cached-rows-dark.png`, `more-actions.png`, `elements-pane.png` and `sources-pane.png` differ from round 38 only by anti-aliasing (no `bindings` row, Sources pane Properties 32 as in round 38) and `aurelia1-components.png` still shows the Aurelia 1 `bindings` row; every changed image was noise and was reverted. `dist/build/prehook.js` 3753 bytes; `dist/build/hook.js` 235,871 bytes (bar 249,800); `package.json`, `manifest.json`, the fixture `package.json` files and lockfiles unchanged since round 39; `dist/manifest.json` has no `web_accessible_resources`; no lockfile names the private registry; no theme setting; no `au-devtools-e2e-*` profile left; `C:/tmp/qa40-*` removed (no `node_modules` junction was made). No backlog row is closed. `round-39-leftovers` is archived in round 41.
 
 Status 2026-12-14 (round 41): `round-39-leftovers` archived (`b035e924` ticks the review task, `f8f5e89b` moves it to `openspec/changes/archive/2026-12-14-round-39-leftovers`). No product change, so no QA run. No active openspec change; `openspec validate --all --strict` 48/48. Backlog unchanged: 14 open rows, none picked.
+
+## Next: round 42
+
+Decided 2026-12-14 by the Project Owner with the Architect on HEAD `fe157ce1`, after the round 40 QA (passed, no open defect) and the round 41 archive. User: "start round 42 with audit 17, 19, 20" and the pasted list "narrower host_permissions; the merged frame tree (#77); plugin value editing; plugin Timeline layers; #84". Answers to the follow-up questions (2026-12-14): host_permissions "Build it" (keep `http://localhost/*` and `http://127.0.0.1/*`, move `file:///*`, `http://*/*`, `https://*/*` to `optional_host_permissions`, ask per origin with `chrome.permissions.request` from a user gesture, a clear notice when declined or missing, never break the panel, check Open in Sources on other hosts after a grant); #84 "Close as superseded" (closed in the backlog, nothing built); #77 "Merged tree only" (one Components tree with every reachable frame app under its iframe, replacing the Frame select, for frames with distinct URLs; same-URL and `about:blank`/`srcdoc` frames stay documented limits and that part is closed as not buildable). Standing: the Project Owner decides details; developers run targeted tests only and QA runs the full suite once at the end; performance and memory over idiomatic style; Aurelia 1 first when choosing an order.
+
+Sources: the round 40 QA report and status line; backlog rows first-audit 17, 19, 20, "#77 rest", "#85 rest", the host_permissions row and #84 with their round 33 and 34 review notes; `src/devtools/devtools.ts` (`onConnect`, `installHooksIfAllowed`), `src/panel/tabs/components-tab.ts` (`knownParents`), `src/hook/message-log.ts` (`stats`), `src/hook/timeline.ts` (`rows`, `recordWarning`), `src/hook/plugins.ts`, `src/sidebar/components/plugin-content.*`, `src/panel/tabs/timeline-tab.ts`, `manifest.json`, `src/shared/editor-link.ts`, `src/sidebar/source-locator.ts`, `docs/store/listing.md`, `PRIVACY_POLICY.md`, `src/panel/panel-app.ts` (Frame select), `src/sidebar/sidebar-debug-host.ts` (`listFrames`, `selectFrame`, `evalAt`), architecture R6-6.
+
+Goal: the three first-audit leftovers are fixed; plugins can make values editable and add Timeline rows; the extension's own reads of other sites need the developer's per-site grant; iframe apps show in one Components tree. Rows closed now: #84 (superseded) and the same-URL and blank-frame parts of #77 rest (not buildable). The picked rows close when their item passes QA.
+
+### Premises checked (2026-12-14, HEAD `fe157ce1`)
+
+- `chrome.runtime.onConnect` in the DevTools page calls `installHooksIfAllowed()` for any port; the content script of every tab connects (`content-connection`), and every other listener in `devtools.ts` already filters on the inspected tab id.
+- The panel's `knownParents` is a `Map` filled from every snapshot and never cleared; only the selected id's chain is read (`trackStale`, `isStale`, `selectParent`). The hook's own `knownParents` is a `WeakMap` and is fine.
+- The message log's `stats` gets one key per app, container, group and name and is not touched by `clear()`.
+- `recordWarning` uses `rows.indexOf` + `rows.splice`; `trim` uses `rows.shift()`; the panel shows a repeated warning as the newest row.
+- Plugin rows render through `property-list`, which already edits values (`editable`, `setValue`); `PluginRow` has `label`, `value`, `hint`; `TimelineLayer` has five layers and the Timeline tab keys 1-5.
+- The extension pages fetch only source maps (when not inline), the DevTools workspace file (local origins only) and the IDE on localhost; script texts come from `getResources`. Open in Sources for a class uses `inspect()` and needs no fetch. The content scripts match `<all_urls>` on their own.
+- Discovery makes no probe when the page has no iframe document; the panel switches frames by mounting every tab again (`switchFrame`); `aui-N` ids restart per frame.
+
+### Item 1. `audit-leftovers` (S) - first-audit 17, 19, 20
+
+Ports from other tabs do not re-install the hook; the Components tab keeps parents only for the current tree and the selected chain and forgets them on navigation; publish statistics are capped at 1000 names and cleared with the log (Clear also resets the "N published" badges); the Timeline buffer is a map keyed by row id, so a repeated warning and the trim cost constant time. Risk: low; D4 touches every Timeline row write, so QA measures the Timeline mode.
+
+### Item 2. `plugin-extras-b` (M) - #85 rest: value editing and Timeline layers
+
+A plugin row with `edit` and a plugin with `onEdit` give editable values in the Plugins tab and plugin sections (`editPluginValue`, primitives only, "Could not set <label>: <message>"); a plugin with `timeline(record)` gets a `record` function only while the Timeline records the new `plugins` layer and `null` when it stops; the Plugins chip (key 6) shows only when such a plugin is registered. Both fixture plugins exercise both; docs for plugin authors in the guide and Antora. The npm helper stays out ("local only"). Risk: low to medium (page code writes into the Timeline buffer; rows are sanitized and capped).
+
+### Item 3. `optional-host-permissions` (M) - the host_permissions row
+
+`host_permissions` = `http://localhost/*`, `http://127.0.0.1/*`; `optional_host_permissions` = `file:///*`, `http://*/*`, `https://*/*`. Open in editor, Open in Sources and Open template ask for the inspected frame's origin from the click; a map on another origin offers "Allow <host>"; declined access gives a notice and nothing else changes; the link handler never asks. Listing, privacy policy, guide, Antora and architecture explain it. A spike first checks that a DevTools panel click counts as a gesture, that `inspectedWindow.eval` and `getResources` work on a non-local host without a grant, and how the test profile can grant headless; stop rule: if the first two fail, the manifest stays and the item comes back to the Project Owner. Risk: medium (a permission change; every first open on a new site shows Chrome's prompt).
+
+### Item 4. `merged-frame-tree` (L) - #77 rest: the merged tree
+
+Each iframe app with a distinct URL is a frame row under the component that renders its iframe (top level otherwise), read only while expanded, at most 8 rows, keys `aui-N@<frame URL>` (top-frame keys unchanged); selecting inside a frame inspects it there without remounting Components; other tabs follow the selected component's frame with the label "App in <host/path>"; the Frame select and R6-6 go; the Elements pane links point at frame rows. A page without iframes makes no extra eval. Risk: medium to high (the busiest tab); the top-frame paths stay as they are.
+
+Order: 1, 2, 3, 4. Each item is one developer's change.
+
+Rules as in rounds 15-40: one OpenSpec change per item, each validated `--strict`; TDD, a failing test before each behaviour change; targeted `bun test` files and `bun run lint` at zero warnings; headless e2e only, never `HEADED`, never ports 4180/4181; rebuild a changed fixture before e2e (v2 `dist` and `dist-prod`) and normalize its lockfile (no `private-registry.example`); the pre-hook at most 3840 bytes (3753 today) and unchanged by this round; `hook.js` under its bar (235,871 bytes in round 40, bar 249,800); no new dependency; no `chrome.debugger`; no new required permission (the move to `optional_host_permissions` is the approved manifest change, justified in `docs/team/architecture.md`); `package.json` unchanged; never a git worktree; commit each finished task; Senior Engineer code-quality review after each item; `bun run build` at the end.
+
+### Round 42 QA note
+
+On the round 42 commit, compared with the round 40 status line:
+- `bun test` (all files, once), `bun run lint`, `bun run build`, `openspec validate --all --strict`.
+- The full Playwright suite once with no rerun, and the frame and iframe specs (`iframe-apps-devtools`, the frames part of `navigation-recovery-devtools`, the Elements pane frame specs) on their own; the new site-access spec. Watch: the Break and resume notice, `broken-widget` and Aurelia 1 missing-row, navigation-recovery "Select parent", the leak specs, `saved-profile-devtools`.
+- Aurelia 1 specs three times with a file list at least as wide as round 40's.
+- `HOOK_MEASURE=1` at least 6 runs across both fixtures as an A/B against `fe157ce1`: the Timeline map (item 1) and the plugins layer (item 2) must not raise recording cost in the five modes, install time or page heap after install.
+- `EDGE=1`.
+- Soak `SOAK_MINUTES=10` in the background on both fixtures, finished before QA returns; page heap against round 40, panel heap against rounds 26-40.
+- Pre-hook at most 3840 bytes; `hook.js` under the bar; `dist/manifest.json` has the item 3 host lists and no `web_accessible_resources`; no lockfile with `private-registry.example`.
+- Docs screenshots: the images that showed the Frame select change; the Timeline and Plugins images change only where the Plugins chip and editable rows show; every other change is noise or explained.
+- Clean up `C:/tmp/qa42-*` (any `node_modules` junction removed with `rmdir` first, never its contents).
+
+A number worse than run noise is a defect for a round 43 leftovers slot.
+
+### Not picked in round 42
+
+Each open row gets "Round 42: not picked, <reason>" in `backlog.md`.
+- Auto-open DevTools on toolbar icon click: not possible with Chrome APIs; backlog only.
+- The npm helper (#85 rest): ruled out by "local only".
+- #101: blocked on Waiting 1 (the JetBrains check with the setting off).
+- The Aurelia 1 leak-check flake under parallel load: not implementable without `chrome.debugger`.
+- The `broken-widget` and Aurelia 1 missing-row watch: did not show in round 40; stays a watch.
+- #151: measured below the bar; closing waits on the user.
+- The round 28 tab-switch row: not automatable headless; a manual check for the user.
+- The Data flow own-property row: the user picked the four items above.
+- Waiting 1 (JetBrains check, setting off), 6 (screen-reader pass, blocked), 7 (Chrome 158 in Playwright), 8, 9, 10.
+- Copy as Markdown: deferred long-term, never planned.
+
+Closed in round 42 planning: #84 (superseded, user decision); the same-URL and `about:blank`/`srcdoc` parts of #77 rest (not buildable, user decision).
