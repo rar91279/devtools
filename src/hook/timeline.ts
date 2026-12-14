@@ -52,6 +52,9 @@ export interface Timeline {
   recordWarning(text: string, stack: () => string): void;
   /** Whether a warning would be recorded now, so the caller can skip building its text. */
   readonly recordsWarnings: boolean;
+  /** A row a plugin passed to its record function: { title, detail?, duration? } */
+  recordPlugin(label: string, row: unknown): void;
+  readonly recordsPlugins: boolean;
   /** The element an events row was recorded on, while it is still on the page. */
   target(rowId: string): Element | HookCallError;
   /** An Aurelia 2 controller seen before its app is listed, so recording from startup can patch before the first activate. */
@@ -60,7 +63,7 @@ export interface Timeline {
 
 export type PublishTap = (ea: any, channel: unknown, message: unknown) => void;
 
-const ALL_LAYERS: TimelineLayer[] = ['events', 'event-bus', 'navigation', 'errors', 'warnings'];
+const ALL_LAYERS: TimelineLayer[] = ['events', 'event-bus', 'navigation', 'errors', 'warnings', 'plugins'];
 const MAX_WARNINGS = 200;
 const WARNING_TITLE_MAX = 200;
 const MIN_BUFFER = 50;
@@ -114,7 +117,7 @@ function instructionsText(instructions: any): string {
   return String(instructions);
 }
 
-type Flags = { events: boolean; bus: boolean; nav: boolean; errors: boolean; warnings: boolean; tap?: boolean };
+type Flags = { events: boolean; bus: boolean; nav: boolean; errors: boolean; warnings: boolean; plugins: boolean; tap?: boolean };
 type Gate = { events: boolean; busOrNav: boolean; lifecycle: boolean; nav: boolean };
 
 const gateFor = (rec: Flags, tracking: boolean): Gate => ({
@@ -127,7 +130,7 @@ const gateFor = (rec: Flags, tracking: boolean): Gate => ({
 export function createTimeline(deps: TimelineDeps): Timeline {
   let config: TimelineConfig = { recording: false, layers: [...ALL_LAYERS], bufferSize: 500 };
   const track = deps.track ?? createPerformanceTrack({ perf: performance });
-  const rec: Flags = { events: false, bus: false, nav: false, errors: false, warnings: false };
+  const rec: Flags = { events: false, bus: false, nav: false, errors: false, warnings: false, plugins: false };
   // One precomputed boolean per wrapper, so a call costs one check while Timeline and track are both off
   const gate: Gate = gateFor(rec, false);
   const patched = { bus: false, lifecycle: false, v1Lifecycle: false, v1Events: false, nav: false };
@@ -496,7 +499,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
 
   const flagsFor = (cfg: TimelineConfig): Flags => {
     const has = (layer: TimelineLayer) => cfg.recording && cfg.layers.includes(layer);
-    return { events: has('events'), bus: has('event-bus'), nav: has('navigation'), errors: has('errors'), warnings: has('warnings') };
+    return { events: has('events'), bus: has('event-bus'), nav: has('navigation'), errors: has('errors'), warnings: has('warnings'), plugins: has('plugins') };
   };
 
   return {
@@ -609,6 +612,22 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       const site = siteFromStack(stack);
       if (site) row.site = site;
       warnings.set(text, push(row));
+    },
+    get recordsPlugins() {
+      return rec.plugins;
+    },
+    recordPlugin(label, raw) {
+      if (!rec.plugins || !raw || typeof raw !== 'object') return;
+      const { title, detail, duration } = raw as { title?: unknown; detail?: unknown; duration?: unknown };
+      const flat: Record<string, string | number | boolean | null> = { Plugin: label };
+      if (detail && typeof detail === 'object') {
+        for (const [key, value] of Object.entries(detail).slice(0, 20)) {
+          flat[key] = value === null || ['string', 'number', 'boolean'].includes(typeof value) ? (value as string | number | boolean | null) : changePreview(value);
+        }
+      }
+      const row: Omit<TimelineRow, 'id' | 'seq'> = { layer: 'plugins', t: deps.now(), title: String(title).slice(0, WARNING_TITLE_MAX), detail: flat };
+      if (typeof duration === 'number' && Number.isFinite(duration) && duration >= 0) row.duration = duration;
+      push(row);
     },
     onController(controller) {
       try {

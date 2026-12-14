@@ -1,7 +1,7 @@
 import { describe, it, expect, mock } from 'bun:test';
 import { createPlugins, MAX_BYTES, MAX_ROWS, MAX_SECTIONS, type PluginContext, type PluginRegistration } from '@/hook/plugins';
 
-function setup(opts: { builtIns?: PluginRegistration[]; contexts?: Record<string, PluginContext> } = {}) {
+function setup(opts: { builtIns?: PluginRegistration[]; contexts?: Record<string, PluginContext>; recordTimeline?: (label: string, row: unknown) => void } = {}) {
   const target = new EventTarget();
   let t = 0;
   const emit = mock((_ids: string[]) => {});
@@ -14,6 +14,7 @@ function setup(opts: { builtIns?: PluginRegistration[]; contexts?: Record<string
     sanitize: (value) => (typeof value === 'function' ? '[function]' : value),
     context: (id) => opts.contexts?.[id] ?? null,
     builtIns: () => opts.builtIns ?? [],
+    recordTimeline: opts.recordTimeline ?? (() => {}),
   });
   const send = (name: string, detail: unknown) => target.dispatchEvent(new CustomEvent(name, { detail }));
   const register = (detail: Partial<PluginRegistration> & Record<string, unknown>) =>
@@ -53,9 +54,9 @@ describe('plugin registry', () => {
     register({ id: 'a', label: 'Alpha', inspector: () => null });
     register({ id: 'z', label: 'Zed', order: -1, panel });
     expect(plugins.list()).toEqual([
-      { id: 'z', label: 'Zed', order: -1, builtIn: false, hasPanel: true, hasInspector: false },
-      { id: 'a', label: 'Alpha', order: 0, builtIn: false, hasPanel: false, hasInspector: true },
-      { id: 'b', label: 'Beta', order: 0, builtIn: false, hasPanel: true, hasInspector: false },
+      { id: 'z', label: 'Zed', order: -1, builtIn: false, hasPanel: true, hasInspector: false, hasTimeline: false },
+      { id: 'a', label: 'Alpha', order: 0, builtIn: false, hasPanel: false, hasInspector: true, hasTimeline: false },
+      { id: 'b', label: 'Beta', order: 0, builtIn: false, hasPanel: true, hasInspector: false, hasTimeline: false },
     ]);
     expect(panel).not.toHaveBeenCalled();
   });
@@ -71,7 +72,7 @@ describe('plugin registry', () => {
 
   it('lists available built-ins after page plugins with builtIn set', () => {
     const { plugins } = setup({ builtIns: [{ id: 'au:i18n', label: 'i18n', api: 2, order: 100, panel: () => content() }] });
-    expect(plugins.list()).toEqual([{ id: 'au:i18n', label: 'i18n', order: 100, builtIn: true, hasPanel: true, hasInspector: false }]);
+    expect(plugins.list()).toEqual([{ id: 'au:i18n', label: 'i18n', order: 100, builtIn: true, hasPanel: true, hasInspector: false, hasTimeline: false }]);
   });
 });
 
@@ -236,5 +237,124 @@ describe('legacy panel events', () => {
     expect(plugins.list().map((p) => p.id)).toEqual(['b', 'v2']);
     send('aurelia-devtools-panel-clear', {});
     expect(plugins.list().map((p) => p.id)).toEqual(['v2']);
+  });
+});
+
+describe('plugin value editing', () => {
+  const editable = (items: unknown) => ({ sections: [{ title: 'Main', rows: [{ label: 'Items', value: items, edit: 'items' }, { label: 'Total', value: 3 }] }] });
+
+  it('calls onEdit with the edit id, value and a null context for panel rows', () => {
+    const { plugins, register } = setup();
+    let items: unknown = 2;
+    const onEdit = mock((_id: string, value: unknown) => { items = value; });
+    register({ id: 'cart', label: 'Cart', panel: () => editable(items), onEdit });
+    expect(plugins.editValue('cart', 'items', 5)).toEqual({ ok: true });
+    expect(onEdit).toHaveBeenCalledWith('items', 5, null);
+    expect(plugins.panels()[0].content?.sections[0].rows?.[0]).toEqual({ label: 'Items', value: 5, edit: 'items' });
+  });
+
+  it('passes the component context for inspector rows', () => {
+    const ctx: PluginContext = { componentId: 'aui-3', name: 'my-form', viewModel: {}, host: null, version: 2 };
+    const { plugins, register } = setup({ contexts: { 'aui-3': ctx } });
+    const onEdit = mock(() => undefined);
+    register({ id: 'form', label: 'Form', inspector: () => editable(1), onEdit });
+    expect(plugins.editValue('form', 'items', 'x', 'aui-3')).toEqual({ ok: true });
+    expect(onEdit).toHaveBeenCalledWith('items', 'x', ctx);
+  });
+
+  it('removes edit from rows of plugins without onEdit', () => {
+    const { plugins, register } = setup();
+    register({ id: 'cart', label: 'Cart', panel: () => editable(2) });
+    expect(plugins.panels()[0].content?.sections[0].rows?.[0]).toEqual({ label: 'Items', value: 2 });
+  });
+
+  it('passes only text, numbers, true/false and null', () => {
+    const { plugins, register } = setup();
+    const onEdit = mock(() => undefined);
+    register({ id: 'cart', label: 'Cart', panel: () => editable(2), onEdit });
+    for (const value of ['a', 1, true, null]) expect(plugins.editValue('cart', 'items', value)).toEqual({ ok: true });
+    for (const value of [{}, [1], undefined]) expect(plugins.editValue('cart', 'items', value)).toEqual({ error: 'Only text, numbers, true/false and null can be set' });
+    expect(onEdit).toHaveBeenCalledTimes(4);
+  });
+
+  it('reports unknown plugins, plugins without onEdit and throws', () => {
+    const { plugins, register } = setup();
+    register({ id: 'quiet', label: 'Quiet', panel: () => editable(1) });
+    register({ id: 'cart', label: 'Cart', panel: () => editable(1), onEdit: () => { throw new Error('Items must be a whole number'); } });
+    expect(plugins.editValue('nope', 'items', 1)).toEqual({ error: 'Unknown plugin nope' });
+    expect(plugins.editValue('quiet', 'items', 1)).toEqual({ error: 'Quiet has no editable values' });
+    expect(plugins.editValue('cart', 'items', 'abc')).toEqual({ error: 'Items must be a whole number' });
+  });
+});
+
+describe('plugin Timeline rows', () => {
+  function timelineSetup() {
+    const recorded: Array<{ label: string; row: unknown }> = [];
+    const s = setup({ recordTimeline: (label, row) => recorded.push({ label, row }) });
+    const records: Array<((row: unknown) => void) | null> = [];
+    const timeline = mock((record: ((row: unknown) => void) | null) => { records.push(record); });
+    return { ...s, recorded, records, timeline };
+  }
+
+  it('lists hasTimeline', () => {
+    const { plugins, register, timeline } = timelineSetup();
+    register({ id: 'cart', label: 'Cart', panel: () => content(), timeline });
+    register({ id: 'other', label: 'Other', panel: () => content() });
+    expect(plugins.list().map((p) => [p.id, p.hasTimeline])).toEqual([['cart', true], ['other', false]]);
+  });
+
+  it('does not call timeline while not recording', () => {
+    const { plugins, register, timeline } = timelineSetup();
+    register({ id: 'cart', label: 'Cart', timeline });
+    plugins.syncTimeline(false);
+    expect(timeline).not.toHaveBeenCalled();
+  });
+
+  it('gives record on start, null on stop, and record rows carry the plugin label', () => {
+    const { plugins, register, timeline, records, recorded } = timelineSetup();
+    register({ id: 'cart', label: 'Cart', timeline });
+    plugins.syncTimeline(true);
+    expect(typeof records[0]).toBe('function');
+    records[0]!({ title: 'Item added' });
+    plugins.syncTimeline(true);
+    expect(timeline).toHaveBeenCalledTimes(1);
+    plugins.syncTimeline(false);
+    expect(records[1]).toBeNull();
+    expect(recorded).toEqual([{ label: 'Cart', row: { title: 'Item added' } }]);
+  });
+
+  it('ignores an old record after stop, restart or unregister', () => {
+    const { plugins, register, send, records, recorded, timeline } = timelineSetup();
+    register({ id: 'cart', label: 'Cart', timeline });
+    plugins.syncTimeline(true);
+    const first = records[0]!;
+    plugins.syncTimeline(true, true);
+    expect(records[1]).toBeNull();
+    expect(typeof records[2]).toBe('function');
+    first({ title: 'old' });
+    expect(recorded).toEqual([]);
+    send('aurelia-devtools-plugin-unregister', { id: 'cart' });
+    expect(records[3]).toBeNull();
+    records[2]!({ title: 'gone' });
+    expect(recorded).toEqual([]);
+    expect(timeline).toHaveBeenCalledTimes(4);
+  });
+
+  it('gives record to a plugin that registers while recording', () => {
+    const { plugins, register, records } = timelineSetup();
+    plugins.syncTimeline(true);
+    const timeline = mock((record: unknown) => void records.push(record as never));
+    register({ id: 'late', label: 'Late', timeline });
+    expect(typeof records[0]).toBe('function');
+    expect(timeline).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps recording when timeline throws', () => {
+    const { plugins, register, records } = timelineSetup();
+    register({ id: 'bad', label: 'Bad', timeline: () => { throw new Error('boom'); } });
+    register({ id: 'good', label: 'Good', timeline: (record: unknown) => void records.push(record as never) });
+    expect(() => plugins.syncTimeline(true)).not.toThrow();
+    expect(typeof records[0]).toBe('function');
+    expect(() => plugins.syncTimeline(false)).not.toThrow();
   });
 });

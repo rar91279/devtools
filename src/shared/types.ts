@@ -84,13 +84,13 @@ export interface AureliaComponentTreeNode {
 }
 
 // plugin-api-v2
-export interface PluginRow { label: string; value: unknown; hint?: string }
+export interface PluginRow { label: string; value: unknown; hint?: string; edit?: string }
 export interface PluginTable { columns: string[]; rows: unknown[][] }
 export interface PluginSection { title: string; rows?: PluginRow[]; table?: PluginTable }
 export interface PluginAction { id: string; label: string; choices?: string[]; value?: string }
 export interface PluginContent { summary?: string; sections: PluginSection[]; actions?: PluginAction[]; truncated?: true }
 /** A registry entry, listed without calling the plugin */
-export interface PluginInfo { id: string; label: string; order: number; builtIn: boolean; hasPanel: boolean; hasInspector: boolean }
+export interface PluginInfo { id: string; label: string; order: number; builtIn: boolean; hasPanel: boolean; hasInspector: boolean; hasTimeline: boolean }
 export interface PluginResult { id: string; label: string; order: number; builtIn: boolean; content?: PluginContent | null; error?: string; slowMs?: number }
 export type PluginActionResult = { ok: true } | { error: string };
 export interface PropertyChangeRecord {
@@ -566,7 +566,7 @@ export interface PickerHoverPayload { componentId: string | null }
 export type SourceNavResult = boolean | HookCallError;
 
 // app-timeline-tab
-export type TimelineLayer = 'events' | 'event-bus' | 'navigation' | 'errors' | 'warnings';
+export type TimelineLayer = 'events' | 'event-bus' | 'navigation' | 'errors' | 'warnings' | 'plugins';
 export interface TimelineRow {
   id: string; layer: TimelineLayer; t: number; duration?: number;
   title: string;

@@ -16,6 +16,8 @@ export interface PluginRegistration {
   panel?: () => PluginContent | null;
   inspector?: (ctx: PluginContext) => PluginContent | null;
   onAction?: (actionId: string, value: string | undefined, ctx: PluginContext | null) => unknown;
+  onEdit?: (editId: string, value: string | number | boolean | null, ctx: PluginContext | null) => unknown;
+  timeline?: (record: ((row: unknown) => void) | null) => unknown;
 }
 
 export interface PluginDeps {
@@ -25,6 +27,7 @@ export interface PluginDeps {
   sanitize: (value: unknown) => unknown;
   context: (componentId: string) => PluginContext | null;
   builtIns: () => PluginRegistration[];
+  recordTimeline: (label: string, row: unknown) => void;
 }
 
 type Entry = PluginRegistration & { builtIn: boolean; legacy?: boolean };
@@ -44,11 +47,12 @@ export function createPlugins(deps: PluginDeps) {
   const find = (id: string) => all().find((p) => p.id === id);
   const head = (p: Entry) => ({ id: p.id, label: p.label, order: p.order ?? 0, builtIn: p.builtIn });
 
-  function rows(raw: unknown): PluginRow[] {
+  function rows(raw: unknown, editable: boolean): PluginRow[] {
     if (!Array.isArray(raw)) return [];
     return raw.filter(isObject).filter((row) => typeof row.label === 'string').map((row) => {
       const out: PluginRow = { label: row.label, value: deps.sanitize(row.value) };
       if (typeof row.hint === 'string') out.hint = row.hint;
+      if (editable && typeof row.edit === 'string') out.edit = row.edit;
       return out;
     });
   }
@@ -58,7 +62,7 @@ export function createPlugins(deps: PluginDeps) {
     return { columns: raw.columns.map(String), rows: Array.isArray(raw.rows) ? raw.rows.filter(Array.isArray).map((r: unknown[]) => r.map((c) => deps.sanitize(c))) : [] };
   }
 
-  function normalize(raw: unknown): PluginContent | null {
+  function normalize(raw: unknown, editable: boolean): PluginContent | null {
     if (!isObject(raw)) return null;
     let truncated = false;
     const cap = <T>(list: T[], max: number) => {
@@ -67,7 +71,7 @@ export function createPlugins(deps: PluginDeps) {
     };
     const sections = cap((Array.isArray(raw.sections) ? raw.sections : []).filter(isObject), MAX_SECTIONS).map((s): PluginSection => {
       const section: PluginSection = { title: String(s.title ?? '') };
-      const r = rows(s.rows);
+      const r = rows(s.rows, editable);
       if (r.length) section.rows = cap(r, MAX_ROWS);
       const t = table(s.table);
       if (t) section.table = { ...t, rows: cap(t.rows, MAX_ROWS) };
@@ -100,7 +104,7 @@ export function createPlugins(deps: PluginDeps) {
   function call(p: Entry, fn: () => unknown): PluginResult {
     const start = deps.now();
     try {
-      const result: PluginResult = { ...head(p), content: normalize(fn()) };
+      const result: PluginResult = { ...head(p), content: normalize(fn(), !!p.onEdit) };
       const ms = deps.now() - start;
       if (ms > SLOW_MS) result.slowMs = Math.round(ms);
       return result;
@@ -123,21 +127,40 @@ export function createPlugins(deps: PluginDeps) {
     return { ...(summary ? { summary } : {}), sections } as PluginContent;
   }
 
+  let session = 0;
+  let timelineOn = false;
+  const giveTimeline = (p: Entry, on: boolean) => {
+    const mine = session;
+    try {
+      p.timeline?.(on ? (row: unknown) => void (mine === session && registry.get(p.id) === p && deps.recordTimeline(p.label, row)) : null);
+    } catch {
+      // a throwing plugin must not stop the Timeline
+    }
+  };
+
   const on = (name: string, handler: (detail: any) => void) =>
     listen(deps.target, name, (event) => handler((event as CustomEvent).detail), true);
 
   on('aurelia-devtools-plugin-register', (detail) => {
     if (!isObject(detail) || detail.api !== 2 || !text(detail.id) || !text(detail.label)) return;
     const fn = (f: unknown) => (typeof f === 'function' ? f : undefined) as any;
-    registry.set(detail.id, {
+    const old = registry.get(detail.id);
+    const entry: Entry = {
       id: detail.id, label: detail.label, api: 2, builtIn: false,
       order: typeof detail.order === 'number' && Number.isFinite(detail.order) ? detail.order : 0,
-      panel: fn(detail.panel), inspector: fn(detail.inspector), onAction: fn(detail.onAction),
-    });
+      panel: fn(detail.panel), inspector: fn(detail.inspector), onAction: fn(detail.onAction), onEdit: fn(detail.onEdit), timeline: fn(detail.timeline),
+    };
+    registry.set(detail.id, entry);
+    if (timelineOn && old) giveTimeline(old, false);
+    if (timelineOn) giveTimeline(entry, true);
     changed();
   });
   on('aurelia-devtools-plugin-unregister', (detail) => {
-    if (isObject(detail) && registry.delete(String(detail.id))) changed();
+    const old = isObject(detail) ? registry.get(String(detail.id)) : undefined;
+    if (!old) return;
+    registry.delete(old.id);
+    if (timelineOn) giveTimeline(old, false);
+    changed();
   });
   on('aurelia-devtools-panel-data', (detail) => {
     const id = isObject(detail) ? text(String(detail.id ?? detail.panelId ?? detail.name ?? '')) : undefined;
@@ -164,7 +187,7 @@ export function createPlugins(deps: PluginDeps) {
   }
 
   return {
-    list: (): PluginInfo[] => all().map((p) => ({ ...head(p), hasPanel: !!p.panel, hasInspector: !!p.inspector })),
+    list: (): PluginInfo[] => all().map((p) => ({ ...head(p), hasPanel: !!p.panel, hasInspector: !!p.inspector, hasTimeline: !!p.timeline })),
     panels: (): PluginResult[] => all().filter((p) => p.panel).map((p) => call(p, () => p.panel!())),
     sections(componentId: string, ids?: string[]): PluginResult[] | HookCallError {
       const ctx = deps.context(componentId);
@@ -183,6 +206,27 @@ export function createPlugins(deps: PluginDeps) {
       } catch (error) {
         return { error: errorText(error) };
       }
+    },
+    editValue(pluginId: string, editId: string, value: unknown, componentId?: string): PluginActionResult {
+      const p = find(pluginId);
+      if (!p) return { error: `Unknown plugin ${pluginId}` };
+      if (!p.onEdit) return { error: `${p.label} has no editable values` };
+      if (value !== null && !['string', 'number', 'boolean'].includes(typeof value)) return { error: 'Only text, numbers, true/false and null can be set' };
+      try {
+        p.onEdit(String(editId), value as string | number | boolean | null, componentId ? deps.context(componentId) : null);
+        return { ok: true };
+      } catch (error) {
+        return { error: errorText(error) };
+      }
+    },
+    /** restart: Clear ends the session and hands out a fresh record */
+    syncTimeline(on: boolean, restart = false): void {
+      if (on === timelineOn && !(on && restart)) return;
+      const users = [...registry.values()].filter((p) => p.timeline);
+      if (timelineOn) users.forEach((p) => giveTimeline(p, false));
+      session++;
+      timelineOn = on;
+      if (on) users.forEach((p) => giveTimeline(p, true));
     },
   };
 }

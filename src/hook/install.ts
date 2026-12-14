@@ -212,6 +212,19 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     onError: (error, controller) => void errors.record(error, 'lifecycle', { componentId: getInstanceId(controller), componentName: componentName(controller) }),
   });
   timeline.onTreeChanged();
+  const plugins = createPlugins({
+    target: window,
+    emit: (ids) => stream.emit('plugins-changed', { ids }),
+    now: () => performance.now(),
+    sanitize: (value) => sanitizeForTransport(value),
+    context: (componentId) => {
+      const controller = getControllerByInstanceId(componentId);
+      if (!controller?.viewModel) return null;
+      return { componentId, name: componentName(controller), viewModel: controller.viewModel, host: getControllerHost(controller), version: controller.definition ? 2 : 1 };
+    },
+    builtIns: () => builtInPlugins(appRecords()),
+    recordTimeline: (label, row) => timeline.recordPlugin(label, row),
+  });
   let restoreWarn: (() => void) | null = null;
   const unwrapWarn = () => {
     restoreWarn?.();
@@ -220,6 +233,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   // console.warn is the page's own unless the warnings layer records
   const configureTimeline = (cfg?: Parameters<typeof timeline.configure>[0]) => {
     const result = timeline.configure(cfg);
+    plugins.syncTimeline(timeline.recordsPlugins);
     if (!timeline.recordsWarnings) unwrapWarn();
     else if (!restoreWarn) {
       const restore = wrapConsoleWarn(console, (args) => {
@@ -509,19 +523,6 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     return result;
   };
 
-  const plugins = createPlugins({
-    target: window,
-    emit: (ids) => stream.emit('plugins-changed', { ids }),
-    now: () => performance.now(),
-    sanitize: (value) => sanitizeForTransport(value),
-    context: (componentId) => {
-      const controller = getControllerByInstanceId(componentId);
-      if (!controller?.viewModel) return null;
-      return { componentId, name: componentName(controller), viewModel: controller.viewModel, host: getControllerHost(controller), version: controller.definition ? 2 : 1 };
-    },
-    builtIns: () => builtInPlugins(appRecords()),
-  });
-
   const memory = createMemory({
     records: () => appRecords(),
     win: window,
@@ -573,10 +574,15 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getPluginPanels: plugins.panels,
     getPluginSections: plugins.sections,
     runPluginAction: plugins.runAction,
+    editPluginValue: plugins.editValue,
     getOverrideContextForNode: (node) => readRoot('node#context', () => resolveOverrideContextFromNode(node)),
     configureTimeline,
     getTimeline: timeline.get,
-    clearTimeline: timeline.clear,
+    clearTimeline: () => {
+      const result = timeline.clear();
+      plugins.syncTimeline(timeline.recordsPlugins, true);
+      return result;
+    },
     getTimelineTarget: timeline.target,
     configurePerformanceTrack,
     enableUpdateHighlight: (on: boolean) => {

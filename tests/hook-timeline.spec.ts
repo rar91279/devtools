@@ -112,7 +112,7 @@ const click = (target?: any) => ({ type: 'click', isTrusted: true, button: 0, cl
 describe('timeline recorder: config and buffer', () => {
   it('returns the default config when called with no argument', () => {
     const { timeline } = setup();
-    expect(timeline.configure()).toEqual({ recording: false, layers: [...ALL, 'warnings'], bufferSize: 500 });
+    expect(timeline.configure()).toEqual({ recording: false, layers: [...ALL, 'warnings', 'plugins'], bufferSize: 500 });
   });
 
   it('clamps bufferSize to 50-5000', () => {
@@ -1879,5 +1879,33 @@ describe('timeline recorder: watched changes', () => {
     expect((row.payload as any).newValue.slice(0, 50)).toEqual(big.slice(0, 50));
     expect((row.payload as any).newValue[50]).toBe('[...9950 more]');
     expect(String(row.detail!.to).length).toBeLessThanOrEqual(60);
+  });
+});
+
+describe('timeline recorder: plugin rows', () => {
+  it('records a plugins row with the plugin label in its detail only while the layer records', () => {
+    const s = setup();
+    s.timeline.recordPlugin('Cart', { title: 'Item added', detail: { items: 3 }, duration: 2 });
+    expect(s.timeline.recordsPlugins).toBe(false);
+    s.record(['plugins']);
+    expect(s.timeline.recordsPlugins).toBe(true);
+    s.timeline.recordPlugin('Cart', { title: 'Item added', detail: { items: 3, list: [1, 2] }, duration: 2 });
+    expect(s.rows().map(({ layer, title, detail, duration }) => ({ layer, title, detail, duration }))).toEqual([
+      { layer: 'plugins', title: 'Item added', detail: { Plugin: 'Cart', items: 3, list: 'Array(2) [1, 2]' }, duration: 2 },
+    ]);
+    s.record(['events']);
+    s.timeline.recordPlugin('Cart', { title: 'off' });
+    expect(s.rows()).toHaveLength(1);
+  });
+
+  it('cuts titles at 200, drops bad durations and ignores rows without an object', () => {
+    const s = setup();
+    s.record(['plugins']);
+    s.timeline.recordPlugin('Cart', { title: 'x'.repeat(300), duration: -1 });
+    s.timeline.recordPlugin('Cart', 'nope');
+    const [row] = s.rows();
+    expect(s.rows()).toHaveLength(1);
+    expect(row.title).toHaveLength(200);
+    expect(row.duration).toBeUndefined();
   });
 });
