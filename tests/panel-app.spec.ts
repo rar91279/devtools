@@ -1087,6 +1087,18 @@ describe('PanelApp update highlighting setting', () => {
     expect(app.announcer.announce).toHaveBeenLastCalledWith('Track updates off');
   });
 
+  it('Alt+P, Alt+H and Alt+U in a text field do nothing and keep the typed character', async () => {
+    const input = document.createElement('input');
+    document.body.appendChild(input);
+    const events = ['KeyP', 'KeyH', 'KeyU'].map((code) => new KeyboardEvent('keydown', { code, altKey: true, bubbles: true, cancelable: true }));
+    for (const event of events) input.dispatchEvent(event);
+    input.remove();
+    await flushAsync();
+    expect(events.map((e) => e.defaultPrevented)).toEqual([false, false, false]);
+    expect(app.updateHighlight).toBe(false);
+    expect(debugHost.enableUpdateHighlight).not.toHaveBeenCalled();
+  });
+
   it('the checkbox path announces the same way', async () => {
     app.applySetting('updateHighlight', true);
     await flushAsync();

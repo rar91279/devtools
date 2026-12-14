@@ -1297,6 +1297,25 @@ describe('InspectorView source navigation (rendered)', () => {
     await tearDown();
   });
 
+  it('Alt+E, Alt+O and Alt+S do nothing and keep the typed character while a text field has the focus', async () => {
+    const host = navHost();
+    const { tearDown } = await render(host);
+    const input = document.createElement('input');
+    document.body.appendChild(input);
+    input.focus();
+    const events = ['KeyE', 'KeyO', 'KeyS'].map((code) => new KeyboardEvent('keydown', { code, altKey: true, bubbles: true, cancelable: true }));
+    for (const event of events) input.dispatchEvent(event);
+    await settle();
+    expect(events.map((e) => e.defaultPrevented)).toEqual([false, false, false]);
+    expect(host.revealInElements).not.toHaveBeenCalled();
+    expect(host.openInSources).not.toHaveBeenCalled();
+    input.remove();
+    altKey('KeyE');
+    await settle();
+    expect(host.revealInElements).toHaveBeenCalledWith('aui-4');
+    await tearDown();
+  });
+
   it('hides Sources and Editor when the hook does not report the class', async () => {
     const host = navHost({ getDefinition: mock().mockResolvedValue({ name: 'counter', aliases: null, containerless: false, shadow: 'none', hasSlots: null, capture: null, dependencies: null, watches: null, hasType: false }) });
     const { appHost, tearDown } = await render(host);

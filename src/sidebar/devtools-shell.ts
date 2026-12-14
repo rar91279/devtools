@@ -27,6 +27,7 @@ import {
 } from './preferences';
 import { SHORTCUTS_FOCUS, type SettingKey, type SettingValue, type SettingsPage } from './components/settings-page';
 import { DetectionState, DetectionStatus } from './detection-status';
+import { isTyping } from '../shared/shortcuts';
 import { IAnnouncer } from './announcer';
 import { IEditorOpener } from './editor-opener';
 import type { EditorPrefs } from '../shared/editor-link';
@@ -44,8 +45,6 @@ export interface PickedElementInfo extends AureliaInfo {
 }
 
 const DETECTION_POLL_MS = 2000;
-const isTyping = (target: EventTarget | null): boolean =>
-  target instanceof HTMLElement && (target.matches('input, textarea, select') || target.isContentEditable);
 const PROPERTY_POLL_MS = 500;
 const COLLECTION_POLL_MS = 1000;
 const PERFORMANCE_TRACK_MIN_CHROME = 128;
@@ -167,7 +166,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
       this.openSettings(SHORTCUTS_FOCUS);
       return;
     }
-    if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || isTyping(event.target)) return;
     if (event.code === 'KeyP') void this.togglePicker();
     else if (event.code === 'KeyH') this.toggleHoverHighlight();
     else if (event.code === 'KeyU') this.toggleUpdateHighlight();

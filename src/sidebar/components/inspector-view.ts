@@ -441,13 +441,13 @@ export class InspectorView {
   // A window listener: the Components tab stays attached while another tab is shown
   private readonly onShortcut = (event: KeyboardEvent) => {
     if (this.host.closest('[hidden]')) return;
-    if (!event.altKey || event.ctrlKey || event.metaKey || !this.component) return;
+    if (!event.altKey || event.ctrlKey || event.metaKey || !this.component || isEditable(document.activeElement)) return;
     if (event.shiftKey) {
-      if (event.code !== 'KeyO' || isEditable(document.activeElement)) return;
+      if (event.code !== 'KeyO') return;
       void this.openInEditor();
     } else if (isLogShortcut(event)) {
       const active = document.activeElement;
-      if (event.defaultPrevented || active?.closest('.property-row') || isEditable(active)) return;
+      if (event.defaultPrevented || active?.closest('.property-row')) return;
       void this.logComponent();
     } else if (event.code === 'KeyE') void this.revealInElements();
     else if (event.code === 'KeyO') void this.openInSources();

@@ -4,7 +4,7 @@ export interface Shortcut {
   action: string;
 }
 
-const isTyping = (target: EventTarget | null): boolean =>
+export const isTyping = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement && (target.matches('input, textarea, select') || target.isContentEditable);
 
 /** Ctrl+L / Cmd+L clears the recording of the active tab; text fields keep the key */
