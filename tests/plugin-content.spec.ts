@@ -98,6 +98,21 @@ describe('plugin-content', () => {
     await tearDown();
   });
 
+  it('keeps a failed action on a refresh of the same result and drops it for another result', async () => {
+    const withAction = (id: string) => ({ ...base, id, content: { sections: [], actions: [{ id: 'x', label: 'Go' }] } });
+    const { appHost, component, tearDown } = await render(withAction('a'), { runAction: mock(async () => ({ error: 'Boom' })) });
+    appHost.querySelector<HTMLButtonElement>('.plugin-actions button')!.click();
+    await tasksSettled();
+    await tasksSettled();
+    (component as any).result = withAction('a');
+    await tasksSettled();
+    expect(text(appHost.querySelector('.plugin-action-error')!)).toBe('Action failed: Boom');
+    (component as any).result = withAction('b');
+    await tasksSettled();
+    expect(appHost.querySelector('.plugin-action-error') === null).toBe(true);
+    await tearDown();
+  });
+
   it('shows a plugin error with Retry', async () => {
     const { appHost, refresh, tearDown } = await render({ ...base, error: 'boom' });
     expect(text(appHost.querySelector('.notice-title')!)).toBe('Cart failed: boom');

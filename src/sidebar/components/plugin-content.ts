@@ -21,7 +21,8 @@ export class PluginContent {
   actionError: string | null = null;
   busy = false;
 
-  resultChanged(): void {
+  resultChanged(result?: PluginResult | null, previous?: PluginResult | null): void {
+    if (result?.id !== previous?.id) this.actionError = null;
     const choices: Record<string, string> = {};
     for (const action of this.actions) {
       if (action.choices) choices[action.id] = this.choices[action.id] && action.choices.includes(this.choices[action.id]) ? this.choices[action.id] : (action.value ?? action.choices[0] ?? '');
