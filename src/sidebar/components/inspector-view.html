@@ -287,6 +287,8 @@
           <plugin-content else
                           result.bind="pluginResults[plugin.id]"
                           run-action.bind="(actionId, value) => runPluginAction(plugin.id, actionId, value)"
+                          edit-value.bind="(editId, value) => editPluginValue(plugin.id, editId, value)"
+                          editable.bind="canEdit"
                           refresh.bind="() => loadPluginSections([plugin.id])"></plugin-content>
         </div>
       </section>

@@ -18,6 +18,7 @@ export function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     getPluginPanels: mock().mockResolvedValue([]),
     getPluginSections: mock().mockResolvedValue([]),
     runPluginAction: mock().mockResolvedValue({ ok: true }),
+    editPluginValue: mock().mockResolvedValue({ ok: true }),
     configureTimeline: mock().mockResolvedValue({ recording: false, layers: ['events', 'event-bus', 'navigation'], bufferSize: 500 }),
     getTimeline: mock().mockResolvedValue({ rows: [], dropped: 0, config: { recording: false, layers: ['events', 'event-bus', 'navigation'], bufferSize: 500 } }),
     clearTimeline: mock().mockResolvedValue(true),

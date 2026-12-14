@@ -24,7 +24,7 @@
           <span class="plugins-title">${selected.label}</span>
           <refresh-button things="plugin data" refresh.bind="refresh"></refresh-button>
         </div>
-        <plugin-content if.bind="selected" result.bind="selected" run-action.bind="runAction" refresh.bind="refresh"></plugin-content>
+        <plugin-content if.bind="selected" result.bind="selected" run-action.bind="runAction" edit-value.bind="editValue" refresh.bind="refresh"></plugin-content>
       </div>
     </split-pane>
   </div>

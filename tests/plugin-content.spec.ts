@@ -13,11 +13,11 @@ const PropertyListElement = await defineElement('property-list', PropertyList, '
 
 const base = { id: 'cart', label: 'Cart', order: 0, builtIn: false };
 
-async function render(result: PluginResult, opts: { runAction?: any; refresh?: any } = {}) {
-  const state = { result, runAction: opts.runAction ?? mock(async () => ({ ok: true })), refresh: opts.refresh ?? mock(() => {}) };
+async function render(result: PluginResult, opts: { runAction?: any; refresh?: any; editValue?: any } = {}) {
+  const state = { result, runAction: opts.runAction ?? mock(async () => ({ ok: true })), refresh: opts.refresh ?? mock(() => {}), editValue: opts.editValue ?? null };
   const App = class { constructor() { Object.assign(this, state); } };
   const fixture = createFixture(
-    '<plugin-content result.bind="result" run-action.bind="runAction" refresh.bind="refresh"></plugin-content>',
+    '<plugin-content result.bind="result" run-action.bind="runAction" refresh.bind="refresh" edit-value.bind="editValue"></plugin-content>',
     App,
     [PluginContentElement, PropertyListElement, Registration.instance(IPlatform, PLATFORM)]
   );
@@ -131,5 +131,62 @@ describe('plugin-content', () => {
     const empty = await render({ ...base, content: null });
     expect(text(empty.appHost)).toBe('Nothing to show.');
     await empty.tearDown();
+  });
+});
+
+describe('plugin-content value editing', () => {
+  const editable = (id = 'cart', items = 2) => ({
+    ...base, id,
+    content: { sections: [{ title: 'Totals', rows: [{ label: 'Items', value: items, edit: 'items' }, { label: 'Total', value: 3 }] }] },
+  });
+
+  async function edit(appHost: Element, index: number, typed: string) {
+    appHost.querySelectorAll<HTMLElement>('.property-value')[index].click();
+    await tasksSettled();
+    const input = appHost.querySelector<HTMLInputElement>('.property-editor')!;
+    input.value = typed;
+    input.dispatchEvent(new Event('blur'));
+    await tasksSettled();
+    await tasksSettled();
+  }
+
+  it('makes rows with edit editable and leaves the others read-only', async () => {
+    const { appHost, tearDown } = await render(editable(), { editValue: mock(async () => ({ ok: true })) });
+    const values = [...appHost.querySelectorAll('.property-value')];
+    expect(values.map((el) => el.classList.contains('editable'))).toEqual([true, false]);
+    expect(values[0].getAttribute('title')).toBe('Click to edit');
+    await tearDown();
+  });
+
+  it('is read-only without an editValue function', async () => {
+    const { appHost, tearDown } = await render(editable());
+    expect([...appHost.querySelectorAll('.property-value')].some((el) => el.classList.contains('editable'))).toBe(false);
+    await tearDown();
+  });
+
+  it('sends the edit id and typed value, then re-pulls', async () => {
+    const editValue = mock(async () => ({ ok: true as const }));
+    const { appHost, refresh, tearDown } = await render(editable(), { editValue });
+    await edit(appHost, 0, '7');
+    expect(editValue).toHaveBeenCalledWith('items', 7);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(appHost.querySelector('.plugin-edit-error') === null).toBe(true);
+    await tearDown();
+  });
+
+  it('shows a failed edit until another result is shown', async () => {
+    const editValue = mock(async () => ({ error: 'Items must be a whole number' }));
+    const { appHost, component, tearDown } = await render(editable(), { editValue });
+    await edit(appHost, 0, '1.5');
+    const error = appHost.querySelector('.plugin-edit-error')!;
+    expect(text(error)).toBe('Could not set Items: Items must be a whole number');
+    expect(error.getAttribute('role')).toBe('alert');
+    (component as any).result = editable('cart');
+    await tasksSettled();
+    expect(appHost.querySelector('.plugin-edit-error') === null).toBe(false);
+    (component as any).result = editable('other');
+    await tasksSettled();
+    expect(appHost.querySelector('.plugin-edit-error') === null).toBe(true);
+    await tearDown();
   });
 });

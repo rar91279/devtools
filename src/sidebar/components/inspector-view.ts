@@ -783,6 +783,10 @@ export class InspectorView {
     return this.debugHost.runPluginAction(pluginId, actionId, value, this.componentKey ?? undefined);
   }
 
+  editPluginValue(pluginId: string, editId: string, value: unknown): Promise<PluginActionResult> {
+    return this.debugHost.editPluginValue(pluginId, editId, value, this.componentKey ?? undefined);
+  }
+
   notifyPluginsChanged(): void {
     void this.loadPlugins();
   }

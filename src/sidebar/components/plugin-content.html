@@ -7,7 +7,7 @@
   <p if.bind="result.content.summary" class="plugin-summary">${result.content.summary}</p>
   <template repeat.for="section of sections">
     <h4 if.bind="section.title" class="plugin-section-title">${section.title}</h4>
-    <property-list if.bind="section.properties.length" properties.bind="section.properties" copyable.bind="false"></property-list>
+    <property-list if.bind="section.properties.length" properties.bind="section.properties" copyable.bind="false" editable.bind="section.editable" set-value.bind="section.setValue"></property-list>
     <table if.bind="section.columns.length" class="plugin-table">
       <thead>
         <tr><th repeat.for="column of section.columns" scope="col">${column}</th></tr>
@@ -25,6 +25,7 @@
       <button type="button" class="text-btn" disabled.bind="busy" click.trigger="run(action)">${action.label}</button>
     </span>
   </div>
+  <p if.bind="editError" class="plugin-edit-error" role="alert">${editError}</p>
   <p if.bind="actionError" class="plugin-action-error" role="alert">${actionError}</p>
   <p if.bind="result.slowMs" class="plugin-note">Took ${result.slowMs} ms</p>
   <p if.bind="result.content.truncated" class="plugin-note">Some content was left out (limit reached).</p>

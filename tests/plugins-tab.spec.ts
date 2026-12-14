@@ -31,6 +31,7 @@ function makeHost(panels: PluginResult[] = [panel('au:i18n', 'i18n', 100), panel
   return {
     getPluginPanels: mock(async () => panels),
     runPluginAction: mock(async () => ({ ok: true })),
+    editPluginValue: mock(async () => ({ ok: true })),
   };
 }
 
@@ -104,6 +105,13 @@ describe('PluginsTab', () => {
     await settle();
     expect(host.runPluginAction).toHaveBeenCalledWith('au:i18n', 'go', undefined);
     expect(host.getPluginPanels).toHaveBeenCalledTimes(2);
+    await tearDown();
+  });
+
+  it('edits a value of the selected plugin', async () => {
+    const { shell, host, tearDown } = await render();
+    await shell.pluginsTab!.editValue('items', 7);
+    expect(host.editPluginValue).toHaveBeenCalledWith('au:i18n', 'items', 7);
     await tearDown();
   });
 

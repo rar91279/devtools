@@ -37,6 +37,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     getPlugins: mock().mockResolvedValue([]),
     getPluginSections: mock().mockResolvedValue([]),
     runPluginAction: mock().mockResolvedValue({ ok: true }),
+    editPluginValue: mock().mockResolvedValue({ ok: true }),
     clearErrors: mock().mockResolvedValue(true),
     openSourceSite: mock().mockResolvedValue({ ok: true, message: 'Opened src/my-comp.ts:2 in Sources' }),
     openInEditor: mock().mockResolvedValue({ ok: true, message: 'Opened' }),
@@ -2423,6 +2424,14 @@ describe('InspectorView plugin sections', () => {
     view.component = ci('my-form', 'aui-3');
     await view.runPluginAction('au:validation', 'validate', undefined);
     expect(host.runPluginAction).toHaveBeenCalledWith('au:validation', 'validate', undefined, 'aui-3');
+  });
+
+  it('edits plugin values for the selected component', async () => {
+    const host = stubDebugHost();
+    const view = createView(host);
+    view.component = ci('my-form', 'aui-3');
+    await view.editPluginValue('form', 'items', 7);
+    expect(host.editPluginValue).toHaveBeenCalledWith('form', 'items', 7, 'aui-3');
   });
 
   it('shows a hook error as the plugin error', async () => {

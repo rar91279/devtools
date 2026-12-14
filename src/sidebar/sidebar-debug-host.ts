@@ -1356,6 +1356,10 @@ export class SidebarDebugHost {
     return this.evalHook<PluginActionResult>('runPluginAction', pluginId, actionId, value ?? null, componentId ?? null).then(orUnavailable);
   }
 
+  editPluginValue(pluginId: string, editId: string, value: unknown, componentId?: string): Promise<PluginActionResult> {
+    return this.evalHook<PluginActionResult>('editPluginValue', pluginId, editId, value, componentId ?? null).then(orUnavailable);
+  }
+
   getErrors(componentId?: string): Promise<ErrorEntry[] | HookCallError> {
     return this.evalHook<ErrorEntry[]>('getErrors', componentId).then(orUnavailable);
   }

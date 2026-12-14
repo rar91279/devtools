@@ -30,6 +30,8 @@ export class PluginsTab {
   readonly refresh = (): Promise<void> => this.load();
   readonly runAction = (actionId: string, value?: string): Promise<PluginActionResult> =>
     this.debugHost.runPluginAction(this.selectedId ?? '', actionId, value);
+  readonly editValue = (editId: string, value: unknown): Promise<PluginActionResult> =>
+    this.debugHost.editPluginValue(this.selectedId ?? '', editId, value);
 
   activate(shell: PluginsShell): void {
     this.shell = shell;
