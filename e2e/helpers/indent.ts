@@ -4,13 +4,14 @@ export type SectionIndent = { title: string; disclosure: number; children: Array
 
 export const INDENT_STEP = 12;
 
-/** Expression returning, for each open section (anything with a direct `.section-header`) under `scope`, its disclosure's left edge and the left edge of each child's first visible content */
+/** Expression returning, for each open section (anything with a direct `.section-header`) under `scope`, its disclosure's left edge and the left edge of each child's first visible content; `.open-actions` sit at the right end by design and are not content */
 export const sectionIndents = (scope: string) => `(() => {
   const contentLeft = (el) => {
     let min = Infinity;
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
     for (let n = walker.currentNode; n; n = walker.nextNode()) {
       let rect;
+      if ((n.nodeType === Node.TEXT_NODE ? n.parentElement : n).closest('.open-actions')) continue;
       if (n.nodeType === Node.TEXT_NODE) {
         if (!n.textContent.trim()) continue;
         const range = document.createRange();
