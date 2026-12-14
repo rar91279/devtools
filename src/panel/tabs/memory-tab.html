@@ -3,7 +3,7 @@
     <div class="pane-toolbar toolbar-wrap memory-toolbar">
       <button type="button" class="text-btn" disabled.bind="taking || leakOpen" click.trigger="takeSnapshot()">Take snapshot</button>
       <button if.bind="canCollectGarbage" type="button" class="text-btn" title.bind="gcTitle" click.trigger="collectGarbage()">Collect garbage</button>
-      <button type="button" class="text-btn" aria-label="Clear snapshots" title="Clear snapshots" disabled.bind="!snapshots.length || leakOpen" click.trigger="clear()">
+      <button type="button" class="text-btn" aria-label="Clear snapshots" title="Clear snapshots" disabled.bind="!snapshots.length || taking || leakOpen" click.trigger="clear()">
         <span class="clear-icon" aria-hidden="true">⊘</span>
         <span class="btn-text">Clear</span>
       </button>

@@ -154,6 +154,38 @@ describe('MemoryTab', () => {
     expect(host.getMemoryCounts).toHaveBeenCalledTimes(2);
   });
 
+  it('gives the measured page memory to every snapshot still measuring and then stops polling', async () => {
+    jest.useFakeTimers();
+    const measuring = counts({ pageMemory: { state: 'measuring' } });
+    const host = makeHost([measuring, measuring, counts({ pageMemory: { state: 'measured', bytes: 41_200_000 } })]);
+    const t = await render(host);
+    await t.take();
+    await t.take();
+    expect(t.row('Page memory')).toEqual([MEASURING, MEASURING, '–']);
+    jest.advanceTimersByTime(MEASURE_POLL_MS);
+    await settle();
+    expect(t.row('Page memory')).toEqual(['41.2 MB (measured by Chrome)', '41.2 MB (measured by Chrome)', 'same']);
+    jest.advanceTimersByTime(MEASURE_POLL_MS * 3);
+    await settle();
+    expect(host.getMemoryCounts).toHaveBeenCalledTimes(3);
+  });
+
+  it('disables Clear while a snapshot is being taken', async () => {
+    let answer!: (value: MemoryCounts) => void;
+    const host = makeHost([counts()]);
+    const t = await render(host);
+    await t.take();
+    host.getMemoryCounts.mockImplementationOnce(() => new Promise<MemoryCounts>((r) => (answer = r)));
+    const taking = t.tab.takeSnapshot();
+    await settle();
+    const clearButton = t.el.querySelector<HTMLButtonElement>('button[aria-label="Clear snapshots"]')!;
+    expect(clearButton.disabled).toBe(true);
+    answer(counts());
+    await taking;
+    await settle();
+    expect(clearButton.disabled).toBe(false);
+  });
+
   it('shows – in component rows the hook could not count, with no version line', async () => {
     const v1 = counts({ components: null, views: null, bindings: null, messageSubscribers: null, signalSubscribers: null });
     const t = await render(makeHost([v1, v1]));

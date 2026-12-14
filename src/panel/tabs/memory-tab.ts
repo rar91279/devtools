@@ -199,7 +199,7 @@ export class MemoryTab {
     }
     this.replace(n, result);
     this.announcer.announce(`Snapshot ${n} taken`);
-    if (result.pageMemory.state === 'measuring') this.startPolling(n);
+    if (result.pageMemory.state === 'measuring') this.startPolling();
   }
 
   async collectGarbage(): Promise<void> {
@@ -220,22 +220,23 @@ export class MemoryTab {
   }
 
   // Chrome measures at its next garbage collection; one forced collection saves waiting for its 20 s timeout
-  private startPolling(n: number): void {
-    this.stopPolling();
+  private startPolling(): void {
+    if (this.pollTimer) return;
     this.collectedForMeasure = false;
-    this.pollTimer = setInterval(() => void this.pollPageMemory(n), MEASURE_POLL_MS);
+    this.pollTimer = setInterval(() => void this.pollPageMemory(), MEASURE_POLL_MS);
   }
 
-  private async pollPageMemory(n: number): Promise<void> {
+  // Chrome measures the whole page, so one answer fits every snapshot still measuring
+  private async pollPageMemory(): Promise<void> {
     if (!this.collectedForMeasure && this.canCollectGarbage) {
       this.collectedForMeasure = true;
       await this.debugHost.collectGarbage();
     }
-    const snapshot = this.snapshots.find((s) => s.n === n);
     const result = await this.debugHost.getMemoryCounts(false);
-    if (!snapshot?.counts || isHookCallError(result)) return this.stopPolling();
-    this.replace(n, { ...snapshot.counts, pageMemory: result.pageMemory });
-    if (result.pageMemory.state !== 'measuring') this.stopPolling();
+    if (isHookCallError(result)) return this.stopPolling();
+    if (result.pageMemory.state === 'measuring') return;
+    this.snapshots = this.snapshots.map((s) => (s.counts?.pageMemory.state === 'measuring' ? { n: s.n, counts: { ...s.counts, pageMemory: result.pageMemory } } : s));
+    this.stopPolling();
   }
 
   private stopPolling(): void {
