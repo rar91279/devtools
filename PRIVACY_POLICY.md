@@ -23,11 +23,14 @@ Aurelia DevTools is a Chrome DevTools extension for inspecting and debugging Aur
 
 ## Permissions
 
-The extension declares no API permissions. It declares these host permissions:
+The extension declares no API permissions. Chrome grants these host permissions at install:
 
-- **`file:///*`**: to find Aurelia in apps you open from a local file.
-- **`http://*/*`**: to find Aurelia on the pages you open, to read the inspected page's source maps, and to reach your own IDE on localhost for Open in editor and the JetBrains IDE search in Settings.
-- **`https://*/*`**: to find Aurelia on the pages you open and to read the inspected page's source maps.
+- **`http://localhost/*`**: to reach your own IDE on localhost for Open in editor and the JetBrains IDE search in Settings, and to read the project folder a local dev server publishes.
+- **`http://127.0.0.1/*`**: the same for an IDE or dev server reached as 127.0.0.1.
+
+These host permissions are optional, and the extension does not ask for them:
+
+- **`file:///*`**, **`http://*/*`**, **`https://*/*`**: reserved for reading the inspected page's source maps. The content scripts that find Aurelia run on every page you open, and Chrome lets the extension read those pages' files for Open in Sources and Open in editor without a separate grant.
 
 These permissions are used only for debugging and enable no data collection or tracking.
 

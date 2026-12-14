@@ -40,19 +40,21 @@ Inspect and debug Aurelia 1 and 2 applications inside Chrome DevTools.
 
 ## Permission justifications
 
-The manifest declares no API permissions. One row per `host_permissions` entry:
+The manifest declares no API permissions. One row per `host_permissions` and `optional_host_permissions` entry; "Granted" says whether Chrome grants it at install or keeps it optional:
 
-| Permission | Code that needs it | Why |
-| --- | --- | --- |
-| `file:///*` | `src/detector/detector.ts`, `src/contentscript/contentscript.ts`, `src/prehook/prehook.ts` (content scripts) | Finds Aurelia in apps opened from a local file. Chrome also asks the user to turn on "Allow access to file URLs". |
-| `http://*/*` | `src/shared/editor-link.ts` `findJetBrainsIdes` and `fetchText`, `src/sidebar/source-locator.ts` | Open in editor and the JetBrains IDE search in Settings ask the developer's own IDE on `http://localhost`; Open in Sources and Open in editor read the source maps and the DevTools workspace file of the inspected page; the content scripts find Aurelia on any page the developer opens. |
-| `https://*/*` | `src/sidebar/source-locator.ts`, `src/shared/workspace-root.ts`, `src/detector/detector.ts` | Reads the source maps and the DevTools workspace file of the inspected page to find a component's source file; the content scripts find Aurelia on any page the developer opens. |
+| Permission | Granted | Code that needs it | Why |
+| --- | --- | --- | --- |
+| `http://localhost/*` | at install | `src/shared/editor-link.ts` `openEditorUrl` and `findJetBrainsIdes`, `src/shared/open-resource.ts` `createWorkspaceRoots` | Open in editor and the JetBrains IDE search in Settings ask the developer's own IDE on `http://localhost`; the project folder is read from a local dev server's DevTools workspace file. |
+| `http://127.0.0.1/*` | at install | `src/shared/editor-link.ts` `openEditorUrl`, `src/shared/open-resource.ts` `createWorkspaceRoots` | The same for an IDE or dev server reached as `127.0.0.1`. |
+| `file:///*` | optional, not requested | `src/sidebar/source-locator.ts` (reads served by the content scripts' site access) | Reserved for reading source maps of apps opened from a local file. The extension does not ask for it: Chrome already lets the extension pages read every site its content scripts run on (round 42 spike, decision R42-3). |
+| `http://*/*` | optional, not requested | `src/sidebar/source-locator.ts` (reads served by the content scripts' site access) | Reserved for reading the inspected page's source maps on other hosts. Not asked, for the same reason. |
+| `https://*/*` | optional, not requested | `src/sidebar/source-locator.ts` (reads served by the content scripts' site access) | Reserved for reading the inspected page's source maps on other hosts. Not asked, for the same reason. |
 
 ### Audit notes (2026-12-08)
 
 - Every `chrome.*` call in `src` was read: `chrome.runtime` (messages, ports, `getURL`, `getManifest`), `chrome.devtools.*` (panels, `inspectedWindow.eval`, `getResources`, `reload`, network navigation), `chrome.action` (icon, title, popup), `chrome.tabs.sendMessage` and `chrome.tabs.update` on the inspected tab. None of them needs a permission.
 - `activeTab` was declared but no code used it (no `chrome.scripting`, `chrome.tabs.query`, `captureVisibleTab` or other call that needs it). It is removed.
-- The content scripts match `<all_urls>` on their own. Whether `host_permissions` could shrink to `http://localhost/*` plus what the source-map reads need is left for after RC1, because a narrower list could break Open in Sources on pages served from other hosts.
+- The content scripts match `<all_urls>` on their own. Round 42 (2026-12-14) shrank `host_permissions` to `http://localhost/*` and `http://127.0.0.1/*` and moved the rest to `optional_host_permissions`. Chrome counts the content scripts' `<all_urls>` match as site access for the extension pages too, so source-map reads on other hosts keep working without a grant (checked headless: a map on `http://aurelia.test` loads with no optional permission granted). The install warning stays "Read and change all your data on all websites" because of the content scripts.
 
 ## Remote code
 

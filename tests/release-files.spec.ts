@@ -4,8 +4,8 @@ import path from 'path';
 
 const root = path.join(import.meta.dir, '..');
 const read = (file: string) => (fs.existsSync(path.join(root, file)) ? fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n') : '');
-const manifest = JSON.parse(read('manifest.json')) as { permissions?: string[]; host_permissions?: string[] };
-const declared = [...(manifest.permissions ?? []), ...(manifest.host_permissions ?? [])];
+const manifest = JSON.parse(read('manifest.json')) as { permissions?: string[]; host_permissions?: string[]; optional_host_permissions?: string[] };
+const declared = [...(manifest.permissions ?? []), ...(manifest.host_permissions ?? []), ...(manifest.optional_host_permissions ?? [])];
 
 function section(markdown: string, heading: string): string {
   const start = markdown.search(new RegExp(`^#+ ${heading}\\s*$`, 'm'));
@@ -19,14 +19,15 @@ describe('store listing', () => {
   const listing = read('docs/store/listing.md');
   const rows = section(listing, 'Permission justifications')
     .split('\n')
-    .map((line) => line.match(/^\|\s*`([^`]+)`\s*\|([^|]*)\|([^|]*)\|/))
+    .map((line) => line.match(/^\|\s*`([^`]+)`\s*\|([^|]*)\|([^|]*)\|([^|]*)\|/))
     .filter((match): match is RegExpMatchArray => match !== null)
-    .map(([, name, code, reason]) => ({ name, code: code.trim(), reason: reason.trim() }));
+    .map(([, name, granted, code, reason]) => ({ name, granted: granted.trim(), code: code.trim(), reason: reason.trim() }));
 
   it('has one row with a code reference and a reason for each manifest permission, and none other', () => {
     expect(rows.map((row) => row.name).sort()).toEqual([...declared].sort());
     for (const row of rows) {
       expect(row.code).toMatch(/src\/\S+/);
+      expect(row.granted).toBe((manifest.optional_host_permissions ?? []).includes(row.name) ? 'optional, not requested' : 'at install');
       expect(row.reason.length).toBeGreaterThan(0);
     }
   });
@@ -41,6 +42,12 @@ describe('store listing', () => {
 describe('manifest', () => {
   it('declares no permission without a use', () => {
     expect(manifest.permissions ?? []).not.toContain('activeTab');
+  });
+
+  it('always allows only the local hosts and leaves every other site optional', () => {
+    expect(manifest.host_permissions).toEqual(['http://localhost/*', 'http://127.0.0.1/*']);
+    expect(manifest.optional_host_permissions).toEqual(['file:///*', 'http://*/*', 'https://*/*']);
+    expect(manifest.permissions ?? []).toEqual([]);
   });
 
   it('exposes no extension page to web pages', () => {
