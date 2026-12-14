@@ -117,6 +117,8 @@ for (const [name, url] of [['Aurelia 1', 'http://localhost:4175/'], ['Aurelia 2'
       const record = `document.querySelector('#panel-timeline .record-btn')`;
       await panel.eval(`(${record}.click(), true)`);
       await expect.poll(() => panel.eval<string[]>(`[${record}.getAttribute('aria-pressed'), ${record}.getAttribute('data-icon')]`)).toEqual(['true', 'stop']);
+      const plain = `getComputedStyle(document.body).color`;
+      expect(await panel.eval<boolean>(`getComputedStyle(${record}, '::before').backgroundColor !== ${plain} && getComputedStyle(${record}).color !== ${plain}`)).toBe(true);
       await panel.eval(`(${record}.click(), true)`);
       await expect.poll(() => panel.eval<string>(`${record}.getAttribute('data-icon')`)).toBe('record');
 

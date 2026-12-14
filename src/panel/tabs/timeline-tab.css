@@ -29,7 +29,8 @@ timeline-tab {
   min-width: 0;
 }
 
-.text-btn.recording {
+.text-btn.recording,
+.text-btn.recording[aria-pressed="true"] {
   color: var(--danger);
 }
 
