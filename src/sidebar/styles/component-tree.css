@@ -137,11 +137,9 @@
   font-weight: 600;
 }
 
-.tool-btn.clear-counts,
-.tool-btn.tree-expand {
-  width: auto;
+.text-btn.clear-counts,
+.text-btn.tree-expand {
   flex: none;
-  padding: 0 var(--space-3);
   white-space: nowrap;
 }
 
