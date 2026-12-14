@@ -10,6 +10,7 @@ import { ComponentSearch } from './components/component-search';
 import { SettingsPage } from './components/settings-page';
 import { HighlightSource } from './components/highlight-source';
 import { TreeView } from './components/tree-view';
+import { NavAction } from './components/nav-action';
 import { SidebarApp } from './sidebar-app';
 
-new Aurelia().register(PropertyList, PluginContent, StateNotice, InspectorView, ComponentSearch, SettingsPage, HighlightSource, TreeView).app(SidebarApp).start();
+new Aurelia().register(PropertyList, PluginContent, StateNotice, InspectorView, ComponentSearch, SettingsPage, HighlightSource, TreeView, NavAction).app(SidebarApp).start();

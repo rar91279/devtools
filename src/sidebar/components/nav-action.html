@@ -1,0 +1,14 @@
+<template>
+  <button type="button"
+          class.bind="buttonClass"
+          title.bind="title"
+          aria-label.bind="ariaLabel"
+          aria-keyshortcuts.bind="shortcut || null"
+          aria-disabled.bind="!!disabled"
+          click.trigger="run()">
+    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+      <path d.attr="spec.d" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <span if.bind="!compact" class="action-label" aria-hidden="true">${spec.label}</span>
+  </button>
+</template>

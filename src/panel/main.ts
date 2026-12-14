@@ -11,6 +11,7 @@ import { SettingsPage } from '../sidebar/components/settings-page';
 import { HighlightSource } from '../sidebar/components/highlight-source';
 import { StackTrace } from '../sidebar/components/stack-trace';
 import { RefreshButton } from '../sidebar/components/refresh-button';
+import { NavAction } from '../sidebar/components/nav-action';
 import { ComponentsTab } from './tabs/components-tab';
 import { TimelineTab } from './tabs/timeline-tab';
 import { ProfilerTab } from './tabs/profiler-tab';
@@ -26,6 +27,6 @@ import { PluginsTab } from './tabs/plugins-tab';
 import { PanelApp } from './panel-app';
 
 new Aurelia()
-  .register(PropertyList, PluginContent, StateNotice, InspectorView, TreeView, TabBar, SplitPane, SettingsPage, HighlightSource, StackTrace, RefreshButton, ComponentsTab, TimelineTab, ProfilerTab, ProfilerWaterfall, MemoryTab, LeakCheck, RouterTab, ServicesTab, ResourcesTab, StoreTab, MessagingTab, PluginsTab)
+  .register(PropertyList, PluginContent, StateNotice, InspectorView, TreeView, TabBar, SplitPane, SettingsPage, HighlightSource, StackTrace, RefreshButton, NavAction, ComponentsTab, TimelineTab, ProfilerTab, ProfilerWaterfall, MemoryTab, LeakCheck, RouterTab, ServicesTab, ResourcesTab, StoreTab, MessagingTab, PluginsTab)
   .app(PanelApp)
   .start();

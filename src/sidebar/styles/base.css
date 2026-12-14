@@ -287,6 +287,18 @@ p {
   background: var(--bg-hover);
 }
 
+.nav-action:not(.compact) {
+  width: auto;
+  gap: var(--space-2);
+  padding: 0 var(--space-3) 0 var(--space-2);
+  font-size: var(--size-ui);
+}
+
+@container (max-width: 259.98px) {
+  .nav-action:not(.compact) { width: 20px; padding: 0; }
+  .nav-action .action-label { display: none; }
+}
+
 .open-actions {
   display: inline-flex;
   flex-wrap: wrap;
