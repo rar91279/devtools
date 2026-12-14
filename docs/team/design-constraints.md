@@ -115,6 +115,7 @@ Timeline                                         Router / Store
 - **Themes:** light and dark are both mandatory for every new token and every screen. Source of truth is `chrome.devtools.panels.themeName` (`.dark`/`.light` on `<html>`), `prefers-color-scheme` is the fallback. Test every change in both.
 - **Contrast:** WCAG AA (4.5:1) for all text, 3:1 for icons and focus ring. Fix `--text-faint` before using it for anything readable (e.g. light `#6b7075`, dark `#9aa0a6`); keep it for decoration only until then.
 - **Icons:** inline SVG, 12-14px, `currentColor`, `aria-hidden="true"`, with `aria-label`/`title` on the button.
+- **One action button look (round 45):** every action button is a `text-btn` with a `data-icon` from the shared set in `src/sidebar/styles/base.css` (12px CSS mask, `currentColor`): borderless, transparent, muted text, `--bg-hover` on hover, `--bg-selected` when pressed, the icon before a short label. No label starts with a glyph. Only these keep another look: disclosure headers, open-menu items, the tab strip, filter chips, inline controls of a text input or chip, inline links in text and the icon-only `tool-btn`, `icon-btn`, `row-action` buttons. No other stylesheet gives `.text-btn` a border or background; `tests/nav-action-usage.spec.ts` enforces it.
 - **Motion:** none beyond instant state changes; any animation guarded by `prefers-reduced-motion`.
 
 ## 4. Density and sizing
