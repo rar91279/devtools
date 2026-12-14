@@ -70,7 +70,6 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   frames: InspectedFrame[] = [];
   /** The frame of the selected component, where every tab but Components reads; null for the top frame */
   selectedFrame: string | null = null;
-  tabsShown = true;
   pendingFrameFocus = false;
   /** A saved profile is shown while no app is detected: only the Profiler tab */
   fileOnly = false;
@@ -117,10 +116,6 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   /** A reload of a detected page passes through checking; unmounting there would mount every tab a second time */
   private get reloadingDetected(): boolean {
     return this.status.state === 'checking' && this.status.version !== null && !this.status.invalidated;
-  }
-
-  get showTabs(): boolean {
-    return this.hasTabs && this.tabsShown;
   }
 
   get showNotice(): boolean {

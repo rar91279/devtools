@@ -47,7 +47,7 @@
   <state-notice if.bind="showNotice" state.bind="status.notice" reload.bind="() => reloadPage()" open-profile.bind="openProfile"></state-notice>
 
   <div class="panel-content">
-    <main if.bind="showTabs" class="panel-tabs" hidden.bind="settingsOpen">
+    <main if.bind="hasTabs" class="panel-tabs" hidden.bind="settingsOpen">
       <div repeat.for="tab of mountedTabs"
            class="tab-panel"
            role="tabpanel"

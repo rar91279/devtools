@@ -1303,7 +1303,6 @@ describe('PanelApp frames', () => {
     const before = [...app.tabs];
     await app.followFrame(IFRAME.url);
     expect(debugHost.selectFrame).toHaveBeenCalledWith(IFRAME.url, 'panel');
-    expect(app.tabsShown).toBe(true);
     expect(app.tabs.map((tab: any, i: number) => tab === before[i])).toEqual(app.tabs.map((tab: any) => tab.id === 'components'));
     expect(debugHost.getDetectionState).toHaveBeenCalled();
     expect(app.announcer.announce).toHaveBeenCalledWith('Other tabs now show the app in localhost:4173/.');
