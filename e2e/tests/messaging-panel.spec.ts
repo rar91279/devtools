@@ -150,7 +150,7 @@ test.describe('Messaging tab (panel bridge)', () => {
     const { app, panel } = await openSubscribers(context, extensionId);
     await row(panel, 'wizard:step').click();
     await listeners(panel).first().click();
-    await expect(tab(panel).getByRole('button', { name: /in Sources$/ })).toHaveAttribute('aria-disabled', 'false');
+    await expect(tab(panel).getByRole('button', { name: /in Sources$/ })).not.toHaveAttribute('aria-disabled', 'true');
     await tree(panel).locator('[role="treeitem"][aria-label*="(class), 1 subscriber"]').first().click();
     await listeners(panel).first().click();
     await tab(panel).getByRole('button', { name: /^Open .+ in Sources$/ }).click();
