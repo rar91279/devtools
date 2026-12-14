@@ -1017,13 +1017,31 @@ describe('SidebarDebugHost', () => {
       expect(await host.openInEditor({ kind: 'route', routeId: '//reports' }, JETBRAINS)).toEqual({ ok: false, message: 'Component is not loaded yet' });
     });
 
-    it('opens custom schemes with window.open and copies the path when that fails', async () => {
-      const vscode = { ...JETBRAINS, preset: 'vscode' } as const;
+    it.each([
+      ['vscode', 'VS Code'],
+      ['zed', 'Zed'],
+    ] as const)('opens %s links through the inspected tab every time, never with window.open', async (preset, name) => {
+      const tabs = (global as any).chrome.tabs;
+      devtools().inspectedWindow.tabId = 7;
+      tabs.update = mock(async () => ({}));
       window.open = mock(() => ({}) as Window);
-      expect(await host.openInEditor(SITE, vscode)).toEqual({ ok: true, message: 'Opened src/components/user-card.ts:12 in VS Code' });
-      expect(window.open).toHaveBeenCalledWith('vscode://file/C:/dev/app/src/components/user-card.ts:12:3', '_blank');
-      window.open = mock(() => null);
+      const prefs = { ...JETBRAINS, preset };
+      expect(await host.openInEditor(SITE, prefs)).toEqual({ ok: true, message: `Opened src/components/user-card.ts:12 in ${name}` });
+      expect(await host.openFileInEditor({ path: 'src/b.ts', absolute: 'C:/dev/app/src/b.ts' }, prefs)).toEqual({ ok: true, message: `Opened src/b.ts:1 in ${name}` });
+      expect(tabs.update.mock.calls).toEqual([
+        [7, { url: `${preset}://file/C:/dev/app/src/components/user-card.ts:12:3` }],
+        [7, { url: `${preset}://file/C:/dev/app/src/b.ts:1:1` }],
+      ]);
+      expect(window.open).not.toHaveBeenCalled();
+      delete tabs.update;
+      delete devtools().inspectedWindow.tabId;
+    });
+
+    it('copies the path when the inspected tab does not take the editor link', async () => {
+      const vscode = { ...JETBRAINS, preset: 'vscode' } as const;
+      (global as any).chrome.tabs.update = mock(async () => { throw new Error('No tab with id'); });
       expect(await host.openInEditor(SITE, vscode)).toEqual({ ok: false, message: 'Your editor did not answer. The path is copied.' });
+      delete (global as any).chrome.tabs.update;
       expect(writeText).toHaveBeenCalledWith('C:/dev/app/src/components/user-card.ts:12:3');
     });
 

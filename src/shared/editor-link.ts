@@ -169,8 +169,8 @@ export async function findJetBrainsIdes(ports: number[] = JETBRAINS_PORTS, base 
   return sorted.flatMap((port, index) => (names[index] ? [{ port, product: names[index] }] : []));
 }
 
-// http(s) editor endpoints (JetBrains built-in server) are asked directly; other schemes go to the OS through window.open
-export async function openEditorUrl(url: string, openExternal: (link: string) => boolean | Promise<boolean> = (link) => !!window.open(link, '_blank')): Promise<EditorOpenOutcome> {
+// http(s) editor endpoints (JetBrains built-in server) are asked directly; other schemes go to the OS through openExternal
+export async function openEditorUrl(url: string, openExternal: (link: string) => boolean | Promise<boolean>): Promise<EditorOpenOutcome> {
   if (!/^https?:/i.test(url)) {
     const opened = await Promise.resolve().then(() => openExternal(url)).catch(() => false);
     return opened ? { kind: 'opened', product: null } : { kind: 'no-answer', others: [] };

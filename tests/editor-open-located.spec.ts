@@ -12,6 +12,8 @@ describe('openLocated', () => {
   let openLocated: typeof import('@/sidebar/editor-open').openLocated;
   let locate: ReturnType<typeof mock>;
   let open: ReturnType<typeof spyOn>;
+  let external: ReturnType<typeof mock>;
+  const run = (located: any, p: EditorPrefs) => openLocated(located, p, external);
   let fetchMock: ReturnType<typeof mock>;
   let writeText: ReturnType<typeof mock>;
   const realFetch = globalThis.fetch;
@@ -24,6 +26,7 @@ describe('openLocated', () => {
     locate = mock(async () => ({ file: { absolute: 'C:/dev/app/src/a.ts' }, line: 12, column: 3 }));
     host.locator = { locate };
     open = spyOn(window, 'open').mockImplementation(() => ({}) as Window);
+    external = mock(async () => true);
     fetchMock = mock(async () => new Response(''));
     globalThis.fetch = fetchMock as unknown as typeof fetch;
     writeText = mock(async () => undefined);
@@ -31,12 +34,13 @@ describe('openLocated', () => {
   });
 
   afterEach(() => {
+    expect(open).not.toHaveBeenCalled();
     open.mockRestore();
     globalThis.fetch = realFetch;
   });
 
   it('asks the JetBrains built-in server to open the file at the line and column', async () => {
-    expect(await openLocated(await host.locateForEditor(site), prefs('jetbrains'))).toEqual({ ok: true, message: 'Opened src/a.ts:12 in your JetBrains IDE' });
+    expect(await run(await host.locateForEditor(site), prefs('jetbrains'))).toEqual({ ok: true, message: 'Opened src/a.ts:12 in your JetBrains IDE' });
     expect(locate.mock.calls).toEqual([['http://localhost:4173/src/a.ts', 11, 2]]);
     expect(fetchMock.mock.calls.map(([url]) => url)).toContain('http://localhost:63342/api/file/C:/dev/app/src/a.ts:12:3');
     expect(open).not.toHaveBeenCalled();
@@ -46,19 +50,19 @@ describe('openLocated', () => {
     ['vscode', 'VS Code', 'vscode://file/C:/dev/app/src/a.ts:12:3'],
     ['zed', 'Zed', 'zed://file/C:/dev/app/src/a.ts:12:3'],
   ] as const)('opens the %s URL', async (preset, name, url) => {
-    expect(await openLocated(await host.locateForEditor(site), prefs(preset))).toEqual({ ok: true, message: `Opened src/a.ts:12 in ${name}` });
-    expect(open.mock.calls).toEqual([[url, '_blank']]);
+    expect(await run(await host.locateForEditor(site), prefs(preset))).toEqual({ ok: true, message: `Opened src/a.ts:12 in ${name}` });
+    expect(external.mock.calls).toEqual([[url]]);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('fills a custom template with the relative path', async () => {
-    expect(await openLocated(await host.locateForEditor(site), prefs('custom', 'myeditor://open?file={relativePath}&line={line}'))).toEqual({ ok: true, message: 'Opened src/a.ts:12 in your editor' });
-    expect(open.mock.calls[0][0]).toBe('myeditor://open?file=src/a.ts&line=12');
+    expect(await run(await host.locateForEditor(site), prefs('custom', 'myeditor://open?file={relativePath}&line={line}'))).toEqual({ ok: true, message: 'Opened src/a.ts:12 in your editor' });
+    expect(external.mock.calls).toEqual([['myeditor://open?file=src/a.ts&line=12']]);
   });
 
   it('copies the path when the editor cannot be reached', async () => {
-    open.mockImplementation(() => null);
-    expect(await openLocated(await host.locateForEditor(site), prefs('zed'))).toEqual({ ok: false, message: 'Your editor did not answer. The path is copied.' });
+    external.mockImplementation(async () => false);
+    expect(await run(await host.locateForEditor(site), prefs('zed'))).toEqual({ ok: false, message: 'Your editor did not answer. The path is copied.' });
     expect(writeText.mock.calls).toEqual([['C:/dev/app/src/a.ts:12:3']]);
   });
 
@@ -79,13 +83,13 @@ describe('openLocated', () => {
     it('names the IDE that opened the file', async () => {
       about(63342, 'WebStorm');
       answers.set(FILE, () => new Response(''));
-      expect(await openLocated(await host.locateForEditor(site), prefs('jetbrains'))).toEqual({ ok: true, message: 'Opened src/a.ts:12 in WebStorm' });
+      expect(await run(await host.locateForEditor(site), prefs('jetbrains'))).toEqual({ ok: true, message: 'Opened src/a.ts:12 in WebStorm' });
     });
 
     it('names the missing file and the project root when the IDE answers /api/about but not the file, and copies the path', async () => {
       about(63342, 'WebStorm');
       answers.set(FILE, () => new Response('', { status: 404 }));
-      expect(await openLocated(await host.locateForEditor(site), prefs('jetbrains'))).toEqual({ ok: false, message: 'WebStorm could not find C:/dev/app/src/a.ts. Check that the project root in Settings is the folder WebStorm has open. The path is copied.' });
+      expect(await run(await host.locateForEditor(site), prefs('jetbrains'))).toEqual({ ok: false, message: 'WebStorm could not find C:/dev/app/src/a.ts. Check that the project root in Settings is the folder WebStorm has open. The path is copied.' });
       expect(writeText.mock.calls).toEqual([['C:/dev/app/src/a.ts:12:3']]);
       expect(fetchMock.mock.calls.find(([url]) => url === FILE)![1]).toMatchObject({ referrerPolicy: 'no-referrer', credentials: 'omit' });
     });
@@ -93,46 +97,46 @@ describe('openLocated', () => {
     it('says your JetBrains IDE for a missing file when /api/about has no product name', async () => {
       answers.set('http://localhost:63342/api/about', () => new Response('{}'));
       answers.set(FILE, () => new Response('', { status: 403 }));
-      expect((await openLocated(await host.locateForEditor(site), prefs('jetbrains'))).message).toBe('Your JetBrains IDE could not find C:/dev/app/src/a.ts. Check that the project root in Settings is the folder your JetBrains IDE has open. The path is copied.');
+      expect((await run(await host.locateForEditor(site), prefs('jetbrains'))).message).toBe('Your JetBrains IDE could not find C:/dev/app/src/a.ts. Check that the project root in Settings is the folder your JetBrains IDE has open. The path is copied.');
     });
 
     it('names the setting when /api/about is refused too', async () => {
       answers.set('http://localhost:63342/api/about', () => new Response('', { status: 404 }));
       answers.set(FILE, () => new Response('', { status: 404 }));
-      expect((await openLocated(await host.locateForEditor(site), prefs('jetbrains'))).message).toBe('Your JetBrains IDE did not open the file. In the IDE open Settings, search for "Allow unsigned requests", turn it on and try again. The path is copied.');
+      expect((await run(await host.locateForEditor(site), prefs('jetbrains'))).message).toBe('Your JetBrains IDE did not open the file. In the IDE open Settings, search for "Allow unsigned requests", turn it on and try again. The path is copied.');
     });
 
     it('asks the IDE on the chosen port', async () => {
       about(63343, 'RustRover');
       answers.set('http://localhost:63343/api/file/C:/dev/app/src/a.ts:12:3', () => new Response(''));
-      expect(await openLocated(await host.locateForEditor(site), { ...prefs('jetbrains'), port: 63343 })).toEqual({ ok: true, message: 'Opened src/a.ts:12 in RustRover' });
+      expect(await run(await host.locateForEditor(site), { ...prefs('jetbrains'), port: 63343 })).toEqual({ ok: true, message: 'Opened src/a.ts:12 in RustRover' });
     });
 
     it('names the IDEs on the other ports when nothing answers on the port', async () => {
       about(63343, 'RustRover');
-      expect((await openLocated(await host.locateForEditor(site), prefs('jetbrains'))).message).toBe('No JetBrains IDE answers on port 63342. Start the IDE, or choose another IDE in Settings. The path is copied. RustRover answers on port 63343.');
+      expect((await run(await host.locateForEditor(site), prefs('jetbrains'))).message).toBe('No JetBrains IDE answers on port 63342. Start the IDE, or choose another IDE in Settings. The path is copied. RustRover answers on port 63343.');
     });
 
     it('names at most three other IDEs', async () => {
       for (const port of [63343, 63344, 63345, 63346]) about(port, `IDE ${port}`);
-      expect((await openLocated(await host.locateForEditor(site), prefs('jetbrains'))).message).toBe('No JetBrains IDE answers on port 63342. Start the IDE, or choose another IDE in Settings. The path is copied. IDE 63343 answers on port 63343. IDE 63344 answers on port 63344. IDE 63345 answers on port 63345.');
+      expect((await run(await host.locateForEditor(site), prefs('jetbrains'))).message).toBe('No JetBrains IDE answers on port 63342. Start the IDE, or choose another IDE in Settings. The path is copied. IDE 63343 answers on port 63343. IDE 63344 answers on port 63344. IDE 63345 answers on port 63345.');
     });
 
     it('gives the status of another http editor', async () => {
       answers.set('http://localhost:9000/open?f=src/a.ts', () => new Response('', { status: 500 }));
-      expect((await openLocated(await host.locateForEditor(site), prefs('custom', 'http://localhost:9000/open?f={relativePath}'))).message).toBe('Your editor answered 500 and did not open the file. The path is copied.');
-      expect((await openLocated(await host.locateForEditor(site), prefs('custom', 'http://localhost:9001/open?f={relativePath}'))).message).toBe('Your editor did not answer. The path is copied.');
+      expect((await run(await host.locateForEditor(site), prefs('custom', 'http://localhost:9000/open?f={relativePath}'))).message).toBe('Your editor answered 500 and did not open the file. The path is copied.');
+      expect((await run(await host.locateForEditor(site), prefs('custom', 'http://localhost:9001/open?f={relativePath}'))).message).toBe('Your editor did not answer. The path is copied.');
     });
 
     it('leaves out the copy sentence when copying fails', async () => {
       writeText.mockImplementation(async () => { throw new Error('denied'); });
-      expect(await openLocated(await host.locateForEditor(site), prefs('jetbrains'))).toEqual({ ok: false, message: 'No JetBrains IDE answers on port 63342. Start the IDE, or choose another IDE in Settings.' });
+      expect(await run(await host.locateForEditor(site), prefs('jetbrains'))).toEqual({ ok: false, message: 'No JetBrains IDE answers on port 63342. Start the IDE, or choose another IDE in Settings.' });
     });
   });
 
   it('never opens a file outside the project root', async () => {
     locate.mockImplementation(async () => ({ file: { absolute: 'C:/other/b.ts' }, line: 1, column: 1 }));
-    expect(await openLocated(await host.locateForEditor(site), prefs('vscode'))).toEqual({ ok: false, message: 'The file C:/other/b.ts is outside the project folder C:\\dev\\app. Check the project root in Settings.' });
+    expect(await run(await host.locateForEditor(site), prefs('vscode'))).toEqual({ ok: false, message: 'The file C:/other/b.ts is outside the project folder C:\\dev\\app. Check the project root in Settings.' });
     expect(open).not.toHaveBeenCalled();
   });
 
@@ -141,18 +145,18 @@ describe('openLocated', () => {
     const findFunction = mock(async (_text: string): Promise<unknown> => ({ url: 'http://localhost:4173/src/services.ts', line: 4, column: 0 }));
     const byName = mock(async () => []);
     host.locator = { locate, findFunction, byName };
-    expect(await openLocated(await host.locateForEditor({ kind: 'service', containerId: 'root:0', name: 'ScopedCounter' }), prefs('vscode'))).toMatchObject({ ok: true });
+    expect(await run(await host.locateForEditor({ kind: 'service', containerId: 'root:0', name: 'ScopedCounter' }), prefs('vscode'))).toMatchObject({ ok: true });
     expect(findFunction.mock.calls).toEqual([['class ScopedCounter {}']]);
     expect(locate.mock.calls).toEqual([['http://localhost:4173/src/services.ts', 4, 0]]);
     findFunction.mockImplementation(async () => null);
-    expect(await openLocated(await host.locateForEditor({ kind: 'service', containerId: 'root:0', name: 'ScopedCounter' }), prefs('vscode'))).toMatchObject({ ok: false });
+    expect(await run(await host.locateForEditor({ kind: 'service', containerId: 'root:0', name: 'ScopedCounter' }), prefs('vscode'))).toMatchObject({ ok: false });
     expect(byName).not.toHaveBeenCalled();
     ChromeTest.setEvalImplementation((_expression, callback) => callback({ error: 'no-class' }));
-    expect(await openLocated(await host.locateForEditor({ kind: 'service', containerId: 'root:0', name: 'AppConfig' }), prefs('vscode'))).toEqual({ ok: false, message: 'AppConfig is registered as a value, so there is no class to open.' });
+    expect(await run(await host.locateForEditor({ kind: 'service', containerId: 'root:0', name: 'AppConfig' }), prefs('vscode'))).toEqual({ ok: false, message: 'AppConfig is registered as a value, so there is no class to open.' });
   });
 
   it('passes the locator error through', async () => {
     locate.mockImplementation(async () => ({ error: 'No source map for a.js. Turn on source maps in your build to open the original file.' }));
-    expect(await openLocated(await host.locateForEditor(site), prefs('zed'))).toEqual({ ok: false, message: 'No source map for a.js. Turn on source maps in your build to open the original file.' });
+    expect(await run(await host.locateForEditor(site), prefs('zed'))).toEqual({ ok: false, message: 'No source map for a.js. Turn on source maps in your build to open the original file.' });
   });
 });

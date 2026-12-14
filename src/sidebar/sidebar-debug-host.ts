@@ -1211,12 +1211,16 @@ export class SidebarDebugHost {
   }
 
   openInEditor(target: EditorTarget, prefs: EditorPrefs): Promise<EditorOpenResult> {
-    return this.locateForEditor(target).then((located) => openLocated(located, prefs));
+    return this.locateForEditor(target).then((located) => openLocated(located, prefs, this.openExternal));
   }
 
   openFileInEditor(choice: EditorFileChoice, prefs: EditorPrefs): Promise<EditorOpenResult> {
-    return openEditorAt({ absolute: choice.absolute }, 1, 1, prefs);
+    return openEditorAt({ absolute: choice.absolute }, 1, 1, prefs, this.openExternal);
   }
+
+  /** Custom-scheme editor links go to the OS through the inspected tab, as the DevTools link handler does: no user gesture needed and no blank tab */
+  readonly openExternal = (url: string): Promise<boolean> =>
+    chrome.tabs.update(chrome.devtools.inspectedWindow.tabId, { url }).then(() => true, () => false);
 
   async locateForEditor(target: EditorTarget): Promise<Located | { error: string; choices: SourcePath[] }> {
     if (target.kind === 'site') return this.locator.locate(target.site.url, target.site.line - 1, target.site.column - 1);

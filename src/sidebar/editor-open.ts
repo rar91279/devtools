@@ -49,18 +49,20 @@ export interface EditorOpenResult {
   choices?: EditorFileChoice[];
 }
 
-export async function openLocated(located: Located | { error: string; choices: SourcePath[] }, prefs: EditorPrefs): Promise<EditorOpenResult> {
+export type OpenExternal = (link: string) => Promise<boolean>;
+
+export async function openLocated(located: Located | { error: string; choices: SourcePath[] }, prefs: EditorPrefs, openExternal: OpenExternal): Promise<EditorOpenResult> {
   if ('choices' in located) return { ok: false, message: located.error, choices: located.choices.map((match) => editorChoice(prefs.root, match)) };
   if ('error' in located) return { ok: false, message: located.error };
-  return openEditorAt(located.file, located.line, located.column, prefs);
+  return openEditorAt(located.file, located.line, located.column, prefs, openExternal);
 }
 
-export async function openEditorAt(path: SourcePath, line: number, column: number, prefs: EditorPrefs): Promise<EditorOpenResult> {
+export async function openEditorAt(path: SourcePath, line: number, column: number, prefs: EditorPrefs, openExternal: OpenExternal): Promise<EditorOpenResult> {
   const file = projectFile(prefs.root, path);
   if (!file) return { ok: false, message: `The file ${'relative' in path ? path.relative : path.absolute} is outside the project folder ${prefs.root}. Check the project root in Settings.` };
   const label = `${file.relative}:${line}`;
   const link = editorUrl(editorTemplate(prefs), file, line, column);
-  const outcome = await openEditorUrl(link);
+  const outcome = await openEditorUrl(link, openExternal);
   if (outcome.kind === 'opened') return { ok: true, message: `Opened ${label} in ${outcome.product ?? (prefs.preset === 'jetbrains' ? 'your JetBrains IDE' : editorName(prefs))}` };
   const copied = await navigator.clipboard?.writeText(`${file.absolute}:${line}:${column}`).then(() => true, () => false);
   return { ok: false, message: notOpened(outcome, link, file.absolute, !!copied) };
