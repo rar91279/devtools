@@ -12,7 +12,7 @@ export const NO_TEMPLATE = 'Set a URL template in Settings to open files in your
 
 /** The Editor settings of this surface and the one Open in editor path every view uses. */
 export class EditorOpener {
-  prefs: EditorPrefs = readPref(PREF_EDITOR, parseEditorPrefs, DEFAULT_EDITOR);
+  prefs: EditorPrefs = readPref(PREF_EDITOR, parseEditorPrefs, { ...DEFAULT_EDITOR });
   /** Set by the shell from com.chrome.devtools.json; never saved on its own */
   detectedRoot: string | null = null;
   /** Set by the shell: opens Settings at the missing field */
@@ -22,7 +22,7 @@ export class EditorOpener {
   private readonly announcer = resolve(IAnnouncer);
 
   load(): void {
-    this.prefs = readPref(PREF_EDITOR, parseEditorPrefs, DEFAULT_EDITOR);
+    this.prefs = readPref(PREF_EDITOR, parseEditorPrefs, { ...DEFAULT_EDITOR });
   }
 
   save(prefs: EditorPrefs): void {

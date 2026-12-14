@@ -11,6 +11,8 @@ import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { defineElement } from './helpers';
 import { SHORTCUTS } from '@/shared/shortcuts';
 import { SHOW_ALL_ROWS } from '@/sidebar/preferences';
+import { IEditorOpener } from '@/sidebar/editor-opener';
+import { DEFAULT_EDITOR } from '@/shared/editor-link';
 
 const PageElement = await defineElement('settings-page', SettingsPage, 'src/sidebar/components/settings-page.html');
 
@@ -961,6 +963,16 @@ describe('settings-page editor group', () => {
     const select = field(again.appHost, 'Open with') as unknown as HTMLSelectElement;
     expect([stored.preset, select.value, select.selectedOptions[0]?.textContent!.trim()]).toEqual(['vscode', 'vscode', 'VS Code']);
     await again.tearDown();
+  });
+
+  it('leaves the default editor at JetBrains when a first-time user picks another preset', async () => {
+    localStorage.removeItem('au-devtools.editor');
+    const opener = DI.createContainer().register(Registration.instance(SidebarDebugHost, {})).get(IEditorOpener);
+    opener.load();
+    const { appHost, tearDown } = await renderEditor(opener.prefs as any);
+    change(field(appHost, 'Open with')!, 'zed');
+    expect(DEFAULT_EDITOR.preset).toBe('jetbrains');
+    await tearDown();
   });
 
   it('emits the root and the preset with the other values kept', async () => {
