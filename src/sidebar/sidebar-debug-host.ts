@@ -76,7 +76,10 @@ import { splitFrameKey } from '../shared/frame-key';
 import { noServiceClass, openEditorAt, openLocated, type EditorFileChoice, type EditorOpenResult, type EditorTarget } from './editor-open';
 import { MAP_NOT_LOADED, NOT_FOUND, NO_SOURCE_MAP, SourceLocator, type Located, type LocatedFile } from './source-locator';
 import { siteLabel } from './format';
-import { createWorkspaceRoots, openResource, pageScripts } from '../shared/open-resource';
+import { createWorkspaceRoots, openResource, pageScripts, resourceContents } from '../shared/open-resource';
+
+// The Aurelia build plugins serve a template as a JS module (`export const template = …`), which helps nobody in Sources
+const isCompiledModule = (content: string) => /^\s*(?:import|export)\b/.test(content) || content.includes('CustomElement.define');
 export interface DebugHostConsumer {
   followChromeSelection: boolean;
   onElementPicked(info: AureliaInfo | null): void;
@@ -1152,10 +1155,15 @@ export class SidebarDebugHost {
     return this.navigate(inspectSource('getLifecycleHookSource', componentId, hook, ...classArg(classIndex)));
   }
 
-  /** The component's template file, next to its located class or by its name; null when no map source holds it */
+  /** The component's template file, next to its located class or by its name; null when no map source holds it. Its `url` only when Sources would show HTML there. */
   async findTemplate(componentId: string, componentName: string): Promise<LocatedFile | null> {
     const located = await this.locateForEditor({ kind: 'component', id: componentId, componentName });
-    return this.locator.templateFor('file' in located ? located.file : null, componentName);
+    const found = await this.locator.templateFor('file' in located ? located.file : null, componentName);
+    if (!found?.url) return found;
+    const contents = await resourceContents(found.url);
+    if (contents.length && !contents.some(isCompiledModule)) return found;
+    const { url: _url, ...withoutUrl } = found;
+    return withoutUrl;
   }
 
   async openTemplateInSources(url: string): Promise<SourceNavResult> {

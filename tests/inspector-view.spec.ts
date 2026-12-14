@@ -3023,6 +3023,15 @@ describe('InspectorView open template (rendered)', () => {
     await tearDown();
   });
 
+  it('Compiled module only: Open template in editor without the Sources entry or row action', async () => {
+    const { appHost, tearDown } = await renderWithMenu({ file: TEMPLATE.file, line: 1, column: 1 } as typeof TEMPLATE);
+    expect(menuItemNamed(appHost, 'Open template in Sources')).toBeNull();
+    expect(menuItemNamed(appHost, 'Open template in editor')).not.toBeNull();
+    const labels = [...appHost.querySelectorAll('.template-file-row .open-actions button')].map((button) => button.getAttribute('aria-label'));
+    expect(labels).toEqual(['Open template user-card.html in editor']);
+    await tearDown();
+  });
+
   it('opens the found template in Sources and in the editor, from More actions and from Definition', async () => {
     const { appHost, host, tearDown } = await renderWithMenu(TEMPLATE);
     menuItemNamed(appHost, 'Open template in Sources')!.click();

@@ -840,12 +840,43 @@ describe('SidebarDebugHost', () => {
       expect(devtools().inspectedWindow.eval).not.toHaveBeenCalled();
     });
 
-    it('finds the template next to the located class file', async () => {
+    const TEMPLATE_URL = 'http://app.test/src/components/user-card.html';
+    const COMPILED = [
+      "import { CustomElement } from '@aurelia/runtime-html';",
+      'export const name = "user-card";',
+      'export const template = "<div class=\\"user-card\\"></div>";',
+      'export function register(c) { CustomElement.define({ name, template }); }',
+    ].join('\n');
+    const withTemplateResource = (content: string | null, served: string | null = null) => {
       const withTemplate = JSON.stringify({ version: 3, sources: ['../src/components/user-card.ts', '../src/components/user-card.html'], mappings: 'AAAA;EAWE' });
       fetchMock.mockImplementation(async (url: string) => new Response(url === `${B}.map` ? withTemplate : ''));
+      devtools().inspectedWindow.getResources = mock((cb: (resources: unknown[]) => void) => cb([
+        { url: B, type: 'script', getContent: mock((done: (content: string) => void) => done(BUNDLE)) },
+        ...(served === null ? [] : [{ url: TEMPLATE_URL, type: 'script', getContent: mock((done: (content: string) => void) => done(served)) }]),
+        ...(content === null ? [] : [{ url: TEMPLATE_URL, type: 'sm-script', getContent: mock((done: (content: string) => void) => done(content)) }]),
+      ]));
       ChromeTest.setEvalToReturn([{ result: { text: 'class UserCard { x = 1 }' } }]);
-      expect(await host.findTemplate('aui-4', 'user-card')).toEqual({ file: { relative: 'src/components/user-card.html' }, url: 'http://app.test/src/components/user-card.html', line: 1, column: 1 });
+    };
+
+    it('finds the template next to the located class file, with a Sources url when DevTools has its HTML', async () => {
+      withTemplateResource('<div class="user-card">\n  ${name}\n</div>\n');
+      expect(await host.findTemplate('aui-4', 'user-card')).toEqual({ file: { relative: 'src/components/user-card.html' }, url: TEMPLATE_URL, line: 1, column: 1 });
       expect(String(devtools().inspectedWindow.eval.mock.calls[0][0])).toContain('getComponentType("aui-4")');
+    });
+
+    it('gives the template no Sources url when DevTools has only the compiled module there', async () => {
+      withTemplateResource(COMPILED);
+      expect(await host.findTemplate('aui-4', 'user-card')).toEqual({ file: { relative: 'src/components/user-card.html' }, line: 1, column: 1 });
+    });
+
+    it('gives the template no Sources url when the served script at that url is the compiled module', async () => {
+      withTemplateResource('<div class="user-card"></div>', '\nexport default "<div class=\\"user-card\\"></div>";');
+      expect(await host.findTemplate('aui-4', 'user-card')).toEqual({ file: { relative: 'src/components/user-card.html' }, line: 1, column: 1 });
+    });
+
+    it('gives the template no Sources url when DevTools has nothing at that url', async () => {
+      withTemplateResource(null);
+      expect(await host.findTemplate('aui-4', 'user-card')).toEqual({ file: { relative: 'src/components/user-card.html' }, line: 1, column: 1 });
     });
 
     it('finds no template when the maps hold none', async () => {

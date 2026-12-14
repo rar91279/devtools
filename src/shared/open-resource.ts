@@ -17,6 +17,18 @@ export function pageScripts(): Promise<ScriptSource[]> {
   });
 }
 
+/** The texts DevTools holds for the resources of any type at `url` (a served script and a source-mapped original can share it) */
+export function resourceContents(url: string): Promise<string[]> {
+  return new Promise((resolve) => {
+    const getResources = chrome?.devtools?.inspectedWindow?.getResources;
+    if (typeof getResources !== 'function') return resolve([]);
+    getResources((resources: PageResource[]) => {
+      const matching = resources.filter((entry) => entry.url === url);
+      void Promise.all(matching.map((entry) => new Promise<string>((done) => entry.getContent((content) => done(content ?? ''))))).then(resolve);
+    });
+  });
+}
+
 // openResource takes 0-based positions; older Chrome calls back without a status
 export function openResource(url: string, line: number, column: number): Promise<boolean> {
   const open = chrome?.devtools?.panels?.openResource;
