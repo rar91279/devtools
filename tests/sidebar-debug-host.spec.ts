@@ -625,6 +625,17 @@ describe('SidebarDebugHost', () => {
       expect(consumer.onElementPicked).toHaveBeenCalledWith(componentInfo);
     });
 
+    it('drops the answer of an earlier choice that arrives after a later one', () => {
+      const callbacks: Array<(result: unknown) => void> = [];
+      ChromeTest.setEvalImplementation((_expression, callback) => callbacks.push(callback));
+      host.selectComponentByKey('aui-1');
+      host.selectComponentByKey('aui-2');
+      callbacks[1]({ customElementInfo: { name: 'second', key: 'aui-2' }, customAttributesInfo: [] });
+      callbacks[0]({ customElementInfo: { name: 'first', key: 'aui-1' }, customAttributesInfo: [] });
+      expect(consumer.onElementPicked).toHaveBeenCalledTimes(1);
+      expect(consumer.onElementPicked.mock.calls[0][0].customElementInfo.key).toBe('aui-2');
+    });
+
     it('keeps an explicit selection made before the initial Elements selection runs', () => {
       ChromeTest.setEvalToReturn([{ result: null }]);
       host.selectComponentByKey('aui-1');

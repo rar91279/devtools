@@ -265,6 +265,7 @@ export class SidebarDebugHost {
   private watchingComponentKey: string | null = null;
   private selectionListener: (() => void) | null = null;
   private initialSelectionTimer: ReturnType<typeof setTimeout> | null = null;
+  private selectSeq = 0;
   private propertyPollMs = 500;
   private pausedPolls: { picker: boolean; properties: boolean } | null = null;
   private stopHookEvents: (() => void) | null = null;
@@ -998,6 +999,7 @@ export class SidebarDebugHost {
 
   selectComponentByKey(key: string): void {
     if (!chrome?.devtools) return;
+    const seq = ++this.selectSeq;
     if (this.initialSelectionTimer) {
       clearTimeout(this.initialSelectionTimer);
       this.initialSelectionTimer = null;
@@ -1028,7 +1030,7 @@ export class SidebarDebugHost {
     `;
 
     this.evalIn(expr, (info: AureliaInfo) => {
-      if (info && this.consumer) {
+      if (info && this.consumer && seq === this.selectSeq) {
         this.consumer.onElementPicked(info);
       }
     });
