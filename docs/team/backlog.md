@@ -243,6 +243,10 @@ Manual checklist for the user from `jetbrains-open-fix` (verified only with a st
 - (c) With "Allow unsigned requests" off, the message names that setting (Waiting 1).
 - (d) A project renamed in the IDE (not the root folder's name) is not found by the link; the message still names the plugin.
 
+Manual checklist for the user from `button-style-everywhere` (verified headless only, in Chrome for Testing):
+- (e) In branded Chrome, light and dark DevTools theme: every panel tab's toolbar, the Elements pane and the Sources pane show borderless buttons with an icon before the label; hover and pressed states are visible.
+- (f) Clear, Record / Stop, Pause / Resume, Export, Import, Save and Load still work; the Record icon turns into a red blinking square while recording.
+
 ## Post-RC1
 
 Feature ideas, valuable but not needed for RC1. Not built in round 22; a

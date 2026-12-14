@@ -286,4 +286,10 @@ Totals: 119 action, 1 `nav-action`, E1 37, E2 20, E3 2, E4 5, E5 11, E6 14, E7 1
 
 ## Results
 
-(Filled by the developer: screenshots checked, the guard's offender count before and after, the contrast test.)
+- Guard (`tests/nav-action-usage.spec.ts`, "action button look"): failed before the change on the action buttons and the four text-glyph search arrows, passes with 0 offenders after (its tag regex now reads quoted `>` as in `if.bind="moreCount > 0"`). A second check found the Refresh button still carrying its own SVG next to the mask (two arrows in the screenshots); it now fails on any `text-btn` with an inline SVG, and Refresh lost its SVG.
+- Icons: 43 names (the 41 of D2 plus `up`, `down`) as `[data-icon]` masks in base.css; the `::before` rule applies to any element with `data-icon`, so the E5 arrows use it as icon-only `icon-btn`s.
+- Contrast: no new test needed. `tests/tokens.spec.ts` already checks `--text-muted` on `--bg`, `--bg-toolbar`, `--bg-hover` and `--bg-selected` in both themes (AA), which are every state of the look; disabled buttons (opacity 0.45) are exempt under WCAG.
+- Recording: the record button keeps `--danger` text while recording and its `stop` icon blinks (off under `prefers-reduced-motion`); the old dot and ring spans and their CSS went.
+- Primary buttons (Go, Run, Dispatch, Publish, Apply) lost the accent fill with the look, as D1 says.
+- Screenshots: 44 regenerated and checked by eye (components light/dark, profiler dark, timeline, messaging, store dark, router, services, settings, memory leak check, force branch, Elements and Sources panes); `console-formatter.png` only changed VM numbers and was reverted.
+- E2E "Action buttons in real DevTools" passes on Aurelia 1 (4175) and Aurelia 2 (4173). Two `profiler-devtools` tests (longest script / Sources line) fail with and without this change (checked at the previous commit) and are left to QA.
