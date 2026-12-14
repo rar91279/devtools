@@ -1,7 +1,7 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
 import { connect, frontend, launchWithDevTools, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
 
-// Dead ends with a next step in real DevTools: Select parent reveals in Elements, and the pane's frame link reaches the panel's Frame select.
+// Dead ends with a next step in real DevTools: Select parent reveals in Elements, and the pane's frame link reaches the panel's frame rows.
 
 const js = JSON.stringify;
 const PANE_NAME = `document.querySelector('sidebar-app inspector-view .component-name')?.textContent.trim()`;
@@ -65,20 +65,21 @@ test.describe('Navigation recovery in real DevTools', () => {
     sidebar.close();
   });
 
-  test('the pane frame link opens the panel with the Frame select focused', async () => {
+  test('the pane frame link opens the panel with the first frame row focused and expanded', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4173/frames.html');
     await expect.poll(() => app.frame({ url: 'http://localhost:4173/' })?.locator('counter').count() ?? 0, { timeout: 15000 }).toBeGreaterThan(0);
     const sidebar = await openSidebar(port);
     await inspect(sidebar, 'body');
-    const link = button('sidebar-app state-notice .notice-checks', 'Choose the frame in the Aurelia panel');
+    const link = button('sidebar-app state-notice .notice-checks', 'Show the frames in the Aurelia panel');
     await expect.poll(() => sidebar.eval<boolean>(`!!${link}`), { timeout: 15000 }).toBe(true);
     await sidebar.eval(`(${link}.click(), true)`);
-    await expect.poll(() => sidebar.eval<string>(`document.querySelector('sidebar-app > .sr-only[role=status]')?.textContent.trim()`)).toMatch(/Choose a frame|Click the Aurelia tab at the top of DevTools to choose a frame/);
+    await expect.poll(() => sidebar.eval<string>(`document.querySelector('sidebar-app > .sr-only[role=status]')?.textContent.trim()`)).toMatch(/Showing the frames in the Aurelia panel|Click the Aurelia tab at the top of DevTools to see the frames/);
 
     // Headless DevTools ignores panel.show(), so the test shows the panel; the request waits for its first show
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
-    await expect.poll(() => panel.eval<string>(`document.activeElement?.className ?? ''`), { timeout: 15000 }).toContain('frame-select');
+    await expect.poll(() => panel.eval<string>(`document.activeElement?.id ?? ''`), { timeout: 15000 }).toBe('tree-frame@http://localhost:4173/');
+    expect(await panel.eval<string | null>(`document.activeElement.getAttribute('aria-expanded')`)).toBe('true');
     sidebar.close();
     panel.close();
   });
