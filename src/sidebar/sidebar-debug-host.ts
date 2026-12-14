@@ -72,6 +72,7 @@ import {
   CollectionChange,
 } from '../shared/types';
 import { fetchScript, fetchText, type EditorPrefs, type SourcePath } from '../shared/editor-link';
+import { splitFrameKey } from '../shared/frame-key';
 import { noServiceClass, openEditorAt, openLocated, type EditorFileChoice, type EditorOpenResult, type EditorTarget } from './editor-open';
 import { MAP_NOT_LOADED, NOT_FOUND, NO_SOURCE_MAP, SourceLocator, type Located, type LocatedFile } from './source-locator';
 import { siteLabel } from './format';
@@ -91,6 +92,8 @@ export interface DebugHostConsumer {
   followSelectionFrame?: boolean;
   onFrameGone?(): void;
   onFrameChanged?(): void;
+  /** A tree change in a frame the panel reads that is not its selected frame (null: the top frame) */
+  onFrameTreeChanged?(frame: string | null): void;
 }
 
 export type SiteOpenResult = EditorOpenResult;
@@ -273,6 +276,9 @@ export class SidebarDebugHost {
   private readonly workspaceRoots = createWorkspaceRoots();
   private selectedFrame: string | null = null;
   private selectedFrameId: number | null = null;
+  /** Iframes the panel's tree reads besides its selected frame; the top frame is always read */
+  private readFrameURLs: string[] = [];
+  private highlightFrame: string | null | undefined = undefined;
   private surface: FrameSurface = 'sidebar';
   private timeOrigin: number | null = null;
 
@@ -451,7 +457,7 @@ export class SidebarDebugHost {
     if (documents.length < 2) return [{ url: null, label: 'Top frame', title: documents[0] ?? '', apps: 0, version: null, inspectable: true }];
     const top = await this.probeFrame(null);
     const topOrigin = top ? originOf(top.href) : null;
-    const candidates = [...new Set([...documents, ...(top?.frames ?? []), ...(this.selectedFrame ? [this.selectedFrame] : [])])].filter((url) => url !== top?.href);
+    const candidates = [...new Set([...documents, ...(top?.frames ?? []), ...(this.selectedFrame ? [this.selectedFrame] : []), ...this.readFrameURLs])].filter((url) => url !== top?.href);
     const probed = await Promise.all(candidates.map(async (url) => ({ url, probe: await this.probeFrame(url) })));
     const frames: InspectedFrame[] = probed
       // A same-origin frame DevTools cannot find has moved on; the top frame already reported its current url
@@ -478,8 +484,25 @@ export class SidebarDebugHost {
     this.selectedFrame = frameURL;
     this.selectedFrameId = null;
     this.surface = surface;
-    const response = await this.sendToDevtoolsPage<{ installed?: boolean }>((tabId): FrameSelectMessage => ({ type: 'au-devtools:frame', tabId, frameURL, surface }));
+    return this.sendFrames();
+  }
+
+  /** The panel's frame rows that are read: they get the hook and streaming, and their tree changes reach onFrameTreeChanged */
+  readFrames(frameURLs: string[]): Promise<boolean> {
+    this.readFrameURLs = frameURLs;
+    return this.sendFrames();
+  }
+
+  private async sendFrames(): Promise<boolean> {
+    const { selectedFrame: frameURL, surface } = this;
+    const reads = this.readFrameURLs.length ? { reads: [null, ...this.readFrameURLs] } : {};
+    const response = await this.sendToDevtoolsPage<{ installed?: boolean }>((tabId): FrameSelectMessage => ({ type: 'au-devtools:frame', tabId, frameURL, surface, ...reads }));
     return response?.installed === true;
+  }
+
+  /** Each iframe of the top frame with the id of the component that renders it */
+  getFrameHosts(): Promise<Array<{ src: string; ownerId: string | null }>> {
+    return this.evalHookAt<Array<{ src: string; ownerId: string | null }>>(null, 'getFrameHosts').then((r) => (Array.isArray(r) ? r : []));
   }
 
   onFrameDocumentAdded(listener: () => void): () => void {
@@ -506,8 +529,7 @@ export class SidebarDebugHost {
     else chrome.devtools.inspectedWindow.eval<T>(expression, callback);
   }
 
-  private evalIn<T>(expression: string, callback: EvalCallback<T> = () => {}): void {
-    const frame = this.selectedFrame;
+  private evalIn<T>(expression: string, callback: EvalCallback<T> = () => {}, frame = this.selectedFrame): void {
     this.evalAt<T>(frame, expression, (result, exception) => {
       if (frame && frame === this.selectedFrame && exception?.code === 'E_NOTFOUND') this.onSelectedFrameGone();
       callback(result, exception);
@@ -540,9 +562,22 @@ export class SidebarDebugHost {
     return undefined;
   }
 
+  /** A frame the panel reads besides its selected one: null for the top frame, undefined for none */
+  private readFrameOf(sender?: chrome.runtime.MessageSender): string | null | undefined {
+    if (!this.readFrameURLs.length && this.surface !== 'panel') return undefined;
+    if (sender?.frameId === 0) return this.selectedFrame ? null : undefined;
+    const url = sender?.url ? withoutHash(sender.url) : null;
+    return this.readFrameURLs.find((frame) => withoutHash(frame) === url);
+  }
+
   private onHookBatch(message: RuntimeHookBatch, sender?: chrome.runtime.MessageSender): void {
     // runtime.sendMessage reaches every extension page, so only the inspected tab's selected frame counts
-    if (sender?.tab?.id !== this.getInspectedTabId() || !this.fromSelectedFrame(sender)) return;
+    if (sender?.tab?.id !== this.getInspectedTabId()) return;
+    if (!this.fromSelectedFrame(sender)) {
+      const frame = this.readFrameOf(sender);
+      if (frame !== undefined && message.batch?.events?.some((event) => event.kind === 'tree-changed')) this.consumer?.onFrameTreeChanged?.(frame);
+      return;
+    }
     const batch = message.batch;
     if (!Array.isArray(batch?.events)) return;
     this.consumer?.onHookEvents?.(batch.events, batch.dropped ?? 0);
@@ -561,8 +596,10 @@ export class SidebarDebugHost {
     return this.evalHook('setStreaming', on);
   }
 
-  getComponentTreeV2(options?: { cached: boolean }): Promise<ComponentTreeSnapshot | HookCallError | null> {
-    return options ? this.evalHook<ComponentTreeSnapshot>('getComponentTreeV2', options) : this.evalHook<ComponentTreeSnapshot>('getComponentTreeV2');
+  /** In the selected frame, or in frameURL when given (null: the top frame) */
+  getComponentTreeV2(options?: { cached: boolean }, frameURL?: string | null): Promise<ComponentTreeSnapshot | HookCallError | null> {
+    const frame = frameURL === undefined ? this.selectedFrame : frameURL;
+    return options ? this.evalHookAt<ComponentTreeSnapshot>(frame, 'getComponentTreeV2', options) : this.evalHookAt<ComponentTreeSnapshot>(frame, 'getComponentTreeV2');
   }
 
   watchComponent(componentId: string): Promise<boolean> {
@@ -762,8 +799,11 @@ export class SidebarDebugHost {
 
   // Picker and highlight: the page-side overlay owns drawing; picks arrive as pushed 'picked' events
 
-  highlight(componentId: string | null): Promise<unknown> {
-    return this.evalHook('highlight', { componentId });
+  /** A frame row key (`id@<frame URL>`) highlights in that frame; null clears where the last highlight was */
+  highlight(componentKey: string | null): Promise<unknown> {
+    const { id, frame } = componentKey ? splitFrameKey(componentKey) : { id: null, frame: this.highlightFrame };
+    this.highlightFrame = frame === undefined ? this.selectedFrame : frame;
+    return this.evalHookAt(this.highlightFrame, 'highlight', { componentId: id });
   }
 
   /** Draws the overlay around the element a property row holds; null clears it */
@@ -833,6 +873,8 @@ export class SidebarDebugHost {
     this.workspaceRoots.clear();
     this.selectedFrame = null;
     this.selectedFrameId = null;
+    this.readFrameURLs = [];
+    this.highlightFrame = undefined;
     this.consumer?.onInspectedPageNavigated?.();
     if (!this.picking) return;
     this.endPicking();
@@ -1038,8 +1080,9 @@ export class SidebarDebugHost {
   }
 
   // Source navigation: id-only evals (design D5)
-  revealInElements(componentId: string): Promise<SourceNavResult> {
-    return this.navigate(inspectVia('getComponentHost', componentId));
+  revealInElements(componentKey: string): Promise<SourceNavResult> {
+    const { id, frame } = splitFrameKey(componentKey);
+    return this.navigate(inspectVia('getComponentHost', id), frame === undefined ? this.selectedFrame : frame);
   }
 
   /** Selects in Elements the node a property row holds */
@@ -1177,7 +1220,7 @@ export class SidebarDebugHost {
     });
   }
 
-  private navigate(code: string): Promise<SourceNavResult> {
+  private navigate(code: string, frame = this.selectedFrame): Promise<SourceNavResult> {
     return new Promise((resolve) => {
       if (!chrome?.devtools?.inspectedWindow) {
         resolve({ error: 'DevTools not available' });
@@ -1193,7 +1236,7 @@ export class SidebarDebugHost {
           return;
         }
         resolve(isHookCallError(result) ? result : result === true);
-      });
+      }, frame);
     });
   }
 
@@ -1519,6 +1562,10 @@ export class SidebarDebugHost {
   }
 
   private evalHook<T>(method: string, ...args: unknown[]): Promise<T | HookCallError | null> {
+    return this.evalHookAt<T>(this.selectedFrame, method, ...args);
+  }
+
+  private evalHookAt<T>(frame: string | null, method: string, ...args: unknown[]): Promise<T | HookCallError | null> {
     return this.evalCode<T>(`
         (function() {
           try {
@@ -1527,10 +1574,10 @@ export class SidebarDebugHost {
             return hook.${method}(${args.map(argumentSource).join(', ')});
           } catch (e) { return { error: String(e) }; }
         })();
-      `);
+      `, frame);
   }
 
-  private evalCode<T>(expr: string): Promise<T | HookCallError | null> {
+  private evalCode<T>(expr: string, frame = this.selectedFrame): Promise<T | HookCallError | null> {
     return new Promise(resolve => {
       if (!chrome?.devtools) {
         resolve(null);
@@ -1543,7 +1590,7 @@ export class SidebarDebugHost {
           return;
         }
         resolve(result ?? null);
-      });
+      }, frame);
     });
   }
 }

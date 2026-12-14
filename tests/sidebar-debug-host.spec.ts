@@ -2408,6 +2408,72 @@ describe('SidebarDebugHost', () => {
       delete chromeMock().devtools.inspectedWindow.onResourceAdded;
     });
 
+    describe('frame rows of the panel', () => {
+      const lastOptions = () => optionsOf(evalMock().mock.calls.at(-1));
+      const lastExpression = () => String(evalMock().mock.calls.at(-1)[0]);
+
+      it('reads a tree in the given frame whatever frame is selected', async () => {
+        await host.selectFrame(IFRAME, 'panel');
+        await host.getComponentTreeV2({ cached: false }, null);
+        expect(lastOptions()).toBeUndefined();
+        await host.selectFrame(null, 'panel');
+        await host.getComponentTreeV2({ cached: false }, CROSS);
+        expect(lastOptions()).toEqual({ frameURL: CROSS });
+        await host.getComponentTreeV2({ cached: false });
+        expect(lastOptions()).toBeUndefined();
+      });
+
+      it('highlights, clears and reveals a frame row in its frame by the raw id', async () => {
+        await host.highlight(`aui-3@${CROSS}`);
+        expect(lastOptions()).toEqual({ frameURL: CROSS });
+        expect(lastExpression()).toContain('{"componentId":"aui-3"}');
+        await host.highlight(null);
+        expect(lastOptions()).toEqual({ frameURL: CROSS });
+        await host.revealInElements(`aui-3@${CROSS}`);
+        expect(lastOptions()).toEqual({ frameURL: CROSS });
+        expect(lastExpression()).toContain('"aui-3"');
+        await host.highlight('aui-3');
+        expect(lastOptions()).toBeUndefined();
+        await host.selectFrame(IFRAME, 'panel');
+        await host.highlight('aui-3');
+        expect(lastOptions()).toEqual({ frameURL: IFRAME });
+        await host.highlight('aui-3@');
+        expect(lastOptions()).toBeUndefined();
+        expect(lastExpression()).toContain('{"componentId":"aui-3"}');
+      });
+
+      it('reads the frame owners in the top frame', async () => {
+        await host.selectFrame(IFRAME, 'panel');
+        frameEval((expression, frame) => (expression.includes('getFrameHosts') && frame === '' ? [{ src: CROSS, ownerId: 'aui-2' }] : null));
+        expect(await host.getFrameHosts()).toEqual([{ src: CROSS, ownerId: 'aui-2' }]);
+      });
+
+      it('tells the DevTools page every frame the panel reads, with the top frame', async () => {
+        await host.selectFrame(IFRAME, 'panel');
+        await host.readFrames([CROSS]);
+        expect(chromeMock().runtime.sendMessage.mock.calls.at(-1)[0]).toEqual({ type: 'au-devtools:frame', tabId: 42, frameURL: IFRAME, surface: 'panel', reads: [null, CROSS] });
+        await host.selectFrame(null, 'panel');
+        expect(chromeMock().runtime.sendMessage.mock.calls.at(-1)[0]).toEqual({ type: 'au-devtools:frame', tabId: 42, frameURL: null, surface: 'panel', reads: [null, CROSS] });
+      });
+
+      it('passes only tree changes of the other frames it reads, with their frame', async () => {
+        const events = [{ kind: 'tree-changed', seq: 1, t: 0, payload: { added: [], removed: [] } }, { kind: 'update-counts', seq: 2, t: 0, payload: { counts: { 'aui-1': 1 } } }];
+        consumer.onHookEvents = mock();
+        consumer.onFrameTreeChanged = mock();
+        host.attach(consumer);
+        await host.selectFrame(IFRAME, 'panel');
+        await host.readFrames([CROSS]);
+        const send = (sender: unknown) => ChromeTest.triggerRuntimeMessage({ type: 'au-devtools:events', batch: { source: 'aurelia-devtools-hook', v: 1, events, dropped: 0 } }, sender);
+        send({ tab: { id: 42 }, frameId: 4, url: `${CROSS}#/x` });
+        send({ tab: { id: 42 }, frameId: 0, url: TOP });
+        send({ tab: { id: 42 }, frameId: 5, url: 'http://localhost:4199/' });
+        expect(consumer.onHookEvents).not.toHaveBeenCalled();
+        expect(consumer.onFrameTreeChanged.mock.calls).toEqual([[CROSS], [null]]);
+        send({ tab: { id: 42 }, frameId: 3, url: IFRAME });
+        expect(consumer.onHookEvents).toHaveBeenCalledTimes(1);
+      });
+    });
+
     describe('hook batches from the selected frame', () => {
       const batch = { source: 'aurelia-devtools-hook', v: 1, events: [{ kind: 'tree-changed', seq: 1, t: 0, payload: { added: [], removed: [] } }], dropped: 0 };
       const send = (sender: unknown) => ChromeTest.triggerRuntimeMessage({ type: 'au-devtools:events', batch }, sender);
