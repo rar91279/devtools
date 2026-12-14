@@ -72,7 +72,7 @@ async function selectSubscriber(panel: Cdp, channel: string) {
   await panel.eval(`(${CHANNEL(channel)}.click(), true)`);
   await expect.poll(() => panel.eval<boolean>(`!!${FIRST_LISTENER}`)).toBe(true);
   await panel.eval(`(${FIRST_LISTENER}.click(), true)`);
-  await expect.poll(() => panel.eval<string>(`${OPEN_IN_SOURCES}?.getAttribute('aria-disabled')`)).toBe('false');
+  await expect.poll(() => panel.eval<boolean>(`!!${OPEN_IN_SOURCES} && ${OPEN_IN_SOURCES}.getAttribute('aria-disabled') !== 'true'`)).toBe(true);
 }
 
 test.describe('Source navigation on a host outside host_permissions', () => {

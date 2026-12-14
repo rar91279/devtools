@@ -29,7 +29,7 @@ async function selectFirstSubscriber(panel: Cdp, name: string): Promise<void> {
   await panel.eval(`(${ROW(name)}.click(), true)`);
   await expect.poll(() => panel.eval<boolean>(`!!${FIRST_LISTENER}`)).toBe(true);
   await panel.eval(`(${FIRST_LISTENER}.click(), true)`);
-  await expect.poll(() => panel.eval<string>(`${OPEN}?.getAttribute('aria-disabled')`)).toBe('false');
+  await expect.poll(() => panel.eval<boolean>(`!!${OPEN} && ${OPEN}.getAttribute('aria-disabled') !== 'true'`)).toBe(true);
 }
 
 const LIVE = `document.querySelector('.sr-only[role="status"]')?.textContent.trim()`;
@@ -63,6 +63,18 @@ test.describe('Messaging tab in real DevTools', () => {
     await expect.poll(() => devtools.eval<string>(SELECTED_PANEL)).toBe('sources');
     await expectAppSource(devtools, /about-page\.ts .*onCounterChanged/);
     devtools.close();
+    panel.close();
+  });
+
+  test('the subscriber actions are the Components inspector Sources and Editor buttons', async () => {
+    await openApp(context, '/about');
+    const panel = await openMessaging(port);
+    await selectFirstSubscriber(panel, 'counter:changed');
+    const look = `[...document.querySelectorAll('#panel-messaging .messaging-actions .open-actions button')].map((b) => [b.className, b.textContent.trim(), getComputedStyle(b).borderTopWidth, b.getAttribute('aria-label')])`;
+    expect(await panel.eval<string[][]>(look)).toEqual([
+      ['icon-btn nav-action nav-sources', 'Sources', '0px', expect.stringMatching(/^Open .+ in Sources$/)],
+      ['icon-btn nav-action nav-editor', 'Editor', '0px', expect.stringMatching(/^Open .+ in editor$/)],
+    ]);
     panel.close();
   });
 

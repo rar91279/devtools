@@ -133,7 +133,7 @@ async function openSubscriberInEditor(panel: Cdp, channel: string) {
   await panel.eval(`(${CHANNEL(channel)}.click(), true)`);
   await expect.poll(() => panel.eval<boolean>(`!!${FIRST_LISTENER}`)).toBe(true);
   await panel.eval(`(${FIRST_LISTENER}.click(), true)`);
-  await expect.poll(() => panel.eval<string>(`${MESSAGING_EDITOR}?.getAttribute('aria-disabled')`)).toBe('false');
+  await expect.poll(() => panel.eval<boolean>(`!!${MESSAGING_EDITOR} && ${MESSAGING_EDITOR}.getAttribute('aria-disabled') !== 'true'`)).toBe(true);
   await panel.eval(`(${MESSAGING_EDITOR}.click(), true)`);
 }
 

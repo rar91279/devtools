@@ -72,7 +72,7 @@ for (const fixture of FIXTURES) {
       const args = logs[0].args();
       expect(await args[args.length - 1].evaluate((value) => typeof value)).toBe('function');
 
-      await expect.poll(() => panel.eval<string>(`${ACTION('Alt+O')}?.getAttribute('aria-disabled')`)).toBe('false');
+      await expect.poll(() => panel.eval<boolean>(`!!${ACTION('Alt+O')} && ${ACTION('Alt+O')}.getAttribute('aria-disabled') !== 'true'`)).toBe(true);
       await panel.eval(`(${ACTION('Alt+O')}.click(), true)`);
       const devtools = await frontend(port);
       await expect.poll(() => devtools.eval<string>(SELECTED_PANEL)).toBe('sources');

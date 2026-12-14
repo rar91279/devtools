@@ -148,7 +148,7 @@ test.describe('Components inspector in real DevTools', () => {
     panel.close();
   });
 
-  test('the Elements pane on user-detail shows the AuditHooks.loading() row and the Open template entries', async () => {
+  test('the Elements pane on user-detail shows the AuditHooks.loading() row and Open template in editor', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4173/users/1');
     await expect(app.locator('p.user-detail')).toHaveText('User 1');
@@ -163,7 +163,8 @@ test.describe('Components inspector in real DevTools', () => {
 
     await sidebar.eval(`(document.querySelector(${js(`${SIDEBAR} button[aria-label="More actions"]`)}).click(), true)`);
     const items = `[...document.querySelectorAll(${js(`${SIDEBAR} [role="menuitem"]`)})].map((el) => el.textContent.trim())`;
-    await expect.poll(() => sidebar.eval<string[]>(items), { timeout: 10000 }).toEqual(expect.arrayContaining(['Open template in Sources', 'Open template in editor']));
+    await expect.poll(() => sidebar.eval<string[]>(items), { timeout: 10000 }).toEqual(expect.arrayContaining(['Open template in editor']));
+    expect(await sidebar.eval<string[]>(items)).not.toContain('Open template in Sources');
     sidebar.close();
     devtools.close();
   });

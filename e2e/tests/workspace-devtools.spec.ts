@@ -136,7 +136,7 @@ test.describe('Open in Sources prefers the original and the workspace file', () 
     await expect.poll(() => panel.eval<boolean>(`!!${listener}`)).toBe(true);
     await panel.eval(`(${listener}.click(), true)`);
     const open = `document.querySelector('#panel-messaging .messaging-actions button[aria-keyshortcuts="Alt+O"]')`;
-    await expect.poll(() => panel.eval<string>(`${open}?.getAttribute('aria-disabled')`)).toBe('false');
+    await expect.poll(() => panel.eval<boolean>(`!!${open} && ${open}.getAttribute('aria-disabled') !== 'true'`)).toBe(true);
     await panel.eval(`(${open}.click(), true)`);
     await sourcesShows(port, /^webpack:\/\/[^/]*\/src\/components\/message-log\.js /);
     panel.close();

@@ -651,7 +651,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
 
     await select('(root)');
     await expect.poll(() => panel.eval<string[]>(hookRows)).toEqual(['authorize AuthorizeStep (pipeline)']);
-    expect(await panel.eval<[string | null, string | null]>(`[${open}.getAttribute('aria-disabled'), ${open}.getAttribute('aria-label')]`)).toEqual(['false', 'Open app in Sources']);
+    expect(await panel.eval<[string | null, string | null]>(`[${open}.getAttribute('aria-disabled'), ${open}.getAttribute('aria-label')]`)).toEqual([null, 'Open app in Sources']);
 
     await select('reports');
     await expect.poll(() => visiblePanelText(panel, 'panel-router')).toContain('Hooks are shown while this route is active.');
