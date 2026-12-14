@@ -4,7 +4,7 @@ TDD: the failing test first in each group. Re-grep every line reference before e
 
 ## 1. Baseline
 
-- [ ] 1.1 (left for QA: needs the starting commit built, see design Results) On the starting commit: evals per tree read and tree read time on the v2 `index.html` (no iframe) and on `frames.html` (frame selected), Components tab mount time, `hook.js` bytes, recording cost idle (`HOOK_MEASURE=1`, 3 runs); numbers in `design.md`.
+- [x] 1.1 (round 43, see design Results) On the starting commit: evals per tree read and tree read time on the v2 `index.html` (no iframe) and on `frames.html` (frame selected), Components tab mount time, `hook.js` bytes, recording cost idle (`HOOK_MEASURE=1`, 3 runs); numbers in `design.md`.
 
 ## 2. Hook and debug host
 
@@ -34,7 +34,7 @@ TDD: the failing test first in each group. Re-grep every line reference before e
 
 ## 6. Close
 
-- [ ] 6.1 (left for QA, see design Results) Re-measure 1.1 on the last commit, interleaved with the starting build: no extra eval and no rise beyond noise on `index.html`; numbers in `design.md`.
+- [x] 6.1 (round 43, see design Results) Re-measure 1.1 on the last commit, interleaved with the starting build: no extra eval and no rise beyond noise on `index.html`; numbers in `design.md`.
 - [x] 6.2 Guide "Apps in iframes" (frame rows, lazy read, cap, "App in" label, limits: same-URL frames and `about:blank`/`srcdoc` frames are not listed), the Elements pane text and the Antora components and elements pages; docs screenshots that showed the Frame select; `docs/team/architecture.md` replaces R6-6 with this decision; at the archive, the `frame-selection` Purpose line no longer names the Frame select.
 - [x] 6.3 `openspec validate merged-frame-tree --strict`.
 - [x] 6.4 Senior Engineer code-quality review; fix should-fix findings.
