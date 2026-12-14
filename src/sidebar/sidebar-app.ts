@@ -7,6 +7,7 @@ export type { PickedElementInfo } from './devtools-shell';
 
 export class SidebarApp extends DevtoolsShell implements ICustomElementViewModel {
   panelFallback = false;
+  panelNote = '';
   pageHasIframes = false;
   readonly followSelectionFrame = true;
 
@@ -33,14 +34,21 @@ export class SidebarApp extends DevtoolsShell implements ICustomElementViewModel
 
   async openPanel(event?: Event): Promise<void> {
     event?.preventDefault();
-    const shown = await this.debugHost.openPanel(this.selectedElement?.instanceId);
+    const selected = this.selectedElement;
+    const shown = await this.debugHost.openPanel(selected?.instanceId);
     this.panelFallback = !shown;
+    this.panelNote = shown
+      ? ''
+      : selected
+        ? `Selected ${selected.name} in the Aurelia panel. Click the Aurelia tab at the top of DevTools to see it.`
+        : 'Click the Aurelia tab at the top of DevTools to open the Aurelia panel.';
     if (!shown) this.announcer.announce('Click the Aurelia tab at the top of DevTools to see the component');
   }
 
   readonly openFrames = async (): Promise<void> => {
     const shown = await this.debugHost.openPanel(undefined, undefined, 'frame');
     this.panelFallback = !shown;
+    this.panelNote = shown ? '' : 'Click the Aurelia tab at the top of DevTools to see the frames.';
     this.announcer.announce(shown ? 'Showing the frames in the Aurelia panel' : 'Click the Aurelia tab at the top of DevTools to see the frames');
   };
 

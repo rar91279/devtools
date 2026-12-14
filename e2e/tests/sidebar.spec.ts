@@ -593,6 +593,8 @@ test.describe('Sidebar quick inspector', () => {
 
     await page.getByRole('link', { name: 'Open in Aurelia panel' }).click();
     await expect(page.getByRole('link', { name: 'Switch to the Aurelia tab' })).toBeVisible();
+    await expect(page.locator('.open-panel-note')).toBeVisible();
+    await expect(page.locator('.open-panel-note')).toContainText('Click the Aurelia tab at the top of DevTools');
     await expect(page.locator('[role="status"]')).toHaveText('Click the Aurelia tab at the top of DevTools to see the component');
 
     await page.close();

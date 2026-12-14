@@ -309,11 +309,18 @@ p {
   bottom: 0;
   z-index: 5;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  height: 26px;
+  min-height: 26px;
   padding: 0 var(--space-3);
   background: var(--bg-toolbar);
   border-top: 1px solid var(--divider);
+}
+
+.open-panel-note {
+  flex-basis: 100%;
+  margin: 0 0 var(--space-2);
+  color: var(--text-muted);
 }
 
 .open-panel-link {
