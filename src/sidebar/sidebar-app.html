@@ -39,12 +39,12 @@
 
     <div if.bind="showNotFollowing" class="not-following">
       <span class="not-following-text">Not following the Elements selection.</span>
-      <button type="button" class="text-btn" click.trigger="followAgain()">Follow again</button>
+      <button type="button" class="text-btn" data-icon="select" click.trigger="followAgain()">Follow again</button>
     </div>
 
     <div if.bind="isElementPickerActive" class="picker-strip" role="status">
       <span class="picker-hint">Click a component on the page. Esc to cancel.</span>
-      <button type="button" class="text-btn" click.trigger="cancelPicker()">Cancel</button>
+      <button type="button" class="text-btn" data-icon="close" click.trigger="cancelPicker()">Cancel</button>
     </div>
     <div if.bind="pickerError" class="notice notice-error" role="alert">
       <p class="notice-title">${pickerError}</p>

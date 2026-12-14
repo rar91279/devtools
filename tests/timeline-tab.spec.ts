@@ -152,12 +152,14 @@ describe('timeline-tab controls', () => {
 
   it('Record sends the full config, presses the toggle, sets the tab dot and announces', async () => {
     const { appHost, host, shell, announcer, tearDown } = await render();
+    expect(recordBtn(appHost).getAttribute('data-icon')).toBe('record');
     recordBtn(appHost).click();
     await settle();
     expect(host.configureTimeline).toHaveBeenLastCalledWith({ recording: true, layers: ALL, bufferSize: 500 });
     expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('true');
     expect(recordBtn(appHost).getAttribute('aria-label')).toBe('Stop recording');
     expect(recordBtn(appHost).textContent!.trim()).toBe('Stop');
+    expect(recordBtn(appHost).getAttribute('data-icon')).toBe('stop');
     expect(shell.setRecording).toHaveBeenLastCalledWith('timeline', true);
     expect(announcer.message).toBe('Recording started');
     expect(appHost.textContent).toContain('Recording. Interact with the page.');

@@ -11,9 +11,9 @@
         <span if.bind="hasRead" class="wf-key"><span class="wf-swatch wf-swatch-read" aria-hidden="true"></span>Reading the body</span>
       </div>
       <div class="wf-zoom" role="group" aria-label="Zoom">
-        <button type="button" class="text-btn" title="Zoom in (+, or ${wheelKey}+wheel)" aria-keyshortcuts="+" disabled.bind="zoom >= 64" click.trigger="zoomIn()">Zoom in</button>
-        <button type="button" class="text-btn" title="Zoom out (-, or ${wheelKey}+wheel)" aria-keyshortcuts="-" disabled.bind="zoom <= 1" click.trigger="zoomOut()">Zoom out</button>
-        <button type="button" class="text-btn" title="Show the whole activity (0)" aria-keyshortcuts="0" disabled.bind="zoom <= 1" click.trigger="fit()">Fit</button>
+        <button type="button" class="text-btn" data-icon="zoom-in" title="Zoom in (+, or ${wheelKey}+wheel)" aria-keyshortcuts="+" disabled.bind="zoom >= 64" click.trigger="zoomIn()">Zoom in</button>
+        <button type="button" class="text-btn" data-icon="zoom-out" title="Zoom out (-, or ${wheelKey}+wheel)" aria-keyshortcuts="-" disabled.bind="zoom <= 1" click.trigger="zoomOut()">Zoom out</button>
+        <button type="button" class="text-btn" data-icon="fit" title="Show the whole activity (0)" aria-keyshortcuts="0" disabled.bind="zoom <= 1" click.trigger="fit()">Fit</button>
       </div>
     </div>
     <div class="wf-scroll" ref="scroller" keydown.trigger="onKey($event)">
@@ -38,7 +38,7 @@
             <span class="wf-track"><span class="wf-bar" css="left: ${item.left}; width: ${item.width}"><span class="wf-own" css="width: ${item.ownShare}"></span><span if.bind="item.span.waiting" class="wf-wait" css="width: ${item.waitShare}"></span><span if.bind="item.span.request.read" class="wf-read" title="Reading the body" css="width: ${item.readShare}"></span></span></span>
           </div>
         </div>
-        <button if.bind="moreCount > 0" type="button" class="text-btn wf-more" click.trigger="showMore()">Show ${moreCount} more</button>
+        <button if.bind="moreCount > 0" type="button" class="text-btn wf-more" data-icon="list" click.trigger="showMore()">Show ${moreCount} more</button>
       </div>
     </div>
   </div>

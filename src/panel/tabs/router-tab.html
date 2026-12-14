@@ -31,12 +31,14 @@
                keydown.trigger="onNavigateKeydown($event)">
         <button type="button"
                 class="text-btn navigate-go"
+                data-icon="go-to"
                 disabled.bind="goDisabled"
                 title.bind="goTitle"
                 aria-busy="${loadPending}"
                 click.trigger="go()">Go</button>
         <button type="button"
                 class="text-btn navigate-test"
+                data-icon="check"
                 aria-label="Check which route matches without navigating"
                 aria-keyshortcuts="Shift+Enter"
                 disabled.bind="goDisabled"
@@ -52,11 +54,11 @@
             <button if.bind="historyShown"
                     type="button"
                     class="text-btn"
+                    data-icon="clear"
                     aria-label="Clear history"
                     title="Clear the navigation history"
                     disabled.bind="!canClearHistory"
                     click.trigger="clearHistory()">
-              <span class="clear-icon" aria-hidden="true">⊘</span>
               <span class="btn-text">Clear</span>
             </button>
             <span class="toolbar-spacer"></span>
@@ -74,11 +76,9 @@
                    keydown.trigger="onSearchKeydown($event)">
             <template if.bind="filter">
               <span id="route-search-count" class="tree-count" title.bind="searchCountTitle"><span>${searchCountMain}</span><span class="count-rest">${searchCountRest}</span></span>
-              <button type="button" class="icon-btn" aria-label="Previous match" title="Previous match (Shift+Enter)" aria-disabled.bind="stepDisabled" click.trigger="step(-1)">
-                <span aria-hidden="true">↑</span>
+              <button type="button" class="icon-btn" data-icon="up" aria-label="Previous match" title="Previous match (Shift+Enter)" aria-disabled.bind="stepDisabled" click.trigger="step(-1)">
               </button>
-              <button type="button" class="icon-btn" aria-label="Next match" title="Next match (Enter)" aria-disabled.bind="stepDisabled" click.trigger="step(1)">
-                <span aria-hidden="true">↓</span>
+              <button type="button" class="icon-btn" data-icon="down" aria-label="Next match" title="Next match (Enter)" aria-disabled.bind="stepDisabled" click.trigger="step(1)">
               </button>
             </template>
           </div>
@@ -86,7 +86,7 @@
             <state-notice if.bind="error" state="error" message.bind="error" retry-label="routes" retry.bind="() => refresh()"></state-notice>
             <div if.bind="noMatches" class="empty">
               ${noMatchText}
-              <button type="button" class="text-btn" click.trigger="clearSearch()">Clear search</button>
+              <button type="button" class="text-btn" data-icon="clear-filter" click.trigger="clearSearch()">Clear search</button>
             </div>
             <tree-view component.ref="treeView" nodes.bind="items" selected-id.bind="selectedId" filter.bind="filter" label="Routes" busy.bind="busy" on-select.bind="onSelect" on-open.bind="onOpen"></tree-view>
           </div>
@@ -115,18 +115,19 @@
           <div class="pane-toolbar toolbar-wrap router-detail-toolbar">
             <span class="router-path">${selectedLabel}</span>
             <span if.bind="isStale" class="router-stale-note">Route is no longer active</span>
-            <button if.bind="isStale" type="button" class="text-btn" click.trigger="selectCurrentRoute()">Select current route</button>
+            <button if.bind="isStale" type="button" class="text-btn" data-icon="select" click.trigger="selectCurrentRoute()">Select current route</button>
             <button if.bind="selected"
                     type="button"
                     class="text-btn select-in-components"
+                    data-icon="select"
                     aria-label="Select in Components"
                     aria-disabled="${selectDisabled}"
                     aria-keyshortcuts="Alt+C"
                     title.bind="selectInComponentsTitle"
                     click.trigger="selectInComponents()">
-              <span class="select-icon" aria-hidden="true">⌖</span><span class="btn-text">Select in Components</span>
+              <span class="btn-text">Select in Components</span>
             </button>
-            <button if.bind="selected" type="button" class="text-btn use-in-navigate" title="Put this route's path into Navigate to path (Alt+Enter or double-click on a route)" click.trigger="prefill()">Use in Navigate</button>
+            <button if.bind="selected" type="button" class="text-btn use-in-navigate" data-icon="go-to" title="Put this route's path into Navigate to path (Alt+Enter or double-click on a route)" click.trigger="prefill()">Use in Navigate</button>
             <span if.bind="selected" class="open-actions">
               <nav-action kind="sources" subject.bind="sourceName" tip.bind="openSourceTitle" shortcut="Alt+O" disabled.bind="openSourceDisabled" action.bind="() => openSource()"></nav-action>
               <nav-action kind="editor" subject.bind="sourceName" tip.bind="openEditorTitle" disabled.bind="openEditorDisabled" action.bind="() => openInEditor()"></nav-action>

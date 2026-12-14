@@ -102,20 +102,6 @@ router-tab {
 
 .navigate-go {
   flex: 0 0 auto;
-  color: var(--on-accent);
-  background: var(--accent);
-  border-color: var(--accent);
-}
-
-.text-btn.navigate-go:hover:not(:disabled) {
-  background: var(--accent);
-  opacity: 0.9;
-}
-
-.navigate-go:disabled {
-  color: var(--text-muted);
-  background: var(--bg);
-  border-color: var(--divider);
 }
 
 .navigate-result {

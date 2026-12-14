@@ -4,24 +4,25 @@
       <template if.bind="!fileOnly">
         <button type="button"
                 class="text-btn record-btn ${recording ? 'recording' : ''}"
+                data-icon.bind="recording ? 'stop' : 'record'"
                 aria-pressed="${recording}"
                 aria-keyshortcuts="Control+E"
                 title.bind="recordTitle"
                 click.trigger="toggleRecording()">
-          <span class="${recording ? 'recording-dot' : 'record-ring'}" aria-hidden="true"></span>
           <span class="btn-text">${recording ? 'Stop' : 'Record'}</span>
         </button>
         <button type="button"
                 class="text-btn"
+                data-icon="reload"
                 aria-label="Reload and profile"
                 title="Reload the page and record from the start"
                 click.trigger="reloadAndProfile()">
-          <span class="reload-icon" aria-hidden="true">↻</span>
           <span class="btn-text">Reload and profile</span>
         </button>
       </template>
       <button type="button"
               class="text-btn"
+              data-icon="import"
               title="Load a profile saved with Save"
               disabled.bind="recording"
               click.trigger="openLoad()">
@@ -30,6 +31,7 @@
       <button if.bind="hasResults"
               type="button"
               class="text-btn"
+              data-icon="compare"
               title="Compare this profile with a saved one"
               disabled.bind="recording"
               click.trigger="openCompare()">
@@ -38,25 +40,26 @@
       <button if.bind="hasResults && !fileOnly"
               type="button"
               class="text-btn"
+              data-icon="export"
               title="Save this profile as a JSON file. It contains this page's component names and request URLs."
               click.trigger="save()">
         <span class="btn-text">Save</span>
       </button>
-      <button if.bind="fileOnly" type="button" class="text-btn" title="Close the profile and go back" click.trigger="closeProfile()">
+      <button if.bind="fileOnly" type="button" class="text-btn" data-icon="close" title="Close the profile and go back" click.trigger="closeProfile()">
         <span class="btn-text">Close profile</span>
       </button>
       <button else
               type="button"
               class="text-btn"
+              data-icon="clear"
               title="Clear the profile (Ctrl+L)"
               disabled.bind="!canClear"
               click.trigger="clear()">
-        <span class="clear-icon" aria-hidden="true">⊘</span>
         <span class="btn-text">Clear</span>
       </button>
       <span if.bind="hasResults && !comparison" class="profiler-views" role="group" aria-label="View">
-        <button type="button" class="text-btn" aria-pressed="${view === 'waterfall'}" click.trigger="setView('waterfall')">Waterfall</button>
-        <button type="button" class="text-btn" aria-pressed="${view === 'ranked'}" click.trigger="setView('ranked')">Ranked</button>
+        <button type="button" class="text-btn" data-icon="waterfall" aria-pressed="${view === 'waterfall'}" click.trigger="setView('waterfall')">Waterfall</button>
+        <button type="button" class="text-btn" data-icon="ranked" aria-pressed="${view === 'ranked'}" click.trigger="setView('ranked')">Ranked</button>
       </span>
       <span class="profiler-live" role="status">${liveText}</span>
     </div>
@@ -68,15 +71,15 @@
     </div>
     <div if.bind="error" class="notice notice-error" role="alert">
       <p class="notice-title">${error}</p>
-      <p><button type="button" class="text-btn" click.trigger="retry()">Retry</button></p>
+      <p><button type="button" class="text-btn" data-icon="refresh" click.trigger="retry()">Retry</button></p>
     </div>
     <div if.bind="loaded" class="profiler-loaded">
       <span role="status">${loaded.line}</span>
-      <button if.bind="!fileOnly" type="button" class="text-btn" click.trigger="closeLoaded()">Close</button>
+      <button if.bind="!fileOnly" type="button" class="text-btn" data-icon="close" click.trigger="closeLoaded()">Close</button>
     </div>
     <div if.bind="comparison && hasResults" class="profiler-loaded profiler-comparing">
       <span role="status">${comparison.line}</span>
-      <button type="button" class="text-btn" click.trigger="closeComparison()">Close comparison</button>
+      <button type="button" class="text-btn" data-icon="close" click.trigger="closeComparison()">Close comparison</button>
     </div>
     <p if.bind="emptyText" class="empty profiler-empty">${emptyText}</p>
     <p if.bind="truncatedText" class="empty small profiler-truncated">${truncatedText}</p>
@@ -219,13 +222,14 @@
                 <button if.bind="detail.componentId"
                         type="button"
                         class="text-btn"
+                        data-icon="select"
                         aria-disabled="${liveDisabled}"
                         title.bind="showInComponentsTitle"
                         click.trigger="showInComponents()">Select in Components</button>
-                <button if.bind="detail.instancesOf" type="button" class="text-btn" title="List each instance of ${detail.instancesOf}" click.trigger="showInstances()">Show instances</button>
-                <button if.bind="canShowActivity" type="button" class="text-btn" title="Select the activity this interaction started" click.trigger="showActivity()">Show activity</button>
-                <button if.bind="timelineTarget" type="button" class="text-btn" aria-label="Show ${timelineTarget.name} in Timeline" aria-disabled="${!!loaded}" title.bind="showInTimelineTitle" click.trigger="showInTimeline()">Show in Timeline</button>
-                <button if.bind="detail.url" type="button" class="text-btn" click.trigger="copyUrl()">Copy URL</button>
+                <button if.bind="detail.instancesOf" type="button" class="text-btn" data-icon="list" title="List each instance of ${detail.instancesOf}" click.trigger="showInstances()">Show instances</button>
+                <button if.bind="canShowActivity" type="button" class="text-btn" data-icon="go-to" title="Select the activity this interaction started" click.trigger="showActivity()">Show activity</button>
+                <button if.bind="timelineTarget" type="button" class="text-btn" data-icon="go-to" aria-label="Show ${timelineTarget.name} in Timeline" aria-disabled="${!!loaded}" title.bind="showInTimelineTitle" click.trigger="showInTimeline()">Show in Timeline</button>
+                <button if.bind="detail.url" type="button" class="text-btn" data-icon="copy" click.trigger="copyUrl()">Copy URL</button>
                 <span if.bind="canOpenScript" class="open-actions">
                   <nav-action kind="sources" subject.bind="detail.script.name" tip.bind="scriptTitle" disabled.bind="!!loaded" action.bind="() => openScript()"></nav-action>
                 </span>

@@ -5,31 +5,31 @@
         <div class="pane-toolbar toolbar-wrap timeline-toolbar">
           <button type="button"
                   class="text-btn record-btn ${recording ? 'recording' : ''}"
+                  data-icon.bind="recording ? 'stop' : 'record'"
                   aria-pressed="${recording}"
                   aria-label="${recordLabel}"
                   aria-keyshortcuts="Control+E"
                   title="${recordLabel} (Ctrl+E)"
                   click.trigger="toggleRecording()">
-            <span class="${recording ? 'recording-dot' : 'record-ring'}" aria-hidden="true"></span>
             <span class="btn-text">${recording ? 'Stop' : 'Record'}</span>
           </button>
           <button type="button"
                   class="text-btn"
+                  data-icon="reload"
                   aria-label="Reload and record"
                   aria-keyshortcuts="Control+Shift+E"
                   title="Reload the page and record from the start (Ctrl+Shift+E)"
                   click.trigger="reloadAndRecord()">
-            <span class="reload-icon" aria-hidden="true">↻</span>
             <span class="btn-text">Reload and record</span>
           </button>
           <button type="button"
                   class="text-btn"
+                  data-icon="clear"
                   aria-label="Clear timeline"
                   aria-keyshortcuts="Control+L"
                   title.bind="clearTitle"
                   disabled.bind="!canClear"
                   click.trigger="clear()">
-            <span class="clear-icon" aria-hidden="true">⊘</span>
             <span class="btn-text">Clear</span>
           </button>
           <span class="filter-field timeline-filter">
@@ -55,7 +55,7 @@
         <div if.bind="loading" class="timeline-progress" aria-hidden="true"></div>
         <div if.bind="error" class="notice notice-error" role="alert">
           <p class="notice-title">${error}</p>
-          <p><button type="button" class="text-btn" click.trigger="retry()">Retry</button></p>
+          <p><button type="button" class="text-btn" data-icon="refresh" click.trigger="retry()">Retry</button></p>
         </div>
         <div class="timeline-list ${loading ? 'loading' : ''}" ref="list" scroll.trigger="onListScroll()">
           <div ref="header" class="timeline-header" aria-hidden="true">
@@ -65,7 +65,7 @@
             <span class="timeline-component">Component</span>
           </div>
           <div if.bind="newCount" class="timeline-new-bar">
-            <button type="button" class="text-btn timeline-new" aria-label.bind="newLabel" click.trigger="jumpToNewest()">${newText}</button>
+            <button type="button" class="text-btn timeline-new" data-icon="newest" aria-label.bind="newLabel" click.trigger="jumpToNewest()">${newText}</button>
           </div>
           <div role="listbox" aria-label="Timeline events" class="timeline-rows" virtual.class="virtual" tabindex.attr="listTabIndex" focus.trigger="onListFocus($event)">
             <div if.bind="virtual" class="timeline-spacer" role="none" aria-hidden="true" style="height: ${totalHeight}px"></div>
@@ -92,16 +92,16 @@
           </div>
           <div if.bind="dropped" class="empty small timeline-dropped">
             ${droppedText}
-            <button type="button" class="text-btn" click.trigger="openBufferSettings()">Change limit</button>
+            <button type="button" class="text-btn" data-icon="limit" click.trigger="openBufferSettings()">Change limit</button>
           </div>
           <div if.bind="emptyText" class="empty">${emptyText}</div>
           <div if.bind="allLayersOff" class="empty small">
             All layers are off.
-            <button type="button" class="text-btn" click.trigger="showAllLayers()">Show all</button>
+            <button type="button" class="text-btn" data-icon="list" click.trigger="showAllLayers()">Show all</button>
           </div>
           <div if.bind="noMatches" class="empty small">
             ${noMatchText}
-            <button type="button" class="text-btn" click.trigger="clearFilter()">Clear filter</button>
+            <button type="button" class="text-btn" data-icon="clear-filter" click.trigger="clearFilter()">Clear filter</button>
           </div>
         </div>
       </div>
@@ -117,9 +117,9 @@
             <div if.bind="expanded.event" class="section-body">
               <property-list properties.bind="eventProperties" owner.bind="null" editable.bind="false" copyable.bind="true"></property-list>
               <p if.bind="hasDetailLinks" class="timeline-error-links">
-                <button if.bind="isBusRow" type="button" class="text-btn timeline-show-listeners" aria-label="Show subscribers of ${busChannel} in Messaging" click.trigger="showListeners()">Show subscribers</button>
-                <button if.bind="navigationTarget" type="button" class="text-btn" title="Show this navigation in the Router tab" click.trigger="showInRouter()">Show in Router</button>
-                <button if.bind="profilerTitle" type="button" class="text-btn" aria-label="Show ${profilerTitle} in Profiler" title="Show this moment in the Profiler" click.trigger="showInProfiler()">Show in Profiler</button>
+                <button if.bind="isBusRow" type="button" class="text-btn timeline-show-listeners" data-icon="go-to" aria-label="Show subscribers of ${busChannel} in Messaging" click.trigger="showListeners()">Show subscribers</button>
+                <button if.bind="navigationTarget" type="button" class="text-btn" data-icon="go-to" title="Show this navigation in the Router tab" click.trigger="showInRouter()">Show in Router</button>
+                <button if.bind="profilerTitle" type="button" class="text-btn" data-icon="go-to" aria-label="Show ${profilerTitle} in Profiler" title="Show this moment in the Profiler" click.trigger="showInProfiler()">Show in Profiler</button>
                 <span if.bind="hasOpenActions" class="open-actions">
                   <nav-action if.bind="targetName" kind="elements" subject.bind="targetName" action.bind="() => revealTarget()"></nav-action>
                   <nav-action if.bind="site" kind="sources" subject.bind="siteName" action.bind="() => openSite()"></nav-action>

@@ -10,16 +10,18 @@
           <div class="pane-toolbar toolbar-wrap messaging-toolbar messaging-log-toolbar">
             <button type="button"
                     class="text-btn"
+                    data-icon.bind="paused ? 'resume' : 'pause'"
                     aria-pressed="${paused}"
                     title.bind="pauseTitle"
                     click.trigger="togglePause()">${pauseText}</button>
             <button type="button"
                     class="text-btn"
+                    data-icon="clear"
                     aria-label="Clear the message log"
                     aria-keyshortcuts="Control+L"
                     title="Clear the message log (Ctrl+L)"
                     disabled.bind="noMessages"
-                    click.trigger="clearMessages()"><span class="clear-icon" aria-hidden="true">⊘</span> <span class="btn-text">Clear</span></button>
+                    click.trigger="clearMessages()"><span class="btn-text">Clear</span></button>
             <span class="filter-field messaging-filter">
               <input type="search"
                      class="search-input filter-input"
@@ -99,7 +101,7 @@
             <state-notice if.bind="showFirstError" state="error" message.bind="snapshotError" retry-label="channels and signals" retry.bind="() => refresh()"></state-notice>
             <div if.bind="noMatches" class="empty">
               ${noMatchText}
-              <button type="button" class="text-btn" click.trigger="clearFilter()">Clear filter</button>
+              <button type="button" class="text-btn" data-icon="clear-filter" click.trigger="clearFilter()">Clear filter</button>
             </div>
             <tree-view component.ref="treeView"
                        nodes.bind="treeItems"
@@ -126,11 +128,13 @@
             <div class="messaging-actions messaging-message-actions" role="toolbar" aria-label="Message actions">
               <button type="button"
                       class="text-btn"
+                      data-icon="console"
                       aria-keyshortcuts="Alt+L"
                       title="Log the payload to the console (Alt+L)"
                       click.trigger="logPayload()">Log payload</button>
               <button type="button"
                       class="text-btn"
+                      data-icon="copy"
                       title="Copy the payload as JSON"
                       click.trigger="copyPayload()">Copy JSON</button>
             </div>
@@ -142,7 +146,7 @@
               <stack-trace if.bind="messageOrigin.stack" stack.bind="messageOrigin.stack" open.bind="(site) => openSite(site)" open-in-editor.bind="(site) => openSiteInEditor(site)"></stack-trace>
               <p else class="empty small origin-note">
                 ${messageOrigin.note}
-                <button if.bind="messageOrigin.offerRecord" type="button" class="text-btn" title="Record where actions and messages come from. Makes dispatch and publish slightly slower." click.trigger="recordOrigins()">Record origins</button>
+                <button if.bind="messageOrigin.offerRecord" type="button" class="text-btn" data-icon="record" title="Record where actions and messages come from. Makes dispatch and publish slightly slower." click.trigger="recordOrigins()">Record origins</button>
               </p>
             </section>
             <h3 class="messaging-section-title">Received by</h3>
@@ -171,6 +175,7 @@
                 <button if.bind="isSignal"
                         type="button"
                         class="text-btn"
+                        data-icon="select"
                         aria-label.bind="selectLabel"
                         aria-keyshortcuts="Alt+C"
                         aria-disabled="${!canSelectComponent}"
@@ -178,6 +183,7 @@
                         click.trigger="selectOwner()">Select in Components</button>
                 <button type="button"
                         class="text-btn"
+                        data-icon="console"
                         aria-label.bind="logLabel"
                         aria-keyshortcuts="Alt+L"
                         aria-disabled="${!canLog}"
@@ -186,12 +192,14 @@
                 <button if.bind="isSignal"
                         type="button"
                         class="text-btn messaging-dispatch"
+                        data-icon="run"
                         aria-label.bind="dispatchLabel"
                         title="Dispatch this signal in the page"
                         click.trigger="dispatch()">Dispatch</button>
                 <button if.bind="canPublish"
                         type="button"
                         class="text-btn"
+                        data-icon="run"
                         aria-label.bind="publishLabel"
                         aria-expanded="${publishOpen}"
                         title="Publish a message with a JSON payload on this channel"
@@ -222,8 +230,8 @@
                 <p if.bind="publishError" id="messaging-publish-error" class="messaging-publish-error" role="alert">${publishError}</p>
                 <p if.bind="publishFramework" class="empty small messaging-publish-note">This channel belongs to Aurelia. Publishing can change app state.</p>
                 <div class="messaging-publish-actions">
-                  <button type="button" class="text-btn messaging-publish-send" title="Publish (Ctrl+Enter)" click.trigger="publish()">Publish</button>
-                  <button type="button" class="text-btn" click.trigger="closePublish()">Cancel</button>
+                  <button type="button" class="text-btn messaging-publish-send" data-icon="run" title="Publish (Ctrl+Enter)" click.trigger="publish()">Publish</button>
+                  <button type="button" class="text-btn" data-icon="close" click.trigger="closePublish()">Cancel</button>
                 </div>
               </div>
               <state-notice if.bind="listenerError" state="error" message.bind="listenerError" retry-label="subscribers" retry.bind="() => loadListeners()"></state-notice>

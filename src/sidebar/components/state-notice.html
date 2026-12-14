@@ -6,18 +6,18 @@
     <template if.bind="checks.length">
       <ul class="notice-checks">
         <li repeat.for="check of checks">
-          <template if.bind="openFrames && check === iframeCheck">App in an iframe? <button type="button" class="text-btn" click.trigger="onOpenFrames()">Show the frames in the Aurelia panel</button></template>
+          <template if.bind="openFrames && check === iframeCheck">App in an iframe? <button type="button" class="text-btn" data-icon="go-to" click.trigger="onOpenFrames()">Show the frames in the Aurelia panel</button></template>
           <template else>${check}</template>
         </li>
       </ul>
       <p><a href.bind="troubleshootingUrl" target="_blank" rel="noopener noreferrer">Troubleshooting</a></p>
     </template>
-    <p if.bind="canReload"><button type="button" class="text-btn" click.trigger="onReload()">Reload page</button></p>
+    <p if.bind="canReload"><button type="button" class="text-btn" data-icon="reload" click.trigger="onReload()">Reload page</button></p>
     <template if.bind="canOpenProfile">
-      <p><button type="button" class="text-btn notice-open-profile" title="Open a profile saved with the Profiler's Save" click.trigger="chooseProfile()">Open a saved profile</button></p>
+      <p><button type="button" class="text-btn notice-open-profile" data-icon="import" title="Open a profile saved with the Profiler's Save" click.trigger="chooseProfile()">Open a saved profile</button></p>
       <input type="file" accept="application/json,.json" hidden ref="profileInput" change.trigger="onProfileChosen($event)">
       <p if.bind="profileError" class="notice-profile-error" role="alert">${profileError}</p>
     </template>
-    <p if.bind="canRetry"><button type="button" class="text-btn" aria-label="Retry ${retryLabel}" click.trigger="onRetry()">Retry</button></p>
+    <p if.bind="canRetry"><button type="button" class="text-btn" data-icon="refresh" aria-label="Retry ${retryLabel}" click.trigger="onRetry()">Retry</button></p>
   </div>
 </template>

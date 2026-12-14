@@ -1,20 +1,19 @@
 <template>
   <div class="memory-tab">
     <div class="pane-toolbar toolbar-wrap memory-toolbar">
-      <button type="button" class="text-btn" disabled.bind="taking || leakOpen" click.trigger="takeSnapshot()">Take snapshot</button>
-      <button if.bind="canCollectGarbage" type="button" class="text-btn" title.bind="gcTitle" click.trigger="collectGarbage()">Collect garbage</button>
-      <button type="button" class="text-btn" aria-label="Clear snapshots" title="Clear snapshots" disabled.bind="!snapshots.length || taking || leakOpen" click.trigger="clear()">
-        <span class="clear-icon" aria-hidden="true">⊘</span>
+      <button type="button" class="text-btn" data-icon="snapshot" disabled.bind="taking || leakOpen" click.trigger="takeSnapshot()">Take snapshot</button>
+      <button if.bind="canCollectGarbage" type="button" class="text-btn" data-icon="gc" title.bind="gcTitle" click.trigger="collectGarbage()">Collect garbage</button>
+      <button type="button" class="text-btn" data-icon="clear" aria-label="Clear snapshots" title="Clear snapshots" disabled.bind="!snapshots.length || taking || leakOpen" click.trigger="clear()">
         <span class="btn-text">Clear</span>
       </button>
-      <button type="button" class="text-btn memory-leak-btn" disabled.bind="leakOpen" click.trigger="openLeakCheck()">Check for leaks</button>
+      <button type="button" class="text-btn memory-leak-btn" data-icon="leak" disabled.bind="leakOpen" click.trigger="openLeakCheck()">Check for leaks</button>
     </div>
 
     <leak-check if.bind="leakOpen" can-collect-garbage.bind="canCollectGarbage" close.trigger="closeLeakCheck()"></leak-check>
     <template else>
       <div if.bind="error" class="notice notice-error" role="alert">
         <p class="notice-title">${error}</p>
-        <p><button type="button" class="text-btn" click.trigger="takeSnapshot()">Retry</button></p>
+        <p><button type="button" class="text-btn" data-icon="refresh" click.trigger="takeSnapshot()">Retry</button></p>
       </div>
       <p if.bind="showEmpty" class="empty memory-empty">${emptyText}</p>
 

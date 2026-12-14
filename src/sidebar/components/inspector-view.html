@@ -64,6 +64,7 @@
       <template if.bind="pendingActivation.waitingFor">
         Waiting for <button type="button"
                             class="text-btn"
+                            data-icon="select"
                             aria-label="Select ${pendingActivation.waitingFor.name} in Components"
                             title="Select ${pendingActivation.waitingFor.name} in Components"
                             click.trigger="selectWaitingFor()">${pendingActivation.waitingFor.name}</button>.
@@ -79,11 +80,13 @@
         <button repeat.for="choice of forceChoices"
                 type="button"
                 class="text-btn force-choice"
+                data-icon="branch"
                 aria-pressed="${choice.pressed}"
                 click.trigger="forceBranch(choice.index)">${choice.label}</button>
       </template>
       <button type="button"
               class="text-btn force-restore"
+              data-icon="undo"
               title="Put the branch back to what the app's binding gives now"
               disabled.bind="!isForced"
               click.trigger="restoreBranch()">Restore</button>
@@ -92,10 +95,10 @@
     <div if.bind="navError" class="notice notice-error" role="alert">
       <p class="notice-title">${navError} <a href.bind="troubleshootingUrl" target="_blank" rel="noopener noreferrer">Why?</a></p>
       <ul if.bind="navChoices.length" class="nav-choices">
-        <li repeat.for="choice of shownNavChoices"><button type="button" class="text-btn" aria-label="Open ${choice.path} in editor" click.trigger="openChoice(choice)">${choice.path}</button></li>
+        <li repeat.for="choice of shownNavChoices"><button type="button" class="text-btn" data-icon="editor" aria-label="Open ${choice.path} in editor" click.trigger="openChoice(choice)">${choice.path}</button></li>
       </ul>
       <p if.bind="moreNavChoices">${moreNavChoices}</p>
-      <p if.bind="navGone"><button type="button" class="text-btn" click.trigger="selectGoneParent()">Select parent</button></p>
+      <p if.bind="navGone"><button type="button" class="text-btn" data-icon="select" click.trigger="selectGoneParent()">Select parent</button></p>
     </div>
     <div if.bind="isLoading" class="loading-bar" aria-hidden="true"></div>
 
@@ -113,7 +116,7 @@
     </div>
     <div if.bind="filtered.none" class="empty small no-property-match">
       No properties match "${filtered.query}".
-      <button type="button" class="text-btn" click.trigger="clearFilter()">Clear filter</button>
+      <button type="button" class="text-btn" data-icon="clear-filter" click.trigger="clearFilter()">Clear filter</button>
     </div>
 
     <div class="sections ${filtered.query ? 'filtering' : ''}" console-detached.trigger="onConsoleDetached()">
@@ -130,7 +133,7 @@
             <nav-action if.bind="item.siteName" kind="sources" subject.bind="item.siteName" action.bind="() => openErrorSite(item.entry)"></nav-action>
             <nav-action if.bind="item.siteName" kind="editor" subject.bind="item.siteName" tip.bind="errorEditorTitle" action.bind="() => openErrorSiteInEditor(item.entry)"></nav-action>
           </div>
-          <button type="button" class="text-btn" aria-label="Clear errors" title="Clear the errors of this component" click.trigger="clearErrors()">Clear errors</button>
+          <button type="button" class="text-btn" data-icon="clear" aria-label="Clear errors" title="Clear the errors of this component" click.trigger="clearErrors()">Clear errors</button>
         </div>
       </section>
 
@@ -193,7 +196,7 @@
         <div if.bind="expandedSections.route" class="section-body route">
           <div class="route-path">
             <span>${routeInfo.currentRoute}</span>
-            <button if.bind="canShowInRouter" type="button" class="text-btn route-show" aria-label="Show ${routeInfo.currentRoute} in Router" click.trigger="showRouteInRouter()">Show in Router</button>
+            <button if.bind="canShowInRouter" type="button" class="text-btn route-show" data-icon="go-to" aria-label="Show ${routeInfo.currentRoute} in Router" click.trigger="showRouteInRouter()">Show in Router</button>
           </div>
           <div if.bind="routeInfo.params.length" class="route-params">
             <span repeat.for="param of routeInfo.params" class="route-param">
@@ -226,7 +229,7 @@
           <span class="section-title">Updates</span>
         </button>
         <div if.bind="expandedSections.updates" class="section-body recent-updates">
-          <p if.bind="!updateHighlight" class="empty small">Track updates is off. <button type="button" class="text-btn" aria-label="Turn on Track updates" click.trigger="turnOnUpdates()">Turn on</button></p>
+          <p if.bind="!updateHighlight" class="empty small">Track updates is off. <button type="button" class="text-btn" data-icon="power" aria-label="Turn on Track updates" click.trigger="turnOnUpdates()">Turn on</button></p>
           <template else>
             <p if.bind="!recentUpdates.length" class="empty small">No updates yet. They appear here when a binding of this component writes to the page.</p>
             <ol else class="recent-update-list" role="list">
@@ -635,14 +638,14 @@
                    spellcheck="false"
                    value.bind="expressionInput"
                    keydown.trigger="onExpressionKeydown($event)">
-            <button type="button" class="run-btn" disabled.bind="!canEvaluate" click.trigger="evaluateExpression()">Run</button>
+            <button type="button" class="text-btn run-btn" data-icon="run" disabled.bind="!canEvaluate" click.trigger="evaluateExpression()">Run</button>
           </div>
           <div if.bind="expressionError" class="expression-error" role="alert">${expressionError}</div>
           <div if.bind="expressionResult" class="expression-result">
             <span class="result-type">${expressionResultType}</span>
             <pre class="result-value">${expressionResult}</pre>
           </div>
-          <button if.bind="expressionResult" type="button" class="text-btn log-expression-btn" aria-label="Log the result of the expression to the Console" click.trigger="logExpression()">Log to console</button>
+          <button if.bind="expressionResult" type="button" class="text-btn log-expression-btn" data-icon="console" aria-label="Log the result of the expression to the Console" click.trigger="logExpression()">Log to console</button>
           <div if.bind="expressionHistory.length" class="expression-history">
             <button repeat.for="expr of expressionHistory"
                     type="button"

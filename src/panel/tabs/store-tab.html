@@ -19,6 +19,7 @@
           </label>
           <button type="button"
                   class="text-btn"
+                  data-icon="run"
                   aria-label="Dispatch an action"
                   aria-expanded="${dispatchOpen}"
                   aria-controls="store-dispatch"
@@ -26,17 +27,18 @@
                   click.trigger="openDispatch()">Dispatch…</button>
           <button type="button"
                   class="text-btn store-pause"
+                  data-icon.bind="paused ? 'resume' : 'pause'"
                   aria-pressed="${paused}"
                   title.bind="pauseTitle"
                   click.trigger="togglePause()">${pauseText}</button>
           <button type="button"
                   class="text-btn"
+                  data-icon="clear"
                   aria-label="Clear action log"
                   aria-keyshortcuts="Control+L"
                   title="Clear action log (Ctrl+L)"
                   disabled.bind="noActions"
                   click.trigger="clear()">
-            <span class="clear-icon" aria-hidden="true">⊘</span>
             <span class="btn-text">Clear</span>
           </button>
           <label class="toolbar-check" title="Keep the log when the page reloads or navigates. The kept rows are lost when DevTools closes.">
@@ -81,14 +83,14 @@
                     keydown.trigger="onDispatchKeydown($event)"></textarea>
           <p if.bind="dispatchError" id="store-dispatch-error" class="messaging-publish-error" role="alert">${dispatchError}</p>
           <div class="messaging-publish-actions">
-            <button type="button" class="text-btn messaging-publish-send" title="Dispatch (Ctrl+Enter)" click.trigger="dispatch()">Dispatch</button>
-            <button type="button" class="text-btn" click.trigger="closeDispatch()">Cancel</button>
+            <button type="button" class="text-btn messaging-publish-send" data-icon="run" title="Dispatch (Ctrl+Enter)" click.trigger="dispatch()">Dispatch</button>
+            <button type="button" class="text-btn" data-icon="close" click.trigger="closeDispatch()">Cancel</button>
           </div>
         </div>
         <state-notice if.bind="error" state="error" message.bind="error" retry-label="the store" retry.bind="() => refresh()"></state-notice>
         <p if.bind="needsReload" class="empty small">
           The extension was not active when this page loaded, so new actions are not shown and time travel is off.
-          <button type="button" class="text-btn" click.trigger="reloadPage()">Reload page</button>
+          <button type="button" class="text-btn" data-icon="reload" click.trigger="reloadPage()">Reload page</button>
         </p>
         <p if.bind="showTimeTravelNote" class="empty small">Time travel is off: this store does not keep past states.</p>
         <div class="store-log"
@@ -134,17 +136,20 @@
           <span class="store-spacer"></span>
           <button type="button"
                   class="text-btn"
+                  data-icon="export"
                   disabled.bind="exportDisabled"
                   title="Download the shown state as JSON"
                   click.trigger="exportState()">Export</button>
           <button if.bind="showCopyAsTest"
                   type="button"
                   class="text-btn store-copy-test"
+                  data-icon="copy"
                   disabled.bind="copyAsTestDisabled"
                   title.bind="copyAsTestTitle"
                   click.trigger="copyAsTest()">Copy as test</button>
           <button type="button"
                   class="text-btn"
+                  data-icon="import"
                   disabled.bind="importDisabled"
                   aria-expanded="${importOpen}"
                   aria-controls="store-import"
@@ -153,12 +158,14 @@
           <button if.bind="showTimelineButton"
                   type="button"
                   class="text-btn"
+                  data-icon="go-to"
                   aria-label.bind="showTimelineLabel"
                   title="Show the Timeline at the moment of this action"
                   click.trigger="showInTimeline()">Show in Timeline</button>
           <button if.bind="showJump"
                   type="button"
                   class="text-btn store-jump"
+                  data-icon="go-to"
                   disabled.bind="jumpDisabled"
                   title.bind="jumpTitle"
                   click.trigger="jump()">Jump to state</button>
@@ -177,14 +184,14 @@
                     keydown.trigger="onImportKeydown($event)"></textarea>
           <p if.bind="importError" id="store-import-error" class="messaging-publish-error" role="alert">${importError}</p>
           <div class="messaging-publish-actions">
-            <button type="button" class="text-btn messaging-publish-send" title="Apply (Ctrl+Enter)" click.trigger="applyImport()">Apply</button>
-            <button type="button" class="text-btn" click.trigger="closeImport()">Cancel</button>
+            <button type="button" class="text-btn messaging-publish-send" data-icon="run" title="Apply (Ctrl+Enter)" click.trigger="applyImport()">Apply</button>
+            <button type="button" class="text-btn" data-icon="close" click.trigger="closeImport()">Cancel</button>
           </div>
         </div>
         <div if.bind="commandError" class="notice notice-error" role="alert">
           <p class="notice-title">${commandError}</p>
           <p>${commandDetail}</p>
-          <p><button type="button" class="text-btn" click.trigger="retryCommand()">Retry</button></p>
+          <p><button type="button" class="text-btn" data-icon="refresh" click.trigger="retryCommand()">Retry</button></p>
         </div>
         <section if.bind="showChanges" class="section" role="region" aria-label="Changes">
           <button type="button" class="section-header" aria-expanded="${changesOpen}" click.trigger="toggleChanges()">
@@ -235,7 +242,7 @@
             <stack-trace if.bind="origin.stack" stack.bind="origin.stack" open.bind="(site) => openSite(site)" open-in-editor.bind="(site) => openSiteInEditor(site)"></stack-trace>
             <p else class="empty small origin-note">
               ${origin.note}
-              <button if.bind="origin.offerRecord" type="button" class="text-btn" title="Record where actions and messages come from. Makes dispatch and publish slightly slower." click.trigger="recordOrigins()">Record origins</button>
+              <button if.bind="origin.offerRecord" type="button" class="text-btn" data-icon="record" title="Record where actions and messages come from. Makes dispatch and publish slightly slower." click.trigger="recordOrigins()">Record origins</button>
             </p>
           </div>
         </section>

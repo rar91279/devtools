@@ -98,7 +98,7 @@
   </div>
   <div if.bind="row.property.watchError" class="property-error" role="alert">
     ${row.property.watchError}
-    <button type="button" class="text-btn" click.trigger="retryWatch(row.property)">Retry</button>
+    <button type="button" class="text-btn" data-icon="refresh" click.trigger="retryWatch(row.property)">Retry</button>
   </div>
   </template>
 </div>

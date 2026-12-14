@@ -2,7 +2,7 @@
   <section id="settings-page" class="settings-page" role="region" aria-labelledby.bind="headingId" keydown.trigger="onKeydown($event)">
     <template if.bind="showShortcuts">
       <div class="settings-top">
-        <button type="button" class="text-btn settings-back" aria-label.bind="shortcutsBackLabel" click.trigger="back()">Back</button>
+        <button type="button" class="text-btn settings-back" data-icon="back" aria-label.bind="shortcutsBackLabel" click.trigger="back()">Back</button>
         <h2 id="shortcuts-heading" tabindex="-1">Keyboard shortcuts</h2>
       </div>
       <div class="settings-shortcuts">
@@ -17,7 +17,7 @@
     </template>
     <template else>
     <div class="settings-top">
-      <button type="button" class="text-btn settings-back" aria-label.bind="backLabel" click.trigger="back()">Back</button>
+      <button type="button" class="text-btn settings-back" data-icon="back" aria-label.bind="backLabel" click.trigger="back()">Back</button>
       <h2 id="settings-heading" tabindex="-1">Settings</h2>
     </div>
     <div class="settings-groups">
@@ -42,7 +42,7 @@
         <p id="update-highlight-help" class="setting-hint">${updateHighlightHelp}</p>
         <div if.bind="updateHighlightError" class="setting-hint notice-error" role="alert">
           ${updateHighlightError}
-          <button type="button" class="text-btn" click.trigger="retryUpdateHighlight()">Retry</button>
+          <button type="button" class="text-btn" data-icon="refresh" click.trigger="retryUpdateHighlight()">Retry</button>
         </div>
         <label class="setting">
           <input type="checkbox"
@@ -111,7 +111,7 @@
         </label>
         <p if.bind="detectedRootHint" id.bind="rootHintId" class="setting-hint">
           ${detectedRootHint}
-          <button type="button" class="text-btn" click.trigger="useDetectedRoot()">Use this folder</button>
+          <button type="button" class="text-btn" data-icon="folder" click.trigger="useDetectedRoot()">Use this folder</button>
         </p>
         <p if.bind="detectedRoot" class="setting-hint">${workspaceHint}</p>
         <label class="setting setting-field">
@@ -128,7 +128,7 @@
               <option repeat.for="option of ideOptions" value.bind="option.value" selected.attr="option.selected">${option.label}</option>
             </select>
           </label>
-          <button type="button" class="text-btn" title.bind="searchAgainTitle" click.trigger="searchIdes()">Search again</button>
+          <button type="button" class="text-btn" data-icon="refresh" title.bind="searchAgainTitle" click.trigger="searchIdes()">Search again</button>
         </div>
         <label if.bind="isCustomEditor" class="setting setting-field">
           URL template
@@ -138,7 +138,7 @@
       </fieldset>
     </div>
     <p class="settings-shortcuts-link">
-      <button type="button" id="settings-shortcuts-link" class="text-btn" aria-keyshortcuts="?" click.trigger="openShortcuts()">Keyboard shortcuts</button>
+      <button type="button" id="settings-shortcuts-link" class="text-btn" data-icon="keyboard" aria-keyshortcuts="?" click.trigger="openShortcuts()">Keyboard shortcuts</button>
     </p>
     <p class="settings-about">
       <span>${extensionLabel}</span>

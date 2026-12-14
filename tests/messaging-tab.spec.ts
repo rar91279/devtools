@@ -157,7 +157,8 @@ describe('MessagingTab rendered: tree and states', () => {
     expect(controlNames(root, '#panel-subscribers > .pane-toolbar')).toEqual([
       'Filter channels and signals', 'Use regular expression', "Include Aurelia's own messages", 'Refresh channels and signals',
     ]);
-    expect(root.querySelector('button[aria-label="Clear the message log"] .btn-text')!.textContent).toBe('Clear');
+    const clear = root.querySelector('button[aria-label="Clear the message log"]')!;
+    expect([clear.textContent!.trim(), clear.className, clear.getAttribute('data-icon')]).toEqual(['Clear', 'text-btn', 'clear']);
     expect([...root.querySelectorAll('.filter-regex')].map((b) => b.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['.* Regex', '.* Regex']);
     expect([...root.querySelectorAll('button[aria-label="Refresh channels and signals"]')].map((b) => b.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['Refresh']);
     await stop(true);

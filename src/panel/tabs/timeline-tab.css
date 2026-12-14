@@ -29,16 +29,12 @@ timeline-tab {
   min-width: 0;
 }
 
-.record-btn,
-.timeline-toolbar .text-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
 .text-btn.recording {
   color: var(--danger);
-  border-color: currentColor;
+}
+
+.text-btn.recording::before {
+  animation: blink 1.2s ease-in-out infinite;
 }
 
 .recording-dot {
@@ -48,14 +44,6 @@ timeline-tab {
   border-radius: 50%;
   background: var(--danger);
   animation: blink 1.2s ease-in-out infinite;
-}
-
-.record-ring {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  border: 1px solid currentColor;
 }
 
 .tab-dot {
@@ -68,7 +56,8 @@ timeline-tab {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .recording-dot { animation: none; }
+  .recording-dot,
+  .text-btn.recording::before { animation: none; }
 }
 
 .timeline-layers {
