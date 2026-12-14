@@ -266,6 +266,23 @@ describe('message log', () => {
     expect((log.get() as MessageLogSnapshot).entries).toEqual([]);
   });
 
+  it('caps publish stats at 1000 names, least recently published first, and clears them', () => {
+    const { ea, log } = setup();
+    log.configure({ recording: true });
+    for (let i = 0; i <= 1000; i++) ea.publish(`n${i}`, i);
+    let keys = [...log.statsFor(0).keys()];
+    expect(keys).toHaveLength(1000);
+    expect(keys.includes('channel:n0')).toBe(false);
+    ea.publish('n1', 1);
+    ea.publish('fresh', 1);
+    keys = [...log.statsFor(0).keys()];
+    expect(keys.includes('channel:n1')).toBe(true);
+    expect(keys.includes('channel:n2')).toBe(false);
+    expect(log.statsFor(0).get('channel:n1')?.published).toBe(2);
+    log.clear();
+    expect(log.statsFor(0).size).toBe(0);
+  });
+
   it('keeps the raw payload for the console and as JSON', () => {
     const { ea, log } = setup();
     log.configure({ recording: true });

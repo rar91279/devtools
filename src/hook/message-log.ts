@@ -60,6 +60,8 @@ function isOnceWrapper(fn: Function): boolean {
   }
 }
 
+const STATS_CAP = 1000;
+
 export function createMessageLog(deps: MessageLogDeps) {
   const capacity = deps.capacity ?? 500;
   const stack = deps.stack ?? (() => new Error().stack);
@@ -156,7 +158,10 @@ export function createMessageLog(deps: MessageLogDeps) {
     const group = isString ? 'channel' : 'type';
     const key = `${appIndex}:${place ? place.containerId ?? '' : '?'}:${group}:${name}`;
     const stat = stats.get(key) ?? { published: 0, lastT: 0 };
+    // Re-inserted, so the map's order is publish recency and the first key is the least recent
+    stats.delete(key);
     stats.set(key, { published: stat.published + 1, lastT: t });
+    if (stats.size > STATS_CAP) stats.delete(stats.keys().next().value!);
     const entry: MessageLogEntry = {
       seq: ++seq,
       t,
@@ -226,6 +231,7 @@ export function createMessageLog(deps: MessageLogDeps) {
     clear(): true {
       entries = [];
       payloads.clear();
+      stats.clear();
       dropped = 0;
       return true;
     },
