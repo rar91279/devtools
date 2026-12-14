@@ -45,4 +45,9 @@ Each open asks `/api/file` again (the user may install the plugin while DevTools
 
 ## Results
 
-(Filled by the developer: the line base and tool host from 1.1 with the class and instruction read, the unit and e2e results.)
+- 1.1 line base, read with `javap -c -p` (Zulu 17) on `lib/intellij.platform.lang.impl.jar` of WebStorm 263.7307.348, offline: `NavigatorWithinProject` parses the path groups with `Integer.parseInt` (0 when missing) into `LocationInFile(II)`; `MonolithProtocolNavigationProcessorKt.locationToOffset` does `new LogicalPosition(getLine(), getColumn())` and `Editor.logicalPositionToOffset`, so line and column are 0-based. The link uses `line - 1` and `column - 1` (never below 0). Also seen: `OSAgnosticPathUtil.expandUserHome` on the path, so `~/…` would work, but drive letters never do.
+- 1.1 tool host: `com/intellij/ide/actions/CopyTBXReferenceAction` (same jar) builds `jetbrains://<tag>/navigate/reference` with `IDE_TAGS` keyed by platform prefix: idea/Idea `idea`, AppCode `appcode`, CLion `clion`, Python/PyCharmCore/PyCharmEdu `pycharm`, PhpStorm `php-storm`, Ruby `rubymine`, WebStorm `web-storm`, Rider `rd`, GoLand `goland`, DataGrip `dbe`. `jetbrainsNavigateUrl` maps the `/api/about` product name's first word to that tag; others (IntelliJ IDEA, RustRover, no name) use `idea`. The native daemon (`jetbrainsd`) routing was not read; Toolbox links use these tags.
+- D2 change: a file outside the project root never reaches `openEditorUrl` (`openEditorAt` answers "The file … is outside the project folder …" first), so the outside-root text was dropped and the delta scenario now names the existing message.
+- `ok` is true when the link was handed over (the message is announced, no "Could not open" prefix), false when `openExternal` failed.
+- Unit: `tests/editor-link.spec.ts`, `tests/editor-open.spec.ts`, `tests/editor-open-located.spec.ts`, `tests/settings-page.spec.ts`, `tests/editor-opener.spec.ts`: 139 pass.
+- E2E: `open-in-editor-devtools.spec.ts -g JetBrains --repeat-each=3` (Aurelia 1 `counter`, Aurelia 2 `user-card`, refusal, IDE list): 12/12. Settings screenshots regenerated (hint text).
