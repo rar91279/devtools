@@ -2262,7 +2262,15 @@ event detail. Set it up once in the **Editor** group of the settings:
   message names the IDE: "Opened src/components/user-card.ts:12 in WebStorm".
   If the IDE refuses the request, open its Settings, search for "Allow
   unsigned requests" and turn it on (the page has moved between IDE
-  versions). Keep the project open in the IDE. Each running JetBrains IDE
+  versions). Keep the project open in the IDE. IDEs from 2026 (WebStorm
+  2026.3 and later) open files from the browser only with the "IDE Remote
+  Control" plugin (Settings > Plugins). Without it the IDE answers but has no
+  open-file service, so the extension hands the IDE its own
+  `jetbrains://<ide>/navigate/reference?project=<folder>&path=<file>:<line>:<column>`
+  link through the inspected tab instead: Chrome asks once whether to open
+  JetBrains, and the IDE that has the project open shows the file. The link
+  names the project by the project root's folder name, so a project you
+  renamed in the IDE is not found that way; install the plugin then. Each running JetBrains IDE
   uses its own port, from 63342 up to 63352. When you switch **Open with**
   to JetBrains IDEs, the settings look for running IDEs on these ports once
   ("Searching for JetBrains IDEs…") and list them under **IDE**; pick the
@@ -2306,7 +2314,8 @@ event detail. Set it up once in the **Editor** group of the settings:
 - Files outside the project root are never opened ("The file <path> is
   outside the project folder <root>. Check the project root in Settings.").
 - When the file does not open, the path is copied and the message says why:
-  - "WebStorm could not find C:/dev/app/src/user-card.ts. Check that the project root in Settings is the folder WebStorm has open. The path is copied." (the IDE answers but has no such file, usually a wrong project root)
+  - "WebStorm has no open-file service for the browser, so the file went to WebStorm through a jetbrains:// link. If it does not open, install the "IDE Remote Control" plugin in WebStorm (Settings > Plugins) and try again. The path is copied." (the IDE answers but has no open-file service; the file went through the jetbrains:// link)
+  - "WebStorm has no open-file service for the browser and the jetbrains:// link could not be opened. Install the "IDE Remote Control" plugin in WebStorm (Settings > Plugins) and try again. The path is copied." (Chrome could not hand over the link)
   - "Your JetBrains IDE did not open the file. In the IDE open Settings, search for "Allow unsigned requests", turn it on and try again. The path is copied." (the IDE refused the request)
   - "No JetBrains IDE answers on port 63342. Start the IDE, or choose another IDE in Settings. The path is copied." When another JetBrains IDE answers on a port from 63342 to
     63352, the message adds, for example, "RustRover answers on port 63343."
@@ -2625,8 +2634,9 @@ builds without maps cannot be traced back to the original class.
 **Open in editor says "Opened" but the editor shows nothing.** Open the
 project in the editor. For JetBrains IDEs, "did not open the file" means the
 IDE refused the request: search its Settings for "Allow unsigned requests"
-and turn it on. "could not find" means the IDE answered but has no such
-file: check that the project root is the folder the IDE has open. With
+and turn it on. "has no open-file service" means the IDE answered but serves
+no files to the browser: install the "IDE Remote Control" plugin, or allow
+Chrome to open the jetbrains:// link. With
 several JetBrains IDEs running, pick the right one under **IDE** in the
 settings. Check that the project
 root in the settings is the folder your source paths start from (the one with
