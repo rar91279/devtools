@@ -60,6 +60,14 @@ export interface ProjectFile {
 const DRIVE = /^[A-Za-z]:\//;
 const slashes = (path: string) => path.replace(/\\/g, '/');
 
+const safeDecode = (text: string) => {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+};
+
 function fromFsPath(path: string): SourcePath {
   return { absolute: DRIVE.test(path.slice(1)) ? path.slice(1) : path };
 }
@@ -71,7 +79,7 @@ export function sourcePath(source: string, sourceRoot: string, mapUrl: string): 
   if (DRIVE.test(clean)) return { absolute: clean };
   const joined = sourceRoot ? `${sourceRoot.replace(/\/?$/, '/')}${clean}` : clean;
   const url = new URL(joined, mapUrl);
-  const path = decodeURIComponent(url.pathname);
+  const path = safeDecode(url.pathname);
   if (url.protocol === 'file:') return fromFsPath(path);
   if (path.startsWith('/@fs/')) return fromFsPath(path.slice(4));
   return { relative: path.replace(/^\/+/, '') };

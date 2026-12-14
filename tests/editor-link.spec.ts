@@ -10,6 +10,10 @@ describe('sourcePath', () => {
     expect(sourcePath('../src/my%20file.ts', '', MAP)).toEqual({ relative: 'src/my file.ts' });
   });
 
+  it('keeps a path with a raw percent sign as it is', () => {
+    expect(sourcePath('../src/50%.ts', '', MAP)).toEqual({ relative: 'src/50%.ts' });
+  });
+
   it('strips webpack prefixes and module queries', () => {
     expect(sourcePath('webpack://app/./src/pages/report-page.js?1aa1', '', MAP)).toEqual({ relative: 'src/pages/report-page.js' });
     expect(sourcePath('webpack:///./src/main.js', '', MAP)).toEqual({ relative: 'src/main.js' });

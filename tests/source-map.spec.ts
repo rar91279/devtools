@@ -30,6 +30,12 @@ describe('SourceMap.originalPositionFor', () => {
     expect(sample.originalPositionFor(2, 2)).toEqual({ source: 'b.ts', line: 2, column: 1 });
   });
 
+  it('Short segment: a 2- or 3-field segment maps no line and leaves later lines intact', () => {
+    expect(map('AA;AACA').originalPositionFor(1, 0)).toEqual({ source: 'a.ts', line: 2, column: 1 });
+    expect(map('AAA;AACA').originalPositionFor(1, 0)).toEqual({ source: 'a.ts', line: 2, column: 1 });
+    expect(map('AA').originalPositionFor(0, 0)).toBeNull();
+  });
+
   it('gives null for a line without mappings and for unmapped segments', () => {
     expect(sample.originalPositionFor(1, 0)).toBeNull();
     expect(sample.originalPositionFor(2, 9)).toBeNull();

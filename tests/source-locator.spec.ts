@@ -150,6 +150,12 @@ describe('SourceLocator', () => {
     expect(await l.byName('user-card')).toEqual([{ relative: 'src/components/user-card.ts' }, { relative: 'src/pages/user-card.ts' }]);
     expect(await l.byName('nothing')).toEqual([]);
   });
+
+  it('Null and percent sources: skips sources that are not strings and keeps paths that do not decode', async () => {
+    const l = locator({ [`${B}.map`]: JSON.stringify({ version: 3, sources: [null, '../src/50%.ts', '../src/user-card.ts', '../src/user-card.html'], mappings: 'AAAA' }) }).locator;
+    expect(await l.byName('user-card')).toEqual([{ relative: 'src/user-card.ts' }]);
+    expect((await l.templateFor(null, 'user-card'))?.file).toEqual({ relative: 'src/user-card.html' });
+  });
   describe('templateFor', () => {
     const withSources = (sources: string[]) => locator({ [`${B}.map`]: JSON.stringify({ version: 3, sources, mappings: 'AAAA' }) }).locator;
 

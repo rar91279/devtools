@@ -129,7 +129,7 @@ export class SourceLocator {
   async byName(name: string): Promise<SourcePath[]> {
     const found = new Map<string, SourcePath>();
     for (const loaded of await this.allMaps()) {
-      for (const source of loaded.map.sources.filter((entry) => nameMatches(entry, name))) {
+      for (const source of loaded.map.sources.filter((entry): entry is string => typeof entry === 'string' && nameMatches(entry, name))) {
         const path = sourcePath(source, loaded.map.sourceRoot, loaded.base);
         found.set(JSON.stringify(path), path);
       }
@@ -143,7 +143,7 @@ export class SourceLocator {
     const named = new Map<string, LocatedFile>();
     for (const loaded of await this.allMaps()) {
       for (const source of loaded.map.sources) {
-        if (!TEMPLATE_SOURCE.test(source.replace(/[?#].*$/, ''))) continue;
+        if (typeof source !== 'string' || !TEMPLATE_SOURCE.test(source.replace(/[?#].*$/, ''))) continue;
         const file = sourcePath(source, loaded.map.sourceRoot, loaded.base);
         const stem = pathKey(file).replace(TEMPLATE_SOURCE, '');
         const url = originalUrl(source, loaded.map.sourceRoot, loaded.base);

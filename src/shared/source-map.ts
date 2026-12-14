@@ -2,7 +2,7 @@ export const INDEX_MAP_ERROR = 'Unsupported source map (index map)';
 
 export interface RawSourceMap {
   version?: number;
-  sources?: string[];
+  sources?: (string | null)[];
   sourceRoot?: string;
   mappings?: string;
   sections?: IndexSection[];
@@ -16,7 +16,7 @@ export interface IndexSection {
 }
 
 export interface OriginalPosition {
-  source: string;
+  source: string | null;
   /** 1-based */
   line: number;
   /** 1-based */
@@ -48,7 +48,7 @@ export function decodeVlq(segment: string): number[] {
 type Segment = number[];
 
 export class SourceMap {
-  readonly sources: string[];
+  readonly sources: (string | null)[];
   readonly sourceRoot: string;
   private lines: Segment[][] | null = null;
 
@@ -60,7 +60,7 @@ export class SourceMap {
       this.sections = [...raw.sections]
         .sort((a, b) => a.offset.line - b.offset.line || a.offset.column - b.offset.column)
         .map(({ offset, map }) => ({ ...offset, map: new SourceMap(map!) }));
-      this.sources = this.sections.flatMap(({ map }) => map.sources.map((source) => (map.sourceRoot ? `${map.sourceRoot.replace(/\/?$/, '/')}${source}` : source)));
+      this.sources = this.sections.flatMap(({ map }) => map.sources.map((source) => (source !== null && map.sourceRoot ? `${map.sourceRoot.replace(/\/?$/, '/')}${source}` : source)));
       this.sourceRoot = '';
       return;
     }
@@ -93,7 +93,7 @@ export class SourceMap {
       return line.split(',').filter(Boolean).map((text) => {
         const [dc, ds, dl, doc] = decodeVlq(text);
         column += dc;
-        if (ds === undefined) return [column];
+        if (doc === undefined) return [column];
         source += ds;
         originalLine += dl;
         originalColumn += doc;
