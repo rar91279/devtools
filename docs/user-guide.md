@@ -2358,6 +2358,10 @@ do not show it.
   another extension also registers for all links.
 - VS Code and Zed links are handed to the inspected tab, so Chrome may ask
   there whether to open the editor; the page stays where it is.
+- A JetBrains IDE without an open-file service for the browser (WebStorm
+  2026.3 without the "IDE Remote Control" plugin) gets the link through its
+  own jetbrains:// link on the inspected tab, as Open in editor does; when
+  Chrome cannot hand that over, the link is revealed in Sources.
 - Limits: DevTools hands no `file:` locations, `debugger://` scripts, scripts
   named with `//# sourceURL` or other extensions' files to any extension, so
   such a click does nothing. A link to a file in a connected Sources >

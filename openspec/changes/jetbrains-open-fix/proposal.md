@@ -27,10 +27,11 @@ None.
 
 ### Modified Capabilities
 - `component-source-navigation`: the JetBrains answers and messages, the `jetbrains://` fallback, the Settings hint.
+- `devtools-link-handling`: Console and other DevTools links take the same `jetbrains://` fallback, else Sources.
 
 ## Impact
 
-- `src/shared/editor-link.ts` (`openEditorUrl` outcome for "IDE answers, no file service"; a pure `jetbrainsNavigateUrl(product, projectName, relative, line, column)`), `src/shared/types.ts` (`EditorOpenOutcome` kind renamed from `missing` to `no-file-service`), `src/sidebar/editor-open.ts` (`openEditorAt` fallback and the texts), `src/sidebar/components/settings-page.html|ts` (hint).
+- `src/shared/editor-link.ts` (`openEditorUrl` outcome for "IDE answers, no file service"; a pure `jetbrainsNavigateUrl(product, projectName, relative, line, column)`), `src/shared/types.ts` (`EditorOpenOutcome` kind renamed from `missing` to `no-file-service`), `src/sidebar/editor-open.ts` (`openEditorAt` fallback and the texts), `src/sidebar/components/settings-page.html|ts` (hint), `src/devtools/link-handler.ts` (the same fallback for DevTools links).
 - Tests: `tests/editor-link.spec.ts`, `tests/editor-open*.spec.ts`, the e2e `open-in-editor-devtools` stub IDE (`/api/about` 200, `/api/file` 404, recording tab opener).
 - Docs: guide "Open in editor", Antora page for the editor, `docs/team/architecture.md` (the fallback, no new permission), the backlog rows #101 and Waiting 1.
 - No change to `manifest.json`, `package.json`, the hook or the pre-hook.

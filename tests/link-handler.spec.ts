@@ -136,9 +136,18 @@ describe('DevTools link handler', () => {
     expect(deps.openResource).toHaveBeenCalledTimes(1);
   });
 
-  it('opens Sources when the JetBrains IDE answers but cannot find the file', async () => {
+  it('hands the file to the JetBrains IDE through its jetbrains:// link when it has no file service', async () => {
     fetchSpy.mockImplementation(async (url: string) => (String(url).endsWith('/api/about') ? new Response('{"productName":"WebStorm"}') : new Response('', { status: 404 })));
     const { deps, handle } = setup();
+    const link = 'jetbrains://web-storm/navigate/reference?project=app&path=src/main.ts:4:1';
+    expect(await handle({ url: 'http://localhost:4173/src/main.ts' }, 5, 2)).toEqual({ opened: 'editor', url: link });
+    expect(deps.openExternal).toHaveBeenCalledWith(link);
+    expect(deps.openResource).not.toHaveBeenCalled();
+  });
+
+  it('opens Sources when the jetbrains:// link cannot be handed over', async () => {
+    fetchSpy.mockImplementation(async (url: string) => (String(url).endsWith('/api/about') ? new Response('{"productName":"WebStorm"}') : new Response('', { status: 404 })));
+    const { deps, handle } = setup({ openExternal: mock(async () => { throw new Error('no tab'); }) });
     expect(await handle({ url: 'http://localhost:4173/src/main.ts' }, 5)).toEqual({ opened: 'sources', reason: 'not-found' });
     expect(deps.openResource).toHaveBeenCalledTimes(1);
   });

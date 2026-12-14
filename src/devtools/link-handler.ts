@@ -1,4 +1,4 @@
-import { editorTemplate, editorUrl, isValidTemplate, openEditorUrl, projectFile, sourcePath, type EditorPrefs, type SourcePath } from '../shared/editor-link';
+import { editorTemplate, editorUrl, isValidTemplate, jetbrainsNavigateUrl, openEditorUrl, projectFile, sourcePath, type EditorPrefs, type SourcePath } from '../shared/editor-link';
 import type { Located } from '../sidebar/source-locator';
 
 export type LinkOutcome =
@@ -60,6 +60,10 @@ export function createLinkHandler(deps: LinkHandlerDeps) {
     const file = projectFile(root, path);
     if (!file) return sources('outside-root');
     const link = editorUrl(template, file, at.line, at.column);
-    return (await openEditorUrl(link, deps.openExternal)).kind === 'opened' ? { opened: 'editor', url: link } : sources('not-found');
+    const outcome = await openEditorUrl(link, deps.openExternal);
+    if (outcome.kind === 'opened') return { opened: 'editor', url: link };
+    if (outcome.kind !== 'no-file-service') return sources('not-found');
+    const navigate = jetbrainsNavigateUrl(outcome.product, root, file.relative, at.line, at.column);
+    return (await deps.openExternal(navigate).catch(() => false)) ? { opened: 'editor', url: navigate } : sources('not-found');
   };
 }
