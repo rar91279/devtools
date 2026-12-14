@@ -24,9 +24,9 @@ TDD: the failing test first in each group. Re-grep every line reference before e
 
 For each change: tick any open review or build task with a note from the round 39 reviews and `git log`; confirm every delta requirement is in its main spec (all 23 were checked present on 2026-12-14 at `81318ef9`); `openspec archive <id> --yes --skip-specs`; one commit per change. `round-39-leftovers` itself is archived in round 41 after its QA.
 
-- [ ] 4.1 `audit2-hook-inspect` (audit 4, 5, 11, 16, 17; `8df32736` to `32d5db02`; review: approve, 4 findings, none actionable).
-- [ ] 4.2 `audit2-hook-values` (audit 2, 3, 8, 15; `c5954a90` to `9055c117`; review: approve, 3 findings, none actionable; defect 2 fixed in group 1 of this change).
-- [ ] 4.3 `audit2-editing` (audit 1, 10, 19, 20; `34a85206` to `78891f08`; review: approve, 2 findings, none actionable).
-- [ ] 4.4 `audit2-panel` (audit 6, 9, 12, 18; `9c20d3b7` to `988fb700`; review: approve, 2 findings, none actionable; defect 1 fixed in group 2 of this change).
-- [ ] 4.5 `audit2-source-maps` (audit 7, 13, 14; `978d6682` to `09993c53`; review: changes, 1 should-fix finding (jspm_packages frames) fixed in `b9fa69c9`).
-- [ ] 4.6 `openspec validate --all --strict` after the archives.
+- [x] 4.1 `audit2-hook-inspect` (audit 4, 5, 11, 16, 17; `8df32736` to `32d5db02`; review: approve, 4 findings, none actionable). Archived in `782a9c21`.
+- [x] 4.2 `audit2-hook-values` (audit 2, 3, 8, 15; `c5954a90` to `9055c117`; review: approve, 3 findings, none actionable; defect 2 fixed in group 1 of this change). Archived in `ef660510`.
+- [x] 4.3 `audit2-editing` (audit 1, 10, 19, 20; `34a85206` to `78891f08`; review: approve, 2 findings, none actionable). Archived in `d1b1db1a`.
+- [x] 4.4 `audit2-panel` (audit 6, 9, 12, 18; `9c20d3b7` to `988fb700`; review: approve, 2 findings, none actionable; defect 1 fixed in group 2 of this change). Archived in `601cae8b`.
+- [x] 4.5 `audit2-source-maps` (audit 7, 13, 14; `978d6682` to `09993c53`; review: changes, 1 should-fix finding (jspm_packages frames) fixed in `b9fa69c9`). Archived in `5c61ec70`.
+- [x] 4.6 `openspec validate --all --strict` after the archives. 49/49 passed.
