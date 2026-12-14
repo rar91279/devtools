@@ -252,6 +252,20 @@ describe('hook overlay', () => {
       expect(overlay.getComponentType(id)).toBeNull();
     });
 
+    it('lists each iframe with its resolved src and the v1 component that renders it', () => {
+      const { el, controller } = v1();
+      const inside = document.createElement('iframe');
+      inside.src = '/embedded';
+      el.appendChild(inside);
+      const outside = document.createElement('iframe');
+      outside.src = 'http://localhost:4174/';
+      document.body.appendChild(outside);
+      expect(overlay.frameHosts()).toEqual([
+        { src: new URL('/embedded', location.href).href, ownerId: getInstanceId(controller) },
+        { src: 'http://localhost:4174/', ownerId: null },
+      ]);
+    });
+
     it('returns the class of a v1 component', () => {
       class Counter {}
       const { el, controller } = v1('v1-counter');
@@ -634,9 +648,17 @@ describe('hook overlay', () => {
     });
   });
 
+  it('lists each iframe with the v2 component that renders it', () => {
+    const c = ce('frame-host');
+    const frame = document.createElement('iframe');
+    frame.src = 'http://localhost:4173/';
+    c.host.appendChild(frame);
+    expect(overlay.frameHosts()).toEqual([{ src: 'http://localhost:4173/', ownerId: getInstanceId(c) }]);
+  });
+
   it('the installed hook exposes the overlay methods', () => {
     const hooks = install(undefined as any).hooks as any;
-    for (const name of ['highlight', 'startPicker', 'stopPicker', 'getPickedComponentId', 'getComponentHost', 'getComponentType', 'scrollComponentIntoView']) {
+    for (const name of ['highlight', 'startPicker', 'stopPicker', 'getPickedComponentId', 'getComponentHost', 'getComponentType', 'scrollComponentIntoView', 'getFrameHosts']) {
       expect(typeof hooks[name]).toBe('function');
     }
   });

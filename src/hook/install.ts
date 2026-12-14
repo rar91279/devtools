@@ -567,6 +567,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     stopPicker: overlay.stopPicker,
     getPickedComponentId: overlay.getPickedComponentId,
     getComponentHost: overlay.getComponentHost,
+    getFrameHosts: overlay.frameHosts,
     getConnectedAncestor: overlay.getConnectedAncestor,
     scrollComponentIntoView: overlay.scrollIntoView,
     getComponentType: overlay.getComponentType,

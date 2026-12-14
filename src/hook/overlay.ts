@@ -419,6 +419,10 @@ export function createOverlay({ getController, getStoredController = getControll
     },
     v1Id,
     nearest,
+    /** Each iframe's resolved src and the component that renders it, so the panel can place frame rows */
+    frameHosts(): Array<{ src: string; ownerId: string | null }> {
+      return [...document.querySelectorAll('iframe')].map((frame) => ({ src: frame.src, ownerId: nearest(frame)?.id ?? null }));
+    },
     onTreeChanged(): void {
       lastStart = undefined;
       lastHit = null;
