@@ -166,15 +166,15 @@ Empty, loading and error texts SHALL say what is missing and what happens next, 
 - **THEN** it says "Loading store…"
 
 ### Requirement: One look for source links
-Every detail area that opens code SHALL use two `text-btn` buttons in this order: "Open in Sources" (`aria-label` "Open <thing> in Sources") and "Open in editor" (`aria-label` "Open <thing> in editor"): the Services detail, the Router route detail and fallback row, the Profiler detail, the Timeline detail and the inspector Errors section. The inspector header and stack frames SHALL keep the short words "Sources" and "Editor".
+Every detail area that opens code SHALL use two `nav-action` buttons in this order: "Sources" (`aria-label` "Open <thing> in Sources") and "Editor" (`aria-label` "Open <thing> in editor"), in the Components inspector header style: the Services detail, the Router route detail and fallback row, the Profiler detail, the Messaging detail, the Timeline detail and the inspector Errors section. The inspector header uses the same buttons; stack frames and dense member rows use their icon-only form.
 
 #### Scenario: Services detail [unit]
 - **WHEN** a registration with a class key is selected in Services
-- **THEN** the detail shows the text buttons "Open in Sources" and "Open in editor" in that order and no icon-only source button
+- **THEN** the detail shows the `nav-action` buttons "Sources" and "Editor" in that order, named "Open AuthService in Sources" and "Open AuthService in editor", and no `text-btn` source button
 
 #### Scenario: Router fallback [unit]
 - **WHEN** a route with a fallback function is shown
-- **THEN** its fallback row has a text button "Open in Sources"
+- **THEN** its fallback row has a `nav-action` button "Sources" named "Open fallback in Sources"
 
 ### Requirement: Source link disabled states
 For a gone component both source buttons SHALL be `aria-disabled="true"` with the title "This component is no longer on the page.". Otherwise "Open in editor" SHALL take its title and unavailable reason from the editor opener.

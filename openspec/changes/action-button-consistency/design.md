@@ -42,4 +42,23 @@ Not changed: More menu entries (`more-item`, menus keep full words), `property-l
 
 ## Results
 
-(filled in by the developer)
+- `nav-action` (containerless) renders every Reveal in Elements, Open in Sources and Open in editor button outside menus: inspector header, Errors, hooks, hook classes, Computed, watch callbacks, Template row, template bindings, slot reveal, stack frames (Messaging, Timeline, Store), Messaging, Timeline, Router (detail, fallback, route hooks), Services, Resources, Profiler (script, code target, long frames) and Leak check.
+- Buttons carry the classes `icon-btn nav-action nav-<kind>` (plus `compact` for icon only); tests and e2e find them by those classes or by aria-label. The old `open-source`, `open-editor`, `route-open`, `stack-editor`, `hook-action` and `slot-reveal` hooks are gone.
+- Enabled buttons have no `aria-disabled` attribute (the header already behaved so); unavailable ones have `aria-disabled="true"` and do not run their action.
+- Timeline: Reveal in Elements moved into the open actions at the right end (Elements, Sources, Editor, Docs).
+- Template binding rows stop the click on their open actions so a button does not toggle the row.
+- Labels drop to icons in containers narrower than 260 px; the inspector header still moves its actions into More actions there.
+- The static test `tests/nav-action-usage.spec.ts` fails on any `<button>` outside `nav-action.html` named or labelled like these actions or carrying their icon paths (menu items, link buttons and file choices excepted).
+- The test helper `defineElement` gives every template that uses `<nav-action>` the element as a dependency, as the three `main.ts` files register it globally.
+
+### Manual checks (branded Chrome, round 44 checklist, bug 9)
+
+1. Components: select user-card; the header shows Elements, Sources and Editor as borderless icon buttons with short labels.
+2. Messaging: select counter:changed and a subscriber; Sources and Editor look the same as in Components and open the subscriber.
+3. Timeline: record a click; the event detail shows Elements, Sources/Editor (for error rows) in the same style at the right end; stack frames have an icon-only Editor button.
+4. Store: Dispatched from frames show the same icon-only Editor button.
+5. Router: a route detail shows Sources and Editor; a fallback row shows Sources; route hook rows show the Sources icon.
+6. Services and Resources: the class detail shows Sources (and Editor in Services) in the same style.
+7. Profiler: a slow interaction and a component code target show Sources (and Editor); long frames show Sources and Editor.
+8. Memory, Check for leaks: each leaked row shows the Sources button next to Log to console.
+9. Elements pane and Sources pane: the header shows the same buttons (Elements hidden in the Elements pane, Sources hidden in the Sources pane).

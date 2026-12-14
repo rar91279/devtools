@@ -335,7 +335,7 @@ The Messaging tab SHALL use: "No event aggregator yet. Aurelia creates it the fi
 - **THEN** the first and last texts are shown
 
 ### Requirement: Published from
-The Messaging message detail SHALL show a section "Published from" after "Payload", listing the stack's frames, each with a Sources link and an "Editor" button, with the first app frame first. Without a stack it SHALL say "Published from the Messaging tab.", "No stack trace: this message was recorded before the setting was on." while the setting is on, or "Where this message came from was not recorded." with a button "Record origins" while it is off.
+The Messaging message detail SHALL show a section "Published from" after "Payload", listing the stack's frames, each with a Sources link and an icon-only Editor button (`nav-action`), with the first app frame first. Without a stack it SHALL say "Published from the Messaging tab.", "No stack trace: this message was recorded before the setting was on." while the setting is on, or "Where this message came from was not recorded." with a button "Record origins" while it is off.
 
 #### Scenario: Published from the counter [e2e]
 - **WHEN** the setting is on, Messaging records and the user clicks + on Main Counter

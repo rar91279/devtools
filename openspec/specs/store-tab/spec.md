@@ -291,7 +291,7 @@ The Store toolbar SHALL end with the shared Refresh button ("Refresh store state
 - **THEN** the action log still lists the fixture's actions and no error notice is shown
 
 ### Requirement: Dispatched from
-The Store detail SHALL show a section "Dispatched from" after "Action payload" for every action except the entries the extension adds itself (`@init`, `@attached`, `@import`, `@cleared`), listing the stack's frames, each with a Sources link and an "Editor" button, with the first app frame first.
+The Store detail SHALL show a section "Dispatched from" after "Action payload" for every action except the entries the extension adds itself (`@init`, `@attached`, `@import`, `@cleared`), listing the stack's frames, each with a Sources link and an icon-only Editor button (`nav-action`), with the first app frame first.
 
 #### Scenario: Frame opens Sources [e2e]
 - **WHEN** the setting is on and the user clicks the fixture's "Store add item from code", selects the action and activates its first frame
