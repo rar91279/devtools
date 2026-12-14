@@ -307,18 +307,6 @@ export function createComponentInfo({ convertObjectToDebugInfo, dataFlowDeps, de
             return debugInfo;
           });
 
-        const bindingList = getControllerBindings(controller);
-        if (bindingList && bindingList.length) {
-          properties.unshift(
-            setValueOnDebugInfo(
-              { name: 'bindings', canEdit: false },
-              bindingList,
-              controller,
-              { canEdit: false }
-            )
-          );
-        }
-
         const instructions = getControllerInstructions(controller);
         if (instructions && instructions.length) {
           properties.unshift(
