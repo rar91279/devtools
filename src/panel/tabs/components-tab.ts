@@ -1004,11 +1004,16 @@ export class ComponentsTab {
     this.selectedId = null;
   }
 
-  readonly onSelect = (id: string) => this.selectTreeNode(id);
+  readonly onSelect = (id: string) => this.pickTreeRow(id);
   readonly onOpen = (id: string) => this.openTreeNode(id);
 
+  /** User input on a row: during a navigation the rows still belong to the previous page */
+  private pickTreeRow(id: string): void {
+    if (this.previousTree && !isFrameRow(id)) this.restoreClicked(id);
+    else this.selectTreeNode(id);
+  }
+
   selectTreeNode(id: string): void {
-    if (this.previousTree && !isFrameRow(id)) return this.restoreClicked(id);
     this.endRestore();
     this.restoreNote = null;
     this.selectedId = id;
@@ -1024,7 +1029,7 @@ export class ComponentsTab {
   openTreeNode(id: string): void {
     if (isFrameRow(id)) return this.treeView?.toggle(id);
     const key = splitFrameKey(id).frame === undefined && this.shell?.selectedFrame ? `${id}@` : id;
-    this.selectTreeNode(id);
+    this.pickTreeRow(id);
     if (this.inspectorCached) return;
     void this.debugHost.revealInElements(key);
   }
@@ -1084,7 +1089,7 @@ export class ComponentsTab {
     const id = nextMatch(ids, this.matchId, direction);
     if (!id) return;
     this.matchId = id;
-    this.selectTreeNode(id);
+    this.pickTreeRow(id);
     const label = this.treeView?.rows.find((row) => row.id === id)?.label ?? id;
     this.announcer.announce(`Match ${ids.indexOf(id) + 1} of ${ids.length}: ${label}`);
     queueTask(() => this.treeView?.scrollToRow(id));

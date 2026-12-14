@@ -232,7 +232,7 @@ describe('ComponentsTab keeps the selection on reload', () => {
       await start(cards('a'));
       debugHost.getComponentTreeV2.mockResolvedValue(cards('b'));
       navigated();
-      tab.selectTreeNode('a4');
+      tab.onSelect('a4');
       expect(debugHost.selectComponentByKey).not.toHaveBeenCalled();
       tab.followShell();
       jest.advanceTimersByTime(NAVIGATION_RETRY_MS);
@@ -247,10 +247,32 @@ describe('ComponentsTab keeps the selection on reload', () => {
       tab.selectTreeNode('a4');
       debugHost.getComponentTreeV2.mockResolvedValue(cards('b'));
       navigated();
-      tab.selectTreeNode('a3');
+      tab.onSelect('a3');
       jest.advanceTimersByTime(NAVIGATION_RETRY_MS);
       await flush();
       expect(tab.selectedKey).toBe('b3');
+    });
+
+    it('opening a row of the previous page tree also finds its path in the new tree', async () => {
+      await start(cards('a'));
+      debugHost.revealInElements = mock().mockResolvedValue(true);
+      debugHost.getComponentTreeV2.mockResolvedValue(cards('b'));
+      navigated();
+      tab.onOpen('a4');
+      jest.advanceTimersByTime(NAVIGATION_RETRY_MS);
+      await flush();
+      expect(tab.selectedKey).toBe('b4');
+    });
+
+    it('a cross-tab selection is no click on the old tree and keeps its id', async () => {
+      await start(cards('a'));
+      debugHost.getComponentTreeV2.mockResolvedValue(snapshot([node('a1', 'app', [node('a2', 'repeat', [node('a5', 'user-card'), node('a3', 'user-card')])])]));
+      navigated();
+      tab.selectComponent('a3');
+      expect(debugHost.selectComponentByKey).toHaveBeenLastCalledWith('a3');
+      jest.advanceTimersByTime(NAVIGATION_RETRY_MS);
+      await flush();
+      expect(tab.selectedKey).toBe('a3');
     });
 
     it('a click on the new tree ends the restore', async () => {
