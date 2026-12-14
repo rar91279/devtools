@@ -38,4 +38,14 @@ D7. E2E. The fixture is reached as `http://aurelia.test:4173/` through the Chrom
 
 ## Results
 
-(filled by the developer: spike outcome, commits, test names)
+Spike (task 1.1, 2026-12-14, CfT headless, fixture as `http://aurelia.test:4173/` via `--host-resolver-rules=MAP aurelia.test localhost`; vite preview needed `preview.allowedHosts`):
+- (a) Gesture: a trusted CDP mouse click on a button in the panel calls `chrome.permissions.request` without the "must be called during a user gesture" error; the promise stays open on Chrome's prompt, which headless cannot answer. An untrusted call (eval, `element.click()` from script) is rejected.
+- (b) `inspectedWindow.eval` (53 tree rows) and `getResources`/`getContent` (the 545 kB bundle) work with no grant.
+- (c) **Fails the premise:** `fetch` of `index-*.js.map` from the panel answers 200 with no grant and no CORS header, while `chrome.permissions.contains({ origins: ['http://aurelia.test/*'] })` is `false`. `chrome.developerPrivate.getExtensionInfo` reports host access "ON_ALL_SITES" (`<all_urls>` granted): Chrome counts the content scripts' `<all_urls>` match as site access for the extension pages.
+- (d) No headless grant: `chrome.developerPrivate.addHostPermission` answers ok but `contains` stays `false`; a seeded `extensions.settings.<id>` preference (granted, active and runtime-granted hosts) is ignored.
+
+Outcome: the stop rule names only (a) and (b), and both pass, so D1 and D6 are built. D2-D5 are not built: with (c), a request would only show Chrome's prompt and change nothing, and the declined and CDN notices cannot happen. D7 is built as an e2e without a grant. Reported to the Project Owner; open row in `docs/team/backlog.md`. Decision R42-3 in `docs/team/architecture.md`.
+
+Commits: 1a40ef68 (manifest, `tests/release-files.spec.ts`, listing, privacy policy, R42-3), 85ad9c14 (launch `args`, fixture `preview.allowedHosts`, `e2e/tests/site-access-devtools.spec.ts`), then the docs and spec sync.
+
+Tests: `tests/release-files.spec.ts` 12/12 (the new manifest and "Granted" checks failed first). E2E `site-access-devtools` 2/2 (Aurelia 1 `message-log` attached hook to `message-log.js` line 11; Aurelia 2 subscriber in Sources at `about-page.ts` `onCounterChanged`, `user-card.ts` and `user-card.html` in the editor; `contains` is `false` before and after). Localhost unchanged: `open-in-editor-devtools`, `open-template-devtools`, `inspector-links-devtools` 28 passed, 1 skipped (MEASURE only).

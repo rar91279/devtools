@@ -32,11 +32,11 @@ The Settings footer SHALL show `version_name` when the manifest has one, else `v
 - **THEN** the footer reads "Aurelia DevTools 2.0.0-rc.1"
 
 ### Requirement: Permissions are justified
-Every entry of `manifest.json` `permissions` and `host_permissions` SHALL have one justification line and one code reference in `docs/store/listing.md`. A permission no code uses SHALL be removed.
+Every entry of `manifest.json` `permissions`, `host_permissions` and `optional_host_permissions` SHALL have one justification line and one code reference in `docs/store/listing.md`, which also says whether Chrome grants it at install (`at install`) or keeps it optional (`optional, not requested`). A permission no code uses SHALL be removed; the optional host entries are kept as the user decided on 2026-12-14 and are justified by the reads they would cover.
 
 #### Scenario: Audit table [unit]
 - **WHEN** the listing's permission table is compared with `manifest.json`
-- **THEN** each manifest entry has exactly one row with a code reference, and no row names a permission the manifest lacks
+- **THEN** each manifest entry of the three keys has exactly one row with a code reference and the right "Granted" value, and no row names a permission the manifest lacks
 
 ### Requirement: Privacy policy matches the build
 `PRIVACY_POLICY.md` SHALL name only permissions the manifest declares, SHALL say that settings are kept in the extension's local storage, that files are written only when the user saves them, and that Open in editor and the JetBrains IDE search in Settings contact only the user's own IDE on localhost.
@@ -102,3 +102,10 @@ The extension's `package.json` SHALL NOT list `tslib`, and `tsconfig.json` SHALL
 #### Scenario: Package check [unit]
 - **WHEN** `package.json`, `tsconfig.json` and `bun.lock` are read
 - **THEN** no dependency is named `tslib`, `compilerOptions.importHelpers` is not true and no lockfile line contains `private-registry.example`
+
+### Requirement: Required and optional host permissions
+`manifest.json` SHALL declare `http://localhost/*` and `http://127.0.0.1/*` as `host_permissions` and `file:///*`, `http://*/*` and `https://*/*` as `optional_host_permissions`, and no other host or API permission.
+
+#### Scenario: Manifest [unit]
+- **WHEN** `manifest.json` is read
+- **THEN** `host_permissions` is exactly `http://localhost/*`, `http://127.0.0.1/*`, `optional_host_permissions` is exactly `file:///*`, `http://*/*`, `https://*/*`, and `permissions` is empty

@@ -91,6 +91,13 @@ from the server of the page you inspect to find source files. Settings stay
 in the extension's local storage. To turn the extension off for one app, see
 [Opting out](#opting-out).
 
+The extension's own host permissions are only `http://localhost` and
+`http://127.0.0.1` (your IDE and a local dev server). Other sites and local
+files are listed as optional and the extension never asks for them: Chrome
+already lets it read the files of every page its scripts run on, so Open in
+Sources, Open in editor and Open template find source maps on any host without
+a prompt.
+
 ## Open the inspector
 
 Open DevTools (F12 or Ctrl+Shift+I, Cmd+Opt+I on macOS) on a page that runs

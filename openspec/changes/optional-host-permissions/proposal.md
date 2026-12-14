@@ -27,3 +27,7 @@ None.
 ## Impact
 
 `manifest.json`; a small permission helper in `src/shared/` used by `src/sidebar/editor-opener.ts`, `src/sidebar/sidebar-debug-host.ts` (and the DevTools link handler path in `src/devtools/devtools.ts`, which has no gesture); `src/sidebar/components/inspector-view.*` or the shared open notice; `tests/release-files.spec.ts`; e2e helper `e2e/helpers/devtools-cdp.ts` (launch args) and a new e2e spec; `docs/store/listing.md`, `PRIVACY_POLICY.md`, `docs/user-guide.md`, Antora Install and source navigation pages, `docs/team/architecture.md`. No new dependency; no `chrome.debugger`; no new required permission; the pre-hook unchanged (3753 bytes, at most 3840).
+
+## Outcome (2026-12-14)
+
+Built: the manifest split, the docs and an e2e on a non-local host. Not built: the per-site request and its notices, because Chrome already lets the extension pages read every site the content scripts match (spike in `design.md`, Results; open Project Owner row in `docs/team/backlog.md`).
