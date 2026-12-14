@@ -51,6 +51,7 @@ function lookOffenders(file: string): string[] {
     if (classes.some((name) => ICON_ONLY.includes(name))) return text && !text.startsWith('${') ? [`${where} (icon-only button with text)`] : [];
     if (!classes.includes('text-btn')) return [`${where} (no text-btn)`];
     if (/^[⊘↻⌖]/.test(text)) return [`${where} (glyph in label)`];
+    if (body.includes("<svg")) return [`${where} (second icon)`];
     const bound = attr(tag, 'data-icon.bind');
     const names = bound ? [...bound.matchAll(/'([\w-]+)'/g)].map(([, name]) => name) : [attr(tag, 'data-icon')];
     const missing = names.filter((name) => !knownIcons.has(name));
