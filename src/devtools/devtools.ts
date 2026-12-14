@@ -429,8 +429,8 @@ function detectAfterLoad() {
 }
 
 runDetection();
-chrome.runtime.onConnect.addListener(() => {
-  installHooksIfAllowed();
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.sender?.tab?.id === chrome.devtools.inspectedWindow.tabId) installHooksIfAllowed();
 });
 
 // Chrome 158 fires onNavigated for router pushState too; only a new document (new timeOrigin) loses the hook

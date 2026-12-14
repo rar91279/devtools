@@ -107,6 +107,19 @@ describe('devtools page: Aurelia panel', () => {
     const expressions = chrome.devtools.inspectedWindow.eval.mock.calls.map((call: unknown[]) => String(call[0]));
     expect(expressions.some((expression: string) => expression.includes('__au_devtools_installed__'))).toBe(true);
   });
+
+  it('re-checks the hook only for a port from the inspected tab', async () => {
+    const { chrome } = installChrome();
+    await importFresh('@/devtools/devtools');
+    const connect = (sender: unknown) => {
+      chrome.devtools.inspectedWindow.eval.mockClear();
+      chrome.runtime.onConnect.fire({ sender });
+      return chrome.devtools.inspectedWindow.eval.mock.calls.length;
+    };
+    expect(connect({ tab: { id: 8 } })).toBe(0);
+    expect(connect({})).toBe(0);
+    expect(connect({ tab: { id: 7 } })).toBeGreaterThan(0);
+  });
 });
 
 describe('devtools page: inspect requests from the page', () => {
