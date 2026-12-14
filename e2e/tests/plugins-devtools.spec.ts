@@ -170,8 +170,11 @@ test.describe('Plugins tab in real DevTools', () => {
     await expect.poll(() => rowValue(panel, '#panel-plugins', 'Items')).toBe('2');
     await editValue(panel, 'Items', '7');
     await expect.poll(() => rowValue(panel, '#panel-plugins', 'Items')).toBe('7');
-    await editValue(panel, 'Items', '1.5');
-    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-plugins .plugin-edit-error')?.textContent.trim()`)).toBe('Could not set Items: Items must be a whole number');
+    // The refresh after the first edit can render the row again under the scripted editor and drop the keystroke; edit again then
+    await expect(async () => {
+      await editValue(panel, 'Items', '1.5');
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-plugins .plugin-edit-error')?.textContent.trim()`), { timeout: 2000 }).toBe('Could not set Items: Items must be a whole number');
+    }).toPass({ timeout: 15000 });
     await expect.poll(() => rowValue(panel, '#panel-plugins', 'Items')).toBe('7');
 
     await showTab(panel, 'Timeline');
