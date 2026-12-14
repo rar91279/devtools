@@ -375,7 +375,7 @@ test.describe('Console references in real DevTools', () => {
     await expect.poll(() => sidebar.eval<string>(`document.querySelector('inspector-view .console-ref')?.textContent.trim()`), { timeout: 10000 }).toBe('In the Console: $au0');
     expect(await app.evaluate(() => typeof (window as any).$au0?.increment)).toBe('function');
     expect(await sidebar.eval<string[]>(`[...document.querySelectorAll('inspector-view .header-actions button')].filter((b) => b.offsetWidth > 0).map((b) => b.textContent.trim())`))
-      .toEqual(['Elements', 'Sources', 'Editor']);
+      .toEqual(['Sources', 'Editor']);
     sidebar.close();
   });
 });
