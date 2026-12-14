@@ -2,7 +2,7 @@ import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import http from 'node:http';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
-import { launchWithDevTools, openInternals, realKey, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { connectSidebar, inspectInElements, launchWithDevTools, openInternals, realKey, showPanel, type Cdp } from '../helpers/devtools-cdp';
 import { countTreeChanges, waitForRow } from '../helpers/row-wait';
 
 // Open in editor in real DevTools: the panel finds the page code through getResources and the fixture's
@@ -22,6 +22,7 @@ const FIXTURE_V2 = path.join(__dirname, '..', 'fixtures', 'aurelia-app');
 const FIXTURE_V1 = path.join(__dirname, '..', 'fixtures', 'aurelia1-app');
 const FROM_DEV_SERVER = '(project folder from your dev server)';
 const LIVE = `document.querySelector('.sr-only[role="status"]')?.textContent.trim()`;
+const EDITOR_SELECT = `[...document.querySelectorAll('#settings-page fieldset label')].find((l) => l.textContent.trim().startsWith('Open with'))?.querySelector('select')`;
 
 let server: http.Server;
 let opened: URL[] = [];
@@ -219,24 +220,65 @@ test.describe('Open in editor in real DevTools', () => {
     panel.close();
   });
 
-  // Records the editor link and still calls the real window.open; whether Chrome hands it to an installed
-  // editor depends on the machine, so the outcome may be opened, copied or failed, but the link must be right
-  for (const [preset, name, scheme] of [['vscode', 'VS Code', 'vscode'], ['zed', 'Zed', 'zed']] as const) {
-    test(`the ${name} preset opens a ${scheme}:// link for user-card.ts, installed or not`, async () => {
+  // The inspected-tab opener is replaced by a recorder, so no editor ever starts; window.open is recorded to prove it is unused
+  for (const [preset, name] of [['vscode', 'VS Code'], ['zed', 'Zed']] as const) {
+    test(`the ${name} chosen in Settings opens two components in a row through the inspected tab, with no new tab`, async () => {
       const panel = await openPanel(context, port, 'http://localhost:4173/', (app) => expect(app.locator('user-card').first()).toBeVisible());
-      await panel.eval(`(${VM}.applySetting('editor', { root: 'C:/dev/fixture', preset: ${js(preset)}, template: '' }), true)`);
-      await panel.eval(`(() => { const real = window.open.bind(window); window.__editorLinks = []; window.open = (url, target) => { window.__editorLinks.push(String(url)); return real(url, target); }; return true; })()`);
-      await selectComponent(panel, 'user-card');
-      await panel.eval(`(${MENU_ITEM('Open in editor')}.click(), true)`);
-      await expect.poll(() => panel.eval<string[]>(`window.__editorLinks`), { timeout: 10000 }).toHaveLength(1);
-      const [link] = await panel.eval<string[]>(`window.__editorLinks`);
-      expect(link).toMatch(new RegExp(`^${scheme}://file/C:/dev/fixture/src/components/user-card\\.ts:\\d+:\\d+$`));
-      await expect.poll(() => panel.eval<string>(LIVE)).toMatch(
-        new RegExp(`^(Opened src/components/user-card\\.ts:\\d+ in ${name}|Your editor did not answer\\.( The path is copied\\.)?)$`),
-      );
+      await panel.eval(`(${VM}.applySetting('editor', { root: 'C:/dev/fixture', preset: 'jetbrains', template: '' }), true)`);
+      await panel.eval(`(document.querySelector('panel-app button[aria-label="Settings"]').click(), true)`);
+      await expect.poll(() => panel.eval<boolean>(`!!${EDITOR_SELECT}`)).toBe(true);
+      await panel.eval(`(() => { const s = ${EDITOR_SELECT}; s.value = ${js(preset)}; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+      await panel.eval(`(document.querySelector('panel-app button[aria-label="Settings"]').click(), true)`);
+      await panel.eval(`(() => {
+        window.__editorLinks = []; window.__windowOpens = [];
+        chrome.tabs.update = (tabId, props) => { window.__editorLinks.push([tabId, props.url]); return Promise.resolve({}); };
+        window.open = (url) => { window.__windowOpens.push(String(url)); return null; };
+        return true;
+      })()`);
+      const pages = context.pages().length;
+      const tabId = await panel.eval<number>(`chrome.devtools.inspectedWindow.tabId`);
+      for (const [index, component] of ['user-card', 'counter'].entries()) {
+        await selectComponent(panel, component);
+        await panel.eval(`(${MENU_ITEM('Open in editor')}.click(), true)`);
+        await expect.poll(() => panel.eval<unknown[]>(`window.__editorLinks`), { timeout: 10000 }).toHaveLength(index + 1);
+        await expect.poll(() => panel.eval<string>(LIVE)).toMatch(new RegExp(`^Opened src/components/${component}\\.ts:\\d+ in ${name}$`));
+      }
+      const links = await panel.eval<Array<[number, string]>>(`window.__editorLinks`);
+      expect(links.map(([id]) => id)).toEqual([tabId, tabId]);
+      expect(links[0][1]).toMatch(new RegExp(`^${preset}://file/C:/dev/fixture/src/components/user-card\\.ts:\\d+:\\d+$`));
+      expect(links[1][1]).toMatch(new RegExp(`^${preset}://file/C:/dev/fixture/src/components/counter\\.ts:\\d+:\\d+$`));
+      expect(await panel.eval<string[]>(`window.__windowOpens`)).toEqual([]);
+      expect(context.pages().length).toBe(pages);
       panel.close();
     });
   }
+
+  test('Zed picked in the panel Settings is still shown after reopening DevTools, in the panel and the Elements pane', async () => {
+    const first = context.pages()[0] ?? (await context.newPage());
+    let panel = await openPanel(context, port, 'http://localhost:4173/', (app) => expect(app.locator('user-card').first()).toBeVisible());
+    await panel.eval(`(document.querySelector('panel-app button[aria-label="Settings"]').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`${EDITOR_SELECT}?.value`)).toBe('jetbrains');
+    await panel.eval(`(() => { const s = ${EDITOR_SELECT}; s.value = 'zed'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+    panel.close();
+
+    // closing the tab closes its DevTools; the new tab opens a fresh DevTools window
+    const second = await context.newPage();
+    await first.close();
+    panel = await openPanel(context, port, 'http://localhost:4173/', (app) => expect(app.locator('user-card').first()).toBeVisible());
+    await panel.eval(`(document.querySelector('panel-app button[aria-label="Settings"]').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`${EDITOR_SELECT}?.value`)).toBe('zed');
+    expect(await panel.eval<string>(`${EDITOR_SELECT}.selectedOptions[0].textContent.trim()`)).toBe('Zed');
+    panel.close();
+
+    const devtools = await inspectInElements(port, 'user-card');
+    const pane = await connectSidebar(port);
+    await pane.eval(`(document.querySelector('sidebar-app button[aria-label="Settings"]').click(), true)`);
+    await expect.poll(() => pane.eval<string>(`${EDITOR_SELECT}?.value`)).toBe('zed');
+    expect(await pane.eval<string>(`${EDITOR_SELECT}.selectedOptions[0].textContent.trim()`)).toBe('Zed');
+    pane.close();
+    devtools.close();
+    expect(second.isClosed()).toBe(false);
+  });
 
   test('a JetBrains IDE that cannot find the file names the path and the project root, and the request carries no origin or referrer', async () => {
     refused = [];
