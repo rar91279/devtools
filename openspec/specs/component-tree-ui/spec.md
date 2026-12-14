@@ -734,7 +734,7 @@ The Components tab SHALL remember parents only for the components of the current
 - **THEN** no parent of the old page is known and an `aui-3` of the new page is never reported as detached because of the old page
 
 ### Requirement: Frame rows
-Each iframe with an Aurelia app and a distinct URL SHALL show as a row "iframe <host/path>" (title the full URL, badge with its Aurelia version) after the children of the component that renders the iframe, or at the end of the top level when no owner is found. At most 8 frame rows SHALL be listed, then "<n> more frames not listed"; selecting that row SHALL hide the inspector and say "The tree lists the first 8 frames only.". Frames DevTools cannot evaluate SHALL show "(cannot inspect)" and not expand. Frame rows SHALL start collapsed, except when the top frame has no app.
+Each iframe with an Aurelia app and a distinct URL SHALL show as a row "iframe <host/path>" (title the full URL, badge with its Aurelia version) after the children of the component that renders the iframe, or at the end of the top level when no owner is found. At most 8 frame rows SHALL be listed, then "<n> more frames not listed". Frames DevTools cannot evaluate SHALL show "(cannot inspect)" and not expand. Frame rows SHALL start collapsed, except when the top frame has no app.
 
 #### Scenario: Owner placement [unit]
 - **GIVEN** `getFrameHosts()` reports the iframe `http://localhost:4174/` inside component `aui-2`
@@ -750,11 +750,15 @@ Each iframe with an Aurelia app and a distinct URL SHALL show as a row "iframe <
 - **THEN** the frame rows are expanded and show the iframe apps' components
 
 ### Requirement: Selected frame row
-A selected frame row SHALL show "This row is an iframe. Expand it to see its app." in place of the inspector and select no component.
+A selected frame row SHALL show "This row is an iframe. Expand it to see its app." in place of the inspector and select no component. Selecting the row "<n> more frames not listed" SHALL hide the inspector, select no component and say "The tree lists the first 8 frames only."
 
 #### Scenario: Frame row selected [unit]
 - **WHEN** the user selects the row "iframe localhost:4173/"
 - **THEN** the inspector area shows "This row is an iframe. Expand it to see its app." and no component is selected
+
+#### Scenario: More-frames row selected [unit]
+- **WHEN** the user selects the row "2 more frames not listed"
+- **THEN** the inspector area shows "The tree lists the first 8 frames only." and no component is selected
 
 ### Requirement: Components in frames
 Selecting a component inside a frame row SHALL inspect it in its frame (inspector, editing, hover highlight, Reveal in Elements, console references) without mounting the Components tab again. Rows inside a frame SHALL have the key `aui-N@<frame URL>`; top-frame keys SHALL stay `aui-N`.
