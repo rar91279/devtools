@@ -206,6 +206,19 @@ describe('ComponentsTab frame rows', () => {
     expect(shell.refreshFrames).toHaveBeenCalled();
   });
 
+  it('keeps reading the frame of the selection after its row is collapsed, so the selection is not detached', async () => {
+    await tab.loadComponentTree();
+    tab.onToggle(`frame@${SAME}`, true);
+    await flush();
+    tab.selectTreeNode(`aui-3@${SAME}`);
+    await flush();
+    tab.onToggle(`frame@${SAME}`, false);
+    await tab.loadComponentTree();
+    expect(find(tab.items, `aui-3@${SAME}`)).not.toBeNull();
+    expect(tab.isStale).toBe(false);
+    expect(debugHost.unwatchComponent).not.toHaveBeenCalled();
+  });
+
   it('a tree change in another frame reads the tree again', async () => {
     await tab.loadComponentTree();
     const reads = debugHost.getComponentTreeV2.mock.calls.length;

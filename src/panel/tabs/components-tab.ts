@@ -431,7 +431,9 @@ export class ComponentsTab {
     this.busy = true;
     const options = { cached: !!this.shell?.treeCached };
     const listed = this.listedFrames;
-    const expanded = listed.filter(({ url }) => this.expandedFrames.has(url!)).map(({ url }) => url!);
+    // The selection's frame stays read while its row is collapsed, or the selected component would look detached
+    const selected = this.shell?.selectedFrame ?? null;
+    const expanded = listed.filter(({ url }) => this.expandedFrames.has(url!) || url === selected).map(({ url }) => url!);
     const [read, hosts, ...trees] = await Promise.all([
       this.debugHost.getComponentTreeV2(options, null),
       listed.length ? this.debugHost.getFrameHosts() : null,
@@ -496,8 +498,8 @@ export class ComponentsTab {
     const url = id.slice(FRAME_ROW.length);
     if (expanded) this.expandFrames([url]);
     else if (this.expandedFrames.delete(url)) {
-      this.frameTrees.delete(url);
       void this.debugHost.readFrames([...this.expandedFrames]);
+      if (url === this.shell?.selectedFrame || !this.frameTrees.delete(url)) return;
       if (this.snapshot) this.applySnapshot({ ...this.snapshot, apps: [...this.topApps, ...[...this.frameTrees.values()].flat()] }, null);
     }
   };
