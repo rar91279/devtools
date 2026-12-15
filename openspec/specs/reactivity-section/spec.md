@@ -121,3 +121,10 @@ Goes to SHALL show a template-controller hop as plain text ("repeat · user of u
 #### Scenario: Budget [e2e]
 - **WHEN** every fixture component's data flow is read with `stressItems` on
 - **THEN** each read takes less than 50 ms
+
+### Requirement: One Data flow load at a time
+The section SHALL NOT start a Data flow load while one is running for the selected component; a request during a load SHALL run one more load after it ends, however many requests came in.
+
+#### Scenario: Slow load [unit]
+- **WHEN** `getDataFlow` takes 500 ms and three reload requests arrive during it
+- **THEN** `getDataFlow` was called twice in total: the running load and one trailing load
