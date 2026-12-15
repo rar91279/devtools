@@ -8,6 +8,7 @@ import {
   PREF_PERFORMANCE_TRACK,
   PREF_RECORD_ORIGINS,
   PREF_UPDATE_HIGHLIGHT,
+  PREF_UPDATE_OUTLINE,
   PREF_TREE_HIDE,
   PREF_TREE_CACHED,
   PREF_EDITOR,
@@ -93,6 +94,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   performanceTrack = false;
   performanceTrackError: string | null = null;
   updateHighlight = false;
+  updateOutline = true;
   recordOrigins = false;
   updateHighlightError: string | null = null;
   readonly performanceTrackSupported = isPerformanceTrackSupported(chromeMajorVersion(typeof navigator === 'undefined' ? undefined : navigator as NavigatorLike));
@@ -357,7 +359,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
 
   // The pref is kept on failure; the status only drives the error and Retry
   private async applyUpdateHighlight(): Promise<void> {
-    const result = await this.debugHost.enableUpdateHighlight(this.updateHighlight);
+    const result = await this.debugHost.enableUpdateHighlight(this.updateHighlight, this.updateOutline);
     this.updateHighlightError = isHookCallError(result) ? `Could not attach to bindings: ${result.error}` : null;
   }
 
@@ -771,6 +773,12 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
         this.resetUpdateCounts();
         void this.applyUpdateHighlight();
         break;
+      case 'updateOutline':
+        this.updateOutline = value === true;
+        writePref(PREF_UPDATE_OUTLINE, String(this.updateOutline));
+        this.announcer.announce(`Outline updates ${this.updateOutline ? 'on' : 'off'}`);
+        if (this.updateHighlight) void this.applyUpdateHighlight();
+        break;
       case 'recordOrigins':
         this.recordOrigins = value === true;
         writePref(PREF_RECORD_ORIGINS, String(this.recordOrigins));
@@ -836,6 +844,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.hoverHighlight = readPref(PREF_HOVER_HIGHLIGHT, parseBoolean, true);
     this.performanceTrack = readPref(PREF_PERFORMANCE_TRACK, parseBoolean, false);
     this.updateHighlight = readPref(PREF_UPDATE_HIGHLIGHT, parseBoolean, false);
+    this.updateOutline = readPref(PREF_UPDATE_OUTLINE, parseBoolean, true);
     this.recordOrigins = readPref(PREF_RECORD_ORIGINS, parseBoolean, false);
     this.treeHide = readPref(PREF_TREE_HIDE, parseTreeHide, SHOW_ALL_ROWS);
     this.treeCached = readPref(PREF_TREE_CACHED, parseBoolean, false);
@@ -844,11 +853,12 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   }
 
   private syncSetting(key: string | null): void {
-    if (![PREF_FOLLOW_SELECTION, PREF_HOVER_HIGHLIGHT, PREF_PERFORMANCE_TRACK, PREF_UPDATE_HIGHLIGHT, PREF_RECORD_ORIGINS, PREF_TREE_HIDE, PREF_TREE_CACHED, PREF_EDITOR, PREF_HIDE_KEYS].includes(key ?? '')) return;
-    const updateHighlight = this.updateHighlight;
+    if (![PREF_FOLLOW_SELECTION, PREF_HOVER_HIGHLIGHT, PREF_PERFORMANCE_TRACK, PREF_UPDATE_HIGHLIGHT, PREF_UPDATE_OUTLINE, PREF_RECORD_ORIGINS, PREF_TREE_HIDE, PREF_TREE_CACHED, PREF_EDITOR, PREF_HIDE_KEYS].includes(key ?? '')) return;
+    const { updateHighlight, updateOutline } = this;
     this.restoreSettings();
     this.applyTheme();
     if (updateHighlight !== this.updateHighlight) this.resetUpdateCounts();
+    else if (updateOutline !== this.updateOutline && this.updateHighlight) void this.applyUpdateHighlight();
   }
 }
 

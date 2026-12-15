@@ -1345,8 +1345,8 @@ export class SidebarDebugHost {
     return this.evalHook<true>('setOriginCapture', on).then(orUnavailable);
   }
 
-  enableUpdateHighlight(on: boolean): Promise<UpdateHighlightStatus | HookCallError> {
-    return this.evalHook<UpdateHighlightStatus>('enableUpdateHighlight', on).then(orUnavailable);
+  enableUpdateHighlight(on: boolean, outline = true): Promise<UpdateHighlightStatus | HookCallError> {
+    return this.evalHook<UpdateHighlightStatus>('enableUpdateHighlight', on, outline).then(orUnavailable);
   }
 
   getUpdateCounts(): Promise<Record<string, number> | HookCallError> {

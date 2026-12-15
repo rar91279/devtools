@@ -1077,13 +1077,13 @@ describe('PanelApp update highlighting setting', () => {
     await flushAsync();
     expect(app.updateHighlight).toBe(true);
     expect(localStorage.getItem('au-devtools.updateHighlight')).toBe('true');
-    expect(debugHost.enableUpdateHighlight).toHaveBeenCalledWith(true);
+    expect(debugHost.enableUpdateHighlight).toHaveBeenCalledWith(true, true);
     expect(app.announcer.announce).toHaveBeenLastCalledWith('Track updates on');
 
     press({ altKey: true });
     await flushAsync();
     expect(app.updateHighlight).toBe(false);
-    expect(debugHost.enableUpdateHighlight).toHaveBeenLastCalledWith(false);
+    expect(debugHost.enableUpdateHighlight).toHaveBeenLastCalledWith(false, true);
     expect(app.announcer.announce).toHaveBeenLastCalledWith('Track updates off');
   });
 
@@ -1110,7 +1110,7 @@ describe('PanelApp update highlighting setting', () => {
     app.turnOnUpdateHighlight();
     await flushAsync();
     expect(app.updateHighlight).toBe(true);
-    expect(debugHost.enableUpdateHighlight).toHaveBeenLastCalledWith(true);
+    expect(debugHost.enableUpdateHighlight).toHaveBeenLastCalledWith(true, true);
     expect(app.announcer.announce).toHaveBeenLastCalledWith('Track updates on');
   });
 
@@ -1127,7 +1127,7 @@ describe('PanelApp update highlighting setting', () => {
     press({ altKey: true });
     await flushAsync();
     expect(app.updateHighlight).toBe(true);
-    expect(debugHost.enableUpdateHighlight).toHaveBeenCalledWith(true);
+    expect(debugHost.enableUpdateHighlight).toHaveBeenCalledWith(true, true);
     expect(app.announcer.announce).toHaveBeenCalledWith('Track updates on');
   });
 
@@ -1141,7 +1141,7 @@ describe('PanelApp update highlighting setting', () => {
     app.retryUpdateHighlight();
     await flushAsync();
     expect(debugHost.enableUpdateHighlight).toHaveBeenCalledTimes(2);
-    expect(debugHost.enableUpdateHighlight).toHaveBeenLastCalledWith(true);
+    expect(debugHost.enableUpdateHighlight).toHaveBeenLastCalledWith(true, true);
     expect(app.updateHighlightError).toBeNull();
   });
 
@@ -1156,6 +1156,29 @@ describe('PanelApp update highlighting setting', () => {
     localStorage.setItem('au-devtools.updateHighlight', 'true');
     window.dispatchEvent(new StorageEvent('storage', { key: 'au-devtools.updateHighlight', newValue: 'true' }));
     expect(app.updateHighlight).toBe(true);
+  });
+
+  it('outlines updates by default; Outline updates stores, announces and applies with tracking', async () => {
+    expect(app.updateOutline).toBe(true);
+    app.applySetting('updateOutline', false);
+    await flushAsync();
+    expect(app.updateOutline).toBe(false);
+    expect(localStorage.getItem('au-devtools.updateOutline')).toBe('false');
+    expect(app.announcer.announce).toHaveBeenLastCalledWith('Outline updates off');
+    app.applySetting('updateHighlight', true);
+    await flushAsync();
+    expect(debugHost.enableUpdateHighlight).toHaveBeenLastCalledWith(true, false);
+    expect(app.updateHighlight).toBe(true);
+  });
+
+  it('syncs Outline updates from a storage event and applies it while tracking', async () => {
+    localStorage.setItem('au-devtools.updateHighlight', 'true');
+    window.dispatchEvent(new StorageEvent('storage', { key: 'au-devtools.updateHighlight', newValue: 'true' }));
+    localStorage.setItem('au-devtools.updateOutline', 'false');
+    window.dispatchEvent(new StorageEvent('storage', { key: 'au-devtools.updateOutline', newValue: 'false' }));
+    await flushAsync();
+    expect(app.updateOutline).toBe(false);
+    expect(debugHost.enableUpdateHighlight).toHaveBeenLastCalledWith(true, false);
   });
 });
 

@@ -419,7 +419,7 @@ describe('devtools page: preferences applied to the hook', () => {
 
   const updateCalls = (chrome: any) =>
     chrome.devtools.inspectedWindow.eval.mock.calls
-      .map((call: unknown[]) => String(call[0]).match(/enableUpdateHighlight\((true|false)\)/)?.[1])
+      .map((call: unknown[]) => String(call[0]).match(/enableUpdateHighlight\((true|false), (true|false)\)/)?.slice(1).join(', '))
       .filter(Boolean);
 
   it('applies the update highlight pref after every hook install, including navigation', async () => {
@@ -429,13 +429,13 @@ describe('devtools page: preferences applied to the hook', () => {
     const state = withHookInstall(chrome);
     await importFresh('@/devtools/devtools');
     await tick();
-    expect(updateCalls(chrome)).toEqual(['true']);
+    expect(updateCalls(chrome)).toEqual(['true, true']);
 
     state.installed = false;
     chrome.devtools.inspectedWindow.eval.mockClear();
     chrome.devtools.network.onNavigated.fire('http://x/');
     await tick();
-    expect(updateCalls(chrome)).toEqual(['true']);
+    expect(updateCalls(chrome)).toEqual(['true, true']);
   });
 
   it('applies the record origins pref after every hook install, including navigation', async () => {
@@ -468,11 +468,16 @@ describe('devtools page: preferences applied to the hook', () => {
     await importFresh('@/devtools/devtools');
     add.mockRestore();
     await tick();
-    expect(updateCalls(chrome)).toEqual(['false']);
+    expect(updateCalls(chrome)).toEqual(['false, true']);
     chrome.devtools.inspectedWindow.eval.mockClear();
     localStorage.setItem('au-devtools.updateHighlight', 'true');
     onStorage(new StorageEvent('storage', { key: 'au-devtools.updateHighlight', newValue: 'true' }));
-    expect(updateCalls(chrome)).toEqual(['true']);
+    expect(updateCalls(chrome)).toEqual(['true, true']);
+    chrome.devtools.inspectedWindow.eval.mockClear();
+    localStorage.setItem('au-devtools.updateOutline', 'false');
+    onStorage(new StorageEvent('storage', { key: 'au-devtools.updateOutline', newValue: 'false' }));
+    expect(updateCalls(chrome)).toEqual(['true, false']);
+    localStorage.removeItem('au-devtools.updateOutline');
   });
 
   it('opens a lifetime port for the inspected tab and re-applies the prefs after it reconnects', async () => {
@@ -549,9 +554,9 @@ describe('devtools page: frames', () => {
     expect(await select(chrome, IFRAME)).toEqual({ installed: true });
     expect(calls.some(([expression, at]) => expression === 'HOOK_SOURCE' && at === IFRAME)).toBe(true);
     expect(inFrame(calls, IFRAME, /setStreaming\((true|false)\)/)).toEqual(['setStreaming(true)']);
-    expect(inFrame(calls, IFRAME, /enableUpdateHighlight\((true|false)\)/)).toEqual(['enableUpdateHighlight(true)']);
+    expect(inFrame(calls, IFRAME, /enableUpdateHighlight\((true|false), (true|false)\)/)).toEqual(['enableUpdateHighlight(true, true)']);
     expect(inFrame(calls, null, /setStreaming\((true|false)\)/)).toEqual(['setStreaming(false)']);
-    expect(inFrame(calls, null, /enableUpdateHighlight\((true|false)\)/)).toEqual(['enableUpdateHighlight(false)']);
+    expect(inFrame(calls, null, /enableUpdateHighlight\((true|false), (true|false)\)/)).toEqual(['enableUpdateHighlight(false, true)']);
   });
 
   it('keeps the top frame while the sidebar still inspects it, and moves streaming between iframes', async () => {

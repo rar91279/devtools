@@ -1404,7 +1404,9 @@ describe('SidebarDebugHost', () => {
     it('update highlight calls embed their arguments', async () => {
       ChromeTest.setEvalToReturn([{ result: { enabled: true, status: 'ok' } }]);
       expect(await host.enableUpdateHighlight(true)).toEqual({ enabled: true, status: 'ok' });
-      expect(lastCode()).toContain('hook.enableUpdateHighlight(true)');
+      expect(lastCode()).toContain('hook.enableUpdateHighlight(true, true)');
+      await host.enableUpdateHighlight(true, false);
+      expect(lastCode()).toContain('hook.enableUpdateHighlight(true, false)');
       ChromeTest.setEvalToReturn([{ result: { 'aui-2': 3 } }]);
       expect(await host.getUpdateCounts()).toEqual({ 'aui-2': 3 });
       expect(lastCode()).toContain('hook.getUpdateCounts()');

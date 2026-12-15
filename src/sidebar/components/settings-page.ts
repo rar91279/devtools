@@ -4,7 +4,7 @@ import { SHORTCUTS, type Shortcut } from '../../shared/shortcuts';
 import { secretPattern } from '../../shared/hide-secrets';
 import { nameRulePattern, type TreeHide } from '../preferences';
 
-export type SettingKey = 'follow' | 'highlight' | 'updateHighlight' | 'performanceTrack' | 'recordOrigins' | 'bufferSize' | 'treeHide' | 'treeCached' | 'editor' | 'hideKeys';
+export type SettingKey = 'follow' | 'highlight' | 'updateHighlight' | 'updateOutline' |'performanceTrack' | 'recordOrigins' | 'bufferSize' | 'treeHide' | 'treeCached' | 'editor' | 'hideKeys';
 export type SettingValue = boolean | number | string | TreeHide | EditorPrefs;
 export type SettingChange = (key: SettingKey, value: SettingValue) => void;
 export const BUFFER_FIELD_ID = 'timeline-buffer-size';
@@ -14,7 +14,7 @@ export const HIDE_KEYS_HINT = 'Values of these keys are replaced with [hidden] i
 export const INVALID_HIDE_KEYS = 'Not a valid pattern; still using the last one.';
 export const PERFORMANCE_TRACK_HELP = 'Adds an Aurelia track to Performance recordings. Turn on "Show custom tracks" in the Performance capture settings.';
 export const PERFORMANCE_TRACK_UNSUPPORTED = 'Needs Chrome 128 or later.';
-export const UPDATE_HIGHLIGHT_HELP = 'Outlines a component on the page when it re-renders, counts updates in the tree and lists them under Updates. (Alt+U)';
+export const UPDATE_HIGHLIGHT_HELP = 'Counts updates in the tree and lists them under Updates. (Alt+U)';
 
 export const TEMPLATE_FIELD_ID = 'editor-template';
 export const ROOT_FIELD_ID = 'editor-root';
@@ -43,6 +43,7 @@ export class SettingsPage {
   /** The Hide values pattern; the field shows only where bound */
   @bindable hideKeys: string | null = null;
   @bindable updateHighlight = false;
+  @bindable updateOutline = true;
   @bindable updateHighlightError: string | null = null;
   @bindable onUpdateHighlightRetry: (() => void) | null = null;
   @bindable performanceTrack = false;

@@ -40,6 +40,15 @@
           Track updates
         </label>
         <p id="update-highlight-help" class="setting-hint">${updateHighlightHelp}</p>
+        <label class="setting setting-sub">
+          <input type="checkbox"
+                 checked.bind="updateOutline"
+                 disabled.bind="!updateHighlight"
+                 aria-describedby="update-outline-help"
+                 change.trigger="emit('updateOutline', updateOutline)">
+          Outline updates on the page
+        </label>
+        <p id="update-outline-help" class="setting-hint setting-sub">Outlines a component on the page when it re-renders.</p>
         <div if.bind="updateHighlightError" class="setting-hint notice-error" role="alert">
           ${updateHighlightError}
           <button type="button" class="text-btn" data-icon="refresh" click.trigger="retryUpdateHighlight()">Retry</button>

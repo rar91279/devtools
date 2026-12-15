@@ -1,5 +1,5 @@
 import type { DEVTOOLS_PAGE_PORT_PREFIX, FrameSelectMessage, FrameSurface, InspectRequestPayload, LAST_SELECTION_EVENT, LAST_SELECTION_KEY, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, RuntimeHookBatch, SELECTION_REPORT_EVENT, SelectionReport } from '../shared/types';
-import type { PREF_PERFORMANCE_TRACK, PREF_RECORD_ORIGINS, PREF_UPDATE_HIGHLIGHT } from '../sidebar/preferences';
+import type { PREF_PERFORMANCE_TRACK, PREF_RECORD_ORIGINS, PREF_UPDATE_HIGHLIGHT, PREF_UPDATE_OUTLINE } from '../sidebar/preferences';
 import { PREF_EDITOR, readPref } from '../sidebar/preferences';
 import { DEFAULT_EDITOR, fetchScript, fetchText, parseEditorPrefs } from '../shared/editor-link';
 import { followContentHeight } from './pane-height';
@@ -17,20 +17,22 @@ const SELECTION_KEY: typeof LAST_SELECTION_KEY = '__auDevtoolsLastSelection';
 const SELECTION_EVENT: typeof LAST_SELECTION_EVENT = 'au-devtools:last-selection';
 const PERFORMANCE_TRACK_PREF: typeof PREF_PERFORMANCE_TRACK = 'au-devtools.performanceTrack';
 const UPDATE_HIGHLIGHT_PREF: typeof PREF_UPDATE_HIGHLIGHT = 'au-devtools.updateHighlight';
+const UPDATE_OUTLINE_PREF: typeof PREF_UPDATE_OUTLINE = 'au-devtools.updateOutline';
 const RECORD_ORIGINS_PREF: typeof PREF_RECORD_ORIGINS = 'au-devtools.recordOrigins';
 
 // Stored settings the hook must follow; applied after every hook install and on storage changes, with or without a surface open
-const PREF_HOOK_CALLS: Array<{ key: string; method: string; args: (on: boolean) => unknown }> = [
-  { key: PERFORMANCE_TRACK_PREF, method: 'configurePerformanceTrack', args: (on) => ({ enabled: on }) },
-  { key: UPDATE_HIGHLIGHT_PREF, method: 'enableUpdateHighlight', args: (on) => on },
-  { key: RECORD_ORIGINS_PREF, method: 'setOriginCapture', args: (on) => on },
+const PREF_HOOK_CALLS: Array<{ key: string; also?: string; method: string; args: (on: boolean) => unknown[] }> = [
+  { key: PERFORMANCE_TRACK_PREF, method: 'configurePerformanceTrack', args: (on) => [{ enabled: on }] },
+  { key: UPDATE_HIGHLIGHT_PREF, also: UPDATE_OUTLINE_PREF, method: 'enableUpdateHighlight', args: (on) => [on, readFlag(UPDATE_OUTLINE_PREF, true)] },
+  { key: RECORD_ORIGINS_PREF, method: 'setOriginCapture', args: (on) => [on] },
 ];
 
-function readFlag(key: string): boolean {
+function readFlag(key: string, fallback = false): boolean {
   try {
-    return localStorage.getItem(key) === 'true';
+    const value = localStorage.getItem(key);
+    return value === null ? fallback : value === 'true';
   } catch {
-    return false;
+    return fallback;
   }
 }
 
@@ -51,10 +53,10 @@ function evalIn<T>(frame: Frame, expression: string, callback: (result: T) => vo
   else chrome.devtools.inspectedWindow.eval<T>(expression, callback);
 }
 
-const hookCall = (method: string, arg: unknown) => `(function() {
+const hookCall = (method: string, args: unknown[]) => `(function() {
     try {
       const hook = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
-      if (hook && typeof hook.${method} === 'function') hook.${method}(${JSON.stringify(arg)});
+      if (hook && typeof hook.${method} === 'function') hook.${method}(${args.map((arg) => JSON.stringify(arg)).join(', ')});
     } catch (e) {}
   })()`;
 
@@ -67,7 +69,7 @@ function applyPrefs(frames = activeFrames()) {
 }
 
 window.addEventListener('storage', (event) => {
-  const row = PREF_HOOK_CALLS.find((r) => r.key === event.key);
+  const row = PREF_HOOK_CALLS.find((r) => r.key === event.key || r.also === event.key);
   if (row) applyPref(row);
 });
 
@@ -96,7 +98,7 @@ let streaming = false;
 
 // One owner for both visibilities: the hook has a single streaming flag, so it gets the OR of panel and sidebar
 function evalStreaming(on: boolean, frames = activeFrames()) {
-  frames.forEach((frame) => evalIn(frame, hookCall('setStreaming', on)));
+  frames.forEach((frame) => evalIn(frame, hookCall('setStreaming', [on])));
 }
 
 function syncStreaming() {

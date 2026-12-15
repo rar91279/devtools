@@ -55,7 +55,7 @@ describe('settings-page', () => {
     const general = page(appHost)!.querySelector('fieldset')!;
     expect(general.querySelector('legend')!.textContent).toBe('General');
     const labels = [...general.querySelectorAll('label')].map((label) => label.textContent!.trim());
-    expect(labels).toEqual(['Follow Elements selection', 'Highlight on hover', 'Track updates', 'Show Aurelia in the Performance panel']);
+    expect(labels).toEqual(['Follow Elements selection', 'Highlight on hover', 'Track updates', 'Outline updates on the page', 'Show Aurelia in the Performance panel']);
     expect(groupNames(appHost)).toEqual(['General']);
     expect(shortcutsLink(appHost)).toBeDefined();
     expect(page(appHost)!.querySelector('table')).toBeNull();
@@ -124,7 +124,7 @@ describe('settings-page', () => {
     const inputs = [...page(appHost)!.querySelectorAll('input')] as HTMLInputElement[];
     inputs[1].click();
     inputs[2].click();
-    inputs[3].click();
+    inputs[4].click();
     expect(onChange.mock.calls).toEqual([
       ['highlight', false],
       ['updateHighlight', true],
@@ -489,10 +489,10 @@ describe('settings-page performance track row', () => {
     await stop(true);
   });
 
-  it('comes after the hover row', async () => {
+  it('comes after the Track updates rows', async () => {
     const { appHost, stop } = await renderTrack();
     const inputs = [...page(appHost)!.querySelectorAll('input')];
-    expect(inputs.indexOf(checkbox(appHost))).toBe(3);
+    expect(inputs.indexOf(checkbox(appHost))).toBe(4);
     await stop(true);
   });
 
@@ -573,7 +573,7 @@ describe('settings-page update highlight row', () => {
     expect(inputs.indexOf(checkbox(appHost))).toBe(inputs.indexOf(hover!) + 1);
     expect(checkbox(appHost).checked).toBe(false);
     expect(checkbox(appHost).getAttribute('aria-keyshortcuts')).toBe('Alt+U');
-    expect(description(appHost)).toBe('Outlines a component on the page when it re-renders, counts updates in the tree and lists them under Updates. (Alt+U)');
+    expect(description(appHost)).toBe('Counts updates in the tree and lists them under Updates. (Alt+U)');
     expect(checkbox(appHost).hasAttribute('aria-disabled')).toBe(false);
     await stop(true);
   });
@@ -582,6 +582,25 @@ describe('settings-page update highlight row', () => {
     const { appHost, onChange, stop } = await renderUpdate();
     checkbox(appHost).click();
     expect(onChange).toHaveBeenCalledWith('updateHighlight', true);
+    await stop(true);
+  });
+
+  const outlineBox = (root: Element) =>
+    [...page(root)!.querySelectorAll('label')].find((l) => l.textContent!.trim() === 'Outline updates on the page')!.querySelector('input') as HTMLInputElement;
+
+  it('shows Outline updates checked under Track updates, disabled until Track updates is on, with its hint', async () => {
+    const { appHost, component, onChange, stop } = await renderUpdate();
+    const inputs = [...page(appHost)!.querySelectorAll('input')];
+    const outline = outlineBox(appHost);
+    expect(inputs.indexOf(outline)).toBe(inputs.indexOf(checkbox(appHost)) + 1);
+    expect(outline.checked).toBe(true);
+    expect(outline.disabled).toBe(true);
+    expect(appHost.querySelector('#' + outline.getAttribute('aria-describedby'))!.textContent!.trim()).toBe('Outlines a component on the page when it re-renders.');
+    component.updateHighlight = true;
+    await tasksSettled();
+    expect(outline.disabled).toBe(false);
+    outline.click();
+    expect(onChange).toHaveBeenLastCalledWith('updateOutline', false);
     await stop(true);
   });
 

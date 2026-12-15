@@ -153,6 +153,18 @@ settings-page {
   color: var(--danger);
 }
 
+.setting.setting-sub {
+  padding-left: var(--space-5);
+}
+
+.setting.setting-sub:has(input:disabled) {
+  color: var(--text-muted);
+}
+
+.setting-hint.setting-sub {
+  padding-left: calc(2 * var(--space-5) + var(--space-3));
+}
+
 .settings-about {
   display: grid;
   justify-items: start;
