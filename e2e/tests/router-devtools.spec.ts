@@ -1,7 +1,7 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
 import { SELECTED_PANEL, expectAppSource, frontend, launchWithDevTools, realKey, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
-// Real chrome.devtools path: Open in Sources runs inspect() through inspectedWindow.eval, and Ctrl+F
+// Real chrome.devtools path: Open in sources runs inspect() through inspectedWindow.eval, and Ctrl+F
 // arrives as a trusted key event inside the extension panel.
 
 const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
@@ -27,14 +27,14 @@ test.describe('Router tab in real DevTools', () => {
     await context.close();
   });
 
-  test('Open in Sources on a route opens user-detail.ts in Sources', async ({ baseURL }) => {
+  test('Open in sources on a route opens user-detail.ts in sources', async ({ baseURL }) => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${baseURL}/users/1`);
     await expect(app.locator('p.user-detail')).toHaveText('User 1');
     const panel = await openRouterTab(port);
     await panel.eval(`(${ROUTE('users/:id')}.click(), true)`);
     const open = `document.querySelector('#panel-router .router-detail-toolbar .nav-sources')`;
-    await expect.poll(() => panel.eval<string>(`${open}?.getAttribute('aria-label')`)).toBe('Open user-detail in Sources');
+    await expect.poll(() => panel.eval<string>(`${open}?.getAttribute('aria-label')`)).toBe('Open user-detail in sources');
     await panel.eval(`(${open}.click(), true)`);
 
     const devtools = await frontend(port);
@@ -45,7 +45,7 @@ test.describe('Router tab in real DevTools', () => {
     panel.close();
   });
 
-  test('Alt+O with focus on the route tree opens the route component in Sources', async ({ baseURL }) => {
+  test('Alt+O with focus on the route tree opens the route component in sources', async ({ baseURL }) => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${baseURL}/users/1`);
     await expect(app.locator('p.user-detail')).toHaveText('User 1');
@@ -60,13 +60,13 @@ test.describe('Router tab in real DevTools', () => {
     panel.close();
   });
 
-  test('Open in Sources on a lifecycle hook row switches DevTools to Sources', async ({ baseURL }) => {
+  test('Open in sources on a lifecycle hook row switches DevTools to Sources', async ({ baseURL }) => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${baseURL}/users/1`);
     await expect(app.locator('p.user-detail')).toHaveText('User 1');
     const panel = await openRouterTab(port);
     await panel.eval(`(${ROUTE('users/:id')}.click(), true)`);
-    const hook = `[...document.querySelectorAll('#panel-router .route-hook .nav-sources')].find((el) => el.getAttribute('aria-label').endsWith('(lifecycle) in Sources'))`;
+    const hook = `[...document.querySelectorAll('#panel-router .route-hook .nav-sources')].find((el) => el.getAttribute('aria-label').endsWith('(lifecycle) in sources'))`;
     await expect.poll(() => panel.eval<boolean>(`!!${hook}`)).toBe(true);
     await panel.eval(`(${hook}.click(), true)`);
 
@@ -77,7 +77,7 @@ test.describe('Router tab in real DevTools', () => {
     panel.close();
   });
 
-  test('Open in Sources on the loading hook opens user-detail.ts while the Profiler records', async ({ baseURL }) => {
+  test('Open in sources on the loading hook opens user-detail.ts while the Profiler records', async ({ baseURL }) => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${baseURL}/`);
     await expect(app.locator('p.home-page')).toBeVisible();
@@ -106,7 +106,7 @@ test.describe('Router tab in real DevTools', () => {
     panel.close();
   });
 
-  test('Open in Sources on the loading() row of the Profiler waterfall opens user-detail.ts', async ({ baseURL }) => {
+  test('Open in sources on the loading() row of the Profiler waterfall opens user-detail.ts', async ({ baseURL }) => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${baseURL}/`);
     await expect(app.locator('p.home-page')).toBeVisible();
@@ -124,7 +124,7 @@ test.describe('Router tab in real DevTools', () => {
     const row = (name: string) => `[...document.querySelectorAll('#panel-profiler [role="tree"] [role="treeitem"]')].find((el) => el.getAttribute('aria-label').startsWith(${JSON.stringify(name)}))`;
     await expect.poll(() => panel.eval<number>(`Number(${row('GET /users/1.json')}?.getAttribute('aria-level')) - Number(${row('loading()')}?.getAttribute('aria-level'))`), { timeout: 10000 }).toBe(1);
     await panel.eval(`(${row('loading()')}.click(), true)`);
-    const open = `document.querySelector('#panel-profiler button[aria-label="Open user-detail.loading() in Sources"]')`;
+    const open = `document.querySelector('#panel-profiler button[aria-label="Open user-detail.loading() in sources"]')`;
     await expect.poll(() => panel.eval<boolean>(`!!${open}`)).toBe(true);
     await panel.eval(`(${open}.click(), true)`);
 

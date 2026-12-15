@@ -104,7 +104,7 @@ test.describe('Source navigation on a host outside host_permissions', () => {
     panel.close();
   });
 
-  test('Aurelia 2: Open in editor and Open template find user-card, and Open in Sources shows the subscriber file', async () => {
+  test('Aurelia 2: Open in editor and Open template find user-card, and Open in sources shows the subscriber file', async () => {
     const panel = await openPanel(context, port, `http://${HOST}:4174/about`, (app) => expect(app.locator('p.about-page')).toBeVisible());
     await selectSubscriber(panel, 'counter:changed');
     await panel.eval(`(${OPEN_IN_SOURCES}.click(), true)`);

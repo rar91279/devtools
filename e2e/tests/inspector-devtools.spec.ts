@@ -109,7 +109,7 @@ test.describe('Components inspector in real DevTools', () => {
     return controller && controller.children.length ? Math.round(controller.children[0].left - controller.disclosure) : undefined;
   };
 
-  test('a router hook row reads (router) and Open in Sources lands on the hook', async () => {
+  test('a router hook row reads (router) and Open in sources lands on the hook', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4192/users/1');
     await expect(app.locator('p.user-detail')).toHaveText('User 1');
@@ -120,7 +120,7 @@ test.describe('Components inspector in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(expandSection('lifecycle'))).toBe('true');
     const rowTexts = `[...document.querySelectorAll(${js(`${INSPECTOR} .hook-row`)})].map((r) => r.textContent.replace(/\\s+/g, ' ').trim())`;
     await expect.poll(() => panel.eval<string[]>(rowTexts)).toEqual(['canLoad (router)', 'loading (router) async']);
-    const open = `document.querySelector(${js(`${INSPECTOR} .hook-row button[aria-label="Open router hook loading in Sources"]`)})`;
+    const open = `document.querySelector(${js(`${INSPECTOR} .hook-row button[aria-label="Open router hook loading in sources"]`)})`;
     await panel.eval(`(${open}.click(), true)`);
 
     const devtools = await frontend(port);
@@ -130,7 +130,7 @@ test.describe('Components inspector in real DevTools', () => {
     panel.close();
   });
 
-  test('a lifecycle hook class row names AuditHooks.loading() and Open in Sources lands on audit-hooks.ts', async () => {
+  test('a lifecycle hook class row names AuditHooks.loading() and Open in sources lands on audit-hooks.ts', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4192/users/1');
     await expect(app.locator('p.user-detail')).toHaveText('User 1');
@@ -143,7 +143,7 @@ test.describe('Components inspector in real DevTools', () => {
     await expect.poll(() => panel.eval<string[][]>(classRows)).toEqual([['loading', 'also runs AuditHooks.loading()']]);
     const step = `(() => { const r = document.querySelector(${js(`${INSPECTOR} .hook-class-row`)}); return Math.round(r.querySelector('.hook-class-text').getBoundingClientRect().left - r.previousElementSibling.querySelector('.hook-name').getBoundingClientRect().left); })()`;
     expect(await panel.eval<number>(step)).toBe(12);
-    await panel.eval(`(document.querySelector(${js(`${INSPECTOR} .hook-class-row button[aria-label="Open AuditHooks.loading() in Sources"]`)}).click(), true)`);
+    await panel.eval(`(document.querySelector(${js(`${INSPECTOR} .hook-class-row button[aria-label="Open AuditHooks.loading() in sources"]`)}).click(), true)`);
 
     const devtools = await frontend(port);
     await expect.poll(() => devtools.eval<string>(SELECTED_PANEL)).toBe('sources');
@@ -166,13 +166,13 @@ test.describe('Components inspector in real DevTools', () => {
     await expect.poll(() => sidebar.eval<string>(`document.querySelector('${SIDEBAR} .component-name')?.textContent.trim()`), { timeout: 10000 }).toBe('user-detail');
     await sidebar.eval(openInternals(SIDEBAR));
     await sidebar.eval(`(document.querySelector(${js(`${SIDEBAR} .section-header[data-section="lifecycle"]`)}).click(), true)`);
-    const classRow = `(() => { const r = document.querySelector(${js(`${SIDEBAR} .hook-class-row`)}); if (!r) return null; const actions = r.querySelector('.open-actions'); return { text: r.textContent.replace(/\\s+/g, ' ').trim(), sources: !!actions?.querySelector('button[aria-label="Open AuditHooks.loading() in Sources"]'), atEnd: actions === r.lastElementChild }; })()`;
+    const classRow = `(() => { const r = document.querySelector(${js(`${SIDEBAR} .hook-class-row`)}); if (!r) return null; const actions = r.querySelector('.open-actions'); return { text: r.textContent.replace(/\\s+/g, ' ').trim(), sources: !!actions?.querySelector('button[aria-label="Open AuditHooks.loading() in sources"]'), atEnd: actions === r.lastElementChild }; })()`;
     await expect.poll(() => sidebar.eval(classRow)).toEqual({ text: 'also runs AuditHooks.loading()', sources: true, atEnd: true });
 
     await sidebar.eval(`(document.querySelector(${js(`${SIDEBAR} button[aria-label="More actions"]`)}).click(), true)`);
     const items = `[...document.querySelectorAll(${js(`${SIDEBAR} [role="menuitem"]`)})].map((el) => el.textContent.trim())`;
     await expect.poll(() => sidebar.eval<string[]>(items), { timeout: 10000 }).toEqual(expect.arrayContaining(['Open template in editor']));
-    expect(await sidebar.eval<string[]>(items)).not.toContain('Open template in Sources');
+    expect(await sidebar.eval<string[]>(items)).not.toContain('Open template in sources');
     sidebar.close();
     devtools.close();
   });
@@ -334,14 +334,14 @@ test.describe('Components inspector in real DevTools', () => {
     panel.close();
   });
 
-  test('Open in Sources lands on the component class file through the source map', async () => {
+  test('Open in sources lands on the component class file through the source map', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4192/');
     await expect(app.locator('user-card').first()).toBeVisible();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
 
     await select(panel, 'user-card');
-    const open = `document.querySelector(${js(`${INSPECTOR} button[aria-label="Open in Sources"]`)})`;
+    const open = `document.querySelector(${js(`${INSPECTOR} button[aria-label="Open in sources"]`)})`;
     await expect.poll(() => panel.eval<boolean>(`!!${open} && ${open}.getAttribute('aria-disabled') !== 'true'`)).toBe(true);
     await panel.eval(`(${open}.click(), true)`);
 
@@ -352,7 +352,7 @@ test.describe('Components inspector in real DevTools', () => {
     panel.close();
   });
 
-  test('Open in Sources on a lifecycle hook row lands on the hook in the original file', async () => {
+  test('Open in sources on a lifecycle hook row lands on the hook in the original file', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4192/');
     await expect(app.locator('user-card').first()).toBeVisible();
@@ -362,8 +362,8 @@ test.describe('Components inspector in real DevTools', () => {
     await select(panel, 'broken-widget');
     await panel.eval(openInternals(INSPECTOR));
     await panel.eval(`(document.querySelector(${js(`${INSPECTOR} .section-header[data-section="lifecycle"]`)}).click(), true)`);
-    const open = `document.querySelector(${js(`${INSPECTOR} .hook-row button[aria-label="Open binding in Sources"]`)})`;
-    await expect.poll(() => panel.eval<string>(`${open}?.title`)).toBe('Open broken-widget.binding() in Sources');
+    const open = `document.querySelector(${js(`${INSPECTOR} .hook-row button[aria-label="Open binding in sources"]`)})`;
+    await expect.poll(() => panel.eval<string>(`${open}?.title`)).toBe('Open broken-widget.binding() in sources');
     await panel.eval(`(${open}.click(), true)`);
 
     const devtools = await frontend(port);

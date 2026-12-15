@@ -118,7 +118,7 @@ test.describe('Timeline tab', () => {
     await expect(warnings.locator('.timeline-tag')).toHaveText('Warning');
     await warnings.click();
     await expect(tab.locator('.timeline-printed')).toHaveText('Printed 2 times');
-    await expect(tab.getByRole('button', { name: /^Open \S+:\d+ in Sources$/ })).toBeVisible();
+    await expect(tab.getByRole('button', { name: /^Open \S+:\d+ in sources$/ })).toBeVisible();
     await expect(tab.locator('ol.stack-trace')).toContainText('warnTwice');
     await app.close();
     await panel.close();

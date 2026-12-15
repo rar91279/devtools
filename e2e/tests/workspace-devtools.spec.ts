@@ -2,7 +2,7 @@ import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import path from 'path';
 import { SELECTED_PANEL, SOURCES_SELECTION, frontend, launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
-// Open in Sources prefers the workspace file, then the source-mapped original, then the bundle.
+// Open in sources prefers the workspace file, then the source-mapped original, then the bundle.
 // The workspace is the v2 fixture folder written into the temp profile's devtools.file_system_paths preference.
 
 const js = JSON.stringify;
@@ -30,8 +30,8 @@ async function sourcesShows(port: string, file: RegExp): Promise<void> {
   devtools.close();
 }
 
-// Records the broken widget's binding error in the Timeline and opens its row in Sources
-const OPEN_SITE = `[...document.querySelectorAll('#panel-timeline button')].find((b) => /^Open .+ in Sources$/.test(b.getAttribute('aria-label') ?? ''))`;
+// Records the broken widget's binding error in the Timeline and opens its row in sources
+const OPEN_SITE = `[...document.querySelectorAll('#panel-timeline button')].find((b) => /^Open .+ in sources$/.test(b.getAttribute('aria-label') ?? ''))`;
 const BINDING_FRAME = `[...document.querySelectorAll('#panel-timeline ol.stack-trace li')].find((li) => li.querySelector('.stack-fn').textContent.includes('binding'))?.querySelector('button')`;
 
 async function openErrorRow(app: Page, panel: Cdp, open = OPEN_SITE): Promise<void> {
@@ -47,7 +47,7 @@ async function openErrorRow(app: Page, panel: Cdp, open = OPEN_SITE): Promise<vo
   await panel.eval(`(${open}.click(), true)`);
 }
 
-test.describe('Open in Sources prefers the original and the workspace file', () => {
+test.describe('Open in sources prefers the original and the workspace file', () => {
   let context: BrowserContext;
 
   test.afterEach(async () => {
@@ -60,7 +60,7 @@ test.describe('Open in Sources prefers the original and the workspace file', () 
     const { app, panel } = await openPanel(context, port, 'http://localhost:4192/');
     await openErrorRow(app, panel);
     await sourcesShows(port, /^http:\/\/localhost:4192\/src\/components\/broken-widget\.ts /);
-    await expect.poll(() => panel.eval<string>(LIVE)).toMatch(/^Opened src\/components\/broken-widget\.ts:\d+ in Sources$/);
+    await expect.poll(() => panel.eval<string>(LIVE)).toMatch(/^Opened src\/components\/broken-widget\.ts:\d+ in sources$/);
     panel.close();
   });
 
@@ -70,11 +70,11 @@ test.describe('Open in Sources prefers the original and the workspace file', () 
     const { app, panel } = await openPanel(context, port, 'http://localhost:4192/');
     await openErrorRow(app, panel, BINDING_FRAME);
     await sourcesShows(port, /^http:\/\/localhost:4192\/src\/components\/broken-widget\.ts /);
-    await expect.poll(() => panel.eval<string>(LIVE)).toMatch(/^Opened src\/components\/broken-widget\.ts:\d+ in Sources$/);
+    await expect.poll(() => panel.eval<string>(LIVE)).toMatch(/^Opened src\/components\/broken-widget\.ts:\d+ in sources$/);
     panel.close();
   });
 
-  test('the Profiler Ranked detail opens the counter class in Sources', async () => {
+  test('the Profiler Ranked detail opens the counter class in sources', async () => {
     let port: string;
     ({ context, port } = await launchWithDevTools());
     const { app, panel } = await openPanel(context, port, 'http://localhost:4192/');
@@ -90,8 +90,8 @@ test.describe('Open in Sources prefers the original and the workspace file', () 
     const bar = `[...document.querySelectorAll('#panel-profiler [aria-label="Ranked components"] [role="option"]')].find((b) => /^counter(,|$)/.test(b.getAttribute('aria-label')))`;
     await expect.poll(() => panel.eval<boolean>(`!!${bar}`), { timeout: 10000 }).toBe(true);
     await panel.eval(`(${bar}.dispatchEvent(new MouseEvent('click', { bubbles: true })), true)`);
-    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-profiler button[aria-label="Open counter in Sources"]')`)).toBe(true);
-    await panel.eval(click('#panel-profiler button[aria-label="Open counter in Sources"]'));
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-profiler button[aria-label="Open counter in sources"]')`)).toBe(true);
+    await panel.eval(click('#panel-profiler button[aria-label="Open counter in sources"]'));
     await sourcesShows(port, /\/src\/components\/counter\.ts /);
     panel.close();
   });
@@ -110,7 +110,7 @@ test.describe('Open in Sources prefers the original and the workspace file', () 
     await expect.poll(() => panel.eval<string>(COMPONENT_ID('user-card')), { timeout: 10000 }).toBeTruthy();
     const id = await panel.eval<string>(COMPONENT_ID('user-card'));
     await panel.eval(`(document.getElementById(${js(`tree-${id}`)}).querySelector('.node-name').click(), true)`);
-    const open = `${INSPECTOR} button[aria-label="Open in Sources"]`;
+    const open = `${INSPECTOR} button[aria-label="Open in sources"]`;
     await expect.poll(() => panel.eval<boolean>(`document.querySelector(${js(open)})?.getAttribute("aria-disabled") === null`)).toBe(true);
     await panel.eval(click(open));
     await sourcesShows(port, /^file:\/\/\/.*\/aurelia-app\/src\/components\/user-card\.ts /);

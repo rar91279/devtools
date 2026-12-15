@@ -220,13 +220,13 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
-  test('Open in Sources on counter opens the Counter class in counter.js', async () => {
+  test('Open in sources on counter opens the Counter class in counter.js', async () => {
     await openV1(context);
     const panel = await openPanel(port);
     await showTab(panel, 'Components');
     await selectRow(panel, 'counter');
-    const open = `document.querySelector(${js(`${PANEL_INSPECTOR} button[aria-label="Open in Sources"]`)})`;
-    expect(await panel.eval<string>(`${open}.title`)).toBe('Open the component class in Sources (Alt+O)');
+    const open = `document.querySelector(${js(`${PANEL_INSPECTOR} button[aria-label="Open in sources"]`)})`;
+    expect(await panel.eval<string>(`${open}.title`)).toBe('Open the component class in sources (Alt+O)');
     await panel.eval(`(${open}.click(), true)`);
 
     const devtools = await frontend(port);
@@ -630,7 +630,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
-  test('Router shows the v1 pipeline step, the active route hooks, the app root on / and opens UserDetail in Sources', async () => {
+  test('Router shows the v1 pipeline step, the active route hooks, the app root on / and opens UserDetail in sources', async () => {
     const app = await openV1(context);
     const panel = await openPanel(port);
     await showTab(panel, 'Router');
@@ -651,7 +651,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
 
     await select('(root)');
     await expect.poll(() => panel.eval<string[]>(hookRows)).toEqual(['authorize AuthorizeStep (pipeline)']);
-    expect(await panel.eval<[string | null, string | null]>(`[${open}.getAttribute('aria-disabled'), ${open}.getAttribute('aria-label')]`)).toEqual([null, 'Open app in Sources']);
+    expect(await panel.eval<[string | null, string | null]>(`[${open}.getAttribute('aria-disabled'), ${open}.getAttribute('aria-label')]`)).toEqual([null, 'Open app in sources']);
 
     await select('reports');
     await expect.poll(() => visiblePanelText(panel, 'panel-router')).toContain('Hooks are shown while this route is active.');
@@ -694,7 +694,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
-  test('the Lifecycle hooks of user-detail list canActivate and activate as router hooks, and Open in Sources lands on activate', async () => {
+  test('the Lifecycle hooks of user-detail list canActivate and activate as router hooks, and Open in sources lands on activate', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${V1_URL}users/1`);
     await expect(app.locator('p.user-detail')).toHaveText('User 1');
@@ -705,7 +705,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const rowTexts = `[...document.querySelectorAll(${js(`${PANEL_INSPECTOR} .hook-row`)})].map((r) => r.textContent.replace(/\\s+/g, ' ').trim())`;
     await expect.poll(() => panel.eval<string[]>(rowTexts), { timeout: 10000 }).toEqual(['canActivate (router)', 'activate (router) async']);
 
-    await panel.eval(`(document.querySelector(${js(`${PANEL_INSPECTOR} .hook-row button[aria-label="Open router hook activate in Sources"]`)}).click(), true)`);
+    await panel.eval(`(document.querySelector(${js(`${PANEL_INSPECTOR} .hook-row button[aria-label="Open router hook activate in sources"]`)}).click(), true)`);
     const devtools = await frontend(port);
     await expect.poll(() => devtools.eval<string>(SELECTED_PANEL), { timeout: 10000 }).toBe('sources');
     await expectAppSource(devtools, /\/src\/pages\/user-detail\.js +activate\(params\)/);

@@ -42,7 +42,7 @@ test.describe('Open in Aurelia panel in real DevTools', () => {
     const sidebar = await connectSidebar(port);
     await expect.poll(() => sidebar.eval<string>(`document.querySelector('${PANE} .component-name')?.textContent.trim()`), { timeout: 10000 }).toBe('user-card');
     await expect.poll(() => sidebar.eval<string>(`${LINK}?.textContent.trim()`)).toBe('Open in Aurelia panel');
-    expect(await sidebar.eval<string[]>(`[...document.querySelectorAll('${PANE} .header-actions button')].map((b) => b.getAttribute('aria-label'))`)).toEqual(['Open in Sources', 'Open in editor']);
+    expect(await sidebar.eval<string[]>(`[...document.querySelectorAll('${PANE} .header-actions button')].map((b) => b.getAttribute('aria-label'))`)).toEqual(['Open in sources', 'Open in editor']);
     await sidebar.eval(`(${LINK}.click(), true)`);
     return { elements, sidebar };
   }

@@ -43,9 +43,9 @@ test.describe('Messaging tab (panel bridge)', () => {
 
     await row(panel, 'Framework channels').locator('.disclosure').click();
     await row(panel, 'au:router:navigation-end').click();
-    await expect(tab(panel)).toContainText(/\d+ subscribers? through the router's event wrapper\. They cannot be named, and Open in Sources would show router code\./);
+    await expect(tab(panel)).toContainText(/\d+ subscribers? through the router's event wrapper\. They cannot be named, and Open in sources would show router code\./);
     await expect(listeners(panel)).toHaveCount(0);
-    await expect(tab(panel).getByRole('button', { name: /in Sources$/ })).toHaveCount(0);
+    await expect(tab(panel).getByRole('button', { name: /in sources$/ })).toHaveCount(0);
     await app.close();
     await panel.close();
   });
@@ -110,7 +110,7 @@ test.describe('Messaging tab (panel bridge)', () => {
     await panel.keyboard.press('Alt+c');
     await panel.keyboard.press('Alt+o');
     await expect(panel.locator('#tab-timeline')).toHaveAttribute('aria-selected', 'true');
-    await expect(live(panel)).not.toHaveText('Open in Sources needs DevTools');
+    await expect(live(panel)).not.toHaveText('Open in sources needs DevTools');
     await app.close();
     await panel.close();
   });
@@ -146,15 +146,15 @@ test.describe('Messaging tab (panel bridge)', () => {
     await panel.close();
   });
 
-  test('Alt+C works with focus on the tab bar, and Open in Sources needs DevTools', async ({ context, extensionId }) => {
+  test('Alt+C works with focus on the tab bar, and Open in sources needs DevTools', async ({ context, extensionId }) => {
     const { app, panel } = await openSubscribers(context, extensionId);
     await row(panel, 'wizard:step').click();
     await listeners(panel).first().click();
-    await expect(tab(panel).getByRole('button', { name: /in Sources$/ })).not.toHaveAttribute('aria-disabled', 'true');
+    await expect(tab(panel).getByRole('button', { name: /in sources$/ })).not.toHaveAttribute('aria-disabled', 'true');
     await tree(panel).locator('[role="treeitem"][aria-label*="(class), 1 subscriber"]').first().click();
     await listeners(panel).first().click();
-    await tab(panel).getByRole('button', { name: /^Open .+ in Sources$/ }).click();
-    await expect(live(panel)).toHaveText('Open in Sources needs DevTools');
+    await tab(panel).getByRole('button', { name: /^Open .+ in sources$/ }).click();
+    await expect(live(panel)).toHaveText('Open in sources needs DevTools');
 
     await row(panel, 'refresh').click();
     await listeners(panel).first().click();

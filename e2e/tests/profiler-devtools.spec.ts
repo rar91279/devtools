@@ -1,7 +1,7 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { SELECTED_PANEL, expectAppSource, frontend, launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
-// The Profiler inside real DevTools: Open in Sources goes through the page's scripts and a source map, and Ctrl+wheel
+// The Profiler inside real DevTools: Open in sources goes through the page's scripts and a source map, and Ctrl+wheel
 // arrives as trusted input in the extension panel, where DevTools must not zoom itself instead.
 
 const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
@@ -51,7 +51,7 @@ test.describe('Profiler tab in real DevTools', () => {
     return { app, panel };
   }
 
-  test('Open in Sources on a slow interaction opens the app.ts line of its longest script', async ({ baseURL }) => {
+  test('Open in sources on a slow interaction opens the app.ts line of its longest script', async ({ baseURL }) => {
     const { panel } = await record(`${baseURL}/?slowscript`, async (app) => {
       const slow = app.locator('.slow-script-btn');
       await slow.scrollIntoViewIfNeeded();
@@ -67,7 +67,7 @@ test.describe('Profiler tab in real DevTools', () => {
     await panel.eval(`(${row}.click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler .profiler-detail').innerText`)).toMatch(/\nLongest script: .+ in index-[\w-]+\.js \(\d+ ms\)\n/);
     const open = `document.querySelector('#panel-profiler .profiler-detail .open-actions button')`;
-    await expect.poll(() => panel.eval<string | null>(`${open}?.title ?? null`)).toMatch(/^Open .+ in Sources$/);
+    await expect.poll(() => panel.eval<string | null>(`${open}?.title ?? null`)).toMatch(/^Open .+ in sources$/);
     await panel.eval(`(${open}.click(), true)`);
 
     const devtools = await frontend(port);
@@ -175,7 +175,7 @@ test.describe('Profiler tab in real DevTools', () => {
 
   // the Aurelia 2 build minifies function names; the Aurelia 1 build keeps them
   for (const [name, base, file, fn] of [['Aurelia 2', 'http://localhost:4192/', 'app\\.ts', '\\S+'], ['Aurelia 1', 'http://localhost:4175/', 'app\\.js', 'busyScript']]) {
-    test(`lists the long frame of Slow script click with its listener and opens it in Sources on ${name}`, async () => {
+    test(`lists the long frame of Slow script click with its listener and opens it in sources on ${name}`, async () => {
       const { panel } = await record(`${base}?slowscript`, async (page) => {
         test.skip(!(await page.evaluate(() => PerformanceObserver.supportedEntryTypes.includes('long-animation-frame'))), 'this Chrome has no long-animation-frame entries');
         const slow = page.locator('.slow-script-btn');
@@ -189,7 +189,7 @@ test.describe('Profiler tab in real DevTools', () => {
       await panel.eval(`(${tab}.selectActivity(${activity}), true)`);
       const frame = `[...document.querySelectorAll('#panel-profiler .profiler-frame')].find((f) => f.querySelector('.open-actions'))`;
       await expect.poll(() => panel.eval<string | null>(`${frame}?.querySelector('.profiler-frame-text').textContent ?? null`)).toMatch(new RegExp(`^frame \\d+ ms \\(blocking \\d+ ms\\) · longest script ${fn} \\d+ ms$`));
-      expect(await panel.eval<string>(`[...${frame}.querySelectorAll('.open-actions button')].map((b) => b.getAttribute('aria-label')).join()`)).toMatch(new RegExp(`^Open ${fn} in Sources,Open ${fn} in editor$`));
+      expect(await panel.eval<string>(`[...${frame}.querySelectorAll('.open-actions button')].map((b) => b.getAttribute('aria-label')).join()`)).toMatch(new RegExp(`^Open ${fn} in sources,Open ${fn} in editor$`));
       await panel.eval(`(${frame}.querySelector('.open-actions button').click(), true)`);
 
       const devtools = await frontend(port);

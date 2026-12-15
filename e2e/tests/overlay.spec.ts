@@ -212,7 +212,7 @@ test.describe('Component overlay', () => {
     expect(await hook(page, 'highlight', { componentId: 'aui-99999' })).toBe(false);
   });
 
-  test('exposes the component class for Open in Sources', async ({ context }) => {
+  test('exposes the component class for Open in sources', async ({ context }) => {
     const page = await context.newPage();
     await setup(page);
     const id = await idOf(page, 'counter');

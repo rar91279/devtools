@@ -4,7 +4,7 @@ import { test, expect } from '../helpers/extension-fixture';
 import { clickInPage, openBridgedPanel } from '../helpers/panel-bridge';
 
 // The cost while not recording, activities, caps and the DevTools-closed stop are unit tests: tests/hook-profiler.spec.ts.
-// Open in Sources on a waterfall hook row in real DevTools: tests/router-devtools.spec.ts. The Aurelia 1 Profiler in real DevTools: tests/aurelia1-devtools.spec.ts.
+// Open in sources on a waterfall hook row in real DevTools: tests/router-devtools.spec.ts. The Aurelia 1 Profiler in real DevTools: tests/aurelia1-devtools.spec.ts.
 
 const profilerTab = (panel: Page) => panel.locator('#panel-profiler');
 const waterfall = (panel: Page) => profilerTab(panel).getByRole('tree', { name: 'Waterfall' });
@@ -144,7 +144,7 @@ test.describe('Profiler tab', () => {
 
     await loading.click();
     await expect(lines.first()).toHaveText(/^user-detail · loading\(\) · [\d.]+ ms( · own [\d.]+ ms)?( · updates inside [\d.]+ ms)?( · waiting [\d.]+ ms)? · started 1 request$/);
-    await expect(tab.getByRole('button', { name: 'Open user-detail.loading() in Sources' })).toBeVisible();
+    await expect(tab.getByRole('button', { name: 'Open user-detail.loading() in sources' })).toBeVisible();
 
     await tab.getByRole('toolbar', { name: 'Row types' }).getByRole('button', { name: 'Requests' }).click();
     await expect(request).toHaveCount(0);
