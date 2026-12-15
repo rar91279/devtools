@@ -613,6 +613,16 @@ describe('SidebarApp', () => {
       expect(property.type).toBe('null');
     });
 
+    it('keeps a date row and shows its pushed ISO text as a Date', () => {
+      const property = { name: 'createdAt', value: 'Date 2026-12-07T10:00:00.000Z', type: 'date' };
+      app.selectedElement = { ...ci('test', 'test-key'), properties: [property] };
+      app.onPropertyChanges(
+        [{ componentKey: 'test-key', propertyName: 'createdAt', propertyType: 'property', oldValue: null, newValue: '2026-12-08T10:00:00.000Z', timestamp: 1 }],
+        { componentKey: 'test-key', bindables: [], properties: [], timestamp: 1 }
+      );
+      expect(property).toEqual({ name: 'createdAt', value: 'Date 2026-12-08T10:00:00.000Z', type: 'date' });
+    });
+
     it('ignores changes for another component or without selection', () => {
       const property = { name: 'message', value: 'original', type: 'string' };
       app.selectedElement = { ...ci('selected', 'selected-key'), properties: [property] };

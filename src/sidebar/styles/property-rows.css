@@ -61,6 +61,19 @@
   outline: none;
 }
 
+.date-editor {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.date-zone {
+  flex: none;
+  color: var(--text-muted);
+}
+
 .property-add {
   display: flex;
   gap: var(--space-1);

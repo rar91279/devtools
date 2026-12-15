@@ -4,7 +4,7 @@ import { SidebarDebugHost, withinTimeout } from '../sidebar-debug-host';
 import { IAnnouncer } from '../announcer';
 import { ConsoleLogTarget, ConsolePathSegment, ExpandedValue, IControllerInfo, Property, PropertyWatchState, SetPropertyResult, isHookCallError } from '../../shared/types';
 import { IHighlightService } from '../highlight-service';
-import { copyText, flattenProperties, type PropertyRow, formatPath, modeTitle, pushedType, shownValue, typeClass } from '../format';
+import { copyText, flattenProperties, type PropertyRow, formatPath, modeTitle, pushedType, pushedValue, shownValue, typeClass } from '../format';
 import { readHidePattern } from '../preferences';
 import { statePath } from '../../shared/state-diff';
 
@@ -84,6 +84,15 @@ export interface AddDraft {
   value: string;
 }
 
+interface DateDraft {
+  opened: string;
+  time: number;
+  ms: number;
+  label: string;
+  title: string;
+  pasted: { text: string; time: number } | null;
+}
+
 export interface CommitResult {
   applied: boolean;
   value?: unknown;
@@ -130,6 +139,7 @@ export class PropertyList implements ICustomElementViewModel {
   private readonly retryPairs = new WeakMap<Property, PropertyWatchState>();
 
   copiedProperty: Property | null = null;
+  dateDraft: DateDraft | null = null;
   copiedTitle = 'Copied';
   menuProperty: Property | null = null;
   adding: AddDraft | null = null;
@@ -224,12 +234,16 @@ export class PropertyList implements ICustomElementViewModel {
     return typeClass(type);
   }
 
+  get dateEditable(): boolean {
+    return this.pathEditable && !this.setPath;
+  }
+
   get pathEditable(): boolean {
     return this.editable && !this.detached && !this.setValue && !!this.owner?.instanceId;
   }
 
   canEdit(property: Property): boolean {
-    return this.editable && isEditableType(property);
+    return this.editable && isEditableType(property) && (property.type !== 'date' || this.dateEditable);
   }
 
   private readOnlyRowTitle(property: Property): string {
@@ -250,6 +264,7 @@ ${this.readOnlyTitle}` : value;
 
   beginEdit(property: Property): void {
     if (!this.canEdit(property)) return;
+    if (property.type === 'date') this.dateDraft = openDateDraft(property.value);
     property.isEditing = true;
   }
 
@@ -463,6 +478,30 @@ ${this.readOnlyTitle}` : value;
     (event.target as HTMLInputElement).select();
   }
 
+  onDateInput(event: Event): void {
+    const draft = this.dateDraft;
+    if (!draft) return;
+    const { value } = event.target as HTMLInputElement;
+    if (draft.pasted && value !== draft.pasted.text) draft.pasted = null;
+    Object.assign(draft, dateView(draft.pasted?.time ?? parseDateInput(value, draft.ms).time ?? NaN));
+  }
+
+  onDatePaste(event: ClipboardEvent, property: Property): void {
+    const draft = this.dateDraft;
+    if (!draft) return;
+    event.preventDefault();
+    const parsed = parseDateInput(event.clipboardData?.getData('text') ?? '', draft.ms, true);
+    if (parsed.time === undefined) {
+      property.editError = `Couldn't set value: ${parsed.error}`;
+      return;
+    }
+    const input = event.target as HTMLInputElement;
+    input.value = localDateText(parsed.time);
+    draft.pasted = { text: input.value, time: parsed.time };
+    property.editError = null;
+    Object.assign(draft, dateView(parsed.time));
+  }
+
   onEditorKeydown(event: KeyboardEvent, property: Property, path?: ConsolePathSegment[]): void {
     if (event.key === 'Enter') {
       event.preventDefault();
@@ -475,6 +514,7 @@ ${this.readOnlyTitle}` : value;
 
   commitEdit(property: Property, rawValue: string, path: ConsolePathSegment[] = [property.name]): CommitResult {
     if (!property.isEditing) return { applied: false };
+    if (property.type === 'date') return this.commitDate(property, rawValue, path);
     if (rawValue === this.editorText(property)) {
       this.cancelEdit(property);
       return { applied: false };
@@ -496,16 +536,38 @@ ${this.readOnlyTitle}` : value;
       return { applied: false };
     }
 
+    const write = this.writer(path);
+    this.applyEdit(property, converted.value, converted.type, write && (() => write(converted.value)));
+    return { applied: true, value: converted.value };
+  }
+
+  private commitDate(property: Property, rawValue: string, path: ConsolePathSegment[]): CommitResult {
+    const draft = this.dateDraft;
+    const { time, error } = draft?.pasted && rawValue === draft.pasted.text ? { time: draft.pasted.time, error: undefined } : parseDateInput(rawValue, draft?.ms ?? 0);
+    if (!draft || time === draft.time || (!rawValue && !draft.opened)) {
+      this.cancelEdit(property);
+      return { applied: false };
+    }
+    if (time === undefined) {
+      property.editError = `Couldn't set value: ${error}`;
+      return { applied: false, error };
+    }
+    property.isEditing = false;
+    this.dateDraft = null;
+    const value = `Date ${new Date(time).toISOString()}`;
+    this.applyEdit(property, value, 'date', () => this.debugHost.setDatePath(this.owner!.instanceId!, path, time));
+    return { applied: true, value };
+  }
+
+  private applyEdit(property: Property, value: unknown, type: string, write: (() => Promise<SetPropertyResult>) | null): void {
     const previous = { value: property.value, type: property.type };
     property.heldValue = null;
-    property.value = converted.value;
-    property.type = converted.type;
+    property.value = value;
+    property.type = type;
     property.editError = null;
-
-    const write = this.writer(path);
     if (write) {
       property.isPending = true;
-      write(converted.value).then((result) => {
+      write().then((result) => {
         property.isPending = false;
         if (isHookCallError(result)) {
           property.value = previous.value;
@@ -514,7 +576,6 @@ ${this.readOnlyTitle}` : value;
         }
       });
     }
-    return { applied: true, value: converted.value };
   }
 
   private writer(path: ConsolePathSegment[]): ((value: unknown) => Promise<SetPropertyResult>) | null {
@@ -682,8 +743,8 @@ export function applyPushedValue(property: Property, value: unknown): void {
     property.heldValue = { value };
     return;
   }
-  property.value = value;
   property.type = pushedType(value, property.type);
+  property.value = pushedValue(value, property.type);
   property.isPending = false;
   property.isChanged = true;
   const previous = changedTimers.get(property);
@@ -712,4 +773,54 @@ function applyHeldValue(property: Property): void {
   const { value } = property.heldValue;
   property.heldValue = null;
   applyPushedValue(property, value);
+}
+
+const DATE_ZONE_ERROR = 'Enter a date with a time zone, for example 2026-12-07T10:00:00Z';
+const DATE_EMPTY_ERROR = 'Enter a date and time';
+const LOCAL_FIELD = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/;
+const ZONED_ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/;
+const pad = (n: number, size = 2): string => String(n).padStart(size, '0');
+
+/** A datetime-local field value (local time, keeping ms) or, also when pasted, an ISO time with a zone; pasted text needs the zone */
+export function parseDateInput(text: string, keepMs: number, pasted = false): { time?: number; error?: string } {
+  const value = text.trim();
+  if (!value) return { error: DATE_EMPTY_ERROR };
+  if (ZONED_ISO.test(value)) {
+    const time = Date.parse(value);
+    return Number.isNaN(time) ? { error: DATE_ZONE_ERROR } : { time };
+  }
+  const local = pasted ? null : LOCAL_FIELD.exec(value);
+  if (!local) return { error: DATE_ZONE_ERROR };
+  const [year, month, day, hours, minutes, seconds] = local.slice(1).map((part) => Number(part ?? 0));
+  const date = new Date(year, month - 1, day, hours, minutes, seconds, keepMs);
+  if (year < 100) date.setFullYear(year);
+  return Number.isNaN(date.getTime()) ? { error: DATE_EMPTY_ERROR } : { time: date.getTime() };
+}
+
+/** The datetime-local value for an instant in local time; empty outside the field's years 1 to 9999 */
+export function localDateText(time: number): string {
+  const date = new Date(time);
+  const year = date.getFullYear();
+  if (!(year >= 1 && year <= 9999)) return '';
+  return `${pad(year, 4)}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
+
+/** The local offset at an instant: (UTC+1), (UTC+5:30), (UTC-3) or (UTC) */
+export function zoneLabel(time: number): string {
+  const offset = -new Date(time).getTimezoneOffset();
+  if (!offset) return '(UTC)';
+  const abs = Math.abs(offset);
+  return `(UTC${offset < 0 ? '-' : '+'}${Math.floor(abs / 60)}${abs % 60 ? `:${pad(abs % 60)}` : ''})`;
+}
+
+const dateView = (time: number): Pick<DateDraft, 'label' | 'title'> => ({
+  label: zoneLabel(Number.isNaN(time) ? Date.now() : time),
+  title: Number.isNaN(time) ? '' : `${new Date(time).toISOString()} (UTC)`,
+});
+
+function openDateDraft(value: unknown): DateDraft {
+  const time = typeof value === 'string' && value.startsWith('Date ') ? Date.parse(value.slice(5)) : NaN;
+  const opened = localDateText(time);
+  const shown = opened ? time : NaN;
+  return { opened, time: shown, ms: opened ? ((time % 1000) + 1000) % 1000 : 0, pasted: null, ...dateView(shown) };
 }

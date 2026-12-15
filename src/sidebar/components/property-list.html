@@ -23,7 +23,22 @@
     <span if.bind="row.property.bindingMode" class="binding-mode" title.bind="modeTitle(row.property.bindingMode)">${row.property.bindingMode}</span>
     <span class="property-colon">:</span>
 
-    <input if.bind="row.property.isEditing"
+    <template if.bind="row.property.isEditing">
+    <span if.bind="row.property.type === 'date'" class="date-editor">
+      <input type="datetime-local"
+             step="1"
+             class="property-editor"
+             aria-label="Edit ${row.property.name}"
+             value.one-time="dateDraft.opened"
+             title.bind="dateDraft.title"
+             focus.bind="true"
+             input.trigger="onDateInput($event)"
+             paste.trigger="onDatePaste($event, row.property)"
+             keydown.trigger="onEditorKeydown($event, row.property, row.path)"
+             blur.trigger="commitEdit(row.property, $event.target.value, row.path)">
+      <span class="date-zone">${dateDraft.label}</span>
+    </span>
+    <input else
            type="text"
            class="property-editor"
            aria-label="Edit ${row.property.name}"
@@ -33,6 +48,7 @@
            focus.trigger="onEditorFocus($event)"
            keydown.trigger="onEditorKeydown($event, row.property, row.path)"
            blur.trigger="commitEdit(row.property, $event.target.value, row.path)">
+    </template>
     <span else
           class="property-value ${typeClass(row.property.type)} ${row.editable ? 'editable' : ''}"
           title.bind="row.title"

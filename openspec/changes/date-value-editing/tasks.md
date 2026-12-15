@@ -14,10 +14,10 @@ TDD: a failing test first, then the code. Developers run only the touched spec f
 
 ## 3. Property list
 
-- [ ] 3.1 Failing unit tests for `parseDateInput`, `localDateText` and `zoneLabel` (scenario "Conversion", the year-50 case, `(UTC)`, `(UTC+5:30)` with `Asia/Kolkata`, a spring-forward gap time); then the three pure functions in `src/sidebar/components/property-list.ts` (design D4 to D6).
-- [ ] 3.2 Failing rendered tests (`createFixture`, `tasksSettled`) for "Field, zone and title", "Daylight-saving offset follows the field", "Unchanged keeps milliseconds", "Changed field writes the instant", "Escape cancels", the paste cases, the empty-field cases and "Store state date"; then the editor in `property-list.ts|html`: `date` editable only with an `owner` and no own `setValue`/`setPath` (D7), the `datetime-local` input with `step="1"`, the zone label, the title, Enter/blur/Escape, paste, and the write through `debugHost.setDatePath`. Logic in getters or the view-model, not in template expressions.
-- [ ] 3.3 Failing unit test for "Push after an edit" (`applyPushedValue` and the shell's push path through `pushedType`); then keep `date` and show `Date <ISO>` (D8).
-- [ ] 3.4 Style the zone label in the existing `src/sidebar/styles/*.css` file for the inspector with tokens only (`--text-muted`, `--space-1`); check that the picker follows light and dark through the inherited `color-scheme`. No new token, no per-component CSS file.
+- [x] 3.1 Failing unit tests for `parseDateInput`, `localDateText` and `zoneLabel` (scenario "Conversion", the year-50 case, `(UTC)`, `(UTC+5:30)` with `Asia/Kolkata`, a spring-forward gap time); then the three pure functions in `src/sidebar/components/property-list.ts` (design D4 to D6).
+- [x] 3.2 Failing rendered tests (`createFixture`, `tasksSettled`) for "Field, zone and title", "Daylight-saving offset follows the field", "Unchanged keeps milliseconds", "Changed field writes the instant", "Escape cancels", the paste cases, the empty-field cases and "Store state date"; then the editor in `property-list.ts|html`: `date` editable only with an `owner` and no own `setValue`/`setPath` (D7), the `datetime-local` input with `step="1"`, the zone label, the title, Enter/blur/Escape, paste, and the write through `debugHost.setDatePath`. Logic in getters or the view-model, not in template expressions.
+- [x] 3.3 Failing unit test for "Push after an edit" (`applyPushedValue` and the shell's push path through `pushedType`); then keep `date` and show `Date <ISO>` (D8).
+- [x] 3.4 Style the zone label in the existing `src/sidebar/styles/*.css` file for the inspector with tokens only (`--text-muted`, `--space-1`); check that the picker follows light and dark through the inherited `color-scheme`. No new token, no per-component CSS file.
 
 ## 4. Fixtures and e2e
 

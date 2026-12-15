@@ -65,6 +65,11 @@ export function pushedType(value: unknown, current: string): string {
   return typeof value;
 }
 
+/** A pushed Date arrives as its JSON text; a date row shows it the way the hook describes it */
+export function pushedValue(value: unknown, type: string): unknown {
+  return type === 'date' && typeof value === 'string' && value !== 'Invalid Date' && !value.startsWith('Date ') ? `Date ${value}` : value;
+}
+
 export function typeClass(type: string | undefined): string {
   const normalized = (type ?? '').replace(/^context-/, '');
   return TYPE_CLASSES[normalized] ?? 'type-default';
