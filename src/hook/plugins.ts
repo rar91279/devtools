@@ -49,7 +49,7 @@ export function createPlugins(deps: PluginDeps) {
 
   function rows(raw: unknown, editable: boolean): PluginRow[] {
     if (!Array.isArray(raw)) return [];
-    return raw.filter(isObject).filter((row) => typeof row.label === 'string').map((row) => {
+    return raw.filter(isObject).filter((row) => typeof row.label === 'string').slice(0, MAX_ROWS + 1).map((row) => {
       const out: PluginRow = { label: row.label, value: deps.sanitize(row.value) };
       if (typeof row.hint === 'string') out.hint = row.hint;
       if (editable && typeof row.edit === 'string') out.edit = row.edit;
@@ -59,7 +59,7 @@ export function createPlugins(deps: PluginDeps) {
 
   function table(raw: unknown): PluginTable | undefined {
     if (!isObject(raw) || !Array.isArray(raw.columns)) return undefined;
-    return { columns: raw.columns.map(String), rows: Array.isArray(raw.rows) ? raw.rows.filter(Array.isArray).map((r: unknown[]) => r.map((c) => deps.sanitize(c))) : [] };
+    return { columns: raw.columns.map(String), rows: Array.isArray(raw.rows) ? raw.rows.filter(Array.isArray).slice(0, MAX_ROWS + 1).map((r: unknown[]) => r.map((c) => deps.sanitize(c))) : [] };
   }
 
   function normalize(raw: unknown, editable: boolean): PluginContent | null {

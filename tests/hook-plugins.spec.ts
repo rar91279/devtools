@@ -1,7 +1,7 @@
 import { describe, it, expect, mock } from 'bun:test';
 import { createPlugins, MAX_BYTES, MAX_ROWS, MAX_SECTIONS, type PluginContext, type PluginRegistration } from '@/hook/plugins';
 
-function setup(opts: { builtIns?: PluginRegistration[]; contexts?: Record<string, PluginContext>; recordTimeline?: (label: string, row: unknown) => void } = {}) {
+function setup(opts: { builtIns?: PluginRegistration[]; contexts?: Record<string, PluginContext>; recordTimeline?: (label: string, row: unknown) => void; sanitize?: (value: unknown) => unknown } = {}) {
   const target = new EventTarget();
   let t = 0;
   const emit = mock((_ids: string[]) => {});
@@ -11,7 +11,7 @@ function setup(opts: { builtIns?: PluginRegistration[]; contexts?: Record<string
     target,
     emit,
     now: () => t,
-    sanitize: (value) => (typeof value === 'function' ? '[function]' : value),
+    sanitize: opts.sanitize ?? ((value) => (typeof value === 'function' ? '[function]' : value)),
     context: (id) => opts.contexts?.[id] ?? null,
     builtIns: () => opts.builtIns ?? [],
     recordTimeline: opts.recordTimeline ?? (() => {}),
@@ -135,6 +135,30 @@ describe('provider calls', () => {
     expect(result.sections).toHaveLength(MAX_SECTIONS);
     expect(result.sections[0].rows).toHaveLength(MAX_ROWS);
     expect(result.truncated).toBe(true);
+  });
+
+  it('sanitizes at most one row over the limit of 10000 rows and 10000 table rows', () => {
+    const sanitize = mock((value: unknown) => value);
+    const { plugins, register } = setup({ sanitize });
+    const rows = Array.from({ length: 10_000 }, (_, i) => ({ label: `r${i}`, value: i }));
+    const tableRows = Array.from({ length: 10_000 }, (_, i) => [i]);
+    register({ id: 'p', label: 'P', panel: () => ({ sections: [{ title: 'rows', rows }, { title: 'table', table: { columns: ['n'], rows: tableRows } }] }) });
+    const result = plugins.panels()[0].content!;
+    expect(sanitize).toHaveBeenCalledTimes(2 * (MAX_ROWS + 1));
+    expect(result.sections[0].rows).toHaveLength(MAX_ROWS);
+    expect(result.sections[1].table!.rows).toHaveLength(MAX_ROWS);
+    expect(result.truncated).toBe(true);
+  });
+
+  it('does not count invalid rows against the limit', () => {
+    const { plugins, register } = setup();
+    const rows = [...Array.from({ length: 50 }, () => ({ value: 1 })), ...Array.from({ length: MAX_ROWS }, (_, i) => ({ label: `r${i}`, value: i }))];
+    const tableRows = [...Array.from({ length: 50 }, () => 'not a row'), ...Array.from({ length: MAX_ROWS }, (_, i) => [i])];
+    register({ id: 'p', label: 'P', panel: () => ({ sections: [{ title: 'rows', rows }, { title: 'table', table: { columns: ['n'], rows: tableRows } }] }) });
+    const result = plugins.panels()[0].content!;
+    expect(result.sections[0].rows).toHaveLength(MAX_ROWS);
+    expect(result.sections[1].table!.rows).toHaveLength(MAX_ROWS);
+    expect(result.truncated).toBeUndefined();
   });
 
   it('cuts content beyond 64 KB', () => {
