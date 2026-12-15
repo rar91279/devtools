@@ -2,7 +2,7 @@ import { describe, it, expect, spyOn } from 'bun:test';
 import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
-import { IPlatform, PLATFORM, Registration } from 'aurelia';
+import { CustomElement, EventAggregator, IContainer, IEventAggregator, IPlatform, PLATFORM, Registration } from 'aurelia';
 import { install } from '@/hook/install';
 
 class AuthService {
@@ -146,5 +146,34 @@ describe('hook debug values of repeated reads', () => {
     for (let i = 0; i < 10; i++) s.hooks.getOverrideContextForNode(span);
     expect(Object.keys(s.lookup).length).toBe(size);
     await s.done();
+  });
+});
+
+describe('hook messaging after DevTools reopens', () => {
+  it('lists an aggregator that a component added while streaming was off', async () => {
+    document.body.innerHTML = '';
+    const log = spyOn(console, 'log').mockImplementation(() => {});
+    const hooks: any = install({}).hooks;
+    const ScopeEl = CustomElement.define({ name: 'scope-el', template: 'scope' }, class {
+      static inject = [IContainer];
+      constructor(container: IContainer) {
+        container.register(Registration.singleton(IEventAggregator, EventAggregator));
+        container.get(IEventAggregator);
+      }
+    });
+    const fixture = createFixture('<scope-el if.bind="show"></scope-el>', class { show = false; }, [Registration.instance(IPlatform, PLATFORM), ScopeEl]);
+    await fixture.startPromise;
+    (fixture.appHost as any).$aurelia = { root: { controller: (fixture.appHost as any).$au['au:resource:custom-element'] }, container: fixture.container };
+    const owners = () => (hooks.getMessagingSnapshot().apps[0].aggregators ?? []).map((a: { owner: string }) => a.owner);
+    hooks.setStreaming(true);
+    expect(owners()).toEqual([]);
+    hooks.setStreaming(false);
+    fixture.component.show = true;
+    await tasksSettled();
+    hooks.setStreaming(true);
+    expect(owners()).toEqual(['scope-el']);
+    hooks.setStreaming(false);
+    log.mockRestore();
+    await fixture.stop(true);
   });
 });

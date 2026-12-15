@@ -551,7 +551,10 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     setStreaming: (on: boolean) => {
       stream.setStreaming(!!on);
       pending.setOn(!!on);
-      if (on) timeline.onTreeChanged();
+      if (on) {
+        timeline.onTreeChanged();
+        messageLog.treeChanged();
+      }
       treeObserver.setActive(!!on);
       sendPageLoad();
     },
