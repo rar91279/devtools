@@ -332,6 +332,19 @@ describe('InspectorView', () => {
       expect(view.expressionHistory).toEqual(['this.count']);
     });
 
+    it('shows bigint, symbol and non-finite previews without quotes', async () => {
+      view.component = ci('c', 'key');
+      for (const [value, type] of [['2n', 'bigint'], ['Symbol(busy)', 'symbol'], ['NaN', 'number']]) {
+        debugHost.evaluateExpression.mockResolvedValueOnce({ success: true, value, type });
+        view.expressionInput = 'x';
+        await view.evaluateExpression();
+        expect(view.expressionResult).toBe(value);
+      }
+      debugHost.evaluateExpression.mockResolvedValueOnce({ success: true, value: 'NaN', type: 'string' });
+      await view.evaluateExpression();
+      expect(view.expressionResult).toBe('"NaN"');
+    });
+
     it('clears the result when another component is shown and keeps the expression', async () => {
       view.component = ci('counter', 'counter');
       view.componentChanged();

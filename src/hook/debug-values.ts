@@ -23,6 +23,12 @@ interface RootEntries {
   expanded: Set<number>;
 }
 
+/** inspectedWindow.eval answers by value: a bigint or symbol fails the whole answer and a non-finite number arrives as null */
+export function notByValue(value: unknown): boolean {
+  const t = typeof value;
+  return t === 'bigint' || t === 'symbol' || (t === 'number' && !Number.isFinite(value));
+}
+
 export function createDebugValues({ debugValueLookup, denyListProps }: DebugValueDeps) {
   let nextDebugId = 0;
   const stableIds = new WeakMap<object, Map<string, number>>();
@@ -328,7 +334,7 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
         expandableValue = value;
       } else {
         debugInfo.type = typeof value;
-        debugInfo.value = value;
+        debugInfo.value = notByValue(value) ? previewValue(value) : value;
       }
 
       if (value === null) {

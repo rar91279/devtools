@@ -91,7 +91,30 @@ describe('hook value preview', () => {
 
     expect(row('user')).toMatchObject({ type: 'null', canEdit: true });
     expect(row('x')).toMatchObject({ type: 'undefined', canEdit: true });
-    expect(row('big')).toMatchObject({ type: 'bigint', canEdit: false });
+    expect(row('big')).toMatchObject({ type: 'bigint', canEdit: false, value: '10n' });
+  });
+
+  it('sends bigint, symbol and non-finite numbers as previews that survive return by value', () => {
+    const el = component({ status: Symbol('busy'), progress: NaN, limit: Infinity, floor: -Infinity, count: 3 });
+    const info = hooks.getCustomElementInfo(el, false).customElementInfo;
+    const row = (name: string) => info.properties.find((p: any) => p.name === name);
+
+    expect(row('status')).toMatchObject({ type: 'symbol', value: 'Symbol(busy)' });
+    expect(row('progress')).toMatchObject({ type: 'number', value: 'NaN' });
+    expect(row('limit')).toMatchObject({ type: 'number', value: 'Infinity' });
+    expect(row('floor')).toMatchObject({ type: 'number', value: '-Infinity' });
+    expect(row('count')).toMatchObject({ type: 'number', value: 3 });
+  });
+
+  it('previews bigint fields of an Aurelia 1 component too', () => {
+    const el = document.createElement('user-card');
+    (el as any).au = { controller: { viewModel: { total: 10n, progress: NaN }, behavior: { elementName: 'user-card', properties: [] } } };
+    document.body.appendChild(el);
+    const info = hooks.getCustomElementInfo(el, false)?.customElementInfo;
+    const row = (name: string) => info?.properties.find((p: any) => p.name === name);
+
+    expect(row('total')).toMatchObject({ type: 'bigint', value: '10n' });
+    expect(row('progress')).toMatchObject({ type: 'number', value: 'NaN' });
   });
 
   it('expands an Error row to read-only name, message, stack and cause', () => {

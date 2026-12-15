@@ -64,4 +64,12 @@ describe('bounded property values', () => {
     expect(hooks.evaluateInComponentContext(id, 'undefined')).toEqual({ success: true, value: undefined, type: 'undefined' });
     expect(hooks.evaluateInComponentContext(id, 'function named() {}')).toEqual({ success: true, value: '[Function: named]', type: 'function' });
   });
+
+  it('evaluateInComponentContext previews bigint, symbol and non-finite results', () => {
+    expect(hooks.evaluateInComponentContext(id, '1n + 1n')).toEqual({ success: true, value: '2n', type: 'bigint' });
+    expect(hooks.evaluateInComponentContext(id, 'Symbol("busy")')).toEqual({ success: true, value: 'Symbol(busy)', type: 'symbol' });
+    expect(hooks.evaluateInComponentContext(id, '0 / 0')).toEqual({ success: true, value: 'NaN', type: 'number' });
+    expect(hooks.evaluateInComponentContext(id, '-1 / 0')).toEqual({ success: true, value: '-Infinity', type: 'number' });
+    expect(hooks.evaluateInComponentContext(id, '2 + 2')).toEqual({ success: true, value: 4, type: 'number' });
+  });
 });

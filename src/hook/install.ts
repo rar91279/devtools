@@ -45,7 +45,7 @@ import { slotInfo, slotNode } from './slots';
 import { previewValue, toJson } from '../shared/value-preview';
 import { sanitizeForTransport, serializePropertyValue } from './sanitize';
 import { unparseExpression } from './expression';
-import { createDebugValues, ValueRange } from './debug-values';
+import { createDebugValues, notByValue, ValueRange } from './debug-values';
 import { createDISnapshots } from './di-snapshot';
 import { createTemplateSnapshots } from './template-snapshot';
 import { createComponentExtras } from './component-extras';
@@ -893,7 +893,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
           serializedValue = sanitizeForTransport(result);
           resultType = Array.isArray(result) ? 'array' : 'object';
         } else {
-          serializedValue = result;
+          serializedValue = notByValue(result) ? previewValue(result) : result;
         }
 
         return {

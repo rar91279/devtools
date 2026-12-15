@@ -111,6 +111,8 @@ export const DETACHED_NOTICE = 'Component is no longer attached. Select it again
 const isEditable = (element: Element | null): boolean =>
   !!element && (element.matches('input, textarea, select') || (element as HTMLElement).isContentEditable || element.closest('[contenteditable="true"], [contenteditable=""]') !== null);
 const EXPRESSION_HISTORY_LIMIT = 10;
+/** The hook sends these as preview text because inspectedWindow.eval cannot return them by value */
+const PREVIEW_TYPES = new Set(['bigint', 'symbol', 'number']);
 // The hook's error log keeps 200 as well
 const ERROR_CAP = 200;
 
@@ -1435,7 +1437,7 @@ export class InspectorView {
     }
 
     this.expressionResultType = result.type || typeof result.value;
-    this.expressionResult = formatExpandedValue(result.value);
+    this.expressionResult = PREVIEW_TYPES.has(this.expressionResultType) && typeof result.value === 'string' ? result.value : formatExpandedValue(result.value);
   }
 
   async logExpression(): Promise<void> {
