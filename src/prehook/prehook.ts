@@ -103,8 +103,9 @@ const HOOK_KEY = '__AURELIA_DEVTOOLS_GLOBAL_HOOK__';
         detected(2);
       },
       'au-stopped'(event) {
-        const appIndex = hook.apps.findIndex((app) => app.aurelia === event.detail && !app.stopped);
-        if (appIndex > -1) hook.apps[appIndex].stopped = true;
+        // Dropped, not marked: a page that starts and stops widgets would otherwise keep every app alive
+        const appIndex = hook.apps.findIndex((app) => app.aurelia === event.detail);
+        if (appIndex > -1) hook.apps.splice(appIndex, 1);
         hook.emit('app-stopped', { appIndex });
       },
       'aurelia-composed'() {

@@ -73,13 +73,23 @@ describe('prehook install', () => {
     expect(hook().buffer.map((e: any) => e.kind)).toEqual(['app-started']);
   });
 
-  it('marks the app stopped on au-stopped and buffers app-stopped', async () => {
+  it('lets go of the app on au-stopped and buffers app-stopped', async () => {
     await loadPrehook();
     const { host, aurelia } = startApp();
     host.dispatchEvent(new CustomEvent('au-stopped', { detail: aurelia, bubbles: true }));
-    expect(hook().apps).toHaveLength(1);
-    expect(hook().apps[0].stopped).toBe(true);
+    expect(hook().apps).toEqual([]);
     expect(hook().buffer.map((e: any) => e.kind)).toEqual(['app-started', 'app-stopped']);
+    expect(hook().buffer[1].payload).toEqual({ appIndex: 0 });
+  });
+
+  it('keeps no app after 50 start and stop cycles and keeps the apps still running', async () => {
+    await loadPrehook();
+    const running = startApp({ container: {} }, 'main-app');
+    for (let i = 0; i < 50; i++) {
+      const { host, aurelia } = startApp({ container: {} }, 'widget-app');
+      host.dispatchEvent(new CustomEvent('au-stopped', { detail: aurelia, bubbles: true }));
+    }
+    expect(hook().apps.map((app: any) => app.aurelia === running.aurelia)).toEqual([true]);
   });
 
   it('reports version 1 on aurelia-composed without an app entry', async () => {
