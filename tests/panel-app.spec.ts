@@ -588,7 +588,7 @@ describe('PanelApp (rendered)', () => {
     ]);
     localStorage.clear();
     const host = stubDebugHost();
-    const { appHost, startPromise, tearDown } = createFixture('<panel-app></panel-app>', class {}, [
+    const { appHost, startPromise, stop } = createFixture('<panel-app></panel-app>', class {}, [
       ...elements,
       Registration.instance(IPlatform, PLATFORM),
       Registration.instance(SidebarDebugHost, host),
@@ -649,7 +649,7 @@ describe('PanelApp (rendered)', () => {
     expect(panels().filter((panel) => !panel.hidden).map((panel) => panel.id)).toEqual(['panel-store']);
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Settings');
 
-    await tearDown();
+    await stop(true);
   });
 
   it('selects, reveals and focuses the tree row for an open-panel request', async () => {
@@ -679,7 +679,7 @@ describe('PanelApp (rendered)', () => {
         return mock();
       }),
     });
-    const { appHost, startPromise, tearDown } = createFixture('<panel-app></panel-app>', class {}, [
+    const { appHost, startPromise, stop } = createFixture('<panel-app></panel-app>', class {}, [
       ...elements,
       Registration.instance(IPlatform, PLATFORM),
       Registration.instance(SidebarDebugHost, host),
@@ -721,7 +721,7 @@ describe('PanelApp (rendered)', () => {
     expect(host.getComponentTreeV2.mock.calls.length).toBe(reads + 2);
     expect(appHost.querySelector('#tree-aui-9')!.getAttribute('aria-selected')).toBe('true');
     expect(host.selectComponentByKey.mock.calls.at(-1)).toEqual(['aui-9']);
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -765,7 +765,7 @@ describe('PanelApp saved profile without an app', () => {
   const buttonNamed = (root: Element, name: string) => [...root.querySelectorAll('button')].find((b) => b.textContent!.trim() === name) as HTMLButtonElement | undefined;
 
   it('shows only the Profiler with the file, closes back to the notice, and keeps the file when an app is detected', async () => {
-    const { appHost, vm, host, tearDown } = await renderPanel();
+    const { appHost, vm, host, stop } = await renderPanel();
     expect(appHost.querySelector('state-notice .notice-title')!.textContent).toBe('No Aurelia app on this page yet');
     expect(buttonNamed(appHost, 'Open a saved profile')).toBeDefined();
     expect(appHost.querySelector('.panel-bar tab-bar')).toBeNull();
@@ -796,11 +796,11 @@ describe('PanelApp saved profile without an app', () => {
     expect(vm.activeTab).toBe('profiler');
     expect(appHost.querySelector('.profiler-loaded [role="status"]')!.textContent).toStartWith('Loaded from p.json');
     expect(buttonNamed(appHost, 'Record')).toBeDefined();
-    await tearDown();
+    await stop(true);
   });
 
   it('moves focus to the Profiler tab on open, and back to Open a saved profile with an announcement on close', async () => {
-    const { appHost, vm, tearDown } = await renderPanel();
+    const { appHost, vm, stop } = await renderPanel();
     const tick = () => new Promise((done) => setTimeout(done, 0));
     await vm.openProfile(savedFile());
     await settle();
@@ -813,11 +813,11 @@ describe('PanelApp saved profile without an app', () => {
     await tick();
     expect(document.activeElement?.textContent?.trim()).toBe('Open a saved profile');
     expect(vm.announcer.message).toBe('No Aurelia app on this page yet');
-    await tearDown();
+    await stop(true);
   });
 
   it('keeps each tab mounted once while a reload passes through checking, and unmounts them when no app is found', async () => {
-    const { appHost, vm, host, tearDown } = await renderPanel();
+    const { appHost, vm, host, stop } = await renderPanel();
     const detected = { state: 'detected', version: 2, hasPreHook: true, earlyEvents: { count: 0, dropped: 0 } };
     const checking = { state: null, version: null, hasPreHook: true, earlyEvents: { count: 0, dropped: 0 } };
     host.getDetectionState.mockResolvedValue(detected);
@@ -842,7 +842,7 @@ describe('PanelApp saved profile without an app', () => {
     await settle();
     expect(panelIds()).toEqual([]);
     expect(vm.profilerTab === null).toBe(true);
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -1443,7 +1443,7 @@ describe('PanelApp frame label (rendered)', () => {
       selectFrame: mock().mockResolvedValue(true),
       onFrameDocumentAdded: mock().mockReturnValue(mock()),
     });
-    const { appHost, startPromise, tearDown } = createFixture('<panel-app></panel-app>', class {}, [
+    const { appHost, startPromise, stop } = createFixture('<panel-app></panel-app>', class {}, [
       ...elements,
       Registration.instance(IPlatform, PLATFORM),
       Registration.instance(SidebarDebugHost, host),
@@ -1454,6 +1454,6 @@ describe('PanelApp frame label (rendered)', () => {
     expect(appHost.querySelectorAll('select.frame-select')).toHaveLength(0);
     const label = appHost.querySelector<HTMLElement>('.panel-bar .toolbar-frame')!;
     expect([label.textContent!.trim(), label.title]).toEqual(['App in localhost:4173/', 'http://localhost:4173/']);
-    await tearDown();
+    await stop(true);
   });
 });

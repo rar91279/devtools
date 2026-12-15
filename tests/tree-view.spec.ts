@@ -51,7 +51,7 @@ async function render(nodes = fixtureTree()) {
   await fixture.startPromise;
   document.body.appendChild(fixture.appHost);
   const { appHost } = fixture;
-  return { appHost, tearDown: () => fixture.tearDown(), select, open, app: fixture.component as InstanceType<typeof App> };
+  return { appHost, stop: fixture.stop, select, open, app: fixture.component as InstanceType<typeof App> };
 }
 
 const rows = (root: Element) => [...root.querySelectorAll('[role="treeitem"]')] as HTMLElement[];
@@ -70,7 +70,7 @@ describe('tree-view', () => {
   });
 
   it('marks the picker-hovered row and scrolls it into view without taking focus', async () => {
-    const { appHost, app, tearDown } = await render();
+    const { appHost, app, stop } = await render();
     const scroll = mock();
     row(appHost, 'note').scrollIntoView = scroll;
     const before = document.activeElement;
@@ -82,11 +82,11 @@ describe('tree-view', () => {
     app.hoverId = null;
     await tasksSettled();
     expect(appHost.querySelectorAll('.picker-hover')).toHaveLength(0);
-    await tearDown();
+    await stop(true);
   });
 
   it('renders ARIA tree attributes and badge words in the accessible name', async () => {
-    const { appHost, tearDown } = await render();
+    const { appHost, stop } = await render();
     const tree = appHost.querySelector('[role="tree"]')!;
     expect(tree.getAttribute('aria-label')).toBe('Components');
     const app = row(appHost, 'app');
@@ -101,11 +101,11 @@ describe('tree-view', () => {
     expect(row(appHost, 'child').getAttribute('aria-label')).toContain('shadow');
     expect(row(appHost, 'note').getAttribute('aria-label')).toContain('no host element');
     expect(row(appHost, 'if').getAttribute('aria-label')).toContain('template controller');
-    await tearDown();
+    await stop(true);
   });
 
   it('keeps exactly one tabbable row through updates, removal, filter and clear', async () => {
-    const { appHost, app, tearDown } = await render();
+    const { appHost, app, stop } = await render();
     expect(tabbable(appHost).map((r) => r.id)).toEqual(['tree-app']);
 
     app.nodes = fixtureTree([leaf('u3', 'user-card')]);
@@ -125,11 +125,11 @@ describe('tree-view', () => {
     app.filter = '';
     await tasksSettled();
     expect(tabbable(appHost)).toHaveLength(1);
-    await tearDown();
+    await stop(true);
   });
 
   it('moves focus off a removed row to its next sibling, previous sibling or parent', async () => {
-    const { appHost, app, tearDown } = await render();
+    const { appHost, app, stop } = await render();
     row(appHost, 'u1').focus();
     await tasksSettled();
     const without = (ids: string[]) => {
@@ -142,11 +142,11 @@ describe('tree-view', () => {
     app.nodes = without(['u1', 'u2']);
     await tasksSettled();
     expect(activeId()).toBe('tree-repeat');
-    await tearDown();
+    await stop(true);
   });
 
   it('navigates with arrows, Home and End without selecting', async () => {
-    const { appHost, select, tearDown } = await render();
+    const { appHost, select, stop } = await render();
     row(appHost, 'app').focus();
     await press('ArrowDown');
     expect(activeId()).toBe('tree-c1');
@@ -165,11 +165,11 @@ describe('tree-view', () => {
     await press('Home');
     expect(activeId()).toBe('tree-app');
     expect(select).not.toHaveBeenCalled();
-    await tearDown();
+    await stop(true);
   });
 
   it('selects with Enter and Space only', async () => {
-    const { appHost, select, tearDown } = await render();
+    const { appHost, select, stop } = await render();
     row(appHost, 'app').focus();
     await press('ArrowDown');
     await press('ArrowDown');
@@ -180,11 +180,11 @@ describe('tree-view', () => {
     await press('ArrowDown');
     await press(' ');
     expect(select.mock.calls.at(-1)).toEqual(['if']);
-    await tearDown();
+    await stop(true);
   });
 
   it('opens with Alt+Enter, like a double click, without selecting', async () => {
-    const { appHost, select, open, tearDown } = await render();
+    const { appHost, select, open, stop } = await render();
     row(appHost, 'app').focus();
     await press('ArrowDown');
     await press('Enter', { altKey: true });
@@ -192,20 +192,20 @@ describe('tree-view', () => {
     expect(select).not.toHaveBeenCalled();
     row(appHost, 'c2').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
     expect(open.mock.calls.at(-1)).toEqual(['c2']);
-    await tearDown();
+    await stop(true);
   });
 
   it('selects on plain Enter without opening', async () => {
-    const { appHost, select, open, tearDown } = await render();
+    const { appHost, select, open, stop } = await render();
     row(appHost, 'app').focus();
     await press('Enter');
     expect(select.mock.calls).toEqual([['app']]);
     expect(open).not.toHaveBeenCalled();
-    await tearDown();
+    await stop(true);
   });
 
   it('ignores Alt+Enter when focus is outside the tree', async () => {
-    const { open, select, tearDown } = await render();
+    const { open, select, stop } = await render();
     const input = document.createElement('input');
     document.body.appendChild(input);
     input.focus();
@@ -213,33 +213,33 @@ describe('tree-view', () => {
     expect(open).not.toHaveBeenCalled();
     expect(select).not.toHaveBeenCalled();
     input.remove();
-    await tearDown();
+    await stop(true);
   });
 
   it('renders optional keyshortcuts and title on the row', async () => {
-    const { appHost, tearDown } = await render([{ id: 'x', label: 'x', keyshortcuts: 'Alt+Enter', title: 'Open x', children: [] }, leaf('y')]);
+    const { appHost, stop } = await render([{ id: 'x', label: 'x', keyshortcuts: 'Alt+Enter', title: 'Open x', children: [] }, leaf('y')]);
     expect(row(appHost, 'x').getAttribute('aria-keyshortcuts')).toBe('Alt+Enter');
     expect(row(appHost, 'x').getAttribute('title')).toBe('Open x');
     expect(row(appHost, 'y').hasAttribute('aria-keyshortcuts')).toBe(false);
     expect(row(appHost, 'y').hasAttribute('title')).toBe(false);
-    await tearDown();
+    await stop(true);
   });
 
   it('starts a row collapsed when its item asks for it, and keeps the user state for known rows', async () => {
     const collapsedApp = () => fixtureTree().map((item) => ({ ...item, collapsed: true }));
-    const { appHost, app, tearDown } = await render(collapsedApp());
+    const { appHost, app, stop } = await render(collapsedApp());
     expect(row(appHost, 'app').getAttribute('aria-expanded')).toBe('false');
     app.tree.toggle('app');
     await tasksSettled();
     app.nodes = collapsedApp();
     await tasksSettled();
     expect(row(appHost, 'app').getAttribute('aria-expanded')).toBe('true');
-    await tearDown();
+    await stop(true);
   });
 
   it('shows a lazy row as expandable before its children load and reports each toggle', async () => {
     const lazy = (children: TreeItem[] = []): TreeItem[] => [...fixtureTree(), { id: 'frame@http://x/', label: 'iframe x/', children, lazy: children.length === 0, collapsed: true }];
-    const { appHost, app, tearDown } = await render(lazy());
+    const { appHost, app, stop } = await render(lazy());
     const row = (root: Element, id: string) => root.querySelector<HTMLElement>(`[id="tree-${id}"]`)!;
     const toggled = mock();
     app.tree.onToggle = toggled;
@@ -255,11 +255,11 @@ describe('tree-view', () => {
     expect(toggled.mock.calls.at(-1)).toEqual(['frame@http://x/', false]);
     app.tree.expandAll();
     expect(toggled.mock.calls.at(-1)).toEqual(['frame@http://x/', true]);
-    await tearDown();
+    await stop(true);
   });
 
   it('expands all siblings with *', async () => {
-    const { appHost, tearDown } = await render();
+    const { appHost, stop } = await render();
     row(appHost, 'if').focus();
     await press('ArrowLeft');
     await press('ArrowDown');
@@ -270,12 +270,12 @@ describe('tree-view', () => {
     expect(row(appHost, 'if').getAttribute('aria-expanded')).toBe('true');
     expect(row(appHost, 'repeat').getAttribute('aria-expanded')).toBe('true');
     expect(row(appHost, 'card').getAttribute('aria-expanded')).toBe('true');
-    await tearDown();
+    await stop(true);
   });
 
   it('type-ahead cycles matching rows, resets after 500 ms and ignores modifiers', async () => {
     jest.useFakeTimers();
-    const { appHost, tearDown } = await render();
+    const { appHost, stop } = await render();
     row(appHost, 'app').focus();
     await press('u');
     expect(activeId()).toBe('tree-u1');
@@ -286,11 +286,11 @@ describe('tree-view', () => {
     jest.advanceTimersByTime(500);
     await press('c');
     expect(activeId()).toBe('tree-c1');
-    await tearDown();
+    await stop(true);
   });
 
   it('shows console hints and descriptions from keyed maps without new items', async () => {
-    const { appHost, app, tearDown } = await render();
+    const { appHost, app, stop } = await render();
     const nodes = app.nodes;
     expect(appHost.querySelectorAll('.console-hint')).toHaveLength(0);
     expect(row(appHost, 'c1').hasAttribute('aria-description')).toBe(false);
@@ -314,11 +314,11 @@ describe('tree-view', () => {
     app.filter = 'au0';
     await tasksSettled();
     expect((app.tree as TreeView).matchCount).toBe(0);
-    await tearDown();
+    await stop(true);
   });
 
   it('filters in place with marks and visible ancestors, and restores collapse on clear', async () => {
-    const { appHost, app, tearDown } = await render();
+    const { appHost, app, stop } = await render();
     row(appHost, 'repeat').focus();
     await press('ArrowLeft');
     expect(row(appHost, 'u1')).toBeNull();
@@ -344,11 +344,11 @@ describe('tree-view', () => {
     await tasksSettled();
     expect(row(appHost, 'repeat').getAttribute('aria-expanded')).toBe('false');
     expect(row(appHost, 'u1')).toBeNull();
-    await tearDown();
+    await stop(true);
   });
 
   it('Exclusion keeps matching children: -repeat user leaves repeat visible as an ancestor, not as a match', async () => {
-    const { appHost, app, tearDown } = await render();
+    const { appHost, app, stop } = await render();
     const query = parseTreeQuery('-repeat user');
     app.search = { text: query.text, test: rowFilterOf(query) };
     await tasksSettled();
@@ -356,17 +356,17 @@ describe('tree-view', () => {
     expect(tree.matchIds).toEqual(['u1', 'u2']);
     expect(row(appHost, 'repeat').hidden).toBe(false);
     expect(row(appHost, 'c1').hidden).toBe(true);
-    await tearDown();
+    await stop(true);
   });
 
   it('A search with text and a row test walks the tree once', async () => {
-    const { app, tearDown } = await render();
+    const { app, stop } = await render();
     const refresh = spyOn(app.tree as any, 'refresh');
     app.search = { text: 'user', test: rowFilterOf(parseTreeQuery('-repeat')) };
     await tasksSettled();
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(app.tree.matchIds).toEqual(['u1', 'u2']);
-    await tearDown();
+    await stop(true);
   });
 
   it('Errors and updates: has:errors and is:updated match only rows with those badges, in place', async () => {
@@ -374,7 +374,7 @@ describe('tree-view', () => {
     const updated = { text: '×3', word: 'updated 3 times', count: true, className: 'count' };
     const nodes = fixtureTree([leaf('u3', 'user-card', [errors])]);
     nodes[0].children[0] = leaf('c1', 'counter', [updated]);
-    const { appHost, app, tearDown } = await render(nodes);
+    const { appHost, app, stop } = await render(nodes);
     const tree = app.tree as TreeView;
     app.search = { text: '', test: rowFilterOf(parseTreeQuery('has:errors')) };
     await tasksSettled();
@@ -388,11 +388,11 @@ describe('tree-view', () => {
     await tasksSettled();
     expect(tree.matchIds).toEqual([]);
     expect(row(appHost, 'c1').hidden).toBe(false);
-    await tearDown();
+    await stop(true);
   });
 
   it('collapses every row below the roots and expands every row again', async () => {
-    const { appHost, app, tearDown } = await render();
+    const { appHost, app, stop } = await render();
     const tree = app.tree as TreeView;
     tree.collapseAll();
     await tasksSettled();
@@ -406,21 +406,21 @@ describe('tree-view', () => {
     await tasksSettled();
     expect(rows(appHost).filter((r) => r.hasAttribute('aria-expanded')).map((r) => r.getAttribute('aria-expanded'))).toEqual(['true', 'true', 'true', 'true']);
     expect(tree.isShown('u1')).toBe(true);
-    await tearDown();
+    await stop(true);
   });
 
   it('reveal expands the ancestors of a row', async () => {
-    const { appHost, app, tearDown } = await render();
+    const { appHost, app, stop } = await render();
     row(appHost, 'app').focus();
     await press('ArrowLeft');
     (app.tree as TreeView).reveal('u2');
     await tasksSettled();
     expect(row(appHost, 'u2')).not.toBeNull();
-    await tearDown();
+    await stop(true);
   });
   it('Label parts and Either name: a written tag row reads both names and matches a search for either', async () => {
     const card = { componentId: 'pc', name: 'user-card', tag: 'person-card', kind: 'custom-element' as const, containerless: false, inShadowRoot: false, appIndex: 0, children: [] };
-    const { app, appHost, tearDown } = await render(toTreeItems([card]));
+    const { app, appHost, stop } = await render(toTreeItems([card]));
     const el = row(appHost, 'pc');
     expect([el.querySelector('.node-name')!.textContent!.trim(), el.querySelector('.registered-name')!.textContent!.trim()]).toEqual(['person-card', '(user-card)']);
     expect(el.getAttribute('aria-label')).toBe('person-card, registered as user-card');
@@ -430,12 +430,12 @@ describe('tree-view', () => {
       await tasksSettled();
       expect(tree.matchIds).toEqual(['pc']);
     }
-    await tearDown();
+    await stop(true);
   });
 
   it('Match only on the registered name: the registered-name part marks the match, the label none', async () => {
     const card = { componentId: 'pc', name: 'user-card', tag: 'person-card', kind: 'custom-element' as const, containerless: false, inShadowRoot: false, appIndex: 0, children: [] };
-    const { app, appHost, tearDown } = await render(toTreeItems([card]));
+    const { app, appHost, stop } = await render(toTreeItems([card]));
     app.filter = 'USER-card';
     await tasksSettled();
     const el = row(appHost, 'pc');
@@ -447,11 +447,11 @@ describe('tree-view', () => {
     await tasksSettled();
     expect(el.querySelectorAll('.registered-name mark').length).toBe(0);
     expect([...el.querySelectorAll('.node-name mark')].map((m) => m.textContent)).toEqual(['person']);
-    await tearDown();
+    await stop(true);
   });
 
   it('lists visible matches in display order, including badge-word matches', async () => {
-    const { app, tearDown } = await render();
+    const { app, stop } = await render();
     const tree = app.tree as TreeView;
     app.filter = 'user';
     await tasksSettled();
@@ -468,7 +468,7 @@ describe('tree-view', () => {
     app.filter = '';
     await tasksSettled();
     expect(tree.matchIds).toEqual([]);
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -492,14 +492,14 @@ async function viewport(root: Element, height: number) {
 
 describe('tree-view virtualisation', () => {
   it('renders a tree of 300 rows plainly, without spacers', async () => {
-    const { appHost, tearDown } = await render(many(299));
+    const { appHost, stop } = await render(many(299));
     expect(rows(appHost)).toHaveLength(300);
     expect(spacers(appHost)).toHaveLength(0);
-    await tearDown();
+    await stop(true);
   });
 
   it('renders only the viewport plus 20 rows above and below, over a spacer keeping the height', async () => {
-    const { appHost, tearDown } = await render(many(1999));
+    const { appHost, stop } = await render(many(1999));
     await viewport(appHost, 200);
     expect(rows(appHost)[0].id).toBe('tree-root');
     expect(rows(appHost)).toHaveLength(30);
@@ -514,17 +514,17 @@ describe('tree-view virtualisation', () => {
     expect(rows(appHost)).toHaveLength(50);
     expect(windowTop(appHost)).toBe(`${980 * 20}px`);
     expect(spacers(appHost)[0].style.height).toBe(`${2000 * 20}px`);
-    await tearDown();
+    await stop(true);
   });
 
   it('measures the row height instead of assuming it', async () => {
-    const { appHost, tearDown } = await render(many(1999));
+    const { appHost, stop } = await render(many(1999));
     for (const el of rows(appHost)) Object.defineProperty(el, 'offsetHeight', { configurable: true, value: 25 });
     await viewport(appHost, 250);
     await scrollTo(appHost, 100 * 25);
     expect(rows(appHost)[0].id).toBe('tree-item-79');
     expect(windowTop(appHost)).toBe(`${80 * 25}px`);
-    await tearDown();
+    await stop(true);
   });
 
   it('re-measures the rows when the rendered rows change size', async () => {
@@ -542,7 +542,7 @@ describe('tree-view virtualisation', () => {
       unobserve() {}
     } as unknown as typeof ResizeObserver;
     try {
-      const { appHost, tearDown } = await render(many(1999));
+      const { appHost, stop } = await render(many(1999));
       await viewport(appHost, 200);
       const rowsWindow = appHost.querySelector('.tree-window')!;
       const watcher = observers.find((o) => o.watched.includes(rowsWindow))!;
@@ -552,48 +552,48 @@ describe('tree-view virtualisation', () => {
       await frame();
       await tasksSettled();
       expect(spacers(appHost)[0].style.height).toBe(`${2000 * 24}px`);
-      await tearDown();
+      await stop(true);
     } finally {
       globalThis.ResizeObserver = original;
     }
   });
 
   it('does not rebuild the rows while scrolling', async () => {
-    const { appHost, app, tearDown } = await render(many(1999));
+    const { appHost, app, stop } = await render(many(1999));
     await viewport(appHost, 200);
     const tree = app.tree as TreeView;
     const before = tree.rows;
     for (let i = 1; i <= 10; i++) await scrollTo(appHost, i * 1000);
     expect(tree.rows).toBe(before);
     expect(rows(appHost)[0].id).toBe('tree-item-479');
-    await tearDown();
+    await stop(true);
   });
 
   it('switches to plain mode when the filter leaves 300 rows or fewer', async () => {
     const other = { id: 'other-root', label: 'other-root', children: Array.from({ length: 10 }, (_, i) => leaf(`other-${i}`)) };
-    const { appHost, app, tearDown } = await render([...many(1999), other]);
+    const { appHost, app, stop } = await render([...many(1999), other]);
     await viewport(appHost, 200);
     await scrollTo(appHost, 30000);
     app.filter = 'other';
     await tasksSettled();
     expect(spacers(appHost)).toHaveLength(0);
     expect(rows(appHost).filter((r) => !r.hidden).map((r) => r.id)).toEqual(['tree-other-root', ...Array.from({ length: 10 }, (_, i) => `tree-other-${i}`)]);
-    await tearDown();
+    await stop(true);
   });
 
   it('never renders filter-hidden rows in virtual mode', async () => {
-    const { appHost, app, tearDown } = await render(many(1999));
+    const { appHost, app, stop } = await render(many(1999));
     await viewport(appHost, 200);
     app.filter = 'item-1';
     await tasksSettled();
     expect(spacers(appHost)).toHaveLength(1);
     expect(rows(appHost).length).toBeGreaterThan(0);
     expect(rows(appHost).every((r) => !r.hidden)).toBe(true);
-    await tearDown();
+    await stop(true);
   });
 
   it('renders only the shown rows of a large tree, search after search', async () => {
-    const { appHost, app, tearDown } = await render(many(1999));
+    const { appHost, app, stop } = await render(many(1999));
     await viewport(appHost, 200);
     for (let i = 0; i < 20; i++) {
       app.filter = 'item-123';
@@ -605,11 +605,11 @@ describe('tree-view virtualisation', () => {
     await tasksSettled();
     expect(rows(appHost).map((r) => r.id)).toEqual(['tree-root', 'tree-item-123', 'tree-item-1230', ...Array.from({ length: 9 }, (_, i) => `tree-item-123${i + 1}`)]);
     expect((app.tree as TreeView).matchIds).toHaveLength(11);
-    await tearDown();
+    await stop(true);
   });
 
   it('gives a matched row scrolled in after the search its mark and full name', async () => {
-    const { appHost, app, tearDown } = await render([{ id: 'root', label: 'root', children: Array.from({ length: 1999 }, (_, i) => leaf(`item-${i}`, `item-${i}`, [{ text: 'shadow', word: 'shadow' }])) }]);
+    const { appHost, app, stop } = await render([{ id: 'root', label: 'root', children: Array.from({ length: 1999 }, (_, i) => leaf(`item-${i}`, `item-${i}`, [{ text: 'shadow', word: 'shadow' }])) }]);
     await viewport(appHost, 200);
     app.filter = 'item-1';
     await tasksSettled();
@@ -617,21 +617,21 @@ describe('tree-view virtualisation', () => {
     await scrollTo(appHost, 600 * 20);
     expect(row(appHost, 'item-1500').querySelector('mark')!.textContent).toBe('item-1');
     expect(row(appHost, 'item-1500').getAttribute('aria-label')).toBe('item-1500, shadow');
-    await tearDown();
+    await stop(true);
   });
 
   it('scrolls a far row into view and renders it', async () => {
-    const { appHost, app, tearDown } = await render(many(1999));
+    const { appHost, app, stop } = await render(many(1999));
     await viewport(appHost, 200);
     (app.tree as TreeView).scrollToRow('item-1500');
     await tasksSettled();
     expect(body(appHost).scrollTop).toBe(1501 * 20 + 20 - 200);
     expect(row(appHost, 'item-1500')).not.toBeNull();
-    await tearDown();
+    await stop(true);
   });
 
   it('reaches the last row with End and a far row with type-ahead', async () => {
-    const { appHost, tearDown } = await render([{ id: 'root', label: 'root', children: [...many(1999)[0].children, leaf('zeta')] }]);
+    const { appHost, stop } = await render([{ id: 'root', label: 'root', children: [...many(1999)[0].children, leaf('zeta')] }]);
     await viewport(appHost, 200);
     row(appHost, 'root').focus();
     await press('End');
@@ -641,20 +641,20 @@ describe('tree-view virtualisation', () => {
     expect(activeId()).toBe('tree-root');
     await press('z');
     expect(activeId()).toBe('tree-zeta');
-    await tearDown();
+    await stop(true);
   });
 
   it('scrolls a far picker-hovered row into view', async () => {
-    const { appHost, app, tearDown } = await render(many(1999));
+    const { appHost, app, stop } = await render(many(1999));
     await viewport(appHost, 200);
     app.hoverId = 'item-1800';
     await tasksSettled();
     expect(row(appHost, 'item-1800').classList.contains('picker-hover')).toBe(true);
-    await tearDown();
+    await stop(true);
   });
 
   it('keeps one tab stop: the body hands focus to a far tabbable row', async () => {
-    const { appHost, app, tearDown } = await render(many(1999));
+    const { appHost, app, stop } = await render(many(1999));
     await viewport(appHost, 200);
     expect(body(appHost).hasAttribute('tabindex')).toBe(false);
     app.selectedId = 'item-1500';
@@ -666,16 +666,16 @@ describe('tree-view virtualisation', () => {
     expect(activeId()).toBe('tree-item-1500');
     expect(body(appHost).hasAttribute('tabindex')).toBe(false);
     expect(tabbable(appHost).map((r) => r.id)).toEqual(['tree-item-1500']);
-    await tearDown();
+    await stop(true);
   });
 
   it('rebuilds the rows when a row is expanded from outside', async () => {
-    const { appHost, app, tearDown } = await render([{ ...fixtureTree()[0], collapsed: true }]);
+    const { appHost, app, stop } = await render([{ ...fixtureTree()[0], collapsed: true }]);
     expect(row(appHost, 'c1')).toBeNull();
     (app.tree as TreeView).setCollapsed('app', false);
     await tasksSettled();
     expect(row(appHost, 'c1')).not.toBeNull();
-    await tearDown();
+    await stop(true);
   });
 });
 

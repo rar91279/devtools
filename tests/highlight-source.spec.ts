@@ -47,7 +47,7 @@ async function render(template: string, component: object = {}, deps: unknown[] 
     appHost: fixture.appHost,
     service: fixture.container.get(IHighlightService),
     component: fixture.component as any,
-    tearDown: () => fixture.tearDown(),
+    stop: fixture.stop,
   };
 }
 
@@ -58,7 +58,7 @@ describe('highlight-source', () => {
   const rows = `<div repeat.for="id of ids" class="row" tabindex="0" highlight-source.bind="id"></div><button class="plain">x</button>`;
 
   it('requests the id on mouseenter and focus, null on mouseleave and blur', async () => {
-    const { appHost, tearDown } = await render(rows, { ids: ['a', 'b'] });
+    const { appHost, stop } = await render(rows, { ids: ['a', 'b'] });
     const [a] = appHost.querySelectorAll('.row');
     fire(a, 'mouseenter');
     runFrame();
@@ -69,11 +69,11 @@ describe('highlight-source', () => {
     fire(a, 'blur', { relatedTarget: appHost.querySelector('.plain') });
     runFrame();
     expect(sent()).toEqual(['a', null, 'a', null]);
-    await tearDown();
+    await stop(true);
   });
 
   it('does not clear when focus moves to another source', async () => {
-    const { appHost, tearDown } = await render(rows, { ids: ['a', 'b'] });
+    const { appHost, stop } = await render(rows, { ids: ['a', 'b'] });
     const [a, b] = appHost.querySelectorAll('.row');
     fire(a, 'focus');
     runFrame();
@@ -81,20 +81,20 @@ describe('highlight-source', () => {
     fire(b, 'focus');
     runFrame();
     expect(sent()).toEqual(['a', 'b']);
-    await tearDown();
+    await stop(true);
   });
 
   it('sends one eval per frame with the last of 20 ids', async () => {
     const ids = Array.from({ length: 20 }, (_, i) => `aui-${i + 1}`);
-    const { appHost, tearDown } = await render(rows, { ids });
+    const { appHost, stop } = await render(rows, { ids });
     appHost.querySelectorAll('.row').forEach((row) => fire(row, 'mouseenter'));
     runFrame();
     expect(sent()).toEqual(['aui-20']);
-    await tearDown();
+    await stop(true);
   });
 
   it('lets the pointer win over focus and falls back to the focused row', async () => {
-    const { appHost, tearDown } = await render(rows, { ids: ['a', 'b'] });
+    const { appHost, stop } = await render(rows, { ids: ['a', 'b'] });
     const [a, b] = appHost.querySelectorAll('.row');
     fire(b, 'focus');
     runFrame();
@@ -104,53 +104,53 @@ describe('highlight-source', () => {
     fire(a, 'mouseleave');
     runFrame();
     expect(sent()).toEqual(['a', 'b']);
-    await tearDown();
+    await stop(true);
   });
 
   it('sends nothing when the hover setting is off', async () => {
     localStorage.setItem('au-devtools.hoverHighlight', 'false');
     const readPref = spyOn(preferences, 'readPref');
-    const { appHost, tearDown } = await render(rows, { ids: ['a'] });
+    const { appHost, stop } = await render(rows, { ids: ['a'] });
     const [a] = appHost.querySelectorAll('.row');
     fire(a, 'mouseenter');
     fire(a, 'focus');
     runFrame();
     expect(debugHost.highlight).not.toHaveBeenCalled();
     expect(readPref).toHaveBeenCalledWith('au-devtools.hoverHighlight', preferences.parseBoolean, true);
-    await tearDown();
+    await stop(true);
   });
 
   it('stays on when localStorage throws', async () => {
     const getItem = spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('denied');
     });
-    const { appHost, tearDown } = await render(rows, { ids: ['a'] });
+    const { appHost, stop } = await render(rows, { ids: ['a'] });
     fire(appHost.querySelector('.row')!, 'mouseenter');
     runFrame();
     expect(sent()).toEqual(['a']);
     getItem.mockRestore();
-    await tearDown();
+    await stop(true);
   });
 
   it('requests nothing for a row without a componentId', async () => {
-    const { appHost, tearDown } = await render(rows, { ids: [null] });
+    const { appHost, stop } = await render(rows, { ids: [null] });
     const row = appHost.querySelector('.row')!;
     fire(row, 'mouseenter');
     fire(row, 'focus');
     runFrame();
     expect(debugHost.highlight).not.toHaveBeenCalled();
-    await tearDown();
+    await stop(true);
   });
 
   it('clears when the hovered row is removed', async () => {
-    const { appHost, component, tearDown } = await render(rows, { ids: ['a', 'b'] });
+    const { appHost, component, stop } = await render(rows, { ids: ['a', 'b'] });
     fire(appHost.querySelector('.row')!, 'mouseenter');
     runFrame();
     component.ids = ['b'];
     await tasksSettled();
     runFrame();
     expect(sent()).toEqual(['a', null]);
-    await tearDown();
+    await stop(true);
   });
 
   it('clear() sends null at once and drops a pending frame', () => {
@@ -166,7 +166,7 @@ describe('highlight sources on every surface', () => {
   it('tree rows (hover and roving focus) go through the shared service', async () => {
     const element = await defineElement('tree-view', TreeView, 'src/sidebar/components/tree-view.html');
     const nodes = [{ id: 'app', label: 'app', children: [{ id: 'aui-2', label: 'counter', children: [] }] }];
-    const { appHost, service, tearDown } = await render('<tree-view nodes.bind="nodes"></tree-view>', { nodes }, [element]);
+    const { appHost, service, stop } = await render('<tree-view nodes.bind="nodes"></tree-view>', { nodes }, [element]);
     const enter = spyOn(service, 'enter');
     const focus = spyOn(service, 'focus');
     const row = appHost.querySelector<HTMLElement>('#tree-aui-2')!;
@@ -178,18 +178,18 @@ describe('highlight sources on every surface', () => {
     expect(enter).toHaveBeenCalledWith('aui-2');
     expect(focus).toHaveBeenLastCalledWith('aui-2');
     expect(sent().at(-1)).toEqual('aui-2');
-    await tearDown();
+    await stop(true);
   });
 
   it('breadcrumb crumbs go through the shared service', async () => {
     const html = readFileSync(resolvePath(__dirname, '..', 'src/panel/tabs/components-tab.html'), 'utf8');
     const nav = html.match(/<nav[\s\S]*?<\/nav>/)![0];
     const breadcrumb = [{ id: 'aui-1', name: 'app' }, { id: 'aui-2', name: 'counter' }];
-    const { appHost, service, tearDown } = await render(nav, { breadcrumb, selectComponent() {} });
+    const { appHost, service, stop } = await render(nav, { breadcrumb, selectComponent() {} });
     const enter = spyOn(service, 'enter');
     appHost.querySelectorAll('.crumb').forEach((crumb) => fire(crumb, 'mouseenter'));
     expect(enter.mock.calls).toEqual([['aui-1'], ['aui-2']]);
-    await tearDown();
+    await stop(true);
   });
 
   it('search options highlight on hover and on aria-activedescendant moves', async () => {
@@ -199,7 +199,7 @@ describe('highlight sources on every surface', () => {
       { key: 'aui-2', name: 'user-card', type: 'custom-element' },
     ]);
     debugHost.selectComponentByKey = mock();
-    const { appHost, service, tearDown } = await render('<component-search></component-search>', {}, [element]);
+    const { appHost, service, stop } = await render('<component-search></component-search>', {}, [element]);
     const enter = spyOn(service, 'enter');
     const focus = spyOn(service, 'focus');
     const input = appHost.querySelector('input')!;
@@ -212,6 +212,6 @@ describe('highlight sources on every surface', () => {
     expect(focus).toHaveBeenLastCalledWith('aui-2');
     fire(appHost.querySelector('#search-opt-aui-1')!, 'mouseenter');
     expect(enter).toHaveBeenCalledWith('aui-1');
-    await tearDown();
+    await stop(true);
   });
 });

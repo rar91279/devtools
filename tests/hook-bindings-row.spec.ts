@@ -16,7 +16,7 @@ describe('bindings row', () => {
       expect(rows.map((row: any) => row.name)).not.toContain('bindings');
       expect(rows.find((row: any) => row.name === 'firstName')?.expression).toBe('firstName');
     } finally {
-      await fixture.tearDown();
+      await fixture.stop(true);
     }
   });
 

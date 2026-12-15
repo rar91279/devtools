@@ -134,7 +134,7 @@ describe('profiler-tab states', () => {
     const f = await shown();
     expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Load', 'Compare…', 'Save', 'Clear', 'Waterfall', 'Ranked']);
     expect(button(f.appHost, 'Waterfall').getAttribute('aria-pressed')).toBe('true');
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('has a disabled Clear and no view switch before the first profile', async () => {
@@ -144,7 +144,7 @@ describe('profiler-tab states', () => {
     expect(text(f.appHost)).toContain(EMPTY_TEXT);
     expect(EMPTY_TEXT).toBe('Press Record, use the app, then press Stop to see where the time went.');
     expect(recordBtn(f.appHost).getAttribute('aria-keyshortcuts')).toBe('Control+E');
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('counts activities in the polite status, polled once per second while visible', async () => {
@@ -162,7 +162,7 @@ describe('profiler-tab states', () => {
     jest.advanceTimersByTime(STATUS_POLL_MS * 3);
     await settle();
     expect(f.host.getProfilingStatus).toHaveBeenCalledTimes(2);
-    await f.tearDown();
+    await f.stop(true);
   });
 
   for (const [truncated, message] of [
@@ -179,7 +179,7 @@ describe('profiler-tab states', () => {
       jest.advanceTimersByTime(STATUS_POLL_MS);
       await settle();
       expect(text(f.appHost)).toContain(message);
-      await f.tearDown();
+      await f.stop(true);
     });
   }
 
@@ -192,7 +192,7 @@ describe('profiler-tab states', () => {
     recordBtn(f.appHost).click();
     await settle();
     expect(setRecording).toHaveBeenLastCalledWith('profiler', false);
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('clears the tab dot when torn down while recording', async () => {
@@ -201,7 +201,7 @@ describe('profiler-tab states', () => {
     recordBtn(f.appHost).click();
     await settle();
     expect(setRecording).toHaveBeenLastCalledWith('profiler', true);
-    await f.tearDown();
+    await f.stop(true);
     expect(setRecording).toHaveBeenLastCalledWith('profiler', false);
   });
 
@@ -215,7 +215,7 @@ describe('profiler-tab states', () => {
     button(f.appHost, 'Retry').click();
     await settle();
     expect(host.startProfiling).toHaveBeenCalledTimes(2);
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('says when nothing was recorded', async () => {
@@ -224,7 +224,7 @@ describe('profiler-tab states', () => {
     expect(NOTHING_RECORDED).toBe('Nothing was recorded. Use the app while recording.');
     expect(activities(f.appHost)).toHaveLength(0);
     expect(button(f.appHost, 'Waterfall')).toBeUndefined();
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('records on Aurelia 1 and lists only the row types the shown activity has', async () => {
@@ -247,7 +247,7 @@ describe('profiler-tab states', () => {
     const legend = f.appHost.querySelector('[role="toolbar"][aria-label="Row types"]')!;
     expect([...legend.querySelectorAll('button')].map((b) => b.querySelector('.btn-text')!.textContent)).toEqual(['Navigation', 'Components', 'Hooks', 'Router hooks', 'Requests']);
     expect(legend.querySelector('.wf-key')).toBeNull();
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('toggles recording with Ctrl+E only while the tab is shown', async () => {
@@ -260,7 +260,7 @@ describe('profiler-tab states', () => {
     key(window as unknown as Element, 'e', { ctrlKey: true });
     await settle();
     expect(f.host.startProfiling).toHaveBeenCalledTimes(1);
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('clears the profile with Clear and with Ctrl+L', async () => {
@@ -273,7 +273,7 @@ describe('profiler-tab states', () => {
     key(window as unknown as Element, 'l', { ctrlKey: true });
     await settle();
     expect(activities(f.appHost)).toHaveLength(0);
-    await f.tearDown();
+    await f.stop(true);
   });
 });
 
@@ -288,14 +288,14 @@ describe('profiler-tab activities', () => {
     ]);
     expect(activities(f.appHost).filter((o) => o.getAttribute('aria-selected') === 'true').map((o) => o.getAttribute('aria-label'))).toEqual(['Navigation to /users/1, 412 ms']);
     expect(f.announcer.message).toBe('Recording stopped, 3 activities');
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('selects the first row of the longest activity after Stop', async () => {
     const f = await shown();
     expect(rows(f.appHost)[0].getAttribute('aria-selected')).toBe('true');
     expect(detail(f.appHost)).toEqual(['Navigation to /users/1 · 412 ms · ended']);
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('moves with Up, Down, Home and End', async () => {
@@ -314,7 +314,7 @@ describe('profiler-tab activities', () => {
     key(activities(f.appHost)[3], 'ArrowUp');
     await settle();
     expect(selected()).toBe(2);
-    await f.tearDown();
+    await f.stop(true);
   });
 });
 
@@ -337,7 +337,7 @@ describe('profiler-tab waterfall', () => {
     expect(row(f.appHost, 'loading()').querySelectorAll('.wf-wait')).toHaveLength(1);
     expect(row(f.appHost, 'binding()').querySelectorAll('.wf-wait')).toHaveLength(0);
     expect(row(f.appHost, 'GET /users/1.json').classList.contains('wf-request')).toBe(true);
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('collapses with Left, expands with Right, goes to the parent and selects with Enter', async () => {
@@ -362,7 +362,7 @@ describe('profiler-tab waterfall', () => {
     await settle();
     expect(rows(f.appHost)[1].getAttribute('aria-selected')).toBe('true');
     expect(detail(f.appHost)).toEqual(['user-detail · activate · 390 ms · own 386 ms · Aurelia 169 ms', 'loading() waits for GET /users/1.json']);
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('hides a row type from the legend and keeps Waiting as a plain key', async () => {
@@ -379,7 +379,7 @@ describe('profiler-tab waterfall', () => {
     button(f.appHost, 'Components').click();
     await settle();
     expect(row(f.appHost, 'loading()').getAttribute('aria-level')).toBe('2');
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('zooms by two with the buttons and the + - 0 keys, and Fit shows the whole activity', async () => {
@@ -405,7 +405,7 @@ describe('profiler-tab waterfall', () => {
     await settle();
     expect(ticks(f.appHost)).toBe(5);
     expect(rows(f.appHost)[0].getAttribute('aria-selected')).toBe('true');
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('puts the Row types bar and the zoom buttons above the tree, and none in Ranked', async () => {
@@ -416,19 +416,19 @@ describe('profiler-tab waterfall', () => {
     button(f.appHost, 'Ranked').click();
     await settle();
     expect(f.appHost.querySelectorAll('[aria-label="Row types"], [aria-label="Zoom"]')).toHaveLength(0);
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('names the wheel in the zoom titles, with Cmd on macOS', async () => {
     let f = await shown();
     expect([button(f.appHost, 'Zoom in').title, button(f.appHost, 'Zoom out').title, button(f.appHost, 'Fit').title]).toEqual(['Zoom in (+, or Ctrl+wheel)', 'Zoom out (-, or Ctrl+wheel)', 'Show the whole activity (0)']);
-    await f.tearDown();
+    await f.stop(true);
     const platform = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(navigator), 'platform');
     Object.defineProperty(navigator, 'platform', { value: 'MacIntel', configurable: true });
     try {
       f = await shown();
       expect(button(f.appHost, 'Zoom in').title).toBe('Zoom in (+, or Cmd+wheel)');
-      await f.tearDown();
+      await f.stop(true);
     } finally {
       delete (navigator as { platform?: string }).platform;
       if (platform && !Object.getOwnPropertyDescriptor(navigator, 'platform')) Object.defineProperty(Object.getPrototypeOf(navigator), 'platform', platform);
@@ -463,7 +463,7 @@ describe('profiler-tab waterfall', () => {
       expect(waterfall.zoom).toBeCloseTo(1.25, 5);
       const trackLeft = 100 - scroller.scrollLeft;
       expect(Math.abs(trackLeft + (300 / 412) * 412 * 1.25 - 400)).toBeLessThan(1);
-      await f.tearDown();
+      await f.stop(true);
     });
 
     it('zooms with Meta+wheel, counts lines as 40 px, stays within 1 to 64 and redraws once per frame', async () => {
@@ -482,7 +482,7 @@ describe('profiler-tab waterfall', () => {
       wheel(scroller, { ctrlKey: true, deltaY: 10000, clientX: 100 });
       await frame();
       expect(waterfall.zoom).toBe(1);
-      await f.tearDown();
+      await f.stop(true);
     });
 
     const point = (target: Element, type: string, clientX: number, button = 0) => {
@@ -511,7 +511,7 @@ describe('profiler-tab waterfall', () => {
       expect(waterfall.zoom).toBeCloseTo(4, 5);
       expect(scroller.scrollLeft).toBeCloseTo(412, 0);
       expect(band(f.appHost).style.display).toBe('none');
-      await f.tearDown();
+      await f.stop(true);
     });
 
     it('stops a drag zoom at 64 and ignores a short drag and Esc', async () => {
@@ -535,7 +535,7 @@ describe('profiler-tab waterfall', () => {
       await settle();
       expect(waterfall.zoom).toBe(64);
       expect(scroller.scrollLeft).toBeCloseTo(200, 0);
-      await f.tearDown();
+      await f.stop(true);
     });
 
     it('leaves a plain wheel to scrolling', async () => {
@@ -544,7 +544,7 @@ describe('profiler-tab waterfall', () => {
       await frame();
       expect(event.defaultPrevented).toBe(false);
       expect(waterfall.zoom).toBe(1);
-      await f.tearDown();
+      await f.stop(true);
     });
   });
 
@@ -556,7 +556,7 @@ describe('profiler-tab waterfall', () => {
     await settle();
     expect(rows(f.appHost)).toHaveLength(1500);
     expect(button(f.appHost, 'Show 500 more')).toBeUndefined();
-    await f.tearDown();
+    await f.stop(true);
   });
 });
 
@@ -573,7 +573,7 @@ describe('profiler-tab detail', () => {
       const f = await shown();
       await click(row(f.appHost, name));
       expect(detail(f.appHost)).toEqual(expected);
-      await f.tearDown();
+      await f.stop(true);
     });
   }
 
@@ -585,7 +585,7 @@ describe('profiler-tab detail', () => {
     expect(detail(f.appHost)).toEqual(['profile-card · activate · 12 ms · own 5.0 ms · Aurelia 4.0 ms · updates inside 5.0 ms']);
     await click(row(f.appHost, 'bound()'));
     expect(detail(f.appHost)).toEqual(['profile-card · bound() · 3.0 ms · own 1.0 ms · updates inside 2.0 ms']);
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('draws a read segment ending at the read end and says how long the body read took', async () => {
@@ -599,7 +599,7 @@ describe('profiler-tab detail', () => {
     expect(text(f.appHost.querySelector('.wf-legend')!)).toContain('Reading the body');
     await click(row(f.appHost, 'GET /big.json'));
     expect(detail(f.appHost)[0]).toBe('GET /big.json · 200 · 40 ms · started in user-detail loading() · read 10 ms');
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('describes binding updates and a cancelled or failed navigation', async () => {
@@ -607,19 +607,19 @@ describe('profiler-tab detail', () => {
     let f = await shown(snapshot([activity(0, 0, 9, 'click → increment()', [span(30, 'update', 2, 3, null, { componentId: 'aui-4', name: 'counter', count: 1 })])]));
     await click(rows(f.appHost)[0]);
     expect(detail(f.appHost)).toEqual(['counter · 1 binding update · 1.0 ms']);
-    await f.tearDown();
+    await f.stop(true);
     const bindings = [{ expression: 'user.name', target: 'textContent', count: 120, time: 4.2 }, { expression: 'count', count: 1, time: 0.1 }];
     f = await shown(snapshot([activity(0, 0, 9, 'click → increment()', [span(30, 'update', 2, 7, null, { componentId: 'aui-4', name: 'counter', count: 121, bindings, moreBindings: 2 })])]));
     await click(rows(f.appHost)[0]);
     expect(detail(f.appHost)).toEqual(['counter · 121 binding updates · 5.0 ms', 'user.name → textContent · 120× · 4.2 ms', 'count · 1× · 0.1 ms', 'and 2 more']);
     expect(controlNames(f.appHost, '.profiler-detail-actions')).toEqual(['Select in Components', 'Show click → increment() in Timeline']);
-    await f.tearDown();
+    await f.stop(true);
     f = await shown(snapshot([nav('cancelled')]));
     expect(detail(f.appHost)).toEqual(['Navigation to /x · 5.0 ms · cancelled']);
-    await f.tearDown();
+    await f.stop(true);
     f = await shown(snapshot([nav('Not found')]));
     expect(detail(f.appHost)).toEqual(['Navigation to /x · 5.0 ms · failed: Not found']);
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('lists at most three waited-for requests, then how many more, and never a probably started one', async () => {
@@ -628,7 +628,7 @@ describe('profiler-tab detail', () => {
     const f = await shown(snapshot([activity(0, 0, 2000, 'Navigation to /x', [hook, req(2, 2000), req(3, 1500), req(4, 1000), req(5, 500), req(6, 2000, 'probably'), req(7, 90)])]));
     await click(row(f.appHost, 'loading()'));
     expect(detail(f.appHost).slice(1)).toEqual(['waits for GET /r2 (1900 ms)', 'waits for GET /r3 (1400 ms)', 'waits for GET /r4 (900 ms)', 'and 1 more']);
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('repeats the longest wait in the activation when the router hook sits under the navigation', async () => {
@@ -641,7 +641,7 @@ describe('profiler-tab detail', () => {
     const f = await shown(snapshot([activity(0, 0, 300, 'Navigation to /users/1', spans)]));
     await click(row(f.appHost, 'user-detail activate'));
     expect(detail(f.appHost)[1]).toBe('loading() waits for GET /users/1.json');
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('says probably, not started by a hook, failed, headers only and hidden timing', async () => {
@@ -657,7 +657,7 @@ describe('profiler-tab detail', () => {
     await click(rows(f.appHost)[2]);
     expect(detail(f.appHost)).toEqual(['GET /cdn.js · 200 · 40 ms · not started by a component hook', 'http://cdn.test/cdn.js', HIDDEN_TIMING]);
     expect(HIDDEN_TIMING).toBe('The server hides timing details (no Timing-Allow-Origin header).');
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('shows the selected row in a region under the waterfall, and a hint without a selection', async () => {
@@ -670,7 +670,7 @@ describe('profiler-tab detail', () => {
     f.tab.selectedSpanId = null;
     await settle();
     expect(text(region)).toContain('Select a row to see its details.');
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('copies the full URL and announces it', async () => {
@@ -683,7 +683,7 @@ describe('profiler-tab detail', () => {
     await settle();
     expect(writeText).toHaveBeenCalledWith('http://localhost:4173/users/1.json');
     expect(f.announcer.message).toBe('URL copied');
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('opens a hook row in Sources and in the editor as the hook function', async () => {
@@ -699,7 +699,7 @@ describe('profiler-tab detail', () => {
     expect((f.host.openInEditor.mock.calls[0] as unknown[])[0]).toEqual({ kind: 'lifecycle', id: 'aui-2', hook: 'loading', componentName: 'user-detail' });
     button(f.appHost, 'Select in Components').click();
     expect(f.shell.selectComponent).toHaveBeenCalledWith('aui-2');
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('opens an activation row as its class and refuses a component no longer on the page', async () => {
@@ -718,7 +718,7 @@ describe('profiler-tab detail', () => {
     expect(show.title).toBe(GONE_TITLE);
     show.click();
     expect(f.shell.selectComponent).not.toHaveBeenCalled();
-    await f.tearDown();
+    await f.stop(true);
   });
 });
 
@@ -734,7 +734,7 @@ describe('profiler-tab ranked', () => {
     await settle();
     expect(ranked(f.appHost)[1].getAttribute('aria-selected')).toBe('true');
     expect(detail(f.appHost)).toEqual(['user-card · activate · 4.0 ms · own 4.0 ms · Aurelia 4.0 ms · parent user-detail']);
-    await f.tearDown();
+    await f.stop(true);
   });
 });
 
@@ -748,7 +748,7 @@ describe('profiler-tab ranked waits for', () => {
     expect(ranked(f.appHost)[0].getAttribute('aria-label')).toBe('poller, own 10 ms, waiting 90 ms, 1 request, waits for 1 request');
     await click(ranked(f.appHost)[0]);
     expect(detail(f.appHost)).toEqual(['poller · own 10 ms · waiting 90 ms · 1 request · waits for 1 request']);
-    await f.tearDown();
+    await f.stop(true);
   });
 });
 
@@ -795,7 +795,7 @@ describe('profiler-tab ranked by component', () => {
     expect(groupBox(f.appHost).closest('label')!.getAttribute('title')).toBe('Add up all instances of each component');
     expect(filter(f.appHost).placeholder).toBe('Filter components');
     expect(labels(f.appHost)).toEqual(['app, own 10 ms', 'user-card, own 5.0 ms, 2 requests', 'user-card, own 3.0 ms, 1 request', 'user-list, own 2.0 ms']);
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('adds up the instances of each component with a Count column', async () => {
@@ -803,18 +803,18 @@ describe('profiler-tab ranked by component', () => {
     expect(text(f.appHost.querySelector('.ranked-head')!).trim()).toBe('Component Count Own time Waiting Requests');
     expect(labels(f.appHost)).toEqual(['app, 1 instance, own 10 ms', 'user-card, 2 instances, own 8.0 ms, 3 requests', 'user-list, 1 instance, own 2.0 ms']);
     expect([...ranked(f.appHost)[1].querySelectorAll('.ranked-num')].map((c) => c.textContent)).toEqual(['2', '8.0 ms', '–', '3']);
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('remembers Group by component', async () => {
     const f = await grouped();
-    await f.tearDown();
+    await f.stop(true);
     const again = await rankedShown();
     expect(groupBox(again.appHost).checked).toBe(true);
     expect(labels(again.appHost)).toHaveLength(3);
     await click(groupBox(again.appHost));
     expect(localStorage.getItem('au-devtools.profiler.group')).toBe('false');
-    await again.tearDown();
+    await again.stop(true);
   });
 
   it('says how many instances a grouped row holds and lists them with Show instances', async () => {
@@ -829,7 +829,7 @@ describe('profiler-tab ranked by component', () => {
     expect(filter(f.appHost).value).toBe('user-card');
     expect(labels(f.appHost)).toEqual(['user-card, own 5.0 ms, 2 requests', 'user-card, own 3.0 ms, 1 request']);
     expect(localStorage.getItem('au-devtools.profiler.group')).toBe('false');
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('lists only the shown component with Show instances until the filter text changes', async () => {
@@ -848,14 +848,14 @@ describe('profiler-tab ranked by component', () => {
     await type(filter(f.appHost), 'user-card-');
     await type(filter(f.appHost), 'user-card');
     expect(labels(f.appHost).map((l) => l!.split(',')[0]).sort()).toEqual(['user-card', 'user-card-list']);
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('names a single instance in the singular', async () => {
     const f = await grouped();
     await click(ranked(f.appHost)[0]);
     expect(detail(f.appHost)).toEqual(['1 instance of app in this activity.']);
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('filters by name in both modes, ignoring case, and says when nothing matches', async () => {
@@ -867,7 +867,7 @@ describe('profiler-tab ranked by component', () => {
     await type(filter(f.appHost), 'zzz');
     expect(ranked(f.appHost)).toHaveLength(0);
     expect(f.appHost.querySelector('.profiler-ranked-empty')!.textContent!.trim()).toBe('No component matches "zzz".');
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('focuses the filter with Ctrl+F or Cmd+F while Ranked is shown and clears it with Escape', async () => {
@@ -885,7 +885,7 @@ describe('profiler-tab ranked by component', () => {
     expect(labels(f.appHost)).toHaveLength(4);
     await click(button(f.appHost, 'Waterfall'));
     expect(key(document.body, 'f', { ctrlKey: true })).toBe(true);
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('keeps the filter when another activity is selected and empties it on Clear', async () => {
@@ -898,7 +898,7 @@ describe('profiler-tab ranked by component', () => {
     await recordAndStop(f);
     await click(button(f.appHost, 'Ranked'));
     expect(filter(f.appHost).value).toBe('');
-    await f.tearDown();
+    await f.stop(true);
   });
 });
 
@@ -917,7 +917,7 @@ describe('profiler-tab reload and profile', () => {
     await click(recordBtn(f.appHost));
     expect(host.stopProfiling).toHaveBeenCalledTimes(1);
     expect(activities(f.appHost)).toHaveLength(4);
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('says so with Retry when the page cannot be reloaded', async () => {
@@ -926,7 +926,7 @@ describe('profiler-tab reload and profile', () => {
     await click(button(f.appHost, 'Reload and profile'));
     expect(recordBtn(f.appHost).textContent!.trim()).toBe('Record');
     expect(text(f.appHost)).toContain('Could not reload the page');
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('keeps recording when the page that is still unloading answers not recording', async () => {
@@ -950,7 +950,7 @@ describe('profiler-tab reload and profile', () => {
     await settle();
     expect(host.stopProfiling).toHaveBeenCalledTimes(1);
     expect(recordBtn(f.appHost).textContent!.trim()).toBe('Record');
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('stops waiting for the new page after RELOAD_WAIT_MS when it never records', async () => {
@@ -968,7 +968,7 @@ describe('profiler-tab reload and profile', () => {
     await settle();
     expect(host.stopProfiling).toHaveBeenCalledTimes(1);
     expect(recordBtn(f.appHost).textContent!.trim()).toBe('Record');
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('keeps recording past RELOAD_WAIT_MS when the new page records in time', async () => {
@@ -983,7 +983,7 @@ describe('profiler-tab reload and profile', () => {
     }
     expect(host.stopProfiling).not.toHaveBeenCalled();
     expect(recordBtn(f.appHost).textContent!.trim()).toBe('Stop');
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('starts no poll and marks nothing when the reload call resolves after detaching', async () => {
@@ -995,7 +995,7 @@ describe('profiler-tab reload and profile', () => {
     const tab = f.tab;
     const pending = tab.reloadAndProfile();
     await settle();
-    await f.tearDown();
+    await f.stop(true);
     resolveReload(true);
     await pending;
     const polls = host.getProfilingStatus.mock.calls.length;
@@ -1020,7 +1020,7 @@ describe('profiler-tab recording state on mount', () => {
     jest.advanceTimersByTime(STATUS_POLL_MS);
     await settle();
     expect(host.getProfilingStatus).toHaveBeenCalledTimes(2);
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('stays idle with no poll when the page does not record or the call fails', async () => {
@@ -1033,7 +1033,7 @@ describe('profiler-tab recording state on mount', () => {
       jest.advanceTimersByTime(STATUS_POLL_MS * 3);
       await settle();
       expect(host.getProfilingStatus).toHaveBeenCalledTimes(1);
-      await f.tearDown();
+      await f.stop(true);
     }
   });
 
@@ -1053,7 +1053,7 @@ describe('profiler-tab recording state on mount', () => {
     await settle();
     started.resolve(status());
     await settle();
-    await f.tearDown();
+    await f.stop(true);
     const cleared = new Set<unknown>(clear.mock.calls.map(([id]) => id));
     expect(set.mock.results.filter((r) => !cleared.has(r.value)).length).toBe(0);
   });
@@ -1062,7 +1062,7 @@ describe('profiler-tab recording state on mount', () => {
     const host = makeHost();
     const f = await render({ host, shell: makeShell({ fileOnly: true }) });
     expect(host.getProfilingStatus).not.toHaveBeenCalled();
-    await f.tearDown();
+    await f.stop(true);
   });
 });
 
@@ -1082,7 +1082,7 @@ describe('profiler-tab links to the Timeline', () => {
     expect(show()!.getAttribute('aria-label')).toBe('Show user-card activate in Timeline');
     await click(show()!);
     expect(showTimelineAt.mock.calls).toEqual([[1100], [1600]]);
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('showMoment selects the activity and the deepest row at a Timeline time', async () => {
@@ -1098,7 +1098,7 @@ describe('profiler-tab links to the Timeline', () => {
     expect([f.tab.selectedActivity, f.tab.selectedSpanId]).toEqual([1, 1]);
     f.tab.showMoment(9000, false);
     expect([f.tab.selectedActivity, f.tab.selectedSpanId]).toEqual([1, 1]);
-    await f.tearDown();
+    await f.stop(true);
   });
 });
 
@@ -1132,7 +1132,7 @@ describe('profiler-tab saved page', () => {
     f.tab.save();
     expect(await page()).toEqual({ url: USERS_1, aureliaVersion: 2 });
     expect(f.announcer.message).toMatch(/^Saved aurelia-profile-localhost-\d{4}-\d{2}-\d{2}-\d{4}\.json$/);
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('saves a file that still opens when the Hide pattern matches the file format keys', async () => {
@@ -1144,7 +1144,7 @@ describe('profiler-tab saved page', () => {
     f.tab.save();
     localStorage.removeItem(PREF_HIDE_KEYS);
     expect((await page()).url).toBe(USERS_1);
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('keeps the start page when the page navigates during recording', async () => {
@@ -1155,7 +1155,7 @@ describe('profiler-tab saved page', () => {
     await f.tab.stop();
     f.tab.save();
     expect(await page()).toEqual({ url: USERS_1, aureliaVersion: 1 });
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('names the start page when Stop finds nothing recording', async () => {
@@ -1166,7 +1166,7 @@ describe('profiler-tab saved page', () => {
     await f.tab.stop();
     f.tab.save();
     expect((await page()).url).toBe(USERS_1);
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('saves the URL read before Reload and profile, and Close of a loaded file restores it', async () => {
@@ -1183,7 +1183,7 @@ describe('profiler-tab saved page', () => {
     await click(button(f.appHost, 'Close'));
     f.tab.save();
     expect((await page()).url).toBe(USERS_1);
-    await f.tearDown();
+    await f.stop(true);
   });
 });
 
@@ -1205,7 +1205,7 @@ describe('profiler-tab save and load', () => {
     expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Load', 'Compare…', 'Save', 'Clear', 'Waterfall', 'Ranked']);
     expect(button(f.appHost, 'Save').title).toBe("Save this profile as a JSON file. It contains this page's component names and request URLs.");
     expect(button(f.appHost, 'Load').disabled).toBe(false);
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('saves the profile through a blob link and announces the file name', async () => {
@@ -1228,7 +1228,7 @@ describe('profiler-tab save and load', () => {
     expect(clicks).toEqual([{ href: 'blob:profile', download: NAME }]);
     expect(revoke).toHaveBeenCalledWith('blob:profile');
     expect(f.announcer.message).toBe(`Saved ${NAME}`);
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('clears an earlier file error when it saves', async () => {
@@ -1242,7 +1242,7 @@ describe('profiler-tab save and load', () => {
     expect(f.tab.fileError).toBeNull();
     expect(f.appHost.querySelector('[role="alert"]') === null).toBe(true);
     expect(f.announcer.message).toMatch(/^Saved aurelia-profile-.+\.json$/);
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('shows a loaded profile with its line, disables live actions and closes back to the empty state', async () => {
@@ -1267,7 +1267,7 @@ describe('profiler-tab save and load', () => {
     await click(button(f.appHost, 'Close'));
     expect(f.appHost.querySelector('.profiler-loaded')).toBeNull();
     expect(text(f.appHost)).toContain(EMPTY_TEXT);
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('returns to the last recorded profile on Close, and Record closes the loaded one', async () => {
@@ -1284,7 +1284,7 @@ describe('profiler-tab save and load', () => {
     await settle();
     expect(f.appHost.querySelector('.profiler-loaded')).toBeNull();
     expect(f.tab.recording).toBe(true);
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('shows a profile opened without an app with Load, Compare… and Close profile only', async () => {
@@ -1305,7 +1305,7 @@ describe('profiler-tab save and load', () => {
     await click(button(f.appHost, 'Close profile'));
     expect(shell.closeFileOnly).toHaveBeenCalledTimes(1);
     expect(f.tab.loaded).toBeNull();
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('switches to the normal toolbar when the app is detected and keeps the file', async () => {
@@ -1319,7 +1319,7 @@ describe('profiler-tab save and load', () => {
     await click(button(f.appHost, 'Close'));
     expect(text(f.appHost)).toContain(EMPTY_TEXT);
     expect(shell.closeFileOnly).not.toHaveBeenCalled();
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('keeps the shown profile and says why a file is refused', async () => {
@@ -1335,7 +1335,7 @@ describe('profiler-tab save and load', () => {
     await f.tab.loadFile(saved());
     await settle();
     expect(f.appHost.querySelector('[role="alert"]')).toBeNull();
-    await f.tearDown();
+    await f.stop(true);
   });
 });
 
@@ -1354,10 +1354,10 @@ describe('profiler-tab slow interactions', () => {
   it('ends the Activities list with Slow interactions only when there are any', async () => {
     const f = await shown(WITH);
     expect(last(f.appHost).querySelector('.profiler-activity-text')!.textContent).toBe('Slow interactions (2)');
-    await f.tearDown();
+    await f.stop(true);
     const g = await shown();
     expect(activities(g.appHost).some((a) => a.textContent!.includes('Slow interactions'))).toBe(false);
-    await g.tearDown();
+    await g.stop(true);
   });
 
   it('lists the interactions with a three-part bar and selects the first', async () => {
@@ -1367,7 +1367,7 @@ describe('profiler-tab slow interactions', () => {
     expect(tree(f.appHost).map((r) => r.getAttribute('aria-label'))).toEqual(['click on button "Slow click", 312 ms', 'keydown on input, 208 ms']);
     expect(tree(f.appHost)[0].getAttribute('aria-selected')).toBe('true');
     expect([...tree(f.appHost)[0].querySelectorAll('.si-bar > span')].map((s) => s.className)).toEqual(['si-delay', 'si-processing', 'si-presentation']);
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('describes the selected interaction exactly', async () => {
@@ -1379,7 +1379,7 @@ describe('profiler-tab slow interactions', () => {
     expect(detail(f.appHost)).toEqual(['keydown on input', '208 ms: input delay 0 ms, processing 200 ms, presentation 8 ms']);
     expect(button(f.appHost, 'Select in Components')).toBeUndefined();
     expect(button(f.appHost, 'Open in Sources')).toBeUndefined();
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('shows the activity, selects the owner and opens the script', async () => {
@@ -1395,7 +1395,7 @@ describe('profiler-tab slow interactions', () => {
     await click(button(f.appHost, 'Show activity'));
     expect(f.tab.selectedActivity).toBe(0);
     expect(activities(f.appHost)[0].getAttribute('aria-selected')).toBe('true');
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('names a script without a URL and offers no Open in Sources for it', async () => {
@@ -1403,7 +1403,7 @@ describe('profiler-tab slow interactions', () => {
     await click(last(f.appHost));
     expect(detail(f.appHost)[2]).toBe('Longest script: BUTTON.onclick (301 ms)');
     expect(button(f.appHost, 'Open in Sources')).toBeUndefined();
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('keeps Show activity but disables live actions for a loaded profile', async () => {
@@ -1417,7 +1417,7 @@ describe('profiler-tab slow interactions', () => {
     }
     await click(button(f.appHost, 'Show activity'));
     expect(f.tab.selectedActivity).toBe(0);
-    await f.tearDown();
+    await f.stop(true);
   });
 });
 
@@ -1439,7 +1439,7 @@ describe('profiler-tab long frames', () => {
     expect(frameRows(f.appHost).map((r) => [...r.querySelectorAll('button')].map((b) => b.getAttribute('aria-label')))).toEqual([['Open renderChart in Sources', 'Open renderChart in editor'], [], []]);
     await click(activities(f.appHost)[1]);
     expect(f.appHost.querySelector('[aria-label="Long frames"]')).toBeNull();
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('opens the frame script in Sources and in the editor', async () => {
@@ -1458,7 +1458,7 @@ describe('profiler-tab long frames', () => {
     await settle();
     expect((f.host as any).scriptSiteAt.mock.calls[0]).toEqual(['http://localhost:4173/src/app.ts', 40]);
     expect((f.host.openInEditor.mock.calls[0] as unknown[])[0]).toEqual({ kind: 'site', site: { url: 'http://localhost:4173/src/app.ts', line: 3, column: 5 } });
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('disables the frame actions for a loaded profile', async () => {
@@ -1468,7 +1468,7 @@ describe('profiler-tab long frames', () => {
     await click(activities(f.appHost)[0]);
     const buttons = [...frameRows(f.appHost)[0].querySelectorAll('button')];
     expect(buttons.map((b) => [b.getAttribute('aria-disabled'), b.title])).toEqual([['true', 'Not available for a loaded profile'], ['true', 'Not available for a loaded profile']]);
-    await f.tearDown();
+    await f.stop(true);
   });
 });
 
@@ -1508,7 +1508,7 @@ describe('profiler-tab compare', () => {
     const opened = spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
     await click(button(f.appHost, 'Compare…'));
     expect(opened).toHaveBeenCalledTimes(1);
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('says which file the profile is compared with and makes no page call', async () => {
@@ -1516,7 +1516,7 @@ describe('profiler-tab compare', () => {
     expect(line(f.appHost)).toBe(`Comparing with ${NAME} (saved 2026-12-06 14:12 from http://localhost:4173/users/1).`);
     expect(f.host.getComponentTreeV2).toHaveBeenCalledTimes(1);
     expect(f.host.getPageUrl).toHaveBeenCalledTimes(1);
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('shows the Load error for a broken file and keeps the waterfall', async () => {
@@ -1526,7 +1526,7 @@ describe('profiler-tab compare', () => {
     expect(f.appHost.querySelector('[role="alert"]')!.textContent!.trim()).toBe('This file is not an Aurelia DevTools profile.');
     expect(f.appHost.querySelector('.profiler-comparing')).toBeNull();
     expect(waterfall(f.appHost)).not.toBeNull();
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('replaces the waterfall with a Differences table, largest change first', async () => {
@@ -1546,7 +1546,7 @@ describe('profiler-tab compare', () => {
       ['–', 'Slow interactions', '–', '–', '0 ms'],
     ]);
     expect([...table(f.appHost)!.querySelectorAll('tbody tr td:last-child')].map((td) => td.className.trim())).toEqual(['profiler-change diff-up', 'profiler-change diff-down', 'profiler-change']);
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('says how many rows are not shown after 200', async () => {
@@ -1556,7 +1556,7 @@ describe('profiler-tab compare', () => {
     await settle();
     expect(cells(f.appHost)).toHaveLength(201);
     expect(f.appHost.querySelector('.profiler-compare-more')!.textContent!.trim()).toBe('and 12 more');
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('compares with the file activity of the same trigger and follows the select', async () => {
@@ -1570,7 +1570,7 @@ describe('profiler-tab compare', () => {
     expect(cells(f.appHost)[0]).toEqual(['user-detail', 'loading', '–', '22.3 ms', '+22.3 ms']);
     await click(activities(f.appHost)[0]);
     expect(selectedText(f.appHost)).toBe('Page load');
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('offers No matching activity when nothing matches', async () => {
@@ -1579,7 +1579,7 @@ describe('profiler-tab compare', () => {
     await settle();
     expect(selectedText(f.appHost)).toBe('No matching activity');
     expect(cells(f.appHost)[0]).toEqual(['user-detail', 'loading', '–', '22.3 ms', '+22.3 ms']);
-    await f.tearDown();
+    await f.stop(true);
   });
 
   it('closes the comparison with Close comparison, Load and Record', async () => {
@@ -1600,6 +1600,6 @@ describe('profiler-tab compare', () => {
     await settle();
     expect(f.appHost.querySelector('.profiler-comparing')).toBeNull();
     expect(waterfall(f.appHost)).not.toBeNull();
-    await f.tearDown();
+    await f.stop(true);
   });
 });

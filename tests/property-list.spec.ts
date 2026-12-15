@@ -463,13 +463,13 @@ describe('PropertyList view model', () => {
 describe('PropertyList rendering', () => {
   it('expands prebuilt store state rows without calling the host', async () => {
     const host = stubDebugHost();
-    const { appHost, startPromise, tearDown } = render(host, stateProperties({ todos: [{ id: 1 }, { id: 2 }] }), false);
+    const { appHost, startPromise, stop } = render(host, stateProperties({ todos: [{ id: 1 }, { id: 2 }] }), false);
     await startPromise;
     (appHost.querySelector('.disclosure') as HTMLButtonElement).click();
     await tasksSettled();
     expect(appHost.querySelectorAll('.property-row')).toHaveLength(3);
     expect(host.getExpandedValue).not.toHaveBeenCalled();
-    await tearDown();
+    await stop(true);
   });
 
 
@@ -487,7 +487,7 @@ describe('PropertyList rendering', () => {
   }
 
   it('renders a row per property with typed values', async () => {
-    const { appHost, startPromise, tearDown } = render(stubDebugHost(), [
+    const { appHost, startPromise, stop } = render(stubDebugHost(), [
       prop({ name: 'label', value: 'Hi', type: 'string' }),
       prop({ name: 'count', value: 3, type: 'number' }),
     ]);
@@ -500,11 +500,11 @@ describe('PropertyList rendering', () => {
     expect(rows[0].querySelector('.property-value')?.classList.contains('type-string')).toBe(true);
     expect(rows[1].querySelector('.property-value')?.classList.contains('type-number')).toBe(true);
 
-    await tearDown();
+    await stop(true);
   });
 
   it('shows the binding mode of a bound bindable after its name', async () => {
-    const { appHost, startPromise, tearDown } = render(stubDebugHost(), [
+    const { appHost, startPromise, stop } = render(stubDebugHost(), [
       prop({ name: 'value', value: 1, type: 'number', bindingMode: 'twoWay' }),
       prop({ name: 'label', value: 'Hi', type: 'string' }),
     ]);
@@ -516,11 +516,11 @@ describe('PropertyList rendering', () => {
     expect(mode.getAttribute('title')).toBe('twoWay: parent ⇄ component');
     expect(rows[1].querySelector('.binding-mode')).toBeNull();
 
-    await tearDown();
+    await stop(true);
   });
 
   it('renders an object preview unquoted and keeps it out of the editor', async () => {
-    const { appHost, startPromise, tearDown } = render(stubDebugHost(), [
+    const { appHost, startPromise, stop } = render(stubDebugHost(), [
       prop({ name: 'owner', value: '{name: "User 6"}', type: 'object', canExpand: true }),
     ]);
     await startPromise;
@@ -531,7 +531,7 @@ describe('PropertyList rendering', () => {
     await tasksSettled();
     expect(appHost.querySelector('.property-editor')).toBeNull();
 
-    await tearDown();
+    await stop(true);
   });
 
   it('re-renders nested rows when a property is expanded', async () => {
@@ -543,7 +543,7 @@ describe('PropertyList rendering', () => {
       canExpand: true,
       expandedValue: { properties: [child] },
     });
-    const { appHost, startPromise, tearDown } = render(stubDebugHost(), [parent]);
+    const { appHost, startPromise, stop } = render(stubDebugHost(), [parent]);
     await startPromise;
 
     expect(appHost.querySelectorAll('.property-row')).toHaveLength(1);
@@ -556,25 +556,25 @@ describe('PropertyList rendering', () => {
     expect((rows[1] as HTMLElement).style.paddingLeft).toBe('12px');
     expect(rows[1].querySelector('.property-name')?.textContent).toBe('child');
 
-    await tearDown();
+    await stop(true);
   });
 
   it('reflects live value changes without re-creating rows', async () => {
     const property = prop({ name: 'count', value: 1, type: 'number' });
-    const { appHost, startPromise, tearDown } = render(stubDebugHost(), [property]);
+    const { appHost, startPromise, stop } = render(stubDebugHost(), [property]);
     await startPromise;
 
     property.value = 99;
     await tasksSettled();
 
     expect(appHost.querySelector('.property-value')?.textContent?.trim()).toBe('99');
-    await tearDown();
+    await stop(true);
   });
 
   it('opens an editor on double click and commits on Enter', async () => {
     const host = stubDebugHost();
     const property = prop({ name: 'count', value: 1, type: 'number' });
-    const { appHost, startPromise, tearDown } = render(host, [property]);
+    const { appHost, startPromise, stop } = render(host, [property]);
     await startPromise;
 
     appHost.querySelector('.property-value')!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
@@ -593,12 +593,12 @@ describe('PropertyList rendering', () => {
     expect(appHost.querySelector('.property-editor')).toBeNull();
     expect(appHost.querySelector('.property-value')?.textContent?.trim()).toBe('5');
 
-    await tearDown();
+    await stop(true);
   });
 
   it('opens an editor on a single click of an editable value, titled Click to edit', async () => {
     const property = prop({ name: 'count', value: 1, type: 'number' });
-    const { appHost, startPromise, tearDown } = render(stubDebugHost(), [property]);
+    const { appHost, startPromise, stop } = render(stubDebugHost(), [property]);
     await startPromise;
 
     const value = appHost.querySelector<HTMLElement>('.property-value')!;
@@ -606,31 +606,31 @@ describe('PropertyList rendering', () => {
     value.click();
     await tasksSettled();
     expect((appHost.querySelector('.property-editor') as HTMLInputElement).value).toBe('1');
-    await tearDown();
+    await stop(true);
   });
 
   it('does not edit on a click of the key or the row gap', async () => {
-    const { appHost, startPromise, tearDown } = render(stubDebugHost(), [prop({ name: 'count', value: 1, type: 'number' })]);
+    const { appHost, startPromise, stop } = render(stubDebugHost(), [prop({ name: 'count', value: 1, type: 'number' })]);
     await startPromise;
 
     appHost.querySelector<HTMLElement>('.property-name')!.click();
     appHost.querySelector<HTMLElement>('.property-row')!.click();
     await tasksSettled();
     expect(appHost.querySelector('.property-editor')).toBeNull();
-    await tearDown();
+    await stop(true);
   });
 
   it('titles a value that lists nothing with the reason', async () => {
-    const { appHost, startPromise, tearDown } = render(stubDebugHost(), [prop({ name: 'cache', value: 'WeakMap', type: 'object', title: 'Entries of a WeakMap cannot be listed.' })]);
+    const { appHost, startPromise, stop } = render(stubDebugHost(), [prop({ name: 'cache', value: 'WeakMap', type: 'object', title: 'Entries of a WeakMap cannot be listed.' })]);
     await startPromise;
 
     expect(appHost.querySelector('.property-value')!.getAttribute('title')).toBe('WeakMap\nEntries of a WeakMap cannot be listed.');
-    await tearDown();
+    await stop(true);
   });
 
   it('expands an object value on a single click without an editor', async () => {
     const owner = prop({ name: 'owner', value: '{…}', type: 'object', canExpand: true, expandedValue: { properties: [prop({ name: 'name', value: 'Ann', type: 'string' })] } });
-    const { appHost, startPromise, tearDown } = render(stubDebugHost(), [owner]);
+    const { appHost, startPromise, stop } = render(stubDebugHost(), [owner]);
     await startPromise;
 
     const value = appHost.querySelector<HTMLElement>('.property-value')!;
@@ -639,19 +639,19 @@ describe('PropertyList rendering', () => {
     await tasksSettled();
     expect(appHost.querySelectorAll('.property-row')).toHaveLength(2);
     expect(appHost.querySelector('.property-editor')).toBeNull();
-    await tearDown();
+    await stop(true);
   });
 
   it('does not open an editor when the list is read-only', async () => {
     const property = prop({ name: 'count', value: 1, type: 'number' });
-    const { appHost, startPromise, tearDown } = render(stubDebugHost(), [property], false);
+    const { appHost, startPromise, stop } = render(stubDebugHost(), [property], false);
     await startPromise;
 
     appHost.querySelector('.property-value')!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
     await tasksSettled();
 
     expect(appHost.querySelector('.property-editor')).toBeNull();
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -682,7 +682,7 @@ describe('PropertyList live state', () => {
 
   it('replaces only the row of the one property that changed', async () => {
     const properties = Array.from({ length: 50 }, (_, i) => prop({ name: `p${i}`, value: i }));
-    const { appHost, startPromise, tearDown } = render(stubDebugHost(), properties);
+    const { appHost, startPromise, stop } = render(stubDebugHost(), properties);
     await startPromise;
     rowsOf(appHost).forEach((row, i) => row.setAttribute('data-mark', String(i)));
     applyPushedValue(properties[7], 700);
@@ -695,7 +695,7 @@ describe('PropertyList live state', () => {
     await tasksSettled();
     expect(rowsOf(appHost)[3].querySelector<HTMLInputElement>('.property-editor')?.getAttribute('aria-label')).toBe('Edit p3');
     expect(rowsOf(appHost)[3].getAttribute('data-mark')).toBe('3');
-    await tearDown();
+    await stop(true);
   });
 
   it('marks a pushed value as changed for 600 ms', () => {
@@ -738,7 +738,7 @@ describe('PropertyList live state', () => {
   });
 
   it('moves focus with Up/Down, edits with Enter and F2, and refocuses the row on Escape', async () => {
-    const { appHost, startPromise, tearDown } = render(stubDebugHost(), [prop({ name: 'a' }), prop({ name: 'b' })]);
+    const { appHost, startPromise, stop } = render(stubDebugHost(), [prop({ name: 'a' }), prop({ name: 'b' })]);
     await startPromise;
     document.body.appendChild(appHost);
     const [a, b] = rowsOf(appHost);
@@ -759,14 +759,14 @@ describe('PropertyList live state', () => {
 
     await key(rowsOf(appHost)[0], 'Enter');
     expect(appHost.querySelector('.property-editor')).not.toBeNull();
-    await tearDown();
+    await stop(true);
   });
 
   it('sends a keyboard edit through setPropertyById and shows it pending until confirmed', async () => {
     let resolveSet!: (r: unknown) => void;
     const host = stubDebugHost({ setPropertyById: mock(() => new Promise((r) => (resolveSet = r))) });
     const property = prop({ name: 'value', value: 3 });
-    const { appHost, startPromise, tearDown } = render(host, [property]);
+    const { appHost, startPromise, stop } = render(host, [property]);
     await startPromise;
 
     await key(rowsOf(appHost)[0], 'Enter');
@@ -782,12 +782,12 @@ describe('PropertyList live state', () => {
     await tasksSettled();
     expect(rowsOf(appHost)[0].classList.contains('pending')).toBe(false);
     expect(appHost.querySelector('.property-value')!.textContent!.trim()).toBe('42');
-    await tearDown();
+    await stop(true);
   });
 
   it('keeps the editor open and shows an alert for text that is not a number', async () => {
     const host = stubDebugHost();
-    const { appHost, startPromise, tearDown } = render(host, [prop({ name: 'value', value: 3 })]);
+    const { appHost, startPromise, stop } = render(host, [prop({ name: 'value', value: 3 })]);
     await startPromise;
 
     await key(rowsOf(appHost)[0], 'Enter');
@@ -798,11 +798,11 @@ describe('PropertyList live state', () => {
     expect(host.setPropertyById).not.toHaveBeenCalled();
     expect((appHost.querySelector('.property-editor') as HTMLInputElement).value).toBe('abc');
     expect(appHost.querySelector('[role="alert"]')!.textContent!.trim()).toBe("Couldn't set value: Enter a number");
-    await tearDown();
+    await stop(true);
   });
 
   it('shows an alert for a boolean row edited to text other than true or false', async () => {
-    const { appHost, startPromise, tearDown } = render(stubDebugHost(), [prop({ name: 'flag', value: true, type: 'boolean' })]);
+    const { appHost, startPromise, stop } = render(stubDebugHost(), [prop({ name: 'flag', value: true, type: 'boolean' })]);
     await startPromise;
 
     await key(rowsOf(appHost)[0], 'Enter');
@@ -811,11 +811,11 @@ describe('PropertyList live state', () => {
     await key(editor, 'Enter');
 
     expect(appHost.querySelector('[role="alert"]')!.textContent!.trim()).toBe("Couldn't set value: Enter true or false");
-    await tearDown();
+    await stop(true);
   });
 
   it('shows what a null row accepts as its editor placeholder', async () => {
-    const { appHost, startPromise, tearDown } = render(stubDebugHost(), [prop({ name: 'user', value: 'null', type: 'null' }), prop({ name: 'count', value: 3 })]);
+    const { appHost, startPromise, stop } = render(stubDebugHost(), [prop({ name: 'user', value: 'null', type: 'null' }), prop({ name: 'count', value: 3 })]);
     await startPromise;
 
     await key(rowsOf(appHost)[0], 'Enter');
@@ -824,13 +824,13 @@ describe('PropertyList live state', () => {
     await key(editor, 'Escape');
     await key(rowsOf(appHost)[1], 'Enter');
     expect(appHost.querySelector('.property-editor')!.hasAttribute('placeholder')).toBe(false);
-    await tearDown();
+    await stop(true);
   });
 
   it('reverts and shows an alert when the edit fails', async () => {
     const host = stubDebugHost({ setPropertyById: mock().mockResolvedValue({ error: 'read-only' }) });
     const property = prop({ name: 'value', value: 3 });
-    const { appHost, startPromise, tearDown } = render(host, [property]);
+    const { appHost, startPromise, stop } = render(host, [property]);
     await startPromise;
 
     await key(rowsOf(appHost)[0], 'Enter');
@@ -842,7 +842,7 @@ describe('PropertyList live state', () => {
 
     expect(appHost.querySelector('.property-value')!.textContent!.trim()).toBe('3');
     expect(appHost.querySelector('[role="alert"]')!.textContent).toContain("Couldn't set value: read-only");
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -900,15 +900,15 @@ describe('PropertyList log to console', () => {
   });
 
   it('has no More actions button when no action applies', async () => {
-    const { appHost, startPromise, tearDown } = render(stubDebugHost(), [prop({ name: 'count' })], '');
+    const { appHost, startPromise, stop } = render(stubDebugHost(), [prop({ name: 'count' })], '');
     await startPromise;
     expect(menuButton(appHost)).toBeNull();
     expect([...appHost.querySelectorAll('.property-row button.row-action')].map((b) => b.getAttribute('aria-label'))).toEqual(['Copy count']);
-    await tearDown();
+    await stop(true);
   });
 
   it('offers Log to console in the row menu with its shortcut', async () => {
-    const { appHost, startPromise, tearDown } = render(stubDebugHost(), [prop({ name: 'count' })]);
+    const { appHost, startPromise, stop } = render(stubDebugHost(), [prop({ name: 'count' })]);
     await startPromise;
     const button = menuButton(appHost)!;
     expect(button.getAttribute('aria-haspopup')).toBe('menu');
@@ -918,7 +918,7 @@ describe('PropertyList log to console', () => {
     expect(button.getAttribute('aria-expanded')).toBe('true');
     expect(menuItems(appHost).map((item) => item.textContent!.trim())).toEqual(['Log to console']);
     expect(menuItem(appHost, 'Log to console')!.getAttribute('aria-keyshortcuts')).toBe('Alt+L');
-    await tearDown();
+    await stop(true);
   });
 
   it('logs the owner component by row path with a <name> label, closes the menu and announces', async () => {
@@ -927,7 +927,7 @@ describe('PropertyList log to console', () => {
       name: 'user', value: {}, type: 'object', canExpand: true, isExpanded: true,
       expandedValue: { properties: [prop({ name: 'theme', value: 'dark', type: 'string' })] },
     });
-    const { appHost, startPromise, tearDown, announcer } = render(host, [prop({ name: 'count' }), user]);
+    const { appHost, startPromise, stop, announcer } = render(host, [prop({ name: 'count' }), user]);
     await startPromise;
 
     await logVia(appHost, 0);
@@ -937,40 +937,40 @@ describe('PropertyList log to console', () => {
 
     await logVia(appHost, 2);
     expect((host as any).logToConsole.mock.calls[1]).toEqual([{ kind: 'component', componentId: 'aui-4' }, ['user', 'theme'], '<counter>.user.theme']);
-    await tearDown();
+    await stop(true);
   });
 
   it('uses the bound target and label prefix', async () => {
     const host = stubDebugHost({ logToConsole: logged() });
     const target = { kind: 'store', name: 'default' };
-    const { appHost, startPromise, tearDown } = render(host, [prop({ name: 'user' })], 'loggable.bind="true" log-target.bind="target" log-label="Store default › "', { target });
+    const { appHost, startPromise, stop } = render(host, [prop({ name: 'user' })], 'loggable.bind="true" log-target.bind="target" log-label="Store default › "', { target });
     await startPromise;
     await logVia(appHost);
     expect((host as any).logToConsole.mock.calls[0]).toEqual([target, ['user'], 'Store default › user']);
-    await tearDown();
+    await stop(true);
   });
 
   it('announces a value that no longer exists', async () => {
     const host = stubDebugHost({ logToConsole: mock().mockResolvedValue({ ok: true, found: false }) });
-    const { appHost, startPromise, tearDown, announcer } = render(host, [prop({ name: 'count' })]);
+    const { appHost, startPromise, stop, announcer } = render(host, [prop({ name: 'count' })]);
     await startPromise;
     await logVia(appHost);
     expect(announcer.message).toBe('count no longer exists');
-    await tearDown();
+    await stop(true);
   });
 
   it('emits console-detached to the host for a detached component', async () => {
     const host = stubDebugHost({ logToConsole: mock().mockResolvedValue({ error: 'detached' }) });
-    const { appHost, startPromise, tearDown, component } = render(host, [prop({ name: 'count' })]);
+    const { appHost, startPromise, stop, component } = render(host, [prop({ name: 'count' })]);
     await startPromise;
     await logVia(appHost);
     expect((component as any).onDetached).toHaveBeenCalledTimes(1);
-    await tearDown();
+    await stop(true);
   });
 
   describe('row menu', () => {
     it('closes on Escape and returns focus to More actions', async () => {
-      const { appHost, startPromise, tearDown } = render(stubDebugHost(), [prop({ name: 'count' })]);
+      const { appHost, startPromise, stop } = render(stubDebugHost(), [prop({ name: 'count' })]);
       await startPromise;
       document.body.appendChild(appHost);
       await openMenu(appHost);
@@ -982,11 +982,11 @@ describe('PropertyList log to console', () => {
       expect(escape.defaultPrevented).toBe(true);
       expect(appHost.querySelector('[role="menu"]')).toBeNull();
       expect(document.activeElement?.getAttribute('aria-label')).toBe('More actions for count');
-      await tearDown();
+      await stop(true);
     });
 
     it('moves between items with the arrow keys', async () => {
-      const { appHost, startPromise, tearDown } = render(stubDebugHost(), [prop({ name: 'count' })], 'loggable.bind="true" editable.bind="true"');
+      const { appHost, startPromise, stop } = render(stubDebugHost(), [prop({ name: 'count' })], 'loggable.bind="true" editable.bind="true"');
       await startPromise;
       document.body.appendChild(appHost);
       await openMenu(appHost);
@@ -996,11 +996,11 @@ describe('PropertyList log to console', () => {
       expect(document.activeElement).toBe(log);
       log.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
       expect(document.activeElement).toBe(edit);
-      await tearDown();
+      await stop(true);
     });
 
     it('closes when focus leaves it and when the button is clicked again', async () => {
-      const { appHost, startPromise, tearDown } = render(stubDebugHost(), [prop({ name: 'count' })]);
+      const { appHost, startPromise, stop } = render(stubDebugHost(), [prop({ name: 'count' })]);
       await startPromise;
       document.body.appendChild(appHost);
       await openMenu(appHost);
@@ -1010,32 +1010,32 @@ describe('PropertyList log to console', () => {
       await openMenu(appHost);
       await openMenu(appHost);
       expect(appHost.querySelector('[role="menu"]')).toBeNull();
-      await tearDown();
+      await stop(true);
     });
 
     it('starts editing from Edit value', async () => {
-      const { appHost, startPromise, tearDown } = render(stubDebugHost(), [prop({ name: 'count', value: 3 })], 'loggable.bind="true" editable.bind="true"');
+      const { appHost, startPromise, stop } = render(stubDebugHost(), [prop({ name: 'count', value: 3 })], 'loggable.bind="true" editable.bind="true"');
       await startPromise;
       await chooseFromMenu(appHost, 'Edit value');
       expect((appHost.querySelector('.property-editor') as HTMLInputElement).value).toBe('3');
       expect(appHost.querySelector('[role="menu"]')).toBeNull();
-      await tearDown();
+      await stop(true);
     });
 
     it('leaves out Edit value on rows that cannot be edited and offers Add property on an object', async () => {
       const obj = prop({ name: 'obj', type: 'object', value: {}, canExpand: true });
-      const { appHost, startPromise, tearDown } = render(stubDebugHost(), [obj], 'loggable.bind="true" editable.bind="true"');
+      const { appHost, startPromise, stop } = render(stubDebugHost(), [obj], 'loggable.bind="true" editable.bind="true"');
       await startPromise;
       await openMenu(appHost);
       expect(menuItems(appHost).map((item) => item.textContent!.trim())).toEqual(['Add property', 'Log to console']);
-      await tearDown();
+      await stop(true);
     });
   });
 
   describe('Alt+L on a focused row', () => {
     it('logs the focused row and prevents the default', async () => {
       const host = stubDebugHost({ logToConsole: logged() });
-      const { appHost, startPromise, tearDown } = render(host, [prop({ name: 'a' }), prop({ name: 'count' })]);
+      const { appHost, startPromise, stop } = render(host, [prop({ name: 'a' }), prop({ name: 'count' })]);
       await startPromise;
       document.body.appendChild(appHost);
       rowsOf(appHost)[1].focus();
@@ -1044,23 +1044,23 @@ describe('PropertyList log to console', () => {
       await settle();
       expect(event.defaultPrevented).toBe(true);
       expect((host as any).logToConsole.mock.calls).toEqual([[{ kind: 'component', componentId: 'aui-4' }, ['count'], '<counter>.count']]);
-      await tearDown();
+      await stop(true);
     });
 
     it.each([{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }])('ignores %o', async (mods) => {
       const host = stubDebugHost({ logToConsole: logged() });
-      const { appHost, startPromise, tearDown } = render(host, [prop({ name: 'count' })]);
+      const { appHost, startPromise, stop } = render(host, [prop({ name: 'count' })]);
       await startPromise;
       document.body.appendChild(appHost);
       rowsOf(appHost)[0].focus();
       expect(altL(mods).defaultPrevented).toBe(false);
       expect((host as any).logToConsole).not.toHaveBeenCalled();
-      await tearDown();
+      await stop(true);
     });
 
     it('does nothing while the row editor has focus', async () => {
       const host = stubDebugHost({ logToConsole: logged() });
-      const { appHost, startPromise, tearDown } = render(host, [prop({ name: 'count' })], 'loggable.bind="true" editable.bind="true"');
+      const { appHost, startPromise, stop } = render(host, [prop({ name: 'count' })], 'loggable.bind="true" editable.bind="true"');
       await startPromise;
       document.body.appendChild(appHost);
       rowsOf(appHost)[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
@@ -1069,7 +1069,7 @@ describe('PropertyList log to console', () => {
       editor.focus();
       expect(altL().defaultPrevented).toBe(false);
       expect((host as any).logToConsole).not.toHaveBeenCalled();
-      await tearDown();
+      await stop(true);
     });
 
     it('acts only for its own rows', async () => {
@@ -1083,19 +1083,19 @@ describe('PropertyList log to console', () => {
       altL();
       await settle();
       expect((host as any).logToConsole.mock.calls.map((c: any[]) => c[2])).toEqual(['<counter>.mine']);
-      await first.tearDown();
-      await second.tearDown();
+      await first.stop(true);
+      await second.stop(true);
     });
 
     it('does nothing when the list is not loggable', async () => {
       const host = stubDebugHost({ logToConsole: logged() });
-      const { appHost, startPromise, tearDown } = render(host, [prop({ name: 'count' })], '');
+      const { appHost, startPromise, stop } = render(host, [prop({ name: 'count' })], '');
       await startPromise;
       document.body.appendChild(appHost);
       rowsOf(appHost)[0].focus();
       expect(altL().defaultPrevented).toBe(false);
       expect((host as any).logToConsole).not.toHaveBeenCalled();
-      await tearDown();
+      await stop(true);
     });
   });
 
@@ -1120,7 +1120,7 @@ describe('PropertyList log to console', () => {
 
     it('highlights the element while the pointer is over its row', async () => {
       const host = valueHost();
-      const { appHost, startPromise, tearDown } = render(host, [element(), prop({ name: 'count' })], '');
+      const { appHost, startPromise, stop } = render(host, [element(), prop({ name: 'count' })], '');
       await startPromise;
       const [row, other] = rowsOf(appHost);
       hover(row, 'mouseenter');
@@ -1133,12 +1133,12 @@ describe('PropertyList log to console', () => {
       hover(other, 'mouseleave');
       runFrame();
       expect(evals(host)).toHaveLength(2);
-      await tearDown();
+      await stop(true);
     });
 
     it('sends at most one highlight per frame while the pointer crosses element rows', async () => {
       const host = valueHost();
-      const { appHost, startPromise, tearDown } = render(host, [element(), prop({ name: 'otherEl', value: 'HTMLSpanElement', type: 'node', debugId: 13 })], '');
+      const { appHost, startPromise, stop } = render(host, [element(), prop({ name: 'otherEl', value: 'HTMLSpanElement', type: 'node', debugId: 13 })], '');
       await startPromise;
       const [a, b] = rowsOf(appHost);
       hover(a, 'mouseenter');
@@ -1146,12 +1146,12 @@ describe('PropertyList log to console', () => {
       hover(b, 'mouseenter');
       runFrame();
       expect(evals(host)).toEqual([['value', 13]]);
-      await tearDown();
+      await stop(true);
     });
 
     it('restores the focused component box when the pointer leaves an element row', async () => {
       const host = valueHost();
-      const { appHost, startPromise, tearDown, container } = render(host, [element()], '');
+      const { appHost, startPromise, stop, container } = render(host, [element()], '');
       await startPromise;
       container.get(IHighlightService).focus('aui-7');
       runFrame();
@@ -1160,25 +1160,25 @@ describe('PropertyList log to console', () => {
       hover(rowsOf(appHost)[0], 'mouseleave');
       runFrame();
       expect(evals(host)).toEqual([['value', 12], ['component', 'aui-7'], ['component', 'aui-7']]);
-      await tearDown();
+      await stop(true);
     });
 
     it('does not highlight with Hover highlight off', async () => {
       localStorage.setItem('au-devtools.hoverHighlight', 'false');
       const host = valueHost();
-      const { appHost, startPromise, tearDown } = render(host, [element()], '');
+      const { appHost, startPromise, stop } = render(host, [element()], '');
       await startPromise;
       hover(rowsOf(appHost)[0], 'mouseenter');
       hover(rowsOf(appHost)[0], 'mouseleave');
       runFrame();
       expect(evals(host)).toEqual([]);
-      await tearDown();
+      await stop(true);
     });
 
     it('clears the hover box before revealing the element', async () => {
       const revealValue = mock().mockResolvedValue(true);
       const host = valueHost(revealValue);
-      const { appHost, startPromise, tearDown } = render(host, [element()]);
+      const { appHost, startPromise, stop } = render(host, [element()]);
       await startPromise;
       hover(rowsOf(appHost)[0], 'mouseenter');
       runFrame();
@@ -1186,14 +1186,14 @@ describe('PropertyList log to console', () => {
       runFrame();
       expect(evals(host)).toEqual([['value', 12], ['component', null]]);
       expect(revealValue).toHaveBeenCalledTimes(1);
-      await tearDown();
+      await stop(true);
     });
 
     it('offers Reveal in Elements only on node rows with a value id, and announces the result', async () => {
       const revealValue = mock().mockResolvedValue(true);
       const host = valueHost(revealValue);
       const stored = prop({ name: 'fromStore', value: 'HTMLDivElement', type: 'node' });
-      const { appHost, startPromise, tearDown, announcer } = render(host, [element(), prop({ name: 'count', type: 'string', value: 'a' }), stored]);
+      const { appHost, startPromise, stop, announcer } = render(host, [element(), prop({ name: 'count', type: 'string', value: 'a' }), stored]);
       await startPromise;
       await openMenu(appHost, 1);
       expect(menuItem(appHost, 'Reveal in Elements')).toBeNull();
@@ -1214,15 +1214,15 @@ describe('PropertyList log to console', () => {
       await chooseFromMenu(appHost, 'Reveal in Elements', 0);
       await settle();
       expect(announcer.message).toBe("Couldn't reveal panelEl: boom");
-      await tearDown();
+      await stop(true);
     });
 
     it('has a menu for an element row even when nothing else applies', async () => {
-      const { appHost, startPromise, tearDown } = render(valueHost(), [element()], '');
+      const { appHost, startPromise, stop } = render(valueHost(), [element()], '');
       await startPromise;
       await openMenu(appHost);
       expect(menuItems(appHost).map((item) => item.textContent!.trim())).toEqual(['Reveal in Elements']);
-      await tearDown();
+      await stop(true);
     });
   });
 });
@@ -1280,7 +1280,7 @@ describe('PropertyList watch and break', () => {
     it('shows only Copy and More actions, and lists every action for an eligible row', async () => {
       const nested = prop({ name: 'inner', value: 1 });
       const obj = prop({ name: 'obj', type: 'object', value: {}, canExpand: true, isExpanded: true, watchable: true, watch: null, expandedValue: { properties: [nested] } });
-      const { appHost, startPromise, tearDown } = render(watchHost(), [value(), obj]);
+      const { appHost, startPromise, stop } = render(watchHost(), [value(), obj]);
       await startPromise;
 
       const labels = [...row(appHost).querySelectorAll('button.row-action')].map((b) => b.getAttribute('aria-label'));
@@ -1301,7 +1301,7 @@ describe('PropertyList watch and break', () => {
 
       await openMenu(appHost, 2);
       expect(menuItems(appHost).map((item) => item.textContent!.trim())).toEqual(['Edit value', 'Delete', 'Log to console']);
-      await tearDown();
+      await stop(true);
     });
 
     it('leaves the watch items out without the watchable bindable, the row field, or an observed property', async () => {
@@ -1311,32 +1311,32 @@ describe('PropertyList watch and break', () => {
         await openMenu(fixture.appHost);
         expect(menuItem(fixture.appHost, LOG)).toBeNull();
         expect(menuItem(fixture.appHost, PAUSE)).toBeNull();
-        await fixture.tearDown();
+        await fixture.stop(true);
       }
     });
 
     it('shows the active state as a badge that also describes the row', async () => {
-      const { appHost, startPromise, tearDown } = render(watchHost(), [prop({ name: 'value', value: 0, watchable: true, watch: { log: true, break: false } })]);
+      const { appHost, startPromise, stop } = render(watchHost(), [prop({ name: 'value', value: 0, watchable: true, watch: { log: true, break: false } })]);
       await startPromise;
       expect(badge(appHost)).toBe('logs changes');
       const id = row(appHost).getAttribute('aria-describedby')!;
       expect(appHost.querySelector(`[id="${id}"]`)!.textContent!.trim()).toBe('logs changes');
       expect(await checked(appHost, LOG)).toBe('true');
       expect(await checked(appHost, PAUSE)).toBe('false');
-      await tearDown();
+      await stop(true);
     });
 
     it('names both states, and none while off', async () => {
       const both = render(watchHost(), [prop({ name: 'value', value: 0, watchable: true, watch: { log: true, break: true } })]);
       await both.startPromise;
       expect(badge(both.appHost)).toBe('logs changes, pauses on change');
-      await both.tearDown();
+      await both.stop(true);
 
       const off = render(watchHost(), [value()]);
       await off.startPromise;
       expect(badge(off.appHost)).toBeNull();
       expect(row(off.appHost).hasAttribute('aria-describedby')).toBe(false);
-      await off.tearDown();
+      await off.stop(true);
     });
   });
 
@@ -1345,7 +1345,7 @@ describe('PropertyList watch and break', () => {
 
     it('watches a watchable nested row by its path and names the path', async () => {
       const host = watchHost();
-      const { appHost, startPromise, announcer, tearDown } = render(host, [user(prop({ name: 'name', type: 'string', value: 'Ada', watchable: true, watch: null }))]);
+      const { appHost, startPromise, announcer, stop } = render(host, [user(prop({ name: 'name', type: 'string', value: 'Ada', watchable: true, watch: null }))]);
       await startPromise;
       await openMenu(appHost, 1);
       menuItem(appHost, LOG)!.click();
@@ -1353,27 +1353,27 @@ describe('PropertyList watch and break', () => {
       expect(host.setPropertyWatch.mock.calls).toEqual([['aui-3', ['selectedUser', 'name'], { log: true, break: false }]]);
       expect(badge(appHost, 1)).toBe('logs changes');
       expect(announcer.message).toBe('Watching counter.selectedUser.name. Changes are logged in the page console.');
-      await tearDown();
+      await stop(true);
     });
 
     it('takes W on a focused nested row', async () => {
       const host = watchHost();
-      const { appHost, startPromise, tearDown } = render(host, [user(prop({ name: 'name', type: 'string', value: 'Ada', watchable: true, watch: null }))]);
+      const { appHost, startPromise, stop } = render(host, [user(prop({ name: 'name', type: 'string', value: 'Ada', watchable: true, watch: null }))]);
       await startPromise;
       row(appHost, 1).focus();
       await press(row(appHost, 1), 'w');
       await settle();
       expect(host.setPropertyWatch.mock.calls.map((c: any[]) => c[1])).toEqual([['selectedUser', 'name']]);
-      await tearDown();
+      await stop(true);
     });
 
     it('leaves the watch items out under an array index', async () => {
       const list = prop({ name: 'items', type: 'array', value: [], canExpand: true, isExpanded: true, watchable: true, watch: null, expandedValue: { properties: [prop({ name: '0', value: 1, watchable: true, watch: null })] } });
-      const { appHost, startPromise, tearDown } = render(watchHost(), [list]);
+      const { appHost, startPromise, stop } = render(watchHost(), [list]);
       await startPromise;
       await openMenu(appHost, 1);
       expect(menuItem(appHost, LOG)).toBeNull();
-      await tearDown();
+      await stop(true);
     });
   });
 
@@ -1381,7 +1381,7 @@ describe('PropertyList watch and break', () => {
     it('is optimistic, then confirmed and announced', async () => {
       let answer!: (v: unknown) => void;
       const host = watchHost(() => new Promise((r) => { answer = r; }));
-      const { appHost, startPromise, announcer, tearDown } = render(host, [value()]);
+      const { appHost, startPromise, announcer, stop } = render(host, [value()]);
       await startPromise;
 
       await chooseFromMenu(appHost, LOG);
@@ -1393,12 +1393,12 @@ describe('PropertyList watch and break', () => {
       await settle();
       expect(badge(appHost)).toBe('logs changes');
       expect(announcer.message).toBe('Watching counter.value. Changes are logged in the page console.');
-      await tearDown();
+      await stop(true);
     });
 
     it('sends Break from Pause when it changes and checks the item', async () => {
       const host = watchHost();
-      const { appHost, startPromise, announcer, tearDown } = render(host, [value()]);
+      const { appHost, startPromise, announcer, stop } = render(host, [value()]);
       await startPromise;
 
       await chooseFromMenu(appHost, PAUSE);
@@ -1407,12 +1407,12 @@ describe('PropertyList watch and break', () => {
       expect(await checked(appHost, PAUSE)).toBe('true');
       expect(badge(appHost)).toBe('pauses on change');
       expect(announcer.message).toBe('Break on change set for counter.value.');
-      await tearDown();
+      await stop(true);
     });
 
     it('announces Break on, Watch off and Break off', async () => {
       const host = watchHost();
-      const { appHost, startPromise, announcer, tearDown } = render(host, [value()]);
+      const { appHost, startPromise, announcer, stop } = render(host, [value()]);
       await startPromise;
 
       await chooseFromMenu(appHost, LOG);
@@ -1432,12 +1432,12 @@ describe('PropertyList watch and break', () => {
         { log: false, break: true },
         { log: false, break: false },
       ]);
-      await tearDown();
+      await stop(true);
     });
 
     it('reverts on error and Retry repeats the same pair', async () => {
       const host = watchHost(() => Promise.resolve({ error: 'value is not observed yet' }));
-      const { appHost, startPromise, tearDown } = render(host, [value()]);
+      const { appHost, startPromise, stop } = render(host, [value()]);
       await startPromise;
 
       await chooseFromMenu(appHost, LOG);
@@ -1452,13 +1452,13 @@ describe('PropertyList watch and break', () => {
       expect(host.setPropertyWatch.mock.calls[1]).toEqual(['aui-3', 'value', { log: true, break: false }]);
       expect(badge(appHost)).toBe('logs changes');
       expect(appHost.querySelector('.property-error')).toBeNull();
-      await tearDown();
+      await stop(true);
     });
 
     it('reverts after 2 s without an answer', async () => {
       jest.useFakeTimers();
       const host = watchHost(() => new Promise(() => {}));
-      const { appHost, startPromise, tearDown } = render(host, [value()]);
+      const { appHost, startPromise, stop } = render(host, [value()]);
       await startPromise;
 
       await chooseFromMenu(appHost, LOG);
@@ -1469,24 +1469,24 @@ describe('PropertyList watch and break', () => {
       await settle();
       expect(badge(appHost)).toBeNull();
       expect(appHost.querySelector('.property-error')!.textContent).toContain('Could not watch value:');
-      await tearDown();
+      await stop(true);
     });
   });
 
   describe('unavailable and detached', () => {
     it('ignores the keys on unobserved rows', async () => {
       const host = watchHost();
-      const { appHost, startPromise, tearDown } = render(host, [note()]);
+      const { appHost, startPromise, stop } = render(host, [note()]);
       await startPromise;
       await press(row(appHost), 'w');
       await settle();
       expect(host.setPropertyWatch).not.toHaveBeenCalled();
-      await tearDown();
+      await stop(true);
     });
 
     it('drops the badge and the watch items once detached', async () => {
       const host = watchHost();
-      const { appHost, startPromise, app, tearDown } = render(host, [prop({ name: 'value', value: 0, watchable: true, watch: { log: true, break: true } })]);
+      const { appHost, startPromise, app, stop } = render(host, [prop({ name: 'value', value: 0, watchable: true, watch: { log: true, break: true } })]);
       await startPromise;
 
       app.detached = true;
@@ -1497,14 +1497,14 @@ describe('PropertyList watch and break', () => {
       await press(row(appHost), 'w');
       await settle();
       expect(host.setPropertyWatch).not.toHaveBeenCalled();
-      await tearDown();
+      await stop(true);
     });
   });
 
   describe('keyboard and accessibility', () => {
     it('toggles with W and B on a focused eligible row', async () => {
       const host = watchHost();
-      const { appHost, startPromise, tearDown } = render(host, [value()]);
+      const { appHost, startPromise, stop } = render(host, [value()]);
       await startPromise;
 
       expect(row(appHost).getAttribute('aria-keyshortcuts')).toBe('W B');
@@ -1514,12 +1514,12 @@ describe('PropertyList watch and break', () => {
       await press(row(appHost), 'b');
       await settle();
       expect(host.setPropertyWatch.mock.calls.map((c: any[]) => c[2])).toEqual([{ log: true, break: false }, { log: true, break: true }]);
-      await tearDown();
+      await stop(true);
     });
 
     it('ignores the keys with a modifier', async () => {
       const host = watchHost();
-      const { appHost, startPromise, tearDown } = render(host, [value()]);
+      const { appHost, startPromise, stop } = render(host, [value()]);
       await startPromise;
 
       for (const init of [{ ctrlKey: true }, { altKey: true }, { metaKey: true }, { shiftKey: true }]) {
@@ -1528,12 +1528,12 @@ describe('PropertyList watch and break', () => {
       }
       await settle();
       expect(host.setPropertyWatch).not.toHaveBeenCalled();
-      await tearDown();
+      await stop(true);
     });
 
     it('lets the open editor take the key', async () => {
       const host = watchHost();
-      const { appHost, startPromise, tearDown } = render(host, [prop({ name: 'label', value: 'a', type: 'string', watchable: true, watch: null })]);
+      const { appHost, startPromise, stop } = render(host, [prop({ name: 'label', value: 'a', type: 'string', watchable: true, watch: null })]);
       await startPromise;
 
       await press(row(appHost), 'Enter');
@@ -1543,25 +1543,25 @@ describe('PropertyList watch and break', () => {
       await settle();
       expect(event.defaultPrevented).toBe(false);
       expect(host.setPropertyWatch).not.toHaveBeenCalled();
-      await tearDown();
+      await stop(true);
     });
 
     it('puts Copy and More actions of the focused row in the tab order', async () => {
-      const { appHost, startPromise, tearDown } = render(watchHost(), [value(), prop({ name: 'other', value: 1, watchable: true, watch: null })]);
+      const { appHost, startPromise, stop } = render(watchHost(), [value(), prop({ name: 'other', value: 1, watchable: true, watch: null })]);
       await startPromise;
       const tabindexes = (i: number) => [...row(appHost, i).querySelectorAll('button.row-action')].map((b) => b.getAttribute('tabindex'));
       expect([tabindexes(0), tabindexes(1)]).toEqual([['0', '0'], ['-1', '-1']]);
       row(appHost, 1).focus();
       await tasksSettled();
       expect([tabindexes(0), tabindexes(1)]).toEqual([['-1', '-1'], ['0', '0']]);
-      await tearDown();
+      await stop(true);
     });
 
     const focusedLabel = () => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent?.trim();
 
     for (const init of [{ key: 'F10', shiftKey: true }, { key: 'ContextMenu' }]) {
       it(`opens the menu with ${init.shiftKey ? 'Shift+' : ''}${init.key} on the focused row, focus on the first item`, async () => {
-        const { appHost, startPromise, tearDown } = render(watchHost(), [value()]);
+        const { appHost, startPromise, stop } = render(watchHost(), [value()]);
         await startPromise;
         row(appHost).focus();
         const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
@@ -1571,12 +1571,12 @@ describe('PropertyList watch and break', () => {
         expect(event.defaultPrevented).toBe(true);
         expect(menuButton(appHost)!.getAttribute('aria-expanded')).toBe('true');
         expect(focusedLabel()).toBe('Edit value');
-        await tearDown();
+        await stop(true);
       });
     }
 
     it('opens the menu with ArrowDown on More actions and moves with Home and End', async () => {
-      const { appHost, startPromise, tearDown } = render(watchHost(), [value()]);
+      const { appHost, startPromise, stop } = render(watchHost(), [value()]);
       await startPromise;
       await press(menuButton(appHost)!, 'ArrowDown');
       await tasksSettled();
@@ -1587,11 +1587,11 @@ describe('PropertyList watch and break', () => {
       expect(focusedLabel()).toBe('Edit value');
       await press(document.activeElement!, 'ArrowUp');
       expect(focusedLabel()).toBe(PAUSE);
-      await tearDown();
+      await stop(true);
     });
 
     it('closes on Tab and lets the browser move focus on from More actions', async () => {
-      const { appHost, startPromise, tearDown } = render(watchHost(), [value()]);
+      const { appHost, startPromise, stop } = render(watchHost(), [value()]);
       await startPromise;
       await openMenu(appHost);
       const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
@@ -1600,7 +1600,7 @@ describe('PropertyList watch and break', () => {
       expect(tab.defaultPrevented).toBe(false);
       expect(appHost.querySelector('[role="menu"]')).toBeNull();
       expect(focusedLabel()).toBe('More actions for value');
-      await tearDown();
+      await stop(true);
     });
   });
 });
@@ -1662,7 +1662,7 @@ describe('PropertyList deep editing', () => {
 
   it('sends a nested Enter edit through setPropertyPath with the row path', async () => {
     const host: any = stubDebugHost();
-    const { appHost, startPromise, tearDown } = render(host, [users()]);
+    const { appHost, startPromise, stop } = render(host, [users()]);
     await startPromise;
     await key(rowsOf(appHost)[2], 'Enter');
     const editor = appHost.querySelector('.property-editor') as HTMLInputElement;
@@ -1670,11 +1670,11 @@ describe('PropertyList deep editing', () => {
     await key(editor, 'Enter');
     expect(host.setPropertyPath.mock.calls).toEqual([['aui-1', ['users', 0, 'name'], 'Ann']]);
     expect(host.setPropertyById).not.toHaveBeenCalled();
-    await tearDown();
+    await stop(true);
   });
 
   it('offers Add item on an array, Add property and Delete on a nested object, Delete on a leaf', async () => {
-    const { appHost, startPromise, tearDown } = render(stubDebugHost(), [users()]);
+    const { appHost, startPromise, stop } = render(stubDebugHost(), [users()]);
     await startPromise;
     const labels = async (i: number) => {
       await openMenu(appHost, i);
@@ -1686,7 +1686,7 @@ describe('PropertyList deep editing', () => {
     expect(await labels(0)).toEqual(['Add item']);
     expect(await labels(1)).toEqual(['Add property', 'Delete']);
     expect(await labels(2)).toEqual(['Edit value', 'Delete']);
-    await tearDown();
+    await stop(true);
   });
 
   it('offers no Add item on a typed array and no Delete on its items', async () => {
@@ -1694,25 +1694,25 @@ describe('PropertyList deep editing', () => {
       name: 'bytes', type: 'array', value: 'Uint8Array(1)', canExpand: true, debugId: 1, isExpanded: true, fixedSize: true,
       expandedValue: { properties: [prop({ name: '0', type: 'number', value: 0, canEdit: true, debugId: 2 })] },
     });
-    const { appHost, startPromise, tearDown } = render(stubDebugHost(), [bytes]);
+    const { appHost, startPromise, stop } = render(stubDebugHost(), [bytes]);
     await startPromise;
     expect(menuButton(appHost, 0) === null).toBe(true);
     await openMenu(appHost, 1);
     expect(menuItems(appHost).map((item) => item.textContent!.trim())).toEqual(['Edit value']);
-    await tearDown();
+    await stop(true);
   });
 
   it('keeps nested rows read-only and offers no Add or Delete when the list writes through setValue', async () => {
-    const { appHost, startPromise, tearDown } = render(stubDebugHost(), [users()], 'set-value.bind="setValue"');
+    const { appHost, startPromise, stop } = render(stubDebugHost(), [users()], 'set-value.bind="setValue"');
     await startPromise;
     expect(menuButton(appHost, 0)).toBeNull();
     expect(appHost.querySelectorAll('.property-value.editable')).toHaveLength(0);
-    await tearDown();
+    await stop(true);
   });
 
   it('adds an item on Enter, refreshes the array and returns focus to its row', async () => {
     const host: any = stubDebugHost({ getExpandedValue: mock().mockResolvedValue({ properties: [prop({ name: '0' }), prop({ name: '1' }), prop({ name: '2', value: 42 })] }) });
-    const { appHost, startPromise, tearDown } = render(host, [users()]);
+    const { appHost, startPromise, stop } = render(host, [users()]);
     await startPromise;
     await chooseFromMenu(appHost, 'Add item', 0);
     const input = field(appHost, 'New item value')!;
@@ -1726,12 +1726,12 @@ describe('PropertyList deep editing', () => {
     expect(field(appHost, 'New item value')).toBeNull();
     expect(rowsOf(appHost)).toHaveLength(4);
     expect(rowName(document.activeElement)).toBe('users');
-    await tearDown();
+    await stop(true);
   });
 
   it('cancels Add property on Escape and focuses the parent row', async () => {
     const host: any = stubDebugHost();
-    const { appHost, startPromise, tearDown } = render(host, [users()]);
+    const { appHost, startPromise, stop } = render(host, [users()]);
     await startPromise;
     await chooseFromMenu(appHost, 'Add property', 1);
     expect(field(appHost, 'New property name')).not.toBeNull();
@@ -1740,12 +1740,12 @@ describe('PropertyList deep editing', () => {
     expect(field(appHost, 'New property name')).toBeNull();
     expect(host.addPropertyEntry).not.toHaveBeenCalled();
     expect(rowName(document.activeElement)).toBe('0');
-    await tearDown();
+    await stop(true);
   });
 
   it('shows the hook error of Add property on the parent row', async () => {
     const host: any = stubDebugHost({ addPropertyEntry: mock().mockResolvedValue({ error: 'A property named role already exists' }) });
-    const { appHost, startPromise, tearDown } = render(host, [users()]);
+    const { appHost, startPromise, stop } = render(host, [users()]);
     await startPromise;
     await chooseFromMenu(appHost, 'Add property', 1);
     await type(field(appHost, 'New property name')!, 'role');
@@ -1756,7 +1756,7 @@ describe('PropertyList deep editing', () => {
     const alert = appHost.querySelector('[role="alert"]')!;
     expect(alert.textContent!.trim()).toBe("Couldn't set value: A property named role already exists");
     expect(rowName(alert.previousElementSibling)).toBe('0');
-    await tearDown();
+    await stop(true);
   });
 
   function collections(): Property[] {
@@ -1781,7 +1781,7 @@ describe('PropertyList deep editing', () => {
   }
 
   it('offers Add entry on a Map, Add item on a Set, Delete on entries and items, and edits only an entry value', async () => {
-    const { appHost, startPromise, tearDown } = render(stubDebugHost(), collections());
+    const { appHost, startPromise, stop } = render(stubDebugHost(), collections());
     await startPromise;
     const labels = async (i: number) => {
       if (!menuButton(appHost, i)) return [];
@@ -1799,12 +1799,12 @@ describe('PropertyList deep editing', () => {
     expect(await labels(4)).toEqual(['Edit value']);
     expect(await labels(5)).toEqual(['Add item']);
     expect(await labels(7)).toEqual(['Delete']);
-    await tearDown();
+    await stop(true);
   });
 
   it('sends an entry value edit and an entry or item delete with the entry path', async () => {
     const host: any = stubDebugHost();
-    const { appHost, startPromise, tearDown } = render(host, collections());
+    const { appHost, startPromise, stop } = render(host, collections());
     await startPromise;
     await key(rowsOf(appHost)[4], 'Enter');
     const editor = appHost.querySelector('.property-editor') as HTMLInputElement;
@@ -1814,12 +1814,12 @@ describe('PropertyList deep editing', () => {
     await tasksSettled();
     expect(host.setPropertyPath.mock.calls).toEqual([['aui-1', ['roles', { entry: 0, id: 12 }, 'value'], 5]]);
     expect(host.deletePropertyEntry.mock.calls).toEqual([['aui-1', ['tags', { entry: 0, id: 22 }]]]);
-    await tearDown();
+    await stop(true);
   });
 
   it('adds a Map entry with a parsed key and value, and asks for a key when it is blank', async () => {
     const host: any = stubDebugHost();
-    const { appHost, startPromise, tearDown } = render(host, collections());
+    const { appHost, startPromise, stop } = render(host, collections());
     await startPromise;
     await chooseFromMenu(appHost, 'Add entry', 0);
     expect(document.activeElement?.getAttribute('aria-label')).toBe('New entry key');
@@ -1839,7 +1839,7 @@ describe('PropertyList deep editing', () => {
     await key(field(appHost, 'New item value')!, 'Enter');
     await tasksSettled();
     expect(host.addPropertyEntry.mock.calls[1]).toEqual(['aui-1', ['tags'], null, 'y']);
-    await tearDown();
+    await stop(true);
   });
 
   it('opens Add property inside a Map entry after the last child row', async () => {
@@ -1847,40 +1847,40 @@ describe('PropertyList deep editing', () => {
     const entry = roles.expandedValue!.properties[1];
     entry.expandedValue!.properties[1] = prop({ name: 'value', type: 'object', value: '{…}', canExpand: true, debugId: 15 });
     const host: any = stubDebugHost({ getExpandedValue: mock().mockResolvedValue({ properties: [prop({ name: 'a', debugId: 16 }), prop({ name: 'b', debugId: 17 })] }) });
-    const { appHost, startPromise, tearDown } = render(host, [roles]);
+    const { appHost, startPromise, stop } = render(host, [roles]);
     await startPromise;
     await chooseFromMenu(appHost, 'Add property', 4);
     await tasksSettled();
     expect(rowName(field(appHost, 'New property name')!.parentElement!.previousElementSibling)).toBe('b');
-    await tearDown();
+    await stop(true);
   });
 
   it('deletes an item without confirmation and refreshes its array', async () => {
     const host: any = stubDebugHost({ getExpandedValue: mock().mockResolvedValue({ properties: [prop({ name: '0', type: 'object', value: '{…}' })] }) });
-    const { appHost, startPromise, tearDown } = render(host, [users()]);
+    const { appHost, startPromise, stop } = render(host, [users()]);
     await startPromise;
     await chooseFromMenu(appHost, 'Delete', 3);
     await tasksSettled();
     expect(host.deletePropertyEntry.mock.calls).toEqual([['aui-1', ['users', 1]]]);
     expect(rowsOf(appHost).map(rowName)).toEqual(['users', '0']);
-    await tearDown();
+    await stop(true);
   });
 
   const valueText = (root: Element, i: number) => rowsOf(root)[i].querySelector('.property-value')!.textContent!.trim();
 
   it('reads the parent preview again after a delete', async () => {
     const host: any = stubDebugHost({ getExpandedValue: mock().mockResolvedValue({ properties: [prop({ name: '0', type: 'object', value: '{…}' })], preview: 'Array(1) [{…}]' }) });
-    const { appHost, startPromise, tearDown } = render(host, [users()]);
+    const { appHost, startPromise, stop } = render(host, [users()]);
     await startPromise;
     await chooseFromMenu(appHost, 'Delete', 3);
     await tasksSettled();
     expect(valueText(appHost, 0)).toBe('Array(1) [{…}]');
-    await tearDown();
+    await stop(true);
   });
 
   it('keeps the parent preview when a delete fails', async () => {
     const host: any = stubDebugHost({ deletePropertyEntry: mock().mockResolvedValue({ error: 'This value cannot be changed here' }) });
-    const { appHost, startPromise, tearDown } = render(host, [users()]);
+    const { appHost, startPromise, stop } = render(host, [users()]);
     await startPromise;
     const before = valueText(appHost, 0);
     await chooseFromMenu(appHost, 'Delete', 3);
@@ -1888,7 +1888,7 @@ describe('PropertyList deep editing', () => {
     expect(valueText(appHost, 0)).toBe(before);
     expect(appHost.querySelector('[role="alert"]')!.textContent!.trim()).toBe("Couldn't set value: This value cannot be changed here");
     expect(host.getExpandedValue).not.toHaveBeenCalled();
-    await tearDown();
+    await stop(true);
   });
 
   function bigList(): Property {
@@ -1905,7 +1905,7 @@ describe('PropertyList deep editing', () => {
   }
 
   it('shows a group row with its name and title only', async () => {
-    const { appHost, startPromise, tearDown } = render(stubDebugHost(), [bigList()], 'loggable.bind="true"');
+    const { appHost, startPromise, stop } = render(stubDebugHost(), [bigList()], 'loggable.bind="true"');
     await startPromise;
     const group = rowsOf(appHost)[1];
     expect(rowName(group)).toBe('[0 … 99]');
@@ -1914,12 +1914,12 @@ describe('PropertyList deep editing', () => {
     expect(group.querySelector('.property-colon')).toBeNull();
     expect(group.querySelector('.row-action')).toBeNull();
     expect(group.querySelector('.disclosure')!.getAttribute('aria-label')).toBe('Toggle [0 … 99]');
-    await tearDown();
+    await stop(true);
   });
 
   it('edits an item inside a group with the path of the array item', async () => {
     const host: any = stubDebugHost();
-    const { appHost, startPromise, tearDown } = render(host, [bigList()]);
+    const { appHost, startPromise, stop } = render(host, [bigList()]);
     await startPromise;
     const row = rowsOf(appHost).find((el) => rowName(el) === '150')!;
     await key(row, 'Enter');
@@ -1927,6 +1927,6 @@ describe('PropertyList deep editing', () => {
     editor.value = '7';
     await key(editor, 'Enter');
     expect(host.setPropertyPath.mock.calls).toEqual([['aui-1', ['items', 150], 7]]);
-    await tearDown();
+    await stop(true);
   });
 });

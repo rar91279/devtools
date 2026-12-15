@@ -60,7 +60,7 @@ describe('force branches (Aurelia 2)', () => {
     vm.show = false;
     await settle();
     expect(has('.guarded')).toBe(false);
-    await fixture.tearDown();
+    await fixture.stop(true);
   });
 
   it('lists the switch cases and forces each', async () => {
@@ -75,7 +75,7 @@ describe('force branches (Aurelia 2)', () => {
     branches.restore('switch');
     await settle();
     expect([has('.first'), has('.second'), has('.other')]).toEqual([true, false, false]);
-    await fixture.tearDown();
+    await fixture.stop(true);
   });
 
   it('forces a promise pending, resolved and rejected without an unhandled rejection', async () => {
@@ -98,7 +98,7 @@ describe('force branches (Aurelia 2)', () => {
     expect(has('.pending')).toBe(true);
     window.removeEventListener('unhandledrejection', unhandled);
     expect(unhandled).not.toHaveBeenCalled();
-    await fixture.tearDown();
+    await fixture.stop(true);
   });
 
   it('restores every forced controller when DevTools closes', async () => {
@@ -112,7 +112,7 @@ describe('force branches (Aurelia 2)', () => {
     expect([has('.guarded'), has('.first'), has('.other')]).toEqual([false, true, false]);
     expect(branches.info(controllers.if)?.forced).toBeNull();
     expect(branches.forcedIds().size).toBe(0);
-    await fixture.tearDown();
+    await fixture.stop(true);
   });
 });
 
@@ -224,6 +224,6 @@ describe('force branches through the hook', () => {
     expect(!!fixture.appHost.querySelector('.guarded')).toBe(false);
     const restoredRow = (hooks.getComponentTreeV2() as any).apps[0].children.find((n: any) => n.componentId === ifId);
     expect(restoredRow.forced).toBeUndefined();
-    await fixture.tearDown();
+    await fixture.stop(true);
   });
 });

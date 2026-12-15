@@ -58,16 +58,16 @@ const text = (el: Element) => el.textContent!.replace(/\s+/g, ' ').trim();
 
 describe('PluginsTab', () => {
   it('lists the panels in the order given and shows the first', async () => {
-    const { appHost, tearDown } = await render();
+    const { appHost, stop } = await render();
     expect(options(appHost).map(text)).toEqual(['i18n built-in', 'Cart']);
     expect(options(appHost)[0].getAttribute('aria-selected')).toBe('true');
     expect(text(appHost.querySelector('.plugins-detail')!)).toContain('Go i18n');
-    await tearDown();
+    await stop(true);
   });
 
   it('does not pull while the tab is hidden, and pulls when it becomes active', async () => {
     const host = makeHost();
-    const { shell, fire, tearDown } = await render(host, false);
+    const { shell, fire, stop } = await render(host, false);
     fire();
     await settle();
     expect(host.getPluginPanels).not.toHaveBeenCalled();
@@ -75,20 +75,20 @@ describe('PluginsTab', () => {
     shell.pluginsTab!.onTabActive();
     await settle();
     expect(host.getPluginPanels).toHaveBeenCalledTimes(1);
-    await tearDown();
+    await stop(true);
   });
 
   it('selects with the arrow keys', async () => {
-    const { appHost, tearDown } = await render();
+    const { appHost, stop } = await render();
     options(appHost)[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     await settle();
     expect(options(appHost)[1].getAttribute('aria-selected')).toBe('true');
     expect(document.activeElement).toBe(options(appHost)[1]);
-    await tearDown();
+    await stop(true);
   });
 
   it('ends the toolbar with the shared Refresh button and pulls again on click', async () => {
-    const { appHost, host, tearDown } = await render();
+    const { appHost, host, stop } = await render();
     const buttons = [...appHost.querySelectorAll<HTMLButtonElement>('.plugins-detail > .pane-toolbar button')];
     const refresh = buttons.at(-1)!;
     expect(refresh.getAttribute('aria-label')).toBe('Refresh plugin data');
@@ -96,51 +96,51 @@ describe('PluginsTab', () => {
     refresh.click();
     await settle();
     expect(host.getPluginPanels).toHaveBeenCalledTimes(2);
-    await tearDown();
+    await stop(true);
   });
 
   it('runs a panel action for the selected plugin and pulls again', async () => {
-    const { appHost, host, tearDown } = await render();
+    const { appHost, host, stop } = await render();
     appHost.querySelector<HTMLButtonElement>('.plugin-actions button')!.click();
     await settle();
     expect(host.runPluginAction).toHaveBeenCalledWith('au:i18n', 'go', undefined);
     expect(host.getPluginPanels).toHaveBeenCalledTimes(2);
-    await tearDown();
+    await stop(true);
   });
 
   it('edits a value of the selected plugin', async () => {
-    const { shell, host, tearDown } = await render();
+    const { shell, host, stop } = await render();
     await shell.pluginsTab!.editValue('items', 7);
     expect(host.editPluginValue).toHaveBeenCalledWith('au:i18n', 'items', 7);
-    await tearDown();
+    await stop(true);
   });
 
   it('shows a pull error with Retry', async () => {
     const host = makeHost();
     host.getPluginPanels.mockImplementation(async () => ({ error: 'DevTools hook not available' }) as never);
-    const { appHost, tearDown } = await render(host);
+    const { appHost, stop } = await render(host);
     expect(text(appHost)).toContain('DevTools hook not available');
-    await tearDown();
+    await stop(true);
   });
 });
 
 describe('PluginsTab with no plugin panels', () => {
   it('shows no register example: the panel leaves the tab out instead', async () => {
-    const { appHost, tearDown } = await render(makeHost([]));
+    const { appHost, stop } = await render(makeHost([]));
     expect(appHost.querySelector('pre')).toBeNull();
     expect(text(appHost)).not.toContain('aurelia-devtools-plugin-register');
-    await tearDown();
+    await stop(true);
   });
 
   it('shows nothing before the first answer', async () => {
     let answer!: (panels: PluginResult[]) => void;
     const host = makeHost([]);
     host.getPluginPanels.mockImplementation(() => new Promise((res) => (answer = res)));
-    const { appHost, tearDown } = await render(host);
+    const { appHost, stop } = await render(host);
     expect(appHost.querySelector('.plugins-empty')).toBeNull();
     answer([panel('cart', 'Cart')]);
     await settle();
     expect(options(appHost).map(text)).toEqual(['Cart']);
-    await tearDown();
+    await stop(true);
   });
 });

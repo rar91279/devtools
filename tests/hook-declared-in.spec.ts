@@ -31,28 +31,28 @@ describe('declared in', () => {
     await fixture.startPromise;
     const appName = (fixture.appHost as any).$au['au:resource:custom-element'].definition.name;
     const declaredIn = (selector: string) => hooks.getCustomElementInfo(fixture.appHost.querySelector(selector), false)?.customElementInfo?.declaredIn;
-    return { appHost: fixture.appHost, tearDown: () => fixture.tearDown(), appName, declaredIn };
+    return { appHost: fixture.appHost, stop: fixture.stop, appName, declaredIn };
   }
 
   it('names the outer component of a projected element', async () => {
-    const { declaredIn, appName, tearDown } = await render();
+    const { declaredIn, appName, stop } = await render();
     expect(declaredIn('#projected')?.name).toBe(appName);
     expect(declaredIn('#projected')?.componentId).toMatch(/^aui-/);
-    await tearDown();
+    await stop(true);
   });
 
   it('walks through a repeat inside the projection and a nested projection', async () => {
-    const { declaredIn, appName, tearDown } = await render();
+    const { declaredIn, appName, stop } = await render();
     expect([declaredIn('#repeated')?.name, declaredIn('#inner')?.name, declaredIn('#nested')?.name]).toEqual([appName, appName, appName]);
-    await tearDown();
+    await stop(true);
   });
 
   it('gives an ordinary child, a slot host and composed content none', async () => {
-    const { declaredIn, appHost, tearDown } = await render();
+    const { declaredIn, appHost, stop } = await render();
     const composedVm = appHost.querySelector('#composed-vm');
     expect(composedVm?.tagName).toBe('USER-CARD');
     expect([declaredIn('#plain'), declaredIn('#frame'), declaredIn('#outer'), declaredIn('#composed'), hooks.getCustomElementInfo(composedVm, false)?.customElementInfo?.declaredIn]).toEqual([undefined, undefined, undefined, undefined, undefined]);
-    await tearDown();
+    await stop(true);
   });
 
   it('gives routed content none', () => {

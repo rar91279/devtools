@@ -24,6 +24,6 @@ describe('written tag', () => {
       return [info?.name, info?.tag ?? null];
     };
     expect([tag('#aliased'), tag('#plain'), tag('#composed')]).toEqual([['user-card', 'person-card'], ['user-card', null], ['user-card', null]]);
-    await fixture.tearDown();
+    await fixture.stop(true);
   });
 });

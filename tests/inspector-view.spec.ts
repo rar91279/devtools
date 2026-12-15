@@ -514,15 +514,15 @@ describe('InspectorView (rendered)', () => {
   const headers = (root: Element) => [...root.querySelectorAll('.section-header .section-title')].map((el) => el.textContent);
 
   it('Header: a written tag comes first with the registered name muted after it', async () => {
-    const { appHost, tearDown } = await render(stubDebugHost(), { ...ci('user-card'), tag: 'person-card' });
+    const { appHost, stop } = await render(stubDebugHost(), { ...ci('user-card'), tag: 'person-card' });
     expect([appHost.querySelector('.component-name')!.textContent!.trim(), appHost.querySelector('.registered-name')?.textContent!.trim()]).toEqual(['person-card', '(user-card)']);
-    await tearDown();
+    await stop(true);
   });
 
   it('shows the empty notice without a component', async () => {
-    const { appHost, tearDown } = await render(stubDebugHost(), null);
+    const { appHost, stop } = await render(stubDebugHost(), null);
     expect(appHost.textContent).toContain('Select a component in the tree or pick one on the page.');
-    await tearDown();
+    await stop(true);
   });
 
   it('Toggle and badge: the Star button in the header says its state and calls the toggle', async () => {
@@ -553,7 +553,7 @@ describe('InspectorView (rendered)', () => {
     expect(star().getAttribute('aria-pressed')).toBe('true');
     expect(star().title).toBe('Unstar user-card');
     expect(star().textContent!.trim()).toBe('★');
-    await fixture.tearDown();
+    await fixture.stop(true);
   });
 
   it('names a written tag star by its star key', async () => {
@@ -566,20 +566,20 @@ describe('InspectorView (rendered)', () => {
     await settle();
     const star = fixture.appHost.querySelector<HTMLButtonElement>('.component-header .star-btn')!;
     expect([star.getAttribute('aria-label'), star.title]).toEqual(['Star person-card (user-card)', 'Star person-card (user-card)']);
-    await fixture.tearDown();
+    await fixture.stop(true);
   });
 
   it('shows no Star button without a toggle', async () => {
-    const { appHost, tearDown } = await render(stubDebugHost(), ci('my-comp'));
+    const { appHost, stop } = await render(stubDebugHost(), ci('my-comp'));
     expect(appHost.querySelector('.star-btn')).toBeNull();
-    await tearDown();
+    await stop(true);
   });
 
   it('has no Timeline section', async () => {
-    const { appHost, tearDown } = await render(stubDebugHost(), ci('my-comp'));
+    const { appHost, stop } = await render(stubDebugHost(), ci('my-comp'));
     expect(headers(appHost)).not.toContain('Timeline');
     expect(headers(appHost)).toContain('Evaluate');
-    await tearDown();
+    await stop(true);
   });
 
   describe('definition section', () => {
@@ -591,7 +591,7 @@ describe('InspectorView (rendered)', () => {
 
     it('is collapsed by default and lists the public definition fields', async () => {
       const host = stubDebugHost({ getDefinition: mock().mockResolvedValue(definition) });
-      const { appHost, vm, tearDown } = await render(host, ci('user-card'));
+      const { appHost, vm, stop } = await render(host, ci('user-card'));
       expect(host.getDefinition).toHaveBeenCalledWith('user-card');
       const header = [...appHost.querySelectorAll('.section-header')].find((h) => h.querySelector('.section-title')?.textContent === 'Definition') as HTMLButtonElement;
       expect(header.getAttribute('aria-expanded')).toBe('false');
@@ -610,17 +610,17 @@ describe('InspectorView (rendered)', () => {
       expect((appHost.querySelectorAll('.definition-row')[4] as HTMLElement).title).toBe('Uses shadow DOM <slot> elements. <au-slot> projections are listed under Slots.');
       expect((appHost.querySelectorAll('.definition-row')[6] as HTMLElement).title).toBe('user-avatar, Helper');
       vm.toggleSection('definition');
-      await tearDown();
+      await stop(true);
     });
 
     it('shows – for fields an Aurelia 1 behavior does not have', async () => {
       const host = stubDebugHost({ getDefinition: mock().mockResolvedValue({ name: 'counter', aliases: null, containerless: false, shadow: 'none', hasSlots: null, capture: null, dependencies: null, watches: null }) });
-      const { appHost, vm, tearDown } = await render(host, ci('counter'));
+      const { appHost, vm, stop } = await render(host, ci('counter'));
       vm.toggleSection('definition');
       await tasksSettled();
       expect(rows(appHost)).toEqual(['Name: counter', 'Aliases: –', 'Containerless: No', 'Shadow DOM: none', 'Native <slot>: –', 'Capture: –', 'Dependencies: –', 'Watches: –']);
       vm.toggleSection('definition');
-      await tearDown();
+      await stop(true);
     });
   });
 
@@ -632,7 +632,7 @@ describe('InspectorView (rendered)', () => {
 
     it('lists the component errors newest first, opens one in Sources and clears them', async () => {
       const host = stubDebugHost({ getErrors: mock().mockResolvedValue([entry(1, 'first'), entry(2, 'AUR0000: second')]) });
-      const { appHost, vm, tearDown } = await render(host, ci('my-comp', 'key'));
+      const { appHost, vm, stop } = await render(host, ci('my-comp', 'key'));
       expect(host.getErrors).toHaveBeenCalledWith('key');
       expect(headers(appHost)).toContain('Errors');
       const rows = [...appHost.querySelectorAll('.error-entry .error-message')].map((el) => el.textContent);
@@ -649,22 +649,22 @@ describe('InspectorView (rendered)', () => {
       expect(cleared).toHaveBeenCalledWith('key');
       expect(headers(appHost)).not.toContain('Errors');
       expect(vm.errorItems).toEqual([]);
-      await tearDown();
+      await stop(true);
     });
 
     it('adds pushed errors of the shown component only', async () => {
-      const { appHost, vm, tearDown } = await render(stubDebugHost(), ci('my-comp', 'key'));
+      const { appHost, vm, stop } = await render(stubDebugHost(), ci('my-comp', 'key'));
       expect(headers(appHost)).not.toContain('Errors');
       vm.notifyErrors([entry(3, 'pushed'), entry(4, 'other', { componentId: 'x' })]);
       await settle();
       expect([...appHost.querySelectorAll('.error-entry .error-message')].map((el) => el.textContent)).toEqual(['pushed']);
-      await tearDown();
+      await stop(true);
     });
 
     it('shows each error once when loads overlap or an error is pushed during a load', async () => {
       const resolvers: ((value: unknown) => void)[] = [];
       const host = stubDebugHost({ getErrors: mock(() => new Promise((resolve) => resolvers.push(resolve))) });
-      const { appHost, vm, tearDown } = await render(host, ci('my-comp', 'key'));
+      const { appHost, vm, stop } = await render(host, ci('my-comp', 'key'));
       vm.notifyErrors([entry(2, 'second')]);
       vm.component = ci('my-comp', 'key');
       await settle();
@@ -672,24 +672,24 @@ describe('InspectorView (rendered)', () => {
       resolvers.forEach((resolve) => resolve([entry(1, 'first'), entry(2, 'second')]));
       await settle();
       expect([...appHost.querySelectorAll('.error-entry .error-message')].map((el) => el.textContent)).toEqual(['second', 'first']);
-      await tearDown();
+      await stop(true);
     });
 
     it('keeps an error pushed during a load that the answer does not hold, on top, and caps the merge at 200', async () => {
       const resolvers: ((value: unknown) => void)[] = [];
       const host = stubDebugHost({ getErrors: mock(() => new Promise((resolve) => resolvers.push(resolve))) });
-      const { appHost, vm, tearDown } = await render(host, ci('my-comp', 'key'));
+      const { appHost, vm, stop } = await render(host, ci('my-comp', 'key'));
       const messages = () => [...appHost.querySelectorAll('.error-entry .error-message')].map((el) => el.textContent);
       vm.notifyErrors([entry(300, 'e300')]);
       resolvers[0](Array.from({ length: 299 }, (_, i) => entry(i + 1, `e${i + 1}`)));
       await settle();
       expect(messages()).toEqual(Array.from({ length: 200 }, (_, i) => `e${300 - i}`));
-      await tearDown();
+      await stop(true);
     });
 
     it('keeps the newest 200 errors, newest first, and adds pushed ones without rebuilding the shown rows', async () => {
       const host = stubDebugHost({ getErrors: mock().mockResolvedValue(Array.from({ length: 150 }, (_, i) => entry(i + 1, `e${i + 1}`))) });
-      const { appHost, vm, tearDown } = await render(host, ci('my-comp', 'key'));
+      const { appHost, vm, stop } = await render(host, ci('my-comp', 'key'));
       const messages = () => [...appHost.querySelectorAll('.error-entry .error-message')].map((el) => el.textContent);
       expect(messages()[0]).toBe('e150');
       appHost.querySelectorAll('.error-entry').forEach((el) => el.setAttribute('data-mark', ''));
@@ -698,7 +698,7 @@ describe('InspectorView (rendered)', () => {
       expect(messages()).toEqual(Array.from({ length: 200 }, (_, i) => `e${300 - i}`));
       expect(appHost.querySelectorAll('.error-entry[data-mark]')).toHaveLength(50);
       expect(appHost.querySelector('.error-entry:nth-child(151)')?.hasAttribute('data-mark')).toBe(true);
-      await tearDown();
+      await stop(true);
     });
   });
 
@@ -734,7 +734,7 @@ describe('InspectorView (rendered)', () => {
 
     it('is collapsed by default and lists the updates newest first once expanded', async () => {
       const host = stubDebugHost({ getRecentUpdates: mock().mockResolvedValue(updates) });
-      const { appHost, header, tearDown } = await renderUpdates(host);
+      const { appHost, header, stop } = await renderUpdates(host);
       expect(header().getAttribute('aria-expanded')).toBe('false');
       expect(header().textContent!.trim()).toBe('Updates');
       expect(host.getRecentUpdates).not.toHaveBeenCalled();
@@ -744,12 +744,12 @@ describe('InspectorView (rendered)', () => {
       const rows = [...appHost.querySelectorAll('.recent-update')].map((row) => row.textContent!.replace(/\s+/g, ' ').trim());
       expect(rows).toEqual(['09:05:02.042 text ← value', '09:05:01.042 input.value ← user.name']);
       expect(appHost.querySelector('.recent-updates [role="list"]')).not.toBeNull();
-      await tearDown();
+      await stop(true);
     });
 
     it('reloads on update counts for the selected component, at most once per 250 ms', async () => {
       const host = stubDebugHost({ getRecentUpdates: mock().mockResolvedValue(updates) });
-      const { vm, header, tearDown } = await renderUpdates(host);
+      const { vm, header, stop } = await renderUpdates(host);
       header().click();
       await settle();
       host.getRecentUpdates.mockClear();
@@ -759,12 +759,12 @@ describe('InspectorView (rendered)', () => {
       expect(host.getRecentUpdates).not.toHaveBeenCalled();
       await new Promise((resolve) => setTimeout(resolve, 300));
       expect(host.getRecentUpdates).toHaveBeenCalledTimes(1);
-      await tearDown();
+      await stop(true);
     });
 
     it('says Track updates is off and turns it on in place', async () => {
       const host = stubDebugHost({ getRecentUpdates: mock().mockResolvedValue(updates) });
-      const { app, header, body, appHost, tearDown } = await renderUpdates(host, { on: false });
+      const { app, header, body, appHost, stop } = await renderUpdates(host, { on: false });
       expect(header()!.getAttribute('aria-expanded')).toBe('false');
       header()!.click();
       await settle();
@@ -777,40 +777,40 @@ describe('InspectorView (rendered)', () => {
       expect(app.turnOn).toHaveBeenCalledTimes(1);
       expect(host.getRecentUpdates).toHaveBeenCalledWith('aui-2');
       expect(appHost.querySelectorAll('.recent-update').length).toBe(2);
-      await tearDown();
+      await stop(true);
     });
 
     it('says when nothing was recorded yet', async () => {
-      const { header, body, tearDown } = await renderUpdates(stubDebugHost({ getRecentUpdates: mock().mockResolvedValue([]) }));
+      const { header, body, stop } = await renderUpdates(stubDebugHost({ getRecentUpdates: mock().mockResolvedValue([]) }));
       header().click();
       await settle();
       expect(body()).toBe('No updates yet. They appear here when a binding of this component writes to the page.');
-      await tearDown();
+      await stop(true);
     });
 
     it('is rendered on Aurelia 1', async () => {
       const host = stubDebugHost({ getRecentUpdates: mock().mockResolvedValue([]) });
-      const { header, tearDown } = await renderUpdates(host, { version: 1 });
+      const { header, stop } = await renderUpdates(host, { version: 1 });
       expect(header()!.textContent!.trim()).toBe('Updates');
       header()!.click();
       await settle();
       expect(host.getRecentUpdates).toHaveBeenCalledWith('aui-2');
-      await tearDown();
+      await stop(true);
     });
   });
 
   it('titles the section Dependency injection on Aurelia 1 too', async () => {
     const host = stubDebugHost({ getEnhancedDISnapshot: mock().mockResolvedValue({ dependencies: [{ name: 'HttpClient', type: 'service' }], containerDepth: 1 }) });
-    const { appHost, tearDown } = await render(host, ci('my-comp'));
+    const { appHost, stop } = await render(host, ci('my-comp'));
     expect(headers(appHost)).toContain('Dependency injection');
     expect(headers(appHost)).not.toContain('Dependencies');
-    await tearDown();
+    await stop(true);
   });
 
   it('has one Run button and offers Log to console only after a result', async () => {
     const host = stubDebugHost();
     localStorage.setItem('au-devtools.sections', JSON.stringify({ expression: true }));
-    const { appHost, vm, tearDown } = await render(host, ci('my-comp', 'key'));
+    const { appHost, vm, stop } = await render(host, ci('my-comp', 'key'));
     vm.toggleSection('expression');
     await settle();
     const body = () => appHost.querySelector('.evaluate')!;
@@ -825,20 +825,20 @@ describe('InspectorView (rendered)', () => {
     await settle();
     expect(host.logExpression).toHaveBeenCalledWith('key', 'this.value');
     expect(vm.announcer.message).toBe('Logged to the Console');
-    await tearDown();
+    await stop(true);
   });
 
   it('shows the CSP sentence in an alert', async () => {
     const host = stubDebugHost({ evaluateExpression: mock().mockResolvedValue({ success: false, error: 'csp' }) });
     localStorage.setItem('au-devtools.sections', JSON.stringify({ expression: true }));
-    const { appHost, vm, tearDown } = await render(host, ci('my-comp', 'key'));
+    const { appHost, vm, stop } = await render(host, ci('my-comp', 'key'));
     vm.toggleSection('expression');
     await settle();
     vm.expressionInput = 'this.users.length';
     await vm.evaluateExpression();
     await settle();
     expect(appHost.querySelector('.evaluate [role="alert"]')?.textContent?.trim()).toBe("This page's Content Security Policy blocks Evaluate.");
-    await tearDown();
+    await stop(true);
   });
 
   it('shows no polling notice', async () => {
@@ -849,20 +849,20 @@ describe('InspectorView (rendered)', () => {
   it('shows a Dependencies error inline while Bindables still renders', async () => {
     const host = stubDebugHost({ getEnhancedDISnapshot: mock().mockResolvedValue({ error: 'TypeError: container is undefined' }) });
     const component = { ...ci('my-comp'), bindables: [{ name: 'value', value: 42, type: 'number' }] };
-    const { appHost, tearDown } = await render(host, component);
+    const { appHost, stop } = await render(host, component);
 
     const alert = appHost.querySelector('[role="alert"]')!;
     expect(alert.textContent).toContain('Could not read dependencies.');
     expect(alert.textContent).toContain('TypeError: container is undefined');
     expect(appHost.querySelector('button[aria-label="Retry Dependencies"]')!.textContent).toBe('Retry');
     expect(appHost.querySelector('.property-name')!.textContent).toBe('value');
-    await tearDown();
+    await stop(true);
   });
 
   it('Retry re-runs only the dependencies call and focuses its header', async () => {
     const getEnhancedDISnapshot = mock().mockResolvedValueOnce({ error: 'boom' });
     const host = stubDebugHost({ getEnhancedDISnapshot });
-    const { appHost, tearDown } = await render(host, ci('my-comp'));
+    const { appHost, stop } = await render(host, ci('my-comp'));
     const calls = () => Object.values(host).reduce((sum: number, fn: any) => sum + (fn.mock?.calls.length ?? 0), 0);
     const before = calls();
 
@@ -874,21 +874,21 @@ describe('InspectorView (rendered)', () => {
     expect(getEnhancedDISnapshot).toHaveBeenCalledTimes(2);
     expect(appHost.querySelector('[aria-label="Retry Dependencies"]')).toBeNull();
     expect(document.activeElement?.getAttribute('data-section')).toBe('dependencies');
-    await tearDown();
+    await stop(true);
   });
 
   it('renders a computed properties error and no rows', async () => {
     const host = stubDebugHost({ getComputedProperties: mock().mockResolvedValue({ error: 'nope' }) });
-    const { appHost, tearDown } = await render(host, ci('my-comp'));
+    const { appHost, stop } = await render(host, ci('my-comp'));
     expect(appHost.textContent).toContain('Could not read computed properties.');
     expect(appHost.querySelectorAll('.computed-row')).toHaveLength(0);
-    await tearDown();
+    await stop(true);
   });
 
   it('marks the pane busy while loading and keeps the old sections', async () => {
     let finish: (v: unknown) => void = () => {};
     const host = stubDebugHost();
-    const { appHost, vm, tearDown } = await render(host, { ...ci('first'), bindables: [{ name: 'a', value: 1, type: 'number' }] });
+    const { appHost, vm, stop } = await render(host, { ...ci('first'), bindables: [{ name: 'a', value: 1, type: 'number' }] });
     host.getLifecycleHooks.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     vm.component = { ...ci('second'), bindables: [{ name: 'b', value: 2, type: 'number' }] };
     await tasksSettled();
@@ -897,23 +897,23 @@ describe('InspectorView (rendered)', () => {
     finish(null);
     await settle();
     expect(appHost.querySelector('.inspector')!.hasAttribute('aria-busy')).toBe(false);
-    await tearDown();
+    await stop(true);
   });
 
   it('shows Elements, Sources and Editor as words in the header', async () => {
-    const { appHost, tearDown } = await render(stubDebugHost(), ci('my-comp'));
+    const { appHost, stop } = await render(stubDebugHost(), ci('my-comp'));
     const buttons = [...appHost.querySelectorAll('.header-actions button')];
     expect(buttons.map((b) => [b.getAttribute('aria-label'), b.textContent!.trim()])).toEqual([
       ['Reveal in Elements panel', 'Elements'],
       ['Open in Sources', 'Sources'],
       ['Open in editor', 'Editor'],
     ]);
-    await tearDown();
+    await stop(true);
   });
 
   it('keeps only the other actions in More actions, after the header actions for narrow widths', async () => {
     const host = stubDebugHost();
-    const { appHost, tearDown } = await render(host, { ...ci('my-comp'), instanceId: 'aui-1' });
+    const { appHost, stop } = await render(host, { ...ci('my-comp'), instanceId: 'aui-1' });
     const more = appHost.querySelector('button[aria-label="More actions"]') as HTMLButtonElement;
     expect([more.getAttribute('aria-haspopup'), more.getAttribute('title')]).toEqual(['menu', 'More actions']);
     more.click();
@@ -924,7 +924,7 @@ describe('InspectorView (rendered)', () => {
     expect(items.slice(0, 3).every((el) => el.classList.contains('narrow-only'))).toBe(true);
     (appHost.querySelector('[role="menuitem"]') as HTMLButtonElement).click();
     expect(host.revealInElements).toHaveBeenCalledTimes(1);
-    await tearDown();
+    await stop(true);
   });
 
   describe('section order and Internals', () => {
@@ -962,25 +962,25 @@ describe('InspectorView (rendered)', () => {
     }
 
     it('starts with Errors, ends with Evaluate and keeps Internals collapsed by default', async () => {
-      const { appHost, internals, tearDown } = await renderFull(null);
+      const { appHost, internals, stop } = await renderFull(null);
       expect(headers(appHost)).toEqual(['Errors', 'Bindables', 'Properties', 'Custom attributes', 'Repeat context', 'Route', 'Slots', 'Updates', 'Internals', 'Evaluate']);
       expect(internals().getAttribute('aria-expanded')).toBe('false');
       expect(internals().querySelector('.section-subtitle')!.textContent!.trim()).toBe('Controller, lifecycle hooks, computed, reactivity, scope chain, dependency injection, definition, template');
-      await tearDown();
+      await stop(true);
     });
 
     it('lists the internal sections in order once Internals is expanded, and remembers it', async () => {
-      const { appHost, internals, tearDown } = await renderFull(null);
+      const { appHost, internals, stop } = await renderFull(null);
       internals().click();
       await settle();
       expect(internals().getAttribute('aria-expanded')).toBe('true');
       expect(headers(appHost).slice(9)).toEqual(['Controller', 'Lifecycle hooks', 'Computed', 'Reactivity', 'Dependency injection', 'Definition', 'Template', 'Evaluate']);
       expect(JSON.parse(localStorage.getItem('au-devtools.sections')!).internals).toBe(true);
-      await tearDown();
+      await stop(true);
     });
 
     it('opens Internals while the property filter is in use', async () => {
-      const { appHost, internals, tearDown } = await renderFull(null);
+      const { appHost, internals, stop } = await renderFull(null);
       const vm = CustomElement.for(appHost.querySelector('inspector-view')!).viewModel as any;
       vm.propertyFilter = 'isActive';
       await settle();
@@ -989,7 +989,7 @@ describe('InspectorView (rendered)', () => {
       vm.propertyFilter = '';
       await settle();
       expect(internals().getAttribute('aria-expanded')).toBe('false');
-      await tearDown();
+      await stop(true);
     });
   });
 
@@ -1009,7 +1009,7 @@ describe('InspectorView (rendered)', () => {
     };
 
     it('narrows rows by name, shows n of m and hides sections without a match', async () => {
-      const { appHost, tearDown } = await render(stubDebugHost(), counter());
+      const { appHost, stop } = await render(stubDebugHost(), counter());
       const input = appHost.querySelector<HTMLInputElement>('input[aria-label="Filter properties"]')!;
       expect(input.placeholder).toBe('Filter properties');
       expect(counts(appHost)).toContain('Bindables:2');
@@ -1024,12 +1024,12 @@ describe('InspectorView (rendered)', () => {
       await settle();
       expect(input.value).toBe('');
       expect(rows(appHost)).toEqual(['value', 'label', 'count']);
-      await tearDown();
+      await stop(true);
     });
 
     it('keeps a row whose shown value matches and marks the match', async () => {
       const host = stubDebugHost();
-      const { appHost, tearDown } = await render(host, {
+      const { appHost, stop } = await render(host, {
         ...ci('profile', 'aui-1'),
         properties: [{ name: 'name', value: 'Alice', type: 'string' }, { name: 'count', value: 3, type: 'number' }],
       } as IControllerInfo);
@@ -1040,7 +1040,7 @@ describe('InspectorView (rendered)', () => {
       expect(rows(appHost)).toEqual(['name']);
       expect([...appHost.querySelectorAll('.property-value mark')].map((el) => el.textContent)).toEqual(['Alic']);
       expect(calls()).toBe(before);
-      await tearDown();
+      await stop(true);
     });
 
     it('keeps an expanded row with only its loaded children that match', async () => {
@@ -1048,7 +1048,7 @@ describe('InspectorView (rendered)', () => {
         name: 'user', value: 'Object', type: 'object', canExpand: true, isExpanded: true,
         expandedValue: { properties: [{ name: 'email', value: 'a@b.c', type: 'string' }, { name: 'age', value: 4, type: 'number' }] },
       };
-      const { appHost, tearDown } = await render(stubDebugHost(), {
+      const { appHost, stop } = await render(stubDebugHost(), {
         ...ci('profile', 'aui-1'),
         properties: [user, { name: 'other', value: 1, type: 'number' }],
       } as IControllerInfo);
@@ -1056,7 +1056,7 @@ describe('InspectorView (rendered)', () => {
       await type(appHost.querySelector<HTMLInputElement>('input[aria-label="Filter properties"]')!, 'a@b');
       expect(rows(appHost)).toEqual(['user', 'email']);
       expect(counts(appHost)).toContain('Properties:1 of 2');
-      await tearDown();
+      await stop(true);
     });
 
     it('recomputes one keystroke on 2 000 rows in under 16 ms', () => {
@@ -1079,7 +1079,7 @@ describe('InspectorView (rendered)', () => {
     });
 
     it('says when nothing matches and Clear filter brings the rows back', async () => {
-      const { appHost, tearDown } = await render(stubDebugHost(), counter());
+      const { appHost, stop } = await render(stubDebugHost(), counter());
       const input = appHost.querySelector<HTMLInputElement>('input[aria-label="Filter properties"]')!;
       await type(input, 'foo');
       expect(appHost.textContent).toContain('No properties match "foo".');
@@ -1087,7 +1087,7 @@ describe('InspectorView (rendered)', () => {
       clear.click();
       await settle();
       expect(rows(appHost)).toEqual(['value', 'label', 'count']);
-      await tearDown();
+      await stop(true);
     });
 
     it('resets when another component is selected but not when the same one refreshes', async () => {
@@ -1101,11 +1101,11 @@ describe('InspectorView (rendered)', () => {
       await settle();
       expect(input.value).toBe('');
       expect(rows(fixture.appHost)).toEqual(['value', 'label', 'count']);
-      await fixture.tearDown();
+      await fixture.stop(true);
     });
 
     it('/ inside the inspector focuses the filter, but not while typing in it', async () => {
-      const { appHost, tearDown } = await render(stubDebugHost(), counter());
+      const { appHost, stop } = await render(stubDebugHost(), counter());
       document.body.appendChild(appHost);
       const header = appHost.querySelector<HTMLElement>('.section-header')!;
       const event = new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true });
@@ -1115,11 +1115,11 @@ describe('InspectorView (rendered)', () => {
       const typed = new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true });
       document.activeElement!.dispatchEvent(typed);
       expect(typed.defaultPrevented).toBe(false);
-      await tearDown();
+      await stop(true);
     });
 
     it('Ctrl+F inside the inspector focuses the filter and does not bubble to the tab', async () => {
-      const { appHost, tearDown } = await render(stubDebugHost(), counter());
+      const { appHost, stop } = await render(stubDebugHost(), counter());
       document.body.appendChild(appHost);
       const outer = mock();
       appHost.addEventListener('keydown', outer);
@@ -1129,7 +1129,7 @@ describe('InspectorView (rendered)', () => {
       expect(event.defaultPrevented).toBe(true);
       expect(outer).not.toHaveBeenCalled();
       expect(document.activeElement).toBe(appHost.querySelector('input[aria-label="Filter properties"]'));
-      await tearDown();
+      await stop(true);
     });
   });
 });
@@ -1173,15 +1173,15 @@ describe('InspectorView source navigation (rendered)', () => {
   const altKey = (code: string) => window.dispatchEvent(new KeyboardEvent('keydown', { code, altKey: true, bubbles: true, cancelable: true }));
 
   it('labels both actions with titles and shortcuts', async () => {
-    const { reveal, open, tearDown } = await render(navHost());
+    const { reveal, open, stop } = await render(navHost());
     expect([reveal.title, reveal.getAttribute('aria-label')]).toEqual(['Reveal the host element in the Elements panel (Alt+E)', 'Reveal in Elements panel']);
     expect([open.title, open.getAttribute('aria-label')]).toEqual(['Open the component class in Sources (Alt+O)', 'Open in Sources']);
-    await tearDown();
+    await stop(true);
   });
 
   it('clears the highlight, then reveals or opens by id', async () => {
     const host = navHost();
-    const { reveal, open, tearDown } = await render(host);
+    const { reveal, open, stop } = await render(host);
     reveal.click();
     await settle();
     open.click();
@@ -1190,13 +1190,13 @@ describe('InspectorView source navigation (rendered)', () => {
     expect(host.highlight.mock.invocationCallOrder[0]).toBeLessThan(host.revealInElements.mock.invocationCallOrder[0]);
     expect(host.revealInElements).toHaveBeenCalledWith('aui-4');
     expect(host.openInSources).toHaveBeenCalledWith('aui-4');
-    await tearDown();
+    await stop(true);
   });
 
   it('sends one eval while in flight and marks the button aria-disabled', async () => {
     let finish!: (value: boolean) => void;
     const host = navHost({ revealInElements: mock(() => new Promise<boolean>((resolve) => (finish = resolve))) });
-    const { reveal, tearDown } = await render(host);
+    const { reveal, stop } = await render(host);
     reveal.click();
     await tasksSettled();
     expect(reveal.getAttribute('aria-disabled')).toBe('true');
@@ -1205,12 +1205,12 @@ describe('InspectorView source navigation (rendered)', () => {
     finish(true);
     await settle();
     expect(reveal.getAttribute('aria-disabled')).toBeNull();
-    await tearDown();
+    await stop(true);
   });
 
   it('shows an inline error for false or a hook error and clears it on the next selection', async () => {
     const host = navHost({ openInSources: mock().mockResolvedValue(false), revealInElements: mock().mockResolvedValue({ error: 'boom' }) });
-    const { appHost, open, reveal, app, tearDown } = await render(host);
+    const { appHost, open, reveal, app, stop } = await render(host);
     open.click();
     await settle();
     const notice = () => appHost.querySelector('.notice-error[role="alert"]');
@@ -1223,13 +1223,13 @@ describe('InspectorView source navigation (rendered)', () => {
     app.component = comp('aui-5', 'user-card');
     await settle();
     expect(notice()).toBeNull();
-    await tearDown();
+    await stop(true);
   });
 
   it('offers Select parent when the component is gone, and says when the parent is gone too', async () => {
     const selectParent = mock().mockResolvedValueOnce(true).mockResolvedValueOnce(false);
     const host = navHost({ revealInElements: mock().mockResolvedValue(false), scrollIntoView: mock().mockResolvedValue({ error: 'gone' }) });
-    const { appHost, reveal, tearDown } = await render(host, { selectParent });
+    const { appHost, reveal, stop } = await render(host, { selectParent });
     const notice = () => appHost.querySelector('.notice-error[role="alert"]');
     const selectButton = () => [...notice()!.querySelectorAll('button')].find((el) => el.textContent!.trim() === 'Select parent');
     reveal.click();
@@ -1249,21 +1249,21 @@ describe('InspectorView source navigation (rendered)', () => {
     await settle();
     expect(notice()!.textContent).toContain('Its parent is no longer on the page either. Select a component on the page.');
     expect(selectButton()).toBeUndefined();
-    await tearDown();
+    await stop(true);
   });
 
   it('keeps "Select it again" without a parent callback', async () => {
-    const { appHost, reveal, tearDown } = await render(navHost({ revealInElements: mock().mockResolvedValue(false) }));
+    const { appHost, reveal, stop } = await render(navHost({ revealInElements: mock().mockResolvedValue(false) }));
     reveal.click();
     await settle();
     expect(appHost.querySelector('.notice-error[role="alert"]')!.textContent).toContain('This component is no longer on the page. Select it again.');
     expect(appHost.querySelector('.notice-error[role="alert"] button')).toBeNull();
-    await tearDown();
+    await stop(true);
   });
 
   it('scrolls the component into view from the menu, also on Aurelia 1, and reports a failure', async () => {
     const host = navHost({ scrollIntoView: mock().mockResolvedValueOnce(true).mockResolvedValueOnce(false) });
-    const { appHost, tearDown } = await render(host, { version: 1 });
+    const { appHost, stop } = await render(host, { version: 1 });
     const scroll = async () => {
       appHost.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!.click();
       await tasksSettled();
@@ -1278,7 +1278,7 @@ describe('InspectorView source navigation (rendered)', () => {
     expect(appHost.querySelector('.notice-error[role="alert"]')).toBeNull();
     await scroll();
     expect(appHost.querySelector('.notice-error[role="alert"]')!.textContent).toContain('This component has nothing rendered to scroll to.');
-    await tearDown();
+    await stop(true);
   });
 
   async function headerAndMenu(appHost: Element): Promise<{ header: string[]; menu: string[] }> {
@@ -1290,17 +1290,17 @@ describe('InspectorView source navigation (rendered)', () => {
   }
 
   it('the panel keeps Elements, Sources and Editor in the header and the narrow menu', async () => {
-    const { appHost, tearDown } = await render(navHost());
+    const { appHost, stop } = await render(navHost());
     expect(await headerAndMenu(appHost)).toEqual({
       header: ['Reveal in Elements panel', 'Open in Sources', 'Open in editor'],
       menu: ['Reveal in Elements panel', 'Open in Sources', 'Open in editor'],
     });
-    await tearDown();
+    await stop(true);
   });
 
   it('the Elements pane offers no Reveal in Elements, and Alt+E does nothing there', async () => {
     const host = navHost();
-    const { appHost, tearDown } = await render(host, { surface: 'elements' });
+    const { appHost, stop } = await render(host, { surface: 'elements' });
     expect(await headerAndMenu(appHost)).toEqual({
       header: ['Open in Sources', 'Open in editor'],
       menu: ['Open in Sources', 'Open in editor'],
@@ -1311,12 +1311,12 @@ describe('InspectorView source navigation (rendered)', () => {
     altKey('KeyO');
     await settle();
     expect(host.openInSources).toHaveBeenCalledWith('aui-4');
-    await tearDown();
+    await stop(true);
   });
 
   it('the Sources pane offers no Open in Sources, and Alt+O does nothing there', async () => {
     const host = navHost();
-    const { appHost, tearDown } = await render(host, { surface: 'sources' });
+    const { appHost, stop } = await render(host, { surface: 'sources' });
     expect(await headerAndMenu(appHost)).toEqual({
       header: ['Reveal in Elements panel', 'Open in editor'],
       menu: ['Reveal in Elements panel', 'Open in editor'],
@@ -1327,12 +1327,12 @@ describe('InspectorView source navigation (rendered)', () => {
     altKey('KeyE');
     await settle();
     expect(host.revealInElements).toHaveBeenCalledWith('aui-4');
-    await tearDown();
+    await stop(true);
   });
 
   it('shows Sources and Editor for an Aurelia 1 class and handles Alt+O', async () => {
     const host = navHost();
-    const { appHost, reveal, tearDown } = await render(host, { version: 1 });
+    const { appHost, reveal, stop } = await render(host, { version: 1 });
     expect([...appHost.querySelectorAll('.header-actions button')].map((b) => b.textContent!.trim())).toEqual(['Elements', 'Sources', 'Editor']);
     appHost.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!.click();
     await tasksSettled();
@@ -1345,12 +1345,12 @@ describe('InspectorView source navigation (rendered)', () => {
     altKey('KeyE');
     await settle();
     expect(host.revealInElements).toHaveBeenCalledWith('aui-4');
-    await tearDown();
+    await stop(true);
   });
 
   it('Alt+E, Alt+O and Alt+S do nothing and keep the typed character while a text field has the focus', async () => {
     const host = navHost();
-    const { tearDown } = await render(host);
+    const { stop } = await render(host);
     const input = document.createElement('input');
     document.body.appendChild(input);
     input.focus();
@@ -1364,23 +1364,23 @@ describe('InspectorView source navigation (rendered)', () => {
     altKey('KeyE');
     await settle();
     expect(host.revealInElements).toHaveBeenCalledWith('aui-4');
-    await tearDown();
+    await stop(true);
   });
 
   it('hides Sources and Editor when the hook does not report the class', async () => {
     const host = navHost({ getDefinition: mock().mockResolvedValue({ name: 'counter', aliases: null, containerless: false, shadow: 'none', hasSlots: null, capture: null, dependencies: null, watches: null, hasType: false }) });
-    const { appHost, tearDown } = await render(host);
+    const { appHost, stop } = await render(host);
     expect(appHost.querySelector('.header-actions button[aria-keyshortcuts="Alt+O"]')).toBeNull();
     expect(appHost.querySelector('.header-actions button[aria-keyshortcuts="Alt+Shift+O"]')).toBeNull();
     altKey('KeyO');
     await settle();
     expect(host.openInSources).not.toHaveBeenCalled();
-    await tearDown();
+    await stop(true);
   });
 
   it('Read-only cached component: no Reveal in Elements, no edit control, Open in Sources still opens the class', async () => {
     const host = navHost();
-    const { appHost, reveal, open, tearDown } = await render(host, { readonly: true, cached: true });
+    const { appHost, reveal, open, stop } = await render(host, { readonly: true, cached: true });
     expect(reveal).toBeNull();
     expect(appHost.querySelectorAll('[role="menuitem"][aria-keyshortcuts="Alt+E"]').length).toBe(0);
     expect(appHost.querySelectorAll('.prop-edit, button[aria-label^="Edit"], button[aria-label^="Delete"], button[aria-label^="Add item"]').length).toBe(0);
@@ -1389,12 +1389,12 @@ describe('InspectorView source navigation (rendered)', () => {
     expect(host.revealInElements).not.toHaveBeenCalled();
     expect(open.getAttribute('aria-disabled')).toBeNull();
     expect(open.title).toBe('Open the component class in Sources (Alt+O)');
-    await tearDown();
+    await stop(true);
   });
 
   it('makes both actions unavailable for a detached component', async () => {
     const host = navHost();
-    const { appHost, reveal, open, tearDown } = await render(host, { readonly: true });
+    const { appHost, reveal, open, stop } = await render(host, { readonly: true });
     expect(reveal.getAttribute('aria-disabled')).toBe('true');
     expect(open.getAttribute('aria-disabled')).toBe('true');
     reveal.click();
@@ -1405,11 +1405,11 @@ describe('InspectorView source navigation (rendered)', () => {
     await tasksSettled();
     const scroll = [...appHost.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((el) => el.textContent!.trim() === 'Scroll into view')!;
     expect(scroll.getAttribute('aria-disabled')).toBe('true');
-    await tearDown();
+    await stop(true);
   });
 
   it('lists both actions as menu items in the narrow overflow and closes it with Escape', async () => {
-    const { appHost, tearDown } = await render(navHost());
+    const { appHost, stop } = await render(navHost());
     const more = appHost.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!;
     more.click();
     await tasksSettled();
@@ -1419,7 +1419,7 @@ describe('InspectorView source navigation (rendered)', () => {
     await tasksSettled();
     expect(appHost.querySelector('[role="menu"]')).toBeNull();
     expect(document.activeElement).toBe(more);
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -1463,7 +1463,7 @@ describe('InspectorView open in editor (rendered)', () => {
   it('offers one button per same-named file, at most 5, and opens the chosen one', async () => {
     const choices = Array.from({ length: 7 }, (_, i) => ({ path: `src/p${i}/user-card.ts`, absolute: `C:/app/src/p${i}/user-card.ts` }));
     const openInEditor = mock().mockResolvedValue({ ok: false, message: 'Several files are named user-card. Pick one:', choices });
-    const { appHost, item, host, tearDown } = await render(openInEditor, { root: 'C:/app' });
+    const { appHost, item, host, stop } = await render(openInEditor, { root: 'C:/app' });
     item.click();
     await settle();
     const notice = () => appHost.querySelector('.notice-error[role="alert"]');
@@ -1475,12 +1475,12 @@ describe('InspectorView open in editor (rendered)', () => {
     await settle();
     expect(host.openFileInEditor).toHaveBeenCalledWith(choices[1], { root: 'C:/app', preset: 'jetbrains', template: '' });
     expect(notice()).toBeNull();
-    await tearDown();
+    await stop(true);
   });
 
   it('shows the outcome when a chosen file does not open', async () => {
     const choices = [{ path: 'src/a/user-card.ts', absolute: 'C:/app/src/a/user-card.ts' }, { path: 'src/b/user-card.ts', absolute: 'C:/app/src/b/user-card.ts' }];
-    const { appHost, item, host, tearDown } = await render(mock().mockResolvedValue({ ok: false, message: 'Several files are named user-card. Pick one:', choices }), { root: 'C:/app' });
+    const { appHost, item, host, stop } = await render(mock().mockResolvedValue({ ok: false, message: 'Several files are named user-card. Pick one:', choices }), { root: 'C:/app' });
     host.openFileInEditor.mockResolvedValue({ ok: false, message: 'Could not open src/b/user-card.ts:1' });
     item.click();
     await settle();
@@ -1490,12 +1490,12 @@ describe('InspectorView open in editor (rendered)', () => {
     const notice = appHost.querySelector('.notice-error[role="alert"]')!;
     expect(notice.textContent).toContain('Could not open the component class in your editor: Could not open src/b/user-card.ts:1');
     expect(notice.querySelector('.nav-choices')).toBeNull();
-    await tearDown();
+    await stop(true);
   });
 
   it('opens Settings at the project root field without a project root', async () => {
     const openInEditor = mock();
-    const { item, container, tearDown } = await render(openInEditor);
+    const { item, container, stop } = await render(openInEditor);
     const openSettings = mock();
     container.get(IEditorOpener).openSettings = openSettings;
     expect(item.getAttribute('aria-disabled')).toBeNull();
@@ -1504,25 +1504,25 @@ describe('InspectorView open in editor (rendered)', () => {
     await settle();
     expect(openInEditor).not.toHaveBeenCalled();
     expect(openSettings.mock.calls).toEqual([['editor-root']]);
-    await tearDown();
+    await stop(true);
   });
 
   it('is offered on Aurelia 1', async () => {
-    const { item, tearDown } = await render(mock(), { version: 1, root: 'C:/app' });
+    const { item, stop } = await render(mock(), { version: 1, root: 'C:/app' });
     expect(item.getAttribute('aria-disabled')).toBeNull();
-    await tearDown();
+    await stop(true);
   });
 
   it('opens the component class by id and name, and shows a failure inline', async () => {
     const openInEditor = mock().mockResolvedValue({ ok: false, message: "Could not find this code in the page's scripts." });
-    const { appHost, item, tearDown } = await render(openInEditor, { root: 'C:/app' });
+    const { appHost, item, stop } = await render(openInEditor, { root: 'C:/app' });
     expect(item.getAttribute('aria-disabled')).toBeNull();
     expect(item.title).toBe('Open the component class in your editor (Alt+Shift+O)');
     item.click();
     await settle();
     expect(openInEditor).toHaveBeenCalledWith({ kind: 'component', id: 'aui-4', componentName: 'user-card' }, { root: 'C:/app', preset: 'jetbrains', template: '' });
     expect(appHost.querySelector('.notice-error[role="alert"]')!.textContent).toContain("Could not find this code in the page's scripts.");
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -1564,27 +1564,27 @@ describe('InspectorView header editor icon and Alt+Shift+O (rendered)', () => {
   }
 
   it('shows Open in editor right after Open in Sources and opens the class', async () => {
-    const { appHost, editor, host, tearDown } = await render();
+    const { appHost, editor, host, stop } = await render();
     const labels = [...appHost.querySelectorAll('.header-actions button')].map((el) => el.getAttribute('aria-label'));
     expect(labels.indexOf('Open in editor')).toBe(labels.indexOf('Open in Sources') + 1);
     expect([editor.title, editor.getAttribute('aria-label'), editor.getAttribute('aria-disabled')]).toEqual(['Open the component class in your editor (Alt+Shift+O)', 'Open in editor', null]);
     editor.click();
     await settle();
     expect(host.openInEditor.mock.calls[0][0]).toEqual({ kind: 'component', id: 'aui-4', componentName: 'user-card' });
-    await tearDown();
+    await stop(true);
   });
 
   it('is rendered on Aurelia 1 and runs on Alt+Shift+O', async () => {
-    const { editor, host, tearDown } = await render({ version: 1 });
+    const { editor, host, stop } = await render({ version: 1 });
     expect(editor.getAttribute('aria-label')).toBe('Open in editor');
     altShiftO();
     await settle();
     expect(host.openInEditor).toHaveBeenCalledTimes(1);
-    await tearDown();
+    await stop(true);
   });
 
   it('runs on Alt+Shift+O outside a text field and not in the property filter', async () => {
-    const { appHost, host, tearDown } = await render();
+    const { appHost, host, stop } = await render();
     appHost.querySelector<HTMLInputElement>('input[aria-label="Filter properties"]')!.focus();
     altShiftO();
     await settle();
@@ -1595,16 +1595,16 @@ describe('InspectorView header editor icon and Alt+Shift+O (rendered)', () => {
     await settle();
     expect(host.openInEditor).toHaveBeenCalledTimes(1);
     expect(host.openInSources).not.toHaveBeenCalled();
-    await tearDown();
+    await stop(true);
   });
 
   it('shows each menu item\'s shortcut', async () => {
-    const { appHost, tearDown } = await render();
+    const { appHost, stop } = await render();
     appHost.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!.click();
     await tasksSettled();
     const shortcuts = Object.fromEntries([...appHost.querySelectorAll('[role="menuitem"]')].map((el) => [el.textContent!.trim(), el.getAttribute('aria-keyshortcuts')]));
     expect(shortcuts).toMatchObject({ 'Reveal in Elements panel': 'Alt+E', 'Open in Sources': 'Alt+O', 'Open in editor': 'Alt+Shift+O' });
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -1651,18 +1651,18 @@ describe('InspectorView lifecycle hook navigation (rendered)', () => {
   }
 
   it('lists only implemented hooks with both buttons, labels and titles', async () => {
-    const { appHost, row, button, tearDown } = await render({}, { root: 'C:/app' });
+    const { appHost, row, button, stop } = await render({}, { root: 'C:/app' });
     expect([...appHost.querySelectorAll('.hook-row .hook-name')].map((el) => el.textContent!.trim())).toEqual(['binding']);
     expect(appHost.querySelector('[data-section="lifecycle"] .section-count')!.textContent!.trim()).toBe('1');
     expect(row('binding').querySelectorAll('button')).toHaveLength(2);
     expect(button('Open binding in Sources')!.title).toBe('Open broken-widget.binding() in Sources');
     expect([button('Open binding in editor')!.title, button('Open binding in editor')!.getAttribute('aria-disabled')]).toEqual(['Open broken-widget.binding() in your editor', null]);
-    await tearDown();
+    await stop(true);
   });
 
   it('lists router hooks after the lifecycle hooks, marked (router)', async () => {
     const routed = { version: 2, hooks: [{ name: 'binding', implemented: true, isAsync: false }, { name: 'loading', implemented: true, isAsync: true, router: true }] };
-    const { appHost, row, button, host, tearDown } = await render({ getLifecycleHooks: mock().mockResolvedValue(routed) });
+    const { appHost, row, button, host, stop } = await render({ getLifecycleHooks: mock().mockResolvedValue(routed) });
     expect([...appHost.querySelectorAll('.hook-row')].map((el) => el.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['binding', 'loading (router) async']);
     expect(row('binding').querySelector('.hook-router')).toBeNull();
     expect(appHost.querySelector('[data-section="lifecycle"] .section-count')!.textContent!.trim()).toBe('2');
@@ -1670,7 +1670,7 @@ describe('InspectorView lifecycle hook navigation (rendered)', () => {
     button('Open router hook loading in Sources')!.click();
     await settle();
     expect(host.openLifecycleHook).toHaveBeenCalledWith('aui-4', 'loading');
-    await tearDown();
+    await stop(true);
   });
 
   it('lists the hook classes one step in under their hook, with open actions at the right end', async () => {
@@ -1679,7 +1679,7 @@ describe('InspectorView lifecycle hook navigation (rendered)', () => {
       { name: 'attached', implemented: false, isAsync: false },
       { name: 'loading', implemented: false, isAsync: false, router: true, classes: [{ name: 'AuditHooks', index: 0 }, { name: 'TraceHooks', index: 1 }] },
     ] };
-    const { appHost, row, host, tearDown } = await render({ getLifecycleHooks: mock().mockResolvedValue(classed) }, { root: 'C:/app' });
+    const { appHost, row, host, stop } = await render({ getLifecycleHooks: mock().mockResolvedValue(classed) }, { root: 'C:/app' });
     expect(appHost.querySelector('[data-section="lifecycle"] .section-count')!.textContent!.trim()).toBe('2');
     expect([...appHost.querySelectorAll('.hook-row')].map((el) => el.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['binding', 'loading (router)']);
     expect(row('loading').querySelectorAll('button')).toHaveLength(0);
@@ -1698,48 +1698,48 @@ describe('InspectorView lifecycle hook navigation (rendered)', () => {
     subRows[2].querySelector<HTMLButtonElement>('button[aria-label="Open TraceHooks.loading() in editor"]')!.click();
     await settle();
     expect(host.openInEditor.mock.calls[0][0]).toEqual({ kind: 'lifecycle', id: 'aui-4', hook: 'loading', classIndex: 1 });
-    await tearDown();
+    await stop(true);
   });
 
   it('names the hook class when its source cannot be opened', async () => {
     const classed = { version: 2, hooks: [{ name: 'binding', implemented: false, isAsync: false, classes: [{ name: 'AuditHooks', index: 0 }] }] };
-    const { appHost, tearDown } = await render({ getLifecycleHooks: mock().mockResolvedValue(classed), openLifecycleHook: mock().mockResolvedValue({ error: 'Hook class not found' }) });
+    const { appHost, stop } = await render({ getLifecycleHooks: mock().mockResolvedValue(classed), openLifecycleHook: mock().mockResolvedValue({ error: 'Hook class not found' }) });
     appHost.querySelector<HTMLButtonElement>('.hook-class-row button[aria-label="Open AuditHooks.binding() in Sources"]')!.click();
     await settle();
     expect(appHost.querySelector('.hook-error')!.textContent!.trim()).toBe('Could not open AuditHooks.binding() in Sources: Hook class not found');
-    await tearDown();
+    await stop(true);
   });
 
   it('says when the component implements no hooks', async () => {
-    const { appHost, tearDown } = await render({ getLifecycleHooks: mock().mockResolvedValue({ version: 2, hooks: [{ name: 'attached', implemented: false, isAsync: false }] }) });
+    const { appHost, stop } = await render({ getLifecycleHooks: mock().mockResolvedValue({ version: 2, hooks: [{ name: 'attached', implemented: false, isAsync: false }] }) });
     expect(appHost.querySelector('[data-section="lifecycle"]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Lifecycle hooks 0');
     expect(appHost.querySelectorAll('.hook-row')).toHaveLength(0);
     expect(appHost.textContent).toContain('This component implements no lifecycle hooks.');
-    await tearDown();
+    await stop(true);
   });
 
   it('opens the hook in Sources and in the editor by id and name', async () => {
-    const { button, host, tearDown } = await render({}, { root: 'C:/app' });
+    const { button, host, stop } = await render({}, { root: 'C:/app' });
     button('Open binding in Sources')!.click();
     await settle();
     expect(host.openLifecycleHook).toHaveBeenCalledWith('aui-4', 'binding');
     button('Open binding in editor')!.click();
     await settle();
     expect(host.openInEditor.mock.calls[0][0]).toEqual({ kind: 'lifecycle', id: 'aui-4', hook: 'binding', componentName: 'broken-widget' });
-    await tearDown();
+    await stop(true);
   });
 
   it('works on Aurelia 1, where the class itself cannot be opened', async () => {
-    const { button, host, tearDown } = await render({}, { version: 1, root: 'C:/app' });
+    const { button, host, stop } = await render({}, { version: 1, root: 'C:/app' });
     expect(button('Open binding in editor')!.getAttribute('aria-disabled')).toBeNull();
     button('Open binding in Sources')!.click();
     await settle();
     expect(host.openLifecycleHook).toHaveBeenCalledWith('aui-4', 'binding');
-    await tearDown();
+    await stop(true);
   });
 
   it('names the missing editor setting in the title and opens Settings instead', async () => {
-    const { button, container, host, tearDown } = await render();
+    const { button, container, host, stop } = await render();
     const openSettings = mock();
     container.get(IEditorOpener).openSettings = openSettings;
     expect(button('Open binding in editor')!.title).toBe('Open in editor needs your project folder. Set it in Settings, or let your dev server publish it in com.chrome.devtools.json.');
@@ -1747,11 +1747,11 @@ describe('InspectorView lifecycle hook navigation (rendered)', () => {
     await settle();
     expect(host.openInEditor).not.toHaveBeenCalled();
     expect(openSettings.mock.calls).toEqual([['editor-root']]);
-    await tearDown();
+    await stop(true);
   });
 
   it('shows an alert in the section when the hook does not open', async () => {
-    const { appHost, button, tearDown } = await render({ openLifecycleHook: mock().mockResolvedValueOnce(false).mockResolvedValueOnce({ error: 'Hook not implemented' }) }, { root: 'C:/app' });
+    const { appHost, button, stop } = await render({ openLifecycleHook: mock().mockResolvedValueOnce(false).mockResolvedValueOnce({ error: 'Hook not implemented' }) }, { root: 'C:/app' });
     const alert = () => appHost.querySelector('.hook-error[role="alert"]');
     expect(alert()).toBeNull();
     button('Open binding in Sources')!.click();
@@ -1760,15 +1760,15 @@ describe('InspectorView lifecycle hook navigation (rendered)', () => {
     button('Open binding in Sources')!.click();
     await settle();
     expect(alert()!.textContent!.trim()).toBe('Could not open binding in Sources: Hook not implemented');
-    await tearDown();
+    await stop(true);
   });
 
   it('shows an editor failure in the section', async () => {
-    const { appHost, button, tearDown } = await render({ openInEditor: mock().mockResolvedValue({ ok: false, message: 'Not found.' }) }, { root: 'C:/app' });
+    const { appHost, button, stop } = await render({ openInEditor: mock().mockResolvedValue({ ok: false, message: 'Not found.' }) }, { root: 'C:/app' });
     button('Open binding in editor')!.click();
     await settle();
     expect(appHost.querySelector('.hook-error[role="alert"]')!.textContent!.trim()).toBe('Could not open binding in your editor: Not found.');
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -1823,23 +1823,23 @@ describe('InspectorView services links (rendered)', () => {
   };
 
   it('lists no available services and has no footer Show in Services', async () => {
-    const { appHost, tearDown } = await render(mock(), mock());
+    const { appHost, stop } = await render(mock(), mock());
     expect(appHost.textContent).not.toContain('Available services');
     expect(appHost.querySelectorAll('.service-row')).toHaveLength(0);
     expect([...appHost.querySelectorAll('.section-body .text-btn')].some((b) => b.textContent?.trim() === 'Show in Services')).toBe(false);
-    await tearDown();
+    await stop(true);
   });
 
   it('has no Show in Services without a host action (sidebar)', async () => {
-    const { appHost, tearDown } = await render(null);
+    const { appHost, stop } = await render(null);
     expect((await openMenu(appHost)).map((el) => el.textContent!.trim())).not.toContain('Show in Services');
     expect([...appHost.querySelectorAll('button')].some((b) => b.textContent?.trim() === 'Show in Services')).toBe(false);
-    await tearDown();
+    await stop(true);
   });
 
   it('offers Show in Services (Alt+S) as the last More actions item in the panel', async () => {
     const show = mock();
-    const { appHost, tearDown } = await render(show);
+    const { appHost, stop } = await render(show);
     const items = await openMenu(appHost);
     const item = items.at(-1)!;
     expect([item.textContent!.trim(), item.getAttribute('aria-keyshortcuts')]).toEqual(['Show in Services', 'Alt+S']);
@@ -1847,39 +1847,39 @@ describe('InspectorView services links (rendered)', () => {
     expect(show.mock.calls).toEqual([['aui-1', 'app']]);
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyS', altKey: true, bubbles: true, cancelable: true }));
     expect(show).toHaveBeenCalledTimes(2);
-    await tearDown();
+    await stop(true);
   });
 
   it('Name link calls Show in Services', async () => {
     const snapshot = { ...di, dependencies: [{ name: 'NewInstance.of(ScopedCounter)', registrationName: 'ScopedCounter', key: 'ScopedCounter', type: 'service', containerDepth: 0, containerInfo: null, instanceName: null }] };
     const showRegistration = mock();
-    const { appHost, tearDown } = await render(mock(), showRegistration, 2, snapshot);
+    const { appHost, stop } = await render(mock(), showRegistration, 2, snapshot);
     const row = appHost.querySelector('.dep-row')!;
     const controls = [...row.querySelectorAll('button, a, [tabindex]')];
     expect(controls.map((el) => [el.textContent!.trim(), el.getAttribute('aria-label'), el.getAttribute('title')])).toEqual([['NewInstance.of(ScopedCounter)', 'Show NewInstance.of(ScopedCounter) in Services', 'Show NewInstance.of(ScopedCounter) in Services']]);
     expect(appHost.querySelectorAll('.dep-show')).toHaveLength(0);
     (controls[0] as HTMLButtonElement).click();
     expect(showRegistration.mock.calls).toEqual([['aui-1', 'app', 'ScopedCounter']]);
-    await tearDown();
+    await stop(true);
   });
 
   it('Pane has no button', async () => {
-    const { appHost, tearDown } = await render(null);
+    const { appHost, stop } = await render(null);
     const row = appHost.querySelector('.dep-row')!;
     expect(row.querySelector('.dep-name')!.tagName).toBe('SPAN');
     expect(row.querySelectorAll('button')).toHaveLength(0);
     expect(appHost.querySelector('[aria-label="Show AuthService in Services"]')).toBeNull();
-    await tearDown();
+    await stop(true);
   });
 
   it('shows the instance name as the link when there is one', async () => {
     const showRegistration = mock();
-    const { appHost, tearDown } = await render(mock(), showRegistration);
+    const { appHost, stop } = await render(mock(), showRegistration);
     const link = appHost.querySelector<HTMLButtonElement>('.dep-row button[aria-label="Show AuthService in Services"]')!;
     expect([link.textContent!.trim(), link.classList.contains('dep-name')]).toEqual(['AuthService', true]);
     link.click();
     expect(showRegistration.mock.calls).toEqual([['aui-1', 'app', 'AuthService']]);
-    await tearDown();
+    await stop(true);
   });
 
   it('lists Aurelia 1 dependencies and offers Show in Services and Alt+S there too', async () => {
@@ -1895,7 +1895,7 @@ describe('InspectorView services links (rendered)', () => {
     };
     const show = mock();
     const showRegistration = mock();
-    const { appHost, tearDown } = await render(show, showRegistration, 1, v1Snapshot);
+    const { appHost, stop } = await render(show, showRegistration, 1, v1Snapshot);
     expect([...appHost.querySelectorAll('.dep-row .dep-name, .dep-row .dep-key')].map((el) => el.textContent!.trim())).toEqual(['EventAggregator', 'NewInstance.of(ScopedCounter)', 'Lazy.of(Cache)']);
     expect(appHost.querySelector('.container-node.current')!.textContent!.trim()).toBe('service-scope');
     expect(appHost.textContent).not.toContain('Not available');
@@ -1906,7 +1906,7 @@ describe('InspectorView services links (rendered)', () => {
     expect((await openMenu(appHost)).map((el) => el.textContent!.trim())).toContain('Show in Services');
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyS', altKey: true, bubbles: true, cancelable: true }));
     expect(show.mock.calls).toEqual([['aui-1', 'app']]);
-    await tearDown();
+    await stop(true);
   });
 
   it('ignores Alt+S while its tab is hidden and handles it once shown', async () => {
@@ -1922,7 +1922,7 @@ describe('InspectorView services links (rendered)', () => {
     await settle();
     altS();
     expect(show).toHaveBeenCalledTimes(1);
-    await fixture.tearDown();
+    await fixture.stop(true);
   });
 });
 
@@ -1984,28 +1984,28 @@ describe('InspectorView console references (rendered)', () => {
   };
 
   it('shows "In the Console: $auN" for the inspected component slot', async () => {
-    const { appHost, app, tearDown } = await render(logHost(), { slot: 0 });
+    const { appHost, app, stop } = await render(logHost(), { slot: 0 });
     expect(hint(appHost)!.textContent!.trim()).toBe('In the Console: $au0');
     expect(hint(appHost)!.getAttribute('title')).toBe('Type $au0 in the Console to use this component');
     app.slot = 2;
     await settle();
     expect(hint(appHost)!.textContent!.trim()).toBe('In the Console: $au2');
-    await tearDown();
+    await stop(true);
   });
 
   it('shows no line without a slot and no line without a component', async () => {
     const noSlot = await render(logHost(), { slot: null });
     expect(hint(noSlot.appHost)).toBeNull();
-    await noSlot.tearDown();
+    await noSlot.stop(true);
 
     const none = await render(logHost(), { component: null });
     expect(hint(none.appHost)).toBeNull();
-    await none.tearDown();
+    await none.stop(true);
   });
 
   it('logs the whole view-model from "Log to console" (Alt+L) in More actions', async () => {
     const host = logHost();
-    const { appHost, announcer, tearDown } = await render(host);
+    const { appHost, announcer, stop } = await render(host);
     expect(appHost.querySelector('.header-actions button[aria-label="Log component to console"]')).toBeNull();
     const item = await logItem(appHost);
     expect(item.getAttribute('aria-keyshortcuts')).toBe('Alt+L');
@@ -2013,12 +2013,12 @@ describe('InspectorView console references (rendered)', () => {
     await settle();
     expect(host.logToConsole.mock.calls).toEqual([[{ kind: 'component', componentId: 'aui-4' }, [], '<counter>']]);
     expect(announcer.message).toBe('Logged counter to console');
-    await tearDown();
+    await stop(true);
   });
 
   it('makes Bindables, Properties, Repeat context and custom attributes loggable, but not Controller', async () => {
     const host = logHost();
-    const { appHost, tearDown } = await render(host);
+    const { appHost, stop } = await render(host);
     const rowLabels = [...appHost.querySelectorAll('.property-row button[aria-label^="More actions for "]')].map((b) => b.getAttribute('aria-label'));
     expect(rowLabels).toEqual(expect.arrayContaining(['More actions for label', 'More actions for count', 'More actions for $index', 'More actions for text']));
     expect(rowLabels).not.toContain('More actions for isActive');
@@ -2029,79 +2029,79 @@ describe('InspectorView console references (rendered)', () => {
     };
     expect(await click('$index')).toEqual([{ kind: 'context', componentId: 'aui-4' }, ['$index'], '<counter>.$index']);
     expect(await click('text')).toEqual([{ kind: 'component', componentId: 'aui-9' }, ['text'], '<tooltip>.text']);
-    await tearDown();
+    await stop(true);
   });
 
   it('logs a Computed row by its name', async () => {
     const host = logHost();
-    const { appHost, tearDown } = await render(host);
+    const { appHost, stop } = await render(host);
     const button = appHost.querySelector<HTMLButtonElement>('.computed-row .log-action')!;
     expect(button.getAttribute('aria-label')).toBe('Log total to console');
     expect(button.getAttribute('tabindex')).toBe('-1');
     button.click();
     await settle();
     expect(host.logToConsole.mock.calls).toEqual([[{ kind: 'component', componentId: 'aui-4' }, ['total'], '<counter>.total']]);
-    await tearDown();
+    await stop(true);
   });
 
   describe('Alt+L', () => {
     it('logs the component with focus outside a row', async () => {
       const host = logHost();
-      const { tearDown } = await render(host);
+      const { stop } = await render(host);
       (document.activeElement as HTMLElement | null)?.blur();
       expect(altKey('KeyL').defaultPrevented).toBe(true);
       await settle();
       expect(host.logToConsole.mock.calls).toEqual([[{ kind: 'component', componentId: 'aui-4' }, [], '<counter>']]);
-      await tearDown();
+      await stop(true);
     });
 
     it('does not log a second time when a row has focus', async () => {
       const host = logHost();
-      const { appHost, tearDown } = await render(host);
+      const { appHost, stop } = await render(host);
       appHost.querySelector<HTMLElement>('.property-row')!.focus();
       altKey('KeyL');
       await settle();
       expect(host.logToConsole).toHaveBeenCalledTimes(1);
       expect(host.logToConsole.mock.calls[0][1]).toEqual(['label']);
-      await tearDown();
+      await stop(true);
     });
 
     it.each(['input', 'textarea', 'contenteditable'])('does nothing with focus in %s', async (kind) => {
       const host = logHost();
-      const { appHost, tearDown } = await render(host);
+      const { appHost, stop } = await render(host);
       const field = kind === 'contenteditable' ? Object.assign(document.createElement('div'), { contentEditable: 'true', tabIndex: 0 }) : document.createElement(kind);
       appHost.appendChild(field);
       (field as HTMLElement).focus();
       expect(altKey('KeyL').defaultPrevented).toBe(false);
       await settle();
       expect(host.logToConsole).not.toHaveBeenCalled();
-      await tearDown();
+      await stop(true);
     });
 
     it('does nothing and announces nothing without a component', async () => {
       const host = logHost();
-      const { announcer, tearDown } = await render(host, { component: null });
+      const { announcer, stop } = await render(host, { component: null });
       altKey('KeyL');
       await settle();
       expect(host.logToConsole).not.toHaveBeenCalled();
       expect(announcer.message).toBe('');
-      await tearDown();
+      await stop(true);
     });
 
     it('ignores Ctrl, Meta and Shift combinations', async () => {
       const host = logHost();
-      const { tearDown } = await render(host);
+      const { stop } = await render(host);
       altKey('KeyL', { ctrlKey: true });
       altKey('KeyL', { shiftKey: true });
       altKey('KeyL', { metaKey: true });
       await settle();
       expect(host.logToConsole).not.toHaveBeenCalled();
-      await tearDown();
+      await stop(true);
     });
 
     it('does nothing inside a hidden tab until it is shown again', async () => {
       const host = logHost();
-      const { app, announcer, tearDown } = await render(host, { hidden: true });
+      const { app, announcer, stop } = await render(host, { hidden: true });
       (document.activeElement as HTMLElement | null)?.blur();
       altKey('KeyL');
       altKey('KeyE');
@@ -2122,25 +2122,25 @@ describe('InspectorView console references (rendered)', () => {
       expect(host.logToConsole).toHaveBeenCalledTimes(1);
       expect(host.revealInElements).toHaveBeenCalledTimes(1);
       expect(host.openInSources).toHaveBeenCalledTimes(1);
-      await tearDown();
+      await stop(true);
     });
   });
 
   it('shows the detached notice when the component is gone', async () => {
     const host = logHost({ logToConsole: mock().mockResolvedValue({ error: 'detached' }) });
-    const { appHost, tearDown } = await render(host);
+    const { appHost, stop } = await render(host);
     (await logItem(appHost)).click();
     await settle();
     expect(appHost.querySelector('.notice-error[role="alert"]')!.textContent).toContain('Component is no longer attached. Select it again.');
-    await tearDown();
+    await stop(true);
   });
 
   it('shows the detached notice when a row reports it', async () => {
     const host = logHost({ logToConsole: mock().mockResolvedValue({ error: 'detached' }) });
-    const { appHost, tearDown } = await render(host);
+    const { appHost, stop } = await render(host);
     await logRowViaMenu(appHost, 'count');
     expect(appHost.querySelector('.notice-error[role="alert"]')!.textContent).toContain('Component is no longer attached. Select it again.');
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -2189,7 +2189,7 @@ describe('InspectorView watch and break (rendered)', () => {
     [...root.querySelectorAll('.section-header')].find((h) => h.querySelector('.section-title')?.textContent === title)!;
 
   it('offers Log changes to console on Bindables, Properties and attribute bindables but not on Context', async () => {
-    const { appHost, tearDown } = await render();
+    const { appHost, stop } = await render();
     const names: string[] = [];
     for (const button of [...appHost.querySelectorAll<HTMLButtonElement>('.property-row button[aria-label^="More actions for "]')]) {
       button.click();
@@ -2199,11 +2199,11 @@ describe('InspectorView watch and break (rendered)', () => {
       await settle();
     }
     expect(names).toEqual(['value', 'label', 'note', 'text']);
-    await tearDown();
+    await stop(true);
   });
 
   it('makes custom attribute bindables editable through the attribute while attached', async () => {
-    const { appHost, app, host, tearDown } = await render();
+    const { appHost, app, host, stop } = await render();
     const value = () => appHost.querySelector('.attribute-group .property-value')!;
     expect(value().classList.contains('editable')).toBe(true);
     (value() as HTMLElement).click();
@@ -2217,21 +2217,21 @@ describe('InspectorView watch and break (rendered)', () => {
     app.readonly = true;
     await settle();
     expect(value().classList.contains('editable')).toBe(false);
-    await tearDown();
+    await stop(true);
   });
 
   it('editable false drops the edit controls but keeps watches, unlike a detached component', async () => {
-    const { appHost, app, tearDown } = await render();
+    const { appHost, app, stop } = await render();
     app.editable = false;
     await settle();
     expect(appHost.querySelectorAll('.property-value.editable').length).toBe(0);
     expect(appHost.querySelectorAll('.watch-badge').length).toBeGreaterThan(0);
     expect(appHost.querySelector('[title="Component was detached"]')).toBeNull();
-    await tearDown();
+    await stop(true);
   });
 
   it('counts active rows per section header', async () => {
-    const { appHost, tearDown } = await render();
+    const { appHost, stop } = await render();
     const bindables = sectionHeader(appHost, 'Bindables');
     const count = bindables.querySelector('.watched-count')!;
     expect(count.getAttribute('title')).toBe('1 watched');
@@ -2239,22 +2239,22 @@ describe('InspectorView watch and break (rendered)', () => {
     expect(count.querySelector('.watched-short')!.textContent).toBe('1 watch');
     expect(sectionHeader(appHost, 'Properties').querySelector('.watched-count')).toBeNull();
     expect(sectionHeader(appHost, 'Custom attributes').querySelector('.watched-count')!.getAttribute('title')).toBe('1 watched');
-    await tearDown();
+    await stop(true);
   });
 
   it('updates the count after a toggle', async () => {
-    const { appHost, tearDown } = await render();
+    const { appHost, stop } = await render();
     (appHost.querySelector('button[aria-label="More actions for label"]') as HTMLButtonElement).click();
     await settle();
     menuItemNamed(appHost, 'Log changes to console')!.click();
     await settle();
     await settle();
     expect(sectionHeader(appHost, 'Bindables').querySelector('.watched-count')!.getAttribute('title')).toBe('2 watched');
-    await tearDown();
+    await stop(true);
   });
 
   it('drops badges and counts and announces once when the component detaches', async () => {
-    const { appHost, app, announcer, tearDown } = await render();
+    const { appHost, app, announcer, stop } = await render();
     expect(appHost.querySelectorAll('.watch-badge').length).toBeGreaterThan(0);
     app.readonly = true;
     await settle();
@@ -2269,13 +2269,13 @@ describe('InspectorView watch and break (rendered)', () => {
     app.readonly = true;
     await settle();
     expect(announcer.message).toBe('Stopped 2 watches on counter: component was detached.');
-    await tearDown();
+    await stop(true);
   });
 
   it('watches a Computed getter that has an observer, counts it and announces it', async () => {
     const doubled = { name: 'doubled', value: 2, type: 'number', hasGetter: true, hasSetter: false, watchable: true, watch: null };
     const plain = { name: 'label', value: 'a', type: 'string', hasGetter: true, hasSetter: false, watchable: false, watchReason: 'label is not observed yet.', watch: null };
-    const { appHost, host, announcer, tearDown } = await render([doubled, plain]);
+    const { appHost, host, announcer, stop } = await render([doubled, plain]);
     await settle();
     const button = (name: string) => appHost.querySelector<HTMLButtonElement>(`.computed-row button[aria-label="${name}"]`);
     expect(button('Log changes of label to console')).toBeNull();
@@ -2294,27 +2294,27 @@ describe('InspectorView watch and break (rendered)', () => {
     await settle();
     await settle();
     expect((host as any).setPropertyWatch.mock.calls[1]).toEqual(['aui-3', 'doubled', { log: true, break: true }]);
-    await tearDown();
+    await stop(true);
   });
 
   it('counts watched nested rows in their section', async () => {
-    const { appHost, app, tearDown } = await render();
+    const { appHost, app, stop } = await render();
     const name = { ...watched('name', { log: true, break: false }), type: 'string' };
     app.component = { ...component(), properties: [{ name: 'selectedUser', value: {}, type: 'object', canExpand: true, isExpanded: false, watchable: true, watch: null, expandedValue: { properties: [name] } } as any] };
     await settle();
     expect(sectionHeader(appHost, 'Properties').querySelector('.watched-count')!.getAttribute('title')).toBe('1 watched');
-    await tearDown();
+    await stop(true);
   });
 
   it('announces nothing when a detached component had no watches', async () => {
-    const { app, announcer, tearDown } = await render();
+    const { app, announcer, stop } = await render();
     app.component = { ...component(), bindables: [watched('value', null) as any] };
     app.attributes = [];
     await settle();
     app.readonly = true;
     await settle();
     expect(announcer.message).toBe('');
-    await tearDown();
+    await stop(true);
   });
 
   describe('Computed setter rows', () => {
@@ -2332,54 +2332,54 @@ describe('InspectorView watch and break (rendered)', () => {
     }
 
     it('renders a setter row through the property list and keeps the getter-only row as a name', async () => {
-      const { appHost, tearDown } = await render([setter('Ann Lee'), getterOnly]);
+      const { appHost, stop } = await render([setter('Ann Lee'), getterOnly]);
       const row = computedRow(appHost, 'displayName');
       expect(row.querySelector('.property-row .property-value')!.textContent!.trim()).toContain('Ann Lee');
       expect(row.querySelector('.property-value')!.classList.contains('editable')).toBe(true);
       expect(computedRow(appHost, 'initials').querySelector('.property-row')).toBeNull();
       expect(computedRow(appHost, 'initials').querySelector('.property-value')).toBeNull();
-      await tearDown();
+      await stop(true);
     });
 
     it('starts a getter-only name after a disclosure spacer, like the setter row next to it', async () => {
-      const { appHost, tearDown } = await render([setter('Ann Lee'), getterOnly]);
+      const { appHost, stop } = await render([setter('Ann Lee'), getterOnly]);
       const first = (name: string) => computedRow(appHost, name).querySelector('.disclosure-spacer, .property-name')!.className;
       expect(first('initials')).toBe('disclosure-spacer');
       expect(computedRow(appHost, 'displayName').querySelector('.property-row')!.firstElementChild!.className).toBe('disclosure-spacer');
-      await tearDown();
+      await stop(true);
     });
 
     it('keeps the Computed row actions on a setter row', async () => {
-      const { appHost, tearDown } = await render([setter('Ann Lee')]);
+      const { appHost, stop } = await render([setter('Ann Lee')]);
       const row = computedRow(appHost, 'displayName');
       const labels = [...row.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'));
       for (const label of ['Log changes of displayName to console', 'Pause when displayName changes', 'Log displayName to console', 'Open displayName in Sources', 'Open displayName in editor']) expect(labels).toContain(label);
       expect(row.querySelector('.open-actions')).not.toBeNull();
-      await tearDown();
+      await stop(true);
     });
 
     it('writes through the setter and shows the value the getter returns after it', async () => {
-      const { appHost, host, tearDown } = await render([setter('Ann Lee')]);
+      const { appHost, host, stop } = await render([setter('Ann Lee')]);
       (host as any).getComputedProperties.mockResolvedValue([setter('ADA')]);
       await edit(appHost, 'Ada');
       expect((host as any).setPropertyById.mock.calls).toEqual([['aui-3', 'displayName', 'Ada']]);
       expect(computedRow(appHost, 'displayName').querySelector('.property-value')!.textContent).toContain('ADA');
-      await tearDown();
+      await stop(true);
     });
 
     it('shows the message of a throwing setter at the row and keeps the value', async () => {
-      const { appHost, host, tearDown } = await render([setter('Ann Lee')]);
+      const { appHost, host, stop } = await render([setter('Ann Lee')]);
       (host as any).setPropertyById.mockResolvedValue({ error: 'read only now' });
       await edit(appHost, 'boom');
       const row = computedRow(appHost, 'displayName');
       expect(row.querySelector('.property-error')!.textContent).toContain('read only now');
       expect(row.querySelector('.property-value')!.textContent).toContain('Ann Lee');
-      await tearDown();
+      await stop(true);
     });
 
     it('reads a not-yet-read row once on Read draft and turns it into an editable value row', async () => {
       const pending = { name: 'draft', hasGetter: true, hasSetter: true, pending: true, watchable: false, watch: null };
-      const { appHost, host, tearDown } = await render([pending]);
+      const { appHost, host, stop } = await render([pending]);
       (host as any).readComputed.mockResolvedValue({ name: 'draft', value: 'x', type: 'string', hasGetter: true, hasSetter: true, row: { name: 'draft', value: 'x', type: 'string', canEdit: true, debugId: 8 } });
       const read = appHost.querySelector<HTMLButtonElement>('button[aria-label="Read draft"]')!;
       expect([read.textContent!.trim(), read.getAttribute('title')]).toEqual(['(…)', 'Read draft (runs its getter)']);
@@ -2390,29 +2390,29 @@ describe('InspectorView watch and break (rendered)', () => {
       expect(appHost.querySelector('button[aria-label="Read draft"]')).toBeNull();
       const value = computedRow(appHost, 'draft').querySelector('.property-row .property-value')!;
       expect([value.textContent!.includes('x'), value.classList.contains('editable')]).toEqual([true, true]);
-      await tearDown();
+      await stop(true);
     });
 
     it('reads a row read on request again after a write', async () => {
       const pending = { name: 'displayName', hasGetter: true, hasSetter: true, pending: true, watchable: false, watch: null };
-      const { appHost, host, tearDown } = await render([setter('Ann Lee')]);
+      const { appHost, host, stop } = await render([setter('Ann Lee')]);
       (host as any).getComputedProperties.mockResolvedValue([pending]);
       (host as any).readComputed.mockResolvedValue(setter('ADA'));
       await edit(appHost, 'Ada');
       expect((host as any).readComputed.mock.calls).toEqual([['aui-3', 'displayName']]);
       expect(computedRow(appHost, 'displayName').querySelector('.property-value')!.textContent).toContain('ADA');
-      await tearDown();
+      await stop(true);
     });
 
     it('gives a setter row holding an object a disclosure and no editing', async () => {
       const objectSetter = setter('Object', 'object', false);
       Object.assign(objectSetter.row, { canExpand: true });
-      const { appHost, tearDown } = await render([objectSetter]);
+      const { appHost, stop } = await render([objectSetter]);
       const row = computedRow(appHost, 'displayName');
       expect(row.querySelector('.property-row > .disclosure')?.getAttribute('aria-expanded')).toBe('false');
       expect(row.querySelector('.property-value')!.classList.contains('editable')).toBe(false);
       expect(row.querySelector('.property-editor')).toBeNull();
-      await tearDown();
+      await stop(true);
     });
   });
 });
@@ -2572,27 +2572,27 @@ describe('InspectorView links to other tabs (rendered)', () => {
       const selectComponent = mock((_id: string) => true);
       const now = Date.now();
       const getPendingActivation = mock().mockResolvedValue({ since: now - 2300, waitingFor: { componentId: 'aui-7', name: 'slow-panel' } });
-      const { appHost, button, host, tearDown } = await render({ selectComponent, overrides: { getPendingActivation } });
+      const { appHost, button, host, stop } = await render({ selectComponent, overrides: { getPendingActivation } });
       expect(host.getPendingActivation).toHaveBeenCalledWith('aui-4');
       expect(pendingText(appHost)).toMatch(/^Still activating \(2\.\d s\)\. Waiting for slow-panel\.$/);
       button('Select slow-panel in Components')!.click();
       expect(selectComponent.mock.calls).toEqual([['aui-7']]);
-      await tearDown();
+      await stop(true);
     });
 
     it('opens the panel from the Elements pane', async () => {
       const getPendingActivation = mock().mockResolvedValue({ since: null, waitingFor: { componentId: 'aui-7', name: 'slow-panel' } });
-      const { appHost, button, host, tearDown } = await render({ overrides: { getPendingActivation } });
+      const { appHost, button, host, stop } = await render({ overrides: { getPendingActivation } });
       expect(pendingText(appHost)).toBe('Still activating. Waiting for slow-panel.');
       button('Select slow-panel in Components')!.click();
       await settle();
       expect(host.openPanel).toHaveBeenCalledWith('aui-7');
-      await tearDown();
+      await stop(true);
     });
 
     it('shows nothing when not pending and announces when the selected component settles', async () => {
       const getPendingActivation = mock().mockResolvedValue({ since: Date.now() - 600 });
-      const { appHost, announcer, host, tearDown } = await render({ overrides: { getPendingActivation } });
+      const { appHost, announcer, host, stop } = await render({ overrides: { getPendingActivation } });
       const vm = CustomElement.for(appHost.querySelector('inspector-view')!).viewModel as any;
       expect(pendingText(appHost)).toMatch(/^Still activating \(0\.\d s\)\.$/);
       host.getPendingActivation.mockResolvedValue(false);
@@ -2600,7 +2600,7 @@ describe('InspectorView links to other tabs (rendered)', () => {
       await settle();
       expect(announcer.message).toBe('user-card finished activating after 2.3 s');
       expect(appHost.querySelector('.activation-pending')).toBeNull();
-      await tearDown();
+      await stop(true);
     });
   });
 
@@ -2609,38 +2609,38 @@ describe('InspectorView links to other tabs (rendered)', () => {
 
     it('names the declaring component and selects it in Components', async () => {
       const selectComponent = mock((_id: string) => true);
-      const { appHost, button, tearDown } = await render({ selectComponent, component: { declaredIn: { componentId: 'aui-1', name: 'app' } } });
+      const { appHost, button, stop } = await render({ selectComponent, component: { declaredIn: { componentId: 'aui-1', name: 'app' } } });
       expect(declaredText(appHost)).toBe('Declared in app');
       button('Select app in Components')!.click();
       expect(selectComponent.mock.calls).toEqual([['aui-1']]);
-      await tearDown();
+      await stop(true);
     });
 
     it('opens the Aurelia panel with it from the Elements pane', async () => {
-      const { button, host, tearDown } = await render({ component: { declaredIn: { componentId: 'aui-1', name: 'app' } } });
+      const { button, host, stop } = await render({ component: { declaredIn: { componentId: 'aui-1', name: 'app' } } });
       button('Select app in Components')!.click();
       await settle();
       expect(host.openPanel.mock.calls).toEqual([['aui-1']]);
-      await tearDown();
+      await stop(true);
     });
 
     it('shows no line without declaredIn', async () => {
-      const { appHost, tearDown } = await render();
+      const { appHost, stop } = await render();
       expect(declaredText(appHost)).toBeNull();
-      await tearDown();
+      await stop(true);
     });
   });
 
   it('links known container owners and keeps unknown owners and the current container as text', async () => {
     const selectComponent = mock((_id: string) => true);
-    const { appHost, button, tearDown } = await render({ selectComponent });
+    const { appHost, button, stop } = await render({ selectComponent });
     expect([button('Select user-list in Components')!.title, button('Select Root in Components')!.textContent!.trim()]).toEqual(['Select user-list in Components', 'Root']);
     expect(button('Select detached-thing in Components')).toBeNull();
     expect(button('Select user-card in Components')).toBeNull();
     expect([...appHost.querySelectorAll('.container-tree .container-owner')].map((el) => el.textContent!.trim())).toEqual(['Root', 'detached-thing', 'user-list', 'user-card']);
     button('Select user-list in Components')!.click();
     expect(selectComponent.mock.calls).toEqual([['aui-2']]);
-    await tearDown();
+    await stop(true);
   });
 
   describe('answered-by line on injected rows', () => {
@@ -2656,7 +2656,7 @@ describe('InspectorView links to other tabs (rendered)', () => {
 
     it('reads from <owner> · <lifetime>, the shadowing line, and the not-registered text; the owner selects in the panel', async () => {
       const selectComponent = mock((_id: string) => true);
-      const { appHost, button, tearDown } = await render({ selectComponent, overrides: { getEnhancedDISnapshot: mock().mockResolvedValue(answered) } });
+      const { appHost, button, stop } = await render({ selectComponent, overrides: { getEnhancedDISnapshot: mock().mockResolvedValue(answered) } });
       expect(lines(appHost)).toEqual([
         ['from service-scope · singleton', 'also registered in Root (not used)'],
         ['not registered: Aurelia registers a class in the root container on first use'],
@@ -2666,25 +2666,25 @@ describe('InspectorView links to other tabs (rendered)', () => {
       expect([owner.textContent!.trim(), owner.classList.contains('container-owner')]).toEqual(['service-scope', true]);
       owner.click();
       expect(selectComponent.mock.calls).toEqual([['aui-5']]);
-      await tearDown();
+      await stop(true);
     });
 
     it('opens the Aurelia panel at the owner in the Elements pane', async () => {
-      const { host, button, tearDown } = await render({ overrides: { getEnhancedDISnapshot: mock().mockResolvedValue(answered) } });
+      const { host, button, stop } = await render({ overrides: { getEnhancedDISnapshot: mock().mockResolvedValue(answered) } });
       button('Select service-scope in Components')!.click();
       await settle();
       expect(host.openPanel.mock.calls).toEqual([['aui-5']]);
-      await tearDown();
+      await stop(true);
     });
   });
 
   it('opens the Aurelia panel with the owner in the Elements pane', async () => {
-    const { host, announcer, button, tearDown } = await render({ overrides: { openPanel: mock().mockResolvedValue(false) } });
+    const { host, announcer, button, stop } = await render({ overrides: { openPanel: mock().mockResolvedValue(false) } });
     button('Select user-list in Components')!.click();
     await settle();
     expect(host.openPanel.mock.calls).toEqual([['aui-2']]);
     expect(announcer.message).toBe('Click the Aurelia tab at the top of DevTools to see the component');
-    await tearDown();
+    await stop(true);
   });
 
   it('shows the route in the Router only in the panel', async () => {
@@ -2694,14 +2694,14 @@ describe('InspectorView links to other tabs (rendered)', () => {
     expect(show.textContent!.trim()).toBe('Show in Router');
     show.click();
     expect(showInRouter.mock.calls).toEqual([['aui-4']]);
-    await panel.tearDown();
+    await panel.stop(true);
     const pane = await render();
     expect(pane.button('Show users/2 in Router')).toBeNull();
-    await pane.tearDown();
+    await pane.stop(true);
   });
 
   it('reveals filled slots in Elements and announces the outcome', async () => {
-    const { host, announcer, button, appHost, tearDown } = await render();
+    const { host, announcer, button, appHost, stop } = await render();
     expect(appHost.querySelectorAll('.slot-row button')).toHaveLength(1);
     const reveal = button('Reveal default slot content in Elements')!;
     expect(reveal.title).toBe('Reveal in Elements');
@@ -2717,7 +2717,7 @@ describe('InspectorView links to other tabs (rendered)', () => {
     reveal.click();
     await settle();
     expect(announcer.message).toBe('Could not reveal the slot content in Elements: boom');
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -2759,15 +2759,15 @@ describe('InspectorView Scope chain (rendered)', () => {
 
   it('is hidden when the chain has only the component\'s own frame', async () => {
     const host = stubDebugHost({ getScopeChain: mock().mockResolvedValue({ frames: [chain.frames[0]] }) });
-    const { section, tearDown } = await render(host);
+    const { section, stop } = await render(host);
     expect(host.getScopeChain).toHaveBeenCalledWith({ componentId: 'aui-4' });
     expect(section()).toBeNull();
-    await tearDown();
+    await stop(true);
   });
 
   it('lists the frames nearest first with tags, the divider and hidden names, and selects a component frame', async () => {
     const host = stubDebugHost({ getScopeChain: mock().mockResolvedValue(chain) });
-    const { section, selectComponent, tearDown } = await render(host);
+    const { section, selectComponent, stop } = await render(host);
     const root = section()!;
     expect(root.querySelector('.section-title')!.textContent).toBe('Scope chain');
     expect(root.querySelector('.section-count')!.textContent).toBe('4');
@@ -2788,37 +2788,37 @@ describe('InspectorView Scope chain (rendered)', () => {
     expect(frames[2].querySelector('[aria-label="More actions for user"]')).toBeNull();
     frames[2].querySelector<HTMLButtonElement>('.scope-select')!.click();
     expect(selectComponent.mock.calls).toEqual([['aui-1']]);
-    await tearDown();
+    await stop(true);
   });
 
   it('asks for a node chain for an Elements selection that is not a component', async () => {
     const host = stubDebugHost({ getScopeChain: mock().mockResolvedValue({ frames: chain.frames.slice(1) }) });
     const component = { ...ci('binding context', '__binding_context__'), __auDevtoolsDomPath: 'html > body:nth-of-type(1) > li:nth-of-type(2)' } as IControllerInfo;
-    const { section, tearDown } = await render(host, component);
+    const { section, stop } = await render(host, component);
     expect(host.getScopeChain).toHaveBeenCalledWith({ nodeId: 'html > body:nth-of-type(1) > li:nth-of-type(2)' });
     expect(section()!.querySelector('.scope-intro')!.textContent!.trim()).toBe('Bindings on <li> look up names in these scopes, nearest first.');
-    await tearDown();
+    await stop(true);
   });
 
   it('asks for a node chain for an Elements selection inside a component', async () => {
     const host = stubDebugHost({ getScopeChain: mock().mockResolvedValue(chain) });
     const component = { ...ci('message-log', 'aui-7'), instanceId: 'aui-7', __auDevtoolsDomPath: 'html > body:nth-of-type(1) > li:nth-of-type(2)' } as IControllerInfo;
-    const { section, tearDown } = await render(host, component, 'li');
+    const { section, stop } = await render(host, component, 'li');
     expect(host.getScopeChain).toHaveBeenCalledWith({ nodeId: 'html > body:nth-of-type(1) > li:nth-of-type(2)' });
     expect(section()!.querySelector('.scope-intro')!.textContent!.trim()).toBe('Bindings on <li> look up names in these scopes, nearest first.');
-    await tearDown();
+    await stop(true);
   });
 
   it('shows the error with Retry and loads again', async () => {
     const host = stubDebugHost({ getScopeChain: mock().mockResolvedValue({ error: 'boom' }) });
-    const { section, tearDown } = await render(host);
+    const { section, stop } = await render(host);
     const retry = [...section()!.querySelectorAll('button')].find((b) => b.textContent!.includes('Retry'))!;
     host.getScopeChain.mockResolvedValue(chain);
     retry.click();
     await settle();
     expect(host.getScopeChain).toHaveBeenCalledTimes(2);
     expect(section()!.querySelectorAll('.scope-frame')).toHaveLength(4);
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -2876,7 +2876,7 @@ describe('InspectorView member sources (rendered)', () => {
   }
 
   it('opens a Computed getter in Sources and in the editor, and shows a failure in the section', async () => {
-    const { appHost, button, host, tearDown } = await render({ openMemberSource: mock().mockResolvedValue({ error: 'nope' }) });
+    const { appHost, button, host, stop } = await render({ openMemberSource: mock().mockResolvedValue({ error: 'nope' }) });
     expect(appHost.querySelector('.computed-row .open-actions')).not.toBeNull();
     button('Open doubled in Sources')!.click();
     await settle();
@@ -2886,11 +2886,11 @@ describe('InspectorView member sources (rendered)', () => {
     button('Open doubled in editor')!.click();
     await settle();
     expect(host.openInEditor.mock.calls[0][0]).toMatchObject({ kind: 'member', id: 'aui-4', member: 'doubled' });
-    await tearDown();
+    await stop(true);
   });
 
   it('expands Definition › Watches to one line per watch with its own source', async () => {
-    const { appHost, button, host, tearDown } = await render();
+    const { appHost, button, host, stop } = await render();
     const toggle = appHost.querySelector<HTMLButtonElement>('button.definition-row')!;
     expect([toggle.textContent!.replace(/\s+/g, ' ').trim(), toggle.getAttribute('aria-expanded')]).toEqual(['Watches: 2', 'false']);
     expect(appHost.querySelectorAll('.watch-row')).toHaveLength(0);
@@ -2906,11 +2906,11 @@ describe('InspectorView member sources (rendered)', () => {
     button('Open watch callback logTotal in editor')!.click();
     await settle();
     expect(host.openInEditor.mock.calls[0][0]).toMatchObject({ kind: 'watch', id: 'aui-4', index: 1 });
-    await tearDown();
+    await stop(true);
   });
 
   it('gives only a Template listener with a member its source buttons', async () => {
-    const { appHost, button, host, tearDown } = await render();
+    const { appHost, button, host, stop } = await render();
     const rows = [...appHost.querySelectorAll('.binding-row')];
     expect(rows.map((row) => row.querySelectorAll('.open-actions button').length)).toEqual([2, 0]);
     expect(button('Open increment in editor')!.title).toBe('Open increment in your editor');
@@ -2918,7 +2918,7 @@ describe('InspectorView member sources (rendered)', () => {
     await settle();
     expect(host.openMemberSource).toHaveBeenCalledWith('aui-4', 'increment');
     expect(rows[0].getAttribute('aria-expanded')).toBe('false');
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -2970,7 +2970,7 @@ describe('InspectorView open template (rendered)', () => {
   }
 
   it('looks the template up only once More actions opens, and once per component', async () => {
-    const { appHost, host, tearDown } = await render(TEMPLATE, { internals: true });
+    const { appHost, host, stop } = await render(TEMPLATE, { internals: true });
     expect(host.findTemplate).not.toHaveBeenCalled();
     const more = appHost.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!;
     more.click();
@@ -2981,59 +2981,59 @@ describe('InspectorView open template (rendered)', () => {
     more.click();
     await settle();
     expect(host.findTemplate).toHaveBeenCalledTimes(1);
-    await tearDown();
+    await stop(true);
   });
 
   it('looks the template up when Definition is expanded', async () => {
-    const { appHost, host, tearDown } = await render(TEMPLATE, { internals: true });
+    const { appHost, host, stop } = await render(TEMPLATE, { internals: true });
     appHost.querySelector<HTMLButtonElement>('[data-section="definition"]')!.click();
     await settle();
     expect(host.findTemplate).toHaveBeenCalledTimes(1);
     expect(appHost.querySelectorAll('.template-file-row').length).toBe(1);
-    await tearDown();
+    await stop(true);
   });
 
   it('keeps the template when the same component is picked again', async () => {
-    const { appHost, host, component, tearDown } = await renderWithMenu(TEMPLATE);
+    const { appHost, host, component, stop } = await renderWithMenu(TEMPLATE);
     expect(host.findTemplate).toHaveBeenCalledTimes(1);
     component.component = { ...ci('user-card', 'aui-4'), instanceId: 'aui-4' };
     await settle();
     expect(host.findTemplate).toHaveBeenCalledTimes(1);
     expect(appHost.querySelectorAll('.template-file-row').length).toBe(1);
-    await tearDown();
+    await stop(true);
   });
 
   it('does not look a template up for a custom attribute', async () => {
-    const { appHost, host, component, tearDown } = await render(TEMPLATE, { internals: true });
+    const { appHost, host, component, stop } = await render(TEMPLATE, { internals: true });
     component.nodeType = 'custom-attribute';
     component.component = { ...ci('tooltip', 'aui-9'), instanceId: 'aui-9' };
     await settle();
     appHost.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!.click();
     await settle();
     expect(host.findTemplate).not.toHaveBeenCalled();
-    await tearDown();
+    await stop(true);
   });
 
   it('Hidden without a template: neither entry is rendered', async () => {
-    const { appHost, host, tearDown } = await renderWithMenu(null);
+    const { appHost, host, stop } = await renderWithMenu(null);
     expect(host.findTemplate).toHaveBeenCalledWith('aui-4', 'user-card');
     expect(menuItemNamed(appHost, 'Open template in Sources')).toBeNull();
     expect(menuItemNamed(appHost, 'Open template in editor')).toBeNull();
     expect(appHost.querySelectorAll('.template-file-row').length).toBe(0);
-    await tearDown();
+    await stop(true);
   });
 
   it('Compiled module only: Open template in editor without the Sources entry or row action', async () => {
-    const { appHost, tearDown } = await renderWithMenu({ file: TEMPLATE.file, line: 1, column: 1 } as typeof TEMPLATE);
+    const { appHost, stop } = await renderWithMenu({ file: TEMPLATE.file, line: 1, column: 1 } as typeof TEMPLATE);
     expect(menuItemNamed(appHost, 'Open template in Sources')).toBeNull();
     expect(menuItemNamed(appHost, 'Open template in editor')).not.toBeNull();
     const labels = [...appHost.querySelectorAll('.template-file-row .open-actions button')].map((button) => button.getAttribute('aria-label'));
     expect(labels).toEqual(['Open template user-card.html in editor']);
-    await tearDown();
+    await stop(true);
   });
 
   it('opens the found template in Sources and in the editor, from More actions and from Definition', async () => {
-    const { appHost, host, tearDown } = await renderWithMenu(TEMPLATE);
+    const { appHost, host, stop } = await renderWithMenu(TEMPLATE);
     menuItemNamed(appHost, 'Open template in Sources')!.click();
     await settle();
     expect(host.openTemplateInSources).toHaveBeenCalledWith(TEMPLATE.url);
@@ -3046,16 +3046,16 @@ describe('InspectorView open template (rendered)', () => {
     expect(row.textContent!.replace(/\s+/g, ' ').trim()).toBe('Template: user-card.html Sources Editor');
     const labels = [...row.querySelectorAll('.open-actions button')].map((button) => button.getAttribute('aria-label'));
     expect(labels).toEqual(['Open template user-card.html in Sources', 'Open template user-card.html in editor']);
-    await tearDown();
+    await stop(true);
   });
 
   it('says when Sources could not open the template', async () => {
-    const { appHost, host, tearDown } = await renderWithMenu(TEMPLATE);
+    const { appHost, host, stop } = await renderWithMenu(TEMPLATE);
     host.openTemplateInSources.mockResolvedValue({ error: 'DevTools has not loaded user-card.$au.ts. Reload the page with DevTools open and try again.' });
     menuItemNamed(appHost, 'Open template in Sources')!.click();
     await settle();
     expect(appHost.querySelector('.notice-error[role="alert"]')!.textContent).toContain('Could not open the template in Sources: DevTools has not loaded user-card.$au.ts.');
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -3089,7 +3089,7 @@ describe('InspectorView force line', () => {
       forceBranch: mock().mockResolvedValue({ ok: true, force: { kind: 'if', choices: ['Show', 'Hide'], forced: 1 } }),
       restoreBranch: mock().mockResolvedValue({ ok: true, force: { kind: 'if', choices: ['Show', 'Hide'], forced: null } }),
     });
-    const { appHost, tearDown } = await render(host, ifInfo(null));
+    const { appHost, stop } = await render(host, ifInfo(null));
     expect(choices(appHost)).toEqual(['Show:false', 'Hide:false']);
     expect(restore(appHost).disabled).toBe(true);
     appHost.querySelectorAll<HTMLButtonElement>('.force-line .force-choice')[1].click();
@@ -3101,18 +3101,18 @@ describe('InspectorView force line', () => {
     await settle();
     expect(host.restoreBranch).toHaveBeenCalledWith('aui-7');
     expect(restore(appHost).disabled).toBe(true);
-    await tearDown();
+    await stop(true);
   });
 
   it('offers Pending, Resolved and Rejected for a promise', async () => {
-    const { appHost, tearDown } = await render(stubDebugHost(), { ...ci('promise'), instanceId: 'aui-8', force: { kind: 'promise', choices: ['Pending', 'Resolved', 'Rejected'], forced: 2 } });
+    const { appHost, stop } = await render(stubDebugHost(), { ...ci('promise'), instanceId: 'aui-8', force: { kind: 'promise', choices: ['Pending', 'Resolved', 'Rejected'], forced: 2 } });
     expect(choices(appHost)).toEqual(['Pending:false', 'Resolved:false', 'Rejected:true']);
-    await tearDown();
+    await stop(true);
   });
 
   it('offers a case picker for a switch', async () => {
     const host = stubDebugHost({ forceBranch: mock().mockResolvedValue({ ok: true, force: { kind: 'switch', choices: ['first', 'second'], forced: 1 } }) });
-    const { appHost, tearDown } = await render(host, { ...ci('switch'), instanceId: 'aui-9', force: { kind: 'switch', choices: ['first', 'second'], forced: null } });
+    const { appHost, stop } = await render(host, { ...ci('switch'), instanceId: 'aui-9', force: { kind: 'switch', choices: ['first', 'second'], forced: null } });
     const select = appHost.querySelector<HTMLSelectElement>('.force-line select')!;
     expect([...select.options].map((o) => o.textContent!.trim())).toEqual(['As the app sets it', 'first', 'second']);
     select.selectedIndex = 2;
@@ -3120,12 +3120,12 @@ describe('InspectorView force line', () => {
     await settle();
     expect(host.forceBranch).toHaveBeenCalledWith('aui-9', 1);
     expect(restore(appHost).disabled).toBe(false);
-    await tearDown();
+    await stop(true);
   });
 
   it('restores a forced switch when the picker goes back to As the app sets it', async () => {
     const host = stubDebugHost({ restoreBranch: mock().mockResolvedValue({ ok: true, force: { kind: 'switch', choices: ['first', 'second'], forced: null } }) });
-    const { appHost, tearDown } = await render(host, { ...ci('switch'), instanceId: 'aui-9', force: { kind: 'switch', choices: ['first', 'second'], forced: 1 } });
+    const { appHost, stop } = await render(host, { ...ci('switch'), instanceId: 'aui-9', force: { kind: 'switch', choices: ['first', 'second'], forced: 1 } });
     const select = appHost.querySelector<HTMLSelectElement>('.force-line select')!;
     select.selectedIndex = 0;
     select.dispatchEvent(new Event('change'));
@@ -3133,18 +3133,18 @@ describe('InspectorView force line', () => {
     expect(host.restoreBranch).toHaveBeenCalledWith('aui-9');
     expect(host.forceBranch).not.toHaveBeenCalled();
     expect(restore(appHost).disabled).toBe(true);
-    await tearDown();
+    await stop(true);
   });
 
   it('shows no force line for other components and says why a force failed', async () => {
     const host = stubDebugHost({ forceBranch: mock().mockResolvedValue({ error: 'This branch has no binding, so it could not be restored. It is not forced.' }) });
     const plain = await render(host, ci('user-card'));
     expect(!!plain.appHost.querySelector('.force-line')).toBe(false);
-    await plain.tearDown();
-    const { appHost, tearDown } = await render(host, ifInfo(null));
+    await plain.stop(true);
+    const { appHost, stop } = await render(host, ifInfo(null));
     appHost.querySelector<HTMLButtonElement>('.force-line .force-choice')!.click();
     await settle();
     expect(appHost.querySelector('.force-error')?.textContent).toContain('It is not forced.');
-    await tearDown();
+    await stop(true);
   });
 });

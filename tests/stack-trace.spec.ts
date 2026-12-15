@@ -33,7 +33,7 @@ const items = (host: Element) => [...host.querySelectorAll('ol.stack-trace > li'
 
 describe('stack-trace', () => {
   it('lists frames with a link per URL and leaves out extension frames', async () => {
-    const { appHost, tearDown } = await render(STACK);
+    const { appHost, stop } = await render(STACK);
     expect(appHost.querySelector('ol')!.getAttribute('aria-label')).toBe('Stack trace');
     expect(items(appHost)).toEqual(['Widget.binding widget.ts:12', 'Array.map']);
     const [link, editor] = appHost.querySelectorAll('ol button');
@@ -42,19 +42,19 @@ describe('stack-trace', () => {
     expect([editor.className, editor.querySelector('.action-label')]).toEqual(['icon-btn nav-action nav-editor compact', null]);
     expect(editor.getAttribute('aria-label')).toBe('Open widget.ts line 12 in editor');
     expect(appHost.querySelectorAll('ol button')).toHaveLength(2);
-    await tearDown();
+    await stop(true);
   });
 
   it('opens the editor from the Editor button without Sources', async () => {
-    const { appHost, open, openInEditor, tearDown } = await render(STACK);
+    const { appHost, open, openInEditor, stop } = await render(STACK);
     appHost.querySelector<HTMLButtonElement>('ol button[aria-label$="in editor"]')!.click();
     expect(openInEditor.mock.calls).toEqual([[{ url: 'http://localhost:4173/src/widget.ts?t=1', line: 12, column: 11 }]]);
     expect(open).not.toHaveBeenCalled();
-    await tearDown();
+    await stop(true);
   });
 
   it('opens in Sources on click and keeps Shift+click and Shift+Enter for the editor', async () => {
-    const { appHost, open, openInEditor, tearDown } = await render(STACK);
+    const { appHost, open, openInEditor, stop } = await render(STACK);
     const link = appHost.querySelector<HTMLButtonElement>('ol button')!;
     const site = { url: 'http://localhost:4173/src/widget.ts?t=1', line: 12, column: 11 };
     link.click();
@@ -69,23 +69,23 @@ describe('stack-trace', () => {
     const plainEnter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
     link.dispatchEvent(plainEnter);
     expect(plainEnter.defaultPrevented).toBe(false);
-    await tearDown();
+    await stop(true);
   });
 
   it('shows at most 50 frames and counts the rest', async () => {
     const stack = ['Error', ...Array.from({ length: 53 }, (_, i) => `    at f${i} (http://x/a.js:${i + 1}:1)`)].join('\n');
-    const { appHost, tearDown } = await render(stack);
+    const { appHost, stop } = await render(stack);
     const list = items(appHost);
     expect(list).toHaveLength(51);
     expect(list[50]).toBe('… 3 more frames');
-    await tearDown();
+    await stop(true);
   });
 
   it('follows a new stack', async () => {
-    const { appHost, component, tearDown } = await render(STACK);
+    const { appHost, component, stop } = await render(STACK);
     (component as unknown as { stack: string }).stack = 'Error\n    at g (http://x/b.js:4:1)';
     await tasksSettled();
     expect(items(appHost)).toEqual(['g b.js:4']);
-    await tearDown();
+    await stop(true);
   });
 });

@@ -65,7 +65,7 @@ describe('StringifyValueConverter', () => {
 
   describe('integration tests with template', () => {
     it('works within a view with string', async () => {
-      const { appHost, startPromise, tearDown } = fixture(
+      const { appHost, startPromise, stop } = fixture(
         '<span>${value | stringify}</span>',
         class TestApp { value = 'hello'; },
         [StringifyValueConverter]
@@ -73,11 +73,11 @@ describe('StringifyValueConverter', () => {
 
       await startPromise;
       expect(appHost.textContent).toBe('"hello"');
-      await tearDown();
+      await stop(true);
     });
 
     it('works within a view with object', async () => {
-      const { appHost, startPromise, tearDown } = fixture(
+      const { appHost, startPromise, stop } = fixture(
         '<span>${value | stringify}</span>',
         class TestApp { value = { name: 'test' }; },
         [StringifyValueConverter]
@@ -85,12 +85,12 @@ describe('StringifyValueConverter', () => {
 
       await startPromise;
       expect(appHost.textContent).toBe('{"name":"test"}');
-      await tearDown();
+      await stop(true);
     });
 
     it('updates when bound value changes', async () => {
       class TestApp { value: any = 'initial'; }
-      const { appHost, component, startPromise, tearDown } = fixture(
+      const { appHost, component, startPromise, stop } = fixture(
         '<span>${value | stringify}</span>',
         TestApp,
         [StringifyValueConverter]
@@ -103,7 +103,7 @@ describe('StringifyValueConverter', () => {
       await Promise.resolve();
 
       expect(appHost.textContent).toBe('{"updated":true}');
-      await tearDown();
+      await stop(true);
     });
   });
 });
@@ -136,7 +136,7 @@ class TabBar {
 
 describe('TabBar component', () => {
   it('renders tabs from provided data', async () => {
-    const { appHost, startPromise, tearDown } = fixture(
+    const { appHost, startPromise, stop } = fixture(
       '<tab-bar></tab-bar>',
       class TestHost {},
       [TabBar]
@@ -151,11 +151,11 @@ describe('TabBar component', () => {
     expect(labels).toContain('🌲All');
     expect(labels).toContain('📦Components');
 
-    await tearDown();
+    await stop(true);
   });
 
   it('marks first tab as active by default', async () => {
-    const { appHost, startPromise, tearDown } = fixture(
+    const { appHost, startPromise, stop } = fixture(
       '<tab-bar></tab-bar>',
       class TestHost {},
       [TabBar]
@@ -167,11 +167,11 @@ describe('TabBar component', () => {
     expect(tabButtons[0].classList.contains('active')).toBe(true);
     expect(tabButtons[1].classList.contains('active')).toBe(false);
 
-    await tearDown();
+    await stop(true);
   });
 
   it('switches active tab on click', async () => {
-    const { appHost, startPromise, tearDown } = fixture(
+    const { appHost, startPromise, stop } = fixture(
       '<tab-bar></tab-bar>',
       class TestHost {},
       [TabBar]
@@ -186,7 +186,7 @@ describe('TabBar component', () => {
     expect(tabButtons[0].classList.contains('active')).toBe(false);
     expect(tabButtons[1].classList.contains('active')).toBe(true);
 
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -219,7 +219,7 @@ class ViewModeToggle {
 
 describe('ViewModeToggle component', () => {
   it('renders tree and list buttons', async () => {
-    const { appHost, startPromise, tearDown } = fixture(
+    const { appHost, startPromise, stop } = fixture(
       '<view-mode-toggle></view-mode-toggle>',
       class TestHost {},
       [ViewModeToggle]
@@ -232,11 +232,11 @@ describe('ViewModeToggle component', () => {
     expect(treeButton).toBeTruthy();
     expect(listButton).toBeTruthy();
 
-    await tearDown();
+    await stop(true);
   });
 
   it('tree mode is active by default', async () => {
-    const { appHost, startPromise, tearDown } = fixture(
+    const { appHost, startPromise, stop } = fixture(
       '<view-mode-toggle></view-mode-toggle>',
       class TestHost {},
       [ViewModeToggle]
@@ -249,11 +249,11 @@ describe('ViewModeToggle component', () => {
     expect(treeButton?.classList.contains('active')).toBe(true);
     expect(listButton?.classList.contains('active')).toBe(false);
 
-    await tearDown();
+    await stop(true);
   });
 
   it('clicking list button switches to list mode', async () => {
-    const { appHost, startPromise, tearDown } = fixture(
+    const { appHost, startPromise, stop } = fixture(
       '<view-mode-toggle></view-mode-toggle>',
       class TestHost {},
       [ViewModeToggle]
@@ -269,11 +269,11 @@ describe('ViewModeToggle component', () => {
     expect(treeButton?.classList.contains('active')).toBe(false);
     expect(listButton?.classList.contains('active')).toBe(true);
 
-    await tearDown();
+    await stop(true);
   });
 
   it('clicking same mode does nothing', async () => {
-    const { appHost, component, startPromise, tearDown } = fixture(
+    const { appHost, component, startPromise, stop } = fixture(
       '<view-mode-toggle></view-mode-toggle>',
       class TestHost {},
       [ViewModeToggle]
@@ -290,7 +290,7 @@ describe('ViewModeToggle component', () => {
 
     expect(vmComponent.viewMode).toBe(initialMode);
 
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -330,7 +330,7 @@ class SearchInput {
 
 describe('SearchInput component', () => {
   it('renders input with placeholder', async () => {
-    const { appHost, startPromise, tearDown } = fixture(
+    const { appHost, startPromise, stop } = fixture(
       '<search-input placeholder="Search components..."></search-input>',
       class TestHost {},
       [SearchInput]
@@ -342,11 +342,11 @@ describe('SearchInput component', () => {
     expect(input).toBeTruthy();
     expect(input.placeholder).toBe('Search components...');
 
-    await tearDown();
+    await stop(true);
   });
 
   it('displays current search mode', async () => {
-    const { appHost, startPromise, tearDown } = fixture(
+    const { appHost, startPromise, stop } = fixture(
       '<search-input></search-input>',
       class TestHost {},
       [SearchInput]
@@ -357,11 +357,11 @@ describe('SearchInput component', () => {
     const modeButton = appHost.querySelector('.search-mode-button');
     expect(modeButton?.textContent).toBe('Name');
 
-    await tearDown();
+    await stop(true);
   });
 
   it('cycles through search modes on button click', async () => {
-    const { appHost, startPromise, tearDown } = fixture(
+    const { appHost, startPromise, stop } = fixture(
       '<search-input></search-input>',
       class TestHost {},
       [SearchInput]
@@ -385,11 +385,11 @@ describe('SearchInput component', () => {
     await Promise.resolve();
     expect(modeButton.textContent).toBe('Name');
 
-    await tearDown();
+    await stop(true);
   });
 
   it('binds search query value', async () => {
-    const { appHost, startPromise, tearDown } = fixture(
+    const { appHost, startPromise, stop } = fixture(
       '<search-input></search-input>',
       class TestHost {},
       [SearchInput]
@@ -402,7 +402,7 @@ describe('SearchInput component', () => {
     input.dispatchEvent(new Event('input'));
     await Promise.resolve();
 
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -432,7 +432,7 @@ class ComponentNode {
 
 describe('ComponentNode component', () => {
   it('renders component name and icon', async () => {
-    const { appHost, startPromise, tearDown } = fixture(
+    const { appHost, startPromise, stop } = fixture(
       '<component-node name="my-app" icon="🏠"></component-node>',
       class TestHost {},
       [ComponentNode]
@@ -445,11 +445,11 @@ describe('ComponentNode component', () => {
     expect(nodeName?.textContent).toBe('my-app');
     expect(nodeIcon?.textContent).toBe('🏠');
 
-    await tearDown();
+    await stop(true);
   });
 
   it('shows expand toggle only when has children', async () => {
-    const { appHost, startPromise, tearDown } = fixture(
+    const { appHost, startPromise, stop } = fixture(
       '<component-node has-children.bind="false"></component-node>',
       class TestHost {},
       [ComponentNode]
@@ -460,11 +460,11 @@ describe('ComponentNode component', () => {
     const expandToggle = appHost.querySelector('.expand-toggle');
     expect(expandToggle).toBeFalsy();
 
-    await tearDown();
+    await stop(true);
   });
 
   it('shows expand toggle when has children', async () => {
-    const { appHost, startPromise, tearDown } = fixture(
+    const { appHost, startPromise, stop } = fixture(
       '<component-node has-children.bind="true"></component-node>',
       class TestHost {},
       [ComponentNode]
@@ -475,11 +475,11 @@ describe('ComponentNode component', () => {
     const expandToggle = appHost.querySelector('.expand-toggle');
     expect(expandToggle).toBeTruthy();
 
-    await tearDown();
+    await stop(true);
   });
 
   it('toggles expanded state on click', async () => {
-    const { appHost, startPromise, tearDown } = fixture(
+    const { appHost, startPromise, stop } = fixture(
       '<component-node has-children.bind="true"></component-node>',
       class TestHost {},
       [ComponentNode]
@@ -499,11 +499,11 @@ describe('ComponentNode component', () => {
     expect(node?.classList.contains('expanded')).toBe(true);
     expect(expandToggle.textContent?.trim()).toBe('▼');
 
-    await tearDown();
+    await stop(true);
   });
 
   it('applies selected class when selected', async () => {
-    const { appHost, startPromise, tearDown } = fixture(
+    const { appHost, startPromise, stop } = fixture(
       '<component-node selected.bind="true"></component-node>',
       class TestHost {},
       [ComponentNode]
@@ -514,6 +514,6 @@ describe('ComponentNode component', () => {
     const node = appHost.querySelector('.component-node');
     expect(node?.classList.contains('selected')).toBe(true);
 
-    await tearDown();
+    await stop(true);
   });
 });

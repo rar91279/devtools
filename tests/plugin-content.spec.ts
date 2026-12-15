@@ -29,7 +29,7 @@ const text = (el: Element) => el.textContent!.replace(/\s+/g, ' ').trim();
 
 describe('plugin-content', () => {
   it('renders rows, a table with column headers and the summary', async () => {
-    const { appHost, tearDown } = await render({
+    const { appHost, stop } = await render({
       ...base,
       content: {
         summary: 'Two items',
@@ -46,28 +46,28 @@ describe('plugin-content', () => {
     expect(headers.map(text)).toEqual(['Sku', 'Qty']);
     expect(headers[0].getAttribute('scope')).toBe('col');
     expect([...appHost.querySelectorAll('td')].map(text)).toEqual(['"A-1"', '2']);
-    await tearDown();
+    await stop(true);
   });
 
   it('shows a row hint as the hover text and none without a hint', async () => {
-    const { appHost, tearDown } = await render({
+    const { appHost, stop } = await render({
       ...base,
       content: { sections: [{ title: 'Totals', rows: [{ label: 'Total', value: 3, hint: 'Items in the cart' }, { label: 'Plain', value: 1 }] }] },
     });
     const values = [...appHost.querySelectorAll('.property-value')].map((el) => el.getAttribute('title'));
     expect(values).toEqual(['3\nItems in the cart', '1']);
-    await tearDown();
+    await stop(true);
   });
 
   it('keeps markup as text', async () => {
-    const { appHost, tearDown } = await render({ ...base, content: { sections: [{ title: 'T', table: { columns: ['V'], rows: [['<b>x</b>']] } }] } });
+    const { appHost, stop } = await render({ ...base, content: { sections: [{ title: 'T', table: { columns: ['V'], rows: [['<b>x</b>']] } }] } });
     expect(appHost.querySelector('b')).toBeNull();
     expect(text(appHost.querySelector('td')!)).toBe('"<b>x</b>"');
-    await tearDown();
+    await stop(true);
   });
 
   it('runs an action with the chosen value and re-pulls', async () => {
-    const { appHost, runAction, refresh, tearDown } = await render({
+    const { appHost, runAction, refresh, stop } = await render({
       ...base,
       content: { sections: [], actions: [{ id: 'locale', label: 'Change locale', choices: ['en', 'de'], value: 'en' }, { id: 'clear', label: 'Clear' }] },
     });
@@ -82,11 +82,11 @@ describe('plugin-content', () => {
     await tasksSettled();
     expect(runAction).toHaveBeenCalledWith('locale', 'de');
     expect(refresh).toHaveBeenCalledTimes(1);
-    await tearDown();
+    await stop(true);
   });
 
   it('shows a failed action and still re-pulls', async () => {
-    const { appHost, refresh, tearDown } = await render(
+    const { appHost, refresh, stop } = await render(
       { ...base, content: { sections: [], actions: [{ id: 'x', label: 'Go' }] } },
       { runAction: mock(async () => ({ error: 'nope' })) }
     );
@@ -95,12 +95,12 @@ describe('plugin-content', () => {
     await tasksSettled();
     expect(text(appHost.querySelector('.plugin-action-error')!)).toBe('Action failed: nope');
     expect(refresh).toHaveBeenCalledTimes(1);
-    await tearDown();
+    await stop(true);
   });
 
   it('keeps a failed action on a refresh of the same result and drops it for another result', async () => {
     const withAction = (id: string) => ({ ...base, id, content: { sections: [], actions: [{ id: 'x', label: 'Go' }] } });
-    const { appHost, component, tearDown } = await render(withAction('a'), { runAction: mock(async () => ({ error: 'Boom' })) });
+    const { appHost, component, stop } = await render(withAction('a'), { runAction: mock(async () => ({ error: 'Boom' })) });
     appHost.querySelector<HTMLButtonElement>('.plugin-actions button')!.click();
     await tasksSettled();
     await tasksSettled();
@@ -110,27 +110,27 @@ describe('plugin-content', () => {
     (component as any).result = withAction('b');
     await tasksSettled();
     expect(appHost.querySelector('.plugin-action-error') === null).toBe(true);
-    await tearDown();
+    await stop(true);
   });
 
   it('shows a plugin error with Retry', async () => {
-    const { appHost, refresh, tearDown } = await render({ ...base, error: 'boom' });
+    const { appHost, refresh, stop } = await render({ ...base, error: 'boom' });
     expect(text(appHost.querySelector('.notice-title')!)).toBe('Cart failed: boom');
     const retry = appHost.querySelector<HTMLButtonElement>('.notice button')!;
     expect(text(retry)).toBe('Retry');
     retry.click();
     expect(refresh).toHaveBeenCalledTimes(1);
-    await tearDown();
+    await stop(true);
   });
 
   it('notes slow calls, cut content and empty results', async () => {
     const slow = await render({ ...base, slowMs: 120, content: { sections: [], truncated: true } });
     expect(text(slow.appHost)).toContain('Took 120 ms');
     expect(text(slow.appHost)).toContain('Some content was left out (limit reached).');
-    await slow.tearDown();
+    await slow.stop(true);
     const empty = await render({ ...base, content: null });
     expect(text(empty.appHost)).toBe('Nothing to show.');
-    await empty.tearDown();
+    await empty.stop(true);
   });
 });
 
@@ -151,32 +151,32 @@ describe('plugin-content value editing', () => {
   }
 
   it('makes rows with edit editable and leaves the others read-only', async () => {
-    const { appHost, tearDown } = await render(editable(), { editValue: mock(async () => ({ ok: true })) });
+    const { appHost, stop } = await render(editable(), { editValue: mock(async () => ({ ok: true })) });
     const values = [...appHost.querySelectorAll('.property-value')];
     expect(values.map((el) => el.classList.contains('editable'))).toEqual([true, false]);
     expect(values[0].getAttribute('title')).toBe('Click to edit');
-    await tearDown();
+    await stop(true);
   });
 
   it('is read-only without an editValue function', async () => {
-    const { appHost, tearDown } = await render(editable());
+    const { appHost, stop } = await render(editable());
     expect([...appHost.querySelectorAll('.property-value')].some((el) => el.classList.contains('editable'))).toBe(false);
-    await tearDown();
+    await stop(true);
   });
 
   it('sends the edit id and typed value, then re-pulls', async () => {
     const editValue = mock(async () => ({ ok: true as const }));
-    const { appHost, refresh, tearDown } = await render(editable(), { editValue });
+    const { appHost, refresh, stop } = await render(editable(), { editValue });
     await edit(appHost, 0, '7');
     expect(editValue).toHaveBeenCalledWith('items', 7);
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(appHost.querySelector('.plugin-edit-error') === null).toBe(true);
-    await tearDown();
+    await stop(true);
   });
 
   it('shows a failed edit until another result is shown', async () => {
     const editValue = mock(async () => ({ error: 'Items must be a whole number' }));
-    const { appHost, component, tearDown } = await render(editable(), { editValue });
+    const { appHost, component, stop } = await render(editable(), { editValue });
     await edit(appHost, 0, '1.5');
     const error = appHost.querySelector('.plugin-edit-error')!;
     expect(text(error)).toBe('Could not set Items: Items must be a whole number');
@@ -187,6 +187,6 @@ describe('plugin-content value editing', () => {
     (component as any).result = editable('other');
     await tasksSettled();
     expect(appHost.querySelector('.plugin-edit-error') === null).toBe(true);
-    await tearDown();
+    await stop(true);
   });
 });

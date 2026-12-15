@@ -453,7 +453,7 @@ describe('ServicesTab rendering', () => {
   beforeEach(() => localStorage.clear());
 
   it('renders the container tree, the listbox and the chips toolbar', async () => {
-    const { root, tearDown } = await render();
+    const { root, stop } = await render();
     expect(root.querySelector('[role="tree"]')!.getAttribute('aria-label')).toBe('Containers');
     const selected = root.querySelector('[role="treeitem"][aria-selected="true"]')!;
     expect(selected.getAttribute('aria-label')).toBe('Root container, 3 services');
@@ -472,21 +472,21 @@ describe('ServicesTab rendering', () => {
     ]);
     expect(chips.map((b) => b.textContent!.trim())).toEqual(['App', 'Framework']);
     expect(root.querySelector('input[aria-label="Filter services"]')).not.toBeNull();
-    await tearDown();
+    await stop(true);
   });
 
   it('orders the toolbar as filter, regex, category chips, Refresh in one row', async () => {
-    const { root, tearDown } = await render();
+    const { root, stop } = await render();
     expect(root.querySelectorAll('.services-start > .pane-toolbar')).toHaveLength(1);
     expect(controlNames(root, '.services-start > .pane-toolbar')).toEqual([
       'Filter services', 'Use regular expression', 'App', 'Framework', 'Refresh services',
     ]);
     expect([...root.querySelectorAll('.filter-regex')].map((b) => b.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['.* Regex']);
-    await tearDown();
+    await stop(true);
   });
 
   it('collapses detail sections from their headers and keeps them collapsed across selections', async () => {
-    const { root, tearDown } = await render();
+    const { root, stop } = await render();
     const option = (name: string) => root.querySelector<HTMLElement>(`[role="option"][aria-label^="${name}"]`)!;
     const header = (section: string) => root.querySelector<HTMLButtonElement>(`button.section-header[data-section="${section}"]`)!;
     option('IAppConfig').click();
@@ -502,11 +502,11 @@ describe('ServicesTab rendering', () => {
     await settle();
     expect(header('registration').getAttribute('aria-expanded')).toBe('false');
     expect(root.querySelector('section[aria-label="Registration"] property-list')).toBeNull();
-    await tearDown();
+    await stop(true);
   });
 
   it('collapses the State section with Enter on its header', async () => {
-    const { root, tearDown } = await render();
+    const { root, stop } = await render();
     root.querySelector<HTMLElement>('[role="option"][aria-label^="IAppConfig"]')!.click();
     await settle();
     const state = root.querySelector<HTMLButtonElement>('button.section-header[data-section="state"]')!;
@@ -516,7 +516,7 @@ describe('ServicesTab rendering', () => {
     await settle();
     expect(state.getAttribute('aria-expanded')).toBe('false');
     expect(root.querySelector('section[aria-label="State"] property-list')).toBeNull();
-    await tearDown();
+    await stop(true);
   });
 
   it('marks minified names and keeps a long lifetime on one line with the full text in its title', async () => {
@@ -525,7 +525,7 @@ describe('ServicesTab rendering', () => {
       reg('aa', { minified: true }),
       reg('ISettings', { keyKind: 'interface', lifetime: 'alias', instantiated: null, aliasOf: 'IAppConfig' }),
     ]);
-    const { root, tearDown } = await render(host);
+    const { root, stop } = await render(host);
     const option = (name: string) => root.querySelector<HTMLElement>(`[role="option"][aria-label^="${name}"]`)!;
     expect(option('aa').querySelector('.services-name')!.textContent).toBe('aa (minified)');
     expect(option('aa').getAttribute('aria-label')).toBe('aa, minified, singleton, app, not created yet');
@@ -535,11 +535,11 @@ describe('ServicesTab rendering', () => {
     option('aa').click();
     await settle();
     expect(root.querySelector('.services-detail-name')!.textContent).toBe('aa (minified)');
-    await tearDown();
+    await stop(true);
   });
 
   it('moves chip focus with arrows and toggles with a click', async () => {
-    const { root, tearDown } = await render();
+    const { root, stop } = await render();
     const toolbar = root.querySelector('[role="toolbar"]')!;
     await key(toolbar.querySelector('button')!, 'ArrowRight');
     const chips = [...toolbar.querySelectorAll('button')];
@@ -548,11 +548,11 @@ describe('ServicesTab rendering', () => {
     await settle();
     expect(chips[1].getAttribute('aria-pressed')).toBe('true');
     expect(root.querySelector('[role="option"][aria-label^="IEventAggregator"]')).not.toBeNull();
-    await tearDown();
+    await stop(true);
   });
 
   it('keeps one tab stop in the list, moves with arrows and Enter focuses the detail', async () => {
-    const { root, tearDown } = await render();
+    const { root, stop } = await render();
     const options = () => [...root.querySelectorAll<HTMLElement>('[role="option"]')];
     expect(options().map((o) => o.tabIndex)).toEqual([0, -1, -1]);
     options()[0].focus();
@@ -567,23 +567,23 @@ describe('ServicesTab rendering', () => {
     expect(root.querySelector('.services-detail')!.contains(document.activeElement)).toBe(true);
     await key(document.activeElement!, 'Escape');
     expect(document.activeElement).toBe(options()[0]);
-    await tearDown();
+    await stop(true);
   });
 
   it('shows the State region with an editable property-list for an instantiated service', async () => {
-    const { root, host, tearDown } = await render();
+    const { root, host, stop } = await render();
     (root.querySelector('[role="option"][aria-label^="IAppConfig"]') as HTMLElement).click();
     await settle();
     await settle();
     const state = root.querySelector('[role="region"][aria-label="State"]')!;
     expect(state.querySelector('property-list')).not.toBeNull();
     expect(host.getServiceState).toHaveBeenCalled();
-    await tearDown();
+    await stop(true);
   });
 
   it('logs State rows of the live service and nothing from the registration rows', async () => {
     const host = Object.assign(makeHost(), { logToConsole: mock(async (..._args: unknown[]): Promise<unknown> => ({ ok: true, found: true })) });
-    const { root, tearDown } = await render(host);
+    const { root, stop } = await render(host);
     (root.querySelector('[role="option"][aria-label^="IAppConfig"]') as HTMLElement).click();
     await settle();
     await settle();
@@ -594,43 +594,43 @@ describe('ServicesTab rendering', () => {
     await settle();
     expect(host.logToConsole.mock.calls).toEqual([[{ kind: 'service', containerId: 'root:0', name: 'IAppConfig' }, ['loggedIn'], 'Services › IAppConfig.loggedIn']]);
     expect(root.querySelectorAll('button[aria-label^="More actions for "]').length).toBe(state.querySelectorAll('button[aria-label^="More actions for "]').length);
-    await tearDown();
+    await stop(true);
   });
 
   it('shows "Not created yet" without any instantiate or resolve button', async () => {
-    const { root, tearDown } = await render();
+    const { root, stop } = await render();
     (root.querySelector('[role="option"][aria-label^="AuthService"]') as HTMLElement).click();
     await settle();
     expect(root.textContent).toContain('Not created yet');
     expect(root.querySelector('[role="region"][aria-label="State"]')).toBeNull();
     expect([...root.querySelectorAll('button')].some((b) => /instantiate|resolve/i.test(b.textContent ?? '') || /instantiate|resolve/i.test(b.getAttribute('aria-label') ?? ''))).toBe(false);
-    await tearDown();
+    await stop(true);
   });
 
   it('shows a per-zone alert with a scoped Retry when containers fail', async () => {
     const host = makeHost();
     host.listContainers.mockResolvedValue({ error: 'boom' });
-    const { root, tearDown } = await render(host);
+    const { root, stop } = await render(host);
     const alert = root.querySelector('.services-tree [role="alert"]')!;
     expect(alert.textContent).toContain('Could not read containers');
     expect(alert.querySelector('button[aria-label="Retry containers"]')).not.toBeNull();
-    await tearDown();
+    await stop(true);
   });
 
   it('renders the container tree on Aurelia 1', async () => {
     const shell = makeShell({ status: { version: 1 } });
-    const { root, host, tearDown } = await render(makeHost(), shell);
+    const { root, host, stop } = await render(makeHost(), shell);
     expect(root.textContent).not.toContain('Not supported in this version');
     expect(root.querySelector('[role="tree"]')).not.toBeNull();
     expect(host.listContainers).toHaveBeenCalled();
-    await tearDown();
+    await stop(true);
   });
 
   it('focuses the text filter on Ctrl+F', async () => {
-    const { root, tearDown } = await render();
+    const { root, stop } = await render();
     await key(root.querySelector('[role="tree"]')!, 'f', { ctrlKey: true });
     expect(document.activeElement).toBe(root.querySelector('input[aria-label="Filter services"]'));
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -651,7 +651,7 @@ describe('ServicesTab class source', () => {
   it('opens the selected registration class in Sources and in the editor', async () => {
     localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/app', preset: 'vscode', template: '' }));
     const host = sourceHost();
-    const { root, container, tearDown } = await render(host);
+    const { root, container, stop } = await render(host);
     container.get(IEditorOpener).load();
     await select(root, 'AuthService');
     const sources = root.querySelector<HTMLButtonElement>('button[aria-label="Open AuthService in Sources"]')!;
@@ -664,19 +664,19 @@ describe('ServicesTab class source', () => {
     editor.click();
     await settle();
     expect(host.openInEditor.mock.calls[0][0]).toEqual({ kind: 'service', containerId: 'root:0', name: 'AuthService' });
-    await tearDown();
+    await stop(true);
   });
 
   it('says when a registration has no class and gives the editor reason', async () => {
     const host = sourceHost();
-    const { root, container, tearDown } = await render(host);
+    const { root, container, stop } = await render(host);
     container.get(IEditorOpener).load();
     await select(root, 'IAppConfig');
     expect(root.querySelector<HTMLButtonElement>('button[aria-label="Open IAppConfig in editor"]')!.title).toBe(container.get(IEditorOpener).unavailableReason!);
     root.querySelector<HTMLButtonElement>('button[aria-label="Open IAppConfig in Sources"]')!.click();
     await settle();
     expect(container.get(IAnnouncer).message).toBe('IAppConfig is registered as a value, so there is no class to open.');
-    await tearDown();
+    await stop(true);
   });
 });
 

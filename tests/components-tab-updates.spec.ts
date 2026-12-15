@@ -261,7 +261,7 @@ describe('tree-view count badge', () => {
   }
 
   it('renders the count last, aria-hidden, with modifier and title, and puts it in the row label', async () => {
-    const { appHost, tearDown } = await render();
+    const { appHost, stop } = await render();
     const row = appHost.querySelector('#tree-a2')!;
     const badges = [...row.querySelectorAll('.node-kind')];
     const count = badges.at(-1)!;
@@ -270,21 +270,21 @@ describe('tree-view count badge', () => {
     expect(count.getAttribute('title')).toBe('Updated 2 times.');
     expect(count.getAttribute('aria-hidden')).toBe('true');
     expect(row.getAttribute('aria-label')).toContain('updated 2 times');
-    await tearDown();
+    await stop(true);
   });
 
   it('a click on the count only selects the row', async () => {
-    const { appHost, select, open, tearDown } = await render();
+    const { appHost, select, open, stop } = await render();
     (appHost.querySelector('#tree-a2 .count') as HTMLElement).click();
     expect(select).toHaveBeenCalledWith('a2');
     expect(open).not.toHaveBeenCalled();
-    await tearDown();
+    await stop(true);
   });
 
   it.each(['2', '×', 'updated'])('search for %s does not match the count', async (query) => {
-    const { appHost, tearDown } = await render(query);
+    const { appHost, stop } = await render(query);
     await tasksSettled();
     expect((appHost.querySelector('#tree-a2') as HTMLElement).hidden).toBe(true);
-    await tearDown();
+    await stop(true);
   });
 });

@@ -39,7 +39,7 @@ const shortcutsLink = (root: Element) => [...page(root)!.querySelectorAll('butto
 
 describe('settings-page', () => {
   it('is a region labelled by its Settings heading, with Back first and the heading focused', async () => {
-    const { appHost, tearDown } = await render();
+    const { appHost, stop } = await render();
     const region = page(appHost)!;
     const heading = region.querySelector('h2')!;
     expect(region.getAttribute('aria-labelledby')).toBe(heading.id);
@@ -47,11 +47,11 @@ describe('settings-page', () => {
     const back = region.querySelector('button')!;
     expect([back.textContent!.trim(), back.getAttribute('aria-label')]).toEqual(['Back', 'Back to Components']);
     expect(document.activeElement?.id).toBe(heading.id);
-    await tearDown();
+    await stop(true);
   });
 
   it('lists the General checkboxes first, then the Keyboard shortcuts link', async () => {
-    const { appHost, tearDown } = await render();
+    const { appHost, stop } = await render();
     const general = page(appHost)!.querySelector('fieldset')!;
     expect(general.querySelector('legend')!.textContent).toBe('General');
     const labels = [...general.querySelectorAll('label')].map((label) => label.textContent!.trim());
@@ -59,20 +59,20 @@ describe('settings-page', () => {
     expect(groupNames(appHost)).toEqual(['General']);
     expect(shortcutsLink(appHost)).toBeDefined();
     expect(page(appHost)!.querySelector('table')).toBeNull();
-    await tearDown();
+    await stop(true);
   });
 
   it('shows every group in order when all are bound', async () => {
-    const { appHost, tearDown } = await render(
+    const { appHost, stop } = await render(
       mock(),
       `tree-hide.bind="{ templateControllers: false, attributes: false, framework: false }" buffer-size.bind="500" editor.bind="{ root: '', preset: 'vscode', template: '' }"`
     );
     expect(groupNames(appHost)).toEqual(['General', 'Components tree', 'Editor']);
-    await tearDown();
+    await stop(true);
   });
 
   it('closes on Back and on Escape, and keeps Escape from the rest of the panel', async () => {
-    const { appHost, onClose, tearDown } = await render();
+    const { appHost, onClose, stop } = await render();
     page(appHost)!.querySelector('button')!.click();
     expect(onClose).toHaveBeenCalledTimes(1);
     const outer = mock();
@@ -80,11 +80,11 @@ describe('settings-page', () => {
     page(appHost)!.querySelector('input')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(onClose).toHaveBeenCalledTimes(2);
     expect(outer).not.toHaveBeenCalled();
-    await tearDown();
+    await stop(true);
   });
 
   it('opens the Keyboard shortcuts view from its link, one table per area, and Back returns to Settings', async () => {
-    const { appHost, onClose, tearDown } = await render();
+    const { appHost, onClose, stop } = await render();
     shortcutsLink(appHost)!.click();
     await tasksSettled();
     const heading = page(appHost)!.querySelector('h2')!;
@@ -103,24 +103,24 @@ describe('settings-page', () => {
     expect(onClose).not.toHaveBeenCalled();
     expect(page(appHost)!.querySelector('h2')!.textContent!.trim()).toBe('Settings');
     expect(document.activeElement?.textContent!.trim()).toBe('Keyboard shortcuts');
-    await tearDown();
+    await stop(true);
   });
 
   it('opens focused on a field, or straight on the Keyboard shortcuts view whose Back returns to the tab', async () => {
     const field = await render(mock(), 'buffer-size.bind="500" focus-target="timeline-buffer-size"');
     expect(document.activeElement?.id).toBe('timeline-buffer-size');
-    await field.tearDown();
+    await field.stop(true);
     const shortcuts = await render(mock(), 'focus-target="shortcuts"');
     expect(document.activeElement?.textContent!.trim()).toBe('Keyboard shortcuts');
     const back = page(shortcuts.appHost)!.querySelector('button')!;
     expect(back.getAttribute('aria-label')).toBe('Back to Components');
     back.click();
     expect(shortcuts.onClose).toHaveBeenCalledTimes(1);
-    await shortcuts.tearDown();
+    await shortcuts.stop(true);
   });
 
   it('reports every change immediately', async () => {
-    const { appHost, onChange, tearDown } = await render();
+    const { appHost, onChange, stop } = await render();
     const inputs = [...page(appHost)!.querySelectorAll('input')] as HTMLInputElement[];
     inputs[1].click();
     inputs[2].click();
@@ -130,7 +130,7 @@ describe('settings-page', () => {
       ['updateHighlight', true],
       ['performanceTrack', true],
     ]);
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -368,13 +368,13 @@ describe('settings-page hide values field', () => {
   };
 
   it('is absent unless bound', async () => {
-    const { appHost, tearDown } = await render();
+    const { appHost, stop } = await render();
     expect(field(appHost)).toBeNull();
-    await tearDown();
+    await stop(true);
   });
 
   it('shows the pattern in General with its hint and emits a valid new pattern', async () => {
-    const { appHost, onChange, tearDown } = await renderHide();
+    const { appHost, onChange, stop } = await renderHide();
     const input = field(appHost)!;
     expect(input.closest('label')!.textContent!.trim()).toBe('Hide values of keys matching');
     expect(input.closest('fieldset')!.querySelector('legend')!.textContent).toBe('General');
@@ -385,11 +385,11 @@ describe('settings-page hide values field', () => {
     expect(onChange.mock.calls).toEqual([['hideKeys', 'secret']]);
     type(input, '');
     expect(onChange.mock.calls.at(-1)).toEqual(['hideKeys', '']);
-    await tearDown();
+    await stop(true);
   });
 
   it('shows a message for an invalid pattern and does not emit it', async () => {
-    const { appHost, onChange, tearDown } = await renderHide();
+    const { appHost, onChange, stop } = await renderHide();
     const input = field(appHost)!;
     type(input, 'token(');
     await tasksSettled();
@@ -400,7 +400,7 @@ describe('settings-page hide values field', () => {
     await tasksSettled();
     expect(input.getAttribute('aria-invalid')).toBeNull();
     expect(appHost.querySelector('[role="alert"]')).toBeNull();
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -423,13 +423,13 @@ describe('settings-page timeline buffer size', () => {
   const field = (root: Element) => root.querySelector('input[type="number"]') as HTMLInputElement | null;
 
   it('is absent unless a buffer size is bound', async () => {
-    const { appHost, tearDown } = await render();
+    const { appHost, stop } = await render();
     expect(field(appHost)).toBeNull();
-    await tearDown();
+    await stop(true);
   });
 
   it('shows a labelled 50-5000 step 50 field and emits the number on change', async () => {
-    const { appHost, onChange, tearDown } = await renderWithBuffer();
+    const { appHost, onChange, stop } = await renderWithBuffer();
     const input = field(appHost)!;
     expect(input.closest('label')!.textContent!.split(' ').filter(Boolean).join(' ').trim()).toBe('Keep the last Timeline events');
     expect(input.closest('fieldset')!.querySelector('legend')!.textContent).toBe('General');
@@ -437,15 +437,15 @@ describe('settings-page timeline buffer size', () => {
     input.value = '1000';
     input.dispatchEvent(new Event('change', { bubbles: true }));
     expect(onChange).toHaveBeenCalledWith('bufferSize', 1000);
-    await tearDown();
+    await stop(true);
   });
 
   it('moves focus to a given field while open', async () => {
-    const { appHost, component, tearDown } = await renderWithBuffer();
+    const { appHost, component, stop } = await renderWithBuffer();
     component.page!.focus('timeline-buffer-size');
     await tasksSettled();
     expect(document.activeElement?.id).toBe(field(appHost)!.id);
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -479,32 +479,32 @@ describe('settings-page performance track row', () => {
   const HELP = 'Adds an Aurelia track to Performance recordings. Turn on "Show custom tracks" in the Performance capture settings.';
 
   it('is unchecked by default and described by the custom tracks help', async () => {
-    const { appHost, tearDown } = await renderTrack();
+    const { appHost, stop } = await renderTrack();
     const input = checkbox(appHost);
     expect(input.checked).toBe(false);
     expect(input.hasAttribute('aria-disabled')).toBe(false);
     expect(description(appHost)).toBe(HELP);
     expect(page(appHost)!.querySelector('#performance-track-help.setting-hint')!.textContent!.trim()).toBe(HELP);
     expect(page(appHost)!.querySelector('.setting-help')).toBeNull();
-    await tearDown();
+    await stop(true);
   });
 
   it('comes after the hover row', async () => {
-    const { appHost, tearDown } = await renderTrack();
+    const { appHost, stop } = await renderTrack();
     const inputs = [...page(appHost)!.querySelectorAll('input')];
     expect(inputs.indexOf(checkbox(appHost))).toBe(3);
-    await tearDown();
+    await stop(true);
   });
 
   it('emits the flag on toggle', async () => {
-    const { appHost, onChange, tearDown } = await renderTrack();
+    const { appHost, onChange, stop } = await renderTrack();
     checkbox(appHost).click();
     expect(onChange).toHaveBeenCalledWith('performanceTrack', true);
-    await tearDown();
+    await stop(true);
   });
 
   it('stays focusable but ignores activation in Chrome older than 128', async () => {
-    const { appHost, onChange, tearDown } = await renderTrack({ supported: false });
+    const { appHost, onChange, stop } = await renderTrack({ supported: false });
     const input = checkbox(appHost);
     expect(input.getAttribute('aria-disabled')).toBe('true');
     expect(input.disabled).toBe(false);
@@ -514,31 +514,31 @@ describe('settings-page performance track row', () => {
     expect(input.checked).toBe(false);
     expect(onChange).not.toHaveBeenCalled();
     expect(description(appHost)).toBe('Needs Chrome 128 or later.');
-    await tearDown();
+    await stop(true);
   });
 
   it('shows the same help line on Aurelia 1 and stays usable', async () => {
-    const { appHost, tearDown } = await renderTrack({ version: 1 });
+    const { appHost, stop } = await renderTrack({ version: 1 });
     expect(description(appHost)).toBe(HELP);
     expect(checkbox(appHost).hasAttribute('aria-disabled')).toBe(false);
-    await tearDown();
+    await stop(true);
   });
 
   it('replaces the help line with an alert on error', async () => {
-    const { appHost, tearDown } = await renderTrack({ error: 'Could not reach the page: DevTools hook not available' });
+    const { appHost, stop } = await renderTrack({ error: 'Could not reach the page: DevTools hook not available' });
     const alert = page(appHost)!.querySelector('[role="alert"]')!;
     expect(alert.textContent!.trim()).toBe('Could not reach the page: DevTools hook not available');
     expect(description(appHost)).toBe('Could not reach the page: DevTools hook not available');
     expect(page(appHost)!.textContent).not.toContain('Show custom tracks');
-    await tearDown();
+    await stop(true);
   });
 
   it('calls onClose on Escape', async () => {
-    const { appHost, onClose, tearDown } = await renderTrack();
+    const { appHost, onClose, stop } = await renderTrack();
     checkbox(appHost).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await tasksSettled();
     expect(onClose).toHaveBeenCalledTimes(1);
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -567,7 +567,7 @@ describe('settings-page update highlight row', () => {
   const description = (root: Element) => root.querySelector('#' + checkbox(root).getAttribute('aria-describedby'))!.textContent!.trim();
 
   it('follows the hover row, is unchecked, has its shortcut and hint', async () => {
-    const { appHost, tearDown } = await renderUpdate();
+    const { appHost, stop } = await renderUpdate();
     const inputs = [...page(appHost)!.querySelectorAll('input')];
     const hover = [...page(appHost)!.querySelectorAll('label')].find((l) => l.textContent!.includes('Highlight on hover'))!.querySelector('input');
     expect(inputs.indexOf(checkbox(appHost))).toBe(inputs.indexOf(hover!) + 1);
@@ -575,14 +575,14 @@ describe('settings-page update highlight row', () => {
     expect(checkbox(appHost).getAttribute('aria-keyshortcuts')).toBe('Alt+U');
     expect(description(appHost)).toBe('Outlines a component on the page when it re-renders, counts updates in the tree and lists them under Updates. (Alt+U)');
     expect(checkbox(appHost).hasAttribute('aria-disabled')).toBe(false);
-    await tearDown();
+    await stop(true);
   });
 
   it('emits the flag on toggle', async () => {
-    const { appHost, onChange, tearDown } = await renderUpdate();
+    const { appHost, onChange, stop } = await renderUpdate();
     checkbox(appHost).click();
     expect(onChange).toHaveBeenCalledWith('updateHighlight', true);
-    await tearDown();
+    await stop(true);
   });
 
   it('is rendered on Aurelia 1', async () => {
@@ -590,18 +590,18 @@ describe('settings-page update highlight row', () => {
     const labels = [...page(fixture.appHost)!.querySelectorAll('label')].map((l) => l.textContent!.trim());
     expect(labels).toContain('Track updates');
     expect(page(fixture.appHost)!.querySelector('.notice-error')).toBeNull();
-    await fixture.tearDown();
+    await fixture.stop(true);
   });
 
   it('keeps the box checked and shows the error with Retry', async () => {
-    const { appHost, onRetry, tearDown } = await renderUpdate({ error: 'Could not attach to bindings: boom' });
+    const { appHost, onRetry, stop } = await renderUpdate({ error: 'Could not attach to bindings: boom' });
     expect(checkbox(appHost).checked).toBe(true);
     const alert = page(appHost)!.querySelector('.notice-error[role="alert"]')!;
     expect(alert.textContent).toContain('Could not attach to bindings: boom');
     const retry = [...alert.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Retry')!;
     retry.click();
     expect(onRetry).toHaveBeenCalledTimes(1);
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -624,13 +624,13 @@ describe('settings-page components tree group', () => {
   const group = (root: Element) => [...root.querySelectorAll('fieldset')].find((f) => f.querySelector('legend')!.textContent === 'Components tree');
 
   it('is absent unless the tree settings are bound', async () => {
-    const { appHost, tearDown } = await render();
+    const { appHost, stop } = await render();
     expect(group(appHost)).toBeUndefined();
-    await tearDown();
+    await stop(true);
   });
 
   it('lists the hide checkboxes with their state and emits the whole setting on change', async () => {
-    const { appHost, onChange, tearDown } = await renderTree();
+    const { appHost, onChange, stop } = await renderTree();
     const boxes = [...group(appHost)!.querySelectorAll('label')];
     expect(boxes.map((l) => l.textContent!.trim())).toEqual([
       'Hide template controllers (if, repeat, with…)',
@@ -646,13 +646,13 @@ describe('settings-page components tree group', () => {
     expect(onChange).toHaveBeenLastCalledWith('treeHide', expect.objectContaining({ namesOn: true }));
     boxes[4].querySelector('input')!.click();
     expect(onChange).toHaveBeenLastCalledWith('treeCached', true);
-    await tearDown();
+    await stop(true);
   });
 
   it('Field and error: an invalid pattern shows the error at once, and the field is emitted 300 ms after the last key', async () => {
     jest.useFakeTimers();
     try {
-      const { appHost, onChange, tearDown } = await renderTree();
+      const { appHost, onChange, stop } = await renderTree();
       const field = group(appHost)!.querySelector<HTMLInputElement>('input[aria-label="Name pattern"]')!;
       expect([field.type, field.placeholder, field.getAttribute('aria-describedby')]).toEqual(['text', '^ux-', null]);
       field.value = 'ux-(';
@@ -672,7 +672,7 @@ describe('settings-page components tree group', () => {
       expect(onChange).toHaveBeenLastCalledWith('treeHide', { templateControllers: false, attributes: true, framework: false, names: 'ux-', namesOn: false });
       await tasksSettled();
       expect(group(appHost)!.querySelector('[role=alert]')).toBeNull();
-      await tearDown();
+      await stop(true);
     } finally {
       jest.useRealTimers();
     }
@@ -695,20 +695,20 @@ describe('settings-page about line', () => {
   }
 
   it('ends with the extension version and the detected Aurelia version and the docs link', async () => {
-    const { appHost, tearDown } = await renderAbout(2);
+    const { appHost, stop } = await renderAbout(2);
     const about = page(appHost)!.lastElementChild as HTMLElement;
     expect(about.classList.contains('settings-about')).toBe(true);
     expect([...about.querySelectorAll('span')].map((s) => s.textContent!.trim())).toEqual(['Aurelia DevTools 2.0.0', 'Aurelia 2 on this page']);
     const link = about.querySelector('a')!;
     expect([link.textContent!.trim(), link.getAttribute('href'), link.getAttribute('target')]).toEqual(['User guide', 'https://github.com/aurelia/devtools/blob/main/docs/user-guide.md', '_blank']);
-    await tearDown();
+    await stop(true);
   });
 
   it('leaves out the page line while no Aurelia version is detected', async () => {
-    const { appHost, tearDown } = await renderAbout(null);
+    const { appHost, stop } = await renderAbout(null);
     const about = page(appHost)!.querySelector('.settings-about')!;
     expect([...about.querySelectorAll('span')].map((s) => s.textContent!.trim())).toEqual(['Aurelia DevTools 2.0.0']);
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -735,13 +735,13 @@ describe('settings-page editor group', () => {
   };
 
   it('is absent unless the editor settings are bound', async () => {
-    const { appHost, tearDown } = await render();
+    const { appHost, stop } = await render();
     expect([...appHost.querySelectorAll('legend')].map((l) => l.textContent)).not.toContain('Editor');
-    await tearDown();
+    await stop(true);
   });
 
   it('shows the root and preset, the JetBrains hint, and no template field', async () => {
-    const { appHost, tearDown } = await renderEditor({ root: '', preset: 'jetbrains', template: '' });
+    const { appHost, stop } = await renderEditor({ root: '', preset: 'jetbrains', template: '' });
     expect(field(appHost, 'Project root')!.getAttribute('placeholder')).toBe('C:\\dev\\my-app');
     const select = field(appHost, 'Open with') as unknown as HTMLSelectElement;
     expect([...select.options].map((o) => o.textContent!.trim())).toEqual(['JetBrains IDEs', 'VS Code', 'Zed', 'Custom URL']);
@@ -749,14 +749,14 @@ describe('settings-page editor group', () => {
     expect(field(appHost, 'URL template')).toBeUndefined();
     const hints = [...group(appHost).querySelectorAll('.setting-hint')].map((p) => p.textContent!.trim());
     expect(hints).toEqual(['Turn on "Allow unsigned requests" in the IDE\'s Settings (search for it). IDEs from 2026 also need the "IDE Remote Control" plugin to open files directly. Each running JetBrains IDE uses its own port from 63342.']);
-    await tearDown();
+    await stop(true);
   });
 
   it('shows the placeholder line only for Custom URL and no Link handling sentence', async () => {
     const hintsFor = async (preset: string) => {
-      const { appHost, tearDown } = await renderEditor({ root: '', preset, template: '' });
+      const { appHost, stop } = await renderEditor({ root: '', preset, template: '' });
       const hints = [...group(appHost).querySelectorAll('.setting-hint')].map((p) => p.textContent!.trim());
-      await tearDown();
+      await stop(true);
       return hints;
     };
     expect(await hintsFor('vscode')).toEqual([]);
@@ -786,32 +786,32 @@ describe('settings-page editor group', () => {
     const workspaceLine = (root: Element) => [...group(root).querySelectorAll('.setting-hint')].find((p) => p.textContent!.includes('Sources > Workspace'))?.textContent!.trim();
 
     it('offers the detected folder while no root is saved', async () => {
-      const { appHost, onChange, tearDown } = await renderDetected('', DETECTED);
+      const { appHost, onChange, stop } = await renderDetected('', DETECTED);
       const input = field(appHost, 'Project root')!;
       expect(input.getAttribute('placeholder')).toBe(DETECTED);
       expect(input.getAttribute('aria-describedby')).toBe('editor-root-hint');
       expect(rootHint(appHost)).toBe('Detected from your dev server: C:\\dev\\my-app. Use this folder');
       expect(workspaceLine(appHost)).toBe('To edit files on disk from Sources, connect this folder in Sources > Workspace.');
       expect(onChange).not.toHaveBeenCalled();
-      await tearDown();
+      await stop(true);
     });
 
     it('saves the detected folder through the editor prefs and focuses the root field', async () => {
-      const { appHost, component, onChange, tearDown } = await renderDetected('', DETECTED);
+      const { appHost, component, onChange, stop } = await renderDetected('', DETECTED);
       onChange.mockImplementation((_key: string, value: any) => (component.editor = value));
       useButton(appHost)!.click();
       await tasksSettled();
       expect(onChange.mock.calls).toEqual([['editor', { root: DETECTED, preset: 'vscode', template: '' }]]);
       expect(rootHint(appHost)).toBeNull();
       expect(document.activeElement?.id).toBe('editor-root');
-      await tearDown();
+      await stop(true);
     });
 
     it('points out a different folder from the dev server', async () => {
-      const { appHost, tearDown } = await renderDetected('C:\\dev\\other', DETECTED);
+      const { appHost, stop } = await renderDetected('C:\\dev\\other', DETECTED);
       expect(rootHint(appHost)).toBe('Your dev server reports a different folder: C:\\dev\\my-app. Use this folder');
       expect(field(appHost, 'Project root')!.getAttribute('placeholder')).toBe('C:\\dev\\my-app');
-      await tearDown();
+      await stop(true);
     });
 
     it('adds no row when the saved root matches or nothing is detected', async () => {
@@ -819,12 +819,12 @@ describe('settings-page editor group', () => {
       expect(rootHint(same.appHost)).toBeNull();
       expect(useButton(same.appHost)).toBeUndefined();
       expect(workspaceLine(same.appHost)).toBe('To edit files on disk from Sources, connect this folder in Sources > Workspace.');
-      await same.tearDown();
+      await same.stop(true);
       const none = await renderDetected('', null);
       expect(rootHint(none.appHost)).toBeNull();
       expect(workspaceLine(none.appHost)).toBeUndefined();
       expect(field(none.appHost, 'Project root')!.getAttribute('aria-describedby')).toBeNull();
-      await none.tearDown();
+      await none.stop(true);
     });
   });
 
@@ -867,26 +867,26 @@ describe('settings-page editor group', () => {
     };
 
     it('sends no request when Settings opens and shows the stored IDE by name', async () => {
-      const { appHost, tearDown } = await renderEditor({ root: 'C:/a', preset: 'jetbrains', template: '', port: 63343, product: 'RustRover' } as any);
+      const { appHost, stop } = await renderEditor({ root: 'C:/a', preset: 'jetbrains', template: '', port: 63343, product: 'RustRover' } as any);
       await settle();
       expect(fetchMock).not.toHaveBeenCalled();
       expect(options(appHost)).toEqual(['RustRover (port 63343)']);
       expect(selected(appHost)).toBe('RustRover (port 63343)');
       expect(searchAgain(appHost)).toBeDefined();
-      await tearDown();
+      await stop(true);
     });
 
     it('shows a stored port without a name as Port <p>', async () => {
-      const { appHost, tearDown } = await renderEditor({ root: 'C:/a', preset: 'jetbrains', template: '', port: 63342 } as any);
+      const { appHost, stop } = await renderEditor({ root: 'C:/a', preset: 'jetbrains', template: '', port: 63342 } as any);
       await settle();
       expect(fetchMock).not.toHaveBeenCalled();
       expect(options(appHost)).toEqual(['Port 63342']);
-      await tearDown();
+      await stop(true);
     });
 
     it('lists the IDEs found on 63342 to 63352 in port order and stores the chosen port and name', async () => {
       answering = { 63343: 'RustRover', 63342: 'WebStorm' };
-      const { appHost, onChange, tearDown } = await renderScanned({ root: 'C:/a', preset: 'jetbrains', template: '' });
+      const { appHost, onChange, stop } = await renderScanned({ root: 'C:/a', preset: 'jetbrains', template: '' });
       await tasksSettled();
       expect(options(appHost)).toEqual(['Searching for JetBrains IDEs…']);
       expect(ideSelect(appHost)!.disabled).toBe(true);
@@ -898,11 +898,11 @@ describe('settings-page editor group', () => {
       change(ideSelect(appHost) as unknown as HTMLInputElement, '63343');
       expect(onChange).toHaveBeenLastCalledWith('editor', { root: 'C:/a', preset: 'jetbrains', template: '', port: 63343, product: 'RustRover' });
       expect(searchAgain(appHost)!.getAttribute('title')).toBe('Look for running JetBrains IDEs on ports 63342 to 63352');
-      await tearDown();
+      await stop(true);
     });
 
     it('scans once more on Search again', async () => {
-      const { appHost, tearDown } = await renderScanned({ root: 'C:/a', preset: 'jetbrains', template: '' });
+      const { appHost, stop } = await renderScanned({ root: 'C:/a', preset: 'jetbrains', template: '' });
       await settle();
       expect(options(appHost)).toEqual(['Port 63342 (no IDE found)']);
       answering = { 63345: 'PyCharm' };
@@ -911,20 +911,20 @@ describe('settings-page editor group', () => {
       await settle();
       expect(fetchMock.mock.calls.length - calls).toBe(11);
       expect(options(appHost)).toEqual(['Port 63342 (not answering)', 'PyCharm (port 63345)']);
-      await tearDown();
+      await stop(true);
     });
 
     it('keeps a stored port that does not answer selected', async () => {
       answering = { 63342: 'WebStorm' };
-      const { appHost, tearDown } = await renderScanned({ root: 'C:/a', preset: 'jetbrains', template: '', port: 63343 });
+      const { appHost, stop } = await renderScanned({ root: 'C:/a', preset: 'jetbrains', template: '', port: 63343 });
       await settle();
       expect(options(appHost)).toEqual(['WebStorm (port 63342)', 'Port 63343 (not answering)']);
       expect(selected(appHost)).toBe('Port 63343 (not answering)');
-      await tearDown();
+      await stop(true);
     });
 
     it('shows no IDE select and scans nothing for other presets, and scans when JetBrains is chosen', async () => {
-      const { appHost, component, onChange, tearDown } = await renderEditor({ root: 'C:/a', preset: 'vscode', template: '' });
+      const { appHost, component, onChange, stop } = await renderEditor({ root: 'C:/a', preset: 'vscode', template: '' });
       onChange.mockImplementation((_key: string, value: any) => (component.editor = value));
       await settle();
       expect(ideSelect(appHost)).toBeUndefined();
@@ -938,7 +938,7 @@ describe('settings-page editor group', () => {
       change(field(appHost, 'Open with')!, 'jetbrains');
       await settle();
       expect(fetchMock).toHaveBeenCalledTimes(22);
-      await tearDown();
+      await stop(true);
     });
   });
 
@@ -947,10 +947,10 @@ describe('settings-page editor group', () => {
     ['vscode', 'VS Code'],
     ['custom', 'Custom URL'],
   ])('shows the stored %s preset when Settings opens', async (preset, label) => {
-    const { appHost, tearDown } = await renderEditor({ root: 'C:/dev/app', preset, template: '' });
+    const { appHost, stop } = await renderEditor({ root: 'C:/dev/app', preset, template: '' });
     const select = field(appHost, 'Open with') as unknown as HTMLSelectElement;
     expect([select.value, select.selectedOptions[0]?.textContent!.trim()]).toEqual([preset, label]);
-    await tearDown();
+    await stop(true);
   });
 
   it('keeps showing a chosen preset after Settings closes and opens again', async () => {
@@ -958,34 +958,34 @@ describe('settings-page editor group', () => {
     first.onChange.mockImplementation((_key: string, value: any) => (first.component.editor = value));
     change(field(first.appHost, 'Open with')!, 'vscode');
     const stored = first.component.editor;
-    await first.tearDown();
+    await first.stop(true);
     const again = await renderEditor(stored as any);
     const select = field(again.appHost, 'Open with') as unknown as HTMLSelectElement;
     expect([stored.preset, select.value, select.selectedOptions[0]?.textContent!.trim()]).toEqual(['vscode', 'vscode', 'VS Code']);
-    await again.tearDown();
+    await again.stop(true);
   });
 
   it('leaves the default editor at JetBrains when a first-time user picks another preset', async () => {
     localStorage.removeItem('au-devtools.editor');
     const opener = DI.createContainer().register(Registration.instance(SidebarDebugHost, {})).get(IEditorOpener);
     opener.load();
-    const { appHost, tearDown } = await renderEditor(opener.prefs as any);
+    const { appHost, stop } = await renderEditor(opener.prefs as any);
     change(field(appHost, 'Open with')!, 'zed');
     expect(DEFAULT_EDITOR.preset).toBe('jetbrains');
-    await tearDown();
+    await stop(true);
   });
 
   it('emits the root and the preset with the other values kept', async () => {
-    const { appHost, onChange, tearDown } = await renderEditor({ root: '', preset: 'jetbrains', template: 'x://{path}' });
+    const { appHost, onChange, stop } = await renderEditor({ root: '', preset: 'jetbrains', template: 'x://{path}' });
     change(field(appHost, 'Project root')!, 'C:\\dev\\app');
     expect(onChange).toHaveBeenLastCalledWith('editor', { root: 'C:\\dev\\app', preset: 'jetbrains', template: 'x://{path}' });
     change(field(appHost, 'Open with')!, 'vscode');
     expect(onChange).toHaveBeenLastCalledWith('editor', { root: '', preset: 'vscode', template: 'x://{path}' });
-    await tearDown();
+    await stop(true);
   });
 
   it('shows and focuses the URL template for Custom URL and hides it for VS Code', async () => {
-    const { appHost, tearDown, component, onChange } = await renderEditor({ root: 'C:/a', preset: 'vscode', template: '' });
+    const { appHost, stop, component, onChange } = await renderEditor({ root: 'C:/a', preset: 'vscode', template: '' });
     onChange.mockImplementation((_key: string, value: any) => (component.editor = value));
     change(field(appHost, 'Open with')!, 'custom');
     await tasksSettled();
@@ -996,11 +996,11 @@ describe('settings-page editor group', () => {
     component.editor = { root: 'C:/a', preset: 'vscode', template: '' };
     await tasksSettled();
     expect(field(appHost, 'URL template')).toBeUndefined();
-    await tearDown();
+    await stop(true);
   });
 
   it('marks a template without {path} or {relativePath} invalid and does not emit it', async () => {
-    const { appHost, onChange, tearDown } = await renderEditor({ root: 'C:/a', preset: 'custom', template: '' });
+    const { appHost, onChange, stop } = await renderEditor({ root: 'C:/a', preset: 'custom', template: '' });
     const template = field(appHost, 'URL template')!;
     change(template, 'myeditor://open');
     await tasksSettled();
@@ -1011,7 +1011,7 @@ describe('settings-page editor group', () => {
     await tasksSettled();
     expect(template.getAttribute('aria-invalid')).toBeNull();
     expect(onChange).toHaveBeenLastCalledWith('editor', { root: 'C:/a', preset: 'custom', template: 'myeditor://open?f={path}' });
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -1092,7 +1092,7 @@ describe('settings-page record origins row', () => {
     [...page(root)!.querySelectorAll('label')].find((l) => l.textContent!.includes(label))?.querySelector('input') as HTMLInputElement | undefined;
 
   it('is shown only where bound (the panel), unchecked, last in General, with its hint', async () => {
-    const { appHost, tearDown } = await renderOrigins(true);
+    const { appHost, stop } = await renderOrigins(true);
     const box = checkbox(appHost)!;
     expect(box.checked).toBe(false);
     const general = page(appHost)!.querySelector('fieldset')!;
@@ -1100,24 +1100,24 @@ describe('settings-page record origins row', () => {
     expect(appHost.querySelector('#' + box.getAttribute('aria-describedby'))!.textContent!.trim()).toBe(
       'Adds a stack trace to each Store action and published message. Makes dispatch and publish slightly slower.'
     );
-    await tearDown();
+    await stop(true);
     const hidden = await renderOrigins(false);
     expect(checkbox(hidden.appHost)).toBeUndefined();
-    await hidden.tearDown();
+    await hidden.stop(true);
   });
 
   it('emits the flag on toggle', async () => {
-    const { appHost, onChange, tearDown } = await renderOrigins(true);
+    const { appHost, onChange, stop } = await renderOrigins(true);
     checkbox(appHost)!.click();
     expect(onChange).toHaveBeenCalledWith('recordOrigins', true);
-    await tearDown();
+    await stop(true);
   });
 
   it('opens focused on the checkbox for Open Settings', async () => {
-    const { appHost, tearDown } = await renderOrigins(true, `focus-target="${RECORD_ORIGINS_FIELD_ID}"`);
+    const { appHost, stop } = await renderOrigins(true, `focus-target="${RECORD_ORIGINS_FIELD_ID}"`);
     expect(document.activeElement?.id).toBe(checkbox(appHost)!.id);
     expect(checkbox(appHost)!.id).toBe(RECORD_ORIGINS_FIELD_ID);
-    await tearDown();
+    await stop(true);
   });
 });
 

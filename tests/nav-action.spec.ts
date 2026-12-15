@@ -22,12 +22,12 @@ describe('nav-action', () => {
     const labels: string[] = [];
     const paths: string[] = [];
     for (const kind of ['elements', 'sources', 'editor']) {
-      const { button, tearDown } = await render(`<nav-action kind="${kind}"></nav-action>`);
+      const { button, stop } = await render(`<nav-action kind="${kind}"></nav-action>`);
       expect(button().className).toBe(`icon-btn nav-action nav-${kind}`);
       labels.push(button().querySelector('.action-label')!.textContent!);
       expect(button().querySelector('.action-label')!.getAttribute('aria-hidden')).toBe('true');
       paths.push(button().querySelector('svg path')!.getAttribute('d')!);
-      await tearDown();
+      await stop(true);
     }
     expect(labels).toEqual(['Elements', 'Sources', 'Editor']);
     expect(new Set(paths).size).toBe(3);
@@ -43,9 +43,9 @@ describe('nav-action', () => {
       '<nav-action kind="sources" subject="user-card"></nav-action>',
       '<nav-action kind="editor" subject="AuthService"></nav-action>',
     ]) {
-      const { button, tearDown } = await render(markup);
+      const { button, stop } = await render(markup);
       names.push(`${button().getAttribute('aria-label')} | ${button().title}`);
-      await tearDown();
+      await stop(true);
     }
     expect(names).toEqual([
       'Reveal in Elements panel | Reveal in Elements panel',

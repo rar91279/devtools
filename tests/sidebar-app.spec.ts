@@ -847,7 +847,7 @@ describe('SidebarApp live region (rendered)', () => {
       await defineElement('settings-page', (await import('@/sidebar/components/settings-page')).SettingsPage, 'src/sidebar/components/settings-page.html'),
     ];
     const host = stubSidebarDebugHost({ getDetectionState: mock().mockResolvedValue(null) });
-    const { appHost, startPromise, tearDown } = createFixture('<sidebar-app></sidebar-app>', class {}, [
+    const { appHost, startPromise, stop } = createFixture('<sidebar-app></sidebar-app>', class {}, [
       ...elements,
       Registration.instance(IPlatform, PLATFORM),
       Registration.instance(SidebarDebugHost, host),
@@ -874,7 +874,7 @@ describe('SidebarApp live region (rendered)', () => {
     expect(regions()[0]).toBe(region);
     expect(region.isConnected).toBe(true);
 
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -895,7 +895,7 @@ describe('SidebarApp picker (rendered)', () => {
       await defineElement('settings-page', (await import('@/sidebar/components/settings-page')).SettingsPage, 'src/sidebar/components/settings-page.html'),
     ];
     const host = stubSidebarDebugHost();
-    const { appHost, startPromise, tearDown } = createFixture('<sidebar-app></sidebar-app>', class {}, [
+    const { appHost, startPromise, stop } = createFixture('<sidebar-app></sidebar-app>', class {}, [
       ...elements,
       Registration.instance(IPlatform, PLATFORM),
       Registration.instance(SidebarDebugHost, host),
@@ -944,7 +944,7 @@ describe('SidebarApp picker (rendered)', () => {
     await tasksSettled();
     const error = appHost.querySelector('.notice-error')!;
     expect(error.textContent).toContain('Picker stopped: page reloaded');
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -965,7 +965,7 @@ describe('SidebarApp toolbar and not-following strip (rendered)', () => {
     ];
     localStorage.clear();
     const host = stubSidebarDebugHost();
-    const { appHost, startPromise, tearDown } = createFixture('<sidebar-app></sidebar-app>', class {}, [
+    const { appHost, startPromise, stop } = createFixture('<sidebar-app></sidebar-app>', class {}, [
       ...elements,
       Registration.instance(IPlatform, PLATFORM),
       Registration.instance(SidebarDebugHost, host),
@@ -993,7 +993,7 @@ describe('SidebarApp toolbar and not-following strip (rendered)', () => {
     expect(localStorage.getItem('au-devtools.followChromeSelection')).toBe('true');
     expect(vm.announcer.message).toBe('Following the Elements selection');
     expect(appHost.querySelector('.not-following')).toBeNull();
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -1014,7 +1014,7 @@ describe('SidebarApp selection states (rendered)', () => {
       await defineElement('settings-page', (await import('@/sidebar/components/settings-page')).SettingsPage, 'src/sidebar/components/settings-page.html'),
     ];
     const host = stubSidebarDebugHost();
-    const { appHost, startPromise, tearDown } = createFixture('<sidebar-app></sidebar-app>', class {}, [
+    const { appHost, startPromise, stop } = createFixture('<sidebar-app></sidebar-app>', class {}, [
       ...elements,
       Registration.instance(IPlatform, PLATFORM),
       Registration.instance(SidebarDebugHost, host),
@@ -1045,7 +1045,7 @@ describe('SidebarApp selection states (rendered)', () => {
     await tasksSettled();
     expect(text('.outside-notice')).toBeNull();
     expect(text('inspector-view .component-name')).toBe('user-card');
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -1082,7 +1082,7 @@ describe('SidebarApp performance track sync (rendered)', () => {
       await defineElement('settings-page', SettingsPage, 'src/sidebar/components/settings-page.html'),
     ];
     const host = stubSidebarDebugHost({ getDetectionState: mock().mockResolvedValue(null), configurePerformanceTrack: mock() });
-    const { appHost, startPromise, tearDown } = createFixture('<sidebar-app></sidebar-app>', class {}, [
+    const { appHost, startPromise, stop } = createFixture('<sidebar-app></sidebar-app>', class {}, [
       ...elements,
       Registration.instance(IPlatform, PLATFORM),
       Registration.instance(SidebarDebugHost, host),
@@ -1100,7 +1100,7 @@ describe('SidebarApp performance track sync (rendered)', () => {
     expect(checkbox().checked).toBe(true);
     expect(host.configurePerformanceTrack).not.toHaveBeenCalled();
 
-    await tearDown();
+    await stop(true);
     localStorage.clear();
   });
 });

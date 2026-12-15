@@ -21,7 +21,7 @@ async function render(markup: string, state: Record<string, unknown>) {
 describe('refresh-button', () => {
   it('names what it reloads and calls refresh once on click', async () => {
     const refresh = mock();
-    const { appHost, tearDown } = await render('<refresh-button things="routes" refresh.bind="refresh"></refresh-button>', { refresh });
+    const { appHost, stop } = await render('<refresh-button things="routes" refresh.bind="refresh"></refresh-button>', { refresh });
     const button = appHost.querySelector<HTMLButtonElement>('button')!;
     expect(button.getAttribute('aria-label')).toBe('Refresh routes');
     expect(button.getAttribute('title')).toBe('Reload routes from the page');
@@ -29,14 +29,14 @@ describe('refresh-button', () => {
     expect([button.querySelector('svg'), button.getAttribute('data-icon')]).toEqual([null, 'refresh']);
     button.click();
     expect(refresh).toHaveBeenCalledTimes(1);
-    await tearDown();
+    await stop(true);
   });
 
   it('is disabled when asked', async () => {
     const refresh = mock();
-    const { appHost, tearDown } = await render('<refresh-button things="services" refresh.bind="refresh" disabled.bind="true"></refresh-button>', { refresh });
+    const { appHost, stop } = await render('<refresh-button things="services" refresh.bind="refresh" disabled.bind="true"></refresh-button>', { refresh });
     const button = appHost.querySelector<HTMLButtonElement>('button')!;
     expect(button.disabled).toBe(true);
-    await tearDown();
+    await stop(true);
   });
 });

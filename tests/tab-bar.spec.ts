@@ -32,14 +32,14 @@ async function press(target: HTMLElement, key: string) {
 
 describe('tab-bar', () => {
   it('renders the tabs with roles, ids and one tab stop', async () => {
-    const { appHost, tearDown } = await render();
+    const { appHost, stop } = await render();
     expect(appHost.querySelectorAll('[role="tablist"]')).toHaveLength(1);
     expect(tabs(appHost).map((tab) => tab.textContent!.trim())).toEqual(TABS.map((tab) => tab.label));
     expect(tabs(appHost)[1].id).toBe('tab-timeline');
     expect(tabs(appHost)[1].getAttribute('aria-controls')).toBe('panel-timeline');
     expect(selected(appHost).id).toBe('tab-components');
     expect(tabs(appHost).map((tab) => tab.getAttribute('tabindex'))).toEqual(['0', '-1', '-1', '-1', '-1', '-1']);
-    await tearDown();
+    await stop(true);
   });
 
   it('shows each tab title as its tooltip', async () => {
@@ -47,16 +47,16 @@ describe('tab-bar', () => {
       tabs = [{ id: 'timeline', label: 'Timeline', title: 'Timeline: events over time' }, { id: 'store', label: 'Store' }];
       active = 'timeline';
     };
-    const { appHost, tearDown } = createFixture('<tab-bar tabs.bind="tabs" active.two-way="active"></tab-bar>', App, [
+    const { appHost, stop } = createFixture('<tab-bar tabs.bind="tabs" active.two-way="active"></tab-bar>', App, [
       TabBarElement,
       Registration.instance(IPlatform, PLATFORM),
     ]);
     expect(tabs(appHost).map((tab) => tab.getAttribute('title'))).toEqual(['Timeline: events over time', null]);
-    await tearDown();
+    await stop(true);
   });
 
   it('moves focus and selection with ArrowRight and ArrowLeft', async () => {
-    const { appHost, component, tearDown } = await render();
+    const { appHost, component, stop } = await render();
     tabs(appHost)[0].focus();
     await press(tabs(appHost)[0], 'ArrowRight');
     expect(selected(appHost).id).toBe('tab-timeline');
@@ -68,11 +68,11 @@ describe('tab-bar', () => {
     await press(tabs(appHost)[1], 'ArrowLeft');
     expect(selected(appHost).id).toBe('tab-components');
     expect(document.activeElement).toBe(tabs(appHost)[0]);
-    await tearDown();
+    await stop(true);
   });
 
   it('wraps and supports Home and End', async () => {
-    const { appHost, tearDown } = await render('messaging');
+    const { appHost, stop } = await render('messaging');
     await press(tabs(appHost)[5], 'ArrowRight');
     expect(selected(appHost).id).toBe('tab-components');
     await press(tabs(appHost)[0], 'ArrowLeft');
@@ -81,15 +81,15 @@ describe('tab-bar', () => {
     expect(selected(appHost).id).toBe('tab-components');
     await press(tabs(appHost)[0], 'End');
     expect(selected(appHost).id).toBe('tab-messaging');
-    await tearDown();
+    await stop(true);
   });
 
   it('has no dropdown and no More tabs button while every tab fits', async () => {
-    const { appHost, tearDown } = await render();
+    const { appHost, stop } = await render();
     expect(appHost.querySelector('.tab-menu-btn')).toBeNull();
     expect(appHost.querySelector('[aria-label="More tabs"]')).toBeNull();
     expect(tabs(appHost).filter((tab) => tab.hidden)).toHaveLength(0);
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -131,7 +131,7 @@ describe('tab-bar More tabs menu', () => {
   const shown = (root: Element) => tabs(root).filter((tab) => !tab.hidden).map((tab) => tab.id);
 
   it('puts the tabs that do not fit into a "»" More tabs button', async () => {
-    const { appHost, tearDown } = await renderNarrow();
+    const { appHost, stop } = await renderNarrow();
     expect(shown(appHost)).toEqual(['tab-components', 'tab-timeline', 'tab-router']);
     expect(more(appHost).getAttribute('aria-label')).toBe('More tabs');
     expect(more(appHost).getAttribute('title')).toBe('More tabs');
@@ -141,11 +141,11 @@ describe('tab-bar More tabs menu', () => {
     const items = [...appHost.querySelectorAll('[role="menuitemradio"]')] as HTMLElement[];
     expect(items.map((item) => item.textContent!.trim())).toEqual(['Services', 'Store', 'Messaging']);
     expect(items.map((item) => item.getAttribute('aria-checked'))).toEqual(['false', 'false', 'false']);
-    await tearDown();
+    await stop(true);
   });
 
   it('selects a tab from the menu and shows it in the bar', async () => {
-    const { appHost, component, tearDown } = await renderNarrow();
+    const { appHost, component, stop } = await renderNarrow();
     more(appHost).click();
     await tasksSettled();
     ([...appHost.querySelectorAll('[role="menuitemradio"]')] as HTMLElement[])[2].click();
@@ -155,11 +155,11 @@ describe('tab-bar More tabs menu', () => {
     expect(appHost.querySelector('[role="menu"]')).toBeNull();
     expect(shown(appHost)).toContain('tab-messaging');
     expect(shown(appHost)).toHaveLength(3);
-    await tearDown();
+    await stop(true);
   });
 
   it('moves from the last tab in the bar onto "»" with ArrowRight, and Escape closes the menu', async () => {
-    const { appHost, component, tearDown } = await renderNarrow('router');
+    const { appHost, component, stop } = await renderNarrow('router');
     await press(appHost.querySelector('#tab-router') as HTMLElement, 'ArrowRight');
     expect(document.activeElement?.getAttribute('aria-label')).toBe('More tabs');
     expect(component.active).toBe('router');
@@ -168,13 +168,13 @@ describe('tab-bar More tabs menu', () => {
     await press(appHost.querySelector('[role="menuitemradio"]') as HTMLElement, 'Escape');
     expect(appHost.querySelector('[role="menu"]')).toBeNull();
     expect(document.activeElement?.getAttribute('aria-label')).toBe('More tabs');
-    await tearDown();
+    await stop(true);
   });
 });
 
 describe('tab-bar recording dot', () => {
   it('shows a hidden-from-AT dot on a recording tab and keeps its name', async () => {
-    const { appHost, component, tearDown } = await render();
+    const { appHost, component, stop } = await render();
     (component as any).tabs = TABS.map((tab) => ({ ...tab, recording: tab.id === 'timeline', recordingTitle: `${tab.label} is recording` }));
     await tasksSettled();
     const dot = tabs(appHost)[1].querySelector('.recording-dot')!;
@@ -182,6 +182,6 @@ describe('tab-bar recording dot', () => {
     expect(dot.getAttribute('title')).toBe('Timeline is recording');
     expect(tabs(appHost)[1].textContent!.trim()).toBe('Timeline');
     expect(tabs(appHost)[0].querySelector('.recording-dot')).toBeNull();
-    await tearDown();
+    await stop(true);
   });
 });

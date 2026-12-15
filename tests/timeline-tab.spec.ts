@@ -121,7 +121,7 @@ afterEach(() => {
 
 describe('timeline-tab controls', () => {
   it('orders the toolbar as primary actions, Clear, filter, layer chips', async () => {
-    const { appHost, tearDown } = await render();
+    const { appHost, stop } = await render();
     expect(controlNames(appHost, '.timeline-toolbar, .timeline-layers')).toEqual([
       'Start recording', 'Reload and record', 'Clear timeline', 'Filter events', 'Use regular expression',
       '✓ Events', '✓ Messages', '✓ Navigation', '✓ Errors', '✓ Warnings',
@@ -130,11 +130,11 @@ describe('timeline-tab controls', () => {
     expect(toolbar.classList.contains('toolbar-wrap')).toBe(true);
     expect([...toolbar.querySelectorAll('.btn-text')].map((b) => b.textContent!.trim())).toEqual(['Record', 'Reload and record', 'Clear']);
     expect(toolbar.querySelectorAll('.icon-only')).toHaveLength(0);
-    await tearDown();
+    await stop(true);
   });
 
   it('shows the controls with checked chips and the empty text on first open', async () => {
-    const { appHost, tearDown } = await render();
+    const { appHost, stop } = await render();
     expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('false');
     expect(recordBtn(appHost).getAttribute('aria-label')).toBe('Start recording');
     expect((byLabel(appHost, 'Clear timeline') as HTMLButtonElement).disabled).toBe(true);
@@ -147,11 +147,11 @@ describe('timeline-tab controls', () => {
     expect(appHost.textContent).toContain('Press Record, use the app, then press Stop. Events, messages and navigations show up here.');
     expect(appHost.textContent).toContain('Select an event to see its details.');
     expect(q(appHost, '[role="listbox"]')!.getAttribute('aria-label')).toBe('Timeline events');
-    await tearDown();
+    await stop(true);
   });
 
   it('Record sends the full config, presses the toggle, sets the tab dot and announces', async () => {
-    const { appHost, host, shell, announcer, tearDown } = await render();
+    const { appHost, host, shell, announcer, stop } = await render();
     expect(recordBtn(appHost).getAttribute('data-icon')).toBe('record');
     recordBtn(appHost).click();
     await settle();
@@ -163,11 +163,11 @@ describe('timeline-tab controls', () => {
     expect(shell.setRecording).toHaveBeenLastCalledWith('timeline', true);
     expect(announcer.message).toBe('Recording started');
     expect(appHost.textContent).toContain('Recording. Interact with the page.');
-    await tearDown();
+    await stop(true);
   });
 
   it('Clear empties rows, selection and the dropped banner but keeps recording', async () => {
-    const { appHost, host, shell, tab, announcer, tearDown } = await render();
+    const { appHost, host, shell, tab, announcer, stop } = await render();
     recordBtn(appHost).click();
     await settle();
     tab.onBufferSizeChanged(50);
@@ -184,21 +184,21 @@ describe('timeline-tab controls', () => {
     expect(appHost.textContent).toContain('Select an event to see its details.');
     expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('true');
     expect(announcer.message).toBe('Timeline cleared');
-    await tearDown();
+    await stop(true);
   });
 
   it('chips show counts above 0', async () => {
-    const { appHost, shell, tearDown } = await render();
+    const { appHost, shell, stop } = await render();
     shell.push(...Array.from({ length: 42 }, () => row()));
     await settle();
     expect(chips(appHost)[0].textContent!.trim()).toBe('✓ Events 42');
     expect(chips(appHost)[1].textContent!.trim()).toBe('✓ Messages');
     expect(chips(appHost)[1].title).toBe('Show or hide event aggregator messages');
-    await tearDown();
+    await stop(true);
   });
 
   it('toggling a chip sends layers without it, hides its rows and persists', async () => {
-    const { appHost, host, shell, tearDown } = await render();
+    const { appHost, host, shell, stop } = await render();
     shell.push(row(), row({ layer: 'event-bus', title: 'counter:changed', componentId: undefined, componentName: undefined }));
     await settle();
     chips(appHost)[1].click();
@@ -208,49 +208,49 @@ describe('timeline-tab controls', () => {
     expect(chips(appHost)[1].getAttribute('aria-pressed')).toBe('false');
     expect(chips(appHost)[1].textContent!.trim()).toBe('Messages 1');
     expect(JSON.parse(localStorage.getItem(PREF_TIMELINE_LAYERS_OFF)!)).toEqual(['event-bus']);
-    await tearDown();
+    await stop(true);
   });
 
   it('turns every layer on when nothing is saved', async () => {
-    const { host, tearDown } = await render();
+    const { host, stop } = await render();
     expect(host.configureTimeline.mock.calls[0][0].layers).toEqual(['events', 'event-bus', 'navigation', 'errors', 'warnings', 'plugins']);
-    await tearDown();
+    await stop(true);
   });
 
   it('reads a layer list saved before warnings existed once, with warnings on', async () => {
     localStorage.setItem(PREF_TIMELINE_LAYERS, JSON.stringify(['events', 'navigation', 'errors']));
-    const { host, tearDown } = await render();
+    const { host, stop } = await render();
     expect(host.configureTimeline.mock.calls[0][0].layers).toEqual(['events', 'navigation', 'errors', 'warnings', 'plugins']);
     expect(JSON.parse(localStorage.getItem(PREF_TIMELINE_LAYERS_OFF)!)).toEqual(['event-bus']);
     expect(localStorage.getItem(PREF_TIMELINE_LAYERS)).toBeNull();
-    await tearDown();
+    await stop(true);
   });
 
   it('keeps warnings off once the user turned them off', async () => {
     const first = await render();
     chips(first.appHost)[4].click();
     await settle();
-    await first.tearDown();
-    const { host, tearDown } = await render();
+    await first.stop(true);
+    const { host, stop } = await render();
     expect(host.configureTimeline.mock.calls[0][0].layers).toEqual(['events', 'event-bus', 'navigation', 'errors', 'plugins']);
-    await tearDown();
+    await stop(true);
   });
 
   it('all layers off shows the note and Show all turns them back on', async () => {
-    const { appHost, tearDown } = await render();
+    const { appHost, stop } = await render();
     for (const chip of chips(appHost)) chip.click();
     await settle();
     expect(appHost.textContent).toContain('All layers are off.');
     [...appHost.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Show all')!.click();
     await settle();
     expect(chips(appHost).every((c) => c.getAttribute('aria-pressed') === 'true')).toBe(true);
-    await tearDown();
+    await stop(true);
   });
 });
 
 describe('timeline-tab page reload', () => {
   it('resumes recording on the reloaded page and keeps rows whose seq starts again', async () => {
-    const { host, shell, tab, tearDown } = await render();
+    const { host, shell, tab, stop } = await render();
     await tab.setRecording(true);
     shell.push(row(), row());
     await settle();
@@ -266,11 +266,11 @@ describe('timeline-tab page reload', () => {
     shell.push(row({ layer: 'navigation', title: 'page load /old-users → /users/1' }));
     await settle();
     expect(tab.items.map((item) => item.row.title)).toEqual(['click', 'click', 'page load /old-users → /users/1']);
-    await tearDown();
+    await stop(true);
   });
 
   it('keeps each row once when a snapshot of the same document arrives', async () => {
-    const { appHost, host, shell, tab, tearDown } = await render();
+    const { appHost, host, shell, tab, stop } = await render();
     const nav = (title: string) => row({ layer: 'navigation', title });
     const held = [nav('a'), nav('b'), nav('c')];
     const later = [nav('d'), nav('e'), nav('f'), nav('g')];
@@ -283,11 +283,11 @@ describe('timeline-tab page reload', () => {
     await settle();
     expect(tab.items.length).toBe(7);
     expect(chips(appHost).find((c) => c.textContent!.includes('Navigation'))!.textContent!.trim()).toBe('✓ Navigation 7');
-    await tearDown();
+    await stop(true);
   });
 
   it('reads again from the start once when the document changed', async () => {
-    const { host, shell, tab, tearDown } = await render();
+    const { host, shell, tab, stop } = await render();
     host.getTimeline.mockResolvedValue({ rows: [], dropped: 0, config: config({ recording: true }), timeOrigin: 1 } as any);
     await tab.catchUp();
     await tab.setRecording(true);
@@ -297,16 +297,16 @@ describe('timeline-tab page reload', () => {
     host.getTimeline.mockResolvedValue({ rows: [], dropped: 0, config: config({ recording: true }), timeOrigin: 2 } as any);
     await tab.catchUp();
     expect(host.getTimeline.mock.calls.map((call: unknown[]) => call[0])).toEqual([2, 0]);
-    await tearDown();
+    await stop(true);
   });
 
   it('does not start recording on a reload while stopped', async () => {
-    const { host, shell, tearDown } = await render();
+    const { host, shell, stop } = await render();
     const calls = host.configureTimeline.mock.calls.length;
     shell.navigate();
     await settle();
     expect(host.configureTimeline.mock.calls.length).toBe(calls);
-    await tearDown();
+    await stop(true);
   });
 
   const reloaded = async () => {
@@ -318,7 +318,7 @@ describe('timeline-tab page reload', () => {
   };
 
   it('reads again when the first read after a reload is empty', async () => {
-    const { host, shell, tab, tearDown } = await reloaded();
+    const { host, shell, tab, stop } = await reloaded();
     const pageLoad = row({ layer: 'navigation', title: 'page load /' });
     host.getTimeline.mockResolvedValueOnce({ rows: [], dropped: 0, config: config({ recording: true }) });
     host.getTimeline.mockResolvedValueOnce({ rows: [pageLoad], dropped: 0, config: config({ recording: true }) });
@@ -331,11 +331,11 @@ describe('timeline-tab page reload', () => {
     jest.advanceTimersByTime(NAVIGATION_RETRY_MS * 3);
     await settle();
     expect(host.getTimeline).toHaveBeenCalledTimes(2);
-    await tearDown();
+    await stop(true);
   });
 
   it('reads once after a reload when the first read has rows', async () => {
-    const { host, shell, tab, tearDown } = await reloaded();
+    const { host, shell, tab, stop } = await reloaded();
     host.getTimeline.mockResolvedValueOnce({ rows: [row({ layer: 'navigation', title: 'page load /' })], dropped: 0, config: config({ recording: true }) });
     shell.navigate();
     await settle();
@@ -343,11 +343,11 @@ describe('timeline-tab page reload', () => {
     await settle();
     expect(tab.items.length).toBe(1);
     expect(host.getTimeline).toHaveBeenCalledTimes(1);
-    await tearDown();
+    await stop(true);
   });
 
   it('stops reading again after a reload once a pushed row arrived', async () => {
-    const { host, shell, tab, tearDown } = await reloaded();
+    const { host, shell, tab, stop } = await reloaded();
     host.getTimeline.mockResolvedValue({ rows: [], dropped: 0, config: config({ recording: true }) });
     shell.navigate();
     await settle();
@@ -360,7 +360,7 @@ describe('timeline-tab page reload', () => {
     }
     expect(tab.items.length).toBe(1);
     expect(host.getTimeline.mock.calls.length).toBeLessThanOrEqual(2);
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -370,7 +370,7 @@ describe('timeline-tab reload and record', () => {
   it('reloads with the active layers and buffer size, clears the list and shows recording', async () => {
     const host = withReload(true);
     host.getTimeline.mockResolvedValue({ rows: [], dropped: 0, config: config({ layers: ['errors', 'navigation'] }) });
-    const { appHost, shell, tab, announcer, tearDown } = await render({ host: host as any });
+    const { appHost, shell, tab, announcer, stop } = await render({ host: host as any });
     shell.push(row());
     await settle();
     const button = byLabel(appHost, 'Reload and record');
@@ -383,12 +383,12 @@ describe('timeline-tab reload and record', () => {
     expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('true');
     expect(shell.setRecording).toHaveBeenLastCalledWith('timeline', true);
     expect(announce).toHaveBeenCalledWith('Reloading the page and recording');
-    await tearDown();
+    await stop(true);
   });
 
   it('Ctrl+Shift+E reloads and records, Ctrl+E still only toggles recording', async () => {
     const host = withReload(true);
-    const { appHost, tearDown } = await render({ host: host as any });
+    const { appHost, stop } = await render({ host: host as any });
     const list = q(appHost, '.timeline-list')!;
     key(list, 'E', { ctrlKey: true, shiftKey: true });
     await settle();
@@ -396,23 +396,23 @@ describe('timeline-tab reload and record', () => {
     key(list, 'e', { ctrlKey: true });
     await settle();
     expect(host.reloadAndRecord).toHaveBeenCalledTimes(1);
-    await tearDown();
+    await stop(true);
   });
 
   it('shows an error with Retry when the page cannot be reloaded', async () => {
     const host = withReload(false);
-    const { appHost, tearDown } = await render({ host: host as any });
+    const { appHost, stop } = await render({ host: host as any });
     byLabel(appHost, 'Reload and record').click();
     await settle();
     expect(appHost.textContent).toContain('Could not reload the page');
     expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('false');
-    await tearDown();
+    await stop(true);
   });
 });
 
 describe('timeline-tab list', () => {
   it('starts the Event section with Type and Subscribers and hides layer and listeners', async () => {
-    const { appHost, shell, tearDown } = await render();
+    const { appHost, shell, stop } = await render();
     shell.push(row(), row({ layer: 'event-bus', title: 'user:login', componentId: undefined, componentName: undefined, detail: { channel: 'user:login', subscribers: 2 } }));
     await settle();
     const eventRows = () => [...appHost.querySelectorAll('.timeline-detail .section-body .property-row')].map((r) => [r.querySelector('.property-name')!.textContent!.trim(), r.querySelector('.property-value')?.textContent!.trim()]);
@@ -426,11 +426,11 @@ describe('timeline-tab list', () => {
     await settle();
     expect(eventRows()[0]).toEqual(['Type', '"Event"']);
     expect(eventRows().map(([name]) => name)).not.toContain('Subscribers');
-    await tearDown();
+    await stop(true);
   });
 
   it('filters after 150 ms over title, component, target and channel without a host call', async () => {
-    const { appHost, host, shell, tab, tearDown } = await render();
+    const { appHost, host, shell, tab, stop } = await render();
     shell.push(row({ detail: { target: 'button.increment' } }), row({ layer: 'event-bus', title: 'counter:changed', componentId: undefined, componentName: undefined, detail: { channel: 'counter:changed' } }));
     await settle();
     const calls = host.configureTimeline.mock.calls.length;
@@ -454,11 +454,11 @@ describe('timeline-tab list', () => {
     await settle();
     expect(options(appHost)).toHaveLength(2);
     expect(host.configureTimeline.mock.calls.length).toBe(calls);
-    await tearDown();
+    await stop(true);
   });
 
   it('filters by regular expression with the .* toggle, keeps all rows for an invalid pattern and remembers the toggle', async () => {
-    const { appHost, shell, tab, tearDown } = await render();
+    const { appHost, shell, tab, stop } = await render();
     shell.push(
       row({ layer: 'event-bus', title: 'counter:changed', componentId: undefined, componentName: undefined }),
       row({ layer: 'event-bus', title: 'wizard:step', componentId: undefined, componentName: undefined }),
@@ -484,14 +484,14 @@ describe('timeline-tab list', () => {
     expect(input.getAttribute('aria-invalid')).toBe('true');
     expect(input.getAttribute('title')).toBe('Invalid regular expression');
     expect(options(appHost)).toHaveLength(3);
-    await tearDown();
+    await stop(true);
     const again = await render();
     expect(byLabel(again.appHost, 'Use regular expression').getAttribute('aria-pressed')).toBe('true');
-    await again.tearDown();
+    await again.stop(true);
   });
 
   it('names options "time, Type, title, component" with a type word', async () => {
-    const { appHost, shell, tearDown } = await render();
+    const { appHost, shell, stop } = await render();
     shell.push(row(), row({ layer: 'navigation', title: 'navigation-end', componentId: undefined, componentName: undefined }));
     await settle();
     const time = formatTimestamp(T0);
@@ -499,23 +499,23 @@ describe('timeline-tab list', () => {
     expect([...appHost.querySelectorAll('[role="option"] .timeline-tag')].map((t) => t.textContent!.trim())).toEqual(['Navigation', 'Event']);
     expect(q(appHost, '.timeline-header .timeline-tag')!.textContent!.trim()).toBe('Type');
     expect(q(appHost, '[role="option"] .timeline-time-short')!.textContent!.trim()).toBe(time.slice(6));
-    await tearDown();
+    await stop(true);
   });
 
   it('says "click: handler threw" for an event whose handler threw', async () => {
-    const { appHost, shell, tearDown } = await render();
+    const { appHost, shell, stop } = await render();
     shell.push(row({ detail: { error: 'boom' } }));
     await settle();
     const title = q(appHost, '[role="option"] .timeline-title')!;
     expect(title.textContent!.trim()).toBe('click: handler threw');
     expect(title.classList.contains('error')).toBe(true);
-    await tearDown();
+    await stop(true);
   });
 });
 
 describe('timeline-tab buffer and catch-up', () => {
   it('caps the UI buffer, shows the drop notice and announces drops', async () => {
-    const { appHost, shell, tab, announcer, tearDown } = await render();
+    const { appHost, shell, tab, announcer, stop } = await render();
     tab.onBufferSizeChanged(50);
     shell.push(...Array.from({ length: 60 }, () => row()));
     await settle();
@@ -524,28 +524,28 @@ describe('timeline-tab buffer and catch-up', () => {
     expect(options(appHost)[49].id).toBe('timeline-row-tl-11');
     expect(appHost.textContent).toContain('Showing the last 50 events. Older ones were dropped.');
     expect(announcer.message).toBe('10 events dropped');
-    await tearDown();
+    await stop(true);
   });
 
   it('sends a changed buffer size to the hook', async () => {
-    const { host, tab, tearDown } = await render();
+    const { host, tab, stop } = await render();
     tab.onBufferSizeChanged(1000);
     expect(host.configureTimeline).toHaveBeenLastCalledWith({ bufferSize: 1000 });
-    await tearDown();
+    await stop(true);
   });
 
   it('the banner button opens the settings on the buffer field', async () => {
-    const { appHost, shell, tab, tearDown } = await render();
+    const { appHost, shell, tab, stop } = await render();
     tab.onBufferSizeChanged(50);
     shell.push(...Array.from({ length: 51 }, () => row()));
     await settle();
     [...appHost.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Change limit')!.click();
     expect(shell.openSettings).toHaveBeenCalledWith('timeline-buffer-size');
-    await tearDown();
+    await stop(true);
   });
 
   it('shows a note when the selected row is dropped', async () => {
-    const { appHost, shell, tab, tearDown } = await render();
+    const { appHost, shell, tab, stop } = await render();
     tab.onBufferSizeChanged(50);
     shell.push(...Array.from({ length: 50 }, () => row()));
     await settle();
@@ -553,15 +553,15 @@ describe('timeline-tab buffer and catch-up', () => {
     shell.push(row());
     await settle();
     expect(appHost.textContent).toContain('This event was dropped from the buffer.');
-    await tearDown();
+    await stop(true);
   });
 
   it('adds catch-up drops to the banner', async () => {
     const host = makeHost();
     host.getTimeline.mockResolvedValue({ rows: [row()], dropped: 7, config: config() });
-    const { appHost, tearDown } = await render({ host });
+    const { appHost, stop } = await render({ host });
     expect(appHost.textContent).toContain('Showing the last 500 events. Older ones were dropped.');
-    await tearDown();
+    await stop(true);
   });
 
   it('pushes persisted settings without recording before the first getTimeline', async () => {
@@ -571,16 +571,16 @@ describe('timeline-tab buffer and catch-up', () => {
     const order: string[] = [];
     host.configureTimeline.mockImplementation(async (cfg) => (order.push('configure'), config(cfg)));
     host.getTimeline.mockImplementation(async () => (order.push('get'), { rows: [], dropped: 0, config: config() }));
-    const { tearDown } = await render({ host, shell: makeShell({ timelineBufferSize: 1000 }) });
+    const { stop } = await render({ host, shell: makeShell({ timelineBufferSize: 1000 }) });
     expect(host.configureTimeline.mock.calls[0][0]).toEqual({ layers: ['events', 'navigation', 'warnings', 'plugins'], bufferSize: 1000 });
     expect(order.slice(0, 2)).toEqual(['configure', 'get']);
-    await tearDown();
+    await stop(true);
   });
 
   it('dims the list while catching up and reads from the last seq on show', async () => {
     const host = makeHost();
     let resolve!: (v: any) => void;
-    const { appHost, shell, tab, tearDown } = await render({ host });
+    const { appHost, shell, tab, stop } = await render({ host });
     shell.push(row(), row());
     await settle();
     host.getTimeline.mockImplementation(() => new Promise((r) => (resolve = r)));
@@ -593,21 +593,21 @@ describe('timeline-tab buffer and catch-up', () => {
     await settle();
     expect(q(appHost, '.timeline-list')!.classList.contains('loading')).toBe(false);
     expect(options(appHost)).toHaveLength(3);
-    await tearDown();
+    await stop(true);
   });
 
   it('adopts recording and layers from the snapshot on reopen', async () => {
     const host = makeHost();
     host.getTimeline.mockResolvedValue({ rows: [], dropped: 0, config: config({ recording: true, layers: ['events', 'navigation'] }) });
-    const { appHost, tearDown } = await render({ host });
+    const { appHost, stop } = await render({ host });
     expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('true');
     expect(recordBtn(appHost).getAttribute('aria-label')).toBe('Stop recording');
     expect(chips(appHost).map((c) => c.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'true', 'false', 'false']);
-    await tearDown();
+    await stop(true);
   });
 
   it('shows an alert with Retry when configure fails, and Retry recovers', async () => {
-    const { appHost, host, tearDown } = await render();
+    const { appHost, host, stop } = await render();
     host.configureTimeline.mockResolvedValueOnce({ error: 'boom' } as any);
     recordBtn(appHost).click();
     await settle();
@@ -618,7 +618,7 @@ describe('timeline-tab buffer and catch-up', () => {
     await settle();
     expect(q(appHost, '[role="alert"]')).toBeNull();
     expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('true');
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -630,7 +630,7 @@ describe('timeline-tab stream gaps', () => {
   };
 
   it('pulls after the last row once when a batch reports dropped events and shows every row once', async () => {
-    const { appHost, host, shell, tearDown } = await render();
+    const { appHost, host, shell, stop } = await render();
     shell.push(row(), row());
     await settle();
     const lost = [row(), row(), row()];
@@ -641,11 +641,11 @@ describe('timeline-tab stream gaps', () => {
     await settle();
     expect(host.getTimeline.mock.calls).toEqual([[2]]);
     expect(options(appHost).map((o) => o.id)).toEqual([6, 5, 4, 3, 2, 1].map((n) => `timeline-row-tl-${n}`));
-    await tearDown();
+    await stop(true);
   });
 
   it('pulls instead of appending past a seq gap', async () => {
-    const { host, shell, tab, tearDown } = await render();
+    const { host, shell, tab, stop } = await render();
     shell.push(row(), row());
     await settle();
     const lost = [row(), row(), row()];
@@ -660,11 +660,11 @@ describe('timeline-tab stream gaps', () => {
     pull.resolve([...lost, ...after]);
     await settle();
     expect(tab.items.map((item) => item.row.seq)).toEqual([1, 2, 3, 4, 5, 6, 7]);
-    await tearDown();
+    await stop(true);
   });
 
   it('pulls once more when gaps arrive during a pull, and appends rows that follow on', async () => {
-    const { host, shell, tab, tearDown } = await render();
+    const { host, shell, tab, stop } = await render();
     shell.push(row());
     await settle();
     const rows = Array.from({ length: 8 }, () => row());
@@ -685,13 +685,13 @@ describe('timeline-tab stream gaps', () => {
     await settle();
     expect(host.getTimeline).toHaveBeenCalledTimes(2);
     expect(tab.items.map((item) => item.row.seq)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
-    await tearDown();
+    await stop(true);
   });
 });
 
 describe('timeline-tab detail', () => {
   it('shows Event, Payload and Component sections and keeps the selection', async () => {
-    const { appHost, shell, tab, tearDown } = await render();
+    const { appHost, shell, tab, stop } = await render();
     shell.push(row({ detail: { target: 'button.increment' }, payload: { isTrusted: true, clientX: 3 } }));
     await settle();
     options(appHost)[0].click();
@@ -707,35 +707,35 @@ describe('timeline-tab detail', () => {
     await settle();
     expect(options(appHost).at(-1)!.getAttribute('aria-selected')).toBe('true');
     expect(detail.textContent).toContain('button.increment');
-    await tearDown();
+    await stop(true);
   });
 
   it('hides Payload when there is none', async () => {
-    const { appHost, shell, tearDown } = await render();
+    const { appHost, shell, stop } = await render();
     shell.push(row({ layer: 'navigation', title: 'navigation-start' }));
     await settle();
     options(appHost)[0].click();
     await settle();
     const titles = [...appHost.querySelectorAll('[aria-label="Event detail"] .section-title')].map((t) => t.textContent!.trim());
     expect(titles).toEqual(['Event', 'Component']);
-    await tearDown();
+    await stop(true);
   });
 
   it('renders a detached component as text', async () => {
     const host = makeHost();
     host.getComponentTreeV2.mockResolvedValue({ version: 2, apps: [], generatedAt: 0 } as any);
-    const { appHost, shell, tearDown } = await render({ host });
+    const { appHost, shell, stop } = await render({ host });
     shell.push(row());
     await settle();
     options(appHost)[0].click();
     await settle();
     expect(q(appHost, '.timeline-component-link')).toBeNull();
     expect(q(appHost, '.timeline-detached')!.textContent!.trim()).toBe('<counter> (detached)');
-    await tearDown();
+    await stop(true);
   });
 
   it('highlights through highlight-source and never calls highlight itself', async () => {
-    const { appHost, host, shell, tearDown } = await render();
+    const { appHost, host, shell, stop } = await render();
     shell.push(row({ componentId: undefined, componentName: undefined }), row());
     await settle();
     const [withId, without] = options(appHost);
@@ -750,12 +750,12 @@ describe('timeline-tab detail', () => {
     const template = readFileSync(resolvePath(__dirname, '../src/panel/tabs/timeline-tab.html'), 'utf8');
     expect(template).toMatch(/role="option"[^>]*highlight-source.bind="item.row.componentId"/);
     expect(source).not.toMatch(/\.highlight\(/);
-    await tearDown();
+    await stop(true);
   });
 
   it('shows "Show subscribers" only on message rows and opens Messaging for the channel', async () => {
     const showMessagingChannel = mock((_name: string) => undefined);
-    const { appHost, shell, tearDown } = await render({ shell: makeShell({ showMessagingChannel }) });
+    const { appHost, shell, stop } = await render({ shell: makeShell({ showMessagingChannel }) });
     shell.push(row({ layer: 'event-bus', title: 'counter:changed', componentId: undefined, componentName: undefined, detail: { channel: 'counter:changed', subscribers: 1 } }), row());
     await settle();
     options(appHost)[0].click();
@@ -769,11 +769,11 @@ describe('timeline-tab detail', () => {
     expect([first.className, first.textContent!.trim()]).toEqual(['text-btn timeline-show-listeners', 'Show subscribers']);
     link.click();
     expect(showMessagingChannel.mock.calls).toEqual([['counter:changed']]);
-    await tearDown();
+    await stop(true);
   });
 
   it('the component link and Alt+Enter select the component through the shell', async () => {
-    const { appHost, shell, tearDown } = await render();
+    const { appHost, shell, stop } = await render();
     shell.push(row());
     await settle();
     options(appHost)[0].click();
@@ -782,15 +782,15 @@ describe('timeline-tab detail', () => {
     expect(shell.selectComponent.mock.calls).toEqual([['aui-3']]);
     key(options(appHost)[0], 'Enter', { altKey: true });
     expect(shell.selectComponent.mock.calls).toEqual([['aui-3'], ['aui-3']]);
-    await tearDown();
+    await stop(true);
   });
 
   it('shows every chip, Events included, and the one empty text on Aurelia 1', async () => {
-    const { appHost, tearDown } = await render({ shell: makeShell({ status: { version: 1 } }) });
+    const { appHost, stop } = await render({ shell: makeShell({ status: { version: 1 } }) });
     expect(chips(appHost).map((c) => c.textContent!.trim())).toEqual(['✓ Events', '✓ Messages', '✓ Navigation', '✓ Errors', '✓ Warnings']);
     expect(appHost.textContent).not.toContain('Aurelia 1:');
     expect(appHost.textContent).toContain('Press Record, use the app, then press Stop. Events, messages and navigations show up here.');
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -803,7 +803,7 @@ describe('timeline-tab keyboard', () => {
   }
 
   it('moves the selection with a roving tabindex', async () => {
-    const { appHost, tearDown } = await withRows(3);
+    const { appHost, stop } = await withRows(3);
     const zero = () => options(appHost).filter((o) => o.getAttribute('tabindex') === '0');
     expect(zero()).toHaveLength(1);
     key(options(appHost)[0], 'ArrowDown');
@@ -824,11 +824,11 @@ describe('timeline-tab keyboard', () => {
     key(options(appHost)[0], 'PageDown');
     await settle();
     expect(options(appHost)[2].getAttribute('aria-selected')).toBe('true');
-    await tearDown();
+    await stop(true);
   });
 
   it('Enter goes to the detail and Escape comes back', async () => {
-    const { appHost, tearDown } = await withRows(1);
+    const { appHost, stop } = await withRows(1);
     options(appHost)[0].click();
     await settle();
     key(options(appHost)[0], 'Enter');
@@ -838,19 +838,19 @@ describe('timeline-tab keyboard', () => {
     key(document.activeElement!, 'Escape');
     await settle();
     expect(document.activeElement).toBe(options(appHost)[0]);
-    await tearDown();
+    await stop(true);
   });
 
   it('keys 1-4 toggle layers on the list', async () => {
-    const { appHost, tearDown } = await withRows(1);
+    const { appHost, stop } = await withRows(1);
     key(options(appHost)[0], '2');
     await settle();
     expect(chips(appHost)[1].getAttribute('aria-pressed')).toBe('false');
-    await tearDown();
+    await stop(true);
   });
 
   it('Ctrl+E records while focus is outside the tab, but not while the tab is hidden', async () => {
-    const { appHost, host, tearDown } = await withRows(1);
+    const { appHost, host, stop } = await withRows(1);
     (document.activeElement as HTMLElement | null)?.blur();
     const event = new KeyboardEvent('keydown', { key: 'e', ctrlKey: true, bubbles: true, cancelable: true });
     window.dispatchEvent(event);
@@ -863,11 +863,11 @@ describe('timeline-tab keyboard', () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', ctrlKey: true, bubbles: true, cancelable: true }));
     await settle();
     expect(host.configureTimeline.mock.calls.length).toBe(calls);
-    await tearDown();
+    await stop(true);
   });
 
   it('Ctrl+E records, Ctrl+L clears, Ctrl+F focuses the filter and Escape clears it', async () => {
-    const { appHost, host, tab, tearDown } = await withRows(1);
+    const { appHost, host, tab, stop } = await withRows(1);
     const list = q(appHost, '[role="listbox"]')!;
     key(list, 'e', { ctrlKey: true });
     await settle();
@@ -881,30 +881,30 @@ describe('timeline-tab keyboard', () => {
     tab.filterText = 'abc';
     key(filter, 'Escape');
     expect(tab.filterText).toBe('');
-    await tearDown();
+    await stop(true);
   });
 
   it('Slash in the Timeline: / on the list focuses the filter', async () => {
-    const { appHost, tearDown } = await withRows(1);
+    const { appHost, stop } = await withRows(1);
     const list = q(appHost, '[role="listbox"]')!;
     const event = new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true });
     list.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Filter events');
-    await tearDown();
+    await stop(true);
   });
 
   it('Ctrl+C copies the focused row as one tab-separated line', async () => {
     const writeText = mock(async () => undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
-    const { appHost, tearDown } = await withRows(1);
+    const { appHost, stop } = await withRows(1);
     key(options(appHost)[0], 'c', { ctrlKey: true });
     expect(writeText).toHaveBeenCalledWith(`${formatTimestamp(T0)}\tEvents\tclick\tcounter`);
-    await tearDown();
+    await stop(true);
   });
 
   it('lists the newest row on top, stays on top and offers "Show N new" after scrolling down', async () => {
-    const { appHost, shell, tab, tearDown } = await withRows(5);
+    const { appHost, shell, tab, stop } = await withRows(5);
     const list = q(appHost, '.timeline-list')!;
     Object.defineProperty(list, 'scrollHeight', { value: 1000, configurable: true });
     Object.defineProperty(list, 'clientHeight', { value: 100, configurable: true });
@@ -923,7 +923,7 @@ describe('timeline-tab keyboard', () => {
     await settle();
     expect(list.scrollTop).toBe(0);
     expect(options(appHost)[0].getAttribute('aria-label')).toContain('newest');
-    await tearDown();
+    await stop(true);
   });
 
   const watchScroll = (list: HTMLElement, start: number) => {
@@ -933,7 +933,7 @@ describe('timeline-tab keyboard', () => {
   };
 
   it('keeps rows that arrive while hidden without scrolling, and shows the newest when shown again', async () => {
-    const { appHost, shell, tab, tearDown } = await withRows(2);
+    const { appHost, shell, tab, stop } = await withRows(2);
     const scroll = watchScroll(q(appHost, '.timeline-list')!, 0);
     tab.onTabActive(false);
     shell.push(row(), row(), row(), row(), row({ title: 'newest' }));
@@ -944,11 +944,11 @@ describe('timeline-tab keyboard', () => {
     await settle();
     expect(scroll.writes).toBe(1);
     expect(options(appHost)[0].getAttribute('aria-label')).toContain('newest');
-    await tearDown();
+    await stop(true);
   });
 
   it('keeps the place of a list scrolled down while hidden and offers the rows that arrived', async () => {
-    const { appHost, shell, tab, tearDown } = await withRows(5);
+    const { appHost, shell, tab, stop } = await withRows(5);
     const scroll = watchScroll(q(appHost, '.timeline-list')!, 100);
     tab.onTabActive(false);
     shell.push(row(), row(), row());
@@ -957,11 +957,11 @@ describe('timeline-tab keyboard', () => {
     tab.onTabActive(true);
     await settle();
     expect([scroll.writes, scroll.top, tab.newCount]).toEqual([0, 100, 3]);
-    await tearDown();
+    await stop(true);
   });
 
   it('keeps the selection and focus on the same row when newer rows arrive above it', async () => {
-    const { appHost, shell, tearDown } = await withRows(3);
+    const { appHost, shell, stop } = await withRows(3);
     key(options(appHost)[0], 'ArrowDown');
     await settle();
     const selectedId = options(appHost)[1].id;
@@ -975,17 +975,17 @@ describe('timeline-tab keyboard', () => {
     key(options(appHost)[3], 'ArrowUp');
     await settle();
     expect(options(appHost)[2].getAttribute('aria-selected')).toBe('true');
-    await tearDown();
+    await stop(true);
   });
 
   it('offers no "Show N new" while the list is at the top, even with a row selected', async () => {
-    const { appHost, shell, tearDown } = await withRows(3);
+    const { appHost, shell, stop } = await withRows(3);
     options(appHost)[1].click();
     await settle();
     shell.push(row(), row());
     await settle();
     expect([...appHost.querySelectorAll('button')].some((b) => b.textContent!.trim().endsWith(' new'))).toBe(false);
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -1003,7 +1003,7 @@ describe('timeline-tab errors layer', () => {
     });
 
   it('shows the Errors chip with its count and hint, also on Aurelia 1', async () => {
-    const { appHost, shell, tearDown } = await render({ shell: makeShell({ status: { version: 1 } }) });
+    const { appHost, shell, stop } = await render({ shell: makeShell({ status: { version: 1 } }) });
     shell.push(errorRow(), errorRow());
     await settle();
     const chip = chips(appHost)[3];
@@ -1011,12 +1011,12 @@ describe('timeline-tab errors layer', () => {
     expect(chip.title).toBe('Show or hide uncaught errors, failed lifecycle hooks and navigations');
     expect(options(appHost)[0].querySelector('.timeline-tag')!.textContent).toBe('Error');
     expect(options(appHost)[0].classList.contains('layer-errors')).toBe(true);
-    await tearDown();
+    await stop(true);
   });
 
   it('shows the stack and opens the top app frame in Sources', async () => {
     const host = Object.assign(makeHost(), { openSourceSite: mock(async () => ({ ok: true, message: 'Opened src/broken-widget.ts:5 in Sources' })) });
-    const { appHost, shell, announcer, tearDown } = await render({ host });
+    const { appHost, shell, announcer, stop } = await render({ host });
     shell.push(errorRow());
     await settle();
     options(appHost)[0].click();
@@ -1030,7 +1030,7 @@ describe('timeline-tab errors layer', () => {
     expect(host.openSourceSite).toHaveBeenCalledWith({ url: 'http://localhost/src/broken-widget.ts', line: 5, column: 11 });
     await settle();
     expect(announcer.message).toBe('Opened src/broken-widget.ts:5 in Sources');
-    await tearDown();
+    await stop(true);
   });
 
   it('opens a stack frame in Sources and Shift+click opens it in the editor', async () => {
@@ -1039,7 +1039,7 @@ describe('timeline-tab errors layer', () => {
       openSourceSite: mock(async () => ({ ok: true, message: 'Opened src/broken-widget.ts:5 in Sources' })),
       openInEditor: mock(async () => ({ ok: true, message: 'Opened src/broken-widget.ts:5 in JetBrains IDEs' })),
     });
-    const { appHost, shell, announcer, tearDown } = await render({ host });
+    const { appHost, shell, announcer, stop } = await render({ host });
     shell.push(errorRow());
     await settle();
     options(appHost)[0].click();
@@ -1054,13 +1054,13 @@ describe('timeline-tab errors layer', () => {
     expect((host.openInEditor.mock.calls[0] as unknown[])[0]).toEqual({ kind: 'site', site: { url: 'http://localhost/src/broken-widget.ts', line: 5, column: 11 } });
     expect(host.openSourceSite).toHaveBeenCalledTimes(1);
     localStorage.clear();
-    await tearDown();
+    await stop(true);
   });
 
   it('opens the top app frame in the editor', async () => {
     localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/app', preset: 'jetbrains', template: '' }));
     const host = Object.assign(makeHost(), { openInEditor: mock(async () => ({ ok: true, message: 'Opened src/broken-widget.ts:5 in JetBrains IDEs' })) });
-    const { appHost, shell, tearDown } = await render({ host });
+    const { appHost, shell, stop } = await render({ host });
     shell.push(errorRow());
     await settle();
     options(appHost)[0].click();
@@ -1069,11 +1069,11 @@ describe('timeline-tab errors layer', () => {
     await settle();
     expect((host.openInEditor.mock.calls[0] as unknown[])[0]).toEqual({ kind: 'site', site: { url: 'http://localhost/src/broken-widget.ts', line: 5, column: 11 } });
     localStorage.clear();
-    await tearDown();
+    await stop(true);
   });
 
   it('links the docs only when the message carries a link', async () => {
-    const { appHost, shell, tearDown } = await render();
+    const { appHost, shell, stop } = await render();
     shell.push(errorRow({ detail: { error: 'x', source: 'error', docs: 'https://docs.aurelia.io/aur0000' }, stack: undefined, site: undefined }));
     await settle();
     options(appHost)[0].click();
@@ -1082,27 +1082,27 @@ describe('timeline-tab errors layer', () => {
     expect(link.href).toBe('https://docs.aurelia.io/aur0000');
     expect(link.target).toBe('_blank');
     expect(q(appHost, 'ol.stack-trace')).toBeNull();
-    await tearDown();
+    await stop(true);
   });
 
   it('drops a docs link that is not an Aurelia docs URL, whoever sent it', async () => {
-    const { appHost, shell, tearDown } = await render();
+    const { appHost, shell, stop } = await render();
     shell.push(errorRow({ detail: { error: 'x', source: 'error', docs: 'https://evil.example/x' }, stack: undefined, site: undefined }));
     await settle();
     options(appHost)[0].click();
     await settle();
     expect(q(appHost, 'a.timeline-docs')).toBeNull();
-    await tearDown();
+    await stop(true);
   });
 
   it('toggles Errors with 4', async () => {
-    const { appHost, shell, tearDown } = await render();
+    const { appHost, shell, stop } = await render();
     shell.push(errorRow());
     await settle();
     key(options(appHost)[0], '4');
     await settle();
     expect(chips(appHost)[3].getAttribute('aria-pressed')).toBe('false');
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -1122,7 +1122,7 @@ describe('timeline-tab warnings layer', () => {
     });
 
   it('shows the Warnings chip after Errors with its hint, also on Aurelia 1', async () => {
-    const { appHost, shell, tearDown } = await render({ shell: makeShell({ status: { version: 1 } }) });
+    const { appHost, shell, stop } = await render({ shell: makeShell({ status: { version: 1 } }) });
     shell.push(warningRow());
     await settle();
     const chip = chips(appHost)[4];
@@ -1130,11 +1130,11 @@ describe('timeline-tab warnings layer', () => {
     expect(chip.title).toBe('Show or hide Aurelia warnings printed by development builds');
     expect(options(appHost)[0].querySelector('.timeline-tag')!.textContent).toBe('Warning');
     expect(options(appHost)[0].classList.contains('layer-warnings')).toBe(true);
-    await tearDown();
+    await stop(true);
   });
 
   it('replaces the row on a repeat, ends its title with the count and says how often it was printed', async () => {
-    const { appHost, shell, tearDown } = await render();
+    const { appHost, shell, stop } = await render();
     shell.push(warningRow());
     await settle();
     options(appHost)[0].click();
@@ -1148,26 +1148,26 @@ describe('timeline-tab warnings layer', () => {
     expect(q(appHost, '.timeline-printed')!.textContent!.trim()).toBe('Printed 2 times');
     expect(q(appHost, 'ol.stack-trace')!.textContent).toContain('App.warnTwice');
     expect(byLabel(appHost, 'Open app.ts:90 in Sources').textContent!.trim()).toBe('Sources');
-    await tearDown();
+    await stop(true);
   });
 
   it('shows one row when a batch carries the same repeated row twice', async () => {
-    const { appHost, shell, tearDown } = await render();
+    const { appHost, shell, stop } = await render();
     const repeated = warningRow({ count: 2 });
     shell.push(repeated, repeated);
     await settle();
     expect(options(appHost).map((o) => o.querySelector('.timeline-title')!.textContent)).toEqual(['Fixture warning: check (2×)']);
-    await tearDown();
+    await stop(true);
   });
 
   it('toggles Warnings with 5', async () => {
-    const { appHost, shell, tearDown } = await render();
+    const { appHost, shell, stop } = await render();
     shell.push(warningRow());
     await settle();
     key(options(appHost)[0], '5');
     await settle();
     expect(chips(appHost)[4].getAttribute('aria-pressed')).toBe('false');
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -1176,7 +1176,7 @@ describe('timeline-tab links', () => {
 
   it('reveals the target of an events row in Elements, and only there', async () => {
     const host = Object.assign(makeHost(), { revealTimelineTarget: mock(async (_id: string): Promise<unknown> => true) });
-    const { appHost, shell, announcer, tearDown } = await render({ host });
+    const { appHost, shell, announcer, stop } = await render({ host });
     shell.push(row({ layer: 'event-bus', title: 'saved' }), row({ detail: { target: 'button#save' } }));
     await settle();
     options(appHost)[1].click();
@@ -1193,11 +1193,11 @@ describe('timeline-tab links', () => {
     reveal.click();
     await settle();
     expect(announcer.message).toBe('This element is no longer on the page.');
-    await tearDown();
+    await stop(true);
   });
 
   it('lists Path, Trigger, Components, Redirected from and Error for a navigation row', async () => {
-    const { shell, tab, tearDown } = await render();
+    const { shell, tab, stop } = await render();
     shell.push(
       row({ layer: 'navigation', title: 'Navigated to /users/1', componentId: 'aui-9', componentName: 'user-detail', detail: { id: 2, instructions: 'x', path: '/users/1', trigger: 'popstate', components: 'app > user-detail', redirectedFrom: '/old-users' } }),
       row({ layer: 'navigation', title: 'Navigation to /x failed: no route', detail: { path: '/x', trigger: 'api', error: 'no route' } }),
@@ -1208,12 +1208,12 @@ describe('timeline-tab links', () => {
     expect(pairs()).toEqual([['Type', 'Navigation'], ['name', 'Navigated to /users/1'], ['time', tab.items[0].time], ['Path', '/users/1'], ['Trigger', 'back or forward'], ['Components', 'app > user-detail'], ['Redirected from', '/old-users']]);
     tab.select(tab.items[1]);
     expect(pairs().slice(3)).toEqual([['Path', '/x'], ['Trigger', 'link or code'], ['Error', 'no route']]);
-    await tearDown();
+    await stop(true);
   });
 
   it('shows navigation rows in the Router with the navigation id and path', async () => {
     const showNavigation = mock((_target: unknown) => undefined);
-    const { appHost, shell, tearDown } = await render({ shell: makeShell({ showNavigation }) });
+    const { appHost, shell, stop } = await render({ shell: makeShell({ showNavigation }) });
     const nav = (detail: Record<string, unknown>) => row({ layer: 'navigation', title: 'navigation-end', componentId: undefined, componentName: undefined, detail: detail as TimelineRow['detail'] });
     shell.push(
       row(),
@@ -1231,21 +1231,21 @@ describe('timeline-tab links', () => {
     options(appHost)[3].click();
     await settle();
     expect(linkByText(appHost, 'Show in Router')).toBeNull();
-    await tearDown();
+    await stop(true);
   });
 
   it('showMoment selects the nearest row within a second', async () => {
-    const { appHost, shell, tab, tearDown } = await render();
+    const { appHost, shell, tab, stop } = await render();
     shell.push(row({ t: 1000 }), row({ t: 1400 }), row({ t: 2600 }));
     await settle();
     tab.showMoment(1500);
     await settle();
     expect(options(appHost).find((o) => o.getAttribute('aria-selected') === 'true')?.id).toBe('timeline-row-tl-2');
-    await tearDown();
+    await stop(true);
   });
 
   it('showMoment clears a filter and turns on a layer that hide the row', async () => {
-    const { appHost, shell, tab, tearDown } = await render();
+    const { appHost, shell, tab, stop } = await render();
     shell.push(row({ t: 1000, title: 'click' }), row({ t: 5000, layer: 'navigation', title: 'navigation-start' }));
     await settle();
     tab.filterText = 'click';
@@ -1262,11 +1262,11 @@ describe('timeline-tab links', () => {
     await settle();
     expect(tab.layerOn.events).toBe(true);
     expect(tab.selectedId).toBe('tl-1');
-    await tearDown();
+    await stop(true);
   });
 
   it('showMoment says so and keeps the selection when nothing is near', async () => {
-    const { appHost, shell, tab, announcer, tearDown } = await render();
+    const { appHost, shell, tab, announcer, stop } = await render();
     shell.push(row({ t: 1000 }));
     await settle();
     options(appHost)[0].click();
@@ -1274,7 +1274,7 @@ describe('timeline-tab links', () => {
     await settle();
     expect(tab.selectedId).toBe('tl-1');
     expect(announcer.message).toBe('The Timeline has no events from this moment. Record in the Timeline, then dispatch again.');
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -1287,7 +1287,7 @@ describe('timeline-tab Show in Profiler', () => {
 
   it('offers Show in Profiler on a row inside a shown activity and hands over its time', async () => {
     const showProfilerAt = mock((_t: number, _navigation: boolean) => undefined);
-    const { appHost, shell, tearDown } = await render({ shell: makeShell({ showProfilerAt, profilerTab: { profile: profile() } }) });
+    const { appHost, shell, stop } = await render({ shell: makeShell({ showProfilerAt, profilerTab: { profile: profile() } }) });
     shell.push(row({ t: 1000, layer: 'navigation', title: 'navigation-start' }), row({ t: 5000 }));
     await settle();
     options(appHost)[1].click();
@@ -1299,12 +1299,12 @@ describe('timeline-tab Show in Profiler', () => {
     options(appHost)[0].click();
     await settle();
     expect(button(appHost)).toBeNull();
-    await tearDown();
+    await stop(true);
   });
 
   it('shows the button once the Profiler gets a profile', async () => {
     const shell = makeShell({ profilerTab: { profile: null } as { profile: ProfileSnapshotV3 | null } });
-    const { appHost, tearDown } = await render({ shell });
+    const { appHost, stop } = await render({ shell });
     shell.push(row({ t: 1100 }));
     await settle();
     options(appHost)[0].click();
@@ -1313,7 +1313,7 @@ describe('timeline-tab Show in Profiler', () => {
     (shell as unknown as { profilerTab: { profile: ProfileSnapshotV3 | null } }).profilerTab.profile = profile();
     await settle();
     expect(button(appHost)?.getAttribute('aria-label')).toBe('Show click in Profiler');
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -1322,16 +1322,16 @@ describe('timeline-tab cached lists', () => {
   const chipText = (root: Element) => chips(root).map((c) => c.textContent!.replace(/\s+/g, ' ').trim());
 
   it('filters the rows without watching what only the filter reads', async () => {
-    const { appHost, shell, tab, tearDown } = await render();
+    const { appHost, shell, tab, stop } = await render();
     shell.push(row({ title: 'a' }), row({ title: 'b', layer: 'navigation' }));
     await settle();
     expect(titles(appHost)).toEqual(['b', 'a']);
     expect(tab.items.map((item) => 'search' in ((item as { $observers?: object }).$observers ?? {}))).toEqual([false, false]);
-    await tearDown();
+    await stop(true);
   });
 
   it('updates the rows and chips for each input: pushed rows, a new list, filter, regex and every layer', async () => {
-    const { appHost, shell, tab, tearDown } = await render({ shell: makeShell({ hasTimelinePlugins: true }) });
+    const { appHost, shell, tab, stop } = await render({ shell: makeShell({ hasTimelinePlugins: true }) });
     shell.push(row({ title: 'click' }), row({ title: 'cl.ck', layer: 'event-bus' }));
     await settle();
     expect(titles(appHost)).toEqual(['cl.ck', 'click']);
@@ -1367,7 +1367,7 @@ describe('timeline-tab cached lists', () => {
       expect(titles(appHost).length).toBe(shown - 1);
       expect(chips(appHost)[ALL.indexOf(layer)].getAttribute('aria-pressed')).toBe('false');
     }
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -1396,14 +1396,14 @@ describe('timeline-tab long list', () => {
   }
 
   it('renders every row and no spacer with 300 rows', async () => {
-    const { appHost, tearDown } = await longList(300);
+    const { appHost, stop } = await longList(300);
     expect(options(appHost)).toHaveLength(300);
     expect(spacer(appHost)).toBeNull();
-    await tearDown();
+    await stop(true);
   });
 
   it('renders only the rows in view plus 20 above and below over one spacer', async () => {
-    const { appHost, scrollTo, tearDown } = await longList(5000);
+    const { appHost, scrollTo, stop } = await longList(5000);
     expect(options(appHost).length).toBeLessThanOrEqual(Math.ceil(400 / 20) + 40);
     expect(ids(appHost)[0]).toBe(idOf(0, 5000));
     expect(spacer(appHost)!.getAttribute('aria-hidden')).toBe('true');
@@ -1412,11 +1412,11 @@ describe('timeline-tab long list', () => {
     expect(ids(appHost)[0]).toBe(idOf(980, 5000));
     expect(options(appHost).length).toBe(20 + 20 + 20);
     expect(q(appHost, '.timeline-window')!.style.top).toBe(`${980 * 20}px`);
-    await tearDown();
+    await stop(true);
   });
 
   it('gives each rendered option its position and the visible count', async () => {
-    const { appHost, tab, shell, scrollTo, tearDown } = await longList(5000);
+    const { appHost, tab, shell, scrollTo, stop } = await longList(5000);
     await scrollTo(1199 * 20);
     const option = q(appHost, `#${idOf(1199, 5000)}`)!;
     expect([option.getAttribute('aria-posinset'), option.getAttribute('aria-setsize')]).toEqual(['1200', '5000']);
@@ -1424,11 +1424,11 @@ describe('timeline-tab long list', () => {
     tab.layerOn.events = false;
     await scrollTo(0);
     expect(options(appHost).map((o) => [o.getAttribute('aria-posinset'), o.getAttribute('aria-setsize')])[3]).toEqual(['4', '10']);
-    await tearDown();
+    await stop(true);
   });
 
   it('scrolls, selects and focuses the next row when Down leaves the window', async () => {
-    const { appHost, list, shell, tearDown } = await longList(5000, 200);
+    const { appHost, list, shell, stop } = await longList(5000, 200);
     const last = options(appHost).at(-1)!;
     expect(last.id).toBe(idOf(29, 5000));
     last.click();
@@ -1444,11 +1444,11 @@ describe('timeline-tab long list', () => {
     shell.push(row(), row());
     await settle();
     expect(q(appHost, `#${idOf(30, 5000)}`)?.getAttribute('aria-selected')).toBe('true');
-    await tearDown();
+    await stop(true);
   });
 
   it('reaches the newest row with Home and with "Show N new"', async () => {
-    const { appHost, list, shell, tab, scrollTo, tearDown } = await longList(5000, 200);
+    const { appHost, list, shell, tab, scrollTo, stop } = await longList(5000, 200);
     await scrollTo(3000 * 20);
     q(appHost, `#${idOf(3000, 5000)}`)!.click();
     await settle();
@@ -1464,11 +1464,11 @@ describe('timeline-tab long list', () => {
     await settle();
     expect(list.scrollTop).toBe(0);
     expect(options(appHost)[0].getAttribute('aria-label')).toContain('newest');
-    await tearDown();
+    await stop(true);
   });
 
   it('keeps the rows in view in place when newer rows arrive above them', async () => {
-    const { appHost, list, shell, tab, tearDown } = await longList(5000, 200);
+    const { appHost, list, shell, tab, stop } = await longList(5000, 200);
     list.scrollTop = 2000 * 20;
     list.dispatchEvent(new Event('scroll'));
     runFrame();
@@ -1482,11 +1482,11 @@ describe('timeline-tab long list', () => {
     await settle();
     expect(ids(appHost)[25]).toBe(before);
     expect(tab.newCount).toBe(3);
-    await tearDown();
+    await stop(true);
   });
 
   it('keeps the place when a repeated warning moves up from above the view, and a new row still shifts by one', async () => {
-    const { appHost, list, shell, scrollTo, tearDown } = await longList(5000, 200);
+    const { appHost, list, shell, scrollTo, stop } = await longList(5000, 200);
     const warning = row({ layer: 'warnings', title: 'Fixture warning', count: 1 });
     shell.push(warning, ...Array.from({ length: 10 }, () => row()));
     await settle();
@@ -1506,11 +1506,11 @@ describe('timeline-tab long list', () => {
     await settle();
     expect(list.scrollTop).toBe(2001 * 20);
     expect(ids(appHost)[25]).toBe(before);
-    await tearDown();
+    await stop(true);
   });
 
   it('leaves a plain list to the browser when it stays at 300 rows after new rows arrive', async () => {
-    const { list, shell, tab, scrollTo, tearDown } = await longList(299, 200);
+    const { list, shell, tab, scrollTo, stop } = await longList(299, 200);
     await scrollTo(100 * 20);
     shell.push(row());
     await settle();
@@ -1518,23 +1518,23 @@ describe('timeline-tab long list', () => {
     await settle();
     expect(tab.virtual).toBe(false);
     expect(list.scrollTop).toBe(100 * 20);
-    await tearDown();
+    await stop(true);
   });
 
   it('keeps the rows in view in place when two batches in one turn make the list long', async () => {
-    const { list, shell, tab, scrollTo, tearDown } = await longList(299, 200);
+    const { list, shell, tab, scrollTo, stop } = await longList(299, 200);
     await scrollTo(100 * 20);
     shell.push(row());
     shell.push(row());
     await settle();
     expect(tab.virtual).toBe(true);
     expect(list.scrollTop).toBe(102 * 20);
-    await tearDown();
+    await stop(true);
   });
 
   it('scrolls to a far row selected from another tab', async () => {
     jest.useFakeTimers();
-    const { appHost, tab, tearDown } = await longList(5000, 200);
+    const { appHost, tab, stop } = await longList(5000, 200);
     tab.items[1000].row.t = 50_000;
     tab.showMoment(50_000);
     jest.advanceTimersByTime(1);
@@ -1542,11 +1542,11 @@ describe('timeline-tab long list', () => {
     const id = `timeline-row-${tab.items[1000].row.id}`;
     expect(q(appHost, `#${id}`)?.getAttribute('aria-selected')).toBe('true');
     expect(document.activeElement?.id).toBe(id);
-    await tearDown();
+    await stop(true);
   });
 
   it('lets the list take the tab stop while the stop row is out of view and hands focus to it', async () => {
-    const { appHost, scrollTo, tearDown } = await longList(5000, 200);
+    const { appHost, scrollTo, stop } = await longList(5000, 200);
     expect(listbox(appHost).hasAttribute('tabindex')).toBe(false);
     q(appHost, `#${idOf(5, 5000)}`)!.click();
     await settle();
@@ -1558,7 +1558,7 @@ describe('timeline-tab long list', () => {
     runFrame();
     await settle();
     expect(document.activeElement?.id).toBe(idOf(5, 5000));
-    await tearDown();
+    await stop(true);
   });
 
   it('re-measures the rows when their size changes', async () => {
@@ -1576,14 +1576,14 @@ describe('timeline-tab long list', () => {
       unobserve() {}
     } as unknown as typeof ResizeObserver;
     try {
-      const { appHost, tearDown } = await longList(5000);
+      const { appHost, stop } = await longList(5000);
       for (const option of options(appHost)) Object.defineProperty(option, 'offsetHeight', { value: 24, configurable: true });
       const rowsWindow = q(appHost, '.timeline-window')!;
       observers.find((o) => o.watched.includes(rowsWindow))!.cb();
       runFrame();
       await settle();
       expect(spacer(appHost)!.style.height).toBe(`${5000 * 24}px`);
-      await tearDown();
+      await stop(true);
     } finally {
       globalThis.ResizeObserver = original;
     }
@@ -1601,28 +1601,28 @@ describe('timeline-tab watched changes', () => {
     row({ title: 'counter.value', detail: { change: 'watched', from, to }, payload });
 
   it('reads Change with the old and new value in the row', async () => {
-    const { appHost, shell, tearDown } = await render();
+    const { appHost, shell, stop } = await render();
     shell.push(change('1', '2'));
     await settle();
     expect(q(options(appHost)[0], '.timeline-tag')!.textContent!.trim()).toBe('Change');
     expect(q(options(appHost)[0], '.timeline-title')!.textContent!.trim()).toBe('counter.value: 1 → 2');
-    await tearDown();
+    await stop(true);
   });
 
   it('shows the old and new value in the detail', async () => {
-    const { shell, tab, tearDown } = await render();
+    const { shell, tab, stop } = await render();
     shell.push(change('1', '2'));
     await settle();
     tab.select(tab.items[0]);
     expect(tab.eventProperties.map((p) => [p.name, p.value])).toEqual([['Type', 'Change'], ['name', 'counter.value'], ['time', tab.items[0].time], ['from', '1'], ['to', '2']]);
     expect(tab.payloadProperties.map((p) => [p.name, p.value])).toEqual([['oldValue', 1], ['newValue', 2]]);
-    await tearDown();
+    await stop(true);
   });
 
   it('names watched changes in the Events chip title', async () => {
-    const { appHost, tearDown } = await render();
+    const { appHost, stop } = await render();
     expect(chips(appHost)[0].title).toBe('Show or hide DOM events handled by event bindings and watched property changes');
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -1630,7 +1630,7 @@ describe('timeline-tab durations', () => {
   const titles = (root: Element) => options(root).map((o) => o.querySelector('.timeline-title')!.textContent);
 
   it('Muted duration: shows "12.4 ms" after the title and ends the label with it', async () => {
-    const { appHost, shell, tearDown } = await render();
+    const { appHost, shell, stop } = await render();
     shell.push(row({ duration: 12.43 }), row({ title: 'input' }));
     await settle();
     const [input, click] = options(appHost);
@@ -1638,11 +1638,11 @@ describe('timeline-tab durations', () => {
     expect(click.getAttribute('aria-label')!.endsWith(', 12.4 ms')).toBe(true);
     expect(input.querySelector('.timeline-duration')!.textContent).toBe('');
     expect(input.getAttribute('aria-label')!.endsWith('ms')).toBe(false);
-    await tearDown();
+    await stop(true);
   });
 
   it('Threshold hides short rows and rows without a duration, also for rows that arrive while it is set', async () => {
-    const { appHost, shell, tab, tearDown } = await render();
+    const { appHost, shell, tab, stop } = await render();
     shell.push(row({ title: 'two', duration: 2 }), row({ title: 'eight', duration: 8 }), row({ title: 'none' }));
     await settle();
     tab.filter = '>5';
@@ -1657,15 +1657,15 @@ describe('timeline-tab durations', () => {
     tab.filter = '>x';
     await settle();
     expect(titles(appHost)).toEqual([]);
-    await tearDown();
+    await stop(true);
   });
 });
 
 describe('timeline-tab duration hint', () => {
   it('titles the filter with the duration token', async () => {
-    const { appHost, tearDown } = await render();
+    const { appHost, stop } = await render();
     expect(byLabel(appHost, 'Filter events').getAttribute('title')).toBe('Filter by text; >20 keeps events that took 20 ms or more');
-    await tearDown();
+    await stop(true);
   });
 });
 
@@ -1674,13 +1674,13 @@ describe('timeline-tab plugins layer', () => {
     row({ layer: 'plugins', title: 'Item added', componentId: undefined, componentName: undefined, detail: { Plugin: 'Cart', items: 3 }, ...extra });
 
   it('shows five chips when no plugin adds timeline rows', async () => {
-    const { appHost, tearDown } = await render();
+    const { appHost, stop } = await render();
     expect(chips(appHost).map((c) => c.textContent!.replace('✓', '').trim())).toEqual(['Events', 'Messages', 'Navigation', 'Errors', 'Warnings']);
-    await tearDown();
+    await stop(true);
   });
 
   it('shows the Plugins chip with its hint when a plugin adds timeline rows and tags rows with the plugin label', async () => {
-    const { appHost, shell, tearDown } = await render({ shell: makeShell({ hasTimelinePlugins: true }) });
+    const { appHost, shell, stop } = await render({ shell: makeShell({ hasTimelinePlugins: true }) });
     shell.push(pluginRow());
     await settle();
     const chip = chips(appHost)[5];
@@ -1688,7 +1688,7 @@ describe('timeline-tab plugins layer', () => {
     expect(chip.title).toBe('Show or hide rows added by Aurelia plugins');
     expect(options(appHost)[0].querySelector('.timeline-tag')!.textContent).toBe('Cart');
     expect(options(appHost)[0].classList.contains('layer-plugins')).toBe(true);
-    await tearDown();
+    await stop(true);
   });
 
   it('toggles Plugins with 6 only while the chip is shown', async () => {
@@ -1698,19 +1698,19 @@ describe('timeline-tab plugins layer', () => {
     key(options(hidden.appHost)[0], '6');
     await settle();
     expect(hidden.tab.layerOn.plugins).toBe(true);
-    await hidden.tearDown();
+    await hidden.stop(true);
     nextSeq = 0;
-    const { appHost, shell, tearDown } = await render({ shell: makeShell({ hasTimelinePlugins: true }) });
+    const { appHost, shell, stop } = await render({ shell: makeShell({ hasTimelinePlugins: true }) });
     shell.push(pluginRow());
     await settle();
     key(options(appHost)[0], '6');
     await settle();
     expect(chips(appHost)[5].getAttribute('aria-pressed')).toBe('false');
-    await tearDown();
+    await stop(true);
   });
 
   it('needs all six chips off for the all-off note and Show all turns all six on', async () => {
-    const { appHost, tearDown } = await render({ shell: makeShell({ hasTimelinePlugins: true }) });
+    const { appHost, stop } = await render({ shell: makeShell({ hasTimelinePlugins: true }) });
     for (const chip of chips(appHost).slice(0, 5)) chip.click();
     await settle();
     expect(appHost.textContent).not.toContain('All layers are off.');
@@ -1720,14 +1720,14 @@ describe('timeline-tab plugins layer', () => {
     [...appHost.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Show all')!.click();
     await settle();
     expect(chips(appHost).map((c) => c.getAttribute('aria-pressed'))).toEqual(['true', 'true', 'true', 'true', 'true', 'true']);
-    await tearDown();
+    await stop(true);
   });
 
   it('counts the five shown chips for the all-off note while the Plugins chip is hidden', async () => {
-    const { appHost, tearDown } = await render();
+    const { appHost, stop } = await render();
     for (const chip of chips(appHost)) chip.click();
     await settle();
     expect(appHost.textContent).toContain('All layers are off.');
-    await tearDown();
+    await stop(true);
   });
 });

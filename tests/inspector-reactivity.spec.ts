@@ -126,7 +126,7 @@ describe('Reactivity section (rendered)', () => {
   });
 
   it('sits after Computed with the title "As of the last change" and loads only when expanded', async () => {
-    const { appHost, host, tearDown } = await render();
+    const { appHost, host, stop } = await render();
     const order = [...appHost.querySelectorAll('[data-section]')].map((h) => h.getAttribute('data-section'));
     expect(order.indexOf('reactivity')).toBe(order.indexOf('computed') + 1);
     expect(header(appHost).getAttribute('title')).toBe('As of the last change');
@@ -135,11 +135,11 @@ describe('Reactivity section (rendered)', () => {
     await settle();
     expect(host.getDataFlow.mock.calls).toEqual([['aui-4']]);
     expect(text(header(appHost).querySelector('.section-count'))).toBe('3');
-    await tearDown();
+    await stop(true);
   });
 
   it('shows one row per chain with its kind and the Aurelia mode name', async () => {
-    const { appHost, tearDown } = await render({ expanded: true });
+    const { appHost, stop } = await render({ expanded: true });
     expect([...section(appHost).querySelectorAll('.flow-name')].map(text)).toEqual(['value', 'label', 'note']);
     expect(section(appHost).querySelector('.flow-list')!.getAttribute('aria-label')).toBe('Data flow');
     const value = head(appHost, 'value');
@@ -149,11 +149,11 @@ describe('Reactivity section (rendered)', () => {
     expect(mode.getAttribute('title')).toBe('twoWay: parent ⇄ component');
     expect(text(head(appHost, 'note').querySelector('.flow-kind'))).toBe('property');
     expect(head(appHost, 'label').querySelector('.binding-mode')).toBeNull();
-    await tearDown();
+    await stop(true);
   });
 
   it('shows Comes from, Reacts here and Goes to in this order', async () => {
-    const { appHost, tearDown } = await render({ expanded: true });
+    const { appHost, stop } = await render({ expanded: true });
     expect([...row(appHost, 'value').querySelectorAll('dt')].map(text)).toEqual(['Comes from', 'Reacts here', 'Goes to']);
     expect(lines(group(appHost, 'value', 'Comes from'))).toEqual(['app · counter value.two-way="counter" twoWay']);
     expect([...group(appHost, 'value', 'Reacts here')!.querySelectorAll('button')].map(text)).toEqual(['valueChanged()', '@watch logValue()', 'get doubled']);
@@ -165,12 +165,12 @@ describe('Reactivity section (rendered)', () => {
     expect(group(appHost, 'note', 'Comes from')).toBeNull();
     expect(lines(group(appHost, 'note', 'Reacts here'))).toEqual(['none']);
     expect(lines(group(appHost, 'note', 'Goes to'))).toEqual(['none']);
-    await tearDown();
+    await stop(true);
   });
 
   it('starts more than 8 rows collapsed with a summary, and keeps a row state across refreshes', async () => {
     const many: DataFlowSnapshot = { chains: [...counterFlow().chains, ...appFlow().chains] };
-    const { appHost, app, host, tearDown } = await render({ expanded: true, host: stubDebugHost({ getDataFlow: mock().mockResolvedValue(many) }) });
+    const { appHost, app, host, stop } = await render({ expanded: true, host: stubDebugHost({ getDataFlow: mock().mockResolvedValue(many) }) });
     expect(head(appHost, 'value').getAttribute('aria-expanded')).toBe('false');
     expect(text(head(appHost, 'value').querySelector('.flow-summary'))).toBe('Comes from app · counter; Reacts here: 3; Goes to: 2');
     expect(text(head(appHost, 'label').querySelector('.flow-summary'))).toBe('not bound; Reacts here: none; Goes to: 1');
@@ -184,14 +184,14 @@ describe('Reactivity section (rendered)', () => {
     expect(host.getDataFlow).toHaveBeenCalledTimes(2);
     expect(head(appHost, 'value').getAttribute('aria-expanded')).toBe('true');
     expect(head(appHost, 'label').getAttribute('aria-expanded')).toBe('false');
-    await tearDown();
+    await stop(true);
   });
 
   it('shows the empty text, an error notice with Retry, and does not load for a stale component', async () => {
     const empty = await render({ expanded: true, host: stubDebugHost({ getDataFlow: mock().mockResolvedValue({ chains: [] }) }) });
     expect(text(section(empty.appHost).querySelector('.empty.small'))).toBe('This component has no bound or observed properties.');
     expect(text(header(empty.appHost).querySelector('.section-count'))).toBe('0');
-    await empty.tearDown();
+    await empty.stop(true);
 
     const host = stubDebugHost({ getDataFlow: mock().mockResolvedValue({ error: 'boom' }) });
     const failed = await render({ expanded: true, host });
@@ -201,25 +201,25 @@ describe('Reactivity section (rendered)', () => {
     notice.querySelector<HTMLButtonElement>('button[aria-label="Retry Reactivity"]')!.click();
     await settle();
     expect(row(failed.appHost, 'value')).not.toBeNull();
-    await failed.tearDown();
+    await failed.stop(true);
 
     const stale = await render({ readonly: true });
     header(stale.appHost).click();
     await settle();
     expect(stale.host.getDataFlow).not.toHaveBeenCalled();
-    await stale.tearDown();
+    await stale.stop(true);
   });
 
   it('loads on Aurelia 1 and states what needs Aurelia 2', async () => {
     const host = stubDebugHost({ getDataFlow: mock().mockResolvedValue({ ...counterFlow(), v1Note: true }) });
-    const { appHost, tearDown } = await render({ expanded: true, version: 1, host });
+    const { appHost, stop } = await render({ expanded: true, version: 1, host });
     expect(host.getDataFlow).toHaveBeenCalledTimes(1);
     expect(text(section(appHost).querySelector('.flow-note'))).toBe('@watch and getter dependencies need Aurelia 2.');
-    await tearDown();
+    await stop(true);
   });
 
   it('selects the component of a hop and focuses its row for the property', async () => {
-    const { appHost, app, announcer, tearDown } = await render({ expanded: true, panel: true });
+    const { appHost, app, announcer, stop } = await render({ expanded: true, panel: true });
     const hop = group(appHost, 'value', 'Comes from')!.querySelector<HTMLButtonElement>('button.flow-link')!;
     expect(text(hop)).toBe('app · counter');
     hop.click();
@@ -229,7 +229,7 @@ describe('Reactivity section (rendered)', () => {
     expect(head(appHost, 'p0').getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement === head(appHost, 'counter')).toBe(true);
     expect(announcer.message).toBe('Showing counter of app');
-    await tearDown();
+    await stop(true);
   });
 
   it('shows the item note after the mode, a literal repeat as plain text, and selects the owner of a repeat hop', async () => {
@@ -252,7 +252,7 @@ describe('Reactivity section (rendered)', () => {
       ],
     });
     const host = stubDebugHost({ getDataFlow: mock((id: string) => Promise.resolve(id === 'aui-1' ? appFlow() : repeatFlow())) });
-    const { appHost, app, tearDown } = await render({ expanded: true, panel: true, host });
+    const { appHost, app, stop } = await render({ expanded: true, panel: true, host });
     const comesFrom = group(appHost, 'value', 'Comes from')!;
     expect(lines(comesFrom)).toEqual([
       'app · user.name value.bind="user.name" toView',
@@ -267,7 +267,7 @@ describe('Reactivity section (rendered)', () => {
     await settle();
     expect(app.component?.instanceId).toBe('aui-1');
     expect(document.activeElement === head(appHost, 'counter')).toBe(true);
-    await tearDown();
+    await stop(true);
   });
 
   it('indents view hops one step per depth under a plain controller hop and counts only the leaves', async () => {
@@ -291,7 +291,7 @@ describe('Reactivity section (rendered)', () => {
       ],
     });
     const host = stubDebugHost({ getDataFlow: mock((id: string) => Promise.resolve(id === 'aui-1' ? appFlow() : viewsFlow())) });
-    const { appHost, tearDown } = await render({ expanded: true, host });
+    const { appHost, stop } = await render({ expanded: true, host });
     const goesTo = group(appHost, 'value', 'Goes to')!;
     expect(lines(goesTo)).toEqual([
       'repeat · team of value toView',
@@ -308,20 +308,20 @@ describe('Reactivity section (rendered)', () => {
     head(appHost, 'value').click();
     await settle();
     expect(text(head(appHost, 'value').querySelector('.flow-summary'))).toBe('Reacts here: none; Goes to: 2');
-    await tearDown();
+    await stop(true);
   });
 
   it('opens the panel from the Elements pane and keeps element targets as plain text', async () => {
-    const { appHost, host, tearDown } = await render({ expanded: true });
+    const { appHost, host, stop } = await render({ expanded: true });
     expect(group(appHost, 'value', 'Goes to')!.querySelectorAll('button.flow-link')).toHaveLength(1);
     group(appHost, 'value', 'Goes to')!.querySelector<HTMLButtonElement>('button.flow-link')!.click();
     await settle();
     expect(host.openPanel.mock.calls).toEqual([['aui-9']]);
-    await tearDown();
+    await stop(true);
   });
 
   it('opens a callback, watcher or getter in Sources', async () => {
-    const { appHost, host, announcer, tearDown } = await render({ expanded: true });
+    const { appHost, host, announcer, stop } = await render({ expanded: true });
     const watch = [...group(appHost, 'value', 'Reacts here')!.querySelectorAll('button')][1];
     expect(watch.getAttribute('aria-label')).toBe('Open logValue in Sources');
     watch.click();
@@ -331,7 +331,7 @@ describe('Reactivity section (rendered)', () => {
     watch.click();
     await settle();
     expect(announcer.message).toBe('Could not open logValue in Sources: gone');
-    await tearDown();
+    await stop(true);
   });
 });
 

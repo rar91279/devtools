@@ -99,7 +99,7 @@ describe('split-pane view model', () => {
 describe('split-pane (rendered)', () => {
   it('renders the separator with its ARIA attributes and both slots', async () => {
     const element = await defineElement('split-pane', SplitPane, 'src/sidebar/components/split-pane.html');
-    const { appHost, startPromise, tearDown } = createFixture(
+    const { appHost, startPromise, stop } = createFixture(
       '<split-pane storage-key="components" label="Resize component tree"><div au-slot="start">tree</div><div au-slot="end">inspector</div></split-pane>',
       class {},
       [element, Registration.instance(IPlatform, PLATFORM)]
@@ -124,6 +124,6 @@ describe('split-pane (rendered)', () => {
     separator.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
     await tasksSettled();
     expect(separator.getAttribute('aria-valuenow')).toBe('35');
-    await tearDown();
+    await stop(true);
   });
 });

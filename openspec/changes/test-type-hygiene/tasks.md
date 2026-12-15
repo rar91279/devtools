@@ -4,9 +4,9 @@ Developers run only the touched spec files (`bun test <files>`) and `bun run lin
 
 ## 1. Deprecated fixture tearDown
 
-- [ ] 1.1 Grep `tests/` for every `tearDown` shape (call, destructuring, property, callback without `(`) and record the counts in design Results.
-- [ ] 1.2 Replace them with `stop(true)` per design D1 (destructured `tearDown` becomes `stop`; callbacks become `() => stop(true)`); `grep -rn tearDown tests` returns nothing.
-- [ ] 1.3 `bun test` on the 27 touched files and `bun x tsc -p tests/tsconfig.json` pass; commit.
+- [x] 1.1 Grep `tests/` for every `tearDown` shape (call, destructuring, property, callback without `(`) and record the counts in design Results.
+- [x] 1.2 Replace them with `stop(true)` per design D1 (destructured `tearDown` becomes `stop`; callbacks become `() => stop(true)`); `grep -rn tearDown tests` returns nothing.
+- [x] 1.3 `bun test` on the 27 touched files and `bun x tsc -p tests/tsconfig.json` pass; commit.
 
 ## 2. e2e type check
 

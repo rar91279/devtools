@@ -23,13 +23,13 @@ const text = (el: Element) => el.textContent!.replace(/\s+/g, ' ').trim();
 
 describe('state-notice', () => {
   it('renders the detecting copy', async () => {
-    const { appHost, tearDown } = await render('<state-notice state="detecting"></state-notice>', {});
+    const { appHost, stop } = await render('<state-notice state="detecting"></state-notice>', {});
     expect(appHost.querySelector('.notice')!.textContent).toContain('Looking for Aurelia…');
-    await tearDown();
+    await stop(true);
   });
 
   it('renders variant A with three checks and a Troubleshooting link, without a button', async () => {
-    const { appHost, tearDown } = await render('<state-notice state="not-found"></state-notice>', {});
+    const { appHost, stop } = await render('<state-notice state="not-found"></state-notice>', {});
     expect(appHost.querySelector('.notice-title')!.textContent).toBe('No Aurelia app on this page yet');
     expect(text(appHost)).toContain('It is picked up automatically when it starts.');
     expect([...appHost.querySelectorAll('.notice-checks li')].map(text)).toEqual([
@@ -42,33 +42,33 @@ describe('state-notice', () => {
     expect(link.getAttribute('href')).toBe('https://github.com/aurelia/devtools/blob/main/docs/user-guide.md#troubleshooting');
     expect(link.getAttribute('target')).toBe('_blank');
     expect(appHost.querySelector('button')).toBeNull();
-    await tearDown();
+    await stop(true);
   });
 
   it('turns the iframe check into a frame link when it can open the frames', async () => {
     const openFrames = mock();
-    const { appHost, tearDown } = await render('<state-notice state="not-found" open-frames.bind="openFrames"></state-notice>', { openFrames });
+    const { appHost, stop } = await render('<state-notice state="not-found" open-frames.bind="openFrames"></state-notice>', { openFrames });
     const first = appHost.querySelector('.notice-checks li')!;
     expect(text(first)).toBe('App in an iframe? Show the frames in the Aurelia panel');
     const button = first.querySelector('button')!;
     expect(button.textContent!.trim()).toBe('Show the frames in the Aurelia panel');
     button.click();
     expect(openFrames).toHaveBeenCalledTimes(1);
-    await tearDown();
+    await stop(true);
   });
 
   it('leaves out the iframe check when the page has no iframe app', async () => {
-    const { appHost, tearDown } = await render('<state-notice state="not-found" iframe-hint.bind="false"></state-notice>', {});
+    const { appHost, stop } = await render('<state-notice state="not-found" iframe-hint.bind="false"></state-notice>', {});
     expect([...appHost.querySelectorAll('.notice-checks li')].map(text)).toEqual([
       'Production build? Some builds remove what DevTools needs to find the app.',
       'Opened the page before installing the extension? Reload the page.',
     ]);
-    await tearDown();
+    await stop(true);
   });
 
   it('renders variant B with one Reload page button', async () => {
     const reload = mock();
-    const { appHost, tearDown } = await render('<state-notice state="not-found-reload" reload.bind="reload"></state-notice>', { reload });
+    const { appHost, stop } = await render('<state-notice state="not-found-reload" reload.bind="reload"></state-notice>', { reload });
     expect(text(appHost)).toContain('The extension was not active when this page loaded. Reload the page to attach.');
     const buttons = appHost.querySelectorAll('button');
     expect(buttons).toHaveLength(1);
@@ -76,31 +76,31 @@ describe('state-notice', () => {
     expect(buttons[0].textContent).toBe('Reload page');
     buttons[0].click();
     expect(reload).toHaveBeenCalledTimes(1);
-    await tearDown();
+    await stop(true);
   });
 
   it('renders disabled and invalidated', async () => {
     const disabled = await render('<state-notice state="disabled"></state-notice>', {});
     expect(disabled.appHost.querySelector('.notice-title')!.textContent).toBe('Aurelia DevTools is disabled on this page');
     expect(disabled.appHost.querySelector('button')).toBeNull();
-    await disabled.tearDown();
+    await disabled.stop(true);
 
     const invalidated = await render('<state-notice state="invalidated"></state-notice>', {});
     const alert = invalidated.appHost.querySelector('[role="alert"]')!;
     expect(alert.classList.contains('notice-error')).toBe(true);
     expect(alert.textContent).toContain('Extension was reloaded');
-    await invalidated.tearDown();
+    await invalidated.stop(true);
   });
 
   it('renders empty and loading messages', async () => {
-    const { appHost, tearDown } = await render('<state-notice state="empty" message="Coming in a later version."></state-notice>', {});
+    const { appHost, stop } = await render('<state-notice state="empty" message="Coming in a later version."></state-notice>', {});
     expect(appHost.querySelector('.empty')!.textContent).toBe('Coming in a later version.');
-    await tearDown();
+    await stop(true);
   });
 
   it('renders a section error with a named Retry button', async () => {
     const retry = mock();
-    const { appHost, tearDown } = await render(
+    const { appHost, stop } = await render(
       '<state-notice state="error" retry-label="Dependencies" message="TypeError: boom" retry.bind="retry"></state-notice>',
       { retry }
     );
@@ -113,7 +113,7 @@ describe('state-notice', () => {
     expect(button.getAttribute('aria-label')).toBe('Retry Dependencies');
     button.click();
     expect(retry).toHaveBeenCalledTimes(1);
-    await tearDown();
+    await stop(true);
   });
 
   it('uses role=alert only on the first render', async () => {
@@ -125,31 +125,31 @@ describe('state-notice', () => {
     await tasksSettled();
     expect(fixture.appHost.querySelector('.notice-error')).not.toBeNull();
     expect(fixture.appHost.querySelectorAll('[role="alert"]')).toHaveLength(0);
-    await fixture.tearDown();
+    await fixture.stop(true);
   });
 
   it('offers Open a saved profile only with an openProfile action and only on the two not-found notices', async () => {
     const openProfile = mock(async () => null);
     for (const state of ['not-found', 'not-found-reload']) {
-      const { appHost, tearDown } = await render(`<state-notice state="${state}" open-profile.bind="openProfile"></state-notice>`, { openProfile });
+      const { appHost, stop } = await render(`<state-notice state="${state}" open-profile.bind="openProfile"></state-notice>`, { openProfile });
       const button = [...appHost.querySelectorAll('button')].find((b) => b.textContent === 'Open a saved profile')!;
       expect(button.getAttribute('title')).toBe("Open a profile saved with the Profiler's Save");
       expect(appHost.querySelector('input[type="file"]')!.getAttribute('accept')).toBe('application/json,.json');
-      await tearDown();
+      await stop(true);
     }
     for (const state of ['detecting', 'disabled', 'invalidated']) {
-      const { appHost, tearDown } = await render(`<state-notice state="${state}" open-profile.bind="openProfile"></state-notice>`, { openProfile });
+      const { appHost, stop } = await render(`<state-notice state="${state}" open-profile.bind="openProfile"></state-notice>`, { openProfile });
       expect(text(appHost)).not.toContain('Open a saved profile');
-      await tearDown();
+      await stop(true);
     }
-    const { appHost, tearDown } = await render('<state-notice state="not-found"></state-notice>', {});
+    const { appHost, stop } = await render('<state-notice state="not-found"></state-notice>', {});
     expect(text(appHost)).not.toContain('Open a saved profile');
-    await tearDown();
+    await stop(true);
   });
 
   it('hands the chosen file to openProfile and shows its error as an alert under the button', async () => {
     const openProfile = mock(async () => 'This file is not an Aurelia DevTools profile.');
-    const { appHost, tearDown } = await render('<state-notice state="not-found" open-profile.bind="openProfile"></state-notice>', { openProfile });
+    const { appHost, stop } = await render('<state-notice state="not-found" open-profile.bind="openProfile"></state-notice>', { openProfile });
     const input = appHost.querySelector<HTMLInputElement>('input[type="file"]')!;
     const file = new File(['nope'], 'x.json');
     Object.defineProperty(input, 'files', { value: [file], configurable: true });
@@ -161,12 +161,12 @@ describe('state-notice', () => {
     const alert = appHost.querySelector('.notice-profile-error')!;
     expect([alert.getAttribute('role'), alert.textContent]).toEqual(['alert', 'This file is not an Aurelia DevTools profile.']);
     expect(appHost.querySelector('.notice-title')!.textContent).toBe('No Aurelia app on this page yet');
-    await tearDown();
+    await stop(true);
   });
 
   it('never carries its own aria-live', async () => {
-    const { appHost, tearDown } = await render('<state-notice state="not-found-reload"></state-notice>', {});
+    const { appHost, stop } = await render('<state-notice state="not-found-reload"></state-notice>', {});
     expect(appHost.querySelector('[aria-live]')).toBeNull();
-    await tearDown();
+    await stop(true);
   });
 });

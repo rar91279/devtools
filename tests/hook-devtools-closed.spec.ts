@@ -36,7 +36,7 @@ async function setup() {
   const pageLogs = () => log.mock.calls.filter((call) => String(call[0]).includes('[Aurelia DevTools]')).length;
   const done = async () => {
     log.mockRestore();
-    await fixture.tearDown();
+    await fixture.stop(true);
   };
   return { hooks, lookup, auth, fixture, app, appId, vm: fixture.component as App, pageLogs, done };
 }
