@@ -914,8 +914,8 @@ export class InspectorView {
   notifyPropertyChanged(componentKey: string): void {
     if (componentKey !== this.componentKey) return;
     this.schedulePluginRefresh();
-    if (!this.canLoadReactivity) return;
-    this.clearReactivityTimer();
+    // Throttled like the plugin refresh: values pushed in every stream batch would hold a debounce off forever
+    if (!this.canLoadReactivity || this.reactivityTimer) return;
     this.reactivityTimer = setTimeout(() => {
       this.reactivityTimer = null;
       void this.loadReactivity();

@@ -420,9 +420,10 @@ export class ComponentsTab {
     this.onTreeChanged();
   }
 
+  // Throttled, not debounced: a busy app sends tree changes in every stream batch, so a debounce would never read
   private onTreeChanged(): void {
-    if (this.active) this.scheduleReload();
-    else this.treeStale = true;
+    if (!this.active) this.treeStale = true;
+    else if (!this.treeTimer) this.scheduleReload();
   }
 
   private scheduleReload(delay = TREE_CHANGED_DEBOUNCE_MS): void {

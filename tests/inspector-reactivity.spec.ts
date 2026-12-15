@@ -357,16 +357,26 @@ describe('Reactivity refresh on property changes', () => {
     jest.useRealTimers();
   });
 
-  it('reloads once, 150 ms after the last of a burst', () => {
+  it('reloads once, 150 ms after the first change of a burst', () => {
     view.notifyPropertyChanged('aui-4');
     jest.advanceTimersByTime(50);
     view.notifyPropertyChanged('aui-4');
     jest.advanceTimersByTime(50);
     view.notifyPropertyChanged('aui-4');
-    jest.advanceTimersByTime(149);
+    jest.advanceTimersByTime(49);
     expect(host.getDataFlow).not.toHaveBeenCalled();
     jest.advanceTimersByTime(1);
     expect(host.getDataFlow.mock.calls).toEqual([['aui-4']]);
+    jest.advanceTimersByTime(500);
+    expect(host.getDataFlow).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps reloading while changes arrive every 100 ms', () => {
+    for (let i = 0; i < 10; i++) {
+      view.notifyPropertyChanged('aui-4');
+      jest.advanceTimersByTime(100);
+    }
+    expect(host.getDataFlow.mock.calls.length).toBeGreaterThanOrEqual(5);
   });
 
   it('ignores another component, a collapsed section and a stale component', () => {

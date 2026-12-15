@@ -72,6 +72,17 @@ describe('ComponentsTab while another tab is shown', () => {
     expect(reads()).toBe(before + 1);
   });
 
+  it('keeps reading the tree while tree changes never pause', async () => {
+    const before = reads();
+    for (let i = 0; i < 20; i++) {
+      treeChanged();
+      jest.advanceTimersByTime(50);
+      await flush();
+    }
+    expect(reads() - before).toBeGreaterThanOrEqual(9);
+    expect(reads() - before).toBeLessThanOrEqual(10);
+  });
+
   it('reads nothing on activation when no tree change came', async () => {
     const before = reads();
     tab.onTabActive(false);
