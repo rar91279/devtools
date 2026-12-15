@@ -23,10 +23,13 @@ const controllerId = (app: Page, name: string, child: string) =>
       }
       return null;
     };
-    return find((window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getComponentTreeV2().apps);
+    // the pre-hook stands in for the hook until DevTools injects it, so the tree may not be readable yet
+    return find((window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__?.getComponentTreeV2?.()?.apps ?? []);
   }, [name, child]);
 
 async function select(panel: Cdp, id: string) {
+  // showPanel returns once the panel target exists; a call before the panel app mounts throws inside eval and is lost
+  await expect.poll(() => panel.eval<boolean>(`!!${TAB}`), { timeout: 10000 }).toBe(true);
   await panel.eval(`(${TAB}.selectComponent(${js(id)}), true)`);
   await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('${I} .force-line')`), { timeout: 10000 }).toBe(true);
 }
@@ -61,14 +64,23 @@ test.describe('Force a branch in real DevTools', () => {
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     await expect.poll(() => controllerId(app, 'promise', 'role-chip'), { timeout: 15000 }).toBeTruthy();
 
-    await select(panel, (await controllerId(app, 'promise', 'role-chip'))!);
-    expect(await choices(panel, I)).toEqual(['Pending:false', 'Resolved:false', 'Rejected:false']);
-    expect(await restoreDisabled(panel)).toBe(true);
-    await press(panel, 'Rejected');
-    await expect(app.locator('role-chip', { hasText: 'branch pending' })).toHaveCount(0);
-    await expect(app.locator('role-chip', { hasText: 'branch resolved' })).toHaveCount(0);
-    await expect.poll(() => choices(panel, I)).toContain('Rejected:true');
-    await expect.poll(() => panel.eval<string>(SELECTED_ROW)).toContain('forced');
+    const promiseId = (await controllerId(app, 'promise', 'role-chip'))!;
+    try {
+      await select(panel, promiseId);
+      expect(await choices(panel, I)).toEqual(['Pending:false', 'Resolved:false', 'Rejected:false']);
+      expect(await restoreDisabled(panel)).toBe(true);
+      await press(panel, 'Rejected');
+      await expect(app.locator('role-chip', { hasText: 'branch pending' })).toHaveCount(0);
+      await expect(app.locator('role-chip', { hasText: 'branch resolved' })).toHaveCount(0);
+      await expect.poll(() => choices(panel, I)).toContain('Rejected:true');
+      await expect.poll(() => panel.eval<string>(SELECTED_ROW)).toContain('forced');
+    } catch (error) {
+      const buttons = await panel.eval<string[]>(`[...document.querySelectorAll('${I} .force-line button')].map((b) => b.textContent.trim() + ':' + b.getAttribute('aria-pressed'))`);
+      const chips = await app.evaluate(() => [...document.querySelectorAll('.branches role-chip')].map((c) => c.textContent?.trim()));
+      const selected = await panel.eval<string>(`(() => { const t = ${TAB}; return JSON.stringify({ key: t.selectedKey, pending: t.pendingSelection, known: t.parents?.has(${js(promiseId)}) }); })()`);
+      console.log(`FORCE-FLAKE promise=${promiseId} tab=${selected} row=${await panel.eval<string>(SELECTED_ROW)} buttons=${js(buttons)} chips=${js(chips)}`);
+      throw error;
+    }
     expect(await app.evaluate(() => document.querySelector('.branches')?.textContent?.includes('Forced by Aurelia DevTools'))).toBe(false);
     await press(panel, 'Restore');
     await expect(app.locator('role-chip', { hasText: 'branch pending' })).toBeVisible();
