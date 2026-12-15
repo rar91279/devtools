@@ -40,10 +40,10 @@ On Aurelia 2 a resource SHALL count as framework when its class name is a known 
 - **THEN** `user-card` is listed with Framework off and `if` only with Framework on
 
 ### Requirement: Resource detail
-Selecting a row SHALL show Class, Registered in (with Show in Services on Aurelia 2), Aliases and Open in Sources for the resource's class.
+Selecting a row SHALL show Class, Registered in (with Show in Services on Aurelia 2), Aliases and Open in sources for the resource's class.
 
 #### Scenario: Open the class [e2e]
-- **WHEN** the user selects `user-card` and presses Open in Sources
+- **WHEN** the user selects `user-card` and presses Open in sources
 - **THEN** Sources opens the `UserCard` class
 
 ### Requirement: Resource listing reads no instances

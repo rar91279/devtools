@@ -88,7 +88,7 @@
             <span class="services-lifetime-chip">${selectedLifetime}</span>
             <span if.bind="stateMarker" class="services-summary">${stateMarker}</span>
             <span class="open-actions">
-              <nav-action kind="sources" subject.bind="selected.name" tip="Open the ${selected.name} class in Sources" action.bind="() => openSource()"></nav-action>
+              <nav-action kind="sources" subject.bind="selected.name" tip="Open the ${selected.name} class in sources" action.bind="() => openSource()"></nav-action>
               <nav-action kind="editor" subject.bind="selected.name" tip.bind="editorTitle" action.bind="() => openInEditor()"></nav-action>
             </span>
           </div>

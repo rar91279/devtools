@@ -169,22 +169,22 @@ Double click or Alt+Enter on a name row SHALL select it and move focus to the fi
 - **THEN** the first listener row of `refresh` is focused
 
 ### Requirement: Opaque router channels
-For a channel the snapshot marks opaque, the detail SHALL show no listener rows and no action buttons, and SHALL show "N subscribers through the router's event wrapper. They cannot be named, and Open in Sources would show router code."
+For a channel the snapshot marks opaque, the detail SHALL show no listener rows and no action buttons, and SHALL show "N subscribers through the router's event wrapper. They cannot be named, and Open in sources would show router code."
 
 #### Scenario: Router channel selected (unit)
 - **WHEN** `au:router:navigation-end` with 6 subscribers is selected
-- **THEN** the explanation with 6 is shown and no Open in Sources button exists
+- **THEN** the explanation with 6 is shown and no Open in sources button exists
 
 ### Requirement: Listener actions
-The detail SHALL offer, for the selected listener row, Open in Sources (channel or type subscriber), Select in Components (signal listener with an owner) and Log to console, for a selected signal, Dispatch, and for a selected channel, Publish…. Buttons without a valid target SHALL be disabled with the reason as title.
+The detail SHALL offer, for the selected listener row, Open in sources (channel or type subscriber), Select in Components (signal listener with an owner) and Log to console, for a selected signal, Dispatch, and for a selected channel, Publish…. Buttons without a valid target SHALL be disabled with the reason as title.
 
 #### Scenario: No row selected (unit)
 - **WHEN** a channel is selected but no subscriber row
-- **THEN** Open in Sources and Log to console are disabled with title "Select a subscriber"
+- **THEN** Open in sources and Log to console are disabled with title "Select a subscriber"
 
 #### Scenario: Subscriber without a source (unit, panel e2e)
 - **WHEN** the selected subscriber is a subscribeOnce made before recording started, or a bound function without a subscribe site
-- **THEN** Open in Sources is disabled with the hook's reason as title, for example "Source unknown: this subscribeOnce was made before AureliaDevTools could record it. Reload the page to record it from the start."
+- **THEN** Open in sources is disabled with the hook's reason as title, for example "Source unknown: this subscribeOnce was made before AureliaDevTools could record it. Reload the page to record it from the start."
 
 #### Scenario: Listener row text (unit)
 - **WHEN** a subscriber `onStep` made with subscribeOnce at `wizard.ts:12` is listed
@@ -195,15 +195,15 @@ The detail SHALL offer, for the selected listener row, Open in Sources (channel 
 - **THEN** Select in Components is disabled and the row has no `aria-keyshortcuts`
 
 ### Requirement: Listener primary action
-Double click or Alt+Enter on a listener row SHALL run its primary action: Open in Sources for a channel or type subscriber, Select in Components for an owned signal listener, nothing for a flush row.
+Double click or Alt+Enter on a listener row SHALL run its primary action: Open in sources for a channel or type subscriber, Select in Components for an owned signal listener, nothing for a flush row.
 
 #### Scenario: Double click a signal listener (unit)
 - **WHEN** the user double-clicks an owned `refresh` listener
-- **THEN** Select in Components is called with the owner's id and Open in Sources is not
+- **THEN** Select in Components is called with the owner's id and Open in sources is not
 
-#### Scenario: Open in Sources outside DevTools (panel e2e)
-- **WHEN** Open in Sources runs in the panel bridge
-- **THEN** the live region says "Open in Sources needs DevTools"
+#### Scenario: Open in sources outside DevTools (panel e2e)
+- **WHEN** Open in sources runs in the panel bridge
+- **THEN** the live region says "Open in sources needs DevTools"
 
 ### Requirement: Select in Components
 Select in Components SHALL switch to the Components tab, select the owner and focus its tree row; for a detached owner it SHALL announce "Component was detached" and stay.
@@ -242,7 +242,7 @@ Channels starting with `au:` SHALL show the note "This channel belongs to Aureli
 - **THEN** the note "This channel belongs to Aurelia. Publishing can change app state." is shown
 
 ### Requirement: Tab-scoped keyboard shortcuts
-While the Messaging tab is visible, with focus anywhere in the panel, Ctrl/Cmd+F SHALL focus the filter of the shown sub-tab. In Subscribers, Alt+O, Alt+C and Alt+L SHALL run Open in Sources, Select in Components and Log on the selected listener; in Messages, Alt+L SHALL log the selected message's payload. When the tab is hidden or the action has no target the key SHALL do nothing and not be prevented.
+While the Messaging tab is visible, with focus anywhere in the panel, Ctrl/Cmd+F SHALL focus the filter of the shown sub-tab. In Subscribers, Alt+O, Alt+C and Alt+L SHALL run Open in sources, Select in Components and Log on the selected listener; in Messages, Alt+L SHALL log the selected message's payload. When the tab is hidden or the action has no target the key SHALL do nothing and not be prevented.
 
 #### Scenario: Alt+C with focus on the tab bar (panel e2e)
 - **GIVEN** an owned `refresh` listener is selected and focus is on the tab bar
@@ -318,14 +318,14 @@ Every action button SHALL have an `aria-label` naming its target (for example "D
 
 #### Scenario: Labels (unit)
 - **WHEN** `onUserSaved` is selected on `user:saved`
-- **THEN** the Open button's `aria-label` is "Open onUserSaved in Sources" and its `aria-keyshortcuts` is "Alt+O"
+- **THEN** the Open button's `aria-label` is "Open onUserSaved in sources" and its `aria-keyshortcuts` is "Alt+O"
 
 ### Requirement: Manual checks
 Visual contrast of muted rows in light and dark themes and the real Sources-panel landing for an `anonymous` arrow subscriber SHALL be checked by hand in Chrome before archive.
 
 #### Scenario: Manual pass
 - **WHEN** the change is ready to archive
-- **THEN** the tester confirms in real Chrome that muted rows and the `0⚠` and `⚠` warnings are readable in both themes and that Open in Sources on an arrow subscriber lands on the arrow function
+- **THEN** the tester confirms in real Chrome that muted rows and the `0⚠` and `⚠` warnings are readable in both themes and that Open in sources on an arrow subscriber lands on the arrow function
 
 ### Requirement: Plain Messaging empty states
 The Messaging tab SHALL use: "No event aggregator yet. Aurelia creates it the first time the app injects IEventAggregator."; "No channels yet. They appear when the app subscribes to a message."; "No message types yet. They appear when the app subscribes with a message class."; "No signals yet. They appear after the first binding that uses & signal.".
@@ -410,7 +410,7 @@ Subscribers SHALL show, under each app's root aggregator, one group per listed c
 
 #### Scenario: Service scope in Chrome [e2e]
 - **WHEN** on each fixture the user opens Messaging › Subscribers and presses "Ping scope" on the page
-- **THEN** "service-scope event aggregator" › `scope:ping` lists 1 listener whose Log to console and Open in Sources work, Messages shows "scope:ping on service-scope" received by 1, and the app aggregator's `counter:changed` rows are unchanged
+- **THEN** "service-scope event aggregator" › `scope:ping` lists 1 listener whose Log to console and Open in sources work, Messages shows "scope:ping on service-scope" received by 1, and the app aggregator's `counter:changed` rows are unchanged
 
 ### Requirement: Publish on a chosen aggregator
 When the app has listed child aggregators, the Publish editor SHALL show a select "Publish on" with the app's root aggregator first and preselected, then each child aggregator by "<owner> event aggregator", and SHALL publish through the chosen one; without child aggregators it SHALL show no select.

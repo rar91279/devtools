@@ -9,7 +9,7 @@ export type Around = (orig: (...args: any[]) => any, self: any, args: any[], key
 
 const originals = new WeakMap<Function, Function>();
 
-/** The function a profiler wrapper replaced, so Open in Sources lands on the user's code while recording. */
+/** The function a profiler wrapper replaced, so Open in sources lands on the user's code while recording. */
 export function originalOf<T>(fn: T): T {
   let current: any = fn;
   while (typeof current === 'function' && originals.has(current)) current = originals.get(current);

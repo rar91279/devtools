@@ -4,7 +4,7 @@ export type NavKind = 'elements' | 'sources' | 'editor';
 
 const KINDS: Record<NavKind, { label: string; d: string; verb: string; target: string; plain: string }> = {
   elements: { label: 'Elements', d: 'M5 3L2.5 8 5 13M11 3l2.5 5L11 13', verb: 'Reveal', target: 'in Elements', plain: 'Reveal in Elements panel' },
-  sources: { label: 'Sources', d: 'M6 2.5c-1.5 0-2 .7-2 2v1.8c0 .9-.5 1.5-1.5 1.7 1 .2 1.5.8 1.5 1.7v1.8c0 1.3.5 2 2 2M10 2.5c1.5 0 2 .7 2 2v1.8c0 .9.5 1.5 1.5 1.7-1 .2-1.5.8-1.5 1.7v1.8c0 1.3-.5 2-2 2', verb: 'Open', target: 'in Sources', plain: 'Open in Sources' },
+  sources: { label: 'Sources', d: 'M6 2.5c-1.5 0-2 .7-2 2v1.8c0 .9-.5 1.5-1.5 1.7 1 .2 1.5.8 1.5 1.7v1.8c0 1.3.5 2 2 2M10 2.5c1.5 0 2 .7 2 2v1.8c0 .9.5 1.5 1.5 1.7-1 .2-1.5.8-1.5 1.7v1.8c0 1.3-.5 2-2 2', verb: 'Open', target: 'in sources', plain: 'Open in sources' },
   editor: { label: 'Editor', d: 'M10.5 2.5l3 3L6 13H3v-3l7.5-7.5zM9 4l3 3', verb: 'Open', target: 'in editor', plain: 'Open in editor' },
 };
 

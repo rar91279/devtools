@@ -94,7 +94,7 @@ async function settle() {
 }
 
 const text = (root: Element) => root.textContent!.replace(/\s+/g, ' ');
-const NAV_LABELS: Record<string, string> = { 'Open in Sources': 'Sources', 'Open in editor': 'Editor' };
+const NAV_LABELS: Record<string, string> = { 'Open in sources': 'Sources', 'Open in editor': 'Editor' };
 const button = (root: Element, name: string) => [...root.querySelectorAll('button')].find((b) => (b.querySelector('.btn-text') ?? b).textContent!.trim() === (NAV_LABELS[name] ?? name)) as HTMLButtonElement;
 const recordBtn = (root: Element) => root.querySelector('button.record-btn') as HTMLButtonElement;
 const activities = (root: Element) => [...root.querySelectorAll('[role="listbox"][aria-label="Activities"] [role="option"]')] as HTMLElement[];
@@ -686,12 +686,12 @@ describe('profiler-tab detail', () => {
     await f.stop(true);
   });
 
-  it('opens a hook row in Sources and in the editor as the hook function', async () => {
+  it('opens a hook row in sources and in the editor as the hook function', async () => {
     localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/app', preset: 'jetbrains', template: '' }));
     const f = await shown();
     await click(row(f.appHost, 'loading()'));
-    expect(controlNames(f.appHost, '.profiler-detail-actions')).toEqual(['Select in Components', 'Show Navigation to /users/1 in Timeline', 'Open user-detail.loading() in Sources', 'Open user-detail.loading() in editor']);
-    f.appHost.querySelector<HTMLButtonElement>('button[aria-label="Open user-detail.loading() in Sources"]')!.click();
+    expect(controlNames(f.appHost, '.profiler-detail-actions')).toEqual(['Select in Components', 'Show Navigation to /users/1 in Timeline', 'Open user-detail.loading() in sources', 'Open user-detail.loading() in editor']);
+    f.appHost.querySelector<HTMLButtonElement>('button[aria-label="Open user-detail.loading() in sources"]')!.click();
     await settle();
     expect(f.host.openLifecycleHook).toHaveBeenCalledWith('aui-2', 'loading');
     f.appHost.querySelector<HTMLButtonElement>('button[aria-label="Open user-detail.loading() in editor"]')!.click();
@@ -708,10 +708,10 @@ describe('profiler-tab detail', () => {
     const f = await render({ host });
     await recordAndStop(f);
     await click(row(f.appHost, 'user-detail activate'));
-    f.appHost.querySelector<HTMLButtonElement>('button[aria-label="Open user-detail in Sources"]')!.click();
+    f.appHost.querySelector<HTMLButtonElement>('button[aria-label="Open user-detail in sources"]')!.click();
     await settle();
     expect(host.openInSources).toHaveBeenCalledWith('aui-2');
-    expect(f.announcer.message).toBe('Could not open user-detail in Sources: boom');
+    expect(f.announcer.message).toBe('Could not open user-detail in sources: boom');
     await click(row(f.appHost, 'user-card activate'));
     const show = button(f.appHost, 'Select in Components');
     expect(show.getAttribute('aria-disabled')).toBe('true');
@@ -1253,7 +1253,7 @@ describe('profiler-tab save and load', () => {
     expect(f.appHost.querySelector('.profiler-loaded [role="status"], .profiler-loaded[role="status"]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(`Loaded from ${NAME} (saved 2026-12-06 14:12 from http://localhost:4173/users/1).`);
     await click(activities(f.appHost)[1]);
     await click(row(f.appHost, 'user-detail activate'));
-    for (const name of ['Select in Components', 'Open in Sources', 'Open in editor', 'Show in Timeline']) {
+    for (const name of ['Select in Components', 'Open in sources', 'Open in editor', 'Show in Timeline']) {
       const b = button(f.appHost, name);
       expect([name, b.getAttribute('aria-disabled'), b.title]).toEqual([name, 'true', 'Not available for a loaded profile']);
       b.click();
@@ -1378,18 +1378,18 @@ describe('profiler-tab slow interactions', () => {
     await settle();
     expect(detail(f.appHost)).toEqual(['keydown on input', '208 ms: input delay 0 ms, processing 200 ms, presentation 8 ms']);
     expect(button(f.appHost, 'Select in Components')).toBeUndefined();
-    expect(button(f.appHost, 'Open in Sources')).toBeUndefined();
+    expect(button(f.appHost, 'Open in sources')).toBeUndefined();
     await f.stop(true);
   });
 
   it('shows the activity, selects the owner and opens the script', async () => {
     const f = await shown(WITH);
-    Object.assign(f.host, { openScriptAt: mock(async () => ({ ok: true, message: 'Opened app.ts:3 in Sources' })) });
+    Object.assign(f.host, { openScriptAt: mock(async () => ({ ok: true, message: 'Opened app.ts:3 in sources' })) });
     await click(last(f.appHost));
-    expect(button(f.appHost, 'Open in Sources').title).toBe('Open slowClick in Sources');
-    await click(button(f.appHost, 'Open in Sources'));
+    expect(button(f.appHost, 'Open in sources').title).toBe('Open slowClick in sources');
+    await click(button(f.appHost, 'Open in sources'));
     expect((f.host as any).openScriptAt.mock.calls[0]).toEqual(['http://localhost:4173/src/app.ts?t=1', 40]);
-    expect(f.announcer.message).toBe('Opened app.ts:3 in Sources');
+    expect(f.announcer.message).toBe('Opened app.ts:3 in sources');
     await click(button(f.appHost, 'Select in Components'));
     expect(f.shell.selectComponent).toHaveBeenCalledWith('aui-1');
     await click(button(f.appHost, 'Show activity'));
@@ -1398,11 +1398,11 @@ describe('profiler-tab slow interactions', () => {
     await f.stop(true);
   });
 
-  it('names a script without a URL and offers no Open in Sources for it', async () => {
+  it('names a script without a URL and offers no Open in sources for it', async () => {
     const f = await shown({ ...WITH, interactions: [{ ...SLOW, script: { name: 'BUTTON.onclick', url: '', charPosition: -1, duration: 301 } }] });
     await click(last(f.appHost));
     expect(detail(f.appHost)[2]).toBe('Longest script: BUTTON.onclick (301 ms)');
-    expect(button(f.appHost, 'Open in Sources')).toBeUndefined();
+    expect(button(f.appHost, 'Open in sources')).toBeUndefined();
     await f.stop(true);
   });
 
@@ -1411,7 +1411,7 @@ describe('profiler-tab slow interactions', () => {
     await f.tab.loadFile(new File([JSON.stringify({ format: 'aurelia-devtools-profile', version: 1, savedAt: '', page: { url: 'http://localhost:4173/', aureliaVersion: 2 }, profile: WITH })], 'p.json'));
     await settle();
     await click(last(f.appHost));
-    for (const name of ['Select in Components', 'Open in Sources']) {
+    for (const name of ['Select in Components', 'Open in sources']) {
       const b = button(f.appHost, name);
       expect([name, b.getAttribute('aria-disabled'), b.title]).toEqual([name, 'true', 'Not available for a loaded profile']);
     }
@@ -1436,24 +1436,24 @@ describe('profiler-tab long frames', () => {
     await click(activities(f.appHost)[0]);
     expect(f.appHost.querySelector('[role="group"][aria-label="Long frames"]')).not.toBeNull();
     expect(lines(f.appHost)).toEqual(['frame 180 ms (blocking 130 ms) · longest script renderChart 150 ms', 'frame 90 ms (blocking 40 ms) · longest script BUTTON.onclick 80 ms', 'frame 60 ms (blocking 10 ms) · no script attribution']);
-    expect(frameRows(f.appHost).map((r) => [...r.querySelectorAll('button')].map((b) => b.getAttribute('aria-label')))).toEqual([['Open renderChart in Sources', 'Open renderChart in editor'], [], []]);
+    expect(frameRows(f.appHost).map((r) => [...r.querySelectorAll('button')].map((b) => b.getAttribute('aria-label')))).toEqual([['Open renderChart in sources', 'Open renderChart in editor'], [], []]);
     await click(activities(f.appHost)[1]);
     expect(f.appHost.querySelector('[aria-label="Long frames"]')).toBeNull();
     await f.stop(true);
   });
 
-  it('opens the frame script in Sources and in the editor', async () => {
+  it('opens the frame script in sources and in the editor', async () => {
     localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/app', preset: 'jetbrains', template: '' }));
     const f = await shown(WITH);
     await click(activities(f.appHost)[0]);
     Object.assign(f.host, {
-      openScriptAt: mock(async () => ({ ok: true, message: 'Opened app.ts:3 in Sources' })),
+      openScriptAt: mock(async () => ({ ok: true, message: 'Opened app.ts:3 in sources' })),
       scriptSiteAt: mock(async () => ({ url: 'http://localhost:4173/src/app.ts', line: 3, column: 5 })),
     });
     const [sources, editor] = [...frameRows(f.appHost)[0].querySelectorAll('button')];
     await click(sources);
     expect((f.host as any).openScriptAt.mock.calls[0]).toEqual(['http://localhost:4173/src/app.ts', 40]);
-    expect(f.announcer.message).toBe('Opened app.ts:3 in Sources');
+    expect(f.announcer.message).toBe('Opened app.ts:3 in sources');
     await click(editor);
     await settle();
     expect((f.host as any).scriptSiteAt.mock.calls[0]).toEqual(['http://localhost:4173/src/app.ts', 40]);

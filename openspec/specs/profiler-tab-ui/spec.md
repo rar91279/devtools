@@ -79,7 +79,7 @@ The "Row types" toolbar SHALL show a type only when the selected activity has at
 - **THEN** the axis shows the whole activity and the selected row is in view
 
 ### Requirement: Selected row details under the waterfall
-Directly under the waterfall a region "Selected row" SHALL show the selected row's detail lines and its actions in the order "Select in Components", "Show in Timeline", "Copy URL", then "Open in Sources" and "Open in editor" as a group at the right end (each only where it applies). It SHALL stay visible without scrolling the tab, and without a selection read "Select a row to see its details."
+Directly under the waterfall a region "Selected row" SHALL show the selected row's detail lines and its actions in the order "Select in Components", "Show in Timeline", "Copy URL", then "Open in sources" and "Open in editor" as a group at the right end (each only where it applies). It SHALL stay visible without scrolling the tab, and without a selection read "Select a row to see its details."
 
 #### Scenario: Visible at once [e2e]
 - **WHEN** the user records a click on `+`, stops, and the panel is 800 × 600 px
@@ -93,7 +93,7 @@ The waterfall SHALL draw at most 1,000 rows, followed by a button "Show 500 more
 - **THEN** 1,000 rows and "Show 500 more" are shown, and 1,500 rows after pressing it
 
 ### Requirement: Hook and activation detail
-Selecting a hook or router hook row SHALL show "<name> · <hook>() · <ms> ms · own <ms> ms · waiting <ms> ms · started <n> request(s)"; an activation row "<name> · activate · <ms> ms · own <ms> ms · Aurelia <ms> ms · waiting <ms> ms · parent <parent>". Parts that are 0 or missing SHALL be left out. Both SHALL offer "Select in Components", "Open in Sources" and "Open in editor".
+Selecting a hook or router hook row SHALL show "<name> · <hook>() · <ms> ms · own <ms> ms · waiting <ms> ms · started <n> request(s)"; an activation row "<name> · activate · <ms> ms · own <ms> ms · Aurelia <ms> ms · waiting <ms> ms · parent <parent>". Parts that are 0 or missing SHALL be left out. Both SHALL offer "Select in Components", "Open in sources" and "Open in editor".
 
 #### Scenario: Hook line [unit]
 - **WHEN** the `loading()` row of `user-detail` (212 ms, own 4.1 ms, waiting 208 ms, one request) is selected
@@ -230,7 +230,7 @@ With a profile shown, "Save" (title "Save this profile as a JSON file. It contai
 - **THEN** the same activity names are listed
 
 ### Requirement: Loaded profile
-A loaded profile SHALL show above the Activities list "Loaded from <file name> (saved <yyyy-mm-dd hh:mm> from <url>)." with a "Close" button, and Select in Components, Open in Sources, Open in editor and Show in Timeline SHALL be disabled with the title "Not available for a loaded profile". No loaded profile SHALL cause a call to the page.
+A loaded profile SHALL show above the Activities list "Loaded from <file name> (saved <yyyy-mm-dd hh:mm> from <url>)." with a "Close" button, and Select in Components, Open in sources, Open in editor and Show in Timeline SHALL be disabled with the title "Not available for a loaded profile". No loaded profile SHALL cause a call to the page.
 
 #### Scenario: Loaded line [unit]
 - **WHEN** `aurelia-profile-localhost-2026-12-06-1412.json` saved at 2026-12-06 14:12 from `http://localhost:4173/users/1` is loaded
@@ -278,10 +278,10 @@ Selecting an interaction row SHALL show in "Selected row": "<type> on <target> i
 
 #### Scenario: Loaded profile [unit]
 - **WHEN** the profile was loaded from a file
-- **THEN** "Select in Components" and "Open in Sources" are disabled with the title "Not available for a loaded profile" and "Show activity" works
+- **THEN** "Select in Components" and "Open in sources" are disabled with the title "Not available for a loaded profile" and "Show activity" works
 
 ### Requirement: Slow interaction actions
-The selected interaction SHALL offer "Show activity" (selects the first activity whose time range overlaps the interaction), "Select in Components" (with an owner), "Open in Sources" (with a script URL).
+The selected interaction SHALL offer "Show activity" (selects the first activity whose time range overlaps the interaction), "Select in Components" (with an owner), "Open in sources" (with a script URL).
 
 #### Scenario: Show activity [unit]
 - **WHEN** the user presses "Show activity"
@@ -441,7 +441,7 @@ The Profiler SHALL list, in a hook or router-hook detail, each request the hook 
 - **THEN** its detail says "waits for GET" with the fixture's user request, and the `user-detail` activation repeats it
 
 ### Requirement: Long frames in the activity detail
-An activity with long frames SHALL show a "Long frames" group in its detail, one line per frame with its duration, blocking time and longest script, with Open in Sources and Open in editor at the right end, or "no script attribution" when Chrome names no script.
+An activity with long frames SHALL show a "Long frames" group in its detail, one line per frame with its duration, blocking time and longest script, with Open in sources and Open in editor at the right end, or "no script attribution" when Chrome names no script.
 
 #### Scenario: No script attribution [unit]
 - **WHEN** an activity has a frame without a script
@@ -449,7 +449,7 @@ An activity with long frames SHALL show a "Long frames" group in its detail, one
 
 #### Scenario: Slow script in real DevTools [e2e]
 - **WHEN** the user records a click on Slow script click (`?slowscript`) on either fixture
-- **THEN** the activity's Long frames line names the click listener's function, and Open in Sources opens the fixture file
+- **THEN** the activity's Long frames line names the click listener's function, and Open in sources opens the fixture file
 
 ### Requirement: Drag on the ruler to zoom
 Dragging across the waterfall's ruler SHALL show a band over the dragged range and, on release, SHALL zoom so the range fills the visible track, capped at 64x, with its start at the left edge; Esc during the drag SHALL cancel and a drag under 4 px SHALL change nothing. The ruler SHALL carry the title "Drag to zoom to a range".

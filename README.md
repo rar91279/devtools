@@ -16,7 +16,7 @@ A browser extension for debugging Aurelia 1 and 2 applications. It adds a top-le
 
 The **Aurelia panel** has these tabs, in this order:
 
-- **Components**: the component tree built from Aurelia controllers (custom attributes, template controllers, containerless and shadow-DOM components included), with search, and the inspector for bindables, properties, lifecycle hooks, computed properties, reactivity, scope chain, DI, route, slots and template bindings, with live values, inline editing, Evaluate, and Open in Sources or in your editor
+- **Components**: the component tree built from Aurelia controllers (custom attributes, template controllers, containerless and shadow-DOM components included), with search, and the inspector for bindables, properties, lifecycle hooks, computed properties, reactivity, scope chain, DI, route, slots and template bindings, with live values, inline editing, Evaluate, and Open in sources or in your editor
 - **Timeline**: DOM events, event-bus messages, lifecycle activation, navigations, errors and warnings over time
 - **Profiler**: how long components take to activate, deactivate and update while recording, with a waterfall, a ranked list, slow interactions, saved profiles and compare
 - **Memory**: exact counts of components, bindings, DOM nodes and listeners, snapshot by snapshot, and Check for leaks

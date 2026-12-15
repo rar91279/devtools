@@ -648,15 +648,15 @@ describe('ServicesTab class source', () => {
     await settle();
   }
 
-  it('opens the selected registration class in Sources and in the editor', async () => {
+  it('opens the selected registration class in sources and in the editor', async () => {
     localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/app', preset: 'vscode', template: '' }));
     const host = sourceHost();
     const { root, container, stop } = await render(host);
     container.get(IEditorOpener).load();
     await select(root, 'AuthService');
-    const sources = root.querySelector<HTMLButtonElement>('button[aria-label="Open AuthService in Sources"]')!;
+    const sources = root.querySelector<HTMLButtonElement>('button[aria-label="Open AuthService in sources"]')!;
     const editor = root.querySelector<HTMLButtonElement>('button[aria-label="Open AuthService in editor"]')!;
-    expect([sources.title, editor.title]).toEqual(['Open the AuthService class in Sources', 'Open the AuthService class in your editor']);
+    expect([sources.title, editor.title]).toEqual(['Open the AuthService class in sources', 'Open the AuthService class in your editor']);
     expect([sources, editor].map((b) => [b.className, b.textContent!.trim()])).toEqual([['icon-btn nav-action nav-sources', 'Sources'], ['icon-btn nav-action nav-editor', 'Editor']]);
     sources.click();
     await settle();
@@ -673,7 +673,7 @@ describe('ServicesTab class source', () => {
     container.get(IEditorOpener).load();
     await select(root, 'IAppConfig');
     expect(root.querySelector<HTMLButtonElement>('button[aria-label="Open IAppConfig in editor"]')!.title).toBe(container.get(IEditorOpener).unavailableReason!);
-    root.querySelector<HTMLButtonElement>('button[aria-label="Open IAppConfig in Sources"]')!.click();
+    root.querySelector<HTMLButtonElement>('button[aria-label="Open IAppConfig in sources"]')!.click();
     await settle();
     expect(container.get(IAnnouncer).message).toBe('IAppConfig is registered as a value, so there is no class to open.');
     await stop(true);

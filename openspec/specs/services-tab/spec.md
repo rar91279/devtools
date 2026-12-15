@@ -152,10 +152,10 @@ The chips SHALL form one tab stop with Left/Right movement, the tree and list SH
 - **THEN** `scrollWidth <= clientWidth` for the tab panel and the chips keep the accessible names App and Framework
 
 ### Requirement: Open the service class
-The Services detail header SHALL show, after the service name, two icon buttons: `aria-label` "Open <name> in Sources" with title "Open the <name> class in Sources", and `aria-label` "Open <name> in editor" with title "Open the <name> class in your editor". Open in Sources SHALL reveal the registration's class or factory function in Sources (`inspect()`, so the workspace or original file opens); Open in editor SHALL open the same function's file and line, with no name fallback.
+The Services detail header SHALL show, after the service name, two icon buttons: `aria-label` "Open <name> in sources" with title "Open the <name> class in sources", and `aria-label` "Open <name> in editor" with title "Open the <name> class in your editor". Open in sources SHALL reveal the registration's class or factory function in Sources (`inspect()`, so the workspace or original file opens); Open in editor SHALL open the same function's file and line, with no name fallback.
 
 #### Scenario: Service class in Sources [e2e]
-- **WHEN** the user selects the fixture's `ScopedCounter` registration and activates "Open ScopedCounter in Sources"
+- **WHEN** the user selects the fixture's `ScopedCounter` registration and activates "Open ScopedCounter in sources"
 - **THEN** Sources shows a file ending in `src/services.ts`
 
 ### Requirement: Service class buttons without a class
@@ -213,7 +213,7 @@ A singleton's state SHALL be named "created" or "not created yet" everywhere the
 - **THEN** within 3 seconds that option is named "AuthService, singleton, app, created" and "AuthService created" is announced
 
 ### Requirement: Detail toolbar order
-The Services detail toolbar SHALL show, from the left, the service name, the lifetime chip and the state word ("created" or "not created yet") next to each other, and "Open in Sources" and "Open in editor" at the right end.
+The Services detail toolbar SHALL show, from the left, the service name, the lifetime chip and the state word ("created" or "not created yet") next to each other, and "Open in sources" and "Open in editor" at the right end.
 
 #### Scenario: Created singleton [e2e]
 - **WHEN** the user selects a singleton that was created

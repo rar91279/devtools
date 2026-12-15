@@ -26,7 +26,7 @@ function offenders(file: string): string[] {
 }
 
 describe('nav-action usage', () => {
-  it('offers Reveal in Elements, Open in Sources and Open in editor only through nav-action outside menus', () => {
+  it('offers Reveal in Elements, Open in sources and Open in editor only through nav-action outside menus', () => {
     const found = templates(SRC).filter((file) => relative(SRC, file) !== OWN).flatMap(offenders);
     expect(found).toEqual([]);
   });

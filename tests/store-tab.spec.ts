@@ -1575,7 +1575,7 @@ describe('StoreTab Dispatched from', () => {
   const note = (root: Element) => region(root)?.querySelector('.origin-note')?.textContent?.replace(/\s+/g, ' ').trim();
 
   async function renderWith(extra: Partial<StoreActionRecord>, recordOrigins = false) {
-    const host = Object.assign(makeHost(), { openSourceSite: mock(async (_site: unknown) => ({ ok: true, message: 'Opened store-panel.ts:9 in Sources' })) });
+    const host = Object.assign(makeHost(), { openSourceSite: mock(async (_site: unknown) => ({ ok: true, message: 'Opened store-panel.ts:9 in sources' })) });
     host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { count: 0 }), rec(1, 'increment', { count: 1 }, extra)], currentIndex: 1 }));
     const shell: any = Object.assign(makeShell(), { recordOrigins, openSettings: mock((_id: string) => undefined) });
     shell.applySetting = mock((key: string, value: unknown) => { if (key === 'recordOrigins') shell.recordOrigins = value; });

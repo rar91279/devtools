@@ -624,7 +624,7 @@ export function buildDataFlow(controller: Obj, deps: DataFlowDeps): DataFlowSnap
   }
 }
 
-/** A method, getter or (without a getter) setter of the component, for Open in Sources */
+/** A method, getter or (without a getter) setter of the component, for Open in sources */
 export function memberSource(controller: Obj | null, member: string): Function | { error: string } {
   if (!controller) return { error: 'Component not found' };
   const descriptor = descriptorOf(controller.viewModel, member);
@@ -634,7 +634,7 @@ export function memberSource(controller: Obj | null, member: string): Function |
   return fn ? originalOf(fn) : { error: `${member} is not a method or getter of this component` };
 }
 
-/** The callback of an Aurelia 2 `@watch`, for Open in Sources */
+/** The callback of an Aurelia 2 `@watch`, for Open in sources */
 export function watchSource(controller: Obj | null, index: number): Function | { error: string } {
   if (!controller) return { error: 'Component not found' };
   const watch = controller.definition?.watches?.[index];

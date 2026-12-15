@@ -122,7 +122,7 @@ async function render(host = makeHost(), shell = makeShell()) {
   await settle();
   const root = fixture.appHost;
   const row = (name: string) => [...root.querySelectorAll<HTMLElement>('[role="treeitem"]')].find((r) => r.getAttribute('aria-label')?.split(', ')[0] === name)!;
-  const nav: Record<string, string> = { 'Open in Sources': '.nav-sources', 'Open in editor': '.nav-editor' };
+  const nav: Record<string, string> = { 'Open in sources': '.nav-sources', 'Open in editor': '.nav-editor' };
   const button = (text: string) => (nav[text] ? root.querySelector<HTMLButtonElement>(`.messaging-actions ${nav[text]}`) : [...root.querySelectorAll<HTMLButtonElement>('.messaging-actions button')].find((b) => b.textContent?.trim() === text))!;
   const options = () => [...root.querySelectorAll<HTMLElement>('.messaging-listeners [role="option"]')];
   const messages = () => [...root.querySelectorAll<HTMLElement>('.messaging-log [role="option"]')];
@@ -383,7 +383,7 @@ describe('MessagingTab rendered: selection and actions', () => {
     const { root, row, click, stop } = await render();
     await click(row('Framework channels').querySelector('.disclosure')!);
     await click(row('au:router:navigation-end'));
-    expect(root.textContent).toContain("6 subscribers through the router's event wrapper. They cannot be named, and Open in Sources would show router code.");
+    expect(root.textContent).toContain("6 subscribers through the router's event wrapper. They cannot be named, and Open in sources would show router code.");
     expect(root.querySelector('.messaging-actions')).toBeNull();
     await stop(true);
   });
@@ -391,16 +391,16 @@ describe('MessagingTab rendered: selection and actions', () => {
   it('disables actions without a selected subscriber and labels them with their target', async () => {
     const { row, button, options, click, stop } = await render();
     await click(row('user:saved'));
-    expect([...button('Open in Sources').closest('.messaging-actions')!.querySelectorAll('button')].map((b) => b.textContent!.trim())).toEqual(['Log to console', 'Publish…', 'Sources', 'Editor']);
+    expect([...button('Open in sources').closest('.messaging-actions')!.querySelectorAll('button')].map((b) => b.textContent!.trim())).toEqual(['Log to console', 'Publish…', 'Sources', 'Editor']);
     expect(button('Open in editor').parentElement!.className).toBe('open-actions');
-    expect(button('Open in Sources').getAttribute('aria-disabled')).toBe('true');
-    expect(button('Open in Sources').title).toBe('Select a subscriber');
+    expect(button('Open in sources').getAttribute('aria-disabled')).toBe('true');
+    expect(button('Open in sources').title).toBe('Select a subscriber');
     expect(button('Log to console').getAttribute('aria-disabled')).toBe('true');
     expect(button('Log to console').title).toBe('Select a subscriber');
     await click(options()[0]);
-    expect(button('Open in Sources').getAttribute('aria-disabled')).toBeNull();
-    expect(button('Open in Sources').getAttribute('aria-label')).toBe('Open onUserSaved in Sources');
-    expect(button('Open in Sources').getAttribute('aria-keyshortcuts')).toBe('Alt+O');
+    expect(button('Open in sources').getAttribute('aria-disabled')).toBeNull();
+    expect(button('Open in sources').getAttribute('aria-label')).toBe('Open onUserSaved in sources');
+    expect(button('Open in sources').getAttribute('aria-keyshortcuts')).toBe('Alt+O');
     await stop(true);
   });
 
@@ -456,7 +456,7 @@ describe('MessagingTab rendered: selection and actions', () => {
     await click(row('user:saved'));
     await dblclick(options()[1]);
     expect(host.openMessagingSource.mock.calls).toEqual([[0, 'channel', 'user:saved', 1]]);
-    expect(announcer.message).toBe('Open in Sources needs DevTools');
+    expect(announcer.message).toBe('Open in sources needs DevTools');
     await stop(true);
   });
 
@@ -1072,17 +1072,17 @@ describe('MessagingTab subscribers', () => {
     await stop(true);
   });
 
-  it('disables Open in Sources with the reason for a subscriber without a source', async () => {
+  it('disables Open in sources with the reason for a subscriber without a source', async () => {
     const host = makeHost();
     host.getMessagingListeners.mockResolvedValue({ opaque: false, rows: [{ label: 'subscribeOnce (made before recording started)', sourceless: 'Source unknown: this subscribeOnce was made before AureliaDevTools could record it. Reload the page to record it from the start.' }, { label: 'onStep', once: true, site: 'wizard.ts:12' }] });
     const { row, options, button, click, stop } = await render(host);
     await click(row('user:saved'));
     await click(options()[0]);
-    expect(button('Open in Sources').getAttribute('aria-disabled')).toBe('true');
-    expect(button('Open in Sources').title).toBe('Source unknown: this subscribeOnce was made before AureliaDevTools could record it. Reload the page to record it from the start.');
+    expect(button('Open in sources').getAttribute('aria-disabled')).toBe('true');
+    expect(button('Open in sources').title).toBe('Source unknown: this subscribeOnce was made before AureliaDevTools could record it. Reload the page to record it from the start.');
     expect(options()[1].textContent!.replace(/\s+/g, ' ').trim()).toBe('onStep once wizard.ts:12');
     await click(options()[1]);
-    expect(button('Open in Sources').getAttribute('aria-disabled')).toBeNull();
+    expect(button('Open in sources').getAttribute('aria-disabled')).toBeNull();
     await stop(true);
   });
 
@@ -1343,7 +1343,7 @@ describe('MessagingTab child event aggregators', () => {
     await click(options()[0]);
     await click(button('Log to console'));
     expect(host.logToConsole.mock.calls[0][0]).toEqual({ kind: 'listener', appIndex: 0, group: 'channel', name: 'scope:ping', index: 0, containerId: 'aui-7' });
-    await click(button('Open in Sources'));
+    await click(button('Open in sources'));
     expect(host.openMessagingSource.mock.calls).toEqual([[0, 'channel', 'scope:ping', 0, 'aui-7']]);
     await stop(true);
   });

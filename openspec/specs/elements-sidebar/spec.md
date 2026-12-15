@@ -148,7 +148,7 @@ The Elements pane SHALL show the same lifecycle hook class sub-rows and the same
 
 #### Scenario: user-detail in the Elements pane [e2e]
 - **WHEN** the user selects `user-detail` in the Elements panel on the Aurelia 2 fixture
-- **THEN** the pane's Lifecycle hooks read "also runs AuditHooks.loading()" and More actions lists Open template in Sources and Open template in editor
+- **THEN** the pane's Lifecycle hooks read "also runs AuditHooks.loading()" and More actions lists Open template in sources and Open template in editor
 
 ### Requirement: Open in Aurelia panel across frames
 **Open in Aurelia panel** in the Elements pane SHALL send the pane's frame with the request (`frameUrl`, `null` for the top frame), so the panel expands that frame's row and selects the component's row in it; a frame the panel cannot inspect SHALL be announced as "This component is in a frame the panel cannot inspect.".

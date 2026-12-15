@@ -132,7 +132,7 @@ describe('ResourcesTab', () => {
     expect(tab.emptyMessage).toBe('No resources match.');
   });
 
-  it('shows Class, Registered in and Aliases and opens the class in Sources', async () => {
+  it('shows Class, Registered in and Aliases and opens the class in sources', async () => {
     await start();
     tab.select('element:user-card@root:0');
     expect(tab.facts).toEqual([
@@ -146,12 +146,12 @@ describe('ResourcesTab', () => {
     expect(tab.selectedKey).toBe('element:user-card@root:0');
   });
 
-  it('says why Open in Sources failed', async () => {
+  it('says why Open in sources failed', async () => {
     host.openResourceSource.mockResolvedValue({ error: 'no-class' });
     await start();
     tab.select('value-converter:money@root:0');
     await tab.openSource();
-    expect(announcer.message).toBe('Could not open money in Sources: no-class');
+    expect(announcer.message).toBe('Could not open money in sources: no-class');
   });
 
   it('Show in Services goes to the root container or the owning component', async () => {

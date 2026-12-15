@@ -39,7 +39,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     runPluginAction: mock().mockResolvedValue({ ok: true }),
     editPluginValue: mock().mockResolvedValue({ ok: true }),
     clearErrors: mock().mockResolvedValue(true),
-    openSourceSite: mock().mockResolvedValue({ ok: true, message: 'Opened src/my-comp.ts:2 in Sources' }),
+    openSourceSite: mock().mockResolvedValue({ ok: true, message: 'Opened src/my-comp.ts:2 in sources' }),
     openInEditor: mock().mockResolvedValue({ ok: true, message: 'Opened' }),
     openFileInEditor: mock().mockResolvedValue({ ok: true, message: 'Opened' }),
     openLifecycleHook: mock().mockResolvedValue(true),
@@ -643,17 +643,17 @@ describe('InspectorView (rendered)', () => {
       site: { url: 'http://localhost/src/my-comp.ts', line: id, column: 1 }, ...extra,
     });
 
-    it('lists the component errors newest first, opens one in Sources and clears them', async () => {
+    it('lists the component errors newest first, opens one in sources and clears them', async () => {
       const host = stubDebugHost({ getErrors: mock().mockResolvedValue([entry(1, 'first'), entry(2, 'AUR0000: second')]) });
       const { appHost, vm, stop } = await render(host, ci('my-comp', 'key'));
       expect(host.getErrors).toHaveBeenCalledWith('key');
       expect(headers(appHost)).toContain('Errors');
       const rows = [...appHost.querySelectorAll('.error-entry .error-message')].map((el) => el.textContent);
       expect(rows).toEqual(['AUR0000: second', 'first']);
-      (appHost.querySelector('[aria-label="Open my-comp.ts:2 in Sources"]') as HTMLElement).click();
+      (appHost.querySelector('[aria-label="Open my-comp.ts:2 in sources"]') as HTMLElement).click();
       expect(host.openSourceSite).toHaveBeenCalledWith({ url: 'http://localhost/src/my-comp.ts', line: 2, column: 1 });
       await settle();
-      expect((vm as unknown as { announcer: { message: string } }).announcer.message).toBe('Opened src/my-comp.ts:2 in Sources');
+      expect((vm as unknown as { announcer: { message: string } }).announcer.message).toBe('Opened src/my-comp.ts:2 in sources');
       const cleared = mock();
       appHost.addEventListener('errors-cleared', (e) => cleared((e as CustomEvent).detail));
       (appHost.querySelector('[aria-label="Clear errors"]') as HTMLElement).click();
@@ -918,7 +918,7 @@ describe('InspectorView (rendered)', () => {
     const buttons = [...appHost.querySelectorAll('.header-actions button')];
     expect(buttons.map((b) => [b.getAttribute('aria-label'), b.textContent!.trim()])).toEqual([
       ['Reveal in Elements panel', 'Elements'],
-      ['Open in Sources', 'Sources'],
+      ['Open in sources', 'Sources'],
       ['Open in editor', 'Editor'],
     ]);
     await stop(true);
@@ -932,7 +932,7 @@ describe('InspectorView (rendered)', () => {
     more.click();
     await tasksSettled();
     const items = [...appHost.querySelectorAll('[role="menuitem"]')];
-    expect(items.filter((el) => el.classList.contains('narrow-only')).map((el) => el.textContent!.trim())).toEqual(['Reveal in Elements panel', 'Open in Sources', 'Open in editor']);
+    expect(items.filter((el) => el.classList.contains('narrow-only')).map((el) => el.textContent!.trim())).toEqual(['Reveal in Elements panel', 'Open in sources', 'Open in editor']);
     expect(items.filter((el) => !el.classList.contains('narrow-only')).map((el) => el.textContent!.trim())).toEqual(['Scroll into view', 'Log to console', 'Copy as JSON']);
     expect(items.slice(0, 3).every((el) => el.classList.contains('narrow-only'))).toBe(true);
     (appHost.querySelector('[role="menuitem"]') as HTMLButtonElement).click();
@@ -1188,7 +1188,7 @@ describe('InspectorView source navigation (rendered)', () => {
   it('labels both actions with titles and shortcuts', async () => {
     const { reveal, open, stop } = await render(navHost());
     expect([reveal.title, reveal.getAttribute('aria-label')]).toEqual(['Reveal the host element in the Elements panel (Alt+E)', 'Reveal in Elements panel']);
-    expect([open.title, open.getAttribute('aria-label')]).toEqual(['Open the component class in Sources (Alt+O)', 'Open in Sources']);
+    expect([open.title, open.getAttribute('aria-label')]).toEqual(['Open the component class in sources (Alt+O)', 'Open in sources']);
     await stop(true);
   });
 
@@ -1227,7 +1227,7 @@ describe('InspectorView source navigation (rendered)', () => {
     open.click();
     await settle();
     const notice = () => appHost.querySelector('.notice-error[role="alert"]');
-    expect(notice()!.textContent).toContain('Could not open the component class in Sources. Reload the page with DevTools open and try again.');
+    expect(notice()!.textContent).toContain('Could not open the component class in sources. Reload the page with DevTools open and try again.');
     const why = notice()!.querySelector('a')!;
     expect([why.textContent!.trim(), why.getAttribute('href'), why.getAttribute('target')]).toEqual(['Why?', 'https://github.com/aurelia/devtools/blob/main/docs/user-guide.md#troubleshooting', '_blank']);
     reveal.click();
@@ -1305,8 +1305,8 @@ describe('InspectorView source navigation (rendered)', () => {
   it('the panel keeps Elements, Sources and Editor in the header and the narrow menu', async () => {
     const { appHost, stop } = await render(navHost());
     expect(await headerAndMenu(appHost)).toEqual({
-      header: ['Reveal in Elements panel', 'Open in Sources', 'Open in editor'],
-      menu: ['Reveal in Elements panel', 'Open in Sources', 'Open in editor'],
+      header: ['Reveal in Elements panel', 'Open in sources', 'Open in editor'],
+      menu: ['Reveal in Elements panel', 'Open in sources', 'Open in editor'],
     });
     await stop(true);
   });
@@ -1315,8 +1315,8 @@ describe('InspectorView source navigation (rendered)', () => {
     const host = navHost();
     const { appHost, stop } = await render(host, { surface: 'elements' });
     expect(await headerAndMenu(appHost)).toEqual({
-      header: ['Open in Sources', 'Open in editor'],
-      menu: ['Open in Sources', 'Open in editor'],
+      header: ['Open in sources', 'Open in editor'],
+      menu: ['Open in sources', 'Open in editor'],
     });
     altKey('KeyE');
     await settle();
@@ -1327,7 +1327,7 @@ describe('InspectorView source navigation (rendered)', () => {
     await stop(true);
   });
 
-  it('the Sources pane offers no Open in Sources, and Alt+O does nothing there', async () => {
+  it('the Sources pane offers no Open in sources, and Alt+O does nothing there', async () => {
     const host = navHost();
     const { appHost, stop } = await render(host, { surface: 'sources' });
     expect(await headerAndMenu(appHost)).toEqual({
@@ -1350,7 +1350,7 @@ describe('InspectorView source navigation (rendered)', () => {
     appHost.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!.click();
     await tasksSettled();
     const items = [...appHost.querySelectorAll('[role="menuitem"]')].map((el) => el.textContent!.trim());
-    expect(items).toEqual(expect.arrayContaining(['Open in Sources', 'Open in editor']));
+    expect(items).toEqual(expect.arrayContaining(['Open in sources', 'Open in editor']));
     expect(reveal.getAttribute('aria-disabled')).toBeNull();
     altKey('KeyO');
     await settle();
@@ -1391,7 +1391,7 @@ describe('InspectorView source navigation (rendered)', () => {
     await stop(true);
   });
 
-  it('Read-only cached component: no Reveal in Elements, no edit control, Open in Sources still opens the class', async () => {
+  it('Read-only cached component: no Reveal in Elements, no edit control, Open in sources still opens the class', async () => {
     const host = navHost();
     const { appHost, reveal, open, stop } = await render(host, { readonly: true, cached: true });
     expect(reveal).toBeNull();
@@ -1401,7 +1401,7 @@ describe('InspectorView source navigation (rendered)', () => {
     await settle();
     expect(host.revealInElements).not.toHaveBeenCalled();
     expect(open.getAttribute('aria-disabled')).toBeNull();
-    expect(open.title).toBe('Open the component class in Sources (Alt+O)');
+    expect(open.title).toBe('Open the component class in sources (Alt+O)');
     await stop(true);
   });
 
@@ -1427,7 +1427,7 @@ describe('InspectorView source navigation (rendered)', () => {
     more.click();
     await tasksSettled();
     const items = [...appHost.querySelectorAll('[role="menu"] [role="menuitem"]')].map((el) => el.textContent!.trim());
-    expect(items).toEqual(expect.arrayContaining(['Reveal in Elements panel', 'Open in Sources']));
+    expect(items).toEqual(expect.arrayContaining(['Reveal in Elements panel', 'Open in sources']));
     appHost.querySelector('[role="menu"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await tasksSettled();
     expect(appHost.querySelector('[role="menu"]')).toBeNull();
@@ -1576,10 +1576,10 @@ describe('InspectorView header editor icon and Alt+Shift+O (rendered)', () => {
     return Object.assign(fixture, { editor, host });
   }
 
-  it('shows Open in editor right after Open in Sources and opens the class', async () => {
+  it('shows Open in editor right after Open in sources and opens the class', async () => {
     const { appHost, editor, host, stop } = await render();
     const labels = [...appHost.querySelectorAll('.header-actions button')].map((el) => el.getAttribute('aria-label'));
-    expect(labels.indexOf('Open in editor')).toBe(labels.indexOf('Open in Sources') + 1);
+    expect(labels.indexOf('Open in editor')).toBe(labels.indexOf('Open in sources') + 1);
     expect([editor.title, editor.getAttribute('aria-label'), editor.getAttribute('aria-disabled')]).toEqual(['Open the component class in your editor (Alt+Shift+O)', 'Open in editor', null]);
     editor.click();
     await settle();
@@ -1616,7 +1616,7 @@ describe('InspectorView header editor icon and Alt+Shift+O (rendered)', () => {
     appHost.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!.click();
     await tasksSettled();
     const shortcuts = Object.fromEntries([...appHost.querySelectorAll('[role="menuitem"]')].map((el) => [el.textContent!.trim(), el.getAttribute('aria-keyshortcuts')]));
-    expect(shortcuts).toMatchObject({ 'Reveal in Elements panel': 'Alt+E', 'Open in Sources': 'Alt+O', 'Open in editor': 'Alt+Shift+O' });
+    expect(shortcuts).toMatchObject({ 'Reveal in Elements panel': 'Alt+E', 'Open in sources': 'Alt+O', 'Open in editor': 'Alt+Shift+O' });
     await stop(true);
   });
 });
@@ -1668,7 +1668,7 @@ describe('InspectorView lifecycle hook navigation (rendered)', () => {
     expect([...appHost.querySelectorAll('.hook-row .hook-name')].map((el) => el.textContent!.trim())).toEqual(['binding']);
     expect(appHost.querySelector('[data-section="lifecycle"] .section-count')!.textContent!.trim()).toBe('1');
     expect(row('binding').querySelectorAll('button')).toHaveLength(2);
-    expect(button('Open binding in Sources')!.title).toBe('Open broken-widget.binding() in Sources');
+    expect(button('Open binding in sources')!.title).toBe('Open broken-widget.binding() in sources');
     expect([button('Open binding in editor')!.title, button('Open binding in editor')!.getAttribute('aria-disabled')]).toEqual(['Open broken-widget.binding() in your editor', null]);
     await stop(true);
   });
@@ -1679,8 +1679,8 @@ describe('InspectorView lifecycle hook navigation (rendered)', () => {
     expect([...appHost.querySelectorAll('.hook-row')].map((el) => el.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['binding', 'loading (router) async']);
     expect(row('binding').querySelector('.hook-router')).toBeNull();
     expect(appHost.querySelector('[data-section="lifecycle"] .section-count')!.textContent!.trim()).toBe('2');
-    expect(button('Open router hook loading in Sources')!.title).toBe('Open broken-widget.loading() in Sources');
-    button('Open router hook loading in Sources')!.click();
+    expect(button('Open router hook loading in sources')!.title).toBe('Open broken-widget.loading() in sources');
+    button('Open router hook loading in sources')!.click();
     await settle();
     expect(host.openLifecycleHook).toHaveBeenCalledWith('aui-4', 'loading');
     await stop(true);
@@ -1700,12 +1700,12 @@ describe('InspectorView lifecycle hook navigation (rendered)', () => {
     expect(subRows.map((el) => el.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['also runs AuditHooks.binding()', 'runs AuditHooks.loading()', 'runs TraceHooks.loading()']);
     expect(subRows.map((el) => el.previousElementSibling?.className.split(' ')[0])).toEqual(['hook-row', 'hook-row', 'hook-class-row']);
     expect(subRows.map((el) => [...el.querySelectorAll('.open-actions button')].map((b) => b.getAttribute('aria-label')))).toEqual([
-      ['Open AuditHooks.binding() in Sources', 'Open AuditHooks.binding() in editor'],
-      ['Open AuditHooks.loading() in Sources', 'Open AuditHooks.loading() in editor'],
-      ['Open TraceHooks.loading() in Sources', 'Open TraceHooks.loading() in editor'],
+      ['Open AuditHooks.binding() in sources', 'Open AuditHooks.binding() in editor'],
+      ['Open AuditHooks.loading() in sources', 'Open AuditHooks.loading() in editor'],
+      ['Open TraceHooks.loading() in sources', 'Open TraceHooks.loading() in editor'],
     ]);
-    expect(subRows[2].querySelector<HTMLButtonElement>('.open-actions button')!.title).toBe('Open TraceHooks.loading() in Sources');
-    subRows[2].querySelector<HTMLButtonElement>('button[aria-label="Open TraceHooks.loading() in Sources"]')!.click();
+    expect(subRows[2].querySelector<HTMLButtonElement>('.open-actions button')!.title).toBe('Open TraceHooks.loading() in sources');
+    subRows[2].querySelector<HTMLButtonElement>('button[aria-label="Open TraceHooks.loading() in sources"]')!.click();
     await settle();
     expect(host.openLifecycleHook).toHaveBeenCalledWith('aui-4', 'loading', 1);
     subRows[2].querySelector<HTMLButtonElement>('button[aria-label="Open TraceHooks.loading() in editor"]')!.click();
@@ -1717,9 +1717,9 @@ describe('InspectorView lifecycle hook navigation (rendered)', () => {
   it('names the hook class when its source cannot be opened', async () => {
     const classed = { version: 2, hooks: [{ name: 'binding', implemented: false, isAsync: false, classes: [{ name: 'AuditHooks', index: 0 }] }] };
     const { appHost, stop } = await render({ getLifecycleHooks: mock().mockResolvedValue(classed), openLifecycleHook: mock().mockResolvedValue({ error: 'Hook class not found' }) });
-    appHost.querySelector<HTMLButtonElement>('.hook-class-row button[aria-label="Open AuditHooks.binding() in Sources"]')!.click();
+    appHost.querySelector<HTMLButtonElement>('.hook-class-row button[aria-label="Open AuditHooks.binding() in sources"]')!.click();
     await settle();
-    expect(appHost.querySelector('.hook-error')!.textContent!.trim()).toBe('Could not open AuditHooks.binding() in Sources: Hook class not found');
+    expect(appHost.querySelector('.hook-error')!.textContent!.trim()).toBe('Could not open AuditHooks.binding() in sources: Hook class not found');
     await stop(true);
   });
 
@@ -1731,9 +1731,9 @@ describe('InspectorView lifecycle hook navigation (rendered)', () => {
     await stop(true);
   });
 
-  it('opens the hook in Sources and in the editor by id and name', async () => {
+  it('opens the hook in sources and in the editor by id and name', async () => {
     const { button, host, stop } = await render({}, { root: 'C:/app' });
-    button('Open binding in Sources')!.click();
+    button('Open binding in sources')!.click();
     await settle();
     expect(host.openLifecycleHook).toHaveBeenCalledWith('aui-4', 'binding');
     button('Open binding in editor')!.click();
@@ -1745,7 +1745,7 @@ describe('InspectorView lifecycle hook navigation (rendered)', () => {
   it('works on Aurelia 1, where the class itself cannot be opened', async () => {
     const { button, host, stop } = await render({}, { version: 1, root: 'C:/app' });
     expect(button('Open binding in editor')!.getAttribute('aria-disabled')).toBeNull();
-    button('Open binding in Sources')!.click();
+    button('Open binding in sources')!.click();
     await settle();
     expect(host.openLifecycleHook).toHaveBeenCalledWith('aui-4', 'binding');
     await stop(true);
@@ -1767,12 +1767,12 @@ describe('InspectorView lifecycle hook navigation (rendered)', () => {
     const { appHost, button, stop } = await render({ openLifecycleHook: mock().mockResolvedValueOnce(false).mockResolvedValueOnce({ error: 'Hook not implemented' }) }, { root: 'C:/app' });
     const alert = () => appHost.querySelector('.hook-error[role="alert"]');
     expect(alert()).toBeNull();
-    button('Open binding in Sources')!.click();
+    button('Open binding in sources')!.click();
     await settle();
-    expect(alert()!.textContent!.trim()).toBe('Could not open binding in Sources. Reload the page with DevTools open and try again.');
-    button('Open binding in Sources')!.click();
+    expect(alert()!.textContent!.trim()).toBe('Could not open binding in sources. Reload the page with DevTools open and try again.');
+    button('Open binding in sources')!.click();
     await settle();
-    expect(alert()!.textContent!.trim()).toBe('Could not open binding in Sources: Hook not implemented');
+    expect(alert()!.textContent!.trim()).toBe('Could not open binding in sources: Hook not implemented');
     await stop(true);
   });
 
@@ -2366,7 +2366,7 @@ describe('InspectorView watch and break (rendered)', () => {
       const { appHost, stop } = await render([setter('Ann Lee')]);
       const row = computedRow(appHost, 'displayName');
       const labels = [...row.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'));
-      for (const label of ['Log changes of displayName to console', 'Pause when displayName changes', 'Log displayName to console', 'Open displayName in Sources', 'Open displayName in editor']) expect(labels).toContain(label);
+      for (const label of ['Log changes of displayName to console', 'Pause when displayName changes', 'Log displayName to console', 'Open displayName in sources', 'Open displayName in editor']) expect(labels).toContain(label);
       expect(row.querySelector('.open-actions')).not.toBeNull();
       await stop(true);
     });
@@ -2888,13 +2888,13 @@ describe('InspectorView member sources (rendered)', () => {
     return Object.assign(fixture, { button, host });
   }
 
-  it('opens a Computed getter in Sources and in the editor, and shows a failure in the section', async () => {
+  it('opens a Computed getter in sources and in the editor, and shows a failure in the section', async () => {
     const { appHost, button, host, stop } = await render({ openMemberSource: mock().mockResolvedValue({ error: 'nope' }) });
     expect(appHost.querySelector('.computed-row .open-actions')).not.toBeNull();
-    button('Open doubled in Sources')!.click();
+    button('Open doubled in sources')!.click();
     await settle();
     expect(host.openMemberSource).toHaveBeenCalledWith('aui-4', 'doubled');
-    expect(appHost.querySelector('[data-section="computed"]')!.parentElement!.querySelector('.hook-error[role="alert"]')!.textContent!.trim()).toBe('Could not open doubled in Sources: nope');
+    expect(appHost.querySelector('[data-section="computed"]')!.parentElement!.querySelector('.hook-error[role="alert"]')!.textContent!.trim()).toBe('Could not open doubled in sources: nope');
     expect(button('Open doubled in editor')!.title).toBe('Open doubled in your editor');
     button('Open doubled in editor')!.click();
     await settle();
@@ -2910,8 +2910,8 @@ describe('InspectorView member sources (rendered)', () => {
     toggle.click();
     await settle();
     expect([...appHost.querySelectorAll('.watch-row')].map((row) => row.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['value onValue()', 'function logTotal()']);
-    button('Open watch callback onValue in Sources')!.click();
-    button('Open watch callback logTotal in Sources')!.click();
+    button('Open watch callback onValue in sources')!.click();
+    button('Open watch callback logTotal in sources')!.click();
     await settle();
     expect(host.openMemberSource).toHaveBeenCalledWith('aui-4', 'onValue');
     expect(host.openWatchSource).toHaveBeenCalledWith('aui-4', 1);
@@ -2927,7 +2927,7 @@ describe('InspectorView member sources (rendered)', () => {
     const rows = [...appHost.querySelectorAll('.binding-row')];
     expect(rows.map((row) => row.querySelectorAll('.open-actions button').length)).toEqual([2, 0]);
     expect(button('Open increment in editor')!.title).toBe('Open increment in your editor');
-    button('Open increment in Sources')!.click();
+    button('Open increment in sources')!.click();
     await settle();
     expect(host.openMemberSource).toHaveBeenCalledWith('aui-4', 'increment');
     expect(rows[0].getAttribute('aria-expanded')).toBe('false');
@@ -3030,7 +3030,7 @@ describe('InspectorView open template (rendered)', () => {
   it('Hidden without a template: neither entry is rendered', async () => {
     const { appHost, host, stop } = await renderWithMenu(null);
     expect(host.findTemplate).toHaveBeenCalledWith('aui-4', 'user-card');
-    expect(menuItemNamed(appHost, 'Open template in Sources')).toBeNull();
+    expect(menuItemNamed(appHost, 'Open template in sources')).toBeNull();
     expect(menuItemNamed(appHost, 'Open template in editor')).toBeNull();
     expect(appHost.querySelectorAll('.template-file-row').length).toBe(0);
     await stop(true);
@@ -3038,16 +3038,16 @@ describe('InspectorView open template (rendered)', () => {
 
   it('Compiled module only: Open template in editor without the Sources entry or row action', async () => {
     const { appHost, stop } = await renderWithMenu({ file: TEMPLATE.file, line: 1, column: 1 } as typeof TEMPLATE);
-    expect(menuItemNamed(appHost, 'Open template in Sources')).toBeNull();
+    expect(menuItemNamed(appHost, 'Open template in sources')).toBeNull();
     expect(menuItemNamed(appHost, 'Open template in editor')).not.toBeNull();
     const labels = [...appHost.querySelectorAll('.template-file-row .open-actions button')].map((button) => button.getAttribute('aria-label'));
     expect(labels).toEqual(['Open template user-card.html in editor']);
     await stop(true);
   });
 
-  it('opens the found template in Sources and in the editor, from More actions and from Definition', async () => {
+  it('opens the found template in sources and in the editor, from More actions and from Definition', async () => {
     const { appHost, host, stop } = await renderWithMenu(TEMPLATE);
-    menuItemNamed(appHost, 'Open template in Sources')!.click();
+    menuItemNamed(appHost, 'Open template in sources')!.click();
     await settle();
     expect(host.openTemplateInSources).toHaveBeenCalledWith(TEMPLATE.url);
     appHost.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!.click();
@@ -3058,16 +3058,16 @@ describe('InspectorView open template (rendered)', () => {
     const row = appHost.querySelector('.template-file-row')!;
     expect(row.textContent!.replace(/\s+/g, ' ').trim()).toBe('Template: user-card.html Sources Editor');
     const labels = [...row.querySelectorAll('.open-actions button')].map((button) => button.getAttribute('aria-label'));
-    expect(labels).toEqual(['Open template user-card.html in Sources', 'Open template user-card.html in editor']);
+    expect(labels).toEqual(['Open template user-card.html in sources', 'Open template user-card.html in editor']);
     await stop(true);
   });
 
   it('says when Sources could not open the template', async () => {
     const { appHost, host, stop } = await renderWithMenu(TEMPLATE);
     host.openTemplateInSources.mockResolvedValue({ error: 'DevTools has not loaded user-card.$au.ts. Reload the page with DevTools open and try again.' });
-    menuItemNamed(appHost, 'Open template in Sources')!.click();
+    menuItemNamed(appHost, 'Open template in sources')!.click();
     await settle();
-    expect(appHost.querySelector('.notice-error[role="alert"]')!.textContent).toContain('Could not open the template in Sources: DevTools has not loaded user-card.$au.ts.');
+    expect(appHost.querySelector('.notice-error[role="alert"]')!.textContent).toContain('Could not open the template in sources: DevTools has not loaded user-card.$au.ts.');
     await stop(true);
   });
 });

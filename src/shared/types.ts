@@ -257,7 +257,7 @@ export interface DefinitionInfo {
   capture: boolean | null;
   dependencies: string[] | null;
   watches: WatchInfo[] | null;
-  /** False when the hook cannot reach the component class, so Open in Sources has nothing to open; always false on Aurelia 1 */
+  /** False when the hook cannot reach the component class, so Open in sources has nothing to open; always false on Aurelia 1 */
   hasType: boolean;
 }
 
@@ -279,7 +279,7 @@ export interface TemplateBinding {
   mode?: BindingModeName;
   /** The target is a component's property, not an element */
   toComponent?: true;
-  /** A listener that calls a view-model method: its name, for Open in Sources */
+  /** A listener that calls a view-model method: its name, for Open in sources */
   member?: string;
   isBound: boolean;
 }
@@ -309,7 +309,7 @@ export interface DataFlowHop {
 export interface DataFlowListener {
   kind: 'changed' | 'property-changed' | 'watch' | 'getter';
   label: string;
-  /** The method or getter to open in Sources */
+  /** The method or getter to open in sources */
   member: string;
 }
 
@@ -738,7 +738,7 @@ export interface MessagingListener {
   /** Where it subscribed, as file:line; only for subscriptions made while the hook was attached. */
   site?: string;
   once?: true;
-  /** Why Open in Sources cannot show this subscriber. */
+  /** Why Open in sources cannot show this subscriber. */
   sourceless?: string;
 }
 export interface SourceSite { url: string; line: number; column: number }

@@ -246,7 +246,7 @@ export class ProfilerTab {
     return (frames ?? []).map(({ duration, blocking, script }) => ({
       text: `frame ${wholeMs(duration)} (blocking ${wholeMs(blocking)}) · ${script ? `longest script ${script.name} ${wholeMs(script.duration)}` : 'no script attribution'}`,
       script: script?.url ? script : undefined,
-      sourcesTitle: loaded ? LOADED_TITLE : `Open ${script?.name} in Sources`,
+      sourcesTitle: loaded ? LOADED_TITLE : `Open ${script?.name} in sources`,
       editorTitle: loaded ? LOADED_TITLE : (editorUnavailable ?? `Open ${script?.name} in your editor`),
     }));
   }
@@ -379,7 +379,7 @@ export class ProfilerTab {
   }
 
   get scriptTitle(): string {
-    return this.loaded ? LOADED_TITLE : `Open ${this.detail?.script?.name} in Sources`;
+    return this.loaded ? LOADED_TITLE : `Open ${this.detail?.script?.name} in sources`;
   }
 
   get codeTarget(): string {
@@ -392,7 +392,7 @@ export class ProfilerTab {
   }
 
   get openInSourcesTitle(): string {
-    return this.liveUnavailable ?? (this.detail?.hook ? `Open ${this.codeTarget} in Sources` : `Open the ${this.codeTarget} class in Sources`);
+    return this.liveUnavailable ?? (this.detail?.hook ? `Open ${this.codeTarget} in sources` : `Open the ${this.codeTarget} class in sources`);
   }
 
   get openInEditorTitle(): string {
@@ -648,7 +648,7 @@ export class ProfilerTab {
     const target = this.codeTarget;
     const result = await (detail.hook ? this.debugHost.openLifecycleHook(detail.componentId, detail.hook) : this.debugHost.openInSources(detail.componentId));
     if (result === true) return;
-    this.announcer.announce(isHookCallError(result) ? `Could not open ${target} in Sources: ${result.error}` : `Could not open ${target} in Sources. Reload the page with DevTools open and try again.`);
+    this.announcer.announce(isHookCallError(result) ? `Could not open ${target} in sources: ${result.error}` : `Could not open ${target} in sources. Reload the page with DevTools open and try again.`);
   }
 
   async openInEditor(): Promise<void> {

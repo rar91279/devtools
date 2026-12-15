@@ -107,7 +107,7 @@ Subscriptions the pre-hook recorded from page start SHALL be resolved like those
 #### Scenario: Startup subscribeOnce recorded by the pre-hook (unit, CDP e2e)
 - **GIVEN** the fixture's startup `subscribeOnce('wizard:step', ...)` in `App`'s constructor, made before DevTools opened
 - **THEN** the row is its subscribe site with `once: true`
-- **AND** Open in Sources reveals the arrow in the fixture's `app.ts`
+- **AND** Open in sources reveals the arrow in the fixture's `app.ts`
 
 #### Scenario: subscribeOnce made before recording started (unit)
 - **GIVEN** a `subscribeOnce` wrapper that neither the pre-hook nor the hook recorded (the extension loaded after the page)
@@ -222,29 +222,29 @@ The hook SHALL publish on request, `publishMessage(appIndex, channel, json, cont
 - **WHEN** `publishMessage(0, 'scope:ping', '{}', id)` is called with the `containerId` of `service-scope`'s aggregator
 - **THEN** that aggregator's `publish` is called and the root aggregator's is not
 
-### Requirement: Open a subscriber in Sources
+### Requirement: Open a subscriber in sources
 The debug host SHALL open a channel or type subscriber in the Sources panel: the real callback (unwrapped from `subscribeOnce`) through DevTools' `inspect()`; for a bound function with a known subscribe site, that site through `chrome.devtools.panels.openResource(url, line - 1, column - 1)`. It SHALL refuse opaque channels and signal listeners, and SHALL return the row's `sourceless` reason as an error instead of inspecting a framework wrapper.
 
 #### Scenario: subscribeOnce opens the app callback (CDP e2e)
 - **GIVEN** About's `subscribeOnce('about:ready', () => ...)` made after DevTools attached
-- **WHEN** Open in Sources is used on its row
+- **WHEN** Open in sources is used on its row
 - **THEN** Sources shows the arrow in the app's code, not `@aurelia/kernel`
 
 #### Scenario: Bound function (unit)
-- **WHEN** Open in Sources is requested for a bound subscriber with a site
+- **WHEN** Open in sources is requested for a bound subscriber with a site
 - **THEN** the hook returns the site and the debug host calls `openResource` with 0-based line and column
 
 #### Scenario: No source (unit)
 - **WHEN** the subscriber is a pre-attach subscribeOnce wrapper or a bound function without a site
 - **THEN** the call returns `{ error: <reason> }` and nothing is inspected
 
-#### Scenario: Open in Sources (real DevTools over CDP)
+#### Scenario: Open in sources (real DevTools over CDP)
 - **GIVEN** DevTools is open on the production fixture with the counter page attached
-- **WHEN** Open in Sources is requested for the `counter:changed` subscriber
+- **WHEN** Open in sources is requested for the `counter:changed` subscriber
 - **THEN** the call returns `true` and the Sources panel shows the subscriber's source
 
 #### Scenario: Opaque channel refused
-- **WHEN** Open in Sources is requested for a row of `au:router:navigation-end`
+- **WHEN** Open in sources is requested for a row of `au:router:navigation-end`
 - **THEN** the call returns `false` and nothing is inspected
 
 ### Requirement: Log a listener to the console
@@ -345,7 +345,7 @@ On Aurelia 1, each signal listener row SHALL carry its kind and, when its bindin
 - **THEN** each row shows `<home-page>` and Components selects `home-page`
 
 ### Requirement: Child event aggregators
-The Messaging snapshot SHALL list, per app, every event aggregator registered in a component's own container whose singleton is already instantiated, with its `containerId`, owner name, channels and message types, on Aurelia 2 and Aurelia 1. It SHALL NOT resolve or create an aggregator. Listener reads, Log to console, Open in Sources and Open in editor SHALL take an optional `containerId` and read that aggregator.
+The Messaging snapshot SHALL list, per app, every event aggregator registered in a component's own container whose singleton is already instantiated, with its `containerId`, owner name, channels and message types, on Aurelia 2 and Aurelia 1. It SHALL NOT resolve or create an aggregator. Listener reads, Log to console, Open in sources and Open in editor SHALL take an optional `containerId` and read that aggregator.
 
 #### Scenario: Instantiated child aggregator [unit]
 - **WHEN** a component container has its own instantiated aggregator with a `scope:ping` subscriber

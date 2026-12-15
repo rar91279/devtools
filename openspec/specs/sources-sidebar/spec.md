@@ -49,12 +49,12 @@ The Sources pane SHALL forget its component when the inspected page navigates or
 - **WHEN** the pane shows `aui-3` and the page reloads
 - **THEN** the pane shows its empty state and does not read `aui-3` from the new page
 
-### Requirement: No Open in Sources in the Sources pane header
-The Sources pane's inspector SHALL NOT offer Open in Sources for the selected component's class: no header button, no More menu entry, and Alt+O does nothing there. Reveal in Elements and Open in editor SHALL stay, and actions that open another file (template, hooks, members) SHALL stay.
+### Requirement: No Open in sources in the Sources pane header
+The Sources pane's inspector SHALL NOT offer Open in sources for the selected component's class: no header button, no More menu entry, and Alt+O does nothing there. Reveal in Elements and Open in editor SHALL stay, and actions that open another file (template, hooks, members) SHALL stay.
 
 #### Scenario: Pane header [unit]
 - **WHEN** a component is shown in the Sources pane, wide and narrow
-- **THEN** no element with aria-label "Open in Sources" and no More menu entry "Open in Sources" is rendered, and the Elements and Editor actions are
+- **THEN** no element with aria-label "Open in sources" and no More menu entry "Open in sources" is rendered, and the Elements and Editor actions are
 
 ### Requirement: Bindables readable at a pause
 In the Sources pane, an expanded Bindables section SHALL show one row per bindable with its name and value; at the pane's default height (about 200 px) the first row SHALL be visible without scrolling, after the pane is shown and after each pause.

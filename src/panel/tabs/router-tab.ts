@@ -416,7 +416,7 @@ export class RouterTab {
   }
 
   get openSourceTitle(): string {
-    return this.openSourceReason ?? `Open ${this.sourceName} in Sources (Alt+O)`;
+    return this.openSourceReason ?? `Open ${this.sourceName} in sources (Alt+O)`;
   }
 
   get openEditorReason(): string | null {
@@ -726,7 +726,7 @@ export class RouterTab {
     const result = await (target === undefined ? this.debugHost.openRouteSource(node.id) : this.debugHost.openRouteSource(node.id, target));
     this.openPending = false;
     if (result === true) return;
-    this.openError = `Could not open ${name} in Sources: ${isHookCallError(result) ? result.error : 'not found'}`;
+    this.openError = `Could not open ${name} in sources: ${isHookCallError(result) ? result.error : 'not found'}`;
   }
 
   toggleSection(name: string): void {

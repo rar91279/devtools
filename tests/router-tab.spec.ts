@@ -993,7 +993,7 @@ describe('RouterTab Config and Hooks', () => {
       return v1;
     }
 
-    it('shows the active route hooks and enables Open in Sources', async () => {
+    it('shows the active route hooks and enables Open in sources', async () => {
       const { region, root, item, stop } = await renderDetail(routeHost({ getRouterSnapshot: mock(async () => v1Snapshot()) }));
       item('users/:id').click();
       await settle();
@@ -1015,7 +1015,7 @@ describe('RouterTab Config and Hooks', () => {
       await stop(true);
     });
 
-    it('explains why the root route cannot open in Sources', async () => {
+    it('explains why the root route cannot open in sources', async () => {
       const v1 = v1Snapshot();
       v1.tree = { ...v1.tree!, component: null, componentId: null };
       const { root, item, stop } = await renderDetail(routeHost({ getRouterSnapshot: mock(async () => v1) }));
@@ -1027,18 +1027,18 @@ describe('RouterTab Config and Hooks', () => {
       await stop(true);
     });
 
-    it('opens the app component of the root route in Sources', async () => {
+    it('opens the app component of the root route in sources', async () => {
       const v1 = v1Snapshot();
       v1.tree = { ...v1.tree!, component: 'app' };
       const { root, item, stop } = await renderDetail(routeHost({ getRouterSnapshot: mock(async () => v1) }));
       item('(root)').click();
       await settle();
       const open = root.querySelector('button.nav-sources') as HTMLButtonElement;
-      expect([open.getAttribute('aria-disabled'), open.getAttribute('aria-label')]).toEqual([null, 'Open app in Sources']);
+      expect([open.getAttribute('aria-disabled'), open.getAttribute('aria-label')]).toEqual([null, 'Open app in sources']);
       await stop(true);
     });
 
-    it('explains an inactive route in Hooks and on Open in Sources', async () => {
+    it('explains an inactive route in Hooks and on Open in sources', async () => {
       const { region, root, item, stop } = await renderDetail(routeHost({ getRouterSnapshot: mock(async () => v1Snapshot()) }));
       item('about').click();
       await settle();
@@ -1058,7 +1058,7 @@ describe('RouterTab Config and Hooks', () => {
     await settle();
     const toolbar = [...root.querySelectorAll('.router-detail-toolbar button.nav-action')].map((b) => b.textContent!.trim());
     expect(toolbar).toEqual(['Sources', 'Editor']);
-    const fallback = root.querySelector('button[aria-label="Open fallback in Sources"]') as HTMLButtonElement;
+    const fallback = root.querySelector('button[aria-label="Open fallback in sources"]') as HTMLButtonElement;
     expect([fallback.className, fallback.textContent!.trim()]).toEqual(['icon-btn nav-action nav-sources', 'Sources']);
     fallback.click();
     await settle();
@@ -1066,13 +1066,13 @@ describe('RouterTab Config and Hooks', () => {
     await stop(true);
   });
 
-  it('opens the route component and each hook in Sources by id and index', async () => {
+  it('opens the route component and each hook in sources by id and index', async () => {
     const { host, button, stop } = await renderDetail();
-    const open = button('Open user-detail in Sources');
+    const open = button('Open user-detail in sources');
     expect(open.getAttribute('aria-keyshortcuts')).toBe('Alt+O');
     open.click();
     await settle();
-    button('Open loading of AuditHooks (lifecycle) in Sources').click();
+    button('Open loading of AuditHooks (lifecycle) in sources').click();
     await settle();
     expect(host.openRouteSource.mock.calls).toEqual([['//users/:id'], ['//users/:id', 1]]);
     await stop(true);
@@ -1099,7 +1099,7 @@ describe('RouterTab Config and Hooks', () => {
     await stop(true);
   });
 
-  it('disables Open in Sources with a reason for lazy and redirect routes', async () => {
+  it('disables Open in sources with a reason for lazy and redirect routes', async () => {
     const { host, item, root, stop } = await renderDetail();
     const toolbarOpen = () => root.querySelector('.router-detail-toolbar .nav-sources') as HTMLButtonElement;
     item('reports').click();
@@ -1120,10 +1120,10 @@ describe('RouterTab Config and Hooks', () => {
   it('shows the failure line and clears it on the next selection', async () => {
     const host = routeHost({ openRouteSource: mock(async () => ({ error: 'boom' })) });
     const { button, item, root, stop } = await renderDetail(host);
-    button('Open user-detail in Sources').click();
+    button('Open user-detail in sources').click();
     await settle();
     const alert = () => root.querySelector('.router-detail [role="alert"]');
-    expect(alert()!.textContent).toContain('Could not open user-detail in Sources: boom');
+    expect(alert()!.textContent).toContain('Could not open user-detail in sources: boom');
     item('about').click();
     await settle();
     expect(alert()).toBeNull();

@@ -227,7 +227,7 @@ export class ResourcesTab {
     if (!r) return;
     const result = await this.debugHost.openResourceSource(r.key);
     if (result === true) return;
-    this.announcer.announce(isHookCallError(result) ? `Could not open ${r.name} in Sources: ${result.error}` : `Could not open the ${r.name} class in Sources. Reload the page with DevTools open and try again.`);
+    this.announcer.announce(isHookCallError(result) ? `Could not open ${r.name} in sources: ${result.error}` : `Could not open the ${r.name} class in sources. Reload the page with DevTools open and try again.`);
   }
 
   showInServices(): void {

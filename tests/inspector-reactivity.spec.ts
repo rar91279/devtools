@@ -320,17 +320,17 @@ describe('Reactivity section (rendered)', () => {
     await stop(true);
   });
 
-  it('opens a callback, watcher or getter in Sources', async () => {
+  it('opens a callback, watcher or getter in sources', async () => {
     const { appHost, host, announcer, stop } = await render({ expanded: true });
     const watch = [...group(appHost, 'value', 'Reacts here')!.querySelectorAll('button')][1];
-    expect(watch.getAttribute('aria-label')).toBe('Open logValue in Sources');
+    expect(watch.getAttribute('aria-label')).toBe('Open logValue in sources');
     watch.click();
     await settle();
     expect(host.openMemberSource.mock.calls).toEqual([['aui-4', 'logValue']]);
     host.openMemberSource.mockResolvedValue({ error: 'gone' });
     watch.click();
     await settle();
-    expect(announcer.message).toBe('Could not open logValue in Sources: gone');
+    expect(announcer.message).toBe('Could not open logValue in sources: gone');
     await stop(true);
   });
 });
