@@ -2283,6 +2283,13 @@ describe('SidebarDebugHost', () => {
       expect(expressions[0]).toContain(call);
     });
 
+    it('embeds an undefined argument as undefined so the call still parses', async () => {
+      reply({ ok: true });
+      await host.editPluginValue('plugin', 'edit-1', undefined, 'aui-3');
+      expect(expressions[0]).toContain('hook.editPluginValue("plugin", "edit-1", undefined, "aui-3")');
+      expect(() => new Function(expressions[0])).not.toThrow();
+    });
+
     it('maps results and errors', async () => {
       reply(true);
       expect(await host.watchComponent('aui-1')).toBe(true);

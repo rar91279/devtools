@@ -254,6 +254,7 @@ function showConsoleDrawer(): void {
 const pathLabel = (path: SourcePath) => ('relative' in path ? path.relative : path.absolute);
 
 const argumentSource = (arg: unknown): string => {
+  if (arg === undefined) return 'undefined';
   if (typeof arg === 'bigint') return `${arg}n`;
   if (Object.is(arg, -0)) return '-0';
   if (typeof arg === 'number' && !Number.isFinite(arg)) return String(arg);
