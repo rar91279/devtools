@@ -1057,8 +1057,8 @@ describe('SidebarDebugHost', () => {
       tabs.update = mock(async () => ({}));
       window.open = mock(() => ({}) as Window);
       const prefs = { ...JETBRAINS, preset };
-      expect(await host.openInEditor(SITE, prefs)).toEqual({ ok: true, message: `Opened src/components/user-card.ts:12 in ${name}` });
-      expect(await host.openFileInEditor({ path: 'src/b.ts', absolute: 'C:/dev/app/src/b.ts' }, prefs)).toEqual({ ok: true, message: `Opened src/b.ts:1 in ${name}` });
+      expect(await host.openInEditor(SITE, prefs)).toEqual({ ok: true, message: `Sent src/components/user-card.ts:12 to ${name}. If nothing opens, check that ${name} is installed.` });
+      expect(await host.openFileInEditor({ path: 'src/b.ts', absolute: 'C:/dev/app/src/b.ts' }, prefs)).toEqual({ ok: true, message: `Sent src/b.ts:1 to ${name}. If nothing opens, check that ${name} is installed.` });
       expect(tabs.update.mock.calls).toEqual([
         [7, { url: `${preset}://file/C:/dev/app/src/components/user-card.ts:12:3` }],
         [7, { url: `${preset}://file/C:/dev/app/src/b.ts:1:1` }],
