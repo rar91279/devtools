@@ -17,6 +17,7 @@ const flashesAfterSettledClick = async (app: Page) => {
 async function pressAltU(port: string): Promise<Cdp> {
   const panel = await showPanel(port, 'Aurelia', '/panel.html');
   await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au && !!document.querySelector('[role=tab]')`), { timeout: 10000 }).toBe(true);
+  await panel.eval(`(document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel.applySetting('updateOutline', true), true)`);
   // The live region is shared, so a Store announcement can replace ours before a poll reads it
   await panel.eval(`(window.__said = [], new MutationObserver(() => window.__said.push(document.querySelector('[role=status]').textContent.trim())).observe(document.querySelector('[role=status]'), { childList: true, characterData: true, subtree: true }), true)`);
   await panel.eval(`(document.querySelector('[role=tab]').focus(), true)`);
@@ -49,6 +50,7 @@ test.describe('Update highlighting in real DevTools', () => {
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`), { timeout: 10000 }).toBe(true);
     await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('[role=tab]')`)).toBe(true);
+    await panel.eval(`(document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel.applySetting('updateOutline', true), true)`);
     // The live region is shared, so a Store announcement can replace ours before the poll reads it
     await panel.eval(`(window.__said = [], new MutationObserver(() => window.__said.push(document.querySelector('[role=status]').textContent.trim())).observe(document.querySelector('[role=status]'), { childList: true, characterData: true, subtree: true }), true)`);
     await panel.eval(`(document.querySelector('[role=tab]').focus(), true)`);

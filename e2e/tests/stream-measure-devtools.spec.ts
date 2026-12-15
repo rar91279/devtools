@@ -131,7 +131,7 @@ test.describe('Stream cost in a second DevTools window', () => {
         const panelA = await connect((await fresh(port, (t) => t.url.endsWith('/panel.html'), known)).webSocketDebuggerUrl);
         open.push(panelA);
         await expect.poll(() => panelA.eval<boolean>(`!!document.querySelector('panel-app')?.$au && !!${VM}.timelineTab`), { timeout: 15000 }).toBe(true);
-        await panelA.eval(`(${VM}.applySetting('updateHighlight', true), ${VM}.activeTab = 'timeline', document.querySelector('#panel-timeline .record-btn').click(), true)`);
+        await panelA.eval(`(${VM}.applySetting('updateOutline', true), ${VM}.applySetting('updateHighlight', true), ${VM}.activeTab = 'timeline', document.querySelector('#panel-timeline .record-btn').click(), true)`);
         await expect.poll(() => tabA.evaluate(() => {
           const h = (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
           return [h.configureTimeline().recording, h.getUpdateFlashes().length > 0];

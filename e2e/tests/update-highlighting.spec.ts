@@ -103,7 +103,7 @@ test.describe('Update highlighting', () => {
     await expect(boxes.nth(1)).toHaveAccessibleName('Highlight on hover');
     await expect(boxes.nth(2)).toHaveAccessibleName(SETTING);
     await expect(boxes.nth(3)).toHaveAccessibleName('Outline updates on the page');
-    await expect(boxes.nth(3)).toBeChecked();
+    await expect(boxes.nth(3)).not.toBeChecked();
     await expect(boxes.nth(3)).toBeDisabled();
     await expect(boxes.nth(3)).toHaveAccessibleDescription(/re-renders/);
     await page.close();

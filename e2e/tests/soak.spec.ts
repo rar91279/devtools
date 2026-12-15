@@ -106,7 +106,7 @@ test.describe('Soak check in real DevTools', () => {
       const panel = await showPanel(port, 'Aurelia', '/panel.html');
       const pageCdp = await app.context().newCDPSession(app);
       await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au && !!${VM}.timelineTab && !!${VM}.messagingTab`), { timeout: 15000 }).toBe(true);
-      await panel.eval(`(${VM}.applySetting('updateHighlight', true), ${VM}.applySetting('performanceTrack', true), true)`);
+      await panel.eval(`(${VM}.applySetting('updateOutline', true), ${VM}.applySetting('updateHighlight', true), ${VM}.applySetting('performanceTrack', true), true)`);
       await panel.eval(`(${VM}.activeTab = 'timeline', document.querySelector('#panel-timeline .record-btn').click(), true)`);
       await panel.eval(`(${VM}.activeTab = 'profiler', document.querySelector('#panel-profiler .record-btn').click(), true)`);
       await expect.poll(() => app.evaluate(() => {

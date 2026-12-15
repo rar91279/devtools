@@ -503,6 +503,8 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => panel.eval<boolean>(`!!document.getElementById('update-highlight-help')`)).toBe(true);
     await panel.eval(`([...document.querySelectorAll('#settings-page label')].find((l) => l.textContent.trim() === 'Track updates').querySelector('input').click(), true)`);
     await expect.poll(() => panel.eval<string | null>(`localStorage.getItem('au-devtools.updateHighlight')`)).toBe('true');
+    await panel.eval(`([...document.querySelectorAll('#settings-page label')].find((l) => l.textContent.trim() === 'Outline updates on the page').querySelector('input').click(), true)`);
+    await expect.poll(() => panel.eval<string | null>(`localStorage.getItem('au-devtools.updateOutline')`)).toBe('true');
     expect(await panel.eval<boolean>(`!!document.querySelector('#settings-page .notice-error')`)).toBe(false);
     await panel.eval(`(document.querySelector('#settings-page .settings-back').click(), true)`);
 

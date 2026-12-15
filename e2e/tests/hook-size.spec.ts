@@ -207,11 +207,11 @@ test.describe('Built page hook in real DevTools', () => {
         const track = await sevenClicks();
         await toggle('profiler');
         await setting('performanceTrack', false);
+        await setting('updateOutline', true);
         await setting('updateHighlight', true);
         const updates = await sevenClicks();
         await setting('updateOutline', false);
         const noOutline = await sevenClicks();
-        await setting('updateOutline', true);
         await setting('updateHighlight', false);
         console.log(`${fixture.name} 500 clicks median idle ${median(idle).toFixed(1)} ${round(idle)}, Timeline ${median(timeline).toFixed(1)} ${round(timeline)}, Profiler ${median(profiler).toFixed(1)} ${round(profiler)}, Profiler and track ${median(track).toFixed(1)} ${round(track)}, Track updates ${median(updates).toFixed(1)} ${round(updates)}, Track updates without outline ${median(noOutline).toFixed(1)} ${round(noOutline)} ms`);
         const reloads: number[] = [];
