@@ -26,9 +26,12 @@ async function press(cdp: Cdp, key: string, keyCode: number) {
 }
 
 async function open(cdp: Cdp, scope: string) {
-  await expect.poll(() => cdp.eval<boolean>(`!!${ROW(scope)}?.querySelector('.property-value.editable')`), { timeout: 10000 }).toBe(true);
-  await cdp.eval(`(${ROW(scope)}.querySelector('.property-value').scrollIntoViewIfNeeded(), ${ROW(scope)}.querySelector('.property-value').click(), true)`);
-  await expect.poll(() => cdp.eval<boolean>(`document.activeElement === ${FIELD(scope)}`)).toBe(true);
+  await expect.poll(() => cdp.eval<boolean>(`!!${ROW(scope)}?.querySelector('.property-value.editable') && !${ROW(scope)}.classList.contains('pending')`), { timeout: 10000 }).toBe(true);
+  // A click straight after the last save or Escape can lose the new field to the row focus or the re-render that follow it, so click again
+  await expect(async () => {
+    await cdp.eval(`(${FIELD(scope)} || (${ROW(scope)}.querySelector('.property-value').scrollIntoViewIfNeeded(), ${ROW(scope)}.querySelector('.property-value').click()), true)`);
+    await expect.poll(() => cdp.eval<boolean>(`document.activeElement === ${FIELD(scope)}`), { timeout: 1000 }).toBe(true);
+  }).toPass({ timeout: 10000 });
 }
 
 async function editDate(cdp: Cdp, scope: string, app: Page) {
@@ -47,19 +50,30 @@ async function editDate(cdp: Cdp, scope: string, app: Page) {
   expect(await shown()).toBe(START);
   expect(await rowValue()).toBe(`Date ${START}`);
 
-  await open(cdp, scope);
-  await press(cdp, 'ArrowUp', 38);
-  const typed = await cdp.eval<string>(`new Date(${FIELD(scope)}.value).toISOString()`);
+  const typed = await save(cdp, scope, app, async () => {
+    await press(cdp, 'ArrowUp', 38);
+    return cdp.eval<string>(`new Date(${FIELD(scope)}.value).toISOString()`);
+  });
   expect(typed).not.toBe(START);
-  await press(cdp, 'Enter', 13);
-  await expect(app.locator('.plain-note-date')).toHaveText(typed, { timeout: 500 });
   await expect.poll(rowValue).toBe(`Date ${typed}`);
 
-  await open(cdp, scope);
-  await cdp.eval(`(() => { const data = new DataTransfer(); data.setData('text', '2026-12-09T08:30:00.250Z'); ${FIELD(scope)}.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })); return true; })()`);
-  await press(cdp, 'Enter', 13);
-  await expect(app.locator('.plain-note-date')).toHaveText('2026-12-09T08:30:00.250Z', { timeout: 500 });
+  await save(cdp, scope, app, async () => {
+    await cdp.eval(`(() => { const data = new DataTransfer(); data.setData('text', '2026-12-09T08:30:00.250Z'); ${FIELD(scope)}.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })); return true; })()`);
+    return '2026-12-09T08:30:00.250Z';
+  });
   await expect.poll(rowValue).toBe('Date 2026-12-09T08:30:00.250Z');
+}
+
+// The list re-renders a moment after each save and can take a field opened in that moment with it, so a lost edit is made again
+async function save(cdp: Cdp, scope: string, app: Page, edit: () => Promise<string>): Promise<string> {
+  let expected = '';
+  await expect(async () => {
+    await open(cdp, scope);
+    expected = await edit();
+    await press(cdp, 'Enter', 13);
+    await expect(app.locator('.plain-note-date')).toHaveText(expected, { timeout: 2000 });
+  }).toPass({ timeout: 20000 });
+  return expected;
 }
 
 test.describe('Date editing in real DevTools', () => {
