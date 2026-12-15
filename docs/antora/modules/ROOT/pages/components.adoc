@@ -516,10 +516,10 @@ The label shows the name and size in CSS pixels.
 Components without a host element are marked `no host element`; a component that renders nothing shows `<name> · not rendered`; a component outside the viewport gets a label at the nearest edge with an arrow.
 The overlay never changes page elements and never scrolls the page.
 Picker:: Click the arrow button or press kbd:[Alt+P], then click a component in the page.
-The page does not receive the click.
+The page does not receive the click or the mouse press, so a menu that closes on a click outside stays open.
 The picked component is selected in the tree (or in the Elements pane).
 Press kbd:[Esc] or *Cancel* to stop.
-Scrolling with the wheel still works while picking.
+The wheel scrolls the list or panel under the pointer, or else the page, while picking.
 In the panel, the tree row of the component under the pointer gets the hover background and is scrolled into view.
 Reveal:: See *Reveal in Elements* and *Open in Sources* in the <<_inspector,inspector>>.
 

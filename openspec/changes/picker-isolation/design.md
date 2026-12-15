@@ -21,4 +21,7 @@ One handler `const stop = (event: Event) => event.stopPropagation();` added in `
 
 ## Results
 
-To be filled by the developer.
+- D1 and D2 built as designed in `src/hook/overlay.ts`: one `stop` handler for `pointerdown`, `mousedown`, `pointerup` and `mouseup` on the catcher, `onClick` stops propagation too, and `onWheel` walks up from the element under the pointer (crossing shadow hosts) to the first element that can scroll in the wheel's direction, else `window`. The wheel direction is vertical unless `deltaY` is 0.
+- Unit (`tests/hook-overlay.spec.ts`): bubbling `document` listeners for all five press events stay silent and the click still emits `picked`; the wheel scrolls a scrollable `div` and not the window, crosses a shadow root to reach it, and scrolls the window when nothing can scroll. The press test and the two scroller tests failed on the old code.
+- E2e (`e2e/tests/overlay.spec.ts`, Aurelia 2): a `document` recorder for the five press events records nothing while a pick inside `counter` emits `picked`; on the old code it recorded all five. The file has no Aurelia 1 picker case, so none was added (the catcher code is version-independent). The wheel has no e2e; the unit tests cover it.
+- Guide and Antora picker paragraph reworded (press not received, wheel scrolls what is under the pointer); text only, no screenshot shows it.

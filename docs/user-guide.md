@@ -903,9 +903,11 @@ longer exists". DevTools stays on the current panel.
   viewport gets a label at the nearest edge with an arrow. The overlay never
   changes page elements and never scrolls the page.
 - **Picker**: click the arrow button or press Alt+P, then click a component in
-  the page. The page does not receive the click. The picked component is
-  selected in the tree (or in the Elements pane). Press Escape or **Cancel** to
-  stop. Scrolling with the wheel still works while picking. In the panel, the
+  the page. The page does not receive the click or the mouse press, so a menu
+  that closes on a click outside stays open. The picked component is selected
+  in the tree (or in the Elements pane). Press Escape or **Cancel** to stop.
+  The wheel scrolls the list or panel under the pointer, or else the page,
+  while picking. In the panel, the
   tree row of the component under the pointer gets the hover background and is
   scrolled into view.
 - **Reveal**: see **Reveal in Elements** and **Open in Sources** in the
