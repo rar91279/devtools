@@ -44,13 +44,22 @@ export function decodeVlq(segment: string): number[] {
   return values;
 }
 
-/** [generated column, source index, original line, original column] per segment; unmapped segments have only the column. */
-type Segment = number[];
+/** Four numbers per segment, sorted by column: generated column, source index (-1 when unmapped), original line, original column. Typed arrays keep a 2-million-segment map near 32 MB instead of one array object per segment. */
+type Line = Int32Array;
+const EMPTY = new Int32Array(0);
+
+function sortedByColumn(line: Line): Line {
+  const count = line.length / 4;
+  const order = Array.from({ length: count }, (_, index) => index).sort((a, b) => line[a * 4] - line[b * 4]);
+  const sorted = new Int32Array(line.length);
+  order.forEach((from, to) => sorted.set(line.subarray(from * 4, from * 4 + 4), to * 4));
+  return sorted;
+}
 
 export class SourceMap {
   readonly sources: (string | null)[];
   readonly sourceRoot: string;
-  private lines: Segment[][] | null = null;
+  private lines: Line[] | null = null;
 
   private readonly sections: { line: number; column: number; map: SourceMap }[] = [];
 
@@ -71,51 +80,74 @@ export class SourceMap {
   originalPositionFor(line: number, column: number): OriginalPosition | null {
     const segments = this.decoded()[line];
     if (!segments?.length) return null;
-    let found: Segment | undefined;
-    for (const segment of segments) {
-      if (segment[0] > column) break;
-      found = segment;
+    let low = 0;
+    let high = segments.length / 4 - 1;
+    let found = -1;
+    while (low <= high) {
+      const middle = (low + high) >> 1;
+      if (segments[middle * 4] <= column) {
+        found = middle * 4;
+        low = middle + 1;
+      } else {
+        high = middle - 1;
+      }
     }
-    found ??= segments.find((segment) => segment.length >= 4);
-    if (!found || found.length < 4) return null;
-    return { source: this.sources[found[1]], line: found[2] + 1, column: found[3] + 1 };
+    if (found < 0) for (let at = 1; at < segments.length && found < 0; at += 4) if (segments[at] >= 0) found = at - 1;
+    if (found < 0 || segments[found + 1] < 0) return null;
+    return { source: this.sources[segments[found + 1]], line: segments[found + 2] + 1, column: segments[found + 3] + 1 };
   }
 
   // Source, line and column deltas carry across lines, so the whole string is decoded once
-  private decoded(): Segment[][] {
+  private decoded(): Line[] {
     if (this.lines) return this.lines;
     if (this.sections.length) return (this.lines = this.joinSections());
     let source = 0;
     let originalLine = 0;
     let originalColumn = 0;
     this.lines = (this.raw.mappings ?? '').split(';').map((line) => {
+      if (!line) return EMPTY;
+      const texts = line.split(',').filter(Boolean);
+      const segments = new Int32Array(texts.length * 4);
       let column = 0;
-      return line.split(',').filter(Boolean).map((text) => {
+      let sorted = true;
+      texts.forEach((text, index) => {
         const [dc, ds, dl, doc] = decodeVlq(text);
+        if (dc < 0) sorted = false;
         column += dc;
-        if (doc === undefined) return [column];
+        const at = index * 4;
+        segments[at] = column;
+        if (doc === undefined) {
+          segments[at + 1] = -1;
+          return;
+        }
         source += ds;
         originalLine += dl;
         originalColumn += doc;
-        return [column, source, originalLine, originalColumn];
-      }).sort((a, b) => a[0] - b[0]);
+        segments[at + 1] = source;
+        segments[at + 2] = originalLine;
+        segments[at + 3] = originalColumn;
+      });
+      return sorted ? segments : sortedByColumn(segments);
     });
     return this.lines;
   }
 
   // Each section's lines move down by its line offset, its first line right by its column offset, its source indexes past the sources before it
-  private joinSections(): Segment[][] {
-    const lines: Segment[][] = [];
+  private joinSections(): Line[] {
+    const lines: number[][] = [];
     let sourceBase = 0;
     for (const { line, column, map } of this.sections) {
       map.decoded().forEach((segments, index) => {
         const shift = index ? 0 : column;
         const target = (lines[line + index] ??= []);
-        for (const segment of segments) target.push(segment.length < 4 ? [segment[0] + shift] : [segment[0] + shift, segment[1] + sourceBase, segment[2], segment[3]]);
+        for (let at = 0; at < segments.length; at += 4) {
+          const mapped = segments[at + 1] >= 0;
+          target.push(segments[at] + shift, mapped ? segments[at + 1] + sourceBase : -1, segments[at + 2], segments[at + 3]);
+        }
       });
       sourceBase += map.sources.length;
     }
-    return lines;
+    return Array.from(lines, (segments) => (segments ? Int32Array.from(segments) : EMPTY));
   }
 }
 
