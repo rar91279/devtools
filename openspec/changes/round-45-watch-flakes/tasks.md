@@ -9,7 +9,7 @@ TDD: reproduce first, then a failing test for the cause, then the fix. Developer
 
 ## 2. Aurelia 2 promise forced Rejected
 
-- [ ] 2.1 Add the failure diagnostic (force line buttons and `aria-pressed`, page chips, selected row) and run the test alone 30 times on the 4190 preview build; then 30 times against the fixture's dev build on a scratch port you start and stop yourself (not 4173), to test the round 45 dev-server explanation; record both in Results.
+- [ ] 2.1 Add the failure diagnostic (force line buttons and `aria-pressed`, page chips, selected row) and run the test alone 30 times on the 4192 preview build; then 30 times against the fixture's dev build on a scratch port you start and stop yourself (not 4173), to test the round 45 dev-server explanation; record both in Results.
 - [ ] 2.2 If it reproduces on the preview build: cause, failing test (unit for the inspector's force line, or the corrected e2e wait), fix, 30/30 again. If it fails only on the dev build: record it as explained by the round 45 server overlap, no code change.
 
 ## 3. Close

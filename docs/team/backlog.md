@@ -255,7 +255,7 @@ Manual checklist for the user from `round-45-backlog`:
 
 ## Round 46
 
-Picked on 2026-12-15 (roadmap "Next: round 46"; user: "plan 46"). A test-reliability round, from the round 45 QA: `e2e-server-isolation` (the v2 preview build on its own port 4190 and a guard that reuses only a verified fixture build, so a developer's dev server on 4173 is neither collided with, reused nor stopped) and `round-45-watch-flakes` (the two about-1-in-11 flakes, reproduced first and fixed in the test or the product). Neither takes a backlog row. The Project Owner's decision per open row, one reason each:
+Picked on 2026-12-15 (roadmap "Next: round 46"; user: "plan 46"). A test-reliability round, from the round 45 QA: `e2e-server-isolation` (the v2 preview build on its own port 4192 (planned as 4190, which Chrome blocks as an unsafe port) and a guard that reuses only a verified fixture build, so a developer's dev server on 4173 is neither collided with, reused nor stopped) and `round-45-watch-flakes` (the two about-1-in-11 flakes, reproduced first and fixed in the test or the product). Neither takes a backlog row. The Project Owner's decision per open row, one reason each:
 
 - Data flow own-property row (round 34 `goes-to-inner-bindings` build): closed, built in `round-45-backlog` and the round 45 QA passed.
 - #151: closed by the user on 2026-12-15 (measured below its bar in round 34, nothing changed since).
