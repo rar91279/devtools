@@ -1184,7 +1184,14 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await panel.eval(`(document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel.applySetting('recordOrigins', true), true)`);
     await showTab(panel, 'Store');
     const storeLabels = () => panel.eval<string[]>(`[...document.querySelectorAll('#panel-store .store-label')].map((el) => el.textContent.trim())`);
-    await expect.poll(() => storeLabels(), { timeout: 10000 }).toEqual(['@init']);
+    try {
+      await expect.poll(() => storeLabels(), { timeout: 10000 }).toEqual(['@init']);
+    } catch (error) {
+      const hookStores = await app.evaluate(() => JSON.stringify((window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__?.getStoreSnapshot?.() ?? 'no hook')).catch((e) => String(e));
+      const tab = await panel.eval<string>(`(() => { const vm = document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel; const s = vm.storeTab; return JSON.stringify({ tab: s && { snapshot: s.snapshot && { status: s.snapshot.status, actions: s.snapshot.actions?.length }, records: s.records?.length, pending: s.pending, error: s.error, visible: s.visible, loadingShown: s.loadingShown }, text: document.getElementById('panel-store')?.innerText.slice(0, 300) }); })()`).catch((e) => String(e));
+      console.log(`STORE-FLAKE hook=${hookStores} panel=${tab}`);
+      throw error;
+    }
     await app.locator('.add-todo-btn').click();
     await expect.poll(() => storeLabels()).toEqual(['addTodo', '@init']);
     // The v1 fixture bundles aurelia-store with the app, so its Store.dispatch frame cannot be told apart and comes first
