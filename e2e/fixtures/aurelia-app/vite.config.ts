@@ -46,10 +46,22 @@ function sourceMapHeader(): Plugin {
   };
 }
 
+// preview only, so the e2e guard can tell this build from a dev server, which answers every path with index.html
+function e2eMarker(): Plugin {
+  return {
+    name: 'e2e-marker',
+    configurePreviewServer: (server) => void server.middlewares.use((request, response, next) => {
+      if (request.url !== '/__e2e-fixture') return next();
+      response.setHeader('Content-Type', 'application/json');
+      response.end(JSON.stringify({ fixture: 'aurelia-app', outDir: server.config.build.outDir }));
+    }),
+  };
+}
+
 // the dev server keeps esbuild's esnext target, which leaves the TC39 decorators to Chrome; the builds lower them already
 export default defineConfig(({ command }) => ({
   esbuild: command === 'serve' ? { target: 'es2022' } : undefined,
-  plugins: [aurelia(), devtoolsJson(), isolated(), sourceMapHeader()],
+  plugins: [aurelia(), devtoolsJson(), isolated(), sourceMapHeader(), e2eMarker()],
   build: {
     sourcemap: true,
   },

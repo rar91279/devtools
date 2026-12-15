@@ -10,6 +10,7 @@ export default defineConfig({
   testDir: '.',
   reporter: 'list',
   timeout: 90000,
+  globalSetup: path.join(__dirname, 'global-setup.ts'),
   use: { ...base.use, baseURL: 'http://localhost:4176' },
   webServer: [
     {
