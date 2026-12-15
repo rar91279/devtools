@@ -178,7 +178,8 @@ test.describe('Messaging tab in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(LIVE)).toBe('Dispatched refresh');
     await expect.poll(() => app.locator('.signal-tick').textContent()).not.toBe(before);
 
-    await panel.eval(`(${FIRST_LISTENER}.click(), document.querySelector('#tab-messaging').focus(), true)`);
+    await expect.poll(() => panel.eval<string>(`(${FIRST_LISTENER}.click(), ${FIRST_LISTENER}.getAttribute('aria-selected'))`)).toBe('true');
+    await panel.eval(`(document.querySelector('#tab-messaging').focus(), true)`);
     await realKey(panel, 'KeyC', 'c', 1);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#tab-components').getAttribute('aria-selected')`)).toBe('true');
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components [role="treeitem"][aria-selected="true"]')?.getAttribute('aria-label') ?? ''`)).toMatch(/^home-page/);
