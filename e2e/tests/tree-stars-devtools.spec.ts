@@ -37,7 +37,7 @@ test.describe('Stars and search qualifiers in real DevTools', () => {
     await context.close();
   });
 
-  for (const [name, url] of [['Aurelia 2', 'http://localhost:4190/'], ['Aurelia 1', 'http://localhost:4175/']]) {
+  for (const [name, url] of [['Aurelia 2', 'http://localhost:4192/'], ['Aurelia 1', 'http://localhost:4175/']]) {
     test(`Stars survive reopening DevTools on ${name}`, async () => {
       const first = context.pages()[0] ?? (await context.newPage());
       let panel = await openPanel(first, port, url, 'user-card');
@@ -63,7 +63,7 @@ test.describe('Stars and search qualifiers in real DevTools', () => {
     });
   }
 
-  for (const [name, url] of [['Aurelia 2', 'http://localhost:4190/'], ['Aurelia 1', 'http://localhost:4175/']]) {
+  for (const [name, url] of [['Aurelia 2', 'http://localhost:4192/'], ['Aurelia 1', 'http://localhost:4175/']]) {
     test(`Star in the pane, find in the panel on ${name}`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url);
@@ -94,7 +94,7 @@ test.describe('Stars and search qualifiers in real DevTools', () => {
 
   test('Errors in real DevTools: has:errors matches broken-widget on Aurelia 2', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
-    const panel = await openPanel(app, port, 'http://localhost:4190/', 'user-card');
+    const panel = await openPanel(app, port, 'http://localhost:4192/', 'user-card');
     await app.locator('.break-widget input').check();
     await expect.poll(() => panel.eval<boolean>(`!!${ROW('broken-widget')}?.querySelector('.node-kind.errors')`), { timeout: 10000 }).toBe(true);
     await search(panel, 'has:errors');

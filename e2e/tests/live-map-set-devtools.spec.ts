@@ -61,7 +61,7 @@ test.describe('Live Map and Set rows in real DevTools', () => {
 
   test('teams[0].roleCounts shows an added role within 2 s on Aurelia 2, and no ask runs once it is closed', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4190/?scopes');
+    await app.goto('http://localhost:4192/?scopes');
     await expect(app.locator('.add-role')).toBeVisible();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     await select(panel, 'app');

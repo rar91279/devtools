@@ -42,7 +42,7 @@ test.describe('Member sources in real DevTools', () => {
   });
 
   for (const { version, url, file } of [
-    { version: 2, url: 'http://localhost:4190/', file: /counter\.ts / },
+    { version: 2, url: 'http://localhost:4192/', file: /counter\.ts / },
     { version: 1, url: 'http://localhost:4175/', file: /counter\.js / },
   ]) {
     test(`Computed doubled and the increment listener open at their code on Aurelia ${version}`, async () => {
@@ -63,7 +63,7 @@ test.describe('Member sources in real DevTools', () => {
 
   test('Definition › Watches lists value and opens its logValue callback on Aurelia 2', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4190/');
+    await app.goto('http://localhost:4192/');
     await expect(app.locator('counter').first()).toBeVisible();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     await select(panel, 'counter');
@@ -79,7 +79,7 @@ test.describe('Member sources in real DevTools', () => {
 
   test('the property filter keeps Computed doubled by its name and hides it for a value text', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4190/');
+    await app.goto('http://localhost:4192/');
     await expect(app.locator('counter').first()).toBeVisible();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     await select(panel, 'counter');

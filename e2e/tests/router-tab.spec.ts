@@ -223,7 +223,7 @@ test.describe('Router tab', () => {
     await expect(go).toBeDisabled();
     await input.press('Enter');
     await expect(line).toHaveCount(0);
-    await expect(app).toHaveURL(/:4190\/$/);
+    await expect(app).toHaveURL(/:4192\/$/);
 
     await input.fill('/nope');
     await go.click();

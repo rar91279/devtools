@@ -39,7 +39,7 @@ test.describe('Nested watches in real DevTools', () => {
   });
 
   for (const { version, url } of [
-    { version: 2, url: 'http://localhost:4190/' },
+    { version: 2, url: 'http://localhost:4192/' },
     { version: 1, url: 'http://localhost:4175/' },
   ]) {
     test(`Log changes on selectedUser.name logs the path and stops when the user is replaced on Aurelia ${version}`, async () => {

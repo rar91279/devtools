@@ -15,7 +15,7 @@ const WATCH = `(window.__selectedAt = 0, new MutationObserver((_, observer) => {
 }).observe(document.body, { subtree: true, childList: true, characterData: true }), true)`;
 
 const FIXTURES = [
-  { name: 'Aurelia 2', url: 'http://localhost:4190' },
+  { name: 'Aurelia 2', url: 'http://localhost:4192' },
   { name: 'Aurelia 1', url: 'http://localhost:4175' },
 ];
 

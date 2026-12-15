@@ -27,7 +27,7 @@ test.describe('Components tree settings in real DevTools', () => {
   });
 
   for (const { version, url, framework } of [
-    { version: 2, url: 'http://localhost:4190/', framework: 'au-viewport' },
+    { version: 2, url: 'http://localhost:4192/', framework: 'au-viewport' },
     { version: 1, url: 'http://localhost:4175/', framework: 'router-view' },
   ]) {
     test(`hides template controllers and framework elements on Aurelia ${version}, and notes a hidden selection`, async () => {

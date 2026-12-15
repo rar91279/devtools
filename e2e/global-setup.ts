@@ -16,10 +16,15 @@ export const v1Fixture = (port: number): FixtureCheck => ({
   accepts: (body) => body.includes('/dist/app.js'),
 });
 
+const causeOf = (error: Error) => {
+  const cause = error.cause as { code?: string; message?: string } | undefined;
+  return cause?.code || cause?.message;
+};
+
 export function fixtureProblem(check: FixtureCheck, answer: string | Error): string | undefined {
   if (typeof answer === 'string' && check.accepts(answer)) return undefined;
   const seen = answer instanceof Error
-    ? `connection failed: ${answer.message}`
+    ? `connection failed: ${[answer.message, causeOf(answer)].filter(Boolean).join(': ')}`
     : /<html/i.test(answer) ? 'it answered an index.html page' : `it answered ${answer.slice(0, 200)}`;
   return `Port ${check.port} is served by something other than the e2e fixture (${seen}). `
     + 'A preview started by hand may also hold an old build. Stop that server or free the port; the suite never stops it.';
@@ -40,4 +45,4 @@ export async function guardFixtures(checks: FixtureCheck[]): Promise<void> {
   if (problems.length) throw new Error(problems.join('\n'));
 }
 
-export default () => guardFixtures([previewFixture(4190, 'dist'), previewFixture(4174, 'dist-prod'), v1Fixture(4175)]);
+export default () => guardFixtures([previewFixture(4192, 'dist'), previewFixture(4174, 'dist-prod'), v1Fixture(4175)]);

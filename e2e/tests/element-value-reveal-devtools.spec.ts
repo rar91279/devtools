@@ -35,7 +35,7 @@ test.describe('Element values in real DevTools', () => {
   });
 
   for (const { version, url } of [
-    { version: 2, url: 'http://localhost:4190/' },
+    { version: 2, url: 'http://localhost:4192/' },
     { version: 1, url: 'http://localhost:4175/' },
   ]) {
     test(`hovering an element row boxes the element and Reveal in Elements selects it on Aurelia ${version}`, async () => {

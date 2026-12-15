@@ -5,7 +5,7 @@ const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'
 const ROWS = `[...document.querySelectorAll('#panel-timeline [role="option"]')]`;
 
 for (const { name, url } of [
-  { name: 'Aurelia 2 threshold', url: 'http://localhost:4190/' },
+  { name: 'Aurelia 2 threshold', url: 'http://localhost:4192/' },
   { name: 'Aurelia 1 threshold', url: 'http://localhost:4175/' },
 ]) {
   test(`${name}: >20 keeps only the slow click`, async () => {

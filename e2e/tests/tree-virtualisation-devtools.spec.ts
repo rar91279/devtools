@@ -71,7 +71,7 @@ test.describe('Large component tree in real DevTools', () => {
   let panel: Cdp;
 
   test.beforeEach(async () => {
-    ({ context, app, panel } = await openMany('http://localhost:4190'));
+    ({ context, app, panel } = await openMany('http://localhost:4192'));
   });
 
   test.afterEach(async () => {

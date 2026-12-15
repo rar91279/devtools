@@ -43,7 +43,7 @@ test.describe('Update highlighting in real DevTools', () => {
 
   test('Alt+U in the panel turns flashing on and closing DevTools turns it off', async () => {
     const app: Page = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4190/');
+    await app.goto('http://localhost:4192/');
     await expect(app.locator('counter').first()).toBeVisible();
 
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
@@ -74,7 +74,7 @@ test.describe('Update highlighting in real DevTools', () => {
 
   test('Updates says tracking is off, turns it on in place, names the binding that wrote, and the count badge names the last update', async () => {
     const app: Page = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4190/');
+    await app.goto('http://localhost:4192/');
     await expect(app.locator('counter').first()).toBeVisible();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
 
@@ -102,7 +102,7 @@ test.describe('Update highlighting in real DevTools', () => {
 
   test('showing the panel again with Components selected keeps the Alt+U announcement over the Store tab load', async () => {
     const app: Page = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4190/');
+    await app.goto('http://localhost:4192/');
     await expect(app.locator('counter').first()).toBeVisible();
 
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
@@ -126,7 +126,7 @@ test.describe('Update highlighting in real DevTools', () => {
 
   test('flashing continues with the Console panel shown and after a reload, and Alt+U turns it off', async () => {
     const app: Page = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4190/');
+    await app.goto('http://localhost:4192/');
     await expect(app.locator('counter').first()).toBeVisible();
 
     const panel = await pressAltU(port);
@@ -154,7 +154,7 @@ test.describe('Update highlighting in real DevTools', () => {
     await expect.poll(() => flashesAfterSettledClick(app), { timeout: 10000 }).toEqual([]);
   });
 
-  for (const [name, url] of [['Aurelia 1', 'http://localhost:4175/'], ['Aurelia 2', 'http://localhost:4190/']]) {
+  for (const [name, url] of [['Aurelia 1', 'http://localhost:4175/'], ['Aurelia 2', 'http://localhost:4192/']]) {
     test(`${name}: Option+U and Option+P typed in Find component reach the field and toggle nothing`, async () => {
       const app: Page = context.pages()[0] ?? (await context.newPage());
       await app.goto(url);

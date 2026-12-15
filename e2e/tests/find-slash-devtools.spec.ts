@@ -21,7 +21,7 @@ async function openPanel(url: string, ready: string) {
 }
 
 for (const { name, url } of [
-  { name: 'Slash on a tree row', url: 'http://localhost:4190/' },
+  { name: 'Slash on a tree row', url: 'http://localhost:4192/' },
   { name: 'Aurelia 1 slash', url: 'http://localhost:4175/' },
 ]) {
   test(`${name}: / moves the focus to Find component and types nothing`, async () => {
@@ -43,7 +43,7 @@ for (const { name, url } of [
 
 test('Slash on the Timeline list: / moves the focus to the Timeline filter', async () => {
   test.setTimeout(90_000);
-  const { context, app, panel } = await openPanel('http://localhost:4190/', 'counter .increment');
+  const { context, app, panel } = await openPanel('http://localhost:4192/', 'counter .increment');
   try {
     await panel.eval(`(${VM}.activeTab = 'timeline', document.querySelector('#panel-timeline .record-btn').click(), true)`);
     await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording)).toBe(true);

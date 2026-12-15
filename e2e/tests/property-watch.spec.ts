@@ -28,7 +28,7 @@ const subsCount = (page: Page, id: string, prop: string) =>
 const setWatch = (page: Page, id: string, prop: string, state: { log: boolean; break: boolean }) =>
   page.evaluate(([i, p, s]) => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.setPropertyWatch(i, p, s), [id, prop, state] as const);
 
-for (const [build, url] of [['default build', 'http://localhost:4190/'], ['production build', 'http://localhost:4174/']]) {
+for (const [build, url] of [['default build', 'http://localhost:4192/'], ['production build', 'http://localhost:4174/']]) {
   test.describe(`Property watch hook contract (${build})`, () => {
     test('a watch adds one subscriber to the observer and off removes it', async ({ context }) => {
       const page = await context.newPage();

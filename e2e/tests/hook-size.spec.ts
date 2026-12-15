@@ -13,7 +13,7 @@ const HOOK_PATH = process.env.HOOK_FILE ?? path.join(__dirname, '..', '..', 'dis
 const HOOK_BYTE_BAR = 249800;
 
 const FIXTURES = [
-  { name: 'Aurelia 2', url: 'http://localhost:4190/', version: 2 },
+  { name: 'Aurelia 2', url: 'http://localhost:4192/', version: 2 },
   { name: 'Aurelia 1', url: 'http://localhost:4175/', version: 1 },
 ];
 
@@ -99,7 +99,7 @@ test('measure tr cost with the missing keys watch off and on', async ({ context 
   test.setTimeout(120000);
   const source = fs.readFileSync(HOOK_PATH, 'utf8');
   const pages = [
-    { name: 'Aurelia 2', url: 'http://localhost:4190/?plugins', version: 2, key: 'forms.title' },
+    { name: 'Aurelia 2', url: 'http://localhost:4192/?plugins', version: 2, key: 'forms.title' },
     { name: 'Aurelia 1', url: 'http://localhost:4175/plugin-demo?plugin', version: 1, key: 'greeting' },
   ];
   for (const fixture of pages) {

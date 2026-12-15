@@ -4,7 +4,7 @@ import { launchWithDevTools, showPanel, targets, type Cdp } from '../helpers/dev
 // The v2 fixture's Plugins card in the real DevTools panel: turned on from the home page, every plugin shows real content, and turning off hides the tab.
 
 const js = JSON.stringify;
-const HOME = 'http://localhost:4190/';
+const HOME = 'http://localhost:4192/';
 const TURN_ON = 'Turn on plugins (i18n, validation, dialog and the Cart page-API plugin)';
 const TABS = `[...document.querySelectorAll('.panel-bar [role=tab]')].map((t) => t.textContent.trim())`;
 const OPTIONS = `[...document.querySelectorAll('#panel-plugins [role=option] .timeline-title')].map((o) => o.textContent.trim())`;

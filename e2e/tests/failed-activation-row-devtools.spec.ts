@@ -8,7 +8,7 @@ const ROW = (name: string) => `[...document.querySelectorAll('[role=treeitem][id
 const PANELS = Number(process.env.FAILED_ACTIVATION_PANELS ?? 25);
 
 const CASES = [
-  { version: 'Aurelia 2', url: 'http://localhost:4190/', ready: 'user-card', component: 'broken-widget', panels: PANELS, show: (app: Page) => app.locator('.break-widget input').check() },
+  { version: 'Aurelia 2', url: 'http://localhost:4192/', ready: 'user-card', component: 'broken-widget', panels: PANELS, show: (app: Page) => app.locator('.break-widget input').check() },
   { version: 'Aurelia 1', url: 'http://localhost:4175/', ready: 'counter', component: 'failing-panel', panels: Math.ceil(PANELS / 5), show: (app: Page) => app.locator('button.fail-attached-btn').click() },
 ];
 

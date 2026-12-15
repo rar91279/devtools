@@ -153,7 +153,7 @@ test.describe('Open in editor in real DevTools', () => {
   // MEASURE=1: click to announcement for user-card, each on a fresh page load so the locator starts cold
   test('measure Open in editor for user-card', async () => {
     test.skip(!process.env.MEASURE, 'measurement only');
-    const panel = await openPanel(context, port, 'http://localhost:4190/', (app) => expect(app.locator('user-card').first()).toBeVisible());
+    const panel = await openPanel(context, port, 'http://localhost:4192/', (app) => expect(app.locator('user-card').first()).toBeVisible());
     await useCustomEditor(panel);
     const times: number[] = [];
     for (let i = 0; i < 7; i++) {
@@ -176,7 +176,7 @@ test.describe('Open in editor in real DevTools', () => {
   });
 
   test('without a saved or detected project root the inspector action opens Settings at the project root', async () => {
-    const panel = await openPanel(context, port, 'http://localhost:4190/', (app) => expect(app.locator('user-card').first()).toBeVisible());
+    const panel = await openPanel(context, port, 'http://localhost:4192/', (app) => expect(app.locator('user-card').first()).toBeVisible());
     await expectDetectedRoot(panel, FIXTURE_V2);
     await panel.eval(`(${VM}.editor.detectedRoot = null, true)`);
     await selectComponent(panel, 'user-card');
@@ -189,7 +189,7 @@ test.describe('Open in editor in real DevTools', () => {
   });
 
   test('settings entered in the dialog open user-card.ts through the source map', async () => {
-    const panel = await openPanel(context, port, 'http://localhost:4190/', (app) => expect(app.locator('user-card').first()).toBeVisible());
+    const panel = await openPanel(context, port, 'http://localhost:4192/', (app) => expect(app.locator('user-card').first()).toBeVisible());
     await panel.eval(`(document.querySelector('panel-app button[aria-label="Settings"]').click(), true)`);
     const field = (label: string) => `[...document.querySelectorAll('#settings-page fieldset label')].find((l) => l.textContent.trim().startsWith(${js(label)})).querySelector('input, select')`;
     const change = (label: string, value: string) => panel.eval(`(() => { const f = ${field(label)}; f.value = ${js(value)}; f.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
@@ -223,7 +223,7 @@ test.describe('Open in editor in real DevTools', () => {
   // The inspected-tab opener is replaced by a recorder, so no editor ever starts; window.open is recorded to prove it is unused
   for (const [preset, name] of [['vscode', 'VS Code'], ['zed', 'Zed']] as const) {
     test(`the ${name} chosen in Settings opens two components in a row through the inspected tab, with no new tab`, async () => {
-      const panel = await openPanel(context, port, 'http://localhost:4190/', (app) => expect(app.locator('user-card').first()).toBeVisible());
+      const panel = await openPanel(context, port, 'http://localhost:4192/', (app) => expect(app.locator('user-card').first()).toBeVisible());
       await panel.eval(`(${VM}.applySetting('editor', { root: 'C:/dev/fixture', preset: 'jetbrains', template: '' }), true)`);
       await panel.eval(`(document.querySelector('panel-app button[aria-label="Settings"]').click(), true)`);
       await expect.poll(() => panel.eval<boolean>(`!!${EDITOR_SELECT}`)).toBe(true);
@@ -255,7 +255,7 @@ test.describe('Open in editor in real DevTools', () => {
 
   test('Zed picked in the panel Settings is still shown after reopening DevTools, in the panel and the Elements pane', async () => {
     const first = context.pages()[0] ?? (await context.newPage());
-    let panel = await openPanel(context, port, 'http://localhost:4190/', (app) => expect(app.locator('user-card').first()).toBeVisible());
+    let panel = await openPanel(context, port, 'http://localhost:4192/', (app) => expect(app.locator('user-card').first()).toBeVisible());
     await panel.eval(`(document.querySelector('panel-app button[aria-label="Settings"]').click(), true)`);
     await expect.poll(() => panel.eval<string>(`${EDITOR_SELECT}?.value`)).toBe('jetbrains');
     await panel.eval(`(() => { const s = ${EDITOR_SELECT}; s.value = 'zed'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
@@ -264,7 +264,7 @@ test.describe('Open in editor in real DevTools', () => {
     // closing the tab closes its DevTools; the new tab opens a fresh DevTools window
     const second = await context.newPage();
     await first.close();
-    panel = await openPanel(context, port, 'http://localhost:4190/', (app) => expect(app.locator('user-card').first()).toBeVisible());
+    panel = await openPanel(context, port, 'http://localhost:4192/', (app) => expect(app.locator('user-card').first()).toBeVisible());
     await panel.eval(`(document.querySelector('panel-app button[aria-label="Settings"]').click(), true)`);
     await expect.poll(() => panel.eval<string>(`${EDITOR_SELECT}?.value`)).toBe('zed');
     expect(await panel.eval<string>(`${EDITOR_SELECT}.selectedOptions[0].textContent.trim()`)).toBe('Zed');
@@ -281,7 +281,7 @@ test.describe('Open in editor in real DevTools', () => {
   });
 
   // WebStorm 2026.3 without "IDE Remote Control" answers /api/about but 404 to /api/file; chrome.tabs.update is a recorder so no IDE starts
-  for (const [version, url, component, file] of [['Aurelia 1', 'http://localhost:4175/', 'counter', 'src/components/counter.js'], ['Aurelia 2', 'http://localhost:4190/', 'user-card', 'src/components/user-card.ts']] as const) {
+  for (const [version, url, component, file] of [['Aurelia 1', 'http://localhost:4175/', 'counter', 'src/components/counter.js'], ['Aurelia 2', 'http://localhost:4192/', 'user-card', 'src/components/user-card.ts']] as const) {
     test(`${version}: a JetBrains IDE without the open-file service gets a jetbrains:// link through the inspected tab, and the request carries no origin or referrer`, async () => {
       refused = [];
       const panel = await openPanel(context, port, url, (app) => expect(app.locator(component).first()).toBeVisible());
@@ -312,7 +312,7 @@ test.describe('Open in editor in real DevTools', () => {
 
   test('a JetBrains IDE that refuses /api/about and the file names the Allow unsigned requests setting', async () => {
     const ide = await stubIde(null, 404);
-    const panel = await openPanel(context, port, 'http://localhost:4190/', (app) => expect(app.locator('user-card').first()).toBeVisible());
+    const panel = await openPanel(context, port, 'http://localhost:4192/', (app) => expect(app.locator('user-card').first()).toBeVisible());
     await panel.eval(`(${VM}.applySetting('editor', { root: 'C:/dev/fixture', preset: 'custom', template: ${js(`http://127.0.0.1:${ide.port}/api/file/{path}:{line}:{column}`)} }), true)`);
     await selectComponent(panel, 'user-card');
     await panel.eval(`(${MENU_ITEM('Open in editor')}.click(), true)`);
@@ -327,7 +327,7 @@ test.describe('Open in editor in real DevTools', () => {
   test('Settings list the running JetBrains IDEs and Open in editor asks the chosen one', async () => {
     const webstorm = await stubIde('WebStorm', 200);
     const rustrover = await stubIde('RustRover', 200);
-    const panel = await openPanel(context, port, 'http://localhost:4190/', (app) => expect(app.locator('user-card').first()).toBeVisible());
+    const panel = await openPanel(context, port, 'http://localhost:4192/', (app) => expect(app.locator('user-card').first()).toBeVisible());
     await panel.eval(`(${VM}.applySetting('editor', { root: 'C:/dev/fixture', preset: 'vscode', template: '' }), true)`);
     await panel.eval(`(document.querySelector('panel-app button[aria-label="Settings"]').click(), true)`);
     await expect.poll(() => panel.eval<boolean>(`!!${VM}.settings`)).toBe(true);
@@ -366,7 +366,7 @@ test.describe('Open in editor in real DevTools', () => {
   });
 
   test('Alt+Shift+O opens the selected component class in the editor', async () => {
-    const panel = await openPanel(context, port, 'http://localhost:4190/', (app) => expect(app.locator('user-card').first()).toBeVisible());
+    const panel = await openPanel(context, port, 'http://localhost:4192/', (app) => expect(app.locator('user-card').first()).toBeVisible());
     await useCustomEditor(panel);
     await selectComponent(panel, 'user-card');
     await panel.eval(`(document.getElementById(${js(`tree-${await panel.eval<string>(COMPONENT_ID('user-card'))}`)}).focus(), true)`);
@@ -376,7 +376,7 @@ test.describe('Open in editor in real DevTools', () => {
   });
 
   test('a lifecycle hook row opens the hook in the editor', async () => {
-    const panel = await openPanel(context, port, 'http://localhost:4190/', (app) => expect(app.locator('user-card').first()).toBeVisible());
+    const panel = await openPanel(context, port, 'http://localhost:4192/', (app) => expect(app.locator('user-card').first()).toBeVisible());
     await context.pages()[0].locator('.break-widget input').check();
     await useCustomEditor(panel);
     await openHookInEditor(panel, 'broken-widget', 'binding');
@@ -398,7 +398,7 @@ test.describe('Open in editor in real DevTools', () => {
   });
 
   test('the Editor button of a Timeline stack frame opens broken-widget.ts', async () => {
-    const panel = await openPanel(context, port, 'http://localhost:4190/', (app) => expect(app.locator('counter').first()).toBeVisible());
+    const panel = await openPanel(context, port, 'http://localhost:4192/', (app) => expect(app.locator('counter').first()).toBeVisible());
     const app = context.pages()[0];
     await useCustomEditor(panel);
     await panel.eval(`(${VM}.activeTab = 'timeline', true)`);
@@ -425,7 +425,7 @@ test.describe('Open in editor in real DevTools', () => {
     ['an inline script with an inline map', 'inlineFailure', 'src/inline/inline-helper.js'],
   ] as const) {
     test(`a Timeline stack frame in ${label} opens its original file`, async () => {
-      const panel = await openPanel(context, port, 'http://localhost:4190/', (app) => expect(app.locator('counter').first()).toBeVisible());
+      const panel = await openPanel(context, port, 'http://localhost:4192/', (app) => expect(app.locator('counter').first()).toBeVisible());
       await useCustomEditor(panel);
       await panel.eval(`(${VM}.activeTab = 'timeline', true)`);
       const record = `document.querySelector('#panel-timeline button[aria-label="Start recording"]')`;
@@ -446,7 +446,7 @@ test.describe('Open in editor in real DevTools', () => {
   }
 
   test('the Router detail opens the user-detail route component', async () => {
-    const panel = await openPanel(context, port, 'http://localhost:4190/users/1', (app) => expect(app.locator('p.user-detail')).toHaveText('User 1'));
+    const panel = await openPanel(context, port, 'http://localhost:4192/users/1', (app) => expect(app.locator('p.user-detail')).toHaveText('User 1'));
     await useCustomEditor(panel);
     await panel.eval(`(${VM}.activeTab = 'router', true)`);
     await expect.poll(() => panel.eval<boolean>(`!!${ROUTE('users/:id')}`), { timeout: 10000 }).toBe(true);
@@ -478,7 +478,7 @@ test.describe('Open in editor in real DevTools', () => {
   });
 
   test('without a saved root user-card opens through the folder the dev server publishes', async () => {
-    const panel = await openPanel(context, port, 'http://localhost:4190/', (app) => expect(app.locator('user-card').first()).toBeVisible());
+    const panel = await openPanel(context, port, 'http://localhost:4192/', (app) => expect(app.locator('user-card').first()).toBeVisible());
     await expectDetectedRoot(panel, FIXTURE_V2);
     await useCustomEditor(panel, '');
     await selectComponent(panel, 'user-card');
@@ -491,7 +491,7 @@ test.describe('Open in editor in real DevTools', () => {
   });
 
   test('Settings show the detected folder and save it with Use this folder', async () => {
-    const panel = await openPanel(context, port, 'http://localhost:4190/', (app) => expect(app.locator('user-card').first()).toBeVisible());
+    const panel = await openPanel(context, port, 'http://localhost:4192/', (app) => expect(app.locator('user-card').first()).toBeVisible());
     await expectDetectedRoot(panel, FIXTURE_V2);
     await panel.eval(`(document.querySelector('panel-app button[aria-label="Settings"]').click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.getElementById('editor-root-hint')?.textContent.replace(/\\s+/g, ' ').trim()`)).toBe(`Detected from your dev server: ${FIXTURE_V2}. Use this folder`);

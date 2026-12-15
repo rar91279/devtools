@@ -2,7 +2,7 @@ import type { BrowserContext, Page } from '@playwright/test';
 import { test, expect } from '../helpers/extension-fixture';
 import { injectHook, waitForAureliaDetection } from '../helpers/extension-utils';
 
-const V2 = 'http://localhost:4190/';
+const V2 = 'http://localhost:4192/';
 
 const hook = (app: Page, method: string, ...args: unknown[]) =>
   app.evaluate(({ m, a }) => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__[m](...a), { m: method, a: args });

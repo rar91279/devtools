@@ -139,7 +139,7 @@ test.describe('Profiler tab', () => {
     await request.click();
     const lines = tab.locator('.profiler-detail-text');
     await expect(lines.nth(0)).toHaveText(/^GET \/users\/1\.json · 200 · [\d.]+ ms · started in user-detail loading\(\) · read [\d.]+ ms$/);
-    await expect(lines.nth(1)).toHaveText('http://localhost:4190/users/1.json');
+    await expect(lines.nth(1)).toHaveText('http://localhost:4192/users/1.json');
     await expect(tab.getByRole('button', { name: 'Copy URL' })).toBeVisible();
 
     await loading.click();
@@ -178,7 +178,7 @@ test.describe('Profiler tab', () => {
     await expect(names).toHaveText(recorded);
     const line = (await tab.locator('.profiler-loaded [role="status"]').textContent())!;
     expect(line.startsWith(`Loaded from ${name} (saved `)).toBe(true);
-    expect(line).toMatch(/\(saved \d{4}-\d{2}-\d{2} \d{2}:\d{2} from http:\/\/localhost:4190\/\)\.$/);
+    expect(line).toMatch(/\(saved \d{4}-\d{2}-\d{2} \d{2}:\d{2} from http:\/\/localhost:4192\/\)\.$/);
     await waterfall(panel).getByRole('treeitem', { name: /^loading\(\), / }).click();
     await expect(tab.getByRole('button', { name: 'Select in Components' })).toHaveAttribute('title', 'Not available for a loaded profile');
     await tab.getByRole('button', { name: 'Close' }).click();
@@ -216,7 +216,7 @@ test.describe('Profiler tab', () => {
 
     const line = tab.locator('.profiler-comparing [role="status"]');
     await expect(line).toContainText(`Comparing with ${name} (saved `);
-    await expect(line).toContainText(' from http://localhost:4190/).');
+    await expect(line).toContainText(' from http://localhost:4192/).');
     const compared = tab.locator('select.profiler-compared-with');
     expect(await compared.evaluate((s: HTMLSelectElement) => s.options[s.selectedIndex].text)).toMatch(/^Navigation to \/users\/1/);
     await expect(waterfall(panel)).toHaveCount(0);
@@ -290,7 +290,7 @@ test.describe('Profiler tab', () => {
     await record.click();
     await waterfall(panel).getByRole('treeitem', { name: /^GET \/users\/1\.json, / }).click();
     const region = tab.getByRole('region', { name: 'Selected row' });
-    await expect(region.locator('.profiler-detail-text').nth(1)).toHaveText('http://localhost:4190/users/1.json');
+    await expect(region.locator('.profiler-detail-text').nth(1)).toHaveText('http://localhost:4192/users/1.json');
     expect(await region.evaluate((el) => ({
       cut: [el, ...el.querySelectorAll('*')].filter((e) => getComputedStyle(e).textOverflow === 'ellipsis').length,
       fits: el.scrollWidth <= el.clientWidth,

@@ -128,7 +128,7 @@ test.describe('Leak check in real DevTools', () => {
     panel.close();
   });
 
-  for (const [name, url] of [['Aurelia 2', 'http://localhost:4190/'], ['Aurelia 1', 'http://localhost:4175/']]) {
+  for (const [name, url] of [['Aurelia 2', 'http://localhost:4192/'], ['Aurelia 1', 'http://localhost:4175/']]) {
     test(`reports no leak for a route round trip on ${name}`, async () => {
       const { app, panel } = await openMemory(url);
       await expect(app.locator('.nav-about')).toBeVisible();
@@ -162,7 +162,7 @@ test.describe('Leak check in real DevTools', () => {
     panel.close();
   });
 
-  for (const [name, url, value] of [['Aurelia 2', 'http://localhost:4190/', 'http'], ['Aurelia 1', 'http://localhost:4175/', 'user']]) {
+  for (const [name, url, value] of [['Aurelia 2', 'http://localhost:4192/', 'http'], ['Aurelia 1', 'http://localhost:4175/', 'user']]) {
     test(`does not report a route component that was inspected and had a value expanded on ${name}`, async () => {
       const { app, panel } = await openMemory(url);
       await expect(app.locator('.nav-user')).toBeVisible();

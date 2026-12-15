@@ -3,7 +3,7 @@ import { test } from '../helpers/extension-fixture';
 import { injectHook, waitForAureliaDetection } from '../helpers/extension-utils';
 
 const FIXTURES = [
-  { name: 'Aurelia 2', url: 'http://localhost:4190/', version: 2 },
+  { name: 'Aurelia 2', url: 'http://localhost:4192/', version: 2 },
   { name: 'Aurelia 1', url: 'http://localhost:4175/', version: 1 },
 ];
 

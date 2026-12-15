@@ -103,7 +103,7 @@ test.describe('Components under another name in real DevTools', () => {
 
   test('Aurelia 2 row: an element imported as another name reads team-chip (role-chip)', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4190/?branches');
+    await app.goto('http://localhost:4192/?branches');
     await expect(app.locator('team-chip')).toBeVisible();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     await expect.poll(() => panel.eval(rowText('team-chip')), { timeout: 15000 }).toEqual(['team-chip', '(role-chip)', 'team-chip, registered as role-chip']);
@@ -116,7 +116,7 @@ test.describe('Components under another name in real DevTools', () => {
     test.setTimeout(600000);
     const app = context.pages()[0] ?? (await context.newPage());
     for (const { name, url, ready, min } of [
-      { name: 'v2 many=1000', url: 'http://localhost:4190/?many=1000', ready: 'last-item', min: 1000 },
+      { name: 'v2 many=1000', url: 'http://localhost:4192/?many=1000', ready: 'last-item', min: 1000 },
       { name: 'v1 home', url: 'http://localhost:4175/', ready: 'counter', min: 5 },
     ]) {
       await app.goto(url);

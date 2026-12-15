@@ -32,7 +32,7 @@ test.describe('Components inspector in real DevTools', () => {
 
   test('lists only real custom attributes, never the custom element itself', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4190/');
+    await app.goto('http://localhost:4192/');
     await expect(app.locator('shadow-card')).toBeVisible();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
 
@@ -48,7 +48,7 @@ test.describe('Components inspector in real DevTools', () => {
   });
 
   for (const { version, url, element } of [
-    { version: 2, url: 'http://localhost:4190/', element: 'counter' },
+    { version: 2, url: 'http://localhost:4192/', element: 'counter' },
     { version: 1, url: 'http://localhost:4175/', element: 'counter' },
   ]) {
     test(`Scroll into view scrolls the page to a component and to a containerless one on Aurelia ${version}`, async () => {
@@ -103,7 +103,7 @@ test.describe('Components inspector in real DevTools', () => {
 
   test('a router hook row reads (router) and Open in Sources lands on the hook', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4190/users/1');
+    await app.goto('http://localhost:4192/users/1');
     await expect(app.locator('p.user-detail')).toHaveText('User 1');
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
 
@@ -124,7 +124,7 @@ test.describe('Components inspector in real DevTools', () => {
 
   test('a lifecycle hook class row names AuditHooks.loading() and Open in Sources lands on audit-hooks.ts', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4190/users/1');
+    await app.goto('http://localhost:4192/users/1');
     await expect(app.locator('p.user-detail')).toHaveText('User 1');
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
 
@@ -150,7 +150,7 @@ test.describe('Components inspector in real DevTools', () => {
 
   test('the Elements pane on user-detail shows the AuditHooks.loading() row and Open template in editor', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4190/users/1');
+    await app.goto('http://localhost:4192/users/1');
     await expect(app.locator('p.user-detail')).toHaveText('User 1');
     const devtools = await inspectInElements(port, 'user-detail');
     const sidebar = await connectSidebar(port);
@@ -170,7 +170,7 @@ test.describe('Components inspector in real DevTools', () => {
   });
 
   for (const { version, url } of [
-    { version: 2, url: 'http://localhost:4190/' },
+    { version: 2, url: 'http://localhost:4192/' },
     { version: 1, url: 'http://localhost:4175/' },
   ]) {
     test(`Internals rows start under their group header in the panel and the Elements pane on Aurelia ${version}`, async () => {
@@ -214,7 +214,7 @@ test.describe('Components inspector in real DevTools', () => {
 
   test('Definition lists the public definition fields on Aurelia 2', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4190/');
+    await app.goto('http://localhost:4192/');
     await expect(app.locator('shadow-card')).toBeVisible();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     expect(await definition(panel, 'shadow-card')).toEqual(expect.arrayContaining(['Name: shadow-card', 'Containerless: No', 'Shadow DOM: open']));
@@ -236,7 +236,7 @@ test.describe('Components inspector in real DevTools', () => {
 
   test('while picking, the tree row under the page pointer is marked and clears on Escape', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4190/');
+    await app.goto('http://localhost:4192/');
     await expect(app.locator('shadow-card')).toBeVisible();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     await expect.poll(() => panel.eval<string>(COMPONENT_ID('shadow-card')), { timeout: 10000 }).toBeTruthy();
@@ -258,7 +258,7 @@ test.describe('Components inspector in real DevTools', () => {
 
   test('Internals starts collapsed and stays expanded after selecting another component', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4190/');
+    await app.goto('http://localhost:4192/');
     await expect(app.locator('user-card').first()).toBeVisible();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     const internals = `document.querySelector(${js(`${INSPECTOR} [data-section="internals"]`)})`;
@@ -279,7 +279,7 @@ test.describe('Components inspector in real DevTools', () => {
 
   test('reading the Dependency injection section of di-modes three times creates no transient RequestId', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4190/');
+    await app.goto('http://localhost:4192/');
     await expect(app.locator('.di-modes')).toBeVisible();
     const requestIds = () => app.evaluate(() => (window as any).__fixtureRequestIds() as number);
     const made = await requestIds();
@@ -307,7 +307,7 @@ test.describe('Components inspector in real DevTools', () => {
 
   test('injected rows say which container answers them on di-modes and service-scope', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4190/');
+    await app.goto('http://localhost:4192/');
     await expect(app.locator('.di-modes')).toBeVisible();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     const header = `document.querySelector(${js(`${INSPECTOR} [data-section="dependencies"]`)})`;
@@ -328,7 +328,7 @@ test.describe('Components inspector in real DevTools', () => {
 
   test('Open in Sources lands on the component class file through the source map', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4190/');
+    await app.goto('http://localhost:4192/');
     await expect(app.locator('user-card').first()).toBeVisible();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
 
@@ -346,7 +346,7 @@ test.describe('Components inspector in real DevTools', () => {
 
   test('Open in Sources on a lifecycle hook row lands on the hook in the original file', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4190/');
+    await app.goto('http://localhost:4192/');
     await expect(app.locator('user-card').first()).toBeVisible();
     await app.locator('.break-widget input').check();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
@@ -366,7 +366,7 @@ test.describe('Components inspector in real DevTools', () => {
   });
 
   for (const { version, url } of [
-    { version: 2, url: 'http://localhost:4190/' },
+    { version: 2, url: 'http://localhost:4192/' },
     { version: 1, url: 'http://localhost:4175/' },
   ]) {
     const rows = (name: string) => `[...document.querySelectorAll(${js(`${INSPECTOR} .property-row`)})].filter((r) => r.querySelector('.property-name').textContent === ${js(name)})`;

@@ -2,11 +2,11 @@ import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { connect, connectSidebar, frontend, launchWithDevTools, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
 
 // Aurelia apps inside iframes in real DevTools: inspectedWindow.eval with frameURL only exists there.
-// frames.html (v2 fixture) has no app of its own, a same-origin iframe (4190) and a cross-origin one (4174); frames-v1.html embeds the v1 fixture (4175).
+// frames.html (v2 fixture) has no app of its own, a same-origin iframe (4192) and a cross-origin one (4174); frames-v1.html embeds the v1 fixture (4175).
 // The top frame has no app, so the frame rows of the Components tree start expanded.
 
 const js = JSON.stringify;
-const SAME = 'http://localhost:4190/';
+const SAME = 'http://localhost:4192/';
 const CROSS = 'http://localhost:4174/';
 const V1 = 'http://localhost:4175/';
 const MOVED = `${SAME}moved`;
@@ -21,7 +21,7 @@ const propertyRow = (name: string) =>
 
 async function openFrames(context: BrowserContext, path = 'frames.html', frames = [SAME, CROSS]): Promise<Page> {
   const app = context.pages()[0] ?? (await context.newPage());
-  await app.goto(`http://localhost:4190/${path}`);
+  await app.goto(`http://localhost:4192/${path}`);
   for (const url of frames) await expect.poll(() => app.frame({ url })?.locator('counter').count() ?? 0, { timeout: 15000 }).toBeGreaterThan(0);
   return app;
 }
@@ -74,11 +74,11 @@ test.describe('Aurelia apps in iframes in real DevTools', () => {
   test('frame rows of the same-origin iframe app: inspector, editing and hover highlight inside the iframe', async () => {
     const app = await openFrames(context);
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
-    await expect.poll(() => panel.eval<string[]>(FRAME_ROWS), { timeout: 15000 }).toEqual(['iframe localhost:4190/', 'iframe localhost:4174/']);
+    await expect.poll(() => panel.eval<string[]>(FRAME_ROWS), { timeout: 15000 }).toEqual(['iframe localhost:4192/', 'iframe localhost:4174/']);
     expect(await hookInstalled(app, SAME)).toBe(true);
 
     await selectRow(panel, SAME, 'counter');
-    await expect.poll(() => panel.eval<string | null>(FRAME_LABEL)).toBe('App in localhost:4190/');
+    await expect.poll(() => panel.eval<string | null>(FRAME_LABEL)).toBe('App in localhost:4192/');
     await panel.eval(`(${propertyRow('value')}.querySelector('.property-value').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })), true)`);
     await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('${INSPECTOR} .property-editor')`)).toBe(true);
     await panel.eval(`(() => { const input = document.querySelector('${INSPECTOR} .property-editor'); input.value = '7'; input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return true; })()`);
@@ -108,9 +108,9 @@ test.describe('Aurelia apps in iframes in real DevTools', () => {
     })()`);
     await app.evaluate(() => document.querySelector('iframe[title="Embedded production app"]')!.remove());
     await expect.poll(() => panel.eval<string[]>('window.__said'), { timeout: 10000 }).toContain('The frame of the selected component is gone.');
-    await expect.poll(() => panel.eval<string[]>(FRAME_ROWS)).toEqual(['iframe localhost:4190/']);
+    await expect.poll(() => panel.eval<string[]>(FRAME_ROWS)).toEqual(['iframe localhost:4192/']);
     // The top frame has no app, so the other tabs read the remaining iframe app
-    await expect.poll(() => panel.eval<string | null>(FRAME_LABEL)).toBe('App in localhost:4190/');
+    await expect.poll(() => panel.eval<string | null>(FRAME_LABEL)).toBe('App in localhost:4192/');
     panel.close();
   });
 
@@ -154,7 +154,7 @@ test.describe('Aurelia apps in iframes in real DevTools', () => {
     const app = await openFrames(context, 'frames.html', [SAME]);
     await app.frame({ url: SAME })!.evaluate(() => history.pushState({}, '', '/moved'));
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
-    await expect.poll(() => panel.eval<string[]>(FRAME_ROWS), { timeout: 15000 }).toContain('iframe localhost:4190/moved');
+    await expect.poll(() => panel.eval<string[]>(FRAME_ROWS), { timeout: 15000 }).toContain('iframe localhost:4192/moved');
     // DevTools may track the frame at its pushState url; the element is inspected at the url DevTools finds it at (inspect() itself answers no value)
     const inspect = (frame: string) => panel.eval<string>(`new Promise((r) => chrome.devtools.inspectedWindow.eval("inspect(document.querySelector('user-card'))", { frameURL: ${js(frame)} }, (x, e) => r(e?.code ?? 'ok')))`);
     const inspectedAt = (await inspect(SAME)) !== 'E_NOTFOUND' ? SAME : MOVED;
@@ -165,7 +165,7 @@ test.describe('Aurelia apps in iframes in real DevTools', () => {
     expect(await sidebar.eval<string | null>(`document.querySelector('sidebar-app').$au['au:resource:custom-element'].viewModel.debugHost.frameURL`)).toBe(inspectedAt);
     await sidebar.eval(`(document.querySelector('.open-panel-link').click(), true)`);
     await expect.poll(() => panel.eval<string>(`${ROW(SAME, 'user-card')}?.getAttribute('aria-selected')`), { timeout: 15000 }).toBe('true');
-    expect(await panel.eval<string | null>(FRAME_LABEL)).toBe('App in localhost:4190/moved');
+    expect(await panel.eval<string | null>(FRAME_LABEL)).toBe('App in localhost:4192/moved');
     sidebar.close();
     devtools.close();
     panel.close();
@@ -173,7 +173,7 @@ test.describe('Aurelia apps in iframes in real DevTools', () => {
 
   test('a page without iframes shows no frame row and no App in label', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4190/');
+    await app.goto('http://localhost:4192/');
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     await expect.poll(() => panel.eval<number>(`document.querySelectorAll('#panel-components [role=treeitem]').length`), { timeout: 15000 }).toBeGreaterThan(0);
     expect(await panel.eval<number>(`document.querySelectorAll('#panel-components .tree-node.frame-row').length`)).toBe(0);

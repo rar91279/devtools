@@ -47,7 +47,7 @@ test.describe('Open template in real DevTools', () => {
   });
 
   for (const { build, url } of [
-    { build: 'preview', url: 'http://localhost:4190/' },
+    { build: 'preview', url: 'http://localhost:4192/' },
     { build: 'production', url: 'http://localhost:4174/' },
   ]) {
     test(`Aurelia 2 ${build} build: only the compiled template module, so no Open template in Sources`, async () => {

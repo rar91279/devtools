@@ -48,7 +48,7 @@ test.describe('Data flow hook contract', () => {
     for (const file of files) expect(readFileSync(path.join(PROD_ASSETS, file), 'utf8')).not.toContain('_subs');
   });
 
-  for (const [build, url] of [['default build', 'http://localhost:4190/'], ['production build', PROD_URL]]) test(`Main Counter's value comes from app, reacts three times and goes to counter-badge (${build})`, async ({ context }) => {
+  for (const [build, url] of [['default build', 'http://localhost:4192/'], ['production build', PROD_URL]]) test(`Main Counter's value comes from app, reacts three times and goes to counter-badge (${build})`, async ({ context }) => {
     const app = await openApp(context, url);
     const id = await idOf(app, 'counter');
     const result = (await hook(app, 'getDataFlow', id)) as any;
@@ -70,7 +70,7 @@ test.describe('Data flow hook contract', () => {
     await app.close();
   });
 
-  for (const [build, url] of [['default build', 'http://localhost:4190/?scopes'], ['production build', `${PROD_URL}?scopes`]]) test(`Comes from follows repeat and with (${build})`, async ({ context }) => {
+  for (const [build, url] of [['default build', 'http://localhost:4192/?scopes'], ['production build', `${PROD_URL}?scopes`]]) test(`Comes from follows repeat and with (${build})`, async ({ context }) => {
     const app = await openApp(context, url);
     const say = (hop: any) => [`${hop.componentName} · ${hop.property || hop.expression}`, hop.binding, hop.note].filter(Boolean).join('  ');
     const from = async (id: string, property: string) => chainOf(await hook(app, 'getDataFlow', id), property).from.map(say);
@@ -90,7 +90,7 @@ test.describe('Data flow hook contract', () => {
     await app.close();
   });
 
-  for (const [build, url] of [['default build', 'http://localhost:4190/'], ['production build', PROD_URL]]) test(`app's users goes to the repeat and one step in to each user-card (${build})`, async ({ context }) => {
+  for (const [build, url] of [['default build', 'http://localhost:4192/'], ['production build', PROD_URL]]) test(`app's users goes to the repeat and one step in to each user-card (${build})`, async ({ context }) => {
     const app = await openApp(context, url);
     const to = chainOf(await hook(app, 'getDataFlow', await idOf(app, 'app')), 'users').to;
     expect(to.map((h: any) => [h.depth ?? 0, `${h.componentName} · ${h.property || h.expression}`, h.note ?? null])).toEqual([

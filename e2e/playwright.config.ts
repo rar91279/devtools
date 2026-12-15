@@ -14,15 +14,15 @@ export default defineConfig({
   globalSetup: path.join(__dirname, 'global-setup.ts'),
 
   use: {
-    baseURL: 'http://localhost:4190',
+    baseURL: 'http://localhost:4192',
     trace: 'on-first-retry',
   },
 
   webServer: [
     {
-      command: 'bun run build && bun x vite preview --port 4190 --strictPort',
+      command: 'bun run build && bun x vite preview --port 4192 --strictPort',
       cwd: fixtureAppPath,
-      url: 'http://localhost:4190',
+      url: 'http://localhost:4192',
       reuseExistingServer: !process.env.CI,
       timeout: 120000,
     },

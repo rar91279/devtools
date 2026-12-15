@@ -78,8 +78,8 @@ test.describe('Navigation recovery in real DevTools', () => {
 
   test('the pane frame link opens the panel with the first frame row focused and expanded', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4190/frames.html');
-    await expect.poll(() => app.frame({ url: 'http://localhost:4190/' })?.locator('counter').count() ?? 0, { timeout: 15000 }).toBeGreaterThan(0);
+    await app.goto('http://localhost:4192/frames.html');
+    await expect.poll(() => app.frame({ url: 'http://localhost:4192/' })?.locator('counter').count() ?? 0, { timeout: 15000 }).toBeGreaterThan(0);
     const sidebar = await openSidebar(port);
     await inspect(sidebar, 'body');
     const link = button('sidebar-app state-notice .notice-checks', 'Show the frames in the Aurelia panel');
@@ -89,7 +89,7 @@ test.describe('Navigation recovery in real DevTools', () => {
 
     // Headless DevTools ignores panel.show(), so the test shows the panel; the request waits for its first show
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
-    await expect.poll(() => panel.eval<string>(`document.activeElement?.id ?? ''`), { timeout: 15000 }).toBe('tree-frame@http://localhost:4190/');
+    await expect.poll(() => panel.eval<string>(`document.activeElement?.id ?? ''`), { timeout: 15000 }).toBe('tree-frame@http://localhost:4192/');
     expect(await panel.eval<string | null>(`document.activeElement.getAttribute('aria-expanded')`)).toBe('true');
     sidebar.close();
     panel.close();

@@ -44,7 +44,7 @@ test.describe('Components tree name rule in real DevTools', () => {
   });
 
   for (const { version, url } of [
-    { version: 2, url: 'http://localhost:4190/' },
+    { version: 2, url: 'http://localhost:4192/' },
     { version: 1, url: 'http://localhost:4175/' },
   ]) {
     test(`Aurelia ${version} rule hides shadow-card and moves shadow-child up${version === 2 ? ', and Show it brings it back' : ''}`, async () => {
@@ -78,7 +78,7 @@ test.describe('Components tree name rule in real DevTools', () => {
   test('measure: Components search time on ?many=1000 with and without a rule', async () => {
     test.skip(!process.env.NAME_RULE_MEASURE);
     test.setTimeout(600000);
-    await app.goto('http://localhost:4190/?many=1000');
+    await app.goto('http://localhost:4192/?many=1000');
     await expect(app.locator('last-item')).toBeAttached();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     await expect.poll(() => panel.eval<number>(`${TAB}?.componentTreeCount ?? 0`), { timeout: 15000 }).toBeGreaterThan(1000);
