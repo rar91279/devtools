@@ -5,7 +5,7 @@ import { test, expect } from '../helpers/extension-fixture';
 import { waitForAureliaDetection } from '../helpers/extension-utils';
 import { launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
-// HOOK_MEASURE=1 prints hook.js bytes, install time, page heap, Data flow time, recording cost and Reload and profile time on both fixtures; HOOK_FILE measures another hook.js build.
+// HOOK_MEASURE=1 prints hook.js bytes, install time, page heap, Data flow time, recording cost (Track updates with the outline on and off) and Reload and profile time on both fixtures; HOOK_FILE measures another hook.js build.
 // RELOAD_REPEAT=n runs only Aurelia 1 and repeats its Reload and profile step n times, logging the panel state on every poll.
 // PROFILE_REPEAT=n runs the click loops and Reload and profile n times per fixture, logging the panel state after every step.
 
@@ -209,8 +209,11 @@ test.describe('Built page hook in real DevTools', () => {
         await setting('performanceTrack', false);
         await setting('updateHighlight', true);
         const updates = await sevenClicks();
+        await setting('updateOutline', false);
+        const noOutline = await sevenClicks();
+        await setting('updateOutline', true);
         await setting('updateHighlight', false);
-        console.log(`${fixture.name} 500 clicks median idle ${median(idle).toFixed(1)} ${round(idle)}, Timeline ${median(timeline).toFixed(1)} ${round(timeline)}, Profiler ${median(profiler).toFixed(1)} ${round(profiler)}, Profiler and track ${median(track).toFixed(1)} ${round(track)}, Track updates ${median(updates).toFixed(1)} ${round(updates)} ms`);
+        console.log(`${fixture.name} 500 clicks median idle ${median(idle).toFixed(1)} ${round(idle)}, Timeline ${median(timeline).toFixed(1)} ${round(timeline)}, Profiler ${median(profiler).toFixed(1)} ${round(profiler)}, Profiler and track ${median(track).toFixed(1)} ${round(track)}, Track updates ${median(updates).toFixed(1)} ${round(updates)}, Track updates without outline ${median(noOutline).toFixed(1)} ${round(noOutline)} ms`);
         const reloads: number[] = [];
         for (let i = 0; i < (RELOAD_REPEAT || 5); i++) reloads.push(await reloadAndProfile(panel, `${fixture.name} run ${run} reload ${i}`));
         console.log(`${fixture.name} Reload and profile to first activity median ${median(reloads).toFixed(0)} ms ${round(reloads)}`);
