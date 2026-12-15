@@ -108,7 +108,7 @@ Only what the seven features need. All fields are JSON-safe, and values pass thr
 export type HookEventKind =
   | 'app-started' | 'app-stopped'
   | 'tree-changed'                       // payload: { added: string[]; removed: string[] } (componentIds)
-  | 'property-changed'                   // payload: Omit<PropertyChangeRecord, 'componentKey'> & { componentId: string }
+  | 'property-changed'                   // payload: Omit<PropertyChangeRecord, 'componentKey'> & { componentId: string }; newType? is the row type of the new value (push-type-and-load)
   | 'timeline'                           // payload: TimelineRow
   | 'navigation'                         // payload: RouterNavigationEvent
   | 'store-action'                       // payload: StoreActionRecord
