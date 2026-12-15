@@ -4,12 +4,12 @@ Reproduce first, then a failing test for the cause, then the fix. Developers run
 
 ## 1. Reproduce
 
-- [ ] 1.1 Add the failure diagnostic to "Aurelia 2: Show in Services on a resource local to service-scope selects that container" (on poll timeout print `RESOURCES-WATCH` with the Resources tab's item labels, its loading or error text, the hook's resource listing for `local-tag` and whether `service-scope` is rendered), then run the test alone 30 times (`--repeat-each 30`, trace on failure) and the whole `resources-devtools` file 5 times; record runs and failures in design Results.
+- [x] 1.1 Add the failure diagnostic to "Aurelia 2: Show in Services on a resource local to service-scope selects that container" (on poll timeout print `RESOURCES-WATCH` with the Resources tab's item labels, its loading or error text, the hook's resource listing for `local-tag` and whether `service-scope` is rendered), then run the test alone 30 times (`--repeat-each 30`, trace on failure) and the whole `resources-devtools` file 5 times; record runs and failures in design Results.
 
 ## 2. Outcome
 
-- [ ] 2.1 If it reproduces: name the cause from the diagnostic and trace; write the failing test (unit for a product cause in `src/panel/tabs/resources-tab.ts` or the hook's resource listing, else the corrected e2e wait on what the user sees); fix; the loops of 1.1 again with 0 failures. If not: no code change, the diagnostic stays, Results say so and it stays a watch for the round 49 QA (design D3).
+- [x] 2.1 If it reproduces: name the cause from the diagnostic and trace; write the failing test (unit for a product cause in `src/panel/tabs/resources-tab.ts` or the hook's resource listing, else the corrected e2e wait on what the user sees); fix; the loops of 1.1 again with 0 failures. If not: no code change, the diagnostic stays, Results say so and it stays a watch for the round 49 QA (design D3).
 
 ## 3. Close
 
-- [ ] 3.1 Sync the delta requirement into `openspec/specs/resources-tab/spec.md` only if the fix or the loops support it; record the outcome in the backlog "Round 49" section; fill design Results; `openspec validate round-48-watch --strict`.
+- [x] 3.1 Sync the delta requirement into `openspec/specs/resources-tab/spec.md` only if the fix or the loops support it; record the outcome in the backlog "Round 49" section; fill design Results; `openspec validate round-48-watch --strict`.

@@ -23,4 +23,9 @@ A product cause (for example the tab reads resources once before `service-scope`
 
 ## Results
 
-(Developer fills in: runs, failures, the diagnostic line if seen, cause and fix or "not reproduced".)
+Not reproduced (D3). On the isolated servers 4192, 4174 and 4175, headless, `--trace=retain-on-failure`:
+
+- the single test with `--repeat-each=30`: 30 passed, 0 failed (1.3 min);
+- the whole `resources-devtools` file with `--repeat-each=5`: 45 passed, 0 failed (1.7 min).
+
+No `RESOURCES-WATCH` line was seen. The diagnostic was checked once by forcing a timeout on a name that does not exist in a scratch copy of the spec (deleted afterwards): it printed the 31 tree labels, the start-pane text, `hook=[]` and `serviceScopeRendered=true`. `openResources` takes the app page as an optional third argument and prints the line only when given, so only this test prints it. No product code changed; the requirement is synced into `openspec/specs/resources-tab/spec.md` since the loops support it, and the watch stays for the round 49 QA full suite.
