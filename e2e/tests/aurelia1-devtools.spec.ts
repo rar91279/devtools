@@ -742,6 +742,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const row = (label: string) => `${rows}.find((el) => el.getAttribute('aria-label').split(',')[0] === ${js(label)})`;
     const active = (label: string) => panel.eval<boolean>(`!!${row(label)}?.getAttribute('aria-describedby')`);
 
+    await expect.poll(() => panel.eval<boolean>(`!!${row('reports')}`), { timeout: 10000 }).toBe(true);
     await type('/reports/q1');
     await panel.eval(`([...document.querySelectorAll('#panel-router button')].find((b) => b.textContent.trim() === 'Go').click(), true)`);
     await expect(app).toHaveURL(/\/reports\/q1$/);
