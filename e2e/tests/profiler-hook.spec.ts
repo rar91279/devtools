@@ -20,7 +20,7 @@ const spansOf = (snap: ProfileSnapshotV3): WaterfallSpan[] => snap.activities.fl
 test.describe('Profiler hook on Aurelia 2', () => {
   test('records a navigation with its router hook, compile, render and activation spans and restores the hooks', async ({ context }) => {
     const app = await context.newPage();
-    await app.goto('http://localhost:4173/');
+    await app.goto('http://localhost:4190/');
     await waitForAureliaDetection(app);
     await injectHook(app);
 
@@ -52,7 +52,7 @@ test.describe('Profiler hook on Aurelia 2', () => {
 
   test('records the user-detail fetch as a request owned by its loading hook and restores fetch', async ({ context }) => {
     const app = await context.newPage();
-    await app.goto('http://localhost:4173/');
+    await app.goto('http://localhost:4190/');
     await waitForAureliaDetection(app);
     await injectHook(app);
 
@@ -65,7 +65,7 @@ test.describe('Profiler hook on Aurelia 2', () => {
     const navigation = snap.activities.find((activity) => activity.trigger.text === 'Navigation to /users/1')!;
     const request = navigation.spans.find((span) => span.kind === 'request')!;
     const loading = navigation.spans.find((span) => span.id === request.request?.by?.spanId)!;
-    expect(request).toMatchObject({ label: 'GET /users/1.json', parent: loading.id, request: { method: 'GET', url: 'http://localhost:4173/users/1.json', status: 200, via: 'http-client', by: { how: 'in' } } });
+    expect(request).toMatchObject({ label: 'GET /users/1.json', parent: loading.id, request: { method: 'GET', url: 'http://localhost:4190/users/1.json', status: 200, via: 'http-client', by: { how: 'in' } } });
     expect(loading).toMatchObject({ kind: 'router-hook', label: 'loading', name: 'user-detail' });
     expect(navigation.spans.filter((span) => span.kind === 'request')).toHaveLength(1);
     expect(request.request).toMatchObject({ endsAt: 'response-end', timing: { waitingForServer: expect.any(Number) } });
@@ -78,7 +78,7 @@ test.describe('Profiler hook on Aurelia 2', () => {
 
   test('keeps a waiting binding hook and its activation in one activity', async ({ context }) => {
     const app = await context.newPage();
-    await app.goto('http://localhost:4173/');
+    await app.goto('http://localhost:4190/');
     await waitForAureliaDetection(app);
     await injectHook(app);
 

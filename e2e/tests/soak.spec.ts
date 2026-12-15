@@ -11,7 +11,7 @@ const MAX_SPANS = 20000;
 const MAX_INTERACTIONS = 100;
 const MAX_MEASURES = 1000;
 const FIXTURES = [
-  { name: 'Aurelia 2', url: 'http://localhost:4173' },
+  { name: 'Aurelia 2', url: 'http://localhost:4190' },
   { name: 'Aurelia 1', url: 'http://localhost:4175' },
 ];
 const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;

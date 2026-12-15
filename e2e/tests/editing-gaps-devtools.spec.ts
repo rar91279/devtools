@@ -46,7 +46,7 @@ test.describe('Editing gaps in real DevTools', () => {
   });
 
   for (const { version, url } of [
-    { version: 2, url: 'http://localhost:4173/' },
+    { version: 2, url: 'http://localhost:4190/' },
     { version: 1, url: 'http://localhost:4175/' },
   ]) {
     test(`a null field edited to JSON reaches the page on Aurelia ${version}`, async () => {
@@ -78,7 +78,7 @@ test.describe('Editing gaps in real DevTools', () => {
 
   for (const { version, url } of [
     { version: 1, url: 'http://localhost:4175/' },
-    { version: 2, url: 'http://localhost:4173/' },
+    { version: 2, url: 'http://localhost:4190/' },
   ]) {
     test(`leaving an unchanged editor after the app set null writes nothing on Aurelia ${version}`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
@@ -107,7 +107,7 @@ test.describe('Editing gaps in real DevTools', () => {
 
   test('a custom attribute bindable edit runs its change handler on the page', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4173/');
+    await app.goto('http://localhost:4190/');
     await expect(app.locator('shadow-card')).toBeVisible();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
 

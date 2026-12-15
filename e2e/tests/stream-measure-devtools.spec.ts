@@ -10,7 +10,7 @@ import { connect, launchWithDevTools, targets, type Cdp } from '../helpers/devto
 const SECONDS = Number(process.env.STREAM_SECONDS ?? 60);
 const RUNS = Number(process.env.STREAM_RUNS ?? 3);
 const FIXTURES = [
-  { name: 'Aurelia 2', url: 'http://localhost:4173' },
+  { name: 'Aurelia 2', url: 'http://localhost:4190' },
   { name: 'Aurelia 1', url: 'http://localhost:4175' },
 ];
 const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;

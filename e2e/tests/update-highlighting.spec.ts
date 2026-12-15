@@ -143,7 +143,7 @@ test.describe('Update highlighting', () => {
 });
 
 const FIXTURES = [
-  { name: 'Aurelia 2', url: 'http://localhost:4173/', version: 2 as const },
+  { name: 'Aurelia 2', url: 'http://localhost:4190/', version: 2 as const },
   { name: 'Aurelia 1', url: 'http://localhost:4175/', version: 1 as const },
 ];
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];

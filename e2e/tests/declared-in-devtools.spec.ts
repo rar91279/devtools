@@ -35,7 +35,7 @@ test.describe('Declared in line in real DevTools', () => {
 
   test('Aurelia 2 slots page: the projected user-card is declared in app, the link selects app, frame-box shows no line', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4173/?slots');
+    await app.goto('http://localhost:4190/?slots');
     await expect(app.locator('frame-box user-card')).toBeVisible();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
 
@@ -55,7 +55,7 @@ test.describe('Declared in line in real DevTools', () => {
 
   test('Aurelia 2 Elements pane: the projected user-card is declared in app and the link opens the Aurelia panel with app', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4173/?slots');
+    await app.goto('http://localhost:4190/?slots');
     await expect(app.locator('frame-box user-card')).toBeVisible();
     const devtools = await inspectInElements(port, 'frame-box user-card');
     const sidebar = await connectSidebar(port);

@@ -50,7 +50,7 @@ test.describe('Inspector layout in real DevTools', () => {
     await context.close();
   });
 
-  for (const [version, url] of [['2', 'http://localhost:4173/'], ['1', 'http://localhost:4175/']]) {
+  for (const [version, url] of [['2', 'http://localhost:4190/'], ['1', 'http://localhost:4175/']]) {
     test(`Title line height: the Star button does not raise the header in the panel and the Elements pane on Aurelia ${version}`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url);

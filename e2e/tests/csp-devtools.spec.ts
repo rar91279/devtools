@@ -16,7 +16,7 @@ test.describe('Strict CSP page in real DevTools', () => {
 
   test.beforeEach(async () => {
     ({ context, port } = await launchWithDevTools());
-    await context.route('http://localhost:4173/', async (route) => {
+    await context.route('http://localhost:4190/', async (route) => {
       const response = await route.fetch();
       await route.fulfill({ response, headers: { ...response.headers(), 'content-security-policy': CSP } });
     });
@@ -28,7 +28,7 @@ test.describe('Strict CSP page in real DevTools', () => {
 
   test('lists the tree, records a click and still runs Evaluate', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
-    const response = await app.goto('http://localhost:4173/');
+    const response = await app.goto('http://localhost:4190/');
     expect(response!.headers()['content-security-policy']).toBe(CSP);
     await expect(app.locator('user-card').first()).toBeVisible();
     // A protocol evaluate may use eval; page code run from a timer may not

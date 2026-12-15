@@ -85,7 +85,7 @@ test.describe('Aurelia pane in Sources in real DevTools', () => {
     return app;
   }
 
-  for (const [name, url] of [['Aurelia 2', 'http://localhost:4173/'], ['Aurelia 1', 'http://localhost:4175/']]) {
+  for (const [name, url] of [['Aurelia 2', 'http://localhost:4190/'], ['Aurelia 1', 'http://localhost:4175/']]) {
     test(`shows the panel selection and the values at a pause on ${name}`, async () => {
       await open(url);
       const panel = await openPanel(port);
@@ -132,7 +132,7 @@ test.describe('Aurelia pane in Sources in real DevTools', () => {
   })()`;
   type Bindables = { expanded: string; count: number; rows: { name: string; value: string; top: number; bottom: number; height: number }[]; viewport: number; scrollTop: number };
 
-  for (const [name, url] of [['Aurelia 1', 'http://localhost:4175/'], ['Aurelia 2', 'http://localhost:4173/']]) {
+  for (const [name, url] of [['Aurelia 1', 'http://localhost:4175/'], ['Aurelia 2', 'http://localhost:4190/']]) {
     test(`shows the Bindables rows at a pause without scrolling the pane on ${name}`, async () => {
       await open(url);
       const panel = await openPanel(port);
@@ -177,7 +177,7 @@ test.describe('Aurelia pane in Sources in real DevTools', () => {
   }
 
   test('reads while paused in a function with locals named window, document and hook', async () => {
-    const url = 'http://localhost:4173/';
+    const url = 'http://localhost:4190/';
     const app = await open(url);
     const panel = await openPanel(port);
     await selectInPanel(panel, 'user-card');

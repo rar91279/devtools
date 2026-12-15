@@ -29,7 +29,7 @@ test.describe('Hide secrets in real DevTools', () => {
   });
 
   for (const { version, url } of [
-    { version: 2, url: 'http://localhost:4173/' },
+    { version: 2, url: 'http://localhost:4190/' },
     { version: 1, url: 'http://localhost:4175/' },
   ]) {
     test(`Copy as JSON hides the password of a component value on Aurelia ${version}`, async () => {

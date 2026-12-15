@@ -22,7 +22,7 @@ test.describe('App that starts late in real DevTools', () => {
   test('is detected after the pre-hook stood down and its Store has no time travel', async () => {
     test.setTimeout(60000);
     const app = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4173/?delayStart=5000');
+    await app.goto('http://localhost:4190/?delayStart=5000');
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     await expect(app.locator('user-card').first()).toBeVisible({ timeout: 15000 });
     await expect.poll(() => panel.eval<string[]>(NAMES), { timeout: 20000 }).toContain('user-card');

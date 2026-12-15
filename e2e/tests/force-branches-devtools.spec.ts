@@ -56,7 +56,7 @@ test.describe('Force a branch in real DevTools', () => {
 
   test('Aurelia 2 promise forced Rejected and a switch case forced, then each restored, with the forced badge', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4173/?branches');
+    await app.goto('http://localhost:4190/?branches');
     await expect(app.locator('role-chip', { hasText: 'first case' })).toBeVisible();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     await expect.poll(() => controllerId(app, 'promise', 'role-chip'), { timeout: 15000 }).toBeTruthy();

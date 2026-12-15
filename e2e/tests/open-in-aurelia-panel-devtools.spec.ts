@@ -54,7 +54,7 @@ test.describe('Open in Aurelia panel in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(SELECTED_ROW)).toBe(cards[1]);
   }
 
-  for (const [name, url] of [['Aurelia 1', 'http://localhost:4175/'], ['Aurelia 2', 'http://localhost:4173/']]) {
+  for (const [name, url] of [['Aurelia 1', 'http://localhost:4175/'], ['Aurelia 2', 'http://localhost:4190/']]) {
     test(`selects the second user-card in the Aurelia panel on ${name}`, async () => {
       await open(url);
       const { elements, sidebar } = await activateLinkOnSecondCard();

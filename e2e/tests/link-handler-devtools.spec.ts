@@ -93,13 +93,13 @@ test.describe('DevTools links open in the editor', () => {
 
   test('a Console error link to broken-widget.ts opens it in the JetBrains IDE', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4173/');
+    await app.goto('http://localhost:4190/');
     await expect(app.locator('user-card').first()).toBeVisible();
     await useJetBrains(slashes(FIXTURE_V2));
     await app.locator('.break-widget input').check();
     const devtools = await frontend(port);
     const link = await run(devtools, CONSOLE_ERROR_LINK);
-    expect(link?.url).toBe('http://localhost:4173/src/components/broken-widget.ts');
+    expect(link?.url).toBe('http://localhost:4190/src/components/broken-widget.ts');
     await expect.poll(() => editorRequests, { timeout: 10000 }).toHaveLength(1);
     expect(decodeURI(editorRequests[0])).toMatch(new RegExp(`^http://localhost:63342/api/file/${slashes(FIXTURE_V2).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/src/components/broken-widget\\.ts:${link?.line}:\\d+$`));
     devtools.close();
@@ -107,7 +107,7 @@ test.describe('DevTools links open in the editor', () => {
 
   test('a link to a file of another origin opens in Sources', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4173/');
+    await app.goto('http://localhost:4190/');
     await expect(app.locator('user-card').first()).toBeVisible();
     await useJetBrains(slashes(FIXTURE_V2));
     const otherOrigin = 'http://localhost:4175/style.css';

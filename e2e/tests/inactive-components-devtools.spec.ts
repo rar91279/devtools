@@ -57,7 +57,7 @@ test.describe('Cached components in real DevTools', () => {
 
   for (const { version, url } of [
     { version: 1, url: 'http://localhost:4175/?leak' },
-    { version: 2, url: 'http://localhost:4173/?leak' },
+    { version: 2, url: 'http://localhost:4190/?leak' },
   ]) {
     test(`Aurelia ${version} toggled panel: stays as a muted cached row under its if, read-only, and turns normal when shown again`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
@@ -97,7 +97,7 @@ test.describe('Cached components in real DevTools', () => {
 
   test('Aurelia 2 switch case and promise branch: the role-chip of the one no longer shown stays as a cached row', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4173/?branches');
+    await app.goto('http://localhost:4190/?branches');
     await expect(app.locator('.branches role-chip')).toHaveCount(2);
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     await expect.poll(() => panel.eval<string[]>(ROWS), { timeout: 15000 }).toContainEqual(expect.stringMatching(/^toggled-panel/));
@@ -118,7 +118,7 @@ test.describe('Cached components in real DevTools', () => {
     test.skip(!process.env.INACTIVE_MEASURE);
     test.setTimeout(600000);
     const app = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4173/?many=1000');
+    await app.goto('http://localhost:4190/?many=1000');
     await expect(app.locator('last-item')).toBeAttached();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     await expect.poll(() => panel.eval<number>(`${TAB}?.componentTreeCount ?? 0`), { timeout: 15000 }).toBeGreaterThan(1000);

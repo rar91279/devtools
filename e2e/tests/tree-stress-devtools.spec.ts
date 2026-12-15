@@ -8,7 +8,7 @@ const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'
 const TAB = `${VM}.componentsTab`;
 const COUNT = `${TAB}?.componentTreeCount ?? 0`;
 const FIXTURES = [
-  { name: 'Aurelia 2', url: 'http://localhost:4173' },
+  { name: 'Aurelia 2', url: 'http://localhost:4190' },
   { name: 'Aurelia 1', url: 'http://localhost:4175' },
 ];
 
@@ -112,7 +112,7 @@ test.describe('Component tree under churn in real DevTools', () => {
 
   test('Components added while the Timeline is shown are read once Components is shown again', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4173/');
+    await app.goto('http://localhost:4190/');
     await expect(app.locator('.add-user-btn')).toBeVisible();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     await expect.poll(() => panel.eval<number>(COUNT), { timeout: 15000 }).toBeGreaterThan(0);

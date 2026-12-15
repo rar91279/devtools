@@ -22,7 +22,7 @@ async function check(page: Page, roundTrip: () => Promise<void>): Promise<LeakRe
 test.describe('Leak check hook on Aurelia 2', () => {
   test('finds the leaky panel with its listener and subscription and restores the wrappers', async ({ context }) => {
     const app = await context.newPage();
-    await app.goto('http://localhost:4173/?leak');
+    await app.goto('http://localhost:4190/?leak');
     await waitForAureliaDetection(app);
     await injectHook(app);
     await expect(app.locator('.leaky-panel')).toBeVisible();
@@ -51,7 +51,7 @@ test.describe('Leak check hook on Aurelia 2', () => {
 
   test('reports nothing for the cached toggled panel and a route round trip', async ({ context }) => {
     const app = await context.newPage();
-    await app.goto('http://localhost:4173/');
+    await app.goto('http://localhost:4190/');
     await waitForAureliaDetection(app);
     await injectHook(app);
     const report = await check(app, async () => {

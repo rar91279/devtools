@@ -79,7 +79,7 @@ test.describe('Detection states in real DevTools', () => {
   });
 
   // The Aurelia 1 fixture hosts its app on <body>, so <html> is the element outside any component there
-  for (const [label, url, outside] of [['Aurelia 2', 'http://localhost:4173/', 'body'], ['Aurelia 1', 'http://localhost:4175/', 'html']]) {
+  for (const [label, url, outside] of [['Aurelia 2', 'http://localhost:4190/', 'body'], ['Aurelia 1', 'http://localhost:4175/', 'html']]) {
     test(`${label}: the pane names the containing component and clears for <${outside}>`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url);

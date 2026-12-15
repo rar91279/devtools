@@ -28,7 +28,7 @@ async function series(panel: Cdp, count: number): Promise<number[]> {
 }
 
 const FIXTURES = [
-  { name: 'Aurelia 2', url: 'http://localhost:4173' },
+  { name: 'Aurelia 2', url: 'http://localhost:4190' },
   { name: 'Aurelia 1', url: 'http://localhost:4175' },
 ];
 

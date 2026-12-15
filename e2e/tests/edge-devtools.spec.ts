@@ -6,7 +6,7 @@ import { getTabPopup } from '../helpers/extension-utils';
 
 const NAMES = `[...document.querySelectorAll('#component-tree [role=treeitem] .node-name')].map((n) => n.textContent.trim())`;
 const FIXTURES = [
-  { version: 2, url: 'http://localhost:4173/' },
+  { version: 2, url: 'http://localhost:4190/' },
   { version: 1, url: 'http://localhost:4175/' },
 ];
 

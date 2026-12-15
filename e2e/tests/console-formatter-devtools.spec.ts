@@ -6,7 +6,7 @@ import { frontend, launchWithDevTools, showPanel } from '../helpers/devtools-cdp
 const ROW_ID = (name: string) => `[...document.querySelectorAll('[role=treeitem]')].find((r) => r.querySelector('.node-name').textContent.trim() === ${JSON.stringify(name)})?.id.slice(5)`;
 
 const FIXTURES = [
-  { name: 'Aurelia 2', url: 'http://localhost:4173/' },
+  { name: 'Aurelia 2', url: 'http://localhost:4190/' },
   { name: 'Aurelia 1', url: 'http://localhost:4175/' },
 ];
 

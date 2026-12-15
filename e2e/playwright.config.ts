@@ -11,17 +11,18 @@ export default defineConfig({
   workers: 1,
   reporter: process.env.CI ? 'github' : 'html',
   timeout: 30000,
+  globalSetup: path.join(__dirname, 'global-setup.ts'),
 
   use: {
-    baseURL: 'http://localhost:4173',
+    baseURL: 'http://localhost:4190',
     trace: 'on-first-retry',
   },
 
   webServer: [
     {
-      command: 'bun run build && bun run preview',
+      command: 'bun run build && bun x vite preview --port 4190 --strictPort',
       cwd: fixtureAppPath,
-      url: 'http://localhost:4173',
+      url: 'http://localhost:4190',
       reuseExistingServer: !process.env.CI,
       timeout: 120000,
     },

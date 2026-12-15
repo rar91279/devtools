@@ -38,7 +38,7 @@ test.describe('Scope chain in real DevTools', () => {
     await context.close();
   });
 
-  for (const [build, url] of [['default build', 'http://localhost:4173/'], ['production build', 'http://localhost:4174/']]) {
+  for (const [build, url] of [['default build', 'http://localhost:4190/'], ['production build', 'http://localhost:4174/']]) {
     test(`Aurelia 2 user-card #2: Repeat context has the item and Scope chain names the repeat and app (${build})`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url);
@@ -57,7 +57,7 @@ test.describe('Scope chain in real DevTools', () => {
 
   test('Aurelia 2 toggled-panel under an if: Scope chain names app and offers Select', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4173/');
+    await app.goto('http://localhost:4190/');
     await expect(app.locator('toggled-panel')).toBeVisible();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     await expect.poll(() => panel.eval<number>(`${ROWS('toggled-panel')}.length`), { timeout: 15000 }).toBe(1);
@@ -72,7 +72,7 @@ test.describe('Scope chain in real DevTools', () => {
 
   test('Aurelia 2 role-chip in a with: the with frame is named; counter-badge: frames past the parent component are dimmed after the divider', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4173/?scopes');
+    await app.goto('http://localhost:4190/?scopes');
     await expect(app.locator('.selected-team role-chip')).toBeVisible();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     await expect.poll(() => panel.eval<number>(`${ROWS('role-chip')}.length`), { timeout: 15000 }).toBeGreaterThan(1);
@@ -92,7 +92,7 @@ test.describe('Scope chain in real DevTools', () => {
 
   test('Aurelia 2 Elements selection of the second team div: Repeat context has its team and Scope chain starts at its repeat item', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4173/?scopes');
+    await app.goto('http://localhost:4190/?scopes');
     await expect(app.locator('.team').nth(1)).toBeVisible();
     const devtools = await inspectInElements(port, '.team ~ .team');
     const sidebar = await connectSidebar(port);

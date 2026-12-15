@@ -77,7 +77,7 @@ test.describe('Profiler tab in real DevTools', () => {
     panel.close();
   });
 
-  for (const [name, url] of [['Aurelia 2', 'http://localhost:4173/?profile'], ['Aurelia 1', 'http://localhost:4175/?profile']]) {
+  for (const [name, url] of [['Aurelia 2', 'http://localhost:4190/?profile'], ['Aurelia 1', 'http://localhost:4175/?profile']]) {
     test(`says how long updates ran inside profile-card's activation on ${name}`, async () => {
       const { panel } = await record(url, async (app) => {
         const show = app.locator('.profile-card-btn');
@@ -98,7 +98,7 @@ test.describe('Profiler tab in real DevTools', () => {
     });
   }
 
-  for (const [name, url] of [['Aurelia 2', 'http://localhost:4173/'], ['Aurelia 1', 'http://localhost:4175/']]) {
+  for (const [name, url] of [['Aurelia 2', 'http://localhost:4190/'], ['Aurelia 1', 'http://localhost:4175/']]) {
     test(`lists the counter binding in its update detail and dots the tab while recording on ${name}`, async () => {
       const dot = `document.querySelector('#tab-profiler .recording-dot')?.title ?? null`;
       const { panel } = await record(url, async (app, live) => {
@@ -117,7 +117,7 @@ test.describe('Profiler tab in real DevTools', () => {
     });
   }
 
-  for (const [name, base, path] of [['Aurelia 2', 'http://localhost:4173/', '/users/1.json'], ['Aurelia 1', 'http://localhost:4175/', '/api/users/1']]) {
+  for (const [name, base, path] of [['Aurelia 2', 'http://localhost:4190/', '/users/1.json'], ['Aurelia 1', 'http://localhost:4175/', '/api/users/1']]) {
     test(`draws the body read of the user request on ${name}`, async () => {
       const { panel } = await record(base, async (app) => {
         const link = app.locator('a.nav-user');
@@ -149,7 +149,7 @@ test.describe('Profiler tab in real DevTools', () => {
     });
   }
 
-  for (const [name, base, hook, path] of [['Aurelia 2', 'http://localhost:4173/', 'loading', '/users/1.json'], ['Aurelia 1', 'http://localhost:4175/', 'activate', '/api/users/1']]) {
+  for (const [name, base, hook, path] of [['Aurelia 2', 'http://localhost:4190/', 'loading', '/users/1.json'], ['Aurelia 1', 'http://localhost:4175/', 'activate', '/api/users/1']]) {
     test(`says user-detail ${hook}() waits for the user request on ${name}`, async () => {
       const { panel } = await record(base, async (app) => {
         const link = app.locator('a.nav-user');
@@ -174,7 +174,7 @@ test.describe('Profiler tab in real DevTools', () => {
   }
 
   // the Aurelia 2 build minifies function names; the Aurelia 1 build keeps them
-  for (const [name, base, file, fn] of [['Aurelia 2', 'http://localhost:4173/', 'app\\.ts', '\\S+'], ['Aurelia 1', 'http://localhost:4175/', 'app\\.js', 'busyScript']]) {
+  for (const [name, base, file, fn] of [['Aurelia 2', 'http://localhost:4190/', 'app\\.ts', '\\S+'], ['Aurelia 1', 'http://localhost:4175/', 'app\\.js', 'busyScript']]) {
     test(`lists the long frame of Slow script click with its listener and opens it in Sources on ${name}`, async () => {
       const { panel } = await record(`${base}?slowscript`, async (page) => {
         test.skip(!(await page.evaluate(() => PerformanceObserver.supportedEntryTypes.includes('long-animation-frame'))), 'this Chrome has no long-animation-frame entries');
@@ -214,7 +214,7 @@ test.describe('Profiler tab in real DevTools', () => {
     return panel;
   }
 
-  for (const [name, url, click] of [['Aurelia 2', 'http://localhost:4173/', 'counter button.increment'], ['Aurelia 1', 'http://localhost:4175/', 'button.increment-btn']]) {
+  for (const [name, url, click] of [['Aurelia 2', 'http://localhost:4190/', 'counter button.increment'], ['Aurelia 1', 'http://localhost:4175/', 'button.increment-btn']]) {
     test(`dragging over a quarter of the ruler zooms to that range on ${name}`, async () => {
       const panel = await recordClick(url, click);
       await panel.eval(`(${RULER}.scrollIntoView({ block: 'nearest' }), true)`);

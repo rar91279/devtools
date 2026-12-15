@@ -57,9 +57,9 @@ test.describe('Open in Sources prefers the original and the workspace file', () 
   test('a Timeline error row opens the source-mapped broken-widget.ts, not the bundle', async () => {
     let port: string;
     ({ context, port } = await launchWithDevTools());
-    const { app, panel } = await openPanel(context, port, 'http://localhost:4173/');
+    const { app, panel } = await openPanel(context, port, 'http://localhost:4190/');
     await openErrorRow(app, panel);
-    await sourcesShows(port, /^http:\/\/localhost:4173\/src\/components\/broken-widget\.ts /);
+    await sourcesShows(port, /^http:\/\/localhost:4190\/src\/components\/broken-widget\.ts /);
     await expect.poll(() => panel.eval<string>(LIVE)).toMatch(/^Opened src\/components\/broken-widget\.ts:\d+ in Sources$/);
     panel.close();
   });
@@ -67,9 +67,9 @@ test.describe('Open in Sources prefers the original and the workspace file', () 
   test('a stack frame link in the Timeline detail opens the source-mapped broken-widget.ts', async () => {
     let port: string;
     ({ context, port } = await launchWithDevTools());
-    const { app, panel } = await openPanel(context, port, 'http://localhost:4173/');
+    const { app, panel } = await openPanel(context, port, 'http://localhost:4190/');
     await openErrorRow(app, panel, BINDING_FRAME);
-    await sourcesShows(port, /^http:\/\/localhost:4173\/src\/components\/broken-widget\.ts /);
+    await sourcesShows(port, /^http:\/\/localhost:4190\/src\/components\/broken-widget\.ts /);
     await expect.poll(() => panel.eval<string>(LIVE)).toMatch(/^Opened src\/components\/broken-widget\.ts:\d+ in Sources$/);
     panel.close();
   });
@@ -77,7 +77,7 @@ test.describe('Open in Sources prefers the original and the workspace file', () 
   test('the Profiler Ranked detail opens the counter class in Sources', async () => {
     let port: string;
     ({ context, port } = await launchWithDevTools());
-    const { app, panel } = await openPanel(context, port, 'http://localhost:4173/');
+    const { app, panel } = await openPanel(context, port, 'http://localhost:4190/');
     await panel.eval(`(${VM}.activeTab = 'profiler', true)`);
     const record = `document.querySelector('#panel-profiler .record-btn')`;
     await expect.poll(() => panel.eval<boolean>(`!!${record}`)).toBe(true);
@@ -99,7 +99,7 @@ test.describe('Open in Sources prefers the original and the workspace file', () 
   test('with the project folder in Sources > Workspace, the inspector and an error row open the file on disk', async () => {
     let port: string;
     ({ context, port } = await launchWithDevTools({ preferences: { devtools: { file_system_paths: { [FIXTURE]: '' } } } }));
-    const { app, panel } = await openPanel(context, port, 'http://localhost:4173/');
+    const { app, panel } = await openPanel(context, port, 'http://localhost:4190/');
     const devtools = await frontend(port);
     await expect.poll(() => devtools.eval<number>(`(async () => {
       const W = await import('./models/workspace/workspace.js');

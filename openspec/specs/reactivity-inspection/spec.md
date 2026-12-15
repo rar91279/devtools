@@ -14,7 +14,7 @@ The hook SHALL resolve an observer's object and key using only the observer's `o
 - **THEN** the `value` chain lists "get doubled" under `reacts`
 
 #### Scenario: Production build of the fixture [e2e]
-- **WHEN** the Playwright suite calls `getDataFlow` for Main Counter on the development (`:4173`) and production (`:4174`) builds
+- **WHEN** the Playwright suite calls `getDataFlow` for Main Counter on the development (`:4190`) and production (`:4174`) builds
 - **THEN** both return the same `value` chain: from `app · counter` (twoWay), reacts "valueChanged()", "@watch logValue()", "get doubled", goes to `counter-badge · count` (toView)
 
 ### Requirement: Foreign objects are labelled by binding path

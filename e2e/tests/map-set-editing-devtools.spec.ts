@@ -69,7 +69,7 @@ test.describe('Map and Set editing in real DevTools', () => {
 
   test('teams[0].roleCounts: edit a value, add and delete an entry on Aurelia 2', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4173/?scopes');
+    await app.goto('http://localhost:4190/?scopes');
     await expect(app.locator('.add-role')).toBeVisible();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     await select(panel, 'app');

@@ -193,7 +193,7 @@ test.describe('Performance track in real DevTools (production build)', () => {
 });
 
 const FIXTURES = [
-  { name: 'Aurelia 2', url: 'http://localhost:4173/', version: 2, routerHook: 'user-detail loading', request: 'GET /users/1.json' },
+  { name: 'Aurelia 2', url: 'http://localhost:4190/', version: 2, routerHook: 'user-detail loading', request: 'GET /users/1.json' },
   { name: 'Aurelia 1', url: 'http://localhost:4175/', version: 1, routerHook: 'user-detail activate', request: 'GET /api/users/1' },
 ];
 

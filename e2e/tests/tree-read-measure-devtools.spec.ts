@@ -21,7 +21,7 @@ test('tree read cost on a page without iframes', async () => {
   test.setTimeout(120000);
   const { context, port } = await launchWithDevTools();
   const app = context.pages()[0] ?? (await context.newPage());
-  await app.goto('http://localhost:4173/');
+  await app.goto('http://localhost:4190/');
   await expect(app.locator('user-card').nth(1)).toBeVisible();
   const panel = await showPanel(port, 'Aurelia', '/panel.html');
   await expect.poll(() => panel.eval<number>(CARDS), { timeout: 15000 }).toBeGreaterThan(1);

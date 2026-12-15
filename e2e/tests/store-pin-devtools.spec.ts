@@ -90,7 +90,7 @@ test.describe('Pinned Store path in real DevTools', () => {
 
   test('Aurelia 2 values per action: the two new rows show the two count values', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
-    const panel = await openStore(app, port, 'http://localhost:4173/');
+    const panel = await openStore(app, port, 'http://localhost:4190/');
     await pin(panel, 'count');
     await app.locator('.store-increment-btn').click();
     await app.locator('.store-increment-btn').click();

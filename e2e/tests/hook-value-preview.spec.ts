@@ -20,7 +20,7 @@ test.describe('Hook value previews on the fixture', () => {
     expect(JSON.parse(result.json)).toHaveProperty('name');
   });
 
-  for (const base of ['http://localhost:4173', 'http://localhost:4174']) {
+  for (const base of ['http://localhost:4190', 'http://localhost:4174']) {
     test(`no template binding target is unknown (${base})`, async ({ context }) => {
       const page = await context.newPage();
       await page.goto(`${base}/`);

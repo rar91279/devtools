@@ -23,7 +23,7 @@ test.describe('Watched changes in the Timeline in real DevTools', () => {
   });
 
   for (const { version, url, clicks } of [
-    { version: 2, url: 'http://localhost:4173/', clicks: 2 },
+    { version: 2, url: 'http://localhost:4190/', clicks: 2 },
     { version: 1, url: 'http://localhost:4175/', clicks: 3 },
   ]) {
     test(`each + click on a logged counter adds a Change row on Aurelia ${version}`, async () => {
