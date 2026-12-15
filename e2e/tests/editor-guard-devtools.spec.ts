@@ -2,10 +2,11 @@ import { test, expect, type BrowserContext, type Dialog, type Page } from '@play
 import { connect, devtoolsPage, frontend, launchWithDevTools, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
 import { countTreeChanges, waitForRow } from '../helpers/row-wait';
 
-// A page with a "Leave site?" guard and Open in editor with the VS Code preset, chrome.tabs.update NOT stubbed.
-// Measured (round 48): Chrome runs the guard before it hands the link to the OS, normally, paused and for console links.
-// The other ways crash headless Chrome or hide Chrome's own "Open ...?" prompt (design.md Results), so the handoff stays
-// and this spec records the limit. Every dialog is dismissed, which cancels the navigation: no editor can start.
+// A page with a "Leave site?" guard and Open in editor through a custom scheme, chrome.tabs.update NOT stubbed.
+// Measured (round 48, first with the VS Code preset): Chrome runs the guard before it hands the link to the OS, normally,
+// paused and for console links. The other ways crash headless Chrome or hide Chrome's own "Open ...?" prompt (design.md
+// Results), so the handoff stays and this spec records the limit. The scheme has no handler on any machine, so even if
+// a later Chrome skipped the guard no app could start; it takes the same tabs.update path as vscode:.
 
 const js = JSON.stringify;
 const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
@@ -21,6 +22,7 @@ const INCREMENT = `(() => {
   return null;
 })()`;
 const SETTLE_MS = 2000;
+const EDITOR = { root: 'C:/dev/fixture', preset: 'custom', template: 'aurelia-devtools-test://open?file={relativePath}&line={line}' };
 
 type Probe = { dialogs: string[]; guardCalls: number; url: string; pages: number };
 
@@ -65,7 +67,7 @@ async function openPanel(port: string): Promise<Cdp> {
   const panel = await showPanel(port, 'Aurelia', '/panel.html');
   await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
   await countTreeChanges(panel);
-  await panel.eval(`(${VM}.applySetting('editor', { root: 'C:/dev/fixture', preset: 'vscode', template: '' }), true)`);
+  await panel.eval(`(${VM}.applySetting('editor', ${js(EDITOR)}), true)`);
   return panel;
 }
 
@@ -106,13 +108,13 @@ test.describe('Page with a Leave site guard in real DevTools', () => {
   });
 
   for (const fixture of FIXTURES) {
-    test(`${fixture.name}: Open in editor with VS Code asks the page guard once and the page stays`, async () => {
+    test(`${fixture.name}: Open in editor through a custom scheme asks the page guard once and the page stays`, async () => {
       const dialogs: string[] = [];
       const app = await guardedApp(context, fixture.url, dialogs);
       const panel = await openPanel(port);
       const pages = context.pages().length;
       await openInEditor(panel, fixture.component);
-      await expect.poll(() => panel.eval<string>(LIVE), { timeout: 10000 }).toMatch(new RegExp(`^Sent src/components/${fixture.component}\\.[jt]s:\\d+ to VS Code\\.`));
+      await expect.poll(() => panel.eval<string>(LIVE), { timeout: 10000 }).toMatch(new RegExp(`^Sent src/components/${fixture.component}\\.[jt]s:\\d+ to your editor\\.`));
       const result = await probe(context, app, dialogs, pages);
       expectGuardAsked(result, fixture.url);
       panel.close();
@@ -130,19 +132,19 @@ test.describe('Page with a Leave site guard in real DevTools', () => {
       await paused;
       const pages = context.pages().length;
       await openInEditor(panel, 'user-card');
-      await expect.poll(() => panel.eval<string>(LIVE), { timeout: 10000 }).toMatch(/^Sent src\/components\/user-card\.[jt]s:\d+ to VS Code\./);
+      await expect.poll(() => panel.eval<string>(LIVE), { timeout: 10000 }).toMatch(/^Sent src\/components\/user-card\.[jt]s:\d+ to your editor\./);
       await page.send('Debugger.resume');
       expectGuardAsked(await probe(context, app, dialogs, pages), fixture.url);
       page.close();
       panel.close();
     });
 
-    test(`${fixture.name}: a DevTools link opened with VS Code asks the page guard once and the page stays`, async () => {
+    test(`${fixture.name}: a DevTools link opened through a custom scheme asks the page guard once and the page stays`, async () => {
       const dialogs: string[] = [];
       const app = await guardedApp(context, fixture.url, dialogs);
       const host = await devtoolsPage(port);
       const origin = await host.eval<string>('location.origin');
-      await host.eval(`(localStorage.setItem('au-devtools.editor', ${js(JSON.stringify({ root: 'C:/dev/fixture', preset: 'vscode', template: '' }))}), true)`);
+      await host.eval(`(localStorage.setItem('au-devtools.editor', ${js(JSON.stringify(EDITOR))}), true)`);
       const devtools = await frontend(port);
       const pages = context.pages().length;
       const run = await devtools.eval<{ skip?: string; first?: string } | null>(`(async () => {
