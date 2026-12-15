@@ -4,9 +4,9 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 
 ## 1. Services State list (item 5)
 
-- [ ] 1.1 Failing e2e `e2e/tests/services-edit-devtools.spec.ts` on the v1 fixture, then v2 (design D2: edit then edit next, More actions after 2.5 s, field open over a poll); record in Results that it fails on v1 today and whether it fails on v2.
-- [ ] 1.2 Failing rendered unit tests in `tests/services-tab.spec.ts` (delta scenarios "Poll keeps the rows", "Names change"; an open field and an open More actions menu survive `poll()`, `editState` and a tree refresh).
-- [ ] 1.3 Design D1 in `services-tab.ts` (grep every `stateProperties =` assignment; reuse `applyPushedValue` / `applyExpandedValue`); 1.1 and 1.2 pass; existing Services specs stay green.
+- [x] 1.1 Failing e2e `e2e/tests/services-edit-devtools.spec.ts` on the v1 fixture, then v2 (design D2: edit then edit next, More actions after 2.5 s, field open over a poll); record in Results that it fails on v1 today and whether it fails on v2.
+- [x] 1.2 Failing rendered unit tests in `tests/services-tab.spec.ts` (delta scenarios "Poll keeps the rows", "Names change"; an open field and an open More actions menu survive `poll()`, `editState` and a tree refresh).
+- [x] 1.3 Design D1 in `services-tab.ts` (grep every `stateProperties =` assignment; reuse `applyPushedValue` / `applyExpandedValue`); 1.1 and 1.2 pass; existing Services specs stay green.
 
 ## 2. Timeline Elements on Aurelia 1 (item 7)
 

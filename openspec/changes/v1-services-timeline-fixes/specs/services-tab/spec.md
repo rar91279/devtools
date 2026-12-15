@@ -13,12 +13,12 @@ The Services State list SHALL keep its row objects across the 2 s poll, the re-r
 - **THEN** the list shows the new rows
 
 #### Scenario: Edit then edit the next value [e2e]
-- **WHEN** on the v1 fixture the user edits a State value of the created counter service, presses Enter and at once clicks the next value and types
+- **WHEN** on the v1 fixture the user edits a State value of the created AuthService singleton, presses Enter and at once clicks the next value and types
 - **THEN** the second field stays open, takes the typed text and its Enter writes it; the same passes on the v2 fixture
 
 #### Scenario: More actions survives the poll [e2e]
-- **WHEN** on the v1 fixture the user opens a State row's More actions, waits 2.5 s and picks "Copy value"
-- **THEN** the menu stayed open until the pick and the clipboard holds the value; the same passes on the v2 fixture
+- **WHEN** on the v1 fixture the user opens a State row's More actions, waits 2.5 s and picks "Log to console"
+- **THEN** the menu stayed open until the pick and the status says "Logged user to console"; the same passes on the v2 fixture
 
 #### Scenario: Field survives the poll [e2e]
 - **WHEN** a State field is open on the v1 fixture and 2.5 s pass

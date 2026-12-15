@@ -8,6 +8,7 @@ import { isFindShortcut } from '../../shared/shortcuts';
 import { parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import type { TreeItem, TreeView } from '../../sidebar/components/tree-view';
+import { keepProperties } from '../../sidebar/components/property-list';
 import {
   ConsoleLogTarget,
   ContainerLookup,
@@ -464,7 +465,19 @@ export class ServicesTab {
       return;
     }
     this.errors.state = null;
-    this.stateProperties = result;
+    this.stateProperties = keepProperties(this.stateProperties, result);
+    await this.readExpandedAgain(this.stateProperties);
+  }
+
+  // Each read replaces the page values behind the debug ids, so open rows read their children again
+  private async readExpandedAgain(rows: Property[]): Promise<void> {
+    for (const row of rows) {
+      if (!row.isExpanded || row.debugId === undefined) continue;
+      const expanded = await this.debugHost.getExpandedValue(row.debugId);
+      if (!expanded) continue;
+      row.expandedValue = { ...expanded, properties: keepProperties(row.expandedValue?.properties, expanded.properties) };
+      await this.readExpandedAgain(row.expandedValue.properties);
+    }
   }
 
   private async poll(): Promise<void> {

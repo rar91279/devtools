@@ -1,0 +1,87 @@
+import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+
+// Services State in real DevTools: the 2 s poll and the read after a write keep the rows, so an open field or menu stays (round 51 item 5)
+
+const js = JSON.stringify;
+const S = '#panel-services section[aria-label="State"]';
+const row = (name: string) => `[...document.querySelectorAll(${js(`${S} .property-row`)})].find((r) => r.querySelector('.property-name')?.textContent.trim() === ${js(name)})`;
+const FOCUSED = `(document.activeElement?.getAttribute('aria-label') ?? '')`;
+const STATUS = `document.querySelector('panel-app [role=status]').textContent.trim()`;
+
+async function pressKey(cdp: Cdp, key: 'Enter' | 'Escape') {
+  const base = { code: key, key, windowsVirtualKeyCode: key === 'Enter' ? 13 : 27 };
+  await cdp.send('Input.dispatchKeyEvent', { type: key === 'Enter' ? 'keyDown' : 'rawKeyDown', ...base, ...(key === 'Enter' ? { text: '\r' } : {}) });
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', ...base });
+}
+
+// The Aurelia 2 fixture build minifies class names and publishes the real ones
+const authName = (app: Page) => app.evaluate(() => ((window as any).__fixtureServiceNames?.AuthService ?? 'AuthService') as string);
+
+const serviceState = async (app: Page) =>
+  app.evaluate((name) => Object.fromEntries((window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getServiceState('root:0', name).map((p: { name: string; value: unknown }) => [p.name, p.value])), await authName(app));
+
+async function openAuthState(context: BrowserContext, port: string, url: string): Promise<{ app: Page; panel: Cdp }> {
+  const app = context.pages()[0] ?? (await context.newPage());
+  await app.goto(url);
+  await app.locator('.login-btn').click();
+  const panel = await showPanel(port, 'Aurelia', '/panel.html');
+  await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+  await expect.poll(() => app.evaluate(() => !!(window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__?.setServiceProperty)).toBe(true);
+  const name = await authName(app);
+  await app.evaluate((service) => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.setServiceProperty('root:0', service, 'user', 'Ana'), name);
+  await panel.eval(`(document.getElementById('tab-services').click(), true)`);
+  const option = `document.querySelector('#panel-services [role=option][aria-label^="${name},"]')`;
+  await expect.poll(() => panel.eval<boolean>(`!!${option}`), { timeout: 10000 }).toBe(true);
+  await panel.eval(`(${option}.click(), true)`);
+  await expect.poll(() => panel.eval<string>(`${row('user')}?.querySelector('.property-value')?.textContent.trim() ?? ''`), { timeout: 10000 }).toBe('"Ana"');
+  return { app, panel };
+}
+
+for (const [label, url] of [['Aurelia 1', 'http://localhost:4175/'], ['Aurelia 2', 'http://localhost:4192/']]) {
+  test.describe(`Services State edits in real DevTools, ${label}`, () => {
+    let context: BrowserContext;
+    let port: string;
+
+    test.beforeEach(async () => {
+      ({ context, port } = await launchWithDevTools());
+    });
+
+    test.afterEach(async () => {
+      await context.close();
+    });
+
+    test('edit a value, press Enter and at once edit the next one', async () => {
+      const { app, panel } = await openAuthState(context, port, url);
+      await panel.eval(`(${row('loggedIn')}.querySelector('.property-value').click(), true)`);
+      await expect.poll(() => panel.eval<string>(FOCUSED)).toBe('Edit loggedIn');
+      await panel.eval(`(document.activeElement.value = 'false', true)`);
+      await pressKey(panel, 'Enter');
+      await panel.eval(`(${row('user')}.querySelector('.property-value').click(), true)`);
+      await expect.poll(() => panel.eval<string>(FOCUSED)).toBe('Edit user');
+      await app.waitForTimeout(800);
+      expect(await panel.eval<string>(FOCUSED)).toBe('Edit user');
+      await panel.send('Input.insertText', { text: 'Bo' });
+      await pressKey(panel, 'Enter');
+      await expect.poll(() => serviceState(app)).toMatchObject({ loggedIn: false, user: 'Bo' });
+      panel.close();
+    });
+
+    test('an open field and an open More actions menu stay over a poll', async () => {
+      const { panel } = await openAuthState(context, port, url);
+      await panel.eval(`(${row('user')}.querySelector('.property-value').click(), true)`);
+      await expect.poll(() => panel.eval<string>(FOCUSED)).toBe('Edit user');
+      await new Promise((resolve) => setTimeout(resolve, 2500));
+      expect(await panel.eval<string>(FOCUSED)).toBe('Edit user');
+      await pressKey(panel, 'Escape');
+      await panel.eval(`(${row('user')}.querySelector('button[aria-label="More actions for user"]').click(), true)`);
+      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector(${js(`${S} [role=menu]`)})`)).toBe(true);
+      await new Promise((resolve) => setTimeout(resolve, 2500));
+      const logItem = `[...document.querySelectorAll(${js(`${S} [role=menu] [role=menuitem]`)})].find((i) => i.textContent.trim() === 'Log to console')`;
+      expect(await panel.eval<boolean>(`!!${logItem}`)).toBe(true);
+      await panel.eval(`(${logItem}.click(), true)`);
+      await expect.poll(() => panel.eval<string>(STATUS)).toBe('Logged user to console');
+      panel.close();
+    });
+  });
+}

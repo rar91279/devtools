@@ -803,6 +803,19 @@ export function applyExpandedValue(property: Property, expanded: ExpandedValue):
   applyPushedValue(property, expanded.preview ?? property.value);
 }
 
+/** The previous rows updated in place when the next read lists the same names in the same order, so an open field or menu on them stays; else the next rows */
+export function keepProperties(previous: Property[] | null | undefined, next: Property[]): Property[] {
+  if (!previous || previous.length !== next.length || previous.some((row, i) => row.name !== next[i].name)) return next;
+  previous.forEach((old, i) => {
+    const { value, type, debugId, canExpand, canEdit } = next[i];
+    Object.assign(old, { debugId, canEdit });
+    if (old.type !== pushedType(value, old.type, type) || JSON.stringify(old.value) !== JSON.stringify(pushedValue(value, old.type))) applyPushedValue(old, value, type);
+    if (!canExpand) Object.assign(old, { canExpand, isExpanded: false, expandedValue: undefined });
+    else old.canExpand = true;
+  });
+  return previous;
+}
+
 function applyHeldValue(property: Property): void {
   if (!property.heldValue) return;
   const { value, type } = property.heldValue;

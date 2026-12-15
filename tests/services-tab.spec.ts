@@ -255,6 +255,54 @@ describe('ServicesTab view model', () => {
     expect(host.getServiceState).toHaveBeenCalledTimes(2);
   });
 
+  it('keeps the State row objects across a poll when the names stay, updating values in place', async () => {
+    await start();
+    host.getServiceState.mockImplementation(async () => [{ name: 'count', type: 'number', value: 1 }, { name: 'label', type: 'string', value: 'a' }]);
+    tab.selectService('IAppConfig');
+    await flush();
+    const before = tab.stateProperties!;
+    host.getServiceState.mockImplementation(async () => [{ name: 'count', type: 'number', value: 2 }, { name: 'label', type: 'string', value: 'a' }]);
+    jest.advanceTimersByTime(POLL_MS);
+    await flush();
+    expect(tab.stateProperties === before).toBe(true);
+    expect(before.map((p) => [p.name, p.value, !!p.isChanged])).toEqual([['count', 2, true], ['label', 'a', false]]);
+  });
+
+  it('holds a pushed value while its State field is open and replaces the rows when the names change', async () => {
+    await start();
+    host.getServiceState.mockImplementation(async () => [{ name: 'count', type: 'number', value: 1 }]);
+    tab.selectService('IAppConfig');
+    await flush();
+    const [count] = tab.stateProperties!;
+    count.isEditing = true;
+    host.getServiceState.mockImplementation(async () => [{ name: 'count', type: 'number', value: 5 }]);
+    await tab.setStateValue('count', 3);
+    await flush();
+    expect([tab.stateProperties![0] === count, count.value, count.heldValue?.value]).toEqual([true, 1, 5]);
+    host.getServiceState.mockImplementation(async () => [{ name: 'count', type: 'number', value: 5 }, { name: 'total', type: 'number', value: 9 }]);
+    shell.treeChanged();
+    jest.advanceTimersByTime(TREE_COALESCE_MS);
+    await flush();
+    expect(tab.stateProperties!.map((p) => p.name)).toEqual(['count', 'total']);
+    expect(tab.stateProperties![0] === count).toBe(false);
+  });
+
+  it('reads an open State object again with the new debug id and keeps its child rows', async () => {
+    await start();
+    host.getServiceState.mockImplementation(async () => [{ name: 'user', type: 'object', value: 'Object', debugId: 1, canExpand: true }]);
+    tab.selectService('IAppConfig');
+    await flush();
+    const [user] = tab.stateProperties!;
+    const child = { name: 'id', type: 'number', value: 1, debugId: 2 };
+    Object.assign(user, { isExpanded: true, expandedValue: { properties: [child] } });
+    const getExpandedValue = mock(async (_id: number): Promise<unknown> => ({ properties: [{ name: 'id', type: 'number', value: 7, debugId: 4 }] }));
+    Object.assign(host, { getExpandedValue });
+    host.getServiceState.mockImplementation(async () => [{ name: 'user', type: 'object', value: 'Object', debugId: 3, canExpand: true }]);
+    await tab.loadState();
+    expect(getExpandedValue.mock.calls).toEqual([[3]]);
+    expect([user.expandedValue!.properties[0] === child, child.value, child.debugId, user.isExpanded]).toEqual([true, 7, 4, true]);
+  });
+
   it('re-pulls the selected container every 2 s while visible and announces instantiation', async () => {
     await start();
     tab.selectService('AuthService');
@@ -578,6 +626,33 @@ describe('ServicesTab rendering', () => {
     const state = root.querySelector('[role="region"][aria-label="State"]')!;
     expect(state.querySelector('property-list')).not.toBeNull();
     expect(host.getServiceState).toHaveBeenCalled();
+    await stop(true);
+  });
+
+  it('keeps an open State field and an open More actions menu across a re-read', async () => {
+    const host = makeHost();
+    host.getServiceState.mockImplementation(async () => [{ name: 'count', type: 'number', value: 1 }, { name: 'label', type: 'string', value: 'a' }]);
+    const { root, shell, stop } = await render(host);
+    (root.querySelector('[role="option"][aria-label^="IAppConfig"]') as HTMLElement).click();
+    await settle();
+    await settle();
+    const state = root.querySelector('[role="region"][aria-label="State"]')!;
+    state.querySelectorAll<HTMLElement>('.property-value')[1].click();
+    await settle();
+    const field = state.querySelector<HTMLInputElement>('.property-editor')!;
+    field.value = 'typed';
+    host.getServiceState.mockImplementation(async () => [{ name: 'count', type: 'number', value: 2 }, { name: 'label', type: 'string', value: 'b' }]);
+    await shell.servicesTab!.loadRegistrations();
+    await settle();
+    expect(state.querySelector('.property-editor') === field).toBe(true);
+    expect(field.value).toBe('typed');
+    expect(state.querySelector('.property-value')!.textContent!.trim()).toBe('2');
+    await key(field, 'Escape');
+    state.querySelector<HTMLButtonElement>('button[aria-label="More actions for count"]')!.click();
+    await settle();
+    await shell.servicesTab!.loadRegistrations();
+    await settle();
+    expect(state.querySelectorAll('[role="menu"]').length).toBe(1);
     await stop(true);
   });
 
