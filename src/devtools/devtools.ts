@@ -225,109 +225,22 @@ function createElementsSidebar() {
     elementsSidebarPane = pane;
     sidebarCreated = true;
 
-    let pageSet = false;
-    try {
-      // Use the new sidebar-specific HTML page
-      // Path is relative to extension root, not devtools folder
-      pane.setPage('../sidebar.html');
-      pageSet = true;
-    } catch (error) {
-      console.error('Failed to set sidebar page:', error);
-      pageSet = false;
-    }
-
-    // Ensure hooks are installed when sidebar opens
+    // Path is relative to the extension root, not the devtools folder
+    pane.setPage('../sidebar.html');
     installHooksIfAllowed();
-
-    if (pageSet) {
-      try {
-        pane.onShown.addListener((win: Window) => {
-          sidebarWindow = win;
-          sidebarVisible = true;
-          win.addEventListener(REPORT_EVENT, keepSelection);
-          installHooksIfAllowed();
-          dispatchPanelVisibility(win, true);
-          syncStreaming();
-        });
-        pane.onHidden.addListener(() => {
-          sidebarVisible = false;
-          if (sidebarWindow) dispatchPanelVisibility(sidebarWindow, false);
-          syncStreaming();
-        });
-      } catch {}
-    } else {
-      // Fallback to setExpression if setPage fails
-      const updateSidebar = () => {
-        if (!elementsSidebarPane) return;
-        const expr = `(() => {
-          try {
-            const hook = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
-            if (!hook) {
-              return { status: 'no-hook', message: 'Aurelia DevTools hook not available' };
-            }
-
-            const result = {
-              status: 'ok',
-              selectedNode: {
-                nodeType: $0 ? $0.nodeType : null,
-                nodeName: $0 ? $0.nodeName : null,
-              },
-            };
-
-            // Get binding info for the selected node
-            if (hook.getNodeBindingInfo) {
-              const bindingInfo = hook.getNodeBindingInfo($0);
-              if (bindingInfo) {
-                if (bindingInfo.interpolations && bindingInfo.interpolations.length) {
-                  result.interpolations = bindingInfo.interpolations.map(i => i.expression);
-                }
-                if (bindingInfo.bindings && bindingInfo.bindings.length) {
-                  result.bindings = bindingInfo.bindings.map(b => ({
-                    expression: b.expression,
-                    target: b.targetProperty,
-                    mode: b.mode,
-                  }));
-                }
-                if (bindingInfo.nearestComponent) {
-                  result.nearestComponent = bindingInfo.nearestComponent.name;
-                }
-              }
-            }
-
-            // Get component info if available
-            if (hook.getCustomElementInfo) {
-              const info = hook.getCustomElementInfo($0, true);
-              if (info && (info.customElementInfo || (info.customAttributesInfo && info.customAttributesInfo.length))) {
-                if (info.customElementInfo) {
-                  result.component = info.customElementInfo.name;
-                  result.componentBindables = (info.customElementInfo.bindables || []).map(b => b.name + ': ' + b.value);
-                }
-                if (info.customAttributesInfo && info.customAttributesInfo.length) {
-                  result.customAttributes = info.customAttributesInfo.map(a => a.name);
-                }
-              }
-            }
-
-            // Check if we have any useful info
-            const hasInfo = result.interpolations || result.bindings || result.component || result.customAttributes;
-            if (!hasInfo) {
-              return { status: 'no-aurelia', message: 'No Aurelia bindings found for this node' };
-            }
-
-            return result;
-          } catch (e) { return { status: 'error', message: String(e && e.message || e) }; }
-        })()`;
-        try {
-          elementsSidebarPane.setExpression(expr, 'Aurelia');
-        } catch {
-          elementsSidebarPane.setObject({ message: 'Unable to evaluate Aurelia info' }, 'Aurelia');
-        }
-      };
-
-      try { pane.onShown.addListener(updateSidebar); } catch {}
-      chrome.devtools.panels.elements.onSelectionChanged.addListener(updateSidebar);
-      updateSidebar();
-    }
+    pane.onShown.addListener((win: Window) => {
+      sidebarWindow = win;
+      sidebarVisible = true;
+      win.addEventListener(REPORT_EVENT, keepSelection);
+      installHooksIfAllowed();
+      dispatchPanelVisibility(win, true);
+      syncStreaming();
+    });
+    pane.onHidden.addListener(() => {
+      sidebarVisible = false;
+      if (sidebarWindow) dispatchPanelVisibility(sidebarWindow, false);
+      syncStreaming();
+    });
   });
 }
 
