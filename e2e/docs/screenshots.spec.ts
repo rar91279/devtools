@@ -212,6 +212,18 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await panel.locator('#panel-components inspector-view .component-header').screenshot({ path: path.join(IMAGES, 'declared-in.png') });
   });
 
+  extensionTest('date editing', async ({ context, extensionId }) => {
+    const { panel } = await open(context, extensionId, 'components');
+    await selectComponent(panel, 'plain-note');
+    const name = panel.locator('.property-name', { hasText: /^createdAt$/ });
+    const row = panel.locator('#panel-components inspector-view .property-row', { has: name });
+    await row.locator('.property-value').click();
+    await expect(row.locator('input[type="datetime-local"]')).toBeFocused();
+    await expect(row.locator('.date-zone')).toHaveText(/^\(UTC/);
+    await panel.waitForTimeout(300);
+    await row.locator('xpath=ancestor::section[1]').screenshot({ path: path.join(IMAGES, 'date-editing.png') });
+  });
+
   extensionTest('more actions with open template', async ({ context, extensionId }) => {
     const { panel } = await open(context, extensionId, 'components');
     // the bridged panel has no DevTools resources to search; real DevTools finds this file (open-template-devtools.spec.ts),

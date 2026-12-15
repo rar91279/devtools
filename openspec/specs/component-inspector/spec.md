@@ -446,11 +446,15 @@ The inspector, the Store and Messaging payloads and Copy SHALL show a `Date` as 
 - **THEN** they give `"1970-01-01T00:00:00.000Z"`, `"/a/g"` and JSON with `name` "TypeError" and `message` "x"
 
 ### Requirement: Built-in value rows
-Date, RegExp and URL rows SHALL NOT be expandable or editable. An Error row SHALL expand to read-only rows `name`, `message`, `stack` and, when set, `cause`.
+Date, RegExp and URL rows SHALL NOT be expandable. RegExp and URL rows SHALL NOT be editable; a Date row (Invalid Date included, also from another realm) SHALL have the type `date` and `canEdit: true` with its value text unchanged, and is edited as component-live-state "Date values are edited with a date and time field" describes. An Error row SHALL expand to read-only rows `name`, `message`, `stack` and, when set, `cause`.
 
 #### Scenario: Date row is a leaf [unit]
 - **WHEN** a component property holds `new Date(0)` and the hook describes it
-- **THEN** the row has `canExpand: false`, `canEdit: false` and the value `Date 1970-01-01T00:00:00.000Z`
+- **THEN** the row has `canExpand: false`, `canEdit: true`, the type `date` and the value `Date 1970-01-01T00:00:00.000Z`
+
+#### Scenario: Invalid and other-realm dates [unit]
+- **WHEN** a property holds `new Date('x')`, and another holds a `Date` from an iframe
+- **THEN** both rows have the type `date` and `canEdit: true`, with the values `Invalid Date` and `Date <ISO>`
 
 #### Scenario: Error row expands [unit]
 - **WHEN** a property holds `new TypeError('boom', { cause: 'x' })` and the user expands it
@@ -458,7 +462,7 @@ Date, RegExp and URL rows SHALL NOT be expandable or editable. An Error row SHAL
 
 #### Scenario: In Chrome [e2e]
 - **WHEN** the user selects the fixture component `plain-note` (Aurelia 1 and 2) whose `createdAt` is `new Date(Date.UTC(2026, 11, 7, 10))`
-- **THEN** the inspector row `createdAt` reads `Date 2026-12-07T10:00:00.000Z` and has no expand arrow
+- **THEN** the inspector row `createdAt` reads `Date 2026-12-07T10:00:00.000Z`, has no expand arrow and has the title "Click to edit" on its value
 
 ### Requirement: Large collections in groups
 An array, Map or Set with more than 100 entries SHALL expand into group rows of 100 named `[<first> … <last>]`, and with more than 10 000 entries into groups of 10 000 that open into groups of 100. A Map or Set SHALL keep its `size` row first. Expanding a group SHALL return only the rows of its range. This SHALL work on Aurelia 1 and Aurelia 2.

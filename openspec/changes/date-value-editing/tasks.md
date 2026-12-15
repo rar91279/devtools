@@ -26,5 +26,5 @@ TDD: a failing test first, then the code. Developers run only the touched spec f
 
 ## 5. Docs and close
 
-- [ ] 5.1 `docs/user-guide.md` and the Antora inspector page: how to edit a date (local time, zone label, exact time in the title, paste an ISO time with a zone, where dates stay read only); add one screenshot of a date row being edited to `e2e/docs/screenshots.spec.ts` and the Antora page, generated and checked by eye in light DevTools.
-- [ ] 5.2 Sync the delta requirements into `openspec/specs/component-live-state/spec.md` and `openspec/specs/component-inspector/spec.md`; fill design Results (commits, test counts, `hook.js` size); `openspec validate date-value-editing --strict`; `bun run build`.
+- [x] 5.1 `docs/user-guide.md` and the Antora inspector page: how to edit a date (local time, zone label, exact time in the title, paste an ISO time with a zone, where dates stay read only); add one screenshot of a date row being edited to `e2e/docs/screenshots.spec.ts` and the Antora page, generated and checked by eye in light DevTools.
+- [x] 5.2 Sync the delta requirements into `openspec/specs/component-live-state/spec.md` and `openspec/specs/component-inspector/spec.md`; fill design Results (commits, test counts, `hook.js` size); `openspec validate date-value-editing --strict`; `bun run build`.

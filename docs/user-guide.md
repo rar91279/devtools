@@ -576,6 +576,23 @@ dimmed. If the write fails, the old value comes back with "Couldn't set value:
 &lt;message&gt;". Updates from the page do not overwrite the text while you
 edit.
 
+A `Date` value opens a date and time field in your local time, with the
+zone next to it, for example `(UTC+1)`, and the exact UTC time as the
+field's tooltip (`2026-12-07T10:00:00.000Z (UTC)`); both follow the field,
+so a summer date shows `(UTC+2)`. Change a part of the date or time with
+the keyboard or the calendar button, then press Enter (Escape cancels). The
+page gets a new `Date` for that instant, so bindings update; it keeps the old
+milliseconds, and an unchanged field writes nothing. To set an exact time,
+paste an ISO time with a zone into the field, such as
+`2026-12-07T10:00:00.250Z` or `2026-12-07T11:00:00+01:00`; text without a
+zone shows "Couldn't set value: Enter a date with a time zone, for example
+2026-12-07T10:00:00Z". An `Invalid Date` or a year outside 1 to 9999 opens an
+empty field; an emptied field shows "Couldn't set value: Enter a date and
+time". Dates are edited in a component's Bindables, Properties and Custom
+attributes, in the panel and the Elements pane, on Aurelia 1 and 2; Store
+state, Services state, plugin values and the Sources pane show them read
+only, and text that looks like a date stays text.
+
 Values inside objects and arrays can be edited the same way, for example
 `users` > `0` > `name`. The inspector writes along the row's path from the
 component, so the page sees the change: an array item is replaced with
@@ -610,7 +627,8 @@ Maps show `Map(1) {"ann" => {…}}` and Sets `Set(2) {1, "a"}`. A `Date`,
 `RegExp`, `URL` or `Error` reads as text: `Date 2026-12-07T10:00:00.000Z`
 (UTC; an invalid date shows `Invalid Date`), `/a+/g`,
 `URL https://example.com/a?b=1` and `TypeError: boom`, also inside a
-preview. Dates, patterns and URLs have no arrow and cannot be edited; an error
+preview. Dates, patterns and URLs have no arrow; patterns and URLs cannot be
+edited (dates can, see above); an error
 expands to its read-only `name`, `message`, `stack` and `cause`. Copy and
 the Store and Messaging payloads use the same text. Rows inside an
 expanded array, Map or Set use the same preview, for example

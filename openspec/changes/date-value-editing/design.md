@@ -72,4 +72,8 @@ The field uses the existing `.property-editor` style; the inherited `color-schem
 
 ## Results
 
-(Developer fills in: commits, test counts, `hook.js` size, anything not built and why.)
+- Commits: 941edeed (hook `date` rows and `setDatePath`, debug host), 604f6caf (property list date editor, pushes, style), 26e7bc9e (fixtures and real-DevTools e2e), then the docs, specs and screenshot commit.
+- Unit (targeted): 754 pass, 0 fail across date-editing, property-list, property-path, hook-value-preview, hook-debug-values, sidebar-debug-host, sidebar-app, format and inspector-view specs. New file `tests/date-editing.spec.ts` (14 tests, `TZ` pinned to Europe/Berlin and restored).
+- E2E (targeted): `e2e/tests/date-edit-devtools.spec.ts` 3 pass (panel v2 and v1, Elements pane v2); inspector-devtools, aurelia1-hook, overlay, element-value-reveal, panel-highlight, hide-secrets, hook-tree and three plain-note tests of aurelia1-devtools pass with the changed fixture.
+- `hook.js` 239,018 bytes (bar 249,800); pre-hook 3,737 bytes, unchanged.
+- Deviations: the fixture puts `<time class="plain-note-date">` inside the `.plain-note` span instead of as a second root node, so the containerless highlight boxes and every existing plain-note read stay as they were. Chrome's `datetime-local` drops zero seconds from its value (`2026-12-07T11:00`), so "unchanged" compares the parsed instant with the old one rather than the text. The Elements pane cannot select containerless `plain-note` from the Elements tree (a node inside it shows `app`), so the e2e picks it through the pane's component search. The e2e changes the field with a real ArrowUp key on its first segment (locale independent) and pastes the ISO text with a synthetic `ClipboardEvent`; the open picker popup stays on the manual checklist.

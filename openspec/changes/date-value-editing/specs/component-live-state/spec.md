@@ -6,7 +6,7 @@ An editable `date` row in a component's Bindables, Properties or custom attribut
 #### Scenario: Field, zone and title [unit]
 - **GIVEN** `process.env.TZ` is `Europe/Berlin`
 - **WHEN** the user clicks the value of a `date` row holding `Date 2026-12-07T10:00:00.000Z`
-- **THEN** a `datetime-local` input with `step="1"` reads `2026-12-07T11:00:00`, the label next to it reads `(UTC+1)` and the input's title is `2026-12-07T10:00:00.000Z (UTC)`
+- **THEN** a `datetime-local` input with `step="1"` reads `2026-12-07T11:00` (the field drops zero seconds), the label next to it reads `(UTC+1)` and the input's title is `2026-12-07T10:00:00.000Z (UTC)`
 
 #### Scenario: Daylight-saving offset follows the field [unit]
 - **GIVEN** `process.env.TZ` is `Europe/Berlin`
