@@ -152,8 +152,8 @@ describe('provider calls', () => {
 
   it('does not count invalid rows against the limit', () => {
     const { plugins, register } = setup();
-    const rows = [...Array.from({ length: 50 }, () => ({ value: 1 })), ...Array.from({ length: MAX_ROWS }, (_, i) => ({ label: `r${i}`, value: i }))];
-    const tableRows = [...Array.from({ length: 50 }, () => 'not a row'), ...Array.from({ length: MAX_ROWS }, (_, i) => [i])];
+    const rows: any[] = [...Array.from({ length: 50 }, () => ({ value: 1 })), ...Array.from({ length: MAX_ROWS }, (_, i) => ({ label: `r${i}`, value: i }))];
+    const tableRows: any[] = [...Array.from({ length: 50 }, () => 'not a row'), ...Array.from({ length: MAX_ROWS }, (_, i) => [i])];
     register({ id: 'p', label: 'P', panel: () => ({ sections: [{ title: 'rows', rows }, { title: 'table', table: { columns: ['n'], rows: tableRows } }] }) });
     const result = plugins.panels()[0].content!;
     expect(result.sections[0].rows).toHaveLength(MAX_ROWS);
