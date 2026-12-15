@@ -10,7 +10,7 @@ The page groups the settings under *General*, *Components tree* (panel only) and
 In a wide panel the groups sit in two columns.
 
 .Settings
-image::settings.png[Settings page: Back, General (Follow Elements selection, Highlight on hover, Track updates, Outline updates on the page (unchecked, disabled), Show Aurelia in the Performance panel, Record where actions and messages come from, Keep the last 500 Timeline events, Hide values of keys matching), Components tree with Hide components whose name matches set to ^ux-, Editor (Project root, Open with JetBrains IDEs, IDE "WebStorm (port 63342)" with Search again), the Keyboard shortcuts button and the extension version]
+image::settings.png[Settings page: Back, General (Follow Elements selection, Highlight on hover, Track updates, Outline updates on the page (unchecked, disabled), Show Aurelia in the Performance panel, Record where actions and messages come from, Keep the last 500 Timeline events, Hide values of keys matching), Components tree with Hide components whose name matches set to ^ux-, Editor (Project root for localhost:4176, Open with JetBrains IDEs, IDE "WebStorm (port 63342)" with Search again), the Keyboard shortcuts button and the extension version]
 
 .Settings in a narrow panel: one column
 image::settings-narrow.png[Settings page at 360 pixels wide: the groups in one column]
@@ -215,7 +215,7 @@ Set it up once in the *Editor* group of the settings:
 
 |Project root
 |empty
-|The project folder on disk, for example `C:\dev\my-app`. When it is empty, the folder your dev server publishes is used (see <<dev-server-folder>>). Without either, Open in editor opens these settings at this field.
+|The project folder on disk, for example `C:\dev\my-app`. When it is empty, the folder your dev server publishes is used (see <<dev-server-folder>>). Without either, Open in editor opens these settings at this field. The root is kept per site (the page origin, for example `localhost:5173`), so two apps in two tabs each open in their own project; the field is labelled "Project root for localhost:5173". The other Editor fields apply to every site. A root saved before this version moves to the first site you open DevTools on. Two projects served one after the other on the same origin share one root.
 
 |Open with
 |JetBrains IDEs

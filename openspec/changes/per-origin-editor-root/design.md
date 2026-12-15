@@ -20,4 +20,8 @@ Contracts: architecture section 4 (only `sidebar-debug-host.ts` and `devtools.ts
 
 ## Results
 
-(filled by the developer)
+- Reproduced first: `e2e/tests/editor-root-per-origin-devtools.spec.ts` (v2 on 4192 and v1 on 4175 in two tabs, two DevTools, a local server as the editor) failed on the old build: the v2 tab sent `C:/dev/app-b/src/components/user-card.ts`, the root saved in the v1 tab. It passes after the change.
+- Built as D1-D5. `readEditorPrefs(origin)` and `writeEditorPrefs(origin, prefs)` in `src/sidebar/preferences.ts` hold the split and the one-time migration; `EditorOpener.setOrigin` is called by the shell where it reads the stars origin (attach, navigation, frame change). An opaque origin (`"null"`, for example about:blank) keeps no root.
+- D5: `LinkHandlerDeps.prefs` may return a promise; the devtools page passes `inspectedOrigin().then(readEditorPrefs)`.
+- Unit tests that seeded a global root now give their opener the test origin, as the shell does.
+- Manual checklist (headless only so far): in branded Chrome open two apps in two tabs, save a different project root in each, and check Open in editor opens each file in its own project; after updating the extension, the root saved before survives for the first app you open DevTools on, and Settings says "Project root for <host>".
