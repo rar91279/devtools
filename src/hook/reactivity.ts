@@ -500,27 +500,34 @@ function flatten(nodes: Iterable<FlowNode>, depth: number, out: DataFlowHop[]): 
   return out;
 }
 
-function downstream(controller: Obj, reads: Reads, deps: DataFlowDeps): DataFlowHop[] {
+function downstream(controller: Obj, reads: Reads, deps: DataFlowDeps, v1List: () => Obj[]): DataFlowHop[] {
   const v1 = versionOf(controller) === 1;
   const flow: Flow = { reads, deps, owner: controller, views: 0, listed: new Set() };
   const to = flatten(hopsIn(controller, bindingsOf(controller), v1 ? (controller.view?.controllers ?? []).filter(isTemplateController) : null, null, flow), 0, []);
-  if (v1) to.push(...v1Children(controller, reads, deps, flow.listed));
+  if (v1) to.push(...v1Children(controller, v1List(), reads, deps, flow.listed));
   return to;
 }
 
 // Aurelia 1 keeps the bindings into a child on the child's controller (boundProperties)
-function v1Children(controller: Obj, reads: Reads, deps: DataFlowDeps, listed: Set<Obj>): DataFlowHop[] {
+function v1Children(controller: Obj, children: Obj[], reads: Reads, deps: DataFlowDeps, listed: Set<Obj>): DataFlowHop[] {
   const hops: DataFlowHop[] = [];
-  const seen = new Set<Obj>();
-  const visit = (element: Element) => {
-    const child = deps.refs(element)?.controller;
-    if (!child || child === controller || seen.has(child) || listed.has(child)) return;
-    seen.add(child);
+  for (const child of children) {
+    if (listed.has(child)) continue;
     for (const { binding } of (child.boundProperties ?? []) as Obj[]) {
       if (binding?.source?.bindingContext !== controller.viewModel || !reads(binding, null)) continue;
       const mode = modeName(binding.mode, 1) ?? 'toView';
       hops.push({ componentId: deps.idOf(child), componentName: nameOf(child), property: binding.targetProperty, expression: deps.unparse(bindingAst(binding)) ?? '', mode, listeners: reactsOf(child, binding.targetProperty).map((l) => l.label) });
     }
+  }
+  return hops;
+}
+
+/** Aurelia 1: the child controllers in the component's view, in document order, walked once per build */
+function collectV1Children(controller: Obj, deps: DataFlowDeps): Obj[] {
+  const seen = new Set<Obj>();
+  const visit = (element: Element) => {
+    const child = deps.refs(element)?.controller;
+    if (child && child !== controller) seen.add(child);
   };
   const last = controller.view?.lastChild;
   for (let node: Node | null = controller.view?.firstChild ?? null; node; node = node === last ? null : node.nextSibling) {
@@ -528,7 +535,7 @@ function v1Children(controller: Obj, reads: Reads, deps: DataFlowDeps, listed: S
     visit(node as Element);
     (node as Element).querySelectorAll('*').forEach(visit);
   }
-  return hops;
+  return [...seen];
 }
 
 /** Foreign paths: keys of other objects that the component's bindings and getters observe (Aurelia 2) */
@@ -586,6 +593,8 @@ export function buildDataFlow(controller: Obj, deps: DataFlowDeps): DataFlowSnap
     for (const name of Object.keys(observers)) {
       if (isGetterObserver(observers[name])) readsOf(observers[name]).filter((o) => objOf(o) === vm).forEach((o) => own.add(keyOf(vm, o) ?? '$'));
     }
+    let children: Obj[] | undefined;
+    const v1List = () => (children ??= collectV1Children(controller, deps));
     const ownKeys = [...own].filter((key) => !bindables.includes(key) && isPlainProperty(vm, key)).sort();
 
     const chains: DataFlowChain[] = [...bindables, ...ownKeys].map((property) => {
@@ -598,7 +607,7 @@ export function buildDataFlow(controller: Obj, deps: DataFlowDeps): DataFlowSnap
         expression: from[0]?.expression ?? null,
         from,
         reacts: reactsOf(controller, property),
-        to: downstream(controller, reads, deps),
+        to: downstream(controller, reads, deps, v1List),
       };
       if (more) chain.more = more;
       return chain;
@@ -606,7 +615,7 @@ export function buildDataFlow(controller: Obj, deps: DataFlowDeps): DataFlowSnap
     if (version === 2) {
       for (const { obj, key, label } of foreignKeys(controller, deps)) {
         const reads: Reads = (binding, frames) => observes(bindingReads(binding), obj, key) || (!!frames && readsThrough(binding, frames, vm, null));
-        chains.push({ property: label, bindable: false, mode: null, expression: null, from: [], reacts: reactsOf(controller, key, obj), to: downstream(controller, reads, deps) });
+        chains.push({ property: label, bindable: false, mode: null, expression: null, from: [], reacts: reactsOf(controller, key, obj), to: downstream(controller, reads, deps, v1List) });
       }
     }
     return version === 1 ? { chains, v1Note: true } : { chains };

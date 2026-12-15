@@ -264,6 +264,36 @@ describe('buildDataFlow on Aurelia 1', () => {
     expect(build(counter).chains[0].reacts.map((l) => l.label)).toEqual(['valueChanged()', 'get doubled']);
   });
 
+  it('scans the view once for 30 properties and 5000 elements and keeps every Goes to hop', () => {
+    const appEl = document.body.appendChild(document.createElement('app'));
+    const keys = Array.from({ length: 30 }, (_, i) => `p${i}`);
+    const app = v1('app', Object.fromEntries(keys.map((k) => [k, 0])), [], appEl);
+    const root = appEl.appendChild(document.createElement('div'));
+    app.view.firstChild = app.view.lastChild = root;
+    app.view.controllers = [];
+    for (let i = 0; i < 5000; i++) root.appendChild(document.createElement('span'));
+    keys.forEach((key, i) => {
+      const child = v1(`child-${i}`, { value: 0 }, ['value'], root.appendChild(document.createElement(`child-${i}`)));
+      child.boundProperties.push({ binding: { sourceExpression: new AccessScope(key), targetProperty: 'value', mode: 1, source: { bindingContext: app.viewModel } } });
+      app.view.controllers.push(child);
+    });
+    const scan = Element.prototype.querySelectorAll;
+    let scans = 0;
+    Element.prototype.querySelectorAll = function (this: Element, selector: string) {
+      scans++;
+      return scan.call(this, selector);
+    } as typeof scan;
+    try {
+      const result = build(app);
+      expect(scans).toBe(1);
+      expect(result.chains.map((c) => [c.property, c.to.map((h) => `${h.componentName} · ${h.property}`)])).toEqual(
+        [...keys].sort().map((key) => [key, [`child-${key.slice(1)} · value`]])
+      );
+    } finally {
+      Element.prototype.querySelectorAll = scan;
+    }
+  });
+
   describe('through template controllers', () => {
     class AccessMember {
       constructor(public object: unknown, public name: string) {}
