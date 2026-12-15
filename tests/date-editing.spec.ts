@@ -86,6 +86,13 @@ describe('date pushes', () => {
     const list: Property = { name: 'items', type: 'array', value: 'Array(1)', canExpand: true };
     expect(applyPushedValue(list, [1, 2], 'array')).toBe(false);
   });
+
+  it('drops the stale debug id when an object row turns null, so the next object asks for a read', () => {
+    const row: Property = { name: 'user', type: 'object', value: 'Object', canExpand: true, debugId: 5, isExpanded: true, expandedValue: { properties: [] } };
+    expect(applyPushedValue(row, null, 'null')).toBe(false);
+    expect([row.canExpand, row.debugId, row.isExpanded, row.expandedValue]).toEqual([false, undefined, false, undefined]);
+    expect(applyPushedValue(row, { a: 2 }, 'object')).toBe(true);
+  });
 });
 
 describe('date editor', () => {

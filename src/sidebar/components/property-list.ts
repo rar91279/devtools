@@ -748,6 +748,7 @@ export function convertEditedValue(type: string, rawValue: string): CommitResult
 }
 
 const EXPANDABLE_TYPES = new Set(['object', 'array', 'map', 'set']);
+const SCALAR_TYPES = new Set(['null', 'undefined', 'string', 'number', 'boolean', 'bigint', 'symbol', 'date']);
 
 /** Applies a pushed value in place: held while the row is being edited, otherwise shown with a 600 ms change mark. True when the row turned into an object or collection and needs a fresh read to expand. */
 export function applyPushedValue(property: Property, value: unknown, newType?: string): boolean {
@@ -768,8 +769,12 @@ export function applyPushedValue(property: Property, value: unknown, newType?: s
   return turnedExpandable(property);
 }
 
-/** Marks a row that a push turned into an object or collection as expandable; true when it was not, so the caller reads the component again for a fresh debug id */
+/** Marks a row that a push turned into an object or collection as expandable; true when it was not, so the caller reads the component again for a fresh debug id. A row that turned into a scalar loses its stale debug id. */
 export function turnedExpandable(property: Property): boolean {
+  if (SCALAR_TYPES.has(property.type)) {
+    if (property.canExpand) Object.assign(property, { canExpand: false, debugId: undefined, isExpanded: false, expandedValue: undefined });
+    return false;
+  }
   if (property.canExpand || !EXPANDABLE_TYPES.has(property.type)) return false;
   property.canExpand = true;
   property.canEdit = false;
