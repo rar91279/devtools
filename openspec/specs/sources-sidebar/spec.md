@@ -82,3 +82,10 @@ In the stacked Sources sidebar (a wide DevTools window, or Panel layout set to h
 #### Scenario: No loop [unit]
 - **WHEN** the content height repeats, or changes by less than 4 px
 - **THEN** `setHeight` is not called again
+
+### Requirement: Updates section in the Sources pane
+The Sources pane's inspector SHALL show the Updates section with the shared Track updates state and a working "Turn on", like the Elements pane.
+
+#### Scenario: Bound [unit]
+- **WHEN** the Sources pane renders a component with Track updates on
+- **THEN** the Updates section does not say "Track updates is off."; with it off, "Turn on" sets the setting on

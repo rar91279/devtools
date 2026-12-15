@@ -438,7 +438,7 @@ another component. When nothing matches, `No properties match "foo".` and a
 | Repeat context | The nearest `repeat` item or `with` context above the component, or above the element selected in the Elements panel: the item (for example `user`), `$index`, `$first` and so on. Aurelia 1 and 2. |
 | Route | The route the component renders and its parameters (read from the router on Aurelia 1 and 2, so any routed page shows it; a `routeConfig` the view-model sets still wins). In the panel, **Show in Router** opens the Router tab with this component's route selected; a component without a route of its own selects the current route and says so. |
 | Slots | Each slot (`au-slot` and shadow DOM `slot`) and whether content is projected into it. A slot with content has a **Reveal in Elements** icon that selects the first projected element in the Elements panel. |
-| Updates | Collapsed by default. While [Track updates](#track-updates) is off it says "Track updates is off." with **Turn on**, which turns it on (Alt+U toggles it). Why the component re-rendered: its last 20 updates, newest first, as `HH:MM:SS.mmm target ← expression`, for example `text ← value` for `${value}` in text, `input.value ← user.name` for an element property and `user-card.user ← selected` for a child's bindable. No values are kept. Refreshed when the component's count changes. |
+| Updates | Collapsed by default. While [Track updates](#track-updates) is off it says "Track updates is off." with **Turn on** on the same line, which turns it on (Alt+U toggles it) and shows the updates or "No updates yet." in its place; this works in the Sources pane too. Why the component re-rendered: its last 20 updates, newest first, as `HH:MM:SS.mmm target ← expression`, for example `text ← value` for `${value}` in text, `input.value ← user.name` for an element property and `user-card.user ← selected` for a child's bindable. No values are kept. Refreshed when the component's count changes. |
 | Internals › Controller | Controller details, including its `bindings` (and `instructions` on Aurelia 1). |
 | Internals › Lifecycle hooks | The lifecycle hooks the view-model implements, with their count, and which are async. Router hooks the view-model implements follow, marked "(router)": `canLoad`, `loading`, `loaded`, `canUnload` and `unloading` on Aurelia 2, `canActivate`, `activate`, `canDeactivate` and `deactivate` on Aurelia 1 (where `activate` also runs for a `compose` view-model). "This component implements no lifecycle hooks." when there are none. Each hook has **Open in sources** and **Open in editor** at the right end of its row; a hook inherited from a base class opens in the base class. On Aurelia 2, each hook also lists, one step in, the `@lifecycleHooks` classes that run it for this component ("also runs AuditHooks.loading()", or "runs AuditHooks.loading()" when the component has no such method itself, which then lists the hook too), each with its own **Open in sources** and **Open in editor**. A class's router hooks are listed only on a component a route renders, since the router calls them on no other. Aurelia 1 and 2. |
 | Internals › Computed | Getters and setters, marked `get` and `set`. Bindables are not listed here (they are under Bindables), also on Aurelia 1, where they are accessors on the class. An Aurelia 2 class-level `@observable` is listed. A getter with a setter shows its value when Aurelia already runs that getter (`@computedFrom`, `@observable`, or used by the template or a watch). Any other one shows `(…)`, and its getter runs only when you click it (*Read <name>*), so selecting a component never runs app code. You edit the value like a property (click the value): the new value goes through the setter, and the row then shows what the getter returns. An object or array value is not editable there but expands like a property, and a setter that throws shows its message under the row. A getter without a setter shows no value and never runs. Each row has **Open in sources** and **Open in editor**, which open the getter (the setter when there is no getter). Aurelia 1 and 2. |
@@ -2133,7 +2133,8 @@ panel the groups sit in two columns.
 | --- | --- | --- |
 | Follow Elements selection | On | The inspector follows the element selected in Elements. |
 | Highlight on hover | On | Hovering components in the UI highlights them in the page. |
-| Track updates | Off | Outlines a component on the page when it re-renders, counts updates in the tree and lists them under Updates. Alt+U. See below. |
+| Track updates | Off | Counts updates in the tree and lists them under Updates. Alt+U. See below. |
+| Outline updates on the page | On | Under Track updates, disabled while it is off. Outlines a component on the page when it re-renders. See below. |
 | Show Aurelia in the Performance panel | Off | Adds an Aurelia track group to Chrome Performance recordings. See below. |
 | Record where actions and messages come from | Off | Keeps a stack trace with each Store action and published message, for Dispatched from and Published from. Panel only. See below. |
 | Components tree: Hide template controllers, Hide custom attributes, Hide framework elements | Off | Hides those rows in the Components tree; their children move up a level. Panel only. The Components toolbar's **Components only** switches all three at once. See [Component tree](#component-tree). |
@@ -2165,7 +2166,12 @@ the busiest spot stands out. With reduced motion turned on in the OS it does not
 forced-colours mode it uses the system highlight colour without the fill.
 
 - Turn it on in the settings or with **Alt+U** in the panel or the Elements
-  pane.
+  pane, or with **Turn on** in the inspector's Updates section (in the panel,
+  the Elements pane and the Sources pane).
+- **Outline updates on the page** (on by default) draws the outlines. Turn it
+  off to keep the counts and the Updates list without drawing on the page;
+  this also saves the layout read the outline needs. Alt+U toggles only
+  Track updates.
 - What counts: one update each time a binding in the component's own template
   writes to the DOM after the component has finished activating. The first
   render, an `if` turning on and new `repeat` items do not count.
