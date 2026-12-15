@@ -93,7 +93,7 @@ While visible, the overlay SHALL reposition on `scroll` (capture, passive) and `
 - **THEN** a capture, passive `scroll` listener and a `resize` listener on `window` were added once and removed once
 
 ### Requirement: Picker catcher isolates the page
-`startPicker()` SHALL add a transparent full-viewport catcher with `pointer-events:auto` and `cursor:crosshair` inside the overlay's shadow root, so page listeners never receive the pointer events. The catcher SHALL stop the propagation of `pointerdown`, `mousedown`, `pointerup`, `mouseup` and `click`, so bubbling listeners on `document` and `window` do not run while picking. It SHALL also cancel the default action of `mousedown`, so the focused page element keeps focus and no `blur` or `focusout` fires.
+`startPicker()` SHALL add a transparent full-viewport catcher with `pointer-events:auto` and `cursor:crosshair` in the overlay's shadow root, so page listeners never get the pointer events. It SHALL stop the propagation of `pointerdown`, `mousedown`, `pointerup`, `mouseup` and `click`, so bubbling listeners on `document` and `window` do not run while picking. It SHALL also cancel the default action of `mousedown`, so the focused page element keeps focus and no `blur` or `focusout` fires.
 
 #### Scenario: App click handler does not run
 - **WHEN** a Playwright test calls `startPicker()` and clicks a `<button>` inside the fixture `counter` component
