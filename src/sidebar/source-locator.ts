@@ -239,10 +239,11 @@ export class SourceLocator {
   private async loadMap(url: string, text: string | null, header: boolean): Promise<LoadedMap | { error: string }> {
     const reference = sourceMappingUrl(text ?? '') ?? (header ? await this.sourceMapHeader(url) : null);
     if (!reference) return { error: `${NO_SOURCE_MAP} ${fileName(url)}. Turn on source maps in your build to open the original file.` };
-    const inline = readDataUrl(reference);
-    const mapUrl = inline === null ? new URL(reference, url).href : url;
-    const raw = inline ?? (await this.deps.fetchText(mapUrl));
     try {
+      // Inside the try: a malformed reference must fail this script only, not every later lookup through a rejected cache entry
+      const inline = readDataUrl(reference);
+      const mapUrl = inline === null ? new URL(reference, url).href : url;
+      const raw = inline ?? (await this.deps.fetchText(mapUrl));
       const json = JSON.parse(raw ?? '') as RawSourceMap;
       await this.loadSections(json, mapUrl);
       return { map: new SourceMap(json), base: mapUrl };
