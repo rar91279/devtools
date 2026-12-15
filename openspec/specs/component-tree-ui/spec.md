@@ -765,7 +765,7 @@ Selecting a component inside a frame row SHALL inspect it in its frame (inspecto
 
 #### Scenario: Inspect the iframe app
 - **WHEN** the user expands the same-origin iframe's row on `frames.html` and selects `counter`
-- **THEN** the inspector shows `counter`, editing `value` updates the iframe, hovering its row highlights it inside the iframe, and the toolbar shows "App in localhost:4173/"
+- **THEN** the inspector shows `counter`, editing `value` updates the iframe, hovering its row highlights it inside the iframe, and the toolbar shows "App in localhost:4192/"
 
 #### Scenario: Cross-origin iframe
 - **WHEN** the user expands the cross-origin iframe's row and selects a component
