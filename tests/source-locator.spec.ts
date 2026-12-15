@@ -211,6 +211,15 @@ describe('SourceLocator', () => {
       expect(fetchScript).toHaveBeenCalledTimes(1);
     });
 
+    it('keeps no HTML fallback page served for an original URL and fetches it only once', async () => {
+      const fetchScript = mock(async () => ({ text: '<!DOCTYPE html><html><body>app</body></html>', sourceMap: null }));
+      const l = new SourceLocator({ scripts: async () => [], originals: async () => [DEV], fetchText: async () => null, fetchScript });
+      expect(await l.findFunction('class UserCard { x = 1 }')).toBeNull();
+      expect(await l.findFunction('class UserCard { x = 1 }')).toBeNull();
+      expect(fetchScript).toHaveBeenCalledTimes(1);
+      expect(await (l as unknown as { texts: Map<string, Promise<string | null>> }).texts.get(DEV)).toBeNull();
+    });
+
     it('never fetches originals when a listed script has the code', async () => {
       const { l, fetchScript } = devLocator([B]);
       expect(await l.findFunction('class UserCard { x = 1 }')).toEqual({ url: B, line: 1, column: 2 });

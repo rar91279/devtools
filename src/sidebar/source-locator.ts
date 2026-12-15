@@ -111,7 +111,9 @@ export class SourceLocator {
   // DevTools keeps one resource per URL, so a dev module whose map points at its own URL can be listed only as the original
   private async findInOriginals(needle: string): Promise<GeneratedPosition | null> {
     const urls = (await this.deps.originals?.()) ?? [];
-    const contents = await Promise.all(urls.map((url) => this.text(url, { url, content: () => this.fetchScript(url).then((entry) => entry.text) })));
+    // A missing original often comes back as the SPA's index.html; keep null instead of holding a copy per URL
+    const served = (url: string) => this.fetchScript(url).then(({ text }) => (text?.trimStart().startsWith('<') ? null : text));
+    const contents = await Promise.all(urls.map((url) => this.text(url, { url, content: () => served(url) })));
     for (const [index, content] of contents.entries()) {
       const offset = content?.indexOf(needle) ?? -1;
       if (content && offset >= 0) return { url: urls[index], ...positionOf(content, offset) };
