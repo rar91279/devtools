@@ -271,6 +271,21 @@ Outcomes of `round-45-watch-flakes`: the Aurelia 1 Record origins Store flake di
 
 The round 45 manual checklist (a) to (h) and (j) stays with the user; (i) is answered (both rows closed). Not approved and not built: Copy as Markdown, anything that publishes, new permissions, `chrome.debugger`, new dependencies.
 
+## Round 47
+
+Picked on 2026-12-15 (roadmap "Next: round 47"; user: "plan 47 and run it"). A hygiene round with no product item and no backlog row: `test-type-hygiene` (the deprecated `@aurelia/testing` `tearDown` replaced by `stop(true)` in 27 unit test files, and an `e2e/tsconfig.json` so the IDE and `bun run lint` type-check `e2e/` with zero errors) and `round-47-backlog` (one QA task recording these decisions). `e2e-server-isolation` and `round-45-watch-flakes` are archived (`ed55233b`, `8819fe4e`). The Project Owner's decision per open row, one reason each:
+
+- Aurelia 1 Record origins Store watch (`round-45-watch-flakes` flake 1): stays open; silent in the round 46 QA (4 of 4 runs, no `STORE-FLAKE` line), but a watch closes only on the user's word (as the missing-row watch and #151 did); QA counts it in the round 47 full suite and `aurelia1-devtools` three times, and proposes closing again.
+- v2 Timeline recording cost (10.0 ms median in one round 46 run, round 45 up to 9.4 ms): not picked, round 46 changed no product code and the other two runs were in range; QA compares the round 47 `HOOK_MEASURE=1` medians.
+- #101 / Waiting 1: not picked, built in round 45; closes when the user confirms the real WebStorm open (round 45 checklist (a) to (c)).
+- Screen-reader pass (Waiting 6): not picked, manual only; round 45 checklist (g) stays with the user.
+- Auto-open DevTools: not picked, no Chrome API opens DevTools.
+- #85 rest, npm helper: not picked; publishing stays out and an unpublished helper reaches no plugin author.
+- Aurelia 1 leak flake: not picked, needs a memory-reducing collection only `chrome.debugger` offers.
+- Waiting 7 (E2E on Chrome 158), 8 (Store recheck on a newer 2.1 build), 9 ("Could not read"), 10 (`AsyncContext`): not picked, each waits on an outside release.
+
+The round 45 manual checklist (a) to (h) and (j) stays with the user. Not approved and not built: Copy as Markdown, anything that publishes, new permissions, `chrome.debugger`, new dependencies.
+
 ## Post-RC1
 
 Feature ideas, valuable but not needed for RC1. Not built in round 22; a
