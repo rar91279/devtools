@@ -304,6 +304,27 @@ Left after `codebase-audit-fixes` (not in the audit, not built): a pushed `NaN`,
 
 Manual checks for the user (added to the round 48 QA checklist): (a) Open in editor for a component class on your own Vite dev server opens the class file; (b) the Elements and Sources Aurelia panes grow with their content and leave no fixed small box; (c) Open in editor with the VS Code preset on a page with a "Leave site?" guard, normal and paused at a breakpoint: headless Chrome showed the page's "Leave site?" question first (`editor-handoff-audit` Results), so check in branded Chrome with VS Code installed that the same question shows, that Leave opens VS Code with the app tab still loaded, that Cancel opens nothing, and that no empty tab is left. Not approved and not built: Copy as Markdown, anything that publishes, new permissions, `chrome.debugger`, new dependencies.
 
+## Round 49
+
+Picked on 2026-12-15 (roadmap "Next: round 49"; user: "add date picker to round 49, close store watch"). The round 48 QA passed with one watch and no open defect, so there is no `round-48-leftovers`. The three round 48 changes are archived (`8caf1aaa`, `60dd91ac`, `63d04ca5`). Two changes, in this order:
+
+- `date-value-editing`: Date rows in component properties and nested values get a `datetime-local` editor (local time, the zone next to it, the exact instant as title, paste an ISO time with a zone); the hook writes a new `Date` in the old value's realm so bindings update; panel and Elements pane, Aurelia 1 and 2; the Sources pane stays read only.
+- `round-48-watch`: `resources-devtools` "Aurelia 2: Show in Services on a resource local to service-scope" found no `local-tag` item within 10 s once in the round 48 suite (36/36 on four reruns); reproduce first with a diagnostic and loops; a cause gets a failing test and a fix, no reproduction keeps it a watch for the round 49 QA.
+
+The Project Owner's decision per open row (one reason each):
+
+- Aurelia 1 Record origins Store watch (`round-45-watch-flakes` flake 1): closed by the user on 2026-12-15 ("close store watch"); silent in every QA since round 46 (6 of 6 runs over rounds 46 and 47, and the round 48 suite and Aurelia 1 specs three times with no `STORE-FLAKE` line). The `STORE-FLAKE` diagnostic line stays in the test.
+- #101 / Waiting 1: not picked, built in round 45; closes when the user confirms the real WebStorm open.
+- Screen-reader pass (Waiting 6): not picked, manual only; stays with the user.
+- Auto-open DevTools: not picked, no Chrome API opens DevTools.
+- #85 rest, npm helper: not picked; publishing stays out.
+- Aurelia 1 leak flake: not picked, needs a memory-reducing collection only `chrome.debugger` offers.
+- Pushed `NaN`/`Infinity` arriving as `null` (left after `codebase-audit-fixes`): not picked, not approved for round 49; the next read shows the right value.
+- Open after `editor-handoff-audit` (the page's "Leave site?" question before an editor link): not picked, no way without the question exists within the rules; stays with the user's manual check.
+- Waiting 7 to 10: not picked, each waits on an outside release.
+
+Not approved and not built: Store state or plugin value date editing, Temporal types, Copy as Markdown, anything that publishes, new manifest permissions, `chrome.debugger`, new dependencies.
+
 ## Post-RC1
 
 Feature ideas, valuable but not needed for RC1. Not built in round 22; a
