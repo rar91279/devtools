@@ -6,6 +6,14 @@ import { misplaced, sectionIndents, type SectionIndent } from '../helpers/indent
 
 const js = JSON.stringify;
 const INSPECTOR = '#panel-components inspector-view';
+/** Clicks Internals and the section header until they read expanded; a click can land on a header that a re-render replaces right after */
+const expandSection = (id: string) => `(() => {
+  const internals = document.querySelector(${js(`${INSPECTOR} [data-section="internals"]`)});
+  if (internals?.getAttribute('aria-expanded') === 'false') internals.click();
+  const h = document.querySelector(${js(`${INSPECTOR} .section-header[data-section="${id}"]`)});
+  if (h && h.getAttribute('aria-expanded') !== 'true') h.click();
+  return h?.getAttribute('aria-expanded') ?? '';
+})()`;
 const COMPONENT_ID = (name: string) =>
   `[...document.querySelectorAll('[role=treeitem][id^="tree-aui-"]')].find((r) => r.querySelector('.node-name').textContent.trim() === ${js(name)})?.id.slice(5)`;
 const ATTRIBUTE_NAMES = `[...document.querySelectorAll(${js(`${INSPECTOR} .attribute-name`)})].map((n) => n.textContent.trim())`;
@@ -109,7 +117,7 @@ test.describe('Components inspector in real DevTools', () => {
 
     await select(panel, 'user-detail');
     await panel.eval(openInternals(INSPECTOR));
-    await panel.eval(`(document.querySelector(${js(`${INSPECTOR} .section-header[data-section="lifecycle"]`)}).click(), true)`);
+    await expect.poll(() => panel.eval<string>(expandSection('lifecycle'))).toBe('true');
     const rowTexts = `[...document.querySelectorAll(${js(`${INSPECTOR} .hook-row`)})].map((r) => r.textContent.replace(/\\s+/g, ' ').trim())`;
     await expect.poll(() => panel.eval<string[]>(rowTexts)).toEqual(['canLoad (router)', 'loading (router) async']);
     const open = `document.querySelector(${js(`${INSPECTOR} .hook-row button[aria-label="Open router hook loading in Sources"]`)})`;
@@ -459,7 +467,7 @@ test.describe('Components inspector in real DevTools', () => {
       const panel = await showPanel(port, 'Aurelia', '/panel.html');
       await select(panel, 'user-card');
       await panel.eval(openInternals(INSPECTOR));
-      await panel.eval(`(() => { const h = document.querySelector(${js(`${INSPECTOR} [data-section="computed"]`)}); if (h.getAttribute('aria-expanded') !== 'true') h.click(); return true; })()`);
+      await expect.poll(() => panel.eval<string>(expandSection('computed'))).toBe('true');
 
       const read = (name: string) => `document.querySelector(${js(`${INSPECTOR} .computed-row button[aria-label="Read ${name}"]`)})`;
       await expect.poll(() => panel.eval<string>(`${read('displayName')}?.textContent.trim() ?? ''`)).toBe('(…)');
@@ -484,7 +492,7 @@ test.describe('Components inspector in real DevTools', () => {
       const panel = await showPanel(port, 'Aurelia', '/panel.html');
       await select(panel, 'user-card');
       await panel.eval(openInternals(INSPECTOR));
-      await panel.eval(`(() => { const h = document.querySelector(${js(`${INSPECTOR} [data-section="computed"]`)}); if (h.getAttribute('aria-expanded') !== 'true') h.click(); return true; })()`);
+      await expect.poll(() => panel.eval<string>(expandSection('computed'))).toBe('true');
 
       const read = `document.querySelector(${js(`${INSPECTOR} .computed-row button[aria-label="Read contact"]`)})`;
       await expect.poll(() => panel.eval<boolean>(`!!${read}`)).toBe(true);
