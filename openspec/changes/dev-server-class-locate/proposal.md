@@ -10,10 +10,10 @@ Roadmap feature id: `dev-server-class-locate` (roadmap "Next: round 48", item 1)
 ## What Changes
 
 - Reproduce bug 1 first: an e2e on the v2 fixture served by a Vite dev server on the spare port 4193 presses Open in editor for `user-card` and `app` (editor opener stubbed) and fails today. The step that fails is measured and fixed in shared code, so the panel, the Elements pane and the Sources pane all find the class.
-- Both Aurelia sidebar panes (Elements and Sources) follow their content height: the pane page reports its content height and the devtools page calls `pane.setHeight()`, throttled, never below 200 px and never above the DevTools window height. Round 44 bug 5 (Bindables visible at the default height) stays fixed.
+- The Aurelia pane in Sources follows its content height in the stacked (wide) sidebar layout: the devtools page watches the pane content and calls `pane.setHeight()`, never below 200 px and never above the DevTools window height. The Elements pane is a tab that already fills the sidebar, so it is unchanged (measured, see design D3). Round 44 bug 5 (Bindables visible at the default height) stays fixed.
 - No new permission, no new dependency, no manifest change, no pre-hook change.
 
-Aurelia 1: the class lookup is version-independent; the v1 fixture is built by its own server and keeps passing the existing Open in editor e2e. The pane height applies to both versions and is checked on both fixtures.
+Aurelia 1: the class lookup is version-independent; the v1 fixture is built by its own server and keeps passing the existing Open in editor e2e. The Sources pane height applies to both versions and is checked on both fixtures.
 
 ## Capabilities
 
@@ -22,7 +22,6 @@ None.
 
 ### Modified Capabilities
 - `component-source-navigation`: component classes are found on an unbundled dev server.
-- `elements-sidebar`: the pane height follows its content.
 - `sources-sidebar`: the pane height follows its content.
 
 ## Impact

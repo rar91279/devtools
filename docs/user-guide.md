@@ -775,6 +775,11 @@ Elements, Open in editor and the watches work as in the other two places; there
 is no Open in Sources for the component, because you are already in Sources.
 It works the same on Aurelia 1 and 2.
 
+When the Sources sidebar shows its sections one below the other (a wide
+DevTools window), the Aurelia section grows with its content, from 200 px up
+to the height of the DevTools window; it scrolls only when the content is
+taller than that.
+
 When the page reloads or opens a new document, the tab forgets the component
 and shows its empty text until you select one again, so it never shows a
 component of the new page by an old id.
@@ -2293,6 +2298,8 @@ event detail. Set it up once in the **Editor** group of the settings:
   source map and joins the original path with the project root, so the app
   must ship source maps. If the code is in no script, a component is matched
   by file name (`user-card.ts`, `UserCard.ts`) and opened at line 1.
+- **Dev servers.** On a Vite dev server, which serves each file as its own
+  module, Open in editor works without a build, also after a reload.
 - **Source maps.** The map is the one named by the script's
   `sourceMappingURL` comment. A script without the comment is requested once
   for its `SourceMap` (or older `X-SourceMap`) response header. Index maps,

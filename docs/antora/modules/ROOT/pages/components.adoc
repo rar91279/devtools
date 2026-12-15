@@ -488,6 +488,8 @@ The tab does not edit or force values: its toolbar says "Read only. Edit values 
 Reveal in Elements, Open in editor and the watches work as in the other two places; there is no Open in Sources for the component, because you are already in Sources.
 It works the same on Aurelia 1 and 2.
 
+When the Sources sidebar shows its sections one below the other (a wide DevTools window), the Aurelia section grows with its content, from 200 px up to the height of the DevTools window; it scrolls only when the content is taller than that.
+
 When the page reloads or opens a new document, the tab forgets the component and shows its empty text until you select one again, so it never shows a component of the new page by an old id.
 
 == Highlight, picker and reveal

@@ -14,12 +14,12 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 
 ## 3. Bug 2: pane height
 
-- [ ] 3.1 Failing unit tests: the devtools-page handler clamps to `min(200px, 100vh)` for a small report, passes a large one as `min(<n>px, 100vh)`, ignores another tab id and calls `setHeight` once for repeated or sub-4 px reports; the pane-side reporter posts at most once per frame.
-- [ ] 3.2 Implement D3 (reporter in the shared shell, handler for both panes in `src/devtools/devtools.ts`); 3.1 passes.
-- [ ] 3.3 E2E in real headless DevTools: the Elements pane iframe height with `user-card` expanded and the Sources pane iframe height at a pause, both fixtures (v1 first); "Bindables readable at a pause" stays green.
+- [x] 3.1 Failing unit tests: the devtools-page handler clamps to `min(200px, 100vh)` for a small report, passes a large one as `min(<n>px, 100vh)`, ignores another tab id and calls `setHeight` once for repeated or sub-4 px reports; the pane-side reporter posts at most once per frame.
+- [x] 3.2 Implement D3 (reporter in the shared shell, handler for both panes in `src/devtools/devtools.ts`); 3.1 passes.
+- [x] 3.3 E2E in real headless DevTools: the Elements pane iframe height with `user-card` expanded and the Sources pane iframe height at a pause, both fixtures (v1 first); "Bindables readable at a pause" stays green.
 
 ## 4. Docs and check
 
-- [ ] 4.1 Guide and Antora: Open in editor works on a dev server (no build needed); the Aurelia panes grow with their content. Docs screenshots for the Sources pane if its page shows the pane.
-- [ ] 4.2 Fill design Results; sync the delta specs into `openspec/specs`; `openspec validate dev-server-class-locate --strict`.
-- [ ] 4.3 Manual checklist lines for QA: Open in editor for a component class on the user's own Vite dev server; both panes grow with their content in branded Chrome.
+- [x] 4.1 Guide and Antora: Open in editor works on a dev server (no build needed); the Aurelia panes grow with their content. Docs screenshots for the Sources pane if its page shows the pane.
+- [x] 4.2 Fill design Results; sync the delta specs into `openspec/specs`; `openspec validate dev-server-class-locate --strict`.
+- [x] 4.3 Manual checklist lines for QA: Open in editor for a component class on the user's own Vite dev server; both panes grow with their content in branded Chrome.
