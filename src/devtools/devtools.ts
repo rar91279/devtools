@@ -2,7 +2,7 @@ import type { DEVTOOLS_PAGE_PORT_PREFIX, FrameSelectMessage, FrameSurface, Inspe
 import type { PREF_PERFORMANCE_TRACK, PREF_RECORD_ORIGINS, PREF_UPDATE_HIGHLIGHT } from '../sidebar/preferences';
 import { PREF_EDITOR, readPref } from '../sidebar/preferences';
 import { DEFAULT_EDITOR, fetchScript, fetchText, parseEditorPrefs } from '../shared/editor-link';
-import { createWorkspaceRoots, openResource, pageScripts } from '../shared/open-resource';
+import { createWorkspaceRoots, mappedOriginals, openResource, pageScripts } from '../shared/open-resource';
 import { SourceLocator } from '../sidebar/source-locator';
 import { createLinkHandler } from './link-handler';
 
@@ -466,7 +466,7 @@ chrome.devtools.network.onNavigated.addListener(() => readTimeOrigin((changed) =
   detectAfterLoad();
 }));
 
-const locator = new SourceLocator({ scripts: pageScripts, fetchText, fetchScript });
+const locator = new SourceLocator({ scripts: pageScripts, originals: mappedOriginals, fetchText, fetchScript });
 const workspaceRoots = createWorkspaceRoots();
 
 const inspectedOrigin = () => new Promise<string | null>((resolve) =>

@@ -4,13 +4,13 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 
 ## 1. Bug 1: reproduce
 
-- [ ] 1.1 E2E spec on the v2 fixture served by `vite --port 4193 --strictPort` (design D1): Open in editor for `user-card` and `app` with the recording opener, then again after a reload. Run it on today's code and record in design Results whether it fails and with which message.
-- [ ] 1.2 Measure the four steps of D1 (hook text, `getResources` URLs and types, `text()` against `fetch`, `byName` over the inline maps) and record each answer in Results; name the failing step. If 1.1 passed, repeat after an HMR update in a copy under `C:/tmp/qa48-devfixture`.
+- [x] 1.1 E2E spec on the v2 fixture served by `vite --port 4193 --strictPort` (design D1): Open in editor for `user-card` and `app` with the recording opener, then again after a reload. Run it on today's code and record in design Results whether it fails and with which message.
+- [x] 1.2 Measure the four steps of D1 (hook text, `getResources` URLs and types, `text()` against `fetch`, `byName` over the inline maps) and record each answer in Results; name the failing step. If 1.1 passed, repeat after an HMR update in a copy under `C:/tmp/qa48-devfixture`.
 
 ## 2. Bug 1: fix
 
-- [ ] 2.1 Failing unit test with the shapes measured in 1.2 (`tests/source-locator*.spec.ts` or `tests/sidebar-debug-host*.spec.ts`).
-- [ ] 2.2 Fix the failing step in shared code (D2); 2.1 and 1.1 pass; the existing Open in editor unit tests and the built-fixture e2e (`open-in-editor-devtools`, v1 first) stay green. If nothing failed in 1.1 and 1.2, skip 2.1 and 2.2, keep the e2e, and add the exact steps to the user's manual checklist (Risks).
+- [x] 2.1 Failing unit test with the shapes measured in 1.2 (`tests/source-locator*.spec.ts` or `tests/sidebar-debug-host*.spec.ts`).
+- [x] 2.2 Fix the failing step in shared code (D2); 2.1 and 1.1 pass; the existing Open in editor unit tests and the built-fixture e2e (`open-in-editor-devtools`, v1 first) stay green. If nothing failed in 1.1 and 1.2, skip 2.1 and 2.2, keep the e2e, and add the exact steps to the user's manual checklist (Risks).
 
 ## 3. Bug 2: pane height
 

@@ -76,7 +76,7 @@ import { splitFrameKey } from '../shared/frame-key';
 import { noServiceClass, openEditorAt, openLocated, type EditorFileChoice, type EditorOpenResult, type EditorTarget } from './editor-open';
 import { MAP_NOT_LOADED, NOT_FOUND, NO_SOURCE_MAP, SourceLocator, type Located, type LocatedFile } from './source-locator';
 import { siteLabel } from './format';
-import { createWorkspaceRoots, openResource, pageScripts, resourceContents } from '../shared/open-resource';
+import { createWorkspaceRoots, mappedOriginals, openResource, pageScripts, resourceContents } from '../shared/open-resource';
 
 // The Aurelia build plugins serve a template as a JS module (`export const template = …`), which helps nobody in Sources
 const isCompiledModule = (content: string) => /^\s*(?:import|export)\b/.test(content) || content.includes('CustomElement.define');
@@ -276,7 +276,7 @@ export class SidebarDebugHost {
   private propertyPollMs = 500;
   private pausedPolls: { picker: boolean; properties: boolean } | null = null;
   private stopHookEvents: (() => void) | null = null;
-  private readonly locator = new SourceLocator({ scripts: pageScripts, fetchText, fetchScript });
+  private readonly locator = new SourceLocator({ scripts: pageScripts, originals: mappedOriginals, fetchText, fetchScript });
   private readonly workspaceRoots = createWorkspaceRoots();
   private selectedFrame: string | null = null;
   private selectedFrameId: number | null = null;

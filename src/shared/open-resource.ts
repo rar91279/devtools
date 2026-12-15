@@ -17,6 +17,18 @@ export function pageScripts(): Promise<ScriptSource[]> {
   });
 }
 
+/** http(s) URLs DevTools lists only as source-mapped originals; the page may still have served a module at that URL */
+export function mappedOriginals(): Promise<string[]> {
+  return new Promise((resolve) => {
+    const getResources = chrome?.devtools?.inspectedWindow?.getResources;
+    if (typeof getResources !== 'function') return resolve([]);
+    getResources((resources: PageResource[]) => {
+      const listed = new Set(resources.filter((resource) => resource.type === 'script').map((resource) => resource.url));
+      resolve([...new Set(resources.filter((resource) => resource.type === 'sm-script' && /^https?:/.test(resource.url) && !listed.has(resource.url)).map((resource) => resource.url))]);
+    });
+  });
+}
+
 /** The texts DevTools holds for the resources of any type at `url` (a served script and a source-mapped original can share it) */
 export function resourceContents(url: string): Promise<string[]> {
   return new Promise((resolve) => {

@@ -1,6 +1,6 @@
 import { describe, it, expect, mock, beforeEach, afterEach } from 'bun:test';
 import './setup';
-import { createWorkspaceRoots, openResource, pageScripts } from '@/shared/open-resource';
+import { createWorkspaceRoots, mappedOriginals, openResource, pageScripts } from '@/shared/open-resource';
 
 const devtools = () => (globalThis as any).chrome.devtools;
 
@@ -57,5 +57,19 @@ describe('open-resource', () => {
     roots.clear();
     await roots.detect('http://localhost:4173');
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('mappedOriginals lists the http source-mapped originals that are not also listed as scripts', async () => {
+    delete devtools().inspectedWindow.getResources;
+    expect(await mappedOriginals()).toEqual([]);
+    const resource = (url: string, type: string) => ({ url, type, getContent: () => undefined });
+    devtools().inspectedWindow.getResources = (cb: (resources: unknown[]) => void) => cb([
+      resource('http://x/src/app.ts', 'sm-script'),
+      resource('http://x/src/a.ts', 'sm-script'),
+      resource('http://x/src/a.ts', 'script'),
+      resource('webpack:///src/b.ts', 'sm-script'),
+      resource('http://x/src/c.css', 'sm-stylesheet'),
+    ]);
+    expect(await mappedOriginals()).toEqual(['http://x/src/app.ts']);
   });
 });

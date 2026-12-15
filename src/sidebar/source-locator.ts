@@ -18,6 +18,8 @@ export interface FetchedScript {
 
 export interface LocatorDeps {
   scripts(): Promise<ScriptSource[]>;
+  /** Source-mapped original URLs that may hide a served module of the same URL (a Vite dev server after a reload) */
+  originals?(): Promise<string[]>;
   fetchText(url: string): Promise<string | null>;
   fetchScript(url: string): Promise<FetchedScript>;
 }
@@ -102,6 +104,17 @@ export class SourceLocator {
       const offset = content?.indexOf(needle) ?? -1;
       if (!content || offset < 0) continue;
       return { url: script.url, ...positionOf(content, offset) };
+    }
+    return this.findInOriginals(needle);
+  }
+
+  // DevTools keeps one resource per URL, so a dev module whose map points at its own URL can be listed only as the original
+  private async findInOriginals(needle: string): Promise<GeneratedPosition | null> {
+    const urls = (await this.deps.originals?.()) ?? [];
+    const contents = await Promise.all(urls.map((url) => this.text(url, { url, content: () => this.fetchScript(url).then((entry) => entry.text) })));
+    for (const [index, content] of contents.entries()) {
+      const offset = content?.indexOf(needle) ?? -1;
+      if (content && offset >= 0) return { url: urls[index], ...positionOf(content, offset) };
     }
     return null;
   }

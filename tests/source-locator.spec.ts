@@ -184,4 +184,37 @@ describe('SourceLocator', () => {
       expect(await l.templateFor({ relative: 'src/components/user-card.ts' }, 'user-card')).toBeNull();
     });
   });
+
+  describe('Vite dev server after a reload', () => {
+    // DevTools then lists /src/components/user-card.ts only as the source-mapped original, not as the served module
+    const DEV = 'http://localhost:4193/src/components/user-card.ts';
+    const DEV_MAP = JSON.stringify({ version: 3, sources: ['user-card.ts'], mappings: 'AAAA;EAWE' });
+    const SERVED = `var a=1;\n  class UserCard { x = 1 }\n//# sourceMappingURL=data:application/json;base64,${btoa(DEV_MAP)}`;
+
+    function devLocator(scripts: string[]) {
+      const fetchScript = mock(async (url: string) => ({ text: url === DEV ? SERVED : null, sourceMap: null }));
+      const files: Record<string, string> = { [B]: BUNDLE, [`${B}.map`]: MAP };
+      const l = new SourceLocator({
+        scripts: async () => scripts.map((url) => ({ url, content: async () => files[url] ?? null })),
+        originals: async () => [DEV],
+        fetchText: async (url: string) => files[url] ?? null,
+        fetchScript,
+      });
+      return { l, fetchScript };
+    }
+
+    it('fetches the served module behind an original URL when no listed script has the code', async () => {
+      const { l, fetchScript } = devLocator([]);
+      const position = await l.findFunction('class UserCard { x = 1 }');
+      expect(position).toEqual({ url: DEV, line: 1, column: 2 });
+      expect(await l.locate(DEV, 1, 2)).toEqual({ file: { relative: 'src/components/user-card.ts' }, url: DEV, line: 12, column: 3 });
+      expect(fetchScript).toHaveBeenCalledTimes(1);
+    });
+
+    it('never fetches originals when a listed script has the code', async () => {
+      const { l, fetchScript } = devLocator([B]);
+      expect(await l.findFunction('class UserCard { x = 1 }')).toEqual({ url: B, line: 1, column: 2 });
+      expect(fetchScript).not.toHaveBeenCalled();
+    });
+  });
 });

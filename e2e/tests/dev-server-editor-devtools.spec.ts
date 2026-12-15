@@ -1,0 +1,146 @@
+import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import http from 'node:http';
+import path from 'node:path';
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import type { AddressInfo } from 'node:net';
+import { connectSidebar, inspectInElements, launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { countTreeChanges, waitForRow } from '../helpers/row-wait';
+
+// Open in editor against the v2 fixture on a Vite dev server (one module per file, inline source maps),
+// which the built-bundle fixtures never exercise. Port 4193 is started and stopped here.
+
+const DEV_PORT = 4193;
+const DEV_URL = `http://localhost:${DEV_PORT}/`;
+const FIXTURE_V2 = path.join(__dirname, '..', 'fixtures', 'aurelia-app');
+const js = JSON.stringify;
+const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
+const INSPECTOR = '#panel-components inspector-view';
+const COMPONENT_ID = (name: string) =>
+  `[...document.querySelectorAll('[role=treeitem][id^="tree-aui-"]')].find((r) => r.querySelector('.node-name').textContent.trim() === ${js(name)})?.id.slice(5)`;
+const MENU_ITEM = (text: string) => `[...document.querySelectorAll(${js(`${INSPECTOR} [role="menuitem"]`)})].find((el) => el.textContent.trim() === ${js(text)})`;
+const LIVE = `document.querySelector('.sr-only[role="status"]')?.textContent.trim()`;
+
+let dev: ChildProcess;
+let editor: http.Server;
+let opened: URL[] = [];
+let template = '';
+
+async function waitForDevServer() {
+  for (let i = 0; i < 120; i++) {
+    try {
+      if ((await fetch(DEV_URL, { signal: AbortSignal.timeout(1000) })).ok) return;
+    } catch { /* not up yet */ }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  throw new Error(`Vite dev server on ${DEV_PORT} did not start`);
+}
+
+test.beforeAll(async () => {
+  test.setTimeout(90000);
+  dev = spawn('bun', ['x', 'vite', '--port', String(DEV_PORT), '--strictPort'], { cwd: FIXTURE_V2, stdio: 'ignore' });
+  editor = http.createServer((request, response) => {
+    opened.push(new URL(request.url ?? '/', 'http://editor.test'));
+    response.end('ok');
+  });
+  await new Promise<void>((resolve) => editor.listen(0, '127.0.0.1', resolve));
+  template = `http://127.0.0.1:${(editor.address() as AddressInfo).port}/open?file={relativePath}&line={line}`;
+  await waitForDevServer();
+});
+
+test.afterAll(async () => {
+  await new Promise<void>((resolve) => editor.close(() => resolve()));
+  if (dev.pid) {
+    if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(dev.pid), '/T', '/F'], { stdio: 'ignore' });
+    else dev.kill();
+  }
+});
+
+async function openPanel(context: BrowserContext, port: string): Promise<{ panel: Cdp; app: Page }> {
+  const app = context.pages()[0] ?? (await context.newPage());
+  await app.goto(DEV_URL);
+  await expect(app.locator('user-card').first()).toBeVisible({ timeout: 20000 });
+  const panel = await showPanel(port, 'Aurelia', '/panel.html');
+  await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+  await countTreeChanges(panel);
+  await panel.eval(`(${VM}.applySetting('editor', { root: ${js(FIXTURE_V2)}, preset: 'custom', template: ${js(template)} }), true)`);
+  return { panel, app };
+}
+
+async function openClass(panel: Cdp, name: string) {
+  await waitForRow(panel, name, 15000);
+  const id = await panel.eval<string>(COMPONENT_ID(name));
+  await panel.eval(`(document.getElementById(${js(`tree-${id}`)}).querySelector('.node-name').click(), true)`);
+  await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR} .component-name')?.textContent.trim()`)).toBe(name);
+  await panel.eval(`(document.querySelector(${js(`${INSPECTOR} button[aria-label="More actions"]`)}).click(), true)`);
+  await expect.poll(() => panel.eval<boolean>(`!!${MENU_ITEM('Open in editor')}`)).toBe(true);
+  opened = [];
+  await panel.eval(`(${MENU_ITEM('Open in editor')}.click(), true)`);
+}
+
+async function expectOpened(panel: Cdp, file: string) {
+  await expect.poll(async () => opened[0]?.searchParams.get('file') ?? await panel.eval<string>(LIVE), { timeout: 15000 }).toBe(file);
+  expect(Number(opened[0].searchParams.get('line'))).toBeGreaterThan(0);
+}
+
+test.describe('Open in editor on a Vite dev server in real DevTools', () => {
+  let context: BrowserContext;
+  let port: string;
+
+  test.beforeEach(async () => {
+    opened = [];
+    ({ context, port } = await launchWithDevTools());
+  });
+
+  test.afterEach(async () => {
+    await context.close();
+  });
+
+  test('user-card and app open their class files, also after a reload', async () => {
+    const { panel, app } = await openPanel(context, port);
+    await openClass(panel, 'user-card');
+    await expectOpened(panel, 'src/components/user-card.ts');
+    await openClass(panel, 'app');
+    await expectOpened(panel, 'src/app.ts');
+
+    await app.reload();
+    await expect(app.locator('user-card').first()).toBeVisible({ timeout: 20000 });
+    await openClass(panel, 'user-card');
+    await expectOpened(panel, 'src/components/user-card.ts');
+    await openClass(panel, 'app');
+    await expectOpened(panel, 'src/app.ts');
+    panel.close();
+  });
+
+  test('the Elements pane opens user-card after a reload', async () => {
+    const { panel, app } = await openPanel(context, port);
+    panel.close();
+    await app.reload();
+    await expect(app.locator('user-card').first()).toBeVisible({ timeout: 20000 });
+    const devtools = await inspectInElements(port, 'user-card');
+    const pane = await connectSidebar(port);
+    const inspector = `document.querySelector('sidebar-app inspector-view')`;
+    await expect.poll(() => pane.eval<string>(`${inspector}?.querySelector('.component-name')?.textContent.trim()`), { timeout: 10000 }).toBe('user-card');
+    opened = [];
+    await pane.eval(`(${inspector}.$au['au:resource:custom-element'].viewModel.openInEditor(), true)`);
+    await expectOpened(pane, 'src/components/user-card.ts');
+    pane.close();
+    devtools.close();
+  });
+
+  test('measure the locator steps after a reload', async () => {
+    test.skip(!process.env.MEASURE, 'measurement only');
+    const { panel, app } = await openPanel(context, port);
+    const probe = () => panel.eval<unknown>(`new Promise((done) => chrome.devtools.inspectedWindow.eval("document.querySelector('user-card').$au['au:resource:custom-element'].viewModel.constructor.toString()", (text) => {
+      chrome.devtools.inspectedWindow.getResources((resources) => {
+        const hits = resources.filter((r) => /user-card|app[.]ts/.test(r.url));
+        Promise.all(hits.map((r) => new Promise((ok) => r.getContent((c, enc) => ok({ url: r.url, type: r.type, length: c?.length ?? null, enc, has: !!c && c.includes(text.slice(0, 400)) }))))).then((rows) => done({ total: resources.length, start: text.slice(0, 80), rows }));
+      });
+    }))`);
+    console.log('BEFORE', JSON.stringify(await probe(), null, 1));
+    await app.reload();
+    await expect(app.locator('user-card').first()).toBeVisible({ timeout: 20000 });
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    console.log('AFTER', JSON.stringify(await probe(), null, 1));
+    panel.close();
+  });
+});

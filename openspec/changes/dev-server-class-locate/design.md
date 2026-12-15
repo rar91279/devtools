@@ -37,4 +37,14 @@ Round 44 bug 5 stays fixed: the Sources pane's Bindables test ("Bindables readab
 
 ## Results
 
-To be filled by the developer: the D1 measurements, the failing step, the fix, and the pane heights read in the e2e.
+### Bug 1 (e2e/tests/dev-server-editor-devtools.spec.ts, v2 fixture on vite --port 4193)
+
+- Reproduction on the old code: Open in editor for `user-card` and `app` worked on the first load; after a reload with DevTools open `user-card` failed with "Could not find this code in the page's scripts. Reload the page with DevTools open, or turn on source maps in your build." This matches "even after reload".
+- Step 1, hook text: the same before and after the reload (`class UserCard {
+  constructor() {
+    __publicField(this, "name", __runInitiali...`). Not the cause.
+- Step 2, getResources (130 resources both times): before the reload `/src/components/user-card.ts` and `/src/app.ts` were type `script` (12910 and 29028 characters, the served modules). After the reload the same URLs were listed once each, as type `sm-script` (759 and 6594 characters, the TypeScript originals from the inline maps). Vite's inline map names the module's own URL as its source, and DevTools keeps one resource per URL, so the original hides the served module. `pageScripts()` keeps only `script` and `document`, so the module dropped out of the search. **This is the failing step.**
+- Step 3, text(): getContent of the `sm-script` returns the TypeScript original, which never contains the compiled class text; a fetch of the URL returns the served module, which does.
+- Step 4, byName: not reached on the first load (findFunction hit); after the reload the module's map was missing with the module, so it found nothing.
+- Fix (D2): `mappedOriginals()` in `src/shared/open-resource.ts` lists the http(s) `sm-script` URLs that are not also listed as `script`. `SourceLocator.findFunction` searches them only when no listed script has the code, fetching each served module once (in parallel, cached with the other texts), so built bundles never pay for it. Both locators (`SidebarDebugHost`, which the panel, Elements pane and Sources pane share, and the devtools page link handler) pass it. The e2e passed 10 of 10 runs after the fix, for the panel and the Elements pane; the built-fixture `open-in-editor-devtools` spec stayed green (22 passed).
+- HMR `?t=` URLs were not measured: the reload reproduced the bug, so task 1.2's HMR step did not apply.
