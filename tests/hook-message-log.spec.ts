@@ -486,15 +486,14 @@ describe('child aggregator messages in the log', () => {
   };
   const rows = (log: { get(): unknown }) => (log.get() as MessageLogSnapshot).entries.map((e) => [e.name, e.appIndex, e.unregistered]);
 
-  it('looks a miss up again after the next log read, so an app that starts later gets its messages', () => {
+  it('keeps a miss across log reads until the app starts', () => {
     const { late, start, log } = lateApp();
     late.publish('router:early', 1);
     start();
     late.publish('router:early', 2);
     expect(rows(log)).toEqual([['router:early', 0, true], ['router:early', 0, true]]);
-    late.publish('router:late', 3);
-    expect(rows(log).slice(2)).toEqual([['router:late', 1, undefined]]);
-    expect([...log.statsFor(1).keys()]).toEqual(['channel:router:late']);
+    late.publish('router:still', 3);
+    expect(rows(log).slice(2)).toEqual([['router:still', 0, true]]);
   });
 
   it('looks a miss up again when an app starts', () => {
@@ -504,5 +503,64 @@ describe('child aggregator messages in the log', () => {
     log.ensurePatched();
     late.publish('router:late', 2);
     expect(rows(log)).toEqual([['router:early', 0, true], ['router:late', 1, undefined]]);
+  });
+});
+
+for (const version of [2, 1] as const) describe(`own aggregator cache, Aurelia ${version}`, () => {
+  function onScopePing() {}
+  const cacheSetup = () => {
+    const base = setup(APP_STACK, version);
+    const child = new (base.ea.constructor as any)();
+    child.subscribe('scope:ping', onScopePing);
+    const listed: any[] = [];
+    const childAggregators = mock(() => listed.slice());
+    base.deps.childAggregators = childAggregators;
+    base.messagingDeps.childAggregators = base.log.childAggregators;
+    base.log.configure({ recording: true });
+    const list = () => listed.push({ appIndex: 0, containerId: 'aui-7', owner: 'service-scope', instance: child });
+    return { ...base, child, childAggregators, list };
+  };
+  const snapshot = (records: AppRecord[], messagingDeps: MessagingDeps, log: { ensurePatched(): void }) => {
+    log.ensurePatched();
+    return (readMessagingSnapshot(records, messagingDeps) as MessagingSnapshot).apps[0] as MessagingApp;
+  };
+
+  it('walks the component containers once for 20 snapshot reads with new messages between them', () => {
+    const { ea, log, records, messagingDeps, childAggregators, list } = cacheSetup();
+    list();
+    for (let i = 0; i < 20; i++) {
+      ea.publish('tick', i);
+      snapshot(records, messagingDeps, log);
+      log.get();
+    }
+    expect(childAggregators).toHaveBeenCalledTimes(1);
+  });
+
+  it('walks once for an aggregator outside every container while log reads and publishes alternate', () => {
+    const { ea, log, childAggregators } = cacheSetup();
+    const stray = new (ea.constructor as any)();
+    for (let i = 0; i < 20; i++) {
+      stray.publish('stray', i);
+      log.get();
+    }
+    expect(childAggregators).toHaveBeenCalledTimes(1);
+  });
+
+  it('files a child that published before the tree listed it under its container after a tree change', () => {
+    const { child, log, entries, list } = cacheSetup();
+    child.publish('scope:ping', 1);
+    list();
+    log.treeChanged();
+    child.publish('scope:ping', 2);
+    expect(entries().map((e) => e.containerId)).toEqual([undefined, 'aui-7']);
+  });
+
+  it('lists a newly instantiated aggregator after a tree change', () => {
+    const { log, records, messagingDeps, list } = cacheSetup();
+    expect(snapshot(records, messagingDeps, log).aggregators).toBeUndefined();
+    list();
+    expect(snapshot(records, messagingDeps, log).aggregators).toBeUndefined();
+    log.treeChanged();
+    expect(snapshot(records, messagingDeps, log).aggregators?.map((a) => a.containerId)).toEqual(['aui-7']);
   });
 });

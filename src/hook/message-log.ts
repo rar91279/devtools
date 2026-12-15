@@ -132,12 +132,15 @@ export function createMessageLog(deps: MessageLogDeps) {
 
   const callbackOf = (fn: unknown): unknown => (typeof fn === 'function' ? subscriptions.get(fn)?.callback ?? fn : fn);
 
+  let own: OwnInstance[] | null = null;
+  const childAggregators = (): OwnInstance[] => (own ??= deps.childAggregators?.() ?? []);
+
   const placeOf = (ea: object): Place | null => {
     const known = places.get(ea);
     if (known || misses.has(ea)) return known ?? null;
     ensurePatched();
     if (!places.has(ea)) {
-      for (const { appIndex, containerId, owner, instance } of deps.childAggregators?.() ?? []) if (!places.has(instance)) places.set(instance, { appIndex, containerId, owner });
+      for (const { appIndex, containerId, owner, instance } of childAggregators()) if (!places.has(instance)) places.set(instance, { appIndex, containerId, owner });
     }
     const place = places.get(ea);
     if (place) return place;
@@ -207,6 +210,11 @@ export function createMessageLog(deps: MessageLogDeps) {
 
   return {
     ensurePatched,
+    childAggregators,
+    treeChanged(): void {
+      own = null;
+      misses = new WeakSet();
+    },
     describe,
     source,
     callbackOf,
@@ -225,7 +233,6 @@ export function createMessageLog(deps: MessageLogDeps) {
     get(sinceSeq?: number): MessageLogSnapshot | HookCallError {
       const since = Number(sinceSeq) || 0;
       noticePending = false;
-      misses = new WeakSet();
       return { entries: entries.filter((entry) => entry.seq > since), recording, dropped };
     },
     clear(): true {

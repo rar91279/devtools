@@ -275,6 +275,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       timeline.onTreeChanged(added);
       updates.onTreeChanged(added);
       overlay.onTreeChanged();
+      messageLog.treeChanged();
     },
     ...timers,
   });
@@ -337,7 +338,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     owners: createBindingOwners({ walk: walkControllers }),
     getInstanceId,
     origins,
-    childAggregators: () => services.ownInstances(isEventAggregator),
+    childAggregators: messageLog.childAggregators,
     childAggregator: (containerId) => services.ownInstance(containerId, isEventAggregator),
   };
   const { extractTemplateSnapshot, getControllerBindings, extractInterpolationMap, getControllerInstructions } = createTemplateSnapshots({ detectControllerVersion, formatPreview });
@@ -450,6 +451,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   onAppEvent(tapRouters);
   // Without the pre-hook, subscribe sites and subscribeOnce callbacks are only known for subscriptions made after this patch
   messageLog.ensurePatched();
+  onAppEvent(messageLog.treeChanged);
   onAppEvent(() => messageLog.ensurePatched(), ['au-started']);
   let pageLoadSent = false;
   const sendPageLoad = () => {
