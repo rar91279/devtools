@@ -155,6 +155,6 @@ describe('SourcesApp', () => {
     await flush();
     expect(app.updateHighlight).toBe(true);
     expect(localStorage.getItem('au-devtools.updateHighlight')).toBe('true');
-    expect((debugHost as any).enableUpdateHighlight).toHaveBeenCalledWith(true, true);
+    expect((debugHost as any).enableUpdateHighlight).toHaveBeenCalledWith(true, false);
   });
 });

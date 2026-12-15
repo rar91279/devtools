@@ -43,7 +43,7 @@ export class SettingsPage {
   /** The Hide values pattern; the field shows only where bound */
   @bindable hideKeys: string | null = null;
   @bindable updateHighlight = false;
-  @bindable updateOutline = true;
+  @bindable updateOutline = false;
   @bindable updateHighlightError: string | null = null;
   @bindable onUpdateHighlightRetry: (() => void) | null = null;
   @bindable performanceTrack = false;

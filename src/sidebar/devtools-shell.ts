@@ -94,7 +94,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   performanceTrack = false;
   performanceTrackError: string | null = null;
   updateHighlight = false;
-  updateOutline = true;
+  updateOutline = false;
   recordOrigins = false;
   updateHighlightError: string | null = null;
   readonly performanceTrackSupported = isPerformanceTrackSupported(chromeMajorVersion(typeof navigator === 'undefined' ? undefined : navigator as NavigatorLike));
@@ -844,7 +844,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.hoverHighlight = readPref(PREF_HOVER_HIGHLIGHT, parseBoolean, true);
     this.performanceTrack = readPref(PREF_PERFORMANCE_TRACK, parseBoolean, false);
     this.updateHighlight = readPref(PREF_UPDATE_HIGHLIGHT, parseBoolean, false);
-    this.updateOutline = readPref(PREF_UPDATE_OUTLINE, parseBoolean, true);
+    this.updateOutline = readPref(PREF_UPDATE_OUTLINE, parseBoolean, false);
     this.recordOrigins = readPref(PREF_RECORD_ORIGINS, parseBoolean, false);
     this.treeHide = readPref(PREF_TREE_HIDE, parseTreeHide, SHOW_ALL_ROWS);
     this.treeCached = readPref(PREF_TREE_CACHED, parseBoolean, false);

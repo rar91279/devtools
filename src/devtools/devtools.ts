@@ -23,7 +23,7 @@ const RECORD_ORIGINS_PREF: typeof PREF_RECORD_ORIGINS = 'au-devtools.recordOrigi
 // Stored settings the hook must follow; applied after every hook install and on storage changes, with or without a surface open
 const PREF_HOOK_CALLS: Array<{ key: string; also?: string; method: string; args: (on: boolean) => unknown[] }> = [
   { key: PERFORMANCE_TRACK_PREF, method: 'configurePerformanceTrack', args: (on) => [{ enabled: on }] },
-  { key: UPDATE_HIGHLIGHT_PREF, also: UPDATE_OUTLINE_PREF, method: 'enableUpdateHighlight', args: (on) => [on, readFlag(UPDATE_OUTLINE_PREF, true)] },
+  { key: UPDATE_HIGHLIGHT_PREF, also: UPDATE_OUTLINE_PREF, method: 'enableUpdateHighlight', args: (on) => [on, readFlag(UPDATE_OUTLINE_PREF)] },
   { key: RECORD_ORIGINS_PREF, method: 'setOriginCapture', args: (on) => [on] },
 ];
 

@@ -588,19 +588,19 @@ describe('settings-page update highlight row', () => {
   const outlineBox = (root: Element) =>
     [...page(root)!.querySelectorAll('label')].find((l) => l.textContent!.trim() === 'Outline updates on the page')!.querySelector('input') as HTMLInputElement;
 
-  it('shows Outline updates checked under Track updates, disabled until Track updates is on, with its hint', async () => {
+  it('shows Outline updates unchecked under Track updates, disabled until Track updates is on, with its hint', async () => {
     const { appHost, component, onChange, stop } = await renderUpdate();
     const inputs = [...page(appHost)!.querySelectorAll('input')];
     const outline = outlineBox(appHost);
     expect(inputs.indexOf(outline)).toBe(inputs.indexOf(checkbox(appHost)) + 1);
-    expect(outline.checked).toBe(true);
+    expect(outline.checked).toBe(false);
     expect(outline.disabled).toBe(true);
     expect(appHost.querySelector('#' + outline.getAttribute('aria-describedby'))!.textContent!.trim()).toBe('Outlines a component on the page when it re-renders.');
     component.updateHighlight = true;
     await tasksSettled();
     expect(outline.disabled).toBe(false);
     outline.click();
-    expect(onChange).toHaveBeenLastCalledWith('updateOutline', false);
+    expect(onChange).toHaveBeenLastCalledWith('updateOutline', true);
     await stop(true);
   });
 

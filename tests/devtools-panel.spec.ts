@@ -429,13 +429,13 @@ describe('devtools page: preferences applied to the hook', () => {
     const state = withHookInstall(chrome);
     await importFresh('@/devtools/devtools');
     await tick();
-    expect(updateCalls(chrome)).toEqual(['true, true']);
+    expect(updateCalls(chrome)).toEqual(['true, false']);
 
     state.installed = false;
     chrome.devtools.inspectedWindow.eval.mockClear();
     chrome.devtools.network.onNavigated.fire('http://x/');
     await tick();
-    expect(updateCalls(chrome)).toEqual(['true, true']);
+    expect(updateCalls(chrome)).toEqual(['true, false']);
   });
 
   it('applies the record origins pref after every hook install, including navigation', async () => {
@@ -468,15 +468,15 @@ describe('devtools page: preferences applied to the hook', () => {
     await importFresh('@/devtools/devtools');
     add.mockRestore();
     await tick();
-    expect(updateCalls(chrome)).toEqual(['false, true']);
+    expect(updateCalls(chrome)).toEqual(['false, false']);
     chrome.devtools.inspectedWindow.eval.mockClear();
     localStorage.setItem('au-devtools.updateHighlight', 'true');
     onStorage(new StorageEvent('storage', { key: 'au-devtools.updateHighlight', newValue: 'true' }));
-    expect(updateCalls(chrome)).toEqual(['true, true']);
-    chrome.devtools.inspectedWindow.eval.mockClear();
-    localStorage.setItem('au-devtools.updateOutline', 'false');
-    onStorage(new StorageEvent('storage', { key: 'au-devtools.updateOutline', newValue: 'false' }));
     expect(updateCalls(chrome)).toEqual(['true, false']);
+    chrome.devtools.inspectedWindow.eval.mockClear();
+    localStorage.setItem('au-devtools.updateOutline', 'true');
+    onStorage(new StorageEvent('storage', { key: 'au-devtools.updateOutline', newValue: 'true' }));
+    expect(updateCalls(chrome)).toEqual(['true, true']);
     localStorage.removeItem('au-devtools.updateOutline');
   });
 
@@ -554,9 +554,9 @@ describe('devtools page: frames', () => {
     expect(await select(chrome, IFRAME)).toEqual({ installed: true });
     expect(calls.some(([expression, at]) => expression === 'HOOK_SOURCE' && at === IFRAME)).toBe(true);
     expect(inFrame(calls, IFRAME, /setStreaming\((true|false)\)/)).toEqual(['setStreaming(true)']);
-    expect(inFrame(calls, IFRAME, /enableUpdateHighlight\((true|false), (true|false)\)/)).toEqual(['enableUpdateHighlight(true, true)']);
+    expect(inFrame(calls, IFRAME, /enableUpdateHighlight\((true|false), (true|false)\)/)).toEqual(['enableUpdateHighlight(true, false)']);
     expect(inFrame(calls, null, /setStreaming\((true|false)\)/)).toEqual(['setStreaming(false)']);
-    expect(inFrame(calls, null, /enableUpdateHighlight\((true|false), (true|false)\)/)).toEqual(['enableUpdateHighlight(false, true)']);
+    expect(inFrame(calls, null, /enableUpdateHighlight\((true|false), (true|false)\)/)).toEqual(['enableUpdateHighlight(false, false)']);
   });
 
   it('keeps the top frame while the sidebar still inspects it, and moves streaming between iframes', async () => {
