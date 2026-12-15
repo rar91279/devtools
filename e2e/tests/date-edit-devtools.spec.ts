@@ -25,13 +25,12 @@ async function press(cdp: Cdp, key: string, keyCode: number) {
   await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key, windowsVirtualKeyCode: keyCode });
 }
 
+// Clicks the value at once, with no wait for the last save or Escape to settle, and expects the field to stay focused
 async function open(cdp: Cdp, scope: string) {
-  await expect.poll(() => cdp.eval<boolean>(`!!${ROW(scope)}?.querySelector('.property-value.editable') && !${ROW(scope)}.classList.contains('pending')`), { timeout: 10000 }).toBe(true);
-  // A click straight after the last save or Escape can lose the new field to the row focus or the re-render that follow it, so click again
-  await expect(async () => {
-    await cdp.eval(`(${FIELD(scope)} || (${ROW(scope)}.querySelector('.property-value').scrollIntoViewIfNeeded(), ${ROW(scope)}.querySelector('.property-value').click()), true)`);
-    await expect.poll(() => cdp.eval<boolean>(`document.activeElement === ${FIELD(scope)}`), { timeout: 1000 }).toBe(true);
-  }).toPass({ timeout: 10000 });
+  await expect.poll(() => cdp.eval<boolean>(`!!${ROW(scope)}?.querySelector('.property-value.editable')`), { timeout: 10000 }).toBe(true);
+  await cdp.eval(`(${ROW(scope)}.querySelector('.property-value').scrollIntoViewIfNeeded(), ${ROW(scope)}.querySelector('.property-value').click(), true)`);
+  await cdp.eval(`new Promise((r) => setTimeout(() => r(true), 300))`);
+  expect(await cdp.eval<boolean>(`document.activeElement === ${FIELD(scope)}`)).toBe(true);
 }
 
 async function editDate(cdp: Cdp, scope: string, app: Page) {
@@ -64,15 +63,11 @@ async function editDate(cdp: Cdp, scope: string, app: Page) {
   await expect.poll(rowValue).toBe('Date 2026-12-09T08:30:00.250Z');
 }
 
-// The list re-renders a moment after each save and can take a field opened in that moment with it, so a lost edit is made again
 async function save(cdp: Cdp, scope: string, app: Page, edit: () => Promise<string>): Promise<string> {
-  let expected = '';
-  await expect(async () => {
-    await open(cdp, scope);
-    expected = await edit();
-    await press(cdp, 'Enter', 13);
-    await expect(app.locator('.plain-note-date')).toHaveText(expected, { timeout: 500 });
-  }).toPass({ timeout: 20000 });
+  await open(cdp, scope);
+  const expected = await edit();
+  await press(cdp, 'Enter', 13);
+  await expect(app.locator('.plain-note-date')).toHaveText(expected, { timeout: 500 });
   return expected;
 }
 

@@ -74,6 +74,24 @@ test.describe('Editing gaps in real DevTools', () => {
       await expect(app.locator('counter .counter-value').first()).toHaveText('Infinity');
       panel.close();
     });
+
+    test(`a field reopened right after Escape stays open on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter .counter-label').first()).toHaveText('Main Counter:');
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+
+      await select(panel, 'counter');
+      await expect.poll(() => panel.eval<string>(VALUE('label'))).toBe('"Main Counter"');
+      await panel.eval(`(${ROW(INSPECTOR, 'label')}.querySelector('.property-value').click(), true)`);
+      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('${INSPECTOR} .property-editor')`)).toBe(true);
+      await panel.eval(`(() => { document.querySelector('${INSPECTOR} .property-editor').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); ${ROW(INSPECTOR, 'label')}.querySelector('.property-value').click(); return true; })()`);
+      await panel.eval(`new Promise((r) => setTimeout(() => r(true), 300))`);
+      expect(await panel.eval<string>(`document.activeElement?.getAttribute('aria-label') ?? ''`)).toBe('Edit label');
+      await panel.eval(`(() => { const input = document.activeElement; input.value = 'Renamed'; input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); return true; })()`);
+      await expect(app.locator('counter .counter-label').first()).toHaveText('Renamed:', { timeout: 500 });
+      panel.close();
+    });
   }
 
   for (const { version, url } of [
