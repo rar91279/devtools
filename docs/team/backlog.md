@@ -325,6 +325,30 @@ The Project Owner's decision per open row (one reason each):
 
 Not approved and not built: Store state or plugin value date editing, Temporal types, Copy as Markdown, anything that publishes, new manifest permissions, `chrome.debugger`, new dependencies.
 
+## Round 50
+
+Picked on 2026-12-15 (roadmap "Next: round 50"; user: "plan all findings in the round 50", then the "Open in sources" wording). The round 49 QA passed with one UX note and no open defect, so there is no `round-49-leftovers`. The round 49 changes are archived (`ad14387e`, `b099e361`). Four changes, in this order:
+
+- `editor-reopen-focus`: the round 49 QA note, a value field opened within about a second of a save or right after Escape closes at once (queued row focus or the list re-render after the write); reproduce first in a rendered unit test and an e2e, then fix in the shared `property-list` code.
+- `picker-isolation`: audit 1 (the catcher stops pointer, mouse and click propagation) and audit 6 (the wheel scrolls the first scrollable ancestor under the pointer, else the window).
+- `push-type-and-load`: audit 2 (Messaging own-instance cache, no miss reset in `getMessageLog`), 3 (`newType` in pushes and the poll diff), 4 (Aurelia 1 Data flow child controllers once per build, one `loadReactivity` at a time), 5 (plugin rows cut before sanitizing).
+- `open-in-sources-wording`: "Open in Sources" becomes "Open in sources" in every action name, guide, Antora page, spec and test; the "Sources" button and the panel name stay; a grep test keeps it that way.
+
+The Project Owner's decision per open row (one reason each):
+
+- #101 / Waiting 1: closed by the user on 2026-12-15 after the real WebStorm open (`bd72cf1e`, `d7976a92`; marked in their rows); nothing left to build.
+- Resources watch (`round-48-watch`, `RESOURCES-WATCH` line): stays open until the user says close; silent all of round 49, the round 50 QA counts it.
+- Screen-reader pass (Waiting 6): not picked, manual only; stays with the user.
+- Auto-open DevTools: not picked, no Chrome API opens DevTools.
+- #85 rest, npm helper: not picked; publishing stays out.
+- Aurelia 1 leak flake: not picked, needs a memory-reducing collection only `chrome.debugger` offers.
+- Pushed `NaN`/`Infinity` arriving as `null`: not picked, not approved; `push-type-and-load` makes the row keep type `number`, the value text stays `null` until the next read.
+- Open after `editor-handoff-audit` (the page's "Leave site?" question before an editor link): not picked, no way without the question exists within the rules; stays with the user's manual check.
+- Fifth audit "Left out" line (routerLoad without a router, Router `starts` map, settled requests without a timing entry, 1-3 px pane height, page buffers after DevTools closes): not picked, the user did not ask for them; each is small and stays here for a later round.
+- Waiting 7 to 10: not picked, each waits on an outside release.
+
+Not approved and not built: Store state or plugin value date editing, Temporal types, Copy as Markdown, anything that publishes, new manifest permissions, `chrome.debugger`, new dependencies.
+
 ## Post-RC1
 
 Feature ideas, valuable but not needed for RC1. Not built in round 22; a
