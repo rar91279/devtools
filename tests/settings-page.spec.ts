@@ -1094,6 +1094,19 @@ describe('shell editor settings', () => {
     other.detaching();
   });
 
+  it('moves an old global root to the origin only once Aurelia is detected there', async () => {
+    localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/dev/app', preset: 'vscode', template: '' }));
+    const sidebar = create(SidebarApp);
+    await attach(sidebar);
+    expect(sidebar.editor.prefs.root).toBe('');
+    expect(localStorage.getItem(ROOT_KEY)).toBeNull();
+    sidebar.debugHost.getDetectionState.mockResolvedValue({ state: 'detected', version: 2, hasPreHook: true, earlyEvents: { count: 0, dropped: 0 } });
+    await sidebar.refreshDetectionState();
+    expect(sidebar.editor.prefs.root).toBe('C:/dev/app');
+    expect(localStorage.getItem(ROOT_KEY)).toBe('C:/dev/app');
+    sidebar.detaching();
+  });
+
   it('keeps the preset one surface stored when the other then changes only the root', async () => {
     const panel = create(PanelApp);
     const sidebar = create(SidebarApp);

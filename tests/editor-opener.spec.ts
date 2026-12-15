@@ -21,6 +21,7 @@ describe('EditorOpener', () => {
     container.register(Registration.instance(SidebarDebugHost, { openInEditor, openFileInEditor: openInEditor }));
     const opener = container.get(IEditorOpener);
     opener.setOrigin('http://localhost:4173');
+    opener.claimOldRoot();
     return { opener, announcer: container.get(IAnnouncer) };
   }
 
@@ -87,15 +88,21 @@ describe('EditorOpener', () => {
       expect(openInEditor.mock.calls.map((call) => call[1].root)).toEqual(['C:/dev/app-a', 'C:/dev/app-b']);
     });
 
-    it('moves an old global root to the first origin only', () => {
+    it('moves an old global root only to the first origin that claims it as an app', () => {
       localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/dev/app', preset: 'vscode', template: '' }));
+      const unrelated = opener();
+      unrelated.setOrigin('https://example.com');
+      expect(unrelated.prefs.root).toBe('');
+      expect(JSON.parse(localStorage.getItem('au-devtools.editor')!).root).toBe('C:/dev/app');
       const first = opener();
       first.setOrigin(A);
+      first.claimOldRoot();
       expect(first.prefs.root).toBe('C:/dev/app');
       expect(localStorage.getItem(`au-devtools.editor-root.${A}`)).toBe('C:/dev/app');
       expect(JSON.parse(localStorage.getItem('au-devtools.editor')!)).toEqual({ preset: 'vscode', template: '' });
       const second = opener();
       second.setOrigin(B);
+      second.claimOldRoot();
       second.detectedRoot = 'C:/dev/other';
       expect(second.prefs.root).toBe('');
       expect(second.effectiveRoot).toBe('C:/dev/other');

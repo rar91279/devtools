@@ -246,6 +246,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     if (this.status.notice === 'not-found' && previousNotice !== 'not-found') this.onNotFound();
 
     if (previous !== 'detected' && this.status.state === 'detected') {
+      this.editor.claimOldRoot();
       if (this.followChromeSelection) this.debugHost.refreshSelection();
       this.onDetected();
     }
@@ -575,6 +576,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
       origin = null;
     }
     this.editor.setOrigin(origin);
+    if (this.status.isDetected) this.editor.claimOldRoot();
     if (origin === this.starsOrigin) return;
     this.starsOrigin = origin;
     this.readStars();

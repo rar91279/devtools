@@ -35,6 +35,11 @@ export class EditorOpener {
     this.prefs = readEditorPrefs(this.origin);
   }
 
+  /** Called once Aurelia is detected, so a root saved before roots were kept per site moves to an app, not any page */
+  claimOldRoot(): void {
+    this.prefs = readEditorPrefs(this.origin, true);
+  }
+
   save(prefs: EditorPrefs): void {
     this.prefs = prefs;
     writeEditorPrefs(this.origin, prefs);

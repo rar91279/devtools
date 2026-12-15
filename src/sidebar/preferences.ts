@@ -145,12 +145,12 @@ export const parseStorePins: PrefParser<StorePins> = (raw) => {
   }
 };
 
-/** The editor choice with the root of one origin; the first origin to read moves a root still in the global key to itself */
-export function readEditorPrefs(origin: string | null): EditorPrefs {
+/** The editor choice with the root of one origin; claimOldRoot (only for an origin running Aurelia) moves a root still in the global key to it */
+export function readEditorPrefs(origin: string | null, claimOldRoot = false): EditorPrefs {
   const prefs = readPref(PREF_EDITOR, parseEditorPrefs, { ...DEFAULT_EDITOR });
   if (!origin || origin === 'null') return { ...prefs, root: '' };
   const own = readPref<string | null>(editorRootKey(origin), (raw) => raw, null);
-  if (own === null && prefs.root.trim()) {
+  if (claimOldRoot && own === null && prefs.root.trim()) {
     writeEditorPrefs(origin, prefs);
     return prefs;
   }
