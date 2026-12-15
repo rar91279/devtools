@@ -327,6 +327,7 @@ ${this.readOnlyTitle}` : value;
     if (event.key === 'Escape' || event.key === 'Tab') {
       (menu.previousElementSibling as HTMLElement | null)?.focus();
       this.closeMenu();
+      if (event.key === 'Escape') event.stopPropagation();
       if (event.key === 'Tab') return true;
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       const step = event.key === 'ArrowDown' ? 1 : -1;

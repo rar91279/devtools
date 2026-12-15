@@ -1064,10 +1064,12 @@ describe('PropertyList log to console', () => {
   });
 
   describe('row menu', () => {
-    it('closes on Escape and returns focus to More actions', async () => {
+    it('closes on Escape, returns focus to More actions and keeps Escape from the DevTools key forwarder', async () => {
       const { appHost, startPromise, stop } = render(stubDebugHost(), [prop({ name: 'count' })]);
       await startPromise;
       document.body.appendChild(appHost);
+      const forwarded = mock();
+      document.addEventListener('keydown', forwarded);
       await openMenu(appHost);
       const item = menuItem(appHost, 'Log to console')!;
       expect(document.activeElement).toBe(item);
@@ -1077,6 +1079,8 @@ describe('PropertyList log to console', () => {
       expect(escape.defaultPrevented).toBe(true);
       expect(appHost.querySelector('[role="menu"]')).toBeNull();
       expect(document.activeElement?.getAttribute('aria-label')).toBe('More actions for count');
+      document.removeEventListener('keydown', forwarded);
+      expect(forwarded).not.toHaveBeenCalled();
       await stop(true);
     });
 
