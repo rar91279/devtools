@@ -57,13 +57,14 @@ export function builtVersion(): string {
   return manifest.version_name ?? manifest.version;
 }
 
-/** Windows can report EBUSY while Chrome still holds DevToolsActivePort open for writing. */
+/** Chrome can write DevToolsActivePort just after launch resolves, and Windows can report EBUSY while it still holds the file. */
 async function readActivePort(userDataDir: string): Promise<string> {
   for (let attempt = 0; ; attempt++) {
     try {
       return fs.readFileSync(path.join(userDataDir, 'DevToolsActivePort'), 'utf8').split('\n')[0];
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'EBUSY' || attempt >= 20) throw error;
+      const code = (error as NodeJS.ErrnoException).code;
+      if ((code !== 'EBUSY' && code !== 'ENOENT') || attempt >= 50) throw error;
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
   }
