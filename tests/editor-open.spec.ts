@@ -85,12 +85,10 @@ describe('openEditorUrl', () => {
     expect(await link.openEditorUrl(FILE, noExternal)).toEqual({ kind: 'refused', product: null, status: 404 });
   });
 
-  it('reports no answer and names the IDEs that answer on the other ports 63342-63352', async () => {
+  it('reports no answer without scanning the other JetBrains ports', async () => {
     answer('http://localhost:63343/api/about', () => about('RustRover'));
-    answer('http://localhost:63350/api/about', () => about('PyCharm'));
-    expect(await link.openEditorUrl(FILE, noExternal)).toEqual({ kind: 'no-answer', others: [{ port: 63343, product: 'RustRover' }, { port: 63350, product: 'PyCharm' }] });
-    const scanned = urls().filter((url) => url.endsWith('/api/about')).map((url) => Number(new URL(url).port));
-    expect([...new Set(scanned)].sort()).toEqual([63342, 63343, 63344, 63345, 63346, 63347, 63348, 63349, 63350, 63351, 63352]);
+    expect(await link.openEditorUrl(FILE, noExternal)).toEqual({ kind: 'no-answer', others: [] });
+    expect(urls().every((url) => new URL(url).port === '63342')).toBe(true);
   });
 
   it('reports no answer after 3 seconds without a reply', async () => {

@@ -129,6 +129,14 @@ describe('DevTools link handler', () => {
     expect(deps.openResource).toHaveBeenCalledTimes(1);
   });
 
+  it('asks only the chosen JetBrains port and opens Sources at once when the IDE is closed', async () => {
+    fetchSpy.mockImplementation(async () => { throw new TypeError('Failed to fetch'); });
+    const { deps, handle } = setup();
+    expect(await handle({ url: 'http://localhost:4173/src/main.ts' }, 5)).toEqual({ opened: 'sources', reason: 'not-found' });
+    expect(fetched().every((url) => new URL(url).port === '63342')).toBe(true);
+    expect(deps.openResource).toHaveBeenCalledTimes(1);
+  });
+
   it('opens Sources when the JetBrains IDE refuses the file', async () => {
     fetchSpy.mockImplementation(async () => new Response('', { status: 404 }));
     const { deps, handle } = setup();

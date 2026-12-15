@@ -110,11 +110,13 @@ const encodePath = (path: string) => path.split('/').map((segment) => encodeURIC
 // The tags CopyTBXReferenceAction.IDE_TAGS gives each product; IntelliJ IDEA and unlisted IDEs use idea
 const JETBRAINS_TOOLS: Record<string, string> = { webstorm: 'web-storm', phpstorm: 'php-storm', pycharm: 'pycharm', rubymine: 'rubymine', rider: 'rd', goland: 'goland', datagrip: 'dbe', clion: 'clion', appcode: 'appcode' };
 
+/** The project name a jetbrains:// link carries: the root's folder name */
+export const jetbrainsProject = (root: string): string => slashes(root.trim()).replace(/\/+$/, '').split('/').pop() ?? '';
+
 /** The IDE's own navigate link: project by name, a project-relative path (no ":"), 0-based line and column (LogicalPosition) */
 export function jetbrainsNavigateUrl(product: string | null, root: string, relative: string, line: number, column: number): string {
   const tool = JETBRAINS_TOOLS[product?.split(' ')[0].toLowerCase() ?? ''] ?? 'idea';
-  const project = slashes(root.trim()).replace(/\/+$/, '').split('/').pop() ?? '';
-  return `jetbrains://${tool}/navigate/reference?project=${encodeURIComponent(project)}&path=${encodePath(relative)}:${Math.max(0, line - 1)}:${Math.max(0, column - 1)}`;
+  return `jetbrains://${tool}/navigate/reference?project=${encodeURIComponent(jetbrainsProject(root))}&path=${encodePath(relative)}:${Math.max(0, line - 1)}:${Math.max(0, column - 1)}`;
 }
 
 export function editorUrl(template: string, file: ProjectFile, line: number, column: number): string {
@@ -182,6 +184,7 @@ export async function findJetBrainsIdes(ports: number[] = JETBRAINS_PORTS, base 
 // http(s) editor endpoints (JetBrains built-in server) are asked directly; other schemes go to the OS through openExternal
 export async function openEditorUrl(url: string, openExternal: (link: string) => boolean | Promise<boolean>): Promise<EditorOpenOutcome> {
   if (!/^https?:/i.test(url)) {
+    // shortcut: Chrome gives no answer for an external protocol, so a custom-scheme open counts as sent; upgrade if Chrome exposes protocol-handler results
     const opened = await Promise.resolve().then(() => openExternal(url)).catch(() => false);
     return opened ? { kind: 'opened', product: null } : { kind: 'no-answer', others: [] };
   }
@@ -193,6 +196,5 @@ export async function openEditorUrl(url: string, openExternal: (link: string) =>
   // The IDE took an unsigned /api/about, so a 403/404 for the file means it has no /api/file (2026 IDEs without "IDE Remote Control")
   if (response && ide && (response.status === 403 || response.status === 404)) return { kind: 'no-file-service', product };
   if (response) return { kind: 'refused', product, status: response.status };
-  const others = jetbrains ? await findJetBrainsIdes(JETBRAINS_PORTS.filter((port) => String(port) !== target.port), `${target.protocol}//${target.hostname}`) : [];
-  return { kind: 'no-answer', others };
+  return { kind: 'no-answer', others: [] };
 }

@@ -241,7 +241,7 @@ test.describe('Open in editor in real DevTools', () => {
         await selectComponent(panel, component);
         await panel.eval(`(${MENU_ITEM('Open in editor')}.click(), true)`);
         await expect.poll(() => panel.eval<unknown[]>(`window.__editorLinks`), { timeout: 10000 }).toHaveLength(index + 1);
-        await expect.poll(() => panel.eval<string>(LIVE)).toMatch(new RegExp(`^Opened src/components/${component}\\.ts:\\d+ in ${name}$`));
+        await expect.poll(() => panel.eval<string>(LIVE)).toMatch(new RegExp(`^Sent src/components/${component}\\.ts:\\d+ to ${name}\\. If nothing opens, check that ${name} is installed\\.$`));
       }
       const links = await panel.eval<Array<[number, string]>>(`window.__editorLinks`);
       expect(links.map(([id]) => id)).toEqual([tabId, tabId]);
@@ -295,7 +295,7 @@ test.describe('Open in editor in real DevTools', () => {
       await selectComponent(panel, component);
       await panel.eval(`(${MENU_ITEM('Open in editor')}.click(), true)`);
       await expect.poll(async () => (await panel.eval<string>(LIVE))?.replace(/ The path is copied\.$/, ''), { timeout: 10000 }).toBe(
-        'WebStorm has no open-file service for the browser, so the file went to WebStorm through a jetbrains:// link. If it does not open, install the "IDE Remote Control" plugin in WebStorm (Settings > Plugins) and try again.',
+        'WebStorm has no open-file service for the browser, so the file went to WebStorm through a jetbrains:// link for the project "fixture". If it does not open, set the project root in Settings to the folder WebStorm has open, or on 2026 IDEs install the "IDE Remote Control" plugin (Settings > Plugins).',
       );
       const links = await panel.eval<Array<[number, string]>>(`window.__editorLinks`);
       expect(links.map(([id]) => id)).toEqual([await panel.eval<number>(`chrome.devtools.inspectedWindow.tabId`)]);
@@ -359,7 +359,7 @@ test.describe('Open in editor in real DevTools', () => {
     await panel.eval(`(document.querySelector(${js(`${INSPECTOR} button[aria-label="More actions"]`)}).click(), true)`);
     await expect.poll(() => panel.eval<boolean>(`!!${MENU_ITEM('Open in editor')}`)).toBe(true);
     await panel.eval(`(${MENU_ITEM('Open in editor')}.click(), true)`);
-    await expect.poll(() => panel.eval<string>(LIVE), { timeout: 10000 }).toMatch(/^RustRover has no open-file service for the browser, so the file went to RustRover through a jetbrains:\/\/ link\./);
+    await expect.poll(() => panel.eval<string>(LIVE), { timeout: 10000 }).toMatch(/^RustRover has no open-file service for the browser, so the file went to RustRover through a jetbrains:\/\/ link for the project "fixture"\./);
     panel.close();
     await webstorm.close();
     await rustrover.close();

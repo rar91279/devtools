@@ -61,6 +61,7 @@ export function createLinkHandler(deps: LinkHandlerDeps) {
     if (!file) return sources('outside-root');
     const link = editorUrl(template, file, at.line, at.column);
     const outcome = await openEditorUrl(link, deps.openExternal);
+    // shortcut: Chrome gives no answer for an external protocol, so a handed-over custom-scheme link counts as opened; upgrade if Chrome exposes protocol-handler results
     if (outcome.kind === 'opened') return { opened: 'editor', url: link };
     if (outcome.kind !== 'no-file-service') return sources('not-found');
     const navigate = jetbrainsNavigateUrl(outcome.product, root, file.relative, at.line, at.column);

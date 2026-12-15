@@ -1,4 +1,4 @@
-import { editorName, editorTemplate, editorUrl, isJetBrainsUrl, jetbrainsNavigateUrl, openEditorUrl, projectFile, type EditorPrefs, type SourcePath } from '../shared/editor-link';
+import { JETBRAINS_PORTS, editorName, editorTemplate, editorUrl, findJetBrainsIdes, isJetBrainsUrl, jetbrainsNavigateUrl, jetbrainsProject, openEditorUrl, projectFile, type EditorPrefs, type SourcePath } from '../shared/editor-link';
 import type { EditorOpenOutcome, MessagingGroup, RouteSourceTarget, SourceSite } from '../shared/types';
 import type { Located } from './source-locator';
 
@@ -21,12 +21,13 @@ function editorChoice(root: string, match: SourcePath): EditorFileChoice {
 
 const capital = (text: string) => `${text[0].toUpperCase()}${text.slice(1)}`;
 
-function noFileService(product: string | null, handedOver: boolean, copiedNote: string): string {
+function noFileService(product: string | null, project: string, handedOver: boolean, copiedNote: string): string {
   const ide = product ?? 'your JetBrains IDE';
-  const plugin = `install the "IDE Remote Control" plugin in ${ide} (Settings > Plugins) and try again.${copiedNote}`;
+  const link = `jetbrains:// link for the project "${project}"`;
+  const fix = `set the project root in Settings to the folder ${ide} has open, or on 2026 IDEs install the "IDE Remote Control" plugin (Settings > Plugins).${copiedNote}`;
   return handedOver
-    ? `${capital(ide)} has no open-file service for the browser, so the file went to ${ide} through a jetbrains:// link. If it does not open, ${plugin}`
-    : `${capital(ide)} has no open-file service for the browser and the jetbrains:// link could not be opened. ${capital(plugin)}`;
+    ? `${capital(ide)} has no open-file service for the browser, so the file went to ${ide} through a ${link}. If it does not open, ${fix}`
+    : `${capital(ide)} has no open-file service for the browser and the ${link} could not be opened. ${capital(fix)}`;
 }
 
 function notOpened(outcome: Exclude<EditorOpenOutcome, { kind: 'opened' | 'no-file-service' }>, link: string, copiedNote: string): string {
@@ -68,12 +69,17 @@ export async function openEditorAt(path: SourcePath, line: number, column: numbe
   const label = `${file.relative}:${line}`;
   const link = editorUrl(editorTemplate(prefs), file, line, column);
   const outcome = await openEditorUrl(link, openExternal);
+  if (outcome.kind === 'opened' && !/^https?:/i.test(link)) return { ok: true, message: `Sent ${label} to ${editorName(prefs)}. If nothing opens, check that ${editorName(prefs)} is installed.` };
   if (outcome.kind === 'opened') return { ok: true, message: `Opened ${label} in ${outcome.product ?? (prefs.preset === 'jetbrains' ? 'your JetBrains IDE' : editorName(prefs))}` };
+  if (outcome.kind === 'no-answer' && isJetBrainsUrl(link)) {
+    const target = new URL(link);
+    outcome.others = await findJetBrainsIdes(JETBRAINS_PORTS.filter((port) => String(port) !== target.port), `${target.protocol}//${target.hostname}`);
+  }
   const copied = await navigator.clipboard?.writeText(`${file.absolute}:${line}:${column}`).then(() => true, () => false);
   const copiedNote = copied ? ' The path is copied.' : '';
   if (outcome.kind === 'no-file-service') {
     const handedOver = await openExternal(jetbrainsNavigateUrl(outcome.product, prefs.root, file.relative, line, column)).catch(() => false);
-    return { ok: handedOver, message: noFileService(outcome.product, handedOver, copiedNote) };
+    return { ok: handedOver, message: noFileService(outcome.product, jetbrainsProject(prefs.root), handedOver, copiedNote) };
   }
   return { ok: false, message: notOpened(outcome, link, copiedNote) };
 }

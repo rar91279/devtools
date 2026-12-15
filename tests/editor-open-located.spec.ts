@@ -49,14 +49,14 @@ describe('openLocated', () => {
   it.each([
     ['vscode', 'VS Code', 'vscode://file/C:/dev/app/src/a.ts:12:3'],
     ['zed', 'Zed', 'zed://file/C:/dev/app/src/a.ts:12:3'],
-  ] as const)('opens the %s URL', async (preset, name, url) => {
-    expect(await run(await host.locateForEditor(site), prefs(preset))).toEqual({ ok: true, message: `Opened src/a.ts:12 in ${name}` });
+  ] as const)('sends the %s URL and says it was sent, since Chrome gives no answer for an external protocol', async (preset, name, url) => {
+    expect(await run(await host.locateForEditor(site), prefs(preset))).toEqual({ ok: true, message: `Sent src/a.ts:12 to ${name}. If nothing opens, check that ${name} is installed.` });
     expect(external.mock.calls).toEqual([[url]]);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('fills a custom template with the relative path', async () => {
-    expect(await run(await host.locateForEditor(site), prefs('custom', 'myeditor://open?file={relativePath}&line={line}'))).toEqual({ ok: true, message: 'Opened src/a.ts:12 in your editor' });
+    expect(await run(await host.locateForEditor(site), prefs('custom', 'myeditor://open?file={relativePath}&line={line}'))).toEqual({ ok: true, message: 'Sent src/a.ts:12 to your editor. If nothing opens, check that your editor is installed.' });
     expect(external.mock.calls).toEqual([['myeditor://open?file=src/a.ts&line=12']]);
   });
 
@@ -89,7 +89,7 @@ describe('openLocated', () => {
     it('hands a jetbrains:// link to the inspected-tab opener when the IDE answers /api/about but has no file service, and copies the path', async () => {
       about(63342, 'WebStorm');
       answers.set(FILE, () => new Response('', { status: 404 }));
-      expect(await run(await host.locateForEditor(site), prefs('jetbrains'))).toEqual({ ok: true, message: 'WebStorm has no open-file service for the browser, so the file went to WebStorm through a jetbrains:// link. If it does not open, install the "IDE Remote Control" plugin in WebStorm (Settings > Plugins) and try again. The path is copied.' });
+      expect(await run(await host.locateForEditor(site), prefs('jetbrains'))).toEqual({ ok: true, message: 'WebStorm has no open-file service for the browser, so the file went to WebStorm through a jetbrains:// link for the project "app". If it does not open, set the project root in Settings to the folder WebStorm has open, or on 2026 IDEs install the "IDE Remote Control" plugin (Settings > Plugins). The path is copied.' });
       expect(external.mock.calls).toEqual([['jetbrains://web-storm/navigate/reference?project=app&path=src/a.ts:11:2']]);
       expect(writeText.mock.calls).toEqual([['C:/dev/app/src/a.ts:12:3']]);
       expect(fetchMock.mock.calls.find(([url]) => url === FILE)![1]).toMatchObject({ referrerPolicy: 'no-referrer', credentials: 'omit' });
@@ -99,9 +99,12 @@ describe('openLocated', () => {
       answers.set('http://localhost:63342/api/about', () => new Response('{}'));
       answers.set(FILE, () => new Response('', { status: 403 }));
       external.mockImplementation(async () => false);
-      const { message, ok } = await run(await host.locateForEditor(site), prefs('jetbrains'));
-      expect({ message, ok }).toEqual({ ok: false, message: 'Your JetBrains IDE has no open-file service for the browser and the jetbrains:// link could not be opened. Install the "IDE Remote Control" plugin in your JetBrains IDE (Settings > Plugins) and try again. The path is copied.' });
-      expect(external.mock.calls).toEqual([['jetbrains://idea/navigate/reference?project=app&path=src/a.ts:11:2']]);
+      locate.mockImplementation(async () => ({ file: { absolute: 'C:/dev/AureliaDevTools/e2e/fixtures/aurelia-app/src/a.ts' }, line: 12, column: 3 }));
+      answers.set('http://localhost:63342/api/file/C:/dev/AureliaDevTools/e2e/fixtures/aurelia-app/src/a.ts:12:3', () => new Response('', { status: 403 }));
+      const detected = { ...prefs('jetbrains'), root: 'C:/dev/AureliaDevTools/e2e/fixtures/aurelia-app' };
+      const { message, ok } = await run(await host.locateForEditor(site), detected);
+      expect({ message, ok }).toEqual({ ok: false, message: 'Your JetBrains IDE has no open-file service for the browser and the jetbrains:// link for the project "aurelia-app" could not be opened. Set the project root in Settings to the folder your JetBrains IDE has open, or on 2026 IDEs install the "IDE Remote Control" plugin (Settings > Plugins). The path is copied.' });
+      expect(external.mock.calls).toEqual([['jetbrains://idea/navigate/reference?project=aurelia-app&path=src/a.ts:11:2']]);
       expect(message).not.toContain('could not find');
     });
 
@@ -125,6 +128,10 @@ describe('openLocated', () => {
     });
 
     it('names the IDEs on the other ports when nothing answers on the port', async () => {
+      about(63344, 'RustRover');
+      expect((await run(await host.locateForEditor(site), { ...prefs('jetbrains'), port: 63343 })).message).toBe('No JetBrains IDE answers on port 63343. Start the IDE, or choose another IDE in Settings. The path is copied. RustRover answers on port 63344.');
+      expect(fetchMock.mock.calls.filter(([url]) => url === 'http://localhost:63343/api/about')).toHaveLength(1);
+      answers.clear();
       about(63343, 'RustRover');
       expect((await run(await host.locateForEditor(site), prefs('jetbrains'))).message).toBe('No JetBrains IDE answers on port 63342. Start the IDE, or choose another IDE in Settings. The path is copied. RustRover answers on port 63343.');
     });
