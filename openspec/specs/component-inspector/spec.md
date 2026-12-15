@@ -1114,3 +1114,11 @@ The Properties section of an Aurelia 2 component SHALL NOT show a synthetic `bin
 #### Scenario: Docs screenshots [e2e]
 - **WHEN** the docs screenshots are taken
 - **THEN** `components.png`, `components-dark.png`, `cached-*.png`, `more-actions.png`, `elements-pane.png` and `sources-pane.png` are unchanged against round 38, and `force-branch.png` differs only in that the promise has no `bindings` row
+
+### Requirement: Force a promise branch right after selection
+When a `promise` template controller has just been selected and its Force line is shown, pressing Rejected SHALL force the Rejected branch of that controller: the pending and resolved views are removed, Rejected is pressed and the tree row shows the forced badge.
+
+#### Scenario: Aurelia 2 promise forced Rejected [e2e]
+- **GIVEN** the Aurelia 2 preview build `?branches` with the panel open
+- **WHEN** the `promise` controller is selected and Rejected is pressed as soon as the Force line shows, 30 times in a row on a fresh DevTools each
+- **THEN** every time the "branch pending" and "branch resolved" chips are gone, Rejected reads `aria-pressed="true"` and the selected row contains "forced"

@@ -4,15 +4,15 @@ TDD: reproduce first, then a failing test for the cause, then the fix. Developer
 
 ## 1. Aurelia 1 Store list empty (first)
 
-- [ ] 1.1 Add the failure diagnostic to the test (on poll timeout print the hook's store records and the Store tab state) and run the test alone 30 times (`--repeat-each 30`, trace on failure), then 30 times within the whole `aurelia1-devtools` file order if 0 failures; record runs and failures in design Results.
-- [ ] 1.2 If it reproduces: name the cause from the diagnostic and trace; write the failing test (unit for a product cause in `src/panel/tabs/store-tab.ts` or `src/hook/store.ts`, else the corrected e2e wait); fix; 30/30 again. If not: no code change, the diagnostic stays, Results say so (design D3).
+- [x] 1.1 Add the failure diagnostic to the test (on poll timeout print the hook's store records and the Store tab state) and run the test alone 30 times (`--repeat-each 30`, trace on failure), then 30 times within the whole `aurelia1-devtools` file order if 0 failures; record runs and failures in design Results.
+- [x] 1.2 If it reproduces: name the cause from the diagnostic and trace; write the failing test (unit for a product cause in `src/panel/tabs/store-tab.ts` or `src/hook/store.ts`, else the corrected e2e wait); fix; 30/30 again. If not: no code change, the diagnostic stays, Results say so (design D3).
 
 ## 2. Aurelia 2 promise forced Rejected
 
-- [ ] 2.1 Add the failure diagnostic (force line buttons and `aria-pressed`, page chips, selected row) and run the test alone 30 times on the 4192 preview build; then 30 times against the fixture's dev build on a scratch port you start and stop yourself (not 4173), to test the round 45 dev-server explanation; record both in Results.
-- [ ] 2.2 If it reproduces on the preview build: cause, failing test (unit for the inspector's force line, or the corrected e2e wait), fix, 30/30 again. If it fails only on the dev build: record it as explained by the round 45 server overlap, no code change.
+- [x] 2.1 Add the failure diagnostic (force line buttons and `aria-pressed`, page chips, selected row) and run the test alone 30 times on the 4192 preview build; then 30 times against the fixture's dev build on a scratch port you start and stop yourself (not 4173), to test the round 45 dev-server explanation; record both in Results.
+- [x] 2.2 If it reproduces on the preview build: cause, failing test (unit for the inspector's force line, or the corrected e2e wait), fix, 30/30 again. If it fails only on the dev build: record it as explained by the round 45 server overlap, no code change.
 
 ## 3. Close
 
-- [ ] 3.1 Sync the delta specs into `openspec/specs/store-tab/spec.md` and `openspec/specs/component-inspector/spec.md` only for requirements the fixes or the 30/30 runs support; record each flake's outcome in the backlog "Round 46" section.
-- [ ] 3.2 Fill design Results; `openspec validate round-45-watch-flakes --strict`.
+- [x] 3.1 Sync the delta specs into `openspec/specs/store-tab/spec.md` and `openspec/specs/component-inspector/spec.md` only for requirements the fixes or the 30/30 runs support; record each flake's outcome in the backlog "Round 46" section.
+- [x] 3.2 Fill design Results; `openspec validate round-45-watch-flakes --strict`.

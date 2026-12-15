@@ -267,6 +267,8 @@ Picked on 2026-12-15 (roadmap "Next: round 46"; user: "plan 46"). A test-reliabi
 - Aurelia 1 leak flake: not picked, needs a memory-reducing collection only `chrome.debugger` offers.
 - Waiting 7 (E2E on Chrome 158), 8 (Store recheck on a newer 2.1 build), 9 ("Could not read"), 10 (`AsyncContext`): not picked, each waits on an outside release (Chrome for Testing 158, an npm 2.1 build, row 8, Chrome shipping `AsyncContext`).
 
+Outcomes of `round-45-watch-flakes`: the Aurelia 1 Record origins Store flake did not reproduce (30/30 alone, 210/210 with its neighbours), no code change, the test prints a `STORE-FLAKE` diagnostic and it stays a watch for the round 46 QA; the Aurelia 2 promise forced Rejected flake reproduced (2/30) as a test race (the selection call ran before the panel app mounted) and is fixed in the test, 30/30 on the preview and on a dev build.
+
 The round 45 manual checklist (a) to (h) and (j) stays with the user; (i) is answered (both rows closed). Not approved and not built: Copy as Markdown, anything that publishes, new permissions, `chrome.debugger`, new dependencies.
 
 ## Post-RC1
