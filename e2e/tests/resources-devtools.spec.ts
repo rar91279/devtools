@@ -31,24 +31,11 @@ async function expectConverterUsedIn(panel: Cdp): Promise<void> {
   await expect.poll(() => panel.eval<string>(SELECTED_COMPONENT), { timeout: 10000 }).toBe('home-page');
 }
 
-const TAB_STATE = `document.querySelector('#panel-resources .resources-start')?.querySelector('.empty, state-notice')?.textContent.trim() ?? ''`;
-const HOOK_ROW = (name: string) => `(() => { const list = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__?.listResources?.(); return list?.error ?? JSON.stringify(list?.rows?.filter((r) => r.name === ${js(name)}) ?? null); })()`;
-
-async function openResources(port: string, waitFor: string, app?: Page): Promise<Cdp> {
+async function openResources(port: string, waitFor: string): Promise<Cdp> {
   const panel = await showPanel(port, 'Aurelia', '/panel.html');
   await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
   await panel.eval(`(${VM}.activeTab = 'resources', true)`);
-  try {
-    await expect.poll(() => panel.eval<boolean>(`!!${ITEM(waitFor)}`), { timeout: 10000 }).toBe(true);
-  } catch (error) {
-    if (app) {
-      const name = waitFor.replace(/,$/, '');
-      const [labels, state] = await Promise.all([panel.eval<string[]>(LABELS), panel.eval<string>(TAB_STATE)]);
-      const [hook, scope] = await Promise.all([app.evaluate(HOOK_ROW(name)), app.evaluate(`!!document.querySelector('service-scope')`)]);
-      console.log(`RESOURCES-WATCH labels=${js(labels)} state=${js(state)} hook=${hook} serviceScopeRendered=${scope}`);
-    }
-    throw error;
-  }
+  await expect.poll(() => panel.eval<boolean>(`!!${ITEM(waitFor)}`), { timeout: 10000 }).toBe(true);
   return panel;
 }
 
@@ -125,8 +112,8 @@ test.describe('Resources tab in real DevTools', () => {
   });
 
   test('Aurelia 2: Show in Services on a resource local to service-scope selects that container', async () => {
-    const app = await openApp(context, PROD_URL, 'p.home-page');
-    const panel = await openResources(port, 'local-tag,', app);
+    await openApp(context, PROD_URL, 'p.home-page');
+    const panel = await openResources(port, 'local-tag,');
     await panel.eval(`(${ITEM('local-tag,')}.click(), true)`);
     await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-resources .resources-services-link')`)).toBe(true);
     await panel.eval(`(document.querySelector('#panel-resources .resources-services-link').click(), true)`);

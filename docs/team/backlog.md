@@ -309,7 +309,7 @@ Manual checks for the user (added to the round 48 QA checklist): (a) Open in edi
 Picked on 2026-12-15 (roadmap "Next: round 49"; user: "add date picker to round 49, close store watch"). The round 48 QA passed with one watch and no open defect, so there is no `round-48-leftovers`. The three round 48 changes are archived (`8caf1aaa`, `60dd91ac`, `63d04ca5`). Two changes, in this order:
 
 - `date-value-editing`: Date rows in component properties and nested values get a `datetime-local` editor (local time, the zone next to it, the exact instant as title, paste an ISO time with a zone); the hook writes a new `Date` in the old value's realm so bindings update; panel and Elements pane, Aurelia 1 and 2; the Sources pane stays read only.
-- `round-48-watch`: `resources-devtools` "Aurelia 2: Show in Services on a resource local to service-scope" found no `local-tag` item within 10 s once in the round 48 suite (36/36 on four reruns); reproduce first with a diagnostic and loops; a cause gets a failing test and a fix, no reproduction keeps it a watch for the round 49 QA. Outcome: not reproduced (30 of 30 single runs and 5 of 5 file runs, 45 tests, passed); no code change, the test now prints a `RESOURCES-WATCH` line (Resources tab labels, loading or error text, the hook's `local-tag` rows, whether `service-scope` is rendered) if it times out; it stays a watch for the round 49 QA full suite, closing it is the user's decision.
+- `round-48-watch`: `resources-devtools` "Aurelia 2: Show in Services on a resource local to service-scope" found no `local-tag` item within 10 s once in the round 48 suite (36/36 on four reruns); reproduce first with a diagnostic and loops; a cause gets a failing test and a fix, no reproduction keeps it a watch for the round 49 QA. Outcome: not reproduced (30 of 30 single runs and 5 of 5 file runs, 45 tests, passed); no code change, the test now prints a `RESOURCES-WATCH` line (Resources tab labels, loading or error text, the hook's `local-tag` rows, whether `service-scope` is rendered) if it times out; it stays a watch for the round 49 QA full suite, closing it is the user's decision. Closed 2026-12-15 by the user after round 50 QA (silent in rounds 49 and 50); the RESOURCES-WATCH logging is removed from `resources-devtools.spec.ts`.
 
 The Project Owner's decision per open row (one reason each):
 
@@ -337,7 +337,7 @@ Picked on 2026-12-15 (roadmap "Next: round 50"; user: "plan all findings in the 
 The Project Owner's decision per open row (one reason each):
 
 - #101 / Waiting 1: closed by the user on 2026-12-15 after the real WebStorm open (`bd72cf1e`, `d7976a92`; marked in their rows); nothing left to build.
-- Resources watch (`round-48-watch`, `RESOURCES-WATCH` line): stays open until the user says close; silent all of round 49, the round 50 QA counts it.
+- Resources watch (`round-48-watch`, `RESOURCES-WATCH` line): stays open until the user says close; silent all of round 49, the round 50 QA counts it. Closed 2026-12-15 by the user after round 50 QA (silent in rounds 49 and 50); the RESOURCES-WATCH logging is removed from `resources-devtools.spec.ts`.
 - Screen-reader pass (Waiting 6): not picked, manual only; stays with the user.
 - Auto-open DevTools: not picked, no Chrome API opens DevTools.
 - #85 rest, npm helper: not picked; publishing stays out.
