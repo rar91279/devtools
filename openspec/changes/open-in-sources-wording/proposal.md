@@ -9,8 +9,8 @@ Roadmap feature id: `open-in-sources-wording` (roadmap "Next: round 50", item 4)
 - Every phrase that names the action changes "in Sources" to "in sources": "Open in sources", "Open template in sources", "Open <member> in sources", "Open the component class in sources", "Open the selected route's component in sources", "Opened <file>:<line> in sources", "Could not open <site> in sources", and the same phrases in titles, `aria-label`s, menus, notices and announcements.
 - The in-app shortcut list and `docs/antora/modules/ROOT/pages/shortcuts.adoc` change together (the parity test in `tests/shortcuts.spec.ts` keeps them equal).
 - The user guide, the Antora pages, the store listing, `openspec/specs` and the unit and e2e expectations follow.
-- Unchanged: the nav-action button label "Sources" (it names the panel), phrases that name the panel ("the Aurelia pane in Sources", "the Sources panel"), Chrome's own menu item "Reveal in Sources panel", `docs/team/` history and archived changes.
-- A unit test greps `src/` and `docs/` (except `docs/team/`) so no "Open … in Sources" phrase comes back.
+- Unchanged: the nav-action button label "Sources" (it names the panel), phrases that name the panel ("the Aurelia pane in Sources", "the Sources panel"), Chrome's own menu item "Reveal in Sources panel", `docs/team/` history, archived changes and `docs/store/release-notes-2.0.0-rc.1.md` (it records what shipped).
+- A unit test greps `src/` and `docs/` (except `docs/team/` and the rc.1 release notes) so no "Open … in Sources" phrase comes back.
 
 No behaviour, permission, dependency or manifest change.
 

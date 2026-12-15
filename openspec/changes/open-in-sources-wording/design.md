@@ -18,13 +18,13 @@ The phrase sits in 19 main spec files, in requirement and scenario text across m
 
 ### D4 The guard test
 
-`tests/open-in-sources-wording.spec.ts` reads every file under `src/` and `docs/` (skipping `docs/team/`, images and `node_modules`), applies the D1 regex and expects no match, listing file and line on failure. Plain `readdirSync`/`readFileSync`, no dependency.
+`tests/open-in-sources-wording.spec.ts` reads every file under `src/` and `docs/` (skipping `docs/team/`, `docs/store/release-notes-2.0.0-rc.1.md`, images and `node_modules`), applies the D1 regex and expects no match, listing file and line on failure. Plain `readdirSync`/`readFileSync`, no dependency.
 
 ## Risks / Trade-offs
 
 - Rewording specs in place skips the delta trail for those lines; the change's own requirement and this design record why.
 - Docs screenshots that show menus go stale until QA regenerates them.
-- `docs/store/release-notes-2.0.0-rc.1.md` is inside `docs/` and changes too (nothing is published); if the user wants it kept as written, the test skips that file.
+- `docs/store/release-notes-2.0.0-rc.1.md` stays as written (it records what shipped; Project Owner default 2026-12-15) and the guard skips it.
 
 ## Results
 

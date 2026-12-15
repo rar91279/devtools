@@ -8,7 +8,7 @@ Every place that names the action of opening code in DevTools Sources SHALL writ
 - **THEN** it has the items "Open in sources" and "Open template in sources" and no text "in Sources"
 
 #### Scenario: No old phrase left [unit]
-- **WHEN** a test scans every text file under `src/` and `docs/` except `docs/team/` for `\b[Oo]pen(ed|s|ing)?\b[^.\n]{0,60}\bin Sources\b`
+- **WHEN** a test scans every text file under `src/` and `docs/` except `docs/team/` and `docs/store/release-notes-2.0.0-rc.1.md` for `\b[Oo]pen(ed|s|ing)?\b[^.\n]{0,60}\bin Sources\b`
 - **THEN** there is no match
 
 #### Scenario: Shortcut list parity [unit]
