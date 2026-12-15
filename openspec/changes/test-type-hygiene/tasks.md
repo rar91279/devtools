@@ -10,10 +10,10 @@ Developers run only the touched spec files (`bun test <files>`) and `bun run lin
 
 ## 2. e2e type check
 
-- [ ] 2.1 Add `e2e/tsconfig.json` per design D2; run `bun x tsc -p e2e --noEmit` and record the errors.
-- [ ] 2.2 Fix every remaining error in the e2e code per design D3 (`e2e/compat/prepare.ts` `import.meta.dir`, `e2e/docs/playwright.config.ts` `webServer`); `bun x tsc -p e2e --noEmit` reports 0 errors.
-- [ ] 2.3 Add `tsc -p e2e/tsconfig.json` to the `typecheck` script; `bun run lint` passes; one targeted e2e run of a file touched in 2.2 (or `e2e/compat` prepare) still works; commit.
+- [x] 2.1 Add `e2e/tsconfig.json` per design D2; run `bun x tsc -p e2e --noEmit` and record the errors.
+- [x] 2.2 Fix every remaining error in the e2e code per design D3 (`e2e/compat/prepare.ts` `import.meta.dir`, `e2e/docs/playwright.config.ts` `webServer`); `bun x tsc -p e2e --noEmit` reports 0 errors.
+- [x] 2.3 Add `tsc -p e2e/tsconfig.json` to the `typecheck` script; `bun run lint` passes; one targeted e2e run of a file touched in 2.2 (or `e2e/compat` prepare) still works; commit.
 
 ## 3. Close
 
-- [ ] 3.1 Sync the delta spec into `openspec/specs/test-type-checks/spec.md`; fill design Results (counts, lint time before and after); `openspec validate test-type-hygiene --strict`.
+- [x] 3.1 Sync the delta spec into `openspec/specs/test-type-checks/spec.md`; fill design Results (counts, lint time before and after); `openspec validate test-type-hygiene --strict`.

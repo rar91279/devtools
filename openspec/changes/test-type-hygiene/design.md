@@ -25,4 +25,6 @@ The remaining errors are fixed in code: the docs config builds its `webServer` a
 
 ## Results
 
-(Filled by the developer.)
+- tearDown in `tests/`: 1,199 occurrences in 27 files: 529 bare calls `tearDown()`, 141 member calls (`f.tearDown()` 94, `fixture.tearDown()` 18, others 29), 533 names in destructuring or helper properties, 1 unbound `fixture.tearDown`, no callback form. Script: `tearDown()` became `stop(true)`, then every remaining `tearDown` became `stop`; the three helpers returning `tearDown: () => fixture.tearDown()` now return `stop: fixture.stop` (a closure, safe unbound), so callers still pass `true`. No existing `stop` shared a scope with a renamed one; `tsc -p tests/tsconfig.json` is clean and the 27 files pass (1,035 tests).
+- e2e probe with D2: 1 error, not 3. `import.meta.dir` in `e2e/compat/prepare.ts` type-checks once `bun` types are in the list, and `node` plus `bun` types do not conflict. The remaining error, the docs config `webServer` spread, is fixed with `[base.webServer].flat().slice(2)` instead of a cast (TestConfigWebServer is not exported by @playwright/test); the loaded config still lists the 4176 docs server plus the 4175 server, and `--list` finds the 43 screenshot tests.
+- `bun run typecheck`: 7.4 s before, 9.6 s after (one more `tsc` run, about 2 s). `bun run lint` passes with zero warnings.
