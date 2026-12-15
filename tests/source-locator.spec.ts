@@ -156,9 +156,9 @@ class B { ${hook} }` });
     expect(((await locator({ [`${B}.map`]: map }).locator.locate(B, 0, 0)) as { url?: string }).url).toBe(url);
   });
 
-  it('keeps a broken map reference to its own script', async () => {
+  it.each(['data:application/json;base64,%%%', 'http://[bad'])('keeps a broken map reference (%s) to its own script', async (reference) => {
     const A = 'http://app.test/assets/broken.js';
-    const { locator: l } = locator({ [A]: 'var x;\n//# sourceMappingURL=data:application/json;base64,%%%' }, [A, B]);
+    const { locator: l } = locator({ [A]: `var x;\n//# sourceMappingURL=${reference}` }, [A, B]);
     expect(await l.byName('other')).toEqual([{ relative: 'src/other.ts' }]);
     expect(await l.locate(A, 0, 0)).toEqual({ error: expect.stringContaining('broken.js') });
     expect(await l.byName('user-card')).toHaveLength(2);

@@ -556,6 +556,7 @@ update as the app changes them. This works on Aurelia 1 and 2. A changed value
 is briefly marked. When live updates are not possible (the component has no
 observed property), the inspector checks the values every 0.5 s instead, only while it is visible.
 An open Map or Set row (or one of its groups) is compared with the page once a second while the inspector is visible, so added, removed and changed entries show with the same mark.
+BigInt, Symbol and non-finite number fields read as `10n`, `Symbol(busy)`, `NaN`, `Infinity` or `-Infinity`, in the rows and in Evaluate results (`1n + 1n` gives `2n`).
 
 To edit a value, click it (its tooltip says "Click to edit"), or focus its row
 and press Enter or F2. Clicking an object or array value expands it instead.
@@ -2352,6 +2353,11 @@ event detail. Set it up once in the **Editor** group of the settings:
   "Several files are named <name>. Pick one:" (with a button per file, see
   [Inspector](#inspector)) and "Unsupported source map (index map)" (a
   section of an index map whose own file could not be loaded).
+- When two components share the same short method text, such as
+  `detaching() { this.sub.dispose(); }`, Open in editor does not guess between
+  them: it looks the component up by name or says it could not find the code.
+  A script whose source map reference is broken gives the source map message for
+  that script only.
 
 #### Open DevTools links in your editor
 

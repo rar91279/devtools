@@ -21,5 +21,5 @@ On a `tree-changed` push the tab SHALL re-read the tree at most once per 100 ms,
 - **THEN** the 20 new rows are in the tree
 
 #### Scenario: Continuous pushes [unit]
-- **WHEN** a `tree-changed` push arrives every 100 ms for 1 s while Components is shown
-- **THEN** the tree is read at least 5 times during that second
+- **WHEN** a `tree-changed` push arrives every 50 ms for 1 s while Components is shown
+- **THEN** the tree is read 9 or 10 times during that second

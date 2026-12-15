@@ -261,6 +261,8 @@ Code in an inline `<script>` of the page is found at its line in the HTML and op
 ** "Your editor answered 500 and did not open the file. The path is copied." (another http editor)
 ** "Your editor did not answer. The path is copied." (VS Code, Zed or a custom scheme that Chrome could not hand over)
 * Other messages: "Open in editor needs your project folder. Set it in Settings, or let your dev server publish it in com.chrome.devtools.json.", "No source map for <file>. Turn on source maps in your build to open the original file.", "Could not find this code in the page's scripts. Reload the page with DevTools open, or turn on source maps in your build.", "Several files are named <name>. Pick one:" (with a button per file, see xref:components.adoc#_inspector[Inspector]) and "Unsupported source map (index map)" (a section of an index map whose own file could not be loaded).
+* When two components share the same short method text, such as `detaching() { this.sub.dispose(); }`, Open in editor does not guess between them: it looks the component up by name or says it could not find the code.
+A script whose source map reference is broken gives the source map message for that script only.
 
 [#devtools-links]
 === Open DevTools links in your editor

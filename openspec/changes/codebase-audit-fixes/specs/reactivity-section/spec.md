@@ -9,4 +9,4 @@ While expanded and not stale, the section SHALL reload after a property change o
 
 #### Scenario: Continuous changes [unit]
 - **WHEN** a property change arrives every 100 ms for 1 s
-- **THEN** `getDataFlow` is called at least 6 times during that second
+- **THEN** `getDataFlow` is called at least 5 times during that second

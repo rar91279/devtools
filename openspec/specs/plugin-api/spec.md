@@ -173,3 +173,10 @@ A plugin with `timeline` SHALL be called with a `record` function while the Time
 #### Scenario: Old record [unit]
 - **WHEN** a plugin calls a `record` it kept after recording stopped
 - **THEN** no row is added
+
+### Requirement: Undefined arguments in page calls
+Every hook call the debug host builds SHALL write an `undefined` argument as the literal `undefined`, so the call is valid JavaScript.
+
+#### Scenario: Plugin value set to undefined [unit]
+- **WHEN** `editPluginValue` is called with the value `undefined`
+- **THEN** the evaluated code contains `, undefined` in that argument's place and parses without a SyntaxError

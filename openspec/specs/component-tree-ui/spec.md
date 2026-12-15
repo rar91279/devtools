@@ -69,7 +69,7 @@ The panel shell SHALL expose `selectComponent(componentId)` for other tabs. It S
 - **THEN** the handler calls `selectComponent('aui-N')`, row `tree-aui-N` has `aria-selected="true"` with its ancestors expanded, `document.activeElement.id` is `tree-aui-N`, and `selectComponentByKey` is called once with `'aui-N'`
 
 ### Requirement: Tree follows page changes without manual refresh
-On a `tree-changed` push the tab SHALL re-read the tree (100 ms trailing debounce) and apply it by id. While the Components tab is not the shown tab, or the panel is hidden, it SHALL instead mark the tree out of date and re-read it once when shown, and SHALL stop its pending ticker. When the count changed, the polite live region SHALL announce "Tree updated, N components." at most once per 2 s.
+On a `tree-changed` push the tab SHALL re-read the tree at most once per 100 ms, scheduled by the first push and not moved by later ones, and apply it by id. While the Components tab is not the shown tab, or the panel is hidden, it SHALL instead mark the tree out of date and re-read it once when shown, and SHALL stop its pending ticker. When the count changed, the polite live region SHALL announce "Tree updated, N components." at most once per 2 s.
 
 #### Scenario: if toggle updates the panel tree
 - **WHEN** the panel shows the fixture tree and the host delivers a `tree-changed` batch followed by a snapshot without the `if` child
@@ -87,6 +87,10 @@ On a `tree-changed` push the tab SHALL re-read the tree (100 ms trailing debounc
 #### Scenario: Rows added while another tab is shown [e2e]
 - **WHEN** Timeline is shown, 20 rows are added on the fixture and the user shows Components
 - **THEN** the 20 new rows are in the tree
+
+#### Scenario: Continuous pushes [unit]
+- **WHEN** a `tree-changed` push arrives every 50 ms for 1 s while Components is shown
+- **THEN** the tree is read 9 or 10 times during that second
 
 ### Requirement: Detached selection shows a stale header
 When the selected component is listed in a `tree-changed` `removed` list or is absent from a new snapshot, the inspector SHALL keep its last values read-only, call `unwatchComponent`, show "Component was detached" with a "Select parent" button, and announce "Selected component was detached." If the same id reappears, the header SHALL clear and watching SHALL resume.

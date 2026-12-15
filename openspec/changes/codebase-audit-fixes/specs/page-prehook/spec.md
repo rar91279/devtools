@@ -12,7 +12,7 @@ The pre-hook SHALL record each app announced by an `au-started` event that bubbl
 - **WHEN** the fixture is loaded with the `?hideProp` query flag, which sets `refs.hideProp = true` before the app starts
 - **THEN** `hook.apps.length === 1`
 
-#### Scenario: Stopped app is marked
+#### Scenario: Stopped app is removed
 - **WHEN** an app fires `au-started` and then `au-stopped`
 - **THEN** `apps` is empty and an `app-stopped` event is buffered
 

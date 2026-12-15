@@ -94,11 +94,15 @@ Loading SHALL dim the previous rows with the busy bar; an error SHALL show a `st
 - **THEN** the section shows "This component has no bound or observed properties."
 
 ### Requirement: Data flow refresh
-While expanded and not stale, the section SHALL reload after a property change of the selected component, at most once per 150 ms burst.
+While expanded and not stale, the section SHALL reload after a property change of the selected component, at most once per 150 ms: the first change schedules the reload 150 ms later and changes until then do not move it, so a continuous stream of changes still reloads every 150 ms.
 
 #### Scenario: Debounced [unit]
 - **WHEN** three property changes arrive within 100 ms
-- **THEN** `getDataFlow` is called once, 150 ms after the last
+- **THEN** `getDataFlow` is called once, 150 ms after the first
+
+#### Scenario: Continuous changes [unit]
+- **WHEN** a property change arrives every 100 ms for 1 s
+- **THEN** `getDataFlow` is called at least 5 times during that second
 
 ### Requirement: Data flow on Aurelia 1
 On Aurelia 1 the section SHALL show the chains with modes, Comes from, Goes to and `<name>Changed()`/`propertyChanged()`, getters only when `@computedFrom` names the property, and under the list "@watch and getter dependencies need Aurelia 2."

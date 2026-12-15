@@ -1122,3 +1122,14 @@ When a `promise` template controller has just been selected and its Force line i
 - **GIVEN** the Aurelia 2 preview build `?branches` with the panel open
 - **WHEN** the `promise` controller is selected and Rejected is pressed as soon as the Force line shows, 30 times in a row on a fresh DevTools each
 - **THEN** every time the "branch pending" and "branch resolved" chips are gone, Rejected reads `aria-pressed="true"` and the selected row contains "forced"
+
+### Requirement: Evaluate results of BigInt, Symbol and non-finite numbers
+Evaluate SHALL show a BigInt, Symbol or non-finite number result as its preview with its type and SHALL NOT fail with "Object couldn't be returned by value".
+
+#### Scenario: BigInt sum [unit]
+- **WHEN** the user evaluates `1n + 1n`
+- **THEN** the result is `2n` with the type `bigint`
+
+#### Scenario: NaN [unit]
+- **WHEN** the user evaluates `0 / 0`
+- **THEN** the result is `NaN` with the type `number`, not `null`

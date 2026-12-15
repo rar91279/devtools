@@ -16,9 +16,9 @@ When the function text of an Open in editor target is found more than once (twic
 A script whose `sourceMappingURL` cannot be read (a malformed `data:` URL or a reference `new URL` rejects) SHALL give "Could not load the source map for <script file>." for that script only; later lookups in other scripts on the same page SHALL keep working.
 
 #### Scenario: Malformed reference [unit]
-- **GIVEN** script A ends with `//# sourceMappingURL=http://[bad` and script B has a valid map
-- **WHEN** a position in A is located and then a position in B
-- **THEN** A gives the load error and B resolves to its original source
+- **GIVEN** script A ends with a malformed base64 `data:` map reference, or with `//# sourceMappingURL=http://[bad`, and script B has a valid map
+- **WHEN** components are looked up by name, a position in A is located, and names are looked up again
+- **THEN** B's sources are found both times and A gives the load error naming its file
 
 ### Requirement: Decoded source maps stay compact
 A decoded source map SHALL keep one `Int32Array` per generated line (four numbers per segment) and SHALL return the same original positions as before.
