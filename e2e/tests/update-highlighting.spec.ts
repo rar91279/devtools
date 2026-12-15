@@ -98,10 +98,14 @@ test.describe('Update highlighting', () => {
     const checkbox = await settingsCheckbox(page);
     await expect(checkbox).not.toBeChecked();
     await expect(checkbox).toHaveAttribute('aria-keyshortcuts', 'Alt+U');
-    await expect(checkbox).toHaveAccessibleDescription(/re-renders/);
+    await expect(checkbox).toHaveAccessibleDescription(/^Counts updates in the tree/);
     const boxes = page.getByRole('region', { name: 'Settings' }).getByRole('checkbox');
     await expect(boxes.nth(1)).toHaveAccessibleName('Highlight on hover');
     await expect(boxes.nth(2)).toHaveAccessibleName(SETTING);
+    await expect(boxes.nth(3)).toHaveAccessibleName('Outline updates on the page');
+    await expect(boxes.nth(3)).toBeChecked();
+    await expect(boxes.nth(3)).toBeDisabled();
+    await expect(boxes.nth(3)).toHaveAccessibleDescription(/re-renders/);
     await page.close();
   });
 
