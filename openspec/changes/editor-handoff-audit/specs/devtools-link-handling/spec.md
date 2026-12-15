@@ -19,9 +19,9 @@ When the JetBrains IDE on the configured port does not answer, the DevTools link
 #### Scenario: IDE closed [unit]
 - **GIVEN** the JetBrains preset and no answer on 63342
 - **WHEN** the handler gets a project file link
-- **THEN** exactly one request goes to the IDE origin (no request to 63343 to 63362) and `openResource` is called once
+- **THEN** requests go only to port 63342 (the file and its `/api/about`, none to 63343 to 63352) and `openResource` is called once
 
 #### Scenario: Open in editor still names other IDEs [unit]
-- **GIVEN** no answer on 63342 and IntelliJ IDEA answering `/api/about` on 63344
+- **GIVEN** the chosen port 63343 does not answer and RustRover answers `/api/about` on 63344
 - **WHEN** Open in editor runs
-- **THEN** the message ends with " IntelliJ IDEA answers on port 63344."
+- **THEN** port 63343 is asked once and the message ends with " RustRover answers on port 63344."

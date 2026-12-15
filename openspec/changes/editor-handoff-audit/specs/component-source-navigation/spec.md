@@ -28,7 +28,7 @@ An `http(s)` editor URL SHALL be requested with `fetch` ("Editor answer is check
 - **THEN** "Opened src/components/user-card.ts:12 in WebStorm" is announced
 
 ### Requirement: Custom-scheme editor links open through the inspected tab
-Open in editor on every surface SHALL hand a link that is not `http(s)` to one shared custom-scheme opener that SHALL NOT run the page's `beforeunload` handler, change the page URL, leave a new tab behind or call `window.open`, on every open. It is the inspected-tab update unless the `editor-handoff-audit` design Results show the guard running; then it is the way recorded there. Tests SHALL stub the opener or run headless.
+Open in editor on every surface SHALL hand a link that is not `http(s)` to one shared custom-scheme opener, the inspected-tab update, that SHALL NOT change the page URL, leave a new tab behind or call `window.open`. A page's `beforeunload` guard runs first; this limit is recorded in the `editor-handoff-audit` design Results. Tests SHALL stub the opener, or run headless and dismiss the guard's dialog.
 
 #### Scenario: No window.open [unit]
 - **GIVEN** the Zed preset and a project root
@@ -46,16 +46,16 @@ Open in editor on every surface SHALL hand a link that is not `http(s)` to one s
 
 #### Scenario: Page with a Leave site guard [e2e]
 - **GIVEN** a fixture page with a `beforeunload` handler that calls `preventDefault`, one click on the page, the VS Code preset and the real (not stubbed) opener in headless Chrome
-- **WHEN** the user presses Open in editor for `counter` on the v1 fixture and for `user-card` on the v2 fixture, once normally and once while the page is paused at a breakpoint and then resumed
-- **THEN** no `beforeunload` dialog is shown, the guard is not called, the page URL is unchanged and the browser context has the same number of pages 2 s later
+- **WHEN** the user presses Open in editor for `counter` on the v1 fixture and for `user-card` on the v2 fixture, once normally and once while the page is paused at a breakpoint and then resumed, and a DevTools link to an original file is opened with Link handling set to AureliaDevTools, and each dialog is dismissed
+- **THEN** one `beforeunload` dialog is shown and the guard is called once, the page URL is unchanged, the browser context has the same number of pages 2 s later and the inspector announces "Sent … to VS Code"
 
 ### Requirement: JetBrains link when the IDE has no open-file service
 When a JetBrains IDE answers `/api/about` with 2xx and the file request with 403 or 404, for a file inside the project root, Open in editor SHALL hand `jetbrains://<tool>/navigate/reference?project=<project folder name>&path=<relative path>:<line>:<column>` to the custom-scheme opener and announce it with the project name and both causes if it does not open (project root, or the "IDE Remote Control" plugin on 2026 IDEs).
 
 #### Scenario: WebStorm 2026.3 [unit]
-- **GIVEN** the project root `C:/dev/WebstormProjects/AureliaDevTools`, `/api/about` answers 200 with `productName` "WebStorm" and `/api/file` answers 404
-- **WHEN** Open in editor runs for `e2e/fixtures/aurelia-app/src/components/counter.ts`
-- **THEN** the stubbed opener receives one `jetbrains://web-storm/navigate/reference` link (the tag `idea` for IntelliJ IDEA and unknown IDEs) with `project=AureliaDevTools` and `path=e2e/fixtures/aurelia-app/src/components/counter.ts:` followed by the 0-based line and column, `window.open` is not called, and the message is "WebStorm has no open-file service for the browser, so the file went to WebStorm through a jetbrains:// link for the project "AureliaDevTools". If it does not open, set the project root in Settings to the folder WebStorm has open, or on 2026 IDEs install the "IDE Remote Control" plugin (Settings > Plugins). The path is copied."
+- **GIVEN** the project root `C:/dev/app`, `/api/about` answers 200 with `productName` "WebStorm" and `/api/file` answers 404
+- **WHEN** Open in editor runs for `src/a.ts` line 12, column 3
+- **THEN** the stubbed opener receives one `jetbrains://web-storm/navigate/reference?project=app&path=src/a.ts:11:2` link (the tag `idea` for IntelliJ IDEA and unknown IDEs), `window.open` is not called, and the message is "WebStorm has no open-file service for the browser, so the file went to WebStorm through a jetbrains:// link for the project "app". If it does not open, set the project root in Settings to the folder WebStorm has open, or on 2026 IDEs install the "IDE Remote Control" plugin (Settings > Plugins). The path is copied."
 
 #### Scenario: Plugin installed [unit]
 - **GIVEN** `/api/about` and `/api/file` both answer 200
@@ -69,8 +69,8 @@ When a JetBrains IDE answers `/api/about` with 2xx and the file request with 403
 
 #### Scenario: Detected dev-server root [unit]
 - **GIVEN** no saved root and the detected root `C:/dev/WebstormProjects/AureliaDevTools/e2e/fixtures/aurelia-app`
-- **WHEN** the IDE has no open-file service and the link is handed over
-- **THEN** the message names the project "aurelia-app" and tells to set the project root to the folder the IDE has open
+- **WHEN** the IDE has no open-file service and the link cannot be handed over
+- **THEN** the opener received `project=aurelia-app` and the message names the project "aurelia-app" and tells to set the project root to the folder the IDE has open
 
 ### Requirement: No open-file service and no link
 When a JetBrains IDE answers `/api/about` with 2xx and the file request with 403 or 404 and the opener fails, the message SHALL say that the IDE has no open-file service for the browser, that the link for the named project could not be opened, and name both causes (project root, "IDE Remote Control" plugin on 2026 IDEs), and SHALL NOT say "could not find". A file outside the project root never reaches the IDE: the existing outside-the-project-folder message is shown before any request.
@@ -81,5 +81,5 @@ When a JetBrains IDE answers `/api/about` with 2xx and the file request with 403
 - **THEN** nothing is fetched, the opener is not called and the message is "The file C:/other/b.ts is outside the project folder C:/dev/app. Check the project root in Settings."
 
 #### Scenario: Opener fails [unit]
-- **WHEN** the same answers come for a file inside the root `C:/dev/app` and the opener returns false
-- **THEN** the message is "WebStorm has no open-file service for the browser and the jetbrains:// link for the project "app" could not be opened. Set the project root in Settings to the folder WebStorm has open, or on 2026 IDEs install the "IDE Remote Control" plugin (Settings > Plugins). The path is copied."
+- **WHEN** `/api/about` answers 200 without a product name, `/api/file` answers 403 for a file inside the root `C:/dev/WebstormProjects/AureliaDevTools/e2e/fixtures/aurelia-app` and the opener returns false
+- **THEN** the message is "Your JetBrains IDE has no open-file service for the browser and the jetbrains:// link for the project "aurelia-app" could not be opened. Set the project root in Settings to the folder your JetBrains IDE has open, or on 2026 IDEs install the "IDE Remote Control" plugin (Settings > Plugins). The path is copied."

@@ -42,4 +42,24 @@ The project name is computed once (`jetbrainsProject(root)`, the folder name `je
 
 ## Results
 
-To be filled by the developer: the D1 answers (normal, paused, console link; Chrome version), the outcome (A or B) and, for B, which way and why.
+Measured 2026-12-15 in real headless DevTools, Chrome for Testing 151.0.7922.34 (Playwright 1.62.1), `e2e/tests/editor-guard-devtools.spec.ts`. The guard was added to the fixture page itself with `page.evaluate` (`preventDefault`, `returnValue`, a call counter), not a new fixture file, then one `page.mouse.click` gave the page a user gesture. VS Code preset, root `C:/dev/fixture`, `chrome.tabs.update` not stubbed; each dialog was dismissed, which cancels the navigation, so no editor could start.
+
+| Run | v1 (4175, `counter`) | v2 (4192, `user-card`) |
+| --- | --- | --- |
+| Open in editor | 1 `beforeunload` dialog, guard called once, URL unchanged, pages +0 | same |
+| Open in editor paused at a breakpoint in `increment`, resumed after 2 s | same (dialog seen by 2 s after resume) | same |
+| Console link (Link handling: AureliaDevTools) | same | same |
+
+Outcome B: the guard runs. The D3 ways:
+
+1. Hidden iframe in the panel, `iframe.src = 'vscode://…'` inside a click (`Runtime.evaluate` with `userGesture: true`): headless Chrome exited at once (the page, the context and the browser closed within a second). Rejected: a crash is worse than a question.
+2. Background tab (`chrome.tabs.create({ active: false })`, closed after load or 2 s): not run. This machine has a real `vscode:` handler registered, and the permission system stopped the run so that no real editor could start. By design it would show Chrome's own "Open Visual Studio Code?" prompt in a tab the user does not see and then close it, so a user who never allowed the scheme would never get the editor. Rejected.
+3. Applies: keep `chrome.tabs.update`. The spec records the limit (one dialog, page stays, no tab), the guide and Antora say that a "Leave site?" page asks first and that Cancel opens nothing, and `docs/team/architecture.md` R48-1 records the reason. Round 44 bug 6 stays fixed (pages +0 in every run). The question of a way without the guard goes back to the user (backlog, round 48).
+
+Findings 2 to 4 are built as D4 to D6. Finding 4: `openEditorUrl` asks only the chosen port (`tests/link-handler.spec.ts` "asks only the chosen JetBrains port…"), so a console link with the IDE closed makes no scan of 63343 to 63352; the time was not measured, the request count is the check. No docs screenshot shows a changed message, so none was retaken.
+
+### Manual checklist for QA
+
+- In branded Chrome with VS Code installed, open a page with a "Leave site?" guard (for example run `addEventListener('beforeunload', (e) => e.preventDefault())` in the Console and click the page), choose VS Code in Settings and press Open in editor, once normally and once paused at a breakpoint: the "Leave site?" question shows first; Leave opens VS Code and the app tab stays loaded; Cancel opens nothing; no empty tab is left.
+- The message reads "Sent <file>:<line> to VS Code. If nothing opens, check that VS Code is installed."
+- WebStorm 2026.3 without "IDE Remote Control": the message names the project folder the link used.

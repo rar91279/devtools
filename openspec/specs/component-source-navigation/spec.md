@@ -126,11 +126,11 @@ The debug host SHALL put only paths inside the configured project root into an e
 - **THEN** no URL is built and the message is shown
 
 ### Requirement: Opening and feedback
-An `http(s)` editor URL SHALL be requested with `fetch` (see "Editor answer is checked") and any other scheme handed to the inspected tab (see "Custom-scheme editor links open through the inspected tab"); when the file is not opened, the absolute path SHALL be copied to the clipboard and the message SHALL say why, ending with "The path is copied." (left out when copying fails). Every outcome SHALL be announced with the texts in the scenarios.
+An `http(s)` editor URL SHALL be requested with `fetch` ("Editor answer is checked"), any other scheme handed to the custom-scheme opener. When the file is not opened, the absolute path SHALL be copied and the message SHALL say why, ending with "The path is copied." (left out when copying fails). A custom-scheme open SHALL be announced as sent, not opened: Chrome does not report whether an app took the link.
 
 #### Scenario: Opened [unit]
 - **WHEN** the URL for `src/components/user-card.ts` line 12 is opened with the VS Code preset
-- **THEN** "Opened src/components/user-card.ts:12 in VS Code" is announced
+- **THEN** "Sent src/components/user-card.ts:12 to VS Code. If nothing opens, check that VS Code is installed." is announced
 
 #### Scenario: Clipboard fallback [unit]
 - **WHEN** the VS Code URL cannot be opened
@@ -147,6 +147,10 @@ An `http(s)` editor URL SHALL be requested with `fetch` (see "Editor answer is c
 #### Scenario: Missing map [unit]
 - **WHEN** the script holding the function has neither a `sourceMappingURL` comment nor a `SourceMap` header
 - **THEN** "No source map for <script file>. Turn on source maps in your build to open the original file." is shown and nothing is opened
+
+#### Scenario: JetBrains confirmed [unit]
+- **WHEN** the JetBrains preset's `/api/file` answers 200 for `src/components/user-card.ts` line 12
+- **THEN** "Opened src/components/user-card.ts:12 in WebStorm" is announced
 
 ### Requirement: Stack sites open the original file first
 For a stack site (error, Timeline row, Messaging subscriber, page lookup returning a site), the debug host SHALL map the site through the page's source map and call `chrome.devtools.panels.openResource` with the original source URL first. When the site has no map, the original is not found, or `openResource` reports `isError`, it SHALL open the bundle position. It SHALL never pass a `file:` URL to `openResource`.
@@ -317,12 +321,12 @@ For http(s) editor URLs the extension SHALL send the request without a referrer 
 - **THEN** the fetch has `referrerPolicy: 'no-referrer'` and `credentials: 'omit'`
 
 ### Requirement: JetBrains link when the IDE has no open-file service
-When a JetBrains IDE answers `/api/about` with 2xx and the file request with 403 or 404, and the file is inside the project root, Open in editor SHALL hand `jetbrains://<tool>/navigate/reference?project=<project folder name>&path=<relative path>:<line>:<column>` to the inspected-tab opener and announce that the file went to the IDE through a jetbrains:// link and that the "IDE Remote Control" plugin opens files directly. Tests SHALL stub `fetch` and the opener.
+When a JetBrains IDE answers `/api/about` with 2xx and the file request with 403 or 404, for a file inside the project root, Open in editor SHALL hand `jetbrains://<tool>/navigate/reference?project=<project folder name>&path=<relative path>:<line>:<column>` to the custom-scheme opener and announce it with the project name and both causes if it does not open (project root, or the "IDE Remote Control" plugin on 2026 IDEs).
 
 #### Scenario: WebStorm 2026.3 [unit]
-- **GIVEN** the project root `C:/dev/WebstormProjects/AureliaDevTools`, `/api/about` answers 200 with `productName` "WebStorm" and `/api/file` answers 404
-- **WHEN** Open in editor runs for `e2e/fixtures/aurelia-app/src/components/counter.ts`
-- **THEN** the stubbed opener receives one `jetbrains://web-storm/navigate/reference` link (the tag `idea` for IntelliJ IDEA and unknown IDEs) with `project=AureliaDevTools` and `path=e2e/fixtures/aurelia-app/src/components/counter.ts:` followed by the 0-based line and column, `window.open` is not called, and the message is "WebStorm has no open-file service for the browser, so the file went to WebStorm through a jetbrains:// link. If it does not open, install the "IDE Remote Control" plugin in WebStorm (Settings > Plugins) and try again. The path is copied."
+- **GIVEN** the project root `C:/dev/app`, `/api/about` answers 200 with `productName` "WebStorm" and `/api/file` answers 404
+- **WHEN** Open in editor runs for `src/a.ts` line 12, column 3
+- **THEN** the stubbed opener receives one `jetbrains://web-storm/navigate/reference?project=app&path=src/a.ts:11:2` link (the tag `idea` for IntelliJ IDEA and unknown IDEs), `window.open` is not called, and the message is "WebStorm has no open-file service for the browser, so the file went to WebStorm through a jetbrains:// link for the project "app". If it does not open, set the project root in Settings to the folder WebStorm has open, or on 2026 IDEs install the "IDE Remote Control" plugin (Settings > Plugins). The path is copied."
 
 #### Scenario: Plugin installed [unit]
 - **GIVEN** `/api/about` and `/api/file` both answer 200
@@ -330,12 +334,17 @@ When a JetBrains IDE answers `/api/about` with 2xx and the file request with 403
 - **THEN** the opener is not called and the message starts with "Opened"
 
 #### Scenario: Stub IDE without the service [e2e]
-- **GIVEN** a stub server answers `/api/about` with 200 and `/api/file` with 404, and the panel's inspected-tab opener is a recording stub
+- **GIVEN** a stub server answers `/api/about` with 200 and `/api/file` with 404, and the panel's custom-scheme opener is a recording stub
 - **WHEN** the user presses Open in editor for `counter` on the v1 fixture and for `user-card` on the v2 fixture
-- **THEN** the stub recorded one `jetbrains://web-storm/navigate/reference?project=fixture&path=src/components/<name>.<js|ts>:<line>:<column>` link for the inspected tab, `window.open` was not called and the inspector announces the link message
+- **THEN** the stub recorded one `jetbrains://web-storm/navigate/reference?project=fixture&path=src/components/<name>.<js|ts>:<line>:<column>` link, `window.open` was not called and the inspector announces the link message naming the project "fixture"
+
+#### Scenario: Detected dev-server root [unit]
+- **GIVEN** no saved root and the detected root `C:/dev/WebstormProjects/AureliaDevTools/e2e/fixtures/aurelia-app`
+- **WHEN** the IDE has no open-file service and the link cannot be handed over
+- **THEN** the opener received `project=aurelia-app` and the message names the project "aurelia-app" and tells to set the project root to the folder the IDE has open
 
 ### Requirement: No open-file service and no link
-When a JetBrains IDE answers `/api/about` with 2xx and the file request with 403 or 404 and the opener fails, the message SHALL say that the IDE has no open-file service for the browser, that the link could not be opened, and to install the "IDE Remote Control" plugin, and SHALL NOT say "could not find". A file outside the project root never reaches the IDE: the existing outside-the-project-folder message is shown before any request.
+When a JetBrains IDE answers `/api/about` with 2xx and the file request with 403 or 404 and the opener fails, the message SHALL say that the IDE has no open-file service for the browser, that the link for the named project could not be opened, and name both causes (project root, "IDE Remote Control" plugin on 2026 IDEs), and SHALL NOT say "could not find". A file outside the project root never reaches the IDE: the existing outside-the-project-folder message is shown before any request.
 
 #### Scenario: Outside the root [unit]
 - **GIVEN** the file is `C:/other/b.ts` outside the root `C:/dev/app`
@@ -343,8 +352,8 @@ When a JetBrains IDE answers `/api/about` with 2xx and the file request with 403
 - **THEN** nothing is fetched, the opener is not called and the message is "The file C:/other/b.ts is outside the project folder C:/dev/app. Check the project root in Settings."
 
 #### Scenario: Opener fails [unit]
-- **WHEN** the same answers come for a file inside the root and the opener returns false
-- **THEN** the message is "WebStorm has no open-file service for the browser and the jetbrains:// link could not be opened. Install the "IDE Remote Control" plugin in WebStorm (Settings > Plugins) and try again. The path is copied."
+- **WHEN** `/api/about` answers 200 without a product name, `/api/file` answers 403 for a file inside the root `C:/dev/WebstormProjects/AureliaDevTools/e2e/fixtures/aurelia-app` and the opener returns false
+- **THEN** the message is "Your JetBrains IDE has no open-file service for the browser and the jetbrains:// link for the project "aurelia-app" could not be opened. Set the project root in Settings to the folder your JetBrains IDE has open, or on 2026 IDEs install the "IDE Remote Control" plugin (Settings > Plugins). The path is copied."
 
 ### Requirement: JetBrains refusal names the setting
 When a JetBrains IDE refuses the file request and its `/api/about` is refused too, the message SHALL read "Your JetBrains IDE did not open the file. In the IDE open Settings, search for "Allow unsigned requests", turn it on and try again. The path is copied." (the refused `/api/about` gives no product name).
@@ -491,12 +500,12 @@ Open in editor, Open template and Open in Sources SHALL find the original files 
 - **THEN** the opened URLs name `src/components/message-log.js` (line 11), `src/components/user-card.ts` and `src/components/user-card.html`, and Sources shows `about-page.ts` at `onCounterChanged`, as on localhost
 
 ### Requirement: Custom-scheme editor links open through the inspected tab
-Open in editor on every surface SHALL hand a link that is not `http(s)` (VS Code, Zed, a Custom URL with another scheme) to the OS by updating the inspected tab with that URL, the way the DevTools link handler does, and SHALL NOT call `window.open` or create a tab. Every open SHALL do this, the first and each later one. Tests SHALL stub the opener and never start a real editor.
+Open in editor on every surface SHALL hand a link that is not `http(s)` to one shared custom-scheme opener, the inspected-tab update, that SHALL NOT change the page URL, leave a new tab behind or call `window.open`. A page's `beforeunload` guard runs first; this limit is recorded in the `editor-handoff-audit` design Results. Tests SHALL stub the opener, or run headless and dismiss the guard's dialog.
 
 #### Scenario: No window.open [unit]
 - **GIVEN** the Zed preset and a project root
 - **WHEN** Open in editor runs for `user-card` and then for a second component
-- **THEN** the stubbed inspected-tab opener receives two `zed://file/…` links, one per component, and `window.open` is never called
+- **THEN** the stubbed custom-scheme opener receives two `zed://file/…` links, one per component, and `window.open` is never called
 
 #### Scenario: VS Code the same way [unit]
 - **WHEN** Open in editor runs with the VS Code preset
@@ -505,7 +514,12 @@ Open in editor on every surface SHALL hand a link that is not `http(s)` (VS Code
 #### Scenario: Two opens in real DevTools [e2e]
 - **GIVEN** the panel's custom-scheme opener is replaced by a recording stub and the Editor select is set to "Zed" through a real `change` event
 - **WHEN** the user presses Open in editor for the first `user-card`, then selects the second component and presses Open in editor again
-- **THEN** the stub recorded two `zed://file/…` links, the browser context has the same number of pages as before, and the inspector announces "Opened … in Zed" both times
+- **THEN** the stub recorded two `zed://file/…` links, the browser context has the same number of pages as before, and the inspector announces "Sent … to Zed" both times
+
+#### Scenario: Page with a Leave site guard [e2e]
+- **GIVEN** a fixture page with a `beforeunload` handler that calls `preventDefault`, one click on the page, the VS Code preset and the real (not stubbed) opener in headless Chrome
+- **WHEN** the user presses Open in editor for `counter` on the v1 fixture and for `user-card` on the v2 fixture, once normally and once while the page is paused at a breakpoint and then resumed, and a DevTools link to an original file is opened with Link handling set to AureliaDevTools, and each dialog is dismissed
+- **THEN** one `beforeunload` dialog is shown and the guard is called once, the page URL is unchanged, the browser context has the same number of pages 2 s later and the inspector announces "Sent … to VS Code"
 
 ### Requirement: Component class on an unbundled dev server
 Open in editor for a component class SHALL find the class when the page is served by a Vite dev server (one script per module, inline source maps, `?t=` and `?import` query URLs), on every surface (panel, Elements pane, Sources pane), and SHALL NOT show "Could not find this code in the page's scripts" when the class text is in a served module.

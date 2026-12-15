@@ -2276,8 +2276,11 @@ event detail. Set it up once in the **Editor** group of the settings:
   `jetbrains://<ide>/navigate/reference?project=<folder>&path=<file>:<line>:<column>`
   link through the inspected tab instead: Chrome asks once whether to open
   JetBrains, and the IDE that has the project open shows the file. The link
-  names the project by the project root's folder name, so a project you
-  renamed in the IDE is not found that way; install the plugin then. Each running JetBrains IDE
+  names the project by the project root's folder name, and the message names
+  it too ("for the project "my-app""), so a project the IDE knows by another
+  name, or a dev server folder below the project the IDE has open, is not
+  found that way; set the project root to the folder the IDE has open, or
+  install the plugin. Each running JetBrains IDE
   uses its own port, from 63342 up to 63352. When you switch **Open with**
   to JetBrains IDEs, the settings look for running IDEs on these ports once
   ("Searching for JetBrains IDEs…") and list them under **IDE**; pick the
@@ -2293,7 +2296,16 @@ event detail. Set it up once in the **Editor** group of the settings:
   whether to open Zed.
 - VS Code, Zed and Custom URL links that are not `http(s)` are handed to
   the inspected tab, so Chrome asks there; no new tab opens and the page
-  stays where it is, the second time as the first.
+  stays where it is, the second time as the first. Chrome does not tell the
+  extension whether an app opened such a link, so the message says "Sent
+  src/components/user-card.ts:12 to VS Code. If nothing opens, check that VS
+  Code is installed." ("your editor" for a Custom URL).
+- A page with a "Leave site?" guard (a `beforeunload` handler) shows that
+  question first, because Chrome treats the editor link as leaving the page,
+  also while the page is paused at a breakpoint. Cancel keeps the page and opens no editor. The
+  extension keeps this way: opening the link from the panel itself crashed
+  Chrome in tests, and a background tab would hide Chrome's own "Open Visual
+  Studio Code?" question.
 - The extension finds the code in the page's scripts, follows the script's
   source map and joins the original path with the project root, so the app
   must ship source maps. If the code is in no script, a component is matched
@@ -2323,8 +2335,8 @@ event detail. Set it up once in the **Editor** group of the settings:
 - Files outside the project root are never opened ("The file <path> is
   outside the project folder <root>. Check the project root in Settings.").
 - When the file does not open, the path is copied and the message says why:
-  - "WebStorm has no open-file service for the browser, so the file went to WebStorm through a jetbrains:// link. If it does not open, install the "IDE Remote Control" plugin in WebStorm (Settings > Plugins) and try again. The path is copied." (the IDE answers but has no open-file service; the file went through the jetbrains:// link)
-  - "WebStorm has no open-file service for the browser and the jetbrains:// link could not be opened. Install the "IDE Remote Control" plugin in WebStorm (Settings > Plugins) and try again. The path is copied." (Chrome could not hand over the link)
+  - "WebStorm has no open-file service for the browser, so the file went to WebStorm through a jetbrains:// link for the project "my-app". If it does not open, set the project root in Settings to the folder WebStorm has open, or on 2026 IDEs install the "IDE Remote Control" plugin (Settings > Plugins). The path is copied." (the IDE answers but has no open-file service; the file went through the jetbrains:// link)
+  - "WebStorm has no open-file service for the browser and the jetbrains:// link for the project "my-app" could not be opened. Set the project root in Settings to the folder WebStorm has open, or on 2026 IDEs install the "IDE Remote Control" plugin (Settings > Plugins). The path is copied." (Chrome could not hand over the link)
   - "Your JetBrains IDE did not open the file. In the IDE open Settings, search for "Allow unsigned requests", turn it on and try again. The path is copied." (the IDE refused the request)
   - "No JetBrains IDE answers on port 63342. Start the IDE, or choose another IDE in Settings. The path is copied." When another JetBrains IDE answers on a port from 63342 to
     63352, the message adds, for example, "RustRover answers on port 63343."
@@ -2366,7 +2378,11 @@ do not show it.
   Only one extension handles the links; DevTools warns in its own Console when
   another extension also registers for all links.
 - VS Code and Zed links are handed to the inspected tab, so Chrome may ask
-  there whether to open the editor; the page stays where it is.
+  there whether to open the editor; the page stays where it is. A page with
+  a "Leave site?" guard asks that first, as for Open in editor. A handed-over
+  link counts as opened, since Chrome gives no answer for it.
+- With a JetBrains IDE that does not answer, the link is revealed in Sources
+  at once; only Open in editor looks for IDEs on the other ports.
 - A JetBrains IDE without an open-file service for the browser (WebStorm
   2026.3 without the "IDE Remote Control" plugin) gets the link through its
   own jetbrains:// link on the inspected tab, as Open in editor does; when
@@ -2644,8 +2660,9 @@ Workspace Folders (localhost only, Chrome 135 or later) or add the folder in
 Sources > Workspace. Minified production
 builds without maps cannot be traced back to the original class.
 
-**Open in editor says "Opened" but the editor shows nothing.** Open the
-project in the editor. For JetBrains IDEs, "did not open the file" means the
+**Open in editor says "Opened" or "Sent" but the editor shows nothing.** Open the
+project in the editor. "Sent … to VS Code" only means Chrome took the link:
+check that the editor is installed and that you allowed Chrome to open it. For JetBrains IDEs, "did not open the file" means the
 IDE refused the request: search its Settings for "Allow unsigned requests"
 and turn it on. "has no open-file service" means the IDE answered but serves
 no files to the browser: install the "IDE Remote Control" plugin, or allow

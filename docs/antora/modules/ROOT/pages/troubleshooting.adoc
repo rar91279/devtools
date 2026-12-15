@@ -77,8 +77,9 @@ The Console does not open after Log to console::
 The extension presses DevTools' "Show Console" shortcut (kbd:[Ctrl+{backtick}]).
 If you rebound it in DevTools' settings, press kbd:[Esc] to show the Console drawer.
 
-Open in editor says "Opened" but the editor shows nothing::
+Open in editor says "Opened" or "Sent" but the editor shows nothing::
 Open the project in the editor.
+"Sent … to VS Code" only means Chrome took the link: check that the editor is installed and that you allowed Chrome to open it.
 For JetBrains IDEs, "did not open the file" means the IDE refused the request: search its Settings for *Allow unsigned requests* and turn it on.
 "has no open-file service" means the IDE answered but serves no files to the browser: install the *IDE Remote Control* plugin, or allow Chrome to open the jetbrains:// link.
 With several JetBrains IDEs running, pick the right one under *IDE* in the settings (see xref:settings.adoc#editor[Open in editor]).
