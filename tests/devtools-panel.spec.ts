@@ -818,7 +818,7 @@ describe('devtools page: Sources pane', () => {
     (globalThis as any).chrome = original;
   });
 
-  const surfaceWindow = () => new EventTarget() as unknown as Window & Record<string, unknown>;
+  const surfaceWindow = () => Object.assign(new EventTarget(), { document }) as unknown as Window & Record<string, unknown>;
   const report = (win: EventTarget, componentId: string, frameUrl: string | null = null) =>
     win.dispatchEvent(new CustomEvent(SELECTION_REPORT_EVENT, { detail: { componentId, frameUrl } }));
 

@@ -208,3 +208,68 @@ test.describe('Aurelia pane in Sources in real DevTools', () => {
     panel.close();
   });
 });
+
+// A wide DevTools window stacks the Sources sidebar panes as sections; Chrome keeps a section at a fixed default height unless the extension sets one
+test.describe('Aurelia pane height in the stacked Sources sidebar in real DevTools', () => {
+  let context: BrowserContext;
+  let port: string;
+
+  test.beforeEach(async () => {
+    ({ context, port } = await launchWithDevTools({ preferences: { devtools: { preferences: { 'sidebar-position': '"right"' } } } }));
+  });
+
+  test.afterEach(async () => {
+    await context.close();
+  });
+
+  const EXPAND_AURELIA = `(async () => {
+    const UI = await import('./ui/legacy/legacy.js');
+    await UI.InspectorView.InspectorView.instance().showPanel('sources');
+    const titles = [];
+    const walk = (root) => {
+      for (const el of root.querySelectorAll('*')) {
+        if (el.classList.contains('expandable-view-title') && el.textContent.trim() === 'Aurelia') titles.push(el);
+        if (el.shadowRoot) walk(el.shadowRoot);
+      }
+    };
+    walk(document);
+    if (!titles.length) return false;
+    if (!titles[0].classList.contains('expanded')) titles[0].click();
+    return true;
+  })()`;
+
+  for (const [name, url] of [['Aurelia 1', 'http://localhost:4175/'], ['Aurelia 2', 'http://localhost:4192/']]) {
+    test(`grows with user-card's content at a pause, up to the DevTools window, on ${name}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('user-card').first()).toBeVisible();
+      const panel = await openPanel(port);
+      await selectInPanel(panel, 'user-card');
+      const page = await pageConnection(port, url);
+      const { result } = await page.send('Runtime.evaluate', { expression: INCREMENT });
+      await page.send('Debugger.setBreakpointOnFunctionCall', { objectId: result.result.objectId });
+      const paused = nextPause(page);
+      void page.send('Runtime.evaluate', { expression: `document.querySelector('.increment-btn').click()`, userGesture: true });
+      await paused;
+
+      const devtools = await frontend(port);
+      await expect.poll(() => devtools.eval<boolean>(EXPAND_AURELIA), { timeout: 10000 }).toBe(true);
+      let target: { webSocketDebuggerUrl: string } | undefined;
+      await expect.poll(async () => (target = (await targets(port)).find((t) => t.url.endsWith('/sources.html')))).toBeTruthy();
+      const pane = await connect(target!.webSocketDebuggerUrl);
+      await expect.poll(() => pane.eval<string>(PANE_NAME), { timeout: 10000 }).toBe('user-card');
+      const window = await devtools.eval<number>('innerHeight');
+      const sizes = () => pane.eval<{ pane: number; content: number }>(`({ pane: innerHeight, content: document.querySelector('sources-app').getBoundingClientRect().height })`);
+      await expect.poll(async () => {
+        const { pane: height, content } = await sizes();
+        return height > 200 && Math.abs(height - Math.min(Math.max(200, Math.ceil(content)), window)) <= 2;
+      }, { timeout: 10000 }).toBe(true);
+
+      await page.send('Debugger.resume');
+      page.close();
+      pane.close();
+      devtools.close();
+      panel.close();
+    });
+  }
+});
