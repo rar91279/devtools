@@ -147,7 +147,7 @@ test.describe('Component overlay', () => {
     expect(await overlay(page).boundingBox()).toBeNull();
   });
 
-  test('picker: a click-outside listener on document never hears the pick', async ({ context }) => {
+  test('picker: a click-outside listener on document never hears the pick and focus stays put', async ({ context }) => {
     const page = await context.newPage();
     await setup(page);
     await recordPicks(page);
@@ -158,6 +158,7 @@ test.describe('Component overlay', () => {
     });
     const counter = page.locator('counter').first();
     await counter.scrollIntoViewIfNeeded();
+    await counter.locator('button.increment').focus();
     await hook(page, 'startPicker');
     const at = (await counter.locator('.counter-value').boundingBox())!;
     await page.mouse.move(at.x + 2, at.y + 2);
@@ -165,6 +166,7 @@ test.describe('Component overlay', () => {
 
     await expect.poll(() => page.evaluate(() => (window as any).__picks)).toEqual([await idOf(page, 'counter')]);
     expect(await page.evaluate(() => (window as any).__presses)).toEqual([]);
+    expect(await page.evaluate(() => document.activeElement?.className)).toBe('increment');
   });
 
   test('stopPicker hides everything and the page gets clicks again', async ({ context }) => {

@@ -719,6 +719,49 @@ describe('hook overlay', () => {
         expect(panel.scrollBy).not.toHaveBeenCalled();
         expect(windowScroll).toHaveBeenCalledWith(0, 100);
       });
+
+      describe('body', () => {
+        const body = document.body as any;
+        beforeEach(() => {
+          body.style.overflowY = 'auto';
+          Object.defineProperty(body, 'scrollHeight', { value: 500, configurable: true });
+          Object.defineProperty(body, 'clientHeight', { value: 100, configurable: true });
+          body.scrollBy = mock();
+          (document as any).elementsFromPoint = () => [body];
+        });
+        afterEach(() => {
+          body.style.overflowY = '';
+          document.documentElement.style.overflowY = '';
+          delete body.scrollHeight;
+          delete body.clientHeight;
+          delete body.scrollBy;
+        });
+
+        it('scrolls the window when body hands its overflow to the viewport', () => {
+          const windowScroll = spyOn(window, 'scrollBy').mockImplementation(() => {});
+          document.documentElement.style.overflowY = 'visible';
+          overlay.startPicker();
+          wheel();
+          expect(body.scrollBy).not.toHaveBeenCalled();
+          expect(windowScroll).toHaveBeenCalledWith(0, 100);
+        });
+
+        it('scrolls body when html clips and body is the scroller', () => {
+          const windowScroll = spyOn(window, 'scrollBy').mockImplementation(() => {});
+          document.documentElement.style.overflowY = 'hidden';
+          overlay.startPicker();
+          wheel();
+          expect(body.scrollBy).toHaveBeenCalledWith(0, 100);
+          expect(windowScroll).not.toHaveBeenCalled();
+        });
+      });
+    });
+
+    it('cancels mousedown so the focused page element keeps focus', () => {
+      overlay.startPicker();
+      const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+      catcher()!.dispatchEvent(down);
+      expect(down.defaultPrevented).toBe(true);
     });
   });
 

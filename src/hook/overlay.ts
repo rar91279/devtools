@@ -329,6 +329,10 @@ export function createOverlay({ getController, getStoredController = getControll
   };
 
   const stop = (event: Event) => event.stopPropagation();
+  const stopDown = (event: Event) => {
+    event.preventDefault();
+    event.stopPropagation();
+  };
 
   const onClick = (event: MouseEvent) => {
     event.preventDefault();
@@ -341,7 +345,9 @@ export function createOverlay({ getController, getStoredController = getControll
   };
 
   const scrolls = (el: Element, vertical: boolean) => {
-    const overflow = getComputedStyle(el)[vertical ? 'overflowY' : 'overflowX'];
+    const prop = vertical ? 'overflowY' : 'overflowX';
+    if (el === document.body && getComputedStyle(document.documentElement)[prop] === 'visible') return false;
+    const overflow = getComputedStyle(el)[prop];
     return /auto|scroll|overlay/.test(overflow) && (vertical ? el.scrollHeight > el.clientHeight : el.scrollWidth > el.clientWidth);
   };
 
@@ -374,7 +380,8 @@ export function createOverlay({ getController, getStoredController = getControll
     catcher.className = 'catcher';
     addListener(catcher, 'mousemove', onMove);
     addListener(catcher, 'click', onClick);
-    for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup']) addListener(catcher, type, stop);
+    for (const type of ['pointerdown', 'pointerup', 'mouseup']) addListener(catcher, type, stop);
+    addListener(catcher, 'mousedown', stopDown);
     addListener(catcher, 'wheel', onWheel, { passive: false });
     root!.appendChild(catcher);
     addListener(window, 'keydown', onKeydown, true);
