@@ -633,12 +633,13 @@ export class SidebarDebugHost {
     return options ? this.evalHookAt<ComponentTreeSnapshot>(frame, 'getComponentTreeV2', options) : this.evalHookAt<ComponentTreeSnapshot>(frame, 'getComponentTreeV2');
   }
 
+  // Each extension page owns its watch, so closing the Elements pane's watch leaves the panel's running
   watchComponent(componentId: string): Promise<boolean> {
-    return this.evalHook<boolean>('watchComponent', componentId).then((r) => r === true);
+    return this.evalHook<boolean>('watchComponent', componentId, location.pathname).then((r) => r === true);
   }
 
   unwatchComponent(componentId: string): Promise<boolean> {
-    return this.evalHook<boolean>('unwatchComponent', componentId).then((r) => r === true);
+    return this.evalHook<boolean>('unwatchComponent', componentId, location.pathname).then((r) => r === true);
   }
 
   setPropertyById(componentId: string, name: string, value: unknown): Promise<SetPropertyResult> {

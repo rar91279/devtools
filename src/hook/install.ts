@@ -149,7 +149,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   const dropRemovedValues = () => {
     const removed = new Set(leakCheck.removedIds());
     dropDeadRoots((root) => !removed.has(root.split('#')[0]));
-    removed.forEach((id) => watcher.unwatchComponent(id));
+    removed.forEach((id) => watcher.dropComponent(id));
   };
   const stream = createStream({ post: (batch) => window.postMessage(batch, '*'), now: Date.now, ...timers });
   const track = createPerformanceTrack({ perf: performance });
@@ -553,8 +553,8 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       treeObserver.setActive(!!on);
       sendPageLoad();
     },
-    watchComponent: (componentId: string) => watcher.watchComponent(componentId),
-    unwatchComponent: (componentId: string) => watcher.unwatchComponent(componentId),
+    watchComponent: (componentId: string, owner?: string) => watcher.watchComponent(componentId, owner),
+    unwatchComponent: (componentId: string, owner?: string) => watcher.unwatchComponent(componentId, owner),
     setPropertyById: (componentId: string, name: string, value: unknown) => watcher.setPropertyById(componentId, name, value),
     ...propertyPaths,
     setPropertyWatch: propertyWatch.setPropertyWatch,

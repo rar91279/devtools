@@ -10,11 +10,16 @@ export interface WatcherOptions {
 
 // Subscribes to the observers Aurelia already created (bindables and template-bound properties)
 export function createWatcher({ getController, emit, sanitize, now = Date.now }: WatcherOptions) {
-  const watched = new Map<string, Array<() => void>>();
+  // The panel, Elements pane and Sources pane each own a watch; the subscription ends with the last owner
+  const watched = new Map<string, { owners: Set<string>; unsubscribers: Array<() => void> }>();
   let selfWrite = false;
 
-  function watchComponent(componentId: string): boolean {
-    if (watched.has(componentId)) return true;
+  function watchComponent(componentId: string, owner = 'default'): boolean {
+    const entry = watched.get(componentId);
+    if (entry) {
+      entry.owners.add(owner);
+      return true;
+    }
     try {
       const controller = getController(componentId);
       const observers = observersOf(controller);
@@ -34,25 +39,31 @@ export function createWatcher({ getController, emit, sanitize, now = Date.now }:
         })));
       }
       if (!unsubscribers.length) return false;
-      watched.set(componentId, unsubscribers);
+      watched.set(componentId, { owners: new Set([owner]), unsubscribers });
       return true;
     } catch {
       return false;
     }
   }
 
-  function unwatchComponent(componentId: string): boolean {
-    const unsubscribers = watched.get(componentId);
-    if (!unsubscribers) return false;
+  function unwatchComponent(componentId: string, owner = 'default'): boolean {
+    const entry = watched.get(componentId);
+    if (!entry?.owners.delete(owner)) return false;
+    if (!entry.owners.size) dropComponent(componentId);
+    return true;
+  }
+
+  function dropComponent(componentId: string): void {
+    const entry = watched.get(componentId);
+    if (!entry) return;
     watched.delete(componentId);
-    for (const unsubscribe of unsubscribers) {
+    for (const unsubscribe of entry.unsubscribers) {
       try {
         unsubscribe();
       } catch {
         // the observer may already be disposed with its component
       }
     }
-    return true;
   }
 
   function setPropertyById(componentId: string, name: string, value: unknown): SetPropertyResult {
@@ -72,5 +83,5 @@ export function createWatcher({ getController, emit, sanitize, now = Date.now }:
     }
   }
 
-  return { watchComponent, unwatchComponent, unwatchAll: () => [...watched.keys()].forEach(unwatchComponent), setPropertyById, isSelfWrite: () => selfWrite };
+  return { watchComponent, unwatchComponent, dropComponent, unwatchAll: () => [...watched.keys()].forEach(dropComponent), setPropertyById, isSelfWrite: () => selfWrite };
 }

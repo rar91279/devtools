@@ -105,6 +105,36 @@ describe('hook watch', () => {
     expect(emit).not.toHaveBeenCalled();
   });
 
+  it('keeps pushing while another surface still watches the component', () => {
+    const value = observer();
+    registry.set('aui-1', controller({ $observers: { value } }));
+    expect(watcher.watchComponent('aui-1', '/panel.html')).toBe(true);
+    expect(watcher.watchComponent('aui-1', '/sidebar.html')).toBe(true);
+    expect(value.subscribe).toHaveBeenCalledTimes(1);
+
+    expect(watcher.unwatchComponent('aui-1', '/panel.html')).toBe(true);
+    value.change(2, 1);
+    expect(emit).toHaveBeenCalledTimes(1);
+    expect(value.unsubscribe).not.toHaveBeenCalled();
+
+    expect(watcher.unwatchComponent('aui-1', '/sidebar.html')).toBe(true);
+    expect(value.unsubscribe).toHaveBeenCalledTimes(1);
+    expect(watcher.unwatchComponent('aui-1', '/sidebar.html')).toBe(false);
+  });
+
+  it('treats calls without an owner as one default owner and drops every owner of a removed component', () => {
+    const value = observer();
+    registry.set('aui-1', controller({ $observers: { value } }));
+    watcher.watchComponent('aui-1');
+    watcher.watchComponent('aui-1', '/panel.html');
+    watcher.unwatchComponent('aui-1');
+    expect(value.unsubscribe).not.toHaveBeenCalled();
+
+    watcher.dropComponent('aui-1');
+    expect(value.unsubscribe).toHaveBeenCalledTimes(1);
+    expect(watcher.unwatchComponent('aui-1', '/panel.html')).toBe(false);
+  });
+
   it('keeps other watched components when watching a new one', () => {
     const a = observer();
     const b = observer();

@@ -2271,8 +2271,8 @@ describe('SidebarDebugHost', () => {
     it.each([
       ['setStreaming', [true], 'hook.setStreaming(true)'],
       ['getComponentTreeV2', [], 'hook.getComponentTreeV2()'],
-      ['watchComponent', ['aui-"1'], 'hook.watchComponent("aui-\\"1")'],
-      ['unwatchComponent', ['aui-2'], 'hook.unwatchComponent("aui-2")'],
+      ['watchComponent', ['aui-"1'], `hook.watchComponent("aui-\\"1", ${JSON.stringify(location.pathname)})`],
+      ['unwatchComponent', ['aui-2'], `hook.unwatchComponent("aui-2", ${JSON.stringify(location.pathname)})`],
       ['setPropertyById', ['aui-3', 'value', { n: "4'" }], 'hook.setPropertyById("aui-3", "value", {"n":"4\'"})'],
       ['setPropertyPath', ['aui-3', ['users', 0, 'name'], 'Ann'], 'hook.setPropertyPath("aui-3", ["users",0,"name"], "Ann")'],
       ['addPropertyEntry', ['aui-3', ['tags'], null, 42], 'hook.addPropertyEntry("aui-3", ["tags"], null, 42)'],
