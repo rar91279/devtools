@@ -23,6 +23,7 @@ import {
   readHideKeys,
   parseStars,
   starKeyOf,
+  editorRootKey,
   starsKey,
   toggledStars,
 } from './preferences';
@@ -141,6 +142,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   };
   private readonly onStorage = (event: StorageEvent) => {
     if (this.starsOrigin && event.key === starsKey(this.starsOrigin)) this.readStars();
+    else if (this.editor.origin && event.key === editorRootKey(this.editor.origin)) this.editor.load();
     else this.syncSetting(event.key);
   };
   private readonly onSurfaceVisibility = (event: Event) => {
@@ -572,6 +574,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     } catch {
       origin = null;
     }
+    this.editor.setOrigin(origin);
     if (origin === this.starsOrigin) return;
     this.starsOrigin = origin;
     this.readStars();

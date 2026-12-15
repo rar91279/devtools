@@ -68,6 +68,11 @@ describe('DevTools link handler', () => {
     expect(outcome).toEqual({ opened: 'editor', url: 'http://localhost:63342/api/file/C:/dev/app/src/main.ts:1:1' });
   });
 
+  it('waits for the settings of the inspected origin', async () => {
+    const { handle } = setup({ prefs: mock(async () => ({ ...JETBRAINS, root: 'D:/other' })) });
+    expect(await handle({ url: 'http://localhost:4173/src/main.ts' }, 2, 1)).toEqual({ opened: 'editor', url: 'http://localhost:63342/api/file/D:/other/src/main.ts:2:1' });
+  });
+
   it('builds the editor URL from the detected root when none is saved', async () => {
     const { deps, handle } = setup({ prefs: mock(() => ({ ...JETBRAINS, root: '' })), detectRoot: mock(async () => 'D:/work/site') });
     const outcome = await handle({ url: 'http://localhost:4173/src/main.ts' }, 4, 2);

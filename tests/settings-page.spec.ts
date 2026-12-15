@@ -759,6 +759,21 @@ describe('settings-page editor group', () => {
     await stop(true);
   });
 
+  it('names the origin the root belongs to', async () => {
+    const App = class {
+      editor = { root: '', preset: 'vscode', template: '' };
+      origin: string | null = 'http://localhost:5173';
+    };
+    const fixture = createFixture('<settings-page editor.bind="editor" editor-origin.bind="origin"></settings-page>', App, [PageElement, Registration.instance(IPlatform, PLATFORM)]);
+    await fixture.startPromise;
+    const label = () => field(fixture.appHost, 'Project root')!.closest('label')!.textContent!.trim();
+    expect(label()).toBe('Project root for localhost:5173');
+    fixture.component.origin = null;
+    await tasksSettled();
+    expect(label()).toBe('Project root');
+    await fixture.stop(true);
+  });
+
   it('shows the root and preset, the JetBrains hint, and no template field', async () => {
     const { appHost, stop } = await renderEditor({ root: '', preset: 'jetbrains', template: '' });
     expect(field(appHost, 'Project root')!.getAttribute('placeholder')).toBe('C:\\dev\\my-app');
@@ -1037,35 +1052,57 @@ describe('settings-page editor group', () => {
 describe('shell editor settings', () => {
   beforeEach(() => localStorage.clear());
 
-  const create = <T>(type: new (...args: any[]) => T, container = DI.createContainer()) =>
-    container.register(Registration.instance(SidebarDebugHost, stubHost())).get(type) as any;
+  const ORIGIN = 'http://localhost:4173';
+  const ROOT_KEY = `au-devtools.editor-root.${ORIGIN}`;
+  const create = <T>(type: new (...args: any[]) => T, container = DI.createContainer(), url = `${ORIGIN}/`) =>
+    container.register(Registration.instance(SidebarDebugHost, { ...stubHost(), getPageUrl: mock().mockResolvedValue(url) })).get(type) as any;
+  const attach = async (...shells: any[]) => {
+    shells.forEach((shell) => shell.attaching());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  };
 
-  it('defaults to JetBrains with no root, stores changes and syncs them to the other surface', () => {
+  it('defaults to JetBrains with no root, stores changes and syncs them to the other surface', async () => {
     const panel = create(PanelApp);
     const sidebar = create(SidebarApp);
-    panel.attaching();
-    sidebar.attaching();
+    await attach(panel, sidebar);
     expect(panel.editor.prefs).toEqual({ root: '', preset: 'jetbrains', template: '' });
     panel.applySetting('editor', { root: 'C:\\dev\\app', preset: 'vscode', template: '' });
-    expect(JSON.parse(localStorage.getItem('au-devtools.editor')!)).toEqual({ root: 'C:\\dev\\app', preset: 'vscode', template: '' });
+    expect(JSON.parse(localStorage.getItem('au-devtools.editor')!)).toEqual({ preset: 'vscode', template: '' });
+    expect(localStorage.getItem(ROOT_KEY)).toBe('C:\\dev\\app');
     expect(panel.announcer.message).toBe('Project root set to C:\\dev\\app');
     panel.applySetting('editor', { root: 'C:\\dev\\app', preset: 'zed', template: '' });
     expect(panel.announcer.message).toBe('Editor settings saved');
-    window.dispatchEvent(new StorageEvent('storage', { key: 'au-devtools.editor' }));
+    window.dispatchEvent(new StorageEvent('storage', { key: ROOT_KEY }));
     expect(sidebar.editor.prefs.root).toBe('C:\\dev\\app');
+    window.dispatchEvent(new StorageEvent('storage', { key: 'au-devtools.editor' }));
+    expect(sidebar.editor.prefs.preset).toBe('zed');
     panel.detaching();
     sidebar.detaching();
   });
 
-  it('keeps the preset one surface stored when the other then changes only the root', () => {
+  it('leaves the root alone when another origin saves its own', async () => {
+    const panel = create(PanelApp);
+    const other = create(SidebarApp, DI.createContainer(), 'http://localhost:4181/');
+    await attach(panel, other);
+    expect(panel.editor.origin).toBe(ORIGIN);
+    panel.applySetting('editor', { ...panel.editor.prefs, root: 'C:/dev/app-a' });
+    other.applySetting('editor', { ...other.editor.prefs, root: 'C:/dev/app-b' });
+    window.dispatchEvent(new StorageEvent('storage', { key: 'au-devtools.editor-root.http://localhost:4181' }));
+    expect(panel.editor.prefs.root).toBe('C:/dev/app-a');
+    expect(other.editor.prefs.root).toBe('C:/dev/app-b');
+    panel.detaching();
+    other.detaching();
+  });
+
+  it('keeps the preset one surface stored when the other then changes only the root', async () => {
     const panel = create(PanelApp);
     const sidebar = create(SidebarApp);
-    panel.attaching();
-    sidebar.attaching();
+    await attach(panel, sidebar);
     panel.applySetting('editor', { ...panel.editor.prefs, preset: 'zed' });
     window.dispatchEvent(new StorageEvent('storage', { key: 'au-devtools.editor' }));
     sidebar.applySetting('editor', { ...sidebar.editor.prefs, root: 'C:/dev/app' });
-    expect(JSON.parse(localStorage.getItem('au-devtools.editor')!)).toEqual({ root: 'C:/dev/app', preset: 'zed', template: '' });
+    expect(JSON.parse(localStorage.getItem('au-devtools.editor')!)).toEqual({ preset: 'zed', template: '' });
+    expect(localStorage.getItem(ROOT_KEY)).toBe('C:/dev/app');
     panel.detaching();
     sidebar.detaching();
   });

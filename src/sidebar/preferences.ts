@@ -1,3 +1,4 @@
+import { DEFAULT_EDITOR, parseEditorPrefs, type EditorPrefs } from '../shared/editor-link';
 import { DEFAULT_HIDE_KEYS, secretPattern } from '../shared/hide-secrets';
 
 export const PREF_FOLLOW_SELECTION = 'au-devtools.followChromeSelection';
@@ -14,6 +15,8 @@ export const PREF_STORE_KEEP_ON_RELOAD = 'au-devtools.store-keep-on-reload';
 export const PREF_TREE_HIDE = 'au-devtools.tree.hide';
 export const PREF_TREE_CACHED = 'au-devtools.tree.cached';
 export const PREF_EDITOR = 'au-devtools.editor';
+/** The project root per inspected origin; the editor choice in PREF_EDITOR is global */
+export const editorRootKey = (origin: string): string => `au-devtools.editor-root.${origin}`;
 
 export interface TreeHide {
   templateControllers: boolean;
@@ -141,3 +144,30 @@ export const parseStorePins: PrefParser<StorePins> = (raw) => {
     return undefined;
   }
 };
+
+/** The editor choice with the root of one origin; the first origin to read moves a root still in the global key to itself */
+export function readEditorPrefs(origin: string | null): EditorPrefs {
+  const prefs = readPref(PREF_EDITOR, parseEditorPrefs, { ...DEFAULT_EDITOR });
+  if (!origin || origin === 'null') return { ...prefs, root: '' };
+  const own = readPref<string | null>(editorRootKey(origin), (raw) => raw, null);
+  if (own === null && prefs.root.trim()) {
+    writeEditorPrefs(origin, prefs);
+    return prefs;
+  }
+  return { ...prefs, root: own ?? '' };
+}
+
+export function writeEditorPrefs(origin: string | null, { root, ...choice }: EditorPrefs): void {
+  writePref(PREF_EDITOR, JSON.stringify(choice));
+  if (!origin || origin === 'null') return;
+  if (root.trim()) writePref(editorRootKey(origin), root);
+  else removePref(editorRootKey(origin));
+}
+
+function removePref(key: string): void {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    /* preferences are optional */
+  }
+}

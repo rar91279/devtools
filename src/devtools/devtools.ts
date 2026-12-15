@@ -1,7 +1,7 @@
 import type { DEVTOOLS_PAGE_PORT_PREFIX, FrameSelectMessage, FrameSurface, InspectRequestPayload, LAST_SELECTION_EVENT, LAST_SELECTION_KEY, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, RuntimeHookBatch, SELECTION_REPORT_EVENT, SelectionReport } from '../shared/types';
 import type { PREF_PERFORMANCE_TRACK, PREF_RECORD_ORIGINS, PREF_UPDATE_HIGHLIGHT, PREF_UPDATE_OUTLINE } from '../sidebar/preferences';
-import { PREF_EDITOR, readPref } from '../sidebar/preferences';
-import { DEFAULT_EDITOR, fetchScript, fetchText, parseEditorPrefs } from '../shared/editor-link';
+import { readEditorPrefs } from '../sidebar/preferences';
+import { fetchScript, fetchText } from '../shared/editor-link';
 import { followContentHeight } from './pane-height';
 import { createWorkspaceRoots, mappedOriginals, openResource, pageScripts } from '../shared/open-resource';
 import { SourceLocator } from '../sidebar/source-locator';
@@ -393,7 +393,7 @@ const inspectedOrigin = () => new Promise<string | null>((resolve) =>
 function registerLinkHandler() {
   if (typeof chrome.devtools.panels.setOpenResourceHandler !== 'function') return;
   chrome.devtools.panels.setOpenResourceHandler(createLinkHandler({
-    prefs: () => readPref(PREF_EDITOR, parseEditorPrefs, DEFAULT_EDITOR),
+    prefs: () => inspectedOrigin().then(readEditorPrefs),
     detectRoot: () => inspectedOrigin().then(workspaceRoots.detect),
     locate: (url, line, column) => locator.locate(url, line, column),
     inspectedOrigin,

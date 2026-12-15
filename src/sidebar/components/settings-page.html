@@ -115,7 +115,7 @@
       <fieldset if.bind="editor" class="setting-group">
         <legend>Editor</legend>
         <label class="setting setting-field">
-          Project root
+          ${rootLabel}
           <input type="text" id.bind="rootFieldId" placeholder.bind="rootPlaceholder" spellcheck="false" autocomplete="off" aria-describedby.bind="rootDescribedBy" value.to-view="editor.root" change.trigger="emitEditorRoot($event)">
         </label>
         <p if.bind="detectedRootHint" id.bind="rootHintId" class="setting-hint">

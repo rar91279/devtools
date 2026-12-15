@@ -727,7 +727,7 @@ describe('ServicesTab class source', () => {
     localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/app', preset: 'vscode', template: '' }));
     const host = sourceHost();
     const { root, container, stop } = await render(host);
-    container.get(IEditorOpener).load();
+    container.get(IEditorOpener).setOrigin('http://localhost:4173');
     await select(root, 'AuthService');
     const sources = root.querySelector<HTMLButtonElement>('button[aria-label="Open AuthService in sources"]')!;
     const editor = root.querySelector<HTMLButtonElement>('button[aria-label="Open AuthService in editor"]')!;
@@ -745,7 +745,7 @@ describe('ServicesTab class source', () => {
   it('says when a registration has no class and gives the editor reason', async () => {
     const host = sourceHost();
     const { root, container, stop } = await render(host);
-    container.get(IEditorOpener).load();
+    container.get(IEditorOpener).setOrigin('http://localhost:4173');
     await select(root, 'IAppConfig');
     expect(root.querySelector<HTMLButtonElement>('button[aria-label="Open IAppConfig in editor"]')!.title).toBe(container.get(IEditorOpener).unavailableReason!);
     root.querySelector<HTMLButtonElement>('button[aria-label="Open IAppConfig in sources"]')!.click();

@@ -10,6 +10,7 @@ import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import type { Activity, ProfileSnapshotV3, ProfilingStatus, RequestInfo, WaterfallKind, WaterfallSpan } from '@/shared/types';
 import { controlNames, defineElement } from './helpers';
 import { PREF_HIDE_KEYS } from '@/sidebar/preferences';
+import { IEditorOpener } from '@/sidebar/editor-opener';
 
 const TabElement = await defineElement('profiler-tab', ProfilerTab, 'src/panel/tabs/profiler-tab.html');
 const WaterfallElement = await defineElement('profiler-waterfall', ProfilerWaterfall, 'src/panel/tabs/profiler-waterfall.html');
@@ -83,6 +84,7 @@ async function render(options: { host?: ReturnType<typeof makeHost>; shell?: Ret
     [TabElement, WaterfallElement, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, announcer)]
   );
   await fixture.startPromise;
+  fixture.container.get(IEditorOpener).setOrigin('http://localhost:4173');
   await settle();
   const tab = shell.profilerTab as ProfilerTab;
   return Object.assign(fixture, { host, shell, tab, announcer });

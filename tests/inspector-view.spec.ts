@@ -1459,7 +1459,7 @@ describe('InspectorView open in editor (rendered)', () => {
     };
     const container = DI.createContainer();
     container.register(Registration.instance(SidebarDebugHost, host));
-    container.get(IEditorOpener).load();
+    container.get(IEditorOpener).setOrigin('http://localhost:4173');
     const fixture = createFixture(
       '<inspector-view component.bind="component" aurelia-version.bind="version"></inspector-view>',
       App,
@@ -1563,7 +1563,7 @@ describe('InspectorView header editor icon and Alt+Shift+O (rendered)', () => {
     };
     const container = DI.createContainer();
     container.register(Registration.instance(SidebarDebugHost, host));
-    container.get(IEditorOpener).load();
+    container.get(IEditorOpener).setOrigin('http://localhost:4173');
     const fixture = createFixture(
       '<inspector-view component.bind="component" aurelia-version.bind="version"></inspector-view>',
       App,
@@ -1650,7 +1650,7 @@ describe('InspectorView lifecycle hook navigation (rendered)', () => {
     };
     const container = DI.createContainer();
     container.register(Registration.instance(SidebarDebugHost, host));
-    container.get(IEditorOpener).load();
+    container.get(IEditorOpener).setOrigin('http://localhost:4173');
     const fixture = createFixture(
       '<inspector-view component.bind="component" aurelia-version.bind="version"></inspector-view>',
       App,
@@ -2876,7 +2876,7 @@ describe('InspectorView member sources (rendered)', () => {
     };
     const container = DI.createContainer();
     container.register(Registration.instance(SidebarDebugHost, host));
-    container.get(IEditorOpener).load();
+    container.get(IEditorOpener).setOrigin('http://localhost:4173');
     const fixture = createFixture(
       '<inspector-view component.bind="component" aurelia-version.bind="version"></inspector-view>',
       App,
@@ -2964,7 +2964,7 @@ describe('InspectorView open template (rendered)', () => {
     };
     const container = DI.createContainer();
     container.register(Registration.instance(SidebarDebugHost, host));
-    container.get(IEditorOpener).load();
+    container.get(IEditorOpener).setOrigin('http://localhost:4173');
     const fixture = createFixture(
       '<inspector-view component.bind="component" node-type.bind="nodeType"></inspector-view>',
       App,

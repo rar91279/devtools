@@ -6,7 +6,7 @@ export type LinkOutcome =
   | { opened: 'sources'; reason: 'no-editor' | 'compiled' | 'other-origin' | 'outside-root' | 'not-found' };
 
 export interface LinkHandlerDeps {
-  prefs(): EditorPrefs;
+  prefs(): EditorPrefs | Promise<EditorPrefs>;
   detectRoot(): Promise<string | null>;
   /** 0-based line and column */
   locate(url: string, line: number, column: number): Promise<Located>;
@@ -38,7 +38,7 @@ export function createLinkHandler(deps: LinkHandlerDeps) {
       return { opened: 'sources', reason };
     };
 
-    const prefs = deps.prefs();
+    const prefs = await deps.prefs();
     const root = prefs.root.trim() || (await deps.detectRoot()) || '';
     const template = editorTemplate(prefs);
     if (!root || !isValidTemplate(template)) return sources('no-editor');

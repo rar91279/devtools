@@ -17,6 +17,7 @@ import { formatTimestamp } from '@/sidebar/format';
 import type { ProfileSnapshotV3, TimelineConfig, TimelineLayer, TimelineRow } from '@/shared/types';
 import { controlNames, defineElement } from './helpers';
 import { NAVIGATION_RETRY_MS } from '@/panel/tabs/navigation-retry';
+import { IEditorOpener } from '@/sidebar/editor-opener';
 
 const TabElement = await defineElement('timeline-tab', TimelineTab, 'src/panel/tabs/timeline-tab.html');
 const PropertyListElement = await defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html');
@@ -88,6 +89,7 @@ async function render(options: { host?: ReturnType<typeof makeHost>; shell?: Ret
     [TabElement, PropertyListElement, SplitPaneElement, StackTraceElement, HighlightSource, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, announcer)]
   );
   await fixture.startPromise;
+  fixture.container.get(IEditorOpener).setOrigin('http://localhost:4173');
   await settle();
   const tab = shell.timelineTab as TimelineTab;
   return Object.assign(fixture, { host, shell, announcer, tab });

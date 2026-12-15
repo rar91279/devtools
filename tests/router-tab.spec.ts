@@ -18,6 +18,7 @@ import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
 import type { HookEvent, RouteHookInfo, RouteNodeInfo, RouterNavigationEvent, RouterSnapshot } from '@/shared/types';
 import { InspectorView } from '@/sidebar/components/inspector-view';
 import { controlNames, defineElement, stubDebugHost } from './helpers';
+import { IEditorOpener } from '@/sidebar/editor-opener';
 
 const DEFAULT_CONFIG = { viewport: 'default', transitionPlan: 'replace', caseSensitive: false, nav: true };
 
@@ -433,6 +434,7 @@ async function render(host = makeHost()) {
     [TabElement, ...elements, HighlightSource, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, new Announcer()), Registration.instance(IHighlightService, highlight)]
   );
   await fixture.startPromise;
+  fixture.container.get(IEditorOpener).setOrigin('http://localhost:4173');
   await settle();
   await settle();
   return Object.assign(fixture, { host, shell, highlight, root: fixture.appHost });
@@ -691,6 +693,7 @@ async function renderDetail(host = routeHost(), options: { withInspector?: boole
     [TabElement, InspectorElement, ...elements, HighlightSource, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, announcer), Registration.instance(IHighlightService, highlight)]
   );
   await fixture.startPromise;
+  fixture.container.get(IEditorOpener).setOrigin('http://localhost:4173');
   await settle();
   await settle();
   const root = fixture.appHost;

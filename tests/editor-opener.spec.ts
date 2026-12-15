@@ -20,7 +20,7 @@ describe('EditorOpener', () => {
     const container = DI.createContainer();
     container.register(Registration.instance(SidebarDebugHost, { openInEditor, openFileInEditor: openInEditor }));
     const opener = container.get(IEditorOpener);
-    opener.load();
+    opener.setOrigin('http://localhost:4173');
     return { opener, announcer: container.get(IAnnouncer) };
   }
 
@@ -52,10 +52,10 @@ describe('EditorOpener', () => {
   });
 
   it('opens a chosen file through the same settings and announces the outcome', async () => {
-    const { opener, announcer } = create('C:\dev\saved');
+    const { opener, announcer } = create('C:/dev/saved');
     const choice = { path: 'src/a.ts', absolute: 'C:/dev/saved/src/a.ts' };
     expect(await opener.openFile(choice)).toEqual({ ok: true, message: 'Opened src/a.ts:3 in VS Code' });
-    expect(openInEditor.mock.calls).toEqual([[choice, { root: 'C:\dev\saved', preset: 'vscode', template: '' }]]);
+    expect(openInEditor.mock.calls).toEqual([[choice, { root: 'C:/dev/saved', preset: 'vscode', template: '' }]]);
     expect(announcer.message).toBe('Opened src/a.ts:3 in VS Code');
   });
 
@@ -64,5 +64,53 @@ describe('EditorOpener', () => {
     const { opener } = create();
     opener.detectedRoot = '/home/me/app';
     expect(await opener.open(TARGET)).toEqual({ ok: false, message: 'Could not open src/a.ts:3' });
+  });
+  describe('root per origin', () => {
+    const A = 'http://localhost:5173';
+    const B = 'http://localhost:4181';
+    const opener = () => DI.createContainer().register(Registration.instance(SidebarDebugHost, { openInEditor, openFileInEditor: openInEditor })).get(IEditorOpener);
+
+    it('sends each origin its own root and keeps the editor choice global', async () => {
+      const first = opener();
+      first.setOrigin(A);
+      first.save({ root: 'C:/dev/app-a', preset: 'zed', template: '' });
+      const second = opener();
+      second.setOrigin(B);
+      expect(second.prefs).toEqual({ root: '', preset: 'zed', template: '' });
+      second.save({ ...second.prefs, root: 'C:/dev/app-b' });
+      expect(localStorage.getItem(`au-devtools.editor-root.${A}`)).toBe('C:/dev/app-a');
+      expect(localStorage.getItem(`au-devtools.editor-root.${B}`)).toBe('C:/dev/app-b');
+      expect(JSON.parse(localStorage.getItem('au-devtools.editor')!)).toEqual({ preset: 'zed', template: '' });
+      first.load();
+      await first.open(TARGET);
+      await second.open(TARGET);
+      expect(openInEditor.mock.calls.map((call) => call[1].root)).toEqual(['C:/dev/app-a', 'C:/dev/app-b']);
+    });
+
+    it('moves an old global root to the first origin only', () => {
+      localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/dev/app', preset: 'vscode', template: '' }));
+      const first = opener();
+      first.setOrigin(A);
+      expect(first.prefs.root).toBe('C:/dev/app');
+      expect(localStorage.getItem(`au-devtools.editor-root.${A}`)).toBe('C:/dev/app');
+      expect(JSON.parse(localStorage.getItem('au-devtools.editor')!)).toEqual({ preset: 'vscode', template: '' });
+      const second = opener();
+      second.setOrigin(B);
+      second.detectedRoot = 'C:/dev/other';
+      expect(second.prefs.root).toBe('');
+      expect(second.effectiveRoot).toBe('C:/dev/other');
+    });
+
+    it('stores no root while the origin is unknown and removes an emptied one', () => {
+      const unknown = opener();
+      unknown.save({ root: 'C:/dev/app', preset: 'vscode', template: '' });
+      expect(Object.keys(localStorage).filter((key) => key.startsWith('au-devtools.editor-root.'))).toEqual([]);
+      expect(JSON.parse(localStorage.getItem('au-devtools.editor')!)).toEqual({ preset: 'vscode', template: '' });
+      const known = opener();
+      known.setOrigin(A);
+      known.save({ root: 'C:/dev/app', preset: 'vscode', template: '' });
+      known.save({ root: ' ', preset: 'vscode', template: '' });
+      expect(localStorage.getItem(`au-devtools.editor-root.${A}`)).toBeNull();
+    });
   });
 });

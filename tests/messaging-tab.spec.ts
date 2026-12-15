@@ -18,6 +18,7 @@ import type { HookEvent, MessageLogEntry, MessagingApp, MessagingListeners, Mess
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from '@/panel/tabs/navigation-retry';
 import { controlNames, defineElement } from './helpers';
 import { StackTrace } from '@/sidebar/components/stack-trace';
+import { IEditorOpener } from '@/sidebar/editor-opener';
 
 const app = (extra: Partial<MessagingApp> = {}, appIndex = 0): MessagingApp => ({
   appIndex,
@@ -118,6 +119,7 @@ async function render(host = makeHost(), shell = makeShell()) {
     [TabElement, ...elements, HighlightSource, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, announcer), Registration.instance(IHighlightService, highlight)]
   );
   await fixture.startPromise;
+  fixture.container.get(IEditorOpener).setOrigin('http://localhost:4173');
   await settle();
   await settle();
   const root = fixture.appHost;

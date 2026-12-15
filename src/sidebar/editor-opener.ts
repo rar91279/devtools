@@ -1,8 +1,8 @@
 import { DI, resolve } from 'aurelia';
-import { DEFAULT_EDITOR, editorTemplate, isValidTemplate, parseEditorPrefs, type EditorPrefs } from '../shared/editor-link';
+import { editorTemplate, isValidTemplate, type EditorPrefs } from '../shared/editor-link';
 import { IAnnouncer } from './announcer';
 import { IDebugHost } from './di';
-import { PREF_EDITOR, readPref, writePref } from './preferences';
+import { readEditorPrefs, writeEditorPrefs } from './preferences';
 import type { EditorFileChoice, EditorOpenResult, EditorTarget } from './editor-open';
 import { ROOT_FIELD_ID, TEMPLATE_FIELD_ID } from './components/settings-page';
 
@@ -12,7 +12,9 @@ export const NO_TEMPLATE = 'Set a URL template in Settings to open files in your
 
 /** The Editor settings of this surface and the one Open in editor path every view uses. */
 export class EditorOpener {
-  prefs: EditorPrefs = readPref(PREF_EDITOR, parseEditorPrefs, { ...DEFAULT_EDITOR });
+  prefs: EditorPrefs = readEditorPrefs(null);
+  /** The inspected page origin the root belongs to; null while it cannot be read */
+  origin: string | null = null;
   /** Set by the shell from com.chrome.devtools.json; never saved on its own */
   detectedRoot: string | null = null;
   /** Set by the shell: opens Settings at the missing field */
@@ -21,13 +23,21 @@ export class EditorOpener {
   private readonly debugHost = resolve(IDebugHost);
   private readonly announcer = resolve(IAnnouncer);
 
+  /** An opaque origin (about:blank, file:) keeps no root */
+  setOrigin(origin: string | null): void {
+    if (origin === 'null') origin = null;
+    if (origin === this.origin) return;
+    this.origin = origin;
+    this.load();
+  }
+
   load(): void {
-    this.prefs = readPref(PREF_EDITOR, parseEditorPrefs, { ...DEFAULT_EDITOR });
+    this.prefs = readEditorPrefs(this.origin);
   }
 
   save(prefs: EditorPrefs): void {
     this.prefs = prefs;
-    writePref(PREF_EDITOR, JSON.stringify(prefs));
+    writeEditorPrefs(this.origin, prefs);
   }
 
   /** The saved root, else the one the dev server publishes */

@@ -61,6 +61,8 @@ export class SettingsPage {
   @bindable editor: EditorPrefs | null = null;
   /** The project folder the dev server publishes in com.chrome.devtools.json */
   @bindable detectedRoot: string | null = null;
+  /** The inspected page origin the root is kept for */
+  @bindable editorOrigin: string | null = null;
   @bindable onChange: SettingChange | null = null;
   @bindable onClose: (() => void) | null = null;
   @bindable backLabel = 'Back';
@@ -277,6 +279,10 @@ export class SettingsPage {
 
   get templateTitle(): string | null {
     return this.templateInvalid ? INVALID_TEMPLATE : null;
+  }
+
+  get rootLabel(): string {
+    return this.editorOrigin ? `Project root for ${new URL(this.editorOrigin).host}` : 'Project root';
   }
 
   get rootPlaceholder(): string {
