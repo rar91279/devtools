@@ -9,7 +9,7 @@ Round 51 items 2 and 3 from the user's manual check (roadmap "Next: round 51", o
 
 - The notice's button sits on the text line (vertically centred with the text); "Turn on" works in all three surfaces and its result is visible: the section body changes to the update rows or the empty text at once.
 - The Sources pane binds the Updates state and "Turn on" like the other surfaces.
-- Settings: "Track updates" (counts in the tree and the Updates list; Alt+U) and, under it, "Outline updates on the page" (on by default, disabled while Track updates is off). Stored as `au-devtools.updateOutline`. Existing users keep today's behaviour (outline on).
+- Settings: "Track updates" (counts in the tree and the Updates list; Alt+U) and, under it, "Outline updates on the page" (off by default, user decision 2026-12-16; disabled while Track updates is off). Stored as `au-devtools.updateOutline`. Existing users lose the outline until they turn it on (user decision).
 - Hook: `enableUpdateHighlight(on, outline = true)`; with outline off no box, no flash host, no rect read; counts and recent updates unchanged. Aurelia 1 and 2 (same module).
 
 ## Capabilities
