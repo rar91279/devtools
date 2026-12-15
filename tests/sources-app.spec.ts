@@ -145,4 +145,16 @@ describe('SourcesApp', () => {
     expect(html).toContain('surface="sources"');
     expect(html).not.toContain('<settings-page');
   });
+
+  it('binds the Updates section to the shared Track updates state, and Turn on sets it on', async () => {
+    const html = readFileSync(resolvePath(import.meta.dir, '../src/sources/sources-app.html'), 'utf8');
+    expect(html).toContain('update-highlight.bind="updateHighlight"');
+    expect(html).toContain('turn-on-updates.bind="() => turnOnUpdateHighlight()"');
+    (debugHost as any).enableUpdateHighlight = mock().mockResolvedValue({ enabled: true, status: 'ok' });
+    app.turnOnUpdateHighlight();
+    await flush();
+    expect(app.updateHighlight).toBe(true);
+    expect(localStorage.getItem('au-devtools.updateHighlight')).toBe('true');
+    expect((debugHost as any).enableUpdateHighlight).toHaveBeenCalledWith(true, true);
+  });
 });

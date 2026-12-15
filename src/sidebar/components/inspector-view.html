@@ -229,7 +229,7 @@
           <span class="section-title">Updates</span>
         </button>
         <div if.bind="expandedSections.updates" class="section-body recent-updates">
-          <p if.bind="!updateHighlight" class="empty small">Track updates is off. <button type="button" class="text-btn" data-icon="power" aria-label="Turn on Track updates" click.trigger="turnOnUpdates()">Turn on</button></p>
+          <p if.bind="!updateHighlight" class="empty small updates-off">Track updates is off. <button type="button" class="text-btn" data-icon="power" aria-label="Turn on Track updates" click.trigger="turnOnUpdates()">Turn on</button></p>
           <template else>
             <p if.bind="!recentUpdates.length" class="empty small">No updates yet. They appear here when a binding of this component writes to the page.</p>
             <ol else class="recent-update-list" role="list">
