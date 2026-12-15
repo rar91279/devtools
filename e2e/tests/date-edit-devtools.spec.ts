@@ -71,7 +71,7 @@ async function save(cdp: Cdp, scope: string, app: Page, edit: () => Promise<stri
     await open(cdp, scope);
     expected = await edit();
     await press(cdp, 'Enter', 13);
-    await expect(app.locator('.plain-note-date')).toHaveText(expected, { timeout: 2000 });
+    await expect(app.locator('.plain-note-date')).toHaveText(expected, { timeout: 500 });
   }).toPass({ timeout: 20000 });
   return expected;
 }
