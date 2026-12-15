@@ -285,8 +285,11 @@ ${this.readOnlyTitle}` : value;
   }
 
   private focusRowOf(property: Property): void {
-    const index = this.rows.findIndex((row) => row.property === property);
-    queueTask(() => this.host?.querySelectorAll<HTMLElement>('.property-row')[index]?.focus());
+    queueTask(() => {
+      if (!this.host || this.host.querySelector('.property-editor')) return;
+      const index = this.rows.findIndex((row) => row.property === property);
+      this.host.querySelectorAll<HTMLElement>('.property-row')[index]?.focus();
+    });
   }
 
   toggleMenu(property: Property, event: Event): void {
@@ -359,8 +362,10 @@ ${this.readOnlyTitle}` : value;
 
   onAddKeydown(event: KeyboardEvent): boolean {
     if (event.key === 'Enter') void this.submitAdd();
-    else if (event.key === 'Escape') this.cancelAdd();
-    else return true;
+    else if (event.key === 'Escape') {
+      event.stopPropagation();
+      this.cancelAdd();
+    } else return true;
     event.preventDefault();
     return false;
   }
@@ -508,6 +513,8 @@ ${this.readOnlyTitle}` : value;
       this.commitEdit(property, (event.target as HTMLInputElement).value, path);
     } else if (event.key === 'Escape') {
       event.preventDefault();
+      // the field is gone before the event reaches the document, where DevTools takes Escape to open the drawer
+      event.stopPropagation();
       this.cancelEdit(property, event);
     }
   }

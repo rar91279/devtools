@@ -275,7 +275,7 @@ describe('PropertyList view model', () => {
     expect(property.value).toBe(3);
 
     const other = prop({ value: 1, isEditing: true });
-    const escape = { key: 'Escape', target, preventDefault: mock() } as unknown as KeyboardEvent;
+    const escape = { key: 'Escape', target, preventDefault: mock(), stopPropagation: mock() } as unknown as KeyboardEvent;
     list.onEditorKeydown(escape, other);
     expect(other.isEditing).toBe(false);
     expect(other.value).toBe(1);
@@ -843,6 +843,101 @@ describe('PropertyList live state', () => {
     expect(appHost.querySelector('.property-value')!.textContent!.trim()).toBe('3');
     expect(appHost.querySelector('[role="alert"]')!.textContent).toContain("Couldn't set value: read-only");
     await stop(true);
+  });
+
+  describe('reopening a field', () => {
+    const editor = (root: Element) => root.querySelector<HTMLInputElement>('.property-editor');
+    const click = (row: Element) => row.querySelector('.property-value')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    const press = (target: Element, k: string) => target.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+    const focusedLabel = () => (document.activeElement as HTMLElement | null)?.getAttribute('aria-label');
+
+    async function mount(host: any, properties: Property[]) {
+      const fixture = render(host, properties);
+      await fixture.startPromise;
+      document.body.appendChild(fixture.appHost);
+      return fixture;
+    }
+
+    it('keeps the field open when the same value is clicked right after Escape, and keeps Escape from the DevTools key forwarder', async () => {
+      const { appHost, stop } = await mount(stubDebugHost(), [prop({ name: 'a' }), prop({ name: 'b' })]);
+      const forwarded: string[] = [];
+      const forwarder = (event: KeyboardEvent) => forwarded.push(event.key);
+      document.addEventListener('keydown', forwarder);
+      click(rowsOf(appHost)[0]);
+      await tasksSettled();
+      press(editor(appHost)!, 'Escape');
+      document.removeEventListener('keydown', forwarder);
+      expect(forwarded).toEqual([]);
+      click(rowsOf(appHost)[0]);
+      await tasksSettled();
+      await tasksSettled();
+      expect(editor(appHost)?.getAttribute('aria-label')).toBe('Edit a');
+      expect(focusedLabel()).toBe('Edit a');
+      await stop(true);
+    });
+
+    it('keeps another row\'s field open when it is clicked right after Escape', async () => {
+      const { appHost, stop } = await mount(stubDebugHost(), [prop({ name: 'a' }), prop({ name: 'b' })]);
+      click(rowsOf(appHost)[0]);
+      await tasksSettled();
+      press(editor(appHost)!, 'Escape');
+      click(rowsOf(appHost)[1]);
+      await tasksSettled();
+      await tasksSettled();
+      expect(editor(appHost)?.getAttribute('aria-label')).toBe('Edit b');
+      expect(focusedLabel()).toBe('Edit b');
+      await stop(true);
+    });
+
+    it('keeps the typed text when the write resolves and its push arrives while the field is open again', async () => {
+      let resolveSet!: (r: unknown) => void;
+      const host = stubDebugHost({ setPropertyById: mock(() => new Promise((r) => (resolveSet = r))) });
+      const property = prop({ name: 'value', value: 3 });
+      const { appHost, stop } = await mount(host, [property]);
+      click(rowsOf(appHost)[0]);
+      await tasksSettled();
+      editor(appHost)!.value = '42';
+      press(editor(appHost)!, 'Enter');
+      click(rowsOf(appHost)[0]);
+      await tasksSettled();
+      editor(appHost)!.value = '7';
+      resolveSet({ ok: true });
+      await tasksSettled();
+      applyPushedValue(property, 42);
+      await tasksSettled();
+      expect(editor(appHost)?.value).toBe('7');
+      expect(focusedLabel()).toBe('Edit value');
+      press(editor(appHost)!, 'Enter');
+      await tasksSettled();
+      expect((host as any).setPropertyById.mock.calls).toEqual([['aui-4', 'value', 42], ['aui-4', 'value', 7]]);
+      await stop(true);
+    });
+
+    it('keeps a date field open when the write resolves and its push arrives while it is open again', async () => {
+      let resolveSet!: (r: unknown) => void;
+      const host = stubDebugHost({ setDatePath: mock(() => new Promise((r) => (resolveSet = r))) });
+      const property = prop({ name: 'createdAt', type: 'date', value: 'Date 2026-12-07T10:00:00.000Z', canEdit: true });
+      const { appHost, stop } = await mount(host, [property]);
+      click(rowsOf(appHost)[0]);
+      await tasksSettled();
+      editor(appHost)!.value = '2026-12-08T11:00:00';
+      editor(appHost)!.dispatchEvent(new Event('input', { bubbles: true }));
+      press(editor(appHost)!, 'Enter');
+      click(rowsOf(appHost)[0]);
+      await tasksSettled();
+      editor(appHost)!.value = '2026-12-09T11:00:00';
+      editor(appHost)!.dispatchEvent(new Event('input', { bubbles: true }));
+      resolveSet({ ok: true });
+      await tasksSettled();
+      applyPushedValue(property, 'Date 2026-12-08T10:00:00.000Z');
+      await tasksSettled();
+      expect(editor(appHost)?.value).toStartWith('2026-12-09T11:00');
+      expect(focusedLabel()).toBe('Edit createdAt');
+      press(editor(appHost)!, 'Enter');
+      await tasksSettled();
+      expect((host as any).setDatePath.mock.calls.map((call: unknown[]) => call[2])).toEqual([new Date('2026-12-08T11:00:00').getTime(), new Date('2026-12-09T11:00:00').getTime()]);
+      await stop(true);
+    });
   });
 });
 
