@@ -36,7 +36,7 @@ import { IHighlightService } from './highlight-service';
 import { noticeHeading } from './components/state-notice';
 import { InspectorView, SelectedNodeType, componentKeyOf } from './components/inspector-view';
 import { AureliaInfo, ConsoleSlots, ErrorEntry, HookCallError, isHookCallError, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, Property, PanelVisibilityDetail, SELECTION_REPORT_EVENT, type SelectionReport, PickerHoverPayload, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, RouterNavigationEvent, StoreActionRecord, TimelineRow, TreeChangedPayload, UpdateCountsPayload, type ActivationSettledPayload, type ActivationsPendingPayload, type WatchStoppedPayload } from '../shared/types';
-import { applyExpandedValue, applyPushedValue, COLLECTION_EXPANDED_EVENT, isCollectionRow, turnedExpandable } from './components/property-list';
+import { applyExpandedValue, applyPushedValue, COLLECTION_EXPANDED_EVENT, EDIT_CLOSED_EVENT, isCollectionRow, turnedExpandable } from './components/property-list';
 import { pushedType, pushedValue } from './format';
 
 export interface PickedElementInfo extends AureliaInfo {
@@ -128,6 +128,10 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   private collectionAsk: Promise<void> | null = null;
   private surfaceVisible = true;
   private readonly onCollectionExpanded = () => void this.compareCollections();
+  private readAgainAfterEdit = false;
+  private readonly onEditClosed = () => {
+    if (this.readAgainAfterEdit) this.readSelectedAgain();
+  };
   private darkQuery: MediaQueryList | null = null;
   private readonly onColorSchemeChange = () => this.applyTheme();
   private readonly onDocumentVisibility = () => {
@@ -180,6 +184,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     window.addEventListener('storage', this.onStorage);
     window.addEventListener(PANEL_VISIBILITY_EVENT, this.onSurfaceVisibility);
     window.addEventListener(COLLECTION_EXPANDED_EVENT, this.onCollectionExpanded);
+    window.addEventListener(EDIT_CLOSED_EVENT, this.onEditClosed);
     window.addEventListener('keydown', this.onShortcut, true);
     document.addEventListener('visibilitychange', this.onDocumentVisibility);
     this.restoreSettings();
@@ -205,6 +210,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     window.removeEventListener('storage', this.onStorage);
     window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onSurfaceVisibility);
     window.removeEventListener(COLLECTION_EXPANDED_EVENT, this.onCollectionExpanded);
+    window.removeEventListener(EDIT_CLOSED_EVENT, this.onEditClosed);
     this.stopCollectionTimer();
     window.removeEventListener('keydown', this.onShortcut, true);
     document.removeEventListener('visibilitychange', this.onDocumentVisibility);
@@ -682,8 +688,11 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     return !!row && applyPushedValue(row, payload.newValue, payload.newType);
   }
 
+  // A re-read replaces every row, so it waits while a field is open to keep the typed text
   private readSelectedAgain(): void {
-    if (this.selectedComponentKey) this.debugHost.selectComponentByKey(this.selectedComponentKey);
+    const element = this.selectedElement;
+    this.readAgainAfterEdit = !!element && anyEditing([...(element.bindables ?? []), ...(element.properties ?? [])]);
+    if (!this.readAgainAfterEdit && this.selectedComponentKey) this.debugHost.selectComponentByKey(this.selectedComponentKey);
   }
 
   onPropertyChanges(changes: PropertyChangeRecord[] | undefined, snapshot: PropertySnapshot | undefined): void {
@@ -868,3 +877,5 @@ function expandedCollections(rows: Property[], found = new Map<number, Property>
   }
   return found;
 }
+
+const anyEditing = (rows: Property[]): boolean => rows.some((row) => row.isEditing || (!!row.expandedValue && anyEditing(row.expandedValue.properties)));

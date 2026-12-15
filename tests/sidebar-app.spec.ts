@@ -8,7 +8,7 @@ import { SidebarApp } from '@/sidebar/sidebar-app';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { PANEL_VISIBILITY_EVENT, SELECTION_REPORT_EVENT } from '@/shared/types';
 import { readSharedStyles } from './helpers';
-import { COLLECTION_EXPANDED_EVENT } from '@/sidebar/components/property-list';
+import { COLLECTION_EXPANDED_EVENT, EDIT_CLOSED_EVENT } from '@/sidebar/components/property-list';
 
 function stubSidebarDebugHost(overrides: Partial<Record<string, any>> = {}) {
   return {
@@ -663,6 +663,21 @@ describe('SidebarApp', () => {
       expect(debugHost.selectComponentByKey.mock.calls).toEqual([['test-key']]);
       app.onHookEvents([push('user', { a: 2 }, 'object')]);
       expect(debugHost.selectComponentByKey).toHaveBeenCalledTimes(1);
+    });
+
+    it('waits with the read for an object push until an edit on another row closes', () => {
+      const user = { name: 'user', value: 'null', type: 'null' };
+      const label = { name: 'label', value: 'a', type: 'string', isEditing: true };
+      app.selectedElement = { ...ci('test', 'test-key'), properties: [user, label] };
+      app.attaching();
+      app.onHookEvents([{ kind: 'property-changed', seq: 1, t: 0, payload: { componentId: 'test-key', propertyName: 'user', propertyType: 'property', oldValue: null, newValue: { a: 1 }, newType: 'object', timestamp: 0 } }]);
+      expect(user.type).toBe('object');
+      expect(debugHost.selectComponentByKey).not.toHaveBeenCalled();
+      label.isEditing = false;
+      window.dispatchEvent(new CustomEvent(EDIT_CLOSED_EVENT));
+      window.dispatchEvent(new CustomEvent(EDIT_CLOSED_EVENT));
+      expect(debugHost.selectComponentByKey.mock.calls).toEqual([['test-key']]);
+      app.detaching();
     });
 
     it('ignores changes for another component or without selection', () => {

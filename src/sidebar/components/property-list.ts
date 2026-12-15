@@ -64,6 +64,7 @@ export interface MarkedText {
 export const CONSOLE_DETACHED_EVENT = 'console-detached';
 /** A Map, a Set or one of their groups was expanded; the shell starts comparing it with the page */
 export const COLLECTION_EXPANDED_EVENT = 'au-devtools:collection-expanded';
+export const EDIT_CLOSED_EVENT = 'au-devtools:edit-closed';
 
 export const isCollectionRow = (property: Property): boolean =>
   property.type === 'map' || property.type === 'set' || property.groupOf === 'map' || property.groupOf === 'set';
@@ -281,6 +282,7 @@ ${this.readOnlyTitle}` : value;
     property.isEditing = false;
     property.editError = null;
     applyHeldValue(property);
+    this.host?.dispatchEvent(new CustomEvent(EDIT_CLOSED_EVENT, { bubbles: true }));
     if (event) this.focusRowOf(property);
   }
 
@@ -521,6 +523,12 @@ ${this.readOnlyTitle}` : value;
 
   commitEdit(property: Property, rawValue: string, path: ConsolePathSegment[] = [property.name]): CommitResult {
     if (!property.isEditing) return { applied: false };
+    const result = this.commitOpen(property, rawValue, path);
+    if (!property.isEditing) this.host?.dispatchEvent(new CustomEvent(EDIT_CLOSED_EVENT, { bubbles: true }));
+    return result;
+  }
+
+  private commitOpen(property: Property, rawValue: string, path: ConsolePathSegment[]): CommitResult {
     if (property.type === 'date') return this.commitDate(property, rawValue, path);
     if (rawValue === this.editorText(property)) {
       this.cancelEdit(property);
