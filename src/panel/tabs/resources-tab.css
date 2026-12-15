@@ -67,7 +67,16 @@ resources-tab {
   color: var(--text-muted);
 }
 
+.resources-facts dt,
 .resources-facts dd {
+  display: flex;
+  align-items: center;
+  min-height: 20px;
+}
+
+.resources-facts dd {
+  flex-wrap: wrap;
+  gap: var(--space-3);
   margin: 0;
   overflow-wrap: anywhere;
   font-family: var(--font-code);
@@ -75,7 +84,6 @@ resources-tab {
 }
 
 .resources-services-link {
-  margin-left: var(--space-3);
   font-family: var(--font-ui);
 }
 

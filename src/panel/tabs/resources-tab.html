@@ -42,10 +42,12 @@
             </span>
           </div>
           <dl class="resources-facts">
-            <template repeat.for="fact of facts">
-              <dt>${fact.label}</dt>
-              <dd>${fact.value}<button if.bind="fact.servicesLink" type="button" class="text-btn resources-services-link" data-icon="go-to" click.trigger="showInServices()">Show in Services</button></dd>
-            </template>
+            <dt>Class</dt>
+            <dd>${classText}</dd>
+            <dt>Registered in</dt>
+            <dd>${selected.containerLabel}<button if.bind="showServicesLink" type="button" class="text-btn resources-services-link" data-icon="go-to" click.trigger="showInServices()">Show in Services</button></dd>
+            <dt>Aliases</dt>
+            <dd>${aliasesText}</dd>
           </dl>
           <section class="resources-used-in" role="region" aria-label="Used in">
             <h3 class="resources-section-title">Used in</h3>

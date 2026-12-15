@@ -20,12 +20,6 @@ const GROUPS: Array<[ResourceKind, string]> = [
 ];
 const TC_BADGE: TreeBadge = { text: 'tc', word: 'template controller', title: 'Template controller: it adds or removes the content it sits on (if, repeat, ...)' };
 
-export interface ResourceFact {
-  label: string;
-  value: string;
-  servicesLink?: boolean;
-}
-
 export interface ResourcesShell {
   activeTab?: string;
   settingsOpen?: boolean;
@@ -178,14 +172,17 @@ export class ResourcesTab {
     return this.rows.find((r) => r.key === this.selectedKey) ?? null;
   }
 
-  get facts(): ResourceFact[] {
-    const r = this.selected;
-    if (!r) return [];
-    return [
-      { label: 'Class', value: r.className ?? '(unknown)' },
-      { label: 'Registered in', value: r.containerLabel, servicesLink: this.version === 2 && !!r.containerId },
-      { label: 'Aliases', value: r.aliases.length ? r.aliases.join(', ') : 'none' },
-    ];
+  get classText(): string {
+    return this.selected?.className ?? '(unknown)';
+  }
+
+  get aliasesText(): string {
+    const aliases = this.selected?.aliases ?? [];
+    return aliases.length ? aliases.join(', ') : 'none';
+  }
+
+  get showServicesLink(): boolean {
+    return this.version === 2 && !!this.selected?.containerId;
   }
 
   select(id: string): void {

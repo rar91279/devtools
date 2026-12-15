@@ -1,6 +1,14 @@
 import { describe, it, expect, beforeEach, afterEach, mock, jest } from 'bun:test';
 import './setup';
-import { DI, Registration } from 'aurelia';
+import { DI, IPlatform, PLATFORM, Registration } from 'aurelia';
+import { createFixture } from '@aurelia/testing';
+import { tasksSettled } from '@aurelia/runtime';
+import { SplitPane } from '@/sidebar/components/split-pane';
+import { TreeView } from '@/sidebar/components/tree-view';
+import { StateNotice } from '@/sidebar/components/state-notice';
+import { RefreshButton } from '@/sidebar/components/refresh-button';
+import { NavAction } from '@/sidebar/components/nav-action';
+import { defineElement } from './helpers';
 import { readFileSync } from 'node:fs';
 import { ResourcesTab, PREF_RESOURCES_FRAMEWORK, TREE_COALESCE_MS, FILTER_DEBOUNCE_MS } from '@/panel/tabs/resources-tab';
 import { PANEL_TABS } from '@/panel/panel-app';
@@ -135,11 +143,7 @@ describe('ResourcesTab', () => {
   it('shows Class, Registered in and Aliases and opens the class in sources', async () => {
     await start();
     tab.select('element:user-card@root:0');
-    expect(tab.facts).toEqual([
-      { label: 'Class', value: 'UserCard' },
-      { label: 'Registered in', value: 'Root container', servicesLink: true },
-      { label: 'Aliases', value: 'person-card' },
-    ]);
+    expect([tab.classText, tab.selected?.containerLabel, tab.showServicesLink, tab.aliasesText]).toEqual(['UserCard', 'Root container', true, 'person-card']);
     await tab.openSource();
     expect(host.openResourceSource.mock.calls).toEqual([['element:user-card@root:0']]);
     tab.select('group:element');
@@ -168,7 +172,7 @@ describe('ResourcesTab', () => {
     host.listResources.mockResolvedValue({ rows: [row('element', 'counter', { containerId: undefined, containerLabel: 'Global resources', rendered: 1 })], version: 1 });
     await start();
     tab.select('element:counter@root:0');
-    expect(tab.facts[1].servicesLink).toBe(false);
+    expect(tab.showServicesLink).toBe(false);
   });
 
   it('reads once when shown after tree changes while hidden, never on a timer', async () => {
@@ -267,5 +271,58 @@ describe('ResourcesTab', () => {
     host.listResources.mockResolvedValue({ error: 'boom' });
     await start();
     expect(tab.error).toBe('boom');
+  });
+});
+
+const TabElement = await defineElement('resources-tab', ResourcesTab, 'src/panel/tabs/resources-tab.html');
+const elements = await Promise.all([
+  defineElement('split-pane', SplitPane, 'src/sidebar/components/split-pane.html'),
+  defineElement('tree-view', TreeView, 'src/sidebar/components/tree-view.html'),
+  defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+  defineElement('refresh-button', RefreshButton, 'src/sidebar/components/refresh-button.html'),
+  defineElement('nav-action', NavAction, 'src/sidebar/components/nav-action.html'),
+]);
+
+async function settle() {
+  for (let i = 0; i < 6; i++) await Promise.resolve();
+  await tasksSettled();
+}
+
+describe('ResourcesTab rendering', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('keeps the Registered in row and its button across a refresh with the same rows', async () => {
+    const host = makeHost();
+    const shell = makeShell();
+    const fixture = createFixture(
+      '<au-compose component.bind="tab" model.bind="shell"></au-compose>',
+      class {
+        tab = TabElement;
+        shell = shell;
+      },
+      [TabElement, ...elements, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, new Announcer())]
+    );
+    await fixture.startPromise;
+    await settle();
+    const root = fixture.appHost as HTMLElement;
+    const view = shell.resourcesTab!;
+    view.select('element:user-card@root:0');
+    await settle();
+    const registeredIn = () => [...root.querySelectorAll('.resources-facts dt')].find((dt) => dt.textContent!.trim() === 'Registered in')!.nextElementSibling as HTMLElement;
+    const before = registeredIn();
+    const button = before.querySelector('.resources-services-link')!;
+    before.dataset.mark = 'kept';
+    button.setAttribute('data-mark', 'kept');
+    expect(before.textContent).toContain('Root container');
+    host.listResources.mockResolvedValue({ rows: ROWS.map((r) => ({ ...r })), version: 2 });
+    await view.refresh();
+    await settle();
+    host.listResources.mockResolvedValue({ rows: ROWS.map((r) => ({ ...r })), version: 2 });
+    await view.refresh();
+    await settle();
+    expect(registeredIn().dataset.mark).toBe('kept');
+    expect(registeredIn().querySelector('.resources-services-link')!.getAttribute('data-mark')).toBe('kept');
+    expect(root.querySelectorAll('.resources-facts dd').length).toBe(3);
+    await fixture.stop(true);
   });
 });

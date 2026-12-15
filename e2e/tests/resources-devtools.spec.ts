@@ -123,6 +123,31 @@ test.describe('Resources tab in real DevTools', () => {
     panel.close();
   });
 
+  test('Aurelia 2: the Registered in row keeps its place under the pointer while the page changes its tree', async () => {
+    const app = await openApp(context, PROD_URL, 'p.home-page');
+    const panel = await openResources(port, 'counter-badge,');
+    await panel.eval(`(${ITEM('counter-badge,')}.click(), true)`);
+    const link = `document.querySelector('#panel-resources .resources-services-link')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${link}`)).toBe(true);
+    const box = `(() => { const b = ${link}; if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, kept: b.dataset.kept === '1' }; })()`;
+    const rowHeight = (label: string) => `[...document.querySelectorAll('#panel-resources .resources-facts dt')].find((dt) => dt.textContent.trim() === ${js(label)}).nextElementSibling.getBoundingClientRect().height`;
+    await panel.eval(`(${link}.dataset.kept = '1', ${link}.scrollIntoView({ block: 'center' }), true)`);
+    const start = (await panel.eval<{ x: number; y: number; w: number; h: number }>(box))!;
+    await panel.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: start.x + start.w / 2, y: start.y + start.h / 2 });
+    expect(Math.abs((await panel.eval<number>(rowHeight('Registered in'))) - (await panel.eval<number>(rowHeight('Class'))))).toBeLessThanOrEqual(1);
+    for (let i = 0; i < 5; i++) {
+      await app.locator('.toggle-panel-btn').click();
+      await expect.poll(() => panel.eval<boolean>(`${VM}.resourcesTab?.busy === false && !${VM}.resourcesTab?.stale`)).toBe(true);
+      await panel.eval(`new Promise((r) => setTimeout(r, 400))`);
+      const now = (await panel.eval<{ x: number; y: number; kept: boolean }>(box))!;
+      expect(now.kept).toBe(true);
+      expect(Math.abs(now.x - start.x)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(now.y - start.y)).toBeLessThanOrEqual(0.5);
+    }
+    expect(await panel.eval<boolean>(`${link}.matches(':hover')`)).toBe(true);
+    panel.close();
+  });
+
   test('Aurelia 1: highlight is listed once with its alias hl, and Used in counts the use through hl', async () => {
     await openApp(context, V1_URL, 'counter');
     const panel = await openResources(port, 'highlight,');
