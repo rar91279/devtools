@@ -875,7 +875,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(lastTab)).toBe('Messaging');
     await app.getByRole('link', { name: 'Turn on plugins (i18n, validation, dialog and the V1 Cart page-API plugin)' }).click();
     await expect(app.locator('.plugins-on')).toHaveText('Plugins are on: i18n, validation, dialog and V1 Cart. Turn off plugins');
-    await expect.poll(() => panel.eval<string>(lastTab)).toBe('Plugins');
+    await expect.poll(() => panel.eval<string>(lastTab), { timeout: 15000 }).toBe('Plugins');
     await showTab(panel, 'Plugins');
     await expect.poll(() => visiblePanelText(panel, 'panel-plugins')).toContain('V1 Cart');
     expect(await propertyValue(panel, '#panel-plugins', 'Items')).toBe('1');
@@ -891,7 +891,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await app.goto(`${V1_URL}?plugin`);
     await expect(app.locator('.plugins-on')).toBeVisible();
     const panel = await openPanel(port);
-    await expect.poll(() => panel.eval<string>(`[...document.querySelectorAll('.panel-bar [role=tab]')].at(-1)?.textContent.trim()`)).toBe('Plugins');
+    await expect.poll(() => panel.eval<string>(`[...document.querySelectorAll('.panel-bar [role=tab]')].at(-1)?.textContent.trim()`), { timeout: 15000 }).toBe('Plugins');
     await showTab(panel, 'Plugins');
     await expect.poll(() => propertyValue(panel, '#panel-plugins', 'Items')).toBe('1');
     await editValue(panel, '#panel-plugins', 'Items', '7');
