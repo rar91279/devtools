@@ -95,7 +95,7 @@ The extension's own host permissions are only `http://localhost` and
 `http://127.0.0.1` (your IDE and a local dev server). Other sites and local
 files are listed as optional and the extension never asks for them: Chrome
 already lets it read the files of every page its scripts run on, so Open in
-Sources, Open in editor and Open template find source maps on any host without
+sources, Open in editor and Open template find source maps on any host without
 a prompt.
 
 ## Open the inspector
@@ -358,13 +358,13 @@ to open.
 - **Scroll into view** scrolls the page so the component is visible: its host
   element, or the first element a containerless component or template
   controller renders. Aurelia 1 and 2.
-- **Open template in Sources** and **Open template in editor** open the
+- **Open template in sources** and **Open template in editor** open the
   component's HTML template at line 1. They are shown only when the template
   file is among the page's source-map sources: the `.html` file next to the
   class file, else the one source named after the component
   (`user-card.html`). No other path is guessed, so an inline template, a page
   without source maps or two same-named templates show neither. **Open
-  template in Sources** is shown only when DevTools has the template's HTML
+  template in sources** is shown only when DevTools has the template's HTML
   at that address. The Aurelia build plugins often serve the template as a
   compiled JavaScript module (`export const template = "…"`, in a Vite build
   named `user-card.$au.ts`); then only **Open template in editor** is shown,
@@ -379,7 +379,7 @@ When the inspector is narrower than 260 px, Elements, Sources and Editor move
 to the top of the More actions menu.
 
 Every tab and pane uses this same button for Reveal in Elements, Open in
-Sources and Open in editor: the `<>`, `{}` or pencil icon with the short
+sources and Open in editor: the `<>`, `{}` or pencil icon with the short
 label **Elements**, **Sources** or **Editor**. The tooltip and the screen
 reader name say the whole action, for example "Open AuthService in editor".
 Dense rows (lifecycle hooks, Computed, watch callbacks, template bindings,
@@ -431,7 +431,7 @@ another component. When nothing matches, `No properties match "foo".` and a
 
 | Section | Contents |
 | --- | --- |
-| Errors | The component's recorded errors, the newest 200, newest first, with time, message, **Open in Sources** and **Open in editor** for the first app frame of the stack. **Clear errors** removes them. Shown only when there are errors, always first. |
+| Errors | The component's recorded errors, the newest 200, newest first, with time, message, **Open in sources** and **Open in editor** for the first app frame of the stack. **Clear errors** removes them. Shown only when there are errors, always first. |
 | Bindables | The component's bindable properties. A bindable set by a binding in the parent shows its mode after the name (`toView`, `fromView`, `twoWay` or `oneTime`). |
 | Properties | Other view-model properties. |
 | Custom attributes | Custom attributes on the element, with their bindables, which can be edited. |
@@ -440,13 +440,13 @@ another component. When nothing matches, `No properties match "foo".` and a
 | Slots | Each slot (`au-slot` and shadow DOM `slot`) and whether content is projected into it. A slot with content has a **Reveal in Elements** icon that selects the first projected element in the Elements panel. |
 | Updates | Collapsed by default. While [Track updates](#track-updates) is off it says "Track updates is off." with **Turn on**, which turns it on (Alt+U toggles it). Why the component re-rendered: its last 20 updates, newest first, as `HH:MM:SS.mmm target ← expression`, for example `text ← value` for `${value}` in text, `input.value ← user.name` for an element property and `user-card.user ← selected` for a child's bindable. No values are kept. Refreshed when the component's count changes. |
 | Internals › Controller | Controller details, including its `bindings` (and `instructions` on Aurelia 1). |
-| Internals › Lifecycle hooks | The lifecycle hooks the view-model implements, with their count, and which are async. Router hooks the view-model implements follow, marked "(router)": `canLoad`, `loading`, `loaded`, `canUnload` and `unloading` on Aurelia 2, `canActivate`, `activate`, `canDeactivate` and `deactivate` on Aurelia 1 (where `activate` also runs for a `compose` view-model). "This component implements no lifecycle hooks." when there are none. Each hook has **Open in Sources** and **Open in editor** at the right end of its row; a hook inherited from a base class opens in the base class. On Aurelia 2, each hook also lists, one step in, the `@lifecycleHooks` classes that run it for this component ("also runs AuditHooks.loading()", or "runs AuditHooks.loading()" when the component has no such method itself, which then lists the hook too), each with its own **Open in Sources** and **Open in editor**. A class's router hooks are listed only on a component a route renders, since the router calls them on no other. Aurelia 1 and 2. |
-| Internals › Computed | Getters and setters, marked `get` and `set`. Bindables are not listed here (they are under Bindables), also on Aurelia 1, where they are accessors on the class. An Aurelia 2 class-level `@observable` is listed. A getter with a setter shows its value when Aurelia already runs that getter (`@computedFrom`, `@observable`, or used by the template or a watch). Any other one shows `(…)`, and its getter runs only when you click it (*Read <name>*), so selecting a component never runs app code. You edit the value like a property (click the value): the new value goes through the setter, and the row then shows what the getter returns. An object or array value is not editable there but expands like a property, and a setter that throws shows its message under the row. A getter without a setter shows no value and never runs. Each row has **Open in Sources** and **Open in editor**, which open the getter (the setter when there is no getter). Aurelia 1 and 2. |
+| Internals › Lifecycle hooks | The lifecycle hooks the view-model implements, with their count, and which are async. Router hooks the view-model implements follow, marked "(router)": `canLoad`, `loading`, `loaded`, `canUnload` and `unloading` on Aurelia 2, `canActivate`, `activate`, `canDeactivate` and `deactivate` on Aurelia 1 (where `activate` also runs for a `compose` view-model). "This component implements no lifecycle hooks." when there are none. Each hook has **Open in sources** and **Open in editor** at the right end of its row; a hook inherited from a base class opens in the base class. On Aurelia 2, each hook also lists, one step in, the `@lifecycleHooks` classes that run it for this component ("also runs AuditHooks.loading()", or "runs AuditHooks.loading()" when the component has no such method itself, which then lists the hook too), each with its own **Open in sources** and **Open in editor**. A class's router hooks are listed only on a component a route renders, since the router calls them on no other. Aurelia 1 and 2. |
+| Internals › Computed | Getters and setters, marked `get` and `set`. Bindables are not listed here (they are under Bindables), also on Aurelia 1, where they are accessors on the class. An Aurelia 2 class-level `@observable` is listed. A getter with a setter shows its value when Aurelia already runs that getter (`@computedFrom`, `@observable`, or used by the template or a watch). Any other one shows `(…)`, and its getter runs only when you click it (*Read <name>*), so selecting a component never runs app code. You edit the value like a property (click the value): the new value goes through the setter, and the row then shows what the getter returns. An object or array value is not editable there but expands like a property, and a setter that throws shows its message under the row. A getter without a setter shows no value and never runs. Each row has **Open in sources** and **Open in editor**, which open the getter (the setter when there is no getter). Aurelia 1 and 2. |
 | Internals › Reactivity | Where each property's value comes from, what reacts to it and where it goes: see [Reactivity](#reactivity) below. Loaded only while the section is open. |
 | Internals › Scope chain | The scopes that bindings on the element look up names in, nearest first: see [Scope chain](#scope-chain) below. Shown only when there is more than the component's own view-model. |
 | Internals › Dependency injection | Injected dependencies and the container hierarchy. In the panel, the dependency's name is a link to Services (**Show <name> in Services**): it selects that registration in the Services tab (in the component's container, or the nearest parent container that has it). In the Elements pane the name is plain text. Under each name a faint line says where the dependency comes from: **from <owner> · <lifetime>** (for example **from service-scope · singleton**), the owner being the component whose container has the nearest registration, as a link that selects it, or in the Elements pane opens the Aurelia panel at it (**Root** for the root container). When a farther container registers the same key too, a second line says **also registered in Root (not used)**. A key nobody registers reads **not registered** (a class adds **Aurelia registers a class in the root container on first use**); the container key reads **this component's container**; a resolver says what it does (Aurelia 1, for example **a new instance for this component** for `NewInstance.of(...)`; Aurelia 2 resolvers such as `lazy(...)` keep their key hidden, so they read **a resolver (lazy, all, optional, factory or a new instance), not a registration**). This reads the registrations only and creates nothing. In the container hierarchy, a parent container whose owner component is known shows the owner's name as a link (**Root** for the root container, which belongs to the app root): it selects that component in Components, or, in the Elements pane, opens the Aurelia panel with it selected. Every service of a container is listed in the Services tab. The instance shown is the one the app already created; the inspector never creates one, so a transient, a callback, a singleton not created yet or a resolver such as `lazy(...)` shows no instance. On Aurelia 1 the dependencies come from the class's `inject` (an array or a static `inject()`); a resolver such as `NewInstance.of(ScopedCounter)` is listed under that name, and its name link selects `ScopedCounter`. The container hierarchy follows the page structure. |
-| Internals › Definition | Collapsed by default. The public definition fields: Name, Aliases, Containerless, Shadow DOM (`open`, `closed` or `none`), Native &lt;slot&gt; (shadow DOM `<slot>` elements only; `<au-slot>` projections are listed under Slots), Capture, Dependencies (the count; hover for the names) and Watches (the count; on Aurelia 2 click it to list each `@watch`: its expression, or "function" for a getter function, and its callback with **Open in Sources** and **Open in editor**). When the template file is found (see Open template in More actions), a **Template** row names it, for example `user-card.html`, with **Open in Sources** and **Open in editor**. On Aurelia 1, Native &lt;slot&gt; is Yes when the element's compiled template keeps a real `<slot>` (a shadow DOM element; Aurelia 1 replaces the `<slot>`s of a light DOM element with its own anchors) and Dependencies are the resources its template `<require>`s (0 when it uses only global ones, an aliased resource counted once, a `<require as>` named as the view uses it with the registered name after it, for example `person-card (user-card)`); Aliases lists a custom attribute's aliases and shows "–" for an element; Capture and Watches show "–". Anything the definition does not have shows "–". |
-| Internals › Template | The template's bindings (kind, target, mode and expression; click a row for its value). The target is the property, attribute (`class.active`, `style.color`), event, `text` for `${…}` in text, or `ref`. The mode reads the Aurelia way: `toView`, `fromView`, `twoWay` or `oneTime`, and `event` for a listener; hover it for the direction (for example "twoWay: parent ⇄ component", or "element" for an element target). An event binding that calls a method of the component (`click.trigger="save()"`, `click.delegate` on Aurelia 1) has **Open in Sources** and **Open in editor** for that method; any other expression has none. Template controllers are listed too (condition, cached views, repeat items). Tags show slots, shadow DOM mode and containerless (Aurelia 1 and 2); a template with tags and no bindings still shows the section. |
+| Internals › Definition | Collapsed by default. The public definition fields: Name, Aliases, Containerless, Shadow DOM (`open`, `closed` or `none`), Native &lt;slot&gt; (shadow DOM `<slot>` elements only; `<au-slot>` projections are listed under Slots), Capture, Dependencies (the count; hover for the names) and Watches (the count; on Aurelia 2 click it to list each `@watch`: its expression, or "function" for a getter function, and its callback with **Open in sources** and **Open in editor**). When the template file is found (see Open template in More actions), a **Template** row names it, for example `user-card.html`, with **Open in sources** and **Open in editor**. On Aurelia 1, Native &lt;slot&gt; is Yes when the element's compiled template keeps a real `<slot>` (a shadow DOM element; Aurelia 1 replaces the `<slot>`s of a light DOM element with its own anchors) and Dependencies are the resources its template `<require>`s (0 when it uses only global ones, an aliased resource counted once, a `<require as>` named as the view uses it with the registered name after it, for example `person-card (user-card)`); Aliases lists a custom attribute's aliases and shows "–" for an element; Capture and Watches show "–". Anything the definition does not have shows "–". |
+| Internals › Template | The template's bindings (kind, target, mode and expression; click a row for its value). The target is the property, attribute (`class.active`, `style.color`), event, `text` for `${…}` in text, or `ref`. The mode reads the Aurelia way: `toView`, `fromView`, `twoWay` or `oneTime`, and `event` for a listener; hover it for the direction (for example "twoWay: parent ⇄ component", or "element" for an element target). An event binding that calls a method of the component (`click.trigger="save()"`, `click.delegate` on Aurelia 1) has **Open in sources** and **Open in editor** for that method; any other expression has none. Template controllers are listed too (condition, cached views, repeat items). Tags show slots, shadow DOM mode and containerless (Aurelia 1 and 2); a template with tags and no bindings still shows the section. |
 | Evaluate | Run a JavaScript expression with the component as `this`, for example `this.items.length`. Enter or **Run** evaluates; earlier expressions are listed below for reuse. Selecting another component clears the result and keeps the expression. A large result shows its first 30 keys or 50 items, up to 5 levels deep, and says how many more there are. After a result, **Log to console** logs the value to the Console (see [Console references](#console-references)). |
 
 If one section cannot be read, only that section shows "Could not read
@@ -512,7 +512,7 @@ An open row has three groups:
   followed one after another.
 - **Reacts here**: what runs in this component when the value changes:
   `valueChanged()`, `propertyChanged()`, `@watch logValue()` and getters such
-  as `get doubled`, or "none". Each opens in Sources.
+  as `get doubled`, or "none". Each opens in sources.
 - **Goes to**: the bindings in this component's template that read the value:
   a child component as "<child> · <property>" with its mode and what reacts
   there ("reacts: countChanged()" or "reacts: none"), or an element as
@@ -791,7 +791,7 @@ The tab does not edit or force values: its toolbar says "Read only. Edit values
 in the Aurelia panel or the Elements pane." on the same line as **Refresh**, so
 the short Sources sidebar keeps its room for the Bindables rows. Reveal in
 Elements, Open in editor and the watches work as in the other two places; there
-is no Open in Sources for the component, because you are already in Sources.
+is no Open in sources for the component, because you are already in the Sources panel.
 It works the same on Aurelia 1 and 2.
 
 When the Sources sidebar shows its sections one below the other (a wide
@@ -910,7 +910,7 @@ longer exists". DevTools stays on the current panel.
   while picking. In the panel, the
   tree row of the component under the pointer gets the hover background and is
   scrolled into view.
-- **Reveal**: see **Reveal in Elements** and **Open in Sources** in the
+- **Reveal**: see **Reveal in Elements** and **Open in sources** in the
   [inspector](#inspector).
 
 ## Apps in iframes
@@ -1069,19 +1069,19 @@ The app still gets the same error; the extension only looks at it.
 The last 200 errors are kept. While the Timeline records the **Errors** layer,
 each one is also a red Error row. Its Event section shows the message, the
 source (`error`, `promise`, `lifecycle` or `navigation`), the `AURnnnn` code
-when the message has one, **Open in Sources** and **Open in editor** for the
+when the message has one, **Open in sources** and **Open in editor** for the
 first app frame of the stack, a **Docs** link only when the message itself contains an Aurelia docs link (`docs.aurelia.io` for Aurelia 2, `aurelia.io/docs` for Aurelia 1; any other link in the message gives none), and the
 stack.
 
 The stack is a list of frames: each shows its function name and, for a frame
 with a file, a link such as `broken-widget.ts:12` and an **Editor** button.
-The link opens that line in Sources, original file first; **Editor** opens it
+The link opens that line in sources, original file first; **Editor** opens it
 in your editor. Frames of the extension itself are left
 out, and a long stack stops after 50 frames with "… <n> more frames".
 
-Open in Sources on an error, a Timeline row or a subscribe site opens your
+Open in sources on an error, a Timeline row or a subscribe site opens your
 original file through the source map, for example
-"Opened src/components/broken-widget.ts:12 in Sources". When you connected the
+"Opened src/components/broken-widget.ts:12 in sources". When you connected the
 project folder in Sources > Workspace, DevTools shows the file on disk
 instead, which you can edit and save. Without a source map it opens the
 compiled bundle line and says so: "This is compiled code: the script has no
@@ -1104,7 +1104,7 @@ aurelia-logging's `WARN [logger]` messages on Aurelia 1.
 The same text printed again does not add a row: its row moves to the top
 and ends with the count, such as "Fixture warning: check (2×)". The Event
 section shows the full message, "Printed once" or "Printed 3 times",
-**Open in Sources** and **Open in editor** for the first app frame of the
+**Open in sources** and **Open in editor** for the first app frame of the
 stack, and the stack. Which component caused the warning is not shown,
 because Aurelia does not say while it prints. Up to 200 different warnings
 are kept per page; **Clear** starts counting again.
@@ -1152,7 +1152,7 @@ named after it ("click → increment()"), one a binding update started
   http://localhost:4173/users/1)." above the Activities and a **Close**
   button that goes back to the last recorded profile. Record also closes it.
   Load is disabled while recording. In a loaded profile **Select in
-  Components**, **Open in Sources**, **Open in editor** and **Show in
+  Components**, **Open in sources**, **Open in editor** and **Show in
   Timeline** are disabled ("Not available for a loaded profile"); **Copy
   URL** works. A wrong file keeps the shown profile and says "This file is
   not an Aurelia DevTools profile.", "This profile was saved by a newer
@@ -1180,11 +1180,11 @@ named after it ("click → increment()"), one a binding update started
   in app.ts (298 ms)") and which components the matching activity updated
   ("Updated: app, counter ×2"). **Show activity** selects that activity,
   **Select in Components** the component the clicked element is in, and
-  **Open in Sources** opens the longest script. The list needs Chrome's Event
+  **Open in sources** opens the longest script. The list needs Chrome's Event
   Timing; the longest script needs Long Animation Frames (Chrome 123 or
   later). Chrome often does not say which file an event handler came from;
   the line then names the handler, such as "BUTTON.onclick", and Open in
-  Sources is not offered. This is always the case for handlers Aurelia binds,
+  sources is not offered. This is always the case for handlers Aurelia binds,
   such as `click.trigger`. At most 100 interactions are kept, the longest.
   Saved profiles keep them.
 - **Waterfall** shows the selected activity as a tree on one time axis: the
@@ -1214,7 +1214,7 @@ named after it ("click → increment()"), one a binding update started
   then "and 1 more"); a request only "probably started" by the hook is not
   listed. The component's activation repeats the longest one, as
   `loading() waits for GET /users/1.json`. Hook and
-  component rows have **Select in Components**, **Open in Sources** and
+  component rows have **Select in Components**, **Open in sources** and
   **Open in editor** (a hook row opens the hook function); the two Open
   buttons sit together at the right end. A request row says
   who started it, shows the full URL with **Copy URL** and its connect,
@@ -1228,7 +1228,7 @@ named after it ("click → increment()"), one a binding update started
 - **Long frames**, under the selected row, lists up to five long animation
   frames (Chrome's frames of 50 ms or more) that overlap the selected
   activity, longest first, as `frame 302 ms (blocking 252 ms) · longest
-  script busyScript 300 ms`, with **Open in Sources** and **Open in editor**
+  script busyScript 300 ms`, with **Open in sources** and **Open in editor**
   at the right end. A frame Chrome names no script for says "no script
   attribution"; a script without a file (a handler Aurelia binds, such as
   `click.trigger`) has no Open buttons. The recording keeps the 200 longest
@@ -1303,7 +1303,7 @@ element `activate` and `deactivate`, its lifecycle hooks (`binding`, `bound`,
 renders, navigations and binding updates. To time the hooks, the Profiler
 wraps them on your component classes while it records and puts the originals
 back at Stop, so `binding.toString()` shows the wrapper during a recording;
-**Open in Sources** still opens your code. A hook written as an instance
+**Open in sources** still opens your code. A hook written as an instance
 field (`binding = async () => …`) is not wrapped: its time is part of the
 activation's own time.
 
@@ -1419,7 +1419,7 @@ the page's own `window` properties or the app's services (for example
 Without any reason the row says how to find the holder in Chrome's **Memory**
 panel: take a heap snapshot, type the class name it gives (for example
 `HomePage`) into the Class filter, select a row and read **Retainers**; the
-first entry that is not Aurelia's keeps it. Each row has **Open in Sources**
+first entry that is not Aurelia's keeps it. Each row has **Open in sources**
 and **Log to console**, which logs a weak reference (`WeakRef`), so logging
 does not keep the component in memory.
 
@@ -1507,12 +1507,12 @@ state (Aurelia 1).
   which are marked `(lifecycle)`. Hooks of a lazy route are known only after
   it loads. For a route that has never rendered, `@lifecycleHooks` that its
   own component registers are not listed.
-- **Open in Sources** (Alt+O) opens the route's component class in Sources;
+- **Open in sources** (Alt+O) opens the route's component class in sources;
   the button on a hook row opens that hook. It is unavailable for a lazy
   route that has not loaded and for redirect routes. The tab never loads a
   lazy route to read it. **Open in editor** next to it opens the component
   class in your editor (see [Open in editor](#open-in-editor)). A
-  `fallback` function in Config has its own **Open in Sources**.
+  `fallback` function in Config has its own **Open in sources**.
 - **Select in Components** (Alt+C) selects the route's component in the
   Components tab. It is disabled for routes that are not active.
 - The Components inspector's **Show in Router** (in its Route section) opens
@@ -1547,7 +1547,7 @@ History shows `router:navigation:processing`, `success`, `canceled` and
 know their component, so Select in Components and the inspector's Show in
 Router work as on Aurelia 2. Aurelia 1 keeps
 only the active route's component, so another route says "Hooks are shown
-while this route is active." and Open in Sources opens only the active
+while this route is active." and Open in sources opens only the active
 route's class, its hooks and the steps' `run`; on the root row it opens
 the class of the component that configured the router (`app`). Navigate calls
 `router.navigate`.
@@ -1598,7 +1598,7 @@ and 2).
 - In the inspector's Dependency injection section, an injected dependency's
   name is a link to Services: it selects that registration, in the component's
   container or the nearest parent container that has it.
-- The detail header has **Open in Sources** and **Open in editor** for the
+- The detail header has **Open in sources** and **Open in editor** for the
   selected registration's class (or the factory function of a callback
   registration). A registration of a plain value, such as `IAppConfig`, says
   it has no class to open.
@@ -1642,7 +1642,7 @@ converters** and **Binding behaviors**, each with its count.
   root container or a component) and its **Aliases**. **Show in Services**
   opens that container in the Services tab (Aurelia 2 only); for a component
   that registers only resources, it opens the nearest container with services. **Open in
-  Sources** opens the class.
+  sources** opens the class.
 - **Used in** lists the rendered components whose templates use the resource,
   each with its count ("user-list · 4"), at most 200 and then "and n more".
   Picking a component selects it in the Components tab. With no use it reads
@@ -1905,11 +1905,11 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
 - The extension records every `subscribe` and `subscribeOnce` from page
   start, also with DevTools closed, so subscriptions made at startup (for
   example in the root component's constructor) show their subscribe site and
-  open in Sources too. Only subscriptions made before the extension was
+  open in sources too. Only subscriptions made before the extension was
   loaded (it was installed or enabled after the page loaded) miss this: a
   `subscribeOnce` then shows as "subscribeOnce (made before recording
   started)" and the tooltip asks you to reload the page.
-- **Open in Sources** (Alt+O) opens the subscriber's own function, also for
+- **Open in sources** (Alt+O) opens the subscriber's own function, also for
   `subscribeOnce`; for a bound function it opens the line that subscribed.
   When neither is possible the button is disabled and its tooltip says why,
   instead of opening Aurelia's code. **Open in editor** opens the same
@@ -1917,7 +1917,7 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   signal subscriber's component in the Components tab, **Log to console**
   (Alt+L) logs the subscriber or binding, and **Dispatch** fires the selected
   signal in the page. Double click or Alt+Enter on a subscriber runs Open in
-  Sources or Select in Components.
+  sources or Select in Components.
 - **Publish…** on a channel opens a "Payload (JSON)" field prefilled with
   `{}`. **Publish** (or Ctrl+Enter in the field) publishes the payload on that
   channel in the page, on Aurelia 2 and Aurelia 1, and the message appears in
@@ -2274,7 +2274,7 @@ Notes:
 ### Open in editor
 
 **Open in editor** opens the original source file in your editor at the right
-line. It sits next to every Open in Sources: the inspector header (**Editor**, Alt+Shift+O),
+line. It sits next to every Open in sources: the inspector header (**Editor**, Alt+Shift+O),
 Errors and Lifecycle hooks rows, the Router route detail, Messaging subscribers and the Timeline
 event detail. Set it up once in the **Editor** group of the settings:
 
@@ -2393,7 +2393,7 @@ do not show it.
   source map; an original file of the page (`/src/app.ts`,
   `webpack:///./src/app.js`) opens at its own path. Aurelia 1 and 2, and pages
   without Aurelia.
-- A link the editor cannot open is revealed in Sources, as DevTools would have
+- A link the editor cannot open is revealed in sources, as DevTools would have
   done, without a message: no project folder or URL template, compiled code
   without a source map, files of another site, files outside the project
   folder.
@@ -2431,7 +2431,7 @@ do not show it.
 | Alt+H | Panel, pane | Toggle hover highlight |
 | Alt+U | Panel, pane | Toggle Track updates |
 | Alt+E | Inspector (panel, Sources) | Reveal in Elements |
-| Alt+O | Inspector (panel, Elements pane) | Open in Sources |
+| Alt+O | Inspector (panel, Elements pane) | Open in sources |
 | Alt+Shift+O | Inspector | Open in editor (not while typing in a text field) |
 | Alt+S | Inspector (panel) | Show the component's container in Services |
 | Alt+L | Inspector, Services, Store | Log the focused value, or the component, to the console |
@@ -2446,8 +2446,8 @@ do not show it.
 | Alt+Enter | Timeline list | Select the row's component |
 | Ctrl/Cmd+C | Timeline list | Copy the row |
 | Alt+C | Router | Select in Components |
-| Alt+O / Alt+C / Alt+L | Messaging | Subscribers: open the selected subscriber in Sources / select the subscriber's component / log it to the console. Messages: Alt+L logs the selected payload |
-| Alt+O | Router | Open the selected route's component in Sources |
+| Alt+O / Alt+C / Alt+L | Messaging | Subscribers: open the selected subscriber in sources / select the subscriber's component / log it to the console. Messages: Alt+L logs the selected payload |
+| Alt+O | Router | Open the selected route's component in sources |
 | Alt+Enter | Router routes | Use in Navigate for the focused route |
 | Enter / Shift+Enter | Find component (Components), Find route | Next / previous match |
 | Shift+Enter | Navigate field | Check which route matches without navigating |
@@ -2465,7 +2465,7 @@ Every double-click is a shortcut for a visible control and a key:
 | --- | --- | --- |
 | A row in the Components tree | Reveal in Elements panel in the inspector header | Alt+Enter on the row, Alt+E in the inspector |
 | A name in the Messaging tree | The subscriber list in the detail | Alt+Enter on the name |
-| A subscriber in Messaging | Select in Components (signals) or Open in Sources (channels) | Alt+Enter on the row, Alt+C / Alt+O |
+| A subscriber in Messaging | Select in Components (signals) or Open in sources (channels) | Alt+Enter on the row, Alt+C / Alt+O |
 | A route in Router | Use in Navigate in the route detail | Alt+Enter on the route |
 | A row in the Store log | Jump to state | Enter on the row |
 | A row in the Timeline list | The component link in Event detail | Alt+Enter on the row |
@@ -2574,7 +2574,7 @@ supported" and "The Router tab reads @aurelia/router. Components, Timeline and t
 - The Performance panel track misses the first app activation of a "Reload
   and record".
 - In the Router tab, hooks of a lazy route are listed only after the route
-  has loaded, and Open in Sources is unavailable until then.
+  has loaded, and Open in sources is unavailable until then.
 - The Messaging tab reads the root event aggregator and the ones component
   containers already hold, never creating one, and shows router channels as
   a count only. Subscribe sites, and the callback
@@ -2671,7 +2671,7 @@ readable names, or use `DI.createInterface` keys, which keep their name.
 DevTools' "Show Console" shortcut (Ctrl+`). If you rebound it in DevTools'
 settings, press Esc to show the Console drawer.
 
-**Open in Sources shows compiled code.** Open in Sources tries, in order: the
+**Open in sources shows compiled code.** Open in sources tries, in order: the
 file on disk from Sources > Workspace (when the folder is connected), the
 original file from the source map, then the compiled bundle line. The message
 after opening tells you which one you got. "the script has no source map"

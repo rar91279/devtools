@@ -35,7 +35,7 @@
 
 |kbd:[Alt+O]
 |Inspector (panel, Elements pane)
-|Open in Sources
+|Open in sources
 
 |kbd:[Alt+Shift+O]
 |Inspector
@@ -95,7 +95,7 @@
 
 |kbd:[Alt+O]
 |Router
-|Open the selected route's component in Sources
+|Open the selected route's component in sources
 
 |kbd:[Alt+Enter]
 |Router routes
@@ -111,7 +111,7 @@
 
 |kbd:[Alt+O] / kbd:[Alt+C] / kbd:[Alt+L]
 |Messaging
-|Subscribers: open the selected subscriber in Sources / select the subscriber's component / log it to the console. Messages: kbd:[Alt+L] logs the selected payload
+|Subscribers: open the selected subscriber in sources / select the subscriber's component / log it to the console. Messages: kbd:[Alt+L] logs the selected payload
 
 |kbd:[Enter]
 |Store log
@@ -148,7 +148,7 @@ Every double-click is a shortcut for a visible control and a key:
 |kbd:[Alt+Enter] on the name
 
 |A subscriber in Messaging
-|Select in Components (signals) or Open in Sources (channels)
+|Select in Components (signals) or Open in sources (channels)
 |kbd:[Alt+Enter] on the row, kbd:[Alt+C] / kbd:[Alt+O]
 
 |A route in Router

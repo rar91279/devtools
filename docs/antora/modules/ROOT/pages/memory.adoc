@@ -92,7 +92,7 @@ Then it runs `queryObjects` and lists each component the second round trip remov
 A reason names the lifecycle hook that added the listener, subscription or interval; something added in a constructor or an arrow-function hook gives no reason.
 "Still referenced from" is the first path the extension finds from the page's own `window` properties or the app's services (for example `service UserStore.pages.get("home")`); it does not look into closures.
 Without any reason the row says how to find the holder in Chrome's *Memory* panel: take a heap snapshot, type the class name it gives (for example `HomePage`) into the Class filter, select a row and read *Retainers*; the first entry that is not Aurelia's keeps it.
-*Open in Sources* opens the component class; *Log to console* logs a weak reference (`WeakRef`), so logging does not keep the component in memory.
+*Open in sources* opens the component class; *Log to console* logs a weak reference (`WeakRef`), so logging does not keep the component in memory.
 
 .The leaky panel of the test app, found after two round trips
 image::memory-leak-check.png[Check for leaks result: 1 removed component is still in memory; leaky-panel ×1 still in memory after garbage collection, with a resize listener added in attached() and a message subscription added in binding(); then the counts that grew on the second round trip]

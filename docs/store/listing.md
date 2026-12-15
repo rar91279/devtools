@@ -15,7 +15,7 @@ Inspect Aurelia 1 and 2 apps in Chrome DevTools: components, bindings, timeline,
 Aurelia DevTools adds an Aurelia panel and an Elements pane to Chrome DevTools for apps built with Aurelia 1 or Aurelia 2.
 
 - Components: the component tree with search, and an inspector for bindables, properties, custom attributes, lifecycle hooks, computed properties, DI, route, slots, scope chain and template bindings, with live values, inline editing and an Evaluate box.
-- Highlight, pick and reveal: outline a component on the page, pick one with the mouse, Reveal in Elements, Open in Sources and Open in editor.
+- Highlight, pick and reveal: outline a component on the page, pick one with the mouse, Reveal in Elements, Open in sources and Open in editor.
 - Console references: the last selected components as $au0 to $au4 in the Console, Log to console, Watch and Break on change.
 - Timeline: DOM events, event aggregator messages, lifecycle, navigation, errors and warnings over time.
 - Profiler: how long components take to activate, deactivate and update, with a waterfall, slow interactions and a comparison of two recordings.
