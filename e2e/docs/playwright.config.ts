@@ -20,6 +20,6 @@ export default defineConfig({
       reuseExistingServer: true,
       timeout: 120000,
     },
-    ...(base.webServer as object[]).slice(2),
+    ...[base.webServer].flat().slice(2),
   ],
 });

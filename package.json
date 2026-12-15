@@ -36,7 +36,7 @@
     "lint:js": "eslint src e2e --max-warnings 0",
     "lint:html": "htmlhint -c .htmlhintrc src",
     "lint": "bun run lint:js && bun run lint:html && bun run typecheck",
-    "typecheck": "tsc --noEmit && tsc -p tests/tsconfig.json",
+    "typecheck": "tsc --noEmit && tsc -p tests/tsconfig.json && tsc -p e2e/tsconfig.json",
     "start": "rm -rf dist && bun run --parallel watch:app watch:hook watch:prehook",
     "build": "rm -rf dist && vite build && vite build --mode hook && vite build --mode prehook",
     "analyze": "rm -rf dist && vite-bundle-analyzer",
