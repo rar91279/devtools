@@ -383,8 +383,7 @@ p {
 
 /* Layout */
 
-/* The devtools page sizes the pane to this root, so it must not stretch with the pane */
-sidebar-app,
+/* The devtools page sizes the Sources pane to this root, so it must not stretch with the pane */
 sources-app {
   display: block;
 }
@@ -392,7 +391,12 @@ sources-app {
 .sidebar {
   display: flex;
   flex-direction: column;
+  min-height: 100%;
   container-type: inline-size;
+}
+
+.sidebar inspector-view {
+  flex: 1 1 auto;
 }
 
 .open-panel-bar {

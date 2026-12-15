@@ -564,6 +564,19 @@ test.describe('Sidebar quick inspector', () => {
     await page.close();
   });
 
+  test('keeps the Open in Aurelia panel bar at the bottom of the pane when the content is short', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openDetected(page, extensionId);
+
+    const { barBottom, viewport } = await page.evaluate(() => ({
+      barBottom: Math.round(document.querySelector('.open-panel-bar')!.getBoundingClientRect().bottom),
+      viewport: window.innerHeight,
+    }));
+    expect(barBottom).toBe(viewport);
+
+    await page.close();
+  });
+
   test('fits 200px without horizontal scroll and keeps the link focusable', async ({ context, extensionId }) => {
     const page = await context.newPage();
     await openDetected(page, extensionId, 200);
