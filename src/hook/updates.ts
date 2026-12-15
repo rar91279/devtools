@@ -120,6 +120,7 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
   let walkedThisTask = false;
   const stamp = deps.stamp ?? now;
   let enabled = false;
+  let outline = true;
   let rootCtor: unknown = undefined;
   let frame = 0;
   let sweepTimer: unknown = null;
@@ -241,13 +242,15 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
         return newest ? [[id, describe(newest.binding)]] : [];
       })),
     });
-    changed.sort(([a], [b]) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0));
-    for (const [id, component] of changed.slice(0, MAX_BOXES)) {
-      const rect = rectOf(component);
-      if (visible(rect)) drawBox(id, component, rect, counts.get(id) ?? 0);
+    if (outline) {
+      changed.sort(([a], [b]) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0));
+      for (const [id, component] of changed.slice(0, MAX_BOXES)) {
+        const rect = rectOf(component);
+        if (visible(rect)) drawBox(id, component, rect, counts.get(id) ?? 0);
+      }
+      scheduleSweep();
     }
     fresh.clear();
-    scheduleSweep();
   }
 
   function describeTarget(binding: any): string {
@@ -293,27 +296,34 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
     scheduleSweep();
   }
 
-  function disable(): void {
-    enabled = false;
-    if (record === onUpdate) record = null;
-    if (frame) deps.cancelRaf(frame);
-    frame = 0;
+  function removeBoxes(): void {
     if (sweepTimer !== null) deps.clearTimeout(sweepTimer);
     sweepTimer = null;
     host?.remove();
     host = root = null;
     boxes.clear();
+  }
+
+  function disable(): void {
+    enabled = false;
+    if (record === onUpdate) record = null;
+    if (frame) deps.cancelRaf(frame);
+    frame = 0;
+    removeBoxes();
     counts.clear();
     recent.clear();
     dirty.clear();
     fresh.clear();
   }
 
-  function enable(on: boolean): UpdateHighlightStatus {
+  // An older panel calls with one argument and keeps the outline
+  function enable(on: boolean, drawOutline = true): UpdateHighlightStatus {
     if (!on) {
       disable();
       return { enabled: false, status: 'ok' };
     }
+    outline = drawOutline !== false;
+    if (!outline) removeBoxes();
     enabled = true;
     record = onUpdate;
     return { enabled: true, status: patch() ? 'ok' : 'pending' };

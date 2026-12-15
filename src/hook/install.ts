@@ -591,9 +591,9 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     },
     getTimelineTarget: timeline.target,
     configurePerformanceTrack,
-    enableUpdateHighlight: (on: boolean) => {
+    enableUpdateHighlight: (on: boolean, outline?: boolean) => {
       try {
-        return updates.enable(!!on);
+        return updates.enable(!!on, outline !== false);
       } catch (error) {
         return { error: errorMessage(error) };
       }

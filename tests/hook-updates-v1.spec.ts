@@ -221,6 +221,16 @@ describe('update highlighter on Aurelia 1', () => {
     s.countBinding.updateTarget(1);
     expect(s.hl.recent(s.getInstanceId(s.counter))).toEqual([{ t: 1000, target: 'text', expression: 'count' }]);
   });
+
+  it('counts and lists updates with the outline off', () => {
+    const s = fakes();
+    s.hl.enable(true, false);
+    s.countBinding.updateTarget(1);
+    s.raf.mock.calls.forEach(([fn]) => fn());
+    expect(s.hl.counts()).toEqual({ [s.getInstanceId(s.counter)]: 1 });
+    expect(s.hl.recent(s.getInstanceId(s.counter))).toEqual([{ t: 1000, target: 'text', expression: 'count' }]);
+    expect(document.querySelector('au-devtools-updates')).toBeNull();
+  });
 });
 
 describe('update timing for the profiler on Aurelia 1', () => {

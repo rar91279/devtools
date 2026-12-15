@@ -350,6 +350,39 @@ describe('update highlighter', () => {
     expect(s.hl.counts()).toEqual({});
     expect(s.c.raf).not.toHaveBeenCalled();
   });
+
+  it('counts and lists updates with the outline off, without a host, a box or a rect read', () => {
+    const s = setup();
+    const id = s.getInstanceId(s.counter);
+    s.hl.enable(true, false);
+    for (let i = 0; i < 3; i++) {
+      s.counterBinding.updateTarget(i);
+      s.c.frame();
+    }
+    expect(s.hl.counts()).toEqual({ [id]: 3 });
+    expect((s.hl.recent(id) as unknown[]).length).toBe(3);
+    expect(s.emit).toHaveBeenCalledTimes(3);
+    expect(s.hl.flashes()).toEqual([]);
+    expect(s.rectOf).not.toHaveBeenCalled();
+    expect(hostEl()).toBeNull();
+  });
+
+  it('removes the host and boxes when the outline is switched off and keeps the counts', () => {
+    const s = setup();
+    const id = s.getInstanceId(s.counter);
+    s.hl.enable(true);
+    s.counterBinding.updateTarget(1);
+    s.c.frame();
+    expect(hostEl()).not.toBeNull();
+    s.hl.enable(true, false);
+    expect(hostEl()).toBeNull();
+    expect(s.hl.flashes()).toEqual([]);
+    expect(s.hl.counts()).toEqual({ [id]: 1 });
+    s.hl.enable(true);
+    s.counterBinding.updateTarget(2);
+    s.c.frame();
+    expect(s.hl.flashes().length).toBe(1);
+  });
 });
 
 describe('recent updates', () => {
