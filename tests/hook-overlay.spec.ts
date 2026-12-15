@@ -655,6 +655,71 @@ describe('hook overlay', () => {
       catcher()!.dispatchEvent(new WheelEvent('wheel', { deltaX: 0, deltaY: 120 }));
       expect(scrollBy).toHaveBeenCalledWith(0, 120);
     });
+
+    it('keeps press events away from bubbling document listeners and still picks', () => {
+      const types = ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'];
+      const heard: string[] = [];
+      const record = (event: Event) => heard.push(event.type);
+      for (const type of types) document.addEventListener(type, record);
+      try {
+        overlay.startPicker();
+        for (const type of types) catcher()!.dispatchEvent(new MouseEvent(type, { clientX: 5, clientY: 5, bubbles: true, composed: true }));
+      } finally {
+        for (const type of types) document.removeEventListener(type, record);
+      }
+      expect(heard).toEqual([]);
+      expect(emit).toHaveBeenCalledWith('picked', { componentId: getInstanceId(counter) });
+    });
+
+    describe('wheel', () => {
+      const scroller = (overflow = 'auto') => {
+        const div = document.createElement('div');
+        div.style.overflowY = overflow;
+        Object.defineProperty(div, 'scrollHeight', { value: 500 });
+        Object.defineProperty(div, 'clientHeight', { value: 100 });
+        div.scrollBy = mock() as any;
+        document.body.appendChild(div);
+        return div;
+      };
+      const wheel = () => catcher()!.dispatchEvent(new WheelEvent('wheel', { deltaX: 0, deltaY: 100, cancelable: true }));
+
+      it('scrolls the scrollable ancestor under the pointer, not the window', () => {
+        const windowScroll = spyOn(window, 'scrollBy').mockImplementation(() => {});
+        const panel = scroller();
+        const item = document.createElement('span');
+        panel.appendChild(item);
+        (document as any).elementsFromPoint = () => [overlayHost(), item];
+        overlay.startPicker();
+        wheel();
+        expect(panel.scrollBy).toHaveBeenCalledWith(0, 100);
+        expect(windowScroll).not.toHaveBeenCalled();
+      });
+
+      it('crosses a shadow root to reach the scrollable ancestor', () => {
+        spyOn(window, 'scrollBy').mockImplementation(() => {});
+        const panel = scroller();
+        const hostEl = document.createElement('div');
+        panel.appendChild(hostEl);
+        const inner = document.createElement('b');
+        hostEl.attachShadow({ mode: 'open' }).appendChild(inner);
+        (document as any).elementsFromPoint = () => [inner];
+        overlay.startPicker();
+        wheel();
+        expect(panel.scrollBy).toHaveBeenCalledWith(0, 100);
+      });
+
+      it('scrolls the window when no ancestor can scroll', () => {
+        const windowScroll = spyOn(window, 'scrollBy').mockImplementation(() => {});
+        const panel = scroller('visible');
+        const item = document.createElement('span');
+        panel.appendChild(item);
+        (document as any).elementsFromPoint = () => [item];
+        overlay.startPicker();
+        wheel();
+        expect(panel.scrollBy).not.toHaveBeenCalled();
+        expect(windowScroll).toHaveBeenCalledWith(0, 100);
+      });
+    });
   });
 
   it('lists each iframe with the v2 component that renders it', () => {

@@ -147,6 +147,26 @@ test.describe('Component overlay', () => {
     expect(await overlay(page).boundingBox()).toBeNull();
   });
 
+  test('picker: a click-outside listener on document never hears the pick', async ({ context }) => {
+    const page = await context.newPage();
+    await setup(page);
+    await recordPicks(page);
+    await page.evaluate(() => {
+      const w = window as any;
+      w.__presses = [];
+      for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) document.addEventListener(type, () => w.__presses.push(type));
+    });
+    const counter = page.locator('counter').first();
+    await counter.scrollIntoViewIfNeeded();
+    await hook(page, 'startPicker');
+    const at = (await counter.locator('.counter-value').boundingBox())!;
+    await page.mouse.move(at.x + 2, at.y + 2);
+    await page.mouse.click(at.x + 2, at.y + 2);
+
+    await expect.poll(() => page.evaluate(() => (window as any).__picks)).toEqual([await idOf(page, 'counter')]);
+    expect(await page.evaluate(() => (window as any).__presses)).toEqual([]);
+  });
+
   test('stopPicker hides everything and the page gets clicks again', async ({ context }) => {
     const page = await context.newPage();
     await setup(page);
