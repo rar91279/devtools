@@ -26,6 +26,18 @@ describe('SourceLocator', () => {
     expect(await l.findFunction('class Missing {}')).toBeNull();
   });
 
+  it('refuses function text found twice so the caller falls back', async () => {
+    const C = 'http://app.test/assets/other.js';
+    const hook = 'detaching() { this.sub.dispose(); }';
+    const { locator: twoScripts } = locator({ [B]: `class A { ${hook} }`, [C]: `class B { ${hook} }` }, [B, C]);
+    expect(await twoScripts.findFunction(hook)).toBeNull();
+    const { locator: oneScript } = locator({ [B]: `class A { ${hook} }
+class B { ${hook} }` });
+    expect(await oneScript.findFunction(hook)).toBeNull();
+    const { locator: unique } = locator({ [C]: 'var b=2;' }, [B, C]);
+    expect(await unique.findFunction('class UserCard { x = 1 }')).toEqual({ url: B, line: 1, column: 2 });
+  });
+
   it('maps a generated position through the fetched map', async () => {
     const { locator: l } = locator();
     expect(await l.locate(B, 1, 2)).toEqual({ file: { relative: 'src/components/user-card.ts' }, url: ORIGINAL, line: 12, column: 3 });

@@ -99,13 +99,16 @@ export class SourceLocator {
     const needle = text.slice(0, NEEDLE_LENGTH);
     // The page's HTML last: most code is in script files, and it spares reading the HTML
     const scripts = await this.deps.scripts();
+    let found: GeneratedPosition | null = null;
     for (const script of [...scripts.filter((entry) => !entry.document), ...scripts.filter((entry) => entry.document)]) {
       const content = await this.text(script.url, script);
       const offset = content?.indexOf(needle) ?? -1;
       if (!content || offset < 0) continue;
-      return { url: script.url, ...positionOf(content, offset) };
+      // Two copies (a short hook shared by two classes) could open the wrong file; the caller falls back instead
+      if (found || content.indexOf(needle, offset + 1) >= 0) return null;
+      found = { url: script.url, ...positionOf(content, offset) };
     }
-    return this.findInOriginals(needle);
+    return found ?? this.findInOriginals(needle);
   }
 
   // DevTools keeps one resource per URL, so a dev module whose map points at its own URL can be listed only as the original
@@ -114,11 +117,14 @@ export class SourceLocator {
     // A missing original often comes back as the SPA's index.html; keep null instead of holding a copy per URL
     const served = (url: string) => this.fetchScript(url).then(({ text }) => (text?.trimStart().startsWith('<') ? null : text));
     const contents = await Promise.all(urls.map((url) => this.text(url, { url, content: () => served(url) })));
+    let found: GeneratedPosition | null = null;
     for (const [index, content] of contents.entries()) {
       const offset = content?.indexOf(needle) ?? -1;
-      if (content && offset >= 0) return { url: urls[index], ...positionOf(content, offset) };
+      if (!content || offset < 0) continue;
+      if (found || content.indexOf(needle, offset + 1) >= 0) return null;
+      found = { url: urls[index], ...positionOf(content, offset) };
     }
-    return null;
+    return found;
   }
 
   async locate(url: string, line: number, column: number): Promise<Located> {
