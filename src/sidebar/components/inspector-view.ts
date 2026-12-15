@@ -461,6 +461,8 @@ export class InspectorView {
   };
   private readonly host = resolve(INode) as HTMLElement;
   private reactivityTimer: ReturnType<typeof setTimeout> | null = null;
+  private reactivityRunning: string | null = null;
+  private reactivityAgain = false;
   private pluginTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingFlowFocus: { componentId: string; property: string } | null = null;
   private recentUpdatesTimer: ReturnType<typeof setTimeout> | null = null;
@@ -739,12 +741,22 @@ export class InspectorView {
   private async loadReactivity(): Promise<void> {
     const componentKey = this.componentKey;
     if (!componentKey || !this.canLoadReactivity) return;
+    if (this.reactivityRunning === componentKey) {
+      this.reactivityAgain = true;
+      return;
+    }
+    this.reactivityRunning = componentKey;
+    this.reactivityAgain = false;
     this.isReactivityLoading = true;
     try {
       const result = await LOADERS.reactivity(this.debugHost, componentKey, this.component);
       if (componentKey === this.componentKey) this.apply('reactivity', result);
     } finally {
-      if (componentKey === this.componentKey) this.isReactivityLoading = false;
+      if (this.reactivityRunning === componentKey) this.reactivityRunning = null;
+      if (componentKey === this.componentKey) {
+        this.isReactivityLoading = false;
+        if (this.reactivityAgain) void this.loadReactivity();
+      }
     }
   }
 

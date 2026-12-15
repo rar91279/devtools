@@ -371,12 +371,34 @@ describe('Reactivity refresh on property changes', () => {
     expect(host.getDataFlow).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps reloading while changes arrive every 100 ms', () => {
+  it('keeps reloading while changes arrive every 100 ms', async () => {
     for (let i = 0; i < 10; i++) {
       view.notifyPropertyChanged('aui-4');
       jest.advanceTimersByTime(100);
+      for (let j = 0; j < 10; j++) await Promise.resolve();
     }
     expect(host.getDataFlow.mock.calls.length).toBeGreaterThanOrEqual(5);
+  });
+
+  it('runs one trailing load after a slow load however many reloads were asked for during it', async () => {
+    const flush = async () => {
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+    };
+    host.getDataFlow.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(counterFlow()), 500)));
+    for (let i = 0; i < 3; i++) {
+      view.notifyPropertyChanged('aui-4');
+      jest.advanceTimersByTime(150);
+      await flush();
+    }
+    expect(host.getDataFlow).toHaveBeenCalledTimes(1);
+    jest.advanceTimersByTime(500);
+    await flush();
+    expect(host.getDataFlow).toHaveBeenCalledTimes(2);
+    jest.advanceTimersByTime(500);
+    await flush();
+    jest.advanceTimersByTime(2000);
+    await flush();
+    expect(host.getDataFlow).toHaveBeenCalledTimes(2);
   });
 
   it('ignores another component, a collapsed section and a stale component', () => {
