@@ -1721,6 +1721,15 @@ describe('timeline recorder: Aurelia 1 event rows', () => {
     expect(s.rows()[0].detail!.target).toBe('button.plus');
   });
 
+  it('keeps the listener element as the row target for Reveal in Elements', () => {
+    const s = setupV1Events();
+    document.body.appendChild(s.plus);
+    s.record(['events']);
+    s.trigger.handleEvent(click(s.plus));
+    expect(s.timeline.target(s.rows()[0].id) === s.plus).toBe(true);
+    s.plus.remove();
+  });
+
   it('cuts a long handler at 120 characters', () => {
     const s = setupV1Events();
     s.trigger.sourceExpression = { toString: () => 'x'.repeat(300) };

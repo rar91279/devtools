@@ -1193,6 +1193,17 @@ describe('timeline-tab links', () => {
     reveal.click();
     await settle();
     expect(announcer.message).toBe('This element is no longer on the page.');
+    const note = () => appHost.querySelector('[aria-label="Event detail"] .timeline-reveal-note')?.textContent!.trim() ?? null;
+    expect(note()).toBe('This element is no longer on the page.');
+    host.revealTimelineTarget.mockResolvedValue({ error: 'E_NOTFOUND' });
+    reveal.click();
+    await settle();
+    expect(note()).toBe('Could not reveal the element in Elements: E_NOTFOUND');
+    options(appHost)[1].click();
+    await settle();
+    options(appHost)[0].click();
+    await settle();
+    expect(note()).toBeNull();
     await stop(true);
   });
 

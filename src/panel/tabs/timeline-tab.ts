@@ -168,6 +168,7 @@ export class TimelineTab {
   filter = '';
   regex = readPref(regexPrefKey('timeline'), parseBoolean, false);
   selected: TimelineItem | null = null;
+  revealNote: { rowId: string; text: string } | null = null;
   selectedDropped = false;
   focusId: string | null = null;
   loading = false;
@@ -422,9 +423,18 @@ export class TimelineTab {
     const row = this.selected?.row;
     if (!row || !this.targetName) return;
     const result = await this.debugHost.revealTimelineTarget(row.id);
-    if (result === true) this.announcer.announce(`Revealed ${this.targetName} in Elements`);
-    else if (isHookCallError(result) && result.error !== 'gone') this.announcer.announce(`Could not reveal the element in Elements: ${result.error}`);
-    else this.announcer.announce('This element is no longer on the page.');
+    this.revealNote = null;
+    if (result === true) {
+      this.announcer.announce(`Revealed ${this.targetName} in Elements`);
+      return;
+    }
+    const text = isHookCallError(result) && result.error !== 'gone' ? `Could not reveal the element in Elements: ${result.error}` : 'This element is no longer on the page.';
+    this.revealNote = { rowId: row.id, text };
+    this.announcer.announce(text);
+  }
+
+  get revealNoteText(): string {
+    return this.revealNote && this.revealNote.rowId === this.selected?.row.id ? this.revealNote.text : '';
   }
 
   get navigationTarget(): NavigationTarget | null {
@@ -820,6 +830,7 @@ export class TimelineTab {
   select(item: TimelineItem): void {
     this.selected = item;
     this.selectedDropped = false;
+    this.revealNote = null;
     this.focusId = item.row.id;
     void this.checkComponent(item);
   }

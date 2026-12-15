@@ -62,6 +62,29 @@ test.describe('Timeline and Store links in real DevTools', () => {
     panel.close();
   });
 
+  test('Aurelia 1: Reveal in Elements on a recorded click selects the clicked button', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(V1_URL);
+    await expect(app.locator('button.scope-ping')).toBeVisible();
+    const panel = await openPanel(port);
+    await record(panel, app);
+    await app.locator('button.scope-ping').click();
+    await selectRow(panel, '^click$');
+    await expect.poll(() => panel.eval<string>(`${DETAIL_BUTTON('Elements')}?.getAttribute('aria-label')`)).toBe('Reveal button.scope-ping.au-target in Elements');
+    await panel.eval(`(${DETAIL_BUTTON('Elements')}.click(), true)`);
+
+    const devtools = await frontend(port);
+    await expect.poll(() => devtools.eval<string>(SELECTED_PANEL), { timeout: 10000 }).toBe('elements');
+    await expect.poll(() => devtools.eval<string>(SELECTED_NODE)).toBe('button.scope-ping au-target');
+    devtools.close();
+
+    await app.evaluate(() => document.querySelector('button.scope-ping')!.remove());
+    await panel.eval(`(${DETAIL_BUTTON('Elements')}.click(), true)`);
+    const note = `document.querySelector('#panel-timeline .timeline-reveal-note')?.textContent.trim() ?? ''`;
+    await expect.poll(() => panel.eval<string>(note)).toBe('This element is no longer on the page.');
+    panel.close();
+  });
+
   test('Show in Router on a navigation row selects the same navigation in History', async ({ baseURL }) => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${baseURL}/`);
