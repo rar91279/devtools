@@ -10,7 +10,7 @@ The page groups the settings under *General*, *Components tree* (panel only) and
 In a wide panel the groups sit in two columns.
 
 .Settings
-image::settings.png[Settings page: Back, General (Follow Elements selection, Highlight on hover, Track updates, Outline updates on the page (checked, disabled), Show Aurelia in the Performance panel, Record where actions and messages come from, Keep the last 500 Timeline events, Hide values of keys matching), Components tree with Hide components whose name matches set to ^ux-, Editor (Project root, Open with JetBrains IDEs, IDE "WebStorm (port 63342)" with Search again), the Keyboard shortcuts button and the extension version]
+image::settings.png[Settings page: Back, General (Follow Elements selection, Highlight on hover, Track updates, Outline updates on the page (unchecked, disabled), Show Aurelia in the Performance panel, Record where actions and messages come from, Keep the last 500 Timeline events, Hide values of keys matching), Components tree with Hide components whose name matches set to ^ux-, Editor (Project root, Open with JetBrains IDEs, IDE "WebStorm (port 63342)" with Search again), the Keyboard shortcuts button and the extension version]
 
 .Settings in a narrow panel: one column
 image::settings-narrow.png[Settings page at 360 pixels wide: the groups in one column]
@@ -32,7 +32,7 @@ image::settings-narrow.png[Settings page at 360 pixels wide: the groups in one c
 |Counts updates in the tree and lists them under Updates. kbd:[Alt+U]. See <<flash>>.
 
 |Outline updates on the page
-|On
+|Off
 |Under Track updates, disabled while it is off. Outlines a component on the page when it re-renders. See <<flash>>.
 
 |Show Aurelia in the Performance panel
@@ -87,14 +87,14 @@ A Store file imported with `"[hidden]"` values sets those values to the text `[h
 == Track updates
 
 Shows which components re-render.
-While it is on, a component whose template writes to the DOM gets a short magenta outline in the page (with its name and count when the box is large enough), and its row in the Components tree shows how many times that happened, for example `×3` (above 9999 it shows `×9999+`, with the exact number in its tooltip).
+While it is on, a component whose template writes to the DOM gets a short magenta outline in the page if Outline updates on the page is on (with its name and count when the box is large enough), and its row in the Components tree shows how many times that happened, for example `×3` (above 9999 it shows `×9999+`, with the exact number in its tooltip).
 The outline stays 600 ms after the last update.
 A component that keeps updating gets a stronger outline: thicker from 3 updates while its outline shows, thicker still and lightly filled from 10, so the busiest spot stands out.
 With reduced motion turned on in the OS it does not fade, and in forced-colours mode it uses the system highlight colour without the fill.
 
 * Turn it on in the settings or with kbd:[Alt+U] in the panel or the Elements pane, or with *Turn on* in the inspector's Updates section (in the panel, the Elements pane and the Sources pane).
-* *Outline updates on the page* (on by default) draws the outlines.
-Turn it off to keep the counts and the Updates list without drawing on the page; this also saves the layout read the outline needs.
+* *Outline updates on the page* (off by default) draws the outlines.
+Leave it off to keep the counts and the Updates list without drawing on the page; this also saves the layout read the outline needs.
 kbd:[Alt+U] toggles only Track updates.
 * What counts: one update each time a binding in the component's own template writes to the DOM after the component has finished activating.
 The first render, an `if` turning on and new `repeat` items do not count.

@@ -2134,7 +2134,7 @@ panel the groups sit in two columns.
 | Follow Elements selection | On | The inspector follows the element selected in Elements. |
 | Highlight on hover | On | Hovering components in the UI highlights them in the page. |
 | Track updates | Off | Counts updates in the tree and lists them under Updates. Alt+U. See below. |
-| Outline updates on the page | On | Under Track updates, disabled while it is off. Outlines a component on the page when it re-renders. See below. |
+| Outline updates on the page | Off | Under Track updates, disabled while it is off. Outlines a component on the page when it re-renders. See below. |
 | Show Aurelia in the Performance panel | Off | Adds an Aurelia track group to Chrome Performance recordings. See below. |
 | Record where actions and messages come from | Off | Keeps a stack trace with each Store action and published message, for Dispatched from and Published from. Panel only. See below. |
 | Components tree: Hide template controllers, Hide custom attributes, Hide framework elements | Off | Hides those rows in the Components tree; their children move up a level. Panel only. The Components toolbar's **Components only** switches all three at once. See [Component tree](#component-tree). |
@@ -2156,8 +2156,8 @@ detected, and the link **User guide** to this guide.
 ### Track updates
 
 Shows which components re-render. While it is on, a component whose template
-writes to the DOM gets a short magenta outline in the page (with its name and
-count when the box is large enough), and its row in the Components tree shows
+writes to the DOM gets a short magenta outline in the page if Outline updates
+on the page is on (with its name and count when the box is large enough), and its row in the Components tree shows
 how many times that happened, for example `×3` (above 9999 it shows `×9999+`,
 with the exact number in its tooltip). The outline stays 600 ms after the last
 update. A component that keeps updating gets a stronger outline: thicker from
@@ -2168,8 +2168,8 @@ forced-colours mode it uses the system highlight colour without the fill.
 - Turn it on in the settings or with **Alt+U** in the panel or the Elements
   pane, or with **Turn on** in the inspector's Updates section (in the panel,
   the Elements pane and the Sources pane).
-- **Outline updates on the page** (on by default) draws the outlines. Turn it
-  off to keep the counts and the Updates list without drawing on the page;
+- **Outline updates on the page** (off by default) draws the outlines. Leave
+  it off to keep the counts and the Updates list without drawing on the page;
   this also saves the layout read the outline needs. Alt+U toggles only
   Track updates.
 - What counts: one update each time a binding in the component's own template
