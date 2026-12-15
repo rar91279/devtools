@@ -228,7 +228,7 @@ Picked on 2026-12-14 (roadmap "Next: round 45"; user: "apply new button style to
 - Auto-open DevTools: not picked, no Chrome API opens DevTools.
 - #85 rest, npm helper: not picked; publishing stays out and an unpublished helper reaches no plugin author.
 - Aurelia 1 leak flake: not picked, needs a memory-reducing collection only `chrome.debugger` offers.
-- Missing-row watch: picked as a QA record in `round-45-backlog`; closing proposed to the user if silent.
+- Missing-row watch: picked as a QA record in `round-45-backlog`; closing proposed to the user if silent. Round 45 QA: 0 missed rows in the full suite (`failed-activation-row-devtools` `broken-widget` passed, no "Row … missing" line from `e2e/helpers/row-wait.ts`) and 0 in the Aurelia 1 specs three times; closing proposed to the user.
 - #151: not picked, measured below its bar in round 34; closing proposed to the user.
 - Data flow own-property row: picked, `round-45-backlog`.
 - #101 / Waiting 1: picked into `jetbrains-open-fix`; the setting-off check is a manual checklist item.

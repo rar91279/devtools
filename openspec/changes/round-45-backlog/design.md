@@ -37,4 +37,4 @@ Developer (2026-12-15, `d4e821b5`):
 - Tests: `tests/hook-data-flow.spec.ts` 4 new (v1 nested `if`, v2 nested `if`, locals and `let`, cap), `e2e/tests/reactivity-devtools.spec.ts` 1 new on both fixtures; `reactivity.spec.ts` (row lists and the 50 ms budget) passes unchanged.
 - 2.2: the Round 45 section of the backlog lists every decision and the manual checklist (g) to (j).
 
-QA (2.1): the missing-row watch counts, still to fill.
+QA (2.1, 2026-12-15): 0 missed component rows in the round 45 full suite (780 tests; `failed-activation-row-devtools` passed, no "Row … missing" line) and 0 in `aurelia1-devtools`, `aurelia1-hook` and `force-branches-devtools` three times; closing the watch is proposed to the user. Data flow on 1000 components (`HOOK_MEASURE=1`, 3 runs) v2 `app` 0.7-0.8 ms, v1 `app` 5.3-5.5 ms, inside the round 44 ranges.

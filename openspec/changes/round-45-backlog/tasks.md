@@ -12,6 +12,6 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 
 ## 2. Watch and decisions (QA)
 
-- [ ] 2.1 In the round 45 full suite, count missed component rows: `failed-activation-row-devtools` (`broken-widget`) and the Aurelia 1 row waits (`e2e/helpers/row-wait.ts` prints the hook tree when a row never comes); record the counts in the backlog row; if 0, write "closing proposed to the user" there.
+- [x] 2.1 In the round 45 full suite, count missed component rows: `failed-activation-row-devtools` (`broken-widget`) and the Aurelia 1 row waits (`e2e/helpers/row-wait.ts` prints the hook tree when a row never comes); record the counts in the backlog row; if 0, write "closing proposed to the user" there.
 - [x] 2.2 Record in `docs/team/backlog.md` the outcome of every round 45 decision (the picked rows closed when their item passed QA; the others with their reason as planned) and add the manual-only rows to the round 45 checklist for the user: the screen-reader pass with Narrator (panel tabs, Elements pane, Sources pane, the new buttons' names), the real click on the Aurelia tab after "Open in Aurelia panel", and the question whether to close #151 and the missing-row watch.
-- [ ] 2.3 Fill design Results; `openspec validate round-45-backlog --strict`.
+- [x] 2.3 Fill design Results; `openspec validate round-45-backlog --strict`.
