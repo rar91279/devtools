@@ -8,7 +8,7 @@ Cause: the whole editor setting, root included, is one global `localStorage` key
 
 - The project root is kept per inspected page origin (`location.origin`, for example `http://localhost:5173` and `http://localhost:4181` are two apps), in `au-devtools.editor-root.<origin>`. The editor choice (preset, template, JetBrains port and product) stays one global setting: it names the user's editor, not the app.
 - Settings shows the origin the root belongs to ("Project root for localhost:5173").
-- One-time migration: a root stored in the old global key moves to the origin of the first surface that reads it, and the old key keeps only the editor choice. Other origins start empty and use the folder their dev server publishes, or Settings asks, as today for a new user.
+- One-time migration: a root stored in the old global key moves to the origin of the first surface that detects Aurelia there, and the old key keeps only the editor choice. Other origins start empty and use the folder their dev server publishes, or Settings asks, as today for a new user.
 - The link handler and every surface (panel, Elements pane, Sources pane) read the root of their inspected origin; a page with no readable origin (for example `about:blank`) has no saved root.
 
 ## Capabilities

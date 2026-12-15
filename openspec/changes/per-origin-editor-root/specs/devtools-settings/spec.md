@@ -29,9 +29,9 @@ The Editor group's root field SHALL be labelled "Project root for <host>" (the i
 - **THEN** the field is labelled "Project root for localhost:5173"
 
 ### Requirement: Global root moves to the first origin once
-When `au-devtools.editor` still holds a non-empty `root` and the inspected origin has no own root, the first read SHALL store that root for that origin and remove `root` from `au-devtools.editor`, keeping preset, template, port and product. Other origins SHALL start without a saved root.
+When `au-devtools.editor` still holds a non-empty `root` and the inspected origin has no own root, the first surface that detects Aurelia on its origin SHALL store that root for that origin and remove `root` from `au-devtools.editor`, keeping preset, template, port and product. Reading the settings on a page without Aurelia, or following a source link, SHALL leave the old root in place. Other origins SHALL start without a saved root.
 
 #### Scenario: Migration [unit]
 - **GIVEN** `au-devtools.editor` is `{ root: 'C:\dev\app', preset: 'vscode', template: '' }`
-- **WHEN** a surface inspecting `http://localhost:5173` loads, then one inspecting `http://localhost:4181`
-- **THEN** `au-devtools.editor-root.http://localhost:5173` is `C:\dev\app`, `au-devtools.editor` is `{ preset: 'vscode', template: '' }`, and the second origin has no root and uses its detected folder
+- **WHEN** a surface inspecting `https://example.com` (no Aurelia) loads, then one inspecting `http://localhost:5173` detects Aurelia, then one inspecting `http://localhost:4181` detects Aurelia
+- **THEN** the first surface shows no root and moves nothing, `au-devtools.editor-root.http://localhost:5173` is `C:\dev\app`, `au-devtools.editor` is `{ preset: 'vscode', template: '' }`, and the second origin has no root and uses its detected folder
