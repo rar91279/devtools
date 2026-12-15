@@ -486,7 +486,7 @@ test.describe('Open in editor in real DevTools', () => {
     await expectOpened('src/components/user-card.ts');
     expect(openedPath()).toBe(`${slashes(FIXTURE_V2)}/src/components/user-card.ts`);
     await expect.poll(() => panel.eval<string>(LIVE)).toMatch(new RegExp(`^Opened src/components/user-card\\.ts:\\d+ in your editor ${FROM_DEV_SERVER.replace(/[()]/g, '\\$&')}$`));
-    expect(await panel.eval<string>(`localStorage.getItem('au-devtools.editor')`)).toContain('"root":""');
+    expect(await panel.eval<string | null>(`localStorage.getItem('au-devtools.editor-root.http://localhost:4192')`)).toBeNull();
     panel.close();
   });
 
@@ -500,7 +500,7 @@ test.describe('Open in editor in real DevTools', () => {
     expect(await panel.eval<string>(`document.querySelector('#settings-page').textContent`)).not.toContain('Link handling');
     await panel.eval(`([...document.querySelectorAll('#settings-page button')].find((b) => b.textContent.trim() === 'Use this folder').click(), true)`);
     await expect.poll(() => panel.eval<string>(LIVE)).toBe(`Project root set to ${FIXTURE_V2}`);
-    expect(JSON.parse(await panel.eval<string>(`localStorage.getItem('au-devtools.editor')`)).root).toBe(FIXTURE_V2);
+    expect(await panel.eval<string>(`localStorage.getItem('au-devtools.editor-root.http://localhost:4192')`)).toBe(FIXTURE_V2);
     expect(await panel.eval<string | null>(`document.activeElement?.id ?? null`)).toBe('editor-root');
     panel.close();
   });
