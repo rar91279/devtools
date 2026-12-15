@@ -4,13 +4,13 @@ TDD: a failing test first, then the code. Developers run only the touched spec f
 
 ## 1. Hook (Aurelia 1 and 2)
 
-- [ ] 1.1 Failing unit tests for "Built-in value rows" (Date, Invalid Date, iframe Date: type `date`, `canEdit: true`, value text unchanged) and the unchanged bigint `canEdit: false`; then set the type and `canEdit` in `setValueOnDebugInfo` (`src/hook/debug-values.ts`). Grep every reader of row type `object` for Dates (`format.ts` `typeClass`, Copy, filter, `pushedType`) and keep their output.
-- [ ] 1.2 Failing unit tests for "Date writes build a new Date in the page" (new object through the observer, array `splice`, iframe realm via a happy-dom iframe or a second realm's `Date`, subclass, the three refusals, the old object unchanged); then `setDatePath` in `src/hook/property-path.ts` (design D2, D3), wired in `src/hook/install.ts` next to `setPropertyPath`, and the method type in `src/shared/types.ts` if the hook interface lists `setPropertyPath`.
-- [ ] 1.3 Rendered binding test with `createFixture` (a component showing `${createdAt.toISOString()}`): `setDatePath` updates the text after `tasksSettled()`.
+- [x] 1.1 Failing unit tests for "Built-in value rows" (Date, Invalid Date, iframe Date: type `date`, `canEdit: true`, value text unchanged) and the unchanged bigint `canEdit: false`; then set the type and `canEdit` in `setValueOnDebugInfo` (`src/hook/debug-values.ts`). Grep every reader of row type `object` for Dates (`format.ts` `typeClass`, Copy, filter, `pushedType`) and keep their output.
+- [x] 1.2 Failing unit tests for "Date writes build a new Date in the page" (new object through the observer, array `splice`, iframe realm via a happy-dom iframe or a second realm's `Date`, subclass, the three refusals, the old object unchanged); then `setDatePath` in `src/hook/property-path.ts` (design D2, D3), wired in `src/hook/install.ts` next to `setPropertyPath`, and the method type in `src/shared/types.ts` if the hook interface lists `setPropertyPath`.
+- [x] 1.3 Rendered binding test with `createFixture` (a component showing `${createdAt.toISOString()}`): `setDatePath` updates the text after `tasksSettled()`.
 
 ## 2. Debug host
 
-- [ ] 2.1 Failing unit test: `setDatePath('aui-1', ['createdAt'], 0)` evaluates code ending with `, ["createdAt"], 0)` and maps a missing hook to `{ error: 'DevTools hook not available' }` like `setPropertyPath`; then `setDatePath` in `src/sidebar/sidebar-debug-host.ts`.
+- [x] 2.1 Failing unit test: `setDatePath('aui-1', ['createdAt'], 0)` evaluates code ending with `, ["createdAt"], 0)` and maps a missing hook to `{ error: 'DevTools hook not available' }` like `setPropertyPath`; then `setDatePath` in `src/sidebar/sidebar-debug-host.ts`.
 
 ## 3. Property list
 

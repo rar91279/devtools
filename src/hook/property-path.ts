@@ -1,3 +1,4 @@
+import { builtinKind } from '../shared/value-preview';
 import type { ConsolePathSegment, EntrySegment, SetPropertyResult } from '../shared/types';
 
 export interface PropertyPathDeps {
@@ -9,6 +10,9 @@ export interface PropertyPathDeps {
 
 const REFUSED = { error: 'This value cannot be changed here' };
 const OK = { ok: true as const };
+const BAD_TIME = { error: 'Enter a valid date' };
+const NOT_DATE = { error: 'This value is no longer a date' };
+const MAX_TIME = 8.64e15;
 const label = (path: ConsolePathSegment[]) =>
   path.map((key, i) => (typeof key === 'object' ? `[${key.entry}]` : typeof key === 'number' ? `[${key}]` : i ? `.${key}` : key)).join('');
 const missing = (path: ConsolePathSegment[]) => ({ error: `The value at ${label(path)} is no longer there` });
@@ -27,13 +31,23 @@ function descriptorOf(target: object, key: PropertyKey): PropertyDescriptor | un
   return undefined;
 }
 
+/** A Date for time made by the old value's own realm Date, keeping a subclass prototype without calling its constructor */
+function dateLike(old: object, time: number): Date {
+  let proto: any = Object.getPrototypeOf(old);
+  while (proto && !(Object.prototype.hasOwnProperty.call(proto, 'getTime') && proto.constructor?.name === 'Date')) proto = Object.getPrototypeOf(proto);
+  const created: Date = proto ? new proto.constructor(time) : new Date(time);
+  const own = Object.getPrototypeOf(old);
+  if (proto && own !== proto) Object.setPrototypeOf(created, own);
+  return created;
+}
+
 export function createPropertyPaths({ getController, setPropertyById, resolveEntry }: PropertyPathDeps) {
   function entryKey(collection: Map<unknown, unknown> | Set<unknown>, segment: EntrySegment): { key: unknown } | null {
     const shown = resolveEntry?.(segment.id);
     return shown && shown.owner === collection && collection.has(shown.key) ? shown : null;
   }
 
-  function run(componentId: string, path: ConsolePathSegment[], depth: number, change: (target: any) => SetPropertyResult): SetPropertyResult {
+  function run(componentId: string, path: ConsolePathSegment[], depth: number, change: (target: any) => SetPropertyResult, leaf = false): SetPropertyResult {
     try {
       const viewModel = getController(componentId)?.viewModel;
       if (!viewModel) return { error: 'Component is detached' };
@@ -53,6 +67,7 @@ export function createPropertyPaths({ getController, setPropertyById, resolveEnt
           target = target[key];
         }
       }
+      if (leaf) return change(target);
       if (!isObject(target)) return missing(path);
       if (!Object.isExtensible(target instanceof MapEntry ? target.map : target)) return REFUSED;
       return change(target);
@@ -111,5 +126,16 @@ export function createPropertyPaths({ getController, setPropertyById, resolveEnt
     });
   }
 
-  return { setPropertyPath, addPropertyEntry, deletePropertyEntry };
+  function setDatePath(componentId: string, path: ConsolePathSegment[], time: number): SetPropertyResult {
+    if (typeof time !== 'number' || !(Math.abs(time) <= MAX_TIME)) return BAD_TIME;
+    let next: Date | null = null;
+    const read = run(componentId, path, path.length, (current) => {
+      if (builtinKind(current) !== 'Date') return NOT_DATE;
+      next = dateLike(current, time);
+      return OK;
+    }, true);
+    return next ? setPropertyPath(componentId, path, next) : read;
+  }
+
+  return { setPropertyPath, setDatePath, addPropertyEntry, deletePropertyEntry };
 }

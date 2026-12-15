@@ -1420,6 +1420,11 @@ describe('SidebarDebugHost', () => {
       expect(await host[method](true)).toEqual({ error: 'boom' });
     });
 
+    it('setDatePath reports a missing hook', async () => {
+      ChromeTest.setEvalToReturn([{ result: null }]);
+      expect(await host.setDatePath('aui-1', ['createdAt'], 0)).toEqual({ error: 'DevTools hook not available' });
+    });
+
     it.each(['startProfiling', 'stopProfiling', 'getProfilingStatus'])('%s calls the hook and reports a missing hook', async (method) => {
       ChromeTest.setEvalToReturn([{ result: { recording: true, activities: 0, spans: 0, truncated: false } }]);
       expect(await host[method]()).toEqual({ recording: true, activities: 0, spans: 0, truncated: false });
@@ -2275,6 +2280,7 @@ describe('SidebarDebugHost', () => {
       ['unwatchComponent', ['aui-2'], `hook.unwatchComponent("aui-2", ${JSON.stringify(location.pathname)})`],
       ['setPropertyById', ['aui-3', 'value', { n: "4'" }], 'hook.setPropertyById("aui-3", "value", {"n":"4\'"})'],
       ['setPropertyPath', ['aui-3', ['users', 0, 'name'], 'Ann'], 'hook.setPropertyPath("aui-3", ["users",0,"name"], "Ann")'],
+      ['setDatePath', ['aui-1', ['createdAt'], 0], 'hook.setDatePath("aui-1", ["createdAt"], 0)'],
       ['addPropertyEntry', ['aui-3', ['tags'], null, 42], 'hook.addPropertyEntry("aui-3", ["tags"], null, 42)'],
       ['deletePropertyEntry', ['aui-3', ['users', 1]], 'hook.deletePropertyEntry("aui-3", ["users",1])'],
     ])('%s embeds its arguments with JSON.stringify', async (method, args, call) => {

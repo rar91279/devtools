@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, jest } from 'bun:test';
+import { runInNewContext } from 'node:vm';
 import { install } from '@/hook/install';
 
 function component(vmProps: Record<string, unknown>) {
@@ -74,14 +75,24 @@ describe('hook value preview', () => {
     expect(JSON.parse(hooks.copyValueForId(debugId))).toEqual({ name: 'Ann', tags: ['a'], self: '[Circular]' });
     expect(hooks.copyValueForId(-1)).toBeNull();
   });
-  it('shows Date, RegExp and URL rows as readable leaves that cannot be edited', () => {
+  it('shows Date rows as editable date leaves and RegExp and URL rows as read-only leaves', () => {
     const el = component({ created: new Date(0), pattern: /a+/g, link: new URL('https://example.com/a?b=1') });
     const info = hooks.getCustomElementInfo(el, false).customElementInfo;
     const row = (name: string) => info.properties.find((p: any) => p.name === name);
 
-    expect(row('created')).toMatchObject({ type: 'object', canExpand: false, canEdit: false, value: 'Date 1970-01-01T00:00:00.000Z' });
+    expect(row('created')).toMatchObject({ type: 'date', canExpand: false, canEdit: true, value: 'Date 1970-01-01T00:00:00.000Z' });
     expect(row('pattern')).toMatchObject({ canExpand: false, canEdit: false, value: '/a+/g' });
     expect(row('link')).toMatchObject({ canExpand: false, canEdit: false, value: 'URL https://example.com/a?b=1' });
+  });
+
+  it('gives Invalid Date and other-realm Date rows the type date and makes them editable', () => {
+    const el = component({ broken: new Date('x'), framed: runInNewContext('new Date(0)'), stamp: '2026-12-07T10:00:00Z' });
+    const info = hooks.getCustomElementInfo(el, false).customElementInfo;
+    const row = (name: string) => info.properties.find((p: any) => p.name === name);
+
+    expect(row('broken')).toMatchObject({ type: 'date', canExpand: false, canEdit: true, value: 'Invalid Date' });
+    expect(row('framed')).toMatchObject({ type: 'date', canExpand: false, canEdit: true, value: 'Date 1970-01-01T00:00:00.000Z' });
+    expect(row('stamp')).toMatchObject({ type: 'string', canEdit: true });
   });
 
   it('marks null and undefined rows editable and keeps bigint read-only', () => {

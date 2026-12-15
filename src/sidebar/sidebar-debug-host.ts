@@ -661,6 +661,10 @@ export class SidebarDebugHost {
     return this.evalHook<SetPropertyResult>('setPropertyPath', componentId, path, value).then((r) => r ?? { error: 'DevTools hook not available' });
   }
 
+  setDatePath(componentId: string, path: ConsolePathSegment[], time: number): Promise<SetPropertyResult> {
+    return this.evalHook<SetPropertyResult>('setDatePath', componentId, path, time).then((r) => r ?? { error: 'DevTools hook not available' });
+  }
+
   addPropertyEntry(componentId: string, path: ConsolePathSegment[], key: unknown, value: unknown): Promise<SetPropertyResult> {
     return this.evalHook<SetPropertyResult>('addPropertyEntry', componentId, path, key, value).then((r) => r ?? { error: 'DevTools hook not available' });
   }

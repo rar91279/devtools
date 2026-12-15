@@ -346,6 +346,7 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
       } else if (debugInfo.type === "object" && expandableValue === undefined) {
         const kind = builtinKind(value);
         debugInfo.value = previewValue(value);
+        if (kind === "Date") debugInfo.type = "date";
         if (!kind || kind === "Error" || SIZE_KEYS[kind]) {
           debugInfo.canExpand = true;
           expandableValue = value;
@@ -365,7 +366,8 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
           debugInfo.type === "number" ||
           debugInfo.type === "boolean" ||
           debugInfo.type === "null" ||
-          debugInfo.type === "undefined")
+          debugInfo.type === "undefined" ||
+          debugInfo.type === "date")
       ) {
         debugInfo.canEdit = true;
       }

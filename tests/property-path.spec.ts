@@ -1,4 +1,8 @@
 import { describe, it, expect, mock, spyOn } from 'bun:test';
+import { runInNewContext } from 'node:vm';
+import { createFixture } from '@aurelia/testing';
+import { tasksSettled } from '@aurelia/runtime';
+import { IPlatform, PLATFORM, Registration } from 'aurelia';
 import { createPropertyPaths } from '@/hook/property-path';
 
 function setup(viewModel: Record<string, any> | null) {
@@ -229,6 +233,64 @@ describe('hook property paths', () => {
       expect(add).toHaveBeenCalledWith('x');
       expect(remove).toHaveBeenCalledWith('x');
       expect([...tags]).toEqual(['a']);
+    });
+  });
+  describe('setDatePath', () => {
+    it('hands a new Date to setPropertyById and leaves the old one unchanged', () => {
+      const old = new Date(Date.UTC(2026, 11, 7, 10));
+      const { paths, setPropertyById } = setup({ createdAt: old });
+      expect(paths.setDatePath('aui-1', ['createdAt'], 0)).toEqual({ ok: true });
+      const written = setPropertyById.mock.calls[0][2] as Date;
+      expect(written).toBeInstanceOf(Date);
+      expect(written.getTime()).toBe(0);
+      expect(written === old).toBe(false);
+      expect(old.getTime()).toBe(Date.UTC(2026, 11, 7, 10));
+    });
+
+    it('replaces a nested array item through splice', () => {
+      const dates = [new Date(1), new Date(2)];
+      const splice = mock(Array.prototype.splice);
+      Object.defineProperty(dates, 'splice', { value: splice });
+      const { paths } = setup({ dates });
+      expect(paths.setDatePath('aui-1', ['dates', 1], 0)).toEqual({ ok: true });
+      expect(splice.mock.calls[0][0]).toBe(1);
+      expect(splice.mock.calls[0][1]).toBe(1);
+      expect((splice.mock.calls[0][2] as Date).getTime()).toBe(0);
+    });
+
+    it('builds the Date in the realm of the old value and keeps a subclass', () => {
+      class Deadline extends Date {}
+      const framed = runInNewContext('new Date(5)');
+      const vm = { framed, due: new Deadline(5), holder: { at: new Date(5) } };
+      const { paths } = setup(vm);
+      expect(paths.setDatePath('aui-1', ['framed'], 0)).toEqual({ ok: true });
+      expect(paths.setDatePath('aui-1', ['due'], 0)).toEqual({ ok: true });
+      expect(paths.setDatePath('aui-1', ['holder', 'at'], 7)).toEqual({ ok: true });
+      expect(vm.framed instanceof Date).toBe(false);
+      expect(Object.getPrototypeOf(vm.framed)).toBe(Object.getPrototypeOf(framed));
+      expect(vm.framed.getTime()).toBe(0);
+      expect(vm.due).toBeInstanceOf(Deadline);
+      expect(vm.due.getTime()).toBe(0);
+      expect(vm.holder.at.getTime()).toBe(7);
+    });
+
+    it('updates a rendered binding that reads the date', async () => {
+      const { appHost, component, tearDown } = createFixture('<time>${createdAt.toISOString()}</time>', class { createdAt = new Date(0); }, [Registration.instance(IPlatform, PLATFORM)]);
+      const { paths } = setup(component as any);
+      expect(paths.setDatePath('aui-1', ['createdAt'], Date.UTC(2026, 11, 8, 10))).toEqual({ ok: true });
+      await tasksSettled();
+      expect(appHost.textContent).toBe('2026-12-08T10:00:00.000Z');
+      await tearDown();
+    });
+
+    it('refuses a bad time and a value that is no longer a date, writing nothing', () => {
+      const { paths, setPropertyById } = setup({ createdAt: new Date(0), note: 'x', nested: { note: 'x' } });
+      expect(paths.setDatePath('aui-1', ['createdAt'], NaN)).toEqual({ error: 'Enter a valid date' });
+      expect(paths.setDatePath('aui-1', ['createdAt'], 9e15)).toEqual({ error: 'Enter a valid date' });
+      expect(paths.setDatePath('aui-1', ['note'], 0)).toEqual({ error: 'This value is no longer a date' });
+      expect(paths.setDatePath('aui-1', ['nested', 'note'], 0)).toEqual({ error: 'This value is no longer a date' });
+      expect(paths.setDatePath('aui-1', ['gone', 'x'], 0)).toEqual({ error: 'The value at gone.x is no longer there' });
+      expect(setPropertyById).not.toHaveBeenCalled();
     });
   });
 });

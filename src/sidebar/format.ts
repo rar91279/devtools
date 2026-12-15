@@ -11,6 +11,7 @@ export const TYPE_CLASSES: Record<string, string> = {
   undefined: 'type-null',
   object: 'type-object',
   array: 'type-object',
+  date: 'type-object',
   function: 'type-function',
 };
 
