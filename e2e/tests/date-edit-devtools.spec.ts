@@ -8,8 +8,8 @@ const js = JSON.stringify;
 const PANEL = '#panel-components inspector-view';
 const COMPONENT_ID = (name: string) =>
   `[...document.querySelectorAll('[role=treeitem][id^="tree-aui-"]')].find((r) => r.querySelector('.node-name').textContent.trim() === ${js(name)})?.id.slice(5)`;
-const ROW = (scope: string) =>
-  `[...document.querySelectorAll(${js(`${scope} .property-row`)})].find((r) => r.querySelector('.property-name')?.textContent.trim() === 'createdAt')`;
+const ROW = (scope: string, name = 'createdAt') =>
+  `[...document.querySelectorAll(${js(`${scope} .property-row`)})].find((r) => r.querySelector('.property-name')?.textContent.trim() === ${js(name)})`;
 const FIELD = (scope: string) => `document.querySelector(${js(`${scope} input[type="datetime-local"]`)})`;
 const START = '2026-12-07T10:00:00.000Z';
 
@@ -94,6 +94,24 @@ test.describe('Date editing in real DevTools', () => {
       const panel = await showPanel(port, 'Aurelia', '/panel.html');
       await select(panel, 'plain-note');
       await editDate(panel, PANEL, app);
+      panel.close();
+    });
+
+    test(`plain-note.text turned from null into a Date becomes a date row on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('.plain-note-date')).toHaveText(START);
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await select(panel, 'plain-note');
+      await expect.poll(() => app.evaluate(() => (window as any).$au0?.constructor?.name)).toBe('PlainNote');
+      const textRow = (part: string) => panel.eval<string>(`${ROW(PANEL, 'text')}?.querySelector(${js(part)})?.textContent.trim()`);
+      await app.evaluate(() => ((window as any).$au0.text = null));
+      await expect.poll(() => textRow('.property-value'), { timeout: 10000 }).toBe('null');
+      await app.evaluate((iso) => ((window as any).$au0.text = new Date(iso)), START);
+      await expect.poll(() => textRow('.property-value'), { timeout: 10000 }).toBe(`Date ${START}`);
+      await expect.poll(() => panel.eval<boolean>(`!!${ROW(PANEL, 'text')}?.querySelector('.property-value.editable')`)).toBe(true);
+      await panel.eval(`(${ROW(PANEL, 'text')}.querySelector('.property-value').scrollIntoViewIfNeeded(), ${ROW(PANEL, 'text')}.querySelector('.property-value').click(), true)`);
+      await expect.poll(() => panel.eval<string>(`${FIELD(PANEL)}?.title`)).toBe(`${START} (UTC)`);
       panel.close();
     });
   }
