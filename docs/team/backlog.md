@@ -288,6 +288,18 @@ Outcomes in the round 47 QA (2026-12-15): the Aurelia 1 Record origins Store wat
 
 The round 45 manual checklist (a) to (h) and (j) stays with the user. Not approved and not built: Copy as Markdown, anything that publishes, new permissions, `chrome.debugger`, new dependencies.
 
+## Round 48
+
+Picked on 2026-12-15 (roadmap "Next: round 48"; the user: fix the two real-Chrome bugs first, "apply all 10", "apply all 4"). The round 47 QA left no defect, so there is no `round-47-leftovers`. Three changes, in this order:
+
+- `dev-server-class-locate`: user bug 1, Open in editor for a component class says "Could not find this code in the page's scripts" on the Vite dev server even after a reload (reproduced first on a dev server on port 4193); user bug 2, the Elements and Sources Aurelia panes follow their content height instead of Chrome's fixed default.
+- `codebase-audit-fixes`: the fourth audit, findings 1 to 10 (BigInt/Symbol/NaN reads, ambiguous function text, per-surface watch owners, stopped apps in the pre-hook, two debounces as throttles, `undefined` eval arguments, poisoned source-map lookups, compact decoded maps, the `setExpression` fallback and `getAllInfo` deleted).
+- `editor-handoff-audit`: the third audit, findings 1 to 4 (the `beforeunload` guard on custom-scheme opens, reproduced first; honest "Sent … to VS Code" wording; the jetbrains:// message names the guessed project and both causes; no port scan for DevTools links).
+
+The Project Owner's decision per open row, unchanged since round 47 (one reason each): the Aurelia 1 Record origins Store watch stays open until the user decides (silent in 6 of 6 runs); #101 / Waiting 1 closes when the user confirms the real WebStorm open; the screen-reader pass (Waiting 6) stays manual with the user; auto-open DevTools is not picked (no Chrome API); the npm helper is not picked (publishing stays out); the Aurelia 1 leak flake is not picked (needs `chrome.debugger`); Waiting 7 to 10 each wait on an outside release. The third audit's point 5 (the user's own `dev` script in `e2e/fixtures/aurelia-app/package.json`) is not a task: rounds never touch that file.
+
+Manual checks for the user (added to the round 48 QA checklist): (a) Open in editor for a component class on your own Vite dev server opens the class file; (b) the Elements and Sources Aurelia panes grow with their content and leave no fixed small box; (c) Open in editor with the VS Code preset on a page with a "Leave site?" guard, normal and paused at a breakpoint, shows no prompt and opens VS Code. Not approved and not built: Copy as Markdown, anything that publishes, new permissions, `chrome.debugger`, new dependencies.
+
 ## Post-RC1
 
 Feature ideas, valuable but not needed for RC1. Not built in round 22; a
