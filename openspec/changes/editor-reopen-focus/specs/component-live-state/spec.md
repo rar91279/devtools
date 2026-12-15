@@ -7,6 +7,10 @@ A value field opened right after a save (while the write is pending, or when its
 - **WHEN** the user presses Escape on an open text field and clicks the same value again before queued tasks run
 - **THEN** after the tasks settle the field is open and has focus
 
+#### Scenario: Escape stays with the field [unit]
+- **WHEN** the user presses Escape in an open field
+- **THEN** the key does not reach the document, so the DevTools key forwarder does not open the drawer and take focus from the next field
+
 #### Scenario: Reopen while the save is pending [unit]
 - **WHEN** the user saves a number row with Enter, clicks the value again while the write is pending, types `7`, and then the write resolves and a push with the saved value arrives
 - **THEN** the field is still open with `7`, and the push is applied after the edit ends

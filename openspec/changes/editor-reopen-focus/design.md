@@ -38,4 +38,7 @@ No new state object: the existing `Property` flags.
 
 ## Results
 
-To be filled by the developer: the failing cases of D1 and their cause, the fix taken, the 10 repeats of the date spec.
+- D1 unit (today's code): (a) and (d) failed, the queued `focusRowOf` task focused the row index taken at Escape time after the new field had opened, and its `blur` closed it. (b) and (c) passed: rows are updated in place and a push is held while editing.
+- D1 e2e (today's code, retry removed): the Escape reopen failed in the panel on both fixtures. The date spec passed in the panel and failed in the Elements pane after Escape: `cancelEdit` removes the field before the keydown reaches the document, so the DevTools key forwarder (it skips keys only while an input has focus) took Escape and opened the drawer, which took focus from the next field (`document.hasFocus()` false). Reopen right after a save passed everywhere.
+- Fix: D2 as planned (the task skips while this list has an open `.property-editor` and looks the row up when it runs), plus `stopPropagation` on Escape in the value field and the add field. D3 needed no change.
+- D4: retry removed from `open()` and `save()`; the date spec and the Escape reopen scenario ran 10 times each headless (`--repeat-each=10`, 50 runs), all green.
