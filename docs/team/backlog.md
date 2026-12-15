@@ -284,6 +284,8 @@ Picked on 2026-12-15 (roadmap "Next: round 47"; user: "plan 47 and run it"). A h
 - Aurelia 1 leak flake: not picked, needs a memory-reducing collection only `chrome.debugger` offers.
 - Waiting 7 (E2E on Chrome 158), 8 (Store recheck on a newer 2.1 build), 9 ("Could not read"), 10 (`AsyncContext`): not picked, each waits on an outside release.
 
+Outcomes in the round 47 QA (2026-12-15): the Aurelia 1 Record origins Store watch stayed silent again (no `STORE-FLAKE` line in the full suite or in two runs of the Aurelia 1 files three times, 6 of 6 runs over rounds 46 and 47); it stays open and is proposed to the user for closing again. v2 Timeline recording cost: run medians 7.9 to 10.8 ms over five `HOOK_MEASURE=1` runs (round 46: 8.8 to 10.0); every run has two late samples of 14 to 19 ms and the one 10.8 ms median comes from those, with no product code changed since round 45, so no follow-up. `test-type-hygiene` passed. The other rows are unchanged as decided above.
+
 The round 45 manual checklist (a) to (h) and (j) stays with the user. Not approved and not built: Copy as Markdown, anything that publishes, new permissions, `chrome.debugger`, new dependencies.
 
 ## Post-RC1
