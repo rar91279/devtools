@@ -666,13 +666,6 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     dispatchSignal: (appIndex: number, name: string) => messaging.dispatchSignal(appRecords(), messagingDeps, appIndex, name),
     publishMessage: (appIndex: number, channel: string, json: string, containerId?: string) => messaging.publishMessage(appRecords(), messagingDeps, appIndex, channel, json, containerId),
     getMessagingSource: (appIndex: number, group: MessagingGroup, name: string, index: number, containerId?: string) => messaging.messagingSource(appRecords(), messagingDeps, appIndex, group, name, index, containerId),
-    getAllInfo: (root) => {
-      root = root ?? document.body;
-      return [
-        hooks.getCustomElementInfo(root, false),
-        ...Array.from(root.children).flatMap((y) => hooks.getAllInfo(y)),
-      ].filter((x) => x);
-    },
     getComponentTree: () => {
       try {
         const elementToNode = new Map();

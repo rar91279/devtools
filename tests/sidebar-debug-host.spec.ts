@@ -701,13 +701,13 @@ describe('SidebarDebugHost', () => {
 
     it('answers not found without reading the whole page', () => {
       const w = window as any;
-      const hook = { getComponentByKey: mock(() => null), getComponentTree: mock(() => []), getAllInfo: mock(() => []) };
+      const hook = { getComponentByKey: mock(() => null), getComponentTree: mock(() => []) };
       w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = hook;
       ChromeTest.setEvalImplementation((expression, callback) => callback((0, eval)(expression)));
       try {
         host.selectComponentByKey('aui-404');
         expect(hook.getComponentByKey).toHaveBeenCalledWith('aui-404');
-        expect([hook.getComponentTree.mock.calls.length, hook.getAllInfo.mock.calls.length]).toEqual([0, 0]);
+        expect(hook.getComponentTree).not.toHaveBeenCalled();
         expect(consumer.onElementPicked).not.toHaveBeenCalled();
       } finally {
         delete w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
