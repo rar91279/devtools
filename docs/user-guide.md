@@ -1011,8 +1011,9 @@ Each row's **Type** column uses the chip's name in the singular:
   the [Messaging tab](#messaging-tab) filtered to that channel.
 - A DOM event row's Event section has **Reveal in Elements**, which selects
   the element the event was recorded on (for example `button.increment`) in
-  the Elements panel. If the element has left the page since, it says "This
-  element is no longer on the page."
+  the Elements panel, on Aurelia 1 and 2. If the element has left the page
+  since, the detail says "This element is no longer on the page." under the
+  links until you select another row.
 - A Navigation row's Event section has **Show in Router**, which opens the
   Router tab with the same navigation marked in History. When History no
   longer has it (or the row has no navigation id, as on Aurelia 1), the Router
@@ -1585,6 +1586,9 @@ and 2).
   such as "11 services shown, 174 hidden by the filters" says how many the
   chips and the filter hide.
 - The tab re-reads the selected container every 2 seconds while it is visible.
+  A value field or a row's More actions menu you have open stays open
+  through these reads; a value that changed meanwhile shows once the field
+  closes.
 - Select a created singleton or an instance to see its **State**. Values
   can be edited like in the inspector. A singleton nobody used yet says "Not
   created yet. It is created the first time something resolves it.": the tool

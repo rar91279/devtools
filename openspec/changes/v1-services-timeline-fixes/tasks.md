@@ -10,10 +10,10 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 
 ## 2. Timeline Elements on Aurelia 1 (item 7)
 
-- [ ] 2.1 Measurement on the v1 fixture (design D3): hook `getTimelineTarget` for the row id, the panel's row id, the `navigate` result and frame; record the failing step in Results.
-- [ ] 2.2 Failing tests: e2e "Aurelia 1 click target revealed" next to the v2 test in `timeline-store-links-devtools.spec.ts`; unit "Aurelia 1 row target kept" in `tests/hook-timeline.spec.ts` (or the layer the measurement names); unit "Element gone" shows the visible text in `tests/timeline-tab.spec.ts`.
-- [ ] 2.3 Fix the failing step in shared code; design D4 visible note; 2.2 passes; the v2 reveal test stays green.
+- [x] 2.1 Measurement on the v1 fixture (design D3): hook `getTimelineTarget` for the row id, the panel's row id, the `navigate` result and frame; record the failing step in Results.
+- [x] 2.2 Failing tests: e2e "Aurelia 1 click target revealed" next to the v2 test in `timeline-store-links-devtools.spec.ts`; unit "Aurelia 1 row target kept" in `tests/hook-timeline.spec.ts` (or the layer the measurement names); unit "Element gone" shows the visible text in `tests/timeline-tab.spec.ts`.
+- [x] 2.3 Fix the failing step in shared code; design D4 visible note; 2.2 passes; the v2 reveal test stays green.
 
 ## 3. Check
 
-- [ ] 3.1 Fill design Results; manual checklist lines for the user (branded Chrome, v1: edit two Services values in a row, More actions in Services, Timeline Elements on a click row); `openspec validate v1-services-timeline-fixes --strict`.
+- [x] 3.1 Fill design Results; manual checklist lines for the user (branded Chrome, v1: edit two Services values in a row, More actions in Services, Timeline Elements on a click row); `openspec validate v1-services-timeline-fixes --strict`.
