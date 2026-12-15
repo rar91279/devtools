@@ -1001,6 +1001,7 @@ export class SidebarDebugHost {
             propertyType: type,
             oldValue: oldProp?.value,
             newValue: newProp.value,
+            newType: newProp.type,
             timestamp: newSnap.timestamp,
           });
         }

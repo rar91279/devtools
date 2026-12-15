@@ -6,6 +6,7 @@ import {
   formatPath,
   formatTimestamp,
   formatValue,
+  pushedType,
   serializeProperties,
   toProperties,
   typeClass,
@@ -240,5 +241,26 @@ describe('toProperties', () => {
   it('returns no properties for a primitive or missing value', () => {
     expect(toProperties(undefined)).toEqual([]);
     expect(toProperties(3)).toEqual([]);
+  });
+});
+
+describe('pushedType', () => {
+  it('takes the pushed row type when the push carries one', () => {
+    expect(pushedType('2026-12-08T10:00:00.000Z', 'null', 'date')).toBe('date');
+    expect(pushedType('tomorrow', 'date', 'string')).toBe('string');
+    expect(pushedType({ a: 1 }, 'null', 'object')).toBe('object');
+  });
+
+  it('keeps a decorated row type for an object push', () => {
+    expect(pushedType({}, 'binding', 'object')).toBe('binding');
+    expect(pushedType('[DIV]', 'node', 'object')).toBe('node');
+    expect(pushedType({}, 'context-object', 'object')).toBe('context-object');
+    expect(pushedType(null, 'binding', 'null')).toBe('null');
+  });
+
+  it('guesses as before without a pushed type', () => {
+    expect(pushedType('2026-12-08T10:00:00.000Z', 'date')).toBe('date');
+    expect(pushedType({ a: 1 }, 'null')).toBe('null');
+    expect(pushedType(3, 'string')).toBe('number');
   });
 });

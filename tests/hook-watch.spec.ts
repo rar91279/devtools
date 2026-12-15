@@ -57,8 +57,8 @@ describe('hook watch', () => {
     label.change(() => 0, 'a');
 
     expect(emit.mock.calls).toEqual([
-      ['property-changed', { componentId: 'aui-1', propertyName: 'value', propertyType: 'bindable', oldValue: 1, newValue: 2, timestamp: 7 }],
-      ['property-changed', { componentId: 'aui-1', propertyName: 'label', propertyType: 'property', oldValue: 'a', newValue: '[fn]', timestamp: 7 }],
+      ['property-changed', { componentId: 'aui-1', propertyName: 'value', propertyType: 'bindable', oldValue: 1, newValue: 2, newType: 'number', timestamp: 7 }],
+      ['property-changed', { componentId: 'aui-1', propertyName: 'label', propertyType: 'property', oldValue: 'a', newValue: '[fn]', newType: 'function', timestamp: 7 }],
     ]);
     expect(emit.mock.calls[0][1]).not.toHaveProperty('componentKey');
   });
@@ -72,11 +72,23 @@ describe('hook watch', () => {
     value.change(2, 1);
     label.change('b', 'a');
     expect(emit.mock.calls).toEqual([
-      ['property-changed', { componentId: 'aui-2', propertyName: 'value', propertyType: 'bindable', oldValue: 1, newValue: 2, timestamp: 7 }],
-      ['property-changed', { componentId: 'aui-2', propertyName: 'label', propertyType: 'property', oldValue: 'a', newValue: 'b', timestamp: 7 }],
+      ['property-changed', { componentId: 'aui-2', propertyName: 'value', propertyType: 'bindable', oldValue: 1, newValue: 2, newType: 'number', timestamp: 7 }],
+      ['property-changed', { componentId: 'aui-2', propertyName: 'label', propertyType: 'property', oldValue: 'a', newValue: 'b', newType: 'string', timestamp: 7 }],
     ]);
     expect(watcher.unwatchComponent('aui-2')).toBe(true);
     expect(value.subscribers.size + label.subscribers.size).toBe(0);
+  });
+
+  it('sends the row type of a value that turns from null into a Date, on Aurelia 2 and Aurelia 1', () => {
+    const v2 = observer();
+    const v1 = v1Observer();
+    registry.set('aui-1', controller({ $observers: { createdAt: v2 } }));
+    registry.set('aui-2', { behavior: { elementName: 'note', properties: [] }, viewModel: { __observers__: { createdAt: v1 } } });
+    watcher.watchComponent('aui-1');
+    watcher.watchComponent('aui-2');
+    v2.change(new Date(0), null);
+    v1.change(new Date(0), null);
+    expect(emit.mock.calls.map(([, payload]) => [payload.componentId, payload.newType])).toEqual([['aui-1', 'date'], ['aui-2', 'date']]);
   });
 
   it('does not duplicate subscriptions on a second watch', () => {

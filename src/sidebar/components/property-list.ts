@@ -747,13 +747,15 @@ export function convertEditedValue(type: string, rawValue: string): CommitResult
   }
 }
 
-/** Applies a pushed value in place: held while the row is being edited, otherwise shown with a 600 ms change mark. */
-export function applyPushedValue(property: Property, value: unknown): void {
+const EXPANDABLE_TYPES = new Set(['object', 'array', 'map', 'set']);
+
+/** Applies a pushed value in place: held while the row is being edited, otherwise shown with a 600 ms change mark. True when the row turned into an object or collection and needs a fresh read to expand. */
+export function applyPushedValue(property: Property, value: unknown, newType?: string): boolean {
   if (property.isEditing) {
-    property.heldValue = { value };
-    return;
+    property.heldValue = { value, type: newType };
+    return false;
   }
-  property.type = pushedType(value, property.type);
+  property.type = pushedType(value, property.type, newType);
   property.value = pushedValue(value, property.type);
   property.isPending = false;
   property.isChanged = true;
@@ -763,6 +765,15 @@ export function applyPushedValue(property: Property, value: unknown): void {
     property.isChanged = false;
     changedTimers.delete(property);
   }, CHANGED_MARK_MS));
+  return turnedExpandable(property);
+}
+
+/** Marks a row that a push turned into an object or collection as expandable; true when it was not, so the caller reads the component again for a fresh debug id */
+export function turnedExpandable(property: Property): boolean {
+  if (property.canExpand || !EXPANDABLE_TYPES.has(property.type)) return false;
+  property.canExpand = true;
+  property.canEdit = false;
+  return true;
 }
 
 /** Applies a compared Map or Set: rows whose value is the same stay as they are (open or not), the rest show the change mark */
@@ -780,9 +791,9 @@ export function applyExpandedValue(property: Property, expanded: ExpandedValue):
 
 function applyHeldValue(property: Property): void {
   if (!property.heldValue) return;
-  const { value } = property.heldValue;
+  const { value, type } = property.heldValue;
   property.heldValue = null;
-  applyPushedValue(property, value);
+  applyPushedValue(property, value, type);
 }
 
 const DATE_ZONE_ERROR = 'Enter a date with a time zone, for example 2026-12-07T10:00:00Z';

@@ -36,7 +36,7 @@ import { IHighlightService } from './highlight-service';
 import { noticeHeading } from './components/state-notice';
 import { InspectorView, SelectedNodeType, componentKeyOf } from './components/inspector-view';
 import { AureliaInfo, ConsoleSlots, ErrorEntry, HookCallError, isHookCallError, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, Property, PanelVisibilityDetail, SELECTION_REPORT_EVENT, type SelectionReport, PickerHoverPayload, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, RouterNavigationEvent, StoreActionRecord, TimelineRow, TreeChangedPayload, UpdateCountsPayload, type ActivationSettledPayload, type ActivationsPendingPayload, type WatchStoppedPayload } from '../shared/types';
-import { applyExpandedValue, applyPushedValue, COLLECTION_EXPANDED_EVENT, isCollectionRow } from './components/property-list';
+import { applyExpandedValue, applyPushedValue, COLLECTION_EXPANDED_EVENT, isCollectionRow, turnedExpandable } from './components/property-list';
 import { pushedType, pushedValue } from './format';
 
 export interface PickedElementInfo extends AureliaInfo {
@@ -621,9 +621,10 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
       this.errorListeners.forEach((listener) => listener(errors));
       this.inspector?.notifyErrors(errors);
     }
+    let readAgain = false;
     for (const event of events) {
       if (event.kind === 'tree-changed') this.treeListeners.forEach((listener) => listener(event.payload as TreeChangedPayload));
-      else if (event.kind === 'property-changed') this.applyPropertyPush(event.payload as PropertyChangedPayload);
+      else if (event.kind === 'property-changed') readAgain = this.applyPropertyPush(event.payload as PropertyChangedPayload) || readAgain;
       else if (event.kind === 'watch-stopped') this.applyWatchStopped(event.payload as WatchStoppedPayload);
       else if (event.kind === 'picker-hover' && this.isElementPickerActive) this.pickerHoverId = (event.payload as PickerHoverPayload).componentId;
       else if (event.kind === 'update-counts') {
@@ -632,6 +633,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
         this.inspector?.notifyUpdateCounts(Object.keys(counts));
       }
     }
+    if (readAgain) this.readSelectedAgain();
     const pending = events.filter((event) => event.kind === 'activations-pending').flatMap((event) => (event.payload as ActivationsPendingPayload).items);
     const settled = events.filter((event) => event.kind === 'activation-settled').map((event) => event.payload as ActivationSettledPayload);
     if (pending.length || settled.length) {
@@ -651,10 +653,12 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     const snapshot = await this.debugHost.getPropertySnapshot(key);
     if (!snapshot || key !== this.selectedComponentKey || !this.selectedElement) return;
     const rows = [...(this.selectedElement.bindables ?? []), ...(this.selectedElement.properties ?? [])];
-    for (const { name, value } of [...snapshot.bindables, ...snapshot.properties]) {
+    let readAgain = false;
+    for (const { name, value, type } of [...snapshot.bindables, ...snapshot.properties]) {
       const row = rows.find((p) => p.name === name);
-      if (row && JSON.stringify(row.value) !== JSON.stringify(pushedValue(value, row.type))) applyPushedValue(row, value);
+      if (row && (row.type !== pushedType(value, row.type, type) || JSON.stringify(row.value) !== JSON.stringify(pushedValue(value, row.type)))) readAgain = applyPushedValue(row, value, type) || readAgain;
     }
+    if (readAgain) this.readSelectedAgain();
   }
 
   private applyWatchStopped({ componentId, path, segment }: WatchStoppedPayload): void {
@@ -669,12 +673,17 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     if (row) row.watch = null;
   }
 
-  private applyPropertyPush(payload: PropertyChangedPayload): void {
+  /** True when the pushed row turned into an object or collection, so the component must be read again for it to expand */
+  private applyPropertyPush(payload: PropertyChangedPayload): boolean {
     const element = this.selectedElement;
-    if (!element || payload.componentId !== this.selectedComponentKey) return;
+    if (!element || payload.componentId !== this.selectedComponentKey) return false;
     this.inspector?.notifyPropertyChanged(payload.componentId);
     const row = [...(element.bindables ?? []), ...(element.properties ?? [])].find((p) => p.name === payload.propertyName);
-    if (row) applyPushedValue(row, payload.newValue);
+    return !!row && applyPushedValue(row, payload.newValue, payload.newType);
+  }
+
+  private readSelectedAgain(): void {
+    if (this.selectedComponentKey) this.debugHost.selectComponentByKey(this.selectedComponentKey);
   }
 
   onPropertyChanges(changes: PropertyChangeRecord[] | undefined, snapshot: PropertySnapshot | undefined): void {
@@ -684,19 +693,15 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     if (!selectedKey || snapshot?.componentKey !== selectedKey) return;
     this.inspector?.notifyPropertyChanged(selectedKey);
 
+    let readAgain = false;
     for (const change of changes) {
-      const bindable = this.selectedElement.bindables?.find((b) => b.name === change.propertyName);
-      if (bindable) {
-        bindable.type = pushedType(change.newValue, bindable.type);
-        bindable.value = pushedValue(change.newValue, bindable.type);
-        continue;
-      }
-      const property = this.selectedElement.properties?.find((p) => p.name === change.propertyName);
-      if (property) {
-        property.type = pushedType(change.newValue, property.type);
-        property.value = pushedValue(change.newValue, property.type);
-      }
+      const row = this.selectedElement.bindables?.find((b) => b.name === change.propertyName) ?? this.selectedElement.properties?.find((p) => p.name === change.propertyName);
+      if (!row) continue;
+      row.type = pushedType(change.newValue, row.type, change.newType);
+      row.value = pushedValue(change.newValue, row.type);
+      readAgain = turnedExpandable(row) || readAgain;
     }
+    if (readAgain) this.readSelectedAgain();
   }
 
   // Settings

@@ -69,6 +69,23 @@ describe('date pushes', () => {
     applyPushedValue(row, 'Invalid Date');
     expect(row.value).toBe('Invalid Date');
   });
+
+  it('turns a null row into a date row and a date row into a string row by the pushed type', () => {
+    const row: Property = { name: 'createdAt', type: 'null', value: 'null', canEdit: true };
+    applyPushedValue(row, '2026-12-08T10:00:00.000Z', 'date');
+    expect([row.type, row.value]).toEqual(['date', 'Date 2026-12-08T10:00:00.000Z']);
+    applyPushedValue(row, 'tomorrow', 'string');
+    expect([row.type, row.value]).toEqual(['string', 'tomorrow']);
+  });
+
+  it('asks for a read again only when a row turns into an object, array, Map or Set', () => {
+    const row: Property = { name: 'user', type: 'null', value: 'null', canEdit: true };
+    expect(applyPushedValue(row, 1, 'number')).toBe(false);
+    expect(applyPushedValue(row, { a: 1 }, 'object')).toBe(true);
+    expect(row.type).toBe('object');
+    const list: Property = { name: 'items', type: 'array', value: 'Array(1)', canExpand: true };
+    expect(applyPushedValue(list, [1, 2], 'array')).toBe(false);
+  });
 });
 
 describe('date editor', () => {
@@ -140,6 +157,19 @@ describe('date editor', () => {
     await change(input, '2026-07-01T12:00:00');
     expect(zone(appHost)).toBe('(UTC+2)');
     expect(input.title).toBe('2026-07-01T10:00:00.123Z (UTC)');
+    await stop(true);
+  });
+
+  it('opens the date field on a null row that a push turned into a Date', async () => {
+    const host = stubHost();
+    const row: Property = { name: 'createdAt', type: 'null', value: 'null', canEdit: true };
+    const { appHost, startPromise, stop } = render(host, [row]);
+    await startPromise;
+    applyPushedValue(row, '2026-12-07T10:00:00.000Z', 'date');
+    await tasksSettled();
+    const input = await open(appHost);
+    expect(input.type).toBe('datetime-local');
+    expect(input.value).toStartWith('2026-12-07T11:00');
     await stop(true);
   });
 

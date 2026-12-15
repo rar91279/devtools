@@ -623,6 +623,48 @@ describe('SidebarApp', () => {
       expect(property).toEqual({ name: 'createdAt', value: 'Date 2026-12-08T10:00:00.000Z', type: 'date' });
     });
 
+    it('takes the row type a polled change carries', () => {
+      const property = { name: 'createdAt', value: 'null', type: 'null' };
+      const label = { name: 'label', value: 'Date 2026-12-07T10:00:00.000Z', type: 'date' };
+      app.selectedElement = { ...ci('test', 'test-key'), properties: [property, label] };
+      app.onPropertyChanges(
+        [
+          { componentKey: 'test-key', propertyName: 'createdAt', propertyType: 'property', oldValue: null, newValue: '2026-12-08T10:00:00.000Z', newType: 'date', timestamp: 1 },
+          { componentKey: 'test-key', propertyName: 'label', propertyType: 'property', oldValue: null, newValue: 'tomorrow', newType: 'string', timestamp: 1 },
+        ],
+        { componentKey: 'test-key', bindables: [], properties: [], timestamp: 1 }
+      );
+      expect([property.type, property.value, label.type, label.value]).toEqual(['date', 'Date 2026-12-08T10:00:00.000Z', 'string', 'tomorrow']);
+      expect(debugHost.selectComponentByKey).not.toHaveBeenCalled();
+    });
+
+    it('reads the component again once when polled rows turn into objects', () => {
+      const user = { name: 'user', value: 'null', type: 'null' };
+      const items = { name: 'items', value: 'null', type: 'null' };
+      app.selectedElement = { ...ci('test', 'test-key'), properties: [user, items] };
+      app.onPropertyChanges(
+        [
+          { componentKey: 'test-key', propertyName: 'user', propertyType: 'property', oldValue: null, newValue: { a: 1 }, newType: 'object', timestamp: 1 },
+          { componentKey: 'test-key', propertyName: 'items', propertyType: 'property', oldValue: null, newValue: [1], newType: 'array', timestamp: 1 },
+        ],
+        { componentKey: 'test-key', bindables: [], properties: [], timestamp: 1 }
+      );
+      expect(user.type).toBe('object');
+      expect(debugHost.selectComponentByKey.mock.calls).toEqual([['test-key']]);
+    });
+
+    it('reads the component again once per push batch when pushed rows turn into objects', () => {
+      const user = { name: 'user', value: 'null', type: 'null' };
+      const items = { name: 'items', value: 'null', type: 'null' };
+      app.selectedElement = { ...ci('test', 'test-key'), properties: [user, items] };
+      const push = (propertyName: string, newValue: unknown, newType: string) => ({ kind: 'property-changed', seq: 1, t: 0, payload: { componentId: 'test-key', propertyName, propertyType: 'property', oldValue: null, newValue, newType, timestamp: 0 } });
+      app.onHookEvents([push('user', { a: 1 }, 'object'), push('items', [1], 'array')]);
+      expect([user.type, items.type]).toEqual(['object', 'array']);
+      expect(debugHost.selectComponentByKey.mock.calls).toEqual([['test-key']]);
+      app.onHookEvents([push('user', { a: 2 }, 'object')]);
+      expect(debugHost.selectComponentByKey).toHaveBeenCalledTimes(1);
+    });
+
     it('ignores changes for another component or without selection', () => {
       const property = { name: 'message', value: 'original', type: 'string' };
       app.selectedElement = { ...ci('selected', 'selected-key'), properties: [property] };

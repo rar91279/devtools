@@ -58,8 +58,11 @@ export function copyText(property: Property, json: string | null | undefined, hi
 
 const PLAIN_TYPES = new Set(['string', 'number', 'boolean', 'null', 'undefined']);
 
-/** The row type after a push: objects keep theirs, and so does text standing in for a bigint, symbol or collection preview */
-export function pushedType(value: unknown, current: string): string {
+const DECORATED = /^(binding|node|context-)/;
+
+/** The row type after a push: the pushed type when the hook sent one, else a guess where objects and text standing in for a bigint, symbol or collection keep theirs */
+export function pushedType(value: unknown, current: string, newType?: string): string {
+  if (newType) return newType === 'object' && DECORATED.test(current) ? current : newType;
   if (value === null) return 'null';
   if (typeof value === 'object' || (typeof value === 'string' && !PLAIN_TYPES.has(current))) return current;
   return typeof value;

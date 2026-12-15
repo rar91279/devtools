@@ -84,11 +84,27 @@ function copy(value: any, state: CopyState, depth: number) {
   }
 }
 
+const holds = (has: (key: unknown) => boolean, value: object) => {
+  try {
+    has.call(value, undefined);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** The type a row read gives a value (debug-values), so a pushed value lands in the same kind of row */
+export function rowType(value: unknown): string {
+  if (value === null || value === undefined) return String(value);
+  if (typeof value !== 'object') return typeof value;
+  if (Array.isArray(value) || typedArrayTag(value)) return 'array';
+  if (holds(Map.prototype.has, value)) return 'map';
+  if (holds(Set.prototype.has, value)) return 'set';
+  return builtinKind(value) === 'Date' ? 'date' : 'object';
+}
+
 export function serializePropertyValue(value: unknown): { value: unknown; type: string } {
-  if (value === null) return { value: null, type: 'null' };
-  if (value === undefined) return { value: undefined, type: 'undefined' };
-  const t = typeof value;
-  if (t === 'function') return { value: '[Function]', type: 'function' };
-  if (t === 'object' || t === 'symbol' || t === 'bigint') return { value: sanitizeForTransport(value), type: Array.isArray(value) ? 'array' : t };
-  return { value, type: t };
+  const type = rowType(value);
+  if (type === 'function') return { value: '[Function]', type };
+  return { value: value != null && (typeof value === 'object' || typeof value === 'symbol' || typeof value === 'bigint') ? sanitizeForTransport(value) : value, type };
 }

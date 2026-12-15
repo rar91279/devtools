@@ -1236,6 +1236,14 @@ describe('SidebarDebugHost', () => {
     });
   });
 
+  describe('property poll diff', () => {
+    it('carries the row type of each changed value', () => {
+      const old = { componentKey: 'k', bindables: [], properties: [{ name: 'createdAt', value: null, type: 'null' }], timestamp: 1 };
+      const now = { componentKey: 'k', bindables: [], properties: [{ name: 'createdAt', value: '2026-12-08T10:00:00.000Z', type: 'date' }], timestamp: 2 };
+      expect(host.diffPropertySnapshots(old, now).map((c: any) => [c.propertyName, c.newType])).toEqual([['createdAt', 'date']]);
+    });
+  });
+
   describe('getPropertySnapshot', () => {
     it('returns null when no chrome.devtools', async () => {
       ChromeTest.removeChrome();

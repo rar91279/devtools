@@ -1,5 +1,6 @@
 import type { HookEventKind, PropertyChangedPayload, SetPropertyResult } from '../shared/types';
 import { listen, observersOf } from './v1';
+import { rowType } from './sanitize';
 
 export interface WatcherOptions {
   getController: (componentId: string) => any;
@@ -35,6 +36,7 @@ export function createWatcher({ getController, emit, sanitize, now = Date.now }:
           propertyType: bindables.has(propertyName) ? 'bindable' : 'property',
           oldValue: sanitize(oldValue),
           newValue: sanitize(newValue),
+          newType: rowType(newValue),
           timestamp: now(),
         })));
       }

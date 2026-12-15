@@ -8,7 +8,7 @@ export interface Property {
   isChanged?: boolean;
   isPending?: boolean;
   editError?: string | null;
-  heldValue?: { value: unknown } | null;
+  heldValue?: { value: unknown; type?: string } | null;
   name: string;
   value: unknown;
   expression?: string;
@@ -99,6 +99,8 @@ export interface PropertyChangeRecord {
   propertyType: 'bindable' | 'property';
   oldValue: unknown;
   newValue: unknown;
+  /** The row type of the new value (row-read rules); absent from older hooks */
+  newType?: string;
   timestamp: number;
 }
 

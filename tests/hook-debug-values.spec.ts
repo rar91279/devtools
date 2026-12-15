@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, jest } from 'bun:test';
 import { install } from '@/hook/install';
 import { createDebugValues } from '@/hook/debug-values';
+import { rowType, serializePropertyValue } from '@/hook/sanitize';
 
 function component(name: string, vmProps: Record<string, unknown>) {
   const el = document.createElement(name);
@@ -125,4 +126,32 @@ describe('hook debug value lookup', () => {
       expect([...tags]).toEqual(['a']);
     });
   });
+});
+
+describe('rowType', () => {
+  const samples: Array<[string, unknown]> = [
+    ['null', null],
+    ['undefined', undefined],
+    ['array', [1, 2]],
+    ['typed array', new Uint8Array(2)],
+    ['Map', new Map([[1, 2]])],
+    ['Set', new Set([1])],
+    ['Date', new Date(0)],
+    ['number', 1],
+    ['string', 'a'],
+    ['boolean', true],
+    ['bigint', 1n],
+    ['symbol', Symbol('s')],
+    ['function', function named() {}],
+    ['object', { a: 1 }],
+  ];
+
+  for (const [label, value] of samples) {
+    it(`gives a ${label} the type a row read gives it`, () => {
+      const values = createDebugValues({ debugValueLookup: {}, denyListProps: [] });
+      const row = values.setValueOnDebugInfo({ name: 'x' }, value, {});
+      expect(rowType(value)).toBe(row.type);
+      expect(serializePropertyValue(value).type).toBe(row.type);
+    });
+  }
 });
