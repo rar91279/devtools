@@ -349,6 +349,41 @@ The Project Owner's decision per open row (one reason each):
 
 Not approved and not built: Store state or plugin value date editing, Temporal types, Copy as Markdown, anything that publishes, new manifest permissions, `chrome.debugger`, new dependencies.
 
+## Round 51
+
+Picked on 2026-12-15 (roadmap "Next: round 51"; the user's round 51 report, items 1 to 7 from the manual check in branded Chrome, and item 8 added and approved by the user). The round 50 QA passed with no open defect; the round 50 changes are archived (`a1cb3365`). Six changes, in this order:
+
+- `v1-services-timeline-fixes`: item 5 (Aurelia 1 Services: the State list is replaced on every poll, write and tree change, so an open field and the More actions menu are rebuilt away; keep the row objects) and item 7 (Aurelia 1 Timeline Elements button fails silently; measure the failing step, fix in shared code, show failures in the detail).
+- `track-updates-split`: item 2 (Sources pane does not bind the Updates state or Turn on; the button rides above the text) and item 3 (Track updates and Outline updates on the page become two settings, one hook flag).
+- `per-origin-editor-root`: item 1 (project root per inspected page origin, the editor choice stays global, a stored global root moves once to the first origin that reads it).
+- `pane-link-and-layout`: item 6 (remove "Open in Aurelia panel" and the frames button from the Elements pane; in-pane component links select in the pane) and item 4 (Resources facts rows rebuilt on every refresh and a taller button row: static rows, equal-height flex).
+- `memory-creation-flamegraph`: item 8 (Memory tab "Record creations": sampled creation stacks of components, views, bindings and subscriptions on Aurelia 1 and 2, merged flame graph, kind filter, frame links, scope note; `HOOK_MEASURE` and e2e on both fixtures).
+- `round-51-backlog`: fifth audit "Left out" rows routerLoad without a router ("This page has no router.") and settled requests without a Resource Timing entry (pruned after 5 s, no timer).
+
+The Project Owner's decision per item (one reason each):
+
+- Item 1, per-app settings: included; it blocks Open in editor for anyone debugging two apps. Key: the inspected page origin, the rule stars and Store pins already follow. Only the root is per origin, because the editor is the user's, not the app's.
+- Item 2, Track updates notice: included; a dead button on a shipped surface (the Sources pane) and a misaligned line.
+- Item 3, split Track updates: included; the hook already separates counting from drawing, so two settings cost one flag, and outline off saves layout reads.
+- Item 4, Resources row shift: included; small, visible, cause known.
+- Item 5, Aurelia 1 Services editing: included first; Aurelia 1 parity and a user-reported broken edit.
+- Item 6, Open in Aurelia panel: included as a removal; Chrome cannot switch DevTools panels from a pane, the panel already follows the Elements selection, so the link only told the user to click a tab.
+- Item 7, Aurelia 1 Timeline Elements: included; Aurelia 1 parity, and silent failures get a visible line on both versions.
+- Item 8, creation flame graph: included after the user bugs, as the user asked; approved scope, no `chrome.debugger`.
+
+Per open row:
+
+- Pushed `NaN`/`Infinity` arriving as `null`: not picked; since round 50 the row keeps type number and the next read shows the value, and a fix needs a special encoding in every push path for a rare value.
+- Fifth audit "Left out": routerLoad without a router and settled requests without a timing entry picked (`round-51-backlog`, small, one wrong text and one unbounded list); Router `starts` map, the 1-3 px pane-height gap and page buffers after DevTools closes not picked, no user report and no measured cost; they stay here.
+- Screen-reader pass (Waiting 6): not picked, manual only; stays with the user.
+- Auto-open DevTools: not picked, no Chrome API opens DevTools.
+- #85 rest, npm helper: not picked; publishing stays out.
+- Aurelia 1 leak flake: not picked, needs a memory-reducing collection only `chrome.debugger` offers.
+- Open after `editor-handoff-audit` (the page's "Leave site?" question before an editor link): not picked, no way without the question exists within the rules; stays with the user's manual check.
+- Waiting 7 to 10: not picked, each waits on an outside release.
+
+Not approved and not built: a per-origin editor choice, a toast for Turn on, rewording the panel link, Store state or plugin value date editing, Temporal types, Copy as Markdown, anything that publishes, new manifest permissions, `chrome.debugger`, the JS Self-Profiling API, new dependencies.
+
 ## Post-RC1
 
 Feature ideas, valuable but not needed for RC1. Not built in round 22; a
