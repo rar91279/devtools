@@ -153,6 +153,17 @@ describe('date editor', () => {
     await stop(true);
   });
 
+  it('writes nothing for an unchanged field in the repeated hour when clocks go back', async () => {
+    const host = stubHost();
+    const { appHost, startPromise, stop } = render(host, [date('Date 2026-10-25T01:30:00.000Z')]);
+    await startPromise;
+    const input = await open(appHost);
+    expect(input.value).toStartWith('2026-10-25T02:30');
+    await key(input, 'Enter');
+    expect(host.setDatePath).not.toHaveBeenCalled();
+    await stop(true);
+  });
+
   it('writes the changed instant with the old milliseconds and shows it', async () => {
     const host = stubHost();
     const { appHost, startPromise, stop } = render(host, [date('Date 2026-12-07T10:00:00.123Z')]);

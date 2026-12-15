@@ -543,8 +543,11 @@ ${this.readOnlyTitle}` : value;
 
   private commitDate(property: Property, rawValue: string, path: ConsolePathSegment[]): CommitResult {
     const draft = this.dateDraft;
-    const { time, error } = draft?.pasted && rawValue === draft.pasted.text ? { time: draft.pasted.time, error: undefined } : parseDateInput(rawValue, draft?.ms ?? 0);
-    if (!draft || time === draft.time || (!rawValue && !draft.opened)) {
+    const pasted = draft?.pasted && rawValue === draft.pasted.text;
+    const { time, error } = pasted ? { time: draft!.pasted!.time, error: undefined } : parseDateInput(rawValue, draft?.ms ?? 0);
+    // the field text, not the instant: in the repeated hour the text parses to the first of the two instants
+    const unchanged = time !== undefined && (pasted ? time === draft!.time : localDateText(time) === draft?.opened);
+    if (!draft || unchanged || (!rawValue && !draft.opened)) {
       this.cancelEdit(property);
       return { applied: false };
     }
