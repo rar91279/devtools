@@ -21,8 +21,8 @@ TDD: a failing test first, then the code. Developers run only the touched spec f
 
 ## 4. Fixtures and e2e
 
-- [ ] 4.1 Render `createdAt` in both `plain-note` templates (v2 `e2e/fixtures/aurelia-app/src/components/plain-note.html`, v1 `e2e/fixtures/aurelia1-app/src/components/plain-note.html`) as `<time class="plain-note-date">${createdAt.toISOString()}</time>`; grep `plain-note` in `e2e/` and `tests/` and keep every test that reads its nodes or text passing; rebuild both fixtures.
-- [ ] 4.2 E2E in real headless DevTools (new spec, for example `e2e/tests/date-edit-devtools.spec.ts`): edit `createdAt` in the panel on the v2 (4192) and v1 (4175) fixtures and once in the Elements pane on v2, by typing into the `datetime-local` segments without opening the picker popup; assert `.plain-note-date` and the row text within 500 ms, Escape leaves the page unchanged, and the zone label is visible. `scrollIntoViewIfNeeded` before any mouse pick.
+- [x] 4.1 Render `createdAt` in both `plain-note` templates (v2 `e2e/fixtures/aurelia-app/src/components/plain-note.html`, v1 `e2e/fixtures/aurelia1-app/src/components/plain-note.html`) as `<time class="plain-note-date">${createdAt.toISOString()}</time>`; grep `plain-note` in `e2e/` and `tests/` and keep every test that reads its nodes or text passing; rebuild both fixtures.
+- [x] 4.2 E2E in real headless DevTools (new spec, for example `e2e/tests/date-edit-devtools.spec.ts`): edit `createdAt` in the panel on the v2 (4192) and v1 (4175) fixtures and once in the Elements pane on v2, by typing into the `datetime-local` segments without opening the picker popup; assert `.plain-note-date` and the row text within 500 ms, Escape leaves the page unchanged, and the zone label is visible. `scrollIntoViewIfNeeded` before any mouse pick.
 
 ## 5. Docs and close
 

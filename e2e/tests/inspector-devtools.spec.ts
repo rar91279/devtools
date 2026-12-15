@@ -384,7 +384,7 @@ test.describe('Components inspector in real DevTools', () => {
       await panel.eval(`(${rows(name)}[0].querySelector('.disclosure').click(), true)`);
     };
 
-    test(`shows a Date as readable text on a row that does not expand on Aurelia ${version}`, async () => {
+    test(`shows a Date as readable, editable text on a row that does not expand on Aurelia ${version}`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url);
       await expect(app.locator('.plain-note')).toBeVisible();
@@ -394,6 +394,7 @@ test.describe('Components inspector in real DevTools', () => {
       await expect.poll(() => panel.eval<number>(`${rows('createdAt')}.length`)).toBe(1);
       expect(await panel.eval<string>(`${rows('createdAt')}[0].querySelector('.property-value').textContent.trim()`)).toBe('Date 2026-12-07T10:00:00.000Z');
       expect(await panel.eval<number>(`${rows('createdAt')}[0].querySelectorAll('.disclosure').length`)).toBe(0);
+      expect(await panel.eval<string>(`${rows('createdAt')}[0].querySelector('.property-value').title`)).toBe('Click to edit');
       panel.close();
     });
 
