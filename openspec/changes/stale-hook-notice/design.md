@@ -36,4 +36,7 @@ Code read on HEAD `e8fb83b0` (contracts: `docs/team/architecture.md` section 4; 
 
 ### Sizes and cost (task 4)
 
-_To fill: `build/hook.js` bytes before and after; pre-hook bytes (unchanged); `HOOK_MEASURE` A/B against `e8fb83b0`._
+- `build/hook.js`: 243,741 bytes; the only hook change is `__au_devtools_installed__:!0` becoming `__au_devtools_installed__:"ca29abbb"`, so 8 bytes more than before. The app and hook builds carry the same stamp (checked in `dist/build/hook.js` and the `devtools-shell` chunk).
+- `build/prehook.js`: 3,737 bytes, unchanged (the prehook build gets no `define`).
+- `HOOK_MEASURE` A/B against `e8fb83b0`: left to QA (round 56 QA plan, at least 3 runs).
+- E2e: the spec stamps the installed hook as older after DevTools has installed it, instead of before DevTools opens. The effect is the same (a hook is present, so DevTools does not install its own; the spec checks that the stamp stays `older01`), and it avoids racing the devtools page's install on the first navigation.

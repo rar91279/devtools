@@ -196,7 +196,7 @@ When DevTools injects the full hook, it SHALL add its methods to the existing pr
 
 #### Scenario: Attach keeps app records
 - **WHEN** the full hook is injected into the fixture page after load
-- **THEN** the global object is the same object as before injection, `__au_devtools_installed__` is true, and `getApps()` returns one entry with `version: 2`
+- **THEN** the global object is the same object as before injection, `__au_devtools_installed__` holds the build stamp (truthy), and `getApps()` returns one entry with `version: 2`
 
 #### Scenario: No pre-hook fallback
 - **WHEN** the full hook is injected into a page where the hook global does not exist

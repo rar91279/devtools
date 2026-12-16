@@ -69,7 +69,7 @@ Limits: an aggregator built with define semantics for class fields (`eventLookup
 ```ts
 const pre = w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;            // may be the pre-hook, or undefined (old Chrome, sandboxed frame)
 const { hooks, debugValueLookup } = install(w.__AURELIA_DEVTOOLS_DEBUG_LOOKUP__, pre);
-w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = Object.assign(pre ?? {}, hooks, { __au_devtools_installed__: true });
+w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = Object.assign(pre ?? {}, hooks, { __au_devtools_installed__: __HOOK_BUILD__ }); // build stamp, see stale-hook-notice
 ```
 
 - Roots come from `pre.apps` first. The `$aurelia` scan stays only as a fallback when there is no pre-hook, and for v1.

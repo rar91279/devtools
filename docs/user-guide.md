@@ -157,6 +157,7 @@ going back to an Aurelia page shows the app again.
 | No Aurelia app on this page yet. It is picked up automatically when it starts. | The extension is active but no app has started. An app that starts later appears without a reload. The notice lists three things to check (an app in an iframe, a production build, a page opened before the extension was installed) and links to [Troubleshooting](#troubleshooting). The Elements pane shows the iframe check only when the page has an iframe with an Aurelia app. |
 | No Aurelia application detected. The extension was not active when this page loaded. Reload the page to attach. | The page was loaded before the extension (for example, right after installing it). Use **Reload page**. |
 | Aurelia DevTools is disabled on this page | The app [opted out](#opting-out). |
+| The page runs an older inspector. Reload the page. | The page stayed open while the extension was updated and still runs the old inspector, so parts of the panel may show nothing. Shown above the tabs and in both panes while the app runs. Use **Reload page**. |
 | Extension was reloaded | The extension was reloaded or updated. Close and reopen DevTools. |
 
 The extension never reloads the page on its own.
@@ -2726,6 +2727,10 @@ after opening the page, reload the page.
 **I want to look at a saved profile, but the page has no Aurelia app.** Use
 **Open a saved profile** on the Aurelia panel's notice (see
 [Profiler tab](#profiler-tab)).
+
+**"The page runs an older inspector. Reload the page."** The page stayed open
+while the extension was updated. Use **Reload page**; the extension does not
+replace the old inspector itself.
 
 **"Extension was reloaded".** Close and reopen DevTools.
 
