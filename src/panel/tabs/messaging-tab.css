@@ -27,9 +27,9 @@ messaging-tab {
   min-width: 0;
 }
 
-.messaging-filter {
+.messaging-toolbar .messaging-filter {
   flex: 1 1 auto;
-  min-width: 22ch;
+  min-width: 180px;
 }
 
 .messaging-subtabs {
