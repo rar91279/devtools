@@ -215,7 +215,7 @@ Set it up once in the *Editor* group of the settings:
 
 |Project root
 |empty
-|The project folder on disk, for example `C:\dev\my-app`. When it is empty, the folder your dev server publishes is used (see <<dev-server-folder>>). Without either, Open in editor opens these settings at this field. The root is kept per site (the page origin, for example `localhost:5173`), so two apps in two tabs each open in their own project; the field is labelled "Project root for localhost:5173". The other Editor fields apply to every site. A root saved before this version moves to the first site where DevTools finds an Aurelia app. Two projects served one after the other on the same origin share one root.
+|The project folder on disk, for example `C:\dev\my-app`. When it is empty, the folder your dev server publishes is used (see <<dev-server-folder>>). Without either, Open in editor opens these settings at this field. The root is kept per site (the page origin, for example `localhost:5173`), so two apps in two tabs each open in their own project; the field is labelled "Project root for localhost:5173". The other Editor fields apply to every site. A root saved before this version moves to the first site where DevTools finds an Aurelia app. Two projects served one after the other on the same origin share one root. The root and the stars stay through a page reload, also while the reloading page does not answer yet.
 
 |Open with
 |JetBrains IDEs

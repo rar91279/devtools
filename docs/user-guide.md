@@ -379,7 +379,10 @@ between items, and Escape or Tab closes it and goes back to More actions
   opens the Services tab on the component's nearest DI container.
 
 When the inspector is narrower than 320 px, Elements, Sources and Editor move
-to the top of the More actions menu.
+to the top of the More actions menu. In a property row the value gives way
+first; when the row is still too narrow, a long property name is cut with an
+ellipsis down to about six characters, so the value and the row buttons stay
+in view.
 
 Every tab and pane uses this same button for Reveal in Elements, Open in
 sources and Open in editor: the `<>`, `{}` or pencil icon with the short
@@ -2336,7 +2339,7 @@ event detail. Set it up once in the **Editor** group of the settings:
 
 | Field | Default | Effect |
 | --- | --- | --- |
-| Project root | empty | The project folder on disk, for example `C:\dev\my-app`. When it is empty, the folder your dev server publishes is used (see below). Without either, Open in editor opens these settings at this field. The root is kept per site (the page origin, for example `localhost:5173`), so two apps in two tabs each open in their own project; the field is labelled "Project root for localhost:5173". The other Editor fields apply to every site. A root saved before this version moves to the first site where DevTools finds an Aurelia app. Two projects served one after the other on the same origin share one root. |
+| Project root | empty | The project folder on disk, for example `C:\dev\my-app`. When it is empty, the folder your dev server publishes is used (see below). Without either, Open in editor opens these settings at this field. The root is kept per site (the page origin, for example `localhost:5173`), so two apps in two tabs each open in their own project; the field is labelled "Project root for localhost:5173". The other Editor fields apply to every site. A root saved before this version moves to the first site where DevTools finds an Aurelia app. Two projects served one after the other on the same origin share one root. The root and the stars stay through a page reload, also while the reloading page does not answer yet. |
 | Open with | JetBrains IDEs | JetBrains IDEs (WebStorm, IntelliJ IDEA and others), VS Code, Zed, or Custom URL. |
 | IDE | the IDE on port 63342 | JetBrains IDEs only. The running JetBrains IDEs found on ports 63342 to 63352, for example "WebStorm (port 63342)" and "RustRover (port 63343)". |
 | URL template | empty | Custom URL only. Placeholders `{path}` (absolute path), `{relativePath}` (relative to the project root), `{line}` and `{column}`. The template needs `{path}` or `{relativePath}`. |
