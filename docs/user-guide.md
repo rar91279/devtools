@@ -975,7 +975,9 @@ The Timeline tab records app-wide events. Nothing is recorded until you press
 - **Clear** (Ctrl+L / Cmd+L) empties the list. Recording state does not change.
 - **Layers** choose what is captured and shown. A chip that is on is filled
   and starts with a check mark (✓ Messages); a chip that is off is outlined.
-  Each chip shows its row count. Keys 1 to 5 toggle them while the list has
+  Each chip shows its row count; while a filter is set, it counts only the rows
+  that match the filter, also for a chip that is off, and its tooltip says
+  "3 shown with the current filter". Keys 1 to 5 toggle them while the list has
   focus, and 6 toggles Plugins when it is shown. The layers you turn off are
   remembered, so a layer added in a later version starts on. Aurelia 1 has the
   same chips. The sixth chip, **Plugins**, is shown only while a plugin on the
@@ -987,7 +989,7 @@ Each row's **Type** column uses the chip's name in the singular:
 
 | Chip | Type | What creates a row |
 | --- | --- | --- |
-| Events | Event | A template event binding handling a DOM event (`click.trigger`, `click.delegate` and so on, on Aurelia 1 and 2). Detail shows the target and handler expression; payload shows the event. When the handler threw, the row reads `click: handler threw`. A change of a property watched with Log changes or Pause when it changes is a **Change** row in this layer: `counter.value: 1 → 2`, with from and to in the detail and both values in the payload. |
+| Events | Event | A template event binding handling a DOM event (`click.trigger`, `click.delegate` and so on, on Aurelia 1 and 2). Detail shows the target and handler expression; payload shows the event. When the handler threw, the row reads `click: handler threw`. A change of a property watched with Log changes or Pause when it changes is a **Change** row in this layer: `counter.value: 1 → 2`, with both values, typed, in the payload. |
 | Messages | Message | `EventAggregator.publish` (Aurelia 1 and 2). The title is the channel (or the message class name); detail shows the subscriber count. The router's own publishes (`au:router:*`, Aurelia 1 `router:navigation:*`) are Navigation rows instead. |
 | Navigation | Navigation | Router events: `au:router:*` on Aurelia 2, `router:navigation:*` on Aurelia 1. On Aurelia 1 also `pushState`, `replaceState` and `popstate` rows, but only for a history change the router did not make (app code); a router link or Back gives no such row. On both, one `page load` row for a full page load, such as a typed URL: `page load /users/1`, or `page load /old-users → /users/1` when a redirect route moved it. Each in-app navigation gives "Navigating to /users/1" and "Navigated to /users/1" (or "Navigation to /x cancelled", "Navigation to /x failed: &lt;error&gt;"); the "Navigated to" row names the routed component, and its Event section lists Path, Trigger ("link or code", "back or forward"), Components (`app > user-detail`), Redirected from and Error. A redirect ends with "Navigated to /users/1 (redirected from /old-users)". A router link click is not a page change: rows, Messaging and Store stay, each row once. |
 | Errors | Error | Uncaught errors, failed lifecycle hooks and navigations: see [Errors](#errors). |
@@ -1002,7 +1004,7 @@ Each row's **Type** column uses the chip's name in the singular:
   not in Find component or Find route, which step through matches.
 - **Durations.** While the Timeline records, an Events row shows how long its
   handler ran and a "Navigated to" (or cancelled or failed) row how long the
-  navigation took, muted after the title: `12.4 ms`. Other rows have none.
+  navigation took, muted after the title in the **Duration** column: `12.4 ms`. Other rows have none.
   Type `>20` in the filter (also `>20ms`, `> 20` or `>=20`) to keep only rows
   of 20 ms or more; rows without a duration hide while it is set, and the rest
   of the text filters as usual (`click >20`). A token that is not a number,
@@ -1250,7 +1252,10 @@ named after it ("click → increment()"), one a binding update started
 - **Ranked** lists the activity's components by own time plus update time,
   with **Own time**, **Waiting** and **Requests** columns. A row's
   description adds "waits for 2 requests" when its hooks waited for requests
-  they started.
+  they started. A row's own time adds up all of the component's rows in the
+  activity (template compile, render, hooks), so selecting it first shows that
+  same number, "own 0.6 ms in this activity", then its activation line with
+  the activation's own time.
   - **Group by component** (remembered) adds up all instances of each
     component in one row with a **Count** column: own time, update time and
     requests are summed, and waiting counts time when several instances waited
@@ -1734,7 +1739,7 @@ store (Aurelia 1).
   navigation the select stays on the store you chose when the new page has a
   store of that name.
 - The action log lists every action dispatched since DevTools attached, with
-  its index and time. The newest action is on top and the initial state
+  its index and time with milliseconds (`23:59:52.734`, like the Timeline). The newest action is on top and the initial state
   (`@init`) at the bottom; Down moves to older rows, Home selects the newest. The right pane shows the state after the selected
   action and the action's payload. The row marked **current** is the
   page's current state. With only `@init` the log says "Only the initial state

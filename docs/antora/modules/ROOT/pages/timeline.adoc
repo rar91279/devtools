@@ -18,7 +18,7 @@ To time the app start, use *Reload and profile* in the xref:profiler.adoc[Profil
 Recording state does not change.
 * *Layers* choose what is captured and shown.
 A chip that is on is filled and starts with a check mark (✓ Messages); a chip that is off is outlined.
-Each chip shows its row count.
+Each chip shows its row count; while a filter is set, it counts only the rows that match the filter, also for a chip that is off, and its tooltip says "3 shown with the current filter".
 The layers you turn off are remembered, so a layer added in a later version starts on.
 Keys kbd:[1] to kbd:[5] toggle them while the list has focus, and kbd:[6] toggles Plugins when it is shown.
 The choice is remembered.
@@ -37,7 +37,7 @@ Each row's *Type* column uses the chip's name in the singular.
 |Events
 |Event
 |A template event binding handling a DOM event (`click.trigger`, `click.delegate` and so on, on Aurelia 1 and 2). Detail shows the target and handler expression; payload shows the event. When the handler threw, the row reads `click: handler threw`.
-A change of a property watched with *Log changes to console* or *Pause when it changes* (see xref:components.adoc[Components]) is a *Change* row in this layer: `counter.value: 1 → 2`, with from and to in the Event section and both values in the payload.
+A change of a property watched with *Log changes to console* or *Pause when it changes* (see xref:components.adoc[Components]) is a *Change* row in this layer: `counter.value: 1 → 2`, with both values, typed, in the payload.
 
 |Messages
 |Message
@@ -72,7 +72,7 @@ A router link click changes only the address, not the page: the list, Messaging 
 The `.*` *Regex* button inside the field (Use regular expression) reads the text as a case-insensitive regular expression; an invalid one gets a red border and hides nothing.
 The button is remembered per tab and is also in the Messaging and Services filters, but not in Find component or Find route, which step through matches.
 It only changes what is shown, not what is recorded.
-* *Durations.* While the Timeline records, an Events row shows how long its handler ran and a "Navigated to" (or cancelled or failed) row how long the navigation took, muted after the title: `12.4 ms`.
+* *Durations.* While the Timeline records, an Events row shows how long its handler ran and a "Navigated to" (or cancelled or failed) row how long the navigation took, muted after the title in the *Duration* column: `12.4 ms`.
 Other rows have none.
 Type `>20` in the filter (also `>20ms`, `> 20` or `>=20`) to keep only rows of 20 ms or more; rows without a duration hide while it is set, and the rest of the text filters as usual (`click >20`).
 A token that is not a number, such as `>x`, is plain text.

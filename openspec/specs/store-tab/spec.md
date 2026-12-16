@@ -61,7 +61,7 @@ With only `@init`, the log SHALL show `@init` and "Only the initial state so far
 - **THEN** the tab shows "No store found" with help that names `aurelia-store`
 
 ### Requirement: Action log rows
-The log SHALL show one row per recorded action, newest first, so row 0 is at the bottom: index, action label and local time (`HH:MM:SS.s`). Row 0 SHALL be `@init`, or `@attached` when `timeTravel` is `false`. The label SHALL be `action.type` when it is a string, else `action.name`, else the action itself when it is a string, else the formatted value.
+The log SHALL show one row per recorded action, newest first, so row 0 is at the bottom: index, action label and local time with milliseconds (`HH:MM:SS.mmm`, like Timeline, Messaging and Router). Row 0 SHALL be `@init`, or `@attached` when `timeTravel` is `false`. The label SHALL be `action.type` when it is a string, else `action.name`, else the action itself when it is a string, else the formatted value.
 
 #### Scenario: Two actions in the fixture
 - **WHEN** the snapshot has `@init` and two fixture actions
@@ -70,6 +70,10 @@ The log SHALL show one row per recorded action, newest first, so row 0 is at the
 #### Scenario: Label rules
 - **WHEN** actions are `{ type: 'add' }`, `{ name: 'toggle' }`, `'reset'` and `{ value: 1 }`
 - **THEN** their labels are `add`, `toggle`, `reset` and the formatted value of `{ value: 1 }`
+
+#### Scenario: Time text [unit]
+- **WHEN** an action is recorded at 23:59:52.734
+- **THEN** its row shows `23:59:52.734`, on Aurelia 1 and Aurelia 2
 
 ### Requirement: Live action rows
 Each `store-action` event for the shown store SHALL append a row without a manual refresh. If the current row was selected, the selection SHALL move to the new row; otherwise selection and scroll position SHALL stay. New rows SHALL NOT be announced individually.

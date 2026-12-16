@@ -9,7 +9,7 @@ image::store.png[Store tab: action log with increment, addItem, increment and @i
 * With more than one store, a *Store* select picks the store.
 After a reload or navigation it stays on the store you chose when the new page has a store of that name.
 With one store there is nothing to pick and no store name is shown.
-* The action log lists every action dispatched since DevTools attached, with its index and time.
+* The action log lists every action dispatched since DevTools attached, with its index and time with milliseconds (`23:59:52.734`, like the Timeline).
 The newest action is on top and the initial state (`@init`) at the bottom; kbd:[↓] moves to older rows, kbd:[Home] selects the newest.
 * The right pane shows the state after the selected action and the action's payload.
 The row marked *current* is the page's current state.

@@ -138,7 +138,7 @@ Long frames need Chrome's Long Animation Frames (Chrome 123 or later).
 
 *Ranked* lists the activity's components by own time plus update time, with *Own time*, *Waiting* and *Requests* columns.
 A row's description adds "waits for 2 requests" when its hooks waited for requests they started.
-Selecting one shows the details of its activation under the list.
+A row's own time adds up all of the component's rows in the activity (template compile, render, hooks), so selecting it first shows that same number, "own 0.6 ms in this activity", then the details of its activation with the activation's own time.
 
 *Group by component* (remembered) adds up all instances of each component in one row with a *Count* column: own time, update time and requests are summed, and time when several instances waited at once counts only once.
 Selecting a grouped row says, for example, "24 instances of user-card in this activity."; *Show instances* unchecks the box and lists only those instances (not `user-card-list`); edit the filter text to match parts of names again.
