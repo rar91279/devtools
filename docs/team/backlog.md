@@ -504,6 +504,45 @@ Manual checklist for the user (branded Chrome; a real TypeScript Aurelia 1 app i
 
 Buildable rows left after round 54: none known. Both user rows are planned; every other row is closed or waits on the user or on Chrome (round 53).
 
+## Round 55
+
+Picked on 2026-12-16 (roadmap "Next: round 55"). The round 54 QA passed and both changes are archived; the manual walkthrough of 2026-12-16 raised findings A-I and the user decided "plan findings A-I in next round". Three changes, in this order:
+
+1. `inspector-walkthrough-fixes` (A, B, C, D): one values read after a successful edit; function values read `function <name>`; Definition "Dependencies" renamed "Registered resources"; Elements pane links select the host in Elements while following.
+2. `services-filter-fixes` (E, I): Resources › Show in Services selects the resource's registration (pinned, with one line); the hidden count leaves resource rows out; the empty-filter message sits under the header; every container count follows the text filter.
+3. `creation-recording-clarity` (F, G, H): Memory reads "Stop" while recording; the first creation of each kind is sampled and chips read "Views 1 of 4"; framework frames recognised after measuring both fixtures, "Framework (<area>)" cells, a creator line, Editor only on app frames.
+
+The Project Owner's decision per finding (one reason each):
+
+- A, edited row only: included; one `getPropertySnapshot` read after a successful write reuses `refreshSelectedValues` and costs one eval per edit.
+- B, function as `{}`: included; the hook sends the function's preview text, the form the formatter already uses elsewhere.
+- C, "Dependencies: 0" next to two injected services: included as a rename to "Registered resources"; the count is right, the name collides.
+- D, pane and Elements disagree: included; links select the host through `inspect()` while Follow is on; Follow off, containerless targets and the Sources pane keep the in-pane behaviour, because there the pane is meant to stand alone.
+- E, Show in Services from Resources selects nothing: included; the target is pinned and selected with one line, the smallest behaviour that shows it without a new Resources chip in Services.
+- F, Memory button label: included; "Stop" as in Timeline and Profiler.
+- G, "No views sampled" with 4 views created: included; sampling starts at the first creation of each kind (same rate and caps) and chips show sampled of created.
+- H, framework-only stacks: included, measure first; detection by URL and, for one-file bundles, by the source map the panel already reads; no detection by function name.
+- I, empty message at the bottom and counts that ignore the text: included; the message moves under the header and the hook sends names per container so every count follows the filter.
+
+Not built: a Resources category in Services; a full re-read or polling after an edit; links that select in Elements while Follow is off; function source previews; keeping every creation's stack; framework detection by function name. Everything closed or waiting in round 54: unchanged.
+
+QA plan: as in the roadmap "Next: round 55" (full suite once; Aurelia 1 specs three times plus the touched inspector, pane-links, Services, Resources and Memory creation specs on both fixtures; `HOOK_MEASURE` A/B against `7ff29e79` for a creation recording and `listContainers`; hook and pre-hook sizes; `openspec validate --all --strict`; no soak).
+
+Manual checklist for the user (branded Chrome; v2 fixture on 5173, v1 fixture on 4181, `/?profile`, Show profile card):
+
+1. A: select `profile-card`, edit `step` to 5 in the panel: `stepChanges` goes up at once, without selecting again; the same in the Elements pane; both fixtures.
+2. B: v1 `profile-card` › `getApi` reads as a function, not `{}`.
+3. C: Internals › Definition shows "Registered resources" (v1 `service-scope`: 1, title `local-tag`); no "Dependencies" row there.
+4. D: in the Elements pane with Follow on, activate an owner, child or Data flow link: Elements selects that component's host and the pane follows; the next Elements click behaves normally. With Follow off the link stays in the pane and Elements does not move. A containerless target (v1 `plain-note`) shows in the pane. The Sources pane (during a pause) still shows links in the pane.
+5. E: v2 Resources › `local-tag` › Show in Services: Services selects `service-scope` with `local-tag` selected and the line "local-tag is a resource; shown because you came from Resources."; selecting another container drops it.
+6. I: type `zzz` in Filter services: the message and Clear filter sit right under the header; every container in the tree reads 0 services; a real text (for example `auth`) gives matching counts per container.
+7. F: Memory › Record creations reads "■ Stop" while recording, "Record creations" after.
+8. G: record while showing the profile card: chips read "<kind> <sampled> of <created>", every kind with creations has at least one sample, and no chip says "No … sampled" while the summary counts creations.
+9. H: with Hide framework frames on (default), the graph shows only app frames and "Framework (<area>)" cells on both fixtures; a selected frame names its creator; "Open in editor" never shows on a framework frame.
+10. With your own Aurelia app (dev server and production build if at hand): H again; note any framework frame that still shows.
+
+Buildable rows left after round 55: none known. All nine walkthrough findings are planned; every other row is closed or waits on the user or on Chrome (round 54).
+
 ## Post-RC1
 
 Feature ideas, valuable but not needed for RC1. Not built in round 22; a
@@ -526,7 +565,7 @@ The user went through the open manual checklist of rounds 48-54 in branded Chrom
 - **UX 5 closed:** the panel follows DevTools Light on a dark OS in branded Chrome; the earlier report was Chrome for Testing only.
 - Fixed during the walkthrough: the dev server folder was cleared after a navigation (`?profile` on 4181) and never read again; `99c44646` reads it with the origin `refreshStars` resolves.
 - Skipped by the user: 15 (metadata-only `@customElement` class, unit test only), 17 (picker in an open dropdown, headless e2e only), 32 (Narrator pass).
-- Findings A-I from the walkthrough go to round 55 (user, 2026-12-16: "plan findings A-I in next round").
+- Findings A-I from the walkthrough go to round 55 (user, 2026-12-16: "plan findings A-I in next round"); planned as `inspector-walkthrough-fixes` (A-D), `services-filter-fixes` (E, I) and `creation-recording-clarity` (F-H).
 
 ## Deferred long-term
 
