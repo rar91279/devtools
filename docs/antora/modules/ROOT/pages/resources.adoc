@@ -19,7 +19,7 @@ Hidden branches (`if` false, other routes) are not counted.
 
 * *Framework* (off at first, remembered) shows Aurelia's own resources (`if`, `repeat`, `au-compose`, `sanitize`, `debounce`...).
 * *Filter* filters by name; kbd:[Ctrl+F] (kbd:[Cmd+F]) or kbd:[/] focuses it.
-When nothing matches, the list says "No resources match."
+When nothing matches, the list says `No resources match "zzz".` with a *Clear filter* button that empties the filter and puts the cursor back in it.
 
 == Detail
 

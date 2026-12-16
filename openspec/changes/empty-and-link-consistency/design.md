@@ -13,3 +13,9 @@ Contracts: architecture section 4; no hook change. The existing no-match pattern
 ## Risks
 
 - The Memory count and the new Components count can still differ (Memory counts live controllers, the tree hides cached ones by a setting); the wording no longer suggests they count the same thing only when they do.
+
+## Results
+
+- D1: as planned. Messaging messages gets its own `clearMessageFilter()` (the channels `clearFilter()` keeps its behaviour). Services shows Clear filter only when a text query hides every row.
+- D2: `link-btn` had no shared rule (only `button.container-owner` and `.stack-trace .link-btn`), so `base.css` now has one: accent colour, underline on hover.
+- D3: counted in the `indexParents` pass. The search count title uses both parts ("3 of 19 components · 28 attributes match"), because the search also matches `if` and `repeat` rows and "3 of 2 components" would be wrong.

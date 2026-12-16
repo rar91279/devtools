@@ -190,7 +190,9 @@ a match only in the registered name is marked there.
 
 The tree updates by itself when components are added or removed. While another
 tab is shown, the tree is read once when you come back to Components. The count
-next to the search box reads, for example, `32 components`. **Refresh components**
+next to the search box reads, for example, `19 components · 28 attributes`: the
+first number counts custom elements, the second custom attributes and template
+controllers together (left out when there are none). **Refresh components**
 re-reads the tree by hand.
 
 - **Search**: type in **Find component** (Ctrl/Cmd+F or / focuses it). Matching
@@ -1628,7 +1630,9 @@ and 2).
 - The **App** and **Framework** chips filter by origin (only App is on at
   first), and **Filter** filters services by name (`.*` for a
   regular expression, as in the Timeline). Ctrl/Cmd+F or / focuses
-  the filter. The chips are remembered. The filter, the chips and **Refresh
+  the filter. When the filter hides every service, the list says
+  `No services match "zzz".` with a **Clear filter** button. The chips are
+  remembered. The filter, the chips and **Refresh
   services** share one toolbar row; below 480px the filter takes a line of its
   own.
 - The list has the columns **Service**, **Lifetime** and **Created**, plus
@@ -1693,7 +1697,8 @@ converters** and **Binding behaviors**, each with its count.
 - **Framework** (off at first, remembered) shows Aurelia's own resources
   (`if`, `repeat`, `au-compose`, `sanitize`, `debounce`…). **Filter**
   filters by name; Ctrl/Cmd+F or / focuses it. When nothing matches, the list says
-  "No resources match."
+  `No resources match "zzz".` with a **Clear filter** button that empties the
+  filter and puts the cursor back in it.
 - Select a resource to see its **Class**, where it is **Registered in** (the
   root container or a component) and its **Aliases**. **Show in Services**
   opens that container in the Services tab (Aurelia 2 only); for a component
@@ -1701,7 +1706,7 @@ converters** and **Binding behaviors**, each with its count.
   sources** opens the class.
 - **Used in** lists the rendered components whose templates use the resource,
   each with its count ("user-list · 4"), at most 200 and then "and n more".
-  Picking a component selects it in the Components tab. With no use it reads
+  Each component name is a link; picking it selects the component in the Components tab. With no use it reads
   "Not used in what is rendered now." The note under it says: "Counts cover
   what is rendered now. Hidden branches (if false, other routes) are not
   counted." The list is read again when you select a resource and when the
@@ -1811,7 +1816,8 @@ store (Aurelia 1).
   480px the filter takes a line of its own.
 - **Filter actions** shows only the rows whose label matches (`.*` for a
   regular expression, as in the Timeline). The filter changes what is shown, not what is recorded; the first
-  row always stays.
+  row always stays. When the filter hides every action, `@init` stays and the
+  log says `No actions match "zzz".` with a **Clear filter** button.
 - A long log (more than 300 rows) puts only the rows in view on the page, so
   DevTools' own Find (Ctrl+F) finds only those; use **Filter actions** to find
   any row.
@@ -1899,7 +1905,9 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   `au:` (router) and `i18n:` messages are hidden until you check **Include
   Aurelia's own messages**; the checkbox is shared with Subscribers and
   remembered. When only such messages arrived, the log says "Only Aurelia's
-  own messages so far. Check Include Aurelia's own messages to see them."
+  own messages so far. Check Include Aurelia's own messages to see them." When
+  the filter hides every message, the log says `No messages match "zzz".` with a
+  **Clear filter** button.
 - A long log (more than 300 messages) puts only the rows in view on the page,
   so DevTools' own Find (Ctrl+F) finds only those; use the Filter field to find
   any message.
