@@ -2409,9 +2409,11 @@ event detail. Set it up once in the **Editor** group of the settings:
   `*.localhost`, `127.0.0.1` and `[::1]` the extension reads it, and Open in
   editor uses it while no project root is saved. The message then ends with
   "(project folder from your dev server)". The folder is never saved on its
-  own: the Editor group shows "Detected from your dev server: <folder>." with
-  a **Use this folder** button that saves it, or "Your dev server reports a
-  different folder: <folder>." when the saved root differs. It also reminds
+  own: while no root is saved the Project root field shows that folder with
+  the note "From your dev server."; typing another folder saves it, and
+  clearing the field goes back to the dev server folder. When the saved root
+  differs, the group says "Your dev server reports a different folder:
+  <folder>." with a **Use this folder** button that saves it. It also reminds
   you: "To edit files on disk from Sources, connect this folder in Sources >
   Workspace." The extension cannot connect the folder for you. Other origins
   are never asked.
