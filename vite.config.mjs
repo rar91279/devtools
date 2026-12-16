@@ -1,7 +1,21 @@
 import { defineConfig } from 'vite';
 import aurelia from '@aurelia/vite-plugin';
-import { resolve } from 'path';
+import { resolve, join, sep } from 'path';
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
 import copy from 'rollup-plugin-copy';
+
+// Stamp of the hook's sources: the hook carries it and the panel compares it, so an open page with an older hook is told to reload
+function hookBuildStamp() {
+  const hookFiles = readdirSync('src/hook', { recursive: true }).map((f) => join('src/hook', f)).filter((f) => f.endsWith('.ts'));
+  const shared = new Set();
+  for (const f of hookFiles) for (const m of readFileSync(f, 'utf8').matchAll(/from '(?:\.\.\/)+shared\/([\w-]+)'/g)) shared.add(m[1]);
+  for (const name of [...shared]) for (const m of readFileSync(`src/shared/${name}.ts`, 'utf8').matchAll(/from '\.\/([\w-]+)'/g)) shared.add(m[1]);
+  const files = [...hookFiles, ...[...shared].map((name) => `src/shared/${name}.ts`)].map((f) => f.split(sep).join('/')).sort();
+  const hash = createHash('sha1');
+  for (const f of files) hash.update(f).update(readFileSync(f, 'utf8').replace(/\r\n/g, '\n'));
+  return hash.digest('hex').slice(0, 8);
+}
 
 // Extension scripts run as classic scripts sharing one global scope, so
 // each bundle is wrapped in an IIFE to keep top-level bindings private
@@ -30,6 +44,7 @@ function wrapHook() {
 
 export default defineConfig(({ mode }) => {
   const production = mode === 'production';
+  const define = mode === 'prehook' ? {} : { __HOOK_BUILD__: JSON.stringify(hookBuildStamp()) };
 
   if (mode === 'hook') {
     // Page-side hook: a self-contained IIFE evaluated inside the inspected
@@ -37,6 +52,7 @@ export default defineConfig(({ mode }) => {
     // Minified for the release, readable under `bun run start`
     return {
       plugins: [wrapHook()],
+      define,
       build: {
         emptyOutDir: false,
         sourcemap: false,
@@ -73,6 +89,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     root: '.',
+    define,
     plugins: [
       aurelia(),
       wrapClassicScripts(),

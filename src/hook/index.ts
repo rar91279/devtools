@@ -14,6 +14,6 @@ import { install } from './install';
   }
 
   const installedData = install(w.__AURELIA_DEVTOOLS_DEBUG_LOOKUP__, pre);
-  w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = Object.assign(pre ?? {}, installedData.hooks, { __au_devtools_installed__: true });
+  w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = Object.assign(pre ?? {}, installedData.hooks, { __au_devtools_installed__: __HOOK_BUILD__ });
   w.__AURELIA_DEVTOOLS_DEBUG_LOOKUP__ = installedData.debugValueLookup;
 })();

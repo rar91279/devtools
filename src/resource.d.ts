@@ -12,3 +12,5 @@ declare module '*.html' {
 }
 
 declare module '*.css';
+
+declare const __HOOK_BUILD__: string;

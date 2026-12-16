@@ -20,6 +20,9 @@ const unguardedFetch = globalThis.fetch;
 globalThis.fetch = Object.assign((input: RequestInfo | URL, init?: RequestInit) =>
   /^https?:\/\/(localhost|127\.0\.0\.1):633(4[2-9]|5[0-2])\//.test(String(input)) ? Promise.reject(new TypeError('Failed to fetch')) : unguardedFetch(input, init), unguardedFetch);
 
+// Vite defines the hook build stamp at build time; tests use a fixed one
+(globalThis as any).__HOOK_BUILD__ = 'testbld0';
+
 /** Simple event hub for chrome.* style addListener APIs */
 type Listener = (...args: any[]) => void;
 const mkEvent = () => {

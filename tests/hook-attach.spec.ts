@@ -31,7 +31,7 @@ describe('hook index attaches to the pre-hook', () => {
     w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = pre;
     await importFresh('@/hook/index.ts');
     expect(w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__).toBe(pre);
-    expect(pre.__au_devtools_installed__).toBe(true);
+    expect(pre.__au_devtools_installed__).toBe(__HOOK_BUILD__);
     expect(pre.__au_devtools_prehook__).toBe(1);
     expect(typeof pre.getApps).toBe('function');
     expect(typeof pre.getComponentTree).toBe('function');
@@ -43,7 +43,7 @@ describe('hook index attaches to the pre-hook', () => {
     host.$aurelia = { container: {} };
     document.body.appendChild(host);
     await importFresh('@/hook/index.ts');
-    expect(w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.__au_devtools_installed__).toBe(true);
+    expect(w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.__au_devtools_installed__).toBe(__HOOK_BUILD__);
     expect(w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getApps()).toEqual([{ version: 2, host: 'my-app', startedAt: 0 }]);
   });
 });
