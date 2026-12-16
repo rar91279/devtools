@@ -75,12 +75,12 @@ describe('layoutFlame', () => {
   });
 });
 
-async function render(stacks: CreationStack[], unavailable: string[] = []) {
+async function render(stacks: CreationStack[], unavailable: string[] = [], totals: Record<string, number> | null = null) {
   const open = mock((_site: unknown) => {});
   const openInEditor = mock((_site: unknown) => {});
   const fixture = createFixture(
-    '<creation-flame component.ref="flame" stacks.bind="stacks" unavailable.bind="unavailable" open.bind="open" open-in-editor.bind="openInEditor"></creation-flame>',
-    class { flame!: CreationFlame; stacks = stacks; unavailable = unavailable; open = open; openInEditor = openInEditor; },
+    '<creation-flame component.ref="flame" stacks.bind="stacks" unavailable.bind="unavailable" totals.bind="totals" open.bind="open" open-in-editor.bind="openInEditor"></creation-flame>',
+    class { flame!: CreationFlame; stacks = stacks; unavailable = unavailable; totals = totals; open = open; openInEditor = openInEditor; },
     [FlameElement, Registration.instance(IPlatform, PLATFORM)],
   );
   await fixture.startPromise;
@@ -96,7 +96,7 @@ async function render(stacks: CreationStack[], unavailable: string[] = []) {
     target.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
     await tasksSettled();
   };
-  const kindButton = (label: string) => [...el.querySelectorAll<HTMLButtonElement>('.flame-kinds button')].find((b) => b.textContent!.replace('✓', '').trim() === label)!;
+  const kindButton = (label: string) => [...el.querySelectorAll<HTMLButtonElement>('.flame-kinds button')].find((b) => b.textContent!.replace('✓', '').trim().split(' ')[0] === label)!;
   return { fixture, el, cells, cell, click, key, kindButton, open, openInEditor };
 }
 
@@ -151,10 +151,18 @@ describe('creation-flame', () => {
     expect(t.cell('main').getAttribute('aria-selected')).toBe('true');
   });
 
-  it('says when nothing was sampled for the kind', async () => {
-    const t = await render(STACKS);
-    await t.click(t.kindButton('Components'));
+  it('shows sampled of created on each kind chip', async () => {
+    const t = await render([{ kind: 'view', count: 1, stack: STACKS[2].stack }], [], { component: 2, view: 4, binding: 0, subscription: 0 });
+    const chips = [...t.el.querySelectorAll('.flame-kinds button')].map((b) => b.textContent!.replace('✓', '').trim());
+    expect(chips).toEqual(['All 1 of 6', 'Components 0 of 2', 'Views 1 of 4', 'Bindings 0 of 0', 'Subscriptions 0 of 0']);
+  });
+
+  it('says how many of the kind were created when none was sampled', async () => {
+    const t = await render(STACKS, [], { component: 0, view: 4, binding: 5, subscription: 1 });
+    await t.click(t.kindButton('Subscriptions'));
     expect(t.cells().length).toBe(0);
-    expect(t.el.querySelector('.flame-empty')!.textContent!.trim()).toBe('No components sampled. Record longer, or pick another kind.');
+    expect(t.el.querySelector('.flame-empty')!.textContent!.trim()).toBe('1 subscription created, none sampled (1 in 10). Record longer, or pick another kind.');
+    await t.click(t.kindButton('Components'));
+    expect(t.el.querySelector('.flame-empty')!.textContent!.trim()).toBe('No components created while recording.');
   });
 });

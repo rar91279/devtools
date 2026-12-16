@@ -14,8 +14,8 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 
 ## 3. Chips, empty state and Stop (F, G)
 
-- [ ] 3.1 Failing unit tests "Chips", "Empty kind", "Stop label".
-- [ ] 3.2 Design D5 (`totals` bindable, chip text, `emptyText`) and D6; 3.1 passes.
+- [x] 3.1 Failing unit tests "Chips", "Empty kind", "Stop label".
+- [x] 3.2 Design D5 (`totals` bindable, chip text, `emptyText`) and D6; 3.1 passes.
 
 ## 4. Framework frames and creator (H)
 

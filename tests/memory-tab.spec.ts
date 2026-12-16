@@ -264,12 +264,14 @@ describe('MemoryTab creations', () => {
     recordButton(t.el).click();
     await settle();
     expect(recordButton(t.el).getAttribute('aria-pressed')).toBe('true');
+    expect(recordButton(t.el).textContent!.trim()).toBe('Stop');
     expect(t.text('.memory-creations-totals')).toBe('Recording… 3 components, 5 views, 312 bindings and 40 subscriptions created, 36 sampled.');
     expect(t.el.querySelector('creation-flame')).toBeNull();
     recordButton(t.el).click();
     await settle();
     expect(host.stopCreations).toHaveBeenCalledTimes(1);
     expect(recordButton(t.el).getAttribute('aria-pressed')).toBe('false');
+    expect(recordButton(t.el).textContent!.trim()).toBe('Record creations');
     expect(t.text('.memory-creations-totals')).toBe('3 components, 5 views, 312 bindings and 40 subscriptions created, 36 sampled.');
     expect(t.el.querySelectorAll('creation-flame [role="treeitem"]').length).toBe(1);
     expect(t.announcer.message).toBe('Recording stopped');

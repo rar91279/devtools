@@ -35,16 +35,18 @@ export interface FlameCell {
 export const MAX_FLAME_CELLS = 2000;
 const MIN_SHARE = 0.005;
 const KINDS: CreationKind[] = ['component', 'view', 'binding', 'subscription'];
-export const KIND_OPTIONS: Array<{ kind: KindFilter; label: string; plural: string }> = [
-  { kind: 'all', label: 'All', plural: 'creations' },
-  { kind: 'component', label: 'Components', plural: 'components' },
-  { kind: 'view', label: 'Views', plural: 'views' },
-  { kind: 'binding', label: 'Bindings', plural: 'bindings' },
-  { kind: 'subscription', label: 'Subscriptions', plural: 'subscriptions' },
+export const KIND_OPTIONS: Array<{ kind: KindFilter; label: string; one: string; plural: string }> = [
+  { kind: 'all', label: 'All', one: 'creation', plural: 'creations' },
+  { kind: 'component', label: 'Components', one: 'component', plural: 'components' },
+  { kind: 'view', label: 'Views', one: 'view', plural: 'views' },
+  { kind: 'binding', label: 'Bindings', one: 'binding', plural: 'bindings' },
+  { kind: 'subscription', label: 'Subscriptions', one: 'subscription', plural: 'subscriptions' },
 ];
 
 const emptyKinds = (): Record<CreationKind, number> => ({ component: 0, view: 0, binding: 0, subscription: 0 });
 const newNode = (name: string, site: SourceSite | null, framework: boolean): FlameNode => ({ name, site, framework, count: 0, byKind: emptyKinds(), children: [] });
+const number = (n: number): string => n.toLocaleString('en-US');
+const sumOf = (byKind: Record<CreationKind, number>, kind: KindFilter): number => (kind === 'all' ? KINDS.reduce((sum, k) => sum + byKind[k], 0) : byKind[kind]);
 const fileOf = (site: SourceSite | null): string => (site ? `${site.url.split(/[?#]/)[0].split('/').pop()}:${site.line}` : '');
 
 /** The sampled stacks as one tree, outermost frame first, children widest first. */
@@ -139,6 +141,7 @@ export function layoutFlame(root: FlameNode): FlameCell[] {
 export class CreationFlame {
   @bindable stacks: CreationStack[] = [];
   @bindable unavailable: CreationKind[] = [];
+  @bindable totals: Record<CreationKind, number> | null = null;
   @bindable open: ((site: SourceSite) => void) | null = null;
   @bindable openInEditor: ((site: SourceSite) => void) | null = null;
 
@@ -166,10 +169,19 @@ export class CreationFlame {
 
   get kindButtons(): Array<{ kind: KindFilter; label: string; pressed: boolean; disabled: boolean; title: string | null }> {
     const missing = this.unavailable ?? [];
+    const totals = this.totals;
+    const sampled = this.sampledByKind;
     return this.kinds.map(({ kind, label }) => {
       const disabled = kind !== 'all' && missing.includes(kind);
-      return { kind, label, pressed: kind === this.kind, disabled, title: disabled ? 'Not found in this app' : null };
+      const text = totals ? `${label} ${number(sumOf(sampled, kind))} of ${number(sumOf(totals, kind))}` : label;
+      return { kind, label: text, pressed: kind === this.kind, disabled, title: disabled ? 'Not found in this app' : null };
     });
+  }
+
+  private get sampledByKind(): Record<CreationKind, number> {
+    const byKind = emptyKinds();
+    for (const { kind, count } of this.stacks ?? []) byKind[kind] += count;
+    return byKind;
   }
 
   get selected(): FlameCell | null {
@@ -185,8 +197,10 @@ export class CreationFlame {
   }
 
   get emptyText(): string {
-    const plural = KIND_OPTIONS.find((option) => option.kind === this.kind)?.plural ?? 'creations';
-    return `No ${plural} sampled. Record longer, or pick another kind.`;
+    const { one, plural } = KIND_OPTIONS.find((option) => option.kind === this.kind) ?? KIND_OPTIONS[0];
+    const created = this.totals ? sumOf(this.totals, this.kind) : 0;
+    if (!created) return `No ${plural} created while recording.`;
+    return `${number(created)} ${created === 1 ? one : plural} created, none sampled (1 in 10). Record longer, or pick another kind.`;
   }
 
   select(id: string): void {
