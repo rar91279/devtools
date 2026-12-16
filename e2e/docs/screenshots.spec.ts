@@ -466,6 +466,28 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await shot(panel, 'memory-dark');
   });
 
+  extensionTest('memory creations', async ({ context, extensionId }) => {
+    const { app, panel } = await open(context, extensionId, 'memory');
+    await panel.evaluate(() => {
+      const w = window as any;
+      w.__vm.debugHost.startCreations = () => w.__hookCall('startCreations', []);
+      w.__vm.debugHost.stopCreations = () => w.__hookCall('stopCreations', []);
+      w.__vm.debugHost.getCreations = (full: boolean) => w.__hookCall('getCreations', [full]);
+    });
+    const memory = tab(panel, 'memory');
+    const record = memory.getByRole('button', { name: 'Record creations' });
+    await record.click();
+    await expect(record).toHaveAttribute('aria-pressed', 'true');
+    for (let i = 0; i < 3; i++) await clickInPage(app, '.add-user-btn');
+    await record.click();
+    await expect(record).toHaveAttribute('aria-pressed', 'false');
+    const frame = memory.locator('creation-flame [role=treeitem][data-name$="addUser"]');
+    await frame.click();
+    await expect(memory.locator('.flame-detail')).toBeVisible();
+    await panel.waitForTimeout(300);
+    await shot(panel, 'memory-creations');
+  });
+
   extensionTest('memory leak check', async ({ context, extensionId }) => {
     const panel = await leakCheckScene(context, extensionId);
     await panel.waitForTimeout(300);

@@ -1,11 +1,11 @@
 = Memory
-:description: Count components, views, bindings, subscribers, DOM nodes and listeners, snapshot by snapshot, see what changed, and check for leaks.
+:description: Count components, views, bindings, subscribers, DOM nodes and listeners, snapshot by snapshot, see what changed, check for leaks, and see where Aurelia creates its objects.
 
 The Memory tab counts what the app keeps in memory, so you can see what grows while you use it.
 It sits after the xref:profiler.adoc[Profiler].
 
 .Two snapshots before and after Add User
-image::memory.png[Memory tab with Take snapshot, Collect garbage, Clear and Check for leaks; a table with Snapshot 1, Snapshot 2 and Change, where Components on the page shows +1, the line Since snapshot 1: +1 component (user-card +1), and the note that page memory is only reported on cross-origin isolated pages]
+image::memory.png[Memory tab with Take snapshot, Collect garbage, Clear, Check for leaks and Record creations; a table with Snapshot 1, Snapshot 2 and Change, where Components on the page shows +1, the line Since snapshot 1: +1 component (user-card +1), and the note that page memory is only reported on cross-origin isolated pages]
 
 == Snapshots
 
@@ -106,6 +106,28 @@ On Aurelia 1 and Aurelia 2, Chrome sometimes keeps a removed component past the 
 
 Where the extension cannot collect garbage, step 3 asks you to press *Collect garbage* in Chrome's Memory panel first, and rows say how long after removal the component is still in memory.
 *Start again* runs a new check; *Close* brings the table back.
+
+== Where objects are created
+
+*Record creations* (Aurelia 1 and 2) shows which code makes the app create so many components, views, bindings and subscriptions.
+Press it, use the app, then press it again. It is off while *Check for leaks* is open.
+
+.Three added users recorded, App.addUser selected
+image::memory-creations.png[Memory tab after Record creations: 3 components, 3 views, 24 bindings and 39 subscriptions created, 5 sampled; the kind filter All, Components, Views, Bindings, Subscriptions with Hide framework frames checked; App.addUser selected with Sources and Editor buttons; a top-down flame graph from ListenerBinding.handleEvent through App.addUser and Repeat down to Controller and binding frames]
+
+* While it records, the section counts every creation per kind; for one creation in 10 of each kind the hook keeps the JavaScript stack.
+* Stop draws those stacks as a flame graph. The outermost frame is on top; a frame's width is the share of sampled creations that went through it, and its colour shows the kind most of them were.
+* *All*, *Components*, *Views*, *Bindings* and *Subscriptions* count only that kind. A kind whose creation point was not found in this app is greyed with the title "Not found in this app".
+* *Hide framework frames* (on by default) leaves out frames from Aurelia's packages and `node_modules`. In a production bundle the framework sits in the same file as your code, so it stays.
+* Hover a frame for its name, file, count and share. Click it, or move with the arrow keys (Down to the widest call, Up to the caller, Left and Right along the row); *Sources* or *Editor* above the graph opens that line.
+* Frames under half a percent merge into one "…" frame; the graph stops at 2000 frames.
+
+It is not the whole JavaScript heap: for that use Chrome's *Memory* panel, *Allocation sampling*.
+The hook keeps at most 2000 different stacks, 20 000 samples and 32 frames per stack; at the limit it stops sampling and says "Sampling stopped at the limit; totals are still exact."
+Recording costs nothing until you start it, and Stop removes every patch. A page reload stops the recording ("Recording stopped: page reloaded").
+
+On Aurelia 1 the bindings of a view are counted when the view is created, with the view's stack, since `aurelia-templating` creates them there.
+Aurelia 1 renders a `repeat` change in a microtask, so its stacks start in the framework, not in the method that changed the array.
 
 == Aurelia 1 and narrow layouts
 

@@ -12,11 +12,11 @@
 - **THEN** `totals` counts each kind and no kind is listed in `unavailable`
 
 ### Requirement: Creation sampling limits and idle cost
-Before the first `startCreations()` no creation point SHALL be patched. With recording off a patched point SHALL do one flag check and call the original. Sampling SHALL stop at 2000 distinct stacks or 20 000 samples and set `capped`, while totals keep counting; a stack SHALL keep at most 32 frames.
+Before the first `startCreations()` no creation point SHALL be patched. `stopCreations()` SHALL restore every patch; a patch that another wrapper installed later still covers SHALL do one flag check and call the original. Sampling SHALL stop at 2000 distinct stacks or 20 000 samples and set `capped`, while totals keep counting; a stack SHALL keep at most 32 frames.
 
 #### Scenario: Off is one check [unit]
 - **WHEN** recording was started and stopped and 1000 bindings are added
-- **THEN** no stack was captured and the totals are unchanged
+- **THEN** no stack was captured, the totals are unchanged and every patched method is the original again
 
 #### Scenario: Cap [unit]
 - **WHEN** 2001 distinct stacks are sampled

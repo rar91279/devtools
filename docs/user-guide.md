@@ -1456,6 +1456,45 @@ Where the extension cannot collect garbage, step 3 asks you to press
 memory 12 s after removal". **Start again** runs a new check; **Close** brings
 the table back.
 
+### Where objects are created
+
+**Record creations** (Aurelia 1 and 2) shows which code makes the app create
+so many components, views, bindings and subscriptions. Press it, use the app,
+then press it again. It is off while Check for leaks is open.
+
+While it records, the section **Where objects are created** counts every
+creation per kind ("Recording… 3 components, 3 views, 24 bindings and 39
+subscriptions created, 5 sampled."). For one creation in 10 of each kind the
+hook keeps the JavaScript stack. Stop draws those stacks as a flame graph:
+
+- The outermost frame is on top; each row below is a call it made. A frame's
+  width is the share of sampled creations that went through it, and its
+  colour shows the kind most of them were.
+- **All**, **Components**, **Views**, **Bindings** and **Subscriptions** count
+  only that kind. A kind whose creation point the hook did not find in this
+  app is greyed with the title "Not found in this app".
+- **Hide framework frames** (on by default) leaves out frames from Aurelia's
+  packages and `node_modules`, so your own code lines up. In a production
+  bundle the framework sits in the same file as your code, so it stays.
+- Hover a frame for its name, file, count and share. Click it, or move with
+  the arrow keys (Down to the widest call it made, Up to its caller, Left and
+  Right along the row), and **Sources** or **Editor** above the graph opens
+  that line.
+- Frames under half a percent are merged into one "…" frame, and the graph
+  stops at 2000 frames.
+
+It is not the whole JavaScript heap: for that use Chrome's **Memory** panel,
+**Allocation sampling**. The hook keeps at most 2000 different stacks, 20 000
+samples and 32 frames per stack; at the limit it stops sampling and says
+"Sampling stopped at the limit; totals are still exact." Recording costs
+nothing until you start it, and Stop removes every patch. A page reload stops
+the recording ("Recording stopped: page reloaded").
+
+On Aurelia 1 the bindings of a view are counted when the view is created,
+with the view's stack, since `aurelia-templating` creates them there.
+Aurelia 1 renders a `repeat` change in a microtask, so its stacks start in
+the framework, not in the method that changed the array.
+
 ## Router tab
 
 The Router tab shows `@aurelia/router` state (Aurelia 2) and `aurelia-router`

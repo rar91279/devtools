@@ -717,6 +717,7 @@ export interface LeakReport { gc: 'full' | 'none'; leaked: Array<{ name: string;
 | `getMemoryCounts(listeners?: { window: object; document: object })` | R11-5 | `MemoryCounts`; the eval string passes `getEventListeners(window)` and `getEventListeners(document)` when the Command Line API is there |
 | `measurePageMemory()` | R11-5 | `{ state }`; the result is read with the next `getMemoryCounts` (`inspectedWindow.eval` does not await promises) |
 | `startLeakCheck()`, `nextLeakCheck()`, `finishLeakCheck(gc: boolean)`, `cancelLeakCheck()`, `getLeakCheckStatus()` | R11-6 | `{ step }` or `LeakReport`; the eval string runs `queryObjects(function AureliaDevtoolsGc() {})` before `finishLeakCheck(true)`, or passes `false` when `queryObjects` is missing |
+| `startCreations()`, `stopCreations()`, `getCreations(full?: boolean)` | R51-8 | `CreationRecording`; start patches the creation points (Aurelia 2 `Controller.$el`/`$attr`/`$view`, `addBinding`, the subscriber record `add`, `EventAggregator.subscribe`; Aurelia 1 `HtmlBehaviorResource.create`, `ViewFactory.create` with its view's bindings, the observers' `addSubscriber`, `subscribe`), stop restores them; `getCreations(false)` leaves the stacks out for the 1 s poll |
 
 Collect garbage is not a hook method: it is the same `queryObjects` eval string on its own. Reload and profile reuses `RECORD_ON_START_KEY` with `{ profile: true }`.
 

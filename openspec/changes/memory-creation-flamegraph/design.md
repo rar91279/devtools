@@ -32,4 +32,26 @@ Hook methods: `startCreations()`, `stopCreations()`, `getCreations(): CreationRe
 
 ## Results
 
-(filled by the developer)
+**Spike (task 1.1), creation points found on the built fixtures.** Both e2e fixtures (v2 production build on 4192, v1 webpack bundle on 4175) report no kind in `unavailable`. Found by shape and public API only:
+- Aurelia 2: `Controller.$el`, `$attr`, `$view` (statics of the root controller's constructor), `addBinding` (method owner of the root controller), the subscriber record's `add` (owner of `getObserver({ value: 0 }, 'value').subs` from the registered `IObserverLocator`; counted only when it answers `true`), `subscribe` of the registered `IEventAggregator`.
+- Aurelia 1: `create` of the root controller's `behavior` (HtmlBehaviorResource, elements and attributes), `create` of `root.view.viewFactory` (ViewFactory). Bindings: the design's fallback is used, not `createBinding` by shape: `aurelia-templating` creates every binding of a view inside `ViewFactory.create`, so the view's `bindings.length` is counted there with the view's stack, which is the same stack `createBinding` would show one frame deeper. Subscriptions: `addSubscriber` of the observer classes the locator (found by shape: `getObserver` + `getArrayObserver`) gives for a plain property, an array, a map, a set and an input value; observer classes not in that list (computed, expression, style) are not counted. `subscribe` of the event aggregator found by shape.
+
+**Deviation from D1.** Patching still happens on the first start, never at install, but Stop restores every patch (`createPatches().restore()`), so after Stop nothing is left in the creation paths. A patch another wrapper (Profiler, leak check) installed on top keeps a pass-through with one flag check, as the spec now says.
+
+**Cost (task 1.4).** `HOOK_MEASURE=1`, 3 runs, Playwright Chromium headless, median of 7 runs of 500 counter clicks, idle vs Record creations on:
+- Aurelia 2: 4.9 / 5.6, 4.6 / 4.2, 4.8 / 3.6 ms
+- Aurelia 1: 4.4 / 3.1, 3.4 / 2.7, 4.0 / 2.7 ms
+
+The target (at most +2 ms on the click test) is met, so the rate stays 1 in 10. The counter click creates nothing, so the run also times 20 added users (median of 3, idle vs on): Aurelia 2 5.5 / 8.0, 4.7 / 7.2, 3.3 / 5.8 ms (about 0.1 ms per user card); Aurelia 1 3.4 / 8.1, 3.5 / 3.7, 2.5 / 3.8 ms (noisy). Install time is unchanged since nothing is patched at install.
+
+**Hook size.** `build/hook.js` is 242.63 kB (gzip 85.10 kB) with this change. The pre-hook is unchanged at 3.74 kB.
+
+**Limits seen.** Framework frames are recognised by URL (`FRAMEWORK_URL`); in a production bundle (the v2 and v1 fixtures, the docs build) Aurelia sits in the app's own file, so Hide framework frames hides nothing there; on a dev server (`node_modules/.vite/deps`) it works. Aurelia 1 renders a `repeat` change in a microtask, so stacks for added rows start in the framework (`MutationObserver` → `TaskQueue`), not in `addUser`; the v1 e2e therefore opens the `Repeat.insertView` frame, which Sources shows in `aurelia-templating-resources.js` through the source map.
+
+**Tests.** Unit: `tests/hook-creations.spec.ts` (12), `tests/creation-flame.spec.ts` (12), `tests/memory-tab.spec.ts` (20), the creation case in `tests/sidebar-debug-host.spec.ts`. E2e: `e2e/tests/memory-creations-devtools.spec.ts` 4/4 (Record and stop, frame opens in Sources, v2 and v1), `memory-devtools.spec.ts` 4/4. Docs screenshots `memory`, `memory-dark`, `memory-leak-check` regenerated and `memory-creations` added, checked by eye.
+
+**Manual checklist (all of the above was headless only), branded Chrome:**
+- On the Aurelia 2 app (5173) and the Aurelia 1 app (4181): Memory › Record creations, add a few users, press it again. Totals above zero and a flame graph; no kind greyed.
+- Select `App.addUser` (v2) and press Sources: Sources opens `app.ts` at `this.users.push`. Press Editor: your editor opens the same line (or Settings asks for the project folder).
+- On the Vite dev server, Hide framework frames should leave out the `@aurelia` frames; turn it off and they come back dimmed.
+- Reload the page while recording: the section says "Recording stopped: page reloaded".
