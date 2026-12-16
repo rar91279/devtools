@@ -35,11 +35,23 @@ Per run, record from the panel (through the existing panel bridge, no product lo
 
 ### D1 measurement (task 1)
 
-_To fill: scenario, runs, misses per fixture, the state of each miss._
+Spec `e2e/tests/services-first-visit-devtools.spec.ts` on the built extension (HEAD `20e1b22c`, fixtures on 4192 and 4175), each run a fresh Chrome profile with real DevTools; a sample is taken 3 s after Services opens. Scenario (c) gives three samples per run: (a) or the first open, then "c-a" (page reloaded with Services shown) and "c-b" (reloaded again, Components › `service-scope` › Show in Services at once).
+
+| Fixture | Scenario | Runs | Samples | Misses |
+|---|---|---|---|---|
+| v2 | (a) open Services at once | 50 | 50 | 0 |
+| v2 | (b) Show in Services at once | 50 | 50 | 0 |
+| v2 | (c) with reloads | 50 | 150 | 0 |
+| v2, 4x CPU | (b) | 20 | 20 | 0 |
+| v1 | (a) | 20 | 20 | 0 |
+| v1 | (b) | 20 | 20 | 0 |
+| v1 | (c) | 20 | 60 | 1 |
+
+The one miss (v1, c-b, run 2) is not D1 nor J: 4 containers, 4 tree rows, header "Root container · 10 services shown, 44 hidden by the filters", no `listContainers` call after the reloads. Show in Services was clicked on the Components row of the page before the reload, so the container lookup of that old component failed and Services never got a target; Services itself was correct. No sample had an empty `listContainers` answer (D1) or a filled list with no rows (J).
 
 ### Decision (task 1.2)
 
-_To fill: the cause, the D2 branch taken, the code place._
+Neither symptom reproduced in 370 samples, so the measurement names no cause. D2 branches taken: the empty-list branch is built anyway as the design says (`ServicesTab.poll` calls `refresh()` while `containers` is empty, `loadRegistrations()` otherwise); J gets no change, the loop spec stays as a watch (`SERVICES_LOOP=<n>`, default one run per scenario as a regular test) and the backlog row for J stays open with these counts.
 
 ### Check (task 3)
 

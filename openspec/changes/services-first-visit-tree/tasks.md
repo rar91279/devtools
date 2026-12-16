@@ -4,8 +4,8 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 
 ## 1. Measure
 
-- [ ] 1.1 Design D1: `e2e/tests/services-first-visit-devtools.spec.ts` with scenarios (a), (b), (c), looped with `SERVICES_LOOP`; record miss rates and the state of every miss in design Results.
-- [ ] 1.2 From 1.1, write the cause and the D2 branch into Results before any product edit.
+- [x] 1.1 Design D1: `e2e/tests/services-first-visit-devtools.spec.ts` with scenarios (a), (b), (c), looped with `SERVICES_LOOP`; record miss rates and the state of every miss in design Results.
+- [x] 1.2 From 1.1, write the cause and the D2 branch into Results before any product edit.
 
 ## 2. Fix
 
