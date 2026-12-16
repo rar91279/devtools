@@ -1101,7 +1101,8 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       if (!controller) return null;
       const info = extractControllerInfo(controller);
       if (!info) return null;
-      const rows = (list) => (list || []).map((p) => ({ name: p.name, ...serializePropertyValue(p.value) }));
+      // p.value of an object row is already its preview text, so the row's own type is kept
+      const rows = (list) => (list || []).map((p) => ({ name: p.name, ...serializePropertyValue(p.value), ...(p.type && { type: p.type }) }));
       return { componentKey, bindables: rows(info.bindables), properties: rows(info.properties), timestamp: Date.now() };
     },
   };

@@ -53,6 +53,14 @@ describe('bounded property values', () => {
     expect(hooks.getPropertySnapshot('aui-missing')).toBeNull();
   });
 
+  it('getPropertySnapshot keeps the row type of objects and arrays, so a re-read on return does not turn them into text', () => {
+    const snapshot = hooks.getPropertySnapshot(id)!;
+    const type = (name: string) => snapshot.properties.find((p) => p.name === name)!.type;
+    expect(type('items')).toBe('array');
+    expect(type('tree')).toBe('object');
+    expect(type('label')).toBe('string');
+  });
+
   it('evaluateInComponentContext answers bounded values and keeps primitives as before', () => {
     const items = hooks.evaluateInComponentContext(id, 'this.items');
     expect(items.success).toBe(true);
