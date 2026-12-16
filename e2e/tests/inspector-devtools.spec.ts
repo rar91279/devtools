@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
-import { SELECTED_PANEL, connectSidebar, expectAppSource, frontend, inspectInElements, launchWithDevTools, openInternals, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { SELECTED_PANEL, connectSidebar, expectAppSource, frontend, inspectInElements, launchWithDevTools, openInternals, realKey, showPanel, type Cdp } from '../helpers/devtools-cdp';
 import { misplaced, sectionIndents, type SectionIndent } from '../helpers/indent';
 
 // The Components inspector in real DevTools: selection goes through inspectedWindow.eval and getCustomElementInfo on the host.
@@ -81,6 +81,31 @@ test.describe('Components inspector in real DevTools', () => {
         await panel.eval(`([...document.querySelectorAll('[role=menuitem]')].find((i) => i.textContent.trim() === 'Scroll into view').click(), true)`);
         await expect.poll(() => inViewport(selector)).toBe(true);
       }
+      panel.close();
+    });
+  }
+
+  for (const { version, url } of [
+    { version: 2, url: 'http://localhost:4192/' },
+    { version: 1, url: 'http://localhost:4175/' },
+  ]) {
+    test(`More actions takes focus and Escape closes it without opening the Console drawer on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      const devtools = await frontend(port);
+      const drawerVisible = `(async () => (await import('./ui/legacy/legacy.js')).InspectorView.InspectorView.instance().drawerVisible())()`;
+      expect(await devtools.eval<boolean>(drawerVisible)).toBe(false);
+      await select(panel, 'counter');
+      await panel.eval(`(document.querySelector(${js(`${INSPECTOR} button[aria-label="More actions"]`)}).click(), true)`);
+      await expect.poll(() => panel.eval<string>(`document.activeElement?.getAttribute('role') ?? ''`)).toBe('menuitem');
+      await realKey(panel, 'Escape', 'Escape', 0);
+      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector(${js(`${INSPECTOR} [role=menu]`)})`)).toBe(false);
+      expect(await panel.eval<string>(`document.activeElement?.getAttribute('aria-label') ?? ''`)).toBe('More actions');
+      await panel.eval('new Promise((r) => setTimeout(() => r(true), 300))');
+      expect(await devtools.eval<boolean>(drawerVisible)).toBe(false);
+      devtools.close();
       panel.close();
     });
   }

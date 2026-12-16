@@ -4,7 +4,7 @@ import { IDebugHost } from '../di';
 import { IHighlightService } from '../highlight-service';
 import { IAnnouncer } from '../announcer';
 import { IEditorOpener } from '../editor-opener';
-import { isLogShortcut, watchAnnouncement, type WatchKind } from './property-list';
+import { focusLeavesMenu, isLogShortcut, menuKeydown, watchAnnouncement, type WatchKind } from './property-list';
 import type { EditorFileChoice } from '../editor-open';
 import type { LocatedFile } from '../source-locator';
 import { withinTimeout, type SidebarDebugHost } from '../sidebar-debug-host';
@@ -626,6 +626,7 @@ export class InspectorView {
 
   toggleMoreActions(): void {
     this.isMoreOpen = !this.isMoreOpen;
+    if (this.isMoreOpen) queueTask(() => [...this.host.querySelectorAll<HTMLElement>('.more-actions [role="menuitem"]')].find((item) => item.checkVisibility?.() !== false)?.focus());
     void this.loadTemplateFile();
   }
 
@@ -1737,11 +1738,12 @@ export class InspectorView {
     return this.navigate('scroll');
   }
 
-  onMenuKeydown(event: KeyboardEvent): void {
-    if (event.key !== 'Escape') return;
-    event.preventDefault();
-    this.isMoreOpen = false;
-    this.moreButton?.focus();
+  onMenuKeydown(event: KeyboardEvent): boolean {
+    return menuKeydown(event, () => { this.isMoreOpen = false; });
+  }
+
+  onMenuFocusout(event: FocusEvent): void {
+    if (focusLeavesMenu(event)) this.isMoreOpen = false;
   }
 
   private async navigate(action: NavAction): Promise<void> {

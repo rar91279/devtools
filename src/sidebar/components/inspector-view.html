@@ -46,7 +46,7 @@
             <circle cx="3.5" cy="8" r="1.2" fill="currentColor"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/><circle cx="12.5" cy="8" r="1.2" fill="currentColor"/>
           </svg>
         </button>
-        <div if.bind="isMoreOpen" class="more-menu" role="menu" aria-label="More actions" keydown.trigger="onMenuKeydown($event)">
+        <div if.bind="isMoreOpen" class="more-menu" role="menu" aria-label="More actions" keydown.trigger="onMenuKeydown($event)" focusout.trigger="onMenuFocusout($event)">
           <button if.bind="showReveal" type="button" role="menuitem" class="more-item narrow-only" aria-keyshortcuts="Alt+E" aria-disabled.bind="revealDisabled" click.trigger="revealInElements()">Reveal in Elements panel</button>
           <button if.bind="showSourcesAction" type="button" role="menuitem" class="more-item narrow-only" aria-keyshortcuts="Alt+O" aria-disabled.bind="openDisabled" click.trigger="openInSources()">Open in sources</button>
           <button if.bind="showOpenActions" type="button" role="menuitem" class="more-item narrow-only" aria-keyshortcuts="Alt+Shift+O" aria-disabled.bind="editorDisabled" title.bind="editorTitle" click.trigger="openInEditor()">Open in editor</button>

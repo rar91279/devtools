@@ -939,6 +939,33 @@ describe('InspectorView (rendered)', () => {
     await stop(true);
   });
 
+  it('moves focus into More actions, keeps Escape inside and closes when focus leaves', async () => {
+    const { appHost, stop } = await render(stubDebugHost(), { ...ci('my-comp'), instanceId: 'aui-1' });
+    const more = appHost.querySelector('button[aria-label="More actions"]') as HTMLButtonElement;
+    more.click();
+    await tasksSettled();
+    await new Promise((r) => setTimeout(r, 0));
+    const items = [...appHost.querySelectorAll<HTMLElement>('[role="menu"] [role="menuitem"]')];
+    expect(document.activeElement?.textContent?.trim()).toBe(items[0].textContent!.trim());
+    items[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    expect(document.activeElement?.textContent?.trim()).toBe(items[1].textContent!.trim());
+    let escapedOut = false;
+    const outside = () => { escapedOut = true; };
+    document.addEventListener('keydown', outside);
+    items[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    document.removeEventListener('keydown', outside);
+    await tasksSettled();
+    expect(escapedOut).toBe(false);
+    expect(appHost.querySelector('[role="menu"]')).toBeNull();
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('More actions');
+    more.click();
+    await tasksSettled();
+    appHost.querySelector('[role="menu"]')!.dispatchEvent(new FocusEvent('focusout', { relatedTarget: null }));
+    await tasksSettled();
+    expect(appHost.querySelector('[role="menu"]')).toBeNull();
+    await stop(true);
+  });
+
   describe('section order and Internals', () => {
     const full = () => ({
       ...ci('counter', 'aui-1'),

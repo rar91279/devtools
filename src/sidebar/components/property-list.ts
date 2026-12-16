@@ -322,30 +322,11 @@ ${this.readOnlyTitle}` : value;
   }
 
   onMenuKeydown(event: KeyboardEvent): boolean {
-    const menu = event.currentTarget as HTMLElement;
-    const items = [...menu.querySelectorAll<HTMLElement>('[role^="menuitem"]')];
-    if (event.key === 'Escape' || event.key === 'Tab') {
-      (menu.previousElementSibling as HTMLElement | null)?.focus();
-      this.closeMenu();
-      if (event.key === 'Escape') event.stopPropagation();
-      if (event.key === 'Tab') return true;
-    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      const step = event.key === 'ArrowDown' ? 1 : -1;
-      items[(items.indexOf(document.activeElement as HTMLElement) + step + items.length) % items.length]?.focus();
-    } else if (event.key === 'Home' || event.key === 'End') {
-      (event.key === 'Home' ? items[0] : items.at(-1))?.focus();
-    } else {
-      return true;
-    }
-    event.preventDefault();
-    return false;
+    return menuKeydown(event, () => this.closeMenu());
   }
 
   onMenuFocusout(event: FocusEvent): void {
-    const next = event.relatedTarget as Node | null;
-    const menu = event.currentTarget as HTMLElement;
-    if (next && (menu.contains(next) || menu.previousElementSibling === next)) return;
-    this.menuProperty = null;
+    if (focusLeavesMenu(event)) this.menuProperty = null;
   }
 
   editFromMenu(property: Property): void {
@@ -754,6 +735,34 @@ export function convertEditedValue(type: string, rawValue: string): CommitResult
     default:
       return { applied: true, value: rawValue, type: 'string' };
   }
+}
+
+/** Keys of a menu that follows its opening button: arrows, Home and End move, Escape and Tab close and return to the button, Escape goes no further */
+export function menuKeydown(event: KeyboardEvent, close: () => void): boolean {
+  const menu = event.currentTarget as HTMLElement;
+  const items = [...menu.querySelectorAll<HTMLElement>('[role^="menuitem"]')].filter((item) => item.checkVisibility?.() !== false);
+  if (event.key === 'Escape' || event.key === 'Tab') {
+    (menu.previousElementSibling as HTMLElement | null)?.focus();
+    close();
+    if (event.key === 'Escape') event.stopPropagation();
+    if (event.key === 'Tab') return true;
+  } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    const step = event.key === 'ArrowDown' ? 1 : -1;
+    items[(items.indexOf(document.activeElement as HTMLElement) + step + items.length) % items.length]?.focus();
+  } else if (event.key === 'Home' || event.key === 'End') {
+    (event.key === 'Home' ? items[0] : items.at(-1))?.focus();
+  } else {
+    return true;
+  }
+  event.preventDefault();
+  return false;
+}
+
+/** True when focus moved out of the menu to something other than its opening button */
+export function focusLeavesMenu(event: FocusEvent): boolean {
+  const next = event.relatedTarget as Node | null;
+  const menu = event.currentTarget as HTMLElement;
+  return !next || !(menu.contains(next) || menu.previousElementSibling === next);
 }
 
 const EXPANDABLE_TYPES = new Set(['object', 'array', 'map', 'set']);
