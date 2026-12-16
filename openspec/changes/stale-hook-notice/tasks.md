@@ -20,4 +20,4 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 ## 4. Docs and check
 
 - [x] 4.1 User guide troubleshooting and the Antora troubleshooting or getting-started page: one line on the notice.
-- [ ] 4.2 Design Results: `build/hook.js` and pre-hook bytes, `HOOK_MEASURE` A/B against `e8fb83b0`; `bun x openspec validate stale-hook-notice --strict`. (sizes and validate done; HOOK_MEASURE A/B left to QA)
+- [x] 4.2 Design Results: `build/hook.js` and pre-hook bytes, `HOOK_MEASURE` A/B against `e8fb83b0`; `bun x openspec validate stale-hook-notice --strict`. (A/B by round 56 QA)
