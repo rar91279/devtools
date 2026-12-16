@@ -569,11 +569,86 @@ describe('SidebarApp', () => {
     });
 
     it('keeps no stars and offers no Star button when the page url cannot be read', async () => {
+      jest.useFakeTimers();
       await app.refreshStars();
       expect(app.starToggle).toBeNull();
       app.selectedElement = ci('user-card');
       app.toggleStar();
       expect(app.stars).toEqual([]);
+      jest.clearAllTimers();
+      jest.useRealTimers();
+    });
+
+    describe('after a reload', () => {
+      const settle = async () => {
+        for (let i = 0; i < 5; i++) await Promise.resolve();
+      };
+
+      beforeEach(async () => {
+        jest.useFakeTimers();
+        localStorage.setItem('au-devtools.editor-root.http://localhost:5173', 'C:\\dev\\app');
+        localStorage.setItem('au-devtools.stars.http://localhost:5173', '["user-card"]');
+        localStorage.setItem('au-devtools.editor-root.http://localhost:4181', 'C:\\dev\\v1');
+        localStorage.setItem('au-devtools.stars.http://localhost:4181', '["app"]');
+        debugHost.getPageUrl = mock().mockResolvedValue('http://localhost:5173/');
+        await app.refreshStars();
+      });
+
+      afterEach(() => {
+        jest.clearAllTimers();
+        jest.useRealTimers();
+      });
+
+      it('keeps the root and stars while the url read fails, until it answers', async () => {
+        const origins: (string | null)[] = [];
+        const setOrigin = app.editor.setOrigin.bind(app.editor);
+        app.editor.setOrigin = (origin: string | null) => {
+          origins.push(origin);
+          setOrigin(origin);
+        };
+        debugHost.getPageUrl = mock()
+          .mockRejectedValueOnce(new Error('navigating'))
+          .mockRejectedValueOnce(new Error('navigating'))
+          .mockResolvedValue('http://localhost:5173/');
+        app.onInspectedPageNavigated();
+        await settle();
+        expect(app.editor.origin).toBe('http://localhost:5173');
+        expect(app.editor.prefs.root).toBe('C:\\dev\\app');
+        expect(app.stars).toEqual(['user-card']);
+        expect(app.starToggle).toBe(app.toggleStar);
+        jest.advanceTimersByTime(200);
+        await settle();
+        jest.advanceTimersByTime(200);
+        await settle();
+        expect(debugHost.getPageUrl).toHaveBeenCalledTimes(3);
+        expect(origins).toEqual(['http://localhost:5173']);
+        jest.advanceTimersByTime(2000);
+        await settle();
+        expect(debugHost.getPageUrl).toHaveBeenCalledTimes(3);
+      });
+
+      it('switches to the new origin once it answers', async () => {
+        debugHost.getPageUrl = mock().mockRejectedValueOnce(new Error('navigating')).mockResolvedValue('http://localhost:4181/');
+        app.onInspectedPageNavigated();
+        await settle();
+        expect(app.stars).toEqual(['user-card']);
+        jest.advanceTimersByTime(200);
+        await settle();
+        expect(app.editor.origin).toBe('http://localhost:4181');
+        expect(app.editor.prefs.root).toBe('C:\\dev\\v1');
+        expect(app.stars).toEqual(['app']);
+      });
+
+      it('stops retrying after 2 s and on a new read', async () => {
+        debugHost.getPageUrl = mock().mockRejectedValue(new Error('gone'));
+        app.onInspectedPageNavigated();
+        for (let i = 0; i < 15; i++) {
+          await settle();
+          jest.advanceTimersByTime(200);
+        }
+        expect(debugHost.getPageUrl).toHaveBeenCalledTimes(11);
+        expect(app.editor.origin).toBe('http://localhost:5173');
+      });
     });
   });
 

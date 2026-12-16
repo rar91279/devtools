@@ -50,6 +50,8 @@ const DETECTION_POLL_MS = 2000;
 const PROPERTY_POLL_MS = 500;
 const COLLECTION_POLL_MS = 1000;
 const PERFORMANCE_TRACK_MIN_CHROME = 128;
+const ORIGIN_RETRIES = 10;
+const ORIGIN_RETRY_MS = 200;
 
 interface NavigatorLike {
   userAgent?: string;
@@ -109,6 +111,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   /** Starred component names of the inspected origin, oldest first */
   stars: string[] = [];
   starsOrigin: string | null = null;
+  private originTimer: ReturnType<typeof setTimeout> | null = null;
 
   private watchedId: string | null = null;
   private announcePick = false;
@@ -219,6 +222,8 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.stopCollectionTimer();
     window.removeEventListener('keydown', this.onShortcut, true);
     document.removeEventListener('visibilitychange', this.onDocumentVisibility);
+    if (this.originTimer) clearTimeout(this.originTimer);
+    this.originTimer = null;
     this.debugHost.detach();
   }
 
@@ -568,13 +573,17 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     void this.refreshStars();
   }
 
-  /** Reads the stars of the inspected page's origin; none while the page url cannot be read */
-  async refreshStars(): Promise<void> {
-    let origin: string | null = null;
+  /** Reads the stars and root of the inspected page's origin; a failed read keeps the last origin and tries again */
+  async refreshStars(retries = ORIGIN_RETRIES): Promise<void> {
+    if (this.originTimer) clearTimeout(this.originTimer);
+    this.originTimer = null;
+    let origin: string;
     try {
       origin = new URL(await this.debugHost.getPageUrl()).origin;
     } catch {
-      origin = null;
+      // The reloading page may not answer an eval yet
+      if (retries > 0) this.originTimer = setTimeout(() => void this.refreshStars(retries - 1), ORIGIN_RETRY_MS);
+      return;
     }
     this.editor.setOrigin(origin);
     if (this.status.isDetected) this.editor.claimOldRoot();
