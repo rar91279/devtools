@@ -56,7 +56,7 @@ test.describe('Framework area of creation stacks in real DevTools', () => {
   });
 
   for (const [name, url] of FIXTURES) {
-    test(`${name}: framework-only cells name their area when a frame has one`, async () => {
+    test(`${name}: every framework-only stack is mapped and its cell names an area`, async () => {
       test.setTimeout(60000);
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(`${url}?profile`);
@@ -95,7 +95,9 @@ test.describe('Framework area of creation stacks in real DevTools', () => {
       const everyStackHasArea = frameworkOnly.every(({ frames }) => frames.some((frame) => frame.area));
       if (process.env.DEPS_MEASURE) console.log(`  framework cells: ${js(cells)}`);
       expect(frameworkOnly.length).toBeGreaterThan(0);
-      if (everyStackHasArea) expect(cells).not.toContain('Framework');
+      expect(origins.size).toBeGreaterThan(0);
+      expect(everyStackHasArea).toBe(true);
+      expect(cells).not.toContain('Framework');
       panel.close();
     });
   }
