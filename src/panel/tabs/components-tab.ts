@@ -273,13 +273,22 @@ function keeperOf(nodes: ComponentNode[], id: string, keeper: ComponentNode | nu
   return undefined;
 }
 
-function indexParents(nodes: ComponentNode[], parentId: string | null, out: Map<string, string | null>) {
+interface KindCounts {
+  elements: number;
+  attributes: number;
+}
+
+function indexParents(nodes: ComponentNode[], parentId: string | null, out: Map<string, string | null>, counts: KindCounts) {
   for (const node of nodes) {
     out.set(node.componentId, parentId);
-    indexParents(node.children, node.componentId, out);
+    if (node.kind === 'custom-element') counts.elements++;
+    else if (node.kind !== 'synthetic') counts.attributes++;
+    indexParents(node.children, node.componentId, out, counts);
   }
   return out;
 }
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export class ComponentsTab {
   shell: ComponentsShell | null = null;
@@ -325,6 +334,7 @@ export class ComponentsTab {
   private restore: { path: PathStep[]; found: { id: string; depth: number } | null } | null = null;
   private restoreTimer: ReturnType<typeof setTimeout> | null = null;
   private lastCount: number | null = null;
+  kindCounts: KindCounts = { elements: 0, attributes: 0 };
   // The tree refresh an inspector edit causes is not news: the edited row reports the result
   private lastWriteAt = -Infinity;
   private readonly onPropertyWritten = () => (this.lastWriteAt = Date.now());
@@ -547,11 +557,13 @@ export class ComponentsTab {
   private applySnapshot(snapshot: ComponentTreeSnapshot, retried: string | null): void {
     this.snapshot = snapshot;
     this.setPendingStarts(pendingStartsOf(snapshot.apps));
-    this.parents = indexParents(snapshot.apps, null, new Map());
+    const counts = { elements: 0, attributes: 0 };
+    this.parents = indexParents(snapshot.apps, null, new Map(), counts);
+    this.kindCounts = counts;
     this.knownParents = this.keptParents();
 
-    const count = this.parents.size;
-    if (this.lastCount !== null && count !== this.lastCount && Date.now() - this.lastWriteAt >= OWN_WRITE_QUIET_MS) this.announcer.announceThrottled(`Tree updated, ${count} components.`);
+    const count = counts.elements;
+    if (this.lastCount !== null && count !== this.lastCount && Date.now() - this.lastWriteAt >= OWN_WRITE_QUIET_MS) this.announcer.announceThrottled(`Tree updated, ${plural(count, 'component')}.`);
     this.lastCount = count;
 
     if (this.restore) this.continueRestore(snapshot.apps);
@@ -878,11 +890,12 @@ export class ComponentsTab {
   }
 
   get componentTreeCount(): number {
-    return this.parents.size;
+    return this.kindCounts.elements;
   }
 
   get componentCountText(): string {
-    return this.componentTreeCount === 1 ? '1 component' : `${this.componentTreeCount} components`;
+    const { elements, attributes } = this.kindCounts;
+    return attributes ? `${plural(elements, 'component')} · ${plural(attributes, 'attribute')}` : plural(elements, 'component');
   }
 
   private get hiddenIds(): Set<string> {
@@ -965,7 +978,7 @@ export class ComponentsTab {
   }
 
   get searchCountTitle(): string {
-    return `${this.searchMatches.length} of ${this.componentTreeCount} components match`;
+    return `${this.searchMatches.length} of ${this.componentCountText} match`;
   }
 
   get stepDisabled(): boolean {

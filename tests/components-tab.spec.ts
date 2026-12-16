@@ -243,9 +243,26 @@ describe('ComponentsTab', () => {
     tab.attaching();
     await flush();
     expect(tab.items[0].id).toBe('app');
-    expect(tab.componentTreeCount).toBe(6);
-    expect(tab.componentCountText).toBe('6 components');
+    expect(tab.componentTreeCount).toBe(4);
+    expect(tab.componentCountText).toBe('4 components · 2 attributes');
     expect(shell.componentsTab).toBe(tab);
+  });
+
+  it('counts custom elements as components and names attributes and template controllers apart', async () => {
+    const counted = async (tree: ReturnType<typeof snapshot>) => {
+      debugHost.getComponentTreeV2.mockResolvedValue(tree);
+      await tab.loadComponentTree();
+      return tab.componentCountText;
+    };
+    const mixed = snapshot(node('app', 'app', [
+      node('t1', 'tooltip', [], { kind: 'custom-attribute' }),
+      node('t2', 'highlight', [], { kind: 'custom-attribute' }),
+      node('if', 'if', [node('a', 'user-card'), node('b', 'user-card')], { kind: 'template-controller' }),
+    ]));
+    expect(await counted(mixed)).toBe('3 components · 3 attributes');
+    expect(await counted(snapshot(node('app', 'app', [node('a', 'user-card'), node('b', 'user-card')])))).toBe('3 components');
+    expect(await counted(snapshot(node('app', 'app', [node('t', 'tooltip', [], { kind: 'custom-attribute' })])))).toBe('1 component · 1 attribute');
+    expect(announcer.message).toBe('Tree updated, 1 component.');
   });
 
   it('shows the rows the tree settings leave and says when the selection is hidden', async () => {
@@ -400,7 +417,7 @@ describe('ComponentsTab', () => {
     expect(announcer.message).toBe('');
     debugHost.getComponentTreeV2.mockResolvedValue(fixtureTree(false));
     await tab.loadComponentTree();
-    expect(announcer.message).toBe('Tree updated, 5 components.');
+    expect(announcer.message).toBe('Tree updated, 3 components.');
   });
 
   it('announces no count change within 1 s of the panel own write, and a later one again', async () => {
@@ -623,6 +640,13 @@ describe('ComponentsTab', () => {
     expect(event.defaultPrevented).toBe(true);
     expect((tab.searchInput as any).focus).toHaveBeenCalledTimes(1);
     row.remove();
+  });
+
+  it('names both counts in the search title, so matched template controllers never exceed the total', async () => {
+    await tab.loadComponentTree();
+    tab.filter = 'i';
+    tab.treeView = { matchIds: ['if', 'panel', 'repeat'], matchCount: 3 } as any;
+    expect(tab.searchCountTitle).toBe('3 of 4 components · 2 attributes match');
   });
 
   it('Unknown qualifier: says so instead of no matches and passes only the known parts to the tree', () => {

@@ -137,7 +137,14 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const panel = await openPanel(port);
     expect(await panel.eval<string>(`document.querySelector('[role=treeitem][aria-level="1"] .node-name')?.textContent.trim()`)).toBe('app');
     expect(await panel.eval<boolean>(`!!document.querySelector('#panel-components .pending-only')`)).toBe(false);
-    expect(await panel.eval<string>(`document.querySelector('#panel-components .tree-count').textContent.trim()`)).toMatch(/^\d+ components$/);
+    const kinds = await panel.eval<{ elements: number; attributes: number }>(`(() => {
+      const counts = { elements: 0, attributes: 0 };
+      const visit = (nodes) => nodes.forEach((n) => (n.kind === 'custom-element' ? counts.elements++ : n.kind !== 'synthetic' && counts.attributes++, visit(n.children)));
+      visit(document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel.componentsTab.snapshot.apps);
+      return counts;
+    })()`);
+    expect(kinds.attributes).toBeGreaterThan(0);
+    expect(await panel.eval<string>(`document.querySelector('#panel-components .tree-count').textContent.trim()`)).toBe(`${kinds.elements} components · ${kinds.attributes} attribute${kinds.attributes === 1 ? '' : 's'}`);
     panel.close();
   });
 

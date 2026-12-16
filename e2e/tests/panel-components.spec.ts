@@ -367,7 +367,7 @@ test.describe('Panel Components tab, remaining criteria', () => {
     await setTree(page, fixtureApps());
 
     await setTree(page, fixtureApps({ users: 3 }));
-    await expect(page.locator('panel-app > [role=status]')).toHaveText('Tree updated, 12 components.');
+    await expect(page.locator('panel-app > [role=status]')).toHaveText('Tree updated, 10 components.');
 
     await row(page, 'aui-7').click();
     await expect(page.locator('inspector-view .property-value.editable')).not.toHaveCount(0);
