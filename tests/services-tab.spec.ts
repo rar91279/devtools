@@ -314,6 +314,21 @@ describe('ServicesTab view model', () => {
     expect(host.getServiceState).toHaveBeenCalled();
   });
 
+  it('Poll reads containers only while empty', async () => {
+    host.listContainers.mockResolvedValueOnce([]);
+    await start();
+    expect([tab.containers.length, tab.selectedContainerId]).toEqual([0, null]);
+    jest.advanceTimersByTime(POLL_MS);
+    await flush();
+    expect(host.listContainers).toHaveBeenCalledTimes(2);
+    expect([tab.containers.length, tab.selectedContainerId, tab.registrations.length]).toEqual([2, 'root:0', 5]);
+    host.listContainers.mockClear();
+    host.listRegistrations.mockClear();
+    jest.advanceTimersByTime(POLL_MS * 2);
+    await flush();
+    expect([host.listContainers.mock.calls.length, host.listRegistrations.mock.calls.length]).toEqual([0, 2]);
+  });
+
   it('skips a poll tick while the previous pull is still pending', async () => {
     await start();
     host.listRegistrations.mockClear();

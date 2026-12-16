@@ -502,7 +502,8 @@ export class ServicesTab {
   private async poll(): Promise<void> {
     if (!this.isVisible || this.pollPending) return;
     this.pollPending = true;
-    await this.loadRegistrations().finally(() => { this.pollPending = false; });
+    // An empty container list is read again, so a first read that came too early does not stick
+    await (this.containers.length ? this.loadRegistrations() : this.refresh()).finally(() => { this.pollPending = false; });
   }
 
   private async editState(name: string, value: unknown): Promise<SetPropertyResult> {

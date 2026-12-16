@@ -9,9 +9,9 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 
 ## 2. Fix
 
-- [ ] 2.1 Failing unit test "Poll reads containers only while empty" (fake host and timers: after an empty first answer the next poll calls `listContainers` again; once filled, polls call only `listRegistrations`); "Hidden tab is idle" stays green.
-- [ ] 2.2 Design D2 empty-list branch in `poll`; 2.1 passes.
-- [ ] 2.3 Only if 1.2 found the J cause: its failing unit test first (for a stale reply: "Older container answer ignored"), then the fix in the one place 1.2 names. Otherwise skip and say so in Results.
+- [x] 2.1 Failing unit test "Poll reads containers only while empty" (fake host and timers: after an empty first answer the next poll calls `listContainers` again; once filled, polls call only `listRegistrations`); "Hidden tab is idle" stays green.
+- [x] 2.2 Design D2 empty-list branch in `poll`; 2.1 passes.
+- [x] 2.3 Only if 1.2 found the J cause: its failing unit test first (for a stale reply: "Older container answer ignored"), then the fix in the one place 1.2 names. Otherwise skip and say so in Results. Skipped: J did not reproduce (design Results).
 
 ## 3. Check and docs
 
