@@ -26,47 +26,12 @@ On Aurelia 2 the sidebar's "Find component" search SHALL match names from the co
 - **WHEN** `getComponentTreeV2` returns a version 1 tree
 - **THEN** results come from that tree and `getComponentTree` is not called
 
-### Requirement: Open in Aurelia panel link
-The sidebar SHALL show a sticky bottom link "Open in Aurelia panel" that sends an open-panel request for the inspected tab, including the selected component id when one is selected. The request SHALL report the panel as shown only when the panel's `onShown` fired within 1000 ms of `show()`, or the panel is the shown panel.
-
-#### Scenario: Link is visible and focusable
-- **WHEN** `sidebar.html` is detected and shown at 200px wide
-- **THEN** `getByRole('link', { name: 'Open in Aurelia panel' })` is visible and keyboard focusable
-
-#### Scenario: Link sends the request
-- **WHEN** the user activates the link with a component selected (unit test with a `chrome` mock)
-- **THEN** one runtime message `{ type: 'au-devtools:open-panel', tabId, componentId }` is sent with the inspected tab id
-
-#### Scenario: Chrome ignores show from the pane [e2e]
-- **WHEN** the link is activated in real DevTools (Chrome runs `ExtensionPanel.show()` only inside a DevTools-dispatched user action, never from a runtime message)
-- **THEN** DevTools stays on Elements and the request reports the panel as not shown
-
-#### Scenario: Show ignored [unit]
-- **GIVEN** a `chrome` mock whose `panel.show` exists but never fires `onShown`
-- **WHEN** the devtools page handles an open-panel request
-- **THEN** it answers `{ shown: false }` after at most 1000 ms and keeps the request for the panel
-
-#### Scenario: Fallback without panel.show
-- **WHEN** the open-panel request reports that the panel was not shown
-- **THEN** the link text changes to "Switch to the Aurelia tab", a visible note under it reads "Selected user-card in the Aurelia panel. Click the Aurelia tab at the top of DevTools to see it." (without a component: "Click the Aurelia tab at the top of DevTools to open the Aurelia panel.") and the live region announces "Click the Aurelia tab at the top of DevTools to see the component"
-
 ### Requirement: Fits 200px without horizontal scroll
 At 200px width every sidebar row SHALL fit its container (shrinking inputs, ellipsizing names and values with the full text in `title`) so that no scroller overflows horizontally, without relying on `overflow-x: hidden` on the body.
 
 #### Scenario: No horizontal overflow at 200px
 - **WHEN** `sidebar.html` is set to a 200px wide viewport with a selected component that has long names and values
 - **THEN** for `document.scrollingElement` and every element with `overflow` auto or scroll, `scrollWidth <= clientWidth`
-
-### Requirement: Frame link in the not-found notice
-When the page has iframes, the Elements pane's not-found notice SHALL show "App in an iframe?" with a link "Show the frames in the Aurelia panel" that opens the Aurelia panel with its first frame row expanded and focused (once the tree is read, when the panel was not shown yet) and announces "Showing the frames in the Aurelia panel". When the tree has no frame row it SHALL announce "This page has no other frames with an Aurelia app.".
-
-#### Scenario: Link opens the frame chooser [e2e]
-- **WHEN** the pane shows the not-found notice on the iframe fixture page and the user activates "Show the frames in the Aurelia panel"
-- **THEN** the Aurelia panel is shown with the first frame row focused and expanded
-
-#### Scenario: Message sent [unit]
-- **WHEN** the link is activated
-- **THEN** the debug host sends `OpenPanelMessage` with `focus: 'frame'`
 
 ### Requirement: Selection outside any component
 When following the Elements selection and the selected element is not a component host and has no component ancestor, the pane SHALL clear the inspector and show "&lt;<label>&gt; is not inside an Aurelia component." with "Select an element inside the app, or pick one on the page.", where `<label>` is the tag followed by `#id` or the first class.
@@ -120,22 +85,6 @@ The Elements pane search SHALL search the page once, 150 ms after the last keyst
 - **WHEN** results for `user` are shown and the user types `-c` and presses Enter before the pause ends
 - **THEN** `user-c` is searched at once and its first result is selected, not a result for `user`
 
-### Requirement: Open in Aurelia panel shows the panel
-Activating **Open in Aurelia panel** in the Elements pane SHALL select the pane's component in the Aurelia panel, whether the panel page was loaded before or not, and SHALL show the panel when Chrome allows it; when it does not, the pane SHALL say so visibly and the panel SHALL have the component selected when the user opens it.
-
-#### Scenario: Link in real DevTools [e2e]
-- **WHEN** the user inspects the second `user-card` in the Elements panel on either fixture and activates **Open in Aurelia panel**
-- **THEN** the Aurelia panel's inspector header names `user-card`
-
-#### Scenario: Panel loaded before [e2e]
-- **GIVEN** the Aurelia panel was shown once with the first `user-card` selected and DevTools then switched to Elements
-- **WHEN** the user inspects the second `user-card`, activates **Open in Aurelia panel** and then shows the Aurelia panel
-- **THEN** the panel's selected row is the second `user-card`, on both fixtures
-
-#### Scenario: Headless answer [e2e]
-- **WHEN** headless Chrome ignores `panel.show()` and the link is activated
-- **THEN** the pane shows the visible fallback note instead of claiming the panel was shown
-
 ### Requirement: Star from the Elements pane
 A star set with the Elements pane's Star button SHALL be the same star the panel reads: the panel's tree marks the component starred and `is:starred` finds it.
 
@@ -150,18 +99,6 @@ The Elements pane SHALL show the same lifecycle hook class sub-rows and the same
 - **WHEN** the user selects `user-detail` in the Elements panel on the Aurelia 2 fixture
 - **THEN** the pane's Lifecycle hooks read "also runs AuditHooks.loading()" and More actions lists Open template in sources and Open template in editor
 
-### Requirement: Open in Aurelia panel across frames
-**Open in Aurelia panel** in the Elements pane SHALL send the pane's frame with the request (`frameUrl`, `null` for the top frame), so the panel expands that frame's row and selects the component's row in it; a frame the panel cannot inspect SHALL be announced as "This component is in a frame the panel cannot inspect.".
-
-#### Scenario: Frame sent [unit]
-- **WHEN** the pane follows an element inside the iframe `http://localhost:4173/` and the link is activated
-- **THEN** the open-panel message carries `frameUrl: 'http://localhost:4173/'`, and from the top frame `frameUrl: null`
-
-#### Scenario: Panel follows the frame [e2e]
-- **GIVEN** the Aurelia panel shows `frames.html` with the frame rows collapsed
-- **WHEN** the user selects an element inside the same-origin iframe's `user-card` in Elements and activates **Open in Aurelia panel**
-- **THEN** that iframe's frame row is expanded and its `user-card` row is selected
-
 ### Requirement: No Reveal in Elements in the Elements pane
 The Elements pane's inspector SHALL NOT offer Reveal in Elements for the selected component: no header button, no More menu entry, and Alt+E does nothing there. The panel SHALL keep it.
 
@@ -172,3 +109,17 @@ The Elements pane's inspector SHALL NOT offer Reveal in Elements for the selecte
 #### Scenario: Panel header unchanged [unit]
 - **WHEN** a component is shown in the panel's Components inspector
 - **THEN** the Reveal in Elements header action is rendered
+
+### Requirement: Frames hint in the not-found notice
+When the page has iframes, the Elements pane's not-found notice SHALL say "App in an iframe? Open the Aurelia panel to pick its frame." as plain text, with no button.
+
+#### Scenario: Notice text [unit]
+- **WHEN** the pane shows the not-found notice and the page has iframes
+- **THEN** the notice contains that sentence and no button or link names the Aurelia panel
+
+### Requirement: No panel bar in the Elements pane
+The Elements pane SHALL NOT render an "Open in Aurelia panel" or "Switch to the Aurelia tab" control or its note, and SHALL send no `au-devtools:open-panel` message.
+
+#### Scenario: Pane without the bar [e2e]
+- **WHEN** a component is selected in the Elements panel on the v2 and the v1 fixture
+- **THEN** the pane has no link or button named "Open in Aurelia panel" or "Switch to the Aurelia tab"

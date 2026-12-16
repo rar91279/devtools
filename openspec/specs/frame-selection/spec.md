@@ -67,14 +67,14 @@ Frame discovery SHALL address each iframe by the URL DevTools evaluates it at, i
 
 #### Scenario: Frame tracked at its pushState URL [unit]
 - **WHEN** the same frame answers `E_NOTFOUND` at `http://localhost:4173/` and answers at `http://localhost:4173/moved`
-- **THEN** the pane's frame is `http://localhost:4173/moved`, the frame is not marked gone, and Open in Aurelia panel sends `frameUrl: 'http://localhost:4173/moved'`
+- **THEN** the pane's frame is `http://localhost:4173/moved` and the frame is not marked gone
 
 #### Scenario: Moved frame in DevTools [e2e]
 - **WHEN** the cross-origin iframe on `frames.html` calls `pushState` to `/moved` before the panel lists the frames, and on `frames-v1.html` the same
 - **THEN** the tree has the frame row "iframe <host>/moved", no "(cannot inspect)" row, and its component tree can be selected
 
 #### Scenario: Elements pane after pushState in Chrome [e2e]
-- **WHEN** `iframe-apps-devtools` "Open in Aurelia panel in the Elements pane" runs 30 times on `frames.html`, the only fixture page with a same-origin iframe
+- **WHEN** `iframe-apps-devtools` "Elements pane in a same-origin iframe" runs 30 times on `frames.html`, the only fixture page with a same-origin iframe
 - **THEN** it passes 30 of 30, and the Elements pane shows the component whichever URL DevTools tracks the frame at
 
 ### Requirement: Gone frames are not listed

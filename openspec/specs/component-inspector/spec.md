@@ -231,15 +231,23 @@ In the Dependency injection section's "Container hierarchy" (Aurelia 2), each an
 - **THEN** the Components tab's selected row is that owner and the inspector shows it
 
 ### Requirement: Owner links in the pane and without an owner
-In the Elements pane an owner link SHALL open the Aurelia panel with that component selected. Ancestors without `ownerId` and the current container SHALL stay plain text. A component that is gone SHALL announce "This component is no longer on the page. Select it again.".
+In the Elements pane an owner link, a declaring-component link, a child link, a Data flow hop and a slot frame link SHALL show that component in the pane it is in (Elements or Sources), labelled "Select <name>". Ancestors without `ownerId` and the current container SHALL stay plain text. A component that is gone SHALL announce "This component is no longer on the page. Select it again.".
 
 #### Scenario: Owner link from the pane [unit]
 - **WHEN** the inspector renders in the Elements pane and the user activates an owner link
-- **THEN** `openPanel` is called with that owner's id
+- **THEN** `selectComponentByKey` is called with that owner's id and no open-panel message is sent
+
+#### Scenario: Labels per surface [unit]
+- **WHEN** the declared-in link renders in the Elements pane and in the panel
+- **THEN** its `aria-label` is "Select app" in the pane and "Select app in Components" in the panel
 
 #### Scenario: Unknown owner stays text [unit]
 - **WHEN** an ancestor has `ownerName` but no `ownerId`
 - **THEN** it renders as text and no button names it
+
+#### Scenario: Owner link in Chrome [e2e]
+- **WHEN** the user selects `user-card` in Elements and activates, on the v2 fixture, its container owner link "Select app" and, on the v1 fixture (whose containers name no owner), its Scope chain link "Select app view-model" in the pane
+- **THEN** the pane's header names `app`, with Follow Elements selection on and off
 
 ### Requirement: Show the component's route in the Router
 In the Aurelia panel, the Route section SHALL show a button "Show in Router" (`aria-label` "Show <path> in Router") after the route path. It SHALL open the Router tab's Routes view with the route node whose component is the inspected component selected and focused; when no node has it, the current route SHALL be selected and "This component has no route of its own. Showing the current route." announced. The Elements pane SHALL NOT show the button.

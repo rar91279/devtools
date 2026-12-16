@@ -58,15 +58,15 @@ Selection, focus and expanded state SHALL be keyed by `componentId` and SHALL su
 - **THEN** `repeat` is still collapsed after the new snapshot is applied
 
 ### Requirement: Shell selects a component by id
-The panel shell SHALL expose `selectComponent(componentId)` for other tabs. It SHALL switch to the Components tab and select, reveal and focus the tree row with that `componentId`; an id that is not in the current tree SHALL wait for one more tree read. The Router and Timeline tabs SHALL use only this method to link to a component, and the panel's `au-devtools:open-panel` handler SHALL call it with the message's `componentId`.
+The panel shell SHALL expose `selectComponent(componentId)` for other tabs. It SHALL switch to the Components tab and select, reveal and focus the tree row with that `componentId`; an id that is not in the current tree SHALL wait for one more tree read. The Router and Timeline tabs SHALL use only this method to link to a component, and the panel's open request (handed over by the devtools page for `inspectAurelia()`) SHALL call it with the request's `componentId`.
 
 #### Scenario: Another tab selects a component
 - **WHEN** the Timeline tab is shown and `selectComponent(id)` is called with the id of the second `user-card`
 - **THEN** the Components tab has `aria-selected="true"` and the row `tree-<id>` is `aria-selected="true"` and focused
 
 #### Scenario: Open in Aurelia panel selects the tree row
-- **WHEN** `panel-app` receives `{ type: 'au-devtools:open-panel', tabId: <inspected tab>, componentId: 'aui-N' }` (unit test with a fake debug host whose snapshot contains `aui-N`)
-- **THEN** the handler calls `selectComponent('aui-N')`, row `tree-aui-N` has `aria-selected="true"` with its ancestors expanded, `document.activeElement.id` is `tree-aui-N`, and `selectComponentByKey` is called once with `'aui-N'`
+- **WHEN** `panel-app` gets the open request `{ type: 'au-devtools:open-panel', tabId: <inspected tab>, componentId: 'aui-N' }` through its window event (unit test with a fake debug host whose snapshot contains `aui-N`)
+- **THEN** it calls `selectComponent('aui-N')`, row `tree-aui-N` has `aria-selected="true"` with its ancestors expanded, `document.activeElement.id` is `tree-aui-N`, and `selectComponentByKey` is called once with `'aui-N'`
 
 ### Requirement: Tree follows page changes without manual refresh
 On a `tree-changed` push the tab SHALL re-read the tree at most once per 100 ms, scheduled by the first push and not moved by later ones, and apply it by id. While the Components tab is not the shown tab, or the panel is hidden, it SHALL instead mark the tree out of date and re-read it once when shown, and SHALL stop its pending ticker. When the count changed, the polite live region SHALL announce "Tree updated, N components." at most once per 2 s.
