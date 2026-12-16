@@ -43,7 +43,7 @@ test.describe('Components under another name in real DevTools', () => {
     await context.close();
   });
 
-  test('Aurelia 1 row, Search selects it, Header and Dependencies: a require as reads person-card (user-card)', async () => {
+  test('Aurelia 1 row, Search selects it, Header and Registered resources: a require as reads person-card (user-card)', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4175/');
     await expect(app.locator('counter').first()).toBeVisible();
@@ -65,7 +65,7 @@ test.describe('Components under another name in real DevTools', () => {
     await expect.poll(() => panel.eval(HEADER)).toEqual(['about-page', null]);
     await panel.eval(openInternals(INSPECTOR));
     await panel.eval(`(() => { const h = document.querySelector(${js(`${INSPECTOR} [data-section="definition"]`)}); if (h.getAttribute('aria-expanded') !== 'true') h.click(); return true; })()`);
-    const dependencies = `[...document.querySelectorAll(${js(`${INSPECTOR} .definition-row`)})].find((r) => r.textContent.includes('Dependencies'))?.title ?? ''`;
+    const dependencies = `[...document.querySelectorAll(${js(`${INSPECTOR} .definition-row`)})].find((r) => r.textContent.includes('Registered resources'))?.title ?? ''`;
     await expect.poll(() => panel.eval<string>(dependencies)).toContain('person-card (user-card)');
     panel.close();
   });

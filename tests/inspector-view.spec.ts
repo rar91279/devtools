@@ -643,7 +643,7 @@ describe('InspectorView (rendered)', () => {
         'Shadow DOM: open',
         'Native <slot>: Yes',
         'Capture: No',
-        'Dependencies: 2',
+        'Registered resources: 2',
         'Watches: 0',
       ]);
       expect((appHost.querySelectorAll('.definition-row')[4] as HTMLElement).title).toBe('Uses shadow DOM <slot> elements. <au-slot> projections are listed under Slots.');
@@ -657,7 +657,7 @@ describe('InspectorView (rendered)', () => {
       const { appHost, vm, stop } = await render(host, ci('counter'));
       vm.toggleSection('definition');
       await tasksSettled();
-      expect(rows(appHost)).toEqual(['Name: counter', 'Aliases: –', 'Containerless: No', 'Shadow DOM: none', 'Native <slot>: –', 'Capture: –', 'Dependencies: –', 'Watches: –']);
+      expect(rows(appHost)).toEqual(['Name: counter', 'Aliases: –', 'Containerless: No', 'Shadow DOM: none', 'Native <slot>: –', 'Capture: –', 'Registered resources: –', 'Watches: –']);
       vm.toggleSection('definition');
       await stop(true);
     });

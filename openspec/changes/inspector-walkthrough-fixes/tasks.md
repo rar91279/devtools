@@ -22,7 +22,7 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 
 ## 4. Registered resources (C)
 
-- [ ] 4.1 Unit "Row label" in `tests/inspector-view.spec.ts`; design D4; move the label in `tests/inspector-view.spec.ts`, `tests/state-notice.spec.ts`, `e2e/tests/inspector-devtools.spec.ts`, `e2e/tests/require-as-devtools.spec.ts` (grep `Dependencies` there first).
+- [x] 4.1 Unit "Row label" in `tests/inspector-view.spec.ts`; design D4; move the label in `tests/inspector-view.spec.ts`, `tests/state-notice.spec.ts`, `e2e/tests/inspector-devtools.spec.ts`, `e2e/tests/require-as-devtools.spec.ts` (grep `Dependencies` there first).
 
 ## 5. Pane links select in Elements (D)
 

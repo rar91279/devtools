@@ -260,9 +260,9 @@ test.describe('Components inspector in real DevTools', () => {
     await app.goto('http://localhost:4175/');
     await expect(app.locator('counter').first()).toBeVisible();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
-    expect(await definition(panel, 'plain-note')).toEqual(['Name: plain-note', 'Aliases: –', 'Containerless: Yes', 'Shadow DOM: none', 'Native <slot>: No', 'Capture: –', 'Dependencies: 0', 'Watches: –']);
-    expect(await definition(panel, 'service-scope')).toContain('Dependencies: 1');
-    expect(await panel.eval<string>(`[...document.querySelectorAll(${js(`${INSPECTOR} .definition-row`)})].find((r) => r.textContent.includes('Dependencies')).title`)).toContain('local-tag');
+    expect(await definition(panel, 'plain-note')).toEqual(['Name: plain-note', 'Aliases: –', 'Containerless: Yes', 'Shadow DOM: none', 'Native <slot>: No', 'Capture: –', 'Registered resources: 0', 'Watches: –']);
+    expect(await definition(panel, 'service-scope')).toContain('Registered resources: 1');
+    expect(await panel.eval<string>(`[...document.querySelectorAll(${js(`${INSPECTOR} .definition-row`)})].find((r) => r.textContent.includes('Registered resources')).title`)).toContain('local-tag');
     expect(await definition(panel, 'highlight')).toEqual(expect.arrayContaining(['Name: highlight', 'Aliases: hl']));
     panel.close();
   });
