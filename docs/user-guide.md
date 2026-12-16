@@ -1507,7 +1507,8 @@ stacks at 2000 different stacks or 20 000 creations, and the totals then add
   map, a bundle's frames count as your code.
 - A stack with no frame of your code, such as an Aurelia 1 `repeat` that
   renders in a microtask, is drawn as one cell **Framework (templating)**
-  (or router, binding, DI; plain **Framework** when the package is not known).
+  (or router, binding, DI), named after the innermost frame whose package is
+  known; plain **Framework** when no frame names a known package.
 - Hover a frame for its name, file, count, share and creator. Click it, or
   move with the arrow keys (Down to the widest call it made, Up to its caller,
   Left and Right along the row). The row above the graph names the creator,

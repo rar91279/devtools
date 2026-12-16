@@ -14,5 +14,5 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 
 ## 3. Docs
 
-- [ ] 3.1 Design D3: retake `memory-creations.png`, rewrite its alt text in `docs/antora/modules/ROOT/pages/memory.adoc`; check the user guide's Memory section reads "Views 3" (no "of" outside the limit sentence).
-- [ ] 3.2 `bun x openspec validate dev-deps-framework-area --strict`.
+- [x] 3.1 Design D3: retake `memory-creations.png`, rewrite its alt text in `docs/antora/modules/ROOT/pages/memory.adoc`; check the user guide's Memory section reads "Views 3" (no "of" outside the limit sentence).
+- [x] 3.2 `bun x openspec validate dev-deps-framework-area --strict`.

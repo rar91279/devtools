@@ -51,4 +51,4 @@ After the fix (task 2.2): the dump again gave the same counts on all three fixtu
 
 ### Screenshot (task 3)
 
-_To fill: shot retaken, the new alt text._
+Retaken with `e2e/docs/screenshots.spec.ts -g "memory creations"` (v2 docs build on 4176) and checked by eye: the chips read All 69, Components 3, Views 3, Bindings 24, Subscriptions 39, no "of". The alt text in `memory.adoc` now describes the totals line, those chips, Hide framework frames checked, App.addUser selected (69 created, 100%, created by App.addUser()), Sources and Editor at the right, and the flame graph (App.addUser across the full width, get is… and get in… below). The user guide and `memory.adoc` read "Views 4" outside the limit sentence; their Framework sentence now says the area comes from the innermost frame whose package is known.
