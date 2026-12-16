@@ -35,6 +35,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     setActive: mock(),
     isRuntimeAvailable: mock().mockReturnValue(true),
     hasCommandLineApi: mock().mockResolvedValue(false),
+    getCreations: mock().mockResolvedValue({ error: 'not recording' }),
     getExtensionVersion: mock().mockReturnValue('2.0.0'),
     detectWorkspaceRoot: mock().mockResolvedValue(null),
     getThemeName: mock().mockReturnValue('default'),

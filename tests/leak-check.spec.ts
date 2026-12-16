@@ -47,6 +47,7 @@ function makeHost(report: LeakReport | { error: string } = leakyReport(), comman
     cancelLeakCheck: mock(async () => ({ step: 'off' })),
     openLeakSource: mock(async (_name: string) => true),
     logLeak: mock(async (_name: string) => ({ ok: true, found: true })),
+    getCreations: mock(async (_full: boolean) => ({ error: 'not recording' })),
   };
 }
 
@@ -94,7 +95,7 @@ describe('leak check', () => {
 
   it('walks the three steps with focus on each heading and announces them', async () => {
     const t = await render(makeHost());
-    expect(controlNames(t.el, '.memory-toolbar')).toEqual(['Take snapshot', 'Collect garbage', 'Clear snapshots', 'Check for leaks']);
+    expect(controlNames(t.el, '.memory-toolbar')).toEqual(['Take snapshot', 'Collect garbage', 'Clear snapshots', 'Check for leaks', 'Record creations']);
     await t.press('Check for leaks');
     expect(t.el.querySelector('.memory-empty')).toBeNull();
     expect(t.text('.leak-step-heading')).toBe('Step 1 of 3');
