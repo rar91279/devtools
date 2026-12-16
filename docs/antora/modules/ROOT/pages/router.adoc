@@ -62,6 +62,7 @@ The Components inspector's *Show in Router* (in its Route section) opens this ta
 image::router-history.png[History rows: page load, then start and end rows for old-users, whose end reads users/1 redirected from /old-users, and about with their durations]
 
 *History* lists the navigations since the panel attached: time, id, kind (`start`, `end`, `cancel`, `error`) and instructions.
+When the inspected tab goes to a page of another origin (another app), the tab forgets the picked route, the Navigate text, the last result and History, and reads the new app's routes; a reload of the same app keeps them.
 `end` rows show the duration, `error` rows the message.
 When a redirect route moved an in-app navigation (Aurelia 1 and 2), its `end` row shows where it ended and adds "redirected from /old-users" after the duration.
 The clear button empties the list.

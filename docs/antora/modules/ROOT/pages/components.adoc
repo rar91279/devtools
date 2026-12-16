@@ -137,7 +137,8 @@ image::declared-in.png[The header of a projected user-card: Declared in app]
 Composed and routed components show no such line, because with framework elements hidden their tree parent already is the component that declared them.
 Aurelia 1 shows none either: its tree already follows the template that declared each component.
 
-*More actions* (`⋯`) holds the rest, with each item's shortcut on the right:
+*More actions* (`⋯`) holds the rest, with each item's shortcut on the right.
+Opening it moves the focus to its first item; kbd:[Up], kbd:[Down], kbd:[Home] and kbd:[End] move between items, and kbd:[Escape] or kbd:[Tab] closes it and goes back to More actions (kbd:[Escape] does not open the Console drawer):
 
 * *Scroll into view* scrolls the page so the component is visible: its host element, or the first element a containerless component or template controller renders.
 Aurelia 1 and 2.

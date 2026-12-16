@@ -382,6 +382,33 @@ Per open row:
 - Open after `editor-handoff-audit` (the page's "Leave site?" question before an editor link): not picked, no way without the question exists within the rules; stays with the user's manual check.
 - Waiting 7 to 10: not picked, each waits on an outside release.
 
+UI and UX reports (`qa-ui-51.md` QA 1-21, `ux-51.md` UX 1-24, decided 2026-12-16 by the Project Owner; included ones are built in `ui-ux-polish`). Already fixed by this round's changes: QA 1 for "Track updates is off. Turn on" and the Resources facts row (`track-updates-split`, `pane-link-and-layout`).
+
+- Included (bugs a user sees): UX 1 object values turn into quoted text after returning to the panel (the snapshot typed previews as strings; one-line hook fix); UX 2 Router keeps the previous app's state (cleared on an origin change); UX 3 Open in editor hand-over only told screen readers (visible note for 6 s in the inspector); UX 4 header More actions ignores Escape and opens the Console drawer (the row menu's keys, shared).
+- Included (cheap, visible): QA 1 and QA 4 buttons off the text line and wrapping labels (two CSS lines); QA 2 Sources header cuts the name (kind shrinks, breakpoint 320 px); QA 3 clipped Messaging filter (min width); QA 6 and UX 18 first part plugin actions look like checkboxes (run icon); QA 8 minimum, captions not upper case; QA 10 one chip check mark (also the creation flame kind buttons); QA 17 "Copy as JSON"; QA 18 "Reveal in Elements"; QA 19 Refresh tooltip; QA 20 "1 · 2 published"; QA 21 Docs icon; UX 6 first part empty-filter text; UX 16 names cut first; UX 17 tab strip jump; UX 20 "Path"; UX 23 Created mark.
+- Backlog, one reason each:
+  - QA 5 and UX 19 "Record origins" looks like a bullet: the record dot is the DevTools record icon; QA 1 already puts it on the text line.
+  - QA 7 Sources pane Refresh: the pane toolbar uses icon tool buttons like the Elements pane; the word button belongs to tab toolbars.
+  - QA 8 rest, QA 13, UX 15 detail headings and headers per tab: a layout redesign across five tabs; no wrong behaviour.
+  - QA 9 Editor beside Sources in Resources, Router hooks, Router fallback and leak rows: each needs a new editor target the opener does not have.
+  - QA 11 Framework chip in Messaging: replaces a working checkbox; QA 3 is fixed without it.
+  - QA 12 two link styles for select links: small; needs a decision on the one style first.
+  - QA 14 rest (Store, Resources, Services no-match texts): no wrong text, only a missing Clear button.
+  - QA 15 "Go to component": touches labels, tests and docs in many places for a small gain.
+  - QA 16 hand-made error notices: a refactor with no visible change except the Retry label.
+  - UX 5 theme does not follow DevTools Light on a dark OS: may be Chrome for Testing only; manual check by the user first.
+  - UX 6 second part messages before the tab opens: capture starts with the tab by design (memory); the empty text now explains the common case.
+  - UX 7 Evaluate without `this.`: a feature, not a fix.
+  - UX 8 keyboard edit loses focus and announces the tree: seen on Aurelia 1 only, cause unknown; needs a measurement first.
+  - UX 9 counts disagree: the two counts count different things; a wording decision.
+  - UX 10, UX 11, UX 22, UX 24 Timeline and Store naming, time formats, duplicate change rows, profiler rounding: consistency work across tabs, no wrong data.
+  - UX 12 hide empty plugin sections: plugin content is read only when a section opens; hiding empty ones means reading every plugin on every selection.
+  - UX 13 Services container tree size: layout change with a split pane; no wrong behaviour.
+  - UX 14 Settings Editor block (greyed field, path printed twice): a redesign of the field this round's per-origin root just changed; worth one design pass, not a quick fix.
+  - UX 18 rest (i18n empty row, locales string, Cart twice): plugin-provided content; each needs the plugin adapter changed.
+  - UX 21 Aurelia 1 `bindings` field: who sets it is not known yet; hiding it by name would also hide an app's own `bindings`.
+  - The reports' "Left out" rows stay left out (no user report, no wrong behaviour).
+
 Not approved and not built: a per-origin editor choice, a toast for Turn on, rewording the panel link, Store state or plugin value date editing, Temporal types, Copy as Markdown, anything that publishes, new manifest permissions, `chrome.debugger`, the JS Self-Profiling API, new dependencies.
 
 ## Post-RC1

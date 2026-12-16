@@ -353,7 +353,10 @@ Sources and Editor work on Aurelia 1 and 2. They are not shown when the page's
 Aurelia version does not report the component class, because there is nothing
 to open.
 
-**More actions** (`⋯`) holds the rest, with each item's shortcut on the right:
+**More actions** (`⋯`) holds the rest, with each item's shortcut on the right.
+Opening it moves the focus to its first item; Up, Down, Home and End move
+between items, and Escape or Tab closes it and goes back to More actions
+(Escape does not open the DevTools Console drawer):
 
 - **Scroll into view** scrolls the page so the component is visible: its host
   element, or the first element a containerless component or template
@@ -1573,6 +1576,10 @@ state (Aurelia 1).
   "redirected from /old-users". The router finishes this first navigation
   before DevTools can listen, so it is captured at page start and shown when
   the panel connects.
+- When the inspected tab goes to a page of another origin (another app), the
+  tab forgets the picked route, the Navigate text, the last result and
+  History, and reads the new app's routes. A reload of the same app keeps
+  them.
 
 The tab updates itself after every navigation. An app without a router shows
 "No router registered". Navigations also appear in the Timeline Navigation
@@ -1887,7 +1894,8 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   regular expression, as in the Timeline; Subscribers shares it). Aurelia's own
   `au:` (router) and `i18n:` messages are hidden until you check **Include
   Aurelia's own messages**; the checkbox is shared with Subscribers and
-  remembered.
+  remembered. When only such messages arrived, the log says "Only Aurelia's
+  own messages so far. Check Include Aurelia's own messages to see them."
 - A long log (more than 300 messages) puts only the rows in view on the page,
   so DevTools' own Find (Ctrl+F) finds only those; use the Filter field to find
   any message.
@@ -2368,7 +2376,9 @@ event detail. Set it up once in the **Editor** group of the settings:
   stays where it is, the second time as the first. Chrome does not tell the
   extension whether an app opened such a link, so the message says "Sent
   src/components/user-card.ts:12 to VS Code. If nothing opens, check that VS
-  Code is installed." ("your editor" for a Custom URL).
+  Code is installed." ("your editor" for a Custom URL). In the inspector this
+  message, and any other hand-over without an answer (for example "… The path
+  is copied."), shows under the header for six seconds.
 - A page with a "Leave site?" guard (a `beforeunload` handler) shows that
   question first, because Chrome treats the editor link as leaving the page,
   also while the page is paused at a breakpoint. Cancel keeps the page and opens no editor. The

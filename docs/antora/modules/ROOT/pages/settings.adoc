@@ -247,6 +247,7 @@ Chrome may ask once whether to open Visual Studio Code.
 * *Zed* opens `+zed://file/{path}:{line}:{column}+`. Chrome may ask once whether to open Zed.
 * VS Code, Zed and Custom URL links that are not `http(s)` are handed to the inspected tab, so Chrome asks there; no new tab opens and the page stays where it is, the second time as the first.
 Chrome does not tell the extension whether an app opened such a link, so the message says "Sent src/components/user-card.ts:12 to VS Code. If nothing opens, check that VS Code is installed." ("your editor" for a Custom URL).
+In the inspector this message, and any other hand-over without an answer (for example "… The path is copied."), shows under the header for six seconds.
 * A page with a "Leave site?" guard (a `beforeunload` handler) shows that question first, because Chrome treats the editor link as leaving the page, also while the page is paused at a breakpoint.
 Cancel keeps the page and opens no editor.
 The extension keeps this way: opening the link from the panel itself crashed Chrome in tests, and a background tab would hide Chrome's own "Open Visual Studio Code?" question.
