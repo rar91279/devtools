@@ -64,4 +64,4 @@ v1: totals 5, 1008, 1015, 1020; 7 stacks, 303 sampled. Every frame is in `/dist/
 
 - `build/hook.js` 243,734 bytes (243,688 before this change, +46: the longer `FRAMEWORK_URL` and `Math.ceil`); the pre-hook is unchanged at 3,737 bytes. The source-map work runs in the panel after Stop, not in the hook.
 - Not in the design: the flame graph is shown only once Stop has read the recording and mapped its sites, so the totals above it never show the last poll's numbers (the e2e found components at 0 for that moment).
-- The `HOOK_MEASURE` A/B of a recording against `7ff29e79` is QA's, as the round plan says.
+- `HOOK_MEASURE` A/B against `7ff29e79` (round 55 QA, 3 runs each): 20 added users while Record creations runs, run medians v2 7.6/7.9/7.9 ms before and 8.1/8.5/8.9 ms after (about +0.6 ms, the extra first-of-kind stack), v1 8.5/7.7/6.8 before and 8.0/7.6/7.7 after; 500 clicks with Record creations 3.8-4.1 ms (v2) and 2.7-3.5 ms (v1) on both builds; install time and heap unchanged. `listContainers`: v2 411 B to 1,743 B, v1 542 B to 1,512 B, median 0.4 ms (v2) and 0.2 ms (v1) on both builds.

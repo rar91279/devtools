@@ -26,4 +26,4 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 ## 5. Docs and check
 
 - [x] 5.1 User guide and Antora Memory page: Stop label, "Views 1 of 4" chips, first creation sampled, Framework cells, the creator line, Editor only on app frames.
-- [ ] 5.2 Design Results (`build/hook.js` size; `HOOK_MEASURE` A/B of a recording against `7ff29e79`); manual checklist lines in `docs/team/backlog.md` round 55; `bun x openspec validate creation-recording-clarity --strict`.
+- [x] 5.2 Design Results (`build/hook.js` size; `HOOK_MEASURE` A/B of a recording against `7ff29e79`); manual checklist lines in `docs/team/backlog.md` round 55; `bun x openspec validate creation-recording-clarity --strict`.
