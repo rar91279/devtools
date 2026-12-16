@@ -518,7 +518,7 @@ describe('ServicesTab rendering', () => {
       ['App', 'true', 0],
       ['Framework', 'false', -1],
     ]);
-    expect(chips.map((b) => b.textContent!.trim())).toEqual(['App', 'Framework']);
+    expect(chips.map((b) => b.textContent!.trim())).toEqual(['✓ App', 'Framework']);
     expect(root.querySelector('input[aria-label="Filter services"]')).not.toBeNull();
     await stop(true);
   });

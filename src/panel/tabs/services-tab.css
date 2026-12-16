@@ -101,7 +101,7 @@ services-tab {
   text-align: center;
 }
 
-.services-marker.on { color: var(--accent); }
+.services-marker.on { color: var(--text); }
 
 .services-columns,
 .services-columns > span {

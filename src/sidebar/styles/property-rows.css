@@ -15,8 +15,10 @@
   background: var(--bg-hover);
 }
 
+/* The name keeps its width before the value and the binding mode give way */
 .property-name {
-  flex: 0 1 auto;
+  flex: 0 0 auto;
+  max-width: 60%;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

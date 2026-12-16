@@ -16,7 +16,7 @@
                   class="layer-chip"
                   aria-pressed="${framework}"
                   title="Show Aurelia's own resources (if, repeat, au-compose, ...)"
-                  click.trigger="toggleFramework()">Framework</button>
+                  click.trigger="toggleFramework()"><span if.bind="framework" class="chip-check" aria-hidden="true">✓ </span>Framework</button>
           <span class="toolbar-spacer"></span>
           <refresh-button things="resources" refresh.bind="() => refresh()"></refresh-button>
         </div>

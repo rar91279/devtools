@@ -36,7 +36,7 @@
                 aria-pressed="${pendingOnly}"
                 aria-label="Show only components that are still activating"
                 title="Show only components that are still activating"
-                click.trigger="togglePendingOnly()">${activatingToggleText}</button>
+                click.trigger="togglePendingOnly()"><span if.bind="pendingOnly" class="chip-check" aria-hidden="true">✓ </span>${activatingToggleText}</button>
         <span if.bind="!filter" class="tree-count" title="Number of components in the tree">${componentCountText}</span>
         <refresh-button things="components" refresh.bind="() => loadComponentTree()"></refresh-button>
       </div>

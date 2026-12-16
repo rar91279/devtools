@@ -29,7 +29,7 @@ messaging-tab {
 
 .messaging-filter {
   flex: 1 1 auto;
-  min-width: 0;
+  min-width: 22ch;
 }
 
 .messaging-subtabs {
@@ -101,7 +101,6 @@ messaging-tab {
   color: var(--text-muted);
   font-size: var(--size-small);
   font-weight: 600;
-  text-transform: uppercase;
 }
 
 .messaging-payload-value {

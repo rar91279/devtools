@@ -47,9 +47,11 @@ timeline-tab {
   animation: blink 1.2s ease-in-out infinite;
 }
 
+/* Sits in the tab's right padding, so the tab strip keeps its width while recording */
 .tab-dot {
-  margin-left: var(--space-2);
-  vertical-align: middle;
+  position: absolute;
+  top: var(--space-1);
+  right: 1px;
 }
 
 @keyframes blink {

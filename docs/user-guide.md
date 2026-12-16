@@ -131,7 +131,7 @@ clear), the filter or search, chips and view options, the count, and last
 **Refresh**. Refresh is the same circular-arrow button with the word "Refresh" in every tab that reads
 data from the page (Components, Services, Resources, Messaging subscribers, Router, Store
 and Plugins); its name says what it reloads ("Refresh routes") and its tooltip
-says "Reload routes from the page". A toolbar that does not fit wraps onto a
+says "Read routes again from the page". A toolbar that does not fit wraps onto a
 second line instead of scrolling.
 
 The panel remembers the last tab you used. Alt+[ and Alt+] switch to the
@@ -375,7 +375,7 @@ to open.
 - **Show in Services** (Alt+S, panel only, custom elements, Aurelia 1 and 2)
   opens the Services tab on the component's nearest DI container.
 
-When the inspector is narrower than 260 px, Elements, Sources and Editor move
+When the inspector is narrower than 320 px, Elements, Sources and Editor move
 to the top of the More actions menu.
 
 Every tab and pane uses this same button for Reveal in Elements, Open in
@@ -1895,7 +1895,7 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   the Components tab) and **Received by**: each subscriber's name, where it
   subscribed (`file:line`) and whether it was a `subscribeOnce` or a bound
   function. **Log payload** (Alt+L) logs the payload to the console and
-  **Copy JSON** copies it as JSON, secret keys hidden as in Store Export. The log holds object payloads weakly, so
+  **Copy as JSON** copies it as JSON, secret keys hidden as in Store Export. The log holds object payloads weakly, so
   once the app drops a payload both say it is no longer in memory; the
   payload shown in the tab stays.
 - **Published from** (after Payload) lists the code that published the
@@ -2179,7 +2179,7 @@ panel the groups sit in two columns.
 | Components tree: Hide components whose name matches | Off, empty | Hides rows whose name or written tag matches the case-insensitive regular expression in the field; their children move up a level. An invalid expression shows "Not a valid regular expression" and hides nothing. Panel only. See [Component tree](#component-tree). |
 | Components tree: Show hidden (cached) components | Off | Lists the components an `if`, `switch` case or `promise` branch keeps while hidden, as muted read-only rows with the badge `cached`. Panel only. See [Component tree](#component-tree). |
 | Keep the last [500] Timeline events | 500 | In General. Rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Panel only. |
-| Hide values of keys matching | `password\|passwd\|secret\|token\|authorization\|api[-_]?key\|cookie\|session` | In General. A case-insensitive pattern of key names. Store Export and Copy as test, Copy as JSON (inspector), Messaging Copy JSON and a row's Copy write `"[hidden]"` in place of the value of every matching key, at any depth. Values on screen stay visible. Empty keeps every value. A pattern that is not valid shows "Not a valid pattern; still using the last one." and is not saved. See below. |
+| Hide values of keys matching | `password\|passwd\|secret\|token\|authorization\|api[-_]?key\|cookie\|session` | In General. A case-insensitive pattern of key names. Store Export and Copy as test, Copy as JSON (inspector), Messaging Copy as JSON and a row's Copy write `"[hidden]"` in place of the value of every matching key, at any depth. Values on screen stay visible. Empty keeps every value. A pattern that is not valid shows "Not a valid pattern; still using the last one." and is not saved. See below. |
 | Editor: Project root, Open with, URL template | empty, JetBrains IDEs | Where Open in editor finds your files and which editor opens them. See [Open in editor](#open-in-editor). |
 
 Hide values matches key names only: a secret under a neutral name such as
@@ -2511,7 +2511,7 @@ Every double-click is a shortcut for a visible control and a key:
 
 | Double-click on | Visible control | Key |
 | --- | --- | --- |
-| A row in the Components tree | Reveal in Elements panel in the inspector header | Alt+Enter on the row, Alt+E in the inspector |
+| A row in the Components tree | Reveal in Elements in the inspector header | Alt+Enter on the row, Alt+E in the inspector |
 | A name in the Messaging tree | The subscriber list in the detail | Alt+Enter on the name |
 | A subscriber in Messaging | Select in Components (signals) or Open in sources (channels) | Alt+Enter on the row, Alt+C / Alt+O |
 | A route in Router | Use in Navigate in the route detail | Alt+Enter on the route |

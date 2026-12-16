@@ -22,7 +22,7 @@
       <select if.bind="action.choices" aria-label="${action.label}" value.bind="choices[action.id]">
         <option repeat.for="choice of action.choices" model.bind="choice">${choice}</option>
       </select>
-      <button type="button" class="text-btn" data-icon="plugin" disabled.bind="busy" click.trigger="run(action)">${action.label}</button>
+      <button type="button" class="text-btn" data-icon="run" disabled.bind="busy" click.trigger="run(action)">${action.label}</button>
     </span>
   </div>
   <p if.bind="editError" class="plugin-edit-error" role="alert">${editError}</p>

@@ -238,6 +238,7 @@ p {
 .icon-btn {
   width: 20px;
   height: 20px;
+  vertical-align: middle;
 }
 
 .tool-btn {
@@ -278,6 +279,8 @@ p {
   align-items: center;
   gap: var(--space-2);
   height: 20px;
+  vertical-align: middle;
+  white-space: nowrap;
   padding: 0 var(--space-3) 0 var(--space-2);
   border: 0;
   border-radius: var(--radius);
@@ -361,7 +364,7 @@ p {
   font-size: var(--size-ui);
 }
 
-@container (max-width: 259.98px) {
+@container (max-width: 319.98px) {
   .nav-action:not(.compact) { width: 20px; padding: 0; }
   .nav-action .action-label { display: none; }
 }

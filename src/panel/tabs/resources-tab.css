@@ -93,7 +93,6 @@ resources-tab {
   color: var(--text-muted);
   font-size: var(--size-small);
   font-weight: 600;
-  text-transform: uppercase;
 }
 
 .resources-used-in > p {

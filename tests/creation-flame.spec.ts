@@ -96,7 +96,7 @@ async function render(stacks: CreationStack[], unavailable: string[] = []) {
     target.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
     await tasksSettled();
   };
-  const kindButton = (label: string) => [...el.querySelectorAll<HTMLButtonElement>('.flame-kinds button')].find((b) => b.textContent!.trim() === label)!;
+  const kindButton = (label: string) => [...el.querySelectorAll<HTMLButtonElement>('.flame-kinds button')].find((b) => b.textContent!.replace('✓', '').trim() === label)!;
   return { fixture, el, cells, cell, click, key, kindButton, open, openInEditor };
 }
 

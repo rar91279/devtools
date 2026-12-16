@@ -176,7 +176,6 @@ profiler-tab {
   color: var(--text-muted);
   font-size: var(--size-small);
   font-weight: 600;
-  text-transform: uppercase;
 }
 
 .profiler-detail-empty {

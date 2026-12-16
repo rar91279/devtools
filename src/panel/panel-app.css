@@ -64,6 +64,7 @@ tab-bar:not([hidden]) ~ .panel-spacer {
 }
 
 .tab {
+  position: relative;
   padding: 0 var(--space-3);
   color: var(--text-muted);
   white-space: nowrap;

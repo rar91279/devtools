@@ -195,11 +195,11 @@ The inspector header SHALL show "Editor" as an icon and text button directly aft
 - **THEN** nothing is opened
 
 ### Requirement: Shortcuts in the narrow header menu
-Below 260 px, where the inspector header buttons move into the `⋯` menu, the menu SHALL show "Alt+E", "Alt+O" and "Alt+Shift+O" right-aligned next to Reveal in Elements panel, Open in sources and Open in editor.
+Below 320 px, where the inspector header buttons move into the `⋯` menu, the menu SHALL show "Alt+E", "Alt+O" and "Alt+Shift+O" right-aligned next to Reveal in Elements, Open in sources and Open in editor.
 
 #### Scenario: Narrow header
-- **WHEN** the inspector is narrower than 260 px and the user opens the `⋯` menu
-- **THEN** Open in editor shows "Alt+Shift+O" right-aligned, and Reveal in Elements panel and Open in sources show "Alt+E" and "Alt+O"
+- **WHEN** the inspector is narrower than 320 px and the user opens the `⋯` menu
+- **THEN** Open in editor shows "Alt+Shift+O" right-aligned, and Reveal in Elements and Open in sources show "Alt+E" and "Alt+O"
 
 ### Requirement: Show an injected dependency in Services
 In the Aurelia panel, the name of each dependency in the Dependency injection section's "Injected" group (Aurelia 1 and Aurelia 2) SHALL be a link (title and `aria-label` "Show <name> in Services") that opens the Services tab at the component's container with that registration selected and focused; the row SHALL have no separate "Show in Services" button. The Elements pane SHALL show the name as plain text.
@@ -309,7 +309,7 @@ When Reveal in Elements or Scroll into view fails because the component is gone,
 - **THEN** the notice says "Its parent is no longer on the page either. Select a component on the page."
 
 ### Requirement: Header actions in words
-The inspector header SHALL show the buttons "Elements", "Sources" and "Editor" with icon and text (accessible names "Reveal in Elements panel", "Open in sources", "Open in editor"), followed by "More actions" (`⋯`) whose menu holds "Scroll into view", "Log to console", "Copy as JSON" and, in the panel, "Show in Services". The Elements pane SHALL leave out "Elements" and the Sources pane "Sources". Below 260 px inspector width the shown buttons SHALL move into the menu as its first items.
+The inspector header SHALL show the buttons "Elements", "Sources" and "Editor" with icon and text (accessible names "Reveal in Elements", "Open in sources", "Open in editor"), followed by "More actions" (`⋯`) whose menu holds "Scroll into view", "Log to console", "Copy as JSON" and, in the panel, "Show in Services". The Elements pane SHALL leave out "Elements" and the Sources pane "Sources". Below 320 px inspector width the shown buttons SHALL move into the menu as its first items.
 
 #### Scenario: Pane header [e2e]
 - **WHEN** a component is inspected in the Elements pane at the default width

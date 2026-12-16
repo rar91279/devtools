@@ -43,7 +43,11 @@
 }
 
 .component-kind {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--text-faint);
   font-size: var(--size-ui);
 }
@@ -114,7 +118,7 @@ inspector-view {
   display: none;
 }
 
-@container (max-width: 259.98px) {
+@container (max-width: 319.98px) {
   .header-actions { display: none; }
   .more-menu .more-item.narrow-only { display: flex; }
 }
