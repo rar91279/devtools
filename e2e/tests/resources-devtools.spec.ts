@@ -131,7 +131,7 @@ test.describe('Resources tab in real DevTools', () => {
     panel.close();
   });
 
-  test('Aurelia 2: Show in Services on a resource local to service-scope selects that container', async () => {
+  test('Aurelia 2: Show in Services on a resource local to service-scope selects its registration there', async () => {
     await openApp(context, PROD_URL, 'p.home-page');
     const panel = await openResources(port, 'local-tag,');
     await panel.eval(`(${ITEM('local-tag,')}.click(), true)`);
@@ -140,6 +140,10 @@ test.describe('Resources tab in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('services');
     const selected = `document.querySelector('#panel-services [role=tree] [role=treeitem][aria-selected="true"]')?.getAttribute('aria-label')`;
     await expect.poll(() => panel.eval<string>(selected), { timeout: 10000 }).toMatch(/^service-scope,/);
+    const option = `document.querySelector('#panel-services [role=option][aria-selected="true"]')?.getAttribute('aria-label')`;
+    await expect.poll(() => panel.eval<string>(option)).toMatch(/^au:resource:custom-element:local-tag,/);
+    expect(await panel.eval<string>(`document.querySelector('#panel-services .services-header').nextElementSibling.textContent.trim()`))
+      .toBe('au:resource:custom-element:local-tag is a resource; shown because you came from Resources.');
     panel.close();
   });
 

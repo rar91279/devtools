@@ -81,6 +81,18 @@ for (const [label, url] of [['Aurelia 1', 'http://localhost:4175/'], ['Aurelia 2
       panel.close();
     });
 
+    test('Counts follow the text filter in Chrome: zzz reads 0 services on every container and the message sits under the header', async () => {
+      const { panel } = await openAuthState(context, port, url);
+      const COUNTS = `[...document.querySelectorAll('#panel-services [role=treeitem]')].map((el) => el.getAttribute('aria-label').replace(/^.*, /, ''))`;
+      expect((await panel.eval<string[]>(COUNTS)).length).toBeGreaterThan(2);
+      const filter = `document.querySelector('#panel-services input[aria-label="Filter services"]')`;
+      await panel.eval(`(${filter}.value = 'zzz', ${filter}.dispatchEvent(new Event('input')), true)`);
+      await expect.poll(() => panel.eval<string[]>(`[...new Set(${COUNTS})]`)).toEqual(['0 services']);
+      const next = `document.querySelector('#panel-services .services-header').nextElementSibling`;
+      expect(await panel.eval<string>(`${next}.textContent.replace(/\\s+/g, ' ').trim()`)).toBe('No services match "zzz". Clear filter');
+      panel.close();
+    });
+
     test('an open field and an open More actions menu stay over a poll', async () => {
       const { panel } = await openAuthState(context, port, url);
       await panel.eval(`(${row('user')}.querySelector('.property-value').click(), true)`);
