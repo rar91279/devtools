@@ -150,7 +150,7 @@ test.describe('Aurelia apps in iframes in real DevTools', () => {
     });
   }
 
-  test('Open in Aurelia panel in the Elements pane selects the component in its frame row', async () => {
+  test('Elements pane in a same-origin iframe', async () => {
     const app = await openFrames(context, 'frames.html', [SAME]);
     await app.frame({ url: SAME })!.evaluate(() => history.pushState({}, '', '/moved'));
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
@@ -163,9 +163,6 @@ test.describe('Aurelia apps in iframes in real DevTools', () => {
     const sidebar = await connectSidebar(port);
     await expect.poll(() => sidebar.eval<string>(`document.querySelector('sidebar-app inspector-view .component-name')?.textContent.trim()`), { timeout: 15000 }).toBe('user-card');
     expect(await sidebar.eval<string | null>(`document.querySelector('sidebar-app').$au['au:resource:custom-element'].viewModel.debugHost.frameURL`)).toBe(inspectedAt);
-    await sidebar.eval(`(document.querySelector('.open-panel-link').click(), true)`);
-    await expect.poll(() => panel.eval<string>(`${ROW(SAME, 'user-card')}?.getAttribute('aria-selected')`), { timeout: 15000 }).toBe('true');
-    expect(await panel.eval<string | null>(FRAME_LABEL)).toBe('App in localhost:4192/moved');
     sidebar.close();
     devtools.close();
     panel.close();

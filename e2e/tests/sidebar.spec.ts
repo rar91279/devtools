@@ -559,25 +559,13 @@ test.describe('Sidebar quick inspector', () => {
     expect(await page.getByRole('listbox', { name: /^Actions for store/ }).count()).toBe(0);
     expect(await page.locator('store-tab').count()).toBe(0);
     expect(await page.locator('inspector-view').count()).toBeGreaterThanOrEqual(1);
-    await expect(page.getByRole('link', { name: 'Open in Aurelia panel' })).toBeVisible();
+    expect(await page.getByRole('link', { name: 'Open in Aurelia panel' }).count()).toBe(0);
+    expect(await page.locator('.open-panel-bar').count()).toBe(0);
 
     await page.close();
   });
 
-  test('keeps the Open in Aurelia panel bar at the bottom of the pane when the content is short', async ({ context, extensionId }) => {
-    const page = await context.newPage();
-    await openDetected(page, extensionId);
-
-    const { barBottom, viewport } = await page.evaluate(() => ({
-      barBottom: Math.round(document.querySelector('.open-panel-bar')!.getBoundingClientRect().bottom),
-      viewport: window.innerHeight,
-    }));
-    expect(barBottom).toBe(viewport);
-
-    await page.close();
-  });
-
-  test('fits 200px without horizontal scroll and keeps the link focusable', async ({ context, extensionId }) => {
+  test('fits 200px without horizontal scroll', async ({ context, extensionId }) => {
     const page = await context.newPage();
     await openDetected(page, extensionId, 200);
 
@@ -591,24 +579,7 @@ test.describe('Sidebar quick inspector', () => {
     });
     expect(overflowing).toEqual([]);
 
-    const link = page.getByRole('link', { name: 'Open in Aurelia panel' });
-    await expect(link).toBeVisible();
-    await link.focus();
-    expect(await link.evaluate((el) => el === document.activeElement)).toBe(true);
     await expect(page.getByRole('button', { name: 'More actions', exact: true })).toBeVisible();
-
-    await page.close();
-  });
-
-  test('falls back to "Switch to the Aurelia tab" when the panel cannot be shown', async ({ context, extensionId }) => {
-    const page = await context.newPage();
-    await openDetected(page, extensionId);
-
-    await page.getByRole('link', { name: 'Open in Aurelia panel' }).click();
-    await expect(page.getByRole('link', { name: 'Switch to the Aurelia tab' })).toBeVisible();
-    await expect(page.locator('.open-panel-note')).toBeVisible();
-    await expect(page.locator('.open-panel-note')).toContainText('Click the Aurelia tab at the top of DevTools');
-    await expect(page.locator('[role="status"]')).toHaveText('Click the Aurelia tab at the top of DevTools to see the component');
 
     await page.close();
   });

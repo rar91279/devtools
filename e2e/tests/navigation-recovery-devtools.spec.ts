@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
-import { connect, frontend, launchWithDevTools, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
+import { connect, frontend, launchWithDevTools, targets, type Cdp } from '../helpers/devtools-cdp';
 
 // Dead ends with a next step in real DevTools: Select parent reveals in Elements, and the pane's frame link reaches the panel's frame rows.
 
@@ -76,22 +76,15 @@ test.describe('Navigation recovery in real DevTools', () => {
     sidebar.close();
   });
 
-  test('the pane frame link opens the panel with the first frame row focused and expanded', async () => {
+  test('the pane notice says where to pick a frame, as plain text', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4192/frames.html');
     await expect.poll(() => app.frame({ url: 'http://localhost:4192/' })?.locator('counter').count() ?? 0, { timeout: 15000 }).toBeGreaterThan(0);
     const sidebar = await openSidebar(port);
     await inspect(sidebar, 'body');
-    const link = button('sidebar-app state-notice .notice-checks', 'Show the frames in the Aurelia panel');
-    await expect.poll(() => sidebar.eval<boolean>(`!!${link}`), { timeout: 15000 }).toBe(true);
-    await sidebar.eval(`(${link}.click(), true)`);
-    await expect.poll(() => sidebar.eval<string>(`document.querySelector('sidebar-app > .sr-only[role=status]')?.textContent.trim()`)).toMatch(/Showing the frames in the Aurelia panel|Click the Aurelia tab at the top of DevTools to see the frames/);
-
-    // Headless DevTools ignores panel.show(), so the test shows the panel; the request waits for its first show
-    const panel = await showPanel(port, 'Aurelia', '/panel.html');
-    await expect.poll(() => panel.eval<string>(`document.activeElement?.id ?? ''`), { timeout: 15000 }).toBe('tree-frame@http://localhost:4192/');
-    expect(await panel.eval<string | null>(`document.activeElement.getAttribute('aria-expanded')`)).toBe('true');
+    const checks = `[...document.querySelectorAll('sidebar-app state-notice .notice-checks li')].map((li) => li.textContent.trim())`;
+    await expect.poll(() => sidebar.eval<string[]>(checks), { timeout: 15000 }).toContain('App in an iframe? Open the Aurelia panel to pick its frame.');
+    expect(await sidebar.eval<number>(`document.querySelectorAll('sidebar-app state-notice .notice-checks button').length`)).toBe(0);
     sidebar.close();
-    panel.close();
   });
 });
