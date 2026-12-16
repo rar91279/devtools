@@ -762,6 +762,7 @@ export class RouterTab {
     const kind = channel.startsWith(CHANNEL_PREFIX) ? channel.slice(CHANNEL_PREFIX.length) : channel;
     if (kind === 'start' && id != null) this.starts.set(id, event.t);
     const startedAt = id != null ? this.starts.get(id) : undefined;
+    if (kind !== 'start' && id != null) this.starts.delete(id);
     const duration = kind === 'end' && startedAt !== undefined ? `${event.t - startedAt} ms` : '';
     const extra = kind === 'start' ? (trigger ?? '') : kind === 'error' ? (error ?? '') : [duration, redirect].filter(Boolean).join(', ');
     return this.pushHistory(event, { id, kind, channel, instructions, extra });

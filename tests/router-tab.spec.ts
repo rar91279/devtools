@@ -184,6 +184,13 @@ describe('RouterTab view model', () => {
     expect(tab.isStale).toBe(false);
   });
 
+  it('releases each start time when its navigation ends or fails', async () => {
+    await start();
+    for (let id = 1; id <= 50; id++) shell.push(nav('start', id, id * 100), nav(id % 10 ? 'end' : 'error', id, id * 100 + 20));
+    expect((tab as unknown as { starts: Map<number, number> }).starts.size).toBe(0);
+    expect(tab.history.filter((h) => h.kind === 'end').every((h) => h.extra === '20 ms')).toBe(true);
+  });
+
   it('builds history rows with kinds, duration by id, error message and count', async () => {
     await start();
     expect(tab.historyEmpty).toBe(true);
