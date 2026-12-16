@@ -242,6 +242,7 @@ test.describe('Open in editor in real DevTools', () => {
         await panel.eval(`(${MENU_ITEM('Open in editor')}.click(), true)`);
         await expect.poll(() => panel.eval<unknown[]>(`window.__editorLinks`), { timeout: 10000 }).toHaveLength(index + 1);
         await expect.poll(() => panel.eval<string>(LIVE)).toMatch(new RegExp(`^Sent src/components/${component}\\.ts:\\d+ to ${name}\\. If nothing opens, check that ${name} is installed\\.$`));
+        expect(await panel.eval<string>(`document.querySelector('#panel-components inspector-view .nav-info')?.textContent.trim() ?? ''`)).toBe(await panel.eval<string>(LIVE));
       }
       const links = await panel.eval<Array<[number, string]>>(`window.__editorLinks`);
       expect(links.map(([id]) => id)).toEqual([tabId, tabId]);

@@ -288,6 +288,7 @@ function emptyErrors(): Record<LoadedSection, string | null> {
 
 export const REACTIVITY_DEBOUNCE_MS = 150;
 export const PLUGIN_REFRESH_MS = 500;
+export const NAV_INFO_MS = 6000;
 const FLOW_COLLAPSE_ABOVE = 8;
 
 export interface FlowHopView {
@@ -397,6 +398,8 @@ export class InspectorView {
   isMoreOpen = false;
   navBusy: NavAction | null = null;
   navError: string | null = null;
+  navInfo: string | null = null;
+  private navInfoTimer: ReturnType<typeof setTimeout> | null = null;
   navChoices: EditorFileChoice[] = [];
   navGone = false;
   hookError: string | null = null;
@@ -525,6 +528,7 @@ export class InspectorView {
     window.removeEventListener('keydown', this.onShortcut);
     this.clearReactivityTimer();
     this.clearPluginTimer();
+    if (this.navInfoTimer) clearTimeout(this.navInfoTimer);
     if (this.recentUpdatesTimer) clearTimeout(this.recentUpdatesTimer);
     this.recentUpdatesTimer = null;
     this.setPendingActivation(null);
@@ -1720,6 +1724,7 @@ export class InspectorView {
     this.setNavNotice(null);
     const opened = await this.editor.open({ kind: 'template', file });
     if (!opened.ok && id === this.componentKey && !this.editor.unavailableReason) this.setNavNotice(`Could not open the template in your editor: ${opened.message}`);
+    else if (opened.ok && id === this.componentKey) this.showHandOver(opened.message);
   }
 
   async openErrorSiteInEditor(entry: ErrorEntry): Promise<void> {
@@ -1758,6 +1763,7 @@ export class InspectorView {
       const opened = await this.editor.open({ kind: 'component', id, componentName: this.component?.name });
       this.navBusy = null;
       if (!opened.ok && id === this.componentKey) this.setNavNotice(opened.choices ? opened.message : `${NAV_FAILED.editor}: ${opened.message}`, { choices: opened.choices });
+      else if (id === this.componentKey) this.showHandOver(opened.message);
       return;
     }
     const result = await (action === 'reveal' ? this.debugHost.revealInElements(id) : action === 'open' ? this.debugHost.openInSources(id) : this.debugHost.scrollIntoView(id));
@@ -1790,7 +1796,19 @@ export class InspectorView {
     if (id === this.componentKey) this.setNavNotice(found ? null : NO_PARENT_NOTICE);
   }
 
+  // A link handed to the editor with no answer back may open nothing, so the message stays in sight for a while
+  private showHandOver(message: string): void {
+    if (message.startsWith('Opened ')) return;
+    this.navInfo = message;
+    if (this.navInfoTimer) clearTimeout(this.navInfoTimer);
+    this.navInfoTimer = setTimeout(() => {
+      this.navInfo = null;
+      this.navInfoTimer = null;
+    }, NAV_INFO_MS);
+  }
+
   private setNavNotice(message: string | null, extras: { choices?: EditorFileChoice[]; gone?: boolean } = {}): void {
+    this.navInfo = null;
     this.navError = message;
     this.navChoices = extras.choices ?? [];
     this.navGone = !!extras.gone;

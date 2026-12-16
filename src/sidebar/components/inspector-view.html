@@ -92,6 +92,7 @@
               click.trigger="restoreBranch()">Restore</button>
     </div>
     <p if.bind="forceError" class="notice notice-error force-error" role="alert">${forceError}</p>
+    <p if.bind="navInfo" class="notice nav-info">${navInfo}</p>
     <div if.bind="navError" class="notice notice-error" role="alert">
       <p class="notice-title">${navError} <a href.bind="troubleshootingUrl" target="_blank" rel="noopener noreferrer">Why?</a></p>
       <ul if.bind="navChoices.length" class="nav-choices">
