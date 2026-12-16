@@ -16,7 +16,6 @@ interface ComponentInfoDeps {
   denyListProps: string[];
   errorMessage: (error: unknown) => string;
   extractInterpolationMap: (controller: any) => any;
-  getControllerBindings: (controller: any) => any;
   getControllerByInstanceId: (instanceId: any) => any;
   getControllerInstructions: (controller: any) => any;
   getInstanceId: (controller: any) => string;
@@ -28,7 +27,7 @@ interface ComponentInfoDeps {
   v1Refs: (element: any) => any;
 }
 
-export function createComponentInfo({ convertObjectToDebugInfo, dataFlowDeps, denyListProps, errorMessage, extractInterpolationMap, getControllerBindings, getControllerByInstanceId, getControllerInstructions, getInstanceId, getNextDebugId, hooks, propertyWatch, scopeChain, setValueOnDebugInfo, v1Refs }: ComponentInfoDeps) {
+export function createComponentInfo({ convertObjectToDebugInfo, dataFlowDeps, denyListProps, errorMessage, extractInterpolationMap, getControllerByInstanceId, getControllerInstructions, getInstanceId, getNextDebugId, hooks, propertyWatch, scopeChain, setValueOnDebugInfo, v1Refs }: ComponentInfoDeps) {
   function getDomPath(element) {
     if (!element || element.nodeType !== 1) {
       return '';
@@ -363,17 +362,6 @@ export function createComponentInfo({ convertObjectToDebugInfo, dataFlowDeps, de
             return debugInfo;
           });
 
-        const bindingList = getControllerBindings(controller);
-        if (bindingList && bindingList.length) {
-          properties.unshift(
-            setValueOnDebugInfo(
-              { name: 'bindings', canEdit: false },
-              bindingList,
-              controller,
-              { canEdit: false }
-            )
-          );
-        }
 
         const instructions = getControllerInstructions(controller);
         if (instructions && instructions.length) {
@@ -422,17 +410,6 @@ export function createComponentInfo({ convertObjectToDebugInfo, dataFlowDeps, de
             );
           });
 
-        const bindingList = getControllerBindings(controller);
-        if (bindingList && bindingList.length) {
-          properties.unshift(
-            setValueOnDebugInfo(
-              { name: 'bindings', canEdit: false },
-              bindingList,
-              controller,
-              { canEdit: false }
-            )
-          );
-        }
 
         const instructions = getControllerInstructions(controller);
         if (instructions && instructions.length) {

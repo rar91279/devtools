@@ -20,13 +20,24 @@ describe('bindings row', () => {
     }
   });
 
-  it('keeps the bindings row on Aurelia 1', () => {
+  const firstName = { $kind: 'Interpolation', parts: ['', ''], expressions: [{ $kind: 'AccessScope', name: 'firstName', ancestor: 0 }] };
+  const v1Rows = (viewModel: object) => {
     const { hooks } = install({});
-    const firstName = { $kind: 'Interpolation', parts: ['', ''], expressions: [{ $kind: 'AccessScope', name: 'firstName', ancestor: 0 }] };
     const element = document.createElement('greeting-card');
-    const controller = { behavior: { elementName: 'greeting-card', properties: [] }, viewModel: { firstName: 'Ann' }, view: { bindings: [{ sourceExpression: firstName }], controllers: [] } };
+    const controller = { behavior: { elementName: 'greeting-card', properties: [] }, viewModel, view: { bindings: [{ sourceExpression: firstName }], controllers: [] } };
     (element as any).au = { controller };
-    const rows = hooks.getCustomElementInfo(element, false)?.customElementInfo?.properties ?? [];
-    expect(rows.map((row: any) => row.name)).toContain('bindings');
+    return hooks.getCustomElementInfo(element, false)?.customElementInfo?.properties ?? [];
+  };
+
+  it('shows no bindings row for the view bindings on Aurelia 1 and keeps the expression hint', () => {
+    const rows = v1Rows({ firstName: 'Ann' });
+    expect(rows.map((row: any) => row.name)).not.toContain('bindings');
+    expect(rows.find((row: any) => row.name === 'firstName')?.expression).toBe('${firstName}');
+  });
+
+  it('lists an Aurelia 1 view-model own bindings field once', () => {
+    const rows = v1Rows({ firstName: 'Ann', bindings: ['own'] }).filter((row: any) => row.name === 'bindings');
+    expect(rows.length).toBe(1);
+    expect(rows[0].debugId).toBeDefined();
   });
 });

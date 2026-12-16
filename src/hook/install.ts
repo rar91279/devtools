@@ -342,7 +342,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     childAggregators: messageLog.childAggregators,
     childAggregator: (containerId) => services.ownInstance(containerId, isEventAggregator),
   };
-  const { extractTemplateSnapshot, getControllerBindings, extractInterpolationMap, getControllerInstructions } = createTemplateSnapshots({ detectControllerVersion, formatPreview });
+  const { extractTemplateSnapshot, extractInterpolationMap, getControllerInstructions } = createTemplateSnapshots({ detectControllerVersion, formatPreview });
   const scopeChain = createScopeChain({
     rowsOf: (values) => convertObjectToDebugInfo(values).properties,
     unparse: (ast) => unparseExpression(ast),
@@ -372,7 +372,6 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     denyListProps,
     errorMessage,
     extractInterpolationMap,
-    getControllerBindings,
     getControllerByInstanceId,
     getControllerInstructions,
     getInstanceId,
