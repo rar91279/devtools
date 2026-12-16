@@ -7,7 +7,7 @@ import { methodOwner } from './patch';
 import { eventAggregatorOf, v1Instance, v1Records } from './v1';
 import { createPatches } from './vm-hooks';
 
-export const CREATION_RATE = 10;
+export const CREATION_RATE = 1;
 export const MAX_CREATION_STACKS = 2000;
 export const MAX_CREATION_SAMPLES = 20_000;
 const MAX_FRAMES = 32;
@@ -32,7 +32,7 @@ function deepStack(): string | undefined {
 
 const isV1Locator = (value: any): boolean => typeof value.getObserver === 'function' && typeof value.getArrayObserver === 'function';
 
-/** Where Aurelia creates components, views, bindings and subscriptions: every creation counted, 1 in 10 per kind kept with its stack while recording. */
+/** Where Aurelia creates components, views, bindings and subscriptions: every creation counted and kept with its stack while recording, up to the limits. */
 export function createCreations(deps: CreationDeps) {
   const stackOf = deps.stack ?? deepStack;
   const ownUrl = parseStack(new Error().stack)[0]?.site?.url;

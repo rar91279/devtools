@@ -11,8 +11,8 @@ export const MEASURING = 'Measuring… Chrome measures at its next garbage colle
 export const GC_TITLE = 'Runs a full garbage collection. It may print an empty list in the Console.';
 export const MAX_SNAPSHOTS = 10;
 export const MEASURE_POLL_MS = 1000;
-export const CREATIONS_NOTE = "Where Aurelia creates components, views, bindings and subscriptions, sampled 1 in 10 while recording. Not the whole JavaScript heap: for that use Chrome's Memory panel, Allocation sampling.";
-export const CAPPED_NOTE = 'Sampling stopped at the limit; totals are still exact.';
+export const CREATIONS_NOTE = "Where Aurelia creates components, views, bindings and subscriptions, every one with its stack while recording, which slows the page until Stop. Not the whole JavaScript heap: for that use Chrome's Memory panel, Allocation sampling.";
+export const CAPPED_NOTE = 'Stacks stopped at the limit; totals are still exact.';
 export const RECORDING_RELOADED = 'Recording stopped: page reloaded';
 export const CREATIONS_POLL_MS = 1000;
 
@@ -102,13 +102,14 @@ const measuredBytes = (memory: PageMemory | undefined): number | null => (memory
 const counted = (n: number, one: string, many: string): string => `${number(n)} ${n === 1 ? one : many}`;
 
 export function creationTotalsText({ totals, sampled }: CreationRecording): string {
+  const total = totals.component + totals.view + totals.binding + totals.subscription;
   const parts = [
     counted(totals.component, 'component', 'components'),
     counted(totals.view, 'view', 'views'),
     counted(totals.binding, 'binding', 'bindings'),
     counted(totals.subscription, 'subscription', 'subscriptions'),
   ];
-  return `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)} created, ${number(sampled)} sampled.`;
+  return `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)} created${sampled < total ? `, ${number(sampled)} with stacks` : ''}.`;
 }
 
 function pageMemoryText(memory: PageMemory): string {

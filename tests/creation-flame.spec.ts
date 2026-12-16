@@ -157,7 +157,7 @@ describe('creation-flame', () => {
     expect(t.kindButton('Views').getAttribute('aria-pressed')).toBe('true');
     expect(t.cells().map((c) => c.dataset.name)).toEqual(['main', 'show']);
     expect(t.cell('main').style.width).toBe('100%');
-    expect(t.cell('main').getAttribute('title')).toBe('main · main.ts:1 · 4 sampled (100%) · created by show() (panel.ts:7)');
+    expect(t.cell('main').getAttribute('title')).toBe('main · main.ts:1 · 4 created (100%) · created by show() (panel.ts:7)');
   });
 
   it('greys a kind whose creation point was not found', async () => {
@@ -222,17 +222,17 @@ describe('creation-flame', () => {
     expect(t.cell('main').getAttribute('aria-selected')).toBe('true');
   });
 
-  it('shows sampled of created on each kind chip', async () => {
+  it('shows the created count on each kind chip, and kept of created where stacks stopped at the limit', async () => {
     const t = await render([{ kind: 'view', count: 1, stack: STACKS[2].stack }], [], { component: 2, view: 4, binding: 0, subscription: 0 });
     const chips = [...t.el.querySelectorAll('.flame-kinds button')].map((b) => b.textContent!.replace('✓', '').trim());
-    expect(chips).toEqual(['All 1 of 6', 'Components 0 of 2', 'Views 1 of 4', 'Bindings 0 of 0', 'Subscriptions 0 of 0']);
+    expect(chips).toEqual(['All 1 of 6', 'Components 0 of 2', 'Views 1 of 4', 'Bindings 0', 'Subscriptions 0']);
   });
 
   it('says how many of the kind were created when none was sampled', async () => {
     const t = await render(STACKS, [], { component: 0, view: 4, binding: 5, subscription: 1 });
     await t.click(t.kindButton('Subscriptions'));
     expect(t.cells().length).toBe(0);
-    expect(t.el.querySelector('.flame-empty')!.textContent!.trim()).toBe('1 subscription created, none sampled: sampling hit its limit.');
+    expect(t.el.querySelector('.flame-empty')!.textContent!.trim()).toBe('1 subscription created, no stacks kept: recording hit its limit.');
     await t.click(t.kindButton('Components'));
     expect(t.el.querySelector('.flame-empty')!.textContent!.trim()).toBe('No components created while recording.');
   });

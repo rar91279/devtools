@@ -18,7 +18,7 @@
     <div if.bind="cells.length" class="flame-detail">
       <template if.bind="selected">
         <span class="flame-detail-name">${selected.name}</span>
-        <span class="flame-detail-meta">${selected.file} · ${selected.count} sampled (${selected.share})</span>
+        <span class="flame-detail-meta">${selected.file} · ${selected.count} created (${selected.share})</span>
         <span class="flame-detail-meta flame-detail-creator">${selected.creator}</span>
         <span if.bind="selected.site" class="open-actions">
           <nav-action kind="sources" subject.bind="selected.file" action.bind="() => openSelected()"></nav-action>

@@ -60,7 +60,7 @@ describe('hook creation sampling', () => {
     expect(Controller.prototype.addBinding).toBe(before.add);
   });
 
-  it('counts twenty bindings from one site and samples one in ten', () => {
+  it('counts twenty bindings from one site and keeps every one with its stack', () => {
     const p = v2Page();
     p.creations.start();
     for (let i = 0; i < 20; i++) p.root.addBinding({});
@@ -69,18 +69,18 @@ describe('hook creation sampling', () => {
     expect(result.totals.binding).toBe(20);
     const bindings = result.stacks.filter((s) => s.kind === 'binding');
     expect(bindings.length).toBe(1);
-    expect(bindings[0].count).toBe(2);
-    expect(result.sampled).toBe(2);
+    expect(bindings[0].count).toBe(20);
+    expect(result.sampled).toBe(20);
     p.creations.stop();
   });
 
-  it('samples the first creation of each kind', () => {
+  it('keeps every view creation', () => {
     const p = v2Page();
     p.creations.start();
     for (let i = 0; i < 4; i++) (Controller as any).$view();
     const result = recording(p.creations.get());
     expect(result.totals.view).toBe(4);
-    expect(result.stacks.filter((s) => s.kind === 'view').reduce((sum, s) => sum + s.count, 0)).toBe(1);
+    expect(result.stacks.filter((s) => s.kind === 'view').reduce((sum, s) => sum + s.count, 0)).toBe(4);
     p.creations.stop();
   });
 
@@ -244,13 +244,13 @@ describe('hook creation sampling', () => {
       p.creations.stop();
     });
 
-    it('samples the bindings a view creates in one batch', () => {
+    it('keeps the bindings a view creates in one batch', () => {
       const p = v1Page();
       p.creations.start();
       for (let i = 0; i < 4; i++) p.viewFactory.create();
       const result = recording(p.creations.get());
       expect(result.totals.binding).toBe(12);
-      expect(result.stacks.find((s) => s.kind === 'binding')?.count).toBe(2);
+      expect(result.stacks.find((s) => s.kind === 'binding')?.count).toBe(12);
       p.creations.stop();
     });
   });

@@ -82,7 +82,7 @@ The Memory toolbar SHALL have a toggle "Record creations" (`aria-pressed`) that 
 - **THEN** the record button's text is "Stop" and it is pressed
 
 ### Requirement: Creation flame graph
-After a recording the tab SHALL show the merged stacks as a top-down flame graph (width = sampled creations, outermost frame on top), with a kind filter (All, Components, Views, Bindings, Subscriptions; a kind not found greyed with the title "Not found in this app") and "Hide framework frames" (on by default).
+After a recording the tab SHALL show the merged stacks as a top-down flame graph (width = recorded creations, outermost frame on top), with a kind filter (All, Components, Views, Bindings, Subscriptions; a kind not found greyed with the title "Not found in this app") and "Hide framework frames" (on by default).
 
 #### Scenario: Merge [unit]
 - **WHEN** two binding stacks share their two outer frames and differ in the third
@@ -90,18 +90,18 @@ After a recording the tab SHALL show the merged stacks as a top-down flame graph
 
 #### Scenario: Filter [unit]
 - **WHEN** the user picks "Views"
-- **THEN** only view stacks are counted and the root width equals the sampled view creations
+- **THEN** only view stacks are counted and the root width equals the recorded view creations
 
 ### Requirement: Kind chips with sampled and created counts
-Each kind chip of the creation flame graph SHALL read "<label> <sampled> of <created>" for the last recording (All: the sums). When the picked kind has no sampled stack the graph SHALL say "<n> <kind> created, none sampled: sampling hit its limit." or, with none created, "No <kind> created while recording.".
+Each kind chip of the creation flame graph SHALL read "<label> <created>" for the last recording, or "<label> <kept> of <created>" when fewer creations kept a stack because recording hit its limit (All: the sums). When the picked kind has no kept stack the graph SHALL say "<n> <kind> created, no stacks kept: recording hit its limit." or, with none created, "No <kind> created while recording.".
 
 #### Scenario: Chips [unit]
-- **WHEN** the recording created 4 views and sampled 1
-- **THEN** the Views chip reads "Views 1 of 4"
+- **WHEN** the recording created 4 views and kept 1 stack because it hit its limit, and created no bindings
+- **THEN** the Views chip reads "Views 1 of 4" and the Bindings chip reads "Bindings 0"
 
 #### Scenario: Empty kind [unit]
-- **WHEN** Views is picked, 4 views were created and none sampled because sampling hit its limit
-- **THEN** the graph says "4 views created, none sampled: sampling hit its limit."
+- **WHEN** Views is picked, 4 views were created and no stack kept because recording hit its limit
+- **THEN** the graph says "4 views created, no stacks kept: recording hit its limit."
 
 ### Requirement: Framework-only stacks and the creator
 With "Hide framework frames" on, a sampled stack with no app frame SHALL be drawn as one cell "Framework (<area>)", or "Framework" when the area is unknown, with no Sources or Editor action. A selected frame SHALL name its creator: "created by <function>() (<file>:<line>)" for the innermost app frame of the heaviest stack through it, or "created by the framework (<area>)".
@@ -130,7 +130,7 @@ Each frame SHALL have a title with name, file, count, share and creator. A selec
 - **THEN** the detail shows "Sources" and no "Editor"
 
 ### Requirement: Creation scope note
-The section SHALL say "Where Aurelia creates components, views, bindings and subscriptions, sampled 1 in 10 while recording. Not the whole JavaScript heap: for that use Chrome's Memory panel, Allocation sampling." and, when capped, "Sampling stopped at the limit; totals are still exact."
+The section SHALL say "Where Aurelia creates components, views, bindings and subscriptions, every one with its stack while recording, which slows the page until Stop. Not the whole JavaScript heap: for that use Chrome's Memory panel, Allocation sampling." and, when capped, "Stacks stopped at the limit; totals are still exact."
 
 #### Scenario: Note [unit]
 - **WHEN** the section renders

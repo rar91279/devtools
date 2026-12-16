@@ -68,7 +68,7 @@ export function creationSites(stacks: CreationStack[], max = MAX_MAPPED_SITES): 
 
 interface PathStep { key: string; name: string; site: SourceSite | null; framework: boolean }
 
-/** The sampled stacks as one tree, outermost frame first, children widest first. `origins` maps a site to its original file, so bundle frames can be told apart. */
+/** The recorded stacks as one tree, outermost frame first, children widest first. `origins` maps a site to its original file, so bundle frames can be told apart. */
 export function mergeCreations(stacks: CreationStack[], options: { kind: KindFilter; hideFramework: boolean; origins?: Map<string, string> | null }): FlameNode {
   const root = newNode('All creations', null, false);
   const index = new Map<FlameNode, Map<string, FlameNode>>();
@@ -142,7 +142,7 @@ export function layoutFlame(root: FlameNode): FlameCell[] {
       merged,
       site: node.site,
       creator: node.creator,
-      title: `${node.name}${file ? ` · ${file}` : ''} · ${node.count.toLocaleString('en-US')} sampled (${share})${node.creator ? ` · ${node.creator}` : ''}`,
+      title: `${node.name}${file ? ` · ${file}` : ''} · ${node.count.toLocaleString('en-US')} created (${share})${node.creator ? ` · ${node.creator}` : ''}`,
       style: `left: ${left}%; width: ${width}%; top: calc(${depth} * var(--row))`,
       className: `flame-cell flame-${kind}${node.framework ? ' flame-framework' : ''}${merged ? ' flame-more' : ''}`,
     };
@@ -209,7 +209,9 @@ export class CreationFlame {
     const sampled = this.sampledByKind;
     return this.kinds.map(({ kind, label }) => {
       const disabled = kind !== 'all' && missing.includes(kind);
-      const text = totals ? `${label} ${number(sumOf(sampled, kind))} of ${number(sumOf(totals, kind))}` : label;
+      const created = totals ? sumOf(totals, kind) : 0;
+      const kept = sumOf(sampled, kind);
+      const text = !totals ? label : kept < created ? `${label} ${number(kept)} of ${number(created)}` : `${label} ${number(created)}`;
       return { kind, label: text, pressed: kind === this.kind, disabled, title: disabled ? 'Not found in this app' : null };
     });
   }
@@ -236,7 +238,7 @@ export class CreationFlame {
     const { one, plural } = KIND_OPTIONS.find((option) => option.kind === this.kind) ?? KIND_OPTIONS[0];
     const created = this.totals ? sumOf(this.totals, this.kind) : 0;
     if (!created) return `No ${plural} created while recording.`;
-    return `${number(created)} ${created === 1 ? one : plural} created, none sampled: sampling hit its limit.`;
+    return `${number(created)} ${created === 1 ? one : plural} created, no stacks kept: recording hit its limit.`;
   }
 
   select(id: string): void {

@@ -1484,18 +1484,19 @@ while Check for leaks is open.
 
 While it records, the section **Where objects are created** counts every
 creation per kind ("Recording… 3 components, 3 views, 24 bindings and 39
-subscriptions created, 9 sampled."). For one creation in 10 of each kind, the
-1st, 11th, 21st and so on, the hook keeps the JavaScript stack, so every kind
-created at least once has a sample. Stop draws those stacks as a flame graph:
+subscriptions created."). The hook keeps the JavaScript stack of every
+creation, which slows the page while it records; recording stops keeping
+stacks at 2000 different stacks or 20 000 creations, and the totals then add
+"…, 20,000 with stacks". Stop draws those stacks as a flame graph:
 
 - The outermost frame is on top; each row below is a call it made. A frame's
-  width is the share of sampled creations that went through it, and its
+  width is the share of recorded creations that went through it, and its
   colour shows the kind most of them were.
 - **All**, **Components**, **Views**, **Bindings** and **Subscriptions** count
-  only that kind, and each says how many were sampled of how many were created
-  ("Views 1 of 4"). A kind with no sample says "No views created while
-  recording." or, when sampling hit the limit, "4 views created, none sampled:
-  sampling hit its limit." A kind whose creation point the hook did not find in
+  only that kind, and each says how many were created ("Views 4"), or how many
+  kept a stack of how many were created once the limit was hit ("Views 1 of 4").
+  A kind with no stack says "No views created while recording." or, at the
+  limit, "4 views created, no stacks kept: recording hit its limit." A kind whose creation point the hook did not find in
   this app is greyed with the title "Not found in this app".
 - **Hide framework frames** (on by default) leaves out frames from Aurelia's
   packages and `node_modules`, so your own code lines up. After Stop the
@@ -1518,8 +1519,8 @@ created at least once has a sample. Stop draws those stacks as a flame graph:
 
 It is not the whole JavaScript heap: for that use Chrome's **Memory** panel,
 **Allocation sampling**. The hook keeps at most 2000 different stacks, 20 000
-samples and 32 frames per stack; at the limit it stops sampling and says
-"Sampling stopped at the limit; totals are still exact." Recording costs
+stacked creations and 32 frames per stack; at the limit it stops keeping
+stacks and says "Stacks stopped at the limit; totals are still exact." Recording costs
 nothing until you start it, and Stop removes every patch. A page reload stops
 the recording ("Recording stopped: page reloaded").
 

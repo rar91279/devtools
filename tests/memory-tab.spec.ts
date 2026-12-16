@@ -3,7 +3,7 @@ import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
-import { MemoryTab, summaryText, EMPTY_TEXT, GC_TITLE, MEASURING, NOT_ISOLATED, MEASURE_POLL_MS, CREATIONS_NOTE, CAPPED_NOTE, RECORDING_RELOADED, CREATIONS_POLL_MS } from '@/panel/tabs/memory-tab';
+import { MemoryTab, summaryText, EMPTY_TEXT, GC_TITLE, MEASURING, NOT_ISOLATED, MEASURE_POLL_MS, CREATIONS_NOTE, CAPPED_NOTE, RECORDING_RELOADED, CREATIONS_POLL_MS, creationTotalsText } from '@/panel/tabs/memory-tab';
 import { CreationFlame } from '@/panel/tabs/creation-flame';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
@@ -232,7 +232,7 @@ describe('MemoryTab creations', () => {
 
   const recording = (extra: Partial<CreationRecording> = {}): CreationRecording => ({
     on: true,
-    rate: 10,
+    rate: 1,
     totals: { component: 3, view: 5, binding: 312, subscription: 40 },
     sampled: 36,
     stacks: [],
@@ -252,6 +252,10 @@ describe('MemoryTab creations', () => {
   }
   const recordButton = (el: Element) => el.querySelector<HTMLButtonElement>('.memory-record-btn')!;
 
+  it('names no stack count when every creation kept its stack', () => {
+    expect(creationTotalsText(recording({ sampled: 360 }))).toBe('3 components, 5 views, 312 bindings and 40 subscriptions created.');
+  });
+
   it('shows the scope note before anything is recorded', async () => {
     const t = await render(creationsHost());
     expect(t.text('.memory-creations h2')).toBe('Where objects are created');
@@ -266,14 +270,14 @@ describe('MemoryTab creations', () => {
     await settle();
     expect(recordButton(t.el).getAttribute('aria-pressed')).toBe('true');
     expect(recordButton(t.el).textContent!.trim()).toBe('Stop');
-    expect(t.text('.memory-creations-totals')).toBe('Recording… 3 components, 5 views, 312 bindings and 40 subscriptions created, 36 sampled.');
+    expect(t.text('.memory-creations-totals')).toBe('Recording… 3 components, 5 views, 312 bindings and 40 subscriptions created, 36 with stacks.');
     expect(t.el.querySelector('creation-flame')).toBeNull();
     recordButton(t.el).click();
     await settle();
     expect(host.stopCreations).toHaveBeenCalledTimes(1);
     expect(recordButton(t.el).getAttribute('aria-pressed')).toBe('false');
     expect(recordButton(t.el).textContent!.trim()).toBe('Record creations');
-    expect(t.text('.memory-creations-totals')).toBe('3 components, 5 views, 312 bindings and 40 subscriptions created, 36 sampled.');
+    expect(t.text('.memory-creations-totals')).toBe('3 components, 5 views, 312 bindings and 40 subscriptions created, 36 with stacks.');
     expect(t.el.querySelectorAll('creation-flame [role="treeitem"]').length).toBe(1);
     expect(t.announcer.message).toBe('Recording stopped');
   });
