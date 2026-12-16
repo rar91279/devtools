@@ -581,6 +581,34 @@ The user checked round 55 in branded Chrome (5173, 4181).
 - **K (open, cosmetic):** on the 5173 dev server a framework-only stack reads plain "Framework", not "Framework (<area>)": the area is not found for `node_modules/.vite/deps` frames.
 - **Old hook after an extension update (open, idea):** DevTools installs the hook only when the page has none (`src/devtools/devtools.ts` `installIn`), so after an extension update an open page keeps the old hook until it reloads, and panel code that reads newer hook fields fails (for example `ownNames` in the Services tree counts). Smallest fix: stamp the hook build and show "The page runs an older inspector. Reload the page." when it differs; reinstalling over the old hook would wrap framework methods twice.
 
+## Round 56
+
+Picked on 2026-12-16 (roadmap "Next: round 56"). The round 55 QA passed and its three changes are archived (`286cfdf9`); the round 55 manual walkthrough left J, K, the old-hook idea and the stale Memory screenshot open, and the round 55 QA left D1 open. User request, verbatim: "plan the next round"; including or backlogging each item was left to the Project Owner. Three changes, in this order:
+
+1. `services-first-visit-tree` (J, D1): measure-first e2e loop; while the container list is empty the 2 s poll also reads the containers; J fixed only where the loop finds it.
+2. `stale-hook-notice` (old hook): build stamp in `__au_devtools_installed__`, one status line "The page runs an older inspector. Reload the page." with Reload page; no reinstall.
+3. `dev-deps-framework-area` (K, screenshot): measure the dev server deps frames, one-place fix for the area; retake `memory-creations.png` and its alt text.
+
+The Project Owner's decision per item (one reason each):
+
+- D1, " · 0 services" on a first visit: included; the symptom (an empty container list that nothing reads again) is certain from the code, so the empty-list re-read is built even if the loop does not reproduce it, at no cost once the list is filled.
+- J, "service-scope · 13 services" over an empty tree: included, measure first; a filled list with no rows is a different cause from D1, so it is fixed only where the loop finds it and otherwise stays a watch with counts.
+- Old hook after an extension update: included as the notice only; it makes every future hook change fail visibly, costs one field in a read the shell already does, and reinstalling would wrap framework methods twice.
+- K, plain "Framework" on the dev server: included, measure first; cosmetic, but the round 55 design promised the area and the fix is expected to be one expression or one key.
+- Memory screenshot: included in the K change, so the Memory docs are touched once; the page text already reads "Views 3", only the image and its alt text are stale.
+
+Not built: reinstalling over an old hook; automatic reloads; a manifest-version check; a retry loop or delay before the first Services read; reading containers on every poll; framework detection by function name. Everything closed or waiting in round 55: unchanged. Copy as Markdown stays deferred.
+
+QA plan: as in the roadmap "Next: round 56" (full suite once; Aurelia 1 specs three times plus the touched Services, first-visit loop, stale-hook and Memory creation specs on both fixtures; `HOOK_MEASURE` A/B against `e8fb83b0`; hook and pre-hook sizes; `openspec validate --all --strict`; no soak).
+
+Manual checklist for the user (branded Chrome; v2 fixture on 5173, v1 fixture on 4181):
+
+1. J/D1: reload the page, open DevTools and go straight to Aurelia › Services: the container tree shows without Refresh. Repeat with Components › `service-scope` › Show in Services right after DevTools opens: the tree shows with `service-scope` selected and the header reads "service-scope · <n> services". Try each a few times on both fixtures; note any empty tree and whether it fills within about 2 s.
+2. Old hook: with a fixture page open, rebuild the extension after a hook change (or after this round's build), reload the extension in `chrome://extensions`, close and reopen DevTools without reloading the page: the panel and the Elements pane show "The page runs an older inspector. Reload the page."; Reload page reloads once and the line goes. A freshly loaded page shows no line.
+3. K: on 5173, Memory › Record creations while showing the profile card, Stop, Hide framework frames on: framework-only cells read "Framework (<area>)" (for example templating or binding), not plain "Framework".
+4. Docs: the Antora Memory page's creation screenshot shows chips like "Views 3" (no "of") and its alt text matches the image.
+5. With your own Aurelia app if at hand: 1 and 3 again.
+
 ## Deferred long-term
 
 Not offered in a round plan unless the user asks for it again.
