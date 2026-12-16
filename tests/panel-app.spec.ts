@@ -199,17 +199,6 @@ describe('PanelApp', () => {
     expect(app.selectedElement.properties[0].isChanged).toBeFalsy();
   });
 
-  it('switches to the tab an open-panel request names', () => {
-    app.attaching();
-    app.activeTab = 'router';
-    requestOpen({ type: 'au-devtools:open-panel', tabId: 7, tab: 'timeline' });
-    expect(app.activeTab).toBe('timeline');
-    requestOpen({ type: 'au-devtools:open-panel', tabId: 7, tab: 'nope' });
-    expect(app.activeTab).toBe('timeline');
-    requestOpen({ type: 'au-devtools:open-panel', tabId: 8, tab: 'store' });
-    expect(app.activeTab).toBe('timeline');
-  });
-
   it('routes open-panel requests for the inspected tab through selectComponent', () => {
     app.attaching();
     app.activeTab = 'router';
@@ -1292,7 +1281,7 @@ describe('PanelApp frames', () => {
   afterEach(() => app.detaching());
 
   const tabsTab = () => {
-    const components = { onFramesChanged: mock(), onFrameTreeChanged: mock(), selectComponent: mock(), focusFrameRow: mock().mockReturnValue(true), selectFirstTopComponent: mock() };
+    const components = { onFramesChanged: mock(), onFrameTreeChanged: mock(), selectComponent: mock(), selectFirstTopComponent: mock() };
     app.componentsTab = components;
     return components;
   };
@@ -1364,25 +1353,6 @@ describe('PanelApp frames', () => {
     window.dispatchEvent(new Event(OPEN_REQUEST_EVENT));
     return new Promise((resolve) => setTimeout(resolve, 0));
   };
-
-  it('focuses the first frame row for a frame request, or says there are no other frames', async () => {
-    const components = tabsTab();
-    const frameRequest = async () => {
-      (window as any)[OPEN_REQUEST_KEY] = { type: 'au-devtools:open-panel', tabId: 7, focus: 'frame' };
-      window.dispatchEvent(new Event(OPEN_REQUEST_EVENT));
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      await tasksSettled();
-    };
-    await frameRequest();
-    expect(components.focusFrameRow).toHaveBeenCalledTimes(1);
-    expect(app.activeTab).toBe('components');
-    components.focusFrameRow.mockReturnValue(false);
-    await frameRequest();
-    expect(app.pendingFrameFocus).toBe(true);
-    debugHost.listFrames.mockResolvedValue([{ ...TOP, label: 'Top frame', apps: 1 }]);
-    await frameRequest();
-    expect(app.announcer.announce).toHaveBeenCalledWith('This page has no other frames with an Aurelia app.');
-  });
 
   it('Panel follows the frame: an open request selects the component\'s row in its frame', async () => {
     debugHost.listFrames.mockResolvedValue([{ ...TOP, label: 'Top frame', apps: 1 }, IFRAME]);

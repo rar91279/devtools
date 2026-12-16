@@ -455,12 +455,8 @@ export interface OpenPanelMessage {
   type: 'au-devtools:open-panel';
   tabId: number;
   componentId?: string;
-  /** A panel tab id to show, e.g. 'timeline' */
-  tab?: string;
   /** The frame the component lives in, null for the top frame; absent keeps the panel's frame */
   frameUrl?: string | null;
-  /** Focus a panel control, e.g. the Frame select */
-  focus?: 'frame';
 }
 
 export interface InspectRequestPayload { componentId: string }

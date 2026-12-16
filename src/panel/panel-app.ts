@@ -70,7 +70,6 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   frames: InspectedFrame[] = [];
   /** The frame of the selected component, where every tab but Components reads; null for the top frame */
   selectedFrame: string | null = null;
-  pendingFrameFocus = false;
   /** A saved profile is shown while no app is detected: only the Profiler tab */
   fileOnly = false;
   openedProfile: OpenedProfile | null = null;
@@ -427,21 +426,6 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   private async onOpenPanel(message: OpenPanelMessage): Promise<void> {
     if (message.tabId !== this.debugHost.getInspectedTabId()) return;
     if (message.frameUrl !== undefined && message.frameUrl !== this.selectedFrame && !(await this.enterFrame(message.frameUrl))) return;
-    if (message.tab && parseTab(message.tab)) {
-      this.activeTab = message.tab;
-      this.showAvailableTab();
-    }
     if (message.componentId) this.selectComponent(frameKey(message.componentId, message.frameUrl ?? null));
-    if (message.focus === 'frame') await this.focusFrameRow();
-  }
-
-  private async focusFrameRow(): Promise<void> {
-    await this.refreshFrames();
-    if (!this.frames.some((frame) => frame.url !== null && (frame.apps > 0 || !frame.inspectable))) {
-      this.announcer.announce('This page has no other frames with an Aurelia app.');
-      return;
-    }
-    this.activeTab = 'components';
-    if (!this.componentsTab?.focusFrameRow()) this.pendingFrameFocus = true;
   }
 }

@@ -193,14 +193,6 @@ describe('ComponentsTab frame rows', () => {
     expect(debugHost.selectComponentByKey).toHaveBeenLastCalledWith('aui-3');
   });
 
-  it('focuses the first frame row once the tree is read when the Elements pane asked before', async () => {
-    shell.pendingFrameFocus = true;
-    tab.treeView = { collapsed: {}, focusLater: mock() } as any;
-    await tab.loadComponentTree();
-    expect(tab.treeView!.focusLater).toHaveBeenCalledWith(`frame@${SAME}`);
-    expect(shell.pendingFrameFocus).toBe(false);
-  });
-
   it('keeps a frame whose hook is not there yet, and stops reading a frame that fails', async () => {
     await tab.loadComponentTree();
     trees[SAME] = null as any;

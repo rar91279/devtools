@@ -70,8 +70,6 @@ export type ComponentsShell = DevtoolsShell & {
   /** The frame of the selected component, null for the top frame */
   selectedFrame?: string | null;
   followFrame?(frame: string | null): Promise<void>;
-  /** The Elements pane asked for the frames before the tree was read */
-  pendingFrameFocus?: boolean;
   refreshFrames?(): Promise<void>;
 };
 
@@ -488,7 +486,6 @@ export class ComponentsTab {
     this.applySnapshot({ ...result, apps: [...result.apps, ...[...this.frameTrees.values()].flat()] }, retried);
     void this.shell?.refreshConsoleSlots();
     if (!result.apps.length) this.expandFrames(listed.filter((frame) => frame.inspectable).map(({ url }) => url!));
-    if (this.shell?.pendingFrameFocus && this.focusFrameRow()) this.shell.pendingFrameFocus = false;
   }
 
   /** Frames listed as rows, in document order, at most MAX_FRAME_ROWS */
@@ -538,16 +535,6 @@ export class ComponentsTab {
     // The gone frame's rows leave with it; that is announced instead of the new count
     this.lastCount = null;
     if (first) this.selectComponent(first);
-  }
-
-  /** The Elements pane asked for the frames: the first frame row is expanded and focused; false when there is none */
-  focusFrameRow(): boolean {
-    const first = this.listedFrames.find((frame) => frame.inspectable) ?? this.listedFrames[0];
-    if (!first) return false;
-    const id = FRAME_ROW + first.url;
-    if (first.inspectable) this.expandFrames([first.url!]);
-    this.treeView?.focusLater(id);
-    return true;
   }
 
   private applySnapshot(snapshot: ComponentTreeSnapshot, retried: string | null): void {
