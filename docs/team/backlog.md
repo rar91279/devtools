@@ -569,6 +569,18 @@ The user went through the open manual checklist of rounds 48-54 in branded Chrom
 - Skipped by the user: 15 (metadata-only `@customElement` class, unit test only), 17 (picker in an open dropdown, headless e2e only), 32 (Narrator pass).
 - Findings A-I from the walkthrough go to round 55 (user, 2026-12-16: "plan findings A-I in next round"); planned as `inspector-walkthrough-fixes` (A-D), `services-filter-fixes` (E, I) and `creation-recording-clarity` (F-H).
 
+## Manual walkthrough round 55 (2026-12-16)
+
+The user checked round 55 in branded Chrome (5173, 4181).
+
+- Passed: A-D (`getApi` reads `function`: the `@lazy` resolver function has no name, so the plain form is right), E (Resources > `local-tag` > Show in Services), F, G, H (app frames such as `App.togglePanel` and `get initials` show; framework-only stacks collapse into one cell).
+- By design, not a defect: Components > Show in Services selects the container, not a service (services-tab spec, "Show in Services from a component").
+- Changed during the walkthrough (user: "build it now", 2026-12-16): Record creations keeps every creation's stack (`CREATION_RATE` 1, limits unchanged); chips read "<kind> <created>" and "<kept> of <created>" only at the limit (`ffcd08fa`). Adding 20 users while recording: 24 ms instead of about 8 ms on Aurelia 2, 12 ms instead of about 8 ms on Aurelia 1. The docs screenshot `memory-creations.png` and its alt text still show the old "of" chips: retake in the next screenshot run.
+- Skipped: check 6 at 200 px (passed headless in `services-edit-devtools`), check 10 (own app).
+- **J (open, low):** Aurelia 2 Services opened from Components showed an empty container tree on the first visit, with the header "service-scope · 13 services"; Refresh filled it and it then held over reloads. Not reproduced afterwards. Likely the round 55 QA open defect above (D1) seen once in real Chrome, though D1 showed " · 0 services". Next step: reproduce with Services opened through Components > Show in Services right after DevTools opens.
+- **K (open, cosmetic):** on the 5173 dev server a framework-only stack reads plain "Framework", not "Framework (<area>)": the area is not found for `node_modules/.vite/deps` frames.
+- **Old hook after an extension update (open, idea):** DevTools installs the hook only when the page has none (`src/devtools/devtools.ts` `installIn`), so after an extension update an open page keeps the old hook until it reloads, and panel code that reads newer hook fields fails (for example `ownNames` in the Services tree counts). Smallest fix: stamp the hook build and show "The page runs an older inspector. Reload the page." when it differs; reinstalling over the old hook would wrap framework methods twice.
+
 ## Deferred long-term
 
 Not offered in a round plan unless the user asks for it again.
