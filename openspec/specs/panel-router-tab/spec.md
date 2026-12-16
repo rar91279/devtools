@@ -459,3 +459,10 @@ When the inspected tab loads a page of another origin, the Router tab SHALL clea
 #### Scenario: v2 to v1 in one tab [e2e]
 - **WHEN** Navigate holds `/users/2` on the v2 fixture and the tab goes to the v1 fixture
 - **THEN** the Navigate field is shown empty
+
+### Requirement: Navigation start times are released
+The Router tab SHALL drop a navigation's start time when its end or error event arrives, so the start map holds only navigations still running.
+
+#### Scenario: Many navigations [unit]
+- **WHEN** 50 navigations start and end
+- **THEN** no start time is kept and each end row shows its duration

@@ -1218,3 +1218,18 @@ A component name that selects the component from inside a sentence or list ("Dec
 #### Scenario: Used in [e2e]
 - **WHEN** Resources shows `user-card` used in `app` on the v2 fixture
 - **THEN** `app` is a plain link and selecting it shows `app` in Components
+
+### Requirement: Evaluate suggests this
+When Evaluate fails with "<name> is not defined" and the selected component has a property `<name>`, the error SHALL read "<name> is not defined. Did you mean this.<name>?". The expression history SHALL be cleared when the inspected origin changes.
+
+#### Scenario: Missing this [unit]
+- **WHEN** Evaluate runs `value * 2` on a component with a property `value`
+- **THEN** the error reads "value is not defined. Did you mean this.value?"
+
+#### Scenario: Unknown name [unit]
+- **WHEN** Evaluate runs `nope + 1` and the component has no `nope`
+- **THEN** the error reads "nope is not defined"
+
+#### Scenario: Other app [unit]
+- **WHEN** the inspected origin changes
+- **THEN** the expression history is empty

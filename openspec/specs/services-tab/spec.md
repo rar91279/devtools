@@ -242,3 +242,14 @@ The Services State list SHALL keep its row objects across the 2 s poll, the re-r
 #### Scenario: Field survives the poll [e2e]
 - **WHEN** a State field is open on the v1 fixture and 2.5 s pass
 - **THEN** the field is still open and focused
+
+### Requirement: Container tree fits its rows
+While the left column stacks the container tree above the services list and until the user moves that divider, the Services container tree SHALL be as tall as its rows, at most the default share of the column (40 %); a moved divider SHALL keep its stored size. Aurelia 1 and Aurelia 2.
+
+#### Scenario: Few containers [e2e]
+- **WHEN** Services opens on the v1 fixture with no stored divider position
+- **THEN** the container tree is as tall as its rows, up to 40 % of the column
+
+#### Scenario: Stored position [unit]
+- **WHEN** a divider ratio is stored for `services-start`
+- **THEN** the container tree uses that ratio
