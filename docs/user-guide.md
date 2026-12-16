@@ -438,7 +438,7 @@ another component. When nothing matches, `No properties match "foo".` and a
 | --- | --- |
 | Errors | The component's recorded errors, the newest 200, newest first, with time, message, **Open in sources** and **Open in editor** for the first app frame of the stack. **Clear errors** removes them. Shown only when there are errors, always first. |
 | Bindables | The component's bindable properties. A bindable set by a binding in the parent shows its mode after the name (`toView`, `fromView`, `twoWay` or `oneTime`). |
-| Properties | Other view-model properties. |
+| Properties | Other view-model properties. The template's bindings are not listed here (on Aurelia 1 and 2); they are under Internals › Controller and Internals › Template. |
 | Custom attributes | Custom attributes on the element, with their bindables, which can be edited. |
 | Repeat context | The nearest `repeat` item or `with` context above the component, or above the element selected in the Elements panel: the item (for example `user`), `$index`, `$first` and so on. Aurelia 1 and 2. |
 | Route | The route the component renders and its parameters (read from the router on Aurelia 1 and 2, so any routed page shows it; a `routeConfig` the view-model sets still wins). In the panel, **Show in Router** opens the Router tab with this component's route selected; a component without a route of its own selects the current route and says so. |
@@ -566,7 +566,9 @@ BigInt, Symbol and non-finite number fields read as `10n`, `Symbol(busy)`, `NaN`
 To edit a value, click it (its tooltip says "Click to edit"), or focus its row
 and press Enter or F2. Clicking an object or array value expands it instead.
 Enter commits, Escape cancels; leaving the editor with its text unchanged
-writes nothing. The text is converted to the property's
+writes nothing. After Enter or Escape the row keeps focus, also when the edit
+makes the component tree refresh, and the panel does not announce "Tree
+updated" for a refresh within 1 s of its own write. The text is converted to the property's
 current type: a number field accepts a number, `NaN`, `Infinity` or
 `-Infinity`, a BigInt field a whole number, and a boolean only `true` or `false`. Other text keeps the
 editor open with "Couldn't set value: Enter a number", "Couldn't set
