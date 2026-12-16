@@ -55,4 +55,4 @@ Neither symptom reproduced in 370 samples, so the measurement names no cause. D2
 
 ### Check (task 3)
 
-_To fill: the loop again after the fix (misses), targeted specs._
+The same loop on the build with the fix (`8b049b9d`): v2 (a) 0 of 50, (b) 0 of 50, (c) 0 of 150, (b) at 4x CPU 0 of 20; v1 (a) 0 of 20, (b) 0 of 20, (c) 1 of 60, again the Components row from before the reload (run 19). The spec now clicks Show in Services again, up to three times, when the Services tab does not open within 2 s, as a user would; v1 (c) then gave 0 of 60. Targeted e2e: `services-first-visit-devtools` (one run per scenario, both fixtures), `services` and `services-edit-devtools`: 30 passed. Unit: `tests/services-tab.spec.ts` 57 passed.

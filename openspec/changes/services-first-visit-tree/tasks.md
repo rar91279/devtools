@@ -15,5 +15,5 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 
 ## 3. Check and docs
 
-- [ ] 3.1 The 1.1 loop again after the fix (same run counts); the e2e "Container tree on the first visit" scenarios pass on both fixtures; record in Results.
-- [ ] 3.2 Backlog round 56 line for J/D1 (fixed, or still a watch with the counts); `bun x openspec validate services-first-visit-tree --strict`.
+- [x] 3.1 The 1.1 loop again after the fix (same run counts); the e2e "Container tree on the first visit" scenarios pass on both fixtures; record in Results.
+- [x] 3.2 Backlog round 56 line for J/D1 (fixed, or still a watch with the counts); `bun x openspec validate services-first-visit-tree --strict`.

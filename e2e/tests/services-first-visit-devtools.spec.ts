@@ -54,16 +54,22 @@ async function sample(app: Page, panel: Cdp, waitMs: number): Promise<Sample> {
   return { ...(await panel.eval<Omit<Sample, 'hookCount'>>(SAMPLE)), hookCount: await hookCount(app) };
 }
 
+const servicesShown = (panel: Cdp) => panel.eval<boolean>(`document.getElementById('tab-services')?.getAttribute('aria-selected') === 'true'`);
+
+// Right after a reload Components can still list the old page's row, whose container lookup fails; like a user, click again
 async function showServicesFromComponents(panel: Cdp) {
-  await click(panel, '#tab-components');
-  await click(panel, '#panel-components [role="treeitem"][aria-label^="service-scope"]');
-  await expect.poll(() => panel.eval<boolean>(`(() => {
-    const item = [...document.querySelectorAll('#panel-components [role=menuitem]')].find((i) => i.textContent.trim() === 'Show in Services');
-    if (item) return (item.click(), true);
-    const button = document.querySelector('#panel-components button[aria-label="More actions"]');
-    if (button?.getAttribute('aria-expanded') !== 'true') button?.click();
-    return false;
-  })()`), { timeout: 15000 }).toBe(true);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await click(panel, '#tab-components');
+    await click(panel, '#panel-components [role="treeitem"][aria-label^="service-scope"]');
+    await expect.poll(() => panel.eval<boolean>(`(() => {
+      const item = [...document.querySelectorAll('#panel-components [role=menuitem]')].find((i) => i.textContent.trim() === 'Show in Services');
+      if (item) return (item.click(), true);
+      const button = document.querySelector('#panel-components button[aria-label="More actions"]');
+      if (button?.getAttribute('aria-expanded') !== 'true') button?.click();
+      return false;
+    })()`), { timeout: 15000 }).toBe(true);
+    if (await expect.poll(() => servicesShown(panel), { timeout: 2000 }).toBe(true).then(() => true, () => false)) return;
+  }
 }
 
 const rootMiss = (s: Sample) => s.rows === 0 || !s.header.startsWith('Root container');
