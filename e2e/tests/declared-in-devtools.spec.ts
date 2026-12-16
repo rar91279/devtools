@@ -53,7 +53,7 @@ test.describe('Declared in line in real DevTools', () => {
     panel.close();
   });
 
-  test('Aurelia 2 Elements pane: the projected user-card is declared in app and the link opens the Aurelia panel with app', async () => {
+  test('Aurelia 2 Elements pane: the projected user-card is declared in app and the link shows app in the pane', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4192/?slots');
     await expect(app.locator('frame-box user-card')).toBeVisible();
@@ -62,13 +62,11 @@ test.describe('Declared in line in real DevTools', () => {
     await expect.poll(() => sidebar.eval<string>(`document.querySelector('${PANE} .component-name')?.textContent.trim()`), { timeout: 10000 }).toBe('user-card');
     await expect.poll(() => sidebar.eval<string>(declaredText(PANE))).toBe('Declared in app');
 
+    expect(await sidebar.eval<string>(`${declaredLink(PANE)}.getAttribute('aria-label')`)).toBe('Select app');
     await sidebar.eval(`(${declaredLink(PANE)}.click(), true)`);
-    // Headless DevTools has no ExtensionPanel.show, so the panel gets the selection when it is first shown
-    const panel = await showPanel(port, 'Aurelia', '/panel.html');
-    await expect.poll(() => panel.eval<string>(SELECTED_COMPONENT), { timeout: 15000 }).toBe('app');
+    await expect.poll(() => sidebar.eval<string>(`document.querySelector('${PANE} .component-name')?.textContent.trim()`), { timeout: 10000 }).toBe('app');
     devtools.close();
     sidebar.close();
-    panel.close();
   });
 
   test('Aurelia 1: no component shows a Declared in line', async () => {
