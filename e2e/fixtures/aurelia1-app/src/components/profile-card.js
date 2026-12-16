@@ -1,9 +1,9 @@
-import { autoinject, lazy } from 'aurelia-framework';
+import { autoinject, lazy, observable } from 'aurelia-framework';
 import { EventAggregator } from 'aurelia-event-aggregator';
 import { ApiClient } from '../services';
 
 // tsc 5 output (experimentalDecorators, emitDecoratorMetadata, target es2017) of
-// `@autoinject() export class ProfileCard { constructor(private ea: EventAggregator, @lazy(ApiClient) private getApi: () => ApiClient) {} }`
+// `@autoinject() export class ProfileCard { stepChanges = 0; @observable step = 1; constructor(private ea: EventAggregator, @lazy(ApiClient) private getApi: () => ApiClient) {} stepChanged() { this.stepChanges++; } }`
 var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
     var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
     if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
@@ -21,12 +21,21 @@ let ProfileCard = class ProfileCard {
         this.ea = ea;
         this.getApi = getApi;
         this.rows = [];
+        this.stepChanges = 0;
+        this.step = 1;
+    }
+    stepChanged() {
+        this.stepChanges++;
     }
     // Its bindings update inside its own activation: the Profiler counts that time once, in Updates
     bind() {
         this.rows = Array.from({ length: 1000 }, (_, i) => i);
     }
 };
+__decorate([
+    observable,
+    __metadata("design:type", Object)
+], ProfileCard.prototype, "step", void 0);
 ProfileCard = __decorate([
     autoinject(),
     __param(1, lazy(ApiClient)),

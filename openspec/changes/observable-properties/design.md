@@ -30,4 +30,9 @@ Rejected: a separate Observables section (more UI, same row behaviour; the user 
 
 ## Results
 
-To be filled by the developer: D1 (a) to (c), unit and e2e names and counts, the profiler specs, `build/hook.js` size before and after.
+D1, measured with the old hook (`build/hook.js` 242735 bytes) after D4 on both rebuilt fixtures (headless Chromium, `?profile`, Show profile card), before any hook edit; it matches the design:
+
+- (a) v1 `profile-card`: `Object.keys` is `ea, getApi, rows, stepChanges`; `step` is a prototype accessor with `get.dependencies` `["_step"]` and no `getObserver`, and `_step` is an own non-enumerable data property of the prototype. `step` was missing from Properties and listed under Computed (value 1, editable). The fixture has no binding on `step`, so the `dependencies` swap to a `ComputedExpression` was not measured in the page; the unit test "after a binding observed it" covers it.
+- (b) v2 `profile-card`: the field form is an own enumerable accessor with `get.getObserver`; Properties already held `step` (1) and Computed was empty. D2 needs no own-accessor case.
+- (c) `setPropertyById(id, "step", 5)` set `step` to 5 and `stepChanges` went up by one on both (v1 1 to 2, v2 0 to 1).
+- `profiler-devtools` and `profiler-own-update-time` after D4: 17 passed, 2 skipped (the env-gated measures).

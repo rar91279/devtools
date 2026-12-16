@@ -4,8 +4,8 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 
 ## 1. Fixtures and measurement
 
-- [ ] 1.1 Design D4 in both `profile-card`s; rebuild both fixtures; measure D1 (a) to (c) on spare ports and record them in design Results.
-- [ ] 1.2 Run `profiler-devtools` and `profiler-own-update-time` on both fixtures; both stay green.
+- [x] 1.1 Design D4 in both `profile-card`s; rebuild both fixtures; measure D1 (a) to (c) on spare ports and record them in design Results.
+- [x] 1.2 Run `profiler-devtools` and `profiler-own-update-time` on both fixtures; both stay green.
 
 ## 2. Properties instead of Computed
 
