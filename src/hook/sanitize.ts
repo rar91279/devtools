@@ -1,4 +1,4 @@
-import { builtinKind, builtinText, typedArrayTag, unlistedNote } from '../shared/value-preview';
+import { builtinKind, builtinText, functionText, typedArrayTag, unlistedNote } from '../shared/value-preview';
 
 const MAX_DEPTH = 5;
 const MAX_KEYS = 30;
@@ -105,6 +105,6 @@ export function rowType(value: unknown): string {
 
 export function serializePropertyValue(value: unknown): { value: unknown; type: string } {
   const type = rowType(value);
-  if (type === 'function') return { value: '[Function]', type };
+  if (type === 'function') return { value: functionText(value as Function), type };
   return { value: value != null && (typeof value === 'object' || typeof value === 'symbol' || typeof value === 'bigint') ? sanitizeForTransport(value) : value, type };
 }

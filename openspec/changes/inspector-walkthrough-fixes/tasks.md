@@ -16,9 +16,9 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 
 ## 3. Function values (B)
 
-- [ ] 3.1 Failing unit test "Named and anonymous functions" (the debug-values or component-info tests); grep `type: 'function'` and `'function'` in `tests` for assertions that move.
-- [ ] 3.2 Design D3 in `src/hook/debug-values.ts`; 3.1 passes.
-- [ ] 3.3 E2e "Aurelia 1 lazy resolver" in the v1 loop of `inspector-devtools.spec.ts`.
+- [x] 3.1 Failing unit test "Named and anonymous functions" (the debug-values or component-info tests); grep `type: 'function'` and `'function'` in `tests` for assertions that move.
+- [x] 3.2 Design D3 in `src/hook/debug-values.ts`; 3.1 passes.
+- [x] 3.3 E2e "Aurelia 1 lazy resolver" in the v1 loop of `inspector-devtools.spec.ts`.
 
 ## 4. Registered resources (C)
 

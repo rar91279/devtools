@@ -1,4 +1,4 @@
-import { builtinKind, previewValue, typedArrayTag, unlistedNote } from '../shared/value-preview';
+import { builtinKind, functionText, previewValue, typedArrayTag, unlistedNote } from '../shared/value-preview';
 import { groupName, valueGroups } from '../shared/value-groups';
 import { getBindingDetails, isBindingLike } from './expression';
 
@@ -183,7 +183,7 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
 
   function formatPreview(value) {
     if (value instanceof Node) return value.constructor?.name || "Node";
-    if (typeof value === "function") return value.name ? `function ${value.name}` : "function";
+    if (typeof value === "function") return functionText(value);
     return previewValue(value);
   }
 
@@ -332,6 +332,9 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
         debugInfo.type = "set";
         debugInfo.value = previewValue(value);
         expandableValue = value;
+      } else if (typeof value === "function") {
+        debugInfo.type = "function";
+        debugInfo.value = functionText(value);
       } else {
         debugInfo.type = typeof value;
         debugInfo.value = notByValue(value) ? previewValue(value) : value;

@@ -35,6 +35,15 @@ describe('hook debug value lookup', () => {
     jest.useRealTimers();
   });
 
+  it('lists named and anonymous functions as functions with the formatter text, never {}', () => {
+    const anonymous = (() => () => 1)();
+    const { el } = component('fn-card', { run: function run() {}, getApi: anonymous });
+    expect([row(el, 'run'), row(el, 'getApi')].map((r: any) => [r.type, r.value, r.canEdit, r.canExpand])).toEqual([
+      ['function', 'function run', false, false],
+      ['function', 'function', false, false],
+    ]);
+  });
+
   it('keeps the lookup size constant over 1000 re-reads of one component', () => {
     const { el } = component('re-read', { user: { name: 'Ann' }, count: 1 });
     read(el);
@@ -152,6 +161,7 @@ describe('rowType', () => {
       const row = values.setValueOnDebugInfo({ name: 'x' }, value, {});
       expect(rowType(value)).toBe(row.type);
       expect(serializePropertyValue(value).type).toBe(row.type);
+      if (typeof value === 'function') expect(serializePropertyValue(value).value).toBe(row.value);
     });
   }
 });

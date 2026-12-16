@@ -523,6 +523,8 @@ test.describe('Components inspector in real DevTools', () => {
       await expect.poll(() => value('step')).toBe('1');
       const changes = Number(await value('stepChanges'));
       expect(await panel.eval<number>(`${rows('step')}.length`)).toBe(1);
+      // The function Lazy.of(ApiClient) resolves to; v2 profile-card has no function field
+      if (version === 1) expect(await value('getApi')).toBe('function');
       expect(await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getComputedProperties('profile-card').map((row: { name: string }) => row.name))).not.toContain('step');
 
       await panel.eval(`(${rows('step')}[0].querySelector('.property-value').click(), true)`);

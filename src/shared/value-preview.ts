@@ -91,6 +91,8 @@ export function builtinKind(value: unknown): BuiltinKind | null {
 }
 
 /** Console-like text of a Date, RegExp, URL, Error, buffer, DataView, Temporal value, weak collection or Promise; null for anything else. */
+export const functionText = (fn: Function): string => (fn.name ? `function ${fn.name}` : 'function');
+
 export function builtinText(value: unknown): string | null {
   return textOf(tagOf(value), value);
 }
