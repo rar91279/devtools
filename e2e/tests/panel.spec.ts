@@ -754,9 +754,9 @@ test.describe('Panel and sidebar together', () => {
     await sidebar.close();
   });
 
-  test('sidebar at 200px folds the header actions into one menu and has no tree header', async ({ context, extensionId }) => {
+  for (const width of [200, 260]) test(`sidebar at ${width}px folds the header actions into one menu and has no tree header`, async ({ context, extensionId }) => {
     const sidebar = await context.newPage();
-    await openSidebar(sidebar, extensionId, 200);
+    await openSidebar(sidebar, extensionId, width);
 
     await expect(sidebar.getByRole('button', { name: 'Reveal in Elements' })).toBeHidden();
     await expect(sidebar.getByRole('button', { name: 'Open in sources' })).toBeHidden();
@@ -767,7 +767,7 @@ test.describe('Panel and sidebar together', () => {
     await sidebar.close();
   });
 
-  for (const width of [260, 320]) {
+  for (const width of [320, 400]) {
     test(`sidebar at ${width}px shows Sources and Editor as words without overflow and no Elements button`, async ({ context, extensionId }) => {
       const sidebar = await context.newPage();
       await openSidebar(sidebar, extensionId, width);

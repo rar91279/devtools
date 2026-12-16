@@ -83,7 +83,7 @@ test.describe('Performance track', () => {
       const boxes = page.getByRole('region', { name: 'Settings' }).getByRole('checkbox');
       const tree = ['Hide template controllers (if, repeat, with…)', 'Hide custom attributes', 'Hide framework elements (au-viewport, au-compose, au-slot)', 'Hide components whose name matches', 'Show hidden (cached) components'];
       const panelOnly = ['Record where actions and messages come from', ...tree];
-      const order = ['Follow Elements selection', 'Highlight on hover', 'Track updates', SETTING, ...(surface === 'panel.html' ? panelOnly : [])];
+      const order = ['Follow Elements selection', 'Highlight on hover', 'Track updates', 'Outline updates on the page', SETTING, ...(surface === 'panel.html' ? panelOnly : [])];
       await expect(boxes).toHaveCount(order.length);
       for (const [i, name] of order.entries()) await expect(boxes.nth(i)).toHaveAccessibleName(name);
       await expect(page.getByRole('region', { name: 'Settings' }).locator('.setting-help')).toHaveCount(0);
