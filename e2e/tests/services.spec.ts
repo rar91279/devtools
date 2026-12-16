@@ -241,7 +241,7 @@ test.describe('Services tab', () => {
     const sizes = await servicesTab(panel).locator('.services-tab').evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
     expect(sizes.scroll).toBeLessThanOrEqual(sizes.client);
     await expect(chips(panel).getByRole('button', { name: 'Framework' })).toHaveText('Framework');
-    await expect(chips(panel).getByRole('button')).toHaveText(['App', 'Framework']);
+    await expect(chips(panel).getByRole('button')).toHaveText(['✓ App', 'Framework']);
     const alias = option(panel, 'ISettings');
     await expect(alias.locator('.services-lifetime')).toHaveAttribute('title', 'alias → IAppConfig');
     const heights = await alias.evaluate((row) => ({ row: row.getBoundingClientRect().height, lifetime: row.querySelector('.services-lifetime')!.getBoundingClientRect().height }));
