@@ -36,6 +36,7 @@ Above the list a line such as "11 services shown, 174 hidden by the filters" say
 * *Show in Services* in the xref:resources.adoc[Resources] tab selects the resource's registration, for example `au:resource:custom-element:local-tag`.
 Services has no category for resources, so it lists that one row anyway, with the line "local-tag is a resource; shown because you came from Resources." under the list header, until you select another container or leave the tab.
 * The tab re-reads the selected container every 2 seconds while it is visible.
+If it found no container yet, for example right after the page loaded, it reads the container list again instead, so the tree shows without Refresh.
 A value field or a row's More actions menu you have open stays open through these reads; a value that changed meanwhile shows once the field closes.
 * Select a created singleton or an instance to see its *State*.
 Values can be edited like in the xref:components.adoc#_live_values_and_editing[inspector].

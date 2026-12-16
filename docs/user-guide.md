@@ -1667,6 +1667,8 @@ and 2).
   "0 services" everywhere. Above the list a line such as "11 services shown,
   174 hidden by the filters" says how many the chips and the filter hide.
 - The tab re-reads the selected container every 2 seconds while it is visible.
+  If it found no container yet, for example right after the page loaded, it
+  reads the container list again instead, so the tree shows without Refresh.
   A value field or a row's More actions menu you have open stays open
   through these reads; a value that changed meanwhile shows once the field
   closes.

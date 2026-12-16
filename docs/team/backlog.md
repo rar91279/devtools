@@ -586,6 +586,7 @@ The user checked round 55 in branded Chrome (5173, 4181).
 Picked on 2026-12-16 (roadmap "Next: round 56"). The round 55 QA passed and its three changes are archived (`286cfdf9`); the round 55 manual walkthrough left J, K, the old-hook idea and the stale Memory screenshot open, and the round 55 QA left D1 open. User request, verbatim: "plan the next round"; including or backlogging each item was left to the Project Owner. Three changes, in this order:
 
 1. `services-first-visit-tree` (J, D1): measure-first e2e loop; while the container list is empty the 2 s poll also reads the containers; J fixed only where the loop finds it.
+   Built: D1 fixed (the poll reads the container list while it is empty, `8b049b9d`). J still a watch: neither symptom reproduced in 370 samples (v2: 50 page loads, 50 Show in Services, 50 runs with reloads giving 150 samples, 20 Show in Services at 4x CPU; v1: 20, 20 and 20 runs giving 60 samples); the one v1 miss was Show in Services clicked on a Components row from before the reload, not the Services tree. Watch with `SERVICES_LOOP=<n>` on `e2e/tests/services-first-visit-devtools.spec.ts`.
 2. `stale-hook-notice` (old hook): build stamp in `__au_devtools_installed__`, one status line "The page runs an older inspector. Reload the page." with Reload page; no reinstall.
 3. `dev-deps-framework-area` (K, screenshot): measure the dev server deps frames, one-place fix for the area; retake `memory-creations.png` and its alt text.
 
