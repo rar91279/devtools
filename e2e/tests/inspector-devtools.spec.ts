@@ -511,7 +511,7 @@ test.describe('Components inspector in real DevTools', () => {
       panel.close();
     });
 
-    test(`lists the @observable step of profile-card under Properties and edits it through its setter on Aurelia ${version}`, async () => {
+    test(`lists the @observable step of profile-card under Properties, edits it through its setter and shows the handler's side effect on Aurelia ${version}`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(`${url}?profile`);
       await app.locator('.profile-card-btn').click();
@@ -528,11 +528,19 @@ test.describe('Components inspector in real DevTools', () => {
       await panel.eval(`(${rows('step')}[0].querySelector('.property-value').click(), true)`);
       await panel.eval(`(() => { const e = document.querySelector(${js(`${INSPECTOR} .property-editor`)}); e.value = '5'; e.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return true; })()`);
       await expect.poll(() => value('step')).toBe('5');
-      // stepChanges has no binding, so nothing pushes it; a new selection reads it again
-      await select(panel, 'app');
-      await select(panel, 'profile-card');
       await expect.poll(() => value('stepChanges')).toBe(String(changes + 1));
       panel.close();
+
+      await inspectInElements(port, 'profile-card').then((devtools) => devtools.close());
+      const sidebar = await connectSidebar(port);
+      const PANE_ROWS = (name: string) => `[...document.querySelectorAll('sidebar-app inspector-view .property-row')].filter((r) => r.querySelector('.property-name').textContent === ${js(name)})`;
+      const paneValue = (name: string) => sidebar.eval<string>(`${PANE_ROWS(name)}[0]?.querySelector('.property-value').textContent.trim()`);
+      await expect.poll(() => paneValue('step'), { timeout: 15000 }).toBe('5');
+      await sidebar.eval(`(${PANE_ROWS('step')}[0].querySelector('.property-value').click(), true)`);
+      await sidebar.eval(`(() => { const e = document.querySelector('sidebar-app inspector-view .property-editor'); e.value = '6'; e.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return true; })()`);
+      await expect.poll(() => paneValue('step')).toBe('6');
+      await expect.poll(() => paneValue('stepChanges')).toBe(String(changes + 2));
+      sidebar.close();
     });
 
     test(`expands the object-valued Computed setter row contact one indent step in on Aurelia ${version}`, async () => {

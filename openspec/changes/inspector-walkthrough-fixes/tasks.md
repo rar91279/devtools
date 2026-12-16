@@ -10,9 +10,9 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 
 ## 2. Side effects after an edit (A)
 
-- [ ] 2.1 Failing unit tests for "Changed handler side effect" and "Failed write".
-- [ ] 2.2 Design D2 (`onValueWritten` in `sidebar-debug-host.ts`, `DevtoolsShell.onValueWritten` calls `refreshSelectedValues`); 2.1 passes; the existing shell and property-list tests stay green.
-- [ ] 2.3 E2e "Profile card on both fixtures" (panel and Elements pane) in `inspector-devtools.spec.ts`; drop the select-away-and-back step the round 54 `@observable` test needed.
+- [x] 2.1 Failing unit tests for "Changed handler side effect" and "Failed write".
+- [x] 2.2 Design D2 (`onValueWritten` in `sidebar-debug-host.ts`, `DevtoolsShell.onValueWritten` calls `refreshSelectedValues`); 2.1 passes; the existing shell and property-list tests stay green.
+- [x] 2.3 E2e "Profile card on both fixtures" (panel and Elements pane) in `inspector-devtools.spec.ts`; drop the select-away-and-back step the round 54 `@observable` test needed.
 
 ## 3. Function values (B)
 

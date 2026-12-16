@@ -1352,6 +1352,28 @@ describe('SidebarDebugHost', () => {
     });
   });
 
+  describe('values read after a write', () => {
+    beforeEach(() => {
+      consumer.onValueWritten = mock();
+      host.attach(consumer);
+    });
+
+    it('tells the consumer after a successful write by name, by path and of a date', async () => {
+      ChromeTest.setEvalToReturn([{ result: { ok: true } }, { result: { ok: true } }, { result: { ok: true } }]);
+      await host.setPropertyById('aui-1', 'step', 5);
+      await host.setPropertyPath('aui-2', ['users', 0, 'name'], 'Ann');
+      await host.setDatePath('aui-3', ['due'], 0);
+      expect(consumer.onValueWritten.mock.calls).toEqual([['aui-1'], ['aui-2'], ['aui-3']]);
+    });
+
+    it('stays quiet after a failed write', async () => {
+      ChromeTest.setEvalToReturn([{ result: { error: 'read-only' } }, { result: null }]);
+      await host.setPropertyById('aui-1', 'step', 5);
+      await host.setPropertyPath('aui-1', ['step'], 5);
+      expect(consumer.onValueWritten).not.toHaveBeenCalled();
+    });
+  });
+
   describe('argument encoding', () => {
     const lastCode = () => {
       const calls = (global as any).chrome.devtools.inspectedWindow.eval.mock.calls;

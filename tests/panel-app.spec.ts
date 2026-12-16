@@ -200,6 +200,31 @@ describe('PanelApp', () => {
     expect(app.selectedElement.properties[0].isChanged).toBeFalsy();
   });
 
+  it('shows the side effects of a write, such as a changed handler counting, without selecting again', async () => {
+    app.attaching();
+    app.onElementPicked({
+      customElementInfo: { name: 'profile-card', key: 'profile-card', instanceId: 'aui-3', aliases: [], bindables: [], properties: [{ name: 'step', value: 5, type: 'number' }, { name: 'stepChanges', value: 1, type: 'number' }] },
+      customAttributesInfo: [],
+    });
+    debugHost.getPropertySnapshot.mockResolvedValue({
+      componentKey: 'aui-3',
+      bindables: [],
+      properties: [{ name: 'step', value: 5, type: 'number' }, { name: 'stepChanges', value: 2, type: 'number' }],
+      timestamp: 0,
+    });
+    debugHost.selectComponentByKey.mockClear();
+
+    app.onValueWritten('aui-9');
+    expect(debugHost.getPropertySnapshot).not.toHaveBeenCalled();
+    app.onValueWritten('aui-3');
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(debugHost.getPropertySnapshot.mock.calls).toEqual([['aui-3']]);
+    expect(app.selectedElement.properties[1].value).toBe(2);
+    expect(debugHost.selectComponentByKey).not.toHaveBeenCalled();
+  });
+
   it('routes open-panel requests for the inspected tab through selectComponent', () => {
     app.attaching();
     app.activeTab = 'router';

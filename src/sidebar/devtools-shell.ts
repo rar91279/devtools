@@ -671,6 +671,10 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     }
   }
 
+  onValueWritten(componentKey: string): void {
+    if (componentKey === this.selectedComponentKey) void this.refreshSelectedValues();
+  }
+
   // Pushes stop while the surface is hidden (DevTools shows Sources during a Break pause), so re-read once when shown
   private async refreshSelectedValues(): Promise<void> {
     const key = this.selectedComponentKey;

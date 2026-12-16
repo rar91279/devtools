@@ -97,6 +97,8 @@ export interface DebugHostConsumer {
   onFrameChanged?(): void;
   /** A tree change in a frame the panel reads that is not its selected frame (null: the top frame) */
   onFrameTreeChanged?(frame: string | null): void;
+  /** A write to the component succeeded; its other values may have changed through a handler */
+  onValueWritten?(componentKey: string): void;
 }
 
 export type SiteOpenResult = EditorOpenResult;
@@ -639,9 +641,7 @@ export class SidebarDebugHost {
   }
 
   setPropertyById(componentId: string, name: string, value: unknown): Promise<SetPropertyResult> {
-    return this.evalHook<SetPropertyResult>('setPropertyById', componentId, name, value).then(
-      (r) => r ?? { error: 'DevTools hook not available' }
-    );
+    return this.written(componentId, this.evalHook<SetPropertyResult>('setPropertyById', componentId, name, value));
   }
 
   forceBranch(componentId: string, choice: number): Promise<ForceResult> {
@@ -653,11 +653,18 @@ export class SidebarDebugHost {
   }
 
   setPropertyPath(componentId: string, path: ConsolePathSegment[], value: unknown): Promise<SetPropertyResult> {
-    return this.evalHook<SetPropertyResult>('setPropertyPath', componentId, path, value).then((r) => r ?? { error: 'DevTools hook not available' });
+    return this.written(componentId, this.evalHook<SetPropertyResult>('setPropertyPath', componentId, path, value));
   }
 
   setDatePath(componentId: string, path: ConsolePathSegment[], time: number): Promise<SetPropertyResult> {
-    return this.evalHook<SetPropertyResult>('setDatePath', componentId, path, time).then((r) => r ?? { error: 'DevTools hook not available' });
+    return this.written(componentId, this.evalHook<SetPropertyResult>('setDatePath', componentId, path, time));
+  }
+
+  private written(componentId: string, call: Promise<SetPropertyResult | null>): Promise<SetPropertyResult> {
+    return call.then((r) => {
+      if (r && !isHookCallError(r)) this.consumer?.onValueWritten?.(componentId);
+      return r ?? { error: 'DevTools hook not available' };
+    });
   }
 
   addPropertyEntry(componentId: string, path: ConsolePathSegment[], key: unknown, value: unknown): Promise<SetPropertyResult> {
