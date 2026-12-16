@@ -4,7 +4,7 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 
 ## 1. Measure
 
-- [ ] 1.1 Design D1 (a), (b), (c); record in design Results and choose the hashed file set before any product edit.
+- [x] 1.1 Design D1 (a), (b), (c); record in design Results and choose the hashed file set before any product edit.
 
 ## 2. Stamp
 

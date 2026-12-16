@@ -30,7 +30,9 @@ Code read on HEAD `e8fb83b0` (contracts: `docs/team/architecture.md` section 4; 
 
 ### D1 measurement (task 1)
 
-_To fill: (a) what breaks with the old hook; (b) hash time and bytes; (c) shared files in the hook bundle and the file set chosen._
+- (a) Not reproduced again in this round: the failure is the one the user saw in branded Chrome in round 55 (an open page kept the old hook after the extension update, and the Services tree counts that read `ownNames` stayed empty without an error). Building an `e8fb83b0` hook into the scratchpad needs a second install of the build tools, so the e2e below simulates an older hook by its stamp instead.
+- (b) Hashing with `node:crypto` sha1 over the chosen set: 69 files, 646 KB read, 14.5 to 15.5 ms per config load (3 runs, `node`, this machine). Each of the two builds that use it (app and hook) pays it once.
+- (c) The hook imports 8 files from `src/shared/` (no other `src/shared/` file through them; `stack.ts` imports only `./types`): `devtools-optout`, `docs-url`, `framework-elements`, `stack`, `state-diff`, `types`, `value-groups`, `value-preview`. Of the last 100 commits that touched `src/shared/`, 41 touched neither `src/hook/` nor one of these 8 (all of `src/shared/**` would flag open pages after each of them), and 23 touched neither `src/hook/` nor the 8 when `types.ts` is counted as changed panel code. Decision: hash `src/hook/**/*.ts` plus the `src/shared/` files the hook imports, found at config load by the `from '../shared/<name>'` imports in `src/hook/` and their `./` imports, so a new import is picked up without a list to keep. `types.ts` stays in the set because it holds runtime constants the hook uses.
 
 ### Sizes and cost (task 4)
 
