@@ -1619,19 +1619,25 @@ describe('InspectorView header editor icon and Alt+Shift+O (rendered)', () => {
     const { appHost, editor, host, stop } = await render();
     const sent = 'Sent src/user-card.ts:2 to your JetBrains IDE. If nothing opens, check that it is installed. The path is copied.';
     host.openInEditor.mockResolvedValue({ ok: true, message: sent });
-    editor.click();
-    await settle();
-    expect(appHost.querySelector('.nav-info')?.textContent?.trim()).toBe(sent);
-    expect(appHost.querySelector('.notice-error')).toBeNull();
-    await new Promise((r) => setTimeout(r, NAV_INFO_MS + 100));
-    await settle();
-    expect(appHost.querySelector('.nav-info')).toBeNull();
+    jest.useFakeTimers();
+    try {
+      editor.click();
+      await new Promise((r) => process.nextTick(r));
+      await tasksSettled();
+      expect(appHost.querySelector('.nav-info')?.textContent?.trim()).toBe(sent);
+      expect(appHost.querySelector('.notice-error')).toBeNull();
+      jest.advanceTimersByTime(NAV_INFO_MS);
+      await tasksSettled();
+      expect(appHost.querySelector('.nav-info')).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
     host.openInEditor.mockResolvedValue({ ok: true, message: 'Opened src/user-card.ts:2 in WebStorm' });
     editor.click();
     await settle();
     expect(appHost.querySelector('.nav-info')).toBeNull();
     await stop(true);
-  }, NAV_INFO_MS + 4000);
+  });
 
   it('is rendered on Aurelia 1 and runs on Alt+Shift+O', async () => {
     const { editor, host, stop } = await render({ version: 1 });
