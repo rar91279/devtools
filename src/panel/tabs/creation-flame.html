@@ -1,0 +1,42 @@
+<template>
+  <div class="flame" ref="root">
+    <div class="flame-toolbar">
+      <span class="flame-kinds" role="group" aria-label="Kind">
+        <button repeat.for="option of kindButtons"
+                type="button"
+                class="text-btn"
+                aria-pressed="${option.pressed}"
+                disabled.bind="option.disabled"
+                title.bind="option.title"
+                click.trigger="setKind(option.kind)">${option.label}</button>
+      </span>
+      <label class="toolbar-check flame-hide-framework">
+        <input type="checkbox" checked.bind="hideFramework" change.trigger="rebuild()">
+        Hide framework frames
+      </label>
+    </div>
+    <p if.bind="!cells.length" class="empty small flame-empty">${emptyText}</p>
+    <div else class="flame-graph" role="tree" aria-label="Where objects are created" css.bind="graphStyle" keydown.trigger="onKeydown($event)">
+      <div repeat.for="cell of cells"
+           role="treeitem"
+           class="${cell.className} ${cell.id === selectedId ? 'selected' : ''}"
+           data-id.bind="cell.id"
+           data-name.bind="cell.name"
+           aria-level.bind="cell.depth + 1"
+           aria-selected="${cell.id === selectedId}"
+           aria-label.bind="cell.title"
+           title.bind="cell.title"
+           tabindex="${cell.id === tabStop ? 0 : -1}"
+           css.bind="cell.style"
+           click.trigger="select(cell.id)">${cell.name}</div>
+    </div>
+    <div if.bind="selected" class="flame-detail">
+      <span class="flame-detail-name">${selected.name}</span>
+      <span class="flame-detail-meta">${selected.file} · ${selected.count} sampled (${selected.share})</span>
+      <span if.bind="selected.site" class="open-actions">
+        <nav-action kind="sources" subject.bind="selected.file" action.bind="() => openSelected()"></nav-action>
+        <nav-action kind="editor" subject.bind="selected.file" action.bind="() => openSelectedInEditor()"></nav-action>
+      </span>
+    </div>
+  </div>
+</template>

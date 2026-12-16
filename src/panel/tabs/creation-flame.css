@@ -1,0 +1,90 @@
+creation-flame {
+  display: block;
+}
+
+.flame-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-3);
+}
+
+.flame-kinds {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.flame-graph {
+  position: relative;
+  margin: 0 var(--space-3);
+  min-height: var(--row);
+}
+
+.flame-cell {
+  position: absolute;
+  box-sizing: border-box;
+  height: var(--row);
+  padding: 0 var(--space-2);
+  overflow: hidden;
+  border: 1px solid var(--bg);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-family: var(--font-code);
+  font-size: var(--size-small);
+  line-height: calc(var(--row) - 2px);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: default;
+  background: color-mix(in srgb, var(--flame-color) 28%, var(--bg));
+}
+
+.flame-cell:hover {
+  background: color-mix(in srgb, var(--flame-color) 42%, var(--bg));
+}
+
+.flame-cell.selected {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.flame-cell:focus-visible {
+  outline: 2px solid var(--filter-focus);
+  outline-offset: -2px;
+}
+
+.flame-component { --flame-color: var(--wf-component); }
+.flame-view { --flame-color: var(--wf-template); }
+.flame-binding { --flame-color: var(--wf-update); }
+.flame-subscription { --flame-color: var(--wf-request); }
+
+.flame-framework {
+  color: var(--text-muted);
+  background: color-mix(in srgb, var(--flame-color) 12%, var(--bg));
+}
+
+.flame-more {
+  color: var(--text-faint);
+  background: var(--bg-inset);
+}
+
+.flame-detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+}
+
+.flame-detail-name {
+  font-family: var(--font-code);
+}
+
+.flame-detail-meta {
+  color: var(--text-muted);
+}
+
+.flame-empty {
+  padding: var(--space-2) var(--space-3);
+}

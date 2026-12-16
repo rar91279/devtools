@@ -1,0 +1,244 @@
+import { bindable } from 'aurelia';
+import { FRAMEWORK_URL, parseStack } from '../../shared/stack';
+import type { CreationKind, CreationStack, SourceSite } from '../../shared/types';
+
+export type KindFilter = 'all' | CreationKind;
+
+export interface FlameNode {
+  name: string;
+  site: SourceSite | null;
+  framework: boolean;
+  count: number;
+  byKind: Record<CreationKind, number>;
+  children: FlameNode[];
+}
+
+export interface FlameCell {
+  id: string;
+  parentId: string | null;
+  depth: number;
+  left: number;
+  width: number;
+  name: string;
+  file: string;
+  count: number;
+  share: string;
+  kind: CreationKind;
+  framework: boolean;
+  merged: boolean;
+  site: SourceSite | null;
+  title: string;
+  style: string;
+  className: string;
+}
+
+export const MAX_FLAME_CELLS = 2000;
+const MIN_SHARE = 0.005;
+const KINDS: CreationKind[] = ['component', 'view', 'binding', 'subscription'];
+export const KIND_OPTIONS: Array<{ kind: KindFilter; label: string; plural: string }> = [
+  { kind: 'all', label: 'All', plural: 'creations' },
+  { kind: 'component', label: 'Components', plural: 'components' },
+  { kind: 'view', label: 'Views', plural: 'views' },
+  { kind: 'binding', label: 'Bindings', plural: 'bindings' },
+  { kind: 'subscription', label: 'Subscriptions', plural: 'subscriptions' },
+];
+
+const emptyKinds = (): Record<CreationKind, number> => ({ component: 0, view: 0, binding: 0, subscription: 0 });
+const newNode = (name: string, site: SourceSite | null, framework: boolean): FlameNode => ({ name, site, framework, count: 0, byKind: emptyKinds(), children: [] });
+const fileOf = (site: SourceSite | null): string => (site ? `${site.url.split(/[?#]/)[0].split('/').pop()}:${site.line}` : '');
+
+/** The sampled stacks as one tree, outermost frame first, children widest first. */
+export function mergeCreations(stacks: CreationStack[], options: { kind: KindFilter; hideFramework: boolean }): FlameNode {
+  const root = newNode('All creations', null, false);
+  const index = new Map<FlameNode, Map<string, FlameNode>>();
+  for (const { kind, stack, count } of stacks) {
+    if (options.kind !== 'all' && kind !== options.kind) continue;
+    root.count += count;
+    root.byKind[kind] += count;
+    let node = root;
+    const frames = parseStack(stack).reverse();
+    for (const { fn, site } of frames) {
+      const framework = !!site && FRAMEWORK_URL.test(site.url);
+      if (framework && options.hideFramework) continue;
+      const key = `${fn}@${site?.url}:${site?.line}:${site?.column}`;
+      let children = index.get(node);
+      if (!children) index.set(node, (children = new Map()));
+      let child = children.get(key);
+      if (!child) {
+        children.set(key, (child = newNode(fn ?? '(anonymous)', site, framework)));
+        node.children.push(child);
+      }
+      child.count += count;
+      child.byKind[kind] += count;
+      node = child;
+    }
+  }
+  const sort = (node: FlameNode): void => {
+    node.children.sort((a, b) => b.count - a.count);
+    node.children.forEach(sort);
+  };
+  sort(root);
+  return root;
+}
+
+const dominant = (byKind: Record<CreationKind, number>): CreationKind => KINDS.reduce((best, kind) => (byKind[kind] > byKind[best] ? kind : best), KINDS[0]);
+
+/** Cells of the top-down graph, breadth first so the cap cuts the deepest rows; the root itself is not drawn. */
+export function layoutFlame(root: FlameNode): FlameCell[] {
+  const cells: FlameCell[] = [];
+  if (!root.count) return cells;
+  const total = root.count;
+  const queue: Array<{ node: FlameNode; id: string | null; depth: number; left: number }> = [{ node: root, id: null, depth: -1, left: 0 }];
+  let n = 0;
+  const push = (parentId: string | null, depth: number, left: number, node: FlameNode, merged: boolean): FlameCell => {
+    const width = (node.count / total) * 100;
+    const share = `${Math.round(width * 10) / 10}%`;
+    const file = fileOf(node.site);
+    const kind = dominant(node.byKind);
+    const cell: FlameCell = {
+      id: `f${n++}`,
+      parentId,
+      depth,
+      left,
+      width,
+      name: node.name,
+      file,
+      count: node.count,
+      share,
+      kind,
+      framework: node.framework,
+      merged,
+      site: node.site,
+      title: `${node.name}${file ? ` · ${file}` : ''} · ${node.count.toLocaleString('en-US')} sampled (${share})`,
+      style: `left: ${left}%; width: ${width}%; top: calc(${depth} * var(--row))`,
+      className: `flame-cell flame-${kind}${node.framework ? ' flame-framework' : ''}${merged ? ' flame-more' : ''}`,
+    };
+    cells.push(cell);
+    return cell;
+  };
+  while (queue.length && cells.length < MAX_FLAME_CELLS) {
+    const { node, id, depth, left } = queue.shift()!;
+    let x = left;
+    const tiny = newNode('…', null, false);
+    for (const child of node.children) {
+      if (child.count / total < MIN_SHARE) {
+        tiny.count += child.count;
+        KINDS.forEach((kind) => (tiny.byKind[kind] += child.byKind[kind]));
+        continue;
+      }
+      if (cells.length >= MAX_FLAME_CELLS) break;
+      const cell = push(id, depth + 1, x, child, false);
+      queue.push({ node: child, id: cell.id, depth: depth + 1, left: x });
+      x += cell.width;
+    }
+    if (tiny.count && cells.length < MAX_FLAME_CELLS) push(id, depth + 1, x, tiny, true);
+  }
+  return cells;
+}
+
+export class CreationFlame {
+  @bindable stacks: CreationStack[] = [];
+  @bindable unavailable: CreationKind[] = [];
+  @bindable open: ((site: SourceSite) => void) | null = null;
+  @bindable openInEditor: ((site: SourceSite) => void) | null = null;
+
+  kind: KindFilter = 'all';
+  hideFramework = true;
+  cells: FlameCell[] = [];
+  depth = 0;
+  selectedId: string | null = null;
+  root?: HTMLElement;
+
+  readonly kinds = KIND_OPTIONS;
+
+  binding(): void {
+    this.rebuild();
+  }
+
+  stacksChanged(): void {
+    this.rebuild();
+  }
+
+  setKind(kind: KindFilter): void {
+    this.kind = kind;
+    this.rebuild();
+  }
+
+  get kindButtons(): Array<{ kind: KindFilter; label: string; pressed: boolean; disabled: boolean; title: string | null }> {
+    const missing = this.unavailable ?? [];
+    return this.kinds.map(({ kind, label }) => {
+      const disabled = kind !== 'all' && missing.includes(kind);
+      return { kind, label, pressed: kind === this.kind, disabled, title: disabled ? 'Not found in this app' : null };
+    });
+  }
+
+  get selected(): FlameCell | null {
+    return this.cells.find((cell) => cell.id === this.selectedId) ?? null;
+  }
+
+  get tabStop(): string | null {
+    return this.selectedId ?? this.cells[0]?.id ?? null;
+  }
+
+  get graphStyle(): string {
+    return `height: calc(${this.depth} * var(--row))`;
+  }
+
+  get emptyText(): string {
+    const plural = KIND_OPTIONS.find((option) => option.kind === this.kind)?.plural ?? 'creations';
+    return `No ${plural} sampled. Record longer, or pick another kind.`;
+  }
+
+  select(id: string): void {
+    this.selectedId = id;
+  }
+
+  openSelected(): void {
+    const site = this.selected?.site;
+    if (site) this.open?.(site);
+  }
+
+  openSelectedInEditor(): void {
+    const site = this.selected?.site;
+    if (site) this.openInEditor?.(site);
+  }
+
+  onKeydown(event: KeyboardEvent): boolean {
+    const current = this.selected ?? this.cells[0];
+    if (!current) return true;
+    let next: FlameCell | undefined;
+    const row = this.cells.filter((cell) => cell.depth === current.depth);
+    const at = row.indexOf(current);
+    switch (event.key) {
+      case 'ArrowDown':
+        next = this.cells.find((cell) => cell.parentId === current.id);
+        break;
+      case 'ArrowUp':
+        next = this.cells.find((cell) => cell.id === current.parentId);
+        break;
+      case 'ArrowRight':
+        next = row[at + 1];
+        break;
+      case 'ArrowLeft':
+        next = row[at - 1];
+        break;
+      case 'Enter':
+      case ' ':
+        next = current;
+        break;
+      default:
+        return true;
+    }
+    if (next) {
+      this.selectedId = next.id;
+      queueMicrotask(() => this.root?.querySelector<HTMLElement>(`[data-id="${next.id}"]`)?.focus());
+    }
+    return false;
+  }
+
+  rebuild(): void {
+    this.cells = layoutFlame(mergeCreations(this.stacks ?? [], { kind: this.kind, hideFramework: this.hideFramework }));
+    this.depth = this.cells.reduce((max, cell) => Math.max(max, cell.depth + 1), 0);
+    this.selectedId = null;
+  }
+}

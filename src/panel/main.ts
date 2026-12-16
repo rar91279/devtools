@@ -18,6 +18,7 @@ import { ProfilerTab } from './tabs/profiler-tab';
 import { ProfilerWaterfall } from './tabs/profiler-waterfall';
 import { MemoryTab } from './tabs/memory-tab';
 import { LeakCheck } from './tabs/leak-check';
+import { CreationFlame } from './tabs/creation-flame';
 import { RouterTab } from './tabs/router-tab';
 import { ServicesTab } from './tabs/services-tab';
 import { ResourcesTab } from './tabs/resources-tab';
@@ -27,6 +28,6 @@ import { PluginsTab } from './tabs/plugins-tab';
 import { PanelApp } from './panel-app';
 
 new Aurelia()
-  .register(PropertyList, PluginContent, StateNotice, InspectorView, TreeView, TabBar, SplitPane, SettingsPage, HighlightSource, StackTrace, RefreshButton, NavAction, ComponentsTab, TimelineTab, ProfilerTab, ProfilerWaterfall, MemoryTab, LeakCheck, RouterTab, ServicesTab, ResourcesTab, StoreTab, MessagingTab, PluginsTab)
+  .register(PropertyList, PluginContent, StateNotice, InspectorView, TreeView, TabBar, SplitPane, SettingsPage, HighlightSource, StackTrace, RefreshButton, NavAction, ComponentsTab, TimelineTab, ProfilerTab, ProfilerWaterfall, MemoryTab, LeakCheck, CreationFlame, RouterTab, ServicesTab, ResourcesTab, StoreTab, MessagingTab, PluginsTab)
   .app(PanelApp)
   .start();
