@@ -541,6 +541,8 @@ Manual checklist for the user (branded Chrome; v2 fixture on 5173, v1 fixture on
 9. H: with Hide framework frames on (default), the graph shows only app frames and "Framework (<area>)" cells on both fixtures (on v1 only Framework cells: its repeat renders in a microtask); a selected frame names its creator; "Open in editor" never shows on a framework frame, and a Framework cell has no Sources or Editor. On the 5173 dev server, check that frames from `node_modules/.vite/deps` read as "Framework (templating)" or similar, not plain "Framework" (the area comes from the deps chunk's source map; headless it was checked only on the preview builds).
 10. With your own Aurelia app (dev server and production build if at hand): H again; note any framework frame that still shows.
 
+Round 55 QA (2026-12-16): PASSED (roadmap status line). Open, low: the Aurelia 2 Services tab once listed no container at all (" · 0 services", empty tree, no error) when opened right after the page loaded, in 2 of about 90 `services-edit-devtools` setups on 4192 (1 in the Aurelia 1 specs three times, 1 in 10 repeated Aurelia 2 runs; 0 in the full suite and in 5 more repeats). The tab reads the containers once when shown and the 2 s poll reads only registrations, so the empty tree stays until Refresh or a tree change. Not a round 55 regression as far as measured (the read path is unchanged; only the `ownNames` payload is new); the spec is unchanged so the miss stays visible.
+
 Buildable rows left after round 55: none known. All nine walkthrough findings are planned; every other row is closed or waits on the user or on Chrome (round 54).
 
 ## Post-RC1
