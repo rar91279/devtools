@@ -9,17 +9,17 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 
 ## 2. Resource target (E)
 
-- [ ] 2.1 Failing unit tests "Pinned resource" and "Resource rows not hidden" (`tests/services-tab.spec.ts`) and a resources tab test that Show in Services passes the registration name.
-- [ ] 2.2 Design D2 and D3; 2.1 passes; the inspector's Show in Services tests stay green.
-- [ ] 2.3 E2e "Show in Services from a local resource" in `resources-devtools.spec.ts` asserts the selected registration.
+- [x] 2.1 Failing unit tests "Pinned resource" and "Resource rows not hidden" (`tests/services-tab.spec.ts`) and a resources tab test that Show in Services passes the registration name.
+- [x] 2.2 Design D2 and D3; 2.1 passes; the inspector's Show in Services tests stay green.
+- [x] 2.3 E2e "Show in Services from a local resource" in `resources-devtools.spec.ts` asserts the selected registration.
 
 ## 3. Filter-following counts and the empty message (I)
 
-- [ ] 3.1 Failing unit tests "Counts follow the text filter" and "Message position"; move the `ownCount` fakes in `tests/services-tab.spec.ts`, `tests/hook-services.spec.ts`, `tests/sidebar-debug-host.spec.ts` to `ownNames`.
-- [ ] 3.2 Design D4 (hook, `types.ts`, `countFor`, drop the shortcut comment) and D5; 3.1 passes.
-- [ ] 3.3 E2e "Counts follow the text filter in Chrome" in `services.spec.ts` on both fixtures; check the layout at 200 px.
+- [x] 3.1 Failing unit tests "Counts follow the text filter" and "Message position"; move the `ownCount` fakes in `tests/services-tab.spec.ts`, `tests/hook-services.spec.ts`, `tests/sidebar-debug-host.spec.ts` to `ownNames`.
+- [x] 3.2 Design D4 (hook, `types.ts`, `countFor`, drop the shortcut comment) and D5; 3.1 passes.
+- [x] 3.3 E2e "Counts follow the text filter in Chrome" on both fixtures, in real DevTools: it went into `services-edit-devtools.spec.ts`, which already opens Services on both fixtures (`services.spec.ts` is v2 only and bridged). The 200 px layout is left to the manual checklist.
 
 ## 4. Docs and check
 
-- [ ] 4.1 User guide and Antora Services and Resources pages: Show in Services from Resources selects the resource with the note line; tree counts follow the text filter.
-- [ ] 4.2 Design Results; manual checklist lines in `docs/team/backlog.md` round 55; `bun x openspec validate services-filter-fixes --strict`.
+- [x] 4.1 User guide and Antora Services and Resources pages: Show in Services from Resources selects the resource with the note line; tree counts follow the text filter.
+- [x] 4.2 Design Results; manual checklist lines in `docs/team/backlog.md` round 55; `bun x openspec validate services-filter-fixes --strict`.

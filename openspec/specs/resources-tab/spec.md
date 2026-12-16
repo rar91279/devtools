@@ -98,12 +98,12 @@ On Aurelia 1, the Resources tab SHALL list a custom attribute once, named by its
 - **THEN** Aliases reads `hl` and Used in counts the uses through `highlight` and `hl`
 
 ### Requirement: Local resources are listed right after the panel opens
-When the Resources tab is shown right after the panel opens on a page whose component registers a resource in its own container, the tab SHALL list that resource (for the v2 fixture `local-tag, local to service-scope, …`) and its Show in Services SHALL select that component's container, on every run.
+When the Resources tab is shown right after the panel opens on a page whose component registers a resource in its own container, the tab SHALL list that resource (for the v2 fixture `local-tag, local to service-scope, …`) and its Show in Services SHALL select that component's container with the resource's registration selected, on every run.
 
 #### Scenario: Show in Services from a local resource [e2e]
 - **GIVEN** a fresh DevTools on the v2 production fixture
 - **WHEN** the Resources tab is shown at once, `local-tag` is selected and Show in Services is pressed, 30 times in a row
-- **THEN** every run lists `local-tag` within 10 s and the Services tab selects the `service-scope` container
+- **THEN** every run lists `local-tag` within 10 s, the Services tab selects the `service-scope` container and its selected registration is `local-tag`'s
 
 ### Requirement: Resource facts keep their place
 The Resource detail's Class, Registered in and Aliases rows SHALL have the same row height whether or not "Show in Services" is shown, and SHALL keep their DOM nodes and position across a resource list refresh and while the pointer is over the button.

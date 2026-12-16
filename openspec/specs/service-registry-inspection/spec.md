@@ -26,7 +26,7 @@ The hook SHALL expose `listContainers()` returning, per Aurelia 2 app, one root 
 - **THEN** the second root entry has id `root:1` and label "Root container (app 2)"
 
 ### Requirement: Container nesting and counts
-Each container entry SHALL carry `componentId` (null for roots), `parentId` (the nearest listed ancestor by component ancestry, or the app root) and `ownCount` with the number of own registrations per origin.
+Each container entry SHALL carry `componentId` (null for roots), `parentId` (the nearest listed ancestor by component ancestry, or the app root) and `ownNames` with the names of its own app and framework registrations, as `listRegistrations` names them; resource registrations are left out.
 
 #### Scenario: Nested component containers
 - **WHEN** listed component B is a descendant of listed component A, with an unlisted component between them
@@ -34,7 +34,7 @@ Each container entry SHALL carry `componentId` (null for roots), `parentId` (the
 
 #### Scenario: Own counts
 - **WHEN** a container holds two app, one resource and five framework registrations
-- **THEN** its `ownCount` is `{ app: 2, framework: 5, resource: 1 }`
+- **THEN** its `ownNames` has the keys `app` and `framework` only, `app` holds the two app names and `framework` five names
 
 ### Requirement: Own registrations of a container
 The hook SHALL expose `listRegistrations(containerId)` returning one row per own registration of that container (not inherited ones), each with `name`, `keyKind`, `lifetime`, `origin` and `instantiated`. An unknown id SHALL return `{ error }`.

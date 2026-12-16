@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Resource target from Resources
-When Show in Services comes from the Resources tab, Services SHALL select the resource's registration in its container and list it even though no category shows resources, with the line "<name> is a resource; shown because you came from Resources." under the header. The row SHALL stay listed until another container is selected or the tab is left.
+When Show in Services comes from the Resources tab, Services SHALL select the resource's registration in its container and list it even though no category shows resources, with the line "<name> is a resource; shown because you came from Resources." under the header, where <name> is the resource name without the `au:resource:<kind>:` prefix (for example `local-tag`). The row SHALL stay listed until another container is selected or the tab is left.
 
 #### Scenario: Pinned resource [unit]
 - **WHEN** `showRegistration` finds the target row with origin `resource` while only App is on

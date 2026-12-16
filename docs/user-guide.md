@@ -1639,17 +1639,18 @@ and 2).
 - The **App** and **Framework** chips filter by origin (only App is on at
   first), and **Filter** filters services by name (`.*` for a
   regular expression, as in the Timeline). Ctrl/Cmd+F or / focuses
-  the filter. When the filter hides every service, the list says
-  `No services match "zzz".` with a **Clear filter** button. The chips are
+  the filter. When the filter hides every service, the line right under the
+  list header says `No services match "zzz".` with a **Clear filter** button. The chips are
   remembered. The filter, the chips and **Refresh
   services** share one toolbar row; below 480px the filter takes a line of its
   own.
 - The list has the columns **Service**, **Lifetime** and **Created**, plus
   **Origin** while two or more chips are on. **Created** says "yes" once
   something has resolved a singleton; the tool never creates one. The
-  container tree shows counts such as "11 services", and above the list a line
-  such as "11 services shown, 174 hidden by the filters" says how many the
-  chips and the filter hide.
+  container tree shows counts such as "11 services" on every container; they
+  follow the chips and the filter, so a filter that matches nothing reads
+  "0 services" everywhere. Above the list a line such as "11 services shown,
+  174 hidden by the filters" says how many the chips and the filter hide.
 - The tab re-reads the selected container every 2 seconds while it is visible.
   A value field or a row's More actions menu you have open stays open
   through these reads; a value that changed meanwhile shows once the field
@@ -1710,8 +1711,13 @@ converters** and **Binding behaviors**, each with its count.
   filter and puts the cursor back in it.
 - Select a resource to see its **Class**, where it is **Registered in** (the
   root container or a component) and its **Aliases**. **Show in Services**
-  opens that container in the Services tab (Aurelia 2 only); for a component
-  that registers only resources, it opens the nearest container with services. **Open in
+  (Aurelia 2 only) opens that container in the Services tab with the
+  resource's registration selected, for example
+  `au:resource:custom-element:local-tag`. Services has no category for
+  resources, so it lists that one row anyway, with the line "local-tag is a
+  resource; shown because you came from Resources." under the list header,
+  until you select another container or leave the tab. For a component that
+  registers only resources, it opens the nearest container with services. **Open in
   sources** opens the class.
 - **Used in** lists the rendered components whose templates use the resource,
   each with its count ("user-list · 4"), at most 200 and then "and n more".
