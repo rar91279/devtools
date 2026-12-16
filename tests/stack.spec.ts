@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { FRAMEWORK_URL, appFrameFirst, parseStack } from '@/shared/stack';
+import { FRAMEWORK_URL, appFrameFirst, frameworkArea, parseStack } from '@/shared/stack';
 
 describe('parseStack', () => {
   it('reads named, anonymous, async and new frames with line and column', () => {
@@ -31,6 +31,33 @@ describe('parseStack', () => {
   it('returns nothing for an empty or missing stack', () => {
     expect(parseStack('')).toEqual([]);
     expect(parseStack(undefined)).toEqual([]);
+  });
+});
+
+describe('frameworkArea', () => {
+  it('names the area of Aurelia 2 packages, Aurelia 1 packages and a linked checkout', () => {
+    const cases: Array<[string, string | null]> = [
+      ['http://localhost:4174/node_modules/@aurelia/runtime-html/dist/esm/index.mjs', 'templating'],
+      ['http://localhost:4173/node_modules/@aurelia/template-compiler/src/utilities.ts', 'templating'],
+      ['http://localhost:4174/node_modules/@aurelia/runtime/dist/esm/index.mjs', 'binding'],
+      ['http://localhost:4173/node_modules/@aurelia/expression-parser/src/ast.ts', 'binding'],
+      ['http://localhost:4174/node_modules/@aurelia/kernel/dist/esm/index.mjs', 'DI'],
+      ['http://localhost:4174/node_modules/@aurelia/router/dist/esm/index.mjs', 'router'],
+      ['webpack://app/./node_modules/aurelia-templating-resources/dist/native-modules/aurelia-templating-resources.js', 'templating'],
+      ['webpack://app/./node_modules/aurelia-templating-binding/dist/native-modules/aurelia-templating-binding.js', 'binding'],
+      ['webpack://app/./node_modules/aurelia-binding/dist/native-modules/aurelia-binding.js', 'binding'],
+      ['webpack://app/./node_modules/aurelia-dependency-injection/dist/native-modules/index.js', 'DI'],
+      ['webpack://app/./node_modules/aurelia-router/dist/native-modules/aurelia-router.js', 'router'],
+      ['http://localhost:5173/@fs/C:/Code/aurelia-core/packages/runtime-html/dist/esm/index.dev.mjs', 'templating'],
+      ['webpack://app/./node_modules/aurelia-task-queue/dist/native-modules/aurelia-task-queue.js', null],
+      ['http://localhost:4173/node_modules/.vite/deps/chunk-OXGKXWHN.js', null],
+    ];
+    expect(cases.map(([url]) => [url, frameworkArea(url)])).toEqual(cases);
+  });
+
+  it('marks a linked Aurelia checkout as framework', () => {
+    expect(FRAMEWORK_URL.test('http://localhost:5173/@fs/C:/Code/aurelia-core/packages/runtime-html/dist/esm/index.dev.mjs')).toBe(true);
+    expect(FRAMEWORK_URL.test('http://localhost:5173/packages/shop/dist/index.js')).toBe(false);
   });
 });
 

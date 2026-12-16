@@ -1,5 +1,5 @@
 import { bindable } from 'aurelia';
-import { FRAMEWORK_URL, parseStack } from '../../shared/stack';
+import { FRAMEWORK_URL, frameworkArea, parseStack, siteKey } from '../../shared/stack';
 import type { CreationKind, CreationStack, SourceSite } from '../../shared/types';
 
 export type KindFilter = 'all' | CreationKind;
@@ -8,6 +8,8 @@ export interface FlameNode {
   name: string;
   site: SourceSite | null;
   framework: boolean;
+  /** "created by …": the innermost app frame of the heaviest stack through this node, or the framework area */
+  creator: string;
   count: number;
   byKind: Record<CreationKind, number>;
   children: FlameNode[];
@@ -27,6 +29,7 @@ export interface FlameCell {
   framework: boolean;
   merged: boolean;
   site: SourceSite | null;
+  creator: string;
   title: string;
   style: string;
   className: string;
@@ -44,34 +47,61 @@ export const KIND_OPTIONS: Array<{ kind: KindFilter; label: string; one: string;
 ];
 
 const emptyKinds = (): Record<CreationKind, number> => ({ component: 0, view: 0, binding: 0, subscription: 0 });
-const newNode = (name: string, site: SourceSite | null, framework: boolean): FlameNode => ({ name, site, framework, count: 0, byKind: emptyKinds(), children: [] });
+const newNode = (name: string, site: SourceSite | null, framework: boolean): FlameNode => ({ name, site, framework, creator: '', count: 0, byKind: emptyKinds(), children: [] });
 const number = (n: number): string => n.toLocaleString('en-US');
 const sumOf = (byKind: Record<CreationKind, number>, kind: KindFilter): number => (kind === 'all' ? KINDS.reduce((sum, k) => sum + byKind[k], 0) : byKind[kind]);
 const fileOf = (site: SourceSite | null): string => (site ? `${site.url.split(/[?#]/)[0].split('/').pop()}:${site.line}` : '');
 
-/** The sampled stacks as one tree, outermost frame first, children widest first. */
-export function mergeCreations(stacks: CreationStack[], options: { kind: KindFilter; hideFramework: boolean }): FlameNode {
+export const MAX_MAPPED_SITES = 2000;
+
+/** The distinct sites to map through the page's source maps, heaviest stacks first, at most `max`; extension frames left out. */
+export function creationSites(stacks: CreationStack[], max = MAX_MAPPED_SITES): SourceSite[] {
+  const sites = new Map<string, SourceSite>();
+  for (const { stack } of [...stacks].sort((a, b) => b.count - a.count)) {
+    for (const { site } of parseStack(stack)) {
+      if (sites.size >= max) return [...sites.values()];
+      if (site && !site.url.startsWith('chrome-extension:')) sites.set(siteKey(site), site);
+    }
+  }
+  return [...sites.values()];
+}
+
+interface PathStep { key: string; name: string; site: SourceSite | null; framework: boolean }
+
+/** The sampled stacks as one tree, outermost frame first, children widest first. `origins` maps a site to its original file, so bundle frames can be told apart. */
+export function mergeCreations(stacks: CreationStack[], options: { kind: KindFilter; hideFramework: boolean; origins?: Map<string, string> | null }): FlameNode {
   const root = newNode('All creations', null, false);
   const index = new Map<FlameNode, Map<string, FlameNode>>();
+  const weight = new Map<FlameNode, number>();
   for (const { kind, stack, count } of stacks) {
     if (options.kind !== 'all' && kind !== options.kind) continue;
     root.count += count;
     root.byKind[kind] += count;
+    const frames = parseStack(stack).map(({ fn, site }) => {
+      const where = site ? options.origins?.get(siteKey(site)) ?? site.url : '';
+      return { key: `${fn}@${site && siteKey(site)}`, name: fn ?? '(anonymous)', site, where, framework: !!where && FRAMEWORK_URL.test(where) };
+    });
+    const app = frames.find((frame) => frame.site && !frame.framework);
+    const area = frameworkArea(frames.find((frame) => frame.framework)?.where ?? '');
+    const creator = app ? `created by ${app.name}() (${fileOf(app.site)})` : `created by the framework${area ? ` (${area})` : ''}`;
+    const path: PathStep[] = !options.hideFramework ? frames.reverse()
+      : app ? frames.filter((frame) => !frame.framework).reverse()
+        : [{ key: `framework:${area}`, name: area ? `Framework (${area})` : 'Framework', site: null, framework: true }];
     let node = root;
-    const frames = parseStack(stack).reverse();
-    for (const { fn, site } of frames) {
-      const framework = !!site && FRAMEWORK_URL.test(site.url);
-      if (framework && options.hideFramework) continue;
-      const key = `${fn}@${site?.url}:${site?.line}:${site?.column}`;
+    for (const { key, name, site, framework } of path) {
       let children = index.get(node);
       if (!children) index.set(node, (children = new Map()));
       let child = children.get(key);
       if (!child) {
-        children.set(key, (child = newNode(fn ?? '(anonymous)', site, framework)));
+        children.set(key, (child = newNode(name, site, framework)));
         node.children.push(child);
       }
       child.count += count;
       child.byKind[kind] += count;
+      if (count > (weight.get(child) ?? 0)) {
+        weight.set(child, count);
+        child.creator = creator;
+      }
       node = child;
     }
   }
@@ -111,7 +141,8 @@ export function layoutFlame(root: FlameNode): FlameCell[] {
       framework: node.framework,
       merged,
       site: node.site,
-      title: `${node.name}${file ? ` · ${file}` : ''} · ${node.count.toLocaleString('en-US')} sampled (${share})`,
+      creator: node.creator,
+      title: `${node.name}${file ? ` · ${file}` : ''} · ${node.count.toLocaleString('en-US')} sampled (${share})${node.creator ? ` · ${node.creator}` : ''}`,
       style: `left: ${left}%; width: ${width}%; top: calc(${depth} * var(--row))`,
       className: `flame-cell flame-${kind}${node.framework ? ' flame-framework' : ''}${merged ? ' flame-more' : ''}`,
     };
@@ -142,6 +173,7 @@ export class CreationFlame {
   @bindable stacks: CreationStack[] = [];
   @bindable unavailable: CreationKind[] = [];
   @bindable totals: Record<CreationKind, number> | null = null;
+  @bindable origins: Map<string, string> | null = null;
   @bindable open: ((site: SourceSite) => void) | null = null;
   @bindable openInEditor: ((site: SourceSite) => void) | null = null;
 
@@ -159,6 +191,10 @@ export class CreationFlame {
   }
 
   stacksChanged(): void {
+    this.rebuild();
+  }
+
+  originsChanged(): void {
     this.rebuild();
   }
 
@@ -251,7 +287,7 @@ export class CreationFlame {
   }
 
   rebuild(): void {
-    this.cells = layoutFlame(mergeCreations(this.stacks ?? [], { kind: this.kind, hideFramework: this.hideFramework }));
+    this.cells = layoutFlame(mergeCreations(this.stacks ?? [], { kind: this.kind, hideFramework: this.hideFramework, origins: this.origins }));
     this.depth = this.cells.reduce((max, cell) => Math.max(max, cell.depth + 1), 0);
     this.selectedId = null;
   }

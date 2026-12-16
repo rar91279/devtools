@@ -71,6 +71,7 @@ import {
   ScopeChainTarget,
   CollectionChange,
 } from '../shared/types';
+import { siteKey } from '../shared/stack';
 import { fetchScript, fetchText, type EditorPrefs, type SourcePath } from '../shared/editor-link';
 import { splitFrameKey } from '../shared/frame-key';
 import { noServiceClass, openEditorAt, openLocated, type EditorFileChoice, type EditorOpenResult, type EditorTarget } from './editor-open';
@@ -1217,6 +1218,16 @@ export class SidebarDebugHost {
       : error.startsWith(MAP_NOT_LOADED) ? 'the source map could not be loaded'
         : 'DevTools has not loaded the original file';
     return { ok: true, message: `Opened ${siteLabel(site)} in sources. This is compiled code: ${reason}.` };
+  }
+
+  /** Each site's original file (its URL, else its path) through the page's source maps, keyed by `siteKey`; sites without a map are left out. One at a time, so each map is loaded once. */
+  async originsOf(sites: SourceSite[]): Promise<Map<string, string>> {
+    const origins = new Map<string, string>();
+    for (const site of sites) {
+      const located = await this.locator.locate(site.url, site.line - 1, site.column - 1);
+      if ('file' in located) origins.set(siteKey(site), located.url ?? `/${pathLabel(located.file)}`);
+    }
+    return origins;
   }
 
   async openScriptAt(url: string, charPosition: number): Promise<SiteOpenResult> {

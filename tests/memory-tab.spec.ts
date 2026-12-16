@@ -242,8 +242,9 @@ describe('MemoryTab creations', () => {
   });
   const STACK = { kind: 'binding' as const, count: 31, stack: '    at render (http://localhost/src/app.ts:20:5)' };
 
-  function creationsHost(first = recording(), last = recording({ on: false, stacks: [STACK] })) {
+  function creationsHost(first = recording(), last = recording({ on: false, stacks: [STACK] }), origins = new Map<string, string>()) {
     return Object.assign(makeHost([]), {
+      originsOf: mock(async (_sites: unknown[]) => origins),
       startCreations: mock(async () => first as CreationRecording | { error: string }),
       stopCreations: mock(async () => last as CreationRecording | { error: string }),
       getCreations: mock(async (_full: boolean) => recording({ on: false, totals: { component: 0, view: 0, binding: 0, subscription: 0 } }) as CreationRecording | { error: string }),
@@ -275,6 +276,17 @@ describe('MemoryTab creations', () => {
     expect(t.text('.memory-creations-totals')).toBe('3 components, 5 views, 312 bindings and 40 subscriptions created, 36 sampled.');
     expect(t.el.querySelectorAll('creation-flame [role="treeitem"]').length).toBe(1);
     expect(t.announcer.message).toBe('Recording stopped');
+  });
+
+  it('maps the sampled sites after Stop, so a bundle frame from Aurelia counts as framework', async () => {
+    const bundled = { kind: 'binding' as const, count: 4, stack: '    at bind (http://localhost/assets/index.js:1:100)' };
+    const host = creationsHost(recording(), recording({ on: false, stacks: [bundled] }), new Map([['http://localhost/assets/index.js:1:100', 'http://localhost/node_modules/@aurelia/runtime/dist/esm/index.mjs']]));
+    const t = await render(host);
+    await t.tab.toggleCreations();
+    await t.tab.toggleCreations();
+    await settle();
+    expect(host.originsOf.mock.calls[0][0]).toEqual([{ url: 'http://localhost/assets/index.js', line: 1, column: 100 }]);
+    expect([...t.el.querySelectorAll<HTMLElement>('creation-flame [role="treeitem"]')].map((c) => c.dataset.name)).toEqual(['Framework (binding)']);
   });
 
   it('says when sampling hit the limit', async () => {

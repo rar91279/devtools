@@ -3,7 +3,7 @@ import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
-import { CreationFlame, layoutFlame, mergeCreations, MAX_FLAME_CELLS } from '@/panel/tabs/creation-flame';
+import { CreationFlame, creationSites, layoutFlame, mergeCreations, MAX_FLAME_CELLS } from '@/panel/tabs/creation-flame';
 import type { CreationStack } from '@/shared/types';
 import { defineElement } from './helpers';
 
@@ -46,6 +46,55 @@ describe('mergeCreations', () => {
     const leaf = shown.children[0].children[0].children[0];
     expect(leaf.name).toBe('$view');
     expect(leaf.framework).toBe(true);
+  });
+});
+
+describe('framework-only stacks and the creator', () => {
+  const rh = (fn: string, line: number) => at(fn, 'node_modules/@aurelia/runtime-html/dist/esm/index.mjs', line);
+  const bundle = (fn: string, line: number) => at(fn, 'assets/index.js', line);
+
+  it('draws a stack with no app frame as one Framework cell named after its innermost frame', () => {
+    const root = mergeCreations([
+      { kind: 'binding', count: 3, stack: stack(rh('addBinding', 10), rh('bind', 20)) },
+      { kind: 'binding', count: 2, stack: stack(rh('addBinding', 10), rh('render', 30)) },
+      { kind: 'view', count: 1, stack: stack(fw('$view', 100)) },
+    ], { kind: 'all', hideFramework: true });
+    expect(root.children.map((c) => [c.name, c.count, c.site, c.framework, c.children.length])).toEqual([
+      ['Framework (templating)', 5, null, true, 0],
+      ['Framework', 1, null, true, 0],
+    ]);
+    expect(root.children[0].creator).toBe('created by the framework (templating)');
+  });
+
+  it('names the innermost app frame of the heaviest stack through a node as its creator', () => {
+    const root = mergeCreations([
+      { kind: 'view', count: 4, stack: stack(rh('$view', 5), at('App.toggleProfile', 'src/app.ts', 42), at('main', 'src/main.ts', 1)) },
+      { kind: 'view', count: 1, stack: stack(at('App.addUser', 'src/app.ts', 50), at('main', 'src/main.ts', 1)) },
+    ], { kind: 'all', hideFramework: true });
+    const [main] = root.children;
+    expect(main.creator).toBe('created by App.toggleProfile() (app.ts:42)');
+    expect(main.children.map((c) => c.creator)).toEqual(['created by App.toggleProfile() (app.ts:42)', 'created by App.addUser() (app.ts:50)']);
+  });
+
+  it('tells framework frames in a bundle apart by their source map origin', () => {
+    const origins = new Map([
+      ['http://localhost:4192/assets/index.js:10:5', 'http://localhost:4192/node_modules/@aurelia/runtime/dist/esm/index.mjs'],
+      ['http://localhost:4192/assets/index.js:20:5', 'http://localhost:4192/src/app.ts'],
+    ]);
+    const stacks: CreationStack[] = [{ kind: 'binding', count: 2, stack: stack(bundle('a', 10), bundle('addUser', 20)) }];
+    const root = mergeCreations(stacks, { kind: 'all', hideFramework: true, origins });
+    expect(root.children.map((c) => [c.name, c.children.length])).toEqual([['addUser', 0]]);
+    const onlyFramework = mergeCreations([{ kind: 'binding', count: 1, stack: stack(bundle('a', 10)) }], { kind: 'all', hideFramework: true, origins });
+    expect(onlyFramework.children.map((c) => c.name)).toEqual(['Framework (binding)']);
+  });
+
+  it('lists each site to map once, heaviest stacks first, at most the limit, without extension frames', () => {
+    const stacks: CreationStack[] = [
+      { kind: 'binding', count: 1, stack: stack(bundle('a', 1), bundle('b', 2)) },
+      { kind: 'binding', count: 5, stack: stack(bundle('c', 3), bundle('a', 1), '    at x (chrome-extension://abc/build/hook.js:1:1)') },
+    ];
+    expect(creationSites(stacks).map((s) => s.line)).toEqual([3, 1, 2]);
+    expect(creationSites(stacks, 2).map((s) => s.line)).toEqual([3, 1]);
   });
 });
 
@@ -108,7 +157,7 @@ describe('creation-flame', () => {
     expect(t.kindButton('Views').getAttribute('aria-pressed')).toBe('true');
     expect(t.cells().map((c) => c.dataset.name)).toEqual(['main', 'show']);
     expect(t.cell('main').style.width).toBe('100%');
-    expect(t.cell('main').getAttribute('title')).toBe('main · main.ts:1 · 4 sampled (100%)');
+    expect(t.cell('main').getAttribute('title')).toBe('main · main.ts:1 · 4 sampled (100%) · created by show() (panel.ts:7)');
   });
 
   it('greys a kind whose creation point was not found', async () => {
@@ -137,6 +186,28 @@ describe('creation-flame', () => {
     expect(t.open.mock.calls[0][0]).toEqual({ url: 'http://localhost:4192/src/app.ts', line: 20, column: 5 });
     await t.click(t.el.querySelector('.flame-detail .nav-editor')!);
     expect(t.openInEditor.mock.calls[0][0]).toEqual({ url: 'http://localhost:4192/src/app.ts', line: 20, column: 5 });
+  });
+
+  it('names the creator of the selected frame', async () => {
+    const t = await render(STACKS);
+    await t.click(t.cell('main'));
+    expect(t.el.querySelector('.flame-detail-creator')!.textContent!.trim()).toBe('created by show() (panel.ts:7)');
+  });
+
+  it('offers Sources but no Editor on a framework frame', async () => {
+    const t = await render(STACKS);
+    t.el.querySelector<HTMLInputElement>('.flame-hide-framework input')!.click();
+    await tasksSettled();
+    await t.click(t.cell('$view'));
+    expect(t.el.querySelector('.flame-detail .nav-sources')).not.toBeNull();
+    expect(t.el.querySelector('.flame-detail .nav-editor')).toBeNull();
+  });
+
+  it('offers no links on a Framework cell', async () => {
+    const t = await render([{ kind: 'view', count: 1, stack: stack(fw('$view', 100)) }]);
+    await t.click(t.cell('Framework'));
+    expect(t.el.querySelector('.flame-detail .nav-sources')).toBeNull();
+    expect(t.el.querySelector('.flame-detail-creator')!.textContent!.trim()).toBe('created by the framework');
   });
 
   it('moves with the arrow keys: down to the widest child, up to the parent, right to the next frame on the row', async () => {

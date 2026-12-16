@@ -2,6 +2,7 @@ import { resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
+import { creationSites } from './creation-flame';
 import { CreationRecording, MemoryCounts, PageMemory, SourceSite, isHookCallError } from '../../shared/types';
 
 export const EMPTY_TEXT = 'Take a snapshot to count what the app keeps in memory. Use the app, then take another to see what changed.';
@@ -130,6 +131,7 @@ export class MemoryTab {
   /** Collect garbage needs the DevTools Command Line API, which a bridged panel does not have */
   canCollectGarbage = false;
   creations: CreationRecording | null = null;
+  creationOrigins: Map<string, string> | null = null;
   recordingCreations = false;
   creationsMessage = '';
 
@@ -209,6 +211,8 @@ export class MemoryTab {
       this.creationsMessage = `Could not read the recording: ${result.error}`;
       return;
     }
+    // Bundles and Vite deps chunks need their source maps to tell Aurelia's frames apart and name its area
+    this.creationOrigins = await this.debugHost.originsOf(creationSites(result.stacks)).catch(() => null);
     this.creations = result;
     this.announcer.announce('Recording stopped');
   }

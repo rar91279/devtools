@@ -23,8 +23,23 @@ export function parseStack(stack: string | undefined): StackFrame[] {
     .map(frameOf);
 }
 
-/** Aurelia package files, node_modules, jspm_packages and the extension: not the app code that started a call. */
-export const FRAMEWORK_URL = /\/(?:@aurelia\/|aurelia-[\w-]+(?:@[^/]+)?\/(?:dist|src)\/|node_modules\/|jspm_packages\/)|^chrome-extension:/;
+/** Aurelia package files (also a linked `aurelia…/packages/<name>/` checkout), node_modules, jspm_packages and the extension: not the app code that started a call. */
+export const FRAMEWORK_URL = /\/(?:@aurelia\/|aurelia-[\w-]+(?:@[^/]+)?\/(?:dist|src)\/|aurelia[\w-]*\/packages\/[\w-]+\/(?:dist|src)\/|node_modules\/|jspm_packages\/)|^chrome-extension:/;
+
+const AREAS: Array<[RegExp, string]> = [
+  [/^router/, 'router'],
+  [/^(?:runtime-html|template-compiler|templating|templating-resources)$/, 'templating'],
+  [/^(?:runtime|expression-parser|binding|templating-binding)$/, 'binding'],
+  [/^(?:kernel|dependency-injection)$/, 'DI'],
+];
+
+/** The part of Aurelia a framework file belongs to (router, templating, binding, DI), from its package name; null when the URL names none. */
+export function frameworkArea(url: string): string | null {
+  const name = /aurelia[\w-]*\/packages\/([\w-]+)\//.exec(url)?.[1] ?? /(?:@aurelia\/|\/aurelia-)([\w-]+)/.exec(url)?.[1];
+  return (name && AREAS.find(([test]) => test.test(name))?.[1]) || null;
+}
+
+export const siteKey = (site: SourceSite): string => `${site.url}:${site.line}:${site.column}`;
 
 /** The stack with its first app frame moved to the top, so the code that made the call comes first. */
 export function appFrameFirst(stack: string): string {

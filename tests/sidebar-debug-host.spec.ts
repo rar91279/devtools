@@ -899,6 +899,11 @@ describe('SidebarDebugHost', () => {
       expect(fetchMock).toHaveBeenCalledWith('http://localhost:63342/api/file/C:/dev/app/src/components/user-card.html:1:1', expect.anything());
     });
 
+    it('maps creation sites to their original files, leaving out sites without a map', async () => {
+      const origins = await host.originsOf([SITE.site, { url: 'http://app.test/plain.js', line: 1, column: 1 }]);
+      expect([...origins]).toEqual([[`${B}:2:3`, 'http://app.test/src/components/user-card.ts']]);
+    });
+
     describe('open a site in sources', () => {
       type Status = { isError?: boolean; code?: string } | undefined;
       const ORIGINAL = 'http://app.test/src/components/user-card.ts';
