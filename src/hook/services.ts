@@ -179,15 +179,11 @@ function inheritOrigins(described: DescribedRegistration[]): void {
   }
 }
 
-function emptyCount(): Record<ServiceOrigin, number> {
-  return { app: 0, framework: 0, resource: 0 };
-}
-
 export function createServices(deps: ServicesDeps) {
-  function countOf(described: DescribedRegistration[]): Record<ServiceOrigin, number> {
-    const count = emptyCount();
-    for (const { row } of described) count[row.origin]++;
-    return count;
+  function namesOf(described: DescribedRegistration[]): ServiceContainerInfo['ownNames'] {
+    const names: ServiceContainerInfo['ownNames'] = { app: [], framework: [] };
+    for (const { row } of described) if (row.origin !== 'resource') names[row.origin].push(row.name);
+    return names;
   }
 
   // Services hides resource rows, so a container holding only resources (its own key, local dependencies) is not listed: Resources shows those
@@ -204,7 +200,7 @@ export function createServices(deps: ServicesDeps) {
       if (!ownsRegistrations(described)) continue;
       const id = deps.getInstanceId(controller);
       nearest.set(controller, id);
-      listed.push({ info: { containerId: id, label: controller.behavior.elementName, componentId: id, parentId, ownCount: countOf(described) }, controller });
+      listed.push({ info: { containerId: id, label: controller.behavior.elementName, componentId: id, parentId, ownNames: namesOf(described) }, controller });
     }
   }
 
@@ -215,7 +211,7 @@ export function createServices(deps: ServicesDeps) {
       if (!record.container) return;
       const rootId = `root:${index}`;
       listed.push({
-        info: { containerId: rootId, label: index ? `Root container (app ${index + 1})` : 'Root container', componentId: null, parentId: null, ownCount: countOf(api.describeContainer(record.container)) },
+        info: { containerId: rootId, label: index ? `Root container (app ${index + 1})` : 'Root container', componentId: null, parentId: null, ownNames: namesOf(api.describeContainer(record.container)) },
         controller: null,
       });
       if (record.version === 1) {
@@ -231,7 +227,7 @@ export function createServices(deps: ServicesDeps) {
           const described = api.describeContainer(own);
           if (ownsRegistrations(described)) {
             const id = deps.getInstanceId(controller);
-            listed.push({ info: { containerId: id, label: controller.definition?.name ?? id, componentId: id, parentId: owner, ownCount: countOf(described) }, controller });
+            listed.push({ info: { containerId: id, label: controller.definition?.name ?? id, componentId: id, parentId: owner, ownNames: namesOf(described) }, controller });
             owner = id;
           }
         }

@@ -18,6 +18,8 @@ const GROUPS: Array<[ResourceKind, string]> = [
   ['value-converter', 'Value converters'],
   ['binding-behavior', 'Binding behaviors'],
 ];
+/** Aurelia 2 registers a resource under the key au:resource:<kind>:<name> */
+const REGISTRATION_KINDS: Record<ResourceKind, string> = { element: 'custom-element', attribute: 'custom-attribute', 'value-converter': 'value-converter', 'binding-behavior': 'binding-behavior' };
 const TC_BADGE: TreeBadge = { text: 'tc', word: 'template controller', title: 'Template controller: it adds or removes the content it sits on (if, repeat, ...)' };
 
 export interface ResourcesShell {
@@ -25,8 +27,8 @@ export interface ResourcesShell {
   settingsOpen?: boolean;
   onTreeChanged(listener: () => void): () => void;
   resourcesTab?: ResourcesTab | null;
-  showContainer?(componentId: string, componentName?: string): Promise<void> | void;
-  showContainerLookup?(lookup: ContainerLookup): void;
+  showRegistration?(componentId: string, componentName: string, key: string): Promise<void> | void;
+  showRegistrationLookup?(lookup: ContainerLookup, key: string): void;
   selectComponent?(componentId: string): void;
 }
 
@@ -237,7 +239,8 @@ export class ResourcesTab {
   showInServices(): void {
     const r = this.selected;
     if (!r?.containerId) return;
-    if (r.containerId.startsWith('root:')) this.shell?.showContainerLookup?.({ containerId: r.containerId, own: true });
-    else void this.shell?.showContainer?.(r.containerId, r.containerLabel);
+    const key = `au:resource:${REGISTRATION_KINDS[r.kind]}:${r.name}`;
+    if (r.containerId.startsWith('root:')) this.shell?.showRegistrationLookup?.({ containerId: r.containerId, own: true }, key);
+    else void this.shell?.showRegistration?.(r.containerId, r.containerLabel, key);
   }
 }

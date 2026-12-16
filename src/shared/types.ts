@@ -644,7 +644,8 @@ export type ServiceOrigin = 'app' | 'framework' | 'resource';
 export type ServiceKeyKind = 'interface' | 'class' | 'string' | 'other';
 export interface ServiceContainerInfo {
   containerId: string; label: string; componentId: string | null; parentId: string | null;
-  ownCount: Record<ServiceOrigin, number>;
+  /** Own registration names per listed origin, as listRegistrations names them; resource rows are left out */
+  ownNames: Record<Exclude<ServiceOrigin, 'resource'>, string[]>;
 }
 export interface ServiceRegistration {
   name: string; keyKind: ServiceKeyKind;

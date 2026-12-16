@@ -18,10 +18,9 @@ import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
 import type { ServiceContainerInfo, ServiceRegistration } from '@/shared/types';
 import { controlNames, defineElement } from './helpers';
 
-const count = (app: number, framework = 0, resource = 0) => ({ app, framework, resource });
 const CONTAINERS: ServiceContainerInfo[] = [
-  { containerId: 'root:0', label: 'Root container', componentId: null, parentId: null, ownCount: count(3, 2, 1) },
-  { containerId: 'aui-3', label: 'service-scope', componentId: 'aui-3', parentId: 'root:0', ownCount: count(1, 4) },
+  { containerId: 'root:0', label: 'Root container', componentId: null, parentId: null, ownNames: { app: ['ApiClient', 'AuthService', 'IAppConfig'], framework: ['IEventAggregator', 'IContainer'] } },
+  { containerId: 'aui-3', label: 'service-scope', componentId: 'aui-3', parentId: 'root:0', ownNames: { app: ['ScopedCounter'], framework: ['INode', 'IRenderer', 'IPlatform', 'IHistory'] } },
 ];
 const reg = (name: string, extra: Partial<ServiceRegistration> = {}): ServiceRegistration => ({
   name,
@@ -448,6 +447,56 @@ describe('ServicesTab view model', () => {
     expect(announcer.message).toBe('IMissing is not registered in this container or its parents.');
   });
 
+  it('Pinned resource: lists and selects a resource target with a note until another container is selected', async () => {
+    await start();
+    const key = 'au:resource:custom-element:counter';
+    await tab.showRegistration({ containerId: 'aui-3', own: true }, key);
+    await flush();
+    expect(tab.selectedContainerId).toBe('root:0');
+    expect(tab.selectedName).toBe(key);
+    expect(tab.filters).toEqual({ app: true, framework: false });
+    expect(tab.visibleRegistrations.map((r) => r.name)).toContain(key);
+    expect(tab.pinNote).toBe(`${key} is a resource; shown because you came from Resources.`);
+    await tab.loadRegistrations();
+    expect(tab.visibleRegistrations.map((r) => r.name)).toContain(key);
+    tab.selectContainer('aui-3');
+    await flush();
+    tab.selectContainer('root:0');
+    await flush();
+    expect(tab.visibleRegistrations.map((r) => r.name)).not.toContain(key);
+    expect(tab.pinNote).toBeNull();
+  });
+
+  it('Pinned resource: leaving the tab ends the pin', async () => {
+    await start();
+    await tab.showRegistration({ containerId: 'root:0', own: true }, 'au:resource:custom-element:counter');
+    await flush();
+    shell.activeTab = 'components';
+    tab.onTabActive();
+    expect(tab.pinNote).toBeNull();
+  });
+
+  it('Resource rows not hidden: the hidden count leaves resource rows out', async () => {
+    host.listRegistrations.mockResolvedValue([
+      reg('A1'), reg('A2'),
+      ...['F1', 'F2', 'F3'].map((n) => reg(n, { origin: 'framework' })),
+      ...['R1', 'R2', 'R3', 'R4'].map((n) => reg(n, { origin: 'resource' })),
+    ]);
+    await start();
+    expect(tab.headerSummary).toBe('Root container · 2 services shown, 3 hidden by the filters');
+  });
+
+  it('Counts follow the text filter in every container row', async () => {
+    await start();
+    tab.filterText = 'e';
+    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+    const [root] = tab.treeItems;
+    expect([root.badges[0].text, root.children[0].badges[0].text]).toEqual(['2 services', '1 service']);
+    tab.filterText = 'zzz';
+    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+    expect([tab.treeItems[0].badges[0].text, tab.treeItems[0].children[0].badges[0].text]).toEqual(['0 services', '0 services']);
+  });
+
   it('applies a pending Show in Services once it becomes visible', async () => {
     create({ activeTab: 'components' });
     await start();
@@ -713,6 +762,27 @@ describe('ServicesTab rendering', () => {
     [...line()!.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent!.trim() === 'Clear filter')!.click();
     await settle();
     expect([input.value, tab.query, tab.visibleRegistrations.length, document.activeElement === input]).toEqual(['', '', 3, true]);
+    await stop(true);
+  });
+
+  it('Message position: the no-match message sits right under the list header', async () => {
+    const { root, shell, stop } = await render();
+    shell.servicesTab!.filterText = 'zzz';
+    await new Promise((r) => setTimeout(r, FILTER_DEBOUNCE_MS + 20));
+    await settle();
+    const next = root.querySelector('.services-header')!.nextElementSibling!;
+    expect(next.className).toBe('empty');
+    expect(next.textContent!.replace(/\s+/g, ' ').trim()).toBe('No services match "zzz". Clear filter');
+    await stop(true);
+  });
+
+  it('shows the pinned resource note under the list header', async () => {
+    const { root, shell, stop } = await render();
+    await shell.servicesTab!.showRegistration({ containerId: 'root:0', own: true }, 'au:resource:custom-element:counter');
+    await settle();
+    const next = root.querySelector('.services-header')!.nextElementSibling!;
+    expect(next.textContent!.trim()).toBe('au:resource:custom-element:counter is a resource; shown because you came from Resources.');
+    expect(root.querySelector('[role="option"][aria-selected="true"]')!.id).toBe('service-au_resource_custom-element_counter');
     await stop(true);
   });
 

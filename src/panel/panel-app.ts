@@ -313,7 +313,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.showContainerLookup(lookup, componentName);
   };
 
-  /** Cross-tab entry point from Resources: shows the Services tab with a known container selected. */
+  /** Shows the Services tab with a known container selected. */
   readonly showContainerLookup = (lookup: ContainerLookup, componentName?: string): void => {
     this.activeTab = 'services';
     if (this.servicesTab) void this.servicesTab.showContainer(lookup, componentName);
@@ -327,6 +327,11 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
       this.announcer.announce(`Could not find the container of ${componentName}`);
       return;
     }
+    this.showRegistrationLookup(lookup, key, componentName);
+  };
+
+  /** Cross-tab entry point from Resources: shows the Services tab with a registration of a known container selected. */
+  readonly showRegistrationLookup = (lookup: ContainerLookup, key: string, componentName?: string): void => {
     this.activeTab = 'services';
     if (this.servicesTab) void this.servicesTab.showRegistration(lookup, key);
     else this.pendingContainer = { lookup, componentName, key };

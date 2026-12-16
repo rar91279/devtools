@@ -100,7 +100,7 @@ test.describe('Services hook contract on the production fixture', () => {
     expect(containers[0]).toMatchObject({ containerId: 'root:0', label: 'Root container', parentId: null });
     const scope = containers.find((c) => c.label === 'service-scope')!;
     expect(scope).toMatchObject({ parentId: 'root:0', componentId: scope.containerId });
-    expect(scope.ownCount.app).toBe(1);
+    expect(scope.ownNames.app).toEqual([names.ScopedCounter]);
     expect(containers.map((c) => c.label).sort()).toEqual(['Root container', 'di-modes', 'service-scope']);
     expect((await rows(page, scope.containerId)).map((r) => r.name)).toContain(names.ScopedCounter);
     expect(await hookCall(page, 'findContainerId', scope.containerId)).toEqual({ containerId: scope.containerId, own: true });

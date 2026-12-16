@@ -329,7 +329,7 @@ describe('services: containers', () => {
     expect(services.listContainers()).toEqual([]);
   });
 
-  it('counts own registrations per origin', () => {
+  it('names own registrations per listed origin', () => {
     const c = container([
       [AuthService, resolver(1, AuthService)],
       [ApiClient, resolver(2, ApiClient)],
@@ -340,7 +340,11 @@ describe('services: containers', () => {
       [IPlatform, resolver(0, {})],
     ]);
     const { services } = setup(() => [record(c)]);
-    expect((services.listContainers() as any[])[0].ownCount).toEqual({ app: 2, framework: 5, resource: 1 });
+    const { ownNames } = (services.listContainers() as any[])[0];
+    expect(Object.keys(ownNames)).toEqual(['app', 'framework']);
+    expect(ownNames.app).toEqual(['AuthService', 'ApiClient']);
+    expect(ownNames.framework).toHaveLength(5);
+    expect(ownNames.framework).toContain('IEventAggregator');
   });
 
   it('lists component containers with app registrations, nested by ancestry', () => {
@@ -584,7 +588,7 @@ describe('services: Aurelia 1', () => {
     const { services, getInstanceId } = setup(() => [v1Record(app)]);
     const modesId = getInstanceId(app.modes);
     const innerId = getInstanceId(app.inner);
-    expect((services.listContainers() as any[]).map((c) => [c.containerId, c.label, c.parentId, c.componentId, c.ownCount.app])).toEqual([
+    expect((services.listContainers() as any[]).map((c) => [c.containerId, c.label, c.parentId, c.componentId, c.ownNames.app.length])).toEqual([
       ['root:0', 'Root container', null, null, 7],
       [modesId, 'di-modes', 'root:0', modesId, 1],
       [innerId, 'counter', modesId, innerId, 1],

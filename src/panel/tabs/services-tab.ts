@@ -34,11 +34,13 @@ type ListedOrigin = Exclude<ServiceOrigin, 'resource'>;
 export type ServiceFilters = Record<ListedOrigin, boolean>;
 const DEFAULT_FILTERS: ServiceFilters = { app: true, framework: false };
 const ORIGINS: ListedOrigin[] = ['app', 'framework'];
-const ORIGIN_WORDS: Record<ListedOrigin, { label: string; badge: string; title: string; chipTitle: string }> = {
+const ORIGIN_WORDS: Record<ServiceOrigin, { label: string; badge: string; title: string; chipTitle: string }> = {
   app: { label: 'App', badge: 'app', title: 'Registered by the app', chipTitle: 'Show registrations made by the app' },
   framework: { label: 'Framework', badge: 'fw', title: 'Registered by Aurelia', chipTitle: 'Show registrations made by Aurelia' },
+  resource: { label: 'Resource', badge: 'res', title: 'Registered as a resource', chipTitle: '' },
 };
-const listed = (rows: ServiceRegistration[]): ServiceRegistration[] => rows.filter((r) => r.origin !== 'resource');
+// A resource row is listed only while it is pinned as the target of Show in Services from Resources
+const listed = (rows: ServiceRegistration[], pinned: string | null): ServiceRegistration[] => rows.filter((r) => r.origin !== 'resource' || r.name === pinned);
 const servicesWord = (n: number) => (n === 1 ? '1 service' : `${n} services`);
 
 const STATE_NOTES: Partial<Record<ServiceRegistration['lifetime'], string>> = {
@@ -123,6 +125,7 @@ export class ServicesTab {
   chipFocus = 0;
   expandedSections: Record<'registration' | 'state', boolean> = { registration: true, state: true };
   focusedName: string | null = null;
+  pinnedName: string | null = null;
 
   treeView: TreeView | null = null;
   filterInput: HTMLInputElement | null = null;
@@ -186,6 +189,7 @@ export class ServicesTab {
   private syncVisibility(): void {
     if (!this.isVisible) {
       this.stopTimers();
+      this.pinnedName = null;
       return;
     }
     const pending = this.shell?.pendingContainer;
@@ -238,13 +242,17 @@ export class ServicesTab {
   }
 
   private matches(registration: ServiceRegistration): boolean {
-    return registration.origin !== 'resource' && this.filters[registration.origin] && this.matcher.test(registration.name);
+    if (registration.origin === 'resource') return registration.name === this.pinnedName;
+    return this.filters[registration.origin] && this.matcher.test(registration.name);
   }
 
   private countFor(container: ServiceContainerInfo): number {
-    // shortcut: the text filter only refines the selected container's count; other rows count by category from ownCount
-    if (container.containerId === this.selectedContainerId && this.query) return this.registrations.filter((r) => this.matches(r)).length;
-    return ORIGINS.reduce((sum, origin) => sum + (this.filters[origin] ? container.ownCount[origin] : 0), 0);
+    const matcher = this.matcher;
+    return ORIGINS.reduce((sum, origin) => sum + (this.filters[origin] ? container.ownNames[origin].filter((name) => matcher.test(name)).length : 0), 0);
+  }
+
+  get pinNote(): string | null {
+    return this.pinnedName && this.registrations.some((r) => r.name === this.pinnedName) ? `${this.pinnedName} is a resource; shown because you came from Resources.` : null;
   }
 
   get treeItems(): TreeItem[] {
@@ -280,8 +288,8 @@ export class ServicesTab {
           ariaLabel: [name, registration.minified && 'minified', lifetime, registration.origin, state].filter(Boolean).join(', '),
           marker: state && registration.instantiated ? 'yes' : '',
           markerTitle: state ? state[0].toUpperCase() + state.slice(1) : '',
-          originBadge: ORIGIN_WORDS[registration.origin as ListedOrigin].badge,
-          originTitle: ORIGIN_WORDS[registration.origin as ListedOrigin].title,
+          originBadge: ORIGIN_WORDS[registration.origin].badge,
+          originTitle: ORIGIN_WORDS[registration.origin].title,
           matchBefore: hit ? name.slice(0, hit.at) : name,
           match: hit ? name.slice(hit.at, hit.at + hit.length) : '',
           matchAfter: hit ? name.slice(hit.at + hit.length) : '',
@@ -457,7 +465,7 @@ export class ServicesTab {
     }
     this.errors.registrations = null;
     const before = new Map(this.registrations.map((r) => [r.name, r]));
-    this.registrations = listed(result);
+    this.registrations = listed(result, this.pinnedName);
     const flipped = result.filter((r) => r.lifetime === 'singleton' && r.instantiated && before.get(r.name)?.instantiated === false);
     for (const r of flipped) this.announcer.announce(`${r.name} created`);
     if (this.selectedName && !this.selected) this.selectedName = null;
@@ -511,6 +519,7 @@ export class ServicesTab {
   selectContainer(id: string): void {
     if (id === this.selectedContainerId) return;
     this.selectedContainerId = id;
+    this.pinnedName = null;
     this.selectedName = null;
     this.focusedName = null;
     this.registrations = [];
@@ -544,7 +553,7 @@ export class ServicesTab {
     let rows: ServiceRegistration[] = [];
     while (id && !found) {
       const result = await this.debugHost.listRegistrations(id);
-      rows = isHookCallError(result) ? [] : listed(result);
+      rows = isHookCallError(result) ? [] : listed(result, key);
       found = rows.find((r) => r.name === key);
       if (!found) id = this.containers.find((c) => c.containerId === id)?.parentId ?? null;
     }
@@ -554,10 +563,11 @@ export class ServicesTab {
       return;
     }
     this.selectContainer(id);
-    this.registrations = rows;
+    this.pinnedName = found.origin === 'resource' ? key : null;
+    this.registrations = listed(rows, this.pinnedName);
     this.treeView?.reveal(id);
-    if (!this.filters[found.origin as ListedOrigin]) this.toggleFilter(found.origin as ListedOrigin);
-    if (!this.matcher.test(key)) this.filterText = this.query = '';
+    if (found.origin !== 'resource' && !this.filters[found.origin]) this.toggleFilter(found.origin);
+    if (found.origin !== 'resource' && !this.matcher.test(key)) this.filterText = this.query = '';
     this.selectService(key);
     this.focusOption(key);
   }

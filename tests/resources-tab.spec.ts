@@ -61,8 +61,8 @@ function makeShell() {
       return mock();
     }),
     treeChanged: () => listener?.(),
-    showContainer: mock(async (_componentId: string, _name?: string) => {}),
-    showContainerLookup: mock((_lookup: unknown) => {}),
+    showRegistration: mock(async (_componentId: string, _name: string, _key: string) => {}),
+    showRegistrationLookup: mock((_lookup: unknown, _key: string) => {}),
     selectComponent: mock((_componentId: string) => {}),
   };
 }
@@ -158,14 +158,17 @@ describe('ResourcesTab', () => {
     expect(announcer.message).toBe('Could not open money in sources: no-class');
   });
 
-  it('Show in Services goes to the root container or the owning component', async () => {
+  it('Show in Services selects the resource registration in the root container or the owning component', async () => {
     await start();
     tab.select('element:user-card@root:0');
     tab.showInServices();
-    expect(shell.showContainerLookup.mock.calls).toEqual([[{ containerId: 'root:0', own: true }]]);
+    expect(shell.showRegistrationLookup.mock.calls).toEqual([[{ containerId: 'root:0', own: true }, 'au:resource:custom-element:user-card']]);
     tab.select('element:local-badge@aui-4');
     tab.showInServices();
-    expect(shell.showContainer.mock.calls).toEqual([['aui-4', 'user-detail']]);
+    expect(shell.showRegistration.mock.calls).toEqual([['aui-4', 'user-detail', 'au:resource:custom-element:local-badge']]);
+    tab.select('value-converter:money@root:0');
+    tab.showInServices();
+    expect(shell.showRegistrationLookup.mock.calls[1]).toEqual([{ containerId: 'root:0', own: true }, 'au:resource:value-converter:money']);
   });
 
   it('has no Show in Services link on Aurelia 1', async () => {

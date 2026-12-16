@@ -45,6 +45,12 @@
           <div au-slot="end" class="services-list-pane">
             <div class="services-header">${headerSummary}</div>
             <state-notice if.bind="errors.registrations" state="error" message.bind="errors.registrations" retry-label="registrations" retry.bind="() => loadRegistrations()"></state-notice>
+            <p if.bind="pinNote" class="empty small services-pin-note">${pinNote}</p>
+            <div if.bind="emptyMessage" class="empty">
+              ${emptyMessage}
+              <button if.bind="showClearFilter" type="button" class="text-btn" data-icon="clear-filter" click.trigger="clearFilter()">Clear filter</button>
+              <button if.bind="showFrameworkButton" type="button" class="text-btn" data-icon="list" click.trigger="showFramework()">Show framework services</button>
+            </div>
             <div if.bind="visibleRegistrations.length" class="timeline-row services-row services-columns" aria-hidden="true">
               <span class="timeline-title services-name">Service</span>
               <span class="services-lifetime">Lifetime</span>
@@ -71,11 +77,6 @@
                 <span if.bind="showOrigin" class="services-origin" aria-hidden="true" title.bind="row.originTitle">${row.originBadge}</span>
                 <span class="services-marker ${row.registration.instantiated ? 'on' : ''}" aria-hidden="true" title.bind="row.markerTitle">${row.marker}</span>
               </div>
-            </div>
-            <div if.bind="emptyMessage" class="empty">
-              ${emptyMessage}
-              <button if.bind="showClearFilter" type="button" class="text-btn" data-icon="clear-filter" click.trigger="clearFilter()">Clear filter</button>
-              <button if.bind="showFrameworkButton" type="button" class="text-btn" data-icon="list" click.trigger="showFramework()">Show framework services</button>
             </div>
           </div>
         </split-pane>

@@ -1852,7 +1852,7 @@ describe('SidebarDebugHost', () => {
     const tricky = `a"b'); alert(1); ('`;
 
     it('listContainers calls the hook', async () => {
-      const list = [{ containerId: 'root:0', label: 'Root container', componentId: null, parentId: null, ownCount: { app: 1, framework: 0, resource: 0 } }];
+      const list = [{ containerId: 'root:0', label: 'Root container', componentId: null, parentId: null, ownNames: { app: ['AuthService'], framework: [] } }];
       ChromeTest.setEvalToReturn([{ result: list }]);
       expect(await host.listContainers()).toEqual(list);
       expect(lastCode()).toContain('hook.listContainers()');

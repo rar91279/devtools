@@ -267,6 +267,12 @@ describe('PanelApp', () => {
     expect(tab.showRegistration.mock.calls).toEqual([[{ containerId: 'aui-3', own: true }, 'AuthService']]);
   });
 
+  it('shows a registration from a known container lookup', () => {
+    app.showRegistrationLookup({ containerId: 'root:0', own: true }, 'au:resource:custom-element:user-card');
+    expect(app.activeTab).toBe('services');
+    expect(app.pendingContainer).toEqual({ lookup: { containerId: 'root:0', own: true }, key: 'au:resource:custom-element:user-card' });
+  });
+
   it('compares expanded Map rows only while the Components tab is shown', async () => {
     const flushAll = async () => {
       for (let i = 0; i < 5; i++) await Promise.resolve();
