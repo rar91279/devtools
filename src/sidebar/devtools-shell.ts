@@ -112,6 +112,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   stars: string[] = [];
   starsOrigin: string | null = null;
   private originTimer: ReturnType<typeof setTimeout> | null = null;
+  private originRead = 0;
 
   private watchedId: string | null = null;
   private announcePick = false;
@@ -224,6 +225,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     document.removeEventListener('visibilitychange', this.onDocumentVisibility);
     if (this.originTimer) clearTimeout(this.originTimer);
     this.originTimer = null;
+    this.originRead++;
     this.debugHost.detach();
   }
 
@@ -577,14 +579,16 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   async refreshStars(retries = ORIGIN_RETRIES): Promise<void> {
     if (this.originTimer) clearTimeout(this.originTimer);
     this.originTimer = null;
+    const read = ++this.originRead;
     let origin: string;
     try {
       origin = new URL(await this.debugHost.getPageUrl()).origin;
     } catch {
       // The reloading page may not answer an eval yet
-      if (retries > 0) this.originTimer = setTimeout(() => void this.refreshStars(retries - 1), ORIGIN_RETRY_MS);
+      if (read === this.originRead && retries > 0) this.originTimer = setTimeout(() => void this.refreshStars(retries - 1), ORIGIN_RETRY_MS);
       return;
     }
+    if (read !== this.originRead) return;
     this.editor.setOrigin(origin);
     if (this.status.isDetected) this.editor.claimOldRoot();
     if (origin === this.starsOrigin) return;

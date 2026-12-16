@@ -649,6 +649,41 @@ describe('SidebarApp', () => {
         expect(debugHost.getPageUrl).toHaveBeenCalledTimes(11);
         expect(app.editor.origin).toBe('http://localhost:5173');
       });
+
+      it('keeps one retry chain when two reads fail at once', async () => {
+        debugHost.getPageUrl = mock().mockRejectedValue(new Error('gone'));
+        void app.refreshStars();
+        void app.refreshStars();
+        for (let i = 0; i < 15; i++) {
+          await settle();
+          jest.advanceTimersByTime(200);
+        }
+        expect(debugHost.getPageUrl).toHaveBeenCalledTimes(12);
+      });
+
+      it('lets no read retry after detach', async () => {
+        debugHost.getPageUrl = mock().mockRejectedValue(new Error('gone'));
+        void app.refreshStars();
+        void app.refreshStars();
+        await settle();
+        app.detaching();
+        jest.advanceTimersByTime(2000);
+        await settle();
+        expect(debugHost.getPageUrl).toHaveBeenCalledTimes(2);
+      });
+
+      it('ignores a slow read that a newer read overtook', async () => {
+        let answerSlow!: (url: string) => void;
+        debugHost.getPageUrl = mock()
+          .mockReturnValueOnce(new Promise<string>((resolve) => (answerSlow = resolve)))
+          .mockResolvedValue('http://localhost:4181/');
+        void app.refreshStars();
+        await app.refreshStars();
+        answerSlow('http://localhost:5173/');
+        await settle();
+        expect(app.editor.origin).toBe('http://localhost:4181');
+        expect(app.stars).toEqual(['app']);
+      });
     });
   });
 
