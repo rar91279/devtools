@@ -456,7 +456,7 @@ describe('ServicesTab view model', () => {
     expect(tab.selectedName).toBe(key);
     expect(tab.filters).toEqual({ app: true, framework: false });
     expect(tab.visibleRegistrations.map((r) => r.name)).toContain(key);
-    expect(tab.pinNote).toBe(`${key} is a resource; shown because you came from Resources.`);
+    expect(tab.pinNote).toBe('counter is a resource; shown because you came from Resources.');
     await tab.loadRegistrations();
     expect(tab.visibleRegistrations.map((r) => r.name)).toContain(key);
     tab.selectContainer('aui-3');
@@ -790,7 +790,7 @@ describe('ServicesTab rendering', () => {
     await shell.servicesTab!.showRegistration({ containerId: 'root:0', own: true }, 'au:resource:custom-element:counter');
     await settle();
     const next = root.querySelector('.services-header')!.nextElementSibling!;
-    expect(next.textContent!.trim()).toBe('au:resource:custom-element:counter is a resource; shown because you came from Resources.');
+    expect(next.textContent!.trim()).toBe('counter is a resource; shown because you came from Resources.');
     expect(root.querySelector('[role="option"][aria-selected="true"]')!.id).toBe('service-au_resource_custom-element_counter');
     await stop(true);
   });

@@ -252,7 +252,7 @@ export class ServicesTab {
   }
 
   get pinNote(): string | null {
-    return this.pinnedName && this.registrations.some((r) => r.name === this.pinnedName) ? `${this.pinnedName} is a resource; shown because you came from Resources.` : null;
+    return this.pinnedName && this.registrations.some((r) => r.name === this.pinnedName) ? `${this.pinnedName.replace(/^au:resource:[^:]+:/, '')} is a resource; shown because you came from Resources.` : null;
   }
 
   get treeItems(): TreeItem[] {
