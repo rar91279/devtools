@@ -1479,26 +1479,40 @@ the table back.
 
 **Record creations** (Aurelia 1 and 2) shows which code makes the app create
 so many components, views, bindings and subscriptions. Press it, use the app,
-then press it again. It is off while Check for leaks is open.
+then press **Stop** (the same button, as in Timeline and Profiler). It is off
+while Check for leaks is open.
 
 While it records, the section **Where objects are created** counts every
 creation per kind ("Recording… 3 components, 3 views, 24 bindings and 39
-subscriptions created, 5 sampled."). For one creation in 10 of each kind the
-hook keeps the JavaScript stack. Stop draws those stacks as a flame graph:
+subscriptions created, 9 sampled."). For one creation in 10 of each kind, the
+1st, 11th, 21st and so on, the hook keeps the JavaScript stack, so every kind
+created at least once has a sample. Stop draws those stacks as a flame graph:
 
 - The outermost frame is on top; each row below is a call it made. A frame's
   width is the share of sampled creations that went through it, and its
   colour shows the kind most of them were.
 - **All**, **Components**, **Views**, **Bindings** and **Subscriptions** count
-  only that kind. A kind whose creation point the hook did not find in this
-  app is greyed with the title "Not found in this app".
+  only that kind, and each says how many were sampled of how many were created
+  ("Views 1 of 4"). A kind with no sample says "No views created while
+  recording." or, when sampling hit the limit, "4 views created, none sampled
+  (1 in 10)." A kind whose creation point the hook did not find in this app is
+  greyed with the title "Not found in this app".
 - **Hide framework frames** (on by default) leaves out frames from Aurelia's
-  packages and `node_modules`, so your own code lines up. In a production
-  bundle the framework sits in the same file as your code, so it stays.
-- Hover a frame for its name, file, count and share. Click it, or move with
-  the arrow keys (Down to the widest call it made, Up to its caller, Left and
-  Right along the row), and **Sources** or **Editor** above the graph opens
-  that line.
+  packages and `node_modules`, so your own code lines up. After Stop the
+  extension reads the page's source maps once, so it also finds Aurelia's
+  frames inside a production bundle or a Vite dependency chunk, and frames of
+  an Aurelia checkout linked from `…/aurelia…/packages/<name>/`. Without a source
+  map, a bundle's frames count as your code.
+- A stack with no frame of your code, such as an Aurelia 1 `repeat` that
+  renders in a microtask, is drawn as one cell **Framework (templating)**
+  (or router, binding, DI; plain **Framework** when the package is not known).
+- Hover a frame for its name, file, count, share and creator. Click it, or
+  move with the arrow keys (Down to the widest call it made, Up to its caller,
+  Left and Right along the row). The row above the graph names the creator,
+  "created by App.addUser() (app.ts:42)": the innermost frame of your code in
+  the heaviest stack through that frame, or "created by the framework
+  (templating)". **Sources** opens that line; **Editor** shows only on frames
+  of your code. A **Framework** cell has neither.
 - Frames under half a percent are merged into one "…" frame, and the graph
   stops at 2000 frames.
 

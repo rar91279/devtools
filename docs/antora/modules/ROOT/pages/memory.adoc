@@ -110,16 +110,17 @@ Where the extension cannot collect garbage, step 3 asks you to press *Collect ga
 == Where objects are created
 
 *Record creations* (Aurelia 1 and 2) shows which code makes the app create so many components, views, bindings and subscriptions.
-Press it, use the app, then press it again. It is off while *Check for leaks* is open.
+Press it, use the app, then press *Stop* (the same button, as in Timeline and Profiler). It is off while *Check for leaks* is open.
 
 .Three added users recorded, App.addUser selected
-image::memory-creations.png[Memory tab after Record creations: 3 components, 3 views, 24 bindings and 39 subscriptions created, 5 sampled; the kind filter All, Components, Views, Bindings, Subscriptions with Hide framework frames checked; App.addUser selected with Sources and Editor buttons; a top-down flame graph from ListenerBinding.handleEvent through App.addUser and Repeat down to Controller and binding frames]
+image::memory-creations.png[Memory tab after Record creations: 3 components, 3 views, 24 bindings and 39 subscriptions created, 9 sampled; the kind chips All 9 of 69, Components 1 of 3, Views 1 of 3, Bindings 3 of 24, Subscriptions 4 of 39 with Hide framework frames checked; App.addUser selected, created by App.addUser(), with Sources and Editor buttons; a flame graph of App.addUser and get isAdmin below it]
 
-* While it records, the section counts every creation per kind; for one creation in 10 of each kind the hook keeps the JavaScript stack.
+* While it records, the section counts every creation per kind; for one creation in 10 of each kind, the 1st, 11th, 21st and so on, the hook keeps the JavaScript stack, so every kind created at least once has a sample.
 * Stop draws those stacks as a flame graph. The outermost frame is on top; a frame's width is the share of sampled creations that went through it, and its colour shows the kind most of them were.
-* *All*, *Components*, *Views*, *Bindings* and *Subscriptions* count only that kind. A kind whose creation point was not found in this app is greyed with the title "Not found in this app".
-* *Hide framework frames* (on by default) leaves out frames from Aurelia's packages and `node_modules`. In a production bundle the framework sits in the same file as your code, so it stays.
-* Hover a frame for its name, file, count and share. Click it, or move with the arrow keys (Down to the widest call, Up to the caller, Left and Right along the row); *Sources* or *Editor* above the graph opens that line.
+* *All*, *Components*, *Views*, *Bindings* and *Subscriptions* count only that kind, and each says how many were sampled of how many were created ("Views 1 of 4"). A kind with no sample says "No views created while recording." or, when sampling hit the limit, "4 views created, none sampled (1 in 10)." A kind whose creation point was not found in this app is greyed with the title "Not found in this app".
+* *Hide framework frames* (on by default) leaves out frames from Aurelia's packages and `node_modules`. After Stop the extension reads the page's source maps once, so it also finds Aurelia's frames inside a production bundle or a Vite dependency chunk, and frames of an Aurelia checkout linked from `…/aurelia…/packages/<name>/`. Without a source map, a bundle's frames count as your code.
+* A stack with no frame of your code is drawn as one cell *Framework (templating)* (or router, binding, DI; plain *Framework* when the package is not known).
+* Hover a frame for its name, file, count, share and creator. Click it, or move with the arrow keys (Down to the widest call, Up to the caller, Left and Right along the row). The row above the graph names the creator, "created by App.addUser() (app.ts:42)": the innermost frame of your code in the heaviest stack through that frame, or "created by the framework (templating)". *Sources* opens that line; *Editor* shows only on frames of your code. A *Framework* cell has neither.
 * Frames under half a percent merge into one "…" frame; the graph stops at 2000 frames.
 
 It is not the whole JavaScript heap: for that use Chrome's *Memory* panel, *Allocation sampling*.
@@ -127,7 +128,7 @@ The hook keeps at most 2000 different stacks, 20 000 samples and 32 frames per s
 Recording costs nothing until you start it, and Stop removes every patch. A page reload stops the recording ("Recording stopped: page reloaded").
 
 On Aurelia 1 the bindings of a view are counted when the view is created, with the view's stack, since `aurelia-templating` creates them there.
-Aurelia 1 renders a `repeat` change in a microtask, so its stacks start in the framework, not in the method that changed the array.
+Aurelia 1 renders a `repeat` change in a microtask, so its stacks start in the framework, not in the method that changed the array; with *Hide framework frames* on they show as *Framework* cells.
 
 == Aurelia 1 and narrow layouts
 
