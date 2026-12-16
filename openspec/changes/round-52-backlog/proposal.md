@@ -9,7 +9,7 @@ Three small open rows the Project Owner picks for round 52 (roadmap "Next: round
 ## What Changes
 
 - The Router tab deletes a navigation's start time when its end or error arrives.
-- Until the user moves the divider, the Services container tree is as tall as its rows (capped at the current 35 %); a moved divider keeps its stored ratio as today.
+- Until the user moves the divider, the Services container tree is as tall as its rows (capped at the current stacked share, 40 %); a moved divider keeps its stored ratio as today.
 - An Evaluate "X is not defined" error for a name the selected component has as a property adds "Did you mean this.X?"; the expression history is cleared when the inspected origin changes.
 
 Left out: evaluating without `this.` (a scope fallback changes what an expression means; the hint covers the common case), the 1-3 px pane height gap and page buffers after DevTools closes (both bounded, no user report), the i18n plugin rows of UX 18 (plugin adapter content, low value).

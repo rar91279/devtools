@@ -32,7 +32,7 @@
         </div>
         <div if.bind="loadingShown" class="empty" aria-live="polite">Loading services…</div>
 
-        <split-pane storage-key="services-start" default-ratio="0.35" min-start="60" min-end="80" label="Resize container tree">
+        <split-pane storage-key="services-start" default-ratio="0.35" min-start="60" min-end="80" fit-start.bind="containers.length" label="Resize container tree">
           <div au-slot="start" class="services-tree ${busy ? 'services-busy' : ''}">
             <state-notice if.bind="errors.containers" state="error" message.bind="errors.containers" retry-label="containers" retry.bind="() => loadContainers()"></state-notice>
             <tree-view component.ref="treeView"

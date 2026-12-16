@@ -127,3 +127,59 @@ describe('split-pane (rendered)', () => {
     await stop(true);
   });
 });
+
+describe('split-pane fit-start (rendered)', () => {
+  beforeEach(() => localStorage.clear());
+
+  async function renderFit(rows: number) {
+    const element = await defineElement('split-pane', SplitPane, 'src/sidebar/components/split-pane.html');
+    const { appHost, startPromise, stop, component } = createFixture(
+      '<split-pane storage-key="services-start" default-ratio="0.35" min-start="60" fit-start.bind="rows"><div au-slot="start" class="tree"><div repeat.for="i of rows">row</div></div><div au-slot="end">list</div></split-pane>',
+      class {
+        rows = rows;
+      },
+      [element, Registration.instance(IPlatform, PLATFORM)]
+    );
+    await startPromise;
+    const tree = appHost.querySelector<HTMLElement>('.tree')!;
+    Object.defineProperty(tree, 'scrollHeight', { get: () => tree.children.length * 22 });
+    const vm = CustomElement.for(appHost.querySelector('split-pane')!).viewModel as any;
+    vm.resize(400, 800);
+    return { appHost, vm, component, stop };
+  }
+
+  it('sizes the stacked start part to its rows while no ratio is stored', async () => {
+    const { appHost, vm, component, stop } = await renderFit(3);
+    vm.fitStartChanged();
+    await tasksSettled();
+    expect(vm.startSize).toBe(66);
+    expect(appHost.querySelector<HTMLElement>('.split')!.getAttribute('style')).toContain('--split-start: 66px');
+    component.rows = 4;
+    await tasksSettled();
+    await tasksSettled();
+    expect(vm.startSize).toBe(88);
+    component.rows = 100;
+    await tasksSettled();
+    await tasksSettled();
+    expect(vm.startSize).toBe(320);
+    await stop(true);
+  });
+
+  it('keeps a stored ratio and stops fitting after a drag', async () => {
+    localStorage.setItem('au-devtools.split.services-start.h', '0.5');
+    const { vm, stop } = await renderFit(3);
+    vm.fitStartChanged();
+    await tasksSettled();
+    expect(vm.startSize).toBe(400);
+    await stop(true);
+
+    localStorage.clear();
+    const fresh = await renderFit(3);
+    fresh.vm.fitStartChanged();
+    await tasksSettled();
+    expect(fresh.vm.startSize).toBe(66);
+    fresh.vm.onKeydown(key('ArrowDown'));
+    expect(fresh.vm.startSize).toBe(82);
+    await fresh.stop(true);
+  });
+});

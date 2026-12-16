@@ -1,6 +1,6 @@
 <template>
-  <div class="split ${orientation} ${isDragging ? 'dragging' : ''}" style.bind="splitStyle">
-    <div class="split-start" id.bind="startId"><au-slot name="start"></au-slot></div>
+  <div class="split ${orientation} ${isDragging ? 'dragging' : ''}" style.bind="splitStyle" ref="splitEl">
+    <div class="split-start" id.bind="startId" ref="startEl"><au-slot name="start"></au-slot></div>
     <div class="split-separator"
          role="separator"
          tabindex="0"
