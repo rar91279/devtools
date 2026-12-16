@@ -264,7 +264,7 @@ describe('PanelApp', () => {
     const tab = { showRegistration: mock(), onTabActive: mock() };
     app.servicesTab = tab;
     await app.showRegistration('aui-9', 'leaf-card', 'AuthService');
-    expect(tab.showRegistration.mock.calls).toEqual([[{ containerId: 'aui-3', own: true }, 'AuthService']]);
+    expect(tab.showRegistration.mock.calls).toEqual([[{ containerId: 'aui-3', own: true }, 'AuthService', 'leaf-card']]);
   });
 
   it('shows a registration from a known container lookup', () => {

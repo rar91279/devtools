@@ -195,7 +195,7 @@ export class ServicesTab {
     const pending = this.shell?.pendingContainer;
     if (pending && this.shell) this.shell.pendingContainer = null;
     void this.refresh().then(() => {
-      if (pending?.key) return this.showRegistration(pending.lookup, pending.key);
+      if (pending?.key) return this.showRegistration(pending.lookup, pending.key, pending.componentName);
       return pending ? this.showContainer(pending.lookup, pending.componentName) : undefined;
     });
     this.pollTimer ??= setInterval(() => void this.poll(), POLL_MS);
@@ -546,7 +546,7 @@ export class ServicesTab {
   }
 
   /** Entry point for "Show in Services": selects the registration in the nearest container, from the component's up, that has it. */
-  async showRegistration(lookup: ContainerLookup, key: string): Promise<void> {
+  async showRegistration(lookup: ContainerLookup, key: string, componentName?: string): Promise<void> {
     if (!this.containers.some((c) => c.containerId === lookup.containerId)) await this.loadContainers();
     let id: string | null = lookup.containerId;
     let found: ServiceRegistration | undefined;
@@ -558,8 +558,10 @@ export class ServicesTab {
       if (!found) id = this.containers.find((c) => c.containerId === id)?.parentId ?? null;
     }
     if (!id || !found) {
-      await this.showContainer(lookup);
-      this.announcer.announce(`${key} is not registered in this container or its parents.`);
+      // A local resource of a component with no listed container sits in that unlisted container, so the fallback names the component
+      const unlistedResource = !lookup.own && !!componentName && key.startsWith('au:resource:');
+      await this.showContainer(lookup, unlistedResource ? componentName : undefined);
+      if (!unlistedResource) this.announcer.announce(`${key} is not registered in this container or its parents.`);
       return;
     }
     this.selectContainer(id);

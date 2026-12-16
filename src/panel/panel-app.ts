@@ -333,7 +333,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   /** Cross-tab entry point from Resources: shows the Services tab with a registration of a known container selected. */
   readonly showRegistrationLookup = (lookup: ContainerLookup, key: string, componentName?: string): void => {
     this.activeTab = 'services';
-    if (this.servicesTab) void this.servicesTab.showRegistration(lookup, key);
+    if (this.servicesTab) void this.servicesTab.showRegistration(lookup, key, componentName);
     else this.pendingContainer = { lookup, componentName, key };
   };
 

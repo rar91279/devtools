@@ -467,6 +467,15 @@ describe('ServicesTab view model', () => {
     expect(tab.pinNote).toBeNull();
   });
 
+  it('a resource of a component without listed services shows the nearest container and says why', async () => {
+    await start();
+    await tab.showRegistration({ containerId: 'root:0', own: false }, 'au:resource:custom-element:local-badge', 'user-detail');
+    await flush();
+    expect(tab.selectedContainerId).toBe('root:0');
+    expect(tab.selectedName).toBeNull();
+    expect(announcer.message).toBe('user-detail has no own registrations, showing Root container');
+  });
+
   it('Pinned resource: leaving the tab ends the pin', async () => {
     await start();
     await tab.showRegistration({ containerId: 'root:0', own: true }, 'au:resource:custom-element:counter');
