@@ -531,8 +531,26 @@ test.describe('Sidebar quick inspector', () => {
     bindables: [
       { name: 'anExtremelyLongBindablePropertyNameForTesting', value: 'a value that is much longer than two hundred pixels of sidebar width', type: 'string' },
     ],
-    properties: [{ name: 'count', value: 10, type: 'number' }],
+    properties: [
+      { name: 'count', value: 10, type: 'number' },
+      { name: 'selectedItem', value: 'first', type: 'string' },
+    ],
   };
+
+  function nameFit(page: any, name: string) {
+    return page.evaluate((wanted: string) => {
+      const nameEl = [...document.querySelectorAll('.property-name')].find((el) => el.textContent?.trim() === wanted) as HTMLElement;
+      const row = nameEl.closest('.property-row') as HTMLElement;
+      const right = row.getBoundingClientRect().right + 0.5;
+      const parts = [row.querySelector('.property-value'), ...row.querySelectorAll('button')].filter(Boolean) as HTMLElement[];
+      return {
+        cut: nameEl.scrollWidth > nameEl.clientWidth,
+        nameWidth: nameEl.clientWidth,
+        inside: parts.every((el) => el.getBoundingClientRect().right <= right),
+        buttons: row.querySelectorAll('button').length,
+      };
+    }, name);
+  }
 
   async function openDetected(page: any, extensionId: string, width = 400) {
     await page.setViewportSize({ width, height: 700 });
@@ -580,6 +598,22 @@ test.describe('Sidebar quick inspector', () => {
     expect(overflowing).toEqual([]);
 
     await expect(page.getByRole('button', { name: 'More actions', exact: true })).toBeVisible();
+
+    const long = await nameFit(page, 'anExtremelyLongBindablePropertyNameForTesting');
+    expect(long.cut).toBe(true);
+    expect(long.inside).toBe(true);
+    expect(long.buttons).toBeGreaterThan(0);
+
+    await page.close();
+  });
+
+  test('shows a 12-character property name in full at 400px', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openDetected(page, extensionId, 400);
+
+    const short = await nameFit(page, 'selectedItem');
+    expect(short.cut).toBe(false);
+    expect(short.inside).toBe(true);
 
     await page.close();
   });

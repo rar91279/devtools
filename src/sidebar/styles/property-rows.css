@@ -15,11 +15,11 @@
   background: var(--bg-hover);
 }
 
-/* The name keeps its width before the value and the binding mode give way */
+/* The value gives way first, then the name shrinks to about six characters */
 .property-name {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   max-width: 60%;
-  min-width: 0;
+  min-width: min(6ch, max-content);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -33,7 +33,7 @@
 }
 
 .property-value {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
