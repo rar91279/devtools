@@ -40,6 +40,7 @@ function v1Card(vm: any) {
 describe('computed setter rows', () => {
   let hooks: ReturnType<typeof install>['hooks'];
   const computed = (name: string) => hooks.getComputedProperties('user-card').find((row: any) => row.name === name);
+  const properties = (): Array<[string, unknown]> => hooks.getComponentByKey('user-card').properties.map((row: any) => [row.name, row.value]);
 
   beforeEach(() => {
     jest.useFakeTimers();
@@ -113,12 +114,90 @@ it('lists no aurelia 1 bindable accessor, marked by get.getObserver or named in 
     expect(hooks.getComputedProperties('user-card').map((row: any) => row.name)).toEqual(['displayName', 'initials']);
   });
 
-  it('lists an aurelia 2 class-level observable with its value', () => {
+  it('lists an aurelia 2 class-level observable under Properties, not Computed', () => {
     class V2Card extends Card {}
     const get = Object.assign(function (this: any) { return this._status ?? 'active'; }, { getObserver: () => null });
     Object.defineProperty(V2Card.prototype, 'status', { get, set(this: any, v: string) { this._status = v; }, configurable: true });
     v2Card(new V2Card());
-    expect(computed('status').row.value).toBe('active');
+    expect(computed('status')).toBeUndefined();
+    expect(properties().filter(([name]) => name === 'status')).toEqual([['status', 'active']]);
+  });
+
+  it('lists an aurelia 2 field-form observable once under Properties', () => {
+    const vm: any = new Card();
+    const get = Object.assign(function (this: any) { return this._step ?? 1; }, { getObserver: () => null });
+    Object.defineProperty(vm, 'step', { get, set(this: any, v: number) { this._step = v; }, enumerable: true, configurable: true });
+    v2Card(vm);
+    expect(properties().filter(([name]) => name === 'step')).toEqual([['step', 1]]);
+    expect(computed('step')).toBeUndefined();
+  });
+
+  describe('aurelia 1 @observable', () => {
+    // the shape aurelia-binding observable() leaves on the prototype under tsc legacy decorators
+    function observableCard() {
+      class V1Card extends Card {
+        stepChanges = 0;
+        stepChanged() { this.stepChanges++; }
+      }
+      Reflect.defineProperty(V1Card.prototype, '_step', { configurable: true, enumerable: false, writable: true, value: undefined });
+      const get = Object.assign(function (this: any) { return this._step; }, { dependencies: ['_step'] as unknown });
+      Object.defineProperty(V1Card.prototype, 'step', {
+        enumerable: true,
+        configurable: true,
+        get,
+        set(this: any, value: number) {
+          const old = this._step;
+          if (value === old) return;
+          this._step = value;
+          Reflect.defineProperty(this, '_step', { enumerable: false });
+          this.stepChanged(value, old);
+        },
+      });
+      const vm: any = new V1Card();
+      vm.step = 1;
+      return { vm, get };
+    }
+
+    it('lists it under Properties with its value and not under Computed', () => {
+      v1Card(observableCard().vm);
+      const rows = properties();
+      expect(rows.filter(([name]) => name.endsWith('step'))).toEqual([['step', 1]]);
+      expect(hooks.getComputedProperties('user-card').map((row: any) => row.name)).toEqual(['displayName', 'initials', 'home']);
+    });
+
+    it('still lists it after a binding replaced get.dependencies', () => {
+      const { vm, get } = observableCard();
+      get.dependencies = { evaluate: () => 1 };
+      v1Card(vm);
+      expect(properties().filter(([name]) => name === 'step')).toEqual([['step', 1]]);
+      expect(computed('step')).toBeUndefined();
+    });
+
+    it('edits it through the setter, so stepChanged runs', () => {
+      const { vm } = observableCard();
+      const el = v1Card(vm);
+      const id = hooks.getCustomElementInfo(el, false).customElementInfo.instanceId;
+      expect(hooks.setPropertyPath(id, ['step'], 5)).toEqual({ ok: true });
+      expect([vm.step, vm.stepChanges]).toEqual([5, 2]);
+    });
+
+    it('keeps a computedFrom getter with a setter and no twin under Computed', () => {
+      class V1 { first = 'Ann'; }
+      const get = Object.assign(function (this: any) { return this.first; }, { dependencies: ['first'] });
+      Object.defineProperty(V1.prototype, 'fullName', { get, set() {}, configurable: true });
+      v1Card(new V1());
+      expect(properties().map(([name]) => name)).not.toContain('fullName');
+      expect(computed('fullName').row.value).toBe('Ann');
+    });
+
+    it('runs no other getter to tell it apart', () => {
+      let reads = 0;
+      const { vm } = observableCard();
+      Object.defineProperty(Object.getPrototypeOf(vm), 'expensive', { get() { reads++; return 1; }, configurable: true });
+      v1Card(vm);
+      properties();
+      expect(reads).toBe(0);
+    });
   });
 
   it('runs no getter-only and no unobserved getter on a section read', () => {

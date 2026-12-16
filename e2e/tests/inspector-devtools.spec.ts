@@ -511,6 +511,30 @@ test.describe('Components inspector in real DevTools', () => {
       panel.close();
     });
 
+    test(`lists the @observable step of profile-card under Properties and edits it through its setter on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(`${url}?profile`);
+      await app.locator('.profile-card-btn').click();
+      await expect(app.locator('profile-card')).toBeAttached();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await select(panel, 'profile-card');
+
+      const value = (name: string) => panel.eval<string>(`${rows(name)}[0]?.querySelector('.property-value').textContent.trim()`);
+      await expect.poll(() => value('step')).toBe('1');
+      const changes = Number(await value('stepChanges'));
+      expect(await panel.eval<number>(`${rows('step')}.length`)).toBe(1);
+      expect(await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getComputedProperties('profile-card').map((row: { name: string }) => row.name))).not.toContain('step');
+
+      await panel.eval(`(${rows('step')}[0].querySelector('.property-value').click(), true)`);
+      await panel.eval(`(() => { const e = document.querySelector(${js(`${INSPECTOR} .property-editor`)}); e.value = '5'; e.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return true; })()`);
+      await expect.poll(() => value('step')).toBe('5');
+      // stepChanges has no binding, so nothing pushes it; a new selection reads it again
+      await select(panel, 'app');
+      await select(panel, 'profile-card');
+      await expect.poll(() => value('stepChanges')).toBe(String(changes + 1));
+      panel.close();
+    });
+
     test(`expands the object-valued Computed setter row contact one indent step in on Aurelia ${version}`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url);

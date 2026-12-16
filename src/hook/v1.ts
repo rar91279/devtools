@@ -64,6 +64,24 @@ export const observersOn = (controller: any, obj: any): Record<string, any> | nu
 
 export const observersOf = (controller: any): Record<string, any> | null => observersOn(controller, controller?.viewModel);
 
+/** @observable class accessors that are not bindables, nearest class first; reads descriptors only, runs no getter */
+export function observableNames(controller: any, viewModel: any): string[] {
+  const v1 = !!controller?.behavior;
+  const bindables = new Set([...Object.keys(controller?.definition?.bindables ?? {}), ...(controller?.behavior?.properties ?? []).map((p: any) => p.name)]);
+  const names: string[] = [];
+  for (let proto = viewModel && Object.getPrototypeOf(viewModel); proto && proto !== Object.prototype; proto = Object.getPrototypeOf(proto)) {
+    for (const [name, desc] of Object.entries(Object.getOwnPropertyDescriptors(proto))) {
+      if (name === 'constructor' || name[0] === '_' || name[0] === '$' || bindables.has(name) || names.includes(name)) continue;
+      const get: any = desc.get;
+      if (typeof get !== 'function' || typeof desc.set !== 'function') continue;
+      // shortcut: a hand-written @computedFrom('_x') getter and setter with a non-enumerable _x on the prototype also counts, upgrade on a user report
+      const twin = v1 && Object.getOwnPropertyDescriptor(proto, `_${name}`);
+      if (v1 ? !!get.dependencies && !!twin && 'value' in twin && !twin.enumerable : typeof get.getObserver === 'function') names.push(name);
+    }
+  }
+  return names;
+}
+
 const CONTEXT = 'aurelia-devtools';
 
 /** Subscribes to one observer; v1 calls callable.call(context, newValue, oldValue), v2 subscriber.handleChange(newValue, oldValue). */

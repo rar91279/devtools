@@ -1,6 +1,6 @@
 import { modeName, parentBinding, type DataFlowDeps } from './reactivity';
 import { innermostViewHolding } from './tree';
-import { v1HostTag, v2HostTag } from './v1';
+import { observableNames, v1HostTag, v2HostTag } from './v1';
 import { FRAMEWORK_ELEMENTS } from '../shared/framework-elements';
 
 export function detectControllerVersion(controller) {
@@ -282,6 +282,11 @@ export function createComponentInfo({ convertObjectToDebugInfo, dataFlowDeps, de
     }
   }
 
+  const ownAndObservableKeys = (controller, viewModel): string[] => {
+    const keys = Object.keys(viewModel);
+    return keys.concat(observableNames(controller, viewModel).filter((name) => !keys.includes(name)));
+  };
+
   function extractControllerInfoCore(controller) {
     if (!controller) return null;
 
@@ -291,7 +296,7 @@ export function createComponentInfo({ convertObjectToDebugInfo, dataFlowDeps, de
         const interpolationMap = extractInterpolationMap(controller);
         const bindableKeys = Object.keys(controller.definition.bindables || {});
         const overrideContext = extractOverrideContext(controller);
-        const properties = Object.keys(controller.viewModel)
+        const properties = ownAndObservableKeys(controller, controller.viewModel)
           .filter((x) => !bindableKeys.some((y) => y === x))
           .filter((x) => !x.startsWith("$"))
           .map((y) => {
@@ -347,7 +352,7 @@ export function createComponentInfo({ convertObjectToDebugInfo, dataFlowDeps, de
         const bindableProperties = behavior.properties || [];
         const bindableKeys = bindableProperties.map(prop => prop.name);
         const overrideContext = extractOverrideContext(controller);
-        const properties = Object.keys(viewModel)
+        const properties = ownAndObservableKeys(controller, viewModel)
           .filter((x) => !bindableKeys.some((y) => y === x))
           .filter((x) => !x.startsWith("$") && !denyListProps.includes(x))
           .map((y) => {
