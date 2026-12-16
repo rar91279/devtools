@@ -4,8 +4,8 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 
 ## 1. Measure
 
-- [ ] 1.1 Design D1 on the v2 dev server (spare port), the v2 production build and the v1 fixture; record the frame tables in design Results.
-- [ ] 1.2 From 1.1, write the D2 branch into Results before any product edit.
+- [x] 1.1 Design D1 on the v2 dev server (spare port), the v2 production build and the v1 fixture; record the frame tables in design Results.
+- [x] 1.2 From 1.1, write the D2 branch into Results before any product edit.
 
 ## 2. Fix (K)
 

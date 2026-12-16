@@ -27,11 +27,25 @@ Code read on HEAD `e8fb83b0`:
 
 ### D1 measurement (task 1)
 
-_To fill: per fixture, the framework-only stacks' frames with URL, origin and area; whether the map loaded._
+Spec `e2e/tests/dev-deps-area-devtools.spec.ts` (real DevTools, fresh profile; set `DEPS_MEASURE=1` to print the frames). It starts the v2 fixture's Vite dev server on 4194 (the same folder and deps cache as the user's 5173 server), records creations around Show profile card and 3 × Add User, stops, and reads `creations.stacks` and `creationOrigins` from the Memory tab. Two runs, and one more with a page reload after DevTools opened (`DEPS_RELOAD`, not kept).
+
+| Fixture | Stacks | Origins | Framework-only | Innermost framework frame has an area | Cells with Hide framework frames on |
+|---|---|---|---|---|---|
+| v2 dev server (4194) | 21 | 73 | 9 | 9 of 9 | Framework (templating), Framework (binding) |
+| v2 production (4174) | 21 | 73 | 9 | 9 of 9 | Framework (templating), Framework (binding) |
+| v1 (4175) | 16 | 54 | 16 | 16 of 16 | Framework (templating), Framework (binding) |
+
+Dev server frames as served and as mapped, for example:
+
+- `_ViewFactory.create http://localhost:4194/node_modules/.vite/deps/chunk-OXGKXWHN.js?v=4ab66e1b` → `http://localhost:4194/node_modules/@aurelia/runtime-html/src/templating/view.ts` (templating)
+- `onResolve …/deps/chunk-7JZSFYXC.js?v=4ab66e1b` → `…/node_modules/@aurelia/kernel/src/functions.ts` (DI)
+- `CustomElementRenderer2.render …/deps/chunk-OXGKXWHN.js?v=4ab66e1b` → `…/@aurelia/runtime-html/src/renderer.ts` (templating)
+
+The deps URLs carry `?v=<hash>`; `originsOf` loaded every map (no empty map, no error) and the `?v=` query does not break the lookup or the key. The reload run gave the same counts.
 
 ### Decision (task 1.2)
 
-_To fill: the D2 branch and the code place._
+The measurement contradicts the proposal: K does not reproduce headless. Branch (a) is not needed: the map lookup works with the `?v=` query. No measured stack had an innermost framework frame without an area, so the measurement alone justifies no fix. Taken anyway: branch (b), one expression in `mergeCreations` (`src/panel/tabs/creation-flame.ts`), because the requirement "Framework area from mapped files" names the innermost framework frame *with* a known area, and a frame in a package without an area (for example `@aurelia/platform` or `@aurelia/metadata`) would otherwise hide the area of the frames around it. No package added to `AREAS`. Round 55's K was seen while the page could still run an older hook (the stale-hook-notice finding); it stays open for the manual check in branded Chrome on 5173 (checklist item 3).
 
 ### Screenshot (task 3)
 
