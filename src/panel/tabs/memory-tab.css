@@ -13,7 +13,7 @@ memory-tab {
   overflow: hidden;
 }
 
-.memory-results {
+.memory-body {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
@@ -62,4 +62,23 @@ memory-tab {
   margin: 0;
   padding: var(--space-2) var(--space-3);
   color: var(--text);
+}
+
+.memory-creations {
+  margin-top: var(--space-4);
+  border-top: 1px solid var(--divider-soft);
+}
+
+.memory-section-title {
+  margin: 0;
+  padding: var(--space-2) var(--space-3) 0;
+  color: var(--text-muted);
+  font-size: var(--size-small);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.memory-creations p {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
 }

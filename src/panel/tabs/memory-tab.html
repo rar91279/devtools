@@ -7,10 +7,16 @@
         <span class="btn-text">Clear</span>
       </button>
       <button type="button" class="text-btn memory-leak-btn" data-icon="leak" disabled.bind="leakOpen" click.trigger="openLeakCheck()">Check for leaks</button>
+      <button type="button"
+              class="text-btn record-btn memory-record-btn ${recordingCreations ? 'recording' : ''}"
+              data-icon.bind="recordingCreations ? 'stop' : 'record'"
+              aria-pressed="${recordingCreations}"
+              disabled.bind="leakOpen"
+              click.trigger="toggleCreations()">Record creations</button>
     </div>
 
     <leak-check if.bind="leakOpen" can-collect-garbage.bind="canCollectGarbage" close.trigger="closeLeakCheck()"></leak-check>
-    <template else>
+    <div else class="memory-body">
       <div if.bind="error" class="notice notice-error" role="alert">
         <p class="notice-title">${error}</p>
         <p><button type="button" class="text-btn" data-icon="refresh" click.trigger="takeSnapshot()">Retry</button></p>
@@ -38,6 +44,15 @@
         </table>
         <p if.bind="showNotIsolated" class="empty small memory-note memory-not-isolated">${notIsolatedText}</p>
       </div>
-    </template>
+
+      <section class="memory-creations" aria-labelledby="memory-creations-title">
+        <h2 id="memory-creations-title" class="memory-section-title">Where objects are created</h2>
+        <p class="empty small memory-note memory-creations-note">${creationsNote}</p>
+        <p if.bind="creationsMessage" class="memory-creations-message" role="status">${creationsMessage}</p>
+        <p if.bind="creationsTotals" class="memory-creations-totals">${creationsTotals}</p>
+        <p if.bind="showCapped" class="empty small memory-note memory-creations-capped">${cappedNote}</p>
+        <creation-flame if.bind="showFlame" stacks.bind="creations.stacks" unavailable.bind="creations.unavailable" open.bind="openSite" open-in-editor.bind="openSiteInEditor"></creation-flame>
+      </section>
+    </div>
   </div>
 </template>

@@ -1,7 +1,8 @@
 import { resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
-import { MemoryCounts, PageMemory, isHookCallError } from '../../shared/types';
+import { IEditorOpener } from '../../sidebar/editor-opener';
+import { CreationRecording, MemoryCounts, PageMemory, SourceSite, isHookCallError } from '../../shared/types';
 
 export const EMPTY_TEXT = 'Take a snapshot to count what the app keeps in memory. Use the app, then take another to see what changed.';
 export const NOT_ISOLATED = "Page memory is only reported on cross-origin isolated pages. For heap size, use Chrome's Memory panel.";
@@ -9,6 +10,10 @@ export const MEASURING = 'Measuring… Chrome measures at its next garbage colle
 export const GC_TITLE = 'Runs a full garbage collection. It may print an empty list in the Console.';
 export const MAX_SNAPSHOTS = 10;
 export const MEASURE_POLL_MS = 1000;
+export const CREATIONS_NOTE = "Where Aurelia creates components, views, bindings and subscriptions, sampled 1 in 10 while recording. Not the whole JavaScript heap: for that use Chrome's Memory panel, Allocation sampling.";
+export const CAPPED_NOTE = 'Sampling stopped at the limit; totals are still exact.';
+export const RECORDING_RELOADED = 'Recording stopped: page reloaded';
+export const CREATIONS_POLL_MS = 1000;
 
 type CountKey = 'components' | 'views' | 'bindings' | 'messageSubscribers' | 'signalSubscribers' | 'domNodes' | 'listeners';
 
@@ -93,6 +98,18 @@ export function changeText(before: number | null | undefined, after: number | nu
 const mb = (bytes: number): string => (bytes / 1_000_000).toFixed(1);
 const measuredBytes = (memory: PageMemory | undefined): number | null => (memory?.state === 'measured' ? memory.bytes : null);
 
+const counted = (n: number, one: string, many: string): string => `${number(n)} ${n === 1 ? one : many}`;
+
+export function creationTotalsText({ totals, sampled }: CreationRecording): string {
+  const parts = [
+    counted(totals.component, 'component', 'components'),
+    counted(totals.view, 'view', 'views'),
+    counted(totals.binding, 'binding', 'bindings'),
+    counted(totals.subscription, 'subscription', 'subscriptions'),
+  ];
+  return `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)} created, ${number(sampled)} sampled.`;
+}
+
 function pageMemoryText(memory: PageMemory): string {
   switch (memory.state) {
     case 'measured':
@@ -112,9 +129,14 @@ export class MemoryTab {
   error: string | null = null;
   /** Collect garbage needs the DevTools Command Line API, which a bridged panel does not have */
   canCollectGarbage = false;
+  creations: CreationRecording | null = null;
+  recordingCreations = false;
+  creationsMessage = '';
 
   private readonly debugHost = resolve(IDebugHost);
   private readonly announcer = resolve(IAnnouncer);
+  private readonly editor = resolve(IEditorOpener);
+  private creationsTimer: ReturnType<typeof setInterval> | null = null;
   private nextN = 1;
   private pollTimer: ReturnType<typeof setInterval> | null = null;
   private collectedForMeasure = false;
@@ -122,13 +144,94 @@ export class MemoryTab {
   readonly gcTitle = GC_TITLE;
   readonly notIsolatedText = NOT_ISOLATED;
   readonly emptyText = EMPTY_TEXT;
+  readonly creationsNote = CREATIONS_NOTE;
+  readonly cappedNote = CAPPED_NOTE;
+  readonly openSite = async (site: SourceSite): Promise<void> => this.announcer.announce((await this.debugHost.openSourceSite(site)).message);
+  readonly openSiteInEditor = async (site: SourceSite): Promise<void> => void (await this.editor.open({ kind: 'site', site }));
 
   attaching(): void {
     void this.debugHost.hasCommandLineApi().then((available) => (this.canCollectGarbage = available));
+    void this.resumeCreations();
   }
 
   detaching(): void {
     this.stopPolling();
+    this.stopCreationsPolling();
+  }
+
+  get creationsTotals(): string {
+    if (!this.creations) return '';
+    return `${this.recordingCreations ? 'Recording… ' : ''}${creationTotalsText(this.creations)}`;
+  }
+
+  get showFlame(): boolean {
+    return !this.recordingCreations && !!this.creations;
+  }
+
+  get showCapped(): boolean {
+    return !!this.creations?.capped;
+  }
+
+  async toggleCreations(): Promise<void> {
+    await (this.recordingCreations ? this.stopCreations() : this.startCreations());
+  }
+
+  private async startCreations(): Promise<void> {
+    this.creationsMessage = '';
+    const result = await this.debugHost.startCreations();
+    if (isHookCallError(result)) {
+      this.creationsMessage = `Could not record: ${result.error}`;
+      return;
+    }
+    this.startCreationsState(result);
+    this.announcer.announce('Recording creations');
+  }
+
+  private startCreationsState(result: CreationRecording): void {
+    this.creations = result;
+    this.recordingCreations = true;
+    this.stopCreationsPolling();
+    this.creationsTimer = setInterval(() => void this.pollCreations(), CREATIONS_POLL_MS);
+  }
+
+  // A tab that mounts while the page records shows Stop
+  private async resumeCreations(): Promise<void> {
+    const result = await this.debugHost.getCreations(false);
+    if (!isHookCallError(result) && result.on && !this.recordingCreations) this.startCreationsState(result);
+  }
+
+  private async stopCreations(): Promise<void> {
+    this.stopCreationsPolling();
+    this.recordingCreations = false;
+    const result = await this.debugHost.stopCreations();
+    if (isHookCallError(result)) {
+      this.creations = null;
+      this.creationsMessage = `Could not read the recording: ${result.error}`;
+      return;
+    }
+    this.creations = result;
+    this.announcer.announce('Recording stopped');
+  }
+
+  // A reload installs a new hook that is not recording
+  private async pollCreations(): Promise<void> {
+    if (!this.recordingCreations) return;
+    const result = await this.debugHost.getCreations(false);
+    if (!this.recordingCreations || isHookCallError(result)) return;
+    if (result.on) {
+      this.creations = result;
+      return;
+    }
+    this.stopCreationsPolling();
+    this.recordingCreations = false;
+    this.creations = null;
+    this.creationsMessage = RECORDING_RELOADED;
+    this.announcer.announce(RECORDING_RELOADED);
+  }
+
+  private stopCreationsPolling(): void {
+    if (this.creationsTimer) clearInterval(this.creationsTimer);
+    this.creationsTimer = null;
   }
 
   openLeakCheck(): void {

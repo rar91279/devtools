@@ -3,13 +3,15 @@ import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
-import { MemoryTab, summaryText, EMPTY_TEXT, GC_TITLE, MEASURING, NOT_ISOLATED, MEASURE_POLL_MS } from '@/panel/tabs/memory-tab';
+import { MemoryTab, summaryText, EMPTY_TEXT, GC_TITLE, MEASURING, NOT_ISOLATED, MEASURE_POLL_MS, CREATIONS_NOTE, CAPPED_NOTE, RECORDING_RELOADED, CREATIONS_POLL_MS } from '@/panel/tabs/memory-tab';
+import { CreationFlame } from '@/panel/tabs/creation-flame';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
-import type { MemoryCounts } from '@/shared/types';
+import type { CreationRecording, MemoryCounts } from '@/shared/types';
 import { controlNames, defineElement } from './helpers';
 
 const TabElement = await defineElement('memory-tab', MemoryTab, 'src/panel/tabs/memory-tab.html');
+const FlameElement = await defineElement('creation-flame', CreationFlame, 'src/panel/tabs/creation-flame.html');
 
 const counts = (extra: Partial<MemoryCounts> = {}): MemoryCounts => ({
   takenAt: 0,
@@ -30,6 +32,9 @@ function makeHost(results: Array<MemoryCounts | { error: string }>, commandLine 
     getMemoryCounts: mock(async (_measure: boolean) => queue.shift() ?? counts()),
     collectGarbage: mock(async () => true),
     hasCommandLineApi: mock(async () => commandLine),
+    startCreations: mock(async () => ({ error: 'unused' }) as CreationRecording | { error: string }),
+    stopCreations: mock(async () => ({ error: 'unused' }) as CreationRecording | { error: string }),
+    getCreations: mock(async (_full: boolean) => ({ error: 'not recording' }) as CreationRecording | { error: string }),
   };
 }
 
@@ -42,6 +47,7 @@ async function render(host: ReturnType<typeof makeHost>) {
   const announcer = new Announcer();
   const fixture = createFixture('<memory-tab component.ref="tab"></memory-tab>', class { tab!: MemoryTab; }, [
     TabElement,
+    FlameElement,
     Registration.instance(IPlatform, PLATFORM),
     Registration.instance(SidebarDebugHost, host),
     Registration.instance(IAnnouncer, announcer),
@@ -68,7 +74,7 @@ describe('MemoryTab', () => {
 
   it('starts with the toolbar and the empty text', async () => {
     const t = await render(makeHost([]));
-    expect(controlNames(t.el, '.memory-toolbar')).toEqual(['Take snapshot', 'Collect garbage', 'Clear snapshots', 'Check for leaks']);
+    expect(controlNames(t.el, '.memory-toolbar')).toEqual(['Take snapshot', 'Collect garbage', 'Clear snapshots', 'Check for leaks', 'Record creations']);
     expect(t.el.querySelector<HTMLButtonElement>('.memory-toolbar button[aria-label="Clear snapshots"]')!.disabled).toBe(true);
     expect(t.el.querySelector('.memory-toolbar button[title]')!.getAttribute('title')).toBe(GC_TITLE);
     expect(t.text('.memory-empty')).toBe(EMPTY_TEXT);
@@ -77,7 +83,7 @@ describe('MemoryTab', () => {
 
   it('leaves Collect garbage out without the Command Line API', async () => {
     const t = await render(makeHost([], false));
-    expect(controlNames(t.el, '.memory-toolbar')).toEqual(['Take snapshot', 'Clear snapshots', 'Check for leaks']);
+    expect(controlNames(t.el, '.memory-toolbar')).toEqual(['Take snapshot', 'Clear snapshots', 'Check for leaks', 'Record creations']);
   });
 
   it('shows +1 on Components on the page after one more user-card', async () => {
@@ -218,5 +224,90 @@ describe('MemoryTab', () => {
     expect(t.text('.memory-empty')).toBe(EMPTY_TEXT);
     await t.take();
     expect(t.headers()).toEqual(['Measure', 'Snapshot 1', 'Change']);
+  });
+});
+
+describe('MemoryTab creations', () => {
+  afterEach(() => jest.useRealTimers());
+
+  const recording = (extra: Partial<CreationRecording> = {}): CreationRecording => ({
+    on: true,
+    rate: 10,
+    totals: { component: 3, view: 5, binding: 312, subscription: 40 },
+    sampled: 36,
+    stacks: [],
+    capped: false,
+    unavailable: [],
+    ...extra,
+  });
+  const STACK = { kind: 'binding' as const, count: 31, stack: '    at render (http://localhost/src/app.ts:20:5)' };
+
+  function creationsHost(first = recording(), last = recording({ on: false, stacks: [STACK] })) {
+    return Object.assign(makeHost([]), {
+      startCreations: mock(async () => first as CreationRecording | { error: string }),
+      stopCreations: mock(async () => last as CreationRecording | { error: string }),
+      getCreations: mock(async (_full: boolean) => recording({ on: false, totals: { component: 0, view: 0, binding: 0, subscription: 0 } }) as CreationRecording | { error: string }),
+    });
+  }
+  const recordButton = (el: Element) => el.querySelector<HTMLButtonElement>('.memory-record-btn')!;
+
+  it('shows the scope note before anything is recorded', async () => {
+    const t = await render(creationsHost());
+    expect(t.text('.memory-creations h2')).toBe('Where objects are created');
+    expect(t.text('.memory-creations-note')).toBe(CREATIONS_NOTE);
+    expect(recordButton(t.el).getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('records, shows live totals and draws the graph after Stop', async () => {
+    const host = creationsHost();
+    const t = await render(host);
+    recordButton(t.el).click();
+    await settle();
+    expect(recordButton(t.el).getAttribute('aria-pressed')).toBe('true');
+    expect(t.text('.memory-creations-totals')).toBe('Recording… 3 components, 5 views, 312 bindings and 40 subscriptions created, 36 sampled.');
+    expect(t.el.querySelector('creation-flame')).toBeNull();
+    recordButton(t.el).click();
+    await settle();
+    expect(host.stopCreations).toHaveBeenCalledTimes(1);
+    expect(recordButton(t.el).getAttribute('aria-pressed')).toBe('false');
+    expect(t.text('.memory-creations-totals')).toBe('3 components, 5 views, 312 bindings and 40 subscriptions created, 36 sampled.');
+    expect(t.el.querySelectorAll('creation-flame [role="treeitem"]').length).toBe(1);
+    expect(t.announcer.message).toBe('Recording stopped');
+  });
+
+  it('says when sampling hit the limit', async () => {
+    const t = await render(creationsHost(recording(), recording({ on: false, capped: true, stacks: [STACK] })));
+    await t.tab.toggleCreations();
+    await t.tab.toggleCreations();
+    await settle();
+    expect(t.text('.memory-creations-capped')).toBe(CAPPED_NOTE);
+  });
+
+  it('disables Record creations while Check for leaks is open', async () => {
+    const t = await render(creationsHost());
+    t.tab.openLeakCheck();
+    await settle();
+    expect(recordButton(t.el).disabled).toBe(true);
+  });
+
+  it('stops and says so when the page reloaded during the recording', async () => {
+    jest.useFakeTimers();
+    const host = creationsHost();
+    const t = await render(host);
+    await t.tab.toggleCreations();
+    jest.advanceTimersByTime(CREATIONS_POLL_MS);
+    await settle();
+    expect(host.getCreations.mock.calls.at(-1)).toEqual([false]);
+    expect(t.text('.memory-creations-message')).toBe(RECORDING_RELOADED);
+    expect(recordButton(t.el).getAttribute('aria-pressed')).toBe('false');
+    expect(t.el.querySelector('.memory-creations-totals')).toBeNull();
+  });
+
+  it('shows a hook error from start', async () => {
+    const t = await render(creationsHost({ error: 'boom' } as never));
+    await t.tab.toggleCreations();
+    await settle();
+    expect(t.text('.memory-creations-message')).toBe('Could not record: boom');
+    expect(recordButton(t.el).getAttribute('aria-pressed')).toBe('false');
   });
 });
