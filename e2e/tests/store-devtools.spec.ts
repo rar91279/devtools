@@ -46,6 +46,26 @@ test.describe('Store tab in real DevTools', () => {
     panel.close();
   });
 
+  test('an action filter that matches nothing keeps @init, says so and Clear filter brings the actions back', async ({ baseURL }) => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(baseURL!);
+    await expect(app.locator('.store-count')).toHaveText('0');
+    const panel = await showAureliaPanel(port);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+    await panel.eval(`(${VM}.activeTab = 'store', true)`);
+    await app.locator('.store-increment-btn').click();
+    await expect.poll(() => labels(panel)).toEqual(['increment', '@init']);
+    const filter = `document.querySelector('#panel-store input[aria-label="Filter actions"]')`;
+    const line = `document.querySelector('#panel-store .store-no-match')`;
+    await panel.eval(`(${filter}.value = 'zzz', ${filter}.dispatchEvent(new Event('input')), true)`);
+    await expect.poll(() => panel.eval<string>(`${line}?.textContent.replace(/\\s+/g, ' ').trim() ?? ''`)).toBe('No actions match "zzz". Clear filter');
+    expect(await labels(panel)).toEqual(['@init']);
+    await panel.eval(`(${line}.querySelector('button').click(), true)`);
+    await expect.poll(() => labels(panel)).toEqual(['increment', '@init']);
+    expect(await panel.eval<[string, boolean, boolean]>(`[${filter}.value, document.activeElement === ${filter}, !!${line}]`)).toEqual(['', true, false]);
+    panel.close();
+  });
+
   test('with Record where actions and messages come from on, a dispatch from code lists its store-panel.ts frame, which opens Sources', async ({ baseURL }) => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(baseURL!);

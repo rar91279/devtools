@@ -89,6 +89,26 @@ test.describe('Resources tab in real DevTools', () => {
     panel.close();
   });
 
+  test('Aurelia 2: Used in names app as a plain link that selects it, and a query that matches nothing offers Clear filter', async () => {
+    await openApp(context, PROD_URL, 'p.home-page');
+    const panel = await openResources(port, 'user-card,');
+    const filter = `document.querySelector('#panel-resources input[aria-label="Filter resources"]')`;
+    const line = `document.querySelector('#panel-resources .resources-tree .empty')`;
+    await panel.eval(`(${filter}.value = 'zzz', ${filter}.dispatchEvent(new Event('input')), true)`);
+    await expect.poll(() => panel.eval<string>(`${line}?.textContent.replace(/\\s+/g, ' ').trim() ?? ''`)).toBe('No resources match "zzz". Clear filter');
+    await panel.eval(`(${line}.querySelector('button').click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!${ITEM('user-card,')}`)).toBe(true);
+    expect(await panel.eval<[string, boolean]>(`[${filter}.value, document.activeElement === ${filter}]`)).toEqual(['', true]);
+
+    await panel.eval(`(${ITEM('user-card,')}.click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!${USED_LINK('app')}`)).toBe(true);
+    expect(await panel.eval<[string, boolean]>(`[${USED_LINK('app')}.className, ${USED_LINK('app')}.hasAttribute('data-icon')]`)).toEqual(['link-btn resources-used-link', false]);
+    await panel.eval(`(${USED_LINK('app')}.click(), true)`);
+    await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('components');
+    await expect.poll(() => panel.eval<string>(SELECTED_COMPONENT), { timeout: 10000 }).toBe('app');
+    panel.close();
+  });
+
   test('Aurelia 2: Used in on a value converter selects its component, and local-tag is local to service-scope', async () => {
     await openApp(context, PROD_URL, 'p.home-page');
     const panel = await openResources(port, 'probeLocale,');

@@ -67,6 +67,20 @@ for (const [label, url] of [['Aurelia 1', 'http://localhost:4175/'], ['Aurelia 2
       panel.close();
     });
 
+    test('a filter that matches nothing says so and Clear filter lists the services again with focus in the filter', async () => {
+      const { panel } = await openAuthState(context, port, url);
+      const OPTIONS = `document.querySelectorAll('#panel-services [role=option]').length`;
+      const before = await panel.eval<number>(OPTIONS);
+      const filter = `document.querySelector('#panel-services input[aria-label="Filter services"]')`;
+      const line = `[...document.querySelectorAll('#panel-services .empty')].find((e) => e.textContent.includes('No services match'))`;
+      await panel.eval(`(${filter}.value = 'zzz', ${filter}.dispatchEvent(new Event('input')), true)`);
+      await expect.poll(() => panel.eval<string>(`${line}?.textContent.replace(/\\s+/g, ' ').trim() ?? ''`)).toBe('No services match "zzz". Clear filter');
+      await panel.eval(`([...${line}.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Clear filter').click(), true)`);
+      await expect.poll(() => panel.eval<number>(OPTIONS)).toBe(before);
+      expect(await panel.eval<[string, boolean]>(`[${filter}.value, document.activeElement === ${filter}]`)).toEqual(['', true]);
+      panel.close();
+    });
+
     test('an open field and an open More actions menu stay over a poll', async () => {
       const { panel } = await openAuthState(context, port, url);
       await panel.eval(`(${row('user')}.querySelector('.property-value').click(), true)`);
