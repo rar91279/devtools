@@ -260,6 +260,28 @@ test.describe('Profiler tab', () => {
     await panel.close();
   });
 
+  test('shows the Ranked own time of a row as the first Selected row line, apart from the activation own time', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'profiler' });
+    const tab = profilerTab(panel);
+    const record = tab.locator('button.record-btn');
+    await record.click();
+    await expect(record).toHaveAttribute('aria-pressed', 'true');
+    await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad('about'));
+    await expect(app.locator('about-page')).toHaveCount(1);
+    await activityRecorded(app);
+    await record.click();
+
+    await tab.getByRole('button', { name: 'Ranked' }).click();
+    const option = tab.getByRole('listbox', { name: 'Ranked components' }).getByRole('option', { name: /^about-page,/ });
+    const own = (await option.locator('.ranked-own').textContent())!.trim();
+    await option.click();
+    const lines = tab.getByRole('region', { name: 'Selected row' }).locator('.profiler-detail-text');
+    await expect(lines.first()).toHaveText(`about-page · own ${own} in this activity`);
+    await expect(lines.nth(1)).toHaveText(/^about-page · activate · [\d.]+ ms · own [\d.]+ ms/);
+    await app.close();
+    await panel.close();
+  });
+
   test('stacks the activities above the waterfall at 360 px without a horizontal scroll', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'profiler', width: 360 });
     const tab = profilerTab(panel);

@@ -349,9 +349,12 @@ export class ProfilerTab {
       const item = this.rankedItems.find((r) => r.key === this.selectedRankedKey);
       if (!item) return null;
       if (this.grouped) return { lines: [`${plural(item.count, 'instance')} of ${item.name} in this activity.`], instancesOf: item.name };
+      // the list's own time sums every row of the component, so it is labelled apart from the activation's own time
+      const summary = [item.name, ...part(item.own, (n) => `own ${ms(n)} in this activity`), ...part(item.waiting, (n) => `waiting ${ms(n)}`), ...part(item.requests, (n) => plural(n, 'request')), ...part(item.waitsFor, (n) => `waits for ${plural(n, 'request')}`)].join(' · ');
       const activation = spans.find((s) => isActivation(s) && s.componentId === item.componentId);
-      if (activation) return this.spanDetail(activation, spans);
-      return { lines: [[item.name, ...part(item.own, (n) => `own ${ms(n)}`), ...part(item.waiting, (n) => `waiting ${ms(n)}`), ...part(item.requests, (n) => plural(n, 'request')), ...part(item.waitsFor, (n) => `waits for ${plural(n, 'request')}`)].join(' · ')], componentId: item.componentId, name: item.name, code: true };
+      if (!activation) return { lines: [summary], componentId: item.componentId, name: item.name, code: true };
+      const spanDetail = this.spanDetail(activation, spans);
+      return { ...spanDetail, lines: [summary, ...spanDetail.lines] };
     }
     const span = spans.find((s) => s.id === this.selectedSpanId);
     return span ? this.spanDetail(span, spans) : null;

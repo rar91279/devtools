@@ -736,7 +736,7 @@ describe('profiler-tab ranked', () => {
     key(ranked(f.appHost)[0], 'ArrowDown');
     await settle();
     expect(ranked(f.appHost)[1].getAttribute('aria-selected')).toBe('true');
-    expect(detail(f.appHost)).toEqual(['user-card · activate · 4.0 ms · own 4.0 ms · Aurelia 4.0 ms · parent user-detail']);
+    expect(detail(f.appHost)).toEqual(['user-card · own 4.0 ms in this activity', 'user-card · activate · 4.0 ms · own 4.0 ms · Aurelia 4.0 ms · parent user-detail']);
     await f.stop(true);
   });
 });
@@ -750,7 +750,22 @@ describe('profiler-tab ranked waits for', () => {
     await click(button(f.appHost, 'Ranked'));
     expect(ranked(f.appHost)[0].getAttribute('aria-label')).toBe('poller, own 10 ms, waiting 90 ms, 1 request, waits for 1 request');
     await click(ranked(f.appHost)[0]);
-    expect(detail(f.appHost)).toEqual(['poller · own 10 ms · waiting 90 ms · 1 request · waits for 1 request']);
+    expect(detail(f.appHost)).toEqual(['poller · own 10 ms in this activity · waiting 90 ms · 1 request · waits for 1 request']);
+    await f.stop(true);
+  });
+});
+
+describe('profiler-tab ranked own time in the Selected row', () => {
+  it('shows the list own time first, labelled for the activity, above the activation with its own time', async () => {
+    const f = await shown(snapshot([activity(0, 0, 3, 'Navigation to /about', [
+      span(1, 'navigation', 0, 3, null, { label: '/about' }),
+      span(2, 'compile', 0.2, 0.4, 1, { componentId: 'aui-7', name: 'about-page' }),
+      span(3, 'activate', 1, 1.4, 1, { componentId: 'aui-7', name: 'about-page' }),
+    ])]));
+    await click(button(f.appHost, 'Ranked'));
+    expect([...ranked(f.appHost)[0].querySelectorAll('.ranked-num')].map((c) => c.textContent)[0]).toBe('0.6 ms');
+    await click(ranked(f.appHost)[0]);
+    expect(detail(f.appHost)).toEqual(['about-page · own 0.6 ms in this activity', 'about-page · activate · 0.4 ms · own 0.4 ms · Aurelia 0.4 ms']);
     await f.stop(true);
   });
 });
