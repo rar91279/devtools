@@ -95,7 +95,10 @@ async function openPanel(context: BrowserContext, port: string, url: string, rea
   return panel;
 }
 
-const useCustomEditor = (panel: Cdp, root = 'C:/dev/fixture') => panel.eval(`(${VM}.applySetting('editor', { root: ${js(root)}, preset: 'custom', template: ${js(template)} }), true)`);
+// The root is saved per site, so a save before the origin is read is replaced by the site's own root
+const originKnown = (panel: Cdp) => expect.poll(() => panel.eval<boolean>(`${VM}.editor.origin !== null`)).toBe(true);
+
+const useCustomEditor = async (panel: Cdp, root = 'C:/dev/fixture') => (await originKnown(panel), panel.eval(`(${VM}.applySetting('editor', { root: ${js(root)}, preset: 'custom', template: ${js(template)} }), true)`));
 
 async function expectDetectedRoot(panel: Cdp, root: string) {
   await expect.poll(() => panel.eval<string | null>(`${VM}.editor.detectedRoot`), { timeout: 10000 }).toBe(root);
@@ -224,6 +227,7 @@ test.describe('Open in editor in real DevTools', () => {
   for (const [preset, name] of [['vscode', 'VS Code'], ['zed', 'Zed']] as const) {
     test(`the ${name} chosen in Settings opens two components in a row through the inspected tab, with no new tab`, async () => {
       const panel = await openPanel(context, port, 'http://localhost:4192/', (app) => expect(app.locator('user-card').first()).toBeVisible());
+      await originKnown(panel);
       await panel.eval(`(${VM}.applySetting('editor', { root: 'C:/dev/fixture', preset: 'jetbrains', template: '' }), true)`);
       await panel.eval(`(document.querySelector('panel-app button[aria-label="Settings"]').click(), true)`);
       await expect.poll(() => panel.eval<boolean>(`!!${EDITOR_SELECT}`)).toBe(true);
@@ -286,6 +290,7 @@ test.describe('Open in editor in real DevTools', () => {
     test(`${version}: a JetBrains IDE without the open-file service gets a jetbrains:// link through the inspected tab, and the request carries no origin or referrer`, async () => {
       refused = [];
       const panel = await openPanel(context, port, url, (app) => expect(app.locator(component).first()).toBeVisible());
+      await originKnown(panel);
       await panel.eval(`(${VM}.applySetting('editor', { root: 'C:/dev/fixture', preset: 'custom', template: ${js(jetbrainsTemplate)} }), true)`);
       await panel.eval(`(() => {
         window.__editorLinks = []; window.__windowOpens = [];
@@ -314,6 +319,7 @@ test.describe('Open in editor in real DevTools', () => {
   test('a JetBrains IDE that refuses /api/about and the file names the Allow unsigned requests setting', async () => {
     const ide = await stubIde(null, 404);
     const panel = await openPanel(context, port, 'http://localhost:4192/', (app) => expect(app.locator('user-card').first()).toBeVisible());
+    await originKnown(panel);
     await panel.eval(`(${VM}.applySetting('editor', { root: 'C:/dev/fixture', preset: 'custom', template: ${js(`http://127.0.0.1:${ide.port}/api/file/{path}:{line}:{column}`)} }), true)`);
     await selectComponent(panel, 'user-card');
     await panel.eval(`(${MENU_ITEM('Open in editor')}.click(), true)`);
@@ -329,6 +335,7 @@ test.describe('Open in editor in real DevTools', () => {
     const webstorm = await stubIde('WebStorm', 200);
     const rustrover = await stubIde('RustRover', 200);
     const panel = await openPanel(context, port, 'http://localhost:4192/', (app) => expect(app.locator('user-card').first()).toBeVisible());
+    await originKnown(panel);
     await panel.eval(`(${VM}.applySetting('editor', { root: 'C:/dev/fixture', preset: 'vscode', template: '' }), true)`);
     await panel.eval(`(document.querySelector('panel-app button[aria-label="Settings"]').click(), true)`);
     await expect.poll(() => panel.eval<boolean>(`!!${VM}.settings`)).toBe(true);
