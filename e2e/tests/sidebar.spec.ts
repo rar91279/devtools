@@ -601,6 +601,7 @@ test.describe('Sidebar quick inspector', () => {
 
     const long = await nameFit(page, 'anExtremelyLongBindablePropertyNameForTesting');
     expect(long.cut).toBe(true);
+    expect(long.nameWidth).toBeGreaterThan(0);
     expect(long.inside).toBe(true);
     expect(long.buttons).toBeGreaterThan(0);
 

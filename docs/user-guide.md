@@ -381,8 +381,7 @@ between items, and Escape or Tab closes it and goes back to More actions
 When the inspector is narrower than 320 px, Elements, Sources and Editor move
 to the top of the More actions menu. In a property row the value gives way
 first; when the row is still too narrow, a long property name is cut with an
-ellipsis down to about six characters, so the value and the row buttons stay
-in view.
+ellipsis, so the value and the row buttons stay in view.
 
 Every tab and pane uses this same button for Reveal in Elements, Open in
 sources and Open in editor: the `<>`, `{}` or pencil icon with the short
