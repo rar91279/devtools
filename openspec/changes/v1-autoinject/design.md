@@ -36,4 +36,9 @@ with `experimentalDecorators`, `emitDecoratorMetadata` and `target: es2017`: the
 
 ## Results
 
-To be filled by the developer: D1 values (`ProfileCard.inject` before first show, snapshot keys and containers), whether `@autoinject` needed a fix beyond D2, unit and e2e names and counts, the two profiler specs, `build/hook.js` size before and after.
+- D1 measured on the rebuilt v1 fixture (headless Chromium, spare port 4197): before the card was shown, `ProfileCard.inject` was `[EventAggregator, Lazy.of(ApiClient)]` and its own `design:paramtypes` `[EventAggregator, Function]`, so `inject` exists at module load. After Show profile card, `getEnhancedDISnapshot('profile-card')` (hook from 03a0ca27, before any hook edit) listed `EventAggregator` (instance `EventAggregator`, root container, depth 5) and `Lazy.of(ApiClient)` (root). `@autoinject` and the parameter decorator were already listed: no fix beyond D2 was needed, as the design expected.
+- D2 added to `v1InjectKeys`. Unit tests in `tests/hook-di.spec.ts` ("decorators and design:paramtypes", 4 tests: metadata only, autoinject with a parameter decorator, inherited autoinject, no metadata API); only "metadata only" failed before D2. The file passes 36 of 36.
+- E2e `autoinject: profile-card lists EventAggregator from Root and Lazy.of(ApiClient), Show in Services selects the root registration` in `e2e/tests/aurelia1-devtools.spec.ts`, real DevTools: passes.
+- `profiler-devtools` and `profiler-own-update-time` on the v1 fixture (`-g "Aurelia 1"`) after D3: 7 passed, 1 skipped (the env-gated recording cost measure).
+- `dist/build/hook.js`: 242533 bytes before, 242735 after (+202). Pre-hook untouched.
+- A metadata-only `@customElement` class is covered by the unit test only; no fixture component was added, as D3 rejects one (it would move the tree counts other specs assert).

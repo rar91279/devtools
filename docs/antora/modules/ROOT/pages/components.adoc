@@ -256,7 +256,7 @@ Under each name a faint line says where the dependency comes from: *from <owner>
 In the container hierarchy, a parent container whose owner component is known shows the owner's name as a link (*Root* for the root container, which belongs to the app root); it selects that component.
 Every service of a container is listed in the xref:services.adoc[Services tab].
 The instance shown is the one the app already created; the inspector never creates one, so a transient, a callback, a singleton not created yet or a resolver such as `lazy(...)` shows no instance.
-On Aurelia 1 the dependencies come from the class's `inject` (an array or a static `inject()`); a resolver such as `NewInstance.of(ScopedCounter)` is listed under that name, and its name link selects `ScopedCounter`.
+On Aurelia 1 the dependencies come from the class's `inject` (an array or a static `inject()`), which `@autoinject` and parameter decorators such as `@lazy(ApiClient)` also fill, or, for a class with no `inject` (for example one with only `@customElement`), from its `design:paramtypes` metadata. The list is what Aurelia will inject, so a build that emits no decorator metadata shows none for `@autoinject`; a resolver such as `NewInstance.of(ScopedCounter)` is listed under that name, and its name link selects `ScopedCounter`.
 The container hierarchy follows the page structure.
 
 |Internals › Definition
