@@ -8,7 +8,7 @@ image::router.png[Router tab: current path /about, the route tree with old-users
 
 * The header shows the current path and title, and "navigating" while a navigation runs. The URL appears only when it differs from the path, for example with a query. Click the path to select the current route in the tree.
 * *Navigate*: type a path (for example `/users/2`) and press kbd:[Enter] or *Go*.
-A cancelled or failed navigation shows a message under the field.
+A cancelled or failed navigation shows a message under the field; if the page lost its router meanwhile, it says "This page has no router.".
 * *Check match* (or kbd:[Shift+Enter] in the field) shows which route the path matches, without navigating: "Matches users/:id · id = 2 · query tab = info", "Redirects to /users/1" or "No route matches /foo".
 A path into a child route names every level, on Aurelia 1 and Aurelia 2: "Matches reports/:quarter · quarter = q1".
 Child routes can only be asked while their parent route is open, so from another page the line reads "Matches reports · open reports to check q1"; a route without child routes says "Matches about · x is ignored: about has no child routes" on Aurelia 1, and "Matches about · no route in about matches x" on Aurelia 2, whose router fails that navigation.

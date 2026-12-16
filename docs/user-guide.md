@@ -1318,7 +1318,8 @@ started a request. The time comes from the browser's Resource Timing, split
 into connecting, waiting for the server and download; a request to another
 origin that does not send `Timing-Allow-Origin` shows its total time only
 ("The server hides timing details"). When no timing entry was found, the
-time runs until the response headers arrived. When the app reads the
+time runs until the response headers arrived; a request waits up to 5 s
+after its response for that entry. When the app reads the
 response body (`json()`, `text()`, `arrayBuffer()`, `blob()` or
 `formData()` on a recorded `fetch` or `HttpClient` response), the request
 ends at the end of that read: its bar gets a lighter **Reading the body**
@@ -1504,7 +1505,8 @@ state (Aurelia 1).
   navigation runs. The URL appears only when it differs from the path, for
   example with a query.
 - **Navigate**: type a path (for example `/users/2`) and press Enter or
-  **Go**. A cancelled or failed navigation shows a message under the field.
+  **Go**. A cancelled or failed navigation shows a message under the field;
+  if the page lost its router meanwhile, it says "This page has no router.".
   **Check match** (or Shift+Enter in the field) shows which route the path matches,
   without navigating: "Matches users/:id · id = 2 · query tab = info",
   "Redirects to /users/1" or "No route matches /foo". A path into a child

@@ -437,3 +437,14 @@ On Aurelia 2, Check match SHALL name every level of an open child route the way 
 #### Scenario: Child level error [unit]
 - **WHEN** the child level of a route test carries `error: 'boom'` for the rest `q2` of `reports`
 - **THEN** the line reads "Matches reports · reports could not check q2: boom"
+
+### Requirement: Load without a router
+When the page has no router, Load SHALL show "This page has no router." and SHALL NOT say the navigation was cancelled. Aurelia 1 and Aurelia 2.
+
+#### Scenario: No router [unit]
+- **WHEN** `routerLoad` returns `{ error: 'no-router' }` for `/users`
+- **THEN** the Router tab shows "This page has no router."
+
+#### Scenario: Hook answer [unit]
+- **WHEN** `routerLoad` runs with app records that have no router, for an Aurelia 2 and an Aurelia 1 record
+- **THEN** it returns `{ error: 'no-router' }`
