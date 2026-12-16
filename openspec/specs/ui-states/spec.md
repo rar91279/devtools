@@ -141,11 +141,11 @@ Tabs that reload data from the page SHALL use the shared `<refresh-button>`: an 
 
 #### Scenario: Labels [unit]
 - **WHEN** `<refresh-button things="routes">` renders
-- **THEN** the button has `aria-label` "Refresh routes" and title "Reload routes from the page" and calls `refresh` once on click
+- **THEN** the button has `aria-label` "Refresh routes" and title "Read routes again from the page" and calls `refresh` once on click
 
 #### Scenario: Every reloading tab [e2e]
 - **WHEN** the user opens Components, Services, Messaging Channels, Router, Store and Plugins in turn
-- **THEN** each toolbar's last button has a title starting with "Reload " and ending with " from the page"
+- **THEN** each toolbar's last button has a title starting with "Read " and ending with " again from the page"
 
 ### Requirement: Toolbars wrap instead of stacking
 The Services and Store toolbars SHALL be one row that wraps; when the tab is narrower than 480px the filter group SHALL take its own line. No toolbar SHALL scroll horizontally.

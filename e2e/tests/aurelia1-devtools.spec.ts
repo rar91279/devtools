@@ -208,7 +208,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
 
     await showTab(panel, 'Components');
     await selectRow(panel, 'counter');
-    await panel.eval(`(document.querySelector('${I} button[aria-label="Reveal in Elements panel"]').click(), true)`);
+    await panel.eval(`(document.querySelector('${I} button[aria-label="Reveal in Elements"]').click(), true)`);
     const devtools = await frontend(port);
     await expect.poll(() => devtools.eval<string>(SELECTED_PANEL), { timeout: 10000 }).toBe('elements');
     await expect.poll(() => devtools.eval<string>(`(async () => {

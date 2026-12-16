@@ -76,7 +76,7 @@ test.describe('Cached components in real DevTools', () => {
 
       await panel.eval(`(${rowEl('toggled-panel')}.querySelector('.node-name').click(), true)`);
       await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components .inspector-note')?.textContent.trim() ?? ''`)).toBe('Hidden by if: shows again when its condition is true.');
-      expect(await panel.eval<boolean>(`!!document.querySelector('#panel-components inspector-view button[aria-label="Reveal in Elements panel"]')`)).toBe(false);
+      expect(await panel.eval<boolean>(`!!document.querySelector('#panel-components inspector-view button[aria-label="Reveal in Elements"]')`)).toBe(false);
       await expect.poll(() => panel.eval<number>(`document.querySelectorAll('#panel-components inspector-view .property-row').length`)).toBeGreaterThan(0);
       expect(await panel.eval<number>(`document.querySelectorAll('#panel-components inspector-view .property-value.editable, #panel-components inspector-view [aria-label^="Edit "]').length`)).toBe(0);
 

@@ -37,7 +37,7 @@ The panel SHALL always show a "Plugins" tab after Messaging. It SHALL list the p
 
 #### Scenario: Tab copy [unit]
 - **WHEN** the Plugins tab is shown
-- **THEN** its title is "Plugins: panels added by Aurelia plugins and by this app (Alt+[ / Alt+] to switch tabs)" and the Refresh button's title is "Reload plugin data from the page"
+- **THEN** its title is "Plugins: panels added by Aurelia plugins and by this app (Alt+[ / Alt+] to switch tabs)" and the Refresh button's title is "Read plugin data again from the page"
 
 #### Scenario: Tab appears with i18n
 - **WHEN** the panel opens on the v2 fixture with `?plugins`, which registers `@aurelia/i18n`

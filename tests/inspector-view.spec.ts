@@ -916,7 +916,7 @@ describe('InspectorView (rendered)', () => {
     const { appHost, stop } = await render(stubDebugHost(), ci('my-comp'));
     const buttons = [...appHost.querySelectorAll('.header-actions button')];
     expect(buttons.map((b) => [b.getAttribute('aria-label'), b.textContent!.trim()])).toEqual([
-      ['Reveal in Elements panel', 'Elements'],
+      ['Reveal in Elements', 'Elements'],
       ['Open in sources', 'Sources'],
       ['Open in editor', 'Editor'],
     ]);
@@ -931,7 +931,7 @@ describe('InspectorView (rendered)', () => {
     more.click();
     await tasksSettled();
     const items = [...appHost.querySelectorAll('[role="menuitem"]')];
-    expect(items.filter((el) => el.classList.contains('narrow-only')).map((el) => el.textContent!.trim())).toEqual(['Reveal in Elements panel', 'Open in sources', 'Open in editor']);
+    expect(items.filter((el) => el.classList.contains('narrow-only')).map((el) => el.textContent!.trim())).toEqual(['Reveal in Elements', 'Open in sources', 'Open in editor']);
     expect(items.filter((el) => !el.classList.contains('narrow-only')).map((el) => el.textContent!.trim())).toEqual(['Scroll into view', 'Log to console', 'Copy as JSON']);
     expect(items.slice(0, 3).every((el) => el.classList.contains('narrow-only'))).toBe(true);
     (appHost.querySelector('[role="menuitem"]') as HTMLButtonElement).click();
@@ -1213,7 +1213,7 @@ describe('InspectorView source navigation (rendered)', () => {
 
   it('labels both actions with titles and shortcuts', async () => {
     const { reveal, open, stop } = await render(navHost());
-    expect([reveal.title, reveal.getAttribute('aria-label')]).toEqual(['Reveal the host element in the Elements panel (Alt+E)', 'Reveal in Elements panel']);
+    expect([reveal.title, reveal.getAttribute('aria-label')]).toEqual(['Reveal the host element in the Elements panel (Alt+E)', 'Reveal in Elements']);
     expect([open.title, open.getAttribute('aria-label')]).toEqual(['Open the component class in sources (Alt+O)', 'Open in sources']);
     await stop(true);
   });
@@ -1331,8 +1331,8 @@ describe('InspectorView source navigation (rendered)', () => {
   it('the panel keeps Elements, Sources and Editor in the header and the narrow menu', async () => {
     const { appHost, stop } = await render(navHost());
     expect(await headerAndMenu(appHost)).toEqual({
-      header: ['Reveal in Elements panel', 'Open in sources', 'Open in editor'],
-      menu: ['Reveal in Elements panel', 'Open in sources', 'Open in editor'],
+      header: ['Reveal in Elements', 'Open in sources', 'Open in editor'],
+      menu: ['Reveal in Elements', 'Open in sources', 'Open in editor'],
     });
     await stop(true);
   });
@@ -1357,8 +1357,8 @@ describe('InspectorView source navigation (rendered)', () => {
     const host = navHost();
     const { appHost, stop } = await render(host, { surface: 'sources' });
     expect(await headerAndMenu(appHost)).toEqual({
-      header: ['Reveal in Elements panel', 'Open in editor'],
-      menu: ['Reveal in Elements panel', 'Open in editor'],
+      header: ['Reveal in Elements', 'Open in editor'],
+      menu: ['Reveal in Elements', 'Open in editor'],
     });
     altKey('KeyO');
     await settle();
@@ -1453,7 +1453,7 @@ describe('InspectorView source navigation (rendered)', () => {
     more.click();
     await tasksSettled();
     const items = [...appHost.querySelectorAll('[role="menu"] [role="menuitem"]')].map((el) => el.textContent!.trim());
-    expect(items).toEqual(expect.arrayContaining(['Reveal in Elements panel', 'Open in sources']));
+    expect(items).toEqual(expect.arrayContaining(['Reveal in Elements', 'Open in sources']));
     appHost.querySelector('[role="menu"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await tasksSettled();
     expect(appHost.querySelector('[role="menu"]')).toBeNull();
@@ -1662,7 +1662,7 @@ describe('InspectorView header editor icon and Alt+Shift+O (rendered)', () => {
     appHost.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!.click();
     await tasksSettled();
     const shortcuts = Object.fromEntries([...appHost.querySelectorAll('[role="menuitem"]')].map((el) => [el.textContent!.trim(), el.getAttribute('aria-keyshortcuts')]));
-    expect(shortcuts).toMatchObject({ 'Reveal in Elements panel': 'Alt+E', 'Open in sources': 'Alt+O', 'Open in editor': 'Alt+Shift+O' });
+    expect(shortcuts).toMatchObject({ 'Reveal in Elements': 'Alt+E', 'Open in sources': 'Alt+O', 'Open in editor': 'Alt+Shift+O' });
     await stop(true);
   });
 });

@@ -104,7 +104,7 @@ The Elements pane's inspector SHALL NOT offer Reveal in Elements for the selecte
 
 #### Scenario: Pane header [unit]
 - **WHEN** a component is shown in the Elements pane, wide and narrow
-- **THEN** no element with aria-label "Reveal in Elements panel" and no More menu entry "Reveal in Elements panel" is rendered, and the Sources and Editor actions are
+- **THEN** no element with aria-label "Reveal in Elements" and no More menu entry "Reveal in Elements" is rendered, and the Sources and Editor actions are
 
 #### Scenario: Panel header unchanged [unit]
 - **WHEN** a component is shown in the panel's Components inspector

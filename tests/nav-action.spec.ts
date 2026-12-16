@@ -48,7 +48,7 @@ describe('nav-action', () => {
       await stop(true);
     }
     expect(names).toEqual([
-      'Reveal in Elements panel | Reveal in Elements panel',
+      'Reveal in Elements | Reveal in Elements',
       'Open in sources | Open in sources',
       'Open in editor | Open in editor',
       'Reveal user-card in Elements | Reveal user-card in Elements',

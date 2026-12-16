@@ -92,7 +92,7 @@ describe('PluginsTab', () => {
     const buttons = [...appHost.querySelectorAll<HTMLButtonElement>('.plugins-detail > .pane-toolbar button')];
     const refresh = buttons.at(-1)!;
     expect(refresh.getAttribute('aria-label')).toBe('Refresh plugin data');
-    expect(refresh.getAttribute('title')).toBe('Reload plugin data from the page');
+    expect(refresh.getAttribute('title')).toBe('Read plugin data again from the page');
     refresh.click();
     await settle();
     expect(host.getPluginPanels).toHaveBeenCalledTimes(2);

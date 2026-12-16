@@ -140,7 +140,7 @@ Every double-click is a shortcut for a visible control and a key:
 |Double-click on |Visible control |Key
 
 |A row in the Components tree
-|Reveal in Elements panel in the inspector header
+|Reveal in Elements in the inspector header
 |kbd:[Alt+Enter] on the row, kbd:[Alt+E] in the inspector
 
 |A name in the Messaging tree

@@ -146,7 +146,7 @@ test.describe('Aurelia pane in Sources in real DevTools', () => {
 
       const pane = await showSourcesPane(port);
       await expect.poll(() => pane.eval<string>(PANE_NAME), { timeout: 10000 }).toBe('user-card');
-      expect(await pane.eval<string[]>(`[...document.querySelectorAll('sources-app .header-actions button')].map((b) => b.getAttribute('aria-label'))`)).toEqual(['Reveal in Elements panel', 'Open in editor']);
+      expect(await pane.eval<string[]>(`[...document.querySelectorAll('sources-app .header-actions button')].map((b) => b.getAttribute('aria-label'))`)).toEqual(['Reveal in Elements', 'Open in editor']);
       await expect.poll(async () => (await pane.eval<Bindables>(BINDABLES)).rows.length, { timeout: 10000 }).toBe(3);
       const atPause = await pane.eval<Bindables>(BINDABLES);
       expect(atPause.expanded).toBe('true');

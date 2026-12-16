@@ -10,7 +10,7 @@
 
     <template if.bind="isReady">
       <div class="router-header" title.bind="currentUrl">
-        <span class="router-label">Current</span>
+        <span class="router-label">Path</span>
         <button type="button" class="router-path router-current" title="Select the current route" click.trigger="selectCurrentRoute()">${currentPath}</button>
         <span if.bind="showCurrentUrl" class="router-url">URL ${currentUrl}</span>
         <span if.bind="currentTitle" class="router-title">Title ${currentTitle}</span>

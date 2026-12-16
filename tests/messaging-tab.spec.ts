@@ -1024,7 +1024,7 @@ describe('MessagingTab messages', () => {
     const action = (text: string) => [...detail.querySelectorAll<HTMLButtonElement>('.messaging-message-actions button')].find((b) => b.textContent!.trim() === text)!;
     await click(action('Log payload'));
     expect(host.logToConsole.mock.calls[0]).toEqual([{ kind: 'message', seq: 1 }, [], 'user:saved payload']);
-    await click(action('Copy JSON'));
+    await click(action('Copy as JSON'));
     expect(host.getMessageJson.mock.calls[0]).toEqual([1]);
     expect(writeText.mock.calls[0]).toEqual(['{\n  "id": 1\n}']);
     expect(announcer.message).toBe('Copied the user:saved payload as JSON');
@@ -1072,6 +1072,7 @@ describe('MessagingTab subscribers', () => {
     expect(row('user:saved').getAttribute('aria-label')).toBe('user:saved, 2 subscribers, 14 published');
     expect(row('counter:changed').getAttribute('aria-label')).toBe('counter:changed, 0 subscribers, 9 published, published with no subscribers');
     expect(row('counter:changed').classList.contains('messaging-warn')).toBe(true);
+    expect(row('user:saved').querySelector('.messaging-published')!.textContent!.trim()).toBe('· 14 published');
     await stop(true);
   });
 
@@ -1162,6 +1163,16 @@ describe('MessagingTab cached lists', () => {
     expect(messages()).toHaveLength(2);
     expect([vm.messageCountText, vm.noMessageMatches, vm.messageTabStop]).toEqual(['2 messages', false, 2]);
     expect(vm.messages.map(watched)).toEqual([[], []]);
+    await stop(true);
+  });
+
+  it("says Aurelia's own messages are hidden instead of quoting an empty filter", async () => {
+    const { vm, root, stop } = await render(withLog([entry(1, 'au:router:navigation-end')]));
+    expect(vm.noMessageMatches).toBe(true);
+    expect(root.querySelector('.messaging-log-scroller .empty')!.textContent!.trim()).toBe("Only Aurelia's own messages so far. Check Include Aurelia's own messages to see them.");
+    vm.messageFilter = 'user';
+    await settle();
+    expect(root.querySelector('.messaging-log-scroller .empty')!.textContent!.trim()).toBe('No messages match "user".');
     await stop(true);
   });
 

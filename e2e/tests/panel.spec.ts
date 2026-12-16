@@ -758,7 +758,7 @@ test.describe('Panel and sidebar together', () => {
     const sidebar = await context.newPage();
     await openSidebar(sidebar, extensionId, 200);
 
-    await expect(sidebar.getByRole('button', { name: 'Reveal in Elements panel' })).toBeHidden();
+    await expect(sidebar.getByRole('button', { name: 'Reveal in Elements' })).toBeHidden();
     await expect(sidebar.getByRole('button', { name: 'Open in sources' })).toBeHidden();
     await sidebar.getByRole('button', { name: 'More actions', exact: true }).click();
     const items = sidebar.getByRole('menu', { name: 'More actions' }).getByRole('menuitem');

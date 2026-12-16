@@ -7,7 +7,7 @@ Defines the inspector header's Reveal in Elements and Open in sources actions an
 ## Requirements
 
 ### Requirement: Reveal in Elements
-The inspector header SHALL offer "Reveal in Elements" (`[<>]`, title "Reveal the host element in the Elements panel (Alt+E)", aria-label "Reveal in Elements panel") in the panel and the Sources pane, not in the Elements pane. It SHALL evaluate `inspect(hook.getComponentHost(id))` for every component kind and for a double-clicked panel tree row; a single click on a row SHALL NOT switch to Elements.
+The inspector header SHALL offer "Reveal in Elements" (`[<>]`, title "Reveal the host element in the Elements panel (Alt+E)", aria-label "Reveal in Elements") in the panel and the Sources pane, not in the Elements pane. It SHALL evaluate `inspect(hook.getComponentHost(id))` for every component kind and for a double-clicked panel tree row; a single click on a row SHALL NOT switch to Elements.
 
 #### Scenario: Works for every component kind
 - **WHEN** reveal is invoked for a containerless component

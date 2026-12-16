@@ -41,7 +41,7 @@ test.describe('Toolbars in real DevTools', () => {
     for (const [tab, what] of Object.entries(things)) {
       await panel.eval(`(${VM}.activeTab = ${js(tab)}, true)`);
       if (tab === 'messaging') await expect.poll(() => panel.eval<boolean>(`!!(${VM}.messagingTab && (${VM}.messagingTab.subTab = 'subscribers'))`)).toBe(true);
-      await expect.poll(() => lastToolbarButton(panel, tab), { timeout: 10000 }).toEqual({ label: `Refresh ${what}`, title: `Reload ${what} from the page` });
+      await expect.poll(() => lastToolbarButton(panel, tab), { timeout: 10000 }).toEqual({ label: `Refresh ${what}`, title: `Read ${what} again from the page` });
     }
     panel.close();
   });

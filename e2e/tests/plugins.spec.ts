@@ -37,7 +37,7 @@ test.describe('Plugins tab', () => {
     const { app, panel } = await openForms(context, extensionId);
     await expect(panel.getByRole('tab').last()).toHaveText('Plugins');
     await expect(pluginsTab(panel).getByRole('listbox', { name: 'Plugin panels' }).getByRole('option')).toHaveText([/^\s*Cart\s*$/, /^\s*i18n\s*built-in\s*$/, /^\s*Dialogs\s*built-in\s*$/]);
-    await expect(pluginsTab(panel).getByRole('button', { name: 'Refresh plugin data' })).toHaveAttribute('title', 'Reload plugin data from the page');
+    await expect(pluginsTab(panel).getByRole('button', { name: 'Refresh plugin data' })).toHaveAttribute('title', 'Read plugin data again from the page');
     await expect(rowValue(pluginsTab(panel), 'Items')).toHaveText('2');
     await pluginsTab(panel).getByRole('button', { name: 'Add item' }).click();
     await expect(rowValue(pluginsTab(panel), 'Items')).toHaveText('3');

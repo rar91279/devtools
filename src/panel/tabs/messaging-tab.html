@@ -43,7 +43,7 @@
           </div>
           <div class="messaging-tree messaging-log-scroller" ref="messageScroller" scroll.trigger="updateMessageView()">
             <p if.bind="noMessages" class="empty">No messages yet. Publish something in the page, or switch to Subscribers to see who is listening.</p>
-            <p if.bind="noMessageMatches" class="empty">No messages match "${messageFilter}".</p>
+            <p if.bind="noMessageMatches" class="empty">${noMessageMatchText}</p>
             <div role="listbox"
                  class="messaging-log"
                  virtual.class="messagesVirtual"
@@ -136,7 +136,7 @@
                       class="text-btn"
                       data-icon="copy"
                       title="Copy the payload as JSON"
-                      click.trigger="copyPayload()">Copy JSON</button>
+                      click.trigger="copyPayload()">Copy as JSON</button>
             </div>
             <h3 class="messaging-section-title">Payload</h3>
             <property-list if.bind="payloadIsObject" properties.bind="payloadProperties" owner.bind="null" editable.bind="false" copyable.bind="true"></property-list>

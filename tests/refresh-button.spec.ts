@@ -24,7 +24,7 @@ describe('refresh-button', () => {
     const { appHost, stop } = await render('<refresh-button things="routes" refresh.bind="refresh"></refresh-button>', { refresh });
     const button = appHost.querySelector<HTMLButtonElement>('button')!;
     expect(button.getAttribute('aria-label')).toBe('Refresh routes');
-    expect(button.getAttribute('title')).toBe('Reload routes from the page');
+    expect(button.getAttribute('title')).toBe('Read routes again from the page');
     expect(button.textContent!.trim()).toBe('Refresh');
     expect([button.querySelector('svg'), button.getAttribute('data-icon')]).toEqual([null, 'refresh']);
     button.click();

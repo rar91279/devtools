@@ -71,11 +71,11 @@ Pause SHALL stop recording in the page (and stay paused when a read finds record
 - **THEN** recording is off in the page, Pause shows pressed, the live region says "Message recording paused", and no new row appears
 
 ### Requirement: Message detail
-Selecting a message SHALL show its name, time and subscriber count, the payload (object payloads in the shared property list, other values as text), and "Received by" with each subscriber's name, its subscribe site (`file:line`) when it differs from the name, and `subscribeOnce` or `bound`. **Log payload** (Alt+L) SHALL log the payload to the console and **Copy JSON** SHALL copy the hook's JSON of the payload.
+Selecting a message SHALL show its name, time and subscriber count, the payload (object payloads in the shared property list, other values as text), and "Received by" with each subscriber's name, its subscribe site (`file:line`) when it differs from the name, and `subscribeOnce` or `bound`. **Log payload** (Alt+L) SHALL log the payload to the console and **Copy as JSON** SHALL copy the hook's JSON of the payload.
 
 #### Scenario: Detail and actions (unit)
 - **WHEN** a `user:saved` message delivered to `onUserSaved` (site `app.ts:39`) and to a subscribeOnce arrow (site `app.ts:41`) is selected
-- **THEN** "Received by" lists "onUserSaved app.ts:39" and "app.ts:41 subscribeOnce"; Log payload logs console target `{ kind: 'message', seq }` and Copy JSON writes the hook's JSON and announces "Copied the user:saved payload as JSON"
+- **THEN** "Received by" lists "onUserSaved app.ts:39" and "app.ts:41 subscribeOnce"; Log payload logs console target `{ kind: 'message', seq }` and Copy as JSON writes the hook's JSON and announces "Copied the user:saved payload as JSON"
 
 #### Scenario: Group defaults
 - **WHEN** the tab is first shown

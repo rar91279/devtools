@@ -124,7 +124,7 @@
                   <nav-action if.bind="targetName" kind="elements" subject.bind="targetName" action.bind="() => revealTarget()"></nav-action>
                   <nav-action if.bind="site" kind="sources" subject.bind="siteName" action.bind="() => openSite()"></nav-action>
                   <nav-action if.bind="site" kind="editor" subject.bind="siteName" tip.bind="siteEditorTitle" action.bind="() => openSiteInEditor()"></nav-action>
-                  <a if.bind="docsUrl" class="text-btn timeline-docs" href.bind="docsUrl" target="_blank" rel="noopener noreferrer">Docs</a>
+                  <a if.bind="docsUrl" class="text-btn timeline-docs" data-icon="go-to" href.bind="docsUrl" target="_blank" rel="noopener noreferrer">Docs</a>
                 </span>
               </p>
               <p if.bind="revealNoteText" class="empty small timeline-reveal-note">${revealNoteText}</p>
