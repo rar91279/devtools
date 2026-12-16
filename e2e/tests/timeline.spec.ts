@@ -242,6 +242,26 @@ test.describe('Timeline tab', () => {
     await panel.close();
   });
 
+  test('chip counts follow the text filter and the duration column has a header', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId);
+    const tab = timelinePanel(panel);
+    const layers = tab.getByRole('toolbar', { name: 'Layers' });
+    await expect(tab.locator('.timeline-header .timeline-duration')).toHaveText('Duration');
+    await tab.getByRole('button', { name: 'Start recording' }).click();
+    await clickIncrement(app, 3);
+    await expect(tab.getByRole('option', { name: /Events, click, counter/ })).toHaveCount(3);
+    const eventsChip = layers.getByRole('button', { name: /^Events/ });
+    await expect(layers.getByRole('button', { name: /^Messages/ })).toHaveText(/^✓ Messages [1-9]/);
+
+    await tab.getByRole('searchbox', { name: 'Filter events' }).fill('click');
+    await expect(tab.getByRole('option')).toHaveCount(3);
+    await expect(eventsChip).toHaveText('✓ Events 3');
+    await expect(eventsChip).toHaveAttribute('title', /3 shown with the current filter$/);
+    await expect(layers.getByRole('button', { name: /^Messages/ })).toHaveText('✓ Messages');
+    await app.close();
+    await panel.close();
+  });
+
   test('the .* toggle filters by regular expression and an invalid pattern hides nothing', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId);
     const tab = timelinePanel(panel);

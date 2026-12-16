@@ -200,6 +200,31 @@ describe('timeline-tab controls', () => {
     await stop(true);
   });
 
+  it('chip counts follow the text filter, also for a chip that is off, and say so in the title', async () => {
+    const { appHost, shell, tab, stop } = await render();
+    shell.push(...Array.from({ length: 10 }, () => row({ title: 'input' })), row(), row(), row({ layer: 'event-bus', title: 'click:bus', componentId: undefined, componentName: undefined }));
+    await settle();
+    expect(chips(appHost)[0].textContent!.trim()).toBe('✓ Events 12');
+    tab.layerOn['event-bus'] = false;
+    tab.filter = 'click';
+    await settle();
+    expect(chips(appHost)[0].textContent!.trim()).toBe('✓ Events 2');
+    expect(chips(appHost)[0].title).toBe('Show or hide DOM events handled by event bindings and watched property changes. 2 shown with the current filter');
+    expect(chips(appHost)[1].textContent!.trim()).toBe('Messages 1');
+    expect(chips(appHost)[2].textContent!.trim()).toBe('✓ Navigation');
+    tab.filter = '';
+    await settle();
+    expect(chips(appHost)[0].textContent!.trim()).toBe('✓ Events 12');
+    expect(chips(appHost)[0].title).toBe('Show or hide DOM events handled by event bindings and watched property changes');
+    await stop(true);
+  });
+
+  it('labels the duration column Duration', async () => {
+    const { appHost, stop } = await render();
+    expect(q(appHost, '.timeline-header .timeline-duration')!.textContent!.trim()).toBe('Duration');
+    await stop(true);
+  });
+
   it('toggling a chip sends layers without it, hides its rows and persists', async () => {
     const { appHost, host, shell, stop } = await render();
     shell.push(row(), row({ layer: 'event-bus', title: 'counter:changed', componentId: undefined, componentName: undefined }));
@@ -1623,13 +1648,22 @@ describe('timeline-tab watched changes', () => {
     await stop(true);
   });
 
-  it('shows the old and new value in the detail', async () => {
+  it('shows the typed old and new value in the detail once, without from and to strings', async () => {
     const { shell, tab, stop } = await render();
     shell.push(change('1', '2'));
     await settle();
     tab.select(tab.items[0]);
-    expect(tab.eventProperties.map((p) => [p.name, p.value])).toEqual([['Type', 'Change'], ['name', 'counter.value'], ['time', tab.items[0].time], ['from', '1'], ['to', '2']]);
+    expect(tab.eventProperties.map((p) => [p.name, p.value])).toEqual([['Type', 'Change'], ['name', 'counter.value'], ['time', tab.items[0].time]]);
     expect(tab.payloadProperties.map((p) => [p.name, p.value])).toEqual([['oldValue', 1], ['newValue', 2]]);
+    await stop(true);
+  });
+
+  it('keeps from and to in the detail when the payload has no typed values', async () => {
+    const { shell, tab, stop } = await render();
+    shell.push(change('1', '2', 'raw'));
+    await settle();
+    tab.select(tab.items[0]);
+    expect(tab.eventProperties.map((p) => p.name)).toEqual(['Type', 'name', 'time', 'from', 'to']);
     await stop(true);
   });
 

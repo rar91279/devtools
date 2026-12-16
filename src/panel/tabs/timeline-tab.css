@@ -188,14 +188,14 @@ timeline-tab {
 .timeline-title.error { color: var(--danger); }
 
 .timeline-duration {
-  flex: 0 0 auto;
+  flex: 0 0 64px;
+  overflow: hidden;
+  text-align: right;
   color: var(--text-muted);
   font-family: var(--font-code);
   font-size: var(--size-code);
   white-space: nowrap;
 }
-
-.timeline-duration:empty { display: none; }
 
 .timeline-component {
   flex: 0 0 30%;

@@ -124,6 +124,10 @@ function navigationFields(detail: NonNullable<TimelineRow['detail']>): Record<st
   };
 }
 
+function hasTypedValues(payload: unknown): boolean {
+  return !!payload && typeof payload === 'object' && 'oldValue' in payload && 'newValue' in payload;
+}
+
 /** A batch can carry the same repeated row twice; the last one counts */
 function latestOf(fresh: TimelineRow[]): TimelineRow[] {
   if (!fresh.some((row) => (row.count ?? 0) > 1)) return fresh;
@@ -168,6 +172,7 @@ export class TimelineTab {
   filter = '';
   regex = readPref(regexPrefKey('timeline'), parseBoolean, false);
   selected: TimelineItem | null = null;
+  private filterCounts: Partial<Record<TimelineLayer, number>> = {};
   revealNote: { rowId: string; text: string } | null = null;
   selectedDropped = false;
   focusId: string | null = null;
@@ -259,16 +264,16 @@ export class TimelineTab {
   }
 
   // Explicit deps: the list is read raw, so no row gets an observer
-  @computed({ deps: LIST_DEPS })
+  @computed({ deps: ['visibleItems', 'filter', ...ALL_LAYERS.map((layer) => `layerOn['${layer}']`), 'shell.hasTimelinePlugins'] })
   get chips(): Chip[] {
-    const counts: Partial<Record<TimelineLayer, number>> = {};
-    for (const item of this.items) counts[item.row.layer] = (counts[item.row.layer] ?? 0) + 1;
+    const counts = this.filterCounts;
+    const filtered = this.filter.trim() !== '';
     const shown = this.shownLayers;
     return LAYERS.filter(({ layer }) => shown.includes(layer)).map(({ layer, label, hint }) => ({
       layer,
       text: counts[layer] ? `${label} ${counts[layer]}` : label,
       pressed: this.layerOn[layer],
-      title: `Show or hide ${hint}`,
+      title: filtered ? `Show or hide ${hint}. ${counts[layer] ?? 0} shown with the current filter` : `Show or hide ${hint}`,
     }));
   }
 
@@ -290,9 +295,25 @@ export class TimelineTab {
     return this.matcher.invalid ? INVALID_REGEX : FILTER_HINT;
   }
 
+  /** The same walk counts per layer the rows that pass the text filter, chips off or on, for the chips */
   @computed({ deps: [...LIST_DEPS, 'filter', 'regex'] })
   get visibleItems(): TimelineItem[] {
-    return this.items.filter(this.shows).reverse();
+    const { min, rest } = parseDurationFilter(this.filter);
+    const matcher = textMatcher(rest, this.regex);
+    const layerOn = this.layerOn;
+    const counts: Partial<Record<TimelineLayer, number>> = {};
+    const visible: TimelineItem[] = [];
+    const items = this.items;
+    for (let i = items.length - 1; i >= 0; i--) {
+      const item = items[i];
+      if (min !== null && (item.row.duration ?? -1) < min) continue;
+      if (!matcher.test(item.search)) continue;
+      const layer = item.row.layer;
+      counts[layer] = (counts[layer] ?? 0) + 1;
+      if (layerOn[layer]) visible.push(item);
+    }
+    this.filterCounts = counts;
+    return visible;
   }
 
   get visibleCount(): number {
@@ -383,7 +404,11 @@ export class TimelineTab {
     const item = this.selected;
     if (!item) return [];
     const { row } = item;
-    const { subscribers, change: _change, ...detail } = row.detail ?? {};
+    const { subscribers, change, ...detail } = row.detail ?? {};
+    if (change === 'watched' && hasTypedValues(row.payload)) {
+      delete detail.from;
+      delete detail.to;
+    }
     return toProperties({
       Type: item.tag,
       ...(subscribers === undefined ? {} : { Subscribers: subscribers }),
