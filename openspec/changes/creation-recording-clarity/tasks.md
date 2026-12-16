@@ -21,7 +21,7 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 
 - [x] 4.1 Failing unit tests "Framework-only stack", "Creator named", "No editor on a framework frame", and `frameworkArea` cases for the URLs 1.1 found.
 - [x] 4.2 Design D3 (the parts 1.2 chose) and D4; 4.1 passes; the existing merge and filter tests stay green. Check the Profiler record button follows "Stop" (D6) and change nothing if it does.
-- [ ] 4.3 E2e in `memory-creations-devtools.spec.ts` on both fixtures: "Record and stop" asserts the Stop label; "Framework frames recognised on both fixtures"; "Frame opens in Sources" still passes (the v1 variant now selects an app frame or is dropped if 1.1 shows v1 has none, recorded in Results).
+- [x] 4.3 E2e in `memory-creations-devtools.spec.ts` on both fixtures: "Record and stop" asserts the Stop label; "Framework frames recognised on both fixtures"; "Frame opens in Sources" still passes (the v1 variant now selects an app frame or is dropped if 1.1 shows v1 has none, recorded in Results).
 
 ## 5. Docs and check
 

@@ -132,6 +132,7 @@ export class MemoryTab {
   canCollectGarbage = false;
   creations: CreationRecording | null = null;
   creationOrigins: Map<string, string> | null = null;
+  finishingCreations = false;
   recordingCreations = false;
   creationsMessage = '';
 
@@ -167,7 +168,7 @@ export class MemoryTab {
   }
 
   get showFlame(): boolean {
-    return !this.recordingCreations && !!this.creations;
+    return !this.recordingCreations && !this.finishingCreations && !!this.creations;
   }
 
   get showCapped(): boolean {
@@ -205,16 +206,19 @@ export class MemoryTab {
   private async stopCreations(): Promise<void> {
     this.stopCreationsPolling();
     this.recordingCreations = false;
+    this.finishingCreations = true;
     const result = await this.debugHost.stopCreations();
     if (isHookCallError(result)) {
+      this.finishingCreations = false;
       this.creations = null;
       this.creationsMessage = `Could not read the recording: ${result.error}`;
       return;
     }
-    // Bundles and Vite deps chunks need their source maps to tell Aurelia's frames apart and name its area
-    this.creationOrigins = await this.debugHost.originsOf(creationSites(result.stacks)).catch(() => null);
     this.creations = result;
     this.announcer.announce('Recording stopped');
+    // Bundles and Vite deps chunks need their source maps to tell Aurelia's frames apart and name its area
+    this.creationOrigins = await this.debugHost.originsOf(creationSites(result.stacks)).catch(() => null);
+    this.finishingCreations = false;
   }
 
   // A reload installs a new hook that is not recording

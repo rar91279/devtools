@@ -10,10 +10,12 @@ const TOTALS = `document.querySelector('${TAB} .memory-creations-totals')?.textC
 const CELLS = `[...document.querySelectorAll('${TAB} creation-flame [role=treeitem]')]`;
 const showTab = (panel: Cdp, tab: string) => panel.eval(`([...document.querySelectorAll('[role=tab]')].find((t) => t.textContent.trim() === ${js(tab)}).click(), true)`);
 
-// Aurelia 2 renders the new row inside addUser; Aurelia 1 repeats it from a microtask, so its stacks hold only framework frames
+const HIDE_FRAMEWORK = `document.querySelector('${TAB} .flame-hide-framework input')`;
+
+// Aurelia 2 renders the new row inside addUser; Aurelia 1 repeats it from a microtask, so its stacks hold only framework frames, shown once Hide framework frames is off
 const FIXTURES = [
-  ['Aurelia 2', 'http://localhost:4192/', /addUser$/, /\/src\/app\.ts .*(this\.users\.push|addUser)/],
-  ['Aurelia 1', 'http://localhost:4175/', /^Repeat\.insertView$/, /aurelia-templating-resources\.js .*viewFactory\.create/],
+  ['Aurelia 2', 'http://localhost:4192/', /addUser$/, /\/src\/app\.ts .*(this\.users\.push|addUser)/, true],
+  ['Aurelia 1', 'http://localhost:4175/', /^Repeat\.insertView$/, /aurelia-templating-resources\.js .*viewFactory\.create/, false],
 ] as const;
 
 test.describe('Memory tab Record creations in real DevTools', () => {
@@ -39,17 +41,23 @@ test.describe('Memory tab Record creations in real DevTools', () => {
     return { app, panel };
   }
 
-  async function recordAddUser(app: Page, panel: Cdp): Promise<string> {
+  async function record(panel: Cdp, act: () => Promise<void>): Promise<string> {
     await panel.eval(`(${RECORD}.click(), true)`);
     await expect.poll(() => panel.eval<string | null>(`${RECORD}.getAttribute('aria-pressed')`)).toBe('true');
-    for (let i = 0; i < 3; i++) await app.click('.add-user-btn');
+    expect(await panel.eval<string>(`${RECORD}.textContent.trim()`)).toBe('Stop');
+    await act();
     await expect.poll(() => panel.eval<string>(TOTALS)).toMatch(/^Recording… /);
     await panel.eval(`(${RECORD}.click(), true)`);
-    await expect.poll(() => panel.eval<string>(TOTALS)).toMatch(/^\d/);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('${TAB} creation-flame')`)).toBe(true);
+    expect(await panel.eval<string>(`${RECORD}.textContent.trim()`)).toBe('Record creations');
     return panel.eval<string>(TOTALS);
   }
 
-  for (const [name, url, frame, opened] of FIXTURES) {
+  const recordAddUser = (app: Page, panel: Cdp) => record(panel, async () => {
+    for (let i = 0; i < 3; i++) await app.click('.add-user-btn');
+  });
+
+  for (const [name, url, frame, opened, appFrame] of FIXTURES) {
     test(`${name}: Record and stop shows totals for every kind and a flame graph`, async () => {
       const { app, panel } = await openMemory(url);
       const totals = await recordAddUser(app, panel);
@@ -66,14 +74,36 @@ test.describe('Memory tab Record creations in real DevTools', () => {
     test(`${name}: a selected frame opens in Sources at its line`, async () => {
       const { app, panel } = await openMemory(url);
       await recordAddUser(app, panel);
+      if (!appFrame) await panel.eval(`(${HIDE_FRAMEWORK}.click(), true)`);
       const cell = `${CELLS}.find((c) => ${frame}.test(c.dataset.name))`;
       await expect.poll(() => panel.eval<boolean>(`!!${cell}`), { message: await panel.eval<string>(`${CELLS}.map((c) => c.dataset.name).join(', ')`) }).toBe(true);
       await panel.eval(`(${cell}.click(), true)`);
       await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('${TAB} .flame-detail .nav-sources')`)).toBe(true);
+      expect(await panel.eval<boolean>(`!!document.querySelector('${TAB} .flame-detail .nav-editor')`)).toBe(appFrame);
       await panel.eval(`(document.querySelector('${TAB} .flame-detail .nav-sources').click(), true)`);
       const devtools = await frontend(port);
       await expect.poll(() => devtools.eval<string>(SOURCES_SELECTION), { timeout: 10000 }).toMatch(opened);
       devtools.close();
+      panel.close();
+    });
+
+    test(`${name}: with Hide framework frames on, every cell is an app frame or a Framework cell`, async () => {
+      const { app, panel } = await openMemory(`${url}?profile`);
+      await record(panel, async () => {
+        await app.click('.add-user-btn');
+        await app.locator('.profile-card-btn').scrollIntoViewIfNeeded();
+        await app.click('.profile-card-btn');
+      });
+      const cells = await panel.eval<Array<{ name: string; framework: boolean }>>(`${CELLS}.map((c) => ({ name: c.dataset.name, framework: c.classList.contains('flame-framework') }))`);
+      const frameworkCells = cells.filter((c) => c.framework).map((c) => c.name);
+      expect(frameworkCells.length).toBeGreaterThan(0);
+      expect(frameworkCells.every((n) => /^Framework( \((router|templating|binding|DI)\))?$/.test(n))).toBe(true);
+      expect(cells.some((c) => /Controller|astEvaluate|_Batch|Repeat\.|ViewFactory|insertView/.test(c.name))).toBe(false);
+      if (appFrame) expect(cells.some((c) => !c.framework && /addUser$/.test(c.name))).toBe(true);
+      else expect(cells.every((c) => c.framework || c.name === '…')).toBe(true);
+      await panel.eval(`(${CELLS}.find((c) => c.dataset.name.startsWith('Framework')).click(), true)`);
+      await expect.poll(() => panel.eval<string>(`document.querySelector('${TAB} .flame-detail-creator')?.textContent.trim() ?? ''`)).toMatch(/^created by the framework/);
+      expect(await panel.eval<boolean>(`!!document.querySelector('${TAB} .flame-detail .open-actions')`)).toBe(false);
       panel.close();
     });
   }

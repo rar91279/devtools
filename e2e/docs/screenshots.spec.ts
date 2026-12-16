@@ -475,7 +475,7 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
       w.__vm.debugHost.getCreations = (full: boolean) => w.__hookCall('getCreations', [full]);
     });
     const memory = tab(panel, 'memory');
-    const record = memory.getByRole('button', { name: 'Record creations' });
+    const record = memory.locator('.memory-record-btn');
     await record.click();
     await expect(record).toHaveAttribute('aria-pressed', 'true');
     for (let i = 0; i < 3; i++) await clickInPage(app, '.add-user-btn');
