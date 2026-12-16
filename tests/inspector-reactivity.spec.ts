@@ -63,7 +63,6 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     getDataFlow: mock((id: string) => Promise.resolve(id === 'aui-1' ? appFlow() : counterFlow())),
     evaluateExpression: mock().mockResolvedValue({ success: true, value: 1, type: 'number' }),
     logToConsole: mock().mockResolvedValue({ ok: true, found: true }),
-    openPanel: mock().mockResolvedValue(true),
     ...overrides,
   };
 }
@@ -311,12 +310,9 @@ describe('Reactivity section (rendered)', () => {
     await stop(true);
   });
 
-  it('opens the panel from the Elements pane and keeps element targets as plain text', async () => {
-    const { appHost, host, stop } = await render({ expanded: true });
+  it('links only component hops and keeps element targets as plain text', async () => {
+    const { appHost, stop } = await render({ expanded: true });
     expect(group(appHost, 'value', 'Goes to')!.querySelectorAll('button.flow-link')).toHaveLength(1);
-    group(appHost, 'value', 'Goes to')!.querySelector<HTMLButtonElement>('button.flow-link')!.click();
-    await settle();
-    expect(host.openPanel.mock.calls).toEqual([['aui-9']]);
     await stop(true);
   });
 

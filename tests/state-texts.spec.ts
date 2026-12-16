@@ -13,8 +13,8 @@ describe('round 10 state texts', () => {
     ['panel/tabs/store-tab.html', 'retry-label="the store"', 'retry-label="store"'],
     ['sidebar/components/inspector-view.html', 'This component has no bound or observed properties.', 'No reactive dependencies'],
     ['panel/tabs/profiler-tab.html', '>Waiting</span>', '>Awaited</span>'],
-    ['sidebar/sidebar-app.ts', 'Click the Aurelia tab at the top of DevTools', 'Switch to the Aurelia tab to'],
-    ['sidebar/components/inspector-view.ts', 'Click the Aurelia tab at the top of DevTools', 'Switch to the Aurelia tab to'],
+    ['sidebar/components/state-notice.ts', 'App in an iframe? Open the Aurelia panel to pick its frame.', 'Show the frames in the Aurelia panel'],
+    ['sidebar/sidebar-app.html', 'select-component.bind="selectInPane"', 'open-panel'],
   ];
 
   for (const [file, now, before] of texts) {

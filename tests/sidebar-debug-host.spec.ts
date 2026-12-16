@@ -2204,7 +2204,7 @@ describe('SidebarDebugHost', () => {
     });
   });
 
-  describe('openPanel', () => {
+  describe('getInspectedTabId', () => {
     const chromeMock = () => (global as any).chrome;
     beforeEach(() => {
       chromeMock().devtools.inspectedWindow.tabId = 42;
@@ -2215,59 +2215,6 @@ describe('SidebarDebugHost', () => {
 
     it('reads the inspected tab id', () => {
       expect(host.getInspectedTabId()).toBe(42);
-    });
-
-    it('sends the open-panel message and resolves the shown flag', async () => {
-      chromeMock().runtime.sendMessage.mockImplementation((_message: unknown, callback: Function) => callback({ shown: true }));
-      expect(await host.openPanel('aui-7')).toBe(true);
-      expect(chromeMock().runtime.sendMessage).toHaveBeenCalledWith(
-        { type: 'au-devtools:open-panel', tabId: 42, componentId: 'aui-7', frameUrl: null },
-        expect.any(Function)
-      );
-    });
-
-    it('resolves false without a response', async () => {
-      chromeMock().runtime.sendMessage.mockImplementation((_message: unknown, callback: Function) => callback(undefined));
-      expect(await host.openPanel()).toBe(false);
-      expect(chromeMock().runtime.sendMessage.mock.calls[0][0]).toEqual({ type: 'au-devtools:open-panel', tabId: 42, frameUrl: null });
-    });
-
-    it('names the tab to show', async () => {
-      chromeMock().runtime.sendMessage.mockImplementation((_message: unknown, callback: Function) => callback({ shown: true }));
-      await host.openPanel(undefined, 'timeline');
-      expect(chromeMock().runtime.sendMessage.mock.calls[0][0]).toEqual({ type: 'au-devtools:open-panel', tabId: 42, tab: 'timeline', frameUrl: null });
-    });
-
-    it('asks the panel to focus its Frame select', async () => {
-      chromeMock().runtime.sendMessage.mockImplementation((_message: unknown, callback: Function) => callback({ shown: true }));
-      await host.openPanel(undefined, undefined, 'frame');
-      expect(chromeMock().runtime.sendMessage.mock.calls[0][0]).toEqual({ type: 'au-devtools:open-panel', tabId: 42, focus: 'frame', frameUrl: null });
-    });
-
-    it('sends the Elements pane frame so the panel can switch to it', async () => {
-      chromeMock().runtime.sendMessage.mockImplementation((_message: unknown, callback: Function) => callback({ shown: true }));
-      await host.selectFrame('http://localhost:4173/', 'sidebar');
-      await host.openPanel('aui-7');
-      expect(chromeMock().runtime.sendMessage.mock.calls.at(-1)[0]).toEqual({ type: 'au-devtools:open-panel', tabId: 42, componentId: 'aui-7', frameUrl: 'http://localhost:4173/' });
-    });
-
-    it('sends the Sources pane frame so the panel can switch to it', async () => {
-      chromeMock().runtime.sendMessage.mockImplementation((_message: unknown, callback: Function) => callback({ shown: true }));
-      await host.selectFrame('http://localhost:4173/', 'sources');
-      await host.openPanel('aui-7');
-      expect(chromeMock().runtime.sendMessage.mock.calls.at(-1)[0]).toEqual({ type: 'au-devtools:open-panel', tabId: 42, componentId: 'aui-7', frameUrl: 'http://localhost:4173/' });
-    });
-
-    it('keeps the panel on its frame when the panel itself asks', async () => {
-      chromeMock().runtime.sendMessage.mockImplementation((_message: unknown, callback: Function) => callback({ shown: true }));
-      await host.selectFrame('http://localhost:4173/', 'panel');
-      await host.openPanel('aui-7');
-      expect(chromeMock().runtime.sendMessage.mock.calls.at(-1)[0]).toEqual({ type: 'au-devtools:open-panel', tabId: 42, componentId: 'aui-7' });
-    });
-
-    it('resolves false outside DevTools', async () => {
-      delete chromeMock().devtools.inspectedWindow.tabId;
-      expect(await host.openPanel('x')).toBe(false);
     });
   });
 
@@ -2632,7 +2579,7 @@ describe('SidebarDebugHost', () => {
           expect(consumer.onElementPicked).toHaveBeenCalledWith({ customElementInfo: { name: 'user-card' } });
         });
 
-        it('uses the current url when DevTools moved the frame there, leaves the loaded url unmarked and opens the panel on it', async () => {
+        it('uses the current url when DevTools moved the frame there, and leaves the loaded url unmarked', async () => {
           selectIn(MOVED);
           host.attach(consumer);
           await select();
@@ -2640,9 +2587,6 @@ describe('SidebarDebugHost', () => {
           expect(consumer.onElementPicked).toHaveBeenCalledWith({ customElementInfo: { name: 'user-card' } });
           expect(consumer.onFrameGone).not.toHaveBeenCalled();
           expect((host as any).goneFrames.has(IFRAME)).toBe(false);
-          chromeMock().runtime.sendMessage.mockClear();
-          await host.openPanel('aui-3');
-          expect(chromeMock().runtime.sendMessage.mock.calls[0][0]).toMatchObject({ type: 'au-devtools:open-panel', componentId: 'aui-3', frameUrl: MOVED });
         });
 
         it('finds the frame of $0 again when DevTools stops answering at the selected url, before falling back to the top frame', async () => {

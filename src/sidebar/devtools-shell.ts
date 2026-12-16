@@ -64,6 +64,7 @@ export function chromeMajorVersion(nav: NavigatorLike | undefined): number | nul
   return token ? Number(token[1]) : null;
 }
 
+export const COMPONENT_GONE = 'This component is no longer on the page. Select it again.';
 export const isPerformanceTrackSupported = (version: number | null): boolean => version === null || version >= PERFORMANCE_TRACK_MIN_CHROME;
 
 /** State and wiring shared by the Elements sidebar and the Aurelia panel: detection, selection, theme and the live region. */

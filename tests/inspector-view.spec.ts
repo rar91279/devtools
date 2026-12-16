@@ -45,7 +45,6 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     openLifecycleHook: mock().mockResolvedValue(true),
     openMemberSource: mock().mockResolvedValue(true),
     openWatchSource: mock().mockResolvedValue(true),
-    openPanel: mock().mockResolvedValue(true),
     revealSlot: mock().mockResolvedValue(true),
     findTemplate: mock().mockResolvedValue(null),
     openTemplateInSources: mock().mockResolvedValue(true),
@@ -1460,6 +1459,7 @@ describe('InspectorView open in editor (rendered)', () => {
     const container = DI.createContainer();
     container.register(Registration.instance(SidebarDebugHost, host));
     container.get(IEditorOpener).setOrigin('http://localhost:4173');
+    container.get(IEditorOpener).claimOldRoot();
     const fixture = createFixture(
       '<inspector-view component.bind="component" aurelia-version.bind="version"></inspector-view>',
       App,
@@ -1564,6 +1564,7 @@ describe('InspectorView header editor icon and Alt+Shift+O (rendered)', () => {
     const container = DI.createContainer();
     container.register(Registration.instance(SidebarDebugHost, host));
     container.get(IEditorOpener).setOrigin('http://localhost:4173');
+    container.get(IEditorOpener).claimOldRoot();
     const fixture = createFixture(
       '<inspector-view component.bind="component" aurelia-version.bind="version"></inspector-view>',
       App,
@@ -1651,6 +1652,7 @@ describe('InspectorView lifecycle hook navigation (rendered)', () => {
     const container = DI.createContainer();
     container.register(Registration.instance(SidebarDebugHost, host));
     container.get(IEditorOpener).setOrigin('http://localhost:4173');
+    container.get(IEditorOpener).claimOldRoot();
     const fixture = createFixture(
       '<inspector-view component.bind="component" aurelia-version.bind="version"></inspector-view>',
       App,
@@ -2549,7 +2551,7 @@ describe('InspectorView links to other tabs (rendered)', () => {
   };
   const slots = { slots: [{ name: 'default', hasContent: true, nodeCount: 1 }, { name: 'footer', hasContent: false, nodeCount: 0 }], hasDefaultSlot: true };
 
-  async function render(options: { selectComponent?: (id: string) => void; showInRouter?: (id: string) => void; overrides?: Record<string, any>; component?: Partial<IControllerInfo> } = {}) {
+  async function render(options: { selectComponent?: (id: string) => void; showInRouter?: (id: string) => void; overrides?: Record<string, any>; component?: Partial<IControllerInfo>; surface?: string } = {}) {
     localStorage.clear();
     localStorage.setItem('au-devtools.sections', JSON.stringify({ internals: true, dependencies: true, route: true, slots: true }));
     const announcer = new Announcer();
@@ -2557,7 +2559,6 @@ describe('InspectorView links to other tabs (rendered)', () => {
       getEnhancedDISnapshot: mock().mockResolvedValue(di),
       getRouteInfo: mock().mockResolvedValue({ currentRoute: 'users/2', params: [] }),
       getSlotInfo: mock().mockResolvedValue(slots),
-      openPanel: mock().mockResolvedValue(true),
       revealSlot: mock().mockResolvedValue(true),
       ...options.overrides,
     });
@@ -2565,9 +2566,10 @@ describe('InspectorView links to other tabs (rendered)', () => {
       component: IControllerInfo | null = { ...ci('user-card', 'aui-4'), instanceId: 'aui-4', ...options.component };
       selectComponent = options.selectComponent ?? null;
       showInRouter = options.showInRouter ?? null;
+      surface = options.surface ?? 'panel';
     };
     const fixture = createFixture(
-      '<inspector-view component.bind="component" aurelia-version.bind="2" select-component.bind="selectComponent" show-in-router.bind="showInRouter"></inspector-view>',
+      '<inspector-view component.bind="component" aurelia-version.bind="2" select-component.bind="selectComponent" show-in-router.bind="showInRouter" surface.bind="surface"></inspector-view>',
       App,
       [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, announcer)]
     );
@@ -2593,13 +2595,13 @@ describe('InspectorView links to other tabs (rendered)', () => {
       await stop(true);
     });
 
-    it('opens the panel from the Elements pane', async () => {
+    it('selects the pending child in the Elements pane', async () => {
+      const selectComponent = mock((_id: string) => true);
       const getPendingActivation = mock().mockResolvedValue({ since: null, waitingFor: { componentId: 'aui-7', name: 'slow-panel' } });
-      const { appHost, button, host, stop } = await render({ overrides: { getPendingActivation } });
+      const { appHost, button, stop } = await render({ selectComponent, surface: 'elements', overrides: { getPendingActivation } });
       expect(pendingText(appHost)).toBe('Still activating. Waiting for slow-panel.');
-      button('Select slow-panel in Components')!.click();
-      await settle();
-      expect(host.openPanel).toHaveBeenCalledWith('aui-7');
+      button('Select slow-panel')!.click();
+      expect(selectComponent.mock.calls).toEqual([['aui-7']]);
       await stop(true);
     });
 
@@ -2629,11 +2631,12 @@ describe('InspectorView links to other tabs (rendered)', () => {
       await stop(true);
     });
 
-    it('opens the Aurelia panel with it from the Elements pane', async () => {
-      const { button, host, stop } = await render({ component: { declaredIn: { componentId: 'aui-1', name: 'app' } } });
-      button('Select app in Components')!.click();
-      await settle();
-      expect(host.openPanel.mock.calls).toEqual([['aui-1']]);
+    it('selects it in the Elements pane', async () => {
+      const selectComponent = mock((_id: string) => true);
+      const { button, stop } = await render({ selectComponent, surface: 'elements', component: { declaredIn: { componentId: 'aui-1', name: 'app' } } });
+      expect(button('Select app in Components')).toBeNull();
+      button('Select app')!.click();
+      expect(selectComponent.mock.calls).toEqual([['aui-1']]);
       await stop(true);
     });
 
@@ -2682,21 +2685,21 @@ describe('InspectorView links to other tabs (rendered)', () => {
       await stop(true);
     });
 
-    it('opens the Aurelia panel at the owner in the Elements pane', async () => {
-      const { host, button, stop } = await render({ overrides: { getEnhancedDISnapshot: mock().mockResolvedValue(answered) } });
-      button('Select service-scope in Components')!.click();
-      await settle();
-      expect(host.openPanel.mock.calls).toEqual([['aui-5']]);
+    it('selects the owner in the Elements pane', async () => {
+      const selectComponent = mock((_id: string) => true);
+      const { button, stop } = await render({ selectComponent, surface: 'elements', overrides: { getEnhancedDISnapshot: mock().mockResolvedValue(answered) } });
+      button('Select service-scope')!.click();
+      expect(selectComponent.mock.calls).toEqual([['aui-5']]);
       await stop(true);
     });
   });
 
-  it('opens the Aurelia panel with the owner in the Elements pane', async () => {
-    const { host, announcer, button, stop } = await render({ overrides: { openPanel: mock().mockResolvedValue(false) } });
-    button('Select user-list in Components')!.click();
-    await settle();
-    expect(host.openPanel.mock.calls).toEqual([['aui-2']]);
-    expect(announcer.message).toBe('Click the Aurelia tab at the top of DevTools to see the component');
+  it('Owner link from the pane: selects the container owner in the Elements pane', async () => {
+    const selectComponent = mock((_id: string) => true);
+    const { button, stop } = await render({ selectComponent, surface: 'elements' });
+    expect(button('Select user-list')!.title).toBe('Select user-list');
+    button('Select user-list')!.click();
+    expect(selectComponent.mock.calls).toEqual([['aui-2']]);
     await stop(true);
   });
 
@@ -2877,6 +2880,7 @@ describe('InspectorView member sources (rendered)', () => {
     const container = DI.createContainer();
     container.register(Registration.instance(SidebarDebugHost, host));
     container.get(IEditorOpener).setOrigin('http://localhost:4173');
+    container.get(IEditorOpener).claimOldRoot();
     const fixture = createFixture(
       '<inspector-view component.bind="component" aurelia-version.bind="version"></inspector-view>',
       App,
@@ -2965,6 +2969,7 @@ describe('InspectorView open template (rendered)', () => {
     const container = DI.createContainer();
     container.register(Registration.instance(SidebarDebugHost, host));
     container.get(IEditorOpener).setOrigin('http://localhost:4173');
+    container.get(IEditorOpener).claimOldRoot();
     const fixture = createFixture(
       '<inspector-view component.bind="component" node-type.bind="nodeType"></inspector-view>',
       App,

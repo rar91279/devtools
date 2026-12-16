@@ -50,7 +50,7 @@
       <p class="notice-title">${pickerError}</p>
     </div>
 
-    <state-notice if.bind="status.notice" state.bind="status.notice" iframe-hint.bind="pageHasIframes" open-frames.bind="openFrames" reload.bind="() => reloadPage()"></state-notice>
+    <state-notice if.bind="status.notice" state.bind="status.notice" iframe-hint.bind="pageHasIframes" reload.bind="() => reloadPage()"></state-notice>
 
     <div if.bind="status.isDetected" class="sidebar-body" hidden.bind="settingsOpen">
       <div if.bind="outsideComponentLabel" class="notice outside-notice">
@@ -68,15 +68,11 @@
                       update-highlight.bind="updateHighlight"
                       turn-on-updates.bind="() => turnOnUpdateHighlight()"
                       select-parent.bind="selectParent"
+                      select-component.bind="selectInPane"
                       starred.bind="selectedStarred"
                       toggle-star.bind="starToggle"
                       surface="elements"
                       component.ref="inspector"></inspector-view>
-
-      <div class="open-panel-bar">
-        <a href="#" class="open-panel-link" click.trigger="openPanel($event)">${openPanelLabel}</a>
-        <p if.bind="panelNote" class="open-panel-note">${panelNote}</p>
-      </div>
     </div>
 
     <settings-page if.bind="settingsOpen"

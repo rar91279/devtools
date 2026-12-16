@@ -337,7 +337,6 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   override attaching(): void {
     super.attaching();
     this.unsubscribers.push(
-      this.debugHost.onRuntimeMessage('au-devtools:open-panel', (message) => this.onOpenPanel(message as OpenPanelMessage)),
       this.onPageNavigated(() => {
         this.pluginsTab?.onTabActive();
         this.pluginListStale = true;

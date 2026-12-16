@@ -20,6 +20,11 @@ import { TimelineTab } from '@/panel/tabs/timeline-tab';
 import { ProfilerTab } from '@/panel/tabs/profiler-tab';
 import { ProfilerWaterfall } from '@/panel/tabs/profiler-waterfall';
 import { OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, PANEL_VISIBILITY_EVENT } from '@/shared/types';
+
+const requestOpen = (message: object) => {
+  (window as any)[OPEN_REQUEST_KEY] = message;
+  window.dispatchEvent(new Event(OPEN_REQUEST_EVENT));
+};
 import { controlNames, defineElement } from './helpers';
 
 function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
@@ -197,11 +202,11 @@ describe('PanelApp', () => {
   it('switches to the tab an open-panel request names', () => {
     app.attaching();
     app.activeTab = 'router';
-    handlers['au-devtools:open-panel']({ type: 'au-devtools:open-panel', tabId: 7, tab: 'timeline' });
+    requestOpen({ type: 'au-devtools:open-panel', tabId: 7, tab: 'timeline' });
     expect(app.activeTab).toBe('timeline');
-    handlers['au-devtools:open-panel']({ type: 'au-devtools:open-panel', tabId: 7, tab: 'nope' });
+    requestOpen({ type: 'au-devtools:open-panel', tabId: 7, tab: 'nope' });
     expect(app.activeTab).toBe('timeline');
-    handlers['au-devtools:open-panel']({ type: 'au-devtools:open-panel', tabId: 8, tab: 'store' });
+    requestOpen({ type: 'au-devtools:open-panel', tabId: 8, tab: 'store' });
     expect(app.activeTab).toBe('timeline');
   });
 
@@ -210,7 +215,7 @@ describe('PanelApp', () => {
     app.activeTab = 'router';
     const tab = { selectComponent: mock(), onTabActive: mock() };
     app.componentsTab = tab;
-    handlers['au-devtools:open-panel']({ type: 'au-devtools:open-panel', tabId: 7, componentId: 'c7' });
+    requestOpen({ type: 'au-devtools:open-panel', tabId: 7, componentId: 'c7' });
     expect(app.activeTab).toBe('components');
     expect(tab.selectComponent.mock.calls).toEqual([['c7']]);
   });
@@ -349,8 +354,8 @@ describe('PanelApp', () => {
   it('ignores open-panel messages for another tab or without a component', () => {
     app.attaching();
     app.activeTab = 'router';
-    handlers['au-devtools:open-panel']({ type: 'au-devtools:open-panel', tabId: 8, componentId: 'c7' });
-    handlers['au-devtools:open-panel']({ type: 'au-devtools:open-panel', tabId: 7 });
+    requestOpen({ type: 'au-devtools:open-panel', tabId: 8, componentId: 'c7' });
+    requestOpen({ type: 'au-devtools:open-panel', tabId: 7 });
     expect(app.activeTab).toBe('router');
     expect(debugHost.selectComponentByKey).not.toHaveBeenCalled();
   });
@@ -671,14 +676,7 @@ describe('PanelApp (rendered)', () => {
     const node = (componentId: string, name: string, children: any[] = []) =>
       ({ componentId, name, kind: 'custom-element', containerless: false, inShadowRoot: false, appIndex: 0, children });
     const snapshot = { version: 2, apps: [node('aui-1', 'app', [node('aui-2', 'user-list', [node('aui-3', 'user-card')])])], generatedAt: 0 };
-    const handlers: Record<string, (m: any) => void> = {};
-    const host = stubDebugHost({
-      getComponentTreeV2: mock().mockResolvedValue(snapshot),
-      onRuntimeMessage: mock().mockImplementation((type: string, handler: any) => {
-        handlers[type] = handler;
-        return mock();
-      }),
-    });
+    const host = stubDebugHost({ getComponentTreeV2: mock().mockResolvedValue(snapshot) });
     const { appHost, startPromise, stop } = createFixture('<panel-app></panel-app>', class {}, [
       ...elements,
       Registration.instance(IPlatform, PLATFORM),
@@ -695,7 +693,7 @@ describe('PanelApp (rendered)', () => {
     await tasksSettled();
     expect(appHost.querySelector('#tree-aui-3')).toBeNull();
 
-    handlers['au-devtools:open-panel']({ type: 'au-devtools:open-panel', tabId: 7, componentId: 'aui-3' });
+    requestOpen({ type: 'au-devtools:open-panel', tabId: 7, componentId: 'aui-3' });
     await tasksSettled();
     await tasksSettled();
 

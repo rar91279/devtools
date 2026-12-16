@@ -450,7 +450,6 @@ function createAureliaPanel() {
       if (pendingOpen) deliverOpen(win, pendingOpen);
       pendingOpen = null;
       panelVisible = true;
-      panelShownWaiters.splice(0).forEach((resolve) => resolve());
       installHooksIfAllowed();
       dispatchPanelVisibility(win, true);
       syncStreaming();
@@ -463,37 +462,12 @@ function createAureliaPanel() {
   });
 }
 
-const SHOW_WAIT_MS = 1000;
-const panelShownWaiters: Array<() => void> = [];
-
-// Chrome runs show() only inside a DevTools-dispatched user action, so the answer waits for onShown instead of trusting the call
-function showPanel(): Promise<boolean> {
-  const panel = aureliaPanel as (chrome.devtools.panels.ExtensionPanel & { show?: () => void }) | null;
-  if (panelVisible) return Promise.resolve(true);
-  if (typeof panel?.show !== 'function') return Promise.resolve(false);
-  return new Promise((resolve) => {
-    const shown = () => {
-      clearTimeout(timer);
-      resolve(true);
-    };
-    const timer = setTimeout(() => {
-      panelShownWaiters.splice(panelShownWaiters.indexOf(shown), 1);
-      resolve(false);
-    }, SHOW_WAIT_MS);
-    panelShownWaiters.push(shown);
-    panel.show!();
-  });
+// Chrome runs show() only inside a DevTools-dispatched user action, such as inspectAurelia() in the Console
+function showPanel(): void {
+  if (!panelVisible) (aureliaPanel as (chrome.devtools.panels.ExtensionPanel & { show?: () => void }) | null)?.show?.();
 }
 
 let pendingOpen: OpenPanelMessage | null = null;
-
-chrome.runtime.onMessage.addListener((message: Partial<OpenPanelMessage>, _sender, sendResponse) => {
-  if (message?.type !== 'au-devtools:open-panel' || message.tabId !== chrome.devtools.inspectedWindow.tabId) return;
-  // A panel that exists hears the message itself; one that is still to load gets it on its first show
-  if (!panelWindow) pendingOpen = message as OpenPanelMessage;
-  void showPanel().then((shown) => sendResponse({ shown }));
-  return true;
-});
 
 function deliverOpen(win: Window, message: OpenPanelMessage) {
   (win as any)[OPEN_KEY] = message;
@@ -511,7 +485,7 @@ chrome.runtime.onMessage.addListener((message: Partial<RuntimeHookBatch>, sender
     componentId: (request.payload as InspectRequestPayload).componentId,
     frameUrl: sender.frameId === 0 ? null : sender.url ?? null,
   };
-  void showPanel();
+  showPanel();
   if (panelWindow) deliverOpen(panelWindow, open);
   else pendingOpen = open;
 });

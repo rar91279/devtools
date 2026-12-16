@@ -39,7 +39,6 @@ function installChrome(panelOverrides: Record<string, unknown> = {}) {
 }
 
 type Send = ReturnType<typeof installChrome>['send'];
-const sendAsync = (send: Send, message: unknown) => new Promise<unknown>((resolve) => send(message, {}, resolve));
 
 describe('devtools page: Aurelia panel', () => {
   let original: unknown;
@@ -60,65 +59,14 @@ describe('devtools page: Aurelia panel', () => {
     expect(chrome.devtools.panels.create.mock.calls[0][2]).toBe('panel.html');
   });
 
-  it('answers shown: true once panel.show() really shows the panel', async () => {
-    const { panel, send } = installChrome();
-    panel.show = mock(() => panel.onShown.fire(window));
-    await importFresh('@/devtools/devtools');
-    const answer = sendAsync(send, { type: 'au-devtools:open-panel', tabId: 7, componentId: 'aui-1' });
-    expect(await answer).toEqual({ shown: true });
-    expect(panel.show).toHaveBeenCalledTimes(1);
-  });
-
-  it('answers shown: false within 1000 ms when panel.show() is ignored', async () => {
-    jest.useFakeTimers();
-    try {
-      const { panel, send } = installChrome();
-      await importFresh('@/devtools/devtools');
-      let response: unknown;
-      send({ type: 'au-devtools:open-panel', tabId: 7, componentId: 'aui-1' }, {}, (reply) => (response = reply));
-      expect(panel.show).toHaveBeenCalledTimes(1);
-      jest.advanceTimersByTime(999);
-      await Promise.resolve();
-      expect(response).toBeUndefined();
-      jest.advanceTimersByTime(1);
-      await Promise.resolve();
-      expect(response).toEqual({ shown: false });
-    } finally {
-      jest.useRealTimers();
-    }
-  });
-
-  it('answers shown: true at once while the panel is the shown panel', async () => {
-    const { panel, send } = installChrome();
-    await importFresh('@/devtools/devtools');
-    panel.onShown.fire(window);
-    expect(await sendAsync(send, { type: 'au-devtools:open-panel', tabId: 7 })).toEqual({ shown: true });
-  });
-
-  it('keeps a request from the pane until the panel first shows', async () => {
+  it('does not answer open-panel messages: only inspectAurelia() opens the panel', async () => {
     delete (window as any)[OPEN_REQUEST_KEY];
     const { panel, send } = installChrome();
     await importFresh('@/devtools/devtools');
-    send({ type: 'au-devtools:open-panel', tabId: 7, focus: 'frame' });
-    expect((window as any)[OPEN_REQUEST_KEY]).toBeUndefined();
-    panel.onShown.fire(window);
-    expect((window as any)[OPEN_REQUEST_KEY]).toEqual({ type: 'au-devtools:open-panel', tabId: 7, focus: 'frame' });
-    delete (window as any)[OPEN_REQUEST_KEY];
-    send({ type: 'au-devtools:open-panel', tabId: 7, tab: 'timeline' });
-    expect((window as any)[OPEN_REQUEST_KEY]).toBeUndefined();
-  });
-
-  it('ignores requests for another tab', async () => {
-    const { panel, send } = installChrome();
-    await importFresh('@/devtools/devtools');
-    expect(send({ type: 'au-devtools:open-panel', tabId: 8 })).toBeUndefined();
+    expect(send({ type: 'au-devtools:open-panel', tabId: 7, componentId: 'aui-1' })).toBeUndefined();
     expect(panel.show).not.toHaveBeenCalled();
-  });
-
-  it('reports shown: false without panel.show', async () => {
-    const { send } = installChrome({ show: undefined });
-    await importFresh('@/devtools/devtools');
-    expect(await sendAsync(send, { type: 'au-devtools:open-panel', tabId: 7 })).toEqual({ shown: false });
+    panel.onShown.fire(window);
+    expect((window as any)[OPEN_REQUEST_KEY]).toBeUndefined();
   });
 
   it('dispatches au-devtools:visibility on the panel window', async () => {

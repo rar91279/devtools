@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, mock } from 'bun:test';
+import { describe, it, expect, beforeEach, afterEach, mock, spyOn } from 'bun:test';
 import './setup';
 import { readFileSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
@@ -97,6 +97,24 @@ describe('SourcesApp', () => {
     debugHost.firePause();
     app.refresh();
     expect(debugHost.selectComponentByKey).toHaveBeenCalledTimes(3);
+  });
+
+  it('a component link shows that component in the pane and keeps it at the next pause', async () => {
+    (window as any)[LAST_SELECTION_KEY] = { componentId: 'aui-4', frameUrl: null };
+    app.attaching();
+    await flush();
+    debugHost.selectComponentByKey = mock().mockResolvedValue(true);
+    await app.selectInPane('aui-1');
+    debugHost.firePause();
+    expect(debugHost.selectComponentByKey.mock.calls).toEqual([['aui-1'], ['aui-1']]);
+    expect(readFileSync(resolvePath(import.meta.dir, '../src/sources/sources-app.html'), 'utf8')).toContain('select-component.bind="selectInPane"');
+  });
+
+  it('announces a linked component that is gone', async () => {
+    debugHost.selectComponentByKey = mock().mockResolvedValue(false);
+    const announce = spyOn(app.announcer, 'announce');
+    await app.selectInPane('aui-9');
+    expect(announce).toHaveBeenCalledWith('This component is no longer on the page. Select it again.');
   });
 
   it('forgets its component when the page navigates or reloads', async () => {

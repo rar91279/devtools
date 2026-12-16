@@ -913,14 +913,14 @@ export class InspectorView {
     if (pendingIds.includes(key) || this.pendingActivation) void this.loadPendingActivation();
   }
 
-  async selectDeclaredIn(): Promise<void> {
+  selectDeclaredIn(): void {
     const declaring = this.component?.declaredIn;
-    if (declaring) await this.selectById(declaring.componentId);
+    if (declaring) this.selectComponent?.(declaring.componentId);
   }
 
-  async selectWaitingFor(): Promise<void> {
+  selectWaitingFor(): void {
     const child = this.pendingActivation?.waitingFor;
-    if (child) await this.selectById(child.componentId);
+    if (child) this.selectComponent?.(child.componentId);
   }
 
   notifyPropertyChanged(componentKey: string): void {
@@ -997,10 +997,10 @@ export class InspectorView {
   }
 
   /** Selects the hop's component; in the panel its row for the property opens and takes focus */
-  async goToHop(hop: FlowHopView): Promise<void> {
+  goToHop(hop: FlowHopView): void {
     if (!hop.componentId || this.readonly) return;
     this.pendingFlowFocus = this.selectComponent && hop.property ? { componentId: hop.componentId, property: hop.property } : null;
-    await this.selectById(hop.componentId);
+    this.selectComponent?.(hop.componentId);
   }
 
   async openListener(listener: DataFlowListener): Promise<void> {
@@ -1186,17 +1186,13 @@ export class InspectorView {
     return `also registered in ${dep.shadowed!.map((owner) => owner.ownerName ?? 'a parent container').join(', ')} (not used)`;
   }
 
-  async selectOwner(owner: Pick<ContainerInfo, 'ownerId'>): Promise<void> {
-    if (owner.ownerId) await this.selectById(owner.ownerId);
+  selectOwner(owner: Pick<ContainerInfo, 'ownerId'>): void {
+    if (owner.ownerId) this.selectComponent?.(owner.ownerId);
   }
 
-  /** Panel: selects in Components; Elements pane: opens the panel at the component */
-  private async selectById(id: string): Promise<void> {
-    if (this.selectComponent) {
-      this.selectComponent(id);
-      return;
-    }
-    if (!(await this.debugHost.openPanel(id))) this.announcer.announce('Click the Aurelia tab at the top of DevTools to see the component');
+  /** Link labels name Components only in the panel; the Elements pane selects in itself */
+  get selectSuffix(): string {
+    return this.surface === 'panel' ? ' in Components' : '';
   }
 
   get canShowInRouter(): boolean {
@@ -1281,8 +1277,8 @@ export class InspectorView {
     this.scopeExpanded[key] = !this.scopeExpanded[key];
   }
 
-  async selectFrame(frame: ScopeFrameView): Promise<void> {
-    if (frame.componentId) await this.selectById(frame.componentId);
+  selectFrame(frame: ScopeFrameView): void {
+    if (frame.componentId) this.selectComponent?.(frame.componentId);
   }
 
   private isOwnFrame(frame: ScopeFrame, index: number): boolean {

@@ -1,5 +1,5 @@
 import { ICustomElementViewModel } from 'aurelia';
-import { DevtoolsShell } from '../sidebar/devtools-shell';
+import { COMPONENT_GONE, DevtoolsShell } from '../sidebar/devtools-shell';
 import { LAST_SELECTION_EVENT, LAST_SELECTION_KEY, PANEL_VISIBILITY_EVENT, type PanelVisibilityDetail, type SelectionReport } from '../shared/types';
 
 /** The Aurelia pane in Sources: the component last selected in the panel or the Elements pane, read at each pause */
@@ -46,8 +46,13 @@ export class SourcesApp extends DevtoolsShell implements ICustomElementViewModel
     return this.status.isDetected && !this.selectedElement;
   }
 
+  readonly selectInPane = async (componentId: string): Promise<void> => {
+    this.componentId = componentId;
+    if (!(await this.debugHost.selectComponentByKey(componentId))) this.announcer.announce(COMPONENT_GONE);
+  };
+
   refresh(): void {
-    if (this.componentId) this.debugHost.selectComponentByKey(this.componentId);
+    if (this.componentId) void this.debugHost.selectComponentByKey(this.componentId);
   }
 
   private async showLastSelection(): Promise<void> {

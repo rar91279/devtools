@@ -696,52 +696,14 @@ describe('SidebarApp', () => {
   });
 
   describe('toolbar', () => {
-    it('openPanel sends the selected instance id and keeps the link text when shown', async () => {
-      debugHost.openPanel = mock().mockResolvedValue(true);
-      app.selectedElement = { ...ci('c', 'k'), instanceId: 'aui-7' };
-      const event = { preventDefault: mock() } as any;
-      await app.openPanel(event);
-      expect(event.preventDefault).toHaveBeenCalled();
-      expect(debugHost.openPanel).toHaveBeenCalledWith('aui-7');
-      expect(app.openPanelLabel).toBe('Open in Aurelia panel');
-      expect(app.panelNote).toBe('');
-    });
-
-    it('openPanel falls back with a visible note and announces when the panel was not shown', async () => {
-      debugHost.openPanel = mock().mockResolvedValue(false);
-      app.selectedElement = { ...ci('user-card', 'k'), instanceId: 'aui-7' };
+    it('a component link in the pane selects that component in the pane and announces one that is gone', async () => {
+      debugHost.selectComponentByKey = mock().mockResolvedValueOnce(true).mockResolvedValueOnce(false);
       const announce = spyOn(app.announcer, 'announce');
-      await app.openPanel();
-      expect(debugHost.openPanel).toHaveBeenCalledWith('aui-7');
-      expect(app.openPanelLabel).toBe('Switch to the Aurelia tab');
-      expect(app.panelNote).toBe('Selected user-card in the Aurelia panel. Click the Aurelia tab at the top of DevTools to see it.');
-      expect(announce).toHaveBeenCalledWith('Click the Aurelia tab at the top of DevTools to see the component');
-    });
-
-    it('drops the panel note once another element is selected and keeps it while the same one refreshes', async () => {
-      debugHost.openPanel = mock().mockResolvedValue(false);
-      app.onElementPicked(ai({ ...ci('user-card'), instanceId: 'aui-7' }));
-      await app.openPanel();
-      app.onElementPicked(ai({ ...ci('user-card'), instanceId: 'aui-7' }));
-      expect(app.panelNote).toContain('user-card');
-      expect(app.openPanelLabel).toBe('Switch to the Aurelia tab');
-      app.onElementPicked(ai({ ...ci('user-list'), instanceId: 'aui-9' }));
-      expect(app.panelNote).toBe('');
-      expect(app.openPanelLabel).toBe('Open in Aurelia panel');
-      app.onElementPicked(null);
-      await app.openFrames();
-      app.onElementPicked(null);
-      expect(app.panelNote).toContain('frames');
-      app.onElementPicked(ai({ ...ci('user-card'), instanceId: 'aui-7' }));
-      expect(app.panelNote).toBe('');
-    });
-
-    it('openPanel without a component tells the user to click the Aurelia tab', async () => {
-      debugHost.openPanel = mock().mockResolvedValue(false);
-      app.selectedElement = null;
-      await app.openPanel();
-      expect(debugHost.openPanel).toHaveBeenCalledWith(undefined);
-      expect(app.panelNote).toBe('Click the Aurelia tab at the top of DevTools to open the Aurelia panel.');
+      await app.selectInPane('aui-1');
+      expect(debugHost.selectComponentByKey.mock.calls).toEqual([['aui-1']]);
+      expect(announce).not.toHaveBeenCalled();
+      await app.selectInPane('aui-9');
+      expect(announce).toHaveBeenCalledWith('This component is no longer on the page. Select it again.');
     });
 
     it('togglePicker starts and stops the page picker', async () => {
@@ -825,18 +787,6 @@ describe('SidebarApp', () => {
       app.reloadPage();
       expect(debugHost.reloadInspectedPage).toHaveBeenCalledTimes(1);
       app.detaching();
-    });
-
-    it('opens the panel at its frame rows and announces it', async () => {
-      debugHost.openPanel = mock().mockResolvedValue(true);
-      const announce = spyOn(app.announcer, 'announce');
-      await app.openFrames();
-      expect(debugHost.openPanel).toHaveBeenCalledWith(undefined, undefined, 'frame');
-      expect(announce).toHaveBeenLastCalledWith('Showing the frames in the Aurelia panel');
-      debugHost.openPanel = mock().mockResolvedValue(false);
-      await app.openFrames();
-      expect(announce).toHaveBeenLastCalledWith('Click the Aurelia tab at the top of DevTools to see the frames');
-      expect(app.panelNote).toBe('Click the Aurelia tab at the top of DevTools to see the frames.');
     });
 
     it('selects the parent of a gone component in Elements', async () => {
@@ -1112,6 +1062,44 @@ describe('SidebarApp selection states (rendered)', () => {
     await tasksSettled();
     expect(text('.outside-notice')).toBeNull();
     expect(text('inspector-view .component-name')).toBe('user-card');
+    await stop(true);
+  });
+});
+
+describe('SidebarApp component links (rendered)', () => {
+  it('selects the declaring component in the pane and has no Aurelia panel bar', async () => {
+    const { createFixture } = await import('@aurelia/testing');
+    const { tasksSettled } = await import('@aurelia/runtime');
+    const { CustomElement, IPlatform, PLATFORM } = await import('aurelia');
+    const { StateNotice } = await import('@/sidebar/components/state-notice');
+    const { PropertyList } = await import('@/sidebar/components/property-list');
+    const { InspectorView } = await import('@/sidebar/components/inspector-view');
+    const { defineElement } = await import('./helpers');
+    const elements = [
+      await defineElement('sidebar-app', SidebarApp, 'src/sidebar/sidebar-app.html'),
+      await defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+      await defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
+      await defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
+      await defineElement('settings-page', (await import('@/sidebar/components/settings-page')).SettingsPage, 'src/sidebar/components/settings-page.html'),
+    ];
+    const host = stubSidebarDebugHost({ selectComponentByKey: mock().mockResolvedValue(true) });
+    const { appHost, startPromise, stop } = createFixture('<sidebar-app></sidebar-app>', class {}, [
+      ...elements,
+      Registration.instance(IPlatform, PLATFORM),
+      Registration.instance(SidebarDebugHost, host),
+    ]);
+    await startPromise;
+    const vm = CustomElement.for(appHost.querySelector('sidebar-app')!).viewModel as any;
+    vm.status.state = 'detected';
+    vm.onElementPicked(ai({ ...ci('user-card', 'aui-4'), declaredIn: { componentId: 'aui-1', name: 'app' } } as IControllerInfo));
+    await tasksSettled();
+    host.selectComponentByKey.mockClear();
+    appHost.querySelector<HTMLButtonElement>('button[aria-label="Select app"]')!.click();
+    await tasksSettled();
+    expect(host.selectComponentByKey.mock.calls).toEqual([['aui-1']]);
+    expect(appHost.textContent).not.toContain('Open in Aurelia panel');
+    expect(appHost.textContent).not.toContain('Switch to the Aurelia tab');
+    expect(appHost.querySelector('.open-panel-bar')).toBeNull();
     await stop(true);
   });
 });

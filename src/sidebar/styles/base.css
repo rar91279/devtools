@@ -399,39 +399,6 @@ sources-app {
   flex: 1 1 auto;
 }
 
-.open-panel-bar {
-  position: sticky;
-  bottom: 0;
-  z-index: 5;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  min-height: 26px;
-  padding: 0 var(--space-3);
-  background: var(--bg-toolbar);
-  border-top: 1px solid var(--divider);
-}
-
-.open-panel-note {
-  flex-basis: 100%;
-  margin: 0 0 var(--space-2);
-  color: var(--text-muted);
-}
-
-.open-panel-link {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--accent-text);
-  text-decoration: none;
-}
-
-.open-panel-link:hover,
-.open-panel-link:focus-visible {
-  text-decoration: underline;
-}
-
 @container (max-width: 239.98px) {
   .toolbar-version { display: none; }
 }

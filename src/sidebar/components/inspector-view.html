@@ -22,8 +22,8 @@
         <div if.bind="component.declaredIn" class="context-note declared-in">
           Declared in <button type="button"
                               class="link-btn container-owner"
-                              aria-label="Select ${component.declaredIn.name} in Components"
-                              title="Select ${component.declaredIn.name} in Components"
+                              aria-label="Select ${component.declaredIn.name}${selectSuffix}"
+                              title="Select ${component.declaredIn.name}${selectSuffix}"
                               click.trigger="selectDeclaredIn()">${component.declaredIn.name}</button>
         </div>
         <div if.bind="consoleRef" class="console-ref" title="Type ${consoleRef} in the Console to use this component">In the Console: ${consoleRef}</div>
@@ -65,8 +65,8 @@
         Waiting for <button type="button"
                             class="text-btn"
                             data-icon="select"
-                            aria-label="Select ${pendingActivation.waitingFor.name} in Components"
-                            title="Select ${pendingActivation.waitingFor.name} in Components"
+                            aria-label="Select ${pendingActivation.waitingFor.name}${selectSuffix}"
+                            title="Select ${pendingActivation.waitingFor.name}${selectSuffix}"
                             click.trigger="selectWaitingFor()">${pendingActivation.waitingFor.name}</button>.
       </template>
     </p>
@@ -426,7 +426,7 @@
                   </button>
                   <span else class="scope-toggle"><span class="disclosure-spacer" aria-hidden="true"></span><code class="scope-label">${frame.label}</code></span>
                   <span if.bind="frame.tag" class="scope-tag" title.bind="frame.tagTitle">${frame.tag}</span>
-                  <button if.bind="frame.canSelect" type="button" class="link-btn scope-select" aria-label="Select ${frame.label} in Components" click.trigger="selectFrame(frame)">Select</button>
+                  <button if.bind="frame.canSelect" type="button" class="link-btn scope-select" aria-label="Select ${frame.label}${selectSuffix}" click.trigger="selectFrame(frame)">Select</button>
                 </div>
                 <div if.bind="frame.canExpand && scopeExpanded[frame.key]" class="scope-rows">
                   <property-list properties.bind="frame.rows" copyable.bind="false"></property-list>
@@ -458,7 +458,7 @@
                     </template>
                   </div>
                   <div if.bind="dep.answeredBy" class="dep-from">from
-                    <button if.bind="dep.answeredBy.ownerId" type="button" class="link-btn container-owner" aria-label="Select ${dep.answeredBy.ownerName} in Components" title="Select ${dep.answeredBy.ownerName} in Components" click.trigger="selectOwner(dep.answeredBy)">${dep.answeredBy.ownerName}</button>
+                    <button if.bind="dep.answeredBy.ownerId" type="button" class="link-btn container-owner" aria-label="Select ${dep.answeredBy.ownerName}${selectSuffix}" title="Select ${dep.answeredBy.ownerName}${selectSuffix}" click.trigger="selectOwner(dep.answeredBy)">${dep.answeredBy.ownerName}</button>
                     <span else>${answeredByOwner(dep)}</span><template if.bind="dep.answeredBy.lifetime !== 'unknown'"> · ${dep.answeredBy.lifetime}</template>
                   </div>
                   <div if.bind="dep.shadowed.length" class="dep-from">${shadowedText(dep)}</div>
@@ -477,7 +477,7 @@
                 <div class="container-tree">
                   <div repeat.for="ancestor of containerAncestorsReversed" class="container-node" style="padding-left: ${$index * 12}px">
                     <span class="container-marker ${ancestor.isRoot ? 'root' : ''}" aria-hidden="true"></span>
-                    <button if.bind="ancestor.ownerId" type="button" class="link-btn container-owner" aria-label="Select ${ancestor.ownerName || 'Root'} in Components" title="Select ${ancestor.ownerName || 'Root'} in Components" click.trigger="selectOwner(ancestor)">${ancestor.ownerName || 'Root'}</button>
+                    <button if.bind="ancestor.ownerId" type="button" class="link-btn container-owner" aria-label="Select ${ancestor.ownerName || 'Root'}${selectSuffix}" title="Select ${ancestor.ownerName || 'Root'}${selectSuffix}" click.trigger="selectOwner(ancestor)">${ancestor.ownerName || 'Root'}</button>
                     <template else>
                       <span if.bind="ancestor.ownerName" class="container-owner">${ancestor.ownerName}</span>
                       <span else class="container-id">#${ancestor.id}</span>

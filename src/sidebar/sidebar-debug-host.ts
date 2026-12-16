@@ -18,7 +18,6 @@ import {
   SetPropertyResult,
   ForceResult,
   LifecycleHooksSnapshot,
-  OpenPanelMessage,
   Property,
   PropertyChangeRecord,
   PropertySnapshot,
@@ -435,11 +434,6 @@ export class SidebarDebugHost {
   getInspectedTabId(): number | null {
     const tabId = chrome?.devtools?.inspectedWindow?.tabId;
     return typeof tabId === 'number' ? tabId : null;
-  }
-
-  openPanel(componentId?: string, tab?: string, focus?: OpenPanelMessage['focus']): Promise<boolean> {
-    const frame = this.surface !== 'panel' ? { frameUrl: this.selectedFrame } : {};
-    return this.sendToDevtoolsPage<{ shown?: boolean }>((tabId): OpenPanelMessage => ({ type: 'au-devtools:open-panel', tabId, ...(componentId ? { componentId } : {}), ...(tab ? { tab } : {}), ...(focus ? { focus } : {}), ...frame })).then((response) => response?.shown === true);
   }
 
   private sendToDevtoolsPage<R>(message: (tabId: number) => object): Promise<R | undefined> {
@@ -1078,8 +1072,9 @@ export class SidebarDebugHost {
     });
   }
 
-  selectComponentByKey(key: string): void {
-    if (!chrome?.devtools) return;
+  /** Resolves false when no component has that key any more */
+  selectComponentByKey(key: string): Promise<boolean> {
+    if (!chrome?.devtools) return Promise.resolve(false);
     const seq = ++this.selectSeq;
     if (this.initialSelectionTimer) {
       clearTimeout(this.initialSelectionTimer);
@@ -1111,11 +1106,12 @@ export class SidebarDebugHost {
       })();
     `;
 
-    this.evalIn(expr, (info: AureliaInfo) => {
+    return new Promise((resolve) => this.evalIn(expr, (info: AureliaInfo) => {
       if (info && this.consumer && seq === this.selectSeq) {
         this.consumer.onElementPicked(info);
       }
-    });
+      resolve(!!info);
+    }));
   }
 
   // Source navigation: id-only evals (design D5)

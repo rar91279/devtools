@@ -11,7 +11,7 @@ export type NoticeState =
   | 'error';
 
 const NOT_DETECTED = 'No Aurelia application detected';
-const IFRAME_CHECK = 'App in an iframe? Show the frames in the Aurelia panel.';
+const IFRAME_CHECK = 'App in an iframe? Open the Aurelia panel to pick its frame.';
 const NOT_FOUND_CHECKS = [
   IFRAME_CHECK,
   'Production build? Some builds remove what DevTools needs to find the app.',
@@ -46,15 +46,11 @@ export class StateNotice {
   @bindable retry: (() => void) | null = null;
   @bindable reload: (() => void) | null = null;
   @bindable iframeHint = true;
-  /** Elements pane only: opens the Aurelia panel at its Frame select */
-  @bindable openFrames: (() => void) | null = null;
   /** Aurelia panel only: opens a saved profile file and resolves to Load's error text, or null */
   @bindable openProfile: ((file: File) => Promise<string | null>) | null = null;
 
   profileInput: HTMLInputElement | null = null;
   profileError: string | null = null;
-
-  readonly iframeCheck = IFRAME_CHECK;
 
   readonly troubleshootingUrl = TROUBLESHOOTING_URL;
 
@@ -109,10 +105,6 @@ export class StateNotice {
 
   onReload(): void {
     this.reload?.();
-  }
-
-  onOpenFrames(): void {
-    this.openFrames?.();
   }
 
   chooseProfile(): void {
