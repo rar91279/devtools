@@ -273,6 +273,27 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
+  test('autoinject: profile-card lists EventAggregator from Root and Lazy.of(ApiClient), Show in Services selects the root registration', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(`${V1_URL}?profile`);
+    await app.locator('.profile-card-btn').click();
+    await expect(app.locator('profile-card')).toBeAttached();
+    const panel = await openPanel(port);
+    const I = PANEL_INSPECTOR;
+    const mains = `[...document.querySelectorAll('${I} .dep-row')].map((r) => r.querySelector('.dep-main').textContent.trim() + ' | ' + [...r.querySelectorAll('.dep-from')].map((l) => l.textContent.replace(/\\s+/g, ' ').trim()).join(' | '))`;
+
+    await showTab(panel, 'Components');
+    await waitForRow(panel, 'profile-card');
+    await selectRow(panel, 'profile-card');
+    await expand(panel, I, 'Dependency injection');
+    await expect.poll(() => panel.eval<string[]>(mains)).toEqual([expect.stringMatching(/^EventAggregator \| from Root · singleton/), expect.stringMatching(/^Lazy\.of\(ApiClient\)/)]);
+    expect(await sectionText(panel, I, 'Dependency injection')).not.toContain('No dependencies.');
+    await panel.eval(`(document.querySelector('${I} button[aria-label="Show EventAggregator in Services"]').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-services [role=tree] [role=treeitem][aria-selected=true]')?.getAttribute('aria-label')`), { timeout: 10000 }).toMatch(/^Root container,/);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-services [role=listbox] [role=option][aria-selected=true]')?.getAttribute('aria-label')`)).toMatch(/^EventAggregator,/);
+    panel.close();
+  });
+
   test('service-scope EventAggregator is answered by its own container and the root one is not used', async () => {
     await openV1(context);
     const panel = await openPanel(port);

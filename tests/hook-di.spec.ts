@@ -235,6 +235,63 @@ describe('enhanced DI unavailable reason', () => {
       expect((hooks.getEnhancedDISnapshot('broken-el') as any).dependencies).toEqual([]);
     });
 
+    describe('decorators and design:paramtypes', () => {
+      const R = Reflect as any;
+      const original = R.getOwnMetadata;
+      class SessionStore {}
+      class Lazy {
+        constructor(public _key: unknown) {}
+        get() {}
+      }
+      let metadata: ReturnType<typeof mock>;
+      beforeEach(() => {
+        metadata = mock((key: string, Type: any) => (key === 'design:paramtypes' ? Type.paramtypes : undefined));
+        R.getOwnMetadata = metadata;
+      });
+      afterEach(() => {
+        R.getOwnMetadata = original;
+      });
+      const names = (name: string, Type: unknown) => {
+        mountV1(name, Type, v1Container([], v1Container([])));
+        return (hooks.getEnhancedDISnapshot(name) as any).dependencies.map((d: any) => d.name);
+      };
+
+      it('lists the design:paramtypes of a class with no inject in its chain', () => {
+        class Card {
+          static paramtypes = [EventAggregator, SessionStore];
+        }
+        expect(names('meta-card', Card)).toEqual(['EventAggregator', 'SessionStore']);
+      });
+
+      it('lists the inject that autoinject and a parameter decorator leave and does not read the metadata', () => {
+        class Card {
+          static inject = [EventAggregator, new Lazy(ApiClient)];
+          static paramtypes = [SessionStore, Function];
+        }
+        expect(names('auto-card', Card)).toEqual(['EventAggregator', 'Lazy.of(ApiClient)']);
+        expect(metadata).not.toHaveBeenCalled();
+      });
+
+      it('lists the inherited autoinject keys and does not read the metadata', () => {
+        class Base {
+          static inject = [EventAggregator];
+        }
+        class Child extends Base {
+          static paramtypes = [SessionStore];
+        }
+        expect(names('child-card', Child)).toEqual(['EventAggregator']);
+        expect(metadata).not.toHaveBeenCalled();
+      });
+
+      it('lists nothing without Reflect.getOwnMetadata', () => {
+        R.getOwnMetadata = undefined;
+        class Card {
+          static paramtypes = [EventAggregator];
+        }
+        expect(names('bare-card', Card)).toEqual([]);
+      });
+    });
+
     it('names a resolver key Kind.of(key) and finds the instance it registered', () => {
       const root = v1Container([]);
       const scoped = new ScopedCounter();

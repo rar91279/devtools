@@ -102,8 +102,17 @@ export function v1HostTag(controller: any): string | undefined {
 export const v2HostTag = (controller: any): string | undefined =>
   controller?.parent && controller.vmKind === 'customElement' ? writtenTag(controller.host, componentName(controller)) : undefined;
 
-// Same walk as aurelia-dependency-injection's _createInvocationHandler: own `inject` (array or function) of the class and each base class
+// Same walk as aurelia-dependency-injection's _createInvocationHandler: own `inject` (array or function) of the class and each base class,
+// or the class's own design:paramtypes when no class in the chain has `inject` (@autoinject and parameter decorators set `inject`)
 export function v1InjectKeys(Type: unknown): unknown[] {
+  if (typeof Type === 'function' && (Type as any).inject === undefined) {
+    try {
+      const meta = typeof (Reflect as any).getOwnMetadata === 'function' ? (Reflect as any).getOwnMetadata('design:paramtypes', Type) : undefined;
+      return Array.isArray(meta) ? meta.slice() : [];
+    } catch {
+      return [];
+    }
+  }
   const keys: unknown[] = [];
   for (let ctor: any = Type; typeof ctor === 'function'; ctor = Object.getPrototypeOf(ctor)) {
     if (!Object.prototype.hasOwnProperty.call(ctor, 'inject')) continue;
