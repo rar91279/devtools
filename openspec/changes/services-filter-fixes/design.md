@@ -28,4 +28,9 @@ Code read on HEAD `7ff29e79`:
 
 ## Results
 
-To be filled by the developer: D1 (a) to (c).
+Measured on the production v2 fixture (port 4174) and the v1 fixture (port 4175) with the hook injected.
+
+- **(a)** The `local-tag` row in `service-scope` (`aui-1`) is named `au:resource:custom-element:local-tag`, origin `resource`. The Resources row holds `key: element:local-tag@aui-1`, which is not a registration name. So Resources builds the name itself: `au:resource:<custom-element|custom-attribute|value-converter|binding-behavior>:<name>`. On v1 a resource row has no `containerId`, so there is no Show in Services there and E is Aurelia 2 only.
+- **(b)** `service-scope` owns 1 app, 12 framework and 2 resource rows (`local-tag` and its own `service-scope` key). The 12 hidden were all framework. **This contradicts the design's reading:** the panel already drops resource rows when it loads them (`listed()`), so the header never counted them. D3 needed no code change; the unit test "Resource rows not hidden" passed before the change and now guards it together with the pinned row.
+- **(c)** `listContainers` JSON: v2 411 bytes now, 5,085 bytes with names for all three origins, 1,743 bytes with app and framework names only; v1 542, 1,898 and 1,512 bytes. All far under 20 KB, so D4 stands without the fallback. **One change to D4:** `ownNames` carries only `app` and `framework`. The root's 115 resource names were two thirds of the v2 payload, and no count uses them, because the pinned row is not counted in the tree.
+- The `service-registry-inspection` spec described `ownCount`; the change now carries a delta for it.

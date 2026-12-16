@@ -4,8 +4,8 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 
 ## 1. Measure
 
-- [ ] 1.1 Design D1 (a) and (b) on the v2 fixture; record in design Results.
-- [ ] 1.2 Design D1 (c) on both fixtures; record, and keep D4 or take its fallback.
+- [x] 1.1 Design D1 (a) and (b) on the v2 fixture; record in design Results.
+- [x] 1.2 Design D1 (c) on both fixtures; record, and keep D4 or take its fallback.
 
 ## 2. Resource target (E)
 
