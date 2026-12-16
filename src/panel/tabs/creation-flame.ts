@@ -82,7 +82,7 @@ export function mergeCreations(stacks: CreationStack[], options: { kind: KindFil
       return { key: `${fn}@${site && siteKey(site)}`, name: fn ?? '(anonymous)', site, where, framework: !!where && FRAMEWORK_URL.test(where) };
     });
     const app = frames.find((frame) => frame.site && !frame.framework);
-    const area = frameworkArea(frames.find((frame) => frame.framework)?.where ?? '');
+    const area = frames.map((frame) => frame.framework && frameworkArea(frame.where)).find(Boolean) || null;
     const creator = app ? `created by ${app.name}() (${fileOf(app.site)})` : `created by the framework${area ? ` (${area})` : ''}`;
     const path: PathStep[] = !options.hideFramework ? frames.reverse()
       : app ? frames.filter((frame) => !frame.framework).reverse()

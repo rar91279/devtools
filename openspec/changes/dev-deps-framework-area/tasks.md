@@ -9,8 +9,8 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 
 ## 2. Fix (K)
 
-- [ ] 2.1 Failing unit test "Dev server deps stack names its area" with the frames 1.1 recorded (URL as served, origin as mapped): one cell "Framework (<area>)", not "Framework"; the existing `frameworkArea` and merge tests stay green.
-- [ ] 2.2 The D2 branch 1.2 chose; 2.1 passes. Re-run the 1.1 dump on the dev server: no framework-only stack reads plain "Framework" unless none of its frames has an area; record in Results.
+- [x] 2.1 Failing unit test "Dev server deps stack names its area" with the frames 1.1 recorded (URL as served, origin as mapped): one cell "Framework (<area>)", not "Framework"; the existing `frameworkArea` and merge tests stay green.
+- [x] 2.2 The D2 branch 1.2 chose; 2.1 passes. Re-run the 1.1 dump on the dev server: no framework-only stack reads plain "Framework" unless none of its frames has an area; record in Results.
 
 ## 3. Docs
 

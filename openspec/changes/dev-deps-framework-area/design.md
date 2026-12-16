@@ -47,6 +47,8 @@ The deps URLs carry `?v=<hash>`; `originsOf` loaded every map (no empty map, no 
 
 The measurement contradicts the proposal: K does not reproduce headless. Branch (a) is not needed: the map lookup works with the `?v=` query. No measured stack had an innermost framework frame without an area, so the measurement alone justifies no fix. Taken anyway: branch (b), one expression in `mergeCreations` (`src/panel/tabs/creation-flame.ts`), because the requirement "Framework area from mapped files" names the innermost framework frame *with* a known area, and a frame in a package without an area (for example `@aurelia/platform` or `@aurelia/metadata`) would otherwise hide the area of the frames around it. No package added to `AREAS`. Round 55's K was seen while the page could still run an older hook (the stale-hook-notice finding); it stays open for the manual check in branded Chrome on 5173 (checklist item 3).
 
+After the fix (task 2.2): the dump again gave the same counts on all three fixtures and the cells Framework (templating) and Framework (binding); no framework-only cell read plain "Framework".
+
 ### Screenshot (task 3)
 
 _To fill: shot retaken, the new alt text._

@@ -88,6 +88,19 @@ describe('framework-only stacks and the creator', () => {
     expect(onlyFramework.children.map((c) => c.name)).toEqual(['Framework (binding)']);
   });
 
+  it('Dev server deps stack names its area', () => {
+    const chunk = 'http://localhost:4194/node_modules/.vite/deps/chunk-OXGKXWHN.js?v=4ab66e1b';
+    const mapped = (file: string) => `http://localhost:4194/node_modules/@aurelia/${file}`;
+    const origins = new Map([
+      [`${chunk}:7:3`, mapped('platform/src/index.ts')],
+      [`${chunk}:10:5`, mapped('runtime-html/src/templating/view.ts')],
+      [`${chunk}:20:5`, mapped('runtime-html/src/resources/template-controllers/if.ts')],
+    ]);
+    const frames = [`    at queue (${chunk}:7:3)`, `    at _ViewFactory.create (${chunk}:10:5)`, `    at If._swap (${chunk}:20:5)`];
+    const root = mergeCreations([{ kind: 'view', count: 1, stack: stack(...frames) }], { kind: 'all', hideFramework: true, origins });
+    expect(root.children.map((c) => [c.name, c.creator])).toEqual([['Framework (templating)', 'created by the framework (templating)']]);
+  });
+
   it('lists each site to map once, heaviest stacks first, at most the limit, without extension frames', () => {
     const stacks: CreationStack[] = [
       { kind: 'binding', count: 1, stack: stack(bundle('a', 1), bundle('b', 2)) },
