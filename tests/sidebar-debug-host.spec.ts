@@ -1534,6 +1534,19 @@ describe('SidebarDebugHost', () => {
         expect(await host.startLeakCheck()).toEqual({ error: 'DevTools hook not available' });
       });
 
+      it('creation recording calls reach the hook', async () => {
+        for (const [method, code] of [['startCreations', 'hook.startCreations()'], ['stopCreations', 'hook.stopCreations()']] as const) {
+          ChromeTest.setEvalToReturn([{ result: { on: false } }]);
+          expect(await host[method]()).toEqual({ on: false } as never);
+          expect(lastCode()).toContain(code);
+        }
+        ChromeTest.setEvalToReturn([{ result: { on: true } }]);
+        expect(await host.getCreations(false)).toEqual({ on: true } as never);
+        expect(lastCode()).toContain('hook.getCreations(false)');
+        ChromeTest.setEvalToReturn([{ result: null }]);
+        expect(await host.getCreations(true)).toEqual({ error: 'DevTools hook not available' });
+      });
+
       it('hasCommandLineApi checks queryObjects and getEventListeners', async () => {
         ChromeTest.setEvalToReturn([{ result: false }]);
         expect(await host.hasCommandLineApi()).toBe(false);

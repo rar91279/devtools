@@ -11,10 +11,10 @@ export interface OriginFields {
 export type OriginCapture = ReturnType<typeof createOriginCapture>;
 
 /** The caller's frames: hook frames (no URL when evaluated by DevTools, or the hook's own file) and extension frames removed. */
-export function trimStack(stack: string | undefined, ownUrl?: string): string {
+export function trimStack(stack: string | undefined, ownUrl?: string, maxFrames = MAX_FRAMES): string {
   return parseStack(stack)
     .filter(({ site }) => site && site.url !== ownUrl && !site.url.startsWith('chrome-extension:'))
-    .slice(0, MAX_FRAMES)
+    .slice(0, maxFrames)
     .map((frame) => frame.raw)
     .join('\n');
 }

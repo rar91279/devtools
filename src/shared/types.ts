@@ -781,6 +781,13 @@ export interface SlowInteraction { type: string; target: string; componentId?: s
 export interface SavedProfile { format: 'aurelia-devtools-profile'; version: 1; savedAt: string; page: { url: string; aureliaVersion: 1 | 2 | null }; profile: ProfileSnapshotV3 }
 export interface ProfilingStatus { recording: boolean; activities: number; spans: number; truncated: false | 'activities' | 'spans' }
 
+// creation-sampling
+
+export type CreationKind = 'component' | 'view' | 'binding' | 'subscription';
+/** One distinct creation stack (outermost frame last, as V8 prints it) and how many sampled creations had it */
+export interface CreationStack { kind: CreationKind; stack: string; count: number }
+export interface CreationRecording { on: boolean; rate: number; totals: Record<CreationKind, number>; sampled: number; stacks: CreationStack[]; capped: boolean; unavailable: CreationKind[] }
+
 // memory-counts
 
 export type PageMemory = { state: 'not-isolated' } | { state: 'measuring' } | { state: 'measured'; bytes: number } | { state: 'failed'; error: string };

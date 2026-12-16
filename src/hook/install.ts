@@ -35,6 +35,7 @@ import { createUpdateHighlighter } from './updates';
 import { createProfiler } from './profiler';
 import { createMemory } from './memory';
 import { createLeakCheck } from './leaks';
+import { createCreations } from './creations';
 import { createPendingActivations } from './pending';
 import * as messaging from './messaging';
 import { createMessageLog } from './message-log';
@@ -502,6 +503,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       () => origins.set(false),
       () => profiler.drop(),
       () => leakCheck.cancel(),
+      () => creations.stop(),
       () => forceBranches.restoreAll(),
       () => restoreI18nWatch(),
       () => configureTimeline({ recording: false }),
@@ -538,6 +540,8 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     now: Date.now,
     pageLog,
   });
+
+  const creations = createCreations({ records: () => appRecords() });
 
   const routerDeps: router.SnapshotDeps = {
     controllers: () => collectIds(v2Roots(), getInstanceId).controllers,
@@ -622,6 +626,9 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     },
     cancelLeakCheck: leakCheck.cancel,
     getLeakCheckStatus: leakCheck.status,
+    startCreations: creations.start,
+    stopCreations: creations.stop,
+    getCreations: (full?: boolean) => creations.get(full !== false),
     getLeakSource: leakCheck.source,
     logLeak: leakCheck.log,
     getErrors: errors.list,

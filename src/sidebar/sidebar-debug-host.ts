@@ -65,6 +65,7 @@ import {
   InspectedFrame,
   MemoryCounts,
   LeakCheckStatus,
+  CreationRecording,
   LeakReport,
   ScopeChain,
   ScopeChainTarget,
@@ -1409,6 +1410,19 @@ export class SidebarDebugHost {
 
   cancelLeakCheck(): Promise<LeakCheckStatus | HookCallError> {
     return this.evalHook<LeakCheckStatus>('cancelLeakCheck').then(orUnavailable);
+  }
+
+  startCreations(): Promise<CreationRecording | HookCallError> {
+    return this.evalHook<CreationRecording>('startCreations').then(orUnavailable);
+  }
+
+  stopCreations(): Promise<CreationRecording | HookCallError> {
+    return this.evalHook<CreationRecording>('stopCreations').then(orUnavailable);
+  }
+
+  /** Without full only the totals come back, so polling while recording stays small */
+  getCreations(full: boolean): Promise<CreationRecording | HookCallError> {
+    return this.evalHook<CreationRecording>('getCreations', full).then(orUnavailable);
   }
 
   getLeakCheckStatus(): Promise<LeakCheckStatus | HookCallError> {
