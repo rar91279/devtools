@@ -52,6 +52,7 @@
 
     <state-notice if.bind="status.notice" state.bind="status.notice" iframe-hint.bind="pageHasIframes" reload.bind="() => reloadPage()"></state-notice>
 
+    <state-notice if.bind="status.staleHook" state="stale-hook" reload.bind="() => reloadPage()"></state-notice>
     <div if.bind="status.isDetected" class="sidebar-body" hidden.bind="settingsOpen">
       <div if.bind="outsideComponentLabel" class="notice outside-notice">
         <p class="notice-title">&lt;${outsideComponentLabel}&gt; is not inside an Aurelia component.</p>

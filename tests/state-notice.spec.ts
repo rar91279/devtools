@@ -75,6 +75,18 @@ describe('state-notice', () => {
     await stop(true);
   });
 
+  it('renders the older inspector line as a status with one Reload page button', async () => {
+    const reload = mock();
+    const { appHost, stop } = await render('<state-notice state="stale-hook" reload.bind="reload"></state-notice>', { reload });
+    expect(text(appHost.querySelector('.notice')!)).toBe('The page runs an older inspector. Reload the page. Reload page');
+    expect(appHost.querySelector('.notice')!.getAttribute('role')).toBe('status');
+    const buttons = appHost.querySelectorAll('button');
+    expect(buttons).toHaveLength(1);
+    buttons[0].click();
+    expect(reload).toHaveBeenCalledTimes(1);
+    await stop(true);
+  });
+
   it('renders disabled and invalidated', async () => {
     const disabled = await render('<state-notice state="disabled"></state-notice>', {});
     expect(disabled.appHost.querySelector('.notice-title')!.textContent).toBe('Aurelia DevTools is disabled on this page');

@@ -173,31 +173,37 @@ describe('SidebarDebugHost', () => {
       w.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'detected';
       w.__AURELIA_DEVTOOLS_DETECTED_VERSION__ = 1;
       w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { __au_devtools_prehook__: 1, version: 2, buffer: [{}, {}, {}], dropped: 4 };
-      expect(await evaluateInPage()).toEqual({ state: 'detected', version: 2, hasPreHook: true });
+      expect(await evaluateInPage()).toEqual({ state: 'detected', version: 2, hasPreHook: true, hookBuild: null });
     });
 
     it('falls back to the detected version the pre-hook wrote', async () => {
       w.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'detected';
       w.__AURELIA_DEVTOOLS_DETECTED_VERSION__ = 1;
       w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { __au_devtools_installed__: true };
-      expect(await evaluateInPage()).toEqual({ state: 'detected', version: 1, hasPreHook: false });
+      expect(await evaluateInPage()).toEqual({ state: 'detected', version: 1, hasPreHook: false, hookBuild: true });
+    });
+
+    it('reports the build stamp the page hook carries', async () => {
+      w.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'detected';
+      w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { __au_devtools_installed__: 'abc12345' };
+      expect((await evaluateInPage()).hookBuild).toBe('abc12345');
     });
 
     it('reports no pre-hook when the global lacks the marker', async () => {
       w.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'not-found';
       w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { __au_devtools_installed__: true };
-      expect(await evaluateInPage()).toEqual({ state: 'not-found', version: null, hasPreHook: false });
+      expect(await evaluateInPage()).toEqual({ state: 'not-found', version: null, hasPreHook: false, hookBuild: true });
     });
 
     it('ignores the removed __AURELIA_DEVTOOLS_VERSION__ global', async () => {
       w.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'detected';
       w.__AURELIA_DEVTOOLS_VERSION__ = 2;
-      expect(await evaluateInPage()).toEqual({ state: 'detected', version: null, hasPreHook: false });
+      expect(await evaluateInPage()).toEqual({ state: 'detected', version: null, hasPreHook: false, hookBuild: null });
     });
 
     it('reports a disabled page without a pre-hook', async () => {
       w.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'disabled';
-      expect(await evaluateInPage()).toEqual({ state: 'disabled', version: null, hasPreHook: false });
+      expect(await evaluateInPage()).toEqual({ state: 'disabled', version: null, hasPreHook: false, hookBuild: null });
     });
   });
 

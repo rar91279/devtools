@@ -116,6 +116,7 @@ export interface DetectionSnapshot {
   state: 'checking' | 'detected' | 'not-found' | 'disabled' | null;
   version: number | null;
   hasPreHook: boolean;
+  hookBuild?: string | true | null;
 }
 
 export interface ExpressionEvaluation {
@@ -404,7 +405,8 @@ export class SidebarDebugHost {
       return {
         state: globalThis.__AURELIA_DEVTOOLS_DETECTION_STATE__ || null,
         version: (pre && h.version) || globalThis.__AURELIA_DEVTOOLS_DETECTED_VERSION__ || null,
-        hasPreHook: pre
+        hasPreHook: pre,
+        hookBuild: (h && h.__au_devtools_installed__) || null
       };
     })()`, null);
   }

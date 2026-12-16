@@ -932,6 +932,17 @@ describe('SidebarApp', () => {
       app.detaching();
     });
 
+    it('shows the older inspector notice and reloads only from its button', async () => {
+      debugHost.reloadInspectedPage = mock();
+      await applySnapshot({ state: 'detected', version: 2, hookBuild: true });
+      expect(app.status.staleHook).toBe(true);
+      expect(debugHost.reloadInspectedPage).not.toHaveBeenCalled();
+      app.reloadPage();
+      expect(debugHost.reloadInspectedPage).toHaveBeenCalledTimes(1);
+      await applySnapshot({ state: 'detected', version: 2, hookBuild: __HOOK_BUILD__ });
+      expect(app.status.staleHook).toBe(false);
+    });
+
     it('selects the parent of a gone component in Elements', async () => {
       debugHost.revealConnectedAncestor = mock().mockResolvedValueOnce(true).mockResolvedValueOnce(false);
       expect(await app.selectParent('aui-3')).toBe(true);

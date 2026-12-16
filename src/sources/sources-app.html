@@ -19,6 +19,7 @@
 
     <state-notice if.bind="status.notice" state.bind="status.notice" reload.bind="() => reloadPage()"></state-notice>
 
+    <state-notice if.bind="status.staleHook" state="stale-hook" reload.bind="() => reloadPage()"></state-notice>
     <div if.bind="status.isDetected" class="sidebar-body">
       <p if.bind="showEmpty" class="empty">${emptyText}</p>
       <inspector-view else

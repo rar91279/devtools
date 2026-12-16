@@ -31,6 +31,30 @@ describe('DetectionStatus', () => {
     expect(status.state).toBe('checking');
   });
 
+  describe('Older inspector notice', () => {
+    it('flags a detected page whose hook holds true or another stamp', () => {
+      status.update(snapshot({ state: 'detected', version: 2, hookBuild: true }));
+      expect(status.staleHook).toBe(true);
+      status.update(snapshot({ state: 'detected', version: 1, hookBuild: 'older01' }));
+      expect(status.staleHook).toBe(true);
+    });
+
+    it('Same build, no notice', () => {
+      status.update(snapshot({ state: 'detected', version: 2, hookBuild: __HOOK_BUILD__ }));
+      expect(status.staleHook).toBe(false);
+      status.update(snapshot({ state: 'detected', version: 2, hookBuild: null }));
+      expect(status.staleHook).toBe(false);
+    });
+
+    it('No notice while not detected', () => {
+      status.update(snapshot({ state: 'not-found', hookBuild: true }));
+      expect(status.staleHook).toBe(false);
+      status.update(snapshot({ state: 'detected', version: 2, hookBuild: true }));
+      status.invalidated = true;
+      expect(status.staleHook).toBe(false);
+    });
+  });
+
   it('picks exactly one notice by precedence', () => {
     status.checkingDelayElapsed = true;
     status.update(snapshot({ state: 'disabled', hasPreHook: false }));

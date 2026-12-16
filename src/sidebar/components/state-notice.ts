@@ -8,7 +8,8 @@ export type NoticeState =
   | 'invalidated'
   | 'empty'
   | 'loading'
-  | 'error';
+  | 'error'
+  | 'stale-hook';
 
 const NOT_DETECTED = 'No Aurelia application detected';
 const IFRAME_CHECK = 'App in an iframe? Open the Aurelia panel to pick its frame.';
@@ -33,6 +34,7 @@ const COPY: Partial<Record<NoticeState, { heading?: string; text?: string }>> = 
     heading: 'Aurelia DevTools is disabled on this page',
     text: 'The application opted out with the aurelia-devtools meta tag or a global flag.',
   },
+  'stale-hook': { heading: 'The page runs an older inspector. Reload the page.' },
   invalidated: { heading: 'Extension was reloaded', text: 'Close and reopen DevTools to reconnect the Aurelia pane.' },
 };
 
@@ -73,6 +75,7 @@ export class StateNotice {
   }
 
   get role(): string | null {
+    if (this.state === 'stale-hook') return 'status';
     return this.isError && !this.rendered ? 'alert' : null;
   }
 
@@ -92,7 +95,7 @@ export class StateNotice {
   }
 
   get canReload(): boolean {
-    return this.state === 'not-found-reload';
+    return this.state === 'not-found-reload' || this.state === 'stale-hook';
   }
 
   get canOpenProfile(): boolean {

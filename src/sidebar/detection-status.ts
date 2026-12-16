@@ -10,6 +10,7 @@ export class DetectionStatus {
   state: DetectionState = 'checking';
   version: number | null = null;
   hasPreHook = false;
+  hookBuild: string | true | null = null;
   invalidated = false;
   checkingDelayElapsed = false;
 
@@ -17,6 +18,7 @@ export class DetectionStatus {
 
   update(snapshot: DetectionSnapshot): void {
     this.hasPreHook = snapshot.hasPreHook === true;
+    this.hookBuild = snapshot.hookBuild ?? null;
     const state = snapshot.state;
     const was = this.state;
     this.state = state === 'detected' || state === 'disabled' || state === 'not-found' ? state : 'checking';
@@ -44,6 +46,10 @@ export class DetectionStatus {
 
   get isDetected(): boolean {
     return !this.invalidated && this.state === 'detected';
+  }
+
+  get staleHook(): boolean {
+    return this.isDetected && this.hookBuild !== null && this.hookBuild !== __HOOK_BUILD__;
   }
 
   get notice(): GlobalNotice | null {
