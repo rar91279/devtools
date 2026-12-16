@@ -15,6 +15,17 @@
         Hide framework frames
       </label>
     </div>
+    <div if.bind="cells.length" class="flame-detail">
+      <template if.bind="selected">
+        <span class="flame-detail-name">${selected.name}</span>
+        <span class="flame-detail-meta">${selected.file} · ${selected.count} sampled (${selected.share})</span>
+        <span if.bind="selected.site" class="open-actions">
+          <nav-action kind="sources" subject.bind="selected.file" action.bind="() => openSelected()"></nav-action>
+          <nav-action kind="editor" subject.bind="selected.file" action.bind="() => openSelectedInEditor()"></nav-action>
+        </span>
+      </template>
+      <span else class="flame-detail-meta">Select a frame to open it in Sources or your editor.</span>
+    </div>
     <p if.bind="!cells.length" class="empty small flame-empty">${emptyText}</p>
     <div else class="flame-graph" role="tree" aria-label="Where objects are created" css.bind="graphStyle" keydown.trigger="onKeydown($event)">
       <div repeat.for="cell of cells"
@@ -29,14 +40,6 @@
            tabindex="${cell.id === tabStop ? 0 : -1}"
            css.bind="cell.style"
            click.trigger="select(cell.id)">${cell.name}</div>
-    </div>
-    <div if.bind="selected" class="flame-detail">
-      <span class="flame-detail-name">${selected.name}</span>
-      <span class="flame-detail-meta">${selected.file} · ${selected.count} sampled (${selected.share})</span>
-      <span if.bind="selected.site" class="open-actions">
-        <nav-action kind="sources" subject.bind="selected.file" action.bind="() => openSelected()"></nav-action>
-        <nav-action kind="editor" subject.bind="selected.file" action.bind="() => openSelectedInEditor()"></nav-action>
-      </span>
     </div>
   </div>
 </template>
