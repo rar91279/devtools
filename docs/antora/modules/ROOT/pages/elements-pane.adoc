@@ -20,7 +20,10 @@ While *Follow Elements selection* is off in Settings, a line under the toolbar s
 
 Below is the same xref:components.adoc#_inspector[inspector] as in the panel, without Show in Services and Show in Router.
 Values, including values inside objects and arrays, are edited, added and deleted as described in xref:components.adoc#_live_values_and_editing[Live values and editing].
-Its links to another component (a container owner, Declared in, Waiting for, a Data flow hop, a Scope chain frame) show that component in the pane; their labels read "Select <name>", and a component that is gone is announced as "This component is no longer on the page. Select it again."
+Its links to another component (a container owner, Declared in, Waiting for, a Data flow hop, a Scope chain frame) read "Select <name>".
+While *Follow Elements selection* is on, such a link selects the component's host element in the Elements panel and the pane follows it, so the pane and Elements show the same component (on Aurelia 1 the app root's host is the element the app started on, such as `<body>`).
+A containerless component has no host element, so the link shows it in the pane; with Follow Elements selection off every link shows the component in the pane and the Elements selection stays.
+A component that is gone is announced as "This component is no longer on the page. Select it again."
 When the selected element is inside an iframe, the pane inspects the app of that iframe, same-origin or cross-origin.
 
 The pane always says what it shows for the selected element:

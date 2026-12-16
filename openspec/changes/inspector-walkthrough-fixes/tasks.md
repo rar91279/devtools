@@ -32,5 +32,5 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 
 ## 6. Docs and check
 
-- [ ] 6.1 User guide and Antora: Definition row "Registered resources" (the guide's Internals › Definition row, `components.adoc`); Elements pane links select in Elements while following, in the pane otherwise and for containerless components; values refresh after an edit; functions read `function <name>`.
-- [ ] 6.2 Design Results (`build/hook.js` size before and after; pre-hook unchanged); manual checklist lines in `docs/team/backlog.md` round 55; `bun x openspec validate inspector-walkthrough-fixes --strict`.
+- [x] 6.1 User guide and Antora: Definition row "Registered resources" (the guide's Internals › Definition row, `components.adoc`); Elements pane links select in Elements while following, in the pane otherwise and for containerless components; values refresh after an edit; functions read `function <name>`.
+- [x] 6.2 Design Results (`build/hook.js` size before and after; pre-hook unchanged); manual checklist lines in `docs/team/backlog.md` round 55; `bun x openspec validate inspector-walkthrough-fixes --strict`.

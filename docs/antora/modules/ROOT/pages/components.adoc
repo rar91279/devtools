@@ -260,7 +260,7 @@ On Aurelia 1 the dependencies come from the class's `inject` (an array or a stat
 The container hierarchy follows the page structure.
 
 |Internals › Definition
-|Collapsed by default. The public definition fields: Name, Aliases, Containerless, Shadow DOM (`open`, `closed` or `none`), Native <slot> (shadow DOM `<slot>` elements only; `<au-slot>` projections are listed under Slots), Capture, Dependencies (the count; hover for the names) and Watches (the count; on Aurelia 2 click it to list each `@watch`: its expression, or "function" for a getter function, and its callback with *Open in sources* and *Open in editor*). When the template file is found (see Open template in More actions), a *Template* row names it, for example `user-card.html`, with *Open in sources* and *Open in editor*. On Aurelia 1, Native <slot> is Yes when the element's compiled template keeps a real `<slot>` (a shadow DOM element; Aurelia 1 replaces the `<slot>`s of a light DOM element with its own anchors) and Dependencies are the resources its template `<require>`s (0 when it uses only global ones, an aliased resource counted once, a `<require as>` named as the view uses it with the registered name after it, for example `person-card (user-card)`); Aliases lists a custom attribute's aliases and shows "–" for an element; Capture and Watches show "–". Anything the definition does not have shows "–".
+|Collapsed by default. The public definition fields: Name, Aliases, Containerless, Shadow DOM (`open`, `closed` or `none`), Native <slot> (shadow DOM `<slot>` elements only; `<au-slot>` projections are listed under Slots), Capture, Registered resources (the count of the template resources, not the injected services; hover for the names) and Watches (the count; on Aurelia 2 click it to list each `@watch`: its expression, or "function" for a getter function, and its callback with *Open in sources* and *Open in editor*). When the template file is found (see Open template in More actions), a *Template* row names it, for example `user-card.html`, with *Open in sources* and *Open in editor*. On Aurelia 1, Native <slot> is Yes when the element's compiled template keeps a real `<slot>` (a shadow DOM element; Aurelia 1 replaces the `<slot>`s of a light DOM element with its own anchors) and Registered resources are the resources its template `<require>`s (0 when it uses only global ones, an aliased resource counted once, a `<require as>` named as the view uses it with the registered name after it, for example `person-card (user-card)`); Aliases lists a custom attribute's aliases and shows "–" for an element; Capture and Watches show "–". Anything the definition does not have shows "–".
 
 |Internals › Template
 |The template's bindings (kind, target, mode and expression; click a row for its value) and template controllers (condition, cached views, repeat items).
@@ -339,6 +339,7 @@ A changed value is briefly marked.
 When live updates are not possible (the component has no observed property), the inspector checks the values every 0.5 s instead, only while it is visible.
 An open Map or Set row (or one of its groups) is compared with the page once a second while the inspector is visible, so added, removed and changed entries show with the same mark.
 BigInt, Symbol and non-finite number fields read as `10n`, `Symbol(busy)`, `NaN`, `Infinity` or `-Infinity`, in the rows and in Evaluate results (`1n + 1n` gives `2n`).
+A function field reads `function <name>`, or `function` when it has no name (for example the function an Aurelia 1 `@lazy(ApiClient)` injects); it cannot be edited.
 
 To edit a value, click it (its tooltip says "Click to edit"), or focus its row and press kbd:[Enter] or kbd:[F2].
 Clicking an object or array value expands it instead.
@@ -350,6 +351,7 @@ A `null` or `undefined` field, such as `selectedUser = null`, can be set too: it
 Its editor opens empty and shows what it accepts; leaving it empty keeps the value.
 Bindables of custom attributes, in *Custom attributes*, are edited the same way.
 The edit goes through Aurelia's observers, so bindings update.
+After a successful edit the inspector reads the component's values once more, so a side effect shows without selecting it again (for example a `stepChanged()` handler that counts in `stepChanges`).
 Until the page confirms the new value, it shows dimmed.
 If the write fails, the old value comes back with "Couldn't set value: <message>".
 Updates from the page do not overwrite the text while you edit.

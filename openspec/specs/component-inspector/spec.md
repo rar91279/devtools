@@ -76,22 +76,26 @@ Section expanded/collapsed state SHALL be stored under the existing `au-devtools
 - **THEN** Bindables is collapsed in the sidebar
 
 ### Requirement: Definition section
-The inspector SHALL show a "Definition" section, collapsed by default, between Slots and Template, read through the hook's `getDefinition(id)` from public definition fields only. Rows in order: Name, Aliases, Containerless, Shadow DOM (`open`, `closed`, `none`), Native <slot>, Capture, Dependencies (count; names in the title) and Watches (count).
+The inspector SHALL show a "Definition" section, collapsed by default, between Slots and Template, read through the hook's `getDefinition(id)` from public definition fields only. Rows in order: Name, Aliases, Containerless, Shadow DOM (`open`, `closed`, `none`), Native <slot>, Capture, Registered resources (template resources count; names in the title) and Watches (count). No row SHALL be labelled "Dependencies".
 
 #### Scenario: Aurelia 2 element [e2e]
 - **WHEN** `shadow-card` is selected in the real DevTools panel and Definition is expanded
 - **THEN** it shows "Name: shadow-card", "Containerless: No" and "Shadow DOM: open"
 
+#### Scenario: Row label [unit]
+- **WHEN** Definition renders for a component with two template resources
+- **THEN** it has a "Registered resources" row reading 2 and no row labelled "Dependencies"
+
 ### Requirement: Definition section on Aurelia 1 and missing fields
-Aurelia 1 SHALL read Name, Containerless and Shadow DOM from the behavior resource, Native <slot> of an element from the native `<slot>` elements left in its compiled template (emulated light DOM slots do not count), and Dependencies of an element from its own view resources (what it `<require>`s; none with only the global resources). Missing or empty fields, and element-only fields of attributes, SHALL show "–".
+Aurelia 1 SHALL read Name, Containerless and Shadow DOM from the behavior resource, Native <slot> of an element from the native `<slot>` elements left in its compiled template (emulated light DOM slots do not count), and Registered resources of an element from its own view resources (what it `<require>`s; none with only the global resources). Missing or empty fields, and element-only fields of attributes, SHALL show "–".
 
 #### Scenario: Aurelia 1 element [e2e]
 - **WHEN** `plain-note` is selected on the Aurelia 1 fixture
-- **THEN** the rows read Name plain-note, Aliases –, Containerless Yes, Shadow DOM none, Native <slot> No, Dependencies 0, and – for Capture and Watches
+- **THEN** the rows read Name plain-note, Aliases –, Containerless Yes, Shadow DOM none, Native <slot> No, Registered resources 0, and – for Capture and Watches
 
 #### Scenario: Aurelia 1 local resource [e2e]
 - **WHEN** `service-scope` is selected on the Aurelia 1 fixture
-- **THEN** Dependencies reads 1 and its title names `local-tag`
+- **THEN** Registered resources reads 1 and its title names `local-tag`
 
 #### Scenario: Aurelia 1 dependencies from fakes [unit]
 - **WHEN** `definitionInfo` reads a v1 element whose view resources hold a converter and differ from the global resources
@@ -231,11 +235,23 @@ In the Dependency injection section's "Container hierarchy" (Aurelia 2), each an
 - **THEN** the Components tab's selected row is that owner and the inspector shows it
 
 ### Requirement: Owner links in the pane and without an owner
-In the Elements pane an owner link, a declaring-component link, a child link, a Data flow hop and a slot frame link SHALL show that component in the pane it is in (Elements or Sources), labelled "Select <name>". Ancestors without `ownerId` and the current container SHALL stay plain text. A component that is gone SHALL announce "This component is no longer on the page. Select it again.".
+In the Elements pane and the Sources pane an owner link, a declaring-component link, a child link, a Data flow hop and a slot frame link, labelled "Select <name>", SHALL bring up that component as requirement "Pane links select in Elements" says. Ancestors without `ownerId` and the current container SHALL stay plain text. A component that is gone SHALL announce "This component is no longer on the page. Select it again.".
 
 #### Scenario: Owner link from the pane [unit]
-- **WHEN** the inspector renders in the Elements pane and the user activates an owner link
-- **THEN** `selectComponentByKey` is called with that owner's id and no open-panel message is sent
+- **WHEN** the inspector renders in the Elements pane with Follow Elements selection on and the user activates an owner link whose host is an element
+- **THEN** the host of that owner is revealed in Elements, `selectComponentByKey` is not called and no open-panel message is sent
+
+#### Scenario: Containerless target [unit]
+- **WHEN** the same link targets a component whose host reveal answers `false`
+- **THEN** `selectComponentByKey` is called with that component's id
+
+#### Scenario: Follow off [unit]
+- **WHEN** Follow Elements selection is off and the user activates an owner link in the Elements pane
+- **THEN** no reveal is made and `selectComponentByKey` is called with that owner's id
+
+#### Scenario: Sources pane [unit]
+- **WHEN** the inspector renders in the Sources pane and the user activates an owner link
+- **THEN** `selectComponentByKey` is called with that owner's id and no reveal is made
 
 #### Scenario: Labels per surface [unit]
 - **WHEN** the declared-in link renders in the Elements pane and in the panel
@@ -247,7 +263,7 @@ In the Elements pane an owner link, a declaring-component link, a child link, a 
 
 #### Scenario: Owner link in Chrome [e2e]
 - **WHEN** the user selects `user-card` in Elements and activates, on the v2 fixture, its container owner link "Select app" and, on the v1 fixture (whose containers name no owner), its Scope chain link "Select app view-model" in the pane
-- **THEN** the pane's header names `app`, with Follow Elements selection on and off
+- **THEN** with Follow Elements selection on, `$0` is the host element of `app` and the pane's header names `app`; with it off, `$0` stays on `user-card`'s host and the pane's header names `app`
 
 ### Requirement: Show the component's route in the Router
 In the Aurelia panel, the Route section SHALL show a button "Show in Router" (`aria-label` "Show <path> in Router") after the route path. It SHALL open the Router tab's Routes view with the route node whose component is the inspected component selected and focused; when no node has it, the current route SHALL be selected and "This component has no route of its own. Showing the current route." announced. The Elements pane SHALL NOT show the button.
@@ -868,7 +884,7 @@ A Computed setter row whose value is an object SHALL expand like a property row,
 - **THEN** the row has a disclosure control and no edit control
 
 ### Requirement: Aurelia 1 definition aliases
-On Aurelia 1, Internals › Definition SHALL list a custom attribute's aliases and SHALL show "–" for a custom element's; Dependencies SHALL count a `<require>`d aliased resource once.
+On Aurelia 1, Internals › Definition SHALL list a custom attribute's aliases and SHALL show "–" for a custom element's; Registered resources SHALL count a `<require>`d aliased resource once.
 
 #### Scenario: Attribute and element [unit]
 - **WHEN** `definitionInfo` reads a v1 attribute controller whose behaviour has `aliases` `['hl']` and a v1 element controller
@@ -876,7 +892,7 @@ On Aurelia 1, Internals › Definition SHALL list a custom attribute's aliases a
 
 #### Scenario: Aliased require counted once [unit]
 - **WHEN** a v1 element's own view resources hold an attribute under `highlight` and `hl`
-- **THEN** its Dependencies list `highlight` once
+- **THEN** its Registered resources list `highlight` once
 
 ### Requirement: Answered-by line on injected rows
 Each Injected row SHALL show under the name where the dependency comes from ("from <owner> · <lifetime>", the owner as a select link), "also registered in <owner> (not used)" when a farther container registers it too, or the not-registered or resolver text, in the panel and the Elements pane.
@@ -948,7 +964,7 @@ A router hook class (`canLoad`, `loading`, `loaded`, `canUnload`, `unloading`) S
 - **THEN** Lifecycle hooks lists `loading` with the sub-row "also runs AuditHooks.loading()" one 12px step in, and `nav-bar` lists no hook class
 
 ### Requirement: Header and Dependencies under the written name
-The inspector header SHALL show a component with a `tag` as the tag with the registered name muted after it, and Aurelia 1 Definition Dependencies SHALL list a resource required under another name by that name, with the registered name in parentheses.
+The inspector header SHALL show a component with a `tag` as the tag with the registered name muted after it, and Aurelia 1 Definition Registered resources SHALL list a resource required under another name by that name, with the registered name in parentheses.
 
 #### Scenario: Header [unit]
 - **WHEN** the inspected component has `name` "user-card" and `tag` "person-card"
@@ -956,11 +972,11 @@ The inspector header SHALL show a component with a `tag` as the tag with the reg
 
 #### Scenario: Dependencies by used name [unit]
 - **WHEN** a view's registry holds `person-card` for a behaviour with `elementName` `user-card`
-- **THEN** Dependencies list "person-card (user-card)", and an aliased attribute is still listed once by its canonical name
+- **THEN** Registered resources list "person-card (user-card)", and an aliased attribute is still listed once by its canonical name
 
 #### Scenario: Header and Dependencies [e2e]
 - **WHEN** the user selects the required element and then its requiring view on the Aurelia 1 fixture
-- **THEN** the header reads "person-card (user-card)" and the view's Dependencies list `person-card (user-card)`
+- **THEN** the header reads "person-card (user-card)" and the view's Registered resources list `person-card (user-card)`
 
 ### Requirement: More actions survives a fresh read
 The inspector's More actions menu SHALL stay open when the inspector re-reads the component it shows, and SHALL close when another component is selected.
@@ -1267,3 +1283,21 @@ The hook SHALL tell an `@observable` from property descriptors alone, running no
 #### Scenario: Detection reads no other getter [unit]
 - **WHEN** the info of an Aurelia 1 component is read whose prototype has the `@observable` accessor `step` and a getter `expensive` without a setter
 - **THEN** the `expensive` getter did not run
+
+### Requirement: Function values read as functions
+A property whose value is a function SHALL be listed with type `function` and the value text `function <name>`, or `function` when it has no name, on every surface and in Copy; it SHALL NOT read `{}`.
+
+#### Scenario: Named and anonymous functions [unit]
+- **WHEN** the info of a component is read whose view-model holds `run` (a function named `run`) and `getApi` (an arrow function with no name)
+- **THEN** the rows read `function run` and `function`, both with type `function`
+
+#### Scenario: Aurelia 1 lazy resolver [e2e]
+- **WHEN** `profile-card` is selected on the v1 fixture `/?profile`
+- **THEN** the `getApi` row reads as a function, not `{}`
+
+### Requirement: Pane links select in Elements
+In the Elements pane with Follow Elements selection on, a component link SHALL select the component's host element in Elements through `inspect()`, and the pane SHALL follow the new `$0`. A component without a host element (containerless), every link while Follow Elements selection is off, and every link in the Sources pane SHALL show the component in the pane.
+
+#### Scenario: Host revealed [unit]
+- **WHEN** the Elements pane follows the selection and the user activates a child link whose host is an element
+- **THEN** that host is revealed in Elements and the component is not selected in the pane directly
