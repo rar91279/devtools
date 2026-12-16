@@ -63,8 +63,7 @@
       ${pendingText}
       <template if.bind="pendingActivation.waitingFor">
         Waiting for <button type="button"
-                            class="text-btn"
-                            data-icon="select"
+                            class="link-btn"
                             aria-label="Select ${pendingActivation.waitingFor.name}${selectSuffix}"
                             title="Select ${pendingActivation.waitingFor.name}${selectSuffix}"
                             click.trigger="selectWaitingFor()">${pendingActivation.waitingFor.name}</button>.

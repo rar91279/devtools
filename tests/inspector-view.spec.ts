@@ -2651,6 +2651,7 @@ describe('InspectorView links to other tabs (rendered)', () => {
       const getPendingActivation = mock().mockResolvedValue({ since: null, waitingFor: { componentId: 'aui-7', name: 'slow-panel' } });
       const { appHost, button, stop } = await render({ selectComponent, surface: 'elements', overrides: { getPendingActivation } });
       expect(pendingText(appHost)).toBe('Still activating. Waiting for slow-panel.');
+      expect([button('Select slow-panel')!.className, button('Select slow-panel')!.hasAttribute('data-icon')]).toEqual(['link-btn', false]);
       button('Select slow-panel')!.click();
       expect(selectComponent.mock.calls).toEqual([['aui-7']]);
       await stop(true);

@@ -304,6 +304,14 @@ p {
   cursor: default;
 }
 
+.link-btn {
+  color: var(--accent-text);
+}
+
+.link-btn:hover {
+  text-decoration: underline;
+}
+
 [data-icon]::before {
   content: "";
   flex: none;
