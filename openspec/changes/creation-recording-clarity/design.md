@@ -32,4 +32,30 @@ Code read on HEAD `7ff29e79`:
 
 ## Results
 
-To be filled by the developer: D1 tables per fixture and build; `build/hook.js` size; `HOOK_MEASURE` A/B for a recording.
+### D1 measurement (task 1)
+
+Headless Chromium with `build/hook.js` evaluated in the page; recording around 3 × Add User and Show profile card (`?profile`), spare ports 4290 (v2 Vite dev server), 4291 (v2 production build, `dist-prod`) and 4292 (v1 webpack bundle). FW = matched by `FRAMEWORK_URL` today.
+
+v2 dev server: totals 5 components, 1004 views, 1025 bindings, 1041 subscriptions; 8 stacks, 306 sampled; no component stack (5 < 10, finding G).
+
+| URL | FW | frames | distinct positions |
+|---|---|---|---|
+| `/node_modules/.vite/deps/chunk-OXGKXWHN.js` | yes | 195 | 57 |
+| `/node_modules/.vite/deps/chunk-7JZSFYXC.js` | yes | 8 | 1 |
+| `/src/app.ts` | no | 4 | 1 |
+| `/src/components/user-card.ts` | no | 1 | 1 |
+
+Stacks with an app frame: subscription 3 of 5, binding 1 of 2, view 0 of 1. The Vite deps chunks name no package in their URL; their source maps do (`../../@aurelia/expression-parser/src/ast.ts`, …).
+
+v2 production build: same totals, 8 stacks. Every frame is in `/assets/index-32Hkzkoh.js` (208 frames, 60 positions), so today every frame counts as app. Through its source map: 36 positions `@aurelia/runtime-html`, 21 `@aurelia/runtime`, 1 `@aurelia/kernel`, 1 `src/app.ts`, 1 `src/components/user-card.ts`.
+
+v1: totals 5, 1008, 1015, 1020; 7 stacks, 303 sampled. Every frame is in `/dist/app.js` (146 frames, 52 positions), all counted as app today. Through the map all 52 positions are framework: `aurelia-templating-resources` 18, `aurelia-binding` 16, `aurelia-templating` 13, `aurelia-task-queue` 3, `aurelia-templating-binding` 2. No v1 stack has an app frame, as the e2e comment says (the repeat renders from a microtask).
+
+`mergeCreations` took 0.3–1.2 ms per recording. No linked Aurelia checkout was at hand (`~/Code/aurelia-core` and `../aurelia-core` do not exist); its Vite URL shape is `/@fs/<path>/aurelia…/packages/<name>/dist/…`.
+
+### Decision (task 1.2)
+
+- **(a) needed, extended.** `FRAMEWORK_URL` also matches a linked checkout, `aurelia…/packages/<name>/(dist|src)/`. `frameworkArea(url)` names the area from the package name: router; templating (`runtime-html`, `template-compiler`, `templating`, `templating-resources`); binding (`runtime`, `expression-parser`, `binding`, `templating-binding`); DI (`kernel`, `dependency-injection`); otherwise none.
+- **(b) needed, wider than designed.** One-file bundles hold mixed frames on the v2 production build and only framework frames on v1, so the source map decides. The measurement contradicts the design in one point: on the dev server the frames are already marked framework by URL, but the URL (`chunk-OXGKXWHN.js`) names no area, so the map is read for every distinct position, not only bundle positions. Positions per recording were 52–60, far below the 2000 limit; the limit is kept (positions of the heaviest stacks first, at most 2000).
+- **(c) needed.** v2 dev has a framework-only view stack; every v1 stack is framework-only.
+- **Frame opens in Sources, v1:** v1 has no app frame, so with hiding on there is no frame to pick; the v1 variant turns hiding off and picks `Repeat.insertView` as before.

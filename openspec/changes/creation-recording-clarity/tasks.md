@@ -4,8 +4,8 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 
 ## 1. Measure
 
-- [ ] 1.1 Design D1 on the v2 fixture as Vite dev server (spare port) and as production build, and on the v1 fixture; record the frame URL tables in design Results.
-- [ ] 1.2 From 1.1, decide which of D3 (a), (b), (c) are needed and write the decision into Results before any product edit.
+- [x] 1.1 Design D1 on the v2 fixture as Vite dev server (spare port) and as production build, and on the v1 fixture; record the frame URL tables in design Results.
+- [x] 1.2 From 1.1, decide which of D3 (a), (b), (c) are needed and write the decision into Results before any product edit.
 
 ## 2. Sampling (G)
 
