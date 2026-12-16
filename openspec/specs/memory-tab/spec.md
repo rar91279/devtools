@@ -71,7 +71,7 @@ The Memory tab SHALL apply each page memory answer to every snapshot still measu
 - **THEN** the Clear button is disabled
 
 ### Requirement: Record creations
-The Memory toolbar SHALL have a toggle "Record creations" (`aria-pressed`) that starts and stops creation sampling, disabled while Check for leaks is open. While recording the section "Where objects are created" SHALL say "Recording…" with live totals; a page reload SHALL stop it and say "Recording stopped: page reloaded".
+The Memory toolbar SHALL have a toggle "Record creations" (`aria-pressed`) that starts and stops creation sampling, disabled while Check for leaks is open; Check for leaks SHALL be disabled while a recording runs. While recording the section "Where objects are created" SHALL say "Recording…" with live totals; a page reload SHALL stop it and say "Recording stopped: page reloaded".
 
 #### Scenario: Record and stop [e2e]
 - **WHEN** on the v2 and the v1 fixture the user presses "Record creations", adds a user card (or the v1 equivalent) and presses it again

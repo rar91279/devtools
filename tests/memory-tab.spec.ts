@@ -290,6 +290,17 @@ describe('MemoryTab creations', () => {
     expect(recordButton(t.el).disabled).toBe(true);
   });
 
+  it('disables Check for leaks while a recording runs', async () => {
+    const t = await render(creationsHost());
+    const leakButton = t.el.querySelector<HTMLButtonElement>('.memory-leak-btn')!;
+    await t.tab.toggleCreations();
+    await settle();
+    expect(leakButton.disabled).toBe(true);
+    await t.tab.toggleCreations();
+    await settle();
+    expect(leakButton.disabled).toBe(false);
+  });
+
   it('stops and says so when the page reloaded during the recording', async () => {
     jest.useFakeTimers();
     const host = creationsHost();

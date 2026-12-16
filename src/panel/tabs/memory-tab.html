@@ -6,7 +6,7 @@
       <button type="button" class="text-btn" data-icon="clear" aria-label="Clear snapshots" title="Clear snapshots" disabled.bind="!snapshots.length || taking || leakOpen" click.trigger="clear()">
         <span class="btn-text">Clear</span>
       </button>
-      <button type="button" class="text-btn memory-leak-btn" data-icon="leak" disabled.bind="leakOpen" click.trigger="openLeakCheck()">Check for leaks</button>
+      <button type="button" class="text-btn memory-leak-btn" data-icon="leak" disabled.bind="leakOpen || recordingCreations" click.trigger="openLeakCheck()">Check for leaks</button>
       <button type="button"
               class="text-btn record-btn memory-record-btn ${recordingCreations ? 'recording' : ''}"
               data-icon.bind="recordingCreations ? 'stop' : 'record'"
