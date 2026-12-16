@@ -289,17 +289,24 @@ export class SettingsPage {
     return this.detectedRoot ?? ROOT_PLACEHOLDER;
   }
 
-  /** Offers the dev server's folder while the saved root is empty or different */
-  get detectedRootHint(): string | null {
+  get rootFromServer(): boolean {
+    return !!this.detectedRoot && !!this.editor && !this.editor.root.trim();
+  }
+
+  get rootFieldValue(): string {
+    return this.rootFromServer ? this.detectedRoot! : this.editor?.root ?? '';
+  }
+
+  /** Offers the dev server's folder while the saved root is different */
+  get differentRootHint(): string | null {
     const detected = this.detectedRoot;
-    if (!detected || !this.editor) return null;
-    const root = this.editor.root.trim();
-    if (!root) return `Detected from your dev server: ${detected}.`;
-    return folderKey(root) === folderKey(detected) ? null : `Your dev server reports a different folder: ${detected}.`;
+    const root = this.editor?.root.trim();
+    if (!detected || !root || folderKey(root) === folderKey(detected)) return null;
+    return `Your dev server reports a different folder: ${detected}.`;
   }
 
   get rootDescribedBy(): string | null {
-    return this.detectedRootHint ? ROOT_HINT_ID : null;
+    return this.rootFromServer || this.differentRootHint ? ROOT_HINT_ID : null;
   }
 
   useDetectedRoot(): void {
@@ -308,7 +315,9 @@ export class SettingsPage {
   }
 
   emitEditorRoot(event: Event): void {
-    this.emit('editor', { ...this.editor!, root: (event.target as HTMLInputElement).value });
+    const input = event.target as HTMLInputElement;
+    this.emit('editor', { ...this.editor!, root: input.value });
+    if (!input.value.trim() && this.detectedRoot) input.value = this.detectedRoot;
   }
 
   emitEditorPreset(event: Event): void {

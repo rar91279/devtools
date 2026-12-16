@@ -819,19 +819,44 @@ describe('settings-page editor group', () => {
     const useButton = (root: Element) => [...root.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Use this folder');
     const workspaceLine = (root: Element) => [...group(root).querySelectorAll('.setting-hint')].find((p) => p.textContent!.includes('Sources > Workspace'))?.textContent!.trim();
 
-    it('offers the detected folder while no root is saved', async () => {
+    it('shows the detected folder as the value while no root is saved', async () => {
       const { appHost, onChange, stop } = await renderDetected('', DETECTED);
-      const input = field(appHost, 'Project root')!;
-      expect(input.getAttribute('placeholder')).toBe(DETECTED);
+      const input = field(appHost, 'Project root') as HTMLInputElement;
+      expect(input.value).toBe(DETECTED);
       expect(input.getAttribute('aria-describedby')).toBe('editor-root-hint');
-      expect(rootHint(appHost)).toBe('Detected from your dev server: C:\\dev\\my-app. Use this folder');
+      expect(rootHint(appHost)).toBe('From your dev server.');
+      expect(useButton(appHost)).toBeUndefined();
       expect(workspaceLine(appHost)).toBe('To edit files on disk from Sources, connect this folder in Sources > Workspace.');
       expect(onChange).not.toHaveBeenCalled();
       await stop(true);
     });
 
-    it('saves the detected folder through the editor prefs and focuses the root field', async () => {
+    it('shows the detected folder again after the saved root is cleared', async () => {
+      const { appHost, component, onChange, stop } = await renderDetected('C:\\dev\\other', DETECTED);
+      onChange.mockImplementation((_key: string, value: any) => (component.editor = value));
+      const input = field(appHost, 'Project root') as HTMLInputElement;
+      input.value = '';
+      input.dispatchEvent(new Event('change'));
+      await tasksSettled();
+      expect(onChange.mock.calls).toEqual([['editor', { root: '', preset: 'vscode', template: '' }]]);
+      expect(input.value).toBe(DETECTED);
+      expect(rootHint(appHost)).toBe('From your dev server.');
+      await stop(true);
+    });
+
+    it('puts the detected folder back when the shown folder is cleared', async () => {
       const { appHost, component, onChange, stop } = await renderDetected('', DETECTED);
+      onChange.mockImplementation((_key: string, value: any) => (component.editor = value));
+      const input = field(appHost, 'Project root') as HTMLInputElement;
+      input.value = '';
+      input.dispatchEvent(new Event('change'));
+      await tasksSettled();
+      expect(input.value).toBe(DETECTED);
+      await stop(true);
+    });
+
+    it('saves the detected folder through the editor prefs and focuses the root field', async () => {
+      const { appHost, component, onChange, stop } = await renderDetected('C:\\dev\\other', DETECTED);
       onChange.mockImplementation((_key: string, value: any) => (component.editor = value));
       useButton(appHost)!.click();
       await tasksSettled();

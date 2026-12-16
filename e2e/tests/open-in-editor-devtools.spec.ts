@@ -491,18 +491,28 @@ test.describe('Open in editor in real DevTools', () => {
     panel.close();
   });
 
-  test('Settings show the detected folder and save it with Use this folder', async () => {
+  test('Settings show the fixture folder from the dev server and a typed folder wins', async () => {
     const panel = await openPanel(context, port, 'http://localhost:4192/', (app) => expect(app.locator('user-card').first()).toBeVisible());
     await expectDetectedRoot(panel, FIXTURE_V2);
     await panel.eval(`(document.querySelector('panel-app button[aria-label="Settings"]').click(), true)`);
-    await expect.poll(() => panel.eval<string>(`document.getElementById('editor-root-hint')?.textContent.replace(/\\s+/g, ' ').trim()`)).toBe(`Detected from your dev server: ${FIXTURE_V2}. Use this folder`);
-    expect(await panel.eval<string>(`document.getElementById('editor-root').placeholder`)).toBe(FIXTURE_V2);
-    expect(await panel.eval<string>(`document.querySelector('#settings-page').textContent`)).toContain('To edit files on disk from Sources, connect this folder in Sources > Workspace.');
-    expect(await panel.eval<string>(`document.querySelector('#settings-page').textContent`)).not.toContain('Link handling');
-    await panel.eval(`([...document.querySelectorAll('#settings-page button')].find((b) => b.textContent.trim() === 'Use this folder').click(), true)`);
-    await expect.poll(() => panel.eval<string>(LIVE)).toBe(`Project root set to ${FIXTURE_V2}`);
-    expect(await panel.eval<string>(`localStorage.getItem('au-devtools.editor-root.http://localhost:4192')`)).toBe(FIXTURE_V2);
-    expect(await panel.eval<string | null>(`document.activeElement?.id ?? null`)).toBe('editor-root');
+    await expect.poll(() => panel.eval<string | null>(`document.getElementById('editor-root-hint')?.textContent.trim() ?? null`)).toBe('From your dev server.');
+    expect(await panel.eval<string>(`document.getElementById('editor-root').value`)).toBe(FIXTURE_V2);
+    const text = await panel.eval<string>(`document.querySelector('#settings-page').textContent`);
+    expect(text).toContain('To edit files on disk from Sources, connect this folder in Sources > Workspace.');
+    expect(text).not.toContain('Use this folder');
+    expect(text).not.toContain('Link handling');
+    expect(await panel.eval<string | null>(`localStorage.getItem('au-devtools.editor-root.http://localhost:4192')`)).toBeNull();
+
+    const change = (id: string, value: string) => panel.eval(`(() => { const f = document.getElementById(${js(id)}); f.value = ${js(value)}; f.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+    await change('editor-root', 'C:\\dev\\other');
+    await expect.poll(() => panel.eval<string>(LIVE)).toBe('Project root set to C:\\dev\\other');
+    await expect.poll(() => panel.eval<string>(`document.getElementById('editor-root-hint')?.textContent.replace(/\\s+/g, ' ').trim()`)).toBe(`Your dev server reports a different folder: ${FIXTURE_V2}. Use this folder`);
+    await panel.eval(`(${VM}.applySetting('editor', { ...${VM}.editor.prefs, preset: 'custom', template: ${js(template)} }), true)`);
+    await panel.eval(`(document.querySelector('panel-app button[aria-label="Settings"]').click(), true)`);
+    await selectComponent(panel, 'user-card');
+    await panel.eval(`(${MENU_ITEM('Open in editor')}.click(), true)`);
+    await expectOpened('src/components/user-card.ts');
+    expect(openedPath()).toBe('C:/dev/other/src/components/user-card.ts');
     panel.close();
   });
 
