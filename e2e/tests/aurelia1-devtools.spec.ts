@@ -791,15 +791,6 @@ test.describe('Aurelia 1 in real DevTools', () => {
       expect.stringMatching(/^IGreeter, array \(2\)/),
     ]));
     expect(await visiblePanelText(panel, 'panel-services')).toContain('di-modes');
-
-    const treeFit = `(() => {
-      const tree = document.querySelector('#panel-services .services-tree');
-      const part = tree.parentElement.getBoundingClientRect().height;
-      const column = tree.closest('split-pane').getBoundingClientRect().height;
-      return { stacked: !!tree.closest('.split.horizontal'), offFit: Math.round(Math.abs(part - Math.min(tree.scrollHeight, 0.4 * column))), rows: tree.querySelectorAll('[role=treeitem]').length };
-    })()`;
-    // stacked, the start part used to take 40 % of the column; now it is as tall as the container rows, up to that share
-    await expect.poll(() => panel.eval<{ stacked: boolean; offFit: number; rows: number }>(treeFit)).toEqual({ stacked: true, offFit: 0, rows: 4 });
     panel.close();
   });
 

@@ -1,4 +1,4 @@
-import { bindable, INode, queueTask, resolve } from 'aurelia';
+import { bindable, INode, resolve } from 'aurelia';
 import { readPref, splitPrefKey, writePref } from '../preferences';
 
 export type SplitOrientation = 'vertical' | 'horizontal';
@@ -25,32 +25,24 @@ export class SplitPane {
   @bindable minStart = 200;
   @bindable minEnd = 240;
   @bindable label = 'Resize panes';
-  /** Set (to a value that changes with the start rows) to size the stacked start part to its content until a ratio is stored. */
-  @bindable fitStart: unknown = undefined;
 
   readonly startId = `split-start-${++nextId}`;
   width = 0;
   height = 0;
   ratios: Record<SplitOrientation, number> = { vertical: 0.35, horizontal: DEFAULT_STACKED_RATIO };
   isDragging = false;
-  fitPx = 0;
-  splitEl?: HTMLElement;
-  startEl?: HTMLElement;
 
   private readonly host = resolve(INode) as HTMLElement;
   private observer: ResizeObserver | null = null;
-  private storedStacked = false;
 
   binding(): void {
     this.ratios = {
       vertical: readPref(splitPrefKey(this.storageKey, 'v'), parseRatio, this.defaultRatio),
       horizontal: readPref(splitPrefKey(this.storageKey, 'h'), parseRatio, DEFAULT_STACKED_RATIO),
     };
-    this.storedStacked = readPref(splitPrefKey(this.storageKey, 'h'), parseRatio, undefined) !== undefined;
   }
 
   attached(): void {
-    this.fitStartChanged();
     if (typeof ResizeObserver !== 'function') return;
     this.observer = new ResizeObserver(([entry]) => this.resize(entry.contentRect.width, entry.contentRect.height));
     this.observer.observe(this.host);
@@ -62,10 +54,8 @@ export class SplitPane {
   }
 
   resize(width: number, height: number): void {
-    const before = this.orientation;
     this.width = width;
     this.height = height;
-    if (before !== 'horizontal' && this.orientation === 'horizontal') this.fitStartChanged();
   }
 
   get orientation(): SplitOrientation {
@@ -81,16 +71,7 @@ export class SplitPane {
   }
 
   get startSize(): number {
-    const ratioSize = Math.round(this.ratios[this.orientation] * this.size);
-    return this.clamp(this.isFitting && this.fitPx > 0 ? Math.min(this.fitPx, ratioSize) : ratioSize);
-  }
-
-  get isFitting(): boolean {
-    return this.fitStart !== undefined && this.orientation === 'horizontal' && !this.storedStacked;
-  }
-
-  fitStartChanged(): void {
-    if (this.fitStart !== undefined && !this.storedStacked) queueTask(() => this.measureStart());
+    return this.clamp(Math.round(this.ratios[this.orientation] * this.size));
   }
 
   get valueNow(): number {
@@ -144,18 +125,8 @@ export class SplitPane {
   }
 
   private store(ratio: number): void {
-    if (this.orientation === 'horizontal') this.storedStacked = true;
     this.ratios[this.orientation] = ratio;
     writePref(splitPrefKey(this.storageKey, this.orientation === 'vertical' ? 'v' : 'h'), String(ratio));
-  }
-
-  private measureStart(): void {
-    const content = this.startEl?.firstElementChild as HTMLElement | null | undefined;
-    if (!content || !this.splitEl || this.orientation !== 'horizontal') return;
-    // the start content fills its part, so its natural height shows only at zero size
-    this.splitEl.style.setProperty('--split-start', '0px');
-    this.fitPx = content.scrollHeight;
-    this.splitEl.style.setProperty('--split-start', `${this.startSize}px`);
   }
 
   private clamp(px: number): number {

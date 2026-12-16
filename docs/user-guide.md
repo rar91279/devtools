@@ -1619,9 +1619,7 @@ and 2).
 
 - The container tree lists each app's root container, then the containers of
   components that have their own registrations (for example through
-  `dependencies`), nested by component ancestry. When the tree sits above the
-  list, it is as tall as its rows (at most 40 % of the column) until you move
-  the divider.
+  `dependencies`), nested by component ancestry.
 - The list shows the selected container's **own** registrations, with lifetime
   (singleton, transient, instance, callback, `alias → Target`, `array (n)`)
   and origin. A key registered twice shows as one `array (2)` row.
