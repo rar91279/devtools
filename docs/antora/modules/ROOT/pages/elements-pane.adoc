@@ -20,7 +20,7 @@ While *Follow Elements selection* is off in Settings, a line under the toolbar s
 
 Below is the same xref:components.adoc#_inspector[inspector] as in the panel, without Show in Services and Show in Router.
 Values, including values inside objects and arrays, are edited, added and deleted as described in xref:components.adoc#_live_values_and_editing[Live values and editing].
-A container owner link in its Dependency injection section opens the Aurelia panel with that component selected.
+Its links to another component (a container owner, Declared in, Waiting for, a Data flow hop, a Scope chain frame) show that component in the pane; their labels read "Select <name>", and a component that is gone is announced as "This component is no longer on the page. Select it again."
 When the selected element is inside an iframe, the pane inspects the app of that iframe, same-origin or cross-origin.
 
 The pane always says what it shows for the selected element:
@@ -29,15 +29,11 @@ The pane always says what it shows for the selected element:
 * an element inside a component: the component around it, with the line "Showing user-card, the component that contains div.user-avatar.";
 * an element outside any component (for example `<body>`): no component, and the notice "<body> is not inside an Aurelia component. Select an element inside the app, or pick one on the page."
 
-When the pane finds no app and the page has iframes, its notice says "App in an iframe?" with the link *Show the frames in the Aurelia panel*.
-The link opens the Aurelia panel with the first frame row of the Components tree expanded and focused; if the tree has no frame row, it says "This page has no other frames with an Aurelia app."
+When the pane finds no app and the page has iframes, its notice says "App in an iframe? Open the Aurelia panel to pick its frame."
 The pane's *Select parent* after a gone component selects the nearest ancestor host in Elements (see xref:components.adoc#_inspector[Inspector]).
 
-*Open in Aurelia panel* at the bottom selects the same component in the Aurelia panel.
-When the component is inside an iframe, the panel expands that iframe's frame row and selects the component in it; a frame the panel cannot inspect is announced as "This component is in a frame the panel cannot inspect."
-Chrome lets an extension switch DevTools to its panel only while DevTools itself hands it a click, which a click in this pane is not, so the pane cannot switch tabs for you.
-After the click the link reads "Switch to the Aurelia tab" and a note under it says, for example, "Selected user-card in the Aurelia panel. Click the Aurelia tab at the top of DevTools to see it."
-Click the Aurelia tab: the component is selected there.
+To see the selected component in the Aurelia panel, click the Aurelia tab at the top of DevTools: with *Follow Elements selection* on (the default) the panel's Components tab selects the same component, also inside an iframe.
+The pane has no button for this, because Chrome lets an extension switch DevTools to its panel only while DevTools itself hands it a click, which a click in this pane is not.
 
 The pane's inspector has no *Elements* button, menu entry or kbd:[Alt+E]: the component's element is the one selected in the Elements panel already.
 

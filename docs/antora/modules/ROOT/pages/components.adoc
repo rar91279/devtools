@@ -103,7 +103,7 @@ Ancestors that wait for the same child are activating too.
 It shows only those components and their ancestors; when the last one finishes, the button turns off and goes away.
 It never appears on Aurelia 1.
 * A `promise` row (`promise.bind`) shows which branch is rendered: `pending`, `resolved` or `rejected`.
-* The inspector of an activating component says "Still activating (2.3 s)." and, when a child it waits for is activating too, "Waiting for slow-panel." with the deepest activating child as a link (in the Elements pane it opens the Aurelia panel there).
+* The inspector of an activating component says "Still activating (2.3 s)." and, when a child it waits for is activating too, "Waiting for slow-panel." with the deepest activating child as a link (in the Elements and Sources panes it shows that component in the pane).
 When the selected component finishes, screen readers hear "slow-panel finished activating after 2.3 s".
 
 A tree with more than 300 visible rows renders only the rows in view, so large apps stay fast; scrolling, the keyboard, Find component and the picker still reach every row.
@@ -130,7 +130,7 @@ Each pane leaves out the action that points at itself: the Elements pane has no 
 The panel shows all three.
 
 On Aurelia 2, a component projected into another component's `<au-slot>` sits under that component in the tree, but its bindings read the component whose template declared it.
-The header then says "Declared in app", and the name selects that component in Components (in the Elements pane it opens the Aurelia panel there).
+The header then says "Declared in app", and the name selects that component in Components (in the Elements and Sources panes it shows that component in the pane).
 
 image::declared-in.png[The header of a projected user-card: Declared in app]
 
@@ -250,7 +250,7 @@ image::computed.png[Computed section of user-card: initials and isAdmin show the
 
 |Internals › Dependency injection
 |Injected dependencies and the container hierarchy. In the panel, the dependency's name is a link to Services (*Show <name> in Services*): it selects that registration in the Services tab (in the component's container, or the nearest parent container that has it). In the Elements pane the name is plain text.
-Under each name a faint line says where the dependency comes from: *from <owner> · <lifetime>* (for example *from service-scope · singleton*), the owner being the component whose container has the nearest registration, as a link that selects it, or in the Elements pane opens the Aurelia panel at it (*Root* for the root container). When a farther container registers the same key too, a second line says *also registered in Root (not used)*. A key nobody registers reads *not registered* (a class adds *Aurelia registers a class in the root container on first use*); the container key reads *this component's container*; a resolver says what it does (Aurelia 1, for example *a new instance for this component* for `NewInstance.of(...)`; Aurelia 2 resolvers such as `lazy(...)` keep their key hidden, so they read *a resolver (lazy, all, optional, factory or a new instance), not a registration*). This reads the registrations only and creates nothing.
+Under each name a faint line says where the dependency comes from: *from <owner> · <lifetime>* (for example *from service-scope · singleton*), the owner being the component whose container has the nearest registration, as a link that selects it (in the Elements and Sources panes it shows it in the pane) (*Root* for the root container). When a farther container registers the same key too, a second line says *also registered in Root (not used)*. A key nobody registers reads *not registered* (a class adds *Aurelia registers a class in the root container on first use*); the container key reads *this component's container*; a resolver says what it does (Aurelia 1, for example *a new instance for this component* for `NewInstance.of(...)`; Aurelia 2 resolvers such as `lazy(...)` keep their key hidden, so they read *a resolver (lazy, all, optional, factory or a new instance), not a registration*). This reads the registrations only and creates nothing.
 In the container hierarchy, a parent container whose owner component is known shows the owner's name as a link (*Root* for the root container, which belongs to the app root); it selects that component.
 Every service of a container is listed in the xref:services.adoc[Services tab].
 The instance shown is the one the app already created; the inspector never creates one, so a transient, a callback, a singleton not created yet or a resolver such as `lazy(...)` shows no instance.
@@ -316,7 +316,7 @@ Identical bindings are grouped ("in each of 4 items"), and at most 200 views are
 A `repeat`, `with` or `if` whose own binding does not read the value is listed too when a binding in its views reads it: for `<p if.bind="open">${user.name}</p>`, `user` goes to `if · open` and, one step in, `p · text`.
 
 A "<component> · <property>" hop is a button: it selects that component and opens and focuses its row for the property ("Showing <property> of <component>" is announced).
-In the Elements pane it opens the Aurelia panel at that component.
+In the Elements and Sources panes it shows that component in the pane.
 With more than 8 rows, rows start closed and show a one-line summary, for example "Comes from app · counter; Reacts here: 3; Goes to: 2".
 A row keeps its open or closed state while the section refreshes.
 

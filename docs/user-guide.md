@@ -308,8 +308,8 @@ reload. Ancestors that wait for the same child are activating too.
   `resolved` or `rejected`.
 - The inspector of an activating component says "Still activating (2.3 s)."
   and, when a child it waits for is activating too, "Waiting for slow-panel." with
-  the deepest activating child as a link (in the Elements pane it opens the
-  Aurelia panel there). When the selected component finishes, screen readers
+  the deepest activating child as a link (in the Elements and Sources panes it
+  shows that component in the pane). When the selected component finishes, screen readers
   hear "slow-panel finished activating after 2.3 s".
 
 A tree with more than 300 visible rows renders only the rows in view, so large
@@ -343,8 +343,8 @@ Each pane leaves out the action that points at itself: the Elements pane has no
 On Aurelia 2, a component projected into another component's `<au-slot>`
 sits under that component in the tree, but its bindings read the component whose
 template declared it. The header then says "Declared in app", and the name
-selects that component in Components (in the Elements pane it opens the
-Aurelia panel there). Composed and routed components show no such line, because
+selects that component in Components (in the Elements and Sources panes it
+shows that component in the pane). Composed and routed components show no such line, because
 with framework elements hidden their tree parent already is the component that
 declared them. Aurelia 1 shows none either: its tree already follows the
 template that declared each component.
@@ -444,7 +444,7 @@ another component. When nothing matches, `No properties match "foo".` and a
 | Internals › Computed | Getters and setters, marked `get` and `set`. Bindables are not listed here (they are under Bindables), also on Aurelia 1, where they are accessors on the class. An Aurelia 2 class-level `@observable` is listed. A getter with a setter shows its value when Aurelia already runs that getter (`@computedFrom`, `@observable`, or used by the template or a watch). Any other one shows `(…)`, and its getter runs only when you click it (*Read <name>*), so selecting a component never runs app code. You edit the value like a property (click the value): the new value goes through the setter, and the row then shows what the getter returns. An object or array value is not editable there but expands like a property, and a setter that throws shows its message under the row. A getter without a setter shows no value and never runs. Each row has **Open in sources** and **Open in editor**, which open the getter (the setter when there is no getter). Aurelia 1 and 2. |
 | Internals › Reactivity | Where each property's value comes from, what reacts to it and where it goes: see [Reactivity](#reactivity) below. Loaded only while the section is open. |
 | Internals › Scope chain | The scopes that bindings on the element look up names in, nearest first: see [Scope chain](#scope-chain) below. Shown only when there is more than the component's own view-model. |
-| Internals › Dependency injection | Injected dependencies and the container hierarchy. In the panel, the dependency's name is a link to Services (**Show <name> in Services**): it selects that registration in the Services tab (in the component's container, or the nearest parent container that has it). In the Elements pane the name is plain text. Under each name a faint line says where the dependency comes from: **from <owner> · <lifetime>** (for example **from service-scope · singleton**), the owner being the component whose container has the nearest registration, as a link that selects it, or in the Elements pane opens the Aurelia panel at it (**Root** for the root container). When a farther container registers the same key too, a second line says **also registered in Root (not used)**. A key nobody registers reads **not registered** (a class adds **Aurelia registers a class in the root container on first use**); the container key reads **this component's container**; a resolver says what it does (Aurelia 1, for example **a new instance for this component** for `NewInstance.of(...)`; Aurelia 2 resolvers such as `lazy(...)` keep their key hidden, so they read **a resolver (lazy, all, optional, factory or a new instance), not a registration**). This reads the registrations only and creates nothing. In the container hierarchy, a parent container whose owner component is known shows the owner's name as a link (**Root** for the root container, which belongs to the app root): it selects that component in Components, or, in the Elements pane, opens the Aurelia panel with it selected. Every service of a container is listed in the Services tab. The instance shown is the one the app already created; the inspector never creates one, so a transient, a callback, a singleton not created yet or a resolver such as `lazy(...)` shows no instance. On Aurelia 1 the dependencies come from the class's `inject` (an array or a static `inject()`); a resolver such as `NewInstance.of(ScopedCounter)` is listed under that name, and its name link selects `ScopedCounter`. The container hierarchy follows the page structure. |
+| Internals › Dependency injection | Injected dependencies and the container hierarchy. In the panel, the dependency's name is a link to Services (**Show <name> in Services**): it selects that registration in the Services tab (in the component's container, or the nearest parent container that has it). In the Elements pane the name is plain text. Under each name a faint line says where the dependency comes from: **from <owner> · <lifetime>** (for example **from service-scope · singleton**), the owner being the component whose container has the nearest registration, as a link that selects it (in the Elements and Sources panes it shows it in the pane) (**Root** for the root container). When a farther container registers the same key too, a second line says **also registered in Root (not used)**. A key nobody registers reads **not registered** (a class adds **Aurelia registers a class in the root container on first use**); the container key reads **this component's container**; a resolver says what it does (Aurelia 1, for example **a new instance for this component** for `NewInstance.of(...)`; Aurelia 2 resolvers such as `lazy(...)` keep their key hidden, so they read **a resolver (lazy, all, optional, factory or a new instance), not a registration**). This reads the registrations only and creates nothing. In the container hierarchy, a parent container whose owner component is known shows the owner's name as a link (**Root** for the root container, which belongs to the app root): it selects that component in Components, or, in the Elements and Sources panes, shows it in the pane. Every service of a container is listed in the Services tab. The instance shown is the one the app already created; the inspector never creates one, so a transient, a callback, a singleton not created yet or a resolver such as `lazy(...)` shows no instance. On Aurelia 1 the dependencies come from the class's `inject` (an array or a static `inject()`); a resolver such as `NewInstance.of(ScopedCounter)` is listed under that name, and its name link selects `ScopedCounter`. The container hierarchy follows the page structure. |
 | Internals › Definition | Collapsed by default. The public definition fields: Name, Aliases, Containerless, Shadow DOM (`open`, `closed` or `none`), Native &lt;slot&gt; (shadow DOM `<slot>` elements only; `<au-slot>` projections are listed under Slots), Capture, Dependencies (the count; hover for the names) and Watches (the count; on Aurelia 2 click it to list each `@watch`: its expression, or "function" for a getter function, and its callback with **Open in sources** and **Open in editor**). When the template file is found (see Open template in More actions), a **Template** row names it, for example `user-card.html`, with **Open in sources** and **Open in editor**. On Aurelia 1, Native &lt;slot&gt; is Yes when the element's compiled template keeps a real `<slot>` (a shadow DOM element; Aurelia 1 replaces the `<slot>`s of a light DOM element with its own anchors) and Dependencies are the resources its template `<require>`s (0 when it uses only global ones, an aliased resource counted once, a `<require as>` named as the view uses it with the registered name after it, for example `person-card (user-card)`); Aliases lists a custom attribute's aliases and shows "–" for an element; Capture and Watches show "–". Anything the definition does not have shows "–". |
 | Internals › Template | The template's bindings (kind, target, mode and expression; click a row for its value). The target is the property, attribute (`class.active`, `style.color`), event, `text` for `${…}` in text, or `ref`. The mode reads the Aurelia way: `toView`, `fromView`, `twoWay` or `oneTime`, and `event` for a listener; hover it for the direction (for example "twoWay: parent ⇄ component", or "element" for an element target). An event binding that calls a method of the component (`click.trigger="save()"`, `click.delegate` on Aurelia 1) has **Open in sources** and **Open in editor** for that method; any other expression has none. Template controllers are listed too (condition, cached views, repeat items). Tags show slots, shadow DOM mode and containerless (Aurelia 1 and 2); a template with tags and no bindings still shows the section. |
 | Evaluate | Run a JavaScript expression with the component as `this`, for example `this.items.length`. Enter or **Run** evaluates; earlier expressions are listed below for reuse. Selecting another component clears the result and keeps the expression. A large result shows its first 30 keys or 50 items, up to 5 levels deep, and says how many more there are. After a result, **Log to console** logs the value to the Console (see [Console references](#console-references)). |
@@ -528,8 +528,8 @@ An open row has three groups:
 
 A "<component> · <property>" hop is a button: it selects that component and
 opens and focuses its row for the property ("Showing <property> of
-<component>" is announced). In the Elements pane it opens the Aurelia panel
-at that component. With more than 8 rows, rows start closed and show a
+<component>" is announced). In the Elements and Sources panes it shows that
+component in the pane. With more than 8 rows, rows start closed and show a
 one-line summary, for example "Comes from app · counter; Reacts here: 3; Goes
 to: 2". A row keeps its open or closed state while the section refreshes.
 
@@ -2085,7 +2085,11 @@ toolbar says "Not following the Elements selection." with **Follow again**,
 which turns it back on.
 
 Below is the same [inspector](#inspector) as in the panel, without Show
-in Services and Show in Router. When the selected element is inside an iframe, the pane inspects
+in Services and Show in Router. Its links to another component (a container
+owner, Declared in, Waiting for, a Data flow hop, a Scope chain frame) show
+that component in the pane; their labels read "Select <name>", and a
+component that is gone is announced as "This component is no longer on the
+page. Select it again." When the selected element is inside an iframe, the pane inspects
 the app of that iframe, same-origin or cross-origin.
 
 The pane always says what it shows for the selected element:
@@ -2098,21 +2102,14 @@ The pane always says what it shows for the selected element:
   inside the app, or pick one on the page."
 
 When the pane finds no app and the page has iframes, its notice says "App in
-an iframe?" with the link **Show the frames in the Aurelia panel**. The link
-opens the Aurelia panel with the first frame row of the Components tree
-expanded and focused; if the tree has no frame row, it says "This page has no
-other frames with an Aurelia app."
+an iframe? Open the Aurelia panel to pick its frame."
 
-**Open in Aurelia panel** at the bottom selects the same component in the
-Aurelia panel. When the component is inside an iframe, the panel expands that
-iframe's frame row and selects the component in it; a frame the panel cannot
-inspect is announced as "This component is in a frame the panel cannot
-inspect." Chrome lets an extension switch DevTools to its panel only while
-DevTools itself hands it a click, which a click in this pane is not, so the
-pane cannot switch tabs for you. After the click the link reads "Switch to the
-Aurelia tab" and a note under it says, for example, "Selected user-card in the
-Aurelia panel. Click the Aurelia tab at the top of DevTools to see it." Click
-the Aurelia tab: the component is selected there.
+To see the selected component in the Aurelia panel, click the Aurelia tab at
+the top of DevTools: with **Follow Elements selection** on (the default) the
+panel's Components tab selects the same component, also inside an iframe.
+The pane has no button for this, because Chrome lets an extension switch
+DevTools to its panel only while DevTools itself hands it a click, which a
+click in this pane is not.
 
 ## Settings
 
