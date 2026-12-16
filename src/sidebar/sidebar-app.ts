@@ -26,7 +26,9 @@ export class SidebarApp extends DevtoolsShell implements ICustomElementViewModel
     this.announcer.announce('Following the Elements selection');
   }
 
+  // While following, the host goes through $0 so the pane and Elements agree; the selection listener then reads it
   readonly selectInPane = async (componentId: string): Promise<void> => {
+    if (this.followChromeSelection && (await this.debugHost.revealHostElement(componentId)) === true) return;
     if (!(await this.debugHost.selectComponentByKey(componentId))) this.announcer.announce(COMPONENT_GONE);
   };
 

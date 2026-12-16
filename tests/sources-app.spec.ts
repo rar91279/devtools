@@ -37,6 +37,7 @@ function stubDebugHost() {
     watchComponent: mock().mockResolvedValue(true),
     unwatchComponent: mock().mockResolvedValue(true),
     stopPropertyWatching: mock(),
+    revealHostElement: mock().mockResolvedValue(true),
   };
 }
 
@@ -107,6 +108,7 @@ describe('SourcesApp', () => {
     await app.selectInPane('aui-1');
     debugHost.firePause();
     expect(debugHost.selectComponentByKey.mock.calls).toEqual([['aui-1'], ['aui-1']]);
+    expect(debugHost.revealHostElement).not.toHaveBeenCalled();
     expect(readFileSync(resolvePath(import.meta.dir, '../src/sources/sources-app.html'), 'utf8')).toContain('select-component.bind="selectInPane"');
   });
 

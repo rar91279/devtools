@@ -148,6 +148,12 @@ export function createOverlay({ getController, getStoredController = getControll
     return c.location ?? c.host ?? c.container?.element ?? null;
   }
 
+  // A v1 app root renders into the element the app started on, which holds it as `aurelia.root`
+  function v1RootHost(c: Controller): Element | null {
+    const el = c.view?.firstChild?.parentElement;
+    return el?.aurelia?.root === c ? el : null;
+  }
+
   function rectOf(c: Controller): DOMRect | null {
     return v1Element(c)?.getBoundingClientRect() ?? controllerRect(c);
   }
@@ -411,6 +417,11 @@ export function createOverlay({ getController, getStoredController = getControll
     getComponentHost(id: string): Node | null {
       const c = getController(id);
       return c ? hostOf(c) : null;
+    },
+    /** The component's own host element; null for a containerless one, which only has rendered nodes */
+    getHostElement(id: string): Element | null {
+      const c = getController(id);
+      return c ? v1Element(c) ?? v1RootHost(c) ?? (hasElementHost(c) ? c.host : null) : null;
     },
     scrollIntoView(id: string): boolean | { error: 'gone' } {
       const c = getController(id);

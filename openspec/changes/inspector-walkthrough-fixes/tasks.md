@@ -26,9 +26,9 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 
 ## 5. Pane links select in Elements (D)
 
-- [ ] 5.1 Failing unit tests "Owner link from the pane", "Containerless target", "Follow off", "Sources pane".
-- [ ] 5.2 Design D5 in `src/sidebar/sidebar-app.ts` (and the element-only reveal if 1.3 needs it); 5.1 passes.
-- [ ] 5.3 E2e "Owner link in Chrome" in `pane-links-devtools.spec.ts`, follow on and off, both fixtures.
+- [x] 5.1 Failing unit tests "Owner link from the pane", "Containerless target", "Follow off", "Sources pane".
+- [x] 5.2 Design D5 in `src/sidebar/sidebar-app.ts` (and the element-only reveal if 1.3 needs it); 5.1 passes.
+- [x] 5.3 E2e "Owner link in Chrome" in `pane-links-devtools.spec.ts`, follow on and off, both fixtures.
 
 ## 6. Docs and check
 

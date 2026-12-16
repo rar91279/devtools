@@ -1,7 +1,7 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
-import { connectSidebar, inspectInElements, launchWithDevTools, openInternals, type Cdp } from '../helpers/devtools-cdp';
+import { connectSidebar, frontend, inspectInElements, launchWithDevTools, openInternals, type Cdp } from '../helpers/devtools-cdp';
 
-// Component links in the Elements pane show the target in the pane itself; the pane has no Aurelia panel bar (round 51 item 6)
+// Component links in the Elements pane select the target's host in Elements while following (round 55), else show it in the pane; the pane has no Aurelia panel bar (round 51 item 6)
 
 const js = JSON.stringify;
 const PANE = 'sidebar-app inspector-view';
@@ -10,11 +10,16 @@ const VM = `document.querySelector('sidebar-app').$au['au:resource:custom-elemen
 // Aurelia 2 links the container owner; Aurelia 1 containers name no owner, so its pane uses the Scope chain frame link
 const OWNER = `[...document.querySelectorAll(${js(`${PANE} .container-tree button.container-owner`)})].at(-1)`;
 const SCOPE_LINK = `document.querySelector(${js(`${PANE} .scope-chain .scope-select`)})`;
+const DOLLAR0 = `(async () => {
+  const UI = await import('./ui/legacy/legacy.js');
+  const SDK = await import('./core/sdk/sdk.js');
+  return UI.Context.Context.instance().flavor(SDK.DOMModel.DOMNode)?.localName();
+})()`;
 const PANEL_CONTROLS = `[...document.querySelectorAll('sidebar-app a, sidebar-app button')].filter((el) => /Open in Aurelia panel|Switch to the Aurelia tab/.test(el.textContent + ' ' + (el.getAttribute('aria-label') ?? ''))).length`;
 
 const FIXTURES = [
-  ['Aurelia 2', 'http://localhost:4192/', 'dependencies', OWNER, 'Select app'],
-  ['Aurelia 1', 'http://localhost:4175/', 'scope', SCOPE_LINK, 'Select app view-model'],
+  ['Aurelia 2', 'http://localhost:4192/', 'dependencies', OWNER, 'Select app', 'app'],
+  ['Aurelia 1', 'http://localhost:4175/', 'scope', SCOPE_LINK, 'Select app view-model', 'body'],
 ] as const;
 
 async function paneOn(port: string, url: string, context: BrowserContext): Promise<Cdp> {
@@ -47,7 +52,8 @@ test.describe('Elements pane component links in real DevTools', () => {
     await context.close();
   });
 
-  for (const [name, url, section, link, label] of FIXTURES) {
+  // appHost: the element app renders into (Aurelia 1 starts it on <body aurelia-app>)
+  for (const [name, url, section, link, label, appHost] of FIXTURES) {
     test(`${name}: the pane has no Aurelia panel bar`, async () => {
       const sidebar = await paneOn(port, url, context);
       expect(await sidebar.eval<number>(PANEL_CONTROLS)).toBe(0);
@@ -56,13 +62,16 @@ test.describe('Elements pane component links in real DevTools', () => {
     });
 
     for (const follow of [true, false]) {
-      test(`${name}: a component link shows that component in the pane (Follow Elements selection ${follow ? 'on' : 'off'})`, async () => {
+      test(`${name}: a component link ${follow ? 'selects the host of that component in Elements' : 'shows that component in the pane'} (Follow Elements selection ${follow ? 'on' : 'off'})`, async () => {
         const sidebar = await paneOn(port, url, context);
         if (!follow) await sidebar.eval(`(${VM}.applySetting('follow', false), true)`);
         await openSection(sidebar, section);
         await expect.poll(() => sidebar.eval<string>(`${link}?.getAttribute('aria-label')`), { timeout: 10000 }).toBe(label);
         await sidebar.eval(`(${link}.click(), true)`);
         await expect.poll(() => sidebar.eval<string>(PANE_NAME), { timeout: 10000 }).toBe('app');
+        const devtools = await frontend(port);
+        await expect.poll(() => devtools.eval<string>(DOLLAR0), { timeout: 10000 }).toBe(follow ? appHost : 'user-card');
+        devtools.close();
         sidebar.close();
       });
     }

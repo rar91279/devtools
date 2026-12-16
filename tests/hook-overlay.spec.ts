@@ -165,6 +165,23 @@ describe('hook overlay', () => {
       expect(overlay.getComponentHost(getInstanceId(c))).toBe(c.location);
     });
 
+    it('answers the own host element only, never the first element of a containerless one', () => {
+      const c = ce('user-card');
+      const p = document.createElement('p');
+      const note = containerless('plain-note', [p]);
+      const v1Anchor = document.createComment('anchor');
+      const v1p = document.createElement('p');
+      document.body.append(v1p, v1Anchor);
+      const v1Note = { behavior: { elementName: 'plain-note' }, instruction: {}, container: { element: v1Anchor }, viewModel: {}, view: { firstChild: v1p, lastChild: v1p, controllers: [] } };
+      expect(overlay.getHostElement(getInstanceId(c))?.localName).toBe('user-card');
+      const v1Root: any = { behavior: { elementName: 'app' }, viewModel: {}, view: { firstChild: document.createElement('span'), controllers: [] } };
+      const started = document.createElement('main');
+      started.append(v1Root.view.firstChild);
+      (started as any).aurelia = { root: v1Root };
+      expect(overlay.getHostElement(getInstanceId(v1Root))?.localName).toBe('main');
+      expect([overlay.getHostElement(getInstanceId(note)), overlay.getHostElement(getInstanceId(v1Note)), overlay.getHostElement('aui-99999')]).toEqual([null, null, null]);
+    });
+
     it('returns null for an unknown id', () => {
       expect(overlay.getComponentHost('aui-99999')).toBeNull();
       expect(overlay.getComponentType('aui-99999')).toBeNull();

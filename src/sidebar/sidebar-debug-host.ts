@@ -155,7 +155,7 @@ interface PickerStart {
 const PICKER_START = `(() => { try { const h = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const started = !!(h && typeof h.startPicker === 'function' && h.startPicker()); return { started, streaming: !!h && typeof h.setStreaming === 'function' }; } catch (e) { return { started: false, streaming: false }; } })()`;
 
 // inspect() is the DevTools Command Line API, available to inspectedWindow.eval
-const inspectVia = (lookup: 'getComponentHost' | 'getComponentType', id: string) =>
+const inspectVia = (lookup: 'getComponentHost' | 'getHostElement' | 'getComponentType', id: string) =>
   `(() => { try { const h = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${JSON.stringify(id)}); if (!n) return false; inspect(n); return true; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
 // The page resolves the function; the eval only carries the arguments as JSON
@@ -1126,6 +1126,12 @@ export class SidebarDebugHost {
   revealInElements(componentKey: string): Promise<SourceNavResult> {
     const { id, frame } = splitFrameKey(componentKey);
     return this.navigate(inspectVia('getComponentHost', id), frame === undefined ? this.selectedFrame : frame);
+  }
+
+  /** Selects the component's own host element in Elements; false for a containerless component */
+  revealHostElement(componentKey: string): Promise<SourceNavResult> {
+    const { id, frame } = splitFrameKey(componentKey);
+    return this.navigate(inspectVia('getHostElement', id), frame === undefined ? this.selectedFrame : frame);
   }
 
   /** Selects in Elements the node a property row holds */

@@ -37,6 +37,7 @@ function stubSidebarDebugHost(overrides: Partial<Record<string, any>> = {}) {
     logToConsole: mock().mockResolvedValue({ ok: true, found: true }),
     stopPropertyWatching: mock(),
     revealInElements: mock().mockResolvedValue(true),
+    revealHostElement: mock().mockResolvedValue(false),
     searchComponents: mock().mockResolvedValue([]),
     selectComponentByKey: mock(),
     getLifecycleHooks: mock().mockResolvedValue(null),
@@ -817,7 +818,27 @@ describe('SidebarApp', () => {
   });
 
   describe('toolbar', () => {
-    it('a component link in the pane selects that component in the pane and announces one that is gone', async () => {
+    it('a component link selects the host of that component in Elements while following, so the pane follows $0', async () => {
+      app.followChromeSelection = true;
+      debugHost.revealHostElement = mock().mockResolvedValue(true);
+      const post = spyOn(chrome.runtime, 'sendMessage');
+      await app.selectInPane('aui-1');
+      expect(debugHost.revealHostElement.mock.calls).toEqual([['aui-1']]);
+      expect(debugHost.selectComponentByKey).not.toHaveBeenCalled();
+      expect(post).not.toHaveBeenCalled();
+    });
+
+    it('a component link to a component without a host element selects it in the pane', async () => {
+      app.followChromeSelection = true;
+      debugHost.revealHostElement = mock().mockResolvedValue(false);
+      debugHost.selectComponentByKey = mock().mockResolvedValue(true);
+      await app.selectInPane('aui-2');
+      expect(debugHost.selectComponentByKey.mock.calls).toEqual([['aui-2']]);
+    });
+
+    it('a component link in the pane selects that component in the pane while not following, and announces one that is gone', async () => {
+      app.followChromeSelection = false;
+      debugHost.revealHostElement = mock().mockResolvedValue(true);
       debugHost.selectComponentByKey = mock().mockResolvedValueOnce(true).mockResolvedValueOnce(false);
       const announce = spyOn(app.announcer, 'announce');
       await app.selectInPane('aui-1');
@@ -825,6 +846,7 @@ describe('SidebarApp', () => {
       expect(announce).not.toHaveBeenCalled();
       await app.selectInPane('aui-9');
       expect(announce).toHaveBeenCalledWith('This component is no longer on the page. Select it again.');
+      expect(debugHost.revealHostElement).not.toHaveBeenCalled();
     });
 
     it('togglePicker starts and stops the page picker', async () => {
@@ -1188,7 +1210,7 @@ describe('SidebarApp selection states (rendered)', () => {
 });
 
 describe('SidebarApp component links (rendered)', () => {
-  it('selects the declaring component in the pane and has no Aurelia panel bar', async () => {
+  it('selects the host of the declaring component in Elements and has no Aurelia panel bar', async () => {
     const { createFixture } = await import('@aurelia/testing');
     const { tasksSettled } = await import('@aurelia/runtime');
     const { CustomElement, IPlatform, PLATFORM } = await import('aurelia');
@@ -1203,7 +1225,7 @@ describe('SidebarApp component links (rendered)', () => {
       await defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
       await defineElement('settings-page', (await import('@/sidebar/components/settings-page')).SettingsPage, 'src/sidebar/components/settings-page.html'),
     ];
-    const host = stubSidebarDebugHost({ selectComponentByKey: mock().mockResolvedValue(true) });
+    const host = stubSidebarDebugHost({ selectComponentByKey: mock().mockResolvedValue(true), revealHostElement: mock().mockResolvedValue(true) });
     const { appHost, startPromise, stop } = createFixture('<sidebar-app></sidebar-app>', class {}, [
       ...elements,
       Registration.instance(IPlatform, PLATFORM),
@@ -1217,7 +1239,8 @@ describe('SidebarApp component links (rendered)', () => {
     host.selectComponentByKey.mockClear();
     appHost.querySelector<HTMLButtonElement>('button[aria-label="Select app"]')!.click();
     await tasksSettled();
-    expect(host.selectComponentByKey.mock.calls).toEqual([['aui-1']]);
+    expect(host.revealHostElement.mock.calls).toEqual([['aui-1']]);
+    expect(host.selectComponentByKey).not.toHaveBeenCalled();
     expect(appHost.textContent).not.toContain('Open in Aurelia panel');
     expect(appHost.textContent).not.toContain('Switch to the Aurelia tab');
     expect(appHost.querySelector('.open-panel-bar')).toBeNull();

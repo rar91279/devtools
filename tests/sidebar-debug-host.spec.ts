@@ -725,6 +725,14 @@ describe('SidebarDebugHost', () => {
       expect(code()).toContain('"aui-4"');
     });
 
+    it('reveals only an own host element by id through getHostElement and inspect, in the frame of the key', async () => {
+      ChromeTest.setEvalToReturn([{ result: true }, { result: false }]);
+      expect(await host.revealHostElement('aui-4')).toBe(true);
+      expect(code()).toContain('getHostElement("aui-4")');
+      expect(code()).toContain('inspect(');
+      expect(await host.revealHostElement('aui-5')).toBe(false);
+    });
+
     it('reveals by id through getComponentHost and inspect', async () => {
       ChromeTest.setEvalToReturn([{ result: true }]);
       expect(await host.revealInElements('aui-4')).toBe(true);
