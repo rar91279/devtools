@@ -373,6 +373,14 @@ describe('RouterTab view model', () => {
     expect(tab.result?.text).toBe('Matches reports · q1 is ignored: reports has no child routes');
   });
 
+  it('says the page has no router instead of cancelled', async () => {
+    await start();
+    host.routerLoad.mockResolvedValue({ error: 'no-router' });
+    tab.navigateValue = '/users';
+    await tab.go();
+    expect(tab.result).toEqual({ kind: 'error', text: 'This page has no router.' });
+  });
+
   it('shows a hook error from routerLoad as a failed line', async () => {
     await start();
     host.routerLoad.mockResolvedValue({ error: 'Path must be a non-empty string' });

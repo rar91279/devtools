@@ -629,8 +629,8 @@ describe('load', () => {
     expect(router.load).not.toHaveBeenCalled();
   });
 
-  it('returns false without a router', () => {
-    expect(load(null, '/about')).toBe(false);
+  it('answers no-router without a router', () => {
+    expect(load(null, '/about')).toEqual({ error: 'no-router' });
   });
 
   it('swallows a rejected navigation', async () => {
@@ -651,8 +651,8 @@ describe('load', () => {
     const { router, container } = routerFixture();
     expect(routerLoad([v2(container)], '/about')).toBe(true);
     expect(router.load).toHaveBeenCalledWith('/about');
-    expect(routerLoad([v2(fakeContainer([]))], '/about')).toBe(false);
-    expect(routerLoad([v1()], '/about')).toBe(false);
+    expect(routerLoad([v2(fakeContainer([]))], '/about')).toEqual({ error: 'no-router' });
+    expect(routerLoad([v1()], '/about')).toEqual({ error: 'no-router' });
   });
 });
 

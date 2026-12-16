@@ -412,7 +412,7 @@ export function installRouterTaps(records: AppRecord[], emit: (kind: 'navigation
 // Synchronous because inspectedWindow.eval cannot await: true means started, the outcome arrives as navigation events
 export function load(router: Router, path: unknown): boolean | HookCallError {
   if (typeof path !== 'string' || !path.trim()) return { error: 'Path must be a non-empty string' };
-  if (!router) return false;
+  if (!router) return { error: 'no-router' };
   try {
     // aurelia-router (Aurelia 1) navigates with navigate()
     Promise.resolve(typeof router.load === 'function' ? router.load(path) : router.navigate(path)).catch(() => {});

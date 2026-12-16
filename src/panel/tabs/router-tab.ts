@@ -823,7 +823,8 @@ export class RouterTab {
     }, LOAD_START_TIMEOUT_MS);
     const started = await this.debugHost.routerLoad(path);
     if (this.load?.path !== path) return;
-    if (isHookCallError(started)) this.finishLoad({ kind: 'error', text: `Navigation to ${path} failed: ${started.error}` });
+    if (isHookCallError(started) && started.error === 'no-router') this.finishLoad({ kind: 'error', text: 'This page has no router.' });
+    else if (isHookCallError(started)) this.finishLoad({ kind: 'error', text: `Navigation to ${path} failed: ${started.error}` });
     else if (started === false) this.finishLoad({ kind: 'cancel', text: `Navigation to ${path} was cancelled` });
   }
 

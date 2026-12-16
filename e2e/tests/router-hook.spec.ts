@@ -132,6 +132,7 @@ test.describe('Router hook (getRouterSnapshot, routerLoad, navigation events)', 
   test('?noRouter reports no-router', async ({ context }) => {
     const page = await openApp(context, '/?noRouter');
     expect(await snapshot(page)).toEqual({ status: 'no-router', current: null, tree: null, isNavigating: false });
+    expect(await navigate(page, '/users')).toEqual({ error: 'no-router' });
     await page.close();
   });
 
