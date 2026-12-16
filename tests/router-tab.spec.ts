@@ -435,6 +435,7 @@ async function render(host = makeHost()) {
   );
   await fixture.startPromise;
   fixture.container.get(IEditorOpener).setOrigin('http://localhost:4173');
+  fixture.container.get(IEditorOpener).claimOldRoot();
   await settle();
   await settle();
   return Object.assign(fixture, { host, shell, highlight, root: fixture.appHost });
@@ -694,6 +695,7 @@ async function renderDetail(host = routeHost(), options: { withInspector?: boole
   );
   await fixture.startPromise;
   fixture.container.get(IEditorOpener).setOrigin('http://localhost:4173');
+  fixture.container.get(IEditorOpener).claimOldRoot();
   await settle();
   await settle();
   const root = fixture.appHost;

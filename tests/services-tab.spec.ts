@@ -728,6 +728,7 @@ describe('ServicesTab class source', () => {
     const host = sourceHost();
     const { root, container, stop } = await render(host);
     container.get(IEditorOpener).setOrigin('http://localhost:4173');
+    container.get(IEditorOpener).claimOldRoot();
     await select(root, 'AuthService');
     const sources = root.querySelector<HTMLButtonElement>('button[aria-label="Open AuthService in sources"]')!;
     const editor = root.querySelector<HTMLButtonElement>('button[aria-label="Open AuthService in editor"]')!;
@@ -746,6 +747,7 @@ describe('ServicesTab class source', () => {
     const host = sourceHost();
     const { root, container, stop } = await render(host);
     container.get(IEditorOpener).setOrigin('http://localhost:4173');
+    container.get(IEditorOpener).claimOldRoot();
     await select(root, 'IAppConfig');
     expect(root.querySelector<HTMLButtonElement>('button[aria-label="Open IAppConfig in editor"]')!.title).toBe(container.get(IEditorOpener).unavailableReason!);
     root.querySelector<HTMLButtonElement>('button[aria-label="Open IAppConfig in sources"]')!.click();

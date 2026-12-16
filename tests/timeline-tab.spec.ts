@@ -90,6 +90,7 @@ async function render(options: { host?: ReturnType<typeof makeHost>; shell?: Ret
   );
   await fixture.startPromise;
   fixture.container.get(IEditorOpener).setOrigin('http://localhost:4173');
+  fixture.container.get(IEditorOpener).claimOldRoot();
   await settle();
   const tab = shell.timelineTab as TimelineTab;
   return Object.assign(fixture, { host, shell, announcer, tab });
