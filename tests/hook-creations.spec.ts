@@ -74,6 +74,16 @@ describe('hook creation sampling', () => {
     p.creations.stop();
   });
 
+  it('samples the first creation of each kind', () => {
+    const p = v2Page();
+    p.creations.start();
+    for (let i = 0; i < 4; i++) (Controller as any).$view();
+    const result = recording(p.creations.get());
+    expect(result.totals.view).toBe(4);
+    expect(result.stacks.filter((s) => s.kind === 'view').reduce((sum, s) => sum + s.count, 0)).toBe(1);
+    p.creations.stop();
+  });
+
   it('counts components, views and subscriptions on Aurelia 2', () => {
     const p = v2Page();
     p.creations.start();
@@ -120,7 +130,7 @@ describe('hook creation sampling', () => {
     const p = v2Page();
     p.creations.start();
     for (let i = 0; i < 2001 * 10; i++) {
-      if (i % 10 === 9) p.setStack(`Error\n${frame(`f${i}`, i)}`);
+      if (i % 10 === 0) p.setStack(`Error\n${frame(`f${i}`, i)}`);
       p.root.addBinding({});
     }
     p.root.addBinding({});
@@ -240,7 +250,7 @@ describe('hook creation sampling', () => {
       for (let i = 0; i < 4; i++) p.viewFactory.create();
       const result = recording(p.creations.get());
       expect(result.totals.binding).toBe(12);
-      expect(result.stacks.find((s) => s.kind === 'binding')?.count).toBe(1);
+      expect(result.stacks.find((s) => s.kind === 'binding')?.count).toBe(2);
       p.creations.stop();
     });
   });

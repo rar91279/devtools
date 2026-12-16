@@ -47,7 +47,7 @@ export function createCreations(deps: CreationDeps) {
   const hit = (kind: CreationKind, n = 1): void => {
     const before = totals[kind];
     totals[kind] = before + n;
-    const samples = Math.floor(totals[kind] / CREATION_RATE) - Math.floor(before / CREATION_RATE);
+    const samples = Math.ceil(totals[kind] / CREATION_RATE) - Math.ceil(before / CREATION_RATE);
     if (!samples || capped) return;
     const stack = trimStack(stackOf(), ownUrl, MAX_FRAMES);
     const key = `${kind}\n${stack}`;

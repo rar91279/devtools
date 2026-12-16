@@ -9,8 +9,8 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 
 ## 2. Sampling (G)
 
-- [ ] 2.1 Failing unit test "First creation sampled"; grep the creation tests for sample counts that move.
-- [ ] 2.2 Design D2 in `src/hook/creations.ts`; 2.1 and "Ten bindings sampled once" pass.
+- [x] 2.1 Failing unit test "First creation sampled"; grep the creation tests for sample counts that move.
+- [x] 2.2 Design D2 in `src/hook/creations.ts`; 2.1 and "Ten bindings sampled once" pass.
 
 ## 3. Chips, empty state and Stop (F, G)
 
