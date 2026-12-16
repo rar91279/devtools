@@ -62,9 +62,10 @@ export class SplitPane {
   }
 
   resize(width: number, height: number): void {
-    if (this.width === 0 && width > 0) this.fitStartChanged();
+    const before = this.orientation;
     this.width = width;
     this.height = height;
+    if (before !== 'horizontal' && this.orientation === 'horizontal') this.fitStartChanged();
   }
 
   get orientation(): SplitOrientation {
@@ -150,7 +151,7 @@ export class SplitPane {
 
   private measureStart(): void {
     const content = this.startEl?.firstElementChild as HTMLElement | null | undefined;
-    if (!content || !this.splitEl) return;
+    if (!content || !this.splitEl || this.orientation !== 'horizontal') return;
     // the start content fills its part, so its natural height shows only at zero size
     this.splitEl.style.setProperty('--split-start', '0px');
     this.fitPx = content.scrollHeight;

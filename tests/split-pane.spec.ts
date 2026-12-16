@@ -131,7 +131,7 @@ describe('split-pane (rendered)', () => {
 describe('split-pane fit-start (rendered)', () => {
   beforeEach(() => localStorage.clear());
 
-  async function renderFit(rows: number) {
+  async function renderFit(rows: number, width = 400) {
     const element = await defineElement('split-pane', SplitPane, 'src/sidebar/components/split-pane.html');
     const { appHost, startPromise, stop, component } = createFixture(
       '<split-pane storage-key="services-start" default-ratio="0.35" min-start="60" fit-start.bind="rows"><div au-slot="start" class="tree"><div repeat.for="i of rows">row</div></div><div au-slot="end">list</div></split-pane>',
@@ -142,9 +142,9 @@ describe('split-pane fit-start (rendered)', () => {
     );
     await startPromise;
     const tree = appHost.querySelector<HTMLElement>('.tree')!;
-    Object.defineProperty(tree, 'scrollHeight', { get: () => tree.children.length * 22 });
     const vm = CustomElement.for(appHost.querySelector('split-pane')!).viewModel as any;
-    vm.resize(400, 800);
+    Object.defineProperty(tree, 'scrollHeight', { get: () => (vm.orientation === 'horizontal' ? tree.children.length * 22 : 800) });
+    vm.resize(width, 800);
     return { appHost, vm, component, stop };
   }
 
@@ -162,6 +162,15 @@ describe('split-pane fit-start (rendered)', () => {
     await tasksSettled();
     await tasksSettled();
     expect(vm.startSize).toBe(320);
+    await stop(true);
+  });
+
+  it('fits the rows when a side-by-side pane narrows and stacks', async () => {
+    const { vm, stop } = await renderFit(3, 1000);
+    await tasksSettled();
+    vm.resize(400, 800);
+    await tasksSettled();
+    expect(vm.startSize).toBe(66);
     await stop(true);
   });
 
