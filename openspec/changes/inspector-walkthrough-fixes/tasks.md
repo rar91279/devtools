@@ -4,9 +4,9 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 
 ## 1. Measure
 
-- [ ] 1.1 Design D1 (a): edit `step` on both fixtures' `profile-card`; record the pushes and the snapshot in design Results.
-- [ ] 1.2 Design D1 (b): the v1 `getApi` row as the hook builds it and as the eval delivers it; record.
-- [ ] 1.3 Design D1 (c): `getComponentHost` for a containerless component on both fixtures (`nodeType`, what `$0` and the pane show after `inspect()`); record, and decide whether D5 needs the element-only check.
+- [x] 1.1 Design D1 (a): edit `step` on both fixtures' `profile-card`; record the pushes and the snapshot in design Results.
+- [x] 1.2 Design D1 (b): the v1 `getApi` row as the hook builds it and as the eval delivers it; record.
+- [x] 1.3 Design D1 (c): `getComponentHost` for a containerless component on both fixtures (`nodeType`, what `$0` and the pane show after `inspect()`); record, and decide whether D5 needs the element-only check.
 
 ## 2. Side effects after an edit (A)
 
