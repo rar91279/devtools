@@ -449,6 +449,33 @@ Buildable rows left after round 52: QA 9, QA 16, UX 10 rest, UX 12, UX 15 / QA 8
 
 Not approved and not built: Copy as Markdown (deferred), Store state or plugin value date editing, Temporal types, anything that publishes, new manifest permissions, `chrome.debugger`, the JS Self-Profiling API, new dependencies, an own theme setting.
 
+## Round 53
+
+Picked on 2026-12-16 (roadmap "Next: round 53"). The round 52 QA did not pass (one open defect, R52-1); the round 52 changes are archived (`openspec/changes/archive/2026-12-16-*`). One change:
+
+- `round-52-defects`: R52-1 (the stacked Services container tree is measured while still empty, so the last row is cut and the tree scrolls; Aurelia 1 and 2). Decision: delete the container tree fit (`split-pane` `fit-start`, from `3b1e284e`/`9e6316b7`) instead of repairing it; the requirement "Container tree fits its rows" is removed.
+
+The Project Owner's decision per open row (one reason each):
+
+- R52-1: included first; the round 52 QA defect. Deleted rather than fixed: a reliable measure needs a second observer on the slotted rows and a forced layout per measure, for about two rows of height that one stored drag of the divider also gives (performance first).
+- UX 13 (Services container tree sized to its rows): won't do; removed with R52-1, reason as above.
+- No Aurelia 1 row is open (UX 8 and UX 21 passed in round 52).
+- QA 9 (Editor beside Sources in Resources, Router hooks, Router fallback, leak rows): won't do; each needs a new editor target the opener does not have, and Open in sources already reaches the same code.
+- QA 16 (six hand-made error notices to `state-notice`): won't do; a refactor whose only visible change is the Retry label, and each Retry already has a visible name.
+- UX 10 rest (Type column and chip renames, folding a navigation's three rows): won't do; the Events hint names watched changes, and folding changes the recorded data shape.
+- UX 12 (hide empty plugin sections): won't do; it means reading every plugin on every selection (performance first).
+- UX 15 / QA 8 rest / QA 13 (detail heading and header redesign across five tabs): won't do; a layout redesign with no wrong behaviour.
+- UX 18 rest (i18n empty row, locales string, Cart twice): won't do; plugin adapter text, and "Cart twice" is the fixture's own wording.
+- UX 7 rest (evaluate without `this.`): won't do; a scope fallback changes what an expression means, and the round 52 hint covers the common case.
+- 1-3 px pane height gap, page buffers after DevTools closes: won't do; both bounded, no user report, no measured cost.
+- UX 5 theme on a dark OS: not buildable, waits on the user's manual check in branded Chrome.
+- QA 5 / UX 19, QA 7, QA 11, QA 15, UX 6 second part: stay as decided in round 51 (no change).
+- Pushed `NaN`/`Infinity` as `null`, screen-reader pass (Waiting 6), auto-open DevTools, #85 npm helper, the Aurelia 1 leak flake, the "Leave site?" question, Waiting 7 to 10: not picked, reasons as in round 51 (waiting on the user, on Chrome, or ruled out by "local only").
+
+Buildable rows left after round 53: none. Every approved row is built, closed as won't do above, or waits on the user or on Chrome.
+
+Not approved and not built: Copy as Markdown (deferred), Store state or plugin value date editing, Temporal types, anything that publishes, new manifest permissions, `chrome.debugger`, the JS Self-Profiling API, new dependencies, an own theme setting.
+
 ## Post-RC1
 
 Feature ideas, valuable but not needed for RC1. Not built in round 22; a
