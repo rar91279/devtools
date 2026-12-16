@@ -29,11 +29,14 @@ const REDIRECT_NO_COMPONENT = 'Redirect routes have no component';
 const CHANNEL_PREFIX = 'au:router:navigation-';
 const ACTIVE_DESC_ID = 'route-active-desc';
 const REFRESH_KINDS = ['end', 'cancel', 'error'];
+const ORIGIN_RETRIES = 10;
+const ORIGIN_RETRY_MS = 200;
 
 export interface RouterShell {
   timelineBufferSize: number;
   status: { version: number | null };
   onNavigationEvents(listener: (events: HookEvent<RouterNavigationEvent>[]) => void): () => void;
+  onPageNavigated(listener: () => void): () => void;
   selectComponent(componentId: string): void;
   routerTab?: RouterTab | null;
 }
@@ -200,7 +203,10 @@ export class RouterTab {
   private loadingTimer: ReturnType<typeof setTimeout> | null = null;
   private loadTimer: ReturnType<typeof setTimeout> | null = null;
   private stopEvents: (() => void) | null = null;
+  private stopPage: (() => void) | null = null;
+  private pageOrigin: string | null = null;
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
+  private originTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly onVisibility = (event: Event) =>
     this.setVisible((event as CustomEvent<PanelVisibilityDetail>).detail?.visible !== false);
 
@@ -228,6 +234,8 @@ export class RouterTab {
 
   attaching(): void {
     this.stopEvents = this.shell?.onNavigationEvents((events) => this.onNavigation(events)) ?? null;
+    this.stopPage = this.shell?.onPageNavigated(() => void this.onPageNavigated()) ?? null;
+    void this.readPageOrigin().then((origin) => (this.pageOrigin ??= origin));
     window.addEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
     window.addEventListener('keydown', this.onShortcut);
     void this.refresh();
@@ -235,12 +243,13 @@ export class RouterTab {
 
   detaching(): void {
     this.stopEvents?.();
-    this.stopEvents = null;
+    this.stopPage?.();
+    this.stopEvents = this.stopPage = null;
     if (this.shell?.routerTab === this) this.shell.routerTab = null;
     window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
     window.removeEventListener('keydown', this.onShortcut);
-    for (const timer of [this.refreshTimer, this.loadingTimer, this.loadTimer, this.searchTimer]) if (timer) clearTimeout(timer);
-    this.refreshTimer = this.loadingTimer = this.loadTimer = this.searchTimer = null;
+    for (const timer of [this.refreshTimer, this.loadingTimer, this.loadTimer, this.searchTimer, this.originTimer]) if (timer) clearTimeout(timer);
+    this.refreshTimer = this.loadingTimer = this.loadTimer = this.searchTimer = this.originTimer = null;
   }
 
   // Derived view state
@@ -778,6 +787,34 @@ export class RouterTab {
     if (overflow <= 0) return;
     this.history.splice(0, overflow);
     this.dropped += overflow;
+  }
+
+  private async readPageOrigin(): Promise<string | null> {
+    try {
+      return new URL(await this.debugHost.getPageUrl()).origin;
+    } catch {
+      return null;
+    }
+  }
+
+  // Another app's routes, Navigate text and history would read as this app's
+  private async onPageNavigated(retries = ORIGIN_RETRIES): Promise<void> {
+    if (this.originTimer) clearTimeout(this.originTimer);
+    this.originTimer = null;
+    const origin = await this.readPageOrigin();
+    // The new document may not answer an eval yet right after the navigation
+    if (!origin) {
+      if (retries > 0) this.originTimer = setTimeout(() => void this.onPageNavigated(retries - 1), ORIGIN_RETRY_MS);
+      return;
+    }
+    const moved = !!this.pageOrigin && origin !== this.pageOrigin;
+    this.pageOrigin = origin;
+    if (!moved) return;
+    this.clearHistory();
+    this.selectedId = this.lastSelected = this.historyKey = this.result = this.load = null;
+    this.manualSelection = false;
+    this.navigateValue = '';
+    void this.refresh();
   }
 
   clearHistory(): void {

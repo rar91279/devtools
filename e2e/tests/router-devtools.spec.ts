@@ -156,6 +156,21 @@ test.describe('Router tab in real DevTools', () => {
     panel.close();
   });
 
+  test('moving the tab to another app empties the Navigate field', async ({ baseURL }) => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(`${baseURL}/users/1`);
+    await expect(app.locator('p.user-detail')).toHaveText('User 1');
+    const panel = await openRouterTab(port);
+    const navigate = `document.querySelector('#panel-router input[aria-label="Navigate to path"]')`;
+    await panel.eval(`(${ROUTE('about')}.click(), ${navigate}.value = '/users/2', ${navigate}.dispatchEvent(new Event('input')), true)`);
+    expect(await panel.eval<string>(`${navigate}.value`)).toBe('/users/2');
+
+    await app.goto('http://localhost:4175/');
+    await expect(app.locator('counter').first()).toBeVisible();
+    await expect.poll(() => panel.eval<string>(`${navigate}?.value ?? 'no field'`), { timeout: 10000 }).toBe('');
+    panel.close();
+  });
+
   test('Ctrl+F in the Router tab focuses Find route', async ({ baseURL }) => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${baseURL}/users/1`);

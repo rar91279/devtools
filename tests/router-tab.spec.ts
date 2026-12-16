@@ -71,6 +71,7 @@ function makeHost() {
     getRouterSnapshot: mock(async (): Promise<unknown> => snapshot()),
     routerLoad: mock(async (_path: string): Promise<unknown> => true),
     highlight: mock(async () => true),
+    getPageUrl: mock(async () => 'http://localhost:4193/'),
   };
 }
 
@@ -85,6 +86,11 @@ function makeShell() {
     }),
     push: (...events: HookEvent<RouterNavigationEvent>[]) => listener?.(events),
     selectComponent: mock(),
+    pageListener: null as (() => void) | null,
+    onPageNavigated(fn: () => void) {
+      this.pageListener = fn;
+      return mock();
+    },
   };
 }
 
@@ -192,6 +198,25 @@ describe('RouterTab view model', () => {
     expect(tab.subTabs[1].label).toBe('History 4');
     tab.clearHistory();
     expect(tab.history).toEqual([]);
+  });
+
+  it('forgets the selection, the Navigate field and the history when the page moves to another origin', async () => {
+    await start();
+    tab.select('//users/:id');
+    tab.navigateValue = '/users/2';
+    shell.push(nav('start', 7, 1000), nav('end', 7, 1070));
+    shell.pageListener!();
+    await flush();
+    expect([tab.selectedId, tab.navigateValue, tab.history.length]).toEqual(['//users/:id', '/users/2', 2]);
+    host.getPageUrl.mockResolvedValueOnce('');
+    host.getPageUrl.mockResolvedValue('http://localhost:4178/');
+    host.getRouterSnapshot.mockResolvedValue(snapshot('about'));
+    shell.pageListener!();
+    await flush();
+    expect(tab.navigateValue).toBe('/users/2');
+    jest.advanceTimersByTime(200);
+    await flush();
+    expect([tab.selectedId, tab.navigateValue, tab.history.length, tab.result]).toEqual(['//about', '', 0, null]);
   });
 
   it('shows a page load with its redirect and no navigation id', async () => {
