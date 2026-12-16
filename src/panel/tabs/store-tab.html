@@ -52,6 +52,7 @@
                    aria-label="Filter actions"
                    aria-invalid="${matcher.invalid}"
                    title.bind="filterTitle"
+                   ref="filterInput"
                    value.bind="filterText">
             <button type="button" class="filter-regex" aria-pressed="${regex}" aria-label="Use regular expression" title="Use regular expression" click.trigger="toggleRegex()">.* <span class="filter-regex-word">Regex</span></button>
           </span>
@@ -126,6 +127,10 @@
               <div else role="none" class="empty small store-note" store-divider.class="row.divider" title.bind="row.label">${row.label}</div>
             </template>
           </div>
+        </div>
+        <div if.bind="noActionMatches" class="empty small store-no-match">
+          ${noActionMatchText}
+          <button type="button" class="text-btn" data-icon="clear-filter" click.trigger="clearFilter()">Clear filter</button>
         </div>
         <p if.bind="noActions" class="empty small">Only the initial state so far. Actions the app dispatches appear here.</p>
       </div>

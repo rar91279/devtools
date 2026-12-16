@@ -74,6 +74,7 @@
             </div>
             <div if.bind="emptyMessage" class="empty">
               ${emptyMessage}
+              <button if.bind="showClearFilter" type="button" class="text-btn" data-icon="clear-filter" click.trigger="clearFilter()">Clear filter</button>
               <button if.bind="showFrameworkButton" type="button" class="text-btn" data-icon="list" click.trigger="showFramework()">Show framework services</button>
             </div>
           </div>

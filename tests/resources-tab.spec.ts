@@ -137,7 +137,7 @@ describe('ResourcesTab', () => {
     tab.filterText = 'zzz';
     jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
     expect(tab.treeItems).toEqual([]);
-    expect(tab.emptyMessage).toBe('No resources match.');
+    expect(tab.emptyMessage).toBe('No resources match "zzz".');
   });
 
   it('shows Class, Registered in and Aliases and opens the class in sources', async () => {
@@ -323,6 +323,50 @@ describe('ResourcesTab rendering', () => {
     expect(registeredIn().dataset.mark).toBe('kept');
     expect(registeredIn().querySelector('.resources-services-link')!.getAttribute('data-mark')).toBe('kept');
     expect(root.querySelectorAll('.resources-facts dd').length).toBe(3);
+    await fixture.stop(true);
+  });
+
+  async function renderTab() {
+    const shell = makeShell();
+    const fixture = createFixture(
+      '<au-compose component.bind="tab" model.bind="shell"></au-compose>',
+      class {
+        tab = TabElement;
+        shell = shell;
+      },
+      [TabElement, ...elements, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, makeHost()), Registration.instance(IAnnouncer, new Announcer())]
+    );
+    await fixture.startPromise;
+    await settle();
+    const root = fixture.appHost as HTMLElement;
+    document.body.appendChild(root);
+    return { fixture, root, view: shell.resourcesTab! };
+  }
+
+  it('says which query matches nothing and clears it with focus back in the filter', async () => {
+    const { fixture, root, view } = await renderTab();
+    const input = root.querySelector<HTMLInputElement>('input[aria-label="Filter resources"]')!;
+    view.filterText = 'zzz';
+    await new Promise((r) => setTimeout(r, FILTER_DEBOUNCE_MS + 20));
+    await settle();
+    const line = () => root.querySelector('.resources-tree .empty');
+    expect(line()!.textContent!.replace(/\s+/g, ' ').trim()).toBe('No resources match "zzz". Clear filter');
+    line()!.querySelector<HTMLButtonElement>('button')!.click();
+    await settle();
+    expect([input.value, view.query, line(), document.activeElement === input]).toEqual(['', '', null, true]);
+    await fixture.stop(true);
+  });
+
+  it('shows the components that use a resource as plain links', async () => {
+    const { fixture, root, view } = await renderTab();
+    view.select('element:user-card@root:0');
+    await settle();
+    await settle();
+    const links = [...root.querySelectorAll<HTMLButtonElement>('.resources-used-list button')];
+    expect(links.map((b) => [b.className, b.hasAttribute('data-icon'), b.textContent!.trim(), b.title])).toEqual([
+      ['link-btn resources-used-link', false, 'app', 'Select app in Components'],
+      ['link-btn resources-used-link', false, 'user-card', 'Select user-card in Components'],
+    ]);
     await fixture.stop(true);
   });
 });

@@ -311,6 +311,17 @@ export class ServicesTab {
     return 'No services match the filters.';
   }
 
+  get showClearFilter(): boolean {
+    return !!this.query && !!this.emptyMessage && !this.allCategoriesOff && this.registrations.length > 0;
+  }
+
+  clearFilter(): void {
+    if (this.filterTimer) clearTimeout(this.filterTimer);
+    this.filterTimer = null;
+    this.filterText = this.query = '';
+    this.filterInput?.focus();
+  }
+
   get showFrameworkButton(): boolean {
     return !!this.emptyMessage && !this.filters.framework && this.registrations.some((r) => r.origin === 'framework' && this.matcher.test(r.name));
   }

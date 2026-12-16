@@ -43,7 +43,10 @@
           </div>
           <div class="messaging-tree messaging-log-scroller" ref="messageScroller" scroll.trigger="updateMessageView()">
             <p if.bind="noMessages" class="empty">No messages yet. Publish something in the page, or switch to Subscribers to see who is listening.</p>
-            <p if.bind="noMessageMatches" class="empty">${noMessageMatchText}</p>
+            <div if.bind="noMessageMatches" class="empty">
+              ${noMessageMatchText}
+              <button if.bind="messageFilter" type="button" class="text-btn" data-icon="clear-filter" click.trigger="clearMessageFilter()">Clear filter</button>
+            </div>
             <div role="listbox"
                  class="messaging-log"
                  virtual.class="messagesVirtual"

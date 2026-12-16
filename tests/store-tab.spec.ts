@@ -1244,6 +1244,25 @@ async function render(host = makeHost(), shell = makeShell()) {
 }
 
 describe('StoreTab rendered', () => {
+  it('keeps @init above a no-match line for the action filter and clears it with focus', async () => {
+    const host = makeHost();
+    host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', {}), rec(1, 'increment', {})], currentIndex: 1 }));
+    const { root, stop } = await render(host);
+    document.body.appendChild(root);
+    const input = root.querySelector<HTMLInputElement>('input[aria-label="Filter actions"]')!;
+    const line = () => root.querySelector('.store-no-match');
+    expect(line()).toBeNull();
+    input.value = 'zzz';
+    input.dispatchEvent(new Event('input'));
+    await settle();
+    expect([...root.querySelectorAll('.store-log [role="option"] .store-label')].map((l) => l.textContent)).toEqual(['@init']);
+    expect(line()!.textContent!.replace(/\s+/g, ' ').trim()).toBe('No actions match "zzz". Clear filter');
+    line()!.querySelector<HTMLButtonElement>('button')!.click();
+    await settle();
+    expect([input.value, root.querySelectorAll('.store-log [role="option"]').length, line(), document.activeElement === input]).toEqual(['', 2, null, true]);
+    await stop(true);
+  });
+
   it('Second store kept: the picker shows the watched store after a reload', async () => {
     const host = makeHost();
     const stores = [{ name: 'default', source: 'state' as const }, { name: 'cart', source: 'state' as const }];

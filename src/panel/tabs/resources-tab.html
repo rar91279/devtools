@@ -28,7 +28,10 @@
                      label="Resources"
                      busy.bind="busy"
                      on-select.bind="onSelect"></tree-view>
-          <p if.bind="emptyMessage" class="empty">${emptyMessage}</p>
+          <div if.bind="emptyMessage" class="empty">
+            ${emptyMessage}
+            <button if.bind="query" type="button" class="text-btn" data-icon="clear-filter" click.trigger="clearFilter()">Clear filter</button>
+          </div>
         </div>
       </div>
 
@@ -55,7 +58,7 @@
             <p if.bind="usageEmpty" class="empty small">Not used in what is rendered now.</p>
             <ul if.bind="usage && !usageEmpty" class="resources-used-list">
               <li repeat.for="use of usage.components; key: componentId">
-                <button type="button" class="text-btn resources-used-link" data-icon="select" title="Select ${use.name} in Components" click.trigger="showComponent(use.componentId)">${use.name}</button>
+                <button type="button" class="link-btn resources-used-link" title="Select ${use.name} in Components" click.trigger="showComponent(use.componentId)">${use.name}</button>
                 <span class="resources-used-count">· ${use.count}</span>
               </li>
               <li if.bind="usage.more" class="resources-used-more">and ${usage.more} more</li>

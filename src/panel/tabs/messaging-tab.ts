@@ -607,6 +607,11 @@ export class MessagingTab {
     this.messageFilter = this.messageFilterText.trim();
   }
 
+  clearMessageFilter(): void {
+    this.messageFilterText = '';
+    this.messageFilterInput?.focus();
+  }
+
   onMessageFilterKeydown(event: KeyboardEvent): boolean {
     if (event.key === 'Escape' && this.messageFilterText) this.messageFilterText = '';
     else if (event.key === 'ArrowDown' && this.messageRows.length) {

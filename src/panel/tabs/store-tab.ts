@@ -71,6 +71,8 @@ export interface LogRow {
   changesTitle: string;
   /** The pinned path's value after this action */
   pinned: string;
+  /** The first record of its page, kept through every filter as the base of each diff */
+  base?: true;
 }
 
 export interface ChangeRow {
@@ -183,6 +185,7 @@ export class StoreTab {
   log: HTMLElement | null = null;
   @observable pane: HTMLElement | null = null;
   dispatchInput: HTMLTextAreaElement | null = null;
+  filterInput: HTMLInputElement | null = null;
   importInput: HTMLTextAreaElement | null = null;
 
   private readonly debugHost = resolve(IDebugHost);
@@ -370,6 +373,7 @@ export class StoreTab {
         changes: record.changes ? plural(record.changes, 'change', 'changes') : '',
         changesTitle: record.changes ? `${plural(record.changes, 'state path', 'state paths')} changed` : '',
         pinned: record.pinned === null ? 'not kept' : record.pinned ?? '',
+        ...(record === records[0] && { base: true }),
       });
     }
   }
@@ -379,6 +383,19 @@ export class StoreTab {
     let count = 0;
     for (const row of this.rows) if (row.isOption) count++;
     return count;
+  }
+
+  get noActionMatches(): boolean {
+    return !!this.filterText.trim() && !this.matcher.invalid && !this.noActions && this.rows.every((row) => !row.isOption || row.base);
+  }
+
+  get noActionMatchText(): string {
+    return `No actions match "${this.filterText.trim()}".`;
+  }
+
+  clearFilter(): void {
+    this.filterText = '';
+    this.filterInput?.focus();
   }
 
   get virtual(): boolean {

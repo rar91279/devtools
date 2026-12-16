@@ -165,7 +165,7 @@ export class ResourcesTab {
 
   get emptyMessage(): string | null {
     if (!this.loaded || this.error || this.treeItems.length) return null;
-    return this.query ? 'No resources match.' : this.framework ? 'This app registers no resources.' : 'No app resources. Press Framework to see Aurelia\'s own.';
+    return this.query ? `No resources match "${this.query}".` : this.framework ? 'This app registers no resources.' : 'No app resources. Press Framework to see Aurelia\'s own.';
   }
 
   get selected(): ResourceRow | null {
@@ -203,6 +203,13 @@ export class ResourcesTab {
       this.filterTimer = null;
       this.query = this.filterText.trim();
     }, FILTER_DEBOUNCE_MS);
+  }
+
+  clearFilter(): void {
+    if (this.filterTimer) clearTimeout(this.filterTimer);
+    this.filterTimer = null;
+    this.filterText = this.query = '';
+    this.filterInput?.focus();
   }
 
   onFilterKeydown(event: KeyboardEvent): boolean {

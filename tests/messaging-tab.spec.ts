@@ -1170,9 +1170,24 @@ describe('MessagingTab cached lists', () => {
     const { vm, root, stop } = await render(withLog([entry(1, 'au:router:navigation-end')]));
     expect(vm.noMessageMatches).toBe(true);
     expect(root.querySelector('.messaging-log-scroller .empty')!.textContent!.trim()).toBe("Only Aurelia's own messages so far. Check Include Aurelia's own messages to see them.");
+    expect(root.querySelector('.messaging-log-scroller .empty button')).toBeNull();
     vm.messageFilter = 'user';
     await settle();
-    expect(root.querySelector('.messaging-log-scroller .empty')!.textContent!.trim()).toBe('No messages match "user".');
+    expect(root.querySelector('.messaging-log-scroller .empty')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('No messages match "user". Clear filter');
+    await stop(true);
+  });
+
+  it('clears the message filter from the no-match line and focuses the filter', async () => {
+    const { vm, root, stop } = await render(withLog([entry(1, 'user:saved')]));
+    document.body.appendChild(root);
+    const input = root.querySelector<HTMLInputElement>('input[aria-label="Filter messages"]')!;
+    input.value = 'zzz';
+    input.dispatchEvent(new Event('input'));
+    await settle();
+    expect(root.querySelector('.messaging-log-scroller .empty')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('No messages match "zzz". Clear filter');
+    root.querySelector<HTMLButtonElement>('.messaging-log-scroller .empty button')!.click();
+    await settle();
+    expect([input.value, vm.messageFilter, vm.messageRows.length, document.activeElement === input]).toEqual(['', '', 1, true]);
     await stop(true);
   });
 

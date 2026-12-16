@@ -701,6 +701,30 @@ describe('ServicesTab rendering', () => {
     await stop(true);
   });
 
+  it('clears a query that matches nothing from the no-match line and focuses the filter', async () => {
+    const { root, shell, stop } = await render();
+    const input = root.querySelector<HTMLInputElement>('input[aria-label="Filter services"]')!;
+    const tab = shell.servicesTab!;
+    tab.filterText = 'zzz';
+    await new Promise((r) => setTimeout(r, FILTER_DEBOUNCE_MS + 20));
+    await settle();
+    const line = () => [...root.querySelectorAll('.empty')].find((e) => e.textContent!.includes('No services match'));
+    expect(line()!.textContent!.replace(/\s+/g, ' ').trim()).toBe('No services match "zzz". Clear filter');
+    [...line()!.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent!.trim() === 'Clear filter')!.click();
+    await settle();
+    expect([input.value, tab.query, tab.visibleRegistrations.length, document.activeElement === input]).toEqual(['', '', 3, true]);
+    await stop(true);
+  });
+
+  it('offers no Clear filter when only the chips hide every row', async () => {
+    const { root, shell, stop } = await render();
+    shell.servicesTab!.toggleFilter('app');
+    await settle();
+    const line = [...root.querySelectorAll('.empty')].find((e) => e.textContent!.includes('filtered out'))!;
+    expect([...line.querySelectorAll('button')].map((b) => b.textContent!.trim())).not.toContain('Clear filter');
+    await stop(true);
+  });
+
   it('focuses the text filter on Ctrl+F', async () => {
     const { root, stop } = await render();
     await key(root.querySelector('[role="tree"]')!, 'f', { ctrlKey: true });
