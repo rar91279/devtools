@@ -476,6 +476,34 @@ Buildable rows left after round 53: none. Every approved row is built, closed as
 
 Not approved and not built: Copy as Markdown (deferred), Store state or plugin value date editing, Temporal types, anything that publishes, new manifest permissions, `chrome.debugger`, the JS Self-Profiling API, new dependencies, an own theme setting.
 
+## Round 54
+
+Picked on 2026-12-16 (roadmap "Next: round 54"). The round 53 QA passed; `round-52-defects` is archived. The user asked for both rows (2026-12-16: "@observable and @autoinject for Aurelia1 are key feature that hould be build, plan next round with both"). Two changes, in this order:
+
+- `v1-autoinject`: Aurelia 1 `@autoinject`, parameter decorators and classes with only `design:paramtypes` metadata list their dependencies in every v1 DI view. Measure first (the hook most likely lists `@autoinject` already, since it sets `inject` at decoration); fix the metadata-only gap in `v1InjectKeys`; v1 fixture `profile-card` in tsc output shape.
+- `observable-properties`: an `@observable` is a normal editable Properties row under its public name, Aurelia 1 and 2 (the v2 class form leaves Computed). Measure first where the v1 one shows today (most likely Computed). Both fixtures' `profile-card` gain `@observable step`.
+
+The Project Owner's decision per row (one reason each):
+
+- User test note "Observable wird nicht angezeigt in properties -> Ansonsten vilt eigener Beriech wie für bindables": included as `observable-properties`; under Properties, no own section, because the rows behave like properties and a section adds UI with no behaviour (the user named it only as the alternative).
+- @autoinject on Aurelia 1: included as `v1-autoinject`; the user's pick.
+- Separate Observables section: won't do, reason above.
+- `design:paramtypes` on Aurelia 2: won't do; Aurelia 2 has no `@autoinject` and does not read it.
+- Legacy hook method `getDependencies` (reads `Type.inject` directly; no view calls it): won't do; deleting or fixing it changes nothing a user sees.
+- Everything closed or waiting in round 53: unchanged, reasons as in round 53.
+
+QA plan: as in the roadmap "Next: round 54" (full suite once; Aurelia 1 specs three times; the two profiler specs on both fixtures; `HOOK_MEASURE` A/B against `03a0ca27` for the component info read; hook and pre-hook sizes; `openspec validate --all --strict`; no soak).
+
+Manual checklist for the user (branded Chrome; a real TypeScript Aurelia 1 app if at hand, else the v1 fixture `/?profile`, Show profile card):
+
+1. An `@observable` shows under Properties, not under Computed; editing it updates the page and runs its `Changed` handler (fixture: `stepChanges` goes up by one).
+2. Aurelia 2: a field `@observable` under Properties; a class-level `@observable('name')`, if your app has one, under Properties and not under Computed.
+3. An `@autoinject` component lists its constructor dependencies under Dependency injection with the answering container; a `@lazy(...)` parameter reads `Lazy.of(<name>)`; Show in Services selects the registration.
+4. A TypeScript class with only `@customElement` and constructor parameters (no `@autoinject`) lists those dependencies too.
+5. The Elements pane and the Sources pane show the same dependencies and the same `@observable` row for that component.
+
+Buildable rows left after round 54: none known. Both user rows are planned; every other row is closed or waits on the user or on Chrome (round 53).
+
 ## Post-RC1
 
 Feature ideas, valuable but not needed for RC1. Not built in round 22; a
