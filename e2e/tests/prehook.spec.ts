@@ -58,7 +58,7 @@ test.describe('Main-world pre-hook', () => {
     await page.goto('/');
     await waitForAureliaDetection(page);
 
-    expect(await detectionReply(page)).toEqual({ state: 'detected', version: 2, hasPreHook: true });
+    expect(await detectionReply(page)).toEqual({ state: 'detected', version: 2, hasPreHook: true, hookBuild: null });
     await page.close();
   });
 
@@ -67,7 +67,7 @@ test.describe('Main-world pre-hook', () => {
     await page.goto('/?optout=meta');
     await page.waitForSelector('h1');
 
-    expect(await detectionReply(page)).toEqual({ state: 'disabled', version: null, hasPreHook: false });
+    expect(await detectionReply(page)).toEqual({ state: 'disabled', version: null, hasPreHook: false, hookBuild: null });
     await page.close();
   });
 
@@ -137,7 +137,7 @@ test.describe('Main-world pre-hook', () => {
       const hook = (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
       return { same: hook === (window as any).__prehookBefore, installed: hook.__au_devtools_installed__, apps: hook.getApps() };
     });
-    expect(attached).toEqual({ same: true, installed: true, apps: [{ version: 2, host: 'app', startedAt: expect.any(Number) }] });
+    expect(attached).toEqual({ same: true, installed: expect.stringMatching(/^[0-9a-f]{8}$/), apps: [{ version: 2, host: 'app', startedAt: expect.any(Number) }] });
 
     await page.evaluate(() => {
       const hook = (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__;

@@ -30,7 +30,7 @@ test.describe('Built page hook', () => {
     await page.setContent('<!DOCTYPE html><title>blank</title>');
     const before = await page.evaluate(() => Object.keys(window));
     await page.addScriptTag({ path: HOOK_PATH });
-    expect(await page.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__?.__au_devtools_installed__)).toBe(true);
+    expect(await page.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__?.__au_devtools_installed__)).toMatch(/^[0-9a-f]{8}$/);
     const added = await page.evaluate((keys) => Object.keys(window).filter((key) => !keys.includes(key)), before);
     expect(added.filter((key) => !key.startsWith('__AURELIA_DEVTOOLS_'))).toEqual([]);
     await page.close();
