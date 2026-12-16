@@ -411,6 +411,44 @@ UI and UX reports (`qa-ui-51.md` QA 1-21, `ux-51.md` UX 1-24, decided 2026-12-16
 
 Not approved and not built: a per-origin editor choice, a toast for Turn on, rewording the panel link, Store state or plugin value date editing, Temporal types, Copy as Markdown, anything that publishes, new manifest permissions, `chrome.debugger`, the JS Self-Profiling API, new dependencies.
 
+## Round 52
+
+Picked on 2026-12-16 (roadmap "Next: round 52"). The round 51 QA did not pass (two open defects); the round 51 changes are archived. Six changes, in this order:
+
+- `round-51-defects`: R51-1 (the panel forgets the per-origin project root and stars after a reload: keep the last origin while the URL read fails, retry every 200 ms up to 2 s) and R51-2 (Elements pane scrolls 8 px sideways at 200 px: the value gives way first, the name shrinks last). Record creations with 20 added users (+2.4 to +3.8 ms): not a defect, the D5 target is the click test and it is met; a watch line in the round 52 QA.
+- `v1-edit-focus-and-fields`: UX 8 (Aurelia 1 keyboard edit loses focus; no "Tree updated" for an own edit) and UX 21 (Aurelia 1 `bindings` field; measure, skip by identity only if the framework sets it).
+- `settings-editor-root-field`: UX 14 (the detected folder shown as the field value with "From your dev server.", no repeated path or button).
+- `empty-and-link-consistency`: QA 14 rest (no-match line and Clear filter in Store, Resources, Messaging messages, Services), QA 12 (component names are plain links; decision taken here), UX 9 (count counts custom elements, attributes apart; decision taken here).
+- `timeline-store-consistency`: UX 10 part (Duration header, chip counts follow the filter), UX 11 (Store milliseconds), UX 22 (no `from`/`to` strings beside the typed payload), UX 24 second part (one Profiler number per quantity, measure first).
+- `round-52-backlog`: fifth audit Router `starts` map (dropped on end/error), UX 13 (Services container tree fits its rows until the divider moves), UX 7 part ("Did you mean this.X?" hint, history cleared on an origin change).
+
+The Project Owner's decision per open row (one reason each):
+
+- R51-1, R51-2: included first; QA defects of round 51.
+- Record creations 20-user cost: not a defect; the target was set on the click test, the extra run matches the developer's own numbers, recording is opt-in.
+- UX 8, UX 21: included; Aurelia 1 rows come first while open; both measured before any fix.
+- UX 14: included; the root code is settled once R51-1 is fixed, as the round 51 decision asked.
+- QA 14 rest, QA 12, UX 9: included; small, and the two decisions the round 51 backlog waited for are taken here.
+- UX 10 part, UX 11, UX 22, UX 24 second part: included; numbers that disagree on screen read as wrong data.
+- UX 10 rest (Type column and chip renames, folding a navigation's three rows): not picked; the Events hint already names watched changes, folding changes the recorded data shape.
+- UX 24 first part ("Reload and record" vs "Reload and profile"): not picked; two different actions on two tabs.
+- UX 13, UX 7 part, Router `starts` map: included; each is small and the map is memory.
+- UX 7 rest (evaluate without `this.`): not picked; a scope fallback changes what an expression means.
+- UX 5 theme on a dark OS: not picked; may be Chrome for Testing only, the user's manual check comes first.
+- UX 12 hide empty plugin sections: not picked; it means reading every plugin on every selection (performance first).
+- UX 15, QA 8 rest, QA 13 detail heading and header redesign: not picked; a layout redesign across five tabs with no wrong behaviour.
+- UX 18 rest (i18n empty row, locales string, Cart twice): not picked; plugin adapter content, low value.
+- QA 9 Editor beside Sources in Resources, Router hooks, Router fallback, leak rows: not picked; each needs a new editor target the opener does not have.
+- QA 16 hand-made error notices: not picked; a refactor with no visible change except the Retry label.
+- QA 5 / UX 19, QA 7, QA 11, QA 15, UX 6 second part: stay as decided in round 51 (no change).
+- 1-3 px pane height gap, page buffers after DevTools closes: not picked; both bounded, no user report.
+- Pushed `NaN`/`Infinity` as `null`: not picked, reason as in round 51.
+- Screen-reader pass (Waiting 6), auto-open DevTools, #85 npm helper, Aurelia 1 leak flake, the "Leave site?" question, Waiting 7 to 10: not picked, reasons as in round 51.
+
+Buildable rows left after round 52: QA 9, QA 16, UX 10 rest, UX 12, UX 15 / QA 8 rest / QA 13, UX 18 rest, UX 7 rest, the pane gap and page buffers.
+
+Not approved and not built: Copy as Markdown (deferred), Store state or plugin value date editing, Temporal types, anything that publishes, new manifest permissions, `chrome.debugger`, the JS Self-Profiling API, new dependencies, an own theme setting.
+
 ## Post-RC1
 
 Feature ideas, valuable but not needed for RC1. Not built in round 22; a
