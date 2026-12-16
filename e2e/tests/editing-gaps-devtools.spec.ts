@@ -133,6 +133,21 @@ test.describe('Editing gaps in real DevTools', () => {
       panel.close();
     });
 
+    test(`Evaluate suggests this. for a property name on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+
+      await select(panel, 'counter');
+      const error = () => panel.eval<string | null>(`document.querySelector('${INSPECTOR} .expression-error')?.textContent.trim() ?? null`);
+      await evaluate(panel, 'value + 1');
+      await expect.poll(error).toBe('value is not defined. Did you mean this.value?');
+      await evaluate(panel, 'nope + 1');
+      await expect.poll(error).toBe('nope is not defined');
+      panel.close();
+    });
+
     test(`leaving an unchanged editor after the app set null writes nothing on Aurelia ${version}`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url);

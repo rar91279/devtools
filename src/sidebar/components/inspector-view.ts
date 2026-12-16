@@ -388,6 +388,7 @@ export class InspectorView {
   @bindable starred = false;
   /** Stars or unstars the component's name; no Star button without it */
   @bindable toggleStar: (() => void) | null = null;
+  @bindable origin: string | null = null;
 
   expandedSections: Record<SectionId, boolean> = restoreSections();
   expandedPlugins: Record<string, boolean> = restorePluginSections();
@@ -1445,7 +1446,7 @@ export class InspectorView {
     const result = await this.debugHost.evaluateExpression(componentKey, expression);
     if (componentKey !== this.componentKey) return;
     if (!result.success) {
-      this.expressionError = evaluateErrorText(result.error || 'Evaluation failed');
+      this.expressionError = this.withThisHint(evaluateErrorText(result.error || 'Evaluation failed'));
       return;
     }
 
@@ -1461,6 +1462,17 @@ export class InspectorView {
     const result = await this.debugHost.logExpression(componentKey, expression);
     if (isHookCallError(result)) this.expressionError = evaluateErrorText(result.error);
     else this.announcer.announce('Logged to the Console');
+  }
+
+  originChanged(origin: string | null, previous: string | null): void {
+    if (previous && origin !== previous) this.expressionHistory = [];
+  }
+
+  private withThisHint(error: string): string {
+    const name = /^(\w+) is not defined$/.exec(error)?.[1];
+    const component = this.component;
+    const known = name && [...(component?.bindables ?? []), ...(component?.properties ?? [])].some((p) => p.name === name);
+    return known ? `${error}. Did you mean this.${name}?` : error;
   }
 
   selectHistoryExpression(expression: string): void {

@@ -331,6 +331,33 @@ describe('InspectorView', () => {
       expect(view.expressionHistory).toEqual(['this.count']);
     });
 
+    it('suggests this. for a name the component has as a property', async () => {
+      view.component = { ...ci('counter', 'key'), bindables: [{ name: 'step', value: 1, type: 'number' }], properties: [{ name: 'value', value: 1, type: 'number' }] };
+      debugHost.evaluateExpression.mockResolvedValueOnce({ success: false, error: 'value is not defined' });
+      view.expressionInput = 'value * 2';
+      await view.evaluateExpression();
+      expect(view.expressionError).toBe('value is not defined. Did you mean this.value?');
+      debugHost.evaluateExpression.mockResolvedValueOnce({ success: false, error: 'step is not defined' });
+      await view.evaluateExpression();
+      expect(view.expressionError).toBe('step is not defined. Did you mean this.step?');
+      debugHost.evaluateExpression.mockResolvedValueOnce({ success: false, error: 'nope is not defined' });
+      view.expressionInput = 'nope + 1';
+      await view.evaluateExpression();
+      expect(view.expressionError).toBe('nope is not defined');
+    });
+
+    it('empties the history when the inspected origin changes', async () => {
+      view.component = ci('c', 'key');
+      view.origin = 'http://localhost:4175';
+      view.originChanged('http://localhost:4175', null);
+      view.expressionInput = 'this.count';
+      await view.evaluateExpression();
+      view.originChanged('http://localhost:4175', 'http://localhost:4175');
+      expect(view.expressionHistory).toEqual(['this.count']);
+      view.originChanged('http://localhost:4192', 'http://localhost:4175');
+      expect(view.expressionHistory).toEqual([]);
+    });
+
     it('shows bigint, symbol and non-finite previews without quotes', async () => {
       view.component = ci('c', 'key');
       for (const [value, type] of [['2n', 'bigint'], ['Symbol(busy)', 'symbol'], ['NaN', 'number']]) {
