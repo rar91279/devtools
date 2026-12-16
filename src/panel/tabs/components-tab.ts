@@ -12,11 +12,13 @@ import { frameKey, splitFrameKey } from '../../shared/frame-key';
 import { FRAMEWORK_ELEMENTS } from '../../shared/framework-elements';
 import { isFindShortcut } from '../../shared/shortcuts';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
+import { PROPERTY_WRITTEN_EVENT } from '../../sidebar/components/property-list';
 import { matchPath, selectionPath, type PathStep } from './selection-path';
 
 export const TREE_CHANGED_DEBOUNCE_MS = 100;
 export const SEARCH_DEBOUNCE_MS = 150;
 export const LOOKING_DELAY_MS = 300;
+const OWN_WRITE_QUIET_MS = 1000;
 export const COUNTS_FLUSH_MS = 250;
 export const RECENT_MS = 600;
 export const PENDING_TICK_MS = 1000;
@@ -323,6 +325,9 @@ export class ComponentsTab {
   private restore: { path: PathStep[]; found: { id: string; depth: number } | null } | null = null;
   private restoreTimer: ReturnType<typeof setTimeout> | null = null;
   private lastCount: number | null = null;
+  // The tree refresh an inspector edit causes is not news: the edited row reports the result
+  private lastWriteAt = -Infinity;
+  private readonly onPropertyWritten = () => (this.lastWriteAt = Date.now());
   private staleId: string | null = null;
   private updateCounts: Record<string, number> = {};
   /** Its own field so a search that keeps the order does not rebuild the shown rows */
@@ -381,6 +386,7 @@ export class ComponentsTab {
       );
     }
     window.addEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
+    window.addEventListener(PROPERTY_WRITTEN_EVENT, this.onPropertyWritten);
     void this.pullUpdateCounts();
     void this.pullErrorCounts();
     this.lookingTimer = setTimeout(() => (this.looking = !this.snapshot && !this.error), LOOKING_DELAY_MS);
@@ -395,6 +401,7 @@ export class ComponentsTab {
     this.unsubscribers.forEach((unsubscribe) => unsubscribe());
     this.unsubscribers = [];
     window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
+    window.removeEventListener(PROPERTY_WRITTEN_EVENT, this.onPropertyWritten);
     this.cancelCountsFlush();
     this.recentTimers.forEach((timer) => clearTimeout(timer));
     this.recentTimers.clear();
@@ -544,7 +551,7 @@ export class ComponentsTab {
     this.knownParents = this.keptParents();
 
     const count = this.parents.size;
-    if (this.lastCount !== null && count !== this.lastCount) this.announcer.announceThrottled(`Tree updated, ${count} components.`);
+    if (this.lastCount !== null && count !== this.lastCount && Date.now() - this.lastWriteAt >= OWN_WRITE_QUIET_MS) this.announcer.announceThrottled(`Tree updated, ${count} components.`);
     this.lastCount = count;
 
     if (this.restore) this.continueRestore(snapshot.apps);

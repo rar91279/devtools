@@ -6,6 +6,7 @@ import { ComponentsTab, badgesOf, hiddenRowIds, parseTreeQuery, rowFilterOf, toT
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import type { ComponentNode, TreeChangedPayload } from '@/shared/types';
+import { PROPERTY_WRITTEN_EVENT } from '@/sidebar/components/property-list';
 
 const node = (componentId: string, name: string, children: ComponentNode[] = [], extra: Partial<ComponentNode> = {}): ComponentNode =>
   ({ componentId, name, kind: 'custom-element', containerless: false, inShadowRoot: false, appIndex: 0, children, ...extra });
@@ -400,6 +401,22 @@ describe('ComponentsTab', () => {
     debugHost.getComponentTreeV2.mockResolvedValue(fixtureTree(false));
     await tab.loadComponentTree();
     expect(announcer.message).toBe('Tree updated, 5 components.');
+  });
+
+  it('announces no count change within 1 s of the panel own write, and a later one again', async () => {
+    tab.attaching();
+    await tab.loadComponentTree();
+    window.dispatchEvent(new CustomEvent(PROPERTY_WRITTEN_EVENT));
+    jest.advanceTimersByTime(300);
+    debugHost.getComponentTreeV2.mockResolvedValue(fixtureTree(false));
+    await tab.loadComponentTree();
+    expect(announcer.message).toBe('');
+
+    window.dispatchEvent(new CustomEvent(PROPERTY_WRITTEN_EVENT));
+    jest.advanceTimersByTime(1500);
+    debugHost.getComponentTreeV2.mockResolvedValue(fixtureTree());
+    await tab.loadComponentTree();
+    expect(announcer.message).toMatch(/^Tree updated, \d+ components\.$/);
   });
 
   it('shows "Looking for components…" when nothing arrived within 300 ms', async () => {

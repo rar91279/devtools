@@ -65,6 +65,7 @@ export const CONSOLE_DETACHED_EVENT = 'console-detached';
 /** A Map, a Set or one of their groups was expanded; the shell starts comparing it with the page */
 export const COLLECTION_EXPANDED_EVENT = 'au-devtools:collection-expanded';
 export const EDIT_CLOSED_EVENT = 'au-devtools:edit-closed';
+export const PROPERTY_WRITTEN_EVENT = 'au-devtools:property-written';
 
 export const isCollectionRow = (property: Property): boolean =>
   property.type === 'map' || property.type === 'set' || property.groupOf === 'map' || property.groupOf === 'set';
@@ -100,6 +101,7 @@ export interface CommitResult {
   error?: string;
 }
 
+const REFOCUS_MS = 2000;
 const NEW_VALUE_HINT = 'Number, true, false, null, text or JSON';
 const COMPARED_BY_VALUE = new Set<string>(['path', 'markedName', 'markedValue']);
 const sameRow = (a: PropertyListRow, b: PropertyListRow): boolean =>
@@ -152,6 +154,8 @@ export class PropertyList implements ICustomElementViewModel {
   @nowrap private readonly lastRows = new Map<Property, PropertyListRow>();
   @nowrap private readonly mapEntries = new WeakSet<Property>();
   @nowrap private readonly watchPaths = new WeakMap<Property, string[]>();
+  // A keyboard commit re-renders the row, and a tree refresh or push can replace the list after it
+  @nowrap private refocus: { path: ConsolePathSegment[]; until: number } | null = null;
   private readonly debugHost: SidebarDebugHost = resolve(SidebarDebugHost);
   private readonly announcer = resolve(IAnnouncer);
   private readonly highlighter = resolve(IHighlightService);
@@ -286,6 +290,23 @@ ${this.readOnlyTitle}` : value;
     if (event) this.focusRowOf(property);
   }
 
+  propertiesChanged(): void {
+    if (this.refocus) this.focusRowAt(this.refocus.path);
+  }
+
+  private focusRowAt(path: ConsolePathSegment[]): void {
+    queueTask(() => {
+      if (!this.refocus || Date.now() > this.refocus.until) {
+        this.refocus = null;
+        return;
+      }
+      const active = document.activeElement;
+      if (!this.host || (active && active !== document.body) || this.host.querySelector('.property-editor')) return;
+      const index = this.rows.findIndex((row) => samePath(row.path, path));
+      this.host.querySelectorAll<HTMLElement>('.property-row')[index]?.focus();
+    });
+  }
+
   private focusRowOf(property: Property): void {
     queueTask(() => {
       if (!this.host || this.host.querySelector('.property-editor')) return;
@@ -380,6 +401,7 @@ ${this.readOnlyTitle}` : value;
 
   private async change(parent: Property, request: Promise<SetPropertyResult>): Promise<void> {
     parent.editError = null;
+    this.noteWrite();
     const result = await request;
     if (isHookCallError(result)) parent.editError = `Couldn't set value: ${result.error}`;
     else await this.refresh(parent);
@@ -495,6 +517,9 @@ ${this.readOnlyTitle}` : value;
     if (event.key === 'Enter') {
       event.preventDefault();
       this.commitEdit(property, (event.target as HTMLInputElement).value, path);
+      if (property.isEditing) return;
+      this.refocus = { path: path ?? [property.name], until: Date.now() + REFOCUS_MS };
+      this.focusRowAt(this.refocus.path);
     } else if (event.key === 'Escape') {
       event.preventDefault();
       // the field is gone before the event reaches the document, where DevTools takes Escape to open the drawer
@@ -566,6 +591,7 @@ ${this.readOnlyTitle}` : value;
     property.type = type;
     property.editError = null;
     if (write) {
+      this.noteWrite();
       property.isPending = true;
       write().then((result) => {
         property.isPending = false;
@@ -576,6 +602,10 @@ ${this.readOnlyTitle}` : value;
         }
       });
     }
+  }
+
+  private noteWrite(): void {
+    this.host?.dispatchEvent(new CustomEvent(PROPERTY_WRITTEN_EVENT, { bubbles: true }));
   }
 
   private writer(path: ConsolePathSegment[]): ((value: unknown) => Promise<SetPropertyResult>) | null {

@@ -98,6 +98,41 @@ test.describe('Editing gaps in real DevTools', () => {
     { version: 1, url: 'http://localhost:4175/' },
     { version: 2, url: 'http://localhost:4192/' },
   ]) {
+    test(`a keyboard edit keeps focus on the edited row and announces no tree update on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+
+      await select(panel, 'counter');
+      await expect.poll(() => panel.eval<string>(VALUE('value'))).toBe('0');
+      expect(await panel.eval<boolean>(`!!${ROW(INSPECTOR, 'bindings')}`)).toBe(false);
+      await panel.eval(`(() => {
+        window.__statuses = [];
+        new MutationObserver(() => window.__statuses.push(document.querySelector('panel-app > [role=status]').textContent.trim()))
+          .observe(document.querySelector('panel-app > [role=status]'), { childList: true, characterData: true, subtree: true });
+        ${ROW(INSPECTOR, 'value')}.focus();
+        return true;
+      })()`);
+      const enter = async () => {
+        await panel.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', code: 'Enter', key: 'Enter', windowsVirtualKeyCode: 13 });
+        await panel.send('Input.dispatchKeyEvent', { type: 'keyUp', code: 'Enter', key: 'Enter', windowsVirtualKeyCode: 13 });
+      };
+      await enter();
+      await expect.poll(() => panel.eval<string>(`document.activeElement?.getAttribute('aria-label') ?? ''`)).toBe('Edit value');
+      await panel.send('Input.insertText', { text: '7' });
+      await enter();
+      await expect(app.locator('counter .counter-value').first()).toHaveText('7');
+      await panel.eval(`new Promise((r) => setTimeout(() => r(true), 1500))`);
+      const state = await panel.eval<{ focused: string; statuses: string[] }>(`({
+        focused: document.activeElement?.closest('.property-row')?.querySelector('.property-name')?.textContent.trim() ?? document.activeElement?.tagName,
+        statuses: window.__statuses,
+      })`);
+      expect(state.focused).toBe('value');
+      expect(state.statuses.filter((s) => s.startsWith('Tree updated'))).toEqual([]);
+      panel.close();
+    });
+
     test(`leaving an unchanged editor after the app set null writes nothing on Aurelia ${version}`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url);

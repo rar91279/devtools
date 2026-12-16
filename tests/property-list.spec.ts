@@ -876,6 +876,59 @@ describe('PropertyList live state', () => {
       await stop(true);
     });
 
+    const focusedRowName = () => document.activeElement?.closest('.property-row')?.querySelector('.property-name')?.textContent?.trim() ?? document.activeElement?.tagName;
+
+    it('focuses the edited row after Enter commits', async () => {
+      const { appHost, stop } = await mount(stubDebugHost(), [prop({ name: 'a' }), prop({ name: 'b' })]);
+      rowsOf(appHost)[1].focus();
+      press(rowsOf(appHost)[1], 'Enter');
+      await tasksSettled();
+      editor(appHost)!.value = '5';
+      press(editor(appHost)!, 'Enter');
+      await tasksSettled();
+      await tasksSettled();
+      expect(focusedRowName()).toBe('b');
+      await stop(true);
+    });
+
+    it('focuses the row with the edited name when the parent passes a new list after the commit', async () => {
+      const fixture = await mount(stubDebugHost(), [prop({ name: 'a' }), prop({ name: 'b' })]);
+      const { appHost, stop } = fixture;
+      rowsOf(appHost)[1].focus();
+      press(rowsOf(appHost)[1], 'Enter');
+      await tasksSettled();
+      editor(appHost)!.value = '5';
+      press(editor(appHost)!, 'Enter');
+      await tasksSettled();
+      await tasksSettled();
+      (fixture.component as any).properties = [prop({ name: 'a' }), prop({ name: 'b', value: 5 })];
+      await tasksSettled();
+      await tasksSettled();
+      expect(focusedRowName()).toBe('b');
+      await stop(true);
+    });
+
+    it('leaves focus alone when the user moved on before the new list arrives', async () => {
+      const fixture = await mount(stubDebugHost(), [prop({ name: 'a' }), prop({ name: 'b' })]);
+      const { appHost, stop } = fixture;
+      const outside = document.createElement('button');
+      document.body.appendChild(outside);
+      rowsOf(appHost)[1].focus();
+      press(rowsOf(appHost)[1], 'Enter');
+      await tasksSettled();
+      editor(appHost)!.value = '5';
+      press(editor(appHost)!, 'Enter');
+      await tasksSettled();
+      await tasksSettled();
+      outside.focus();
+      (fixture.component as any).properties = [prop({ name: 'a' }), prop({ name: 'b', value: 5 })];
+      await tasksSettled();
+      await tasksSettled();
+      expect(document.activeElement === outside).toBe(true);
+      outside.remove();
+      await stop(true);
+    });
+
     it('keeps another row\'s field open when it is clicked right after Escape', async () => {
       const { appHost, stop } = await mount(stubDebugHost(), [prop({ name: 'a' }), prop({ name: 'b' })]);
       click(rowsOf(appHost)[0]);
