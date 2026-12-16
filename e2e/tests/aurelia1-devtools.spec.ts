@@ -468,6 +468,8 @@ test.describe('Aurelia 1 in real DevTools', () => {
     expect(storeText).toContain('Only the initial state so far. Actions the app dispatches appear here.');
     await app.locator('.add-todo-btn').click();
     await expect.poll(() => storeLabels()).toEqual(['addTodo', '@init']);
+    const storeTimes = await panel.eval<string[]>(`[...document.querySelectorAll('#panel-store .store-time')].map((el) => el.textContent.trim())`);
+    expect(storeTimes.every((time) => /^\d{2}:\d{2}:\d{2}\.\d{3}$/.test(time))).toBe(true);
     await expect(app.locator('.store-state')).toHaveText('1 todos, filter all');
     await panel.eval(`(document.querySelector('#panel-store [role=option]').click(), true)`);
     const changes = `[...document.querySelectorAll('#panel-store .store-change')].map((c) => c.innerText.replace(/\\s+/g, ' ').trim())`;

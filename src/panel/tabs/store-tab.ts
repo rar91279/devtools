@@ -834,7 +834,7 @@ export class StoreTab {
 
   private timeOf(record: StoreActionRecord): string {
     let text = this.timeTexts.get(record);
-    if (text === undefined) this.timeTexts.set(record, (text = formatTimestamp(record.t).slice(0, 10)));
+    if (text === undefined) this.timeTexts.set(record, (text = formatTimestamp(record.t)));
     return text;
   }
 

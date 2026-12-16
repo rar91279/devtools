@@ -125,7 +125,14 @@ describe('StoreTab view model', () => {
       expect(tab.storeName).toBe('default');
       expect(tab.logLabel).toBe('Actions for store default');
       expect(options().map((row) => [row.index, row.label])).toEqual([[2, 'increment'], [1, 'increment'], [0, '@init']]);
-      expect(options()[1].time).toMatch(/^\d\d:\d\d:\d\d\.\d$/);
+      expect(options()[1].time).toMatch(/^\d\d:\d\d:\d\d\.\d{3}$/);
+    });
+
+    it('shows each action time with milliseconds, like the other tabs', async () => {
+      const t = new Date(2026, 0, 1, 23, 59, 52, 734).getTime();
+      host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', {}, { t })], currentIndex: 0 }));
+      await start();
+      expect(options()[0].time).toBe('23:59:52.734');
     });
 
     it('switches stores and relabels the log', async () => {

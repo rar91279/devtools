@@ -216,7 +216,7 @@ test.describe('Store acceptance on the production fixture', () => {
     await expect(log(panel).locator('.store-label')).toHaveText(['addItem', 'increment', '@init']);
     await expect(log(panel).locator('.store-index')).toHaveText(['2', '1', '0']);
     for (const time of await log(panel).locator('.store-time').allTextContents()) {
-      expect(time).toMatch(/^\d{2}:\d{2}:\d{2}\.\d$/);
+      expect(time).toMatch(/^\d{2}:\d{2}:\d{2}\.\d{3}$/);
     }
     await options(panel).nth(2).click();
     await expect(stateRow(panel, 'count')).toContainText('0');
