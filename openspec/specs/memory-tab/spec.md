@@ -93,15 +93,15 @@ After a recording the tab SHALL show the merged stacks as a top-down flame graph
 - **THEN** only view stacks are counted and the root width equals the sampled view creations
 
 ### Requirement: Kind chips with sampled and created counts
-Each kind chip of the creation flame graph SHALL read "<label> <sampled> of <created>" for the last recording (All: the sums). When the picked kind has no sampled stack the graph SHALL say "<n> <kind> created, none sampled (1 in 10). Record longer, or pick another kind." or, with none created, "No <kind> created while recording.".
+Each kind chip of the creation flame graph SHALL read "<label> <sampled> of <created>" for the last recording (All: the sums). When the picked kind has no sampled stack the graph SHALL say "<n> <kind> created, none sampled: sampling hit its limit." or, with none created, "No <kind> created while recording.".
 
 #### Scenario: Chips [unit]
 - **WHEN** the recording created 4 views and sampled 1
 - **THEN** the Views chip reads "Views 1 of 4"
 
 #### Scenario: Empty kind [unit]
-- **WHEN** Views is picked, 4 views were created and none sampled
-- **THEN** the graph says "4 views created, none sampled (1 in 10). Record longer, or pick another kind."
+- **WHEN** Views is picked, 4 views were created and none sampled because sampling hit its limit
+- **THEN** the graph says "4 views created, none sampled: sampling hit its limit."
 
 ### Requirement: Framework-only stacks and the creator
 With "Hide framework frames" on, a sampled stack with no app frame SHALL be drawn as one cell "Framework (<area>)", or "Framework" when the area is unknown, with no Sources or Editor action. A selected frame SHALL name its creator: "created by <function>() (<file>:<line>)" for the innermost app frame of the heaviest stack through it, or "created by the framework (<area>)".

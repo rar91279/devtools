@@ -9,7 +9,7 @@ Manual walkthrough of 2026-12-16 in branded Chrome (`docs/team/backlog.md` "Manu
 ## What Changes
 
 - **F.** The Memory record button reads "Stop" while recording, as in Timeline and Profiler (icon, pressed state and disabled rules unchanged).
-- **G.** The hook samples the 1st, 11th, 21st … creation of each kind (same 1 in 10, the same sample budget and caps), so every kind created at least once has a sample. The kind chips show sampled of created ("Views 1 of 4"); the empty state says "<n> <kind> created, none sampled (1 in 10). Record longer, or pick another kind." or, with none created, "No <kind> created while recording."
+- **G.** The hook samples the 1st, 11th, 21st … creation of each kind (same 1 in 10, the same sample budget and caps), so every kind created at least once has a sample. The kind chips show sampled of created ("Views 1 of 4"); the empty state says "<n> <kind> created, none sampled: sampling hit its limit." or, with none created, "No <kind> created while recording."
 - **H.** Measure first what the stacks hold on both fixtures, dev server and production build. Then: framework frames are recognised in dev servers, linked packages and one-file bundles (by URL, and for bundles by the source map the panel already reads for Open in Sources); with "Hide framework frames" on (the default), a stack with no app frame is drawn as one cell "Framework (<area>)" (router, templating, binding, …, or plain "Framework" when the area is unknown); the frame detail names the creator, "created by App.toggleProfile() (app.ts:42)" (the innermost app frame of the heaviest stack through the cell) or "created by the framework (<area>)"; "Open in editor" shows only on app frames, and a "Framework" cell offers no links.
 
 ## Capabilities

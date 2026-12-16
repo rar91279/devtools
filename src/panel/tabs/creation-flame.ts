@@ -236,7 +236,7 @@ export class CreationFlame {
     const { one, plural } = KIND_OPTIONS.find((option) => option.kind === this.kind) ?? KIND_OPTIONS[0];
     const created = this.totals ? sumOf(this.totals, this.kind) : 0;
     if (!created) return `No ${plural} created while recording.`;
-    return `${number(created)} ${created === 1 ? one : plural} created, none sampled (1 in 10). Record longer, or pick another kind.`;
+    return `${number(created)} ${created === 1 ? one : plural} created, none sampled: sampling hit its limit.`;
   }
 
   select(id: string): void {

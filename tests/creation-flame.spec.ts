@@ -232,7 +232,7 @@ describe('creation-flame', () => {
     const t = await render(STACKS, [], { component: 0, view: 4, binding: 5, subscription: 1 });
     await t.click(t.kindButton('Subscriptions'));
     expect(t.cells().length).toBe(0);
-    expect(t.el.querySelector('.flame-empty')!.textContent!.trim()).toBe('1 subscription created, none sampled (1 in 10). Record longer, or pick another kind.');
+    expect(t.el.querySelector('.flame-empty')!.textContent!.trim()).toBe('1 subscription created, none sampled: sampling hit its limit.');
     await t.click(t.kindButton('Components'));
     expect(t.el.querySelector('.flame-empty')!.textContent!.trim()).toBe('No components created while recording.');
   });

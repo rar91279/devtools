@@ -1494,9 +1494,9 @@ created at least once has a sample. Stop draws those stacks as a flame graph:
 - **All**, **Components**, **Views**, **Bindings** and **Subscriptions** count
   only that kind, and each says how many were sampled of how many were created
   ("Views 1 of 4"). A kind with no sample says "No views created while
-  recording." or, when sampling hit the limit, "4 views created, none sampled
-  (1 in 10)." A kind whose creation point the hook did not find in this app is
-  greyed with the title "Not found in this app".
+  recording." or, when sampling hit the limit, "4 views created, none sampled:
+  sampling hit its limit." A kind whose creation point the hook did not find in
+  this app is greyed with the title "Not found in this app".
 - **Hide framework frames** (on by default) leaves out frames from Aurelia's
   packages and `node_modules`, so your own code lines up. After Stop the
   extension reads the page's source maps once, so it also finds Aurelia's
