@@ -150,6 +150,7 @@ function stubHost() {
     listFrames: mock().mockResolvedValue([]),
     onFrameDocumentAdded: mock().mockReturnValue(mock()),
     detectWorkspaceRoot: mock().mockResolvedValue(null),
+    getPageUrl: mock().mockResolvedValue('http://localhost:5173/'),
   };
 }
 
@@ -1150,15 +1151,15 @@ describe('shell editor settings', () => {
     host.detectWorkspaceRoot.mockResolvedValue('C:\\dev\\my-app');
     const panel = DI.createContainer().register(Registration.instance(SidebarDebugHost, host)).get(PanelApp) as any;
     panel.attaching();
-    await Promise.resolve();
+    for (let i = 0; i < 5; i++) await Promise.resolve();
     expect(panel.editor.detectedRoot).toBe('C:\\dev\\my-app');
     host.detectWorkspaceRoot.mockResolvedValue(null);
     panel.onInspectedPageNavigated();
-    await Promise.resolve();
+    for (let i = 0; i < 5; i++) await Promise.resolve();
     expect(panel.editor.detectedRoot).toBeNull();
     host.detectWorkspaceRoot.mockResolvedValue('/srv/app');
     panel.onFrameChanged();
-    await Promise.resolve();
+    for (let i = 0; i < 5; i++) await Promise.resolve();
     expect(panel.editor.detectedRoot).toBe('/srv/app');
     expect(JSON.parse(localStorage.getItem('au-devtools.editor') ?? '{"root":""}').root).toBe('');
     panel.detaching();

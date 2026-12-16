@@ -1106,29 +1106,25 @@ describe('SidebarDebugHost', () => {
 
       it('reads the folder of a local origin once and again after navigation', async () => {
         host.attach(consumer);
-        ChromeTest.setEvalToReturn([{ result: 'http://localhost:4173' }, { result: 'http://localhost:4173' }, { result: undefined }, { result: 'http://localhost:4173' }]);
-        expect(await host.detectWorkspaceRoot()).toBe('/home/me/app');
-        expect(String(devtools().inspectedWindow.eval.mock.calls[1][0])).toBe('location.origin');
-        expect(await host.detectWorkspaceRoot()).toBe('/home/me/app');
+        ChromeTest.setEvalToReturn([{ result: undefined }]);
+        expect(await host.detectWorkspaceRoot('http://localhost:4173')).toBe('/home/me/app');
+        expect(await host.detectWorkspaceRoot('http://localhost:4173')).toBe('/home/me/app');
         expect(jsonFetches()).toEqual([JSON_URL]);
         ChromeTest.triggerNavigated();
-        await host.detectWorkspaceRoot();
+        await host.detectWorkspaceRoot('http://localhost:4173');
         expect(jsonFetches()).toEqual([JSON_URL, JSON_URL]);
       });
 
       it('never fetches for a remote origin', async () => {
-        ChromeTest.setEvalToReturn([{ result: 'https://example.com' }]);
-        expect(await host.detectWorkspaceRoot()).toBeNull();
+        expect(await host.detectWorkspaceRoot('https://example.com')).toBeNull();
         expect(fetchMock).not.toHaveBeenCalled();
       });
 
       it('detects nothing when the file is missing or invalid', async () => {
         globalThis.fetch = mock(async () => new Response('nope', { status: 404 })) as any;
-        ChromeTest.setEvalToReturn([{ result: 'http://127.0.0.1:8080' }]);
-        expect(await host.detectWorkspaceRoot()).toBeNull();
+        expect(await host.detectWorkspaceRoot('http://127.0.0.1:8080')).toBeNull();
         globalThis.fetch = mock(async () => new Response(JSON.stringify({ workspace: { root: 'C:\\' } }))) as any;
-        ChromeTest.setEvalToReturn([{ result: 'http://[::1]:3000' }]);
-        expect(await host.detectWorkspaceRoot()).toBeNull();
+        expect(await host.detectWorkspaceRoot('http://[::1]:3000')).toBeNull();
       });
     });
   });

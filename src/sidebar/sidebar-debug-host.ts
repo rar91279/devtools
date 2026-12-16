@@ -1218,8 +1218,8 @@ export class SidebarDebugHost {
   }
 
   /** The project folder a local dev server publishes for Chrome's automatic workspace folders, read once per origin and page load. */
-  async detectWorkspaceRoot(): Promise<string | null> {
-    return this.workspaceRoots.detect(await this.evalPage<string>('location.origin'));
+  detectWorkspaceRoot(origin: string): Promise<string | null> {
+    return this.workspaceRoots.detect(origin);
   }
 
   openInEditor(target: EditorTarget, prefs: EditorPrefs): Promise<EditorOpenResult> {

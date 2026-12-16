@@ -164,7 +164,6 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.clearSelection();
     await this.debugHost.selectFrame(url, 'panel');
     this.tabs = this.tabs.map((tab) => (tab.id === 'components' ? tab : { ...tab }));
-    void this.refreshWorkspaceRoot();
     void this.refreshStars();
     await this.refreshDetectionState();
     if (announce) this.announcer.announce(`Other tabs now show the app in ${this.frameLabel ?? 'the top frame'}.`);

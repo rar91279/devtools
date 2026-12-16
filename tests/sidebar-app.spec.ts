@@ -639,6 +639,17 @@ describe('SidebarApp', () => {
         expect(app.stars).toEqual(['app']);
       });
 
+      it('reads the dev server folder of the new origin once it answers', async () => {
+        debugHost.detectWorkspaceRoot = mock().mockResolvedValue('C:\\dev\\from-server');
+        debugHost.getPageUrl = mock().mockRejectedValueOnce(new Error('navigating')).mockResolvedValue('http://localhost:4181/?profile');
+        app.onInspectedPageNavigated();
+        await settle();
+        jest.advanceTimersByTime(200);
+        await settle();
+        expect(debugHost.detectWorkspaceRoot).toHaveBeenLastCalledWith('http://localhost:4181');
+        expect(app.editor.detectedRoot).toBe('C:\\dev\\from-server');
+      });
+
       it('stops retrying after 2 s and on a new read', async () => {
         debugHost.getPageUrl = mock().mockRejectedValue(new Error('gone'));
         app.onInspectedPageNavigated();

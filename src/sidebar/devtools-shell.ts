@@ -202,7 +202,6 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.unsubscribers.push(this.debugHost.onThemeChange(this.onColorSchemeChange));
 
     this.debugHost.attach(this);
-    void this.refreshWorkspaceRoot();
     void this.refreshStars();
     this.status.start();
     this.refreshDetectionState();
@@ -571,7 +570,6 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   /** The sidebar moved to the frame of the Elements selection */
   onFrameChanged(): void {
     void this.refreshDetectionState();
-    void this.refreshWorkspaceRoot();
     void this.refreshStars();
   }
 
@@ -590,6 +588,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     }
     if (read !== this.originRead) return;
     this.editor.setOrigin(origin);
+    void this.refreshWorkspaceRoot(origin);
     if (this.status.isDetected) this.editor.claimOldRoot();
     if (origin === this.starsOrigin) return;
     this.starsOrigin = origin;
@@ -624,12 +623,11 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   };
 
   /** The project folder the dev server publishes, used by Open in editor while no root is saved */
-  protected async refreshWorkspaceRoot(): Promise<void> {
-    this.editor.detectedRoot = await this.debugHost.detectWorkspaceRoot();
+  protected async refreshWorkspaceRoot(origin: string): Promise<void> {
+    this.editor.detectedRoot = await this.debugHost.detectWorkspaceRoot(origin);
   }
 
   onInspectedPageNavigated(): void {
-    void this.refreshWorkspaceRoot();
     void this.refreshStars();
     this.pickerHoverId = null;
     this.pageListeners.forEach((listener) => listener());
