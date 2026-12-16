@@ -36,3 +36,10 @@ D1, measured with the old hook (`build/hook.js` 242735 bytes) after D4 on both r
 - (b) v2 `profile-card`: the field form is an own enumerable accessor with `get.getObserver`; Properties already held `step` (1) and Computed was empty. D2 needs no own-accessor case.
 - (c) `setPropertyById(id, "step", 5)` set `step` to 5 and `stepChanges` went up by one on both (v1 1 to 2, v2 0 to 1).
 - `profiler-devtools` and `profiler-own-update-time` after D4: 17 passed, 2 skipped (the env-gated measures).
+
+Build (`observableNames` in `src/hook/v1.ts`, `ownAndObservableKeys` in `component-info.ts`, `computedAccessors` skips them):
+
+- Unit, `tests/hook-computed-setters.spec.ts` 20 of 20: "lists an aurelia 2 class-level observable under Properties, not Computed" (turned around), "lists an aurelia 2 field-form observable once under Properties", and "aurelia 1 @observable" (under Properties not Computed; still listed after a binding replaced `get.dependencies`; edits through the setter so `stepChanged` runs; a `computedFrom` getter and setter without the twin stays under Computed; runs no other getter). The first three of these failed before the hook change. The other hook unit files that read component info, computed rows, DI or property watch: 278 of 278.
+- E2e, real DevTools, `e2e/tests/inspector-devtools.spec.ts` "lists the @observable step of profile-card under Properties and edits it through its setter on Aurelia 2" and "... on Aurelia 1": 2 passed (the whole file 32 passed). `stepChanges` has no binding, so nothing pushes its new value; the test selects another component and back before it reads the row, as the user would. It sits in the existing version loop of that file rather than in `aurelia1-devtools.spec.ts`, so one test covers both fixtures.
+- `build/hook.js` 242735 to 243452 bytes (+717); the pre-hook is unchanged (3737 bytes).
+- Not changed: an unbound Aurelia 1 `@observable` has no observer until a binding reads it, so its row menu still has no watch items and says "Watch works once a binding reads it or it is @observable", which reads oddly for that row.

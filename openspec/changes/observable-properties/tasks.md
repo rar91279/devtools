@@ -9,11 +9,11 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 
 ## 2. Properties instead of Computed
 
-- [ ] 2.1 Failing unit tests (delta scenarios "Aurelia 1 observable", "Aurelia 1 observable after a binding observed it", "Computed getter with a setter stays computed", "Aurelia 2 field form listed once", and the turned-around "Aurelia 2 class-level observable" in `tests/hook-computed-setters.spec.ts`); grep `observable` in `tests` and `e2e/tests` for other assertions that move.
-- [ ] 2.2 Design D2 (`observableNames` in `src/hook/v1.ts`, shortcut comment) and D3 (`component-info.ts` v1 and v2 lists, `computedAccessors` skip and comment); 2.1 passes; the existing Computed and component-info unit tests stay green.
-- [ ] 2.3 E2e "Profile card on both fixtures": `aurelia1-devtools.spec.ts` and the v2 spec that holds the Computed or property-edit checks.
+- [x] 2.1 Failing unit tests (delta scenarios "Aurelia 1 observable", "Aurelia 1 observable after a binding observed it", "Computed getter with a setter stays computed", "Aurelia 2 field form listed once", and the turned-around "Aurelia 2 class-level observable" in `tests/hook-computed-setters.spec.ts`); grep `observable` in `tests` and `e2e/tests` for other assertions that move.
+- [x] 2.2 Design D2 (`observableNames` in `src/hook/v1.ts`, shortcut comment) and D3 (`component-info.ts` v1 and v2 lists, `computedAccessors` skip and comment); 2.1 passes; the existing Computed and component-info unit tests stay green.
+- [x] 2.3 E2e "Profile card on both fixtures": `aurelia1-devtools.spec.ts` and the v2 spec that holds the Computed or property-edit checks.
 
 ## 3. Docs and check
 
-- [ ] 3.1 User guide (Internals › Computed row and the Properties row) and `docs/antora/modules/ROOT/pages/components.adoc`: an `@observable` is listed under Properties and edited there (the setter runs, so its `Changed` handler runs), Aurelia 1 and 2; Computed no longer lists the Aurelia 2 class-level `@observable`.
-- [ ] 3.2 Fill design Results (`build/hook.js` size before and after); manual checklist lines for the user; `bun x openspec validate observable-properties --strict`.
+- [x] 3.1 User guide (Internals › Computed row and the Properties row) and `docs/antora/modules/ROOT/pages/components.adoc`: an `@observable` is listed under Properties and edited there (the setter runs, so its `Changed` handler runs), Aurelia 1 and 2; Computed no longer lists the Aurelia 2 class-level `@observable`.
+- [x] 3.2 Fill design Results (`build/hook.js` size before and after); manual checklist lines for the user; `bun x openspec validate observable-properties --strict`.

@@ -198,7 +198,7 @@ Shown only when there are errors, always first.
 |The component's bindable properties. A bindable set by a binding in the parent shows its mode after the name (`toView`, `fromView`, `twoWay` or `oneTime`).
 
 |Properties
-|Other view-model properties. The template's bindings are not listed here (on Aurelia 1 and 2); they are under *Internals* › Controller and *Internals* › Template.
+|Other view-model properties. The template's bindings are not listed here (on Aurelia 1 and 2); they are under *Internals* › Controller and *Internals* › Template. An `@observable` field is listed here too, as a normal editable row, on Aurelia 1 and 2: an edit goes through its setter, so its `Changed` handler (for example `stepChanged`) runs.
 
 |Custom attributes
 |Custom attributes on the element, with their bindables, which can be edited.
@@ -236,8 +236,8 @@ image::lifecycle-hooks.png[Lifecycle hooks section of user-detail: canLoad and l
 
 |Internals › Computed
 a|Getters and setters, marked `get` and `set`.
-Bindables are not listed here (they are under Bindables), also on Aurelia 1, where they are accessors on the class. An Aurelia 2 class-level `@observable` is listed.
-A getter with a setter shows its value when Aurelia already runs that getter (`@computedFrom`, `@observable`, or used by the template or a watch). Any other one shows `(…)`, and its getter runs only when you click it (*Read <name>*), so selecting a component never runs app code. You edit the value like a property (click the value): the new value goes through the setter, and the row then shows what the getter returns.
+Bindables are not listed here (they are under Bindables), also on Aurelia 1, where they are accessors on the class. An `@observable` is not listed here either; it is under Properties.
+A getter with a setter shows its value when Aurelia already runs that getter (`@computedFrom`, or used by the template or a watch). Any other one shows `(…)`, and its getter runs only when you click it (*Read <name>*), so selecting a component never runs app code. You edit the value like a property (click the value): the new value goes through the setter, and the row then shows what the getter returns.
 An object or array value is not editable there but expands like a property, and a setter that throws shows its message under the row.
 A getter without a setter shows no value and never runs.
 Each row has *Open in sources* and *Open in editor*, which open the getter (the setter when there is no getter). Aurelia 1 and 2.
