@@ -240,6 +240,34 @@ describe('request timing', () => {
     expect(s.requests(s.stop())[0]).toMatchObject({ end: 140, request: { timing: 'hidden', endsAt: 'response-end' } });
   });
 
+  it('drops settled requests without an entry 5 s after they settled', async () => {
+    const s = setup();
+    s.profiler.start();
+    const responses = Array.from({ length: 100 }, (_, i) => s.page.fetch!(`/poll/${i}`));
+    s.calls.forEach((call) => call.done.resolve({ status: 200 }));
+    await Promise.all(responses);
+    s.tick(6000);
+    const last = s.page.fetch!('/last');
+    s.calls[100].done.resolve({ status: 200 });
+    await last;
+    s.deliver(...Array.from({ length: 100 }, (_, i) => entry(`http://app.test/poll/${i}`, 100.5)));
+    const spans = s.requests(s.stop());
+    expect(spans).toHaveLength(101);
+    expect(spans.filter((span) => span.request!.endsAt === 'headers')).toHaveLength(101);
+  });
+
+  it('joins an entry that arrives 1 s after the response', async () => {
+    const s = setup();
+    s.profiler.start();
+    const response = s.page.fetch!('/late');
+    s.tick(20);
+    s.calls[0].done.resolve({ status: 200 });
+    await response;
+    s.tick(1000);
+    s.deliver(entry('http://app.test/late', 100.5));
+    expect(s.requests(s.stop())[0]).toMatchObject({ end: 112.5, request: { endsAt: 'response-end' } });
+  });
+
   it('ends an unjoined request when its response settles', async () => {
     const s = setup();
     s.profiler.start();

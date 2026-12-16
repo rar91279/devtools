@@ -35,9 +35,13 @@ interface Pending<S> {
   exact: boolean;
   entry?: any;
   settled?: true;
+  /** Set only while it waits for its entry after settling. */
+  settledAt?: number;
 }
 
 export const JOIN_MS = 5;
+/** How long a settled request waits for its Resource Timing entry before it leaves the join list. */
+export const JOIN_WAIT_MS = 5000;
 const BODY_READS = ['json', 'text', 'arrayBuffer', 'blob', 'formData'];
 const MAX_PATH = 80;
 const ABSOLUTE = /^([a-z][a-z0-9+\-.]*:)?\/\//i;
@@ -108,7 +112,14 @@ export function createRequests<S extends RequestSpan>(patches: ReturnType<typeof
         : 'hidden';
   };
 
+  // Checked when requests happen, not on a timer, so an idle page is never woken
+  const prune = (): void => {
+    const cutoff = sink.now() - JOIN_WAIT_MS;
+    if (pending.some((p) => p.settledAt! < cutoff)) pending = pending.filter((p) => !(p.settledAt! < cutoff));
+  };
+
   const join = (entries: any[]): void => {
+    prune();
     for (const entry of entries) {
       if (entry.initiatorType !== 'fetch' && entry.initiatorType !== 'xmlhttprequest') continue;
       const item = pending.find((p) => !p.entry && p.url === entry.name && (p.exact ? Math.abs(entry.startTime - p.at) <= JOIN_MS : entry.startTime >= p.at));
@@ -129,6 +140,7 @@ export function createRequests<S extends RequestSpan>(patches: ReturnType<typeof
 
   const settle = (item: Pending<S> | null, outcome: { status?: unknown; failed?: boolean }): void => {
     if (!item || item.settled) return;
+    prune();
     item.settled = true;
     if (typeof outcome.status === 'number' && outcome.status > 0) item.info.status = outcome.status;
     if (outcome.failed) item.info.failed = true;
@@ -136,7 +148,7 @@ export function createRequests<S extends RequestSpan>(patches: ReturnType<typeof
     if (item.entry) {
       item.span.end = item.entry.responseEnd;
       pending.splice(pending.indexOf(item), 1);
-    }
+    } else item.settledAt = sink.now();
   };
 
   const track = (item: Pending<S> | null, call: () => any): any => {
