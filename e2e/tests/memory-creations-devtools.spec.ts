@@ -1,0 +1,80 @@
+import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { frontend, launchWithDevTools, showPanel, SOURCES_SELECTION, type Cdp } from '../helpers/devtools-cdp';
+
+// Record creations samples where Aurelia creates components, views, bindings and subscriptions (round 51 item 8)
+
+const js = JSON.stringify;
+const TAB = '#panel-memory';
+const RECORD = `document.querySelector('${TAB} .memory-record-btn')`;
+const TOTALS = `document.querySelector('${TAB} .memory-creations-totals')?.textContent.trim() ?? ''`;
+const CELLS = `[...document.querySelectorAll('${TAB} creation-flame [role=treeitem]')]`;
+const showTab = (panel: Cdp, tab: string) => panel.eval(`([...document.querySelectorAll('[role=tab]')].find((t) => t.textContent.trim() === ${js(tab)}).click(), true)`);
+
+// Aurelia 2 renders the new row inside addUser; Aurelia 1 repeats it from a microtask, so its stacks hold only framework frames
+const FIXTURES = [
+  ['Aurelia 2', 'http://localhost:4192/', /addUser$/, /\/src\/app\.ts .*(this\.users\.push|addUser)/],
+  ['Aurelia 1', 'http://localhost:4175/', /^Repeat\.insertView$/, /aurelia-templating-resources\.js .*viewFactory\.create/],
+] as const;
+
+test.describe('Memory tab Record creations in real DevTools', () => {
+  let context: BrowserContext;
+  let port: string;
+
+  test.beforeEach(async () => {
+    ({ context, port } = await launchWithDevTools());
+  });
+
+  test.afterEach(async () => {
+    await context.close();
+  });
+
+  async function openMemory(url: string): Promise<{ app: Page; panel: Cdp }> {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(url);
+    await expect(app.locator('user-card').first()).toBeVisible();
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au && [...document.querySelectorAll('[role=tab]')].some((t) => t.textContent.trim() === 'Memory')`), { timeout: 15000 }).toBe(true);
+    await showTab(panel, 'Memory');
+    await expect.poll(() => panel.eval<boolean>(`!!${RECORD}`)).toBe(true);
+    return { app, panel };
+  }
+
+  async function recordAddUser(app: Page, panel: Cdp): Promise<string> {
+    await panel.eval(`(${RECORD}.click(), true)`);
+    await expect.poll(() => panel.eval<string | null>(`${RECORD}.getAttribute('aria-pressed')`)).toBe('true');
+    for (let i = 0; i < 3; i++) await app.click('.add-user-btn');
+    await expect.poll(() => panel.eval<string>(TOTALS)).toMatch(/^Recording… /);
+    await panel.eval(`(${RECORD}.click(), true)`);
+    await expect.poll(() => panel.eval<string>(TOTALS)).toMatch(/^\d/);
+    return panel.eval<string>(TOTALS);
+  }
+
+  for (const [name, url, frame, opened] of FIXTURES) {
+    test(`${name}: Record and stop shows totals for every kind and a flame graph`, async () => {
+      const { app, panel } = await openMemory(url);
+      const totals = await recordAddUser(app, panel);
+      const [components, views, bindings] = [/([\d,]+) components?/, /([\d,]+) views?/, /([\d,]+) bindings?/].map((re) => Number(re.exec(totals)?.[1].replace(/,/g, '') ?? 0));
+      expect(components).toBeGreaterThan(0);
+      expect(views).toBeGreaterThan(0);
+      expect(bindings).toBeGreaterThan(0);
+      expect(await panel.eval<number>(`${CELLS}.length`)).toBeGreaterThan(0);
+      expect(await panel.eval<string[]>(`[...document.querySelectorAll('${TAB} .flame-kinds button[disabled]')].map((b) => b.textContent.trim())`)).toEqual([]);
+      expect(await panel.eval<string>(`document.querySelector('${TAB} .memory-creations-note').textContent`)).toContain('Not the whole JavaScript heap');
+      panel.close();
+    });
+
+    test(`${name}: a selected frame opens in Sources at its line`, async () => {
+      const { app, panel } = await openMemory(url);
+      await recordAddUser(app, panel);
+      const cell = `${CELLS}.find((c) => ${frame}.test(c.dataset.name))`;
+      await expect.poll(() => panel.eval<boolean>(`!!${cell}`), { message: await panel.eval<string>(`${CELLS}.map((c) => c.dataset.name).join(', ')`) }).toBe(true);
+      await panel.eval(`(${cell}.click(), true)`);
+      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('${TAB} .flame-detail .nav-sources')`)).toBe(true);
+      await panel.eval(`(document.querySelector('${TAB} .flame-detail .nav-sources').click(), true)`);
+      const devtools = await frontend(port);
+      await expect.poll(() => devtools.eval<string>(SOURCES_SELECTION), { timeout: 10000 }).toMatch(opened);
+      devtools.close();
+      panel.close();
+    });
+  }
+});
