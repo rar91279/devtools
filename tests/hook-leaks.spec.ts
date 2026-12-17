@@ -639,7 +639,7 @@ describe('hook leak check on Aurelia 1', () => {
     expect(report(p.leaks.finish(true)).leaked.map((row: any) => [row.name, row.reasons])).toEqual([['tidy-page', []]]);
   });
 
-  it('reports nothing and holds nothing for a routed view model that never binds', () => {
+  it('reports nothing and holds nothing for a routed view model that never binds', async () => {
     const p = v1Page();
     const noop = () => {};
     class Cancelled {
@@ -655,7 +655,11 @@ describe('hook leak check on Aurelia 1', () => {
       viewModel.canActivate();
       return new WeakRef(viewModel);
     })();
-    Bun.gc(true);
+    // Linux JSC scans the stack conservatively: a stale pointer can keep it alive until the stack is left
+    for (let i = 0; i < 5 && ref.deref(); i++) {
+      Bun.gc(true);
+      await new Promise((r) => setTimeout(r, 0));
+    }
     expect(ref.deref()).toBeUndefined();
     p.hide(p.show(class {}, 'other-panel'));
     expect(report(p.leaks.finish(true)).leaked).toEqual([{ name: 'other-panel', count: 1, removedSecondsAgo: 1, reasons: [] }]);

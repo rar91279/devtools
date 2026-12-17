@@ -45,7 +45,9 @@ describe('contentscript hook batch forwarder', () => {
     const post = spyOn(window, 'postMessage').mockImplementation((() => undefined) as any);
     ChromeTest.triggerRuntimeMessage({ type: 'au-devtools:devtools-closed' }, {});
     ChromeTest.triggerRuntimeMessage({ type: 'something-else' }, {});
-    expect(post.mock.calls as unknown[]).toEqual([[{ source: 'aurelia-devtools-content', type: 'devtools-closed' }, '*']]);
+    // runtime listeners of content scripts other files imported (the pre-hook bridge) post too
+    const ours = (post.mock.calls as any[]).filter(([message]) => message?.source === 'aurelia-devtools-content');
+    expect(ours).toEqual([[{ source: 'aurelia-devtools-content', type: 'devtools-closed' }, '*']]);
     post.mockRestore();
   });
 

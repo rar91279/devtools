@@ -46,6 +46,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     getInspectedTabId: mock().mockReturnValue(7),
     selectComponentByKey: mock(),
     listContainers: mock().mockResolvedValue([]),
+    getRouterSnapshot: mock().mockResolvedValue({ status: 'no-router', current: null, tree: null, isNavigating: false }),
     listResources: mock().mockResolvedValue({ rows: [], version: 2 }),
     findContainerId: mock(),
     listRegistrations: mock().mockResolvedValue([]),
