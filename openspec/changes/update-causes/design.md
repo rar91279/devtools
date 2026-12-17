@@ -52,4 +52,22 @@ Read from `git show 20b163f1` (backlog "## Round 57"); each is closed by this ch
 
 ## Results
 
-Filled by task 1 (D1) and task 6 (sizes, `HOOK_MEASURE`).
+**D1, measured 2026-12-17** on the built fixtures (v2 on 4192, v1 on 4175, headless Chromium through Playwright), with the spike's mechanism re-created as a capture listener per event type in a scratch spec (a cause starts when none is held and a `setTimeout(0)` clears it), never in `dist/`. Same numbers on Aurelia 2 and Aurelia 1.
+
+(a) Overtaking, counted only for the event types that are rows (the fixtures bind `click` only; `keydown` added to stand for a key handler):
+
+| Input | Causes started | Events filed under an earlier cause |
+|---|---|---|
+| 20 double clicks | 20 | 20 (every second click) |
+| 20 single clicks with Playwright `click()` | 20 | 0 |
+| 20 × two `el.click()` in one task | 20 | 20 |
+| 55 keys typed with no delay | 3 to 4 | 51 to 52 |
+| 55 keys typed 30 ms apart | 55 | 0 |
+
+So the spike's timer is overtaken by every double click, by every pair of events in one task and by fast key input; only input with gaps of a few ms is safe. D3 (a top-level row always starts its own cause) is needed and stays as designed.
+
+(b) Binding writes: a `MutationObserver` saw 40 of 40 (double clicks) and 20 of 20 (clicks, one-task pairs) DOM writes before the next task on both fixtures, none after. Aurelia 2 `queueTask` runs on a resolved promise (`requestRun` in `@aurelia/runtime`), so it is a microtask too; only `queueAsyncTask` with a delay runs in a later task and shows no cause (covered by the D3 shortcut).
+
+(c) Cost: the hook holds one `{ rowId, label }` object per started cause, and the rows of the task share it by reference (no copy per row). In the stream a cause adds 48 bytes of JSON for `click button.save`, at most about 130 with an 80-character label and a parent. 1000 clicks that each publish twice (3000 rows) took a median of 1.8 to 2.1 ms with causes and 2.0 to 3.4 ms on `92615b3b` (`bun`, 7 runs): no difference above noise. One `setTimeout` per task at most (not one per cause, as in the spike): any timer runs after the task and its microtasks, so one is enough.
+
+Also found: a timer the hook starts under `jest.useFakeTimers()` and that `clearAllTimers` drops stops later real timers in the same `bun test` run, so `tests/hook-attach.spec.ts` now runs pending fake timers before it clears them.
