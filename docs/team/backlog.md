@@ -643,6 +643,8 @@ Picked on 2026-12-17 (roadmap "Next: round 57"), on HEAD `ea3d813d` after round 
    - Plain CSS in `src/sidebar/styles/` if the element is shared, or in the tab's own CSS if panel-only; button style as the Components header buttons; no new dependency.
 3. `timeline-export` (parity gap 5; S). Save the Timeline buffer to a JSON file and load one back into a read-only view, reusing `src/panel/profile-file.ts` and `src/panel/download.ts`; the export applies the same hide-secrets mask as Store and Messaging (`src/shared/hide-secrets.ts`; the Timeline does not apply it today), carries the round 57 cause ids, and the loaded view says where it came from and offers "Back to live".
 
+OpenSpec changes (created 2026-12-17, `openspec validate --strict` clean): `openspec/changes/update-causes` (measure first: overtaking events, write timing, cause cost; the spike quality gaps are in its design), `openspec/changes/table-columns` (measure first: a drag on 500 Timeline rows within one frame; Memory gets the Measure width and the Change column in the menu, snapshot columns are data and stay; the Profiler waterfall gets the name width only, no menu) and `openspec/changes/timeline-export` (no measure-first task).
+
 The Project Owner's decision per input (one reason each):
 
 - Spike `caused-by` (`20b163f1`): included as item 1, built new; the user asked for quality and the gaps below are all in the hook-to-UI path the spike already proved, so the spike's mechanism is kept and its shape is redone.
