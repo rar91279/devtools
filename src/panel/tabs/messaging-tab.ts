@@ -128,6 +128,8 @@ export class MessagingTab {
   snapshotError: string | null = null;
   loadingShown = false;
   busy = false;
+  // a message that arrives while a snapshot read runs may postdate it
+  private refreshAgain = false;
   showFramework = readPref(PREF_MESSAGING_FRAMEWORK, parseBoolean, false);
   @observable filterText = '';
   filter = '';
@@ -350,7 +352,10 @@ export class MessagingTab {
           const firstSeq = this.messagesVirtual ? this.messageRows[0]?.seq : undefined;
           this.messages = [...fresh.reverse(), ...this.messages].slice(0, MESSAGE_CAP);
           this.keepMessagePlace(firstSeq);
-          if (this.subTab === 'subscribers' && !this.busy && !this.navigationTimer) void this.refresh();
+          if (this.subTab === 'subscribers' && !this.navigationTimer) {
+            if (this.busy) this.refreshAgain = true;
+            else void this.refresh();
+          }
         }
       }
     } catch {
@@ -890,6 +895,10 @@ export class MessagingTab {
     if (this.loadingTimer) clearTimeout(this.loadingTimer);
     this.loadingTimer = null;
     this.loadingShown = false;
+    if (this.refreshAgain) {
+      this.refreshAgain = false;
+      return this.refresh();
+    }
     const answered = !isHookCallError(result) && result.apps.length > 0;
     if (!answered && this.retriesLeft > 0) {
       this.retriesLeft--;

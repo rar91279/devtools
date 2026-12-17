@@ -798,6 +798,23 @@ describe('MessagingTab freshness', () => {
     expect(host.configureMessageLog).toHaveBeenLastCalledWith({ recording: true });
   });
 
+  it('reads the snapshot again when new messages arrive during a snapshot read', async () => {
+    tab.subTab = 'subscribers';
+    await flush();
+    let release = () => {};
+    host.getMessagingSnapshot.mockClear();
+    host.getMessagingSnapshot.mockImplementationOnce(() => new Promise((resolve) => (release = () => resolve(snap()))));
+    void tab.refresh();
+    host.getMessageLog.mockImplementation(async (since?: number) => ({ entries: (since ?? 0) < 1 ? [entry(1, 'counter:changed')] : [], recording: true, dropped: 0 }));
+    shell.messagesLogged();
+    await flush();
+    expect(host.getMessagingSnapshot).toHaveBeenCalledTimes(1);
+    release();
+    await flush();
+    await flush();
+    expect(host.getMessagingSnapshot).toHaveBeenCalledTimes(2);
+  });
+
   it('reads the snapshot once per read with new messages while Subscribers is shown and recording', async () => {
     tab.subTab = 'subscribers';
     await flush();
