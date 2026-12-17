@@ -8,6 +8,7 @@ import { Activity, BindingStat, ComponentNode, InteractionScript, ProfileSnapsho
 import { profileFileName, readProfileFile, saveProfileFile, savedAtText } from '../profile-file';
 import { ProfileComparisonRow, compareActivities, matchActivity } from '../profile-compare';
 import { PREF_PROFILER_GROUP, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
+import { TableColumns } from '../table-columns';
 import { RankedComponent, activityAt, aureliaTime, childrenOf, spanAt, duration, formatMs, groupRanked, isActivation, isHookRow, longestActivity, ownTime, rankActivity, rowName, waitedFor, waterfallRows } from '../../shared/profile';
 
 export const STATUS_POLL_MS = 1000;
@@ -128,6 +129,20 @@ export class ProfilerTab {
   error: string | null = null;
   liveText = '';
   view: View = 'waterfall';
+  readonly rankedColumns = new TableColumns('profiler-ranked', 'name', [
+    { id: 'name', label: 'Component' },
+    { id: 'count', label: 'Count' },
+    { id: 'own', label: 'Own time' },
+    { id: 'waiting', label: 'Waiting' },
+    { id: 'requests', label: 'Requests' },
+  ]);
+  readonly compareColumns = new TableColumns('profiler-compare', 'component', [
+    { id: 'component', label: 'Component' },
+    { id: 'step', label: 'Step' },
+    { id: 'before', label: 'Before' },
+    { id: 'after', label: 'After' },
+    { id: 'change', label: 'Change' },
+  ]);
   selectedActivity = 0;
   selectedSpanId: number | null = null;
   selectedRankedKey: string | null = null;

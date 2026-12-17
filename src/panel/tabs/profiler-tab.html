@@ -134,25 +134,25 @@
                 <option repeat.for="option of comparedOptions" model.bind="option.index">${option.text}</option>
               </select>
             </label>
-            <div class="profiler-compare-scroll">
+            <div class="profiler-compare-scroll ${compareColumns.hiddenClass}" style.bind="compareColumns.style">
               <table class="profiler-compare-table">
-                <caption>Differences</caption>
-                <thead>
+                <caption>Differences<column-menu columns.bind="compareColumns" component.ref="compareMenu"></column-menu></caption>
+                <thead contextmenu.trigger="compareMenu.openAt($event)">
                   <tr>
                     <th scope="col">Component</th>
-                    <th scope="col">Step</th>
-                    <th scope="col" class="profiler-num">Before</th>
-                    <th scope="col" class="profiler-num">After</th>
-                    <th scope="col" class="profiler-num">Change</th>
+                    <th scope="col" class="pc-step">Step<column-handle columns.bind="compareColumns" column="step" edge="start"></column-handle></th>
+                    <th scope="col" class="profiler-num pc-before">Before<column-handle columns.bind="compareColumns" column="before" edge="start"></column-handle></th>
+                    <th scope="col" class="profiler-num pc-after">After<column-handle columns.bind="compareColumns" column="after" edge="start"></column-handle></th>
+                    <th scope="col" class="profiler-num pc-change">Change<column-handle columns.bind="compareColumns" column="change" edge="start"></column-handle></th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr repeat.for="item of comparisonResult.items">
                     <th scope="row" class="profiler-compare-name">${item.component}</th>
-                    <td class="profiler-compare-name">${item.step}</td>
-                    <td class="profiler-num">${item.before}</td>
-                    <td class="profiler-num">${item.after}</td>
-                    <td class="profiler-change ${item.changeClass}">${item.change}</td>
+                    <td class="profiler-compare-name pc-step">${item.step}</td>
+                    <td class="profiler-num pc-before">${item.before}</td>
+                    <td class="profiler-num pc-after">${item.after}</td>
+                    <td class="profiler-change pc-change ${item.changeClass}">${item.change}</td>
                   </tr>
                 </tbody>
               </table>
@@ -166,7 +166,7 @@
                               end.bind="axisEnd"
                               selected-id.two-way="selectedSpanId"></profiler-waterfall>
 
-          <div if.bind="showRanked" class="profiler-ranked-view">
+          <div if.bind="showRanked" class="profiler-ranked-view ${rankedColumns.hiddenClass}" style.bind="rankedColumns.style">
             <div class="pane-toolbar profiler-ranked-tools">
               <label class="toolbar-check" title="Add up all instances of each component">
                 <input type="checkbox" class="profiler-group" checked.to-view="grouped" change.trigger="setGrouped($event.target.checked)">
@@ -185,12 +185,13 @@
                        keydown.trigger="onFilterKey($event)">
               </span>
             </div>
-            <div class="ranked-row ranked-head ${grouped ? 'ranked-grouped' : ''}" aria-hidden="true">
-              <span>Component</span>
-              <span if.bind="grouped" class="ranked-num">Count</span>
-              <span class="ranked-num">Own time</span>
-              <span class="ranked-num" title="Time the component's hooks waited for promises; not part of Own time">Waiting</span>
-              <span class="ranked-num">Requests</span>
+            <div class="ranked-row ranked-head ${grouped ? 'ranked-grouped' : ''}" role="group" aria-label="Ranked columns" contextmenu.trigger="rankedMenu.openAt($event)">
+              <span aria-hidden="true">Component</span>
+              <span if.bind="grouped" class="ranked-num ranked-count"><column-handle columns.bind="rankedColumns" column="count" edge="start"></column-handle><span aria-hidden="true">Count</span></span>
+              <span class="ranked-num ranked-own"><column-handle columns.bind="rankedColumns" column="own" edge="start"></column-handle><span aria-hidden="true">Own time</span></span>
+              <span class="ranked-num ranked-waiting" title="Time the component's hooks waited for promises; not part of Own time"><column-handle columns.bind="rankedColumns" column="waiting" edge="start"></column-handle><span aria-hidden="true">Waiting</span></span>
+              <span class="ranked-num ranked-requests"><column-handle columns.bind="rankedColumns" column="requests" edge="start"></column-handle><span aria-hidden="true">Requests</span></span>
+              <column-menu columns.bind="rankedColumns" component.ref="rankedMenu"></column-menu>
             </div>
             <div class="profiler-ranked" id="profiler-ranked-list" role="listbox" aria-label="Ranked components" keydown.trigger="onRankedKey($event)">
               <div repeat.for="item of rankedItems"

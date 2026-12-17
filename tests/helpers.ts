@@ -53,8 +53,8 @@ export async function defineElement<T extends new (...args: any[]) => any>(name:
   return CustomElement.define({ name, template, dependencies: await Promise.all(dependencies.map(sharedElement)) }, type);
 }
 
-const shared = new Map<string, unknown>();
-async function sharedElement(tag: string): Promise<unknown> {
+const shared = new Map<string, any>();
+async function sharedElement(tag: string): Promise<any> {
   if (shared.has(tag)) return shared.get(tag);
   const [path, type] = {
     'nav-action': ['src/sidebar/components/nav-action', 'NavAction'],

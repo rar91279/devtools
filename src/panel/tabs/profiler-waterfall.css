@@ -17,7 +17,7 @@ profiler-waterfall {
   min-height: 0;
   overflow: auto;
   container-type: inline-size;
-  --wf-name-w: min(260px, 40cqw);
+  --wf-name-w: var(--col-name, min(260px, 40cqw));
 }
 
 .wf-grid {
@@ -200,3 +200,5 @@ profiler-waterfall {
   border-inline: 1px solid var(--accent);
   pointer-events: none;
 }
+
+.wf-ruler .wf-name { overflow: visible; }

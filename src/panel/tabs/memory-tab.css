@@ -38,6 +38,17 @@ memory-tab {
   background: var(--bg-toolbar);
 }
 
+.memory-table thead .memory-measure { width: var(--col-measure, auto); }
+
+.memory-table column-menu {
+  position: static;
+  display: inline-flex;
+  margin-left: var(--space-1);
+  vertical-align: middle;
+}
+
+.col-hidden-change .memory-change { display: none; }
+
 .memory-table .memory-num {
   text-align: right;
 }

@@ -23,15 +23,15 @@
       </div>
       <p if.bind="showEmpty" class="empty memory-empty">${emptyText}</p>
 
-      <div if.bind="snapshots.length" class="memory-results">
+      <div if.bind="snapshots.length" class="memory-results ${tableColumns.hiddenClass}" style.bind="tableColumns.style">
         <p if.bind="summary" class="memory-summary">${summary}</p>
         <table class="memory-table">
           <caption class="sr-only">Memory counts</caption>
-          <thead>
+          <thead contextmenu.trigger="memoryMenu.openAt($event)">
             <tr>
-              <th scope="col">Measure</th>
+              <th scope="col" class="memory-measure">Measure<column-menu columns.bind="tableColumns" component.ref="memoryMenu"></column-menu><column-handle columns.bind="tableColumns" column="measure"></column-handle></th>
               <th repeat.for="column of columns" scope="col" class="memory-num ${column.older ? 'memory-older' : ''}">Snapshot ${column.n}</th>
-              <th scope="col" class="memory-num">Change</th>
+              <th scope="col" class="memory-num memory-change">Change</th>
             </tr>
           </thead>
           <tbody>

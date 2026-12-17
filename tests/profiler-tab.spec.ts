@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, mock, jest, spyOn } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { resolve as resolvePath } from 'node:path';
 import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
@@ -1563,7 +1565,7 @@ describe('profiler-tab compare', () => {
       ['user-card', 'activate', '4.0 ms', '–', '−4.0 ms'],
       ['–', 'Slow interactions', '–', '–', '0 ms'],
     ]);
-    expect([...table(f.appHost)!.querySelectorAll('tbody tr td:last-child')].map((td) => td.className.trim())).toEqual(['profiler-change diff-up', 'profiler-change diff-down', 'profiler-change']);
+    expect([...table(f.appHost)!.querySelectorAll('tbody tr td:last-child')].map((td) => td.className.trim())).toEqual(['profiler-change pc-change diff-up', 'profiler-change pc-change diff-down', 'profiler-change pc-change']);
     await f.stop(true);
   });
 
@@ -1619,5 +1621,67 @@ describe('profiler-tab compare', () => {
     expect(f.appHost.querySelector('.profiler-comparing')).toBeNull();
     expect(waterfall(f.appHost)).not.toBeNull();
     await f.stop(true);
+  });
+  describe("columns", () => {
+    beforeEach(() => localStorage.clear());
+    const labels = (root: Element | null) => [...(root?.querySelectorAll("[role=\"separator\"]") ?? [])].map((s) => s.getAttribute("aria-label"));
+    const menu = async (root: Element, header: Element) => {
+      header.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+      await settle();
+      return [...root.querySelectorAll<HTMLElement>("[role=\"menu\"] [role^=\"menuitem\"]")];
+    };
+
+    it("resizes and hides the ranked list columns", async () => {
+      const f = await shown();
+      button(f.appHost, "Ranked").click();
+      await settle();
+      const head = f.appHost.querySelector(".ranked-head")!;
+      expect(head.hasAttribute("aria-hidden")).toBe(false);
+      expect(labels(head)).toEqual(["Own time column width", "Waiting column width", "Requests column width"]);
+      const view = f.appHost.querySelector<HTMLElement>(".profiler-ranked-view")!;
+      head.querySelector("[aria-label=\"Own time column width\"]")!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+      await settle();
+      expect(view.style.getPropertyValue("--col-own")).toBe("32px");
+      const items = await menu(f.appHost, head);
+      expect(items.map((i) => i.textContent!.trim())).toEqual(["Component", "Count", "Own time", "Waiting", "Requests", "Reset columns"]);
+      items[3].click();
+      await settle();
+      expect(view.classList.contains("col-hidden-waiting")).toBe(true);
+      await f.stop(true);
+    });
+
+    it("resizes the waterfall name column only", async () => {
+      const f = await shown();
+      const ruler = f.appHost.querySelector(".wf-ruler")!;
+      expect(labels(ruler)).toEqual(["Name column width"]);
+      expect(ruler.querySelector(".column-menu-btn")).toBeNull();
+      ruler.querySelector("[role=\"separator\"]")!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+      await settle();
+      expect(f.appHost.querySelector<HTMLElement>(".wf")!.style.getPropertyValue("--col-name")).toBe("32px");
+      expect(JSON.parse(localStorage.getItem("au-devtools.columns.profiler-waterfall")!)).toEqual({ w: { name: 32 }, h: [] });
+      await f.stop(true);
+    });
+
+    it("resizes and hides the compare table columns", async () => {
+      const f = await comparing();
+      const head = table(f.appHost)!.querySelector("thead")!;
+      expect(labels(head)).toEqual(["Step column width", "Before column width", "After column width", "Change column width"]);
+      const items = await menu(f.appHost, head);
+      expect(items.map((i) => [i.textContent!.trim(), i.getAttribute("aria-disabled")])).toEqual([
+        ["Component", "true"], ["Step", "false"], ["Before", "false"], ["After", "false"], ["Change", "false"], ["Reset columns", null],
+      ]);
+      items[1].click();
+      await settle();
+      expect(f.appHost.querySelector(".profiler-compare-scroll")!.classList.contains("col-hidden-step")).toBe(true);
+      await f.stop(true);
+    });
+
+    it("uses the custom properties with today's widths as defaults", () => {
+      const css = readFileSync(resolvePath("src/panel/tabs/profiler-tab.css"), "utf8");
+      expect(css).toContain("var(--col-own, 10ch)");
+      expect(css).toContain("var(--col-count, 6ch)");
+      expect(css).toContain("var(--col-step, auto)");
+      expect(readFileSync(resolvePath("src/panel/tabs/profiler-waterfall.css"), "utf8")).toContain("var(--col-name, min(260px, 40cqw))");
+    });
   });
 });

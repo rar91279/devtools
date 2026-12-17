@@ -1,4 +1,4 @@
-import { describe, it, expect, mock, jest, afterEach } from 'bun:test';
+import { describe, it, expect, mock, jest, afterEach, beforeEach } from 'bun:test';
 import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
@@ -338,5 +338,29 @@ describe('MemoryTab creations', () => {
     await settle();
     expect(t.text('.memory-creations-message')).toBe('Could not record: boom');
     expect(recordButton(t.el).getAttribute('aria-pressed')).toBe('false');
+  });
+});
+
+describe("MemoryTab columns", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("resizes Measure and hides Change, never a snapshot column", async () => {
+    const t = await render(makeHost([counts(), counts({ components: 33 })]));
+    await t.take();
+    await t.take();
+    const head = t.el.querySelector("thead")!;
+    expect([...head.querySelectorAll("[role=\"separator\"]")].map((s) => s.getAttribute("aria-label"))).toEqual(["Measure column width"]);
+    head.querySelector("[role=\"separator\"]")!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    await settle();
+    const results = t.el.querySelector<HTMLElement>(".memory-results")!;
+    expect(results.style.getPropertyValue("--col-measure")).toBe("32px");
+    head.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    await settle();
+    const items = [...t.el.querySelectorAll<HTMLElement>("[role=\"menu\"] [role^=\"menuitem\"]")];
+    expect(items.map((i) => [i.textContent!.trim(), i.getAttribute("aria-disabled")])).toEqual([["Measure", "true"], ["Change", "false"], ["Reset columns", null]]);
+    items[1].click();
+    await settle();
+    expect(results.classList.contains("col-hidden-change")).toBe(true);
+    expect(t.headers()).toEqual(["Measure", "Snapshot 1", "Snapshot 2", "Change"]);
   });
 });

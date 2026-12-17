@@ -1,5 +1,6 @@
 import { bindable } from 'aurelia';
 import type { WaterfallSpan } from '../../shared/types';
+import { TableColumns } from '../table-columns';
 import { ROW_TYPES, RowType, WaterfallRow, duration, formatMs, rowName, rowType, rulerTicks, waterfallRows } from '../../shared/profile';
 
 export const ROW_CAP = 1000;
@@ -32,6 +33,7 @@ export class ProfilerWaterfall {
   @bindable selectedId: number | null = null;
 
   hidden: Partial<Record<RowType, boolean>> = {};
+  readonly columns = new TableColumns('profiler-waterfall', 'name', [{ id: 'name', label: 'Name' }]);
   collapsed: Record<number, boolean> = {};
   zoom = 1;
   limit = ROW_CAP;

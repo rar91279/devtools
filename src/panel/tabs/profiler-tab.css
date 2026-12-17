@@ -116,17 +116,31 @@ profiler-tab {
 
 .ranked-row {
   display: grid;
-  grid-template-columns: minmax(80px, 1fr) 10ch 10ch 9ch;
+  grid-template-columns: minmax(80px, 1fr) var(--col-own, 10ch) var(--col-waiting, 10ch) var(--col-requests, 9ch);
   align-items: center;
   gap: var(--space-3);
   height: var(--row);
-  padding: 0 var(--space-3);
+  /* the right padding keeps the header's Columns button clear of the last column */
+  padding: 0 calc(var(--space-3) + 20px) 0 var(--space-3);
   cursor: pointer;
 }
 
 .ranked-row.ranked-grouped {
-  grid-template-columns: minmax(80px, 1fr) 6ch 10ch 10ch 9ch;
+  grid-template-columns: minmax(80px, 1fr) var(--col-count, 6ch) var(--col-own, 10ch) var(--col-waiting, 10ch) var(--col-requests, 9ch);
 }
+
+/* a hidden grid column keeps its cell in a zero-width track, so the other cells stay in their tracks */
+.col-hidden-count > * > .ranked-row, .col-hidden-count > .ranked-row { --col-count: 0px; }
+.col-hidden-own > * > .ranked-row, .col-hidden-own > .ranked-row { --col-own: 0px; }
+.col-hidden-waiting > * > .ranked-row, .col-hidden-waiting > .ranked-row { --col-waiting: 0px; }
+.col-hidden-requests > * > .ranked-row, .col-hidden-requests > .ranked-row { --col-requests: 0px; }
+
+.col-hidden-count .ranked-count,
+.col-hidden-own .ranked-own,
+.col-hidden-waiting .ranked-waiting,
+.col-hidden-requests .ranked-requests { visibility: hidden; overflow: hidden; }
+
+.ranked-head > span { overflow: visible; }
 
 .profiler-ranked-tools {
   gap: var(--space-3);
@@ -224,8 +238,8 @@ profiler-tab {
   .profiler-views { border-left: 0; padding-left: 0; }
   .profiler-main { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
   .profiler-activities { max-height: 30vh; border-right: 0; border-bottom: 1px solid var(--divider); }
-  .ranked-row { grid-template-columns: minmax(60px, 1fr) 8ch 8ch 4ch; gap: var(--space-2); }
-  .ranked-row.ranked-grouped { grid-template-columns: minmax(60px, 1fr) 4ch 8ch 8ch 4ch; }
+  .ranked-row { grid-template-columns: minmax(60px, 1fr) var(--col-own, 8ch) var(--col-waiting, 8ch) var(--col-requests, 4ch); gap: var(--space-2); }
+  .ranked-row.ranked-grouped { grid-template-columns: minmax(60px, 1fr) var(--col-count, 4ch) var(--col-own, 8ch) var(--col-waiting, 8ch) var(--col-requests, 4ch); }
   .profiler-detail-text { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; }
   .profiler-frame { flex-wrap: wrap; }
 }
@@ -336,6 +350,18 @@ profiler-tab {
   text-align: right;
   white-space: nowrap;
 }
+
+.profiler-compare-table thead .pc-step { width: var(--col-step, auto); }
+.profiler-compare-table thead .pc-before { width: var(--col-before, auto); }
+.profiler-compare-table thead .pc-after { width: var(--col-after, auto); }
+.profiler-compare-table thead .pc-change { width: var(--col-change, auto); }
+
+.col-hidden-step .pc-step,
+.col-hidden-before .pc-before,
+.col-hidden-after .pc-after,
+.col-hidden-change .pc-change { display: none; }
+
+.profiler-compare-table caption { padding-right: calc(var(--space-3) + 20px); }
 
 .profiler-compare-table thead .profiler-num {
   font-family: var(--font-ui);

@@ -1,5 +1,5 @@
 <template>
-  <div class="wf" ref="root">
+  <div class="wf" ref="root" style.bind="columns.style">
     <div class="wf-controls">
       <div class="wf-legend" role="toolbar" aria-label="Row types">
         <button repeat.for="entry of legend"
@@ -18,9 +18,9 @@
     </div>
     <div class="wf-scroll" ref="scroller" keydown.trigger="onKey($event)">
       <div class="wf-grid" ref="grid" css="--wf-zoom: ${zoom}">
-        <div class="wf-ruler" aria-hidden="true">
-          <span class="wf-name"></span>
-          <span class="wf-track" ref="ruler" title="Drag to zoom to a range"><span show.bind="dragging" class="wf-band" css="left: ${bandLeft}; width: ${bandWidth}"></span><span repeat.for="tick of ticks" class="wf-tick" css="left: ${tick.left}">${tick.text}</span></span>
+        <div class="wf-ruler">
+          <span class="wf-name"><column-handle columns.bind="columns" column="name"></column-handle></span>
+          <span class="wf-track" aria-hidden="true" ref="ruler" title="Drag to zoom to a range"><span show.bind="dragging" class="wf-band" css="left: ${bandLeft}; width: ${bandWidth}"></span><span repeat.for="tick of ticks" class="wf-tick" css="left: ${tick.left}">${tick.text}</span></span>
         </div>
         <div class="wf-tree" role="tree" aria-label="Waterfall">
           <div repeat.for="item of items"
