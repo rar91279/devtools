@@ -97,7 +97,11 @@ describe('SidebarApp', () => {
 
   describe('lifecycle', () => {
     beforeEach(() => jest.useFakeTimers());
-    afterEach(() => jest.useRealTimers());
+    // an attached app keeps its window shortcut listener; it would hear the key presses of later spec files
+    afterEach(() => {
+      app.detaching();
+      jest.useRealTimers();
+    });
 
     it('attaching wires the host, restores preferences and starts polling', async () => {
       localStorage.setItem('au-devtools.followChromeSelection', 'false');

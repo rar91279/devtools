@@ -81,6 +81,7 @@ describe('ServicesTab view model', () => {
   let announcer: Announcer;
 
   function create(shellExtra: Record<string, unknown> = {}) {
+    tab?.detaching();
     shell = makeShell(shellExtra);
     tab = DI.createContainer()
       .register(Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, announcer))
