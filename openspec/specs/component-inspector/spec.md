@@ -1254,6 +1254,25 @@ When Evaluate fails with "<name> is not defined" and the selected component has 
 - **WHEN** the inspected origin changes
 - **THEN** the expression history is empty
 
+### Requirement: Evaluate completes members after this
+Typing `this.` at the end of the Evaluate input, optionally followed by a dotted path such as `this.user.address.`, SHALL list the members of the value at that path, starting from the selected component: own fields, getters and the methods of its prototype chain up to `Object.prototype`, sorted by name, without `constructor` and array indices, marked `prop` or `fn`, filtered by the typed prefix case-insensitively, at most 50. The page SHALL read the typed path the way Run would and SHALL NOT read the listed members. The input SHALL be an ARIA combobox with a listbox. Up and Down SHALL move the active option; Tab, Enter or a click SHALL insert it, a method as `name()` with the caret between the parentheses; Escape and blur SHALL close the list. Enter SHALL run the expression when the active option is a field whose name is already typed in full. Text without `this.` at its end SHALL show no list.
+
+#### Scenario: Top level [unit]
+- **WHEN** the input reads `this.RE` on a component with `count`, `reset()` and `user`
+- **THEN** the list shows `reset`, and Tab makes the input `this.reset()`
+
+#### Scenario: Nested path [unit]
+- **WHEN** the input reads `this.user.address.` and Down then Enter are pressed
+- **THEN** the page is asked for the members at `['user', 'address']` and the second member is inserted, without running
+
+#### Scenario: Name typed in full [unit]
+- **WHEN** the input reads `this.count` and Enter is pressed
+- **THEN** the expression runs and the list closes
+
+#### Scenario: Real DevTools [e2e]
+- **WHEN** `this.users.le` is typed in the panel's Evaluate on the app component, then Tab and Enter
+- **THEN** the list shows only `prop length`, the input becomes `this.users.length` and the result reads `2`; `this.users.ma` lists `fn map`
+
 ### Requirement: Observable fields are properties
 An `@observable` of the view-model SHALL be listed under Properties under its public name, once, as an editable row with its value, after the own fields, on Aurelia 1 and Aurelia 2. An edit SHALL go through the setter, so the `<name>Changed` handler runs.
 
