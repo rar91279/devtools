@@ -552,7 +552,10 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   const hooks = {
     getApps: () => getApps(window, pre),
     setStreaming: (on: boolean) => {
+      const started = !!on && !stream.isStreaming();
       stream.setStreaming(!!on);
+      // a surface whose tree read came before the stream started missed the changes in between
+      if (started) stream.emit('tree-changed', { added: [], removed: [] });
       pending.setOn(!!on);
       if (on) {
         timeline.onTreeChanged();

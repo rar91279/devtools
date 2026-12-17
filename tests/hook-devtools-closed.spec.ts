@@ -149,6 +149,21 @@ describe('hook debug values of repeated reads', () => {
   });
 });
 
+describe('hook stream start', () => {
+  it('announces one tree change when the stream starts, none when it was already on', async () => {
+    const post = spyOn(window, 'postMessage');
+    const hooks: any = install({}).hooks;
+    const treeChanges = () =>
+      post.mock.calls.flatMap(([data]: any[]) => (data?.source === 'aurelia-devtools-hook' ? (data.events ?? data.batch?.events ?? []) : [])).filter((e: any) => e.kind === 'tree-changed').length;
+    hooks.setStreaming(true);
+    hooks.setStreaming(true);
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    expect(treeChanges()).toBe(1);
+    hooks.setStreaming(false);
+    post.mockRestore();
+  });
+});
+
 describe('hook messaging after DevTools reopens', () => {
   it('lists an aggregator that a component added while streaming was off', async () => {
     document.body.innerHTML = '';

@@ -6,7 +6,7 @@ async function setup(page: Page) {
   await page.goto('/');
   await waitForAureliaDetection(page);
   await injectHook(page);
-  return page.evaluate(() => {
+  const ids = await page.evaluate(() => {
     const w = window as any;
     w.__batches = [];
     window.addEventListener('message', (e) => {
@@ -22,6 +22,10 @@ async function setup(page: Page) {
     visit(hook.getComponentTreeV2().apps);
     return ids;
   });
+  // starting the stream announces one tree change, for a surface whose tree read came before it
+  await expect.poll(() => events(page, 'tree-changed'), { timeout: 1000, intervals: [25] }).toEqual([{ added: [], removed: [] }]);
+  await clearBatches(page);
+  return ids;
 }
 
 const events = (page: Page, kind: string) =>
