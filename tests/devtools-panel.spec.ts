@@ -40,6 +40,20 @@ function installChrome(panelOverrides: Record<string, unknown> = {}) {
 
 type Send = ReturnType<typeof installChrome>['send'];
 
+// the page script never tears down; drop the window listeners each import adds, or later spec files' storage events reach a gone chrome mock
+const pageListeners: Array<Parameters<Window['addEventListener']>> = [];
+const addListener = window.addEventListener;
+beforeEach(() => {
+  window.addEventListener = ((...args: Parameters<Window['addEventListener']>) => {
+    pageListeners.push(args);
+    addListener.apply(window, args);
+  }) as Window['addEventListener'];
+});
+afterEach(() => {
+  window.addEventListener = addListener;
+  for (const args of pageListeners.splice(0)) window.removeEventListener(...args);
+});
+
 describe('devtools page: Aurelia panel', () => {
   let original: unknown;
 
