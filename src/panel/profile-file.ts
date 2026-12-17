@@ -16,9 +16,11 @@ function hostOf(url: string): string {
   }
 }
 
-export function profileFileName(url: string, at: Date): string {
-  return `aurelia-profile-${hostOf(url)}-${day(at)}-${two(at.getHours())}${two(at.getMinutes())}.json`;
+export function stampedFileName(kind: string, url: string, at: Date): string {
+  return `aurelia-${kind}-${hostOf(url)}-${day(at)}-${two(at.getHours())}${two(at.getMinutes())}.json`;
 }
+
+export const profileFileName = (url: string, at: Date): string => stampedFileName('profile', url, at);
 
 export function savedAtText(savedAt: string): string {
   const at = new Date(savedAt);
@@ -33,8 +35,8 @@ export function saveProfileFile(profile: ProfileSnapshotV3, page: SavedProfile['
 const MAX_SPAN_DEPTH = 64;
 const TRIGGER_KINDS = new Set(['navigation', 'event', 'activation', 'updates']);
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
-const isTime = (value: unknown): boolean => typeof value === 'number' && Number.isFinite(value);
+export const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
+export const isTime = (value: unknown): boolean => typeof value === 'number' && Number.isFinite(value);
 
 const isTiming = (timing: unknown): boolean =>
   timing === undefined || timing === 'hidden' || (isRecord(timing) && [timing.connect, timing.waitingForServer, timing.download].every(isTime));

@@ -1,0 +1,76 @@
+import { describe, it, expect, beforeEach } from 'bun:test';
+import './setup';
+import { MAX_PROFILE_BYTES, TOO_LARGE, saveProfileFile } from '@/panel/profile-file';
+import { NEWER_TIMELINE, NOT_A_TIMELINE, parseTimelineFile, saveTimelineFile, timelineFileName } from '@/panel/timeline-file';
+import { PREF_HIDE_KEYS } from '@/sidebar/preferences';
+import type { ProfileSnapshotV3, TimelineRow } from '@/shared/types';
+
+const PAGE = { url: 'http://localhost:4173/users/1', aureliaVersion: 2 as const };
+const AT = new Date(2026, 11, 6, 14, 12);
+const ROWS: TimelineRow[] = [
+  { id: 'tl-1', seq: 1, t: 1000, layer: 'events', title: 'click', detail: { target: 'button.save', password: 'p1' }, site: { url: 'http://localhost:4173/app.ts', line: 3, column: 1 } },
+  { id: 'tl-2', seq: 2, t: 1001, layer: 'event-bus', title: 'users:added', payload: { name: 'Ada', password: 'p2' }, cause: { rowId: 'tl-1', label: 'click button.save' } },
+];
+const file = (extra: object) => JSON.stringify({ format: 'aurelia-devtools-timeline', version: 1, savedAt: AT.toISOString(), page: PAGE, dropped: 0, rows: ROWS, ...extra });
+
+beforeEach(() => localStorage.clear());
+
+describe('timeline file', () => {
+  it('names the file after the host and the local time', () => {
+    expect(timelineFileName('http://localhost:4173/users/1', AT)).toBe('aurelia-timeline-localhost-2026-12-06-1412.json');
+  });
+
+  it('writes the format, page, dropped count and rows with their causes, hiding secret keys', () => {
+    const saved = JSON.parse(saveTimelineFile(ROWS, PAGE, 3, AT));
+    expect(saved.format).toBe('aurelia-devtools-timeline');
+    expect(saved.version).toBe(1);
+    expect(saved.savedAt).toBe(AT.toISOString());
+    expect(saved.page).toEqual(PAGE);
+    expect(saved.dropped).toBe(3);
+    expect(saved.rows[0].detail).toEqual({ target: 'button.save', password: '[hidden]' });
+    expect(saved.rows[0].site).toEqual(ROWS[0].site);
+    expect(saved.rows[1].payload).toEqual({ name: 'Ada', password: '[hidden]' });
+    expect(saved.rows[1].cause).toEqual({ rowId: 'tl-1', label: 'click button.save' });
+  });
+
+  it('follows the hide setting', () => {
+    localStorage.setItem(PREF_HIDE_KEYS, 'name');
+    const saved = JSON.parse(saveTimelineFile(ROWS, PAGE, 0, AT));
+    expect(saved.rows[1].payload).toEqual({ name: '[hidden]', password: 'p2' });
+  });
+
+  it('reads back what it saved', () => {
+    const parsed = parseTimelineFile(saveTimelineFile(ROWS, PAGE, 2, AT));
+    if ('error' in parsed) throw new Error(parsed.error);
+    expect(parsed.page).toEqual(PAGE);
+    expect(parsed.dropped).toBe(2);
+    expect(parsed.rows.map((r) => r.id)).toEqual(['tl-1', 'tl-2']);
+    expect(parsed.rows[1].cause).toEqual({ rowId: 'tl-1', label: 'click button.save' });
+  });
+
+  it('refuses other files', () => {
+    expect(parseTimelineFile('{nope')).toEqual({ error: NOT_A_TIMELINE });
+    expect(parseTimelineFile('null')).toEqual({ error: NOT_A_TIMELINE });
+    const profile = { version: 3, timeOrigin: 0, startedAt: 0, stoppedAt: 1, truncated: false, activities: [], otherRequests: [] } as ProfileSnapshotV3;
+    expect(parseTimelineFile(saveProfileFile(profile, PAGE, AT))).toEqual({ error: NOT_A_TIMELINE });
+    expect(parseTimelineFile(file({ rows: 'x' }))).toEqual({ error: NOT_A_TIMELINE });
+  });
+
+  it('refuses newer and larger files', () => {
+    expect(parseTimelineFile(file({ version: 2 }))).toEqual({ error: NEWER_TIMELINE });
+    expect(parseTimelineFile('', MAX_PROFILE_BYTES + 1)).toEqual({ error: TOO_LARGE });
+  });
+
+  it('refuses a file with a bad row', () => {
+    for (const bad of [{ id: 1 }, { layer: 'nope' }, { t: 'x' }, { t: null }, { title: 3 }]) {
+      expect(parseTimelineFile(file({ rows: [{ ...ROWS[0], ...bad }] }))).toEqual({ error: NOT_A_TIMELINE });
+    }
+  });
+
+  it('drops detail values that are not primitives and numbers rows without seq', () => {
+    const parsed = parseTimelineFile(file({ rows: [{ id: 'a', layer: 'events', t: 1, title: 'click', detail: { target: 'b', nested: { x: 1 } } }] }));
+    if ('error' in parsed) throw new Error(parsed.error);
+    expect(parsed.rows[0].detail).toEqual({ target: 'b' });
+    expect(parsed.rows[0].seq).toBe(1);
+  });
+});

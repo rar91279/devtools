@@ -785,6 +785,7 @@ export interface LongFrame { start: number; duration: number; blocking: number; 
 /** One interaction of 200 ms or more (Event Timing), in the profile clock. */
 export interface SlowInteraction { type: string; target: string; componentId?: string; componentName?: string; start: number; duration: number; inputDelay: number; processing: number; presentation: number; script?: InteractionScript }
 export interface SavedProfile { format: 'aurelia-devtools-profile'; version: 1; savedAt: string; page: { url: string; aureliaVersion: 1 | 2 | null }; profile: ProfileSnapshotV3 }
+export interface SavedTimeline { format: 'aurelia-devtools-timeline'; version: 1; savedAt: string; page: SavedProfile['page']; dropped: number; rows: TimelineRow[] }
 export interface ProfilingStatus { recording: boolean; activities: number; spans: number; truncated: false | 'activities' | 'spans' }
 
 // creation-sampling
