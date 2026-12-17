@@ -438,6 +438,18 @@ describe('RouterTab view model', () => {
     expect(tab.navigateValue).toBe('/users/2');
   });
 
+  it('prefills a child route with its parents in front', async () => {
+    const forecast = node('budget-forecast', { id: '//home/budget-forecast' });
+    const dashboard = node('dashboard', { id: '//home/dashboard', active: true, finalPath: 'dashboard' });
+    const home = node('home', { active: true, finalPath: 'home', children: [dashboard, forecast] });
+    const base = snapshot('none');
+    host.getRouterSnapshot.mockResolvedValue({ ...base, tree: { ...base.tree!, children: [home] } });
+    await start();
+    tab.select('//home/budget-forecast');
+    tab.prefill();
+    expect(tab.navigateValue).toBe('/home/budget-forecast');
+  });
+
   it('selects the active route matching a history row', async () => {
     await start();
     tab.select('//about');

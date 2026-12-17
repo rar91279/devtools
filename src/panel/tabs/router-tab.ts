@@ -124,6 +124,16 @@ function findNode(node: RouteNodeInfo | null | undefined, id: string | null): Ro
   return null;
 }
 
+function chainTo(node: RouteNodeInfo | null | undefined, id: string): RouteNodeInfo[] {
+  if (!node) return [];
+  if (node.id === id) return [node];
+  for (const child of node.children) {
+    const chain = chainTo(child, id);
+    if (chain.length) return [node, ...chain];
+  }
+  return [];
+}
+
 function findWhere(node: RouteNodeInfo | null | undefined, test: (node: RouteNodeInfo) => boolean): RouteNodeInfo | null {
   if (!node) return null;
   if (test(node)) return node;
@@ -943,7 +953,8 @@ export class RouterTab {
   prefill(): void {
     const node = this.selected;
     if (!node) return;
-    this.navigateValue = `/${node.finalPath || node.path}`;
+    const chain = chainTo(this.snapshot?.tree, node.id).slice(1);
+    this.navigateValue = `/${(chain.length ? chain : [node]).map((n) => n.finalPath || n.path).filter(Boolean).join('/')}`;
     this.result = null;
     queueMicrotask(() => this.input?.focus());
   }
