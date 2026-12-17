@@ -121,6 +121,8 @@ test.describe('Large component tree in real DevTools', () => {
     await panel.eval(`(${TREE}.scroller.scrollTop = 0, true)`);
     await expect.poll(() => panel.eval<string | null>(`${body}.getAttribute('tabindex')`)).toBe('0');
     expect(await panel.eval<number>(`${ROWS}.filter((r) => r.tabIndex === 0).length`)).toBe(0);
+    // the pick clicked the page, so the DevTools window lost focus; Chrome holds back focus events of an unfocused window
+    await panel.send('Emulation.setFocusEmulationEnabled', { enabled: true });
     await panel.eval(`(${body}.focus(), true)`);
     await expect.poll(() => panel.eval<string>(ACTIVE_NAME)).toBe('last-item');
     expect(await panel.eval<boolean>(IN_VIEW('last-item'))).toBe(true);
