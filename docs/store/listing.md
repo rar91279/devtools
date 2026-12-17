@@ -1,4 +1,4 @@
-# Chrome Web Store listing: Aurelia DevTools 2.0.0-rc.1
+# Chrome Web Store listing: Aurelia DevTools 2.0.0-rc.2
 
 The text and answers for the store's listing and privacy forms. Nothing here is uploaded from the repo; a person pastes it into the developer dashboard at release time. Images are in this folder (`STORE=1` pass of `e2e/docs/screenshots.spec.ts`, see `docs/team/roadmap.md` round 22 item 7).
 
