@@ -20,9 +20,25 @@ const isRow = (row: unknown): row is TimelineRow =>
 
 const isPrimitive = (value: unknown): boolean => value === null || ['string', 'number', 'boolean'].includes(typeof value);
 
+const isString = (value: unknown): boolean => typeof value === 'string';
+
+const OPTIONAL: Partial<Record<keyof TimelineRow, (value: unknown) => boolean>> = {
+  duration: isTime,
+  count: isTime,
+  stack: isString,
+  componentId: isString,
+  componentName: isString,
+  site: (site) => isRecord(site) && isString(site.url) && isTime(site.line) && isTime(site.column),
+  cause: (cause) => isRecord(cause) && isString(cause.rowId) && isString(cause.label) && (cause.parent === undefined || isString(cause.parent)),
+};
+
 function readRow(row: TimelineRow, index: number): TimelineRow {
   const detail = isRecord(row.detail) ? Object.fromEntries(Object.entries(row.detail).filter(([, value]) => isPrimitive(value))) : undefined;
-  return { ...row, seq: isTime(row.seq) ? row.seq : index + 1, detail: detail as TimelineRow['detail'] };
+  const read: TimelineRow = { ...row, seq: isTime(row.seq) ? row.seq : index + 1, detail: detail as TimelineRow['detail'] };
+  for (const [key, valid] of Object.entries(OPTIONAL)) {
+    if (key in read && !valid(read[key as keyof TimelineRow])) delete read[key as keyof TimelineRow];
+  }
+  return read;
 }
 
 export const readTimelineFile = async (file: File): Promise<SavedTimeline | { error: string }> =>

@@ -67,6 +67,18 @@ describe('timeline file', () => {
     }
   });
 
+  it('drops malformed optional fields and keeps well-formed ones', () => {
+    const bad = { duration: '5', count: 'x', site: {}, stack: 1, componentName: 2, componentId: 3, cause: { rowId: 1 } };
+    const parsed = parseTimelineFile(file({ rows: [{ ...ROWS[0], ...bad }, { ...ROWS[1], site: 'x', cause: 'y' }, { ...ROWS[0], id: 'ok', duration: 5, count: 2, stack: 's', componentName: 'c' }] }));
+    if ('error' in parsed) throw new Error(parsed.error);
+    const [first, second, third] = parsed.rows;
+    for (const key of Object.keys(bad)) expect(key in first).toBe(false);
+    expect('site' in second || 'cause' in second).toBe(false);
+    expect([third.duration, third.count, third.stack, third.componentName]).toEqual([5, 2, 's', 'c']);
+    expect(third.site).toEqual(ROWS[0].site);
+    expect(parsed.rows.map((r) => r.id)).toEqual(['tl-1', 'tl-2', 'ok']);
+  });
+
   it('drops detail values that are not primitives and numbers rows without seq', () => {
     const parsed = parseTimelineFile(file({ rows: [{ id: 'a', layer: 'events', t: 1, title: 'click', detail: { target: 'b', nested: { x: 1 } } }] }));
     if ('error' in parsed) throw new Error(parsed.error);
