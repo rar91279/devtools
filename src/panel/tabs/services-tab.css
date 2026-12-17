@@ -74,7 +74,7 @@ services-tab {
 }
 
 .services-lifetime {
-  flex: 0 1 19ch;
+  flex: 0 1 var(--col-lifetime, 19ch);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -85,7 +85,7 @@ services-tab {
 }
 
 .services-origin {
-  flex: 0 0 5ch;
+  flex: 0 0 var(--col-origin, 5ch);
   text-align: center;
   padding: 0 var(--space-1);
   color: var(--text-muted);
@@ -96,7 +96,7 @@ services-tab {
 }
 
 .services-marker {
-  flex: 0 0 7ch;
+  flex: 0 0 var(--col-created, 7ch);
   color: var(--text-muted);
   text-align: center;
 }
@@ -118,6 +118,12 @@ services-tab {
 }
 
 .services-columns > .services-origin { border-color: transparent; }
+
+.services-columns > span { overflow: visible; }
+
+.services-list-pane.col-hidden-lifetime .services-lifetime,
+.services-list-pane.col-hidden-origin .services-origin,
+.services-list-pane.col-hidden-created .services-marker { display: none; }
 
 
 .services-row.selected .services-lifetime,

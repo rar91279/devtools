@@ -13,6 +13,7 @@ import { isAureliaDocsUrl } from '../../shared/docs-url';
 import { VIRTUAL_MIN_ROWS, scrollRowIntoView, sliceWindow, type RowWindow } from '../../sidebar/virtual-window';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import type { NavigationTarget } from './router-tab';
+import { TableColumns } from '../table-columns';
 
 export const FILTER_DEBOUNCE_MS = 150;
 const PAGE_ROWS = 10;
@@ -191,6 +192,13 @@ export class TimelineTab {
   filterInput: HTMLInputElement | null = null;
   detail: HTMLElement | null = null;
   header: HTMLElement | null = null;
+  readonly columns = new TableColumns('timeline', 'title', [
+    { id: 'time', label: 'Time' },
+    { id: 'type', label: 'Type' },
+    { id: 'title', label: 'Event' },
+    { id: 'duration', label: 'Duration' },
+    { id: 'component', label: 'Component' },
+  ]);
   rowsWindow: HTMLElement | null = null;
 
   private readonly debugHost = resolve(IDebugHost);

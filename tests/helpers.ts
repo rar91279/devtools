@@ -43,20 +43,27 @@ let freshSeq = 0;
 /** Stand-in for jest.resetModules(): a unique query makes bun evaluate the module (not its deps) again. */
 export const importFresh = <T = any>(path: string): Promise<T> => import(`${path}?fresh=${++freshSeq}`);
 
-/** Pairs a view model with its template the way the Vite conventions plugin does at build time; templates using nav-action get it as a dependency, as main.ts registers it globally. */
+/** Pairs a view model with its template the way the Vite conventions plugin does at build time; templates using nav-action, column-handle or column-menu get them as dependencies, as main.ts registers them globally. */
 export async function defineElement<T extends new (...args: any[]) => any>(name: string, type: T, templatePath: string) {
   const { CustomElement } = await import('aurelia');
   const { readFileSync } = await import('node:fs');
   const { resolve } = await import('node:path');
   const template = readFileSync(resolve(__dirname, '..', templatePath), 'utf8');
-  const dependencies = template.includes('<nav-action') ? [await navActionElement()] : [];
-  return CustomElement.define({ name, template, dependencies }, type);
+  const dependencies = ['nav-action', 'column-handle', 'column-menu'].filter((tag) => template.includes(`<${tag}`));
+  return CustomElement.define({ name, template, dependencies: await Promise.all(dependencies.map(sharedElement)) }, type);
 }
 
-let navAction: unknown;
-async function navActionElement() {
-  const { NavAction } = await import('../src/sidebar/components/nav-action');
-  return (navAction ??= await defineElement('nav-action', NavAction, 'src/sidebar/components/nav-action.html'));
+const shared = new Map<string, unknown>();
+async function sharedElement(tag: string): Promise<unknown> {
+  if (shared.has(tag)) return shared.get(tag);
+  const [path, type] = {
+    'nav-action': ['src/sidebar/components/nav-action', 'NavAction'],
+    'column-handle': ['src/panel/column-handle', 'ColumnHandle'],
+    'column-menu': ['src/panel/column-menu', 'ColumnMenu'],
+  }[tag]!;
+  const element = await defineElement(tag, (await import(`../${path}`))[type], `${path}.html`);
+  shared.set(tag, element);
+  return element;
 }
 
 export const controlNames = (root: ParentNode, selector: string): string[] =>

@@ -17,11 +17,11 @@ export class TableColumns {
   }
 
   get style(): string {
-    return Object.entries(this.widths).map(([id, px]) => `--col-${id}: ${px}px`).join('; ');
+    return Object.entries(this.savedWidths).map(([id, px]) => `--col-${id}: ${px}px`).join('; ');
   }
 
   get hiddenClass(): string {
-    return Object.keys(this.hidden).map((id) => `col-hidden-${id}`).join(' ');
+    return this.hiddenIds.map((id) => `col-hidden-${id}`).join(' ');
   }
 
   labelOf(id: string): string {
@@ -48,6 +48,15 @@ export class TableColumns {
   }
 
   private save(): void {
-    writePref(columnsPrefKey(this.table), JSON.stringify({ w: this.widths, h: Object.keys(this.hidden) }));
+    writePref(columnsPrefKey(this.table), JSON.stringify({ w: this.savedWidths, h: this.hiddenIds }));
+  }
+
+  // template bindings on a missing key add it to the object with an undefined value
+  private get savedWidths(): Record<string, number> {
+    return Object.fromEntries(Object.entries(this.widths).filter(([, px]) => px !== undefined));
+  }
+
+  private get hiddenIds(): string[] {
+    return Object.keys(this.hidden).filter((id) => this.hidden[id]);
   }
 }

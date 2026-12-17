@@ -8,6 +8,7 @@ import { isFindShortcut } from '../../shared/shortcuts';
 import { parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import type { TreeItem, TreeView } from '../../sidebar/components/tree-view';
+import { TableColumns } from '../table-columns';
 import { keepProperties } from '../../sidebar/components/property-list';
 import {
   ConsoleLogTarget,
@@ -302,6 +303,13 @@ export class ServicesTab {
     const hidden = this.registrations.length - shown;
     return `${this.containerLabel} · ${servicesWord(shown)}${hidden ? ` shown, ${hidden} hidden by the filters` : ''}`;
   }
+
+  readonly columns = new TableColumns('services', 'name', [
+    { id: 'name', label: 'Service' },
+    { id: 'lifetime', label: 'Lifetime' },
+    { id: 'origin', label: 'Origin' },
+    { id: 'created', label: 'Created' },
+  ]);
 
   get showOrigin(): boolean {
     return ORIGINS.filter((origin) => this.filters[origin]).length >= 2;

@@ -32,3 +32,16 @@
   margin: var(--space-1) 0;
   border-top: 1px solid var(--divider);
 }
+
+column-menu {
+  position: absolute;
+  top: 0;
+  right: var(--space-1);
+  bottom: 0;
+  display: flex;
+  align-items: center;
+}
+
+:where(*):has(> column-menu) {
+  position: relative;
+}

@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, mock, jest } from 'bun:test';
 import './setup';
+import { readFileSync } from 'node:fs';
+import { resolve as resolvePath } from 'node:path';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { DI, IPlatform, PLATFORM, Registration } from 'aurelia';
@@ -886,5 +888,43 @@ describe('lifetimeLabel', () => {
     expect(lifetimeLabel(reg('ISettings', { lifetime: 'alias', aliasOf: 'IAppConfig' }))).toBe('alias → IAppConfig');
     expect(lifetimeLabel(reg('IGreeter', { lifetime: 'array', count: 2 }))).toBe('array (2)');
     expect(lifetimeLabel(reg('IClock', { lifetime: 'callback' }))).toBe('callback');
+  });
+});
+
+describe('ServicesTab columns', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('offers handles on Lifetime and Created, sets widths on the list pane and hides a column from the Columns menu', async () => {
+    const { root, stop } = await render();
+    const header = root.querySelector('.services-columns')!;
+    expect(header.hasAttribute('aria-hidden')).toBe(false);
+    expect([...header.querySelectorAll('[role="separator"]')].map((s) => s.getAttribute('aria-label'))).toEqual(['Lifetime column width', 'Created column width']);
+    const pane = root.querySelector<HTMLElement>('.services-list-pane')!;
+    const ids = [...root.querySelectorAll('[role="option"]')].map((o) => o.id);
+    const handle = header.querySelector('[aria-label="Lifetime column width"]')!;
+    handle.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    await key(handle, 'ArrowLeft');
+    expect(pane.style.getPropertyValue('--col-lifetime')).toBe('32px');
+    expect([...root.querySelectorAll('[role="option"]')].map((o) => o.id)).toEqual(ids);
+
+    header.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    await settle();
+    const items = [...header.querySelectorAll<HTMLElement>('[role="menu"] [role^="menuitem"]')];
+    expect(items.map((i) => [i.textContent!.trim(), i.getAttribute('aria-disabled')])).toEqual([
+      ['Service', 'true'], ['Lifetime', 'false'], ['Origin', 'false'], ['Created', 'false'], ['Reset columns', null],
+    ]);
+    items[1].click();
+    await settle();
+    expect(pane.classList.contains('col-hidden-lifetime')).toBe(true);
+    expect(JSON.parse(localStorage.getItem('au-devtools.columns.services')!)).toEqual({ w: { lifetime: 32 }, h: ['lifetime'] });
+    await stop(true);
+  });
+
+  it('uses the custom properties with today\'s widths as defaults', () => {
+    const css = readFileSync(resolvePath('src/panel/tabs/services-tab.css'), 'utf8');
+    expect(css).toContain('var(--col-lifetime, 19ch)');
+    expect(css).toContain('var(--col-origin, 5ch)');
+    expect(css).toContain('var(--col-created, 7ch)');
+    expect(css).toMatch(/\.col-hidden-origin \.services-origin/);
   });
 });

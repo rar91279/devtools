@@ -1832,3 +1832,80 @@ describe('timeline-tab plugins layer', () => {
     await stop(true);
   });
 });
+
+describe('timeline-tab columns', () => {
+  const list = (root: Element) => q(root, '.timeline-list')!;
+  const handle = (root: Element, label: string) => q(root, `.timeline-header [role="separator"][aria-label="${label} column width"]`)!;
+  const menuItems = (root: Element) => [...root.querySelectorAll<HTMLElement>('.timeline-header [role="menu"] [role^="menuitem"]')];
+
+  it('offers a handle on Time, Type, Duration and Component and keeps the labels out of the reading order', async () => {
+    const { appHost, stop } = await render();
+    const header = q(appHost, '.timeline-header')!;
+    expect(header.hasAttribute('aria-hidden')).toBe(false);
+    expect([...header.querySelectorAll('[role="separator"]')].map((s) => s.getAttribute('aria-label'))).toEqual([
+      'Time column width', 'Type column width', 'Duration column width', 'Component column width',
+    ]);
+    expect([...header.querySelectorAll(':scope > span > [aria-hidden="true"]')].map((s) => s.textContent!.trim())).toEqual(['Time', 'Type', 'Event', 'Duration', 'Component']);
+    expect(q(header, '.column-menu-btn')!.getAttribute('aria-label')).toBe('Columns');
+    await stop(true);
+  });
+
+  it('a key step sets --col-type on the list without re-rendering rows', async () => {
+    const { appHost, shell, tab, stop } = await render();
+    shell.push(row(), row(), row());
+    tab.filter = '';
+    await settle();
+    const ids = options(appHost).map((o) => o.id);
+    const first = options(appHost)[0];
+    tab.columns.resize('type', 72, false);
+    key(handle(appHost, 'Type'), 'ArrowRight');
+    await settle();
+    expect(list(appHost).style.getPropertyValue('--col-type')).toBe('80px');
+    expect(options(appHost).map((o) => o.id)).toEqual(ids);
+    expect(options(appHost)[0] === first).toBe(true);
+    await stop(true);
+  });
+
+  it('hides Duration from the Columns menu and keeps Event', async () => {
+    const { appHost, stop } = await render();
+    q(appHost, '.timeline-header .column-menu-btn')!.click();
+    await settle();
+    const items = menuItems(appHost);
+    expect(items.map((i) => i.textContent!.trim())).toEqual(['Time', 'Type', 'Event', 'Duration', 'Component', 'Reset columns']);
+    expect(items[2].getAttribute('aria-disabled')).toBe('true');
+    items[3].click();
+    await settle();
+    expect(list(appHost).classList.contains('col-hidden-duration')).toBe(true);
+    await stop(true);
+  });
+
+  it('opens the Columns menu on right-click of the header', async () => {
+    const { appHost, stop } = await render();
+    q(appHost, '.timeline-header')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 30, clientY: 10 }));
+    await settle();
+    expect(menuItems(appHost).length).toBe(6);
+    await stop(true);
+  });
+
+  it('restores saved widths and hidden columns, and falls back on a bad value', async () => {
+    localStorage.setItem('au-devtools.columns.timeline', '{"w":{"component":300},"h":["type","title"]}');
+    const first = await render();
+    expect(list(first.appHost).style.getPropertyValue('--col-component')).toBe('300px');
+    expect(list(first.appHost).className).toContain('col-hidden-type');
+    expect(list(first.appHost).className).not.toContain('col-hidden-title');
+    await first.stop(true);
+    localStorage.setItem('au-devtools.columns.timeline', 'not json');
+    const second = await render();
+    expect(list(second.appHost).getAttribute('style') ?? '').toBe('');
+    await second.stop(true);
+  });
+
+  it('uses the custom properties with today\'s widths as defaults and keeps the row height', () => {
+    const css = readFileSync(resolvePath('src/panel/tabs/timeline-tab.css'), 'utf8');
+    expect(css).toContain('var(--col-time, 84px)');
+    expect(css).toContain('var(--col-type, 72px)');
+    expect(css).toContain('var(--col-duration, 64px)');
+    expect(css).toContain('var(--col-component, 30%)');
+    expect(css).toMatch(/\.col-hidden-duration \.timeline-duration/);
+  });
+});
