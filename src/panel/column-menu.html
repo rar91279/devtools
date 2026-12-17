@@ -1,0 +1,31 @@
+<template>
+  <button type="button"
+          class="icon-btn column-menu-btn"
+          data-icon="columns"
+          ref="button"
+          aria-label="Columns"
+          title="Show or hide columns"
+          aria-haspopup="menu"
+          aria-expanded="${isOpen}"
+          click.trigger="toggle()"></button>
+  <div if.bind="isOpen"
+       ref="menu"
+       popover="manual"
+       class="column-menu-list"
+       role="menu"
+       aria-label="Columns"
+       style.bind="position"
+       keydown.trigger="onMenuKeydown($event)"
+       focusout.trigger="onMenuFocusout($event)">
+    <button repeat.for="column of columns.columns"
+            type="button"
+            role="menuitemcheckbox"
+            class="more-item column-menu-item"
+            tabindex="-1"
+            aria-checked="${!columns.hidden[column.id]}"
+            aria-disabled="${column.id === columns.main}"
+            click.trigger="toggleColumn(column.id)">${column.label}</button>
+    <div role="separator" class="column-menu-separator"></div>
+    <button type="button" role="menuitem" class="more-item" tabindex="-1" click.trigger="reset()">Reset columns</button>
+  </div>
+</template>

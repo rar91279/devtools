@@ -1,0 +1,37 @@
+:where(*):has(> column-handle) {
+  position: relative;
+}
+
+.column-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 7px;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.column-handle.end { right: -4px; }
+.column-handle.start { left: -4px; }
+
+.column-handle::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: 1px;
+  background: var(--divider);
+}
+
+.column-handle:hover::after,
+.column-handle:focus-visible::after {
+  background: var(--accent);
+}
+
+.column-handle:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}

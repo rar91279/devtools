@@ -1,0 +1,18 @@
+<template>
+  <div class="column-handle ${edge}"
+       role="separator"
+       tabindex="0"
+       aria-orientation="vertical"
+       aria-label.bind="label"
+       aria-valuenow.bind="valueNow"
+       aria-valuemin.bind="min"
+       aria-valuemax.bind="max"
+       title="Drag to resize, double-click to reset"
+       focus.trigger="measure()"
+       keydown.trigger="onKeydown($event)"
+       dblclick.trigger="reset()"
+       pointerdown.trigger="onPointerDown($event)"
+       pointermove.trigger="onPointerMove($event)"
+       pointerup.trigger="onPointerUp($event)"
+       lostpointercapture.trigger="onPointerUp($event)"></div>
+</template>
