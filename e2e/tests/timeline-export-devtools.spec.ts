@@ -1,0 +1,98 @@
+import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { launchWithDevTools, showPanel } from '../helpers/devtools-cdp';
+
+// Record clicks, Save the Timeline (the panel's blob link is caught), Load the file through the file input:
+// the loaded rows match, Caused by selects a loaded row, and Back to live shows the live rows again
+
+const js = JSON.stringify;
+const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
+const TIMELINE = `${VM}.timelineTab`;
+const TOOLBAR_BUTTON = (text: string) => `[...document.querySelectorAll('#panel-timeline .timeline-toolbar button')].find((b) => b.textContent.trim() === ${js(text)})`;
+
+const CATCH_DOWNLOAD = `(() => {
+  window.__saved = null;
+  HTMLAnchorElement.prototype.click = function () {
+    const name = this.download;
+    fetch(this.href).then((r) => r.text()).then((text) => (window.__saved = { name, text }));
+  };
+  return true;
+})()`;
+
+const LOAD_SAVED = `(() => {
+  const input = document.querySelector('#panel-timeline input[type=file]');
+  const data = new DataTransfer();
+  data.items.add(new File([window.__saved.text], window.__saved.name, { type: 'application/json' }));
+  input.files = data.files;
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+  return true;
+})()`;
+
+const isRecording = (app: Page) => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording as boolean);
+
+test.describe('Timeline save and load in real DevTools', () => {
+  let context: BrowserContext;
+  let port: string;
+
+  test.beforeEach(async () => {
+    ({ context, port } = await launchWithDevTools());
+  });
+
+  test.afterEach(async () => {
+    await context.close();
+  });
+
+  for (const { version, url } of [
+    { version: 2, url: 'http://localhost:4192/' },
+    { version: 1, url: 'http://localhost:4175/' },
+  ]) {
+    test(`saves and loads the Timeline on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+
+      await panel.eval(`(${VM}.activeTab = 'timeline', true)`);
+      await expect.poll(() => panel.eval<boolean>(`${TOOLBAR_BUTTON('Save')}.disabled`)).toBe(true);
+      await panel.eval(`(document.querySelector('#panel-timeline .record-btn').click(), true)`);
+      await expect.poll(() => isRecording(app)).toBe(true);
+      await app.locator('counter .increment').first().click();
+      await app.locator('counter .decrement').first().click();
+      await expect
+        .poll(() => panel.eval<boolean>(`${TIMELINE}.items.some((item) => item.row.layer === 'event-bus' && item.row.cause)`), { timeout: 10000 })
+        .toBe(true);
+      await panel.eval(`(document.querySelector('#panel-timeline .record-btn').click(), true)`);
+      await expect.poll(() => isRecording(app)).toBe(false);
+
+      const liveIds = await panel.eval<string[]>(`${TIMELINE}.items.map((item) => item.row.id)`);
+      await panel.eval(CATCH_DOWNLOAD);
+      await panel.eval(`(${TOOLBAR_BUTTON('Save')}.click(), true)`);
+      await expect.poll(() => panel.eval<boolean>('!!window.__saved'), { timeout: 10000 }).toBe(true);
+      const saved = await panel.eval<{ name: string; text: string }>('window.__saved');
+      expect(saved.name).toMatch(/^aurelia-timeline-localhost-\d{4}-\d{2}-\d{2}-\d{4}\.json$/);
+      const file = JSON.parse(saved.text);
+      expect([file.format, file.version, file.page.aureliaVersion]).toEqual(['aurelia-devtools-timeline', 1, version]);
+      expect(file.rows.map((row: { id: string }) => row.id)).toEqual(liveIds);
+
+      await panel.eval(`(${TIMELINE}.clear(), true)`);
+      await expect.poll(() => panel.eval<number>(`${TIMELINE}.items.length`)).toBe(0);
+      await panel.eval(LOAD_SAVED);
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-timeline .timeline-loaded [role=status]')?.textContent.trim() ?? ''`)).toMatch(
+        new RegExp(`^Loaded from ${saved.name.replaceAll('.', '\\.')}, saved .+ from ${url.replaceAll('.', '\\.')}`)
+      );
+      expect(await panel.eval<string[]>(`${TIMELINE}.shownItems.map((item) => item.row.id)`)).toEqual(liveIds);
+      expect(await panel.eval<boolean>(`!${TOOLBAR_BUTTON('Save')} && !${TOOLBAR_BUTTON('Clear')} && !document.querySelector('#panel-timeline .record-btn')`)).toBe(true);
+
+      const publish = file.rows.find((row: { layer: string; cause?: unknown }) => row.layer === 'event-bus' && row.cause);
+      await panel.eval(`(${TIMELINE}.select(${TIMELINE}.shownItems.find((item) => item.row.id === ${js(publish.id)})), true)`);
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-timeline .timeline-cause')?.textContent.trim() ?? ''`)).toBe(`Caused by ${publish.cause.label}`);
+      await panel.eval(`(document.querySelector('#panel-timeline .timeline-cause-link').click(), true)`);
+      await expect.poll(() => panel.eval<string>(`${TIMELINE}.selectedId`)).toBe(publish.cause.rowId);
+
+      await panel.eval(`(document.querySelector('#panel-timeline .timeline-loaded button').click(), true)`);
+      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline .timeline-loaded')`)).toBe(false);
+      expect(await panel.eval<number>(`${TIMELINE}.items.length`)).toBe(0);
+      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline .record-btn')`)).toBe(true);
+      panel.close();
+    });
+  }
+});
