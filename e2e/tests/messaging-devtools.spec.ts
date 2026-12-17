@@ -19,6 +19,8 @@ async function openApp(context: BrowserContext, path: string): Promise<Page> {
 
 async function openMessaging(port: string, waitFor = 'counter:changed'): Promise<Cdp> {
   const panel = await showPanel(port, 'Aurelia', '/panel.html');
+  // the app page opened after DevTools can hold window focus on the CI runner; the key tests need a focused panel
+  await panel.send('Emulation.setFocusEmulationEnabled', { enabled: true });
   await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
   await panel.eval(`(${VM}.activeTab = 'messaging', ${VM}.messagingTab.subTab = 'subscribers', true)`);
   await expect.poll(() => panel.eval<boolean>(`!!${ROW(waitFor)}`), { timeout: 10000 }).toBe(true);
