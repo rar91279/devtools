@@ -1059,12 +1059,8 @@ describe('PanelApp update highlighting setting', () => {
   const flushAsync = async () => {
     for (let i = 0; i < 4; i++) await Promise.resolve();
   };
-  const press = (init: KeyboardEventInit) => {
-    const target = document.createElement('button');
-    document.body.appendChild(target);
-    target.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyU', bubbles: true, cancelable: true, ...init }));
-    target.remove();
-  };
+  // straight to this panel's handler: a shell another spec file left attached would also hear a window keydown
+  const press = (init: KeyboardEventInit) => app.onShortcut(new KeyboardEvent('keydown', { code: 'KeyU', cancelable: true, ...init }));
 
   beforeEach(() => {
     localStorage.clear();
