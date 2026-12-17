@@ -385,6 +385,8 @@ export class InspectorView {
   @bindable selectParent: ((componentId: string) => boolean | Promise<boolean>) | null = null;
   /** Panel only: shows the component's route in the Router tab */
   @bindable showInRouter: ((componentId: string) => void) | null = null;
+  /** Panel only: shows the Timeline row that caused an update, or the moment t when the row is gone */
+  @bindable showTimelineRow: ((rowId: string, t: number) => void) | null = null;
   @bindable updateHighlight = false;
   /** Turns Track updates on, like Alt+U */
   @bindable turnOnUpdates: (() => void) | null = null;
@@ -428,6 +430,7 @@ export class InspectorView {
   /** Newest first, built once per error so a push adds rows without rebuilding the shown ones */
   errorItems: ErrorItem[] = [];
   recentUpdates: RecentUpdate[] = [];
+  timelineRecording = true;
   pendingActivation: PendingActivation | null = null;
   pendingNow = Date.now();
   isReactivityLoading = false;
@@ -880,9 +883,20 @@ export class InspectorView {
       this.recentUpdates = [];
       return;
     }
-    const result = await this.debugHost.getRecentUpdates(componentKey);
-    if (componentKey === this.componentKey) this.recentUpdates = Array.isArray(result) ? result : [];
+    const [result, timeline] = await Promise.all([this.debugHost.getRecentUpdates(componentKey), this.debugHost.configureTimeline()]);
+    if (componentKey !== this.componentKey) return;
+    this.recentUpdates = Array.isArray(result) ? result : [];
+    this.timelineRecording = isHookCallError(timeline) || timeline.recording;
   }
+
+  get showCauseHint(): boolean {
+    return !this.timelineRecording && this.recentUpdates.length > 0;
+  }
+
+  showUpdateCause(update: RecentUpdate): void {
+    if (update.cause) this.showTimelineRow?.(update.cause.rowId, update.t);
+  }
+
 
   notifyUpdateCounts(componentIds: string[]): void {
     const key = this.componentKey;

@@ -180,6 +180,14 @@
   text-overflow: ellipsis;
 }
 
+.recent-update-cause {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+}
+
+
 .errors-section .section-body > .text-btn {
   margin: var(--space-1) 0 var(--space-2);
 }

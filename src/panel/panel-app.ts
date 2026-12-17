@@ -65,7 +65,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   storeTab: StoreTab | null = null;
   pendingContainer: PendingContainer | null = null;
   timelineBufferSize = readPref(PREF_TIMELINE_BUFFER, parseBufferSize, DEFAULT_TIMELINE_BUFFER);
-  timelineTab: { onBufferSizeChanged(size: number): void; showMoment(t: number): void; onTabActive(active: boolean): void } | null = null;
+  timelineTab: { onBufferSizeChanged(size: number): void; showMoment(t: number): void; showRow(id: string): boolean; onTabActive(active: boolean): void } | null = null;
   profilerTab: { profile: ProfileSnapshotV3 | null; showMoment(t: number, navigation: boolean): void } | null = null;
   frames: InspectedFrame[] = [];
   /** The frame of the selected component, where every tab but Components reads; null for the top frame */
@@ -405,7 +405,14 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.timelineTab?.showMoment(t);
   };
 
+  /** Cross-tab entry point from Recent updates: shows the Timeline row that caused an update, or the update's moment when the buffer dropped the row. */
+  readonly showTimelineRow = (rowId: string, t: number): void => {
+    this.activeTab = 'timeline';
+    if (!this.timelineTab?.showRow(rowId)) this.timelineTab?.showMoment(t);
+  };
+
   /** Cross-tab entry point from the Timeline: shows the Profiler at the activity and row of a moment. */
+
   readonly showProfilerAt = (t: number, navigation: boolean): void => {
     this.activeTab = 'profiler';
     this.profilerTab?.showMoment(t, navigation);

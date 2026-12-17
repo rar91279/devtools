@@ -19,8 +19,8 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 
 ## 4. Recent updates and badge
 
-- [ ] 4.1 Failing unit tests: link in the panel calls `showTimelineRow`, plain text in the Elements and Sources panes, hint while not recording, badge title names the cause.
-- [ ] 4.2 Design D6 and D7 (`showTimelineRow` in `panel-app.ts`, `.recent-update-cause` rule in `reactivity.css`, badge title in `components-tab.ts`); 4.1 passes.
+- [x] 4.1 Failing unit tests: link in the panel calls `showTimelineRow`, plain text in the Elements and Sources panes, hint while not recording, badge title names the cause.
+- [x] 4.2 Design D6 and D7 (`showTimelineRow` in `panel-app.ts`, `.recent-update-cause` rule in `reactivity.css`, badge title in `components-tab.ts`); 4.1 passes.
 
 ## 5. E2e
 

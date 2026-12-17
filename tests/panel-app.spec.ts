@@ -295,7 +295,7 @@ describe('PanelApp', () => {
 
   it('tells the Components, Timeline and Store tabs whether they are shown', () => {
     const components = { onTabActive: mock() };
-    const timeline = { onTabActive: mock(), onBufferSizeChanged: mock(), showMoment: mock() };
+    const timeline = { onTabActive: mock(), onBufferSizeChanged: mock(), showMoment: mock(), showRow: mock() };
     const store = { onTabActive: mock() };
     app.componentsTab = components as any;
     app.timelineTab = timeline;
@@ -358,12 +358,23 @@ describe('PanelApp', () => {
   });
 
   it('shows a Store moment in the Timeline tab', () => {
-    const tab = { showMoment: mock(), onBufferSizeChanged: mock(), onTabActive: mock() };
+    const tab = { showMoment: mock(), showRow: mock(), onBufferSizeChanged: mock(), onTabActive: mock() };
     app.timelineTab = tab;
     app.showTimelineAt(1234.5);
     expect(app.activeTab).toBe('timeline');
     expect(tab.showMoment.mock.calls).toEqual([[1234.5]]);
   });
+
+  it('shows the Timeline row that caused an update, or its moment when the row is gone', () => {
+    const tab = { showMoment: mock(), showRow: mock((id: string) => id === 'tl-4'), onBufferSizeChanged: mock(), onTabActive: mock() };
+    app.timelineTab = tab;
+    app.showTimelineRow('tl-4', 10);
+    app.showTimelineRow('tl-1', 20);
+    expect(app.activeTab).toBe('timeline');
+    expect(tab.showRow.mock.calls).toEqual([['tl-4'], ['tl-1']]);
+    expect(tab.showMoment.mock.calls).toEqual([[20]]);
+  });
+
 
   it('shows a Timeline moment in the Profiler tab', () => {
     const tab = { profile: null, showMoment: mock() };

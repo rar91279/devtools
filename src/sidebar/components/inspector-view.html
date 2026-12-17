@@ -232,9 +232,11 @@
           <p if.bind="!updateHighlight" class="empty small updates-off">Track updates is off. <button type="button" class="text-btn" data-icon="power" aria-label="Turn on Track updates" click.trigger="turnOnUpdates()">Turn on</button></p>
           <template else>
             <p if.bind="!recentUpdates.length" class="empty small">No updates yet. They appear here when a binding of this component writes to the page.</p>
-            <ol else class="recent-update-list" role="list">
-              <li repeat.for="update of recentUpdateRows" class="recent-update"><time class="mono">${update.time}</time> <span class="recent-update-target">${update.target}</span> ← <code>${update.expression}</code></li>
+            <p if.bind="showCauseHint" class="empty small recent-update-hint">Record the Timeline to see what caused each update.</p>
+            <ol if.bind="recentUpdates.length" class="recent-update-list" role="list">
+              <li repeat.for="update of recentUpdateRows" class="recent-update"><time class="mono">${update.time}</time> <span class="recent-update-target">${update.target}</span> ← <code>${update.expression}</code><span if.bind="update.cause" class="recent-update-cause"> after <button if.bind="showTimelineRow" type="button" class="link-btn" title="Show this event in the Timeline" click.trigger="showUpdateCause(update)">${update.cause.label}</button><template else>${update.cause.label}</template></span></li>
             </ol>
+
           </template>
         </div>
       </section>

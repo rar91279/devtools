@@ -34,6 +34,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     logToConsole: mock().mockResolvedValue({ ok: true, found: true }),
     getErrors: mock().mockResolvedValue([]),
     getRecentUpdates: mock().mockResolvedValue([]),
+    configureTimeline: mock().mockResolvedValue({ recording: true, layers: [], bufferSize: 500 }),
     getPendingActivation: mock().mockResolvedValue(false),
     getPlugins: mock().mockResolvedValue([]),
     getPluginSections: mock().mockResolvedValue([]),
@@ -823,18 +824,19 @@ describe('InspectorView (rendered)', () => {
       { t: at(1), target: 'input.value', expression: 'user.name' },
     ];
 
-    async function renderUpdates(host: ReturnType<typeof stubDebugHost>, opts: { on?: boolean; version?: number } = {}) {
+    async function renderUpdates(host: ReturnType<typeof stubDebugHost>, opts: { on?: boolean; version?: number; showRow?: ((rowId: string, t: number) => void) | null } = {}) {
       localStorage.clear();
       const App = class {
         component = ci('counter', 'aui-2');
         updateHighlight = opts.on ?? true;
         version = opts.version ?? 2;
+        showRow = opts.showRow ?? null;
         turnOn = mock(() => {
           this.updateHighlight = true;
         });
       };
       const fixture = createFixture(
-        '<inspector-view component.bind="component" node-type="custom-element" aurelia-version.bind="version" update-highlight.bind="updateHighlight" turn-on-updates.bind="turnOn"></inspector-view>',
+        '<inspector-view component.bind="component" node-type="custom-element" aurelia-version.bind="version" update-highlight.bind="updateHighlight" turn-on-updates.bind="turnOn" show-timeline-row.bind="showRow"></inspector-view>',
         App,
         [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host)]
       );
@@ -902,7 +904,41 @@ describe('InspectorView (rendered)', () => {
       await stop(true);
     });
 
+    const caused = [{ ...updates[0], cause: { rowId: 'tl-4', label: 'click button.save' } }, updates[1]];
+    const rowTexts = (root: Element) => [...root.querySelectorAll('.recent-update')].map((row) => row.textContent!.replace(/\s+/g, ' ').trim());
+
+    it('links the cause of an update to its Timeline row when the surface can show it', async () => {
+      const showRow = mock();
+      const { appHost, header, stop } = await renderUpdates(stubDebugHost({ getRecentUpdates: mock().mockResolvedValue(caused) }), { showRow });
+      header().click();
+      await settle();
+      expect(rowTexts(appHost)).toEqual(['09:05:02.042 text ← value after click button.save', '09:05:01.042 input.value ← user.name']);
+      appHost.querySelector<HTMLButtonElement>('.recent-update-cause button')!.click();
+      expect(showRow.mock.calls).toEqual([['tl-4', updates[0].t]]);
+      await stop(true);
+    });
+
+    it('names the cause as plain text where no Timeline is shown', async () => {
+      const { appHost, header, stop } = await renderUpdates(stubDebugHost({ getRecentUpdates: mock().mockResolvedValue(caused) }));
+      header().click();
+      await settle();
+      expect(rowTexts(appHost)[0]).toBe('09:05:02.042 text ← value after click button.save');
+      expect(appHost.querySelector('.recent-update-cause button')).toBeNull();
+      await stop(true);
+    });
+
+    it('says once that causes need a Timeline recording while it does not record', async () => {
+      const host = stubDebugHost({ getRecentUpdates: mock().mockResolvedValue(updates), configureTimeline: mock().mockResolvedValue({ recording: false, layers: [], bufferSize: 500 }) });
+      const { header, body, stop } = await renderUpdates(host);
+      header().click();
+      await settle();
+      expect(body().split('Record the Timeline to see what caused each update.').length).toBe(2);
+      expect(host.configureTimeline).toHaveBeenCalledWith();
+      await stop(true);
+    });
+
     it('is rendered on Aurelia 1', async () => {
+
       const host = stubDebugHost({ getRecentUpdates: mock().mockResolvedValue([]) });
       const { header, stop } = await renderUpdates(host, { version: 1 });
       expect(header()!.textContent!.trim()).toBe('Updates');
