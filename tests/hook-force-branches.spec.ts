@@ -209,21 +209,21 @@ describe('force branches through the hook', () => {
     await fixture.startPromise;
     const app = (fixture.appHost as any).$au['au:resource:custom-element'];
     (fixture.appHost as any).$aurelia = { root: { controller: app } };
-    const tree: any = hooks.getComponentTreeV2();
     // an app another test file left in the document may come first
-    const ifId = tree.apps.flatMap((app: any) => app.children).find((n: any) => n.name === 'if').componentId;
+    const rows = () => (hooks.getComponentTreeV2() as any).apps.flatMap((app: any) => app.children);
+    const ifId = rows().find((n: any) => n.name === 'if').componentId;
     expect(hooks.getComponentByKey(ifId)?.force).toEqual({ kind: 'if', choices: ['Show', 'Hide'], forced: null });
 
     expect(hooks.forceBranch(ifId, 0)).toMatchObject({ ok: true, force: { forced: 0 } });
     await tasksSettled();
     expect(!!fixture.appHost.querySelector('.guarded')).toBe(true);
-    const forcedRow = (hooks.getComponentTreeV2() as any).apps[0].children.find((n: any) => n.componentId === ifId);
+    const forcedRow = rows().find((n: any) => n.componentId === ifId);
     expect(forcedRow.forced).toBe(true);
 
     window.dispatchEvent(new MessageEvent('message', { data: { source: 'aurelia-devtools-content', type: 'devtools-closed' }, source: window }));
     await tasksSettled();
     expect(!!fixture.appHost.querySelector('.guarded')).toBe(false);
-    const restoredRow = (hooks.getComponentTreeV2() as any).apps[0].children.find((n: any) => n.componentId === ifId);
+    const restoredRow = rows().find((n: any) => n.componentId === ifId);
     expect(restoredRow.forced).toBeUndefined();
     await fixture.stop(true);
   });
