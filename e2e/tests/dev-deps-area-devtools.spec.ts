@@ -25,7 +25,7 @@ let dev: ChildProcess;
 
 test.beforeAll(async () => {
   test.setTimeout(90000);
-  dev = spawn('bun', ['x', 'vite', '--port', String(DEV_PORT), '--strictPort'], { cwd: FIXTURE_V2, stdio: 'ignore' });
+  dev = spawn('bun', ['x', 'vite', '--port', String(DEV_PORT), '--strictPort'], { cwd: FIXTURE_V2, stdio: 'ignore', env: { ...process.env, VITE_CACHE_DIR: 'node_modules/.vite-e2e' } });
   for (let i = 0; i < 120; i++) {
     try {
       if ((await fetch(FIXTURES[0][1], { signal: AbortSignal.timeout(1000) })).ok) return;

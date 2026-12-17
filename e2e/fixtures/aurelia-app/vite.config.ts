@@ -60,6 +60,8 @@ function e2eMarker(): Plugin {
 
 // the dev server keeps esbuild's esnext target, which leaves the TC39 decorators to Chrome; the builds lower them already
 export default defineConfig(({ command }) => ({
+  // the dev-deps e2e runs a second dev server; its own cache keeps it from rewriting the deps of a server already on 5173
+  cacheDir: process.env.VITE_CACHE_DIR || undefined,
   esbuild: command === 'serve' ? { target: 'es2022' } : undefined,
   plugins: [aurelia(), devtoolsJson(), isolated(), sourceMapHeader(), e2eMarker()],
   build: {
