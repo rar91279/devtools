@@ -3,6 +3,7 @@
     <split-pane storage-key="timeline" default-ratio="0.6" min-start="280" label="Resize event list">
       <div au-slot="start" class="timeline-pane">
         <div class="pane-toolbar toolbar-wrap timeline-toolbar">
+          <template if.bind="!loaded">
           <button type="button"
                   class="text-btn record-btn ${recording ? 'recording' : ''}"
                   data-icon.bind="recording ? 'stop' : 'record'"
@@ -32,6 +33,7 @@
                   click.trigger="clear()">
             <span class="btn-text">Clear</span>
           </button>
+          </template>
           <span class="filter-field timeline-filter">
             <input type="search"
                    class="search-input filter-input"
@@ -43,6 +45,12 @@
                    value.bind="filterText">
             <button type="button" class="filter-regex" aria-pressed="${regex}" aria-label="Use regular expression" title="Use regular expression" click.trigger="toggleRegex()">.* <span class="filter-regex-word">Regex</span></button>
           </span>
+          <button if.bind="!loaded" type="button" class="text-btn" data-icon="export" title.bind="saveTitle" disabled.bind="!items.length" click.trigger="save()">
+            <span class="btn-text">Save</span>
+          </button>
+          <button type="button" class="text-btn" data-icon="import" title="Load a Timeline saved with Save" click.trigger="openLoad()">
+            <span class="btn-text">Load</span>
+          </button>
         </div>
         <div class="timeline-layers" role="toolbar" aria-label="Layers">
           <button repeat.for="chip of chips"
@@ -51,6 +59,14 @@
                   aria-pressed="${chip.pressed}"
                   title.bind="chip.title"
                   click.trigger="toggleLayer(chip.layer)"><span if.bind="chip.pressed" class="chip-check" aria-hidden="true">✓ </span>${chip.text}</button>
+        </div>
+        <input type="file" accept="application/json,.json" hidden ref="fileInput" change.trigger="onFileChosen($event)">
+        <div if.bind="loaded" class="timeline-loaded">
+          <span role="status">${loaded.line}</span>
+          <button type="button" class="text-btn" data-icon="back" click.trigger="closeLoaded()">Back to live</button>
+        </div>
+        <div if.bind="fileError" class="notice notice-error" role="alert">
+          <p class="notice-title">${fileError}</p>
         </div>
         <div if.bind="loading" class="timeline-progress" aria-hidden="true"></div>
         <div if.bind="error" class="notice notice-error" role="alert">
@@ -92,7 +108,7 @@
               </div>
             </div>
           </div>
-          <div if.bind="dropped" class="empty small timeline-dropped">
+          <div if.bind="dropped && !loaded" class="empty small timeline-dropped">
             ${droppedText}
             <button type="button" class="text-btn" data-icon="limit" click.trigger="openBufferSettings()">Change limit</button>
           </div>
@@ -125,14 +141,16 @@
                 <button if.bind="profilerTitle" type="button" class="text-btn" data-icon="go-to" aria-label="Show ${profilerTitle} in Profiler" title="Show this moment in the Profiler" click.trigger="showInProfiler()">Show in Profiler</button>
                 <span if.bind="hasOpenActions" class="open-actions">
                   <nav-action if.bind="targetName" kind="elements" subject.bind="targetName" action.bind="() => revealTarget()"></nav-action>
-                  <nav-action if.bind="site" kind="sources" subject.bind="siteName" action.bind="() => openSite()"></nav-action>
-                  <nav-action if.bind="site" kind="editor" subject.bind="siteName" tip.bind="siteEditorTitle" action.bind="() => openSiteInEditor()"></nav-action>
+                  <nav-action if.bind="site && !loaded" kind="sources" subject.bind="siteName" action.bind="() => openSite()"></nav-action>
+                  <nav-action if.bind="site && !loaded" kind="editor" subject.bind="siteName" tip.bind="siteEditorTitle" action.bind="() => openSiteInEditor()"></nav-action>
                   <a if.bind="docsUrl" class="text-btn timeline-docs" data-icon="go-to" href.bind="docsUrl" target="_blank" rel="noopener noreferrer">Docs</a>
                 </span>
               </p>
+              <p if.bind="loaded && site" class="empty small timeline-loaded-site">Recorded at ${siteName}</p>
               <p if.bind="revealNoteText" class="empty small timeline-reveal-note">${revealNoteText}</p>
               <p if.bind="printedText" class="timeline-printed">${printedText}</p>
-              <stack-trace if.bind="stack" stack.bind="stack" open.bind="(site) => openSite(site)" open-in-editor.bind="(site) => openSiteInEditor(site)"></stack-trace>
+              <pre if.bind="loaded && stack" class="timeline-loaded-stack">${stack}</pre>
+              <stack-trace if.bind="stack && !loaded" stack.bind="stack" open.bind="(site) => openSite(site)" open-in-editor.bind="(site) => openSiteInEditor(site)"></stack-trace>
             </div>
           </section>
           <section if.bind="hasPayload" class="section">

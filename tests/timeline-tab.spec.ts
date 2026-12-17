@@ -126,12 +126,12 @@ describe('timeline-tab controls', () => {
   it('orders the toolbar as primary actions, Clear, filter, layer chips', async () => {
     const { appHost, stop } = await render();
     expect(controlNames(appHost, '.timeline-toolbar, .timeline-layers')).toEqual([
-      'Start recording', 'Reload and record', 'Clear timeline', 'Filter events', 'Use regular expression',
+      'Start recording', 'Reload and record', 'Clear timeline', 'Filter events', 'Use regular expression', 'Save', 'Load',
       '✓ Events', '✓ Messages', '✓ Navigation', '✓ Errors', '✓ Warnings',
     ]);
     const toolbar = appHost.querySelector('.timeline-toolbar')!;
     expect(toolbar.classList.contains('toolbar-wrap')).toBe(true);
-    expect([...toolbar.querySelectorAll('.btn-text')].map((b) => b.textContent!.trim())).toEqual(['Record', 'Reload and record', 'Clear']);
+    expect([...toolbar.querySelectorAll('.btn-text')].map((b) => b.textContent!.trim())).toEqual(['Record', 'Reload and record', 'Clear', 'Save', 'Load']);
     expect(toolbar.querySelectorAll('.icon-only')).toHaveLength(0);
     await stop(true);
   });
@@ -1907,5 +1907,119 @@ describe('timeline-tab columns', () => {
     expect(css).toContain('var(--col-duration, 64px)');
     expect(css).toContain('var(--col-component, 30%)');
     expect(css).toMatch(/\.col-hidden-duration \.timeline-duration/);
+  });
+});
+
+describe('timeline-tab save and load', () => {
+  const PAGE_URL = 'http://localhost:4173/users/1';
+  const saved = (rows: TimelineRow[], extra: object = {}) =>
+    new File([JSON.stringify({ format: 'aurelia-devtools-timeline', version: 1, savedAt: new Date(2026, 11, 6, 14, 12).toISOString(), page: { url: PAGE_URL, aureliaVersion: 2 }, dropped: 0, rows, ...extra })], 'old.json');
+  const toolbarButton = (root: Element, text: string) => [...root.querySelectorAll('.timeline-toolbar button')].find((b) => b.textContent!.trim() === text) as HTMLButtonElement | undefined;
+  const loadedHost = () => Object.assign(makeHost(), { getPageUrl: mock(async () => PAGE_URL) });
+
+  it('disables Save while there are no rows', async () => {
+    const { appHost, shell, stop } = await render();
+    expect(toolbarButton(appHost, 'Save')!.disabled).toBe(true);
+    shell.push(row());
+    await settle();
+    expect(toolbarButton(appHost, 'Save')!.disabled).toBe(false);
+    expect(toolbarButton(appHost, 'Save')!.title).toBe("Save the Timeline as a JSON file. It contains this page's component names, event targets and values, with hidden keys masked.");
+    await stop(true);
+  });
+
+  it('saves the rows with hidden keys masked and announces the file name', async () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date(2026, 11, 6, 14, 12));
+    const create = spyOn(URL, 'createObjectURL').mockReturnValue('blob:timeline');
+    spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    const clicks: string[] = [];
+    spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      clicks.push(this.download);
+    });
+    const f = await render({ host: loadedHost() });
+    f.shell.push(row({ layer: 'event-bus', title: 'login', payload: { user: 'ada', password: 'x' }, cause: { rowId: 'tl-0', label: 'click button' } }));
+    await f.tab.save();
+    jest.runAllTimers();
+    const file = JSON.parse(await (create.mock.calls[0][0] as Blob).text());
+    expect([file.format, file.page.url, file.page.aureliaVersion, file.rows.length]).toEqual(['aurelia-devtools-timeline', PAGE_URL, 2, 1]);
+    expect(file.rows[0].payload).toEqual({ user: 'ada', password: '[hidden]' });
+    expect(file.rows[0].cause).toEqual({ rowId: 'tl-0', label: 'click button' });
+    expect(clicks).toEqual(['aurelia-timeline-localhost-2026-12-06-1412.json']);
+    expect(f.announcer.message).toBe('Saved aurelia-timeline-localhost-2026-12-06-1412.json');
+    jest.useRealTimers();
+    await f.stop(true);
+  });
+
+  it('shows a loaded file read-only and goes back to the live rows that arrived meanwhile', async () => {
+    const { appHost, shell, tab, stop } = await render();
+    shell.push(row({ title: 'live-1' }));
+    await settle();
+    await tab.loadFile(saved([row({ title: 'old-a' }), row({ title: 'old-b' }), row({ title: 'old-c' })]));
+    await settle();
+    expect(options(appHost).map((o) => q(o, '.timeline-title')!.textContent)).toEqual(['old-c', 'old-b', 'old-a']);
+    expect(q(appHost, '.timeline-loaded [role="status"]')!.textContent!.trim()).toBe(`Loaded from old.json, saved 2026-12-06 14:12 from ${PAGE_URL}.`);
+    expect(toolbarButton(appHost, 'Back to live')).toBeUndefined();
+    expect(q(appHost, '.timeline-loaded button')!.textContent!.trim()).toBe('Back to live');
+    for (const text of ['Record', 'Reload and record', 'Clear', 'Save']) expect(toolbarButton(appHost, text)).toBeUndefined();
+    shell.push(row({ title: 'live-2', seq: 2 }));
+    await settle();
+    expect(options(appHost)).toHaveLength(3);
+    q(appHost, '.timeline-loaded button')!.click();
+    await settle();
+    expect(options(appHost).map((o) => q(o, '.timeline-title')!.textContent)).toEqual(['live-2', 'live-1']);
+    expect(q(appHost, '.timeline-loaded')).toBeNull();
+    expect(toolbarButton(appHost, 'Record')).toBeDefined();
+    await stop(true);
+  });
+
+  it('selects the causing row within the loaded rows and hides live-only links', async () => {
+    const { appHost, tab, host, stop } = await render();
+    const click = row({ title: 'click', detail: { target: 'button.save' }, site: { url: 'http://localhost:4173/app.ts', line: 3, column: 1 } });
+    const bus = row({ layer: 'event-bus', title: 'users:added', detail: { channel: 'users:added' }, cause: { rowId: click.id, label: 'click button.save' } });
+    await tab.loadFile(saved([click, bus]));
+    await settle();
+    options(appHost)[0].click();
+    await settle();
+    expect(q(appHost, '.timeline-show-listeners')).toBeNull();
+    q(appHost, '.timeline-cause button')!.click();
+    await settle();
+    expect(tab.selectedId).toBe(click.id);
+    expect(q(appHost, '.open-actions')).toBeNull();
+    expect(q(appHost, '.timeline-loaded-site')!.textContent).toContain('app.ts:3');
+    expect(host.getComponentTreeV2).not.toHaveBeenCalled();
+    await stop(true);
+  });
+
+  it('ignores Ctrl+E and Ctrl+L while a file is loaded', async () => {
+    const { appHost, tab, host, stop } = await render();
+    await tab.loadFile(saved([row()]));
+    await settle();
+    host.configureTimeline.mockClear();
+    key(q(appHost, '.timeline-tab')!, 'e', { ctrlKey: true });
+    key(q(appHost, '.timeline-tab')!, 'l', { ctrlKey: true });
+    await settle();
+    expect(host.configureTimeline).not.toHaveBeenCalled();
+    expect(host.clearTimeline).not.toHaveBeenCalled();
+    await stop(true);
+  });
+
+  it('goes back to live when another tab asks for a row', async () => {
+    const { shell, tab, stop } = await render();
+    shell.push(row({ title: 'live-1' }));
+    await tab.loadFile(saved([row({ title: 'old' })]));
+    expect(tab.showRow('tl-1')).toBe(true);
+    expect(tab.loaded).toBeNull();
+    await stop(true);
+  });
+
+  it('shows a message for a file that is not a Timeline and keeps the live rows', async () => {
+    const { appHost, shell, tab, stop } = await render();
+    shell.push(row({ title: 'live-1' }));
+    await tab.loadFile(new File([JSON.stringify({ format: 'aurelia-devtools-profile', version: 1 })], 'p.json'));
+    await settle();
+    expect(q(appHost, '.notice-error')!.textContent!.trim()).toBe('This file is not an Aurelia DevTools Timeline.');
+    expect(options(appHost)).toHaveLength(1);
+    expect(tab.loaded).toBeNull();
+    await stop(true);
   });
 });

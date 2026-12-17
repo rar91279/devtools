@@ -7,13 +7,16 @@ import { formatTimestamp, siteLabel, toProperties } from '../../sidebar/format';
 import { PREF_TIMELINE_LAYERS, PREF_TIMELINE_LAYERS_OFF, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { INVALID_REGEX, parseDurationFilter, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { BUFFER_FIELD_ID } from '../../sidebar/components/settings-page';
-import { HookCallError, ProfileSnapshotV3, Property, SourceSite, TimelineConfig, TimelineLayer, TimelineRow, UpdateCause, isHookCallError } from '../../shared/types';
+import { HookCallError, ProfileSnapshotV3, Property, SavedTimeline, SourceSite, TimelineConfig, TimelineLayer, TimelineRow, UpdateCause, isHookCallError } from '../../shared/types';
 import { activityAt } from '../../shared/profile';
 import { isAureliaDocsUrl } from '../../shared/docs-url';
 import { VIRTUAL_MIN_ROWS, scrollRowIntoView, sliceWindow, type RowWindow } from '../../sidebar/virtual-window';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import type { NavigationTarget } from './router-tab';
 import { TableColumns } from '../table-columns';
+import { downloadJson } from '../download';
+import { savedAtText } from '../profile-file';
+import { readTimelineFile, saveTimelineFile, timelineFileName } from '../timeline-file';
 
 export const FILTER_DEBOUNCE_MS = 150;
 const PAGE_ROWS = 10;
@@ -33,7 +36,7 @@ const LAYERS: Array<{ layer: TimelineLayer; label: string; tag: string; hint: st
 const LAYER_INFO = Object.fromEntries(LAYERS.map((info) => [info.layer, info])) as Record<TimelineLayer, (typeof LAYERS)[number]>;
 const ALL_LAYERS = LAYERS.map((info) => info.layer);
 // items.length sees the in-place push and evict; items sees a new list
-const LIST_DEPS = ['items', 'items.length', ...ALL_LAYERS.map((layer) => `layerOn['${layer}']`), 'shell.hasTimelinePlugins'];
+const LIST_DEPS = ['items', 'items.length', 'loaded', ...ALL_LAYERS.map((layer) => `layerOn['${layer}']`), 'shell.hasTimelinePlugins'];
 const LEGACY_LAYERS: TimelineLayer[] = ['events', 'event-bus', 'navigation', 'errors'];
 
 const parseLayers = (raw: string): TimelineLayer[] | undefined => {
@@ -181,6 +184,10 @@ export class TimelineTab {
   error: string | null = null;
   componentDetached = false;
   newCount = 0;
+  /** A saved file shown read-only; live rows keep arriving in items meanwhile */
+  loaded: { line: string; items: TimelineItem[] } | null = null;
+  fileError: string | null = null;
+  fileInput: HTMLInputElement | null = null;
   expanded: Record<string, boolean> = { event: true, payload: true, component: true };
   /** The list's scroll position below the header, its height and the row height: the inputs of the rendered window */
   viewTop = 0;
@@ -262,6 +269,10 @@ export class TimelineTab {
 
   // Derived view state
 
+  get shownItems(): TimelineItem[] {
+    return this.loaded?.items ?? this.items;
+  }
+
   get activeLayers(): TimelineLayer[] {
     return ALL_LAYERS.filter((layer) => this.layerOn[layer]);
   }
@@ -311,7 +322,7 @@ export class TimelineTab {
     const layerOn = this.layerOn;
     const counts: Partial<Record<TimelineLayer, number>> = {};
     const visible: TimelineItem[] = [];
-    const items = this.items;
+    const items = this.shownItems;
     for (let i = items.length - 1; i >= 0; i--) {
       const item = items[i];
       if (min !== null && (item.row.duration ?? -1) < min) continue;
@@ -369,7 +380,7 @@ export class TimelineTab {
   }
 
   get noMatches(): boolean {
-    return !this.allLayersOff && this.items.length > 0 && this.visibleItems.length === 0;
+    return !this.allLayersOff && this.shownItems.length > 0 && this.visibleItems.length === 0;
   }
 
   get noMatchText(): string {
@@ -377,7 +388,7 @@ export class TimelineTab {
   }
 
   get emptyText(): string | null {
-    if (this.items.length || this.allLayersOff) return null;
+    if (this.shownItems.length || this.allLayersOff) return null;
     if (this.recording) return 'Recording. Interact with the page.';
     return 'Press Record, use the app, then press Stop. Events, messages and navigations show up here.';
   }
@@ -432,7 +443,7 @@ export class TimelineTab {
 
   get causeRowPresent(): boolean {
     const id = this.cause?.rowId;
-    return !!id && this.items.some((item) => item.row.id === id);
+    return !!id && this.shownItems.some((item) => item.row.id === id);
   }
 
   get causeParentText(): string {
@@ -453,7 +464,7 @@ export class TimelineTab {
   }
 
   get isBusRow(): boolean {
-    return this.selected?.row.layer === 'event-bus';
+    return !this.loaded && this.selected?.row.layer === 'event-bus';
   }
 
   get busChannel(): string {
@@ -462,7 +473,7 @@ export class TimelineTab {
 
   get targetName(): string {
     const row = this.selected?.row;
-    return row?.layer === 'events' && typeof row.detail?.target === 'string' ? row.detail.target : '';
+    return !this.loaded && row?.layer === 'events' && typeof row.detail?.target === 'string' ? row.detail.target : '';
   }
 
   async revealTarget(): Promise<void> {
@@ -485,7 +496,7 @@ export class TimelineTab {
 
   get navigationTarget(): NavigationTarget | null {
     const row = this.selected?.row;
-    if (row?.layer !== 'navigation') return null;
+    if (row?.layer !== 'navigation' || this.loaded) return null;
     const { id, instructions, to } = row.detail ?? {};
     const raw = instructions ?? to;
     return { ...(typeof id === 'number' ? { id } : {}), ...(raw == null ? {} : { path: routePath(String(raw)) }) };
@@ -494,15 +505,15 @@ export class TimelineTab {
   /** The row's title while its time lies inside an activity the Profiler shows. */
   get profilerTitle(): string | null {
     const row = this.selected?.row;
-    return row && activityAt(this.shell?.profilerTab?.profile ?? null, row.t) >= 0 ? row.title : null;
+    return row && !this.loaded && activityAt(this.shell?.profilerTab?.profile ?? null, row.t) >= 0 ? row.title : null;
   }
 
   get hasDetailLinks(): boolean {
-    return this.isBusRow || !!this.targetName || !!this.navigationTarget || !!this.profilerTitle || !!this.site || !!this.docsUrl;
+    return this.isBusRow || !!this.navigationTarget || !!this.profilerTitle || this.hasOpenActions;
   }
 
   get hasOpenActions(): boolean {
-    return !!this.targetName || !!this.site || !!this.docsUrl;
+    return !!this.targetName || (!!this.site && !this.loaded) || !!this.docsUrl;
   }
 
   showInProfiler(): void {
@@ -517,6 +528,7 @@ export class TimelineTab {
 
   /** Cross-tab entry point: selects the row nearest to t (within a second), showing it first if a filter or layer hides it. */
   showMoment(t: number): void {
+    this.closeLoaded();
     let best: TimelineItem | null = null;
     for (const item of this.items) {
       const distance = Math.abs(item.row.t - t);
@@ -531,7 +543,12 @@ export class TimelineTab {
 
   /** Cross-tab entry point: selects the row with this id; false when the buffer no longer holds it. */
   showRow(id: string): boolean {
-    const item = this.items.find((candidate) => candidate.row.id === id);
+    this.closeLoaded();
+    return this.revealRow(id);
+  }
+
+  private revealRow(id: string): boolean {
+    const item = this.shownItems.find((candidate) => candidate.row.id === id);
     if (item) this.reveal(item);
     return !!item;
   }
@@ -550,7 +567,7 @@ export class TimelineTab {
   }
 
   showCause(): void {
-    if (this.cause) this.showRow(this.cause.rowId);
+    if (this.cause) this.revealRow(this.cause.rowId);
   }
 
   showListeners(): void {
@@ -698,10 +715,11 @@ export class TimelineTab {
   }
 
   toggleRecording(): Promise<void> {
-    return this.setRecording(!this.recording);
+    return this.loaded ? Promise.resolve() : this.setRecording(!this.recording);
   }
 
   async reloadAndRecord(): Promise<void> {
+    if (this.loaded) return;
     const reloaded = await this.debugHost.reloadAndRecord({ layers: this.activeLayers, bufferSize: this.bufferSize });
     if (!reloaded) return this.fail('Could not reload the page', () => void this.reloadAndRecord());
     this.error = null;
@@ -713,6 +731,7 @@ export class TimelineTab {
   }
 
   async clear(): Promise<void> {
+    if (this.loaded) return;
     const result = await this.debugHost.clearTimeline();
     if (!this.ok(result, 'Could not clear the timeline', () => void this.clear())) return;
     this.resetList();
@@ -721,11 +740,66 @@ export class TimelineTab {
 
   private resetList(): void {
     this.items = [];
+    this.resetSelection();
+    this.dropped = 0;
+  }
+
+  private resetSelection(): void {
     this.selected = null;
     this.selectedDropped = false;
     this.focusId = null;
-    this.dropped = 0;
     this.newCount = 0;
+  }
+
+  // Save and load
+
+  get saveTitle(): string {
+    return "Save the Timeline as a JSON file. It contains this page's component names, event targets and values, with hidden keys masked.";
+  }
+
+  async save(): Promise<void> {
+    if (!this.items.length) return;
+    const at = new Date();
+    const url = await this.debugHost.getPageUrl();
+    const version = this.shell?.status.version;
+    const name = timelineFileName(url, at);
+    const page: SavedTimeline['page'] = { url, aureliaVersion: version === 1 || version === 2 ? version : null };
+    downloadJson(name, saveTimelineFile(this.items.map((item) => item.row), page, this.dropped, at));
+    this.fileError = null;
+    this.announcer.announce(`Saved ${name}`);
+  }
+
+  openLoad(): void {
+    this.fileInput?.click();
+  }
+
+  async onFileChosen(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (file) await this.loadFile(file);
+  }
+
+  async loadFile(file: File): Promise<void> {
+    const parsed = await readTimelineFile(file);
+    if ('error' in parsed) {
+      this.fileError = parsed.error;
+      return;
+    }
+    this.fileError = null;
+    // Saved component ids name instances of another page load: no live links
+    const items = parsed.rows.map((row) => toItem({ ...row, componentId: undefined }));
+    this.loaded = { line: `Loaded from ${file.name}, saved ${savedAtText(parsed.savedAt)} from ${parsed.page.url}.`, items };
+    this.resetSelection();
+    queueMicrotask(() => this.scrollToTop());
+    this.announcer.announce(`Loaded ${file.name}`);
+  }
+
+  closeLoaded(): void {
+    if (!this.loaded) return;
+    this.loaded = this.fileError = null;
+    this.resetSelection();
+    queueMicrotask(() => this.scrollToTop());
   }
 
   private async sendLayers(): Promise<void> {
@@ -770,8 +844,9 @@ export class TimelineTab {
     const movedFromAbove = this.removeRepeats(fresh);
     const added = latestOf(fresh).map(toItem);
     this.items.push(...added);
-    if (this.selected) this.selected = added.find((item) => item.row.id === this.selected!.row.id) ?? this.selected;
+    if (this.selected && !this.loaded) this.selected = added.find((item) => item.row.id === this.selected!.row.id) ?? this.selected;
     this.evict();
+    if (this.loaded) return;
     if (!this.active) this.hiddenRows += fresh.length;
     else if (this.atTop) queueMicrotask(() => this.scrollToTop());
     else {
