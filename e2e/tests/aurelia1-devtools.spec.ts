@@ -784,6 +784,8 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await panel.eval(`(${row('reports/:quarter')}.click(), true)`);
     const params = () => panel.eval<string>(`document.querySelector('#panel-router section[aria-label="Params"]')?.innerText.replace(/\\s+/g, ' ') ?? ''`);
     await expect.poll(params).toBe('Params 1 quarter : "q1"');
+    await panel.eval(`(document.querySelector('#panel-router .use-in-navigate').click(), true)`);
+    expect(await panel.eval<string>(`${input}.value`)).toBe('/reports/q1');
     await panel.eval(`(${row('reports')}.click(), true)`);
     await expect.poll(params).toContain('No params');
 

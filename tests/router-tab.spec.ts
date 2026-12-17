@@ -450,6 +450,24 @@ describe('RouterTab view model', () => {
     expect(tab.navigateValue).toBe('/home/budget-forecast');
   });
 
+  it('prefills an Aurelia 1 child once, though its parent holds the whole fragment', async () => {
+    const quarter = node(':quarter', { id: '//reports/:quarter', active: true, finalPath: 'q1' });
+    const summary = node('', { id: '//reports/' });
+    const reports = node('reports', { active: true, finalPath: 'reports/q1', children: [quarter, summary] });
+    const base = snapshot('none');
+    host.getRouterSnapshot.mockResolvedValue({ ...base, tree: { ...base.tree!, children: [reports] } });
+    await start();
+    tab.select('//reports/:quarter');
+    tab.prefill();
+    expect(tab.navigateValue).toBe('/reports/q1');
+    tab.select('//reports/');
+    tab.prefill();
+    expect(tab.navigateValue).toBe('/reports');
+    tab.select('//reports');
+    tab.prefill();
+    expect(tab.navigateValue).toBe('/reports');
+  });
+
   it('selects the active route matching a history row', async () => {
     await start();
     tab.select('//about');

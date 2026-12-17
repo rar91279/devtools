@@ -134,6 +134,12 @@ function chainTo(node: RouteNodeInfo | null | undefined, id: string): RouteNodeI
   return [];
 }
 
+// Aurelia 1 gives an active parent the whole fragment ("reports/q1"); its own part ends before the active child's
+function ownSegment(node: RouteNodeInfo): string {
+  const tail = node.children.find((child) => child.active && child.finalPath)?.finalPath;
+  return tail && node.finalPath.endsWith(`/${tail}`) ? node.finalPath.slice(0, -tail.length - 1) : node.finalPath || node.path;
+}
+
 function findWhere(node: RouteNodeInfo | null | undefined, test: (node: RouteNodeInfo) => boolean): RouteNodeInfo | null {
   if (!node) return null;
   if (test(node)) return node;
@@ -954,7 +960,7 @@ export class RouterTab {
     const node = this.selected;
     if (!node) return;
     const chain = chainTo(this.snapshot?.tree, node.id).slice(1);
-    this.navigateValue = `/${(chain.length ? chain : [node]).map((n) => n.finalPath || n.path).filter(Boolean).join('/')}`;
+    this.navigateValue = `/${(chain.length ? chain : [node]).map(ownSegment).filter(Boolean).join('/')}`;
     this.result = null;
     queueMicrotask(() => this.input?.focus());
   }
