@@ -2,6 +2,186 @@
 
 All notable changes to Aurelia DevTools are listed here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the [user guide](docs/user-guide.md) describes every feature named below.
 
+## [2.0.0-rc.2] - 2026-12-17
+
+Second release candidate for 2.0.0. Changes since 2.0.0-rc.1.
+
+### Added
+
+**Aurelia panel**
+
+- A **Resources** tab after Services lists the custom elements, attributes, value converters and binding behaviors the app registered, with Open in sources and Open in editor for their class, and **Used in** lists the rendered components whose templates use the selected resource.
+- Apps in iframes show as frame rows in the Components tree, under the component that renders the iframe; the other tabs follow the frame of the selected component ("App in <frame>").
+- The notice "The page runs an older inspector. Reload the page." when the page still runs the inspector of an earlier extension version.
+- / focuses the find or filter field of the shown tab.
+- Lists that match nothing say so (`No actions match "q".`) and offer **Clear filter** in Store, Resources, Messaging and Services.
+
+**Components**
+
+- **Star** marks a component on this site; starred rows get a ★ and `is:starred` finds them.
+- Search words in Find component: `is:starred`, `is:activating`, `is:cached`, `has:errors`, `is:updated`, and `sort:updates` lists the most updated rows first.
+- Rows show the tag the template wrote, with the registered name after it: `person-card (user-card)`.
+- The count next to the search box names components and attributes apart: "19 components · 28 attributes".
+- **Settings > Components tree > Hide components whose name matches** hides rows by a regular expression.
+- **Settings > Components tree > Show hidden (cached) components** lists what an `if`, `switch` case or `promise` branch keeps while hidden, as muted read-only rows marked `cached`.
+- **Force a branch**: select an `if`, `switch` or `promise` row to show a chosen branch, with Restore and a **forced** badge in the tree (Aurelia 1: `if` only).
+- Alt+Enter opens a route row in the Router tree like the other trees.
+
+**Inspector** (in the Components tab and the Elements pane)
+
+- Open in sources and Open in editor for computed getters, watch callbacks, listener methods and the component's HTML template (**Open template in sources**, **Open template in editor**).
+- Lifecycle hooks lists the router hooks the view-model implements, marked "(router)", and the `@lifecycleHooks` classes that run each hook.
+- A getter with a setter shows an editable value row in Computed; `@observable` fields are listed under Properties.
+- Map entries and Set items can be added, edited and deleted, and open Maps and Sets follow changes once a second.
+- Dates are edited in a date and time field.
+- Typed arrays, ArrayBuffers, Temporal values, WeakMap, WeakSet, WeakRef and Promise values read as their type and contents; large typed arrays open in groups.
+- A value that is a DOM element outlines it on hover and has Reveal in Elements.
+- Log changes to console and Pause when it changes work on nested rows and computed getters, and say when a parent on the path was replaced.
+- Filter properties also matches shown values and loaded children.
+- Dependency injection says where each dependency comes from (**from <owner> · <lifetime>**), and the dependency's name links to Services.
+- Projected content says which component's template declared it ("Declared in app").
+- Evaluate completes members after `this.` and lists them with Ctrl+Space.
+- Scope chain for an element selected in Elements starts at the repeat or with item that holds it; on Aurelia 1 it lists `repeat.for` and `with.bind` frames.
+- Reactivity follows bindings inside `if`, `repeat` and `with` views, also for properties read only there.
+- Open plugin sections refresh when the component's properties change.
+
+**Timeline**
+
+- While recording, Events rows show how long their handler took and navigations how long they took, in a **Duration** column, with a filter for rows of 20 ms or more.
+- Log changes to console adds a Change row for each logged change.
+- Layer chips count only the rows that match the filter.
+
+**Profiler**
+
+- Drag across the ruler to zoom to a range.
+- A hook row lists the requests it waits for ("waits for GET /users/1.json"), and a request's bar shows its body read.
+- **Long frames** lists the long animation frames of the selected activity with their longest script.
+- The detail of an update lists its ten longest bindings.
+- Reload and profile records the start of an Aurelia 1 app, its router hooks included.
+
+**Memory**
+
+- **Record creations** samples where the app creates components, views, bindings and subscriptions, and draws the stacks as a flame graph with Open in sources and Open in editor; framework-only stacks read as one Framework cell that names the creator.
+
+**Router**
+
+- Check match tests the rest of an Aurelia 2 path in the open child route.
+- Aurelia 1 routes link to their component, and Aurelia 1 navigations show what triggered them.
+
+**Store**
+
+- **Pin in log** shows one state path's value on each log row.
+- **Keep on reload** keeps the log across a page reload.
+- **Copy as test** copies a test body for the selected action.
+- Long action logs stay fast; action times show milliseconds like the other tabs.
+
+**Messaging**
+
+- Event aggregators in component containers get their own group in Subscribers, and **Publish on** picks the aggregator a message goes through.
+- Aurelia 1 signal listeners name their owner and kind.
+- Long message logs stay fast.
+
+**Plugins**
+
+- Plugin values can be edited in the Plugins tab and the inspector, and plugins can add Timeline rows, shown behind a **Plugins** chip.
+- **Close dialog** in the Dialogs panel and **Watch missing keys** in the i18n panel.
+- A plugin row's hint shows as its hover text.
+
+**Resources**
+
+- Aurelia 1 custom attribute aliases.
+
+**Services**
+
+- Aurelia 1 classes without `@inject` list their dependencies from `design:paramtypes`.
+
+**Sources pane**
+
+- An **Aurelia** pane in the Sources sidebar shows the last selected component, read only, at each pause.
+
+**Elements pane**
+
+- Owner, child, Declared in, Data flow and Scope chain links show the target in the pane and, while Follow selection is on, select its host element in Elements.
+
+**Settings and other places**
+
+- **Hide values of keys matching** (General) writes values of secret-like keys as `"[hidden]"` in Store Export, Copy as test and Copy as JSON.
+- **Outline updates on the page** under Track updates; the outline also shows how many updates it covers.
+- The project root is kept per site, and the Project root field shows the folder your dev server reports while none is saved.
+- Show Aurelia in the Performance panel writes requests on the Requests track.
+- Readable view-models in the Console through Chrome's custom formatters.
+- Open in sources and Open in editor read index source maps, `SourceMap` headers and inline scripts.
+
+### Changed
+
+- Only `http://localhost` and `http://127.0.0.1` are host permissions; other sites and files are optional and never requested.
+- No extension page is exposed to web pages.
+- The Elements pane no longer offers Reveal in Elements and the Sources pane no longer offers Open in sources.
+- Selecting a component no longer runs its getters: a getter with a setter shows `(…)` until you click it unless Aurelia already runs it, and a getter without a setter shows no value.
+- Track updates outlines components only when Outline updates on the page is on (off by default).
+- Every action button has one look with an icon and a short label, and actions have one name everywhere: Open in sources, Open in editor, Reveal in Elements.
+- In narrow panes the inspector header moves its actions into More actions, and long property names give way before the value.
+- Evaluate keeps the typed expression when you select another component and clears the result; its history is cleared for a page of another origin.
+- The Definition row Dependencies is now **Registered resources**.
+- The Profiler's Ranked list labels its own time apart from the activation's own time.
+- An error row's Docs link is offered only for Aurelia docs.
+- Services lists a component container only when it has an app registration.
+
+### Fixed
+
+- Closing DevTools ends Timeline recording, every watch, the picker and the highlight, and frees the values it held.
+- Looking up a service by name no longer creates it.
+- The app's event handler runs when the Timeline fails to record the event.
+- Publishing a large object graph no longer slows the app while DevTools records.
+- App objects with `from` and `to` fields show their properties instead of reading as bindings.
+- A bigint or symbol field no longer empties the inspector, and NaN and Infinity no longer read as null; function values show their name instead of `{}`.
+- Closing a value field without changes writes nothing, so a null no longer turns into the text "null".
+- A value that changes type while shown gets the right row, and typed text survives a re-read.
+- The inspector shows the last component chosen after fast tree clicks, and `$au0` to `$au4` follow the click order.
+- The tree selection follows a component picked in Elements after a row was chosen.
+- The Components tab is no longer empty when it opens before the page answers.
+- A component whose activation throws gets a row in the tree.
+- Errors are no longer listed twice, and errors pushed while the list loads are kept.
+- A long Timeline keeps its place when rows arrive, and a burst of events no longer drops rows.
+- The Timeline is no longer empty after a reload on Aurelia 1.
+- Track updates counts plain `repeat` rows added on Aurelia 1, and bindings in a swapped `promise` branch.
+- Reload and profile no longer stops at once or shows Recording forever, and Record while recording keeps the recording.
+- A second snapshot no longer leaves the first at "Measuring…".
+- The Router tree no longer names a parent route `reports/*$$residue`, and says "This page has no router." instead of cancelled.
+- Use in Navigate puts the parent paths in front of a child route, also on Aurelia 1.
+- The Router tab forgets the previous app's route, Navigate text and history on a page of another origin.
+- The Store tab keeps the chosen store across a reload and falls back to the default store when it is gone.
+- Find in state shows once a fetched state arrives, and "N actions not recorded" counts only actions the store missed.
+- The Messaging log no longer stops updating after a message published while it was not streaming.
+- The Elements pane search stays closed after Escape and Enter picks from the typed text.
+- The repeat item and with values show for an element selected in Elements, also on Aurelia 1; an Aurelia 1 component that inherits its context no longer reads as a with view.
+- Aurelia 1 bindables are no longer listed under Computed, and Properties no longer lists a `bindings` row.
+- A container that registers a local element is named after its owner component.
+- Services keeps its State rows open across reads, reads the containers again while the list is empty, and disables Sources and Editor for a registration without a class.
+- Open in editor: the Open with select shows the stored editor, VS Code and Zed links no longer leave an empty tab, WebStorm 2026.3 without a file service gets a `jetbrains://` link, component classes are found on a Vite dev server after a reload, and the dev server folder is read again after a reload.
+- Open in editor no longer opens the wrong file when two classes share the same function text.
+- An HTML page served in place of a script, an odd source map or a broken map reference no longer breaks Open in sources and Open in editor.
+- App code under a path such as `/aurelia-admin/` is no longer skipped as framework frames, and `jspm_packages` frames count as framework code.
+- The picker keeps its clicks from the page, so a dropdown stays open while you pick inside it, and the wheel scrolls the element under the pointer.
+- Escape in a value field or a More actions menu no longer opens the DevTools drawer; the header More actions menu works with the keyboard.
+- Focus stays on the row after a keyboard edit, and the selected values are read again after a write.
+- Object rows stay expandable after returning to the panel, and a value no longer opens on a row a refresh replaced.
+- A component watch shared by the panel and the Elements pane stays until both let go.
+- Reactivity and the tree reload on busy apps.
+- An app that stops is no longer kept in memory by the extension, and long sessions no longer grow memory for navigations, message names and component parents.
+- Searching a large component tree stays fast.
+- Alt shortcuts leave the key to a focused text field, so Option+letter types on a Mac.
+- Detections from other tabs no longer mark the inspected page.
+- A plugin action error goes away when another plugin result is shown.
+- A failed Reveal in Elements shows its reason in the Timeline detail, and an Open in editor hand-over without an answer shows its message under the header.
+- Dark theme muted and pinned text reach 4.5:1 contrast.
+
+### Removed
+
+- The Frame select; iframe apps are frame rows in the Components tree.
+- The Open in Aurelia panel bar in the Elements pane, which could not switch DevTools panels; `inspectAurelia($0)` still opens the panel.
+- The Resources chip in Services; the Resources tab replaces it.
+
 ## [2.0.0-rc.1] - 2026-12-08
 
 Release candidate for 2.0.0. Everything since 1.2.0 is in this release.
