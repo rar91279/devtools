@@ -1680,7 +1680,7 @@ describe('profiler-tab compare', () => {
       const css = readFileSync(resolvePath("src/panel/tabs/profiler-tab.css"), "utf8");
       expect(css).toContain("var(--col-own, 10ch)");
       expect(css).toContain("var(--col-count, 6ch)");
-      expect(css).toContain("var(--col-step, auto)");
+      expect(css).toContain("var(--col-step, 16ch)");
       expect(readFileSync(resolvePath("src/panel/tabs/profiler-waterfall.css"), "utf8")).toContain("var(--col-name, min(260px, 40cqw))");
     });
   });

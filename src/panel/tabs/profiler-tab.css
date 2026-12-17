@@ -314,8 +314,10 @@ profiler-tab {
   overflow: auto;
 }
 
+/* fixed layout keeps every set width exact; Component has no width and takes the rest */
 .profiler-compare-table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
 }
@@ -351,10 +353,10 @@ profiler-tab {
   white-space: nowrap;
 }
 
-.profiler-compare-table thead .pc-step { width: var(--col-step, auto); }
-.profiler-compare-table thead .pc-before { width: var(--col-before, auto); }
-.profiler-compare-table thead .pc-after { width: var(--col-after, auto); }
-.profiler-compare-table thead .pc-change { width: var(--col-change, auto); }
+.profiler-compare-table thead .pc-step { width: var(--col-step, 16ch); }
+.profiler-compare-table thead .pc-before { width: var(--col-before, 11ch); }
+.profiler-compare-table thead .pc-after { width: var(--col-after, 11ch); }
+.profiler-compare-table thead .pc-change { width: var(--col-change, 11ch); }
 
 .col-hidden-step .pc-step,
 .col-hidden-before .pc-before,

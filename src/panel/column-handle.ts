@@ -36,8 +36,9 @@ export class ColumnHandle {
     const cell = this.host.parentElement;
     if (!cell) return;
     this.measured = cell.getBoundingClientRect().width;
-    const row = cell.parentElement?.getBoundingClientRect().width ?? 0;
-    this.max = row > 0 ? Math.max(MIN_PX, row - MAIN_MIN_PX) : UNMEASURED_MAX_PX;
+    // a table that is not full width may grow up to its box, not only up to its own row
+    const area = (cell.closest('table')?.parentElement ?? cell.parentElement)?.getBoundingClientRect().width ?? 0;
+    this.max = area > 0 ? Math.max(MIN_PX, area - MAIN_MIN_PX) : UNMEASURED_MAX_PX;
   }
 
   onKeydown(event: KeyboardEvent): void {
