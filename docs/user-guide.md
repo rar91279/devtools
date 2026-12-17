@@ -2248,7 +2248,7 @@ Edit the pattern to fit your app. A Store file imported with `"[hidden]"` values
 sets those values to the text `[hidden]`.
 
 The page ends with a muted line naming the extension version, for example
-"Aurelia DevTools 2.0.0-rc.1" (a release candidate shows its full name), "Aurelia 2 on this page" (or 1) once Aurelia is
+"Aurelia DevTools 2.0.0-rc.2" (a release candidate shows its full name), "Aurelia 2 on this page" (or 1) once Aurelia is
 detected, and the link **User guide** to this guide.
 
 ### Track updates
