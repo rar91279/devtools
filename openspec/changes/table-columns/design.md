@@ -40,4 +40,8 @@ None in `src/shared/types.ts`. `ColumnPrefs { w: Record<string, number>; h: stri
 
 ## Results
 
-Filled by task 1 (D1).
+Measured 2026-12-18 on the built extension in real DevTools (headless Chromium, v2 fixture on 4192), with a scratch spec deleted afterwards. Each run set one custom property on the table container per animation frame for 200 frames, with a rule using `var(--col-<id>)` injected for the prototype, and forced style and layout after each write; a `MutationObserver` watched the rows.
+
+- (a) Timeline, 500 rows in the buffer, 31 rows rendered: the write plus forced layout took 2.1 ms on average and 3.5 ms at most per move, well inside 16.7 ms; 0 mutations on the rows, so no row re-renders. No `requestAnimationFrame` coalescing is needed; D3 stands. Headless frames run at about 33 ms whatever the work, so the work time is the measure, not the frame interval.
+- (b) Services, 11 rows: 0.8 ms on average, 1.3 ms at most. 264 mutations, the same 264 in a baseline run without the property, so they come from the list's own refresh, not from the width. Profiler ranked list: 0.6 ms on average, 6.2 ms at most (one first-write outlier), 0 mutations.
+- (c) `<table>`: with `table-layout: fixed` and a width on `<col>` the column follows the property, but every column without a width then shares the rest equally, which breaks today's auto widths. With the default auto layout and `width: var(--col-<id>, auto)` on the header `th`, the column grows to the set width (91 px to 200 px) and a smaller width stops at the content's minimum (62 px for "attached"). **This changes D3 for the two tables:** the compare and Memory tables keep auto layout and set the width on the header `th`, with no `<col>` and no fixed layout; a handle widens a column, and narrowing stops at its content. D6 is unchanged.
