@@ -678,7 +678,7 @@ describe('timeline recorder: Aurelia 1 navigation rows', () => {
       s.win.history.pushState({}, '', '/next');
       s.run();
       expect(global).not.toHaveBeenCalled();
-      expect(s.deps.setTimeout).toHaveBeenCalledTimes(2);
+      expect(s.deps.setTimeout).toHaveBeenCalledTimes(4);
     } finally {
       global.mockRestore();
     }
@@ -732,6 +732,95 @@ describe('timeline recorder: push', () => {
     const emitted = (s.deps.emit as any).mock.calls.map((c: [string, TimelineRow]) => c[1].title);
     expect(emitted).toEqual(['a', 'b']);
     expect(s.rows().map((r) => r.title)).toEqual(['a', 'b']);
+  });
+});
+
+describe('timeline recorder: causes', () => {
+  const error = (s: ReturnType<typeof setup>, message = 'boom') => s.timeline.recordError({ id: 1, t: 1, message, source: 'error' });
+  const causes = (s: ReturnType<typeof setup>) => s.rows().map((r) => [r.title, r.cause ?? null]);
+
+  it('gives the rows after a click the click as cause, outside detail', () => {
+    const s = setup();
+    s.record();
+    s.binding.handler = () => s.ea.publish('users:added');
+    s.binding.handleEvent(click(s.button));
+    const [row] = s.rows();
+    expect(causes(s)).toEqual([['click', null], ['users:added', { rowId: row.id, label: 'click button.increment' }]]);
+    expect(s.rows().some((r) => 'causedBy' in (r.detail ?? {}) || 'cause' in (r.detail ?? {}))).toBe(false);
+  });
+
+  it('starts a new cause for a second event in the same task', () => {
+    const s = setup();
+    s.record();
+    s.binding.handleEvent(click(s.button));
+    s.binding.handleEvent(click(s.button));
+    error(s);
+    const [, second] = s.rows();
+    expect(causes(s)).toEqual([['click', null], ['click', null], ['boom', { rowId: second.id, label: 'click button.increment' }]]);
+  });
+
+  it('ends the cause when the next task starts', () => {
+    const s = setup();
+    s.record();
+    s.binding.handleEvent(click(s.button));
+    s.run();
+    error(s);
+    expect(s.rows()[1].cause).toBeUndefined();
+  });
+
+  it('schedules one end per task however many causes start', () => {
+    const s = setup();
+    s.record();
+    for (let i = 0; i < 5; i++) s.binding.handleEvent(click(s.button));
+    expect((s.deps.setTimeout as any).mock.calls.length).toBe(1);
+  });
+
+  it('keeps one parent level for nested causes and goes back to the outer cause after them', () => {
+    const s = setup();
+    s.record();
+    s.ea.subscribe('a', () => s.ea.publish('b'));
+    s.ea.subscribe('b', () => error(s, 'inner'));
+    s.binding.handler = () => {
+      s.ea.publish('a');
+      error(s, 'after');
+    };
+    s.binding.handleEvent(click(s.button));
+    const [clickRow, a] = s.rows();
+    const outer = { rowId: clickRow.id, label: 'click button.increment' };
+    const nested = { rowId: a.id, label: 'publish a', parent: 'click button.increment' };
+    expect(causes(s)).toEqual([['click', null], ['a', outer], ['b', nested], ['inner', nested], ['after', outer]]);
+  });
+
+  it('does not start a cause with a watched change', () => {
+    const s = setup();
+    s.record();
+    s.timeline.recordChange(s.counter, 'value', 1, 2);
+    error(s);
+    expect(s.rows()[1].cause).toBeUndefined();
+  });
+
+  it('labels a navigation by its title and shortens long labels', () => {
+    const s = setup();
+    s.record();
+    const channel = 'x'.repeat(100);
+    s.ea.publish('au:router:navigation-start', { id: 1, instructions: { toPath: () => 'users/1' } });
+    error(s);
+    s.run();
+    s.ea.publish(channel);
+    error(s, 'second');
+    expect(s.timeline.cause()).toEqual({ rowId: s.rows()[2].id, label: `publish ${channel}`.slice(0, 80) });
+    expect(s.rows()[1].cause!.label).toBe('Navigating to /users/1');
+  });
+
+  it('holds no cause while not recording, and drops it on Stop', () => {
+    const s = setup();
+    s.binding.handleEvent(click(s.button));
+    expect(s.timeline.cause()).toBeUndefined();
+    s.record();
+    s.binding.handleEvent(click(s.button));
+    expect(s.timeline.cause()).toBeDefined();
+    s.timeline.configure({ recording: false });
+    expect(s.timeline.cause()).toBeUndefined();
   });
 });
 

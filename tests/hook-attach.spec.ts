@@ -20,6 +20,7 @@ afterEach(() => {
   hook?.configureTimeline?.({ recording: false });
   hook?.stopProfiling?.();
   hook?.configureMessageLog?.({ recording: false });
+  jest.runOnlyPendingTimers();
   jest.clearAllTimers();
   jest.useRealTimers();
   delete w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;

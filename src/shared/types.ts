@@ -577,6 +577,7 @@ export interface TimelineRow {
   stack?: string; site?: SourceSite;
   /** Warnings: how often the same text was printed. */
   count?: number;
+  cause?: UpdateCause;
 }
 
 // errors
@@ -692,7 +693,9 @@ export interface StoreSnapshot {
 export type StoreCommandResult = { ok: true } | HookCallError;
 
 // update-highlighting
-export interface RecentUpdate { t: number; target: string; expression: string }
+/** The recorded event, publish or navigation row whose task made a row or a binding write; parent: the cause it ran inside */
+export interface UpdateCause { rowId: string; label: string; parent?: string }
+export interface RecentUpdate { t: number; target: string; expression: string; cause?: UpdateCause }
 export interface UpdateCountsPayload { counts: Record<string, number>; last?: Record<string, Omit<RecentUpdate, 't'>> }
 
 // pending-activations

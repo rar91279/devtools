@@ -1,4 +1,4 @@
-import type { ErrorEntry, HookCallError, PageLoad, PerformanceTrackConfig, TimelineConfig, TimelineLayer, TimelineRow, TimelineSnapshot } from '../shared/types';
+import type { ErrorEntry, HookCallError, PageLoad, PerformanceTrackConfig, TimelineConfig, TimelineLayer, TimelineRow, TimelineSnapshot, UpdateCause } from '../shared/types';
 import type { AppRecord } from './apps';
 import { componentLabel, createPerformanceTrack, eventLabel, messageLabel, routerLabel, type PerformanceTrack } from './performance-track';
 import { bindingHosts, viewsOf, type WalkedController } from './tree';
@@ -59,11 +59,16 @@ export interface Timeline {
   target(rowId: string): Element | HookCallError;
   /** An Aurelia 2 controller seen before its app is listed, so recording from startup can patch before the first activate. */
   onController(controller: Controller): void;
+  /** The recorded event, publish or navigation whose task is running, while the Timeline records */
+  cause(): UpdateCause | undefined;
 }
 
 export type PublishTap = (ea: any, channel: unknown, message: unknown) => void;
 
 const ALL_LAYERS: TimelineLayer[] = ['events', 'event-bus', 'navigation', 'errors', 'warnings', 'plugins'];
+// rows that reach the app from outside; the rest of a task results from them
+const CAUSE_LAYERS = new Set<TimelineLayer>(['events', 'event-bus', 'navigation']);
+const CAUSE_LABEL_MAX = 80;
 const MAX_WARNINGS = 200;
 const WARNING_TITLE_MAX = 200;
 const MIN_BUFFER = 50;
@@ -146,6 +151,11 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   let pageLoadPushed = false;
   let publishTap: PublishTap | null = null;
   let warnings = new Map<string, TimelineRow>();
+  // strings only, so a row dropped from the buffer is freed
+  let cause: UpdateCause | undefined;
+  let causeEnding = false;
+  // recorded event and publish handlers running now; a cause row inside one is nested
+  let depth = 0;
 
   const v2Records = () => deps.getAppRecords().filter((r) => r.version === 2 && r.aurelia?.root?.controller);
   const versionOf = (): 1 | 2 | null => {
@@ -177,9 +187,37 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     }
   };
 
+  // shortcut: a cause lasts until the next task, so work after a timer, fetch or await shows none; upgrade with AsyncContext (Waiting 10)
+  const endCauseWithTask = () => {
+    if (causeEnding) return;
+    causeEnding = true;
+    // any timer task runs after the task that started the cause and its microtasks, where every binding write lands
+    deps.setTimeout(() => {
+      causeEnding = false;
+      cause = undefined;
+    }, 0);
+  };
+
+  const followCause = (row: TimelineRow) => {
+    if (!CAUSE_LAYERS.has(row.layer) || row.detail?.change) {
+      if (cause) row.cause = cause;
+      return;
+    }
+    const target = row.layer === 'events' ? row.detail?.target : undefined;
+    const label = (row.layer === 'event-bus' ? `publish ${row.title}` : target ? `${row.title} ${target}` : row.title).slice(0, CAUSE_LABEL_MAX);
+    if (depth > 0 && cause) {
+      row.cause = cause;
+      if (!cause.parent) cause = { rowId: row.id, label, parent: cause.label };
+      return;
+    }
+    cause = { rowId: row.id, label };
+    endCauseWithTask();
+  };
+
   const push = (row: Omit<TimelineRow, 'id' | 'seq'>): TimelineRow => {
     const next = ++seq;
     const full = { ...row, id: `tl-${next}`, seq: next } as TimelineRow;
+    followCause(full);
     rows.set(full.id, full);
     trim();
     deps.emit('timeline', full);
@@ -342,23 +380,36 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     push({ layer: 'event-bus', t: deps.now(), title: String(detail.channel), payload: deps.sanitize(isString ? message : channel), detail });
   }
 
+  // A top-level handler starts without a cause, so one it does not record never inherits an earlier one of the task
+  const enterHandler = (): UpdateCause | undefined => {
+    if (!depth) cause = undefined;
+    return cause;
+  };
+  // Back in an outer handler, its own cause applies again; the outermost keeps its cause until the task ends
+  const leaveHandler = (outer: UpdateCause | undefined) => {
+    if (--depth) cause = outer;
+  };
+
   const eventWrapper = (owner: (binding: object) => Controller | undefined) => (orig: (...args: any[]) => any) =>
     function (this: any, event: any) {
       if (!gate.events && !profiler?.on) return orig.apply(this, arguments as any);
       let row: TimelineRow | undefined;
       const tracking = track.on;
       const start = tracking ? track.now() : 0;
+      const outer = enterHandler();
       try {
         if (profiler?.on) profiler.event(eventType(this, event), handlerOf(this) ?? '?');
         // Pushed before the handler runs, so rows it causes (a publish) come after it
         if (rec.events) row = recordEvent(this, event, owner(this));
       } catch {}
+      depth++;
       try {
         return orig.apply(this, arguments as any);
       } catch (error) {
         if (row) row.detail!.error = errorOf(error);
         throw error;
       } finally {
+        leaveHandler(outer);
         // The stream posts rows in a later task, so this still goes out with the row
         try {
           if (row) row.duration = deps.now() - row.t;
@@ -385,10 +436,16 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       try {
         publishTap?.(this, channel, message);
       } catch {}
+      const outer = enterHandler();
       try {
         recordPublish(this, channel, message);
       } catch {}
-      return orig.apply(this, arguments as any);
+      depth++;
+      try {
+        return orig.apply(this, arguments as any);
+      } finally {
+        leaveHandler(outer);
+      }
     });
     return true;
   };
@@ -503,12 +560,14 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   };
 
   return {
+    cause: () => cause,
     configure(cfg) {
       try {
         const version = versionOf();
         const next: TimelineConfig = { ...config };
         if (cfg && typeof cfg.recording === 'boolean') next.recording = cfg.recording;
         if (next.recording && !config.recording) v1.startRecording();
+        if (!next.recording) cause = undefined;
         if (cfg?.bufferSize !== undefined) next.bufferSize = clampBuffer(cfg.bufferSize, config.bufferSize);
         if (Array.isArray(cfg?.layers)) next.layers = ALL_LAYERS.filter((layer) => cfg.layers!.includes(layer));
         const flags = flagsFor(next);

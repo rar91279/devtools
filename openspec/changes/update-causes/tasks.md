@@ -4,12 +4,12 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 
 ## 1. Measure
 
-- [ ] 1.1 Design D1 (a), (b), (c) on both fixtures; record in design Results before any product edit, and say there if a measurement changes D3.
+- [x] 1.1 Design D1 (a), (b), (c) on both fixtures; record in design Results before any product edit, and say there if a measurement changes D3.
 
 ## 2. Hook
 
-- [ ] 2.1 Failing unit tests in `tests/hook-timeline.spec.ts` for the `timeline-recording` scenarios (later rows carry the cause, second event is its own cause, one parent level, cause ends with the task, no `causedBy` in `detail`).
-- [ ] 2.2 Design D2 types and D3 in `src/hook/timeline.ts`; 2.1 passes.
+- [x] 2.1 Failing unit tests in `tests/hook-timeline.spec.ts` for the `timeline-recording` scenarios (later rows carry the cause, second event is its own cause, one parent level, cause ends with the task, no `causedBy` in `detail`).
+- [x] 2.2 Design D2 types and D3 in `src/hook/timeline.ts`; 2.1 passes.
 - [ ] 2.3 Failing unit tests in `tests/hook-updates.spec.ts` (write keeps its cause in `recent` and `last`; no cause key when none is held); design D4 in `updates.ts` and `install.ts`; they pass.
 
 ## 3. Timeline tab
