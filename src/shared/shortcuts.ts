@@ -28,6 +28,7 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: 'Alt+E', where: 'Inspector (panel, Sources)', action: 'Reveal in Elements' },
   { keys: 'Alt+O', where: 'Inspector (panel, Elements pane)', action: 'Open in sources' },
   { keys: 'Alt+Shift+O', where: 'Inspector', action: 'Open in editor (not while typing in a text field)' },
+  { keys: 'Ctrl+Space', where: 'Evaluate', action: 'List the members of the component (puts this. before a bare word)' },
   { keys: 'Alt+S', where: 'Inspector (panel)', action: "Show the component's container in Services" },
   { keys: 'Alt+L', where: 'Inspector, Services, Store', action: 'Log the focused value, or the component, to the console' },
   { keys: 'Alt+Enter', where: 'Any tree (Components, ...)', action: 'Open the focused row, same as a double click (Components: Reveal in Elements)' },

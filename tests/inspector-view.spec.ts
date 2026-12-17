@@ -421,7 +421,7 @@ describe('InspectorView', () => {
       expect(view.expressionResult).toBe('"NaN"');
     });
 
-    it('clears the result when another component is shown and keeps the expression', async () => {
+    it('clears the result and the expression when another component is shown', async () => {
       view.component = ci('counter', 'counter');
       view.componentChanged();
       view.expressionInput = 'this.value';
@@ -432,7 +432,32 @@ describe('InspectorView', () => {
       expect(view.expressionResult).toBe('');
       expect(view.expressionResultType).toBe('');
       expect(view.expressionError).toBe('');
-      expect(view.expressionInput).toBe('this.value');
+      expect(view.expressionInput).toBe('');
+      expect(view.expressionHistory).toEqual(['this.value']);
+    });
+
+    it('Ctrl+Space opens the list, putting this. before a bare word', async () => {
+      view.component = ci('c', 'key');
+      const ctrlSpace = () => view.onExpressionKeydown(new KeyboardEvent('keydown', { key: ' ', ctrlKey: true }));
+      view.expressionInput = '1 + re';
+      ctrlSpace();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(view.expressionInput).toBe('1 + this.re');
+      expect(view.completions.map((m: { name: string }) => m.name)).toEqual(['reset']);
+
+      view.onExpressionKeydown(new KeyboardEvent('keydown', { key: 'Escape' }));
+      expect(view.completions).toEqual([]);
+      ctrlSpace();
+      expect(view.expressionInput).toBe('1 + this.re');
+      expect(view.completions.map((m: { name: string }) => m.name)).toEqual(['reset']);
+
+      view.expressionInput = '';
+      ctrlSpace();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(view.expressionInput).toBe('this.');
+      expect(view.completions.length).toBe(3);
     });
 
     it('drops an answer that arrives after another component is shown', async () => {

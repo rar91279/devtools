@@ -113,6 +113,7 @@ const isEditable = (element: Element | null): boolean =>
 const EXPRESSION_HISTORY_LIMIT = 10;
 const COMPLETION_PATTERN = /(?:^|[^\w$.])this\.((?:[\w$]+\.)*)([\w$]*)$/;
 const COMPLETION_LIMIT = 50;
+const BARE_WORD = /(^|[^\w$.])([\w$]*)$/;
 /** The hook sends these as preview text because inspectedWindow.eval cannot return them by value */
 const PREVIEW_TYPES = new Set(['bigint', 'symbol', 'number']);
 // The hook's error log keeps 200 as well
@@ -492,6 +493,8 @@ export class InspectorView {
       this.isMoreOpen = false;
       this.clearExpressionResult();
       this.resultExpression = '';
+      this.expressionInput = '';
+      this.completionOpen = false;
     }
     this.filterOwnerKey = this.componentKey;
     this.setNavNotice(null);
@@ -1473,6 +1476,12 @@ export class InspectorView {
   }
 
   onExpressionKeydown(event: KeyboardEvent): void {
+    if (event.ctrlKey && event.key === ' ') {
+      event.preventDefault();
+      if (!this.completionQuery) this.expressionInput = this.expressionInput.replace(BARE_WORD, '$1this.$2');
+      void this.onExpressionInput();
+      return;
+    }
     const options = this.completions;
     if (options.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
       event.preventDefault();

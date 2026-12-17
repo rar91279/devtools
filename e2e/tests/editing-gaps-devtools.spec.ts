@@ -168,7 +168,7 @@ test.describe('Editing gaps in real DevTools', () => {
 
       await select(panel, 'counter');
       await expect.poll(() => panel.eval<string | null>(RESULT)).toBeNull();
-      expect(await panel.eval<string>(`document.querySelector('${INSPECTOR} .expression-input').value`)).toBe('this.selectedUser === null');
+      expect(await panel.eval<string>(`document.querySelector('${INSPECTOR} .expression-input').value`)).toBe('');
       panel.close();
     });
   }
