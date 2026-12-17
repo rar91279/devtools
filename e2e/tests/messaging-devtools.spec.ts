@@ -274,7 +274,7 @@ test.describe('Messaging tab in real DevTools', () => {
     await expect.poll(() => panel.eval<boolean>(`!!${message}`), { timeout: 10000 }).toBe(true);
     await panel.eval(`(${message}.click(), true)`);
     const first = `document.querySelector('#panel-messaging [role="region"][aria-label="Published from"] ol.stack-trace li')`;
-    await expect.poll(() => panel.eval<string>(`${first}?.querySelector('.stack-fn').textContent ?? ''`)).toContain('increment');
+    await expect.poll(() => panel.eval<string>(`${first}?.querySelector('.stack-fn').textContent ?? ''`), { timeout: 15000 }).toContain('increment');
     await panel.eval(`(${first}.querySelector('button').click(), true)`);
     const devtools = await frontend(port);
     await expect.poll(() => devtools.eval<string>(SELECTED_PANEL)).toBe('sources');

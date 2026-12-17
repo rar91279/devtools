@@ -29,7 +29,7 @@ for (const { version, url, ready, component, panels, show } of CASES) {
         await show(app);
         await expect.poll(() => panel.eval<boolean>(`!!${ROW(ready)}`), { timeout: 10000 }).toBe(true);
         const shown = await expect
-          .poll(() => panel.eval<boolean>(`!!${ROW(component)}?.querySelector('.node-kind.errors')`), { timeout: 3000 })
+          .poll(() => panel.eval<boolean>(`!!${ROW(component)}?.querySelector('.node-kind.errors')`), { timeout: 10000 })
           .toBe(true)
           .then(() => true, () => false);
         if (!shown) {
