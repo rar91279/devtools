@@ -32,4 +32,17 @@ Code read on HEAD `b0bf6480` (contracts: `docs/team/architecture.md` section 4; 
 
 ## Results
 
-Filled by task 4.
+Measured with bun on 5000 rows (the largest buffer the setting allows), each row an event-bus or click row with detail, a 4-field payload, a stack, a site and a cause:
+
+- File size 4.3 MB, well under the 20 MB load cap. A default buffer of 500 such rows is about 430 KB.
+- `saveTimelineFile` (with the hide mask) took 16 to 20 ms over 5 runs; `parseTimelineFile` of the same text 10 ms. No chunking or worker is needed.
+
+Changes from the design, all small:
+
+- `saveTimelineFile` reads the hide setting itself, as D1 says; the file name helper is `stampedFileName(kind, url, at)` exported from `profile-file.ts`, which `profileFileName` now uses too. `isRecord` and `isTime` are exported from there as well.
+- Loaded rows drop their `componentId`: a saved `aui-N` names an instance of another page load and could match a live one, so the Component section, row hover highlight and double-click are off for loaded rows (the Component column still shows the name). Show subscribers, Show in Router and Show in Profiler are hidden while loaded, next to Reveal in Elements and Open in Sources; the stack shows as plain text.
+- The shell entry points `showRow` and `showMoment` (Recent updates, Profiler, Store links) go back to live first; Caused by inside the loaded view selects within the loaded rows.
+- Ctrl+E, Ctrl+Shift+E and Ctrl+L do nothing while a file is loaded.
+- Load stays available while the live Timeline records, since live rows keep arriving in the background.
+
+`bun x openspec validate timeline-export --strict` passes.

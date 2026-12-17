@@ -132,6 +132,20 @@ A narrow panel can still hide more columns, as before.
 * The Profiler waterfall has an edge for its name column only.
 The Memory table resizes *Measure* and can hide *Change*; its snapshot columns go away with Clear snapshots, and a Memory column gets no narrower than its widest text.
 
+[#save-load]
+== Save and load
+
+*Save* at the end of the Timeline toolbar writes the panel's rows to a JSON file named like `aurelia-timeline-localhost-2026-12-18-1412.json`, with the page URL, the Aurelia version, the save time and each row's cause, on Aurelia 1 and 2.
+Values under keys that match xref:settings.adoc#hide[Hide values of keys matching] are written as `"[hidden]"`, in the payload and the Event details; other values, component names and event targets are in the file as recorded.
+Save is off while the list is empty.
+
+*Load* opens such a file read-only: the list, filters, layers, Event detail and Caused by work on the file's rows, and a line says "Loaded from <file>, saved <date> from <url>."
+
+* Record, Reload and record, Clear and Save are hidden, and so are links to the live page (Reveal in Elements, Open in Sources, Show subscribers, Show in Router and Show in Profiler); the source line shows as text.
+* *Back to live* returns to the live rows, which kept arriving while the file was open.
+A link from another tab to a Timeline row also goes back to live.
+* A file that is not a Timeline, was saved by a newer version or is larger than 20 MB shows a message and leaves the list as it was.
+
 [#errors]
 == Errors
 

@@ -1100,6 +1100,26 @@ the Memory table let you change their columns (Aurelia 1 and 2):
   away with Clear snapshots, and a Memory column gets no narrower than its
   widest text.
 
+### Save and load
+
+**Save** at the end of the Timeline toolbar writes the panel's rows to a JSON
+file named like `aurelia-timeline-localhost-2026-12-18-1412.json`, with the
+page URL, the Aurelia version, the save time and each row's cause (Aurelia 1
+and 2). Values under keys that match
+[Hide values of keys matching](#settings) are written as `"[hidden]"`, in the
+payload and the Event details; other values, component names and event
+targets are in the file as recorded. Save is off while the list is empty.
+
+**Load** opens such a file read-only: the list, filters, layers, Event detail
+and Caused by work on the file's rows, and a line says "Loaded from
+<file>, saved <date> from <url>." Record, Reload and record, Clear and Save
+are hidden, and so are links to the live page (Reveal in Elements, Open in
+Sources, Show subscribers, Show in Router and Show in Profiler); the source
+line shows as text. **Back to live** returns to the live rows, which kept
+arriving while the file was open. A file that is not a Timeline, was saved by
+a newer version or is larger than 20 MB shows a message and leaves the list
+as it was. A link from another tab to a Timeline row also goes back to live.
+
 ### Errors
 
 From the moment DevTools is opened, the extension records the errors the app
@@ -2276,7 +2296,7 @@ panel the groups sit in two columns.
 | Components tree: Hide components whose name matches | Off, empty | Hides rows whose name or written tag matches the case-insensitive regular expression in the field; their children move up a level. An invalid expression shows "Not a valid regular expression" and hides nothing. Panel only. See [Component tree](#component-tree). |
 | Components tree: Show hidden (cached) components | Off | Lists the components an `if`, `switch` case or `promise` branch keeps while hidden, as muted read-only rows with the badge `cached`. Panel only. See [Component tree](#component-tree). |
 | Keep the last [500] Timeline events | 500 | In General. Rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Panel only. |
-| Hide values of keys matching | `password\|passwd\|secret\|token\|authorization\|api[-_]?key\|cookie\|session` | In General. A case-insensitive pattern of key names. Store Export and Copy as test, Copy as JSON (inspector), Messaging Copy as JSON and a row's Copy write `"[hidden]"` in place of the value of every matching key, at any depth. Values on screen stay visible. Empty keeps every value. A pattern that is not valid shows "Not a valid pattern; still using the last one." and is not saved. See below. |
+| Hide values of keys matching | `password\|passwd\|secret\|token\|authorization\|api[-_]?key\|cookie\|session` | In General. A case-insensitive pattern of key names. Store Export and Copy as test, Timeline Save, Copy as JSON (inspector), Messaging Copy as JSON and a row's Copy write `"[hidden]"` in place of the value of every matching key, at any depth. Values on screen stay visible. Empty keeps every value. A pattern that is not valid shows "Not a valid pattern; still using the last one." and is not saved. See below. |
 | Editor: Project root, Open with, URL template | empty, JetBrains IDEs | Where Open in editor finds your files and which editor opens them. See [Open in editor](#open-in-editor). |
 
 Hide values matches key names only: a secret under a neutral name such as
