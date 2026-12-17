@@ -210,7 +210,8 @@ describe('force branches through the hook', () => {
     const app = (fixture.appHost as any).$au['au:resource:custom-element'];
     (fixture.appHost as any).$aurelia = { root: { controller: app } };
     const tree: any = hooks.getComponentTreeV2();
-    const ifId = tree.apps[0].children.find((n: any) => n.name === 'if').componentId;
+    // an app another test file left in the document may come first
+    const ifId = tree.apps.flatMap((app: any) => app.children).find((n: any) => n.name === 'if').componentId;
     expect(hooks.getComponentByKey(ifId)?.force).toEqual({ kind: 'if', choices: ['Show', 'Hide'], forced: null });
 
     expect(hooks.forceBranch(ifId, 0)).toMatchObject({ ok: true, force: { forced: 0 } });
