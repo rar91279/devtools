@@ -353,7 +353,7 @@ profiler-tab {
   white-space: nowrap;
 }
 
-.profiler-compare-table thead .pc-step { width: var(--col-step, 16ch); }
+.profiler-compare-table thead .pc-step { width: var(--col-step, 24ch); }
 .profiler-compare-table thead .pc-before { width: var(--col-before, 11ch); }
 .profiler-compare-table thead .pc-after { width: var(--col-after, 11ch); }
 .profiler-compare-table thead .pc-change { width: var(--col-change, 11ch); }

@@ -1079,6 +1079,27 @@ one tab-separated line, and Escape in the filter clears it.
 Events that happened before you pressed Record are not shown; use **Reload
 and record** to record from the start.
 
+### Columns
+
+The Timeline, Services, the Profiler's Ranked list and Differences table and
+the Memory table let you change their columns (Aurelia 1 and 2):
+
+- Drag a column's edge in the header to make it wider or narrower; the rows
+  follow at once. With the edge focused (Tab), Left and Right arrows step it
+  by 8px (32px with Shift), and Home or a double click puts it back to its
+  first width. Screen readers announce each edge as "Type column width" with
+  its width in pixels.
+- The **Columns** button at the right end of the header, or a right-click on
+  the header, opens a menu with a check box per column and **Reset columns**.
+  The main column (Event, Service, Component, Measure) is always shown.
+  **Reset columns** puts back the first widths and shows every column.
+- Widths and hidden columns are remembered per table, also after you close
+  DevTools. A narrow panel can still hide more columns, as before.
+- The Profiler waterfall has an edge for its name column only. The Memory
+  table resizes **Measure** and can hide **Change**; its snapshot columns go
+  away with Clear snapshots, and a Memory column gets no narrower than its
+  widest text.
+
 ### Errors
 
 From the moment DevTools is opened, the extension records the errors the app
@@ -1323,7 +1344,9 @@ other. Changes read "+12.3 ms" (slower, in red) or "−4.0 ms" (faster). After
 shows how many slow interactions started inside each activity and the
 longest one. Selecting another activity compares it with its own match.
 Close comparison, Load, Record, Reload and profile and Clear end the
-comparison. Two runs of the same click differ by a few ms of noise, so look
+comparison. The Ranked list and the Differences table have resizable columns
+and a **Columns** menu, and the waterfall a resizable name column (see
+[Columns](#columns)). Two runs of the same click differ by a few ms of noise, so look
 at the top rows first.
 
 **What is measured.** While recording, the Profiler times every custom
@@ -1393,7 +1416,9 @@ example "Since snapshot 1: +1 component (user-card +1), +12 bindings.", or
 The counts are exact: the tab walks the component tree once and reads the
 event aggregator and signaler the app already created. Counting creates
 nothing and changes nothing. Listener counts need real DevTools
-(`getEventListeners`); elsewhere they show `–`.
+(`getEventListeners`); elsewhere they show `–`. **Measure** can be made
+wider and **Change** hidden from the **Columns** button next to Measure (see
+[Columns](#columns)).
 
 **Collect garbage** runs a full garbage collection, so that what the app
 dropped is gone before the next snapshot. It may print an empty list in the
@@ -1678,6 +1703,8 @@ and 2).
   follow the chips and the filter, so a filter that matches nothing reads
   "0 services" everywhere. Above the list a line such as "11 services shown,
   174 hidden by the filters" says how many the chips and the filter hide.
+- Lifetime, Origin and Created can be resized and hidden from the
+  **Columns** button or a right-click on the header (see [Columns](#columns)).
 - The tab re-reads the selected container every 2 seconds while it is visible.
   If it found no container yet, for example right after the page loaded, it
   reads the container list again instead, so the tree shows without Refresh.

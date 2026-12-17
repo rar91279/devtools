@@ -148,6 +148,8 @@ kbd:[Ctrl+F] (kbd:[Cmd+F]) or kbd:[/] focuses it while Ranked is shown and kbd:[
 With no match the list says "No component matches "<text>"."
 Loaded profiles work the same; the Compare table is not filtered.
 
+The Ranked list and the Differences table have resizable columns and a *Columns* menu, and the waterfall a resizable name column; see xref:timeline.adoc#columns[Columns].
+
 .Profiler in the dark theme
 image::profiler-dark.png[The same profile in the dark theme]
 

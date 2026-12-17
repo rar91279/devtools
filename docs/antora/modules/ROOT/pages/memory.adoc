@@ -13,6 +13,7 @@ image::memory.png[Memory tab with Take snapshot, Collect garbage, Clear, Check f
 Each snapshot adds a column; the tab keeps the last 10.
 * *Change* compares the last two snapshots: `+1`, `−3`, `same`, or `–` when a value is unknown.
 * *Clear* removes all snapshots. It is off while a snapshot is being taken.
+* *Measure* can be made wider and *Change* hidden from the *Columns* button next to Measure; see xref:timeline.adoc#columns[Columns].
 * A line above the table says it in words. After the first snapshot it says what is on the page, for example "On the page: 32 components, 212 bindings. Most used: user-card ×3, counter ×2, …".
 After the next one it says what changed and which components came or went, for example "Since snapshot 1: +1 component (user-card +1), +12 bindings.", or "Nothing changed since snapshot 1."
 

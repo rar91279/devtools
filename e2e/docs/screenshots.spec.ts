@@ -314,6 +314,18 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await shot(panel, 'timeline');
   });
 
+  extensionTest('timeline columns', async ({ context, extensionId }) => {
+    const panel = await timelineScene(context, extensionId);
+    const timeline = tab(panel, 'timeline');
+    const type = timeline.getByRole('separator', { name: 'Type column width' });
+    await type.focus();
+    for (let i = 0; i < 4; i++) await type.press('ArrowRight');
+    await timeline.locator('.timeline-header .column-menu-btn').click();
+    await expect(panel.getByRole('menu', { name: 'Columns' })).toBeVisible();
+    await panel.waitForTimeout(300);
+    await shot(panel, 'timeline-columns');
+  });
+
   extensionTest('profiler, light, dark and narrow', async ({ context, extensionId }) => {
     const panel = await profilerScene(context, extensionId);
     await panel.waitForTimeout(500);
