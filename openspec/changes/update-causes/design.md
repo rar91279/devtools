@@ -71,3 +71,5 @@ So the spike's timer is overtaken by every double click, by every pair of events
 (c) Cost: the hook holds one `{ rowId, label }` object per started cause, and the rows of the task share it by reference (no copy per row). In the stream a cause adds 48 bytes of JSON for `click button.save`, at most about 130 with an 80-character label and a parent. 1000 clicks that each publish twice (3000 rows) took a median of 1.8 to 2.1 ms with causes and 2.0 to 3.4 ms on `92615b3b` (`bun`, 7 runs): no difference above noise. One `setTimeout` per task at most (not one per cause, as in the spike): any timer runs after the task and its microtasks, so one is enough.
 
 Also found: a timer the hook starts under `jest.useFakeTimers()` and that `clearAllTimers` drops stops later real timers in the same `bun test` run, so `tests/hook-attach.spec.ts` now runs pending fake timers before it clears them.
+
+**Task 6, sizes (developer, 2026-12-17):** `build/hook.js` 245,190 bytes, up 648 from 244,542 on `92615b3b` (the same hook source as `ea3d813d`); `build/prehook.js` 3,737 bytes, unchanged and under 3,840. `HOOK_MEASURE` A/B against `ea3d813d` is left to QA.

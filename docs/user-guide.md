@@ -446,7 +446,7 @@ another component. When nothing matches, `No properties match "foo".` and a
 | Repeat context | The nearest `repeat` item or `with` context above the component, or above the element selected in the Elements panel: the item (for example `user`), `$index`, `$first` and so on. Aurelia 1 and 2. |
 | Route | The route the component renders and its parameters (read from the router on Aurelia 1 and 2, so any routed page shows it; a `routeConfig` the view-model sets still wins). In the panel, **Show in Router** opens the Router tab with this component's route selected; a component without a route of its own selects the current route and says so. |
 | Slots | Each slot (`au-slot` and shadow DOM `slot`) and whether content is projected into it. A slot with content has a **Reveal in Elements** icon that selects the first projected element in the Elements panel. |
-| Updates | Collapsed by default. While [Track updates](#track-updates) is off it says "Track updates is off." with **Turn on** on the same line, which turns it on (Alt+U toggles it) and shows the updates or "No updates yet." in its place; this works in the Sources pane too. Why the component re-rendered: its last 20 updates, newest first, as `HH:MM:SS.mmm target ← expression`, for example `text ← value` for `${value}` in text, `input.value ← user.name` for an element property and `user-card.user ← selected` for a child's bindable. No values are kept. Refreshed when the component's count changes. |
+| Updates | Collapsed by default. While [Track updates](#track-updates) is off it says "Track updates is off." with **Turn on** on the same line, which turns it on (Alt+U toggles it) and shows the updates or "No updates yet." in its place; this works in the Sources pane too. Why the component re-rendered: its last 20 updates, newest first, as `HH:MM:SS.mmm target ← expression`, for example `text ← value` for `${value}` in text, `input.value ← user.name` for an element property and `user-card.user ← selected` for a child's bindable. No values are kept. Refreshed when the component's count changes. While the Timeline records, an update ends with "after click button.save", the event that caused it; see [Causes](#track-updates). |
 | Internals › Controller | Controller details, including its `bindings` (and `instructions` on Aurelia 1). |
 | Internals › Lifecycle hooks | The lifecycle hooks the view-model implements, with their count, and which are async. Router hooks the view-model implements follow, marked "(router)": `canLoad`, `loading`, `loaded`, `canUnload` and `unloading` on Aurelia 2, `canActivate`, `activate`, `canDeactivate` and `deactivate` on Aurelia 1 (where `activate` also runs for a `compose` view-model). "This component implements no lifecycle hooks." when there are none. Each hook has **Open in sources** and **Open in editor** at the right end of its row; a hook inherited from a base class opens in the base class. On Aurelia 2, each hook also lists, one step in, the `@lifecycleHooks` classes that run it for this component ("also runs AuditHooks.loading()", or "runs AuditHooks.loading()" when the component has no such method itself, which then lists the hook too), each with its own **Open in sources** and **Open in editor**. A class's router hooks are listed only on a component a route renders, since the router calls them on no other. Aurelia 1 and 2. |
 | Internals › Computed | Getters and setters, marked `get` and `set`. Bindables are not listed here (they are under Bindables), also on Aurelia 1, where they are accessors on the class. An `@observable` is not listed here either; it is under Properties. A getter with a setter shows its value when Aurelia already runs that getter (`@computedFrom`, or used by the template or a watch). Any other one shows `(…)`, and its getter runs only when you click it (*Read <name>*), so selecting a component never runs app code. You edit the value like a property (click the value): the new value goes through the setter, and the row then shows what the getter returns. An object or array value is not editable there but expands like a property, and a setter that throws shows its message under the row. A getter without a setter shows no value and never runs. Each row has **Open in sources** and **Open in editor**, which open the getter (the setter when there is no getter). Aurelia 1 and 2. |
@@ -1023,6 +1023,16 @@ Each row's **Type** column uses the chip's name in the singular:
   received it. A payload is a copy of at most 2000 objects; past that each object reads `[Too large]`, and symbols and BigInts read as text (`Symbol(id)`, `10n`).
   The component link (or Alt+Enter on a row, or a double-click) selects the
   component in the Components tab. Hovering a row highlights its component.
+- **Caused by.** A recorded event, publish or navigation is the cause of the
+  rows that follow it in the same task, until the browser runs its next task.
+  Such a row's Event section ends with "Caused by click button.save"; the
+  label selects the causing row. A publish made inside another handler names
+  that handler too: "Caused by publish users:added ← click button.save" (one
+  level, no deeper chain). When the buffer has dropped the causing row, the
+  line reads "Caused by click button.save (no longer in the Timeline)"
+  without a link. Each event outside a handler starts its own cause, so a
+  double click gives two. A cause does not reach work after a timer, a
+  `fetch` or an `await`. Aurelia 1 and 2.
 - A Message row's Event section has a **Show subscribers** link that opens
   the [Messaging tab](#messaging-tab) filtered to that channel.
 - A DOM event row's Event section has **Reveal in Elements**, which selects
@@ -2288,6 +2298,15 @@ forced-colours mode it uses the system highlight colour without the fill.
   section lists the last 20 updates of the selected component (target and
   expression, no values). Turning the setting off, Clear counts and removing
   the component discard them.
+- **Causes.** While the [Timeline](#timeline-tab) records, an update made in
+  the task of a recorded event, publish or navigation ends with "after
+  click button.save". In the Aurelia panel the label opens the Timeline with
+  that row selected (or the row nearest to the update's time when the buffer
+  dropped it); in the Elements and Sources panes it is plain text. The badge
+  tooltip adds it too: "Last: text ← value after click button.save". While
+  the Timeline does not record, the Updates section says "Record the Timeline
+  to see what caused each update." above the list.
+
 - Tracking keeps working while you are in another DevTools panel, stops when
   DevTools closes, and is applied again after a reload. Counts reset on
   navigation.

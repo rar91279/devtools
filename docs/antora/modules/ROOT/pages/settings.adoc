@@ -108,6 +108,8 @@ The count badge is not a button: clicking it selects the row.
 * The count badge's tooltip names the last update, for example "Updated 3 times. Last: text ← value".
 The inspector's *Updates* section lists the last 20 updates of the selected component (target and expression, no values).
 Turning the setting off, Clear counts and removing the component discard them.
+* While the xref:timeline.adoc[Timeline] records, an update made in the task of a recorded event, publish or navigation ends with "after click button.save", and the badge tooltip adds it: "Last: text ← value after click button.save".
+
 * Tracking keeps working while you are in another DevTools panel, stops when DevTools closes, and is applied again after a reload.
 Counts reset on navigation.
 * Aurelia 1: works the same.

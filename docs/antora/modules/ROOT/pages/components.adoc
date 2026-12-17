@@ -219,6 +219,10 @@ A slot with content has a *Reveal in Elements* icon that selects the first proje
 Why the component re-rendered: its last 20 updates, newest first, as `HH:MM:SS.mmm target ← expression`, for example `text ← value` for `${value}` in text, `input.value ← user.name` for an element property and `user-card.user ← selected` for a child's bindable.
 No values are kept.
 Refreshed when the component's count changes.
+While the Timeline records, an update ends with "after click button.save", the event that caused it; see xref:timeline.adoc#caused-by[Caused by].
+In the Aurelia panel the label opens the Timeline with that row selected; in the Elements and Sources panes it is plain text.
+While the Timeline does not record, the section says "Record the Timeline to see what caused each update." above the list.
+
 
 |Internals › Controller
 |Controller details, including its `bindings` (and `instructions` on Aurelia 1).
