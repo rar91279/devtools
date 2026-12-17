@@ -171,3 +171,26 @@ function removePref(key: string): void {
     /* preferences are optional */
   }
 }
+
+/** Saved column widths in px and hidden column ids of one panel table */
+export interface ColumnPrefs {
+  w: Record<string, number>;
+  h: string[];
+}
+
+export const columnsPrefKey = (table: string): string => `au-devtools.columns.${table}`;
+
+export const parseColumnPrefs = (columns: readonly string[], main: string): PrefParser<ColumnPrefs> => (raw) => {
+  try {
+    const value: unknown = JSON.parse(raw);
+    if (!value || typeof value !== 'object') return undefined;
+    const { w, h } = value as { w?: unknown; h?: unknown };
+    const widths = w && typeof w === 'object' ? Object.entries(w) : [];
+    return {
+      w: Object.fromEntries(widths.filter(([id, px]) => columns.includes(id) && typeof px === 'number' && Number.isFinite(px) && px > 0)),
+      h: Array.isArray(h) ? h.filter((id): id is string => typeof id === 'string' && id !== main && columns.includes(id)) : [],
+    };
+  } catch {
+    return undefined;
+  }
+};
