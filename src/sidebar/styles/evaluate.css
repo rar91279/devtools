@@ -9,6 +9,13 @@
   gap: var(--space-2);
 }
 
+.evaluate-input {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 .expression-input {
   flex: 1 1 auto;
   min-width: 0;

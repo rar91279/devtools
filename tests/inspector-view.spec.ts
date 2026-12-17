@@ -29,6 +29,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     getDefinition: mock().mockResolvedValue(null),
     getTemplateSnapshot: mock().mockResolvedValue(null),
     evaluateExpression: mock().mockResolvedValue({ success: true, value: 1, type: 'number' }),
+    getMemberNames: mock().mockResolvedValue([{ name: 'count', fn: false }, { name: 'reset', fn: true }, { name: 'user', fn: false }]),
     logExpression: mock().mockResolvedValue({ ok: true }),
     logToConsole: mock().mockResolvedValue({ ok: true, found: true }),
     getErrors: mock().mockResolvedValue([]),
@@ -329,6 +330,55 @@ describe('InspectorView', () => {
       expect(view.expressionResult).toBe('1');
       expect(view.expressionResultType).toBe('number');
       expect(view.expressionHistory).toEqual(['this.count']);
+    });
+
+    it('completes members after this. and after a nested path', async () => {
+      view.component = ci('c', 'key');
+      view.expressionInput = 'this.';
+      await view.onExpressionInput();
+      expect(debugHost.getMemberNames).toHaveBeenLastCalledWith('key', []);
+      expect(view.completions.map((m: { name: string }) => m.name)).toEqual(['count', 'reset', 'user']);
+
+      view.expressionInput = 'this.RE';
+      await view.onExpressionInput();
+      expect(debugHost.getMemberNames).toHaveBeenCalledTimes(1);
+      expect(view.completions.map((m: { name: string }) => m.name)).toEqual(['reset']);
+      view.onExpressionKeydown(new KeyboardEvent('keydown', { key: 'Tab' }));
+      expect(view.expressionInput).toBe('this.reset()');
+      expect(view.completions).toEqual([]);
+
+      debugHost.getMemberNames.mockResolvedValueOnce([{ name: 'city', fn: false }, { name: 'zip', fn: false }]);
+      view.expressionInput = 'this.user.address.';
+      await view.onExpressionInput();
+      expect(debugHost.getMemberNames).toHaveBeenLastCalledWith('key', ['user', 'address']);
+      view.onExpressionKeydown(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+      view.onExpressionKeydown(new KeyboardEvent('keydown', { key: 'Enter' }));
+      expect(view.expressionInput).toBe('this.user.address.zip');
+      expect(debugHost.evaluateExpression).not.toHaveBeenCalled();
+    });
+
+    it('runs on Enter when the typed name already is the highlighted member', async () => {
+      view.component = ci('c', 'key');
+      view.expressionInput = 'this.count';
+      await view.onExpressionInput();
+      expect(view.completions.map((m: { name: string }) => m.name)).toEqual(['count']);
+      view.onExpressionKeydown(new KeyboardEvent('keydown', { key: 'Enter' }));
+      expect(debugHost.evaluateExpression).toHaveBeenCalledWith('key', 'this.count');
+      expect(view.completions).toEqual([]);
+    });
+
+    it('offers no completion outside this., and Escape closes the list', async () => {
+      view.component = ci('c', 'key');
+      view.expressionInput = 'count';
+      await view.onExpressionInput();
+      expect(debugHost.getMemberNames).not.toHaveBeenCalled();
+      expect(view.completions).toEqual([]);
+
+      view.expressionInput = '1 + this.';
+      await view.onExpressionInput();
+      expect(view.completions.length).toBe(3);
+      view.onExpressionKeydown(new KeyboardEvent('keydown', { key: 'Escape' }));
+      expect(view.completions).toEqual([]);
     });
 
     it('suggests this. for a name the component has as a property', async () => {

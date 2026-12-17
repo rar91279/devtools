@@ -7,7 +7,7 @@ import { IEditorOpener } from '../editor-opener';
 import { focusLeavesMenu, isLogShortcut, menuKeydown, watchAnnouncement, type WatchKind } from './property-list';
 import type { EditorFileChoice } from '../editor-open';
 import type { LocatedFile } from '../source-locator';
-import { withinTimeout, type SidebarDebugHost } from '../sidebar-debug-host';
+import { withinTimeout, type MemberName, type SidebarDebugHost } from '../sidebar-debug-host';
 import { stringifyHidden } from '../../shared/hide-secrets';
 import { isFindShortcut } from '../../shared/shortcuts';
 import type { EnhancedDependencyInfo, PluginActionResult, PluginInfo, PluginResult } from '../../shared/types';
@@ -111,6 +111,8 @@ export const DETACHED_NOTICE = 'Component is no longer attached. Select it again
 const isEditable = (element: Element | null): boolean =>
   !!element && (element.matches('input, textarea, select') || (element as HTMLElement).isContentEditable || element.closest('[contenteditable="true"], [contenteditable=""]') !== null);
 const EXPRESSION_HISTORY_LIMIT = 10;
+const COMPLETION_PATTERN = /(?:^|[^\w$.])this\.((?:[\w$]+\.)*)([\w$]*)$/;
+const COMPLETION_LIMIT = 50;
 /** The hook sends these as preview text because inspectedWindow.eval cannot return them by value */
 const PREVIEW_TYPES = new Set(['bigint', 'symbol', 'number']);
 // The hook's error log keeps 200 as well
@@ -436,6 +438,11 @@ export class InspectorView {
   expressionResultType = '';
   expressionError = '';
   expressionHistory: string[] = [];
+  expressionInputEl?: HTMLInputElement;
+  members: MemberName[] = [];
+  membersFor: string | null = null;
+  completionOpen = false;
+  completionIndex = 0;
   private resultExpression = '';
 
   propertyFilter = '';
@@ -1417,7 +1424,75 @@ export class InspectorView {
     return !!this.componentKey && this.expressionInput.trim().length > 0;
   }
 
+  // shortcut: completes only at the end of the input, not at a caret in the middle; upgrade if users ask
+  get completionQuery(): { path: string[]; prefix: string; key: string } | null {
+    const match = COMPLETION_PATTERN.exec(this.expressionInput);
+    if (!match || !this.componentKey) return null;
+    const path = match[1].split('.').filter(Boolean);
+    return { path, prefix: match[2], key: `${this.componentKey} ${path.join('.')}` };
+  }
+
+  get completions(): MemberName[] {
+    const query = this.completionOpen ? this.completionQuery : null;
+    if (!query || query.key !== this.membersFor) return [];
+    const prefix = query.prefix.toLowerCase();
+    return this.members.filter((member) => member.name.toLowerCase().startsWith(prefix)).slice(0, COMPLETION_LIMIT);
+  }
+
+  get activeCompletionId(): string | null {
+    return this.completions.length ? `evaluate-opt-${this.completionIndex}` : null;
+  }
+
+  async onExpressionInput(): Promise<void> {
+    const query = this.completionQuery;
+    this.completionIndex = 0;
+    this.completionOpen = !!query;
+    if (!query || (query.key === this.membersFor && query.prefix)) return;
+    const members = await this.debugHost.getMemberNames(this.componentKey!, query.path);
+    if (this.completionQuery?.key !== query.key) return;
+    this.members = members;
+    this.membersFor = query.key;
+  }
+
+  acceptCompletion(member: MemberName): void {
+    const query = this.completionQuery;
+    if (!query) return;
+    const head = this.expressionInput.slice(0, this.expressionInput.length - query.prefix.length) + member.name;
+    this.expressionInput = member.fn ? `${head}()` : head;
+    this.completionOpen = false;
+    if (member.fn) queueTask(() => this.expressionInputEl?.setSelectionRange(head.length + 1, head.length + 1));
+  }
+
+  pickCompletion(member: MemberName, event: MouseEvent): void {
+    event.preventDefault();
+    this.acceptCompletion(member);
+  }
+
+  closeCompletion(): void {
+    this.completionOpen = false;
+  }
+
   onExpressionKeydown(event: KeyboardEvent): void {
+    const options = this.completions;
+    if (options.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+      event.preventDefault();
+      this.completionIndex = (this.completionIndex + (event.key === 'ArrowDown' ? 1 : options.length - 1)) % options.length;
+      return;
+    }
+    const active = options[this.completionIndex];
+    const typedInFull = active && !active.fn && active.name === this.completionQuery?.prefix;
+    if (active && (event.key === 'Tab' || (event.key === 'Enter' && !typedInFull))) {
+      event.preventDefault();
+      this.acceptCompletion(active);
+      return;
+    }
+    if (typedInFull) this.completionOpen = false;
+    if (options.length && event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      this.completionOpen = false;
+      return;
+    }
     if (event.key === 'Enter') {
       event.preventDefault();
       this.evaluateExpression();

@@ -119,6 +119,11 @@ export interface DetectionSnapshot {
   hookBuild?: string | true | null;
 }
 
+export interface MemberName {
+  name: string;
+  fn: boolean;
+}
+
 export interface ExpressionEvaluation {
   success: boolean;
   value?: unknown;
@@ -689,6 +694,10 @@ export class SidebarDebugHost {
 
   getExpandedValue(debugId: number): Promise<ExpandedValue | null> {
     return this.evalHook<ExpandedValue>('getExpandedDebugValueForId', debugId).then((r) => (r && !isHookCallError(r) ? r : null));
+  }
+
+  getMemberNames(componentKey: string, path: string[]): Promise<MemberName[]> {
+    return this.evalHook<MemberName[]>('getMemberNames', componentKey, path).then((r) => (Array.isArray(r) ? r : []));
   }
 
   evaluateExpression(componentKey: string, expression: string): Promise<ExpressionEvaluation> {

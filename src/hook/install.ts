@@ -863,6 +863,26 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       });
     },
 
+    // The typed path is read like Run would read it; members at its end are listed, never read
+    getMemberNames(componentKey: string, path: string[] = []) {
+      const controller = findControllerByKey(componentKey);
+      let value = controller && (controller.viewModel || controller.instance || controller.bindingContext);
+      try {
+        for (const step of path) value = value?.[step];
+      } catch {
+        return [];
+      }
+      const members = new Map<string, boolean>();
+      for (let target = value == null ? null : Object(value); target && target !== Object.prototype; target = Object.getPrototypeOf(target)) {
+        for (const name of Object.getOwnPropertyNames(target)) {
+          if (name === 'constructor' || /^\d+$/.test(name) || members.has(name)) continue;
+          const descriptor = Object.getOwnPropertyDescriptor(target, name)!;
+          members.set(name, typeof descriptor.value === 'function');
+        }
+      }
+      return [...members].map(([name, fn]) => ({ name, fn })).sort((a, b) => a.name.localeCompare(b.name));
+    },
+
     evaluateInComponentContext(componentKey, expression) {
       try {
         // Find the component by instance id or definition key

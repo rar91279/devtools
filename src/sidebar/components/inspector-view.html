@@ -630,14 +630,35 @@
         </button>
         <div if.bind="expandedSections.expression" class="section-body evaluate">
           <div class="evaluate-form">
-            <input type="text"
-                   class="expression-input"
-                   placeholder="this.propertyName"
-                   aria-label="Expression to evaluate in the component"
-                   autocomplete="off"
-                   spellcheck="false"
-                   value.bind="expressionInput"
-                   keydown.trigger="onExpressionKeydown($event)">
+            <div class="evaluate-input">
+              <input type="text"
+                     ref="expressionInputEl"
+                     class="expression-input"
+                     placeholder="this.propertyName"
+                     aria-label="Expression to evaluate in the component"
+                     role="combobox"
+                     aria-autocomplete="list"
+                     aria-controls="evaluate-completions"
+                     aria-expanded="${completions.length > 0}"
+                     aria-activedescendant.bind="activeCompletionId"
+                     autocomplete="off"
+                     spellcheck="false"
+                     value.bind="expressionInput"
+                     input.trigger="onExpressionInput()"
+                     blur.trigger="closeCompletion()"
+                     keydown.trigger="onExpressionKeydown($event)">
+              <div show.bind="completions.length" id="evaluate-completions" class="search-dropdown" role="listbox" aria-label="Members">
+                <div repeat.for="member of completions"
+                     id="evaluate-opt-${$index}"
+                     class="search-result ${$index === completionIndex ? 'active' : ''}"
+                     role="option"
+                     aria-selected="${$index === completionIndex}"
+                     mousedown.trigger="pickCompletion(member, $event)">
+                  <span class="result-kind">${member.fn ? 'fn' : 'prop'}</span>
+                  <span class="result-name">${member.name}</span>
+                </div>
+              </div>
+            </div>
             <button type="button" class="text-btn run-btn" data-icon="run" disabled.bind="!canEvaluate" click.trigger="evaluateExpression()">Run</button>
           </div>
           <div if.bind="expressionError" class="expression-error" role="alert">${expressionError}</div>
