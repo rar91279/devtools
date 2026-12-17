@@ -358,8 +358,16 @@ export class ServicesTab {
     return toProperties({ key: `${r.name} (${r.keyKind}${r.minified ? ', minified' : ''})`, lifetime: r.lifetime, origin: r.origin, container: this.containerLabel, ...extra });
   }
 
+  get noClassReason(): string | null {
+    return this.selected?.noClass ? noServiceClass(this.selected.name) : null;
+  }
+
+  get sourcesTitle(): string {
+    return this.noClassReason ?? `Open the ${this.selectedName} class in sources`;
+  }
+
   get editorTitle(): string {
-    return this.editor.unavailableReason ?? `Open the ${this.selectedName} class in your editor`;
+    return this.noClassReason ?? this.editor.unavailableReason ?? `Open the ${this.selectedName} class in your editor`;
   }
 
   async openSource(): Promise<void> {

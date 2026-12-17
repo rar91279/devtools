@@ -107,6 +107,12 @@ describe('services: registration rows', () => {
     expect(row('token')).toMatchObject({ keyKind: 'other' });
   });
 
+  it('marks instance registrations of plain values as having no class', () => {
+    expect(row('IAppConfig').noClass).toBe(true);
+    expect(row('token').noClass).toBe(true);
+    expect(row('AuthService').noClass).toBeUndefined();
+  });
+
   it('names keys without a readable name after what they resolve to', () => {
     class Clock {}
     const c = container([

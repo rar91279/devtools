@@ -652,6 +652,8 @@ export interface ServiceRegistration {
   lifetime: ServiceLifetime; origin: ServiceOrigin; instantiated: boolean | null;
   aliasOf?: string; count?: number;
   minified?: true;
+  /** Registered as a literal object, array or primitive: no class to open */
+  noClass?: true;
 }
 export interface ContainerLookup { containerId: string; own: boolean }
 

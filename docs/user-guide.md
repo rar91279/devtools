@@ -1689,8 +1689,8 @@ and 2).
   container or the nearest parent container that has it.
 - The detail header has **Open in sources** and **Open in editor** for the
   selected registration's class (or the factory function of a callback
-  registration). A registration of a plain value, such as `IAppConfig`, says
-  it has no class to open.
+  registration). For a registration of a plain value, such as `IAppConfig`,
+  both buttons are disabled and their tooltip says there is no class to open.
 
 Custom elements, attributes, value converters and binding behaviors are not
 listed here; the [Resources tab](#resources-tab) shows them.

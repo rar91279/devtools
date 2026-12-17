@@ -119,13 +119,17 @@ const hasCachedFactory = (resolver: any): boolean =>
 // Aurelia 1 turns a resolved singleton into strategy 0, so an instance of its own key class counts as a singleton
 const isV1Singleton = (resolver: any, key: unknown): boolean => isV1Resolver(resolver) && typeof key === 'function' && resolver.state instanceof key;
 
-export function lifetimeOf(resolver: any, key?: unknown): Pick<ServiceRegistration, 'lifetime' | 'instantiated' | 'aliasOf' | 'count'> {
+// Same rule as getServiceSource: a literal object, array or primitive has no class to open
+const isPlainValue = (value: any): boolean => typeof value !== 'function' && (value == null || typeof value !== 'object' || value.constructor === Object || value.constructor === Array || Object.getPrototypeOf(value) === null);
+
+export function lifetimeOf(resolver: any, key?: unknown): Pick<ServiceRegistration, 'lifetime' | 'instantiated' | 'aliasOf' | 'count' | 'noClass'> {
   if (isInstanceProvider(resolver)) return { lifetime: 'instance', instantiated: providedInstance(resolver) != null };
   const strategy = strategyOf(resolver);
   const lifetime = strategy === undefined ? 'unknown' : LIFETIMES[strategy];
   switch (lifetime) {
     case 'instance':
-      return { lifetime: hasCachedFactory(resolver) || isV1Singleton(resolver, key) ? 'singleton' : 'instance', instantiated: true };
+      if (hasCachedFactory(resolver) || isV1Singleton(resolver, key)) return { lifetime: 'singleton', instantiated: true };
+      return { lifetime, instantiated: true, ...(isPlainValue(stateOf(resolver)) && { noClass: true as const }) };
     case 'singleton':
       return { lifetime, instantiated: false };
     case 'array':

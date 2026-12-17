@@ -167,7 +167,11 @@ The Services detail header SHALL show, after the service name, two icon buttons:
 - **THEN** Sources shows a file ending in `src/services.ts`
 
 ### Requirement: Service class buttons without a class
-A registration with no class SHALL announce "<name> is registered as a value, so there is no class to open.". When Open in editor is not set up, its button SHALL carry the editor's unavailable reason as everywhere.
+An `instance` registration of a literal object, array or primitive SHALL carry `noClass: true` in its row, and its Sources and Editor buttons SHALL be disabled (`aria-disabled`) with the tooltip "<name> is registered as a value, so there is no class to open.". Any other registration whose class cannot be found SHALL announce the same text. When Open in editor is not set up, its button SHALL carry the editor's unavailable reason as everywhere.
+
+#### Scenario: Plain value buttons [unit, e2e]
+- **WHEN** `IAppConfig` (registered as `{ apiUrl: '/api' }`) or `BuildInfo` is selected
+- **THEN** Sources and Editor are disabled, their tooltip names the reason and a click opens nothing
 
 #### Scenario: Value registration [unit]
 - **WHEN** `getServiceSource` returns `{ error: 'no-class' }` for `AppConfig`

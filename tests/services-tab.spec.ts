@@ -34,7 +34,7 @@ const ROOT_ROWS = (instantiated = false): ServiceRegistration[] => [
   reg('IEventAggregator', { keyKind: 'interface', origin: 'framework', instantiated: true }),
   reg('ApiClient', { lifetime: 'transient', instantiated: null }),
   reg('AuthService', { instantiated }),
-  reg('IAppConfig', { keyKind: 'interface', lifetime: 'instance', instantiated: true }),
+  reg('IAppConfig', { keyKind: 'interface', lifetime: 'instance', instantiated: true, noClass: true }),
   reg('IContainer', { keyKind: 'interface', origin: 'framework', lifetime: 'unknown', instantiated: null }),
   reg('au:resource:custom-element:counter', { keyKind: 'string', origin: 'resource', lifetime: 'alias', instantiated: null, aliasOf: 'Counter' }),
 ];
@@ -861,16 +861,21 @@ describe('ServicesTab class source', () => {
     await stop(true);
   });
 
-  it('says when a registration has no class and gives the editor reason', async () => {
+  it('disables Sources and Editor for a registration without a class and says why', async () => {
     const host = sourceHost();
     const { root, container, stop } = await render(host);
     container.get(IEditorOpener).setOrigin('http://localhost:4173');
     container.get(IEditorOpener).claimOldRoot();
     await select(root, 'IAppConfig');
-    expect(root.querySelector<HTMLButtonElement>('button[aria-label="Open IAppConfig in editor"]')!.title).toBe(container.get(IEditorOpener).unavailableReason!);
-    root.querySelector<HTMLButtonElement>('button[aria-label="Open IAppConfig in sources"]')!.click();
+    const buttons = ['sources', 'editor'].map((where) => root.querySelector<HTMLButtonElement>(`button[aria-label="Open IAppConfig in ${where}"]`)!);
+    expect(buttons.map((b) => [b.getAttribute('aria-disabled'), b.title])).toEqual([
+      ['true', 'IAppConfig is registered as a value, so there is no class to open.'],
+      ['true', 'IAppConfig is registered as a value, so there is no class to open.'],
+    ]);
+    buttons.forEach((b) => b.click());
     await settle();
-    expect(container.get(IAnnouncer).message).toBe('IAppConfig is registered as a value, so there is no class to open.');
+    expect(host.openServiceSource).not.toHaveBeenCalled();
+    expect(host.openInEditor).not.toHaveBeenCalled();
     await stop(true);
   });
 });

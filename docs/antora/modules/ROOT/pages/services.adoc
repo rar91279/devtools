@@ -47,7 +47,7 @@ Both start expanded and stay as you left them when you select another service, u
 * *Show in Services* (kbd:[Alt+S], in the Components inspector's More actions menu) jumps to the component's nearest container.
 * The name of an injected dependency in the Components inspector is a link to Services: it selects that registration, in the component's container or the nearest parent container that has it, and turns its category on if it was hidden.
 * The detail header has *Open in sources* and *Open in editor* for the selected registration's class (or the factory function of a callback registration).
-A registration of a plain value, such as `IAppConfig`, says it has no class to open.
+For a registration of a plain value, such as `IAppConfig`, both buttons are disabled and their tooltip says there is no class to open.
 
 NOTE: Origin is a best guess.
 Production builds minify class names, so class keys show their minified names, marked "(minified)" when they are two characters or fewer, and interface keys (`DI.createInterface`) keep their friendly name.
