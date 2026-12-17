@@ -108,12 +108,13 @@ describe('changelog', () => {
 });
 
 describe('Package check', () => {
-  it('lists no tslib, sets no importHelpers and locks no private-registry.example URL', () => {
+  it('lists no tslib, sets no importHelpers and locks no registry URL', () => {
     const pkg = JSON.parse(read('package.json')) as Record<string, Record<string, string> | undefined>;
     const deps = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'].flatMap((field) => Object.keys(pkg[field] ?? {}));
     expect(deps).not.toContain('tslib');
     const tsconfig = read('tsconfig.json');
     expect(tsconfig).not.toMatch(/"importHelpers"\s*:\s*true/);
-    expect(read('bun.lock')).not.toContain('private-registry.example');
+    // a package resolved from any registry other than the default one is locked with its URL
+    expect(read('bun.lock')).not.toMatch(/https?:\/\//);
   });
 });

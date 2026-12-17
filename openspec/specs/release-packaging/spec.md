@@ -97,11 +97,11 @@ The same `dist` build SHALL be checked in Microsoft Edge by an opt-in end-to-end
 - **THEN** it says "Microsoft Edge: load the same `dist` folder in `edge://extensions` with Developer mode on; checked with Edge 158."
 
 ### Requirement: No unused runtime helper library
-The extension's `package.json` SHALL NOT list `tslib`, and `tsconfig.json` SHALL NOT set `importHelpers`; the lockfile SHALL hold no `private-registry.example` URL.
+The extension's `package.json` SHALL NOT list `tslib`, and `tsconfig.json` SHALL NOT set `importHelpers`; the lockfile SHALL hold no registry URL (every package comes from the default npm registry).
 
 #### Scenario: Package check [unit]
 - **WHEN** `package.json`, `tsconfig.json` and `bun.lock` are read
-- **THEN** no dependency is named `tslib`, `compilerOptions.importHelpers` is not true and no lockfile line contains `private-registry.example`
+- **THEN** no dependency is named `tslib`, `compilerOptions.importHelpers` is not true and no lockfile line contains a registry URL
 
 ### Requirement: Required and optional host permissions
 `manifest.json` SHALL declare `http://localhost/*` and `http://127.0.0.1/*` as `host_permissions` and `file:///*`, `http://*/*` and `https://*/*` as `optional_host_permissions`, and no other host or API permission.
