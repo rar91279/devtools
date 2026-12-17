@@ -21,24 +21,43 @@ Our deployment system provides:
 
 ## Deployment Workflows
 
-### 1. Automated Release Workflow (Recommended)
+### 1. Tag Release Workflow (ZIP & PDF Assets)
 
-**Trigger**: Creating a GitHub release with a semver tag (e.g., `v1.2.3`)
+**Trigger**: Pushing a version tag (e.g., `git push origin v2.0.0` or `v2.0.0-rc.2`) or manual dispatch.
 
 ```yaml
-# .github/workflows/chrome-store-deploy.yml
-# Automatically triggered on GitHub releases
+# .github/workflows/release.yml
+# Automatically triggered on tag pushes (v*)
 ```
 
 **Process**:
-1. Extract version from release tag
+1. Resolve version and detect pre-release status
+2. Sync version in `package.json` and `manifest.json`
+3. Run linting and test suite
+4. Build extension bundle (`bun run build`)
+5. Create extension ZIP package (`aurelia-devtools-<version>.zip`)
+6. Render documentation PDF using Asciidoctor PDF (`aurelia-devtools-docs-<version>.pdf`)
+7. Upload workflow artifacts
+8. Publish assets to GitHub Release
+
+### 2. Chrome Web Store Deployment
+
+**Trigger**: Publishing a non-prerelease GitHub release or manual dispatch with a stable version.
+
+```yaml
+# .github/workflows/chrome-store-deploy.yml
+# Automatically triggered on published releases
+```
+
+**Process**:
+1. Extract version from release tag or input (pre-releases are refused)
 2. Update package.json and manifest.json versions
 3. Run quality checks (lint, test)
 4. Build extension
-5. Upload to Chrome Web Store
-6. Publish for review
+5. Create ZIP package
+6. Upload and publish to Chrome Web Store via API
 
-### 2. Manual Deployment Workflow
+### 3. Manual Deployment Workflow
 
 **Trigger**: Manual workflow dispatch
 

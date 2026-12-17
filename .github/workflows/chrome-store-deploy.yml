@@ -91,17 +91,6 @@ jobs:
           refresh-token: ${{ secrets.CHROME_REFRESH_TOKEN }}
           publish: true
 
-      - name: Upload ZIP as release asset
-        if: github.event_name == 'release'
-        uses: actions/upload-release-asset@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          upload_url: ${{ github.event.release.upload_url }}
-          asset_path: ./aurelia-devtools-${{ steps.version.outputs.version }}.zip
-          asset_name: aurelia-devtools-${{ steps.version.outputs.version }}.zip
-          asset_content_type: application/zip
-
       - name: Commit version updates
         if: github.event_name == 'workflow_dispatch'
         run: |

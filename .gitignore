@@ -1,4 +1,5 @@
 *.zip
+*.pdf
 .DS_STORE
 .idea
 /coverage
