@@ -41,6 +41,10 @@
 |Inspector
 |Open in editor (not while typing in a text field)
 
+|kbd:[Ctrl+Space]
+|Evaluate
+|List the members of the component (puts this. before a bare word)
+
 |kbd:[Alt+S]
 |Inspector (panel)
 |Show the component's container in Services

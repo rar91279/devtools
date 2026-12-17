@@ -1122,11 +1122,11 @@ The Template section SHALL read an Aurelia 2 controller's bindings from `control
 - **THEN** reading the Template rows does not call it
 
 ### Requirement: Evaluate result belongs to one component
-The inspector SHALL clear the Evaluate result, its error and the expression it shows a result for when the inspected component changes, and SHALL drop an Evaluate answer that arrives after the component changed. The typed expression SHALL stay.
+The inspector SHALL clear the Evaluate result, its error and the expression it shows a result for when the inspected component changes, and SHALL drop an Evaluate answer that arrives after the component changed. The typed expression SHALL be cleared too; the expression history SHALL stay.
 
 #### Scenario: Component change clears the result [unit]
 - **WHEN** `this.value` was run on `counter` and `user-card` is then selected
-- **THEN** no result or error is shown and the expression field still holds `this.value`
+- **THEN** no result or error is shown, the expression field is empty and the history still lists `this.value`
 
 #### Scenario: Late answer [unit]
 - **WHEN** Evaluate runs on `counter`, `user-card` is selected and then the `counter` answer arrives
@@ -1255,7 +1255,11 @@ When Evaluate fails with "<name> is not defined" and the selected component has 
 - **THEN** the expression history is empty
 
 ### Requirement: Evaluate completes members after this
-Typing `this.` at the end of the Evaluate input, optionally followed by a dotted path such as `this.user.address.`, SHALL list the members of the value at that path, starting from the selected component: own fields, getters and the methods of its prototype chain up to `Object.prototype`, sorted by name, without `constructor` and array indices, marked `prop` or `fn`, filtered by the typed prefix case-insensitively, at most 50. The page SHALL read the typed path the way Run would and SHALL NOT read the listed members. The input SHALL be an ARIA combobox with a listbox. Up and Down SHALL move the active option; Tab, Enter or a click SHALL insert it, a method as `name()` with the caret between the parentheses; Escape and blur SHALL close the list. Enter SHALL run the expression when the active option is a field whose name is already typed in full. Text without `this.` at its end SHALL show no list.
+Typing `this.` at the end of the Evaluate input, optionally followed by a dotted path such as `this.user.address.`, SHALL list the members of the value at that path, starting from the selected component: own fields, getters and the methods of its prototype chain up to `Object.prototype`, sorted by name, without `constructor` and array indices, marked `prop` or `fn`, filtered by the typed prefix case-insensitively, at most 50. The page SHALL read the typed path the way Run would and SHALL NOT read the listed members. The input SHALL be an ARIA combobox with a listbox. Up and Down SHALL move the active option; Tab, Enter or a click SHALL insert it, a method as `name()` with the caret between the parentheses; Escape and blur SHALL close the list. Enter SHALL run the expression when the active option is a field whose name is already typed in full. Text without `this.` at its end SHALL show no list. Ctrl+Space SHALL open the list too; when the text does not end in a `this.` path, it SHALL first put `this.` before the trailing bare word (or at the end).
+
+#### Scenario: Ctrl+Space [unit]
+- **WHEN** the input reads `1 + re` and Ctrl+Space is pressed
+- **THEN** the input reads `1 + this.re` and the list shows `reset`
 
 #### Scenario: Top level [unit]
 - **WHEN** the input reads `this.RE` on a component with `count`, `reset()` and `user`
