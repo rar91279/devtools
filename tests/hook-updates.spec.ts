@@ -3,7 +3,7 @@ import { createUpdateHighlighter } from '@/hook/updates';
 import { createBindingOwners } from '@/hook/binding-owners';
 import { walkControllers } from '@/hook/tree';
 import { createProfiler } from '@/hook/profiler';
-import type { ProfileSnapshotV3 } from '@/shared/types';
+import type { ProfileSnapshotV3, UpdateCause } from '@/shared/types';
 
 // Fresh mangled-shaped classes per test: patches stay on prototypes for good
 function classes() {
@@ -79,7 +79,7 @@ function clock() {
 
 const RECT = { x: 10, y: 20, width: 200, height: 50, left: 10, top: 20, right: 210, bottom: 70 } as DOMRect;
 
-function setup(opts: { noBindings?: boolean; rectOf?: (c: any) => DOMRect | null; live?: (id: string) => boolean } = {}) {
+function setup(opts: { noBindings?: boolean; rectOf?: (c: any) => DOMRect | null; live?: (id: string) => boolean; cause?: () => UpdateCause | undefined } = {}) {
   const { C, Base, B } = classes();
   const app = new C('customElement', 'app');
   const ifAttr = new C('customAttribute', 'if', app, true);
@@ -118,6 +118,7 @@ function setup(opts: { noBindings?: boolean; rectOf?: (c: any) => DOMRect | null
     stamp: () => 1000 + c.now(),
     unparse: (ast: any) => ast?.text,
     isLive: opts.live,
+    cause: opts.cause,
   });
   return { C, Base, B, app, view, counter, counterBinding, viewBinding, getInstanceId, ownerOf, index, c, emit, rectOf, hl };
 }
@@ -504,6 +505,24 @@ describe('recent updates', () => {
     s.c.frame();
     const [, payload] = s.emit.mock.calls[1] as [string, any];
     expect(payload.last).toEqual({ [s.getInstanceId(s.counter)]: { target: 'text', expression: 'value' } });
+  });
+
+  it('keeps the cause held at the write in recent updates and in update-counts last', () => {
+    let held: UpdateCause | undefined = { rowId: 'tl-4', label: 'click button.save' };
+    const s = setup({ cause: () => held });
+    s.hl.enable(true);
+    const id = s.getInstanceId(s.counter);
+    textBinding(s, 'value').updateTarget(1);
+    held = undefined;
+    textBinding(s, 'count').updateTarget(2);
+    held = { rowId: 'tl-4', label: 'click button.save' };
+    textBinding(s, 'label').updateTarget(3);
+    s.c.frame();
+    const [newest, plain, caused] = s.hl.recent(id) as any[];
+    expect(caused.cause).toEqual({ rowId: 'tl-4', label: 'click button.save' });
+    expect('cause' in plain).toBe(false);
+    expect(newest.cause).toEqual(held);
+    expect((s.emit.mock.calls[0] as [string, any])[1].last[id]).toEqual({ target: 'text', expression: 'label', cause: held });
   });
 });
 

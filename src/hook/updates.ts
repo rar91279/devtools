@@ -1,4 +1,4 @@
-import type { HookCallError, RecentUpdate, UpdateCountsPayload, UpdateFlash, UpdateHighlightStatus } from '../shared/types';
+import type { HookCallError, RecentUpdate, UpdateCause, UpdateCountsPayload, UpdateFlash, UpdateHighlightStatus } from '../shared/types';
 import type { BindingOwners } from './binding-owners';
 import { ACCENT, LABEL_BG, LABEL_NAME, LABEL_TEXT, controllerRect } from './overlay';
 import { methodOwner, wrapOnce } from './patch';
@@ -9,11 +9,15 @@ import { createV1BindingOwners } from './v1-bindings';
 
 type Controller = any;
 
+const withCause = <T extends object>(update: T, cause: UpdateCause | undefined): T => (cause ? { ...update, cause } : update);
+
 export interface UpdateHighlighterDeps {
   owners: Pick<BindingOwners, 'index' | 'ownerOf' | 'componentOf'>;
   getRoots: () => Controller[];
   getV1Roots?: () => Controller[];
   getInstanceId: (controller: Controller) => string;
+  /** The Timeline cause held at a write, while the Timeline records */
+  cause?: () => UpdateCause | undefined;
   emit: (kind: 'update-counts', payload: UpdateCountsPayload) => void;
   raf: (fn: () => void) => number;
   cancelRaf: (handle: number) => void;
@@ -104,11 +108,11 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
   // updates per component since the last drawn frame
   const fresh = new Map<string, number>();
   const boxes = new Map<string, Box>();
-  const recent = new Map<string, Array<{ t: number; ref: { deref(): any } }>>();
+  const recent = new Map<string, Array<{ t: number; ref: { deref(): any }; cause?: UpdateCause }>>();
   const refOf = (binding: object) => (typeof WeakRef === 'function' ? new WeakRef(binding) : { deref: () => binding });
-  const liveOf = (id: string) => (recent.get(id) ?? []).flatMap(({ t, ref }) => {
+  const liveOf = (id: string) => (recent.get(id) ?? []).flatMap(({ t, ref, cause }) => {
     const binding = ref.deref();
-    return binding ? [{ t, binding }] : [];
+    return binding ? [{ t, binding, cause }] : [];
   });
   const v1Owners = createV1BindingOwners();
   let v1 = false;
@@ -154,7 +158,8 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
     const id = getInstanceId(component);
     counts.set(id, (counts.get(id) ?? 0) + 1);
     const ring = recent.get(id) ?? recent.set(id, []).get(id)!;
-    ring.push({ t: stamp(), ref: refOf(binding) });
+    const cause = deps.cause?.();
+    ring.push(cause ? { t: stamp(), ref: refOf(binding), cause } : { t: stamp(), ref: refOf(binding) });
     if (ring.length > RECENT_MAX) ring.shift();
     dirty.set(id, component);
     fresh.set(id, (fresh.get(id) ?? 0) + 1);
@@ -239,7 +244,7 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
       counts: Object.fromEntries(changed.map(([id]) => [id, counts.get(id) ?? 0])),
       last: Object.fromEntries(changed.flatMap(([id]) => {
         const newest = liveOf(id).at(-1);
-        return newest ? [[id, describe(newest.binding)]] : [];
+        return newest ? [[id, withCause(describe(newest.binding), newest.cause)]] : [];
       })),
     });
     if (outline) {
@@ -346,7 +351,7 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
     },
     recent(componentId: string): RecentUpdate[] | HookCallError {
       if (deps.isLive && !deps.isLive(componentId)) return { error: 'gone' };
-      return liveOf(componentId).map(({ t, binding }) => ({ t, ...describe(binding) })).reverse();
+      return liveOf(componentId).map(({ t, binding, cause }) => withCause({ t, ...describe(binding) }, cause)).reverse();
     },
     flashes: (): UpdateFlash[] => [...boxes.values()].map(({ componentId, name, count, rect, el }) => ({ componentId, name, count, rect, className: el.className })),
     onTreeChanged(added?: Controller[]): void {

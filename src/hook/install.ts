@@ -251,6 +251,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getRoots: v2Roots,
     getV1Roots: () => v1Roots(appRecords()),
     getInstanceId,
+    cause: () => timeline.cause(),
     emit: stream.emit,
     raf: (fn) => window.requestAnimationFrame(fn),
     cancelRaf: (handle) => window.cancelAnimationFrame(handle),
