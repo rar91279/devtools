@@ -7,7 +7,7 @@ import { formatTimestamp, siteLabel, toProperties } from '../../sidebar/format';
 import { PREF_TIMELINE_LAYERS, PREF_TIMELINE_LAYERS_OFF, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { INVALID_REGEX, parseDurationFilter, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { BUFFER_FIELD_ID } from '../../sidebar/components/settings-page';
-import { HookCallError, ProfileSnapshotV3, Property, SourceSite, TimelineConfig, TimelineLayer, TimelineRow, isHookCallError } from '../../shared/types';
+import { HookCallError, ProfileSnapshotV3, Property, SourceSite, TimelineConfig, TimelineLayer, TimelineRow, UpdateCause, isHookCallError } from '../../shared/types';
 import { activityAt } from '../../shared/profile';
 import { isAureliaDocsUrl } from '../../shared/docs-url';
 import { VIRTUAL_MIN_ROWS, scrollRowIntoView, sliceWindow, type RowWindow } from '../../sidebar/virtual-window';
@@ -418,6 +418,19 @@ export class TimelineTab {
     });
   }
 
+  get cause(): UpdateCause | null {
+    return this.selected?.row.cause ?? null;
+  }
+
+  get causeRowPresent(): boolean {
+    const id = this.cause?.rowId;
+    return !!id && this.items.some((item) => item.row.id === id);
+  }
+
+  get causeParentText(): string {
+    return this.cause?.parent ? ` ← ${this.cause.parent}` : '';
+  }
+
   get payloadProperties(): Property[] {
     const payload = this.selected?.row.payload;
     return payload && typeof payload === 'object' ? toProperties(payload) : payload === undefined ? [] : toProperties({ value: payload });
@@ -505,16 +518,31 @@ export class TimelineTab {
       this.announcer.announce(NO_MOMENT);
       return;
     }
-    if (!this.layerOn[best.row.layer]) {
-      this.layerOn[best.row.layer] = true;
+    this.reveal(best);
+  }
+
+  /** Cross-tab entry point: selects the row with this id; false when the buffer no longer holds it. */
+  showRow(id: string): boolean {
+    const item = this.items.find((candidate) => candidate.row.id === id);
+    if (item) this.reveal(item);
+    return !!item;
+  }
+
+  private reveal(item: TimelineItem): void {
+    if (!this.layerOn[item.row.layer]) {
+      this.layerOn[item.row.layer] = true;
       void this.sendLayers();
     }
-    if (!this.shows(best)) this.clearFilter();
-    this.select(best);
-    const id = best.row.id;
+    if (!this.shows(item)) this.clearFilter();
+    this.select(item);
+    const id = item.row.id;
     this.focusId = id;
     // A task later than the panel's own, which unhides this tab first
     setTimeout(() => this.focusRow(id, 'center'));
+  }
+
+  showCause(): void {
+    if (this.cause) this.showRow(this.cause.rowId);
   }
 
   showListeners(): void {

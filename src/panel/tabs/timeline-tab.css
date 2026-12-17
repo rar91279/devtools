@@ -288,3 +288,9 @@ timeline-tab {
   height: 16px;
   margin-left: var(--space-2);
 }
+
+.timeline-cause {
+  margin: var(--space-2) 0 0;
+  padding: 0 var(--space-4);
+  color: var(--text-muted);
+}

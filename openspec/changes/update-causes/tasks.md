@@ -14,8 +14,8 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 
 ## 3. Timeline tab
 
-- [ ] 3.1 Failing unit tests for "Caused by" (link selects the row, dropped cause, no raw key in property list or Copy, parent shown).
-- [ ] 3.2 Design D5; 3.1 passes.
+- [x] 3.1 Failing unit tests for "Caused by" (link selects the row, dropped cause, no raw key in property list or Copy, parent shown).
+- [x] 3.2 Design D5; 3.1 passes.
 
 ## 4. Recent updates and badge
 

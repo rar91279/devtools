@@ -1635,6 +1635,59 @@ describe('timeline-tab long list', () => {
   });
 });
 
+describe('timeline-tab causes', () => {
+  const clickRow = () => row({ detail: { target: 'button.save' } });
+  const caused = (cause: TimelineRow['cause']) => row({ layer: 'event-bus', title: 'users:added', detail: { channel: 'users:added', subscribers: 1 }, cause });
+  const causeLine = (root: Element) => q(root, '[aria-label="Event detail"] .timeline-cause');
+
+  it('links Caused by to the causing row, which it selects', async () => {
+    const { appHost, shell, tab, stop } = await render();
+    shell.push(clickRow(), caused({ rowId: 'tl-1', label: 'click button.save' }));
+    await settle();
+    options(appHost)[0].click();
+    await settle();
+    expect(causeLine(appHost)!.textContent!.trim()).toBe('Caused by click button.save');
+    q(causeLine(appHost)!, 'button')!.click();
+    await settle();
+    expect(tab.selectedId).toBe('tl-1');
+    expect(options(appHost).at(-1)!.getAttribute('aria-selected')).toBe('true');
+    expect(causeLine(appHost)).toBeNull();
+    await stop(true);
+  });
+
+  it('names the parent of a nested cause', async () => {
+    const { appHost, shell, stop } = await render();
+    shell.push(row({ layer: 'event-bus', title: 'a' }), caused({ rowId: 'tl-1', label: 'publish a', parent: 'click button.save' }));
+    await settle();
+    options(appHost)[0].click();
+    await settle();
+    expect(causeLine(appHost)!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Caused by publish a ← click button.save');
+    await stop(true);
+  });
+
+  it('says when the causing row is no longer in the Timeline, without a link', async () => {
+    const { appHost, shell, stop } = await render();
+    shell.push(caused({ rowId: 'tl-99', label: 'click button.save' }));
+    await settle();
+    options(appHost)[0].click();
+    await settle();
+    expect(causeLine(appHost)!.textContent!.trim()).toBe('Caused by click button.save (no longer in the Timeline)');
+    expect(q(causeLine(appHost)!, 'button')).toBeNull();
+    await stop(true);
+  });
+
+  it('keeps the cause out of the Event properties', async () => {
+    const { appHost, shell, tab, stop } = await render();
+    shell.push(clickRow(), caused({ rowId: 'tl-1', label: 'click button.save' }));
+    await settle();
+    options(appHost)[0].click();
+    await settle();
+    expect(tab.eventProperties.map((p) => p.name)).toEqual(['Type', 'Subscribers', 'name', 'time', 'channel']);
+    expect(q(appHost, '[aria-label="Event detail"] property-list')!.textContent).not.toMatch(/cause/i);
+    await stop(true);
+  });
+});
+
 describe('timeline-tab watched changes', () => {
   const change = (from: string, to: string, payload: unknown = { oldValue: Number(from), newValue: Number(to) }) =>
     row({ title: 'counter.value', detail: { change: 'watched', from, to }, payload });
