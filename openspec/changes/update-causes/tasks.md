@@ -24,7 +24,7 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 
 ## 5. E2e
 
-- [ ] 5.1 Real-DevTools e2e on the v2 and the v1 fixture: Caused by in Event detail selects the click row; Recent updates "after click …" link selects the row in the panel; two quick clicks on different buttons give two causes; the hook's publish row carries the click row id.
+- [x] 5.1 Real-DevTools e2e on the v2 and the v1 fixture: Caused by in Event detail selects the click row; Recent updates "after click …" link selects the row in the panel; two quick clicks on different buttons give two causes; the hook's publish row carries the click row id.
 
 ## 6. Docs and check
 

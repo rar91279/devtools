@@ -1,0 +1,99 @@
+import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+
+// Record the Timeline with Track updates on: a publish names the click that caused it, Caused by and
+// Recent updates link back to that click row, and two clicks in one task are two causes
+
+const js = JSON.stringify;
+const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
+const TIMELINE = `${VM}.timelineTab`;
+const INSPECTOR = '#panel-components inspector-view';
+const COUNTER_ID = `[...document.querySelectorAll('[role=treeitem][id^="tree-aui-"]')].find((r) => r.querySelector('.node-name').textContent.trim() === 'counter')?.id.slice(5)`;
+const UPDATES_HEADER = `document.querySelector('${INSPECTOR} [data-section="updates"]')`;
+const INSPECTOR_VM = `document.querySelector('${INSPECTOR}').$au['au:resource:custom-element'].viewModel`;
+const CAUSE_LINK =
+ `document.querySelector('${INSPECTOR} .recent-update .recent-update-cause button')`;
+
+type Row = { id: string; layer: string; title: string; cause?: { rowId: string; label: string } };
+const hookRows = (app: Page) => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getTimeline().rows as Row[]);
+const isRecording = (app: Page) => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording as boolean);
+
+async function selectCounter(panel: Cdp): Promise<void> {
+  await panel.eval(`(${VM}.activeTab = 'components', true)`);
+  await expect.poll(() => panel.eval<string>(COUNTER_ID), { timeout: 10000 }).toBeTruthy();
+  const id = await panel.eval<string>(COUNTER_ID);
+  await panel.eval(`(document.getElementById(${js(`tree-${id}`)}).querySelector('.node-name').click(), true)`);
+  await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR} .component-name')?.textContent.trim()`), { timeout: 10000 }).toBe('counter');
+  await expect.poll(() => panel.eval<boolean>(`!!${UPDATES_HEADER}`)).toBe(true);
+  if ((await panel.eval<string>(`${UPDATES_HEADER}.getAttribute('aria-expanded')`)) === 'false') await panel.eval(`(${UPDATES_HEADER}.click(), true)`);
+}
+
+test.describe('Update causes in real DevTools', () => {
+  let context: BrowserContext;
+  let port: string;
+
+  test.beforeEach(async () => {
+    ({ context, port } = await launchWithDevTools());
+  });
+
+  test.afterEach(async () => {
+    await context.close();
+  });
+
+  for (const { version, url } of [
+    { version: 2, url: 'http://localhost:4192/' },
+    { version: 1, url: 'http://localhost:4175/' },
+  ]) {
+    test(`Caused by and Recent updates link to the click row on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+
+      await selectCounter(panel);
+      await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR} .recent-updates')?.textContent ?? ''`)).toContain('Track updates is off');
+      await panel.eval(`(document.querySelector('${INSPECTOR} .recent-updates button[aria-label="Turn on Track updates"]').click(), true)`);
+      await app.locator('counter .increment').first().click();
+      await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR} .recent-updates')?.textContent ?? ''`)).toContain('Record the Timeline to see what caused each update.');
+
+      await panel.eval(`(${VM}.activeTab = 'timeline', document.querySelector('#panel-timeline .record-btn').click(), true)`);
+      await expect.poll(() => isRecording(app)).toBe(true);
+
+      // decrement does not publish; increment does, in the same task
+      await app.evaluate(() => {
+        const counter = document.querySelector('counter')!;
+        (counter.querySelector('.decrement') as HTMLButtonElement).click();
+        (counter.querySelector('.increment') as HTMLButtonElement).click();
+      });
+      await expect.poll(async () => (await hookRows(app)).some((row) => row.layer === 'event-bus' && row.title === 'counter:changed'), { timeout: 10000 }).toBe(true);
+      const rows = await hookRows(app);
+      const clicks = rows.filter((row) => row.layer === 'events' && row.title === 'click');
+      const [dec, inc] = clicks.slice(-2);
+      const publish = rows.find((row) => row.layer === 'event-bus' && row.title === 'counter:changed')!;
+      expect(dec.cause).toBeUndefined();
+      expect(inc.cause).toBeUndefined();
+      expect(publish.cause).toEqual({ rowId: inc.id, label: expect.stringMatching(/^click button\.increment/) });
+
+      await expect.poll(() => panel.eval<boolean>(`${TIMELINE}.items.some((item) => item.row.id === ${js(publish.id)})`), { timeout: 10000 }).toBe(true);
+      await panel.eval(`(${TIMELINE}.select(${TIMELINE}.items.find((item) => item.row.id === ${js(publish.id)})), true)`);
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-timeline .timeline-cause')?.textContent.trim() ?? ''`)).toBe(`Caused by ${publish.cause!.label}`);
+      await panel.eval(`(document.querySelector('#panel-timeline .timeline-cause-link').click(), true)`);
+      await expect.poll(() => panel.eval<string>(`${TIMELINE}.selectedId`)).toBe(inc.id);
+
+      await selectCounter(panel);
+      await app.locator('counter .increment').first().click();
+      const newestClick = (await hookRows(app)).filter((row) => row.layer === 'events' && row.title === 'click').at(-1)!;
+      expect(newestClick.id).not.toBe(inc.id);
+      await expect.poll(() => panel.eval<string>(`${INSPECTOR_VM}.recentUpdates[0]?.cause?.rowId ?? ''`), { timeout: 10000 }).toBe(newestClick.id);
+      expect(await panel.eval<string>(`${CAUSE_LINK}.textContent.trim()`)).toBe(publish.cause!.label);
+      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('${INSPECTOR} .recent-update-hint')`)).toBe(false);
+      await panel.eval(`(${CAUSE_LINK}.click(), true)`);
+      await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('timeline');
+      await expect.poll(() => panel.eval<string>(`${TIMELINE}.selectedId`)).toBe(newestClick.id);
+
+      await panel.eval(`(document.querySelector('#panel-timeline .record-btn').click(), true)`);
+      await expect.poll(() => isRecording(app)).toBe(false);
+      panel.close();
+    });
+  }
+});
