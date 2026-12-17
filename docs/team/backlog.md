@@ -612,6 +612,10 @@ Manual checklist for the user (branded Chrome; v2 fixture on 5173, v1 fixture on
 4. Docs: the Antora Memory page's creation screenshot shows chips like "Views 3" (no "of") and its alt text matches the image.
 5. With your own Aurelia app if at hand: 1 and 3 again.
 
+## Awaiting reporter confirmation (2026-12-17)
+
+1. **Use in Navigate drops parent paths** (external report). In a nested router app, Use in Navigate on `home/budget-forecast` filled `/budget-forecast`, and Go landed on the app's 404. Fixed in `4c00c0f2`: `prefill()` now joins each route's `finalPath || path` from the top of the tree down. The unit test and the router e2e pass. The user cannot reproduce it, so it waits for the reporter to confirm in their app. Not checked: Aurelia 1 child routers, which would show the path twice if a child's `finalPath` is the full fragment. If the reporter says it still fails, reopen it as a round item.
+
 ## Deferred long-term
 
 Not offered in a round plan unless the user asks for it again.
