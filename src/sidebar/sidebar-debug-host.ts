@@ -171,7 +171,7 @@ const inspectVia = (lookup: 'getComponentHost' | 'getHostElement' | 'getComponen
 const inspectSource = (lookup: 'getConnectedAncestor' | 'getValueNode' | 'getRouteSource' | 'getMessagingSource' | 'getLifecycleHookSource' | 'getServiceSource' | 'getResourceSource' | 'getSlotNode' | 'getTimelineTarget' | 'getLeakSource' | 'getMemberSource' | 'getWatchSource', ...args: unknown[]) =>
   `(() => { try { const h = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${args.map((arg) => String(JSON.stringify(arg))).join(', ')}); if (!n) return false; if (typeof n !== 'function' && !n.nodeType) return n.url ? { site: { url: String(n.url), line: Number(n.line), column: Number(n.column) } } : n.error ? { error: String(n.error) } : false; inspect(n); return true; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
-// Same lookups as Open in sources, but the page returns the function's text (or a known site) instead of calling inspect()
+// Same lookups as Open in Sources, but the page returns the function's text (or a known site) instead of calling inspect()
 const sourceTextVia = (lookup: 'getComponentType' | 'getRouteSource' | 'getMessagingSource' | 'getLifecycleHookSource' | 'getServiceSource' | 'getMemberSource' | 'getWatchSource', ...args: unknown[]) =>
   `(() => { try { const h = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${args.map((arg) => String(JSON.stringify(arg))).join(', ')}); if (!n) return false; if (typeof n === 'function') return { text: Function.prototype.toString.call(n).slice(0, 200000) }; return n.url ? { site: { url: String(n.url), line: Number(n.line), column: Number(n.column) } } : n.error ? { error: String(n.error) } : false; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
@@ -1221,16 +1221,16 @@ export class SidebarDebugHost {
   async openSourceSite(site: SourceSite): Promise<SiteOpenResult> {
     const located = await this.locator.locate(site.url, site.line - 1, site.column - 1);
     if ('url' in located && located.url && (await openResource(located.url, located.line - 1, located.column - 1))) {
-      return { ok: true, message: `Opened ${pathLabel(located.file)}:${located.line} in sources` };
+      return { ok: true, message: `Opened ${pathLabel(located.file)}:${located.line} in Sources` };
     }
     if (!(await openResource(site.url, site.line - 1, site.column - 1))) {
-      return { ok: false, message: `Could not open ${siteLabel(site)} in sources. Reload the page with DevTools open and try again.` };
+      return { ok: false, message: `Could not open ${siteLabel(site)} in Sources. Reload the page with DevTools open and try again.` };
     }
     const error = 'error' in located ? located.error : '';
     const reason = error.startsWith(NO_SOURCE_MAP) ? 'the script has no source map'
       : error.startsWith(MAP_NOT_LOADED) ? 'the source map could not be loaded'
         : 'DevTools has not loaded the original file';
-    return { ok: true, message: `Opened ${siteLabel(site)} in sources. This is compiled code: ${reason}.` };
+    return { ok: true, message: `Opened ${siteLabel(site)} in Sources. This is compiled code: ${reason}.` };
   }
 
   /** Each site's original file (its URL, else its path) through the page's source maps, keyed by `siteKey`; sites without a map are left out. One at a time, so each map is loaded once. */

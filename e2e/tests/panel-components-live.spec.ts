@@ -86,7 +86,7 @@ test.describe('Panel Components tab on the real fixture hook', () => {
     await panel.locator(`#tree-${(await idsByName(app)).counter[0]}`).click();
     const header = panel.locator('inspector-view .header-actions');
     await expect(header.locator('.action-label')).toHaveText(['Elements', 'Sources', 'Editor']);
-    await expect(header.getByRole('button', { name: 'Open in sources' })).toBeVisible();
+    await expect(header.getByRole('button', { name: 'Open in Sources' })).toBeVisible();
     await panel.getByRole('button', { name: 'More actions', exact: true }).click();
     await expect(panel.getByRole('menuitem')).toHaveText(['Scroll into view', 'Log to console', 'Copy as JSON', 'Show in Services']);
   });

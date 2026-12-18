@@ -23,7 +23,7 @@ It holds no page values, so xref:settings.adoc#hide[Hide values of keys matching
 The panel then says "Saved <file name>".
 * *Load* opens a file saved with Save and shows it like a recorded profile, with "Loaded from <file name> (saved 2026-12-06 14:12 from http://localhost:4173/users/1)." above the Activities and a *Close* button that goes back to the last recorded profile.
 *Record* also closes it, and Load is disabled while recording.
-In a loaded profile *Select in Components*, *Open in sources*, *Open in editor* and *Show in Timeline* are disabled ("Not available for a loaded profile"); *Copy URL* works.
+In a loaded profile *Select in Components*, *Open in Sources*, *Open in editor* and *Show in Timeline* are disabled ("Not available for a loaded profile"); *Copy URL* works.
 A wrong file keeps the shown profile and says "This file is not an Aurelia DevTools profile.", "This profile was saved by a newer version of the extension." or "This file is larger than 20 MB."
 * *Compare…* (shown with a profile) compares the shown profile with a saved one; see <<compare>>.
 * *Clear* (kbd:[Ctrl+L] or kbd:[Cmd+L]) drops the shown profile.
@@ -87,7 +87,7 @@ image::profiler-narrow.png[Profiler at 360 px wide with the Activities list abov
 == Selected row
 
 *Selected row*, directly under the waterfall, shows the selected row's details and its actions, so they are visible without scrolling.
-Actions that stay in the Aurelia panel (Select in Components, Show in Timeline, Copy URL) come first; Open in sources and Open in editor sit together at the right end.
+Actions that stay in the Aurelia panel (Select in Components, Show in Timeline, Copy URL) come first; Open in Sources and Open in editor sit together at the right end.
 Without a selection it reads "Select a row to see its details."
 For example:
 
@@ -114,10 +114,10 @@ A component keeps its own hooks, compile and render in its own time; "Aurelia" t
 Binding updates of a component that run inside its own activation or hooks count once, in its Updates and not in its own time; the row's details then say "updates inside 1.2 ms".
 Profiles saved by an earlier version of the extension have no such time and keep their old own time.
 
-Hook and component rows have *Select in Components*, which selects the component in the xref:components.adoc[Components] tab, and *Open in sources* and *Open in editor*; a hook row opens the hook function, a component row its class.
+Hook and component rows have *Select in Components*, which selects the component in the xref:components.adoc[Components] tab, and *Open in Sources* and *Open in editor*; a hook row opens the hook function, a component row its class.
 For a component that is no longer on the page the buttons are disabled.
 A request row has *Copy URL*.
-The actions come in this order: *Select in Components*, *Open in sources*, *Open in editor*, *Show in Timeline*, *Copy URL*.
+The actions come in this order: *Select in Components*, *Open in Sources*, *Open in editor*, *Show in Timeline*, *Copy URL*.
 
 *Show in Timeline* opens the xref:timeline.adoc[Timeline] at the row nearest to the selected navigation row, or else to the start of the selected activity.
 The Timeline must have been recording at that time.
@@ -127,9 +127,9 @@ Its rows link back with *Show in Profiler*.
 
 Under the selected row, *Long frames* lists the long animation frames (Chrome's frames of 50 ms or more) that overlap the selected activity: up to five, longest first.
 
-image::profiler-long-frames.png[Profiler with an Updates activity selected: under Selected row, Long frames lists one frame of 302 ms with its longest script busyScript, and Open in sources and Open in editor at the right end]
+image::profiler-long-frames.png[Profiler with an Updates activity selected: under Selected row, Long frames lists one frame of 302 ms with its longest script busyScript, and Open in Sources and Open in editor at the right end]
 
-Each line, for example `frame 302 ms (blocking 252 ms) · longest script busyScript 300 ms`, gives the frame's length, how long it blocked input, and the script that ran longest in it, with *Open in sources* and *Open in editor* at the right end.
+Each line, for example `frame 302 ms (blocking 252 ms) · longest script busyScript 300 ms`, gives the frame's length, how long it blocked input, and the script that ran longest in it, with *Open in Sources* and *Open in editor* at the right end.
 A frame Chrome names no script for says "no script attribution"; a script without a file, such as a handler Aurelia binds with `click.trigger`, has no Open buttons.
 The recording keeps the 200 longest frames, and saved profiles keep them too.
 Long frames need Chrome's Long Animation Frames (Chrome 123 or later).
@@ -179,7 +179,7 @@ Two runs of the same click differ by a few ms of noise, so look at the top rows 
 While recording, the Profiler times every custom element `activate` and `deactivate`, its lifecycle hooks (`binding`, `bound`, `attaching`, `attached`, `detaching`, `unbinding`), its router hooks (`canLoad`, `loading`, `loaded`, `canUnload`, `unloading`), template compiles, renders, navigations and binding updates.
 On Aurelia 1 it times every custom element's activate (`bind` to the end of `attached`) and deactivate (`detached` to the end of `unbind`), the hooks `bind`, `attached`, `detached` and `unbind`, the router hooks `canActivate`, `activate`, `canDeactivate` and `deactivate`, template compiles, renders, navigations, binding updates and requests.
 
-To time the hooks, the Profiler wraps them on your component classes while it records and puts the originals back at Stop, so `binding.toString()` shows the wrapper during a recording; *Open in sources* still opens your code.
+To time the hooks, the Profiler wraps them on your component classes while it records and puts the originals back at Stop, so `binding.toString()` shows the wrapper during a recording; *Open in Sources* still opens your code.
 A hook written as an instance field (`binding = async () => …`) is not wrapped: its time is part of the activation's own time.
 
 == Slow interactions
@@ -194,9 +194,9 @@ Each row, for example `click on button "Slow click", 312 ms`, has one bar in thr
 * presentation, light: the time until the next paint.
 
 Selecting a row shows in *Selected row* what was clicked and in which component, how the time splits ("312 ms: input delay 4 ms, processing 300 ms, presentation 8 ms"), which script ran longest in that frame ("Longest script: onSave in app.ts (298 ms)") and which components the matching activity updated ("Updated: app, counter ×2").
-*Show activity* selects that activity, *Select in Components* selects the component the clicked element is in, and *Open in sources* opens the longest script.
+*Show activity* selects that activity, *Select in Components* selects the component the clicked element is in, and *Open in Sources* opens the longest script.
 
-The list needs Chrome's Event Timing; the longest script needs Long Animation Frames (Chrome 123 or later). Chrome often does not say which file an event handler came from; the line then names the handler, such as "BUTTON.onclick", and Open in sources is not offered. This is always the case for handlers Aurelia binds, such as `click.trigger`.
+The list needs Chrome's Event Timing; the longest script needs Long Animation Frames (Chrome 123 or later). Chrome often does not say which file an event handler came from; the line then names the handler, such as "BUTTON.onclick", and Open in Sources is not offered. This is always the case for handlers Aurelia binds, such as `click.trigger`.
 At most 100 interactions are kept, the longest.
 Saved profiles keep them.
 The observers run only while recording.

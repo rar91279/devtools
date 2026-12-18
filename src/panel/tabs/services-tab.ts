@@ -473,7 +473,7 @@ export class ServicesTab {
   }
 
   get sourcesTitle(): string {
-    return this.noClassReason ?? `Open the ${this.selectedName} class in sources`;
+    return this.noClassReason ?? `Open the ${this.selectedName} class in Sources`;
   }
 
   get editorTitle(): string {
@@ -486,8 +486,8 @@ export class ServicesTab {
     if (!containerId || !name) return;
     const result = await this.debugHost.openServiceSource(containerId, name);
     if (result === true) return;
-    if (!isHookCallError(result)) this.announcer.announce(`Could not open the ${name} class in sources. Reload the page with DevTools open and try again.`);
-    else this.announcer.announce(result.error === 'no-class' ? noServiceClass(name) : `Could not open ${name} in sources: ${result.error}`);
+    if (!isHookCallError(result)) this.announcer.announce(`Could not open the ${name} class in Sources. Reload the page with DevTools open and try again.`);
+    else this.announcer.announce(result.error === 'no-class' ? noServiceClass(name) : `Could not open ${name} in Sources: ${result.error}`);
   }
 
   async openInEditor(): Promise<void> {

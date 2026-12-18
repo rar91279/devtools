@@ -26,7 +26,7 @@
           <nav-action if.bind="!selected.framework" kind="editor" subject.bind="selected.file" action.bind="() => openSelectedInEditor()"></nav-action>
         </span>
       </template>
-      <span else class="flame-detail-meta">Select a frame to open it in sources or your editor.</span>
+      <span else class="flame-detail-meta">Select a frame to open it in Sources or your editor.</span>
     </div>
     <p if.bind="!cells.length" class="empty small flame-empty">${emptyText}</p>
     <div else class="flame-graph" role="tree" aria-label="Where objects are created" css.bind="graphStyle" keydown.trigger="onKeydown($event)">

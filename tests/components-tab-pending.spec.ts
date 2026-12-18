@@ -35,7 +35,7 @@ describe('toTreeItems with pending activations', () => {
   it('shows the wait in seconds with word and title, before counts', () => {
     const items = toTreeItems([node('a4', 'slow-panel')], { counts: { a4: 2 }, recent: {} }, {}, { starts: { a4: 1000 }, now: 3300 });
     const badges = find(items, 'a4')!.badges!;
-    expect(badges.map((b) => b.text)).toEqual(['activating 2.3 s', '×2']);
+    expect(badges.map((b) => b.text)).toEqual(['activating 2.3 s', '2 updates']);
     expect(badges[0]).toMatchObject({
       word: 'activating 2.3 seconds',
       className: 'pending',

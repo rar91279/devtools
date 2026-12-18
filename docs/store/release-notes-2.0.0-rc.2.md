@@ -7,7 +7,7 @@ Second release candidate for 2.0.0. The full list is in [CHANGELOG.md](../../CHA
 - **Apps in iframes** show as frame rows in the Components tree.
 - **Components**: Star, search words such as `is:starred` and `sort:updates`, the tag the template wrote, and hiding rows by name.
 - **Force a branch** of an `if`, `switch` or `promise`, and show the components a hidden branch keeps.
-- **Inspector**: Open in sources and Open in editor for computed getters, watch callbacks, listener methods and the HTML template.
+- **Inspector**: Open in Sources and Open in editor for computed getters, watch callbacks, listener methods and the HTML template.
 - **Inspector**: edit Map entries, Set items, dates and getters with a setter; typed arrays, Temporal values and weak collections read as their contents.
 - **Inspector**: Dependency injection says where each dependency comes from; Evaluate completes members after `this.`.
 - **Memory**: Record creations draws where the app creates components, views, bindings and subscriptions as a flame graph.

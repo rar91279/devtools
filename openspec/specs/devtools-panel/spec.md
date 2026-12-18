@@ -535,3 +535,14 @@ Recording toolbars SHALL use the order Record, Reload and…, Clear, then the fi
 #### Scenario: Profiler and Memory keys [unit]
 - **WHEN** the Profiler and the Memory tab are rendered
 - **THEN** Profiler Record, Reload and profile and Clear have `Control+E`, `Control+Shift+E` and `Control+L`, and Memory Record creations and Clear have `Control+E` and `Control+L`
+
+### Requirement: Wording rules
+Panel text SHALL capitalise DevTools panel names ("Open in Sources"), write counts as words ("15 updates", not "×15"), call Aurelia's own things "Aurelia" (not "fw"), write "attribute" out (not "attr" or "el"), show a missing value as a blank cell in text tables and "–" in number tables, and start palette toggles with a verb ("Turn on Track updates"). Quotes of the old strings in other requirements SHALL be read with these rules.
+
+#### Scenario: Sources action [unit]
+- **WHEN** a `nav-action` of kind sources renders for `UserCard`
+- **THEN** its name is "Open UserCard in Sources"
+
+#### Scenario: Palette toggle [unit]
+- **WHEN** the palette opens while Track updates is off
+- **THEN** it lists "Turn on Track updates"

@@ -2,7 +2,7 @@
   <ol class="stack-trace" aria-label="Stack trace">
     <li repeat.for="frame of frames">
       <span class="stack-fn">${frame.fn}</span>
-      <button if.bind="frame.site" type="button" class="link-btn" aria-label.bind="frame.ariaLabel" title="Open in sources" click.trigger="activate(frame.site, $event)" keydown.trigger="onKeydown(frame.site, $event)">${frame.label}</button>
+      <button if.bind="frame.site" type="button" class="link-btn" aria-label.bind="frame.ariaLabel" title="Open in Sources" click.trigger="activate(frame.site, $event)" keydown.trigger="onKeydown(frame.site, $event)">${frame.label}</button>
       <nav-action if.bind="frame.site && openInEditor" kind="editor" compact.bind="true" subject.bind="frame.subject" tip="Open in your editor" action.bind="() => openInEditor(frame.site)"></nav-action>
     </li>
     <li if.bind="moreText" class="stack-more">${moreText}</li>

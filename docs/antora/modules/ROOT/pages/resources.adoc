@@ -30,7 +30,7 @@ When only Aurelia's own resources match while Framework is off, it says `No app 
 * Select a resource to see its *Class*, where it is *Registered in* (the root container or a component) and its *Aliases*.
 * *Show in Services* (Aurelia 2 only) opens that container in the xref:services.adoc[Services] tab with the resource's registration selected, for example `au:resource:custom-element:local-tag`, and a line under the list header that says it is a resource shown because you came from Resources.
 For a component that registers only resources, it opens the nearest container with services.
-* *Open in sources* opens the class.
+* *Open in Sources* opens the class.
 
 == Used in
 

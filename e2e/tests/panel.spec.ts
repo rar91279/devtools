@@ -769,10 +769,10 @@ test.describe('Panel and sidebar together', () => {
     await openSidebar(sidebar, extensionId, width);
 
     await expect(sidebar.getByRole('button', { name: 'Reveal in Elements' })).toBeHidden();
-    await expect(sidebar.getByRole('button', { name: 'Open in sources' })).toBeHidden();
+    await expect(sidebar.getByRole('button', { name: 'Open in Sources' })).toBeHidden();
     await sidebar.getByRole('button', { name: 'More actions', exact: true }).click();
     const items = sidebar.getByRole('menu', { name: 'More actions' }).getByRole('menuitem');
-    await expect(items).toHaveText(['Open in sources', 'Open in editor', 'Scroll into view', 'Log to console', 'Copy as JSON']);
+    await expect(items).toHaveText(['Open in Sources', 'Open in editor', 'Scroll into view', 'Log to console', 'Copy as JSON']);
     expect(await sidebar.getByText('Components', { exact: true }).count()).toBe(0);
     await sidebar.close();
   });
@@ -783,7 +783,7 @@ test.describe('Panel and sidebar together', () => {
       await openSidebar(sidebar, extensionId, width);
       const header = sidebar.locator('inspector-view .component-header');
       await expect(header.locator('.header-actions button')).toHaveText(['Sources', 'Editor']);
-      for (const name of ['Open in sources', 'Open in editor']) await expect(header.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+      for (const name of ['Open in Sources', 'Open in editor']) await expect(header.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
       await expect(header.getByRole('button', { name: 'More actions' })).toBeInViewport({ ratio: 1 });
       expect(await header.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
       await sidebar.getByRole('button', { name: 'More actions', exact: true }).click();

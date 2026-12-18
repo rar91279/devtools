@@ -90,13 +90,13 @@ type NavAction = 'reveal' | 'open' | 'scroll' | 'editor';
 // A hook error names the failed action; a plain false gets the likely reason and one next step
 const NAV_FAILED: Record<NavAction, string> = {
   reveal: 'Could not reveal the component in Elements',
-  open: 'Could not open the component class in sources',
+  open: 'Could not open the component class in Sources',
   scroll: 'Could not scroll the component into view',
   editor: 'Could not open the component class in your editor',
 };
 const NAV_ERRORS: Record<Exclude<NavAction, 'editor'>, string> = {
   reveal: 'This component is no longer on the page. Select it again.',
-  open: 'Could not open the component class in sources. Reload the page with DevTools open and try again.',
+  open: 'Could not open the component class in Sources. Reload the page with DevTools open and try again.',
   scroll: 'This component has nothing rendered to scroll to.',
 };
 const GONE_NOTICE = 'This component is no longer on the page.';
@@ -1052,7 +1052,7 @@ export class InspectorView {
     const id = this.componentKey;
     if (!id || this.readonly) return;
     const result = await this.debugHost.openMemberSource(id, listener.member);
-    if (result !== true) this.announcer.announce(`Could not open ${listener.member} in sources${isHookCallError(result) ? `: ${result.error}` : '.'}`);
+    if (result !== true) this.announcer.announce(`Could not open ${listener.member} in Sources${isHookCallError(result) ? `: ${result.error}` : '.'}`);
   }
 
   private applyDI(di: EnhancedDISnapshot | DISnapshot | null): void {
@@ -1687,7 +1687,7 @@ export class InspectorView {
     this.announcer.announce('Copied component as JSON');
   }
 
-  // Source navigation: Reveal in Elements and Open in sources, both by component id
+  // Source navigation: Reveal in Elements and Open in Sources, both by component id
 
   get revealUnavailable(): boolean {
     return this.readonly || this.cached;
@@ -1733,7 +1733,7 @@ export class InspectorView {
   }
 
   get openTitle(): string {
-    return this.detached ? 'Component was detached' : 'Open the component class in sources (Alt+O)';
+    return this.detached ? 'Component was detached' : 'Open the component class in Sources (Alt+O)';
   }
 
   get editorDisabled(): 'true' | null {
@@ -1751,7 +1751,7 @@ export class InspectorView {
     return (this.lifecycleHooks?.hooks ?? []).filter((hook) => hook.implemented || hook.classes?.length).map((hook) => ({
       ...hook,
       label: hook.router ? `router hook ${hook.name}` : hook.name,
-      sourcesTitle: `Open ${owner}.${hook.name}() in sources`,
+      sourcesTitle: `Open ${owner}.${hook.name}() in Sources`,
       editorTitle: reason ?? `Open ${owner}.${hook.name}() in your editor`,
       classRows: (hook.classes ?? []).map(({ name, index }) => {
         const method = `${name}.${hook.name}()`;
@@ -1771,7 +1771,7 @@ export class InspectorView {
     this.memberErrors = {};
     const result = watchIndex === null ? await this.debugHost.openMemberSource(id, name) : await this.debugHost.openWatchSource(id, watchIndex);
     if (result === true || id !== this.componentKey) return;
-    this.memberErrors = { [section]: isHookCallError(result) ? `Could not open ${name} in sources: ${result.error}` : `Could not open ${name} in sources. Reload the page with DevTools open and try again.` };
+    this.memberErrors = { [section]: isHookCallError(result) ? `Could not open ${name} in Sources: ${result.error}` : `Could not open ${name} in Sources. Reload the page with DevTools open and try again.` };
   }
 
   async openMemberInEditor(section: MemberSection, name: string, watchIndex: number | null = null): Promise<void> {
@@ -1790,7 +1790,7 @@ export class InspectorView {
     const result = hookClass ? await this.debugHost.openLifecycleHook(id, hook, hookClass.index) : await this.debugHost.openLifecycleHook(id, hook);
     if (result === true || id !== this.componentKey) return;
     const what = hookClass?.method ?? hook;
-    this.hookError = isHookCallError(result) ? `Could not open ${what} in sources: ${result.error}` : `Could not open ${what} in sources. Reload the page with DevTools open and try again.`;
+    this.hookError = isHookCallError(result) ? `Could not open ${what} in Sources: ${result.error}` : `Could not open ${what} in Sources. Reload the page with DevTools open and try again.`;
   }
 
   async openHookInEditor(hook: string, hookClass?: HookClassRow): Promise<void> {
@@ -1846,7 +1846,7 @@ export class InspectorView {
     if (!id || !url) return;
     this.setNavNotice(null);
     const result = await this.debugHost.openTemplateInSources(url);
-    if (result !== true && id === this.componentKey) this.setNavNotice(`Could not open the template in sources: ${isHookCallError(result) ? result.error : 'Reload the page with DevTools open and try again.'}`);
+    if (result !== true && id === this.componentKey) this.setNavNotice(`Could not open the template in Sources: ${isHookCallError(result) ? result.error : 'Reload the page with DevTools open and try again.'}`);
   }
 
   async openTemplateInEditor(): Promise<void> {

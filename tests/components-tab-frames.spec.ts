@@ -252,7 +252,7 @@ describe('ComponentsTab frame rows', () => {
     shell.selectedFrame = SAME;
     push({ 'aui-3': 2 }, false);
     jest.advanceTimersByTime(300);
-    expect(find(tab.items, `aui-3@${SAME}`)!.badges!.some((b) => b.text === '×2')).toBe(true);
+    expect(find(tab.items, `aui-3@${SAME}`)!.badges!.some((b) => b.text === '2 updates')).toBe(true);
     expect(find(tab.items, 'aui-3')!.badges!.some((b) => b.count)).toBe(false);
   });
 });

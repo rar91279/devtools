@@ -32,8 +32,8 @@
            aria-selected="${$index === activeSearchIndex}"
            mouseenter.trigger="setActiveSearchIndex($index)"
            mousedown.trigger="selectSearchResult(result, $event)">
-        <span class="result-kind ${result.type}">${result.type === 'custom-attribute' ? 'attr' : 'el'}</span>
         <span class="result-name">${result.name}</span>
+        <span if.bind="result.type === 'custom-attribute'" class="node-kind" title="Custom attribute">attribute</span>
         <span if.bind="result.containerless" class="node-kind" title="Renders without a host element">no host element</span>
         <span if.bind="result.inShadowRoot" class="node-kind" title="Rendered inside a shadow root">shadow DOM</span>
       </div>

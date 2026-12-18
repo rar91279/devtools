@@ -30,14 +30,14 @@ describe('toTreeItems with update counts', () => {
   it('appends the count badge last, with recent modifier, word and exact title', () => {
     const items = toTreeItems(tree().apps, { counts: { a2: 2 }, recent: { a2: true } });
     const badges = find(items, 'a2')!.badges!;
-    expect(badges.map((b) => b.text)).toEqual(['no host element', '×2']);
+    expect(badges.map((b) => b.text)).toEqual(['no host element', '2 updates']);
     expect(badges[1]).toMatchObject({ word: 'updated 2 times', count: true, className: 'count recent', title: 'Updated 2 times.' });
     expect(find(items, 'a1')!.badges).toEqual([]);
   });
 
   it('caps the text above 9999 and keeps the exact number in the title', () => {
     const badge = find(toTreeItems(tree().apps, { counts: { a2: 12345 }, recent: {} }), 'a2')!.badges!.at(-1)!;
-    expect(badge.text).toBe('×9999+');
+    expect(badge.text).toBe('9999+ updates');
     expect(badge.title).toBe('Updated 12345 times.');
     expect(badge.className).toBe('count');
   });
@@ -115,7 +115,7 @@ describe('ComponentsTab update counts', () => {
     tab.detaching();
     tab.attaching();
     await flush();
-    expect(counter()?.text).toBe('×4');
+    expect(counter()?.text).toBe('4 updates');
   });
 
   it('applies 20 pushes within 200 ms once, with the last totals', () => {
@@ -126,7 +126,7 @@ describe('ComponentsTab update counts', () => {
     }
     expect(tab.items).toBe(before);
     jest.advanceTimersByTime(COUNTS_FLUSH_MS - 200);
-    expect(counter()?.text).toBe('×20');
+    expect(counter()?.text).toBe('20 updates');
     expect(tab.items).not.toBe(before);
   });
 
@@ -156,7 +156,7 @@ describe('ComponentsTab update counts', () => {
     jest.advanceTimersByTime(200);
     await flush();
     expect(debugHost.getComponentTreeV2).toHaveBeenCalledTimes(2);
-    expect(counter()?.text).toBe('×2');
+    expect(counter()?.text).toBe('2 updates');
   });
 
   it('reloads the tree after a page navigation, retrying until the new page answers', async () => {
@@ -215,7 +215,7 @@ describe('ComponentsTab update counts', () => {
     debugHost.getUpdateCounts.mockResolvedValue({ a2: 3 });
     window.dispatchEvent(new CustomEvent(PANEL_VISIBILITY_EVENT, { detail: { visible: true } }));
     await flush();
-    expect(counter()?.text).toBe('×3');
+    expect(counter()?.text).toBe('3 updates');
   });
 
   it('resets counts on navigation', () => {
@@ -233,12 +233,12 @@ describe('ComponentsTab update counts', () => {
     tab.detaching();
     tab.attaching();
     await flush();
-    expect(errorBadge()).toMatchObject({ text: '!3', word: '3 errors', title: '3 errors. Select to see them', className: 'count errors' });
+    expect(errorBadge()).toMatchObject({ text: '3 errors', word: '3 errors', title: '3 errors. Select to see them', className: 'count errors' });
   });
 
   it('counts pushed errors per component, and clears one component', () => {
     pushErrors([{ id: 1, t: 0, message: 'x', source: 'lifecycle', componentId: 'a2', componentName: 'counter' }, { id: 2, t: 0, message: 'y', source: 'error' }]);
-    expect(errorBadge()).toMatchObject({ text: '!1', word: '1 error', title: '1 error. Select to see it' });
+    expect(errorBadge()).toMatchObject({ text: '1 error', word: '1 error', title: '1 error. Select to see it' });
     expect(errorBadge('a1')).toBeUndefined();
     tab.onErrorsCleared('a2');
     expect(errorBadge()).toBeUndefined();
@@ -277,7 +277,7 @@ describe('tree-view count badge', () => {
     const row = appHost.querySelector('#tree-a2')!;
     const badges = [...row.querySelectorAll('.node-kind')];
     const count = badges.at(-1)!;
-    expect(count.textContent).toBe('×2');
+    expect(count.textContent).toBe('2 updates');
     expect(count.className).toBe('node-kind count recent');
     expect(count.getAttribute('title')).toBe('Updated 2 times.');
     expect(count.getAttribute('aria-hidden')).toBe('true');

@@ -154,14 +154,14 @@ test.describe('Services tab', () => {
 
     for (const name of ['IAppConfig', 'BuildInfo']) {
       await option(panel, name).click();
-      for (const where of ['sources', 'editor']) {
+      for (const where of ['Sources', 'editor']) {
         const button = panel.locator(`#panel-services button[aria-label="Open ${name} in ${where}"]`);
         await expect(button).toHaveAttribute('aria-disabled', 'true');
         await expect(button).toHaveAttribute('title', `${name} is registered as a value, so there is no class to open.`);
       }
     }
     await option(panel, names.AuthService).click();
-    await expect(panel.locator(`#panel-services button[aria-label="Open ${names.AuthService} in sources"]`)).not.toHaveAttribute('aria-disabled', 'true');
+    await expect(panel.locator(`#panel-services button[aria-label="Open ${names.AuthService} in Sources"]`)).not.toHaveAttribute('aria-disabled', 'true');
 
     const framework = chips(panel).getByRole('button', { name: 'Framework' });
     await framework.click();

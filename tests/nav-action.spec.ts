@@ -49,17 +49,17 @@ describe('nav-action', () => {
     }
     expect(names).toEqual([
       'Reveal in Elements | Reveal in Elements',
-      'Open in sources | Open in sources',
+      'Open in Sources | Open in Sources',
       'Open in editor | Open in editor',
       'Reveal user-card in Elements | Reveal user-card in Elements',
-      'Open user-card in sources | Open user-card in sources',
+      'Open user-card in Sources | Open user-card in Sources',
       'Open AuthService in editor | Open AuthService in editor',
     ]);
   });
 
   it('uses the given tooltip and shortcut', async () => {
-    const { button } = await render('<nav-action kind="sources" tip="Open in sources (Alt+O)" shortcut="Alt+O"></nav-action>');
-    expect([button().title, button().getAttribute('aria-keyshortcuts')]).toEqual(['Open in sources (Alt+O)', 'Alt+O']);
+    const { button } = await render('<nav-action kind="sources" tip="Open in Sources (Alt+O)" shortcut="Alt+O"></nav-action>');
+    expect([button().title, button().getAttribute('aria-keyshortcuts')]).toEqual(['Open in Sources (Alt+O)', 'Alt+O']);
   });
 
   it('shows only the icon when compact', async () => {

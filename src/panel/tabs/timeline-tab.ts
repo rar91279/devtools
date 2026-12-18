@@ -162,7 +162,7 @@ function toItem(row: TimelineRow): TimelineItem {
     layerLabel: info.label,
     tag: isChange ? 'Change' : row.layer === 'plugins' && row.detail?.Plugin != null ? String(row.detail.Plugin) : info.tag,
     component,
-    componentText: component || '-',
+    componentText: component,
     title: isError && row.layer === 'events' ? `${row.title}: handler threw` : title,
     durationText,
     isError,

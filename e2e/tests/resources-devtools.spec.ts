@@ -1,7 +1,7 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { SELECTED_PANEL, expectAppSource, frontend, launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
-// The Resources tab in real DevTools: listResources goes through inspectedWindow.eval and Open in sources runs inspect()
+// The Resources tab in real DevTools: listResources goes through inspectedWindow.eval and Open in Sources runs inspect()
 
 const PROD_URL = 'http://localhost:4174';
 const V1_URL = 'http://localhost:4175/';
@@ -75,7 +75,7 @@ test.describe('Resources tab in real DevTools', () => {
     panel.close();
   });
 
-  test('Aurelia 2: Open in sources on user-card opens the UserCard class', async () => {
+  test('Aurelia 2: Open in Sources on user-card opens the UserCard class', async () => {
     await openApp(context, PROD_URL, 'p.home-page');
     const panel = await openResources(port, 'user-card,');
     await panel.eval(`(${ITEM('user-card,')}.click(), true)`);

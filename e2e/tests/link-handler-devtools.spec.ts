@@ -105,7 +105,7 @@ test.describe('DevTools links open in the editor', () => {
     devtools.close();
   });
 
-  test('a link to a file of another origin opens in sources', async () => {
+  test('a link to a file of another origin opens in Sources', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4192/');
     await expect(app.locator('user-card').first()).toBeVisible();

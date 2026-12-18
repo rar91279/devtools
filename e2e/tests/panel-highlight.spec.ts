@@ -254,7 +254,7 @@ test.describe('Inspector source navigation evals on the real fixture hook', () =
       return (window as any).__inspected.map((n: unknown) => (n === counter ? 'counter-host' : n === type ? 'counter-type' : String(n)));
     });
 
-  test('double click, Reveal in Elements and Open in sources inspect the host and the class', async ({ context, extensionId }) => {
+  test('double click, Reveal in Elements and Open in Sources inspect the host and the class', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId);
     await bridgeInspect(app, panel);
     const counter = (await idsByName(app)).counter[0];
@@ -272,7 +272,7 @@ test.describe('Inspector source navigation evals on the real fixture hook', () =
     await expect.poll(() => inspected(app)).toEqual(['counter-host', 'counter-host']);
 
     const open = panel.locator('inspector-view button[aria-keyshortcuts="Alt+O"]');
-    await expect(open).toHaveAttribute('title', 'Open the component class in sources (Alt+O)');
+    await expect(open).toHaveAttribute('title', 'Open the component class in Sources (Alt+O)');
     await panel.keyboard.press('Alt+KeyO');
     await expect.poll(() => inspected(app)).toEqual(['counter-host', 'counter-host', 'counter-type']);
     await expect(panel.locator('inspector-view .notice-error')).toHaveCount(0);

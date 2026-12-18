@@ -48,9 +48,9 @@
         </button>
         <div if.bind="isMoreOpen" class="more-menu" role="menu" aria-label="More actions" keydown.trigger="onMenuKeydown($event)" focusout.trigger="onMenuFocusout($event)">
           <button if.bind="showReveal" type="button" role="menuitem" class="more-item narrow-only" aria-keyshortcuts="Alt+E" aria-disabled.bind="revealDisabled" click.trigger="revealInElements()">Reveal in Elements</button>
-          <button if.bind="showSourcesAction" type="button" role="menuitem" class="more-item narrow-only" aria-keyshortcuts="Alt+O" aria-disabled.bind="openDisabled" click.trigger="openInSources()">Open in sources</button>
+          <button if.bind="showSourcesAction" type="button" role="menuitem" class="more-item narrow-only" aria-keyshortcuts="Alt+O" aria-disabled.bind="openDisabled" click.trigger="openInSources()">Open in Sources</button>
           <button if.bind="showOpenActions" type="button" role="menuitem" class="more-item narrow-only" aria-keyshortcuts="Alt+Shift+O" aria-disabled.bind="editorDisabled" title.bind="editorTitle" click.trigger="openInEditor()">Open in editor</button>
-          <button if.bind="templateFile.url" type="button" role="menuitem" class="more-item" click.trigger="openTemplateInSources()">Open template in sources</button>
+          <button if.bind="templateFile.url" type="button" role="menuitem" class="more-item" click.trigger="openTemplateInSources()">Open template in Sources</button>
           <button if.bind="templateFile" type="button" role="menuitem" class="more-item" title.bind="templateEditorTitle" click.trigger="openTemplateInEditor()">Open template in editor</button>
           <button type="button" role="menuitem" class="more-item" aria-disabled.bind="scrollDisabled" click.trigger="scrollIntoView()">Scroll into view</button>
           <button if.bind="canLog" type="button" role="menuitem" class="more-item" aria-keyshortcuts="Alt+L" click.trigger="logComponent()">Log to console</button>
@@ -450,7 +450,7 @@
                     <dt>Reacts here</dt>
                     <dd if.bind="!row.reacts.length" class="flow-none">none</dd>
                     <dd if.bind="row.reacts.length" class="flow-hop">
-                      <button repeat.for="listener of row.reacts" type="button" class="link-btn flow-listener" aria-label="Open ${listener.member} in sources" title="Open ${listener.member} in sources" click.trigger="openListener(listener)">${listener.label}</button>
+                      <button repeat.for="listener of row.reacts" type="button" class="link-btn flow-listener" aria-label="Open ${listener.member} in Sources" title="Open ${listener.member} in Sources" click.trigger="openListener(listener)">${listener.label}</button>
                     </dd>
                   </div>
                   <div class="flow-group flow-to">

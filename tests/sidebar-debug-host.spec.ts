@@ -910,7 +910,7 @@ describe('SidebarDebugHost', () => {
       expect([...origins]).toEqual([[`${B}:2:3`, 'http://app.test/src/components/user-card.ts']]);
     });
 
-    describe('open a site in sources', () => {
+    describe('open a site in Sources', () => {
       type Status = { isError?: boolean; code?: string } | undefined;
       const ORIGINAL = 'http://app.test/src/components/user-card.ts';
       const FAILED = { isError: true, code: 'E_NOTFOUND' };
@@ -929,7 +929,7 @@ describe('SidebarDebugHost', () => {
       });
 
       it('opens the original file first, on 0-based positions', async () => {
-        expect(await host.openSourceSite(SITE.site)).toEqual({ ok: true, message: 'Opened src/components/user-card.ts:12 in sources' });
+        expect(await host.openSourceSite(SITE.site)).toEqual({ ok: true, message: 'Opened src/components/user-card.ts:12 in Sources' });
         expect(opened()).toEqual([[ORIGINAL, 11, 2]]);
       });
 
@@ -949,25 +949,25 @@ describe('SidebarDebugHost', () => {
 
       it('falls back to the bundle position when DevTools does not have the original', async () => {
         statuses = [FAILED];
-        expect(await host.openSourceSite(SITE.site)).toEqual({ ok: true, message: 'Opened index.js:2 in sources. This is compiled code: DevTools has not loaded the original file.' });
+        expect(await host.openSourceSite(SITE.site)).toEqual({ ok: true, message: 'Opened index.js:2 in Sources. This is compiled code: DevTools has not loaded the original file.' });
         expect(opened()).toEqual([[ORIGINAL, 11, 2], [B, 1, 2]]);
       });
 
       it('opens the bundle and says so when the script has no source map', async () => {
         const site = { url: 'http://app.test/assets/plain.js', line: 3, column: 1 };
-        expect(await host.openSourceSite(site)).toEqual({ ok: true, message: 'Opened plain.js:3 in sources. This is compiled code: the script has no source map.' });
+        expect(await host.openSourceSite(site)).toEqual({ ok: true, message: 'Opened plain.js:3 in Sources. This is compiled code: the script has no source map.' });
         expect(opened()).toEqual([[site.url, 2, 0]]);
       });
 
       it('opens the bundle and says so when the named source map cannot be loaded', async () => {
         fetchMock.mockImplementation(async () => new Response('not found', { status: 404 }));
-        expect(await host.openSourceSite(SITE.site)).toEqual({ ok: true, message: 'Opened index.js:2 in sources. This is compiled code: the source map could not be loaded.' });
+        expect(await host.openSourceSite(SITE.site)).toEqual({ ok: true, message: 'Opened index.js:2 in Sources. This is compiled code: the source map could not be loaded.' });
         expect(opened()).toEqual([[B, 1, 2]]);
       });
 
       it('reports a failure when the bundle does not open either', async () => {
         statuses = [FAILED, FAILED];
-        expect(await host.openSourceSite(SITE.site)).toEqual({ ok: false, message: 'Could not open index.js:2 in sources. Reload the page with DevTools open and try again.' });
+        expect(await host.openSourceSite(SITE.site)).toEqual({ ok: false, message: 'Could not open index.js:2 in Sources. Reload the page with DevTools open and try again.' });
       });
 
       it('turns a script character position into a line and column, line 1 for an unknown script', async () => {
@@ -989,7 +989,7 @@ describe('SidebarDebugHost', () => {
         expect(opened()[0]).toEqual([ORIGINAL, 11, 2]);
         statuses = [FAILED, FAILED];
         ChromeTest.setEvalToReturn([{ result: { site: SITE.site } }]);
-        expect(await host.openMessagingSource(0, 'type', 'CounterChanged', 0)).toEqual({ error: 'Could not open index.js:2 in sources. Reload the page with DevTools open and try again.' });
+        expect(await host.openMessagingSource(0, 'type', 'CounterChanged', 0)).toEqual({ error: 'Could not open index.js:2 in Sources. Reload the page with DevTools open and try again.' });
       });
     });
 

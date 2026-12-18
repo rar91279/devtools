@@ -2,7 +2,7 @@ import { describe, it, expect } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const OLD_PHRASE = /\b[Oo]pen(ed|s|ing)?\b(?:[^.\n]|\.(?=\S)){0,60}\bin Sources\b/;
+const OLD_PHRASE = /\b[Oo]pen(ed|s|ing)?\b(?:[^.\n]|\.(?=\S)){0,60}\bin sources\b/;
 const SKIPPED = new Set(['docs/team', 'docs/store/release-notes-2.0.0-rc.1.md', 'node_modules']);
 const TEXT = /\.(ts|html|css|md|adoc|yml|json)$/;
 
@@ -16,7 +16,7 @@ function files(dir: string): string[] {
 }
 
 describe('open in sources wording', () => {
-  it('names the action "in sources" everywhere in src and docs', () => {
+  it('names the action "in Sources" everywhere in src and docs', () => {
     const hits = ['src', 'docs'].flatMap(files).flatMap((path) =>
       readFileSync(path, 'utf8')
         .split(/\r?\n/)

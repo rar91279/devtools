@@ -37,8 +37,8 @@ describe('stack-trace', () => {
     expect(appHost.querySelector('ol')!.getAttribute('aria-label')).toBe('Stack trace');
     expect(items(appHost)).toEqual(['Widget.binding widget.ts:12', 'Array.map']);
     const [link, editor] = appHost.querySelectorAll('ol button');
-    expect(link.getAttribute('aria-label')).toBe('Open widget.ts line 12 in sources');
-    expect(link.getAttribute('title')).toBe('Open in sources');
+    expect(link.getAttribute('aria-label')).toBe('Open widget.ts line 12 in Sources');
+    expect(link.getAttribute('title')).toBe('Open in Sources');
     expect([editor.className, editor.querySelector('.action-label')]).toEqual(['icon-btn nav-action nav-editor compact', null]);
     expect(editor.getAttribute('aria-label')).toBe('Open widget.ts line 12 in editor');
     expect(appHost.querySelectorAll('ol button')).toHaveLength(2);
@@ -53,7 +53,7 @@ describe('stack-trace', () => {
     await stop(true);
   });
 
-  it('opens in sources on click and keeps Shift+click and Shift+Enter for the editor', async () => {
+  it('opens in Sources on click and keeps Shift+click and Shift+Enter for the editor', async () => {
     const { appHost, open, openInEditor, stop } = await render(STACK);
     const link = appHost.querySelector<HTMLButtonElement>('ol button')!;
     const site = { url: 'http://localhost:4173/src/widget.ts?t=1', line: 12, column: 11 };

@@ -94,8 +94,8 @@ Open in editor opens the settings instead of the file::
 No project root is saved and the dev server publishes none.
 Type the folder in *Project root*, or let your dev server serve `/.well-known/appspecific/com.chrome.devtools.json` (Vite with `vite-plugin-devtools-json`, Angular CLI 19 or later); the extension reads it on `localhost`, `*.localhost`, `127.0.0.1` and `[::1]`.
 
-Open in sources shows compiled code::
-Open in sources tries, in order: the file on disk from Sources > Workspace (when the folder is connected), the original file from the source map, then the compiled bundle line.
+Open in Sources shows compiled code::
+Open in Sources tries, in order: the file on disk from Sources > Workspace (when the folder is connected), the original file from the source map, then the compiled bundle line.
 The message after opening tells you which one you got: "the script has no source map" means the build ships no maps; "the source map could not be loaded" means the script names a map that cannot be fetched or read; "DevTools has not loaded the original file" means the map exists but DevTools did not load it.
 DevTools can only show your original file when the app ships source maps.
 Turn them on in the app's build: Vite `build: { sourcemap: true }`, webpack `devtool: 'source-map'`.
@@ -114,7 +114,7 @@ Right-click inside the panel or pane, choose *Inspect*, and check the console of
 * The Reactivity section shows a getter's reads as of its last run.
 A plain attribute value (`label="Main Counter"`) creates no binding, so it reads "not bound".
 * The Performance panel track misses the first app activation of a "Reload and record".
-* In the Router tab, hooks of a lazy route are listed only after the route has loaded, and Open in sources is unavailable until then.
+* In the Router tab, hooks of a lazy route are listed only after the route has loaded, and Open in Sources is unavailable until then.
 * The Messaging tab reads the root event aggregator and the ones component containers already hold, never creating one, and shows router channels as a count only.
 Subscribe sites, and the callback inside a `subscribeOnce`, are known only for subscriptions made after DevTools attached, which is after the app started; reload the page or use *Reload and record* in the xref:timeline.adoc[Timeline].
 * Chrome gives extensions no way to switch to the Console panel; Log to console opens the Console drawer instead.

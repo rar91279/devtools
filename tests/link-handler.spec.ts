@@ -100,7 +100,7 @@ describe('DevTools link handler', () => {
     expect(await handle({ url: 'http://localhost:4173/src/main.ts' }, 7, 4)).toEqual({ opened: 'sources', reason: 'no-editor' });
   });
 
-  it('opens compiled code without a source map in sources', async () => {
+  it('opens compiled code without a source map in Sources', async () => {
     const { deps, handle } = setup();
     for (const url of ['http://localhost:4173/vendor.js', 'http://localhost:4173/lib.mjs?v=2', 'http://localhost:4173/a.cjs']) {
       expect(await handle({ url }, 3, 9)).toEqual({ opened: 'sources', reason: 'compiled' });
@@ -109,20 +109,20 @@ describe('DevTools link handler', () => {
     expect(fetched()).toEqual([]);
   });
 
-  it('opens files of another origin in sources', async () => {
+  it('opens files of another origin in Sources', async () => {
     const { deps, handle } = setup();
     expect(await handle({ url: 'https://cdn.example.com/lib.css' }, 2)).toEqual({ opened: 'sources', reason: 'other-origin' });
     expect(deps.openResource).toHaveBeenCalledWith('https://cdn.example.com/lib.css', 1, 0);
     expect(fetched()).toEqual([]);
   });
 
-  it('opens other schemes in sources', async () => {
+  it('opens other schemes in Sources', async () => {
     const { handle } = setup();
     expect(await handle({ url: 'chrome-extension://abc/content.js' }, 2)).toEqual({ opened: 'sources', reason: 'compiled' });
     expect(await handle({ url: 'debugger:///VM12' }, 2)).toEqual({ opened: 'sources', reason: 'other-origin' });
   });
 
-  it('opens files outside the project folder in sources', async () => {
+  it('opens files outside the project folder in Sources', async () => {
     const { deps, handle } = setup({ locate: mock(async (): Promise<Located> => ({ file: { absolute: 'C:/other/lib.ts' }, line: 2, column: 1 })) });
     expect(await handle({ url: 'http://localhost:4173/assets/index.js' }, 1, 10)).toEqual({ opened: 'sources', reason: 'outside-root' });
     expect(deps.openResource).toHaveBeenCalledWith('http://localhost:4173/assets/index.js', 0, 9);

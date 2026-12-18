@@ -167,7 +167,7 @@ export class LeakCheck {
 
   async openInSources(name: string): Promise<void> {
     const result = await this.debugHost.openLeakSource(name);
-    if (result !== true) this.announcer.announce(`Could not open ${name} in sources${isHookCallError(result) ? `: ${result.error}` : ''}`);
+    if (result !== true) this.announcer.announce(`Could not open ${name} in Sources${isHookCallError(result) ? `: ${result.error}` : ''}`);
   }
 
   async log(name: string): Promise<void> {

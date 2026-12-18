@@ -634,3 +634,10 @@ The status bar SHALL show "N events" for the kept rows and, while chips or the f
 #### Scenario: Filtered [unit]
 - **WHEN** 40 events are kept and the filter `click` matches 6
 - **THEN** the status bar reads "6 matches", "40 events" and "6 shown"
+
+### Requirement: Blank component cell
+A row without a component SHALL leave the Component cell blank, not "-".
+
+#### Scenario: Message row [unit]
+- **WHEN** an event bus row has no component
+- **THEN** its Component cell's text is empty

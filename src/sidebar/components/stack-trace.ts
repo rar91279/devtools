@@ -20,7 +20,7 @@ export class StackTrace {
         fn: fn ?? '(anonymous)',
         site,
         label: site ? `${fileOf(site.url)}:${site.line}` : '',
-        ariaLabel: site ? `Open ${fileOf(site.url)} line ${site.line} in sources` : '',
+        ariaLabel: site ? `Open ${fileOf(site.url)} line ${site.line} in Sources` : '',
         subject: site ? `${fileOf(site.url)} line ${site.line}` : '',
       }));
   }

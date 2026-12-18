@@ -293,6 +293,7 @@ describe('ComponentSearch option badges (rendered)', () => {
       searchComponents: mock().mockResolvedValue([
         { key: 'aui-2', name: 'plain-note', type: 'custom-element', containerless: true },
         { key: 'aui-4', name: 'shadow-child', type: 'custom-element', inShadowRoot: true },
+        { key: 'aui-5', name: 'tooltip', type: 'custom-attribute' },
       ]),
       selectComponentByKey: mock(),
       highlight: mock().mockResolvedValue(true),
@@ -309,7 +310,8 @@ describe('ComponentSearch option badges (rendered)', () => {
     await sleep(SEARCH_PAUSE_MS);
     await tasksSettled();
     const badges = [...appHost.querySelectorAll('[role="option"]')].map((o) => [...o.querySelectorAll('.node-kind')].map((b) => b.textContent));
-    expect(badges).toEqual([['no host element'], ['shadow DOM']]);
+    expect(badges).toEqual([['no host element'], ['shadow DOM'], ['attribute']]);
+    expect(appHost.querySelector('.result-kind')).toBeNull();
     await stop(true);
   });
 });

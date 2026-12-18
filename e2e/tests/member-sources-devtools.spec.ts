@@ -1,7 +1,7 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
 import { SELECTED_PANEL, SOURCES_SELECTION, expectAppSource, frontend, launchWithDevTools, openInternals, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
-// Open in sources on Computed getters, Definition watch callbacks and Template listener methods, in real DevTools.
+// Open in Sources on Computed getters, Definition watch callbacks and Template listener methods, in real DevTools.
 
 const js = JSON.stringify;
 const INSPECTOR = '#panel-components inspector-view';
@@ -53,10 +53,10 @@ test.describe('Member sources in real DevTools', () => {
       await select(panel, 'counter');
       await panel.eval(openInternals(INSPECTOR));
       await panel.eval(EXPAND('computed'));
-      await openAndExpect(port, panel, 'Open doubled in sources', file, /get doubled\(\)/);
+      await openAndExpect(port, panel, 'Open doubled in Sources', file, /get doubled\(\)/);
 
       await panel.eval(EXPAND('template'));
-      await openAndExpect(port, panel, 'Open increment in sources', file, /increment\(\) \{/);
+      await openAndExpect(port, panel, 'Open increment in Sources', file, /increment\(\) \{/);
       panel.close();
     });
   }
@@ -73,7 +73,7 @@ test.describe('Member sources in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(`${toggle}?.textContent.replace(/\\s+/g, ' ').trim()`), { timeout: 10000 }).toBe('Watches: 1');
     await panel.eval(`(${toggle}.click(), true)`);
     await expect.poll(() => panel.eval<string[]>(`[...document.querySelectorAll(${js(`${INSPECTOR} .watch-row`)})].map((r) => r.textContent.replace(/\\s+/g, ' ').trim())`)).toEqual(['value logValue()']);
-    await openAndExpect(port, panel, 'Open watch callback logValue in sources', /counter\.ts /, /logValue\(\) \{/);
+    await openAndExpect(port, panel, 'Open watch callback logValue in Sources', /counter\.ts /, /logValue\(\) \{/);
     panel.close();
   });
 

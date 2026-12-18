@@ -34,7 +34,7 @@ test.describe('Errors', () => {
     await expect(layers.getByRole('button', { name: 'Errors 2' })).toHaveAttribute('aria-pressed', 'true');
     await timeline.getByRole('option', { name: /AUR0000: fixture failure/ }).click();
     await expect(timeline.locator('ol.stack-trace')).toContainText('BrokenWidget.binding');
-    await expect(timeline.getByRole('button', { name: /^Open index-.+\.js:\d+ in sources$/ })).toBeVisible();
+    await expect(timeline.getByRole('button', { name: /^Open index-.+\.js:\d+ in Sources$/ })).toBeVisible();
 
     await panel.evaluate(() => ((window as any).__vm.activeTab = 'components'));
     const row = panel.locator(`#tree-${widgetError.componentId}`);

@@ -126,14 +126,14 @@ test.describe('Update highlighting', () => {
     const row = counterRow(panel);
     await clickInPage(app, PLUS);
     // Each click updates three counter bindings: the value text, its doubled title and counter-badge's count
-    await expect(row.locator('.node-kind.count')).toHaveText('×3');
+    await expect(row.locator('.node-kind.count')).toHaveText('3 updates');
     await clickInPage(app, PLUS);
-    await expect(row.locator('.node-kind.count')).toHaveText('×6');
+    await expect(row.locator('.node-kind.count')).toHaveText('6 updates');
     await expect(row).toHaveAttribute('aria-label', /updated 6 times/);
 
     await row.locator('.node-kind.count').click();
     await expect(row).toHaveAttribute('aria-selected', 'true');
-    await expect(row.locator('.node-kind.count')).toHaveText('×6');
+    await expect(row.locator('.node-kind.count')).toHaveText('6 updates');
 
     await expect(clear).not.toHaveAttribute('aria-disabled', 'true');
     await clear.click();

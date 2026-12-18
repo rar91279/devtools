@@ -155,7 +155,7 @@ Save is off while the list is empty.
 
 *Load* opens such a file read-only: the list, filters, layers, Event detail and Caused by work on the file's rows, and a line says "Loaded from <file>, saved <date> from <url>."
 
-* Record, Reload and record, Clear and Save are hidden, and so are links to the live page (Reveal in Elements, Open in sources, Show subscribers, Show in Router and Show in Profiler); the source line shows as text.
+* Record, Reload and record, Clear and Save are hidden, and so are links to the live page (Reveal in Elements, Open in Sources, Show subscribers, Show in Router and Show in Profiler); the source line shows as text.
 * *Back to live* returns to the live rows, which kept arriving while the file was open.
 A link from another tab to a Timeline row also goes back to live.
 * A file that is not a Timeline, was saved by a newer version or is larger than 20 MB shows a message and leaves the list as it was.
@@ -174,20 +174,20 @@ The app still gets the same error; the extension only looks at it.
 
 The last 200 errors are kept.
 While the Timeline records the *Errors* layer, each one is also a red Error row.
-Its Event section shows the message, the source (`error`, `promise`, `lifecycle` or `navigation`), the `AURnnnn` code when the message has one, *Open in sources* and *Open in editor* for the first app frame of the stack, a *Docs* link only when the message itself contains an Aurelia docs link (`docs.aurelia.io` for Aurelia 2, `aurelia.io/docs` for Aurelia 1; any other link in the message gives none), and the stack.
+Its Event section shows the message, the source (`error`, `promise`, `lifecycle` or `navigation`), the `AURnnnn` code when the message has one, *Open in Sources* and *Open in editor* for the first app frame of the stack, a *Docs* link only when the message itself contains an Aurelia docs link (`docs.aurelia.io` for Aurelia 2, `aurelia.io/docs` for Aurelia 1; any other link in the message gives none), and the stack.
 
 The stack is a list of frames: each shows its function name and, for a frame with a file, a link such as `broken-widget.ts:12` and an *Editor* button.
-The link opens that line in sources, original file first; *Editor* opens it in your editor.
+The link opens that line in Sources, original file first; *Editor* opens it in your editor.
 Frames of the extension itself are left out, and a long stack stops after 50 frames with "… <n> more frames".
-Open in sources opens your original file through the source map and announces it, for example "Opened src/components/broken-widget.ts:12 in sources".
+Open in Sources opens your original file through the source map and announces it, for example "Opened src/components/broken-widget.ts:12 in Sources".
 When the project folder is connected in Sources > Workspace, DevTools shows the file on disk instead.
 Without a source map it opens the compiled bundle line and says "This is compiled code: the script has no source map."
-Errors of a component also give its tree row a red `!N` badge and its inspector an *Errors* section (see xref:components.adoc[Components]); errors without a component appear in the Timeline only.
+Errors of a component also give its tree row a red `N errors` badge and its inspector an *Errors* section (see xref:components.adoc[Components]); errors without a component appear in the Timeline only.
 
 When an Aurelia 2 component inside `if` fails with a rejected promise (an async hook), Aurelia removes it again, so it has no tree row: its error is in the Timeline only.
 
 .A throwing click handler and a failing component in the Errors layer
-image::timeline-errors.png[Timeline with two red Error rows; the detail shows the AUR0000 message, Open in sources and the stack]
+image::timeline-errors.png[Timeline with two red Error rows; the detail shows the AUR0000 message, Open in Sources and the stack]
 
 == Warnings
 
@@ -195,7 +195,7 @@ Development builds of Aurelia print warnings to the Console, where they scroll a
 While DevTools is open and the Timeline records the *Warnings* layer, each Aurelia warning is also a Warning row with an amber border: `[DEV:aurelia] …` and `AURnnnn` messages on Aurelia 2, and aurelia-logging's `WARN [logger]` messages on Aurelia 1.
 
 The same text printed again does not add a row: its row moves to the top and ends with the count, such as "Fixture warning: check (2×)".
-The Event section shows the full message, "Printed once" or "Printed 3 times", *Open in sources* and *Open in editor* for the first app frame of the stack, and the stack.
+The Event section shows the full message, "Printed once" or "Printed 3 times", *Open in Sources* and *Open in editor* for the first app frame of the stack, and the stack.
 A warning printed while a component's lifecycle hook or one of its event handlers runs names that component in the Component column and the Component section, with *Exclude* for it; a warning printed later, after an `await` or a timer, names none.
 A repeated warning keeps the component of its first print.
 Up to 200 different warnings are kept per page; *Clear* starts counting again.
@@ -205,7 +205,7 @@ While the Warnings layer records, the Console's source link of an Aurelia warnin
 Production builds print no warnings, so the layer stays empty there.
 
 .A warning printed twice in the Warnings layer
-image::timeline-warnings.png[Timeline with one Warning row "Fixture warning: check (2×)"; naming app; the detail shows the message, Printed 2 times, Open in sources, the stack and the app component]
+image::timeline-warnings.png[Timeline with one Warning row "Fixture warning: check (2×)"; naming app; the detail shows the message, Printed 2 times, Open in Sources, the stack and the app component]
 
 == Performance panel track
 

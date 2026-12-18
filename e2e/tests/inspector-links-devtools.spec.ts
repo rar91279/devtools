@@ -94,7 +94,7 @@ test.describe('Inspector links in real DevTools', () => {
     panel.close();
   });
 
-  test('Open in sources on a Services registration opens its class file', async ({ baseURL }) => {
+  test('Open in Sources on a Services registration opens its class file', async ({ baseURL }) => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${baseURL}/`);
     await expect(app.locator('service-scope')).toBeVisible();
@@ -110,8 +110,8 @@ test.describe('Inspector links in real DevTools', () => {
     const option = `document.querySelector('#panel-services [role="option"][aria-label^="${name},"]')`;
     await expect.poll(() => panel.eval<boolean>(`!!${option}`), { timeout: 10000 }).toBe(true);
     await panel.eval(`(${option}.click(), true)`);
-    const open = `document.querySelector('#panel-services button[aria-label="Open ${name} in sources"]')`;
-    await expect.poll(() => panel.eval<string>(`${open}?.title`)).toBe(`Open the ${name} class in sources`);
+    const open = `document.querySelector('#panel-services button[aria-label="Open ${name} in Sources"]')`;
+    await expect.poll(() => panel.eval<string>(`${open}?.title`)).toBe(`Open the ${name} class in Sources`);
     await panel.eval(`(${open}.click(), true)`);
 
     const devtools = await frontend(port);

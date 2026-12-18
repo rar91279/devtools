@@ -86,7 +86,7 @@ const BADGE_WORDS: Record<string, TreeBadge> = {
 function countBadge(count: number, recent: boolean, last?: LastUpdates[string]): TreeBadge {
   const times = `${count} time${count === 1 ? '' : 's'}`;
   return {
-    text: count > COUNT_MAX ? `×${COUNT_MAX}+` : `×${count}`,
+    text: count > COUNT_MAX ? `${COUNT_MAX}+ updates` : `${count} update${count === 1 ? '' : 's'}`,
     word: `updated ${times}`,
     count: true,
     className: recent ? 'count recent' : 'count',
@@ -108,7 +108,7 @@ function pendingBadge(since: number | null, now: number): TreeBadge {
 
 function errorBadge(count: number): TreeBadge {
   const word = count === 1 ? '1 error' : `${count} errors`;
-  return { text: `!${count}`, word, count: true, className: 'count errors', title: `${word}. Select to see ${count === 1 ? 'it' : 'them'}` };
+  return { text: word, word, count: true, className: 'count errors', title: `${word}. Select to see ${count === 1 ? 'it' : 'them'}` };
 }
 
 const STAR_BADGE: TreeBadge = { text: '★', word: 'starred', className: 'starred', title: 'Starred' };

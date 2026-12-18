@@ -15,7 +15,7 @@ With several apps in one page, each app is a top-level row, in the order the app
 Badges after a name say what is special about it in words: `attribute` (custom attribute), `no host element` (a containerless component), `shadow DOM` (rendered inside a shadow root) and, on a `repeat`, `2 items`.
 Template controllers such as `if` and `repeat` need no badge: their name says it.
 Hover a badge for its explanation.
-A red `!2` after a name means the component has two recorded errors (see xref:timeline.adoc#errors[Errors]); it shows even when the Timeline is not recording.
+A red `2 errors` after a name means the component has two recorded errors (see xref:timeline.adoc#errors[Errors]); it shows even when the Timeline is not recording.
 
 A row shows the tag the template wrote.
 When a component is used under another name (Aurelia 1 `<require from="./user-card" as="person-card">`, Aurelia 2 `<import from="./user-card" as="person-card">` or an alias), the row and the inspector header read `person-card (user-card)`: the written tag first, the registered name muted after it.
@@ -143,10 +143,10 @@ Opening it moves the focus to its first item; kbd:[Up], kbd:[Down], kbd:[Home] a
 
 * *Scroll into view* scrolls the page so the component is visible: its host element, or the first element a containerless component or template controller renders.
 Aurelia 1 and 2.
-* *Open template in sources* and *Open template in editor* open the component's HTML template at line 1.
+* *Open template in Sources* and *Open template in editor* open the component's HTML template at line 1.
 They are shown only when the template file is among the page's source-map sources: the `.html` file next to the class file, else the one source named after the component (`user-card.html`).
 No other path is guessed, so an inline template, a page without source maps or two same-named templates show neither.
-*Open template in sources* is shown only when DevTools has the template's HTML at that address.
+*Open template in Sources* is shown only when DevTools has the template's HTML at that address.
 The Aurelia build plugins often serve the template as a compiled JavaScript module (`export const template = "…"`, in a Vite build named `user-card.$au.ts`); then only *Open template in editor* is shown, and it opens `user-card.html`.
 * *Log to console* (kbd:[Alt+L]) logs the live view-model in the page console.
 * *Copy as JSON* copies the inspected data to the clipboard, with secret keys hidden (see xref:settings.adoc#hide[Hide values of keys matching]).
@@ -157,7 +157,7 @@ image::more-actions.png[More actions of user-card open: Open template in editor,
 When the inspector is narrower than 320 px, Elements, Sources and Editor move to the top of the More actions menu.
 In a property row the value gives way first; when the row is still too narrow, a long property name is cut with an ellipsis, so the value and the row buttons stay in view.
 
-Every tab and pane uses this same button for Reveal in Elements, Open in sources and Open in editor: the `<>`, `{}` or pencil icon with the short label *Elements*, *Sources* or *Editor*.
+Every tab and pane uses this same button for Reveal in Elements, Open in Sources and Open in editor: the `<>`, `{}` or pencil icon with the short label *Elements*, *Sources* or *Editor*.
 The tooltip and the screen reader name say the whole action, for example "Open AuthService in editor".
 Dense rows (lifecycle hooks, Computed, watch callbacks, template bindings, slots, route hooks, stack frames) show the icon only, and narrow panes drop the labels.
 Menus keep the full words. The other pages name the buttons by their action.
@@ -192,7 +192,7 @@ When nothing matches, `No properties match "foo".` and a *Clear filter* button a
 |Section |Contents
 
 |Errors
-|The component's recorded errors, the newest 200, newest first, with time, message, *Open in sources* and *Open in editor* for the first app frame of the stack.
+|The component's recorded errors, the newest 200, newest first, with time, message, *Open in Sources* and *Open in editor* for the first app frame of the stack.
 *Clear errors* removes them.
 Shown only when there are errors, always first.
 
@@ -252,12 +252,12 @@ While the Timeline does not record, the section says "Record the Timeline to see
 a|The lifecycle hooks the view-model implements, with their count, and which are async.
 Router hooks the view-model implements follow, marked "(router)": `canLoad`, `loading`, `loaded`, `canUnload` and `unloading` on Aurelia 2, `canActivate`, `activate`, `canDeactivate` and `deactivate` on Aurelia 1 (where `activate` also runs for a `compose` view-model).
 "This component implements no lifecycle hooks." when there are none.
-Each hook has *Open in sources* and *Open in editor* at the right end of its row; a hook inherited from a base class opens in the base class.
-On Aurelia 2, each hook also lists, one step in, the `@lifecycleHooks` classes that run it for this component ("also runs AuditHooks.loading()", or "runs AuditHooks.loading()" when the component has no such method itself, which then lists the hook too), each with its own *Open in sources* and *Open in editor*.
+Each hook has *Open in Sources* and *Open in editor* at the right end of its row; a hook inherited from a base class opens in the base class.
+On Aurelia 2, each hook also lists, one step in, the `@lifecycleHooks` classes that run it for this component ("also runs AuditHooks.loading()", or "runs AuditHooks.loading()" when the component has no such method itself, which then lists the hook too), each with its own *Open in Sources* and *Open in editor*.
 A class's router hooks are listed only on a component a route renders, since the router calls them on no other.
 Aurelia 1 and 2.
 
-image::lifecycle-hooks.png[Lifecycle hooks section of user-detail: canLoad and loading marked (router), loading async, and under loading the row "also runs AuditHooks.loading()", each row with Open in sources and Open in editor at the right end]
+image::lifecycle-hooks.png[Lifecycle hooks section of user-detail: canLoad and loading marked (router), loading async, and under loading the row "also runs AuditHooks.loading()", each row with Open in Sources and Open in editor at the right end]
 
 |Internals › Computed
 a|Getters and setters, marked `get` and `set`.
@@ -265,7 +265,7 @@ Bindables are not listed here (they are under Bindables), also on Aurelia 1, whe
 A getter with a setter shows its value when Aurelia already runs that getter (`@computedFrom`, or used by the template or a watch). Any other one shows `(…)`, and its getter runs only when you click it (*Read <name>*), so selecting a component never runs app code. You edit the value like a property (click the value): the new value goes through the setter, and the row then shows what the getter returns.
 An object or array value is not editable there but expands like a property, and a setter that throws shows its message under the row.
 A getter without a setter shows no value and never runs.
-Each row has *Open in sources* and *Open in editor*, which open the getter (the setter when there is no getter). Aurelia 1 and 2.
+Each row has *Open in Sources* and *Open in editor*, which open the getter (the setter when there is no getter). Aurelia 1 and 2.
 
 image::computed.png[Computed section of user-card: initials and isAdmin show their names, displayName shows "John Doe" after Read displayName and get set, contact shows the (…) button Read contact and get set]
 
@@ -276,13 +276,13 @@ image::computed.png[Computed section of user-card: initials and isAdmin show the
 |The scopes that bindings on the element look up names in, nearest first, see <<scope-chain>>. Shown only when there is more than the component's own view-model.
 
 |Internals › Definition
-|Collapsed by default. The public definition fields: Name, Aliases, Containerless, Shadow DOM (`open`, `closed` or `none`), Native <slot> (shadow DOM `<slot>` elements only; `<au-slot>` projections are listed under Slots), Capture, Registered resources (the count of the template resources, not the injected services; hover for the names) and Watches (the count; on Aurelia 2 click it to list each `@watch`: its expression, or "function" for a getter function, and its callback with *Open in sources* and *Open in editor*). When the template file is found (see Open template in More actions), a *Template* row names it, for example `user-card.html`, with *Open in sources* and *Open in editor*. On Aurelia 1, Native <slot> is Yes when the element's compiled template keeps a real `<slot>` (a shadow DOM element; Aurelia 1 replaces the `<slot>`s of a light DOM element with its own anchors) and Registered resources are the resources its template `<require>`s (0 when it uses only global ones, an aliased resource counted once, a `<require as>` named as the view uses it with the registered name after it, for example `person-card (user-card)`); Aliases lists a custom attribute's aliases and shows "–" for an element; Capture and Watches show "–". Anything the definition does not have shows "–".
+|Collapsed by default. The public definition fields: Name, Aliases, Containerless, Shadow DOM (`open`, `closed` or `none`), Native <slot> (shadow DOM `<slot>` elements only; `<au-slot>` projections are listed under Slots), Capture, Registered resources (the count of the template resources, not the injected services; hover for the names) and Watches (the count; on Aurelia 2 click it to list each `@watch`: its expression, or "function" for a getter function, and its callback with *Open in Sources* and *Open in editor*). When the template file is found (see Open template in More actions), a *Template* row names it, for example `user-card.html`, with *Open in Sources* and *Open in editor*. On Aurelia 1, Native <slot> is Yes when the element's compiled template keeps a real `<slot>` (a shadow DOM element; Aurelia 1 replaces the `<slot>`s of a light DOM element with its own anchors) and Registered resources are the resources its template `<require>`s (0 when it uses only global ones, an aliased resource counted once, a `<require as>` named as the view uses it with the registered name after it, for example `person-card (user-card)`); Aliases lists a custom attribute's aliases and shows "–" for an element; Capture and Watches show "–". Anything the definition does not have shows "–".
 
 |Internals › Template
 |The template's bindings (kind, target, mode and expression; click a row for its value) and template controllers (condition, cached views, repeat items).
 The target is the property, attribute (`class.active`, `style.color`), event, `text` for `${…}` in text, or `ref`.
 The mode reads the Aurelia way: `toView`, `fromView`, `twoWay` or `oneTime`, and `event` for a listener; hover it for the direction (for example "twoWay: parent ⇄ component", or "element" for an element target).
-An event binding that calls a method of the component (`click.trigger="save()"`, `click.delegate` on Aurelia 1) has *Open in sources* and *Open in editor* for that method; any other expression has none.
+An event binding that calls a method of the component (`click.trigger="save()"`, `click.delegate` on Aurelia 1) has *Open in Sources* and *Open in editor* for that method; any other expression has none.
 Tags show slots, shadow DOM mode and containerless (Aurelia 1 and 2); a template with tags and no bindings still shows the section.
 
 |Evaluate
@@ -327,7 +327,7 @@ A bindable with no binding reads "not bound (default value or a plain attribute)
 Inside a `repeat` or a `with`, the chain goes through it: for the second `<user-card repeat.for="user of users" name.bind="user.name">`, `name` comes from `app · user.name`, then `app · users` `repeat.for="user of users"` `toView` with the note "item 2 of 2", and goes on from where `users` comes from.
 The note names the item by its position: "item 2 of 4, key "admin"" for a Map, "key of item 2 of 4" when the key is read, "name of item 2 of 4" for a destructured name; a `with` hop reads "read through with: selected.name".
 `$index` and the other contextual values end the chain ("$index of item 3 of 50"), and so does a literal list, shown as plain text (`repeat · 5`).
-*Reacts here*:: What runs in this component when the value changes: `valueChanged()`, `propertyChanged()`, `@watch logValue()` and getters such as `get doubled`, or "none". Each opens in sources.
+*Reacts here*:: What runs in this component when the value changes: `valueChanged()`, `propertyChanged()`, `@watch logValue()` and getters such as `get doubled`, or "none". Each opens in Sources.
 *Goes to*:: The bindings in this component's template that read the value: a child component as "<child> · <property>" with its mode and what reacts there ("reacts: countChanged()" or "reacts: none"), or an element as "<element> · <target>" (for example `span · text`), or "none".
 A binding into `repeat`, `with` or `if` shows as plain text (`repeat · user of users`) and continues into its rendered views, one step in: for app's `users`, `user-card · name` with "in each of 2 items".
 Identical bindings are grouped ("in each of 4 items"), and at most 200 views are read; the rest show as "and 37 more".
@@ -523,7 +523,7 @@ So while the page is paused at a breakpoint, it shows the values at the pause, f
 Live updates wait until you resume.
 
 The tab does not edit or force values: its toolbar says "Read only. Edit values in the Aurelia panel or the Elements pane." on the same line as *Refresh*, so the short Sources sidebar keeps its room for the Bindables rows.
-Reveal in Elements, Open in editor and the watches work as in the other two places; there is no Open in sources for the component, because you are already in the Sources panel.
+Reveal in Elements, Open in editor and the watches work as in the other two places; there is no Open in Sources for the component, because you are already in the Sources panel.
 It works the same on Aurelia 1 and 2.
 
 When the Sources sidebar shows its sections one below the other (a wide DevTools window), the Aurelia section grows with its content, from 200 px up to the height of the DevTools window; it scrolls only when the content is taller than that.
@@ -542,7 +542,7 @@ The picked component is selected in the tree (or in the Elements pane).
 Press kbd:[Esc] or *Cancel* to stop.
 The wheel scrolls the list or panel under the pointer, or else the page, while picking.
 In the panel, the tree row of the component under the pointer gets the hover background and is scrolled into view.
-Reveal:: See *Reveal in Elements* and *Open in sources* in the <<_inspector,inspector>>.
+Reveal:: See *Reveal in Elements* and *Open in Sources* in the <<_inspector,inspector>>.
 
 == Apps in iframes
 

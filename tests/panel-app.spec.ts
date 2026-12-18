@@ -491,7 +491,7 @@ describe('PanelApp', () => {
       expect(labels()).toEqual([
         'Tabs: Go to Overview', 'Tabs: Go to Components', 'Tabs: Go to Services', 'Tabs: Go to Resources', 'Tabs: Go to Timeline', 'Tabs: Go to Profiler',
         'Tabs: Go to Memory', 'Tabs: Go to Router', 'Tabs: Go to Store', 'Tabs: Go to Messaging',
-        'Actions: Start the picker', 'Actions: Hover highlight off', 'Actions: Track updates on', 'Actions: Settings', 'Actions: Keyboard shortcuts',
+        'Actions: Start the picker', 'Actions: Turn off Hover highlight', 'Actions: Turn on Track updates', 'Actions: Settings', 'Actions: Keyboard shortcuts',
         'Components: counter', 'Components: app',
       ]);
       expect((app.paletteEntries as { detail?: string }[]).at(-1)!.detail).toBe('iframe f/');
@@ -518,7 +518,7 @@ describe('PanelApp', () => {
       app.hoverHighlight = false;
       app.updateHighlight = true;
       ctrlK();
-      expect(labels()).toEqual(expect.arrayContaining(['Actions: Stop the picker', 'Actions: Hover highlight on', 'Actions: Track updates off']));
+      expect(labels()).toEqual(expect.arrayContaining(['Actions: Stop the picker', 'Actions: Turn on Hover highlight', 'Actions: Turn off Track updates']));
       app.closePalette();
       app.status.state = 'not-found';
       app.fileOnly = true;

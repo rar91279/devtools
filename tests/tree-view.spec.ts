@@ -370,8 +370,8 @@ describe('tree-view', () => {
   });
 
   it('Errors and updates: has:errors and is:updated match only rows with those badges, in place', async () => {
-    const errors = { text: '!1', word: '1 error', count: true, className: 'count errors' };
-    const updated = { text: '×3', word: 'updated 3 times', count: true, className: 'count' };
+    const errors = { text: '1 error', word: '1 error', count: true, className: 'count errors' };
+    const updated = { text: '3 updates', word: 'updated 3 times', count: true, className: 'count' };
     const nodes = fixtureTree([leaf('u3', 'user-card', [errors])]);
     nodes[0].children[0] = leaf('c1', 'counter', [updated]);
     const { appHost, app, stop } = await render(nodes);

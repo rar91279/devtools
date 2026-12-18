@@ -466,6 +466,7 @@ describe('timeline-tab list', () => {
     options(appHost)[0].click();
     await settle();
     expect(eventRows().slice(0, 2)).toEqual([['Type', 'Message'], ['Subscribers', '2']]);
+    expect(options(appHost)[0].querySelector('.timeline-component')!.textContent).toBe('');
     expect(eventRows().map(([name]) => name)).not.toContain('layer');
     expect(eventRows().map(([name]) => name)).not.toContain('listeners');
     expect(eventRows().map(([name]) => name)).not.toContain('subscribers');
@@ -1062,8 +1063,8 @@ describe('timeline-tab errors layer', () => {
     await stop(true);
   });
 
-  it('shows the stack and opens the top app frame in sources', async () => {
-    const host = Object.assign(makeHost(), { openSourceSite: mock(async () => ({ ok: true, message: 'Opened src/broken-widget.ts:5 in sources' })) });
+  it('shows the stack and opens the top app frame in Sources', async () => {
+    const host = Object.assign(makeHost(), { openSourceSite: mock(async () => ({ ok: true, message: 'Opened src/broken-widget.ts:5 in Sources' })) });
     const { appHost, shell, announcer, stop } = await render({ host });
     shell.push(errorRow());
     await settle();
@@ -1071,20 +1072,20 @@ describe('timeline-tab errors layer', () => {
     await settle();
     expect(q(appHost, 'ol.stack-trace')!.textContent).toContain('BrokenWidget.binding');
     expect(q(appHost, 'a.timeline-docs')).toBeNull();
-    const sourceButtons = [byLabel(appHost, 'Open broken-widget.ts:5 in sources'), byLabel(appHost, 'Open broken-widget.ts:5 in editor')];
+    const sourceButtons = [byLabel(appHost, 'Open broken-widget.ts:5 in Sources'), byLabel(appHost, 'Open broken-widget.ts:5 in editor')];
     expect(sourceButtons.map((b) => [b.className, b.textContent!.trim()])).toEqual([['icon-btn nav-action nav-sources', 'Sources'], ['icon-btn nav-action nav-editor', 'Editor']]);
     expect(sourceButtons[0].compareDocumentPosition(sourceButtons[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    byLabel(appHost, 'Open broken-widget.ts:5 in sources').click();
+    byLabel(appHost, 'Open broken-widget.ts:5 in Sources').click();
     expect(host.openSourceSite).toHaveBeenCalledWith({ url: 'http://localhost/src/broken-widget.ts', line: 5, column: 11 });
     await settle();
-    expect(announcer.message).toBe('Opened src/broken-widget.ts:5 in sources');
+    expect(announcer.message).toBe('Opened src/broken-widget.ts:5 in Sources');
     await stop(true);
   });
 
-  it('opens a stack frame in sources and Shift+click opens it in the editor', async () => {
+  it('opens a stack frame in Sources and Shift+click opens it in the editor', async () => {
     localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/app', preset: 'jetbrains', template: '' }));
     const host = Object.assign(makeHost(), {
-      openSourceSite: mock(async () => ({ ok: true, message: 'Opened src/broken-widget.ts:5 in sources' })),
+      openSourceSite: mock(async () => ({ ok: true, message: 'Opened src/broken-widget.ts:5 in Sources' })),
       openInEditor: mock(async () => ({ ok: true, message: 'Opened src/broken-widget.ts:5 in JetBrains IDEs' })),
     });
     const { appHost, shell, announcer, stop } = await render({ host });
@@ -1092,11 +1093,11 @@ describe('timeline-tab errors layer', () => {
     await settle();
     options(appHost)[0].click();
     await settle();
-    const frame = byLabel(appHost, 'Open broken-widget.ts line 5 in sources');
+    const frame = byLabel(appHost, 'Open broken-widget.ts line 5 in Sources');
     frame.click();
     await settle();
     expect(host.openSourceSite).toHaveBeenCalledWith({ url: 'http://localhost/src/broken-widget.ts', line: 5, column: 11 });
-    expect(announcer.message).toBe('Opened src/broken-widget.ts:5 in sources');
+    expect(announcer.message).toBe('Opened src/broken-widget.ts:5 in Sources');
     frame.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
     await settle();
     expect((host.openInEditor.mock.calls[0] as unknown[])[0]).toEqual({ kind: 'site', site: { url: 'http://localhost/src/broken-widget.ts', line: 5, column: 11 } });
@@ -1195,7 +1196,7 @@ describe('timeline-tab warnings layer', () => {
     expect(options(appHost)[0].getAttribute('aria-selected')).toBe('true');
     expect(q(appHost, '.timeline-printed')!.textContent!.trim()).toBe('Printed 2 times');
     expect(q(appHost, 'ol.stack-trace')!.textContent).toContain('App.warnTwice');
-    expect(byLabel(appHost, 'Open app.ts:90 in sources').textContent!.trim()).toBe('Sources');
+    expect(byLabel(appHost, 'Open app.ts:90 in Sources').textContent!.trim()).toBe('Sources');
     await stop(true);
   });
 

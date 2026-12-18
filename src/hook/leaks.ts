@@ -523,7 +523,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
       return status();
     },
 
-    /** The class of a component the last check found still in memory, for Open in sources. */
+    /** The class of a component the last check found still in memory, for Open in Sources. */
     source(name: string): unknown {
       return last.get(name)?.type ?? componentNotFound();
     },

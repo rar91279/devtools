@@ -899,7 +899,7 @@ export class MessagingTab {
   }
 
   get opaqueText(): string {
-    return `${plural(this.selected?.count ?? 0, 'subscriber')} through the router's event wrapper. They cannot be named, and Open in sources would show router code.`;
+    return `${plural(this.selected?.count ?? 0, 'subscriber')} through the router's event wrapper. They cannot be named, and Open in Sources would show router code.`;
   }
 
   get isSignal(): boolean {
@@ -961,7 +961,7 @@ export class MessagingTab {
   }
 
   get openTitle(): string {
-    return this.rowReason ?? this.selectedRow?.listener.sourceless ?? 'Open in sources (Alt+O)';
+    return this.rowReason ?? this.selectedRow?.listener.sourceless ?? 'Open in Sources (Alt+O)';
   }
 
   get selectedSubject(): string {
@@ -1114,9 +1114,9 @@ export class MessagingTab {
     if (!key || !row || !this.canOpenSource) return;
     const result = await this.debugHost.openMessagingSource(key.appIndex, key.group, key.name, row.index, key.containerId);
     if (result === true) return;
-    if (isHookCallError(result) && result.error === 'DevTools not available') this.announcer.announce('Open in sources needs DevTools');
+    if (isHookCallError(result) && result.error === 'DevTools not available') this.announcer.announce('Open in Sources needs DevTools');
     else {
-      this.announcer.announce(`Could not open ${row.label} in sources`);
+      this.announcer.announce(`Could not open ${row.label} in Sources`);
       void this.loadListeners();
     }
   }

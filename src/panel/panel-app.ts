@@ -136,8 +136,8 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     return [
       ...this.barTabs.map((tab): PaletteEntry => ({ group: 'Tabs', label: `Go to ${tab.label}`, run: () => this.showTab(tab.id) })),
       ...(this.status.isDetected ? [action(this.isElementPickerActive ? 'Stop the picker' : 'Start the picker', () => void this.togglePicker())] : []),
-      action(this.hoverHighlight ? 'Hover highlight off' : 'Hover highlight on', () => this.toggleHoverHighlight()),
-      action(this.updateHighlight ? 'Track updates off' : 'Track updates on', () => this.toggleUpdateHighlight()),
+      action(this.hoverHighlight ? 'Turn off Hover highlight' : 'Turn on Hover highlight', () => this.toggleHoverHighlight()),
+      action(this.updateHighlight ? 'Turn off Track updates' : 'Turn on Track updates', () => this.toggleUpdateHighlight()),
       action('Settings', () => this.openSettings(null)),
       action('Keyboard shortcuts', () => this.openSettings(SHORTCUTS_FOCUS)),
       ...(this.componentsTab?.paletteRows() ?? []).map(({ id, name, detail }): PaletteEntry => ({ group: 'Components', label: name, detail, run: () => this.selectComponent(id) })),

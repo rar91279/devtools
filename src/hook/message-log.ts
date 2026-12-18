@@ -123,7 +123,7 @@ export function createMessageLog(deps: MessageLogDeps) {
     return { ...row };
   };
 
-  /** What Open in sources should reveal: the real callback, the subscribe site of a bound one, or why neither works. */
+  /** What Open in Sources should reveal: the real callback, the subscribe site of a bound one, or why neither works. */
   const source = (fn: unknown): Function | SourceSite | HookCallError => {
     const info = typeof fn === 'function' ? subscriptions.get(fn) : undefined;
     const row = describe(fn);

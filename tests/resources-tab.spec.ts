@@ -180,7 +180,7 @@ describe('ResourcesTab', () => {
     expect([tab.emptyMessage, tab.showFrameworkButton]).toEqual(['No app resources.', true]);
   });
 
-  it('shows Class, Registered in and Aliases and opens the class in sources', async () => {
+  it('shows Class, Registered in and Aliases and opens the class in Sources', async () => {
     await start();
     tab.select('element:user-card@root:0');
     expect([tab.classText, tab.selected?.containerLabel, tab.showServicesLink, tab.aliasesText]).toEqual(['UserCard', 'Root container', true, 'person-card']);
@@ -190,12 +190,12 @@ describe('ResourcesTab', () => {
     expect(tab.selectedKey).toBe('element:user-card@root:0');
   });
 
-  it('says why Open in sources failed', async () => {
+  it('says why Open in Sources failed', async () => {
     host.openResourceSource.mockResolvedValue({ error: 'no-class' });
     await start();
     tab.select('value-converter:money@root:0');
     await tab.openSource();
-    expect(announcer.message).toBe('Could not open money in sources: no-class');
+    expect(announcer.message).toBe('Could not open money in Sources: no-class');
   });
 
   it('Show in Services selects the resource registration in the root container or the owning component', async () => {

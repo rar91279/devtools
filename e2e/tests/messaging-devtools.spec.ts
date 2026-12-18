@@ -1,7 +1,7 @@
 import { test, expect, type BrowserContext, type ConsoleMessage, type Page } from '@playwright/test';
 import { SELECTED_PANEL, SOURCES_SELECTION, expectAppSource, frontend, launchWithDevTools, realKey, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
-// Real chrome.devtools path: snapshots go through inspectedWindow.eval, Open in sources runs inspect(),
+// Real chrome.devtools path: snapshots go through inspectedWindow.eval, Open in Sources runs inspect(),
 // and router events reach the panel through the content-script relay.
 
 const PROD_URL = 'http://localhost:4174';
@@ -55,7 +55,7 @@ test.describe('Messaging tab in real DevTools', () => {
     await context.close();
   });
 
-  test('Open in sources on the counter:changed subscriber switches DevTools to Sources', async () => {
+  test('Open in Sources on the counter:changed subscriber switches DevTools to Sources', async () => {
     await openApp(context, '/about');
     const panel = await openMessaging(port);
     await selectFirstSubscriber(panel, 'counter:changed');
@@ -74,13 +74,13 @@ test.describe('Messaging tab in real DevTools', () => {
     await selectFirstSubscriber(panel, 'counter:changed');
     const look = `[...document.querySelectorAll('#panel-messaging .messaging-actions .open-actions button')].map((b) => [b.className, b.textContent.trim(), getComputedStyle(b).borderTopWidth, b.getAttribute('aria-label')])`;
     expect(await panel.eval<string[][]>(look)).toEqual([
-      ['icon-btn nav-action nav-sources', 'Sources', '0px', expect.stringMatching(/^Open .+ in sources$/)],
+      ['icon-btn nav-action nav-sources', 'Sources', '0px', expect.stringMatching(/^Open .+ in Sources$/)],
       ['icon-btn nav-action nav-editor', 'Editor', '0px', expect.stringMatching(/^Open .+ in editor$/)],
     ]);
     panel.close();
   });
 
-  test('Alt+O opens the selected subscriber in sources', async () => {
+  test('Alt+O opens the selected subscriber in Sources', async () => {
     await openApp(context, '/about');
     const panel = await openMessaging(port);
     await selectFirstSubscriber(panel, 'counter:changed');
@@ -188,7 +188,7 @@ test.describe('Messaging tab in real DevTools', () => {
     panel.close();
   });
 
-  test('Open in sources on a subscribeOnce subscriber reveals the app callback, not @aurelia/kernel', async () => {
+  test('Open in Sources on a subscribeOnce subscriber reveals the app callback, not @aurelia/kernel', async () => {
     const app = await openApp(context, '/');
     const panel = await openMessaging(port, 'refresh');
     await app.evaluate(() => (document.querySelector('a.nav-about') as HTMLElement).click());
@@ -207,7 +207,7 @@ test.describe('Messaging tab in real DevTools', () => {
   });
 
   // The pre-hook records subscribeOnce from page start, before the panel's hook is injected
-  test('Open in sources on the startup subscribeOnce lands on the fixture app file', async () => {
+  test('Open in Sources on the startup subscribeOnce lands on the fixture app file', async () => {
     await openApp(context, '/');
     const panel = await openMessaging(port, 'wizard:step');
     await selectFirstSubscriber(panel, 'wizard:step');
