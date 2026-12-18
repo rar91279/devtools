@@ -437,7 +437,7 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
       );
     }
 
-    if (details && Object.prototype.hasOwnProperty.call(details, 'member')) {
+    if (details && Object.hasOwn(details, 'member')) {
       properties.push(
         setValueOnDebugInfo(
           { name: 'member', canEdit: false },

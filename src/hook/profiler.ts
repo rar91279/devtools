@@ -400,7 +400,7 @@ export function createProfiler(deps: ProfilerDeps) {
     // Controller.$el creates every custom element, routed ones before the router calls canLoad and loading
     requests?.wrapClient(container);
     const type = root?.constructor;
-    if (type && Object.prototype.hasOwnProperty.call(type, '$el')) {
+    if (type && Object.hasOwn(type, '$el')) {
       patches.wrap(type, '$el', (orig, self, args) => {
         const controller = orig.apply(self, args);
         // the app resolves its HttpClient in a constructor, often during the recording, before the hook that fetches

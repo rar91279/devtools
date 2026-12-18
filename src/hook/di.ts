@@ -1,6 +1,6 @@
 import { v1Resolvers } from './v1';
 
-const has = (obj: object, prop: string) => Object.prototype.hasOwnProperty.call(obj, prop);
+const has = (obj: object, prop: string) => Object.hasOwn(obj, prop);
 
 // Mangling-safe DI access: production builds rename private container members,
 // so maps and keys are found by shape and by public friendlyName/name only.

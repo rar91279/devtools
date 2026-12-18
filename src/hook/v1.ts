@@ -132,7 +132,7 @@ export function v1InjectKeys(Type: unknown): unknown[] {
   }
   const keys: unknown[] = [];
   for (let ctor: any = Type; typeof ctor === 'function'; ctor = Object.getPrototypeOf(ctor)) {
-    if (!Object.prototype.hasOwnProperty.call(ctor, 'inject')) continue;
+    if (!Object.hasOwn(ctor, 'inject')) continue;
     try {
       const own = typeof ctor.inject === 'function' ? ctor.inject() : ctor.inject;
       if (Array.isArray(own)) keys.push(...own);
@@ -209,7 +209,7 @@ export function v1TemplateController(context: unknown, from: Node | null, refs: 
 /** Aurelia 1 keeps only the parts of `repeat.for`: the local, or the key and value of `[key, value] of` */
 export function v1Declaration(vm: Obj): string {
   const first = vm.viewSlot?.children?.[0]?.bindingContext;
-  return first && !Object.prototype.hasOwnProperty.call(first, vm.local) ? `[${vm.key}, ${vm.value}]` : vm.local;
+  return first && !Object.hasOwn(first, vm.local) ? `[${vm.key}, ${vm.value}]` : vm.local;
 }
 
 const viewHolds = (view: Obj, node: Node): boolean => {

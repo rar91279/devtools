@@ -18,7 +18,7 @@ export function originalOf<T>(fn: T): T {
 
 const ownerOf = (obj: any, key: string): any => {
   for (let p = obj && Object.getPrototypeOf(obj); p && p !== Object.prototype; p = Object.getPrototypeOf(p)) {
-    if (Object.prototype.hasOwnProperty.call(p, key)) return p;
+    if (Object.hasOwn(p, key)) return p;
   }
   return undefined;
 };

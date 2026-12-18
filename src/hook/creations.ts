@@ -82,8 +82,8 @@ export function createCreations(deps: CreationDeps) {
     const root = record.aurelia?.root?.controller;
     const type = root?.constructor;
     if (!type) return;
-    for (const key of ['$el', '$attr']) if (Object.prototype.hasOwnProperty.call(type, key)) count(type, key, 'component', found);
-    if (Object.prototype.hasOwnProperty.call(type, '$view')) count(type, '$view', 'view', found);
+    for (const key of ['$el', '$attr']) if (Object.hasOwn(type, key)) count(type, key, 'component', found);
+    if (Object.hasOwn(type, '$view')) count(type, '$view', 'view', found);
     count(methodOwner(root, 'addBinding'), 'addBinding', 'binding', found);
     const locator: any = registeredInstance(root.container ?? record.container, 'IObserverLocator');
     try {

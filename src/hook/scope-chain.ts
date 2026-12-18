@@ -16,7 +16,7 @@ const isObject = (value: unknown): value is object => (typeof value === 'object'
 const has = (target: unknown, name: PropertyKey) => isObject(target) && name in target;
 const isV2 = (start: Frame) => isObject(start) && 'isBoundary' in start;
 const v1Context = (start: Frame) => (isObject(start) && 'overrideContext' in start ? (start as any).overrideContext : start);
-const hasOwn = (target: object, name: PropertyKey) => Object.prototype.hasOwnProperty.call(target, name);
+const hasOwn = (target: object, name: PropertyKey) => Object.hasOwn(target, name);
 const v1BoundAst = (tc: any, property: string) => (tc.boundProperties ?? []).find((p: any) => p?.binding?.targetProperty === property)?.binding.sourceExpression;
 
 export function scopeOf(binding: any): Frame | null {

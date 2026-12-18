@@ -35,7 +35,7 @@ function descriptorOf(target: object, key: PropertyKey): PropertyDescriptor | un
 /** A Date for time made by the old value's own realm Date, keeping a subclass prototype without calling its constructor */
 function dateLike(old: object, time: number): Date {
   let proto: any = Object.getPrototypeOf(old);
-  while (proto && !(Object.prototype.hasOwnProperty.call(proto, 'getTime') && proto.constructor?.name === 'Date')) proto = Object.getPrototypeOf(proto);
+  while (proto && !(Object.hasOwn(proto, 'getTime') && proto.constructor?.name === 'Date')) proto = Object.getPrototypeOf(proto);
   const created: Date = proto ? new proto.constructor(time) : new Date(time);
   const own = Object.getPrototypeOf(old);
   if (proto && own !== proto) Object.setPrototypeOf(created, own);

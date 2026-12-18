@@ -58,7 +58,7 @@ const MAX_CHILDREN = 1000;
 const OWN_GLOBAL = /^(__(AURELIA_DEVTOOLS|au_devtools|REDUX_DEVTOOLS)|\$au\d)/;
 const NOT_RUNNING: HookCallError = { error: 'No leak check is running.' };
 const captureOf = (options: unknown): boolean => (typeof options === 'boolean' ? options : !!(options as AddEventListenerOptions | undefined)?.capture);
-const ownerOf = (obj: any, key: string): any => (Object.prototype.hasOwnProperty.call(obj, key) ? obj : methodOwner(obj, key));
+const ownerOf = (obj: any, key: string): any => (Object.hasOwn(obj, key) ? obj : methodOwner(obj, key));
 const sameAs = (a: unknown[], b: unknown[]): boolean => a.length === b.length && a.every((value, i) => value === b[i]);
 const isNode = (value: any): boolean => typeof value?.nodeType === 'number';
 const keyStep = (key: string): string => (/^[A-Za-z_$][\w$]*$/.test(key) ? `.${key}` : `[${JSON.stringify(key)}]`);
@@ -242,7 +242,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
         patches.wrap(proto, 'dispose', (orig, self, args) => (track(self, true), orig.apply(self, args)));
       }
       const type = root.constructor;
-      if (type && Object.prototype.hasOwnProperty.call(type, '$el')) {
+      if (type && Object.hasOwn(type, '$el')) {
         patches.wrap(type, '$el', (orig, self, args) => {
           const controller = orig.apply(self, args);
           patches.wrapHooks(controller?.viewModel, hookAround);

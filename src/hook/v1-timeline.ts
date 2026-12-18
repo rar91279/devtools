@@ -36,7 +36,7 @@ export interface V1Timeline {
   startRecording(): void;
 }
 
-const hasOwn = (obj: object, key: string): boolean => Object.prototype.hasOwnProperty.call(obj, key);
+const hasOwn = (obj: object, key: string): boolean => Object.hasOwn(obj, key);
 // aurelia-binding Listener (trigger, delegate, capture); a .call binding has callSource but no targetEvent
 const isV1Listener = (b: any): boolean => {
   const proto = Object.getPrototypeOf(b);
