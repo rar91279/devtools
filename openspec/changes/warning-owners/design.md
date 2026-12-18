@@ -25,4 +25,6 @@ Code read on HEAD `eb779897`.
 
 ## Results
 
-(Filled in by the Developer: measure-first counts, A/B numbers, hook bytes before and after.)
+- Measure first 1 (record, Warn twice, Toggle Panel twice, router links, on both fixtures): the only warning is Warn twice (2 prints, one row). With the events layer it names `app` through the event owner on both fixtures; lifecycle source 0, neither 0. With only the warnings layer it first named none, so the event wrapper now also runs while warnings record and names the owner there too (`fb8a2d6f`). The lifecycle source is covered by unit tests only; no fixture warns in a hook.
+- Measure first 2: `HOOK_MEASURE` "measure recording cost", interleaved, 3 runs each, base `eb779897` hook vs the `a3fde773` hook, Timeline with all layers: 500 clicks Timeline median 7.6/8.5/8.2 vs 8.1/8.5/9.0 ms (Aurelia 2) and 12.1/7.0/9.6 vs 11.9/12.8/11.2 ms (Aurelia 1), idle 4.8-6.8 vs 5.0-6.5 ms (v2). Within the run-to-run spread (single runs range 6.2-14.6 ms), so both sources stay.
+- Hook bytes: `build/hook.js` 246,667 -> 246,900 (+233), bar 249,800.

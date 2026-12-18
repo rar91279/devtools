@@ -204,7 +204,7 @@ While the Warnings layer records, the Console's source link of an Aurelia warnin
 Production builds print no warnings, so the layer stays empty there.
 
 .A warning printed twice in the Warnings layer
-image::timeline-warnings.png[Timeline with one Warning row "Fixture warning: check (2×)"; the detail shows the message, Printed 2 times, Open in sources and the stack]
+image::timeline-warnings.png[Timeline with one Warning row "Fixture warning: check (2×)"; naming app; the detail shows the message, Printed 2 times, Open in sources, the stack and the app component]
 
 == Performance panel track
 
