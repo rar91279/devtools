@@ -41,6 +41,12 @@ Shots in the session scratchpad `C:\Users\R3128~1.MER\AppData\Local\Temp\claude\
 
 B. It answers "which app, where, anything wrong" in the first screen, at any width, with the existing tab and with 0 hook bytes. A stays a fallback if a user shows a page with more than 4 apps (none known). C is out: it fights the tab bar for room, which the parallel tab-regroup work is trying to free.
 
+## User decisions (2026-12-18)
+
+- "This page" gets no leak-check result and no store action count (confirms the cut above).
+- Counts: try the Components toolbar rule (template controllers such as `if` and `repeat` count as attributes; the word "components"). Keep it only if it reads well in the refreshed `overview.png`; otherwise keep the round 63 wording ("N custom elements, N custom attributes") and write why here (task 3.2).
+- The app switcher (option C) is not built now; it is a separate backlog idea.
+
 ## Decisions
 
 - D1 Header: `<h2>` root name, muted `<host>` when it differs, muted "Aurelia N", "Show root" (`select` icon, Components-header button style) pushed right. Section `aria-label` "<root> app". Not started: the host tag and "Not started".

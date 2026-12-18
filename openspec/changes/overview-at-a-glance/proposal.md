@@ -15,6 +15,8 @@ Aurelia 1 and 2: both (the same fields; v1 route from the aurelia-router snapsho
 
 Not changed: the toolbar version label, the tab order, the Refresh button, the empty and error states.
 
+User decisions (2026-12-18): "This page" gets no leak-check result and no store action count; the Components toolbar count rule is tried and kept only if it reads well in the screenshot; the app switcher becomes a separate backlog idea.
+
 ## Capabilities
 
 ### Modified Capabilities

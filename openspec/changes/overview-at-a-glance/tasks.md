@@ -14,6 +14,6 @@ TDD: the failing test first. Developers run only the touched spec files and `bun
 ## 3. e2e and docs
 
 - [ ] 3.1 `e2e/tests/overview-devtools.spec.ts`: Two apps and Aurelia 1 scenarios rewritten to the new text; Show root still selects `second-app`; iframe apps on `frames.html`.
-- [ ] 3.2 `e2e/docs/screenshots.spec.ts`: refresh `docs/antora/modules/ROOT/images/overview.png` (light, `?twoApps`); look at it in light and dark at 420 px.
+- [ ] 3.2 `e2e/docs/screenshots.spec.ts`: refresh `docs/antora/modules/ROOT/images/overview.png` (light, `?twoApps`); look at it in light and dark at 420 px. Judge the counts line (user decision 2026-12-18): if "N components · N attributes" does not read well, switch to the round 63 wording "N custom elements, N custom attributes", update the Counts scenario and the unit test, and record why in design.md.
 - [ ] 3.3 `docs/user-guide.md` Overview section and `docs/antora/modules/ROOT/pages/overview.adoc`: root-named sections, the facts, "This page"; backlog row closed after QA.
 - [ ] 3.4 Manual checklist for the user in real DevTools: Overview on the two-app page, light and dark, docked narrow; Timeline recording shows in "This page" after switching back.
