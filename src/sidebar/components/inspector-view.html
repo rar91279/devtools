@@ -162,38 +162,28 @@
       </section>
 
       <section if.bind="showDISection" class="section extra">
-        <button type="button" class="section-header" data-section="dependencies" aria-expanded="${expandedSections.dependencies}" click.trigger="toggleSection('dependencies')">
-          <span class="disclosure ${expandedSections.dependencies ? 'open' : ''}"></span>
+        <button type="button" class="section-header" data-section="dependencies" aria-expanded="${diOpen}" click.trigger="toggleSection('dependencies')">
+          <span class="disclosure ${diOpen ? 'open' : ''}"></span>
           <span class="section-title">Dependency injection</span>
           <span if.bind="injectedServices.length" class="section-count">${injectedServices.length}</span>
           <span if.bind="hasDependencies" class="section-count">${dependencies.dependencies.length}</span>
+          <span if.bind="diEmpty" class="section-count">none</span>
         </button>
         <state-notice if.bind="sectionErrors.dependencies" state="error" retry-label="Dependencies" message.bind="sectionErrors.dependencies" retry.bind="() => retry('dependencies')"></state-notice>
-        <div if.bind="expandedSections.dependencies" class="section-body">
+        <div if.bind="diOpen" class="section-body">
           <template if.bind="isEnhancedDI">
             <div if.bind="injectedServices.length" class="group">
               <div class="group-title">Injected services</div>
-              <div repeat.for="dep of injectedServices" class="dep-row">
-                <div class="dep-main">
+              <div class="dep-list" role="list">
+                <div repeat.for="dep of injectedServices" class="dep-row" role="listitem" title.bind="dep.title">
                   <span if.bind="dep.field" class="property-name dep-field">${dep.field}</span>
                   <button if.bind="canShowRegistration" type="button" class="link-btn dep-link ${dep.instanceName ? 'dep-name' : 'dep-key'}" aria-label="Show ${dep.instanceName || dep.name} in Services" title="Show ${dep.instanceName || dep.name} in Services" click.trigger="showDependency(dep)">${dep.instanceName || dep.name}</button>
                   <template else>
                     <span if.bind="dep.instanceName" class="dep-name">${dep.instanceName}</span>
                     <span else class="dep-key">${dep.name}</span>
                   </template>
-                  <span if.bind="keyKinds[dep.type]" class="dep-kind">${keyKinds[dep.type]}</span>
-                </div>
-                <div if.bind="dep.answeredBy" class="dep-from">from
-                  <button if.bind="dep.answeredBy.ownerId" type="button" class="link-btn container-owner" aria-label="Select ${dep.answeredBy.ownerName}${selectSuffix}" title="Select ${dep.answeredBy.ownerName}${selectSuffix}" click.trigger="selectOwner(dep.answeredBy)">${dep.answeredBy.ownerName}</button>
-                  <span else>${answeredByOwner(dep)}</span><template if.bind="dep.answeredBy.lifetime !== 'unknown'"> · ${dep.answeredBy.lifetime}</template>
-                </div>
-                <div if.bind="dep.shadowed.length" class="dep-from">${shadowedText(dep)}</div>
-                <div if.bind="dep.resolverText" class="dep-from">${dep.resolverText}</div>
-                <div if.bind="dep.instancePreview" class="dep-preview">
-                  <span repeat.for="pair of previewRows(dep.instancePreview)" class="preview-pair">
-                    <span class="preview-key">${pair.key}:</span>
-                    <span class="preview-val">${pair.value}</span>
-                  </span>
+                  <span class="dep-facts"><template repeat.for="fact of dep.facts"><span class="${fact.cls}">${fact.text}</span><span if.bind="fact.sep" class="dep-sep"> · </span></template><button if.bind="dep.answeredBy.ownerId" type="button" class="link-btn container-owner" aria-label="Select ${dep.owner}${selectSuffix}" title="Select ${dep.owner}${selectSuffix}" click.trigger="selectOwner(dep.answeredBy)">${dep.owner}</button><span else class="dep-owner">${dep.owner}</span></span>
+                  <span if.bind="dep.shadowCount" class="dep-shadow"><span class="dep-shadow-long">in ${dep.shadowCount} containers</span><span class="dep-shadow-short">×${dep.shadowCount}</span></span>
                 </div>
               </div>
             </div>
@@ -201,18 +191,14 @@
             <div if.bind="hasContainerHierarchy" class="group">
               <div class="group-title">Container hierarchy</div>
               <div class="container-tree">
-                <div repeat.for="ancestor of containerAncestorsReversed" class="container-node" style="padding-left: ${$index * 12}px">
-                  <span class="container-marker ${ancestor.isRoot ? 'root' : ''}" aria-hidden="true"></span>
+                <template repeat.for="ancestor of containerAncestorsReversed">
                   <button if.bind="ancestor.ownerId" type="button" class="link-btn container-owner" aria-label="Select ${ancestor.ownerName || 'Root'}${selectSuffix}" title="Select ${ancestor.ownerName || 'Root'}${selectSuffix}" click.trigger="selectOwner(ancestor)">${ancestor.ownerName || 'Root'}</button>
                   <template else>
                     <span if.bind="ancestor.ownerName" class="container-owner">${ancestor.ownerName}</span>
                     <span else class="container-id">#${ancestor.id}</span>
                   </template>
-                </div>
-                <div class="container-node current" style="padding-left: ${containerAncestorsReversed.length * 12}px">
-                  <span class="container-marker current" aria-hidden="true"></span>
-                  <span class="container-owner">${currentContainerLabel}</span>
-                </div>
+                </template>
+                <span class="container-owner current">${currentContainerLabel}</span>
               </div>
             </div>
           </template>

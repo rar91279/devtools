@@ -75,34 +75,33 @@
 /* Dependency injection */
 
 .dep-row {
-  padding: var(--space-1) var(--space-3);
-}
-
-.dep-row.simple {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  height: var(--row);
-  padding: 0 var(--space-3);
-}
-
-.dep-main {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
+  height: var(--row);
+  padding: 0 var(--space-3);
+  white-space: nowrap;
+}
+
+.dep-row.simple {
+  white-space: normal;
+}
+
+.dep-field {
+  flex: 0 0 auto;
 }
 
 .dep-kind {
-  flex: 0 0 auto;
   color: var(--text-faint);
   font-size: var(--size-small);
 }
 
-.dep-name {
+.dep-name,
+.dep-key {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .dep-key {
@@ -111,71 +110,56 @@
 
 button.dep-link {
   min-width: 0;
+  overflow: hidden;
   color: var(--accent-text);
   text-align: left;
+  text-overflow: ellipsis;
 }
 
 button.dep-link:hover {
   text-decoration: underline;
 }
 
-.dep-preview {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-  margin-top: var(--space-1);
-  padding-left: var(--space-4);
-}
-
-.dep-from {
-  margin-top: var(--space-1);
-  padding-left: var(--space-4);
+.dep-facts {
+  min-width: 0;
+  overflow: hidden;
   color: var(--text-faint);
   font-size: var(--size-ui);
+  text-overflow: ellipsis;
 }
 
-.preview-pair {
+.dep-shadow {
+  flex: 0 0 auto;
+  color: var(--warn);
   font-size: var(--size-ui);
-  white-space: nowrap;
 }
 
-.preview-key {
-  color: var(--syntax-name);
-  font-family: var(--font-code);
+.dep-shadow-short {
+  display: none;
 }
 
-.preview-val {
-  color: var(--text-muted);
+@container (max-width: 319.98px) {
+  .dep-kind,
+  .dep-kind + .dep-sep { display: none; }
+  .dep-name, .dep-key, button.dep-link { min-width: 6ch; }
+  .dep-shadow-long { display: none; }
+  .dep-shadow-short { display: inline; }
 }
 
 .container-tree {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   padding: var(--space-1) var(--space-3);
 }
 
-.container-node {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  height: 18px;
+.container-tree > * + *::before {
+  content: '›';
+  padding: 0 var(--space-2);
+  color: var(--text-faint);
 }
 
-.container-marker {
-  width: 7px;
-  height: 7px;
-  border: 1px solid var(--text-muted);
-  border-radius: 50%;
-}
-
-.container-marker.root {
-  background: var(--text-muted);
-}
-
-.container-marker.current {
-  border-color: var(--accent);
-  background: var(--accent);
-}
-
-.container-node.current .container-owner {
+.container-owner.current {
   color: var(--accent-text);
   font-weight: 600;
 }

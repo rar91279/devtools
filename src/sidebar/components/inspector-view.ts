@@ -10,7 +10,7 @@ import type { LocatedFile } from '../source-locator';
 import { withinTimeout, type MemberName, type SidebarDebugHost } from '../sidebar-debug-host';
 import { stringifyHidden } from '../../shared/hide-secrets';
 import { isFindShortcut } from '../../shared/shortcuts';
-import type { EnhancedDependencyInfo, PluginActionResult, PluginInfo, PluginResult } from '../../shared/types';
+import type { DependencyOwner, EnhancedDependencyInfo, PluginActionResult, PluginInfo, PluginResult } from '../../shared/types';
 import { BINDING_TYPE_LABELS, formatExpandedValue, formatPath, formatTimestamp, modeTitle, valuesText, propertyMatches, serializeProperties, siteLabel } from '../format';
 import { PREF_SECTIONS, readHidePattern, readPref, starKeyOf, writePref } from '../preferences';
 import {
@@ -218,7 +218,36 @@ export interface DefinitionRow {
   title: string | null;
 }
 
-type InjectedService = EnhancedDependencyInfo & { field?: string };
+interface DepFact {
+  text: string;
+  cls: string;
+  /** A " · " follows: another fact or the owner comes after it */
+  sep: boolean;
+}
+
+type InjectedService = EnhancedDependencyInfo & { field?: string; facts?: DepFact[]; owner?: string; shadowCount?: number; title?: string };
+
+const KEY_KINDS: Record<EnhancedDependencyInfo['type'], string> = { interface: 'interface', service: 'class', token: 'token', unknown: '' };
+
+const ownerLabel = (owner: DependencyOwner) => owner.ownerName ?? 'a parent container';
+
+// One line: kind, lifetime (Aurelia 1 NewInstance.of keys make a new instance whatever the registration says) and owner, or the head of the resolver text when no container answers; the rest goes to the title
+function describeInjected(row: InjectedService): InjectedService {
+  const by = row.answeredBy;
+  const lifetime = by && by.lifetime !== 'unknown' ? by.lifetime : '';
+  const note = !by && row.resolverText ? row.resolverText.split(/:| \(/)[0] : '';
+  const shown = by && /^NewInstance\.of\(/.test(row.name) ? 'new instance' : lifetime;
+  const texts = ([[KEY_KINDS[row.type], 'dep-kind'], [shown, 'dep-fact'], [note, 'dep-fact']] as const).filter(([text]) => text);
+  const owner = by ? ownerLabel(by) : undefined;
+  const shadowed = row.shadowed ?? [];
+  return {
+    ...row,
+    owner,
+    facts: texts.map(([text, cls], i) => ({ text, cls, sep: i < texts.length - (owner ? 0 : 1) })),
+    shadowCount: shadowed.length && shadowed.length + 1,
+    title: [by && `from ${owner}${lifetime && ` · ${lifetime}`}`, shadowed.length && `also registered in ${shadowed.map(ownerLabel).join(', ')} (not used)`, row.resolverText].filter(Boolean).join('; '),
+  };
+}
 
 // One row per key: a declared dependency takes the field that holds its instance; a held service nobody declared (resolve()) gets its own row
 function mergeInjected(di: EnhancedDISnapshot): InjectedService[] {
@@ -228,7 +257,7 @@ function mergeInjected(di: EnhancedDISnapshot): InjectedService[] {
     if (row) row.field = held.field;
     else rows.push({ name: held.keys.join(', '), registrationName: held.keys[0], key: held.keys[0], type: /^I[A-Z]/.test(held.keys[0]) ? 'interface' : 'service', containerDepth: -1, containerInfo: null, answeredBy: held, field: held.field });
   }
-  return rows;
+  return rows.map(describeInjected);
 }
 
 const DI_UNAVAILABLE_MESSAGES: Record<'none' | DIUnavailableReason, string> = {
@@ -431,6 +460,9 @@ export class InspectorView {
   dependencies: DISnapshot | null = null;
   enhancedDI: EnhancedDISnapshot | null = null;
   injectedServices: InjectedService[] = [];
+  /** Dependency injection open for this component: the user's choice, closed on first selection when nothing is injected */
+  diOpen = true;
+  private diDefaultFor: string | null = null;
   routeInfo: RouteSnapshot | null = null;
   slotInfo: SlotSnapshot | null = null;
   templateSnapshot: TemplateSnapshot | null = null;
@@ -643,7 +675,8 @@ export class InspectorView {
   }
 
   toggleSection(id: SectionId): void {
-    this.expandedSections[id] = !this.expandedSections[id];
+    if (id === 'dependencies') this.diOpen = !this.diOpen;
+    this.expandedSections[id] = id === 'dependencies' ? this.diOpen : !this.expandedSections[id];
     this.persistSections();
     if (id === 'updates') void this.loadRecentUpdates();
     if (id === 'definition') void this.loadTemplateFile();
@@ -1065,6 +1098,13 @@ export class InspectorView {
       this.injectedServices = [];
       this.dependencies = (di as DISnapshot | null) ?? null;
     }
+    if (this.componentKey === this.diDefaultFor) return;
+    this.diDefaultFor = this.componentKey;
+    this.diOpen = this.expandedSections.dependencies && !this.diEmpty;
+  }
+
+  get diEmpty(): boolean {
+    return this.diUnavailableReason === 'none';
   }
 
   clearEnhancedInfo(): void {
@@ -1199,7 +1239,7 @@ export class InspectorView {
   }
 
   get hasContainerHierarchy(): boolean {
-    return !!this.enhancedDI?.containerHierarchy;
+    return !!this.enhancedDI?.containerHierarchy && this.injectedServices.length > 0;
   }
 
   get canShowContainer(): boolean {
@@ -1227,14 +1267,6 @@ export class InspectorView {
   get containerAncestorsReversed(): ContainerInfo[] {
     const ancestors = this.enhancedDI?.containerHierarchy?.ancestors ?? [];
     return [...ancestors].reverse();
-  }
-
-  answeredByOwner(dep: EnhancedDependencyInfo): string {
-    return dep.answeredBy?.ownerName ?? 'a parent container';
-  }
-
-  shadowedText(dep: EnhancedDependencyInfo): string {
-    return `also registered in ${dep.shadowed!.map((owner) => owner.ownerName ?? 'a parent container').join(', ')} (not used)`;
   }
 
   selectOwner(owner: Pick<ContainerInfo, 'ownerId'>): void {
@@ -1291,11 +1323,7 @@ export class InspectorView {
     return Object.entries(snapshot).map(([key, value]) => ({ key, value: formatExpandedValue(value) }));
   }
 
-  readonly keyKinds: Record<EnhancedDependencyInfo['type'], string> = { interface: 'interface', service: 'class', token: 'token', unknown: '' };
-
-  previewRows(preview: Record<string, unknown> | undefined): SnapshotRow[] {
-    return this.snapshotRows(preview);
-  }
+  readonly keyKinds = KEY_KINDS;
 
   get hasRouteInfo(): boolean {
     return !!this.routeInfo?.currentRoute;
