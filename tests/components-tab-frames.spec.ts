@@ -115,6 +115,19 @@ describe('ComponentsTab frame rows', () => {
     expect(find(tab.items, `frame@${SAME}`)!.children).toEqual([]);
   });
 
+  it('paletteRows lists the shown component rows in tree order, frame rows named as detail', async () => {
+    await tab.loadComponentTree();
+    tab.onToggle(`frame@${SAME}`, true);
+    await flush();
+    expect(tab.paletteRows()).toEqual([
+      { id: 'aui-1', name: 'app' },
+      { id: 'aui-2', name: 'frame-host' },
+      { id: `aui-1@${SAME}`, name: 'app', detail: 'iframe localhost:4173/' },
+      { id: `aui-3@${SAME}`, name: 'counter', detail: 'iframe localhost:4173/' },
+      { id: 'aui-3', name: 'counter' },
+    ]);
+  });
+
   it('A frame DevTools cannot evaluate is listed but does not expand', async () => {
     shell.frames = [TOP, frame(CROSS, { label: 'localhost:4174/ (cannot inspect)', inspectable: false, apps: 0, version: null })];
     await tab.loadComponentTree();

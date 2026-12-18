@@ -908,6 +908,21 @@ export class ComponentsTab {
     return hiddenRowIds(this.snapshot?.apps ?? [], this.shell?.treeHide ?? SHOW_ALL_ROWS);
   }
 
+  /** The component rows the tree shows, in tree order, for the command palette; rows inside an iframe name it as detail */
+  paletteRows(): { id: string; name: string; detail?: string }[] {
+    const hidden = this.hiddenIds;
+    const rows: { id: string; name: string; detail?: string }[] = [];
+    const stack: [TreeItem, string | undefined][] = ProxyObservable.unwrap(this.items).map((item): [TreeItem, string | undefined] => [item, undefined]).reverse();
+    while (stack.length) {
+      const [item, frame] = stack.pop()!;
+      const frameRow = item.id.startsWith(FRAME_ROW);
+      if (!frameRow && item.id !== FRAMES_MORE && !hidden.has(item.id)) rows.push(frame ? { id: item.id, name: item.label, detail: frame } : { id: item.id, name: item.label });
+      const inner = frameRow ? item.label : frame;
+      for (let i = item.children.length - 1; i >= 0; i--) stack.push([item.children[i], inner]);
+    }
+    return rows;
+  }
+
   // items and counts are replaced whole, never mutated: walking them raw skips the observation proxy (13 ms on 2,000 rows)
   get shownItems(): TreeItem[] {
     const items = withoutRows(ProxyObservable.unwrap(this.items), this.hiddenIds);

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, mock, jest } from 'bun:test';
+import { describe, it, expect, beforeEach, afterEach, mock, jest, spyOn } from 'bun:test';
 import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
@@ -464,6 +464,84 @@ describe('PanelApp', () => {
       expect(event.defaultPrevented).toBe(false);
     }
     expect(app.activeTab).toBe('components');
+  });
+
+  describe('command palette', () => {
+    const ctrlK = (target: EventTarget = document.body, init: KeyboardEventInit = {}) => pressOn(target, { key: 'k', code: 'KeyK', ctrlKey: true, ...init });
+    const labels = () => (app.paletteEntries as { group: string; label: string }[]).map((entry) => `${entry.group}: ${entry.label}`);
+    const run = (label: string) => {
+      const found = (app.paletteEntries as { label: string; run: () => void }[]).find((e) => e.label === label)!;
+      app.closePalette();
+      found.run();
+    };
+
+    beforeEach(() => {
+      app.attaching();
+      app.status.state = 'detected';
+      app.componentsTab = { paletteRows: () => [{ id: 'aui-3', name: 'counter' }, { id: 'aui-1@http://f/', name: 'app', detail: 'iframe f/' }], selectComponent: mock(), onTabActive: mock() };
+    });
+
+    it('Ctrl+K opens the entries: bar tabs, the actions named by their state, then the component rows', () => {
+      const event = ctrlK();
+      expect(event.defaultPrevented).toBe(true);
+      expect(labels()).toEqual([
+        'Tabs: Go to Components', 'Tabs: Go to Timeline', 'Tabs: Go to Profiler', 'Tabs: Go to Memory', 'Tabs: Go to Router',
+        'Tabs: Go to Services', 'Tabs: Go to Resources', 'Tabs: Go to Store', 'Tabs: Go to Messaging',
+        'Actions: Start the picker', 'Actions: Hover highlight off', 'Actions: Track updates on', 'Actions: Settings', 'Actions: Keyboard shortcuts',
+        'Components: counter', 'Components: app',
+      ]);
+      expect((app.paletteEntries as { detail?: string }[]).at(-1)!.detail).toBe('iframe f/');
+    });
+
+    it('Cmd+K opens it too, also from a text field, and pressing it again closes it', () => {
+      const field = document.body.appendChild(document.createElement('input'));
+      ctrlK(field, { ctrlKey: false, metaKey: true });
+      field.remove();
+      expect(app.paletteEntries).not.toBeNull();
+      ctrlK();
+      expect(app.paletteEntries).toBeNull();
+    });
+
+    it('leaves Ctrl+K alone while Settings is open, with Shift or with Alt', () => {
+      for (const init of [{ shiftKey: true }, { altKey: true }]) expect(ctrlK(document.body, init).defaultPrevented).toBe(false);
+      app.settingsOpen = true;
+      expect(ctrlK().defaultPrevented).toBe(false);
+      expect(app.paletteEntries).toBeNull();
+    });
+
+    it('labels the actions by their current state and leaves the picker out without an app', () => {
+      app.isElementPickerActive = true;
+      app.hoverHighlight = false;
+      app.updateHighlight = true;
+      ctrlK();
+      expect(labels()).toEqual(expect.arrayContaining(['Actions: Stop the picker', 'Actions: Hover highlight on', 'Actions: Track updates off']));
+      app.closePalette();
+      app.status.state = 'not-found';
+      app.fileOnly = true;
+      ctrlK();
+      expect(labels().some((label) => label.includes('picker'))).toBe(false);
+    });
+
+    it('"Go to Memory" switches the tab; a component entry selects it through the Components tab', () => {
+      ctrlK();
+      run('Go to Memory');
+      expect(app.activeTab).toBe('memory');
+      jest.runOnlyPendingTimers();
+      ctrlK();
+      run('counter');
+      expect(app.activeTab).toBe('components');
+      expect(app.componentsTab.selectComponent).toHaveBeenCalledWith('aui-3');
+    });
+
+    it('the Settings entries open Settings, the second one at the shortcut list', () => {
+      const open = spyOn(app, 'openSettings');
+      ctrlK();
+      run('Settings');
+      app.settingsOpen = false;
+      ctrlK();
+      run('Keyboard shortcuts');
+      expect(open.mock.calls).toEqual([[null], ['shortcuts']]);
+    });
   });
 
   describe('picker, hover setting and shortcuts', () => {

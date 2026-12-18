@@ -9,7 +9,8 @@ import {
   readPref,
   writePref,
 } from '../sidebar/preferences';
-import type { SettingKey, SettingValue } from '../sidebar/components/settings-page';
+import { SHORTCUTS_FOCUS, type SettingKey, type SettingValue } from '../sidebar/components/settings-page';
+import type { PaletteEntry } from './command-palette';
 import { ContainerLookup, InspectedFrame, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, ProfileSnapshotV3, isHookCallError } from '../shared/types';
 import { ComponentsTab } from './tabs/components-tab';
 import { frameKey } from '../shared/frame-key';
@@ -51,6 +52,7 @@ const parseTab = (raw: string): string | undefined => (PANEL_TABS.some((tab) => 
 // Physical keys, so de-DE (Ü and +) works; Ctrl+[ / Ctrl+] stay with DevTools panel switching
 const CYCLE_CODES: Record<string, number> = { BracketLeft: -1, BracketRight: 1 };
 const isTextField = (target: EventTarget | null) => target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
+const isPaletteKey = (event: KeyboardEvent) => (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k';
 
 export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   tabs: PanelTab[] = PANEL_TABS.map((tab) => ({ ...tab }));
@@ -74,6 +76,8 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   fileOnly = false;
   openedProfile: OpenedProfile | null = null;
   private visible = true;
+  /** The open command palette's entries, built when it opens; null while closed */
+  paletteEntries: PaletteEntry[] | null = null;
 
   private readonly onOpenRequest = () => {
     const message = (window as any)[OPEN_REQUEST_KEY] as OpenPanelMessage | undefined;
@@ -87,6 +91,13 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   readonly cycleShortcuts = 'Alt+BracketLeft Alt+BracketRight';
 
   private readonly onKeydown = (event: KeyboardEvent) => {
+    if (isPaletteKey(event) && this.hasTabs && !this.settingsOpen) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (this.paletteEntries) this.closePalette();
+      else this.paletteEntries = this.buildPaletteEntries();
+      return;
+    }
     if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || this.settingsOpen || isTextField(event.target)) return;
     const step = CYCLE_CODES[event.code];
     if (!step) return;
@@ -96,6 +107,23 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     const index = tabs.findIndex((tab) => tab.id === this.activeTab);
     this.activeTab = tabs[(index + step + tabs.length) % tabs.length].id;
   };
+
+  readonly closePalette = (): void => {
+    this.paletteEntries = null;
+  };
+
+  private buildPaletteEntries(): PaletteEntry[] {
+    const action = (label: string, run: () => void): PaletteEntry => ({ group: 'Actions', label, run });
+    return [
+      ...this.barTabs.map((tab): PaletteEntry => ({ group: 'Tabs', label: `Go to ${tab.label}`, run: () => this.showTab(tab.id) })),
+      ...(this.status.isDetected ? [action(this.isElementPickerActive ? 'Stop the picker' : 'Start the picker', () => void this.togglePicker())] : []),
+      action(this.hoverHighlight ? 'Hover highlight off' : 'Hover highlight on', () => this.toggleHoverHighlight()),
+      action(this.updateHighlight ? 'Track updates off' : 'Track updates on', () => this.toggleUpdateHighlight()),
+      action('Settings', () => this.openSettings(null)),
+      action('Keyboard shortcuts', () => this.openSettings(SHORTCUTS_FOCUS)),
+      ...(this.componentsTab?.paletteRows() ?? []).map(({ id, name, detail }): PaletteEntry => ({ group: 'Components', label: name, detail, run: () => this.selectComponent(id) })),
+    ];
+  }
 
   /** "App in <frame>" while the other tabs read an iframe */
   get frameLabel(): string | null {
