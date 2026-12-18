@@ -7,6 +7,7 @@ TDD: the failing test first. Developers run only the touched spec files and `bun
 - [ ] 1.1 D1: failing unit tests in `tests/inspector-view.spec.ts` (Line rendered, No container answers, Unnamed owner, Flag and title, Resolver text in the title; rewrite the "answered-by line" and "from Root · singleton" expectations); add `lifetime`, `note`, `shadowCount`, `title` in `mergeInjected`; drop `previewRows` and `shadowedText`.
 - [ ] 1.2 `inspector-view.html`: one-line `.dep-row` (field, key link or text, kind, lifetime, owner link or text, note, flag with long and short spans), no `.dep-from` lines, no `.dep-preview`; template binds fields only.
 - [ ] 1.3 D2: `inspector-internals.css` one-line row with ellipsis, one `@container (max-width: 319.98px)` rule; remove the preview rules; tokens only; `bun run lint` clean.
+- [ ] 1.4 Decision 3: on Aurelia 1 a `NewInstance.of(...)` row shows "new instance" in place of the registration lifetime (panel only, from the key name); failing unit test first.
 
 ## 2. Hierarchy
 

@@ -145,3 +145,10 @@ One `@container (max-width: 319.98px)` rule, the breakpoint the inspector header
 2. Keep the kind word on the row at panel width (recommended, it is the text `222bcb76` added), or drop it everywhere?
 3. Aurelia 1 `NewInstance.of(...)` rows: show "new instance" in place of the registration's lifetime? Panel-only, read from the key name.
 4. Container hierarchy: one line (recommended), keep the tree, or remove it?
+
+## Decisions (user, 2026-12-18)
+
+1. The instance preview goes.
+2. The kind word stays on the row at panel width (it hides only at the narrow pane width).
+3. Aurelia 1 `NewInstance.of(...)` rows show "new instance" in place of the registration's lifetime (panel only, read from the key name).
+4. The Container hierarchy becomes one line with the same links.

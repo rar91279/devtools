@@ -885,7 +885,7 @@ Full report: `docs/team/tab-review-2026-12-18.md` (UX and DevEx review of every 
 - Q4 fold: the Timeline folds "Navigating to" into "Navigated to" (one row per navigation), like the Router history (finding 15).
 - Q5 yes: Dependency injection stays open by default when the component injects something (finding 2 covers the empty case). Also: explore a simplified output with a single row per service in Injected services.
 - Q6 no: see "plugin tabs" row 3.
-- (Q5 follow-up) **One row per injected service**: proposed as `openspec/changes/di-single-row` (2026-12-18, validated strict). Recommends one line `field  Key  kind · lifetime · Owner` with an "in N containers" flag, details in the title and Services, no instance preview, and the Container hierarchy folded to one line; panel only, 0 hook bytes. Waits for the user's answers to its design's open questions 1-4 and for `di-first-class` to be archived.
+- (Q5 follow-up) **One row per injected service**: proposed as `openspec/changes/di-single-row` (2026-12-18, validated strict). Recommends one line `field  Key  kind · lifetime · Owner` with an "in N containers" flag, details in the title and Services, no instance preview, and the Container hierarchy folded to one line; panel only, 0 hook bytes. DECIDED by the user 2026-12-18 on its open questions: (1) the instance preview goes; (2) the kind word stays on the row at panel width; (3) on Aurelia 1 `NewInstance.of(...)` rows say "new instance" instead of the registration lifetime; (4) the Container hierarchy becomes one line. Waits only for `di-first-class` to be archived (planned for round 66).
 
 ## Awaiting reporter confirmation (2026-12-17)
 
