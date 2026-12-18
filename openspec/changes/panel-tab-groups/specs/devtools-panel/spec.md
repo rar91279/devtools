@@ -16,11 +16,15 @@ Each panel tab SHALL belong to one group: Overview; Inspect (Components, Service
 - **THEN** the tabs in the bar are Overview, Components, Services, Resources, Timeline and Profiler, and Memory, Router, Store and Messaging are in the "More tabs" menu
 
 ### Requirement: Group lines stay visual
-The group lines SHALL add no width, no text, no role and no accessible name. Group names SHALL NOT be shown in the panel, and the "More tabs" menu SHALL have no lines.
+The group lines SHALL add no width, no text, no role and no accessible name. Group names SHALL NOT be shown in the panel. In the "More tabs" menu an item whose group differs from the item before it, other than the first, SHALL be preceded by a non-focusable `role=separator` line.
 
 #### Scenario: Not announced [unit]
 - **WHEN** the tab list is rendered
 - **THEN** it owns only elements with `role=tab`, and each tab's accessible name is its label
+
+#### Scenario: Lines in the More tabs menu [unit]
+- **WHEN** the menu holds Memory, Router, Store and Messaging
+- **THEN** one `role=separator` sits between Memory and Router, none before Memory, and ArrowDown from Memory focuses Router
 
 ## MODIFIED Requirements
 

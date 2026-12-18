@@ -9,9 +9,9 @@ Feature id: user request 2026-12-18 (tab regroup). No earlier backlog row. Depen
 ## What Changes
 
 - New tab order: Overview | Components, Services, Resources | Timeline, Profiler, Memory | Router, Store, Messaging | Plugins. Only Services and Resources move; every other tab keeps its order relative to the others.
-- Each tab gets a group (Overview, Inspect, Performance, App state, Plugins). A 1 px vertical line in `--divider` marks where a new group starts among the tabs shown in the bar. The line is drawn inside the tab's own padding, so it takes no width and the "More tabs" overflow is computed as today.
+- Each tab gets a group (Overview, Inspect, Performance, App state, Plugins). A 1 px vertical line in `--divider` marks where a new group starts among the tabs shown in the bar. The line is drawn inside the tab's own padding, so it takes no width and the "More tabs" overflow is computed as today. The "More tabs" menu shows the same group breaks as `role=separator` lines between its items (user decision 2026-12-18).
 - Group names are not shown in the UI (no labels, no second tab row). They are used in the docs.
-- Unchanged: tab labels and titles, the "More tabs" menu (no separators in it), Alt+[ / Alt+] and arrow keys (they follow the new order), the command palette "Go to" entries (they follow the new order), the remembered tab and the Components fallback, tab ids, the Elements and Sources panes.
+- Unchanged: tab labels and titles, Alt+[ / Alt+] and arrow keys (they follow the new order), the command palette "Go to" entries (they follow the new order), the remembered tab and the Components fallback, tab ids, the Elements and Sources panes.
 - Docs: the tab lists in the guide and the Antora index, the Antora nav and the guide's section order, one sentence naming the groups, and refreshed screenshots (every panel shot shows the tab bar).
 
 Aurelia 1 and 2: both, same order (the tab list is not filtered by version).

@@ -51,7 +51,7 @@ Screenshots (session scratchpad, temporary): `C:\Users\R3128~1.MER\AppData\Local
 - Group order (disagreed): PO first preferred (a2), App state next to Inspect, because Overview and Components link to Router. UX preferred (a): Chrome's order (Performance, Memory, then Application), Timeline is the busier hub, and at 554 px (a2) pushes the whole Performance group into "»" while (a) keeps Timeline and Profiler visible. PO accepts (a).
 - Labels (disagreed): PO liked labels for discoverability. UX rejects them: +183 px hides two more tabs at the default width, a label inside a `role=tablist` is not a tab (ARIA owns only tabs there), and Chrome's own tab bar has none. PO accepts; the docs name the groups instead.
 - Two-level tabs (agree, rejected): an extra click for every switch, a taller header, Alt+[ / Alt+] and the command palette lose their flat list, nested tablists read badly in screen readers, and every docs shot and tab e2e changes. L for no gain.
-- Separators in the "More tabs" menu: UX would add `role=separator` lines between groups (valid in a menu). PO leaves them out: the menu holds at most nine items and the order already groups them. Revisit if the user asks.
+- Separators in the "More tabs" menu: UX would add `role=separator` lines between groups (valid in a menu). PO first left them out. User decision 2026-12-18: group lines also appear in the menu (D3b).
 - Muscle memory (agree): only Services and Resources move. Timeline, Profiler and Memory shift two places right; Store and Messaging keep their places; Alt+] from Components now reaches Services instead of Timeline. Tab ids and the remembered tab are unchanged, so nobody lands on a different tab after the update.
 
 ## Decisions
@@ -61,6 +61,8 @@ Screenshots (session scratchpad, temporary): `C:\Users\R3128~1.MER\AppData\Local
 **D2 Groups.** Each `PANEL_TABS` entry gets `group`: `overview`, `inspect` (components, services, resources), `performance` (timeline, profiler, memory), `app` (router, store, messaging), `plugins`. `TabDefinition.group?: string`.
 
 **D3 Separator.** `tab-bar` gets a getter `groupStarts: Record<string, true>`: a shown tab (not in `overflow`) whose `group` differs from the group of the shown tab before it; never the first shown tab. The tab button binds `class="tab ${groupStarts[tab.id] ? 'group-start' : ''}"`. CSS in `src/panel/panel-app.css`: `.tab.group-start::before` with empty `content`, `position: absolute`, `left: 0`, `top` and `bottom` `var(--space-2)`, `width: 1px`, `background: var(--divider)`. `.tab` already has `position: relative` and `var(--space-3)` side padding, so the line sits in the gap and adds no width; `overflowingTabs` is unchanged. Computing over the shown tabs keeps a line where an active tab from a later group stands next to a tab of another group (for example Messaging active at 554 px). The mockup used 6 px insets; pick `--space-2` or `--space-3` by the refreshed shot.
+
+**D3b Menu separators (user decision 2026-12-18).** `tab-bar` gets `menuGroupStarts: Record<string, true>` over `overflowTabs` (same rule as D3: a menu item whose group differs from the item before it, never the first). `tab-bar.html` renders the menu items through `<template repeat.for="tab of overflowTabs">` with `<div if.bind="menuGroupStarts[tab.id]" role="separator" class="menu-separator"></div>` before the item button. CSS in `src/panel/panel-app.css`: `height: 1px`, `margin: var(--space-1) 0`, `background: var(--divider)`. `role=separator` is valid inside `role=menu` and not focusable; the menu keyboard code already queries only `[role="menuitemradio"]`, so arrow keys skip it.
 
 **D4 Accessibility.** The line is a pseudo-element with empty content: not announced, not focusable, no new role inside the tablist. Tab names, titles, `aria-selected`, roving tabindex and Home/End are unchanged. The group is not announced; the tab titles already say what each tab shows.
 
@@ -72,7 +74,7 @@ Screenshots (session scratchpad, temporary): `C:\Users\R3128~1.MER\AppData\Local
 
 ## Risks / Trade-offs
 
-- At 554 px one more tab sits in "»" than today (Memory, Router, Store, Messaging instead of Resources, Store, Messaging): Resources is wider than Router. Accepted: Services and Resources become visible, and the active tab always stays in the bar.
+- At 554 px one more tab sits in "»" than today (Memory, Router, Store, Messaging instead of Resources, Store, Messaging): Resources is wider than Router. Accepted by the user (2026-12-18): Services and Resources become visible, and the active tab always stays in the bar.
 - Users who learned positions (Alt+] count, eye position) relearn two tabs. Accepted by the user's request.
 - `overview-tab` is still an open change that modifies "Tabs the page can use"; archive it first, then this change's delta applies to the synced text.
 - The "Wrap and Home/End" scenario still named Components as the first tab from before Overview; the MODIFIED requirement below corrects it to Overview, as the code and `e2e/tests/panel.spec.ts` already do.
