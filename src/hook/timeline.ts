@@ -405,8 +405,19 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   const eventWrapper = (owner: (binding: object) => Controller | undefined) => (orig: (...args: any[]) => any) =>
     function (this: any, event: any) {
       if (!gate.events && !profiler?.on) return orig.apply(this, arguments as any);
-      let row: TimelineRow | undefined;
       const outerOwner = current;
+      // warnings alone only name the owner; a handler they open must not reset the cause of a publish inside it
+      if (!rec.events && !track.on && !profiler?.on) {
+        try {
+          current = owner(this) ?? current;
+        } catch {}
+        try {
+          return orig.apply(this, arguments as any);
+        } finally {
+          current = outerOwner;
+        }
+      }
+      let row: TimelineRow | undefined;
       const tracking = track.on;
       const start = tracking ? track.now() : 0;
       const outer = enterHandler();

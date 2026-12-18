@@ -2105,6 +2105,14 @@ describe('timeline recorder: warning owners', () => {
     expect(s.rows().filter((r) => r.layer === 'events').map((r) => r.componentName ?? null)).toEqual(['counter', null]);
   });
 
+  it('keeps the publish cause of an unrecorded handler while only bus and warnings record', () => {
+    const s = setup();
+    s.record(['event-bus', 'warnings']);
+    s.binding.handler = () => s.ea.publish('saved');
+    s.binding.handleEvent(click(s.button));
+    expect(s.timeline.cause()).toEqual({ rowId: s.rows()[0].id, label: 'publish saved' });
+  });
+
   it('Repeat from another component: keeps the component of the first row', () => {
     const s = setup();
     s.record(['warnings']);
