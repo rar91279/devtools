@@ -202,106 +202,65 @@ One line per finished planning section: the changes it planned and its last stat
 - **round 62**: round-61-leftovers. Status 2026-12-18 (round 62 QA): PASSED, no open defect from round 62; built (`973134a3`, `b426dc18`, `4ab2b8d3`), review fix `a031ad11`, archived (`b5792b35`). bun test 4048 pass; lint clean; full Playwright suite 840 passed, 38 skipped, 1 failed (`inspector-layout-devtools` Aurelia 1 title line read no focus ring on the Star button once, 10 of 10 alone; focus and read now polled together, `44867156`, 10 of 10 after); Aurelia 1 specs three times 234 of 234; Caused by and Warn twice on both fixtures three times 18 of 18; a one-off real-DevTools check (not committed) on both fixtures, Events layer off, Event bus on, Show Aurelia in the Performance panel on, Track updates on `counter`, click Increment: the Recent updates written after the publish name "publish counter:changed", with the `c2cd25c8` hook they name none (Track updates alone does not open the event wrapper, so the bug and the manual check need the Performance panel setting; checklist item 1 corrected); EDGE 2 of 2; soak 10 min on both fixtures passed (0 stale rows, buffers at their caps of 500); `HOOK_MEASURE` A/B against `c2cd25c8`, interleaved, 3 runs each: install 21.3-22.0 vs 21.7-22.9 ms (v2) and 21.7-22.0 vs 21.5-23.3 ms (v1), heap 4.94 and 4.42 MB both, Timeline with 500 clicks 8.4-8.7 vs 8.2-9.3 ms (v2) and 10.0-11.6 vs 10.0-10.5 ms (v1), Profiler and track 9.6-11.5 vs 9.5-9.9 ms (v2) and 9.5-9.6 vs 9.9-10.8 ms (v1), Track updates 5.2-5.6 vs 4.8-6.5 ms (v2) and 3.7-4.2 vs 3.4-4.1 ms (v1), all within the spread; `build/hook.js` 247,015 bytes (-95, 2,785 under the byte bar), pre-hook 3,714 bytes; `openspec validate --all --strict` 53 of 53; docs screenshots: `timeline.png`, `timeline-errors.png` and `timeline-columns.png` refreshed, they still showed the Event detail buttons before `668457e0` (`c40cbfb7`), the rest noise reverted; manifest, package.json and lockfiles unchanged. Ponytail review: ship; one should-fix, pre-existing: an Events row dropped by an exclude rule is returned as a truthy stand-in, so an excluded click still counts as a recorded handler and loses the cause of a publish inside it (`if (row)` in `eventWrapper` should test `row?.id`; checked with a temporary unit test, not committed).
 - **round 63**: two-app-fixture, agent-set-property, overview-tab. Status 2026-12-18 (round 63 QA): NOT PASSED, one open defect from round 63: the Overview tab's "Show root", router and store buttons have no `data-icon`, so they miss the Components-header button style the overview-tab spec requires and `tests/nav-action-usage.spec.ts` fails (QA fixes no product code). Built (`ae702940`, `e3531746`, `30a4bce4`; `7edcf32e`, `45e09343`, `865f0ea5`, review fix `1d8e01ae`, `3aa64aeb`; `ba96a789`, `543389a8`, `f2923913`, `03a0737b`, `6e13807e`, `a176422f`, review fix `14184c17`). bun test 4063 pass, 1 fail (the defect above); lint clean; full Playwright suite 851 passed, 38 skipped, 2 failed, both tests not updated for the round (`prehook` compared `getApps()` to the old three-field summary, `services` sliced the tab list at Router's old index; fixed in `2e595942`, 6 of 6 after); Aurelia 1 specs three times 234 of 234; "Two apps", "agent tools", "Overview" and "Default width" three times 45 of 45; EDGE 2 of 2; soak 10 min on both fixtures passed (0 stale rows, buffers at their caps of 500); `HOOK_MEASURE` A/B against `a031ad11`, interleaved, 3 runs each: install 21.6-21.8 vs 21.7 ms (v2) and 21.6-22.5 vs 21.7-22.2 ms (v1), heap 4.95 vs 4.94 MB (v2) and 4.42 MB both, Timeline with 500 clicks 8.7-10.2 vs 8.6-9.2 ms (v2) and 7.8-12.3 vs 11.6-12.0 ms (v1), Profiler and track 9.5-10.2 vs 9.9-10.6 ms (v2) and 9.8-10.2 vs 9.2-10.3 ms (v1), Track updates 4.9-5.3 vs 5.0-5.3 ms (v2) and 3.9-4.2 vs 3.8-4.5 ms (v1), all within the spread; `build/hook.js` 248,137 bytes (+1,122 against round 62, 1,663 under the byte bar), pre-hook 3,714 bytes; `openspec validate --all --strict` 57 of 57; docs: Overview added to the panel intros and the Refresh list (`00942189`), 38 panel screenshots refreshed for the new first tab (`e2867700`), `sources-pane.png` and `console-formatter.png` noise reverted; manifest, package.json and lockfiles unchanged. Ponytail review: fix 1 first (the icon defect above); should-fix: overlapping Overview loads can let an older answer overwrite a newer one. Both fixed after QA in `5e160c53` (button icons, newest read kept); archived (`fa67f24d`).
 - **round 64**: services-double-registrations, di-first-class, overview-at-a-glance, panel-tab-groups. Status 2026-12-18 (round 64 QA): PASSED, no open defect; archived except di-first-class, open for D4 (`a55045b2`, `0cbcd1d4`). Built: services-double-registrations (`df63969b` to `2d793535`, review fix `611e823d`); di-first-class D1-D3 (`a938224a` to `ae92af24`, review fix `fb17a7a0`), D4 "Used by" not built, ASK USER (about 350 of the 662 bytes left); overview-at-a-glance (`7ca2bd4e` to `d7ba7adf`, review fix `144e9a40`), counts line kept as "N components · N attributes"; panel-tab-groups (`655af4b8` to `25eebd1f`). bun test 4100 pass; lint clean; full Playwright suite 856 passed, 38 skipped, 3 failed: `services-edit-devtools` "Counts follow the text filter" on both fixtures still expected the empty message right after the header, where the duplicates notice now sits (fixed in the test `a55eb362`, 2 of 2 after), and `inspector-devtools` "while picking" once (the hover missed shadow-card, 10 of 10 alone, not touched by round 64); Aurelia 1 specs three times 237 of 237; `services`, `two-apps-devtools`, `overview-devtools`, `panel-shortcuts-devtools`, `command-palette-devtools` and `services-first-visit-devtools` three times 131 of 132 (`services-first-visit` Aurelia 1 scenario c once; 10 of 10 alone and the spec five times 30 of 30); EDGE 2 of 2; soak 10 min on both fixtures passed (0 stale rows, buffers at their caps of 500); `HOOK_MEASURE` A/B against `5e160c53`, interleaved, 3 runs each: install 21.7-23.4 vs 21.6-22.6 ms (v2) and 22.2-23.0 vs 22.2-23.2 ms (v1), heap 4.95 MB both (v2) and 4.43 vs 4.42 MB (v1), Timeline with 500 clicks 9.1-11.6 vs 7.8-8.9 ms (v2, round 63 measured 8.7-10.2 on its own build; round 64 changes no Timeline code) and 10.8-13.0 vs 9.7-13.5 ms (v1), Profiler and track 9.7-10.0 vs 9.9-13.4 ms (v2) and 9.5-14.2 vs 10.5-16.3 ms (v1), Track updates 4.8-5.3 vs 5.3-10.5 ms (v2) and 3.9-4.6 vs 4.1-4.4 ms (v1), Record creations with 20 added users 23.7-24.8 vs 23.8-26.4 ms (v2) and 12.9-14.5 vs 14.1-15.8 ms (v1); `build/hook.js` 249,138 bytes (+1,001 on round 63 against about 940 budgeted, 662 under the byte bar), pre-hook 3,714 bytes; `openspec validate --all --strict` 58 of 58; docs screenshots: `aurelia1-components.png` (old tab order) and `elements-pane.png` (old section order) refreshed, the computed, lifecycle-hooks and reactivity crops are 15 px narrower now the expanded Dependency injection section gives the inspector a scrollbar (`3899457e`), the rest noise reverted; manifest, package.json and lockfiles unchanged. Ponytail review: ship; one should-fix: on Aurelia 1 a dependency "from Root" has no `ownerId`, so its Show in Services link still starts from the component and can select a nearer, unused registration.
-- **round 65**: tab-consistency items 1-3 (status bar and logo tab, chips/filter/empty states/optional tabs, facts/toolbars/origin line/Preserve log/wording). Status 2026-12-18 (round 65 QA): NOT PASSED, one open defect from round 65: with Messaging Preserve log on, the status bar match count also counts the "Page reloaded at" divider rows (`statusMatch` uses `messageRows.length`, not `messageOptionCount`), so 2 matching messages read "3 matches" on both fixtures in real DevTools (QA fixes no product code). Built (`b131e71f` to `5773ed6c`, review fix `d93352de`; `6d1765f1` to `902ad48e`, review fixes `e7b42bc2`, `9a3689b0`; `cff89978` to `49a73d9e`, review fix `c76348b7`), not archived. bun test 4132 pass; lint clean; full Playwright suite 851 passed, 38 skipped, 10 failed (eight stale expectations from item 3: Elements pane search el tag, Timeline routed component link and blank cell, Store More actions look, page-keyed Messaging rows, fixed in `b0389ded` and `b095d4b2`, 15 of 15 after; two flakes: `inspector-devtools` Aurelia 1 Definition 3 of 3 alone, `failed-activation-row-devtools` v2 error badge missing in 1 of 25 panels and 1 of 75 more, then 0 of 100, base `8da9e370` 0 of 100, kept as a watch); Aurelia 1 specs three times 237 of 237; the ten focus specs three times 438 passed, 3 skipped; soak 10 minutes on both fixtures passed, caps held, no stale rows; EDGE=1 2 of 2; `HOOK_MEASURE=1` A/B against `8da9e370` (3 runs each) within noise; `build/hook.js` 249,144 bytes (+6, `9a3689b0`) against 249,800, pre-hook 3,714; docs screenshots 41 passed, 6 skipped, timeline and timeline-columns kept for the Subscribers 0 fact (`0e3132b8`), the rest timestamp noise reverted; `openspec validate --all --strict` 58 of 58 after `3baca486` (plugin-tabs MODIFIED blocks and the 554 px scenario brought in line); lockfiles, package.json and manifest unchanged. Ponytail review: 3 findings (1 must fix = the open defect; Overview card can open a left-out Router or Store tab; Profiler match count walks all spans per read).
+- **round 65**: tab-consistency items 1-3 (status bar and logo tab, chips/filter/empty states/optional tabs, facts/toolbars/origin line/Preserve log/wording). Status 2026-12-18 (round 65 QA): NOT PASSED, one open defect from round 65: with Messaging Preserve log on, the status bar match count also counts the "Page reloaded at" divider rows (`statusMatch` uses `messageRows.length`, not `messageOptionCount`), so 2 matching messages read "3 matches" on both fixtures in real DevTools (QA fixes no product code). Built (`b131e71f` to `5773ed6c`, review fix `d93352de`; `6d1765f1` to `902ad48e`, review fixes `e7b42bc2`, `9a3689b0`; `cff89978` to `49a73d9e`, review fix `c76348b7`), not archived. bun test 4132 pass; lint clean; full Playwright suite 851 passed, 38 skipped, 10 failed (eight stale expectations from item 3: Elements pane search el tag, Timeline routed component link and blank cell, Store More actions look, page-keyed Messaging rows, fixed in `b0389ded` and `b095d4b2`, 15 of 15 after; two flakes: `inspector-devtools` Aurelia 1 Definition 3 of 3 alone, `failed-activation-row-devtools` v2 error badge missing in 1 of 25 panels and 1 of 75 more, then 0 of 100, base `8da9e370` 0 of 100, kept as a watch); Aurelia 1 specs three times 237 of 237; the ten focus specs three times 438 passed, 3 skipped; soak 10 minutes on both fixtures passed, caps held, no stale rows; EDGE=1 2 of 2; `HOOK_MEASURE=1` A/B against `8da9e370` (3 runs each) within noise; `build/hook.js` 249,144 bytes (+6, `9a3689b0`) against 249,800, pre-hook 3,714; docs screenshots 41 passed, 6 skipped, timeline and timeline-columns kept for the Subscribers 0 fact (`0e3132b8`), the rest timestamp noise reverted; `openspec validate --all --strict` 58 of 58 after `3baca486` (plugin-tabs MODIFIED blocks and the 554 px scenario brought in line); lockfiles, package.json and manifest unchanged. Ponytail review: 3 findings (1 must fix = the open defect; Overview card can open a left-out Router or Store tab; Profiler match count walks all spans per read). Fixed after QA in `9042bc1a` (match count without dividers, `showTab` ignores tabs not in the bar); archived (`474ee0cf`); the Profiler match count is round 66 item 4.
 
-## Next: round 65
+## Next: round 66
 
-Decided on 2026-12-18 by the Project Owner, with the Architect and the UX expert, on HEAD `c456ca92`. Round 64 passed QA. After it, the lead made two fixes: `98c8153d` and `222bcb76`.
+Decided on 2026-12-18 by the Project Owner, with the Architect and the UX expert, on HEAD `808a06be`. Round 65 QA found one defect; the lead fixed it in `9042bc1a`.
 
 The archives:
-- `services-double-registrations` was archived in `a55045b2`.
-- `overview-at-a-glance` and `panel-tab-groups` were archived in `0cbcd1d4`. Every task was done except the user's manual check, and their requirements were already in the main specs (plain move).
-- `di-first-class` stays open, because D4 "Used by" waits on the user.
+- `tab-consistency` was archived in `474ee0cf`. Every task but the user's manual check was done. Four requirements the round had not synced took the change's text (Router no-router state, Services text filter, Store tab placement, Timeline toolbar); the rest was already in the main specs (plain move). Task 4.3's sweep ran in the same commit: "Open in Sources", tree badges "N updates" and "N errors".
+- `di-first-class` was archived in `808a06be` without D4 "Used by". Its two delta requirements moved into `docs/team/backlog.md` ("DI as a first-level citizen" row 2, ASK USER). D1-D3 were already in the main specs.
 
 Inputs:
-- The user decisions of 2026-12-18 in `docs/team/backlog.md`, sections "footer status bar and Overview logo" and "tab review", with Q1, Q2 and Q3 yes.
-- The review `docs/team/tab-review-2026-12-18.md`. Every claim this round builds on was checked against the code, with file:line in the design.
-- `build/hook.js` at about 249,138 of 249,800 bytes. This round needs 0 hook bytes.
+- The user decisions of 2026-12-18 in `docs/team/backlog.md` ("tab review": build all of it; Q4 fold; Q5; the `di-single-row` decisions).
+- `docs/team/tab-review-2026-12-18.md`. Every finding was checked against HEAD; the designs list file:line.
+- `build/hook.js` 249,144 of 249,800 bytes. Only `tab-review-top` D5 (getter-only Computed values) touches the hook, budget +60 bytes.
 
-OpenSpec change: `openspec/changes/tab-consistency` (proposal, design D1-D18 with a verify-first list per item, deltas for 13 capabilities, and tasks). It is clean under `openspec validate --strict`.
+Closed by round 65, not rebuilt: 9, 10, 12, 13; 3.1, 3.3, 3.6, 3.7, 3.8, 3.11, 3.12, 3.18, 3.24, 3.25, 3.26, 3.32, 3.35, 3.36, 3.39, 3.40, 3.42, 3.43, 3.46, 3.49, 3.50, 3.53, 3.54, 3.59, 3.61, 3.62, 3.63, 3.64, 3.72, 3.79. Partly closed, the rest is in this round: 3 (the origin line), 5, 6 and 8 (facts lists), 11 (totals). Dropped by Q6: 3.70.
 
-Settled from DevTools conventions:
-- **One status bar.** It is a single footer in `panel-app`, fed by the active tab through `au-compose` `composition`. It is not one bar per tab: Chrome has one status bar per tool, and here the tabs share one panel.
-- **Tabs without stats.** A tab without stats (Plugins), and Settings, show no bar. A tab with stats shows its bar even at zero.
-- **Screen readers.** The bar is not `aria-live`, because the Timeline would announce every row. The inputs get `aria-describedby="status-match"`, and the tabs announce "N matches" (throttled) and "Match k of N: name".
-- **Narrow dock.** Below 360 px a container query shows only the first item.
-- **Overview.** It loses its toolbar row: Refresh and "N apps" go into the bar, and "This page" shows only active states.
+Not in round 66, one reason each:
+- 3.71 (i18n "Stop watching" wording and action placement): the i18n panel moves in `plugin-tabs`, round 67.
+- 3.81 (tab actions in the palette): Q7 is not answered. ASK USER.
+- 3.29 ("Injected by" in Services): it is the backlog's "Used by". ASK USER.
+- `plugin-tabs` and the Messaging move: round 67.
+
+OpenSpec changes (`openspec validate --all --strict` clean): `di-single-row` (extended with finding 2), `navigation-and-detail-facts`, `tab-review-top`, `tab-review-rest`. Each design has a verify-first list and a "Verified" section for the Developer.
 
 Order:
 
-1. **Status bar, Overview logo and counts** (C2, C11, 3.1; tasks 1.1-1.6; 0 hook bytes).
-   - The footer in `panel-app`, with `statusItems` on every tab.
-   - The match item reads "N matches", then "k of N" after a step.
-   - The toolbar counts go: Components `.tree-count`, the Services header row, the Memory totals sentence, the Messaging count, the Router search count and the Store size line. The Store size shows in the bar only from 100 KB.
-   - Resources, Timeline, Router, Store and Profiler gain totals.
-   - The Overview Refresh moves into the bar.
-   - The logo becomes the Overview tab, with "Overview" as screen-reader-only text.
-2. **Chips, filter field, empty states and optional tabs** (C1, C3, C4, C9, Q2; tasks 2.1-2.7; 0 hook bytes).
-   - Chips: `layer-chip` without "✓", dimmed at 0, and no legend below 2 chips. "Components only" becomes a chip, and Messaging shows one "Aurelia's own" chip.
-   - Services keeps only the Framework chip; a saved `app: false` is ignored.
-   - Resources gets the regex toggle, the announcement and Esc. The Profiler filter moves to the main toolbar and filters both views.
-   - Empty states get buttons (Resources "Show framework resources", Plugins, Overview).
-   - Store and Router hide when `getApps()` reports neither, with the Components fallback and an announcement.
-3. **Detail facts, toolbars, origin line, Preserve log, wording, docs and screenshots** (C5-C8, C10, Q3; tasks 3.1-3.8; 0 hook bytes).
-   - Detail facts as a `dl` without quotes or "none" rows.
-   - A shared `more-menu` for Timeline and Store. One Messaging detail toolbar with `.section` blocks. The Leak check order.
-   - Recording toolbars: Profiler Ctrl+Shift+E; Memory Ctrl+E and Ctrl+L, with Clear also clearing creations.
-   - One closed "Origin not recorded" line in Store and Messaging.
-   - "Preserve log" in Store (label only) and in Messaging (new, with rows keyed by page).
-   - Wording: "Open in Sources", "15 updates", "Aurelia" and "attribute", blank or "–", and palette verbs.
-   - Then the docs and one screenshot run.
+1. **`di-single-row`** (Q5 follow-up and finding 2; 0 hook bytes). One line per injected service, the "in N containers" flag, details in the title, no instance preview, Aurelia 1 `NewInstance.of` reads "new instance", the hierarchy on one line. New: with nothing injected the header says "none", the section starts collapsed and has no hierarchy.
+2. **`navigation-and-detail-facts`** (Q4, 15, 5, 6, 8, 3.27, 3.28, 3.37, 3.38; 0 hook bytes). The Timeline folds a navigation into one row in the panel (start row keeps id and time; causes still resolve; `getTimeline()` unchanged). Router history is one row per navigation with Details, no Kind or Id column. Timeline, Services and Route facts drop what the row or header already shows. Framework frames fold in the shared stack trace. The AUR docs link comes first.
+3. **`tab-review-top`** (1, 3, 4, 14, 3.2-3.5, 3.9, 3.10, 3.13-3.17, 3.19-3.23, 3.60; hook +60 bytes at most). Overview errors open `has:errors`; Clear counts only while tracking and one expand toggle; getter-only Computed values; inspector polish; Store payload under Changes.
+4. **`tab-review-rest`** (7, 11, 3.30-3.34, 3.41-3.48, 3.51-3.58, 3.65-3.69, 3.73-3.78, 3.80, round 65 leftovers; 0 hook bytes). Profiler durations and component names, one match pass; Memory notes; Resources, Router, Messaging, Settings, tab titles and palette; the `failed-activation-row-devtools` race read; e2e for Messaging Preserve log and the Store non-current toolbar.
 
-Why this order:
-- Item 1 adds the bar that items 2 and 3 feed: filters announce into it, and the Memory creations totals land there before Clear changes.
-- Item 2 changes the toolbars before item 3 reorders them.
-- Item 3 is last, so the screenshots are refreshed once, with the final look.
-- Every item touches most tab templates, so they run one after the other, never in parallel.
+Why this order: item 1 is decided and touches only the inspector DI block. Item 2 changes the Timeline and Router rows that item 4's e2e read. Item 3 changes `tree-view` indent and the inspector, which item 4's e2e and screenshots see. Item 4 ends with the docs text. They touch shared templates, so they run one after the other.
 
-Not built, with one reason each:
-- The top-15 and per-tab findings beyond the patterns: Clear counts, getter values, the Store payload order, dropping repeated facts, the Router history fold, Timeline Q4, and `di-single-row`. They are round 66.
-- `plugin-tabs` and the Messaging move: round 67.
-- D4 "Used by", opening on Overview by default, and the on-demand hook through `web_accessible_resources`: ASK USER.
-- Listing Services containers with only framework registrations: needs hook bytes.
-- The app switcher: a separate idea.
-
-Never:
-- Copy as Markdown or "copy context for AI".
-- New manifest permissions, `chrome.debugger`, the JS Self-Profiling API or new dependencies.
-- An own theme setting.
-- Anything that pushes, tags or publishes.
-- Pre-hook source changes (it stays at or under 3840 bytes).
-- Opening a real IDE or editor (stub editor opens), or curling `/api/file`.
-- Starting, stopping, killing or reusing the user's servers on 4180, 4181, 5173, 4190 and 4191.
-- Editing, staging, reverting or committing `e2e/fixtures/aurelia-app/package.json`.
-- Touching the untracked `docs/antora/modules/ROOT/_AureliaDevTools.pdf`.
-- Git worktrees.
+Testing rule (user, 2026-12-18): Developers and fixers run only the unit tests they touched, `bun run lint` and `bun run build`; they write e2e specs but never run Playwright. QA alone runs e2e and regenerates the screenshots once.
 
 QA at the end:
 - The full suite once.
-- The Aurelia 1 specs three times: `aurelia1-devtools`, `aurelia1-hook`, `force-branches-devtools`, `services-edit-devtools` and `editing-gaps-devtools`.
-- Three times each: `panel`, `panel-components`, `services`, `store-keep-devtools`, `messaging-panel`, `timeline`, `profiler`, `memory-creations-devtools`, `router-devtools` and `overview-devtools`.
-- `tests/spacing.spec.ts` and `tests/nav-action-usage.spec.ts`.
-- `build/hook.js` size against 249,138 and the 249,800 limit (expected to be unchanged), and the pre-hook size.
-- `openspec validate --all --strict`.
-- A ponytail review of the round's commits.
+- The Aurelia 1 specs three times: `aurelia1-devtools`, `aurelia1-hook`, `force-branches-devtools`, `services-edit-devtools`, `editing-gaps-devtools`.
+- Three times each: `timeline`, `router-devtools`, `router-tab`, `services`, `two-apps-devtools`, `inspector-devtools`, `overview-devtools`, `panel-components`, `store-keep-devtools`, `messaging-panel`, `profiler`, `memory-creations-devtools`, `failed-activation-row-devtools` (25 panels on v2).
+- `tests/spacing.spec.ts`, `tests/nav-action-usage.spec.ts`, `tests/open-in-sources-wording.spec.ts`.
+- `build/hook.js` against 249,144 and the 249,800 bar, and the pre-hook size.
+- `openspec validate --all --strict`; one screenshot run; a ponytail review of the round's commits.
 
 Manual checklist for the user (branded Chrome; v2 fixture on 5173, v1 fixture on 4181):
 
-1. Status bar, light and dark, docked wide and narrow:
-   - Components: type "user". The bar says "2 matches". Press Enter: "1 of 2". A screen reader reads the count on the search box.
-   - Timeline: the bar says "N events".
-   - Plugins: there is no bar.
-2. Tab bar: the Aurelia logo is the first tab and is named "Overview" by a screen reader. Overview has no toolbar row, and its Refresh is in the bar.
-3. Chips have no "✓", and a chip with a count of 0 is dimmed. Services shows only Framework, and app services show even if App was off before. Messaging shows one "Aurelia's own" chip.
-4. v2 with `?noRouter`: there is no Router tab. v1: Router and Store are listed.
-5. Store and Messaging, with "Preserve log" on: reload, and the earlier rows stay under "Page reloaded at …".
-6. Timeline detail: one action row with "Select in Components" and More actions. Store: Jump to state first, then Export, Import… and Copy as test under More actions.
-7. Memory: Ctrl+E starts Record creations, and Ctrl+L clears both the snapshots and the creations.
+1. Inspector, `service-scope` and `di-modes` on both fixtures, panel and Elements pane at about 300 px, light and dark: one line per service, "in 2 containers" (×2 narrow), hierarchy on one line; `second-note` shows "none" and starts collapsed.
+2. Timeline: click About; one "Navigated to /about" row, no "Navigating to" row; select it and "Show in Router" marks one History row with "… ms · by link or code".
+3. Services: select a framework `IEventAggregator`: facts are Origin and Key kind only; "in 2 containers" is grey; the notice is gone when ScopedCounter is in view.
+4. Overview: "2 errors" opens Components filtered to `has:errors`; no version on a one-version page.
+5. Components: no Clear counts with Track updates off; one Expand all / Collapse all button; the panel inspector has no "In the Console" line.
+6. Profiler: waterfall rows end with a duration; "user-card rendered".
+7. Settings: Keyboard shortcuts link first, groups Components, Recording, Privacy, Editor; tab tooltips have no "Alt+[".
 
 ASK USER:
 
-1. Spend about 350 of the remaining hook bytes on `di-first-class` D4 "Used by", or wait? Carried over.
-2. Should the Aurelia panel open on Overview for a user with no remembered tab? Carried over.
-3. An on-demand hook through `web_accessible_resources`? Carried over.
+1. Spend about 350 of the remaining hook bytes on "Used by" (`di-first-class` D4, now in the backlog), or wait? Carried over; finding 3.29 waits with it.
+2. Should the palette get tab actions such as Clear and Record (tab review Q7, finding 3.81)? New.
+3. Should the Aurelia panel open on Overview for a user with no remembered tab? Carried over.
+4. An on-demand hook through `web_accessible_resources`? Carried over.
 
-PLANNED: tab-consistency (items 1-3)
+PLANNED: di-single-row, navigation-and-detail-facts, tab-review-top, tab-review-rest
