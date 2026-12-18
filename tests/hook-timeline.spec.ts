@@ -2060,3 +2060,76 @@ describe('timeline recorder: exclude rules', () => {
     expect(s.rows()).toEqual([]);
   });
 });
+
+describe('timeline recorder: warning owners', () => {
+  const warnIn = (target: object, text = '[DEV:aurelia] x', after?: () => unknown) => (s: ReturnType<typeof setup>) =>
+    Object.defineProperty(target, 'result', { configurable: true, get: () => (after?.(), s.timeline.recordWarning(text, () => '')) });
+  const owners = (s: ReturnType<typeof setup>) => s.rows().map((r) => [r.title, r.componentName ?? null, r.componentId ?? null, r.count]);
+
+  it('Warning inside a lifecycle hook: names the activating element and the outer one again after a nested activate', () => {
+    const s = setup();
+    s.record(['warnings']);
+    warnIn(s.counter)(s);
+    warnIn(s.root, '[DEV:aurelia] y', () => s.counter.activate())(s);
+    s.root.activate();
+    expect(owners(s)).toEqual([['x', 'counter', 'aui-2', 1], ['y', 'app', 'aui-1', 1]]);
+  });
+
+  it('Warning after an awaited hook: has no component', async () => {
+    const s = setup();
+    s.record(['warnings']);
+    Object.defineProperty(s.counter, 'result', { get: () => Promise.resolve().then(() => s.timeline.recordWarning('x', () => '')) });
+    await s.counter.activate();
+    expect(owners(s)).toEqual([['x', null, null, 1]]);
+  });
+
+  it('Warning from a click handler: names the owner of the recorded handler', () => {
+    const s = setup();
+    s.record(['events', 'warnings']);
+    s.binding.handler = () => s.timeline.recordWarning('x', () => '');
+    s.binding.handleEvent(click(s.button));
+    s.timeline.recordWarning('z', () => '');
+    expect(s.rows().filter((r) => r.layer === 'warnings').map((r) => [r.title, r.componentName ?? null])).toEqual([['x', 'counter'], ['z', null]]);
+  });
+
+  it('Repeat from another component: keeps the component of the first row', () => {
+    const s = setup();
+    s.record(['warnings']);
+    warnIn(s.counter)(s);
+    warnIn(s.root)(s);
+    s.counter.activate();
+    s.root.activate();
+    expect(owners(s)).toEqual([['x', 'counter', 'aui-2', 2]]);
+  });
+
+  it('Excluded component: a component rule keeps its warnings out', () => {
+    const exclude = createExcludeRules();
+    exclude.set([{ on: 'component', name: 'counter' }]);
+    const s = setup({ exclude });
+    s.record(['warnings']);
+    warnIn(s.counter)(s);
+    s.counter.activate();
+    expect(s.rows()).toEqual([]);
+  });
+
+  it('Aurelia 1: names the custom element whose bind is running', () => {
+    const s = setup({ version: 1 });
+    const V1Controller = class {
+      constructor(public behavior: Record<string, string>, public viewModel: any = {}) {}
+      bind() {
+        return this.viewModel.bind?.();
+      }
+      attached() {}
+      detached() {}
+      unbind() {}
+    };
+    s.v1.aurelia = { root: new V1Controller({ elementName: 'app' }) };
+    const detail = new V1Controller({ elementName: 'user-detail' }, { bind: () => s.timeline.recordWarning('x', () => '') });
+    const attr = new V1Controller({ attributeName: 'focus' }, { bind: () => s.timeline.recordWarning('y', () => '') });
+    s.ids.set(detail, 'aui-7');
+    s.record(['warnings']);
+    detail.bind();
+    attr.bind();
+    expect(owners(s)).toEqual([['x', 'user-detail', 'aui-7', 1], ['y', null, null, 1]]);
+  });
+});

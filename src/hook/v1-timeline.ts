@@ -23,6 +23,8 @@ export interface V1TimelineContext {
   spanNavigation: (kind: string, msg: any) => number | undefined;
   spanLifecycle: (controller: Controller, hook: 'activate' | 'deactivate', start: number) => void;
   eventWrapper: (ownerOf: (binding: object) => Controller | undefined) => Wrapper;
+  /** Sets the running custom element for warning rows and returns the one before. */
+  swap: (controller: Controller | undefined) => Controller | undefined;
   /** Called on the first navigation row, so the page load row is not pushed after it. */
   onNavigationRow: () => void;
 }
@@ -120,8 +122,10 @@ export function createV1Timeline(ctx: V1TimelineContext): V1Timeline {
       const opens = key === 'bind' || key === 'detached';
       wrapOnce(proto, key, (orig) => function (this: any) {
         if (missed && key === 'attached') forgetMisses();
-        const tracking = track.on && !!this?.behavior?.elementName;
+        const element = !!this?.behavior?.elementName;
+        const tracking = track.on && element;
         if (tracking && opens) starts[hook].set(this, track.now());
+        const outer = element ? ctx.swap(this) : undefined;
         depth++;
         try {
           const result = orig.apply(this, arguments as any);
@@ -142,6 +146,7 @@ export function createV1Timeline(ctx: V1TimelineContext): V1Timeline {
           }
           throw error;
         } finally {
+          if (element) ctx.swap(outer);
           if (--depth === 0) seenThrow = undefined;
         }
       });

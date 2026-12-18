@@ -131,7 +131,7 @@ type Gate = { events: boolean; busOrNav: boolean; lifecycle: boolean; nav: boole
 const gateFor = (rec: Flags, tracking: boolean): Gate => ({
   events: rec.events || tracking,
   busOrNav: rec.bus || rec.nav || !!rec.tap || tracking,
-  lifecycle: tracking,
+  lifecycle: tracking || rec.warnings,
   nav: rec.nav,
 });
 
@@ -159,6 +159,13 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   let causeEnding = false;
   // recorded event and publish handlers running now; a cause row inside one is nested
   let depth = 0;
+  // the custom element whose lifecycle or recorded handler runs now, for warning rows
+  let current: Controller | undefined;
+  const swap = (next: Controller | undefined) => {
+    const outer = current;
+    current = next;
+    return outer;
+  };
 
   const v2Records = () => deps.getAppRecords().filter((r) => r.version === 2 && r.aurelia?.root?.controller);
   const versionOf = (): 1 | 2 | null => {
@@ -399,13 +406,14 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     function (this: any, event: any) {
       if (!gate.events && !profiler?.on) return orig.apply(this, arguments as any);
       let row: TimelineRow | undefined;
+      const outerOwner = current;
       const tracking = track.on;
       const start = tracking ? track.now() : 0;
       const outer = enterHandler();
       try {
         if (profiler?.on) profiler.event(eventType(this, event), handlerOf(this) ?? '?');
         // Pushed before the handler runs, so rows it causes (a publish) come after it
-        if (rec.events) row = recordEvent(this, event, owner(this));
+        if (rec.events) row = recordEvent(this, event, (current = owner(this) ?? outerOwner));
       } catch {}
       depth++;
       try {
@@ -414,6 +422,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         if (row) row.detail!.error = errorText(error);
         throw error;
       } finally {
+        current = outerOwner;
         leaveHandler(outer);
         // The stream posts rows in a later task, so this still goes out with the row
         try {
@@ -474,12 +483,15 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       const start = tracking ? track.now() : 0;
       const span = profiling ? profiler!.enter(title, title, this) : null;
       let result: any;
+      const outer = swap(this);
       try {
         result = orig.apply(this, arguments as any);
       } catch (error) {
         deps.onError?.(error, this);
         profiler?.fail(span, error);
         throw error;
+      } finally {
+        current = outer;
       }
       profiler?.leave(span, result);
       const end = () => {
@@ -529,6 +541,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     spanNavigation,
     spanLifecycle,
     eventWrapper,
+    swap,
     onNavigationRow: () => {
       pageLoadPushed = true;
     },
@@ -674,7 +687,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       }
       const stack = stackOf();
       const title = text.split('\n')[0].replace(/^\[DEV:aurelia\] /, '').slice(0, WARNING_TITLE_MAX);
-      const row: Omit<TimelineRow, 'id' | 'seq'> = { layer: 'warnings', t: deps.now(), title, count: 1, detail: { message: text } };
+      const row: Omit<TimelineRow, 'id' | 'seq'> = { layer: 'warnings', t: deps.now(), title, count: 1, ...componentOf(current), detail: { message: text } };
       if (stack) row.stack = stack;
       const site = siteFromStack(stack);
       if (site) row.site = site;
