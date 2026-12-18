@@ -1,0 +1,27 @@
+= Agent tools (experimental)
+:description: Read-only Aurelia tools for AI agents through Chrome DevTools for agents.
+
+AI agents that drive Chrome through Chrome DevTools for agents (chrome-devtools-mcp 0.25.0 or later, started with `--categoryExperimentalThirdParty=true`) can read the Aurelia app with three read-only tools in an "Aurelia DevTools" group.
+
+== Tools
+
+`aurelia_component_tree`::
+The id (`aui-N`), name, kind and children of each component, on Aurelia 1 and 2.
+At most 2000 components; past that the result says `truncated: true`.
+
+`aurelia_component_state`::
+Takes an `id` from the tree and returns the component's bindables and properties, as the inspector shows them.
+An unknown id returns an error that names the id.
+
+`aurelia_timeline_rows`::
+Takes an optional `limit` (1 to 500, default 100) and returns the last Timeline rows.
+When the Timeline does not record, the result says so; start it in the xref:timeline.adoc[Timeline].
+
+== Where they work
+
+* The tools exist only on pages where the extension's page hook is installed, which happens when you open DevTools with the extension on the tab.
+They stay until the page reloads.
+* Values under keys like `password`, `token`, `secret`, `cookie` or `session` show `[hidden]`.
+Your own Hide values setting is not applied here.
+* No tool changes the app.
+* The DevTools API behind them is experimental and may change.

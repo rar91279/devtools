@@ -25,6 +25,7 @@ Errors are returned as `{ error }`, never thrown. Nothing writes to the app; the
 
 - Task 1 (2026-12-18, build day): re-read the Chrome docs page (developer.chrome.com/docs/devtools/agents/use-cases/third-party-tools) and devtools-frontend `for_agents/docs/third-party-developer-tools.md`. Names unchanged: `devtoolstooldiscovery` on `window`, `event.respondWith(ToolGroup)`, `ToolGroup { name, description, tools }`, `ToolDefinition { name, description, inputSchema (JSONSchema7), execute(args) => unknown }`, draft-07 only, `--categoryExperimentalThirdParty=true`, 0.25.0+. Neither source says `respondWith` must be synchronous; the listener calls it synchronously. No permission is named. The blog post was not re-read; the two primary sources agree.
 - The state tool reuses the hook's `getPropertySnapshot` (the inspector's serialized rows) and returns no `name`: the agent has it from the tree. A row whose own name matches the default keys is hidden as a whole, nested keys through `stringifyHidden`.
+- Task 4: `build/hook.js` 245,343 bytes before, 247,997 after (+2,654, target at most +3 KB). Pre-hook unchanged at 3.74 kB. E2e `agent-tools-devtools` passes on Aurelia 2 (4192) and Aurelia 1 (4175). The real chrome-devtools-mcp round trip is left to the manual checklist.
 
 ## Risks
 

@@ -32,6 +32,7 @@ for the few things that differ.
 - [Store tab](#store-tab)
 - [Messaging tab](#messaging-tab)
 - [Plugins](#plugins)
+- [Agent tools (experimental)](#agent-tools-experimental)
 - [Elements pane](#elements-pane)
 - [Settings](#settings)
   - [Track updates](#track-updates)
@@ -2234,6 +2235,30 @@ window.addEventListener('aurelia-devtools-ready', register);
 
 The API is experimental and may change. Only plain values can be edited, there
 is no custom rendering and all plugins share the one Plugins layer.
+
+## Agent tools (experimental)
+
+AI agents that drive Chrome through Chrome DevTools for agents
+(chrome-devtools-mcp 0.25.0 or later, started with
+`--categoryExperimentalThirdParty=true`) can read the Aurelia app with three
+read-only tools in an "Aurelia DevTools" group:
+
+- `aurelia_component_tree`: the id (`aui-N`), name, kind and children of each
+  component, on Aurelia 1 and 2. At most 2000 components; past that the result
+  says `truncated: true`.
+- `aurelia_component_state` with an `id` from the tree: the component's
+  bindables and properties, as the inspector shows them. An unknown id returns
+  an error that names the id.
+- `aurelia_timeline_rows` with an optional `limit` (1 to 500, default 100): the
+  last Timeline rows. When the Timeline does not record, the result says so;
+  start it in the Aurelia panel.
+
+The tools exist only on pages where the extension's page hook is installed,
+which happens when you open DevTools with the extension on the tab; they stay
+until the page reloads. Values under keys like `password`, `token`, `secret`,
+`cookie` or `session` show `[hidden]`. Your own Hide values setting is not
+applied here. No tool changes the app. The DevTools API behind them is
+experimental and may change.
 
 ## Elements pane
 

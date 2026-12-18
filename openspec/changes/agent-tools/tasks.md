@@ -18,6 +18,6 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 
 ## 4. E2e, docs, check
 
-- [ ] 4.1 E2e on both fixtures: open DevTools on the fixture so the hook is installed, dispatch a synthetic discovery event in the page, call each tool's `execute`, check tree ids, one component's state and Timeline rows after recording a click.
-- [ ] 4.2 User guide and Antora "Agent tools" section: what the tools return, chrome-devtools-mcp 0.25.0+ with `--categoryExperimentalThirdParty=true`, tools exist only where the hook is installed, default secret masking, experimental.
-- [ ] 4.3 `build/hook.js` bytes before and after in Results (target at most +3 KB); `bun run lint`, `bun x openspec validate agent-tools --strict`, `bun run build`.
+- [x] 4.1 E2e on both fixtures: open DevTools on the fixture so the hook is installed, dispatch a synthetic discovery event in the page, call each tool's `execute`, check tree ids, one component's state and Timeline rows after recording a click.
+- [x] 4.2 User guide and Antora "Agent tools" section: what the tools return, chrome-devtools-mcp 0.25.0+ with `--categoryExperimentalThirdParty=true`, tools exist only where the hook is installed, default secret masking, experimental.
+- [x] 4.3 `build/hook.js` bytes before and after in Results (target at most +3 KB); `bun run lint`, `bun x openspec validate agent-tools --strict`, `bun run build`.
