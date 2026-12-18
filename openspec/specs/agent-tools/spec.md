@@ -28,11 +28,15 @@ Only `aurelia_set_property` SHALL write, and only one component property; no too
 - **THEN** the result holds the fixture's components with the same ids as the panel tree
 
 ### Requirement: Component state tool
-`aurelia_component_state` SHALL take a component id and return its bindables and properties as the inspector previews them, with values under keys matching the user's Hide values pattern (Settings; the default hide-secrets keys until DevTools sends the stored pattern) replaced by `[hidden]`. An empty pattern SHALL mask nothing.
+`aurelia_component_state` SHALL take a component id and return its bindables and properties as the inspector previews them, with values under keys matching the user's Hide values pattern (Settings; the default hide-secrets keys until DevTools sends the stored pattern) replaced by `[hidden]`. A property whose live value holds a matching key at any depth SHALL show `[hidden]` as a whole, since object rows are preview text. An empty pattern SHALL mask nothing.
 
 #### Scenario: Masked property [unit]
 - **WHEN** the component has a `password` property and an agent executes `aurelia_component_state` for it
 - **THEN** the `password` value is `[hidden]` and the other values are shown
+
+#### Scenario: Hidden key inside an object [unit]
+- **WHEN** the installed hook's component has `user = { name: 'a', token: 'x' }` and an agent executes `aurelia_component_state` for it
+- **THEN** the `user` value is `[hidden]`
 
 #### Scenario: User pattern [unit]
 - **WHEN** the hook received the pattern `email` through `setHideKeys` and the component has `email` and `password` properties
@@ -72,7 +76,7 @@ Only `aurelia_set_property` SHALL write, and only one component property; no too
 - **THEN** it returns an `error` saying the key is hidden by Hide values, and nothing is written
 
 #### Scenario: Hidden key inside the value [unit]
-- **WHEN** the component's `user` holds `{ name: 'a', token: 'x' }` and an agent sets `user`
+- **WHEN** the installed hook's component `user` holds `{ name: 'a', token: 'x' }` and an agent sets `user`
 - **THEN** it returns an `error` and nothing is written
 
 #### Scenario: Hiding off [unit]

@@ -2323,7 +2323,8 @@ The tools exist only on pages where the extension's page hook is installed,
 which happens when you open DevTools with the extension on the tab; they stay
 until the page reloads. Values under keys matching your
 [Hide values of keys matching](#settings) setting show `[hidden]`; by default
-`password`, `token`, `secret`, `cookie`, `session` and similar. An empty setting
+`password`, `token`, `secret`, `cookie`, `session` and similar. A property
+whose value holds such a key at any depth shows `[hidden]` as a whole. An empty setting
 shows every value and lets `aurelia_set_property` set every listed property.
 Only `aurelia_set_property` changes the app: while DevTools is open on a tab, an
 agent with the experimental flag can change that page's component state. A

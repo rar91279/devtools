@@ -41,7 +41,7 @@ Only `aurelia_set_property` SHALL write, and only one component property; no too
 - **THEN** it returns an `error` saying the key is hidden by Hide values, and nothing is written
 
 #### Scenario: Hidden key inside the value [unit]
-- **WHEN** the component's `user` holds `{ name: 'a', token: 'x' }` and an agent sets `user`
+- **WHEN** the installed hook's component `user` holds `{ name: 'a', token: 'x' }` and an agent sets `user`
 - **THEN** it returns an `error` and nothing is written
 
 #### Scenario: Hiding off [unit]
