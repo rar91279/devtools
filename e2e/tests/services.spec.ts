@@ -131,7 +131,7 @@ const ariaName = (name: string) => (name.length <= 2 ? `${name}, minified` : nam
 const option = (panel: Page, name: string) => list(panel).locator(`[role="option"][aria-label^="${name},"]`);
 const containerItem = (panel: Page, label: string) =>
   servicesTab(panel).getByRole('tree', { name: 'Containers' }).locator(`[role="treeitem"][aria-label^="${label},"]`);
-const chips = (panel: Page) => servicesTab(panel).getByRole('toolbar', { name: 'Service categories' });
+const chips = (panel: Page) => servicesTab(panel).locator('.services-toolbar');
 
 async function openServices(context: BrowserContext, extensionId: string, width?: number) {
   const opened = await openBridgedPanel(context, extensionId, { tab: 'services', width });
@@ -220,12 +220,12 @@ test.describe('Services tab', () => {
     await panel.close();
   });
 
-  test('keyboard path from the chips to the state of a used service', async ({ context, extensionId }) => {
+  test('keyboard path from the chip to the state of a used service', async ({ context, extensionId }) => {
     const { app, panel, names } = await openServices(context, extensionId);
     await clickInPage(app, '.login-btn');
     await expect(option(panel, names.AuthService)).toHaveAttribute('aria-label', /, created$/, { timeout: 3000 });
-    await chips(panel).getByRole('button', { name: 'App' }).focus();
-    await panel.keyboard.press('ArrowRight');
+    await chips(panel).getByRole('button', { name: 'Use regular expression' }).focus();
+    await panel.keyboard.press('Tab');
     await expect(chips(panel).getByRole('button', { name: 'Framework' })).toBeFocused();
     await panel.keyboard.press('Space');
     await expect(chips(panel).getByRole('button', { name: 'Framework' })).toHaveAttribute('aria-pressed', 'true');
@@ -246,13 +246,13 @@ test.describe('Services tab', () => {
     await panel.close();
   });
 
-  test('380px pane has no horizontal scroll and keeps the full chip names', async ({ context, extensionId }) => {
+  test('380px pane has no horizontal scroll and keeps the full chip name', async ({ context, extensionId }) => {
     const { app, panel, names } = await openServices(context, extensionId, 380);
     await expect(option(panel, names.AuthService)).toHaveCount(1);
     const sizes = await servicesTab(panel).locator('.services-tab').evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
     expect(sizes.scroll).toBeLessThanOrEqual(sizes.client);
     await expect(chips(panel).getByRole('button', { name: 'Framework' })).toHaveText('Framework');
-    await expect(chips(panel).getByRole('button')).toHaveText(['✓ App', 'Framework']);
+    await expect(chips(panel).locator('.layer-chip')).toHaveText(['Framework']);
     const alias = option(panel, 'ISettings');
     await expect(alias.locator('.services-lifetime')).toHaveAttribute('title', 'alias → IAppConfig');
     const heights = await alias.evaluate((row) => ({ row: row.getBoundingClientRect().height, lifetime: row.querySelector('.services-lifetime')!.getBoundingClientRect().height }));
@@ -311,9 +311,7 @@ test.describe('Services tab acceptance details', () => {
     await expect(filter(panel)).toHaveValue('');
     await expect(option(panel, names.ApiClient)).toHaveCount(1);
 
-    await chips(panel).getByRole('button', { name: 'App' }).click();
-    await expect(servicesTab(panel)).toContainText('All categories are filtered out. Turn on App or Framework.');
-    await chips(panel).getByRole('button', { name: 'App' }).click();
+    await expect(chips(panel).getByRole('button', { name: 'App' })).toHaveCount(0);
     await app.close();
     await panel.close();
   });

@@ -164,7 +164,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     expect(await badges('shadow-child')).toContain('shadow DOM');
     expect(await badges('shadow-card')).not.toContain('shadow DOM');
 
-    await panel.eval(`([...document.querySelectorAll('.components-toolbar label.toolbar-check')].find((l) => l.textContent.trim() === 'Components only').querySelector('input').click(), true)`);
+    await panel.eval(`(document.querySelector('.components-toolbar .components-only').click(), true)`);
     await expect.poll(async () => (await panel.eval<[string, number][]>(ROWS)).filter(([n]) => n === 'repeat' || n === 'if')).toEqual([]);
     const only = await panel.eval<[string, number][]>(ROWS);
     expect(levelOf(only, 'user-card')).toBe(levelOf(only, 'app')! + 1);

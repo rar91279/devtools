@@ -21,13 +21,13 @@ test.describe('Messaging tab (panel bridge)', () => {
     for (const group of ['Channels', 'Message types', 'Signals']) await expect(row(panel, group)).toHaveCount(1);
     await expect(row(panel, 'Framework channels')).toHaveCount(0);
     await expect(tab(panel)).toContainText('Select a channel or signal to see who is listening.');
-    const include = tab(panel).locator('#panel-subscribers').getByRole('checkbox', { name: "Include Aurelia's own messages" });
-    await expect(include).not.toBeChecked();
-    await include.check();
+    const include = tab(panel).getByRole('button', { name: "Include Aurelia's own messages" });
+    await expect(include).toHaveAttribute('aria-pressed', 'false');
+    await include.click();
     await expect(row(panel, 'Framework channels')).toHaveCount(1);
     await row(panel, 'Framework channels').locator('.disclosure').click();
     await expect(row(panel, 'au:router:navigation-end')).toHaveCount(1);
-    await include.uncheck();
+    await include.click();
     await expect(tree(panel).locator('[role="treeitem"][aria-label^="au:router:"]')).toHaveCount(0);
     await app.close();
     await panel.close();
@@ -35,7 +35,7 @@ test.describe('Messaging tab (panel bridge)', () => {
 
   test('groups start with Framework channels collapsed, and a router channel explains why it has no rows', async ({ context, extensionId }) => {
     const { app, panel } = await openSubscribers(context, extensionId);
-    await tab(panel).locator('#panel-subscribers').getByRole('checkbox', { name: "Include Aurelia's own messages" }).check();
+    await tab(panel).getByRole('button', { name: "Include Aurelia's own messages" }).click();
     for (const group of ['Channels', 'Message types', 'Signals']) await expect(row(panel, group)).toHaveAttribute('aria-expanded', 'true');
     await expect(row(panel, 'Framework channels')).toHaveAttribute('aria-expanded', 'false');
     await expect(row(panel, 'Channels')).toHaveAttribute('title', 'Root container only');
@@ -67,7 +67,7 @@ test.describe('Messaging tab (panel bridge)', () => {
 
   test('the filter keeps only matching names and their ancestors, including framework names, and a second Escape moves to the tree', async ({ context, extensionId }) => {
     const { app, panel } = await openSubscribers(context, extensionId);
-    await tab(panel).locator('#panel-subscribers').getByRole('checkbox', { name: "Include Aurelia's own messages" }).check();
+    await tab(panel).getByRole('button', { name: "Include Aurelia's own messages" }).click();
     const filter = tab(panel).getByRole('searchbox', { name: 'Filter channels and signals' });
     const visibleLabels = () => tree(panel).locator('[role="treeitem"]:visible').evaluateAll((rows) => rows.map((el) => el.getAttribute('aria-label')!.split(',')[0]));
     await filter.fill('REFRESH');
@@ -172,7 +172,7 @@ test.describe('Messaging tab (panel bridge)', () => {
     await expect(tab(panel).getByRole('button', { name: 'Dispatch signal refresh' })).toBeVisible();
     await expect(tab(panel).getByRole('button', { name: 'More actions' })).toHaveCount(0);
     await expect(tab(panel).getByRole('button', { name: /^Select (.+ )?in Components$/ })).toBeVisible();
-    await expect(tab(panel).locator('#panel-subscribers').getByRole('checkbox', { name: "Include Aurelia's own messages" })).toBeVisible();
+    await expect(tab(panel).getByRole('button', { name: "Include Aurelia's own messages" })).toBeVisible();
     const sizes = await tab(panel).locator('.messaging-tab').evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
     expect(sizes.scroll).toBeLessThanOrEqual(sizes.client);
     const page = await panel.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));

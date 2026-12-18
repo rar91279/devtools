@@ -75,7 +75,7 @@ test.describe('Timeline tab', () => {
     await expect(tab.getByRole('button', { name: 'Clear timeline' })).toBeVisible();
     await expect(tab.getByRole('searchbox', { name: 'Filter events' })).toBeVisible();
     const layers = tab.getByRole('toolbar', { name: 'Layers' });
-    await expect(layers.getByRole('button')).toHaveText(['✓ Events', '✓ Messages', '✓ Navigation', '✓ Errors', '✓ Warnings']);
+    await expect(layers.getByRole('button')).toHaveText(['Events', 'Messages', 'Navigation', 'Errors', 'Warnings']);
     for (const name of ['Events', 'Messages', 'Navigation', 'Errors', 'Warnings']) {
       await expect(layers.getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', 'true');
     }
@@ -253,13 +253,13 @@ test.describe('Timeline tab', () => {
     await clickIncrement(app, 3);
     await expect(tab.getByRole('option', { name: /Events, click, counter/ })).toHaveCount(3);
     const eventsChip = layers.getByRole('button', { name: /^Events/ });
-    await expect(layers.getByRole('button', { name: /^Messages/ })).toHaveText(/^✓ Messages [1-9]/);
+    await expect(layers.getByRole('button', { name: /^Messages/ })).toHaveText(/^Messages [1-9]/);
 
     await tab.getByRole('searchbox', { name: 'Filter events' }).fill('click');
     await expect(tab.getByRole('option')).toHaveCount(3);
-    await expect(eventsChip).toHaveText('✓ Events 3');
+    await expect(eventsChip).toHaveText('Events 3');
     await expect(eventsChip).toHaveAttribute('title', /3 shown with the current filter$/);
-    await expect(layers.getByRole('button', { name: /^Messages/ })).toHaveText('✓ Messages');
+    await expect(layers.getByRole('button', { name: /^Messages/ })).toHaveText('Messages');
     await app.close();
     await panel.close();
   });

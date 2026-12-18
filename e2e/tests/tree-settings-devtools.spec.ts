@@ -63,11 +63,11 @@ test.describe('Components tree settings in real DevTools', () => {
       const panel = await showPanel(port, 'Aurelia', '/panel.html');
       await expect.poll(() => panel.eval<[string, number][]>(ROWS), { timeout: 15000 }).toContainEqual([framework, expect.any(Number)]);
       const hiddenNames = ['if', 'repeat', framework];
-      const check = `[...document.querySelectorAll('.components-toolbar label.toolbar-check')].find((l) => l.textContent.trim() === 'Components only').querySelector('input')`;
+      const check = `document.querySelector('.components-toolbar .components-only')`;
       await panel.eval(`(${check}.click(), true)`);
       await expect.poll(async () => (await panel.eval<[string, number][]>(ROWS)).filter(([n]) => hiddenNames.includes(n))).toEqual([]);
       expect(JSON.parse(await panel.eval<string>(`localStorage.getItem('au-devtools.tree.hide')`))).toMatchObject({ templateControllers: true, attributes: true, framework: true });
-      expect(await panel.eval<boolean>(`${check}.checked`)).toBe(true);
+      expect(await panel.eval<string>(`${check}.getAttribute('aria-pressed')`)).toBe('true');
 
       const button = (text: string) => `[...document.querySelectorAll('.components-toolbar button')].find((b) => b.textContent.trim() === ${js(text)})`;
       const expanded = `[...document.querySelectorAll('#component-tree [role=treeitem][aria-expanded]')].map((r) => [Number(r.getAttribute('aria-level')), r.getAttribute('aria-expanded')])`;
