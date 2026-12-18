@@ -57,6 +57,14 @@ test.describe('Agent tools in real DevTools', () => {
       await app.locator('counter .increment').first().click();
       await expect.poll(async () => (await runTool(app, 'aurelia_timeline_rows', { limit: 500 })).rows.some((row: { layer: string; title: string }) => row.layer === 'events' && row.title === 'click'), { timeout: 10000 }).toBe(true);
       expect((await runTool(app, 'aurelia_timeline_rows', { limit: 1 })).rows.length).toBe(1);
+
+      const label = async () => (await runTool(app, 'aurelia_component_state', { id: counter.id })).bindables.find((row: { name: string }) => row.name === 'label').value;
+      await panel.eval(`(document.querySelector('button[aria-label="Settings"]').click(), true)`);
+      await expect.poll(() => panel.eval<boolean>(`!!document.getElementById('hide-keys')`)).toBe(true);
+      await panel.eval(`(() => { const field = document.getElementById('hide-keys'); field.value = '^label$'; field.dispatchEvent(new Event('change')); return true; })()`);
+      await expect.poll(label).toBe('[hidden]');
+      await panel.eval(`(() => { const field = document.getElementById('hide-keys'); field.value = ''; field.dispatchEvent(new Event('change')); return true; })()`);
+      await expect.poll(label).toBe('Main Counter');
     });
   }
 });

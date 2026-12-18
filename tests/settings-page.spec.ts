@@ -381,7 +381,7 @@ describe('settings-page hide values field', () => {
     expect(input.closest('fieldset')!.querySelector('legend')!.textContent).toBe('General');
     expect(input.value).toBe(DEFAULT_HIDE_KEYS);
     const hint = appHost.querySelector('#' + input.getAttribute('aria-describedby'))!;
-    expect(hint.textContent!.trim()).toBe('Values of these keys are replaced with [hidden] in exported files and copied JSON. Leave empty to keep every value.');
+    expect(hint.textContent!.trim()).toBe('Values of these keys are replaced with [hidden] in exported files, copied JSON and agent tools. Leave empty to keep every value.');
     type(input, ' secret ');
     expect(onChange.mock.calls).toEqual([['hideKeys', 'secret']]);
     type(input, '');

@@ -419,6 +419,27 @@ describe('devtools page: preferences applied to the hook', () => {
     localStorage.removeItem('au-devtools.recordOrigins');
   });
 
+  it('sends the stored Hide values pattern after a hook install and on its storage change', async () => {
+    localStorage.setItem('au-devtools.hideKeys', 'email');
+    const hideCalls = (chrome: any) => chrome.devtools.inspectedWindow.eval.mock.calls.map((call: unknown[]) => String(call[0]).match(/setHideKeys\(("[^"]*")\)/)?.[1]).filter(Boolean);
+    const { chrome } = installChrome();
+    withPort(chrome);
+    withHookInstall(chrome);
+    let onStorage: (event: StorageEvent) => void = () => undefined;
+    const add = spyOn(window, 'addEventListener').mockImplementation(((type: string, fn: any) => {
+      if (type === 'storage') onStorage = fn;
+    }) as any);
+    await importFresh('@/devtools/devtools');
+    add.mockRestore();
+    await tick();
+    expect(hideCalls(chrome)).toEqual(['"email"']);
+    chrome.devtools.inspectedWindow.eval.mockClear();
+    localStorage.setItem('au-devtools.hideKeys', '');
+    onStorage(new StorageEvent('storage', { key: 'au-devtools.hideKeys', newValue: '' }));
+    expect(hideCalls(chrome)).toEqual(['""']);
+    localStorage.removeItem('au-devtools.hideKeys');
+  });
+
   it('applies an update highlight storage change', async () => {
     const { chrome } = installChrome();
     withPort(chrome);

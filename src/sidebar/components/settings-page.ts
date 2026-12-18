@@ -10,7 +10,7 @@ export type SettingChange = (key: SettingKey, value: SettingValue) => void;
 export const BUFFER_FIELD_ID = 'timeline-buffer-size';
 export const RECORD_ORIGINS_FIELD_ID = 'record-origins';
 export const HIDE_KEYS_FIELD_ID = 'hide-keys';
-export const HIDE_KEYS_HINT = 'Values of these keys are replaced with [hidden] in exported files and copied JSON. Leave empty to keep every value.';
+export const HIDE_KEYS_HINT = 'Values of these keys are replaced with [hidden] in exported files, copied JSON and agent tools. Leave empty to keep every value.';
 export const INVALID_HIDE_KEYS = 'Not a valid pattern; still using the last one.';
 export const PERFORMANCE_TRACK_HELP = 'Adds an Aurelia track to Performance recordings. Turn on "Show custom tracks" in the Performance capture settings.';
 export const PERFORMANCE_TRACK_UNSUPPORTED = 'Needs Chrome 128 or later.';

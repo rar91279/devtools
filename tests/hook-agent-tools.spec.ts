@@ -9,13 +9,13 @@ const node = (componentId: string, name: string, children: any[] = []) => ({ com
 
 function discover(deps: Partial<AgentToolDeps>) {
   const target = new EventTarget();
-  installAgentTools(target, { tree: () => ({ version: 2, apps: [], generatedAt: 0 }), state: () => null, timeline: () => ({ error: 'none' }), ...deps } as AgentToolDeps);
+  const { setHideKeys } = installAgentTools(target, { tree: () => ({ version: 2, apps: [], generatedAt: 0 }), state: () => null, timeline: () => ({ error: 'none' }), ...deps } as AgentToolDeps);
   const respondWith = mock((_group: any) => {});
   const event = Object.assign(new Event('devtoolstooldiscovery'), { respondWith });
   target.dispatchEvent(event);
   const group = respondWith.mock.calls[0]?.[0];
   const run = (name: string, args: Record<string, unknown> = {}) => group.tools.find((t: any) => t.name === name).execute(args);
-  return { respondWith, group, run };
+  return { respondWith, group, run, setHideKeys };
 }
 
 describe('agent tools', () => {
@@ -68,6 +68,8 @@ describe('agent tools', () => {
     expect(state.properties.find((p: any) => p.name === 'password').value).toBe('[hidden]');
     expect(state.properties.find((p: any) => p.name === 'label').value).toBe('x');
     expect(run('aurelia_timeline_rows').recording).toBe(false);
+    hooks.setHideKeys('label');
+    expect(run('aurelia_component_state', { id: appId }).properties.find((p: any) => p.name === 'label').value).toBe('[hidden]');
 
     log.mockRestore();
     await fixture.stop(true);
@@ -115,5 +117,18 @@ describe('agent tools', () => {
     expect(result.recording).toBe(false);
     expect(result.rows.length).toBe(5);
     expect(result.note).toBe('The Timeline is not recording. Start it in the Aurelia panel.');
+  });
+
+  it('masks with the pattern from setHideKeys, masks nothing for an empty one and keeps the last valid one', () => {
+    const state = () => ({ componentKey: 'aui-1', bindables: [], properties: [{ name: 'email', value: 'a@b', type: 'string' }, { name: 'password', value: 'p', type: 'string' }], timestamp: 0 }) as any;
+    const { run, setHideKeys } = discover({ state, timeline: snapshot(true) });
+    const values = () => run('aurelia_component_state', { id: 'aui-1' }).properties.map((p: any) => p.value);
+    setHideKeys('email');
+    expect(values()).toEqual(['[hidden]', 'p']);
+    setHideKeys('token(');
+    expect(values()).toEqual(['[hidden]', 'p']);
+    setHideKeys('');
+    expect(values()).toEqual(['a@b', 'p']);
+    expect(run('aurelia_timeline_rows', { limit: 1 }).rows[0].payload).toEqual({ secret: 's', n: 4 });
   });
 });
