@@ -395,3 +395,52 @@ test.describe('Services tab acceptance details', () => {
     await panel.close();
   });
 });
+
+test.describe('Services names in more than one container', () => {
+  const notice = (panel: Page) => servicesTab(panel).locator('.services-notice');
+
+  test('marks ScopedCounter, names it in the notice and lists Registered in; Framework adds the event aggregator', async ({ context, extensionId }) => {
+    const { app, panel, names } = await openServices(context, extensionId);
+    const scoped = option(panel, names.ScopedCounter);
+    await expect(scoped.locator('.services-spread')).toHaveText('in 2 containers');
+    await expect(scoped).toHaveAttribute('aria-label', /in 2 containers, also registered in service-scope$/);
+    await expect(list(panel).locator('.services-spread')).toHaveCount(1);
+    await expect(notice(panel).locator('p')).toHaveCount(1);
+    await expect(notice(panel)).toHaveText(`1 service registered in more than one container: ${names.ScopedCounter}`);
+
+    await notice(panel).getByRole('button', { name: names.ScopedCounter }).click();
+    await expect(containerItem(panel, 'Root container')).toHaveAttribute('aria-selected', 'true');
+    await expect(scoped).toHaveAttribute('aria-selected', 'true');
+    const registeredIn = servicesTab(panel).getByRole('group', { name: 'Registered in' });
+    await expect(registeredIn.getByRole('button')).toHaveText(['Root container · singleton · created', 'service-scope · singleton · not created yet']);
+    await expect(registeredIn.locator('.services-registered-in-note')).toHaveText(
+      'One instance, in Root container. service-scope registered it too, but nothing resolved it there yet; the first resolve there creates a second instance.'
+    );
+    await registeredIn.getByRole('button', { name: /^service-scope/ }).click();
+    await expect(containerItem(panel, 'service-scope')).toHaveAttribute('aria-selected', 'true');
+    await expect(scoped).toHaveAttribute('aria-selected', 'true');
+
+    await chips(panel).getByRole('button', { name: 'Framework' }).click();
+    await expect(notice(panel).locator('p').nth(1)).toHaveText('Framework: 1 service registered in more than one container: IEventAggregator');
+    await notice(panel).getByRole('button', { name: 'IEventAggregator' }).click();
+    await expect(containerItem(panel, 'Root container')).toHaveAttribute('aria-selected', 'true');
+    await expect(option(panel, 'IEventAggregator').locator('.services-spread')).toHaveText('in 2 containers');
+    await expect(option(panel, 'INode').locator('.services-spread')).toHaveCount(0);
+    await app.close();
+    await panel.close();
+  });
+
+  test('the inspector answers ScopedCounter of service-scope from Root', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'components' });
+    const names = await fixtureNames(app);
+    await bridgeComponentSelection(panel);
+    const components = panel.locator('#panel-components');
+    await components.locator('[role="treeitem"][aria-label^="service-scope"]').click();
+    await openDependencies(components);
+    const dep = components.locator('.dep-row').filter({ has: panel.locator(`button[aria-label="Show ${names.ScopedCounter} in Services"]`) });
+    await expect(dep.locator('.dep-from').first()).toHaveText('from Root · singleton');
+    await expect(dep.locator('.dep-from').nth(1)).toHaveText('also registered in service-scope (not used)');
+    await app.close();
+    await panel.close();
+  });
+});

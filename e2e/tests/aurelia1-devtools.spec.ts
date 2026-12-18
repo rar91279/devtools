@@ -821,6 +821,28 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
+  test('Services marks the two NewInstance.of ScopedCounters and the filter names the containers that match', async () => {
+    await openV1(context);
+    const panel = await openPanel(port);
+    await showTab(panel, 'Services');
+    const tree = (label: string) => `[...document.querySelectorAll('#panel-services [role=tree] [role=treeitem]')].find((t) => t.getAttribute('aria-label').startsWith('${label},'))`;
+    const scoped = `document.querySelector('#panel-services [role=option][aria-label^="ScopedCounter,"]')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${tree('service-scope')}`), { timeout: 10000 }).toBe(true);
+    await panel.eval(`(${tree('service-scope')}.click(), true)`);
+    await expect.poll(() => panel.eval<string>(`${scoped}?.getAttribute('aria-label')`), { timeout: 10000 }).toMatch(/in 2 containers, also registered in di-modes$/);
+    await panel.eval(`(${scoped}.click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-services .services-registered-in-note')?.textContent.trim()`)).toBe('2 instances exist, one per container.');
+
+    await panel.eval(`(${tree('Root container')}.click(), true)`);
+    await panel.eval(`(() => { const i = document.querySelector('#panel-services input[aria-label="Filter services"]'); i.value = 'ScopedCounter'; i.dispatchEvent(new Event('input')); return true; })()`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-services .services-list-pane .empty')?.textContent.replace(/\\s+/g, ' ').trim()`), { timeout: 10000 })
+      .toMatch(/^No services match "ScopedCounter"\. Found in service-scope, di-modes\./);
+    await panel.eval(`([...document.querySelectorAll('#panel-services .services-found-in button')].find((b) => b.textContent.trim() === 'di-modes').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-services [role=tree] [role=treeitem][aria-selected=true]')?.getAttribute('aria-label')`)).toMatch(/^di-modes,/);
+    await expect.poll(() => panel.eval<boolean>(`!!${scoped}`)).toBe(true);
+    panel.close();
+  });
+
   test('Show in Services on the routed plugin-demo selects its own container under Root container', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${V1_URL}plugin-demo?plugin`);
