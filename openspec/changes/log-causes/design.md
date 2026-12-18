@@ -22,4 +22,7 @@ Code read on HEAD `eb779897`.
 
 ## Results
 
-(Filled in by the Developer: verify-first outcome, hook bytes before and after.)
+- Verify first 1: on the Aurelia 1 fixture the `aurelia-store` 'after' middleware runs in microtasks of the click task, before the next timer task, so the queued `addTodo` gets the click's cause without a `queueDispatch` tap. Checked by the e2e "Messaging and Store show Caused by … on Aurelia 1".
+- Verify first 2: `@aurelia/state` runs `dispatch` and its middlewares synchronously, so a dispatch in a recorded publish handler is recorded while the cause is "publish … ← click …". On `aurelia-store` the action is recorded after the handler returns; the outermost handler keeps the last cause of the task, which is the same publish cause. Checked by reading both stores and the Timeline's enter/leave code; no fixture dispatches inside a publish handler, so there is no e2e for it.
+- Hook bytes: `build/hook.js` 247,006 → 247,110 (+104), under the 249,800 bar.
+- D3 needed no code: neither tab loads saved files, so there is no text-only variant.
