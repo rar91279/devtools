@@ -29,4 +29,4 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 ## 6. Docs and check
 
 - [x] 6.1 User guide (Timeline and Recent updates) and the Antora Timeline and inspector pages: what a cause is, the hint, the limits (one task, Timeline recording only).
-- [ ] 6.2 Design Results: `build/hook.js` and pre-hook bytes; `HOOK_MEASURE` A/B against `ea3d813d` (Timeline recording with Track updates on, 20 added users) by QA; `bun x openspec validate update-causes --strict`.
+- [x] 6.2 Design Results: `build/hook.js` and pre-hook bytes; `HOOK_MEASURE` A/B against `ea3d813d` (Timeline recording with Track updates on, 20 added users) by QA; `bun x openspec validate update-causes --strict`. Done by the round 57 QA: hook 245,190 bytes (+648), pre-hook 3,737 bytes, A/B within the run-to-run spread (roadmap "round 57" status).
