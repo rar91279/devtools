@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { test, expect } from '../helpers/extension-fixture';
 
 // panel.html alone has no page, so no plugin panel and no Plugins tab
-const TABS = ['Overview', 'Components', 'Timeline', 'Profiler', 'Memory', 'Router', 'Services', 'Resources', 'Store', 'Messaging'];
+const TABS = ['Overview', 'Components', 'Services', 'Resources', 'Timeline', 'Profiler', 'Memory', 'Router', 'Store', 'Messaging'];
 
 const component = {
   name: 'user-card',
@@ -81,8 +81,8 @@ test.describe('Aurelia panel', () => {
 
     await page.getByRole('tab', { name: 'Components' }).focus();
     await page.keyboard.press('ArrowRight');
-    await expect(page.getByRole('tab', { name: 'Timeline' })).toBeFocused();
-    await expect(page.getByRole('tab', { name: 'Timeline' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab', { name: 'Services' })).toBeFocused();
+    await expect(page.getByRole('tab', { name: 'Services' })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByRole('tab', { name: 'Components' })).toHaveAttribute('aria-selected', 'false');
     await page.keyboard.press('ArrowLeft');
     await expect(page.getByRole('tab', { name: 'Components' })).toHaveAttribute('aria-selected', 'true');
@@ -154,7 +154,14 @@ test.describe('Aurelia panel', () => {
       const more = page.getByRole('button', { name: 'More tabs' });
       const hidden = (await more.count()) ? await more.click().then(() => page.getByRole('menuitemradio').allTextContents()) : [];
       expect([...shown, ...hidden]).toEqual(TABS);
-      if (width === 1200) expect(hidden).toEqual([]);
+      if (width === 1200) {
+        expect(hidden).toEqual([]);
+        expect(await tablist.locator('.group-start').evaluateAll((tabs) => tabs.map((tab) => tab.id))).toEqual(['tab-components', 'tab-timeline', 'tab-router']);
+      }
+      if (width === 554) {
+        expect(shown).toEqual(TABS.slice(0, 6));
+        expect(await page.getByRole('menu').locator('> *').evaluateAll((items) => items.map((item) => (item.getAttribute('role') === 'separator' ? '|' : item.textContent!.trim())))).toEqual(['Memory', '|', 'Router', 'Store', 'Messaging']);
+      }
       if (width === 360) expect(hidden.length).toBeGreaterThan(0);
       const clipped = await tablist.evaluate((list) => list.scrollWidth > list.clientWidth);
       expect(clipped).toBe(false);
@@ -207,7 +214,7 @@ test.describe('Aurelia panel', () => {
 
     await tabUntil(focused('[role="tab"]'));
     await page.keyboard.press('ArrowRight');
-    await expect(page.getByRole('tab', { name: 'Timeline' })).toBeFocused();
+    await expect(page.getByRole('tab', { name: 'Services' })).toBeFocused();
     await page.keyboard.press('ArrowLeft');
     await expect(page.getByRole('tab', { name: 'Components' })).toBeFocused();
 
@@ -847,7 +854,7 @@ test.describe('Aurelia panel detecting, section errors and shortcuts', () => {
     await page.locator('body').click({ position: { x: 5, y: 700 } });
 
     await page.keyboard.press('Alt+BracketRight');
-    await expect(page.getByRole('tab', { name: 'Timeline' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab', { name: 'Services' })).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('Alt+BracketLeft');
     await page.keyboard.press('Alt+BracketLeft');
     await page.keyboard.press('Alt+BracketLeft');
