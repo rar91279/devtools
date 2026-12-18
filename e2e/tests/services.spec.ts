@@ -185,18 +185,15 @@ test.describe('Services tab', () => {
     await expect(state).toContainText('true');
     expect(misplaced(await panel.evaluate(sectionIndents('#panel-services')))).toEqual([]);
     const toolbar = servicesTab(panel).locator('.services-detail-toolbar');
-    await expect(toolbar.locator('.services-summary')).toHaveText('created');
+    await expect(toolbar.locator('.services-lifetime-state')).toHaveText('singleton · created');
+    await expect(toolbar.locator('.services-lifetime-state')).toHaveCSS('border-top-width', '0px');
     const edges = await toolbar.evaluate((bar) => {
-      const box = (selector: string) => bar.querySelector(selector)!.getBoundingClientRect();
       const style = getComputedStyle(bar);
       return {
-        chipRight: box('.services-lifetime-chip').right,
-        stateLeft: box('.services-summary').left,
-        actionsRight: box('.open-actions').right,
+        actionsRight: bar.querySelector('.open-actions')!.getBoundingClientRect().right,
         contentRight: bar.getBoundingClientRect().right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth),
       };
     });
-    expect(edges.stateLeft - edges.chipRight).toBeLessThanOrEqual(16);
     expect(Math.abs(edges.actionsRight - edges.contentRight)).toBeLessThanOrEqual(2);
     await app.close();
     await panel.close();
@@ -403,6 +400,8 @@ test.describe('Services names in more than one container', () => {
     await expect(scoped.locator('.services-spread')).toHaveText('in 2 containers');
     await expect(scoped).toHaveAttribute('aria-label', /in 2 containers, also registered in service-scope$/);
     await expect(list(panel).locator('.services-spread')).toHaveCount(1);
+    await expect(notice(panel)).toHaveCount(0);
+    await servicesTab(panel).getByRole('searchbox', { name: 'Filter services' }).fill('zzz');
     await expect(notice(panel).locator('p')).toHaveCount(1);
     await expect(notice(panel)).toHaveText(`1 service registered in more than one container: ${names.ScopedCounter}`);
 
@@ -419,10 +418,10 @@ test.describe('Services names in more than one container', () => {
     await expect(scoped).toHaveAttribute('aria-selected', 'true');
 
     await chips(panel).getByRole('button', { name: 'Framework' }).click();
-    await expect(notice(panel).locator('p').nth(1)).toHaveText('Framework: 1 service registered in more than one container: IEventAggregator');
-    await notice(panel).getByRole('button', { name: 'IEventAggregator' }).click();
-    await expect(containerItem(panel, 'Root container')).toHaveAttribute('aria-selected', 'true');
+    await containerItem(panel, 'Root container').click();
+    await expect(notice(panel)).toHaveCount(0);
     await expect(option(panel, 'IEventAggregator').locator('.services-spread')).toHaveText('in 2 containers');
+    await expect(option(panel, 'IEventAggregator').locator('.services-spread')).toHaveCSS('color', await servicesTab(panel).locator('.services-lifetime').first().evaluate((el) => getComputedStyle(el).color));
     await expect(option(panel, 'INode').locator('.services-spread')).toHaveCount(0);
     await app.close();
     await panel.close();

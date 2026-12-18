@@ -87,8 +87,7 @@
         <template else>
           <div class="pane-toolbar toolbar-wrap services-detail-toolbar">
             <span class="services-detail-name" title.bind="selected.name">${selected.name}<span if.bind="selected.minified" class="services-minified"> (minified)</span></span>
-            <span class="services-lifetime-chip">${selectedLifetime}</span>
-            <span if.bind="stateMarker" class="services-summary">${stateMarker}</span>
+            <span class="services-lifetime-state" title.bind="selectedLifetime">${selectedLifetime}</span>
             <span class="open-actions">
               <nav-action kind="sources" subject.bind="selected.name" tip.bind="sourcesTitle" disabled.bind="selected.noClass" action.bind="() => openSource()"></nav-action>
               <nav-action kind="editor" subject.bind="selected.name" tip.bind="editorTitle" disabled.bind="selected.noClass" action.bind="() => openInEditor()"></nav-action>

@@ -146,7 +146,7 @@ describe('ServicesTab view model', () => {
     tab.toggleFilter('framework');
     expect(tab.visibleRegistrations.map((r) => r.name)).toEqual(['ApiClient', 'AuthService', 'IAppConfig', 'IContainer', 'IEventAggregator']);
     const label = (name: string) => tab.visibleRegistrations.find((r) => r.name === name)!;
-    expect(label('AuthService')).toMatchObject({ ariaLabel: 'AuthService, singleton, app, not created yet', marker: '', markerTitle: 'Not created yet' });
+    expect(label('AuthService')).toMatchObject({ ariaLabel: 'AuthService, singleton, app, not created yet', marker: 'no', markerTitle: 'Not created yet' });
     expect(label('ApiClient')).toMatchObject({ ariaLabel: 'ApiClient, transient, app', marker: '' });
     expect(label('IEventAggregator')).toMatchObject({ ariaLabel: 'IEventAggregator, singleton, framework, created', marker: 'yes', markerTitle: 'Created', originBadge: 'Aurelia' });
     expect(label('AuthService')).toMatchObject({ originBadge: '' });
@@ -244,13 +244,11 @@ describe('ServicesTab view model', () => {
     tab.toggleFilter('framework');
     tab.selectService('IContainer');
     expect(tab.registrationFacts).toEqual([
-      { term: 'Key', value: 'IContainer (interface)' },
-      { term: 'Lifetime', value: 'unknown' },
       { term: 'Origin', value: 'Aurelia' },
-      { term: 'Container', value: 'Root container' },
+      { term: 'Key kind', value: 'interface' },
     ]);
     tab.selectService('AuthService');
-    expect(tab.registrationFacts.map((f) => f.term)).toEqual(['Key', 'Lifetime', 'Container']);
+    expect(tab.registrationFacts.map((f) => f.term)).toEqual(['Key kind']);
   });
 
   it('loads state for an instantiated service and edits it through setServiceProperty', async () => {
@@ -929,6 +927,22 @@ describe('ServicesTab columns', () => {
     expect(css).toContain('var(--col-created, 7ch)');
     expect(css).toMatch(/\.col-hidden-origin \.services-origin/);
   });
+
+  it('shows the lifetime and state as one muted text without a border at every width', async () => {
+    const host = makeHost();
+    host.listRegistrations = mock(async (): Promise<unknown> => ROOT_ROWS(true));
+    const { root, stop } = await render(host);
+    root.querySelector<HTMLElement>('[role="option"][aria-label^="AuthService"]')!.click();
+    await settle();
+    expect(root.querySelector('.services-detail-toolbar .services-lifetime-state')!.textContent!.trim()).toBe('singleton · created');
+    const css = readFileSync(resolvePath('src/panel/tabs/services-tab.css'), 'utf8');
+    const rule = css.match(/\.services-lifetime-state \{[^}]*\}/)![0];
+    expect(rule).toContain('color: var(--text-muted)');
+    expect(rule).not.toContain('border');
+    expect(css).not.toMatch(/\.services-lifetime-state \{ display: none/);
+    expect(css).toMatch(/\.services-spread \{[^}]*color: var\(--text-muted\)/);
+    await stop(true);
+  });
 });
 
 describe('ServicesTab names in more than one container', () => {
@@ -992,9 +1006,18 @@ describe('ServicesTab names in more than one container', () => {
 
   it('marks framework names only while Framework is on, never the per-component providers', () => {
     expect(row('IEventAggregator')).toBeUndefined();
-    expect(tab.duplicateNotices.map((n) => n.origin)).toEqual(['app']);
     tab.toggleFilter('framework');
     expect([row('IEventAggregator')!.spread, row('INode')!.spread, row('IContainer')!.spread]).toEqual(['in 2 containers', '', '']);
+  });
+
+  it('shows a notice only while one of its names is not a row of the list', async () => {
+    expect(tab.duplicateNotices).toEqual([]);
+    tab.filterText = tab.query = 'A';
+    expect(tab.duplicateNotices.map((n) => n.origin)).toEqual(['app']);
+    tab.filterText = tab.query = '';
+    tab.selectContainer('aui-2');
+    await flush();
+    tab.toggleFilter('framework');
     expect(tab.duplicateNotices.map((n) => [n.text, n.names.map((x) => x.name), n.more])).toEqual([
       ['6 services registered in more than one container:', ['A', 'Api', 'B'], 3],
       ['Framework: 1 service registered in more than one container:', ['IEventAggregator'], 0],
@@ -1061,7 +1084,7 @@ describe('ServicesTab names in more than one container', () => {
 describe('ServicesTab rendering of names in more than one container', () => {
   beforeEach(() => localStorage.clear());
 
-  it('renders the marker, the notice link and Registered in', async () => {
+  it('renders the marker and Registered in, without a notice for a name already in view', async () => {
     const host = makeHost();
     host.listContainers = mock(async (): Promise<unknown> => [
       CONTAINERS[0],
@@ -1071,8 +1094,9 @@ describe('ServicesTab rendering of names in more than one container', () => {
     const { root, stop } = await render(host);
     root.querySelector<HTMLElement>('[role="treeitem"][aria-label^="service-scope"]')!.click();
     await settle();
-    expect(root.querySelector('.services-notice')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('1 service registered in more than one container: ScopedCounter');
+    expect(root.querySelector('.services-notice')).toBeNull();
     expect(root.querySelector('.services-row .services-spread')!.textContent!.trim()).toBe('in 2 containers');
+    expect(root.querySelector('[role="option"] .services-marker')!.textContent!.trim()).toBe('no');
     root.querySelector<HTMLElement>('[role="option"][aria-label^="ScopedCounter"]')!.click();
     await settle();
     await settle();

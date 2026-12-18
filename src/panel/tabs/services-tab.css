@@ -125,15 +125,8 @@ services-tab {
   font-family: var(--font-code);
 }
 
-.services-lifetime-chip {
-  flex: 0 0 auto;
-  padding: 0 var(--space-2);
-  color: var(--text-muted);
-  border: 1px solid var(--divider-soft);
-  border-radius: var(--radius);
-}
-
-.services-summary {
+.services-lifetime-state {
+  flex: 0 1 auto;
   padding-right: var(--space-2);
   min-width: 0;
   overflow: hidden;
@@ -143,7 +136,7 @@ services-tab {
 }
 
 .services-spread {
-  color: var(--warn);
+  color: var(--text-muted);
   font-family: var(--font-ui);
 }
 
@@ -181,5 +174,4 @@ services-tab {
 
 @container (max-width: 399px) {
   .services-origin { display: none; }
-  .services-summary { display: none; }
 }

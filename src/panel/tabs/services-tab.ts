@@ -312,11 +312,13 @@ export class ServicesTab {
     return holders[r.origin].get(baseName(r.name)) ?? null;
   }
 
+  /** A notice is a way to rows out of view: none when the list shows every name it would list */
   get duplicateNotices(): DuplicateNotice[] {
     const holders = this.holders;
+    const inView = new Set(this.registrations.filter((r) => this.matches(r)).map((r) => baseName(r.name)));
     return ORIGINS.filter((origin) => origin === 'app' || this.filters.framework).flatMap((origin) => {
       const names = [...holders[origin].keys()].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
-      if (!names.length) return [];
+      if (names.every((name) => inView.has(name))) return [];
       const text = `${origin === 'framework' ? 'Framework: ' : ''}${servicesWord(names.length)} registered in more than one container:`;
       return [{ origin, text, names: names.slice(0, 3).map((name) => ({ name, containerId: holders[origin].get(name)![0].containerId })), more: Math.max(0, names.length - 3) }];
     });
@@ -345,7 +347,7 @@ export class ServicesTab {
           lifetime,
           ariaLabel: [name, registration.minified && 'minified', lifetime, registration.origin, state, spread, also].filter(Boolean).join(', '),
           spread,
-          marker: state && registration.instantiated ? 'yes' : '',
+          marker: state ? (registration.instantiated ? 'yes' : 'no') : '',
           markerTitle: state ? state[0].toUpperCase() + state.slice(1) : '',
           originBadge: ORIGIN_WORDS[registration.origin].badge,
           originTitle: ORIGIN_WORDS[registration.origin].title,
@@ -459,13 +461,13 @@ export class ServicesTab {
 
   get selectedLifetime(): string {
     const selected = this.selected;
-    return selected ? lifetimeLabel(selected) : '';
+    return selected ? [lifetimeLabel(selected), stateWord(selected)].filter(Boolean).join(' · ') : '';
   }
 
   get registrationFacts(): Fact[] {
     const r = this.selected;
     if (!r) return [];
-    return facts({ Key: `${r.name} (${r.keyKind}${r.minified ? ', minified' : ''})`, Lifetime: r.lifetime, Origin: r.origin === 'app' ? undefined : ORIGIN_WORDS[r.origin].badge, Container: this.containerLabel || undefined, 'Alias of': r.aliasOf || undefined, Count: r.count || undefined });
+    return facts({ Origin: r.origin === 'app' ? undefined : ORIGIN_WORDS[r.origin].badge, 'Key kind': `${r.keyKind}${r.minified ? ', minified' : ''}`, 'Alias of': r.aliasOf || undefined, Count: r.count || undefined });
   }
 
   get noClassReason(): string | null {
@@ -519,11 +521,6 @@ export class ServicesTab {
     if (!r || this.showStateSection) return null;
     if (r.lifetime === 'singleton') return 'Not created yet. It is created the first time something resolves it.';
     return STATE_NOTES[r.lifetime] ?? null;
-  }
-
-  /** Origin and container are in the Registration section, so the header only carries the state */
-  get stateMarker(): string {
-    return (this.selected && stateWord(this.selected)) ?? '';
   }
 
   get stateCount(): number {
