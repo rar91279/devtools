@@ -175,9 +175,10 @@ describe('MessagingTab rendered: tree and states', () => {
     const { root, row, stop } = await render();
     expect(root.querySelector('[role="tree"]')!.getAttribute('aria-label')).toBe('Channels and signals');
     const groups = [...root.querySelectorAll('[role="treeitem"][aria-level="1"]')].map((r) => r.getAttribute('aria-label'));
-    expect(groups).toEqual(['Channels', 'Message types', 'Framework channels', 'Signals']);
-    expect(row('Channels').getAttribute('aria-expanded')).toBe('true');
-    expect(row('Channels').getAttribute('title')).toBe('Root container only');
+    expect(groups).toEqual(['Channels in Root container', 'Message types', 'Framework channels', 'Signals']);
+    expect(row('Channels in Root container').getAttribute('aria-expanded')).toBe('true');
+    expect(row('Channels in Root container').getAttribute('title')).toBe('Root container only');
+    expect(row('Message types').getAttribute('title')).toBe('Messages published and subscribed by class');
     expect(row('Framework channels').getAttribute('aria-expanded')).toBe('false');
     expect(row('Signals').getAttribute('aria-expanded')).toBe('true');
     expect(root.textContent).toContain('Select a channel or signal to see who is listening.');
@@ -188,14 +189,14 @@ describe('MessagingTab rendered: tree and states', () => {
     const { root, stop } = await render(makeHost(snap(app(), app({}, 1))));
     const top = [...root.querySelectorAll('[role="treeitem"][aria-level="1"]')].map((r) => r.getAttribute('aria-label'));
     expect(top).toEqual(['App 1', 'App 2']);
-    expect(root.querySelectorAll('[role="treeitem"][aria-level="2"][aria-label="Channels"]')).toHaveLength(2);
+    expect(root.querySelectorAll('[role="treeitem"][aria-level="2"][aria-label="Channels in Root container"]')).toHaveLength(2);
     await stop(true);
   });
 
   it('names rows with counts, labels types as classes and mutes disposed channels', async () => {
     const { row, stop } = await render();
     expect(row('user:saved').getAttribute('aria-label')).toBe('user:saved, 2 subscribers');
-    expect(row('Qx (class)').getAttribute('title')).toBe('Class names are minified in production builds');
+    expect(row('Qx').getAttribute('title')).toBe('Class names are minified in production builds');
     expect(row('refresh').getAttribute('aria-label')).toBe('refresh, 3 subscribers');
     expect(row('wizard:step').getAttribute('aria-label')).toBe('wizard:step, 0 subscribers, disposed');
     expect(row('wizard:step').classList.contains('messaging-muted')).toBe(true);
@@ -376,7 +377,7 @@ describe('MessagingTab rendered: selection and actions', () => {
 
   it('moves focus to the first listener on Alt+Enter on a name and does nothing on a group', async () => {
     const { host, row, options, stop } = await render();
-    press(row('Channels'), { key: 'Enter', altKey: true });
+    press(row('Channels in Root container'), { key: 'Enter', altKey: true });
     await settle();
     expect(host.getMessagingListeners).not.toHaveBeenCalled();
     row('refresh').focus();
@@ -402,11 +403,7 @@ describe('MessagingTab rendered: selection and actions', () => {
     await click(row('user:saved'));
     expect([...button('Open in Sources').closest('.messaging-actions')!.querySelectorAll('button')].map((b) => b.textContent!.trim())).toEqual(['Log to console', 'Publish…', 'Sources', 'Editor']);
     expect(button('Open in editor').parentElement!.className).toBe('open-actions');
-    expect(button('Open in Sources').getAttribute('aria-disabled')).toBe('true');
-    expect(button('Open in Sources').title).toBe('Select a subscriber');
-    expect(button('Log to console').getAttribute('aria-disabled')).toBe('true');
-    expect(button('Log to console').title).toBe('Select a subscriber');
-    await click(options()[0]);
+    expect(options()[0].getAttribute('aria-selected')).toBe('true');
     expect(button('Open in Sources').getAttribute('aria-disabled')).toBeNull();
     expect(button('Open in Sources').getAttribute('aria-label')).toBe('Open onUserSaved in Sources');
     expect(button('Open in Sources').getAttribute('aria-keyshortcuts')).toBe('Alt+O');
@@ -528,7 +525,7 @@ describe('MessagingTab rendered: selection and actions', () => {
     const { root, vm, row, click, button, stop } = await render(host);
     await click(row('refresh'));
     expect(button('Publish…')).toBeUndefined();
-    await click(row('Qx (class)'));
+    await click(row('Qx'));
     expect(button('Publish…')).toBeUndefined();
     await vm.select('0:channel:au:dialog:open');
     await settle();
@@ -931,7 +928,8 @@ describe('MessagingTab messages', () => {
     expect(host.configureMessageLog.mock.calls[0]).toEqual([{ recording: true }]);
     expect(messages().map(nameOf)).toEqual(['counter:changed', 'user:saved']);
     expect(messages()[0].getAttribute('aria-label')).toMatch(/, counter:changed, 5, no subscribers$/);
-    expect(messages()[0].querySelector('.messaging-delivered')!.textContent!.trim()).toBe('0⚠');
+    expect(messages()[0].querySelector('.messaging-delivered')!.textContent!.trim()).toBe('0');
+    expect(messages()[0].querySelector('.messaging-delivered')!.classList.contains('none')).toBe(true);
     expect(messages()[0].querySelector('.messaging-delivered')!.getAttribute('title')).toBe('Published with no subscribers');
     expect(messages()[1].querySelector('.messaging-delivered')!.textContent!.trim()).toBe('2');
     expect(root.querySelector('.messaging-message-count')).toBeNull();
@@ -996,10 +994,10 @@ describe('MessagingTab messages', () => {
   it('labels classes, shows framework messages only with the chip, and Clear shows the empty text', async () => {
     const host = withLog([entry(1, 'au:router:navigation-end'), entry(2, 'md', { group: 'type' })]);
     const { root, messages, click, stop } = await render(host);
-    expect(messages().map(nameOf)).toEqual(['md (class)']);
+    expect(messages().map(nameOf)).toEqual(['md']);
     expect(messages()[0].querySelector('.messaging-message-name')!.getAttribute('title')).toBe('Class names are minified in production builds');
     await click(root.querySelector('.messaging-subtabs .layer-chip')!);
-    expect(messages().map(nameOf)).toEqual(['md (class)', 'au:router:navigation-end']);
+    expect(messages().map(nameOf)).toEqual(['md', 'au:router:navigation-end']);
     host.getMessageLog.mockResolvedValue({ entries: [], recording: true, dropped: 0 });
     await click(root.querySelector('button[aria-label="Clear the message log"]')!);
     expect(host.clearMessageLog).toHaveBeenCalledTimes(1);
@@ -1439,8 +1437,8 @@ describe('MessagingTab child event aggregators', () => {
   it('shows a group per child aggregator whose rows read, log and open that aggregator', async () => {
     const host = childHost();
     const { row, options, click, button, stop } = await render(host);
-    expect(row('service-scope event aggregator')).toBeTruthy();
-    expect(row('PingType (class)')).toBeTruthy();
+    expect(row('Channels in service-scope')).toBeTruthy();
+    expect(row('PingType')).toBeTruthy();
     await click(row('scope:ping'));
     expect(host.getMessagingListeners.mock.calls.at(-1)).toEqual([0, 'channel', 'scope:ping', 'aui-7']);
     await click(options()[0]);
@@ -1508,10 +1506,19 @@ describe('MessagingTab columns', () => {
     const { root, stop } = await render(withLog([entry(1, 'user:saved'), entry(2, 'counter:changed', { preview: '5', payload: 5 })]));
     await checkColumns(root, {
       table: 'messaging-messages', header: '.messaging-message-columns', container: '#panel-messages', rows: '.messaging-log [role="option"]',
-      labels: ['Time', 'Message', 'Preview', 'Delivered'], handles: ['Time', 'Preview', 'Delivered'], main: 'Message', hide: 'Preview', hideId: 'preview',
+      labels: ['Time', 'Message', 'Preview', 'Received by'], handles: ['Time', 'Preview', 'Received by'], main: 'Message', hide: 'Preview', hideId: 'preview',
     }, settle);
     expect(root.querySelector('.messaging-log-scroller')!.contains(root.querySelector('.messaging-message-columns'))).toBe(true);
     expect(root.querySelector('.messaging-log')!.contains(root.querySelector('.messaging-message-columns'))).toBe(false);
+    await stop(true);
+  });
+
+  it('hides the Kind column when no subscriber has a kind', async () => {
+    const host = makeHost();
+    host.getMessagingListeners.mockResolvedValue({ opaque: false, rows: [{ label: 'onSaved' }, { label: 'onOther' }] });
+    const { row, click, root, stop } = await render(host);
+    await click(row('user:saved'));
+    expect(root.querySelector('.messaging-subscriber-detail')!.classList.contains('col-hidden-kind')).toBe(true);
     await stop(true);
   });
 

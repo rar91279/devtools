@@ -57,7 +57,7 @@
               <span class="timeline-time"><span aria-hidden="true">Time</span><column-handle columns.bind="messageColumns" column="time"></column-handle></span>
               <span class="messaging-message-name"><span aria-hidden="true">Message</span></span>
               <span class="messaging-preview"><column-handle columns.bind="messageColumns" column="preview" edge="start"></column-handle><span aria-hidden="true">Preview</span></span>
-              <span class="messaging-delivered"><column-handle columns.bind="messageColumns" column="delivered" edge="start"></column-handle><span aria-hidden="true">Delivered</span></span>
+              <span class="messaging-delivered"><column-handle columns.bind="messageColumns" column="delivered" edge="start"></column-handle><span aria-hidden="true">Received by</span></span>
               <column-menu columns.bind="messageColumns" component.ref="messageColumnMenu"></column-menu>
             </div>
             <p if.bind="noMessages" class="empty">No messages yet. Publish something in the page, or switch to Subscribers to see who is listening.</p>
@@ -208,7 +208,7 @@
           </template>
         </div>
 
-        <div class="messaging-subscriber-detail ${subscriberColumns.hiddenClass}" style.bind="subscriberColumns.style" hidden.bind="!subscribersShown">
+        <div class="messaging-subscriber-detail ${subscriberColumns.hiddenClass} ${kindsHidden ? 'col-hidden-kind' : ''}" style.bind="subscriberColumns.style" hidden.bind="!subscribersShown">
           <p if.bind="selectedGone" class="empty">${goneText}</p>
           <p if.bind="!selectedKey" class="empty">Select a channel or signal to see who is listening.</p>
           <template if.bind="showDetail">

@@ -18,7 +18,7 @@ async function openSubscribers(context: Parameters<typeof openBridgedPanel>[0], 
 test.describe('Messaging tab (panel bridge)', () => {
   test("renders the groups and shows router channels only with Include Aurelia's own messages", async ({ context, extensionId }) => {
     const { app, panel } = await openSubscribers(context, extensionId);
-    for (const group of ['Channels', 'Message types', 'Signals']) await expect(row(panel, group)).toHaveCount(1);
+    for (const group of ['Channels in Root container', 'Message types', 'Signals']) await expect(row(panel, group)).toHaveCount(1);
     await expect(row(panel, 'Framework channels')).toHaveCount(0);
     await expect(tab(panel)).toContainText('Select a channel or signal to see who is listening.');
     const include = tab(panel).getByRole('button', { name: "Include Aurelia's own messages" });
@@ -36,9 +36,9 @@ test.describe('Messaging tab (panel bridge)', () => {
   test('groups start with Framework channels collapsed, and a router channel explains why it has no rows', async ({ context, extensionId }) => {
     const { app, panel } = await openSubscribers(context, extensionId);
     await tab(panel).getByRole('button', { name: "Include Aurelia's own messages" }).click();
-    for (const group of ['Channels', 'Message types', 'Signals']) await expect(row(panel, group)).toHaveAttribute('aria-expanded', 'true');
+    for (const group of ['Channels in Root container', 'Message types', 'Signals']) await expect(row(panel, group)).toHaveAttribute('aria-expanded', 'true');
     await expect(row(panel, 'Framework channels')).toHaveAttribute('aria-expanded', 'false');
-    await expect(row(panel, 'Channels')).toHaveAttribute('title', 'Root container only');
+    await expect(row(panel, 'Channels in Root container')).toHaveAttribute('title', 'Root container only');
     await expect(row(panel, 'au:router:navigation-end')).toHaveCount(0);
 
     await row(panel, 'Framework channels').locator('.disclosure').click();
@@ -151,7 +151,7 @@ test.describe('Messaging tab (panel bridge)', () => {
     await row(panel, 'wizard:step').click();
     await listeners(panel).first().click();
     await expect(tab(panel).getByRole('button', { name: /in Sources$/ })).not.toHaveAttribute('aria-disabled', 'true');
-    await tree(panel).locator('[role="treeitem"][aria-label*="(class), 1 subscriber"]').first().click();
+    await tree(panel).locator('[role="treeitem"][title="Class name in this build (may be minified)"], [role="treeitem"][title="Class names are minified in production builds"]').first().click();
     await listeners(panel).first().click();
     await tab(panel).getByRole('button', { name: /^Open .+ in Sources$/ }).click();
     await expect(live(panel)).toHaveText('Open in Sources needs DevTools');

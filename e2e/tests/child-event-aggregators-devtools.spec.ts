@@ -54,7 +54,7 @@ for (const fixture of FIXTURES) {
         if (message.text().includes('[Aurelia DevTools]')) logs.push(message);
       });
       const panel = await openSubscribers(port);
-      expect(await panel.eval<boolean>(`!!${ROW('service-scope event aggregator')}`)).toBe(true);
+      expect(await panel.eval<boolean>(`!!${ROW('Channels in service-scope')}`)).toBe(true);
       const counterBefore = await label(panel, 'counter:changed');
 
       await app.locator('service-scope .scope-ping').scrollIntoViewIfNeeded();

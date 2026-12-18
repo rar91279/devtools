@@ -102,14 +102,13 @@ export interface ListenerRow {
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 const nameId = (appIndex: number, group: MessagingGroup, name: string, containerId?: string) => (containerId ? `${appIndex}:${containerId}:${group}:${name}` : `${appIndex}:${group}:${name}`);
 const aggregatorLabel = (owner: string) => `${owner} event aggregator`;
-const messageLabel = (m: MessageLogEntry) => displayName(m.name, m.group) + (m.owner ? ` on ${m.owner}` : m.unregistered ? ` on ${UNREGISTERED}` : '');
+const messageLabel = (m: MessageLogEntry) => m.name + (m.owner ? ` on ${m.owner}` : m.unregistered ? ` on ${UNREGISTERED}` : '');
 
 export interface PublishTarget {
   value: string;
   label: string;
 }
 const listOf = <T>(part: MessagingPart<T>): T[] => (Array.isArray(part) ? part : []);
-const displayName = (name: string, group: MessagingGroup) => (group === 'type' ? `${name} (class)` : name);
 const typeTitle = (name: string) => (name.length <= 2 ? MINIFIED_TITLE : TYPE_TITLE);
 
 export type MessagingSubTab = 'messages' | 'subscribers';
@@ -409,7 +408,7 @@ export class MessagingTab {
     { id: 'time', label: 'Time' },
     { id: 'message', label: 'Message' },
     { id: 'preview', label: 'Preview' },
-    { id: 'delivered', label: 'Delivered' },
+    { id: 'delivered', label: 'Received by' },
   ]);
 
   readonly subscriberColumns = new TableColumns('messaging-subscribers', 'subscriber', [
@@ -458,8 +457,8 @@ export class MessagingTab {
           time,
           label,
           title: m.group === 'type' ? typeTitle(m.name) : null,
-          preview: m.preview,
-          countText: count ? String(count) : '0⚠',
+          preview: m.group === 'type' && m.preview.startsWith(`${m.name} `) ? m.preview.slice(m.name.length + 1) : m.preview,
+          countText: String(count),
           countTitle: count ? plural(count, 'subscriber') : NO_SUBSCRIBERS,
           none: !count,
           ariaLabel: `${time}, ${label}, ${m.preview}, ${count ? plural(count, 'subscriber') : 'no subscribers'}`,
@@ -759,7 +758,7 @@ export class MessagingTab {
     const entries = new Map<string, NameEntry>();
     const add = (appIndex: number, group: MessagingGroup, item: MessagingName, opaque = false, containerId?: string) => {
       const id = nameId(appIndex, group, item.name, containerId);
-      entries.set(id, { id, appIndex, containerId, group, name: item.name, label: displayName(item.name, group), count: item.count, opaque, published: item.published, lastT: item.lastT });
+      entries.set(id, { id, appIndex, containerId, group, name: item.name, label: item.name, count: item.count, opaque, published: item.published, lastT: item.lastT });
     };
     for (const app of this.apps) {
       listOf(app.channels).forEach((c) => add(app.appIndex, 'channel', c, c.opaque));
@@ -789,7 +788,7 @@ export class MessagingTab {
       if (unheard) badges.push({ text: '⚠', word: 'published with no subscribers', count: true, className: 'messaging-warning', title: NO_SUBSCRIBERS });
       return {
         id,
-        label: displayName(item.name, group),
+        label: item.name,
         badges,
         children: [],
         className: unheard ? 'messaging-warn' : disposed ? 'messaging-muted' : undefined,
@@ -803,10 +802,10 @@ export class MessagingTab {
       const n = app.appIndex;
       const channels = listOf<MessagingChannel>(app.channels);
       const groups = [
-        group(`${n}:channels`, 'Channels', channels.filter((c) => !c.framework).map((c) => nameItem(n, 'channel', c)), { title: 'Root container only' }),
-        group(`${n}:types`, 'Message types', listOf(app.types).map((t) => nameItem(n, 'type', t))),
+        group(`${n}:channels`, 'Channels in Root container', channels.filter((c) => !c.framework).map((c) => nameItem(n, 'channel', c)), { title: 'Root container only' }),
+        group(`${n}:types`, 'Message types', listOf(app.types).map((t) => nameItem(n, 'type', t)), { title: 'Messages published and subscribed by class' }),
         ...(app.aggregators ?? []).map((child) =>
-          group(`${n}:${child.containerId}:aggregator`, aggregatorLabel(child.owner), [
+          group(`${n}:${child.containerId}:aggregator`, `Channels in ${child.owner}`, [
             ...listOf<MessagingChannel>(child.channels).filter((c) => this.showFramework || !c.framework).map((c) => nameItem(n, 'channel', c, child.containerId)),
             ...listOf(child.types).map((t) => nameItem(n, 'type', t, child.containerId)),
           ], { title: `Event aggregator registered in ${child.owner}'s own container` })),
@@ -1070,6 +1069,11 @@ export class MessagingTab {
     this.listenerError = null;
     this.listeners = result;
     if (this.rowIndex !== null && this.rowIndex >= result.rows.length) this.rowIndex = null;
+    if (this.rowIndex === null && result.rows.length) this.rowIndex = 0;
+  }
+
+  get kindsHidden(): boolean {
+    return !this.listenerRows.some((row) => row.kind || row.listener.bound);
   }
 
   selectRow(index: number): void {

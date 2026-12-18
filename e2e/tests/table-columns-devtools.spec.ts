@@ -164,7 +164,7 @@ test.describe('Table columns in real DevTools', () => {
       await first.locator('counter button.increment, counter .increment').first().click();
       const message = `document.querySelector('#panel-messages .messaging-log [role=option]')`;
       await expect.poll(() => panel.eval<boolean>(`!!${message}`), { timeout: 10000 }).toBe(true);
-      await resizeAndHide(panel, { scope: '#panel-messages', header: '.messaging-message-columns', cell: '.timeline-time', row: message, handle: 'Time', dx: 30, hide: 'Delivered', hidden: '.messaging-delivered' });
+      await resizeAndHide(panel, { scope: '#panel-messages', header: '.messaging-message-columns', cell: '.timeline-time', row: message, handle: 'Time', dx: 30, hide: 'Received by', hidden: '.messaging-delivered' });
 
       await panel.eval(`(${VM}.messagingTab.subTab = 'subscribers', true)`);
       const channel = `[...document.querySelectorAll('#panel-messaging [role=treeitem]')].find((r) => /, [1-9][0-9]* subscribers?/.test(r.getAttribute('aria-label') ?? ''))`;
