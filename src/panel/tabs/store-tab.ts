@@ -128,7 +128,7 @@ function dropNotesBefore(notes: Note[], index = Infinity): void {
 }
 
 const noteRow = (key: string, label: string, page: number, divider = false): LogRow =>
-  ({ key, isOption: false, divider, page, index: -1, position: 0, label, time: '', changes: '', changesTitle: '', pinned: '' });
+  ({ key, isOption: false, divider, page, index: -1, position: 0, label, time: '', changes: '', changesWord: '', changesTitle: '', pinned: '' });
 
 function editorKey(event: KeyboardEvent, submit: () => Promise<void>, close: () => void): boolean {
   if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) void submit();
