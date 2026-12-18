@@ -83,7 +83,7 @@ async function openTimeline(page: Page, port: string, url: string, record: boole
   await panel.eval(`(${VM}.activeTab = 'timeline', true)`);
   if (record) {
     await panel.eval(`(document.querySelector('#panel-timeline .record-btn').click(), true)`);
-    await expect.poll(() => page.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording)).toBe(true);
+    await expect.poll(() => page.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__?.configureTimeline?.()?.recording)).toBe(true);
     for (let i = 0; i < 3; i++) await page.locator('counter .increment, counter button').first().click();
     await expect.poll(() => panel.eval<boolean>(`!!${TL_ROW}`), { timeout: 10000 }).toBe(true);
   }
@@ -160,7 +160,7 @@ test.describe('Table columns in real DevTools', () => {
       await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`), { timeout: 15000 }).toBe(true);
 
       await panel.eval(`(${VM}.activeTab = 'messaging', true)`);
-      await expect.poll(() => first.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getMessageLog(0).recording)).toBe(true);
+      await expect.poll(() => first.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__?.getMessageLog?.(0)?.recording)).toBe(true);
       await first.locator('counter button.increment, counter .increment').first().click();
       const message = `document.querySelector('#panel-messages .messaging-log [role=option]')`;
       await expect.poll(() => panel.eval<boolean>(`!!${message}`), { timeout: 10000 }).toBe(true);
