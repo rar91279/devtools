@@ -14,4 +14,4 @@ TDD: the failing test first. Developers run only the touched spec files and `bun
 
 ## 3. Check
 
-- [ ] 3.1 `bun run lint`, `bun x openspec validate round-61-leftovers --strict`, Caused by e2e on both fixtures (`bun x playwright test --config=e2e/playwright.config.ts "Caused by"`), `bun run build`.
+- [x] 3.1 `bun run lint`, `bun x openspec validate round-61-leftovers --strict`, Caused by e2e on both fixtures (`bun x playwright test --config=e2e/playwright.config.ts "Caused by"`), `bun run build`.
