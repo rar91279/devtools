@@ -79,7 +79,7 @@ export class ProfilerWaterfall {
   get legend(): Array<{ type: RowType; word: string; pressed: boolean }> {
     const present = new Set(this.spans.map((span) => rowType(span.kind)));
     const entries = ROW_TYPES.filter(({ type }) => present.has(type)).map(({ type, word }) => ({ type, word, pressed: !this.hidden[type] }));
-    return entries.length > 1 ? entries : [];
+    return entries.length > 1 || entries.some((entry) => !entry.pressed) ? entries : [];
   }
 
   get hasWaiting(): boolean {

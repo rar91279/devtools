@@ -376,6 +376,13 @@ describe('profiler-tab waterfall', () => {
     await f.stop(true);
   });
 
+  it('keeps a single row-type chip while that type is hidden', () => {
+    const waterfall = new ProfilerWaterfall();
+    waterfall.spans = [span(40, 'activate', 600, 630, null, { componentId: 'aui-3', name: 'user-card' })];
+    waterfall.hidden = { component: true };
+    expect(waterfall.legend.map((entry) => [entry.word, entry.pressed])).toEqual([['Components', false]]);
+  });
+
   it('hides a row type from the legend and keeps Waiting as a plain key', async () => {
     const f = await shown();
     const legend = f.appHost.querySelector('[role="toolbar"][aria-label="Row types"]')!;
