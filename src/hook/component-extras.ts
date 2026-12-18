@@ -99,7 +99,7 @@ export function createComponentExtras({ detectControllerVersion, formatPreview, 
     return { name, value, type, hasGetter: true, hasSetter: !!desc.set, ...(row && { row }) };
   }
 
-  /** Runs a getter only when Aurelia already runs it: @computedFrom or an observed accessor; other setter rows wait for a click */
+  /** Runs a getter only when Aurelia already runs it: @computedFrom or an observed accessor; other rows wait for a click */
   function extractComputedProperties(controller): ComputedPropertyInfo[] {
     if (!controller) return [];
 
@@ -108,10 +108,9 @@ export function createComponentExtras({ detectControllerVersion, formatPreview, 
       if (!viewModel) return [];
       const observers = observersOn(controller, viewModel);
       return computedAccessors(controller, viewModel).map(([name, desc]) => {
-        if (!desc.set) return { name, hasGetter: true, hasSetter: false };
         const get = desc.get as { dependencies?: unknown; getObserver?: unknown };
         const eager = !!get.dependencies || typeof get.getObserver === 'function' || !!observers?.[name];
-        return eager ? readAccessor(viewModel, name, desc) : { name, hasGetter: true, hasSetter: true, pending: true };
+        return eager ? readAccessor(viewModel, name, desc) : { name, hasGetter: true, hasSetter: !!desc.set, pending: true };
       });
     } catch {
       return [];

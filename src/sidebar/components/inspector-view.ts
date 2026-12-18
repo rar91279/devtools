@@ -11,7 +11,7 @@ import { withinTimeout, type MemberName, type SidebarDebugHost } from '../sideba
 import { stringifyHidden } from '../../shared/hide-secrets';
 import { isFindShortcut } from '../../shared/shortcuts';
 import type { DependencyOwner, EnhancedDependencyInfo, PluginActionResult, PluginInfo, PluginResult } from '../../shared/types';
-import { BINDING_TYPE_LABELS, formatExpandedValue, formatPath, formatTimestamp, modeTitle, valuesText, propertyMatches, serializeProperties, siteLabel } from '../format';
+import { BINDING_TYPE_LABELS, formatExpandedValue, formatPath, formatTimestamp, modeTitle, valuesText, propertyMatches, serializeProperties, siteLabel, typeClass } from '../format';
 import { PREF_SECTIONS, readHidePattern, readPref, starKeyOf, writePref } from '../preferences';
 import {
   ComputedPropertyInfo,
@@ -1658,6 +1658,8 @@ export class InspectorView {
   get consoleRef(): string | null {
     return this.consoleSlot === null || this.consoleSlot === undefined ? null : `$au${this.consoleSlot}`;
   }
+
+  readonly typeClass = typeClass;
 
   /** The panel's selected tree row already shows the slot */
   get consoleLine(): string | null {

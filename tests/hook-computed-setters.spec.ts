@@ -60,6 +60,7 @@ describe('computed setter rows', () => {
     const row = computed('displayName').row;
     expect([row.name, row.type, row.value, row.canEdit]).toEqual(['displayName', 'string', 'Ann Lee', true]);
     expect(computed('initials').row).toBeUndefined();
+    expect(computed('initials').pending).toBe(true);
   });
 
   it('makes a setter row holding an object not editable', () => {
@@ -210,7 +211,23 @@ it('lists no aurelia 1 bindable accessor, marked by get.getObserver or named in 
     v2Card(new Lazy());
     const rows = hooks.getComputedProperties('user-card');
     expect(reads).toBe(0);
-    expect(rows.map((row: any) => [row.name, !!row.row, !!row.pending])).toEqual([['report', false, false], ['draft', false, true]]);
+    expect(rows.map((row: any) => [row.name, !!row.row, !!row.pending])).toEqual([['report', false, true], ['draft', false, true]]);
+  });
+
+  it('Observed getter: reads an observed getter-only accessor on a section read, as a value without a row', () => {
+    const vm: any = new Card();
+    vm.$observers = { initials: {} };
+    v2Card(vm);
+    const row = computed('initials');
+    expect([row.value, row.type, row.row, row.pending, row.hasSetter]).toEqual(['"A"', 'string', undefined, undefined, false]);
+  });
+
+  it('Observed getter: reads an aurelia 1 computedFrom getter without a setter', () => {
+    class V1 { first = 'Ann'; }
+    const get = Object.assign(function (this: any) { return this.first.length; }, { dependencies: ['first'] });
+    Object.defineProperty(V1.prototype, 'size', { get, configurable: true });
+    v1Card(new V1());
+    expect([computed('size').value, computed('size').type]).toEqual(['3', 'number']);
   });
 
   it('reads an observed accessor once on a section read', () => {

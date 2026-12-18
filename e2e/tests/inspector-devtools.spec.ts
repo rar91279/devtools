@@ -506,7 +506,9 @@ test.describe('Components inspector in real DevTools', () => {
       const value = () => panel.eval<string>(`${rows('displayName')}[0]?.querySelector('.property-value').textContent.trim()`);
       await expect.poll(value).toBe('"John Doe"');
       const initials = `[...document.querySelectorAll(${js(`${INSPECTOR} .computed-row`)})].find((r) => r.textContent.includes('initials'))`;
-      expect(await panel.eval<number>(`${initials}.querySelectorAll('.property-value').length`)).toBe(0);
+      // A getter-only row shows its value when Aurelia already runs the getter, otherwise Read; never a bare name
+      await panel.eval(`(${initials}.querySelector('.computed-read')?.click(), true)`);
+      await expect.poll(() => panel.eval<string>(`${initials}.querySelector('.property-value')?.textContent.trim() ?? ''`)).toMatch(/^"J/);
 
       await panel.eval(`(${rows('displayName')}[0].querySelector('.property-value').click(), true)`);
       await panel.eval(`(() => { const e = document.querySelector(${js(`${INSPECTOR} .computed-row .property-editor`)}); e.value = 'Ada'; e.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return true; })()`);

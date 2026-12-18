@@ -2694,13 +2694,27 @@ describe('InspectorView watch and break (rendered)', () => {
       await settle();
     }
 
-    it('renders a setter row through the property list and keeps the getter-only row as a name', async () => {
+    it('Observed getter: renders a setter row through the property list and a read getter-only row as its value', async () => {
       const { appHost, stop } = await render([setter('Ann Lee'), getterOnly]);
       const row = computedRow(appHost, 'displayName');
       expect(row.querySelector('.property-row .property-value')!.textContent!.trim()).toContain('Ann Lee');
       expect(row.querySelector('.property-value')!.classList.contains('editable')).toBe(true);
       expect(computedRow(appHost, 'initials').querySelector('.property-row')).toBeNull();
+      const value = computedRow(appHost, 'initials').querySelector('.property-value')!;
+      expect([value.textContent!.trim(), value.className.includes('type-string'), !!computedRow(appHost, 'initials').querySelector('.computed-read')]).toEqual(['A', true, false]);
+      await stop(true);
+    });
+
+    it('Unobserved getter: a getter-only row shows Read and then its value', async () => {
+      const pending = { name: 'initials', hasGetter: true, hasSetter: false, pending: true, watchable: false, watch: null };
+      const { appHost, host, stop } = await render([pending]);
       expect(computedRow(appHost, 'initials').querySelector('.property-value')).toBeNull();
+      (host as any).readComputed.mockResolvedValue({ name: 'initials', value: '"A"', type: 'string', hasGetter: true, hasSetter: false });
+      appHost.querySelector<HTMLButtonElement>('button[aria-label="Read initials"]')!.click();
+      await settle();
+      await settle();
+      expect(appHost.querySelector('button[aria-label="Read initials"]')).toBeNull();
+      expect(computedRow(appHost, 'initials').querySelector('.property-value')!.textContent!.trim()).toBe('"A"');
       await stop(true);
     });
 
