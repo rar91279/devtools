@@ -11,6 +11,7 @@ image::components.png[Component tree with app, counter, repeat, user-card and ot
 == Component tree
 
 The tree is built from the app's controllers, so it includes custom elements, custom attributes, template controllers (`if`, `repeat` and so on), synthetic views, components without a host element and components inside shadow roots.
+With several apps in one page, each app is a top-level row, in the order the apps started.
 Badges after a name say what is special about it in words: `attribute` (custom attribute), `no host element` (a containerless component), `shadow DOM` (rendered inside a shadow root) and, on a `repeat`, `2 items`.
 Template controllers such as `if` and `repeat` need no badge: their name says it.
 Hover a badge for its explanation.

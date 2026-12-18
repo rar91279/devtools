@@ -190,6 +190,8 @@ double-click to reset). The size is remembered.
 The tree is built from the app's controllers, so it includes custom elements,
 custom attributes, template controllers (`if`, `repeat` and so on), synthetic
 views, components without a host element and components inside shadow roots.
+With several apps in one page, each app is a top-level row, in the order
+the apps started.
 Badges after a name say what is special about it in words: `attribute`
 (custom attribute), `no host element` (a containerless component),
 `shadow DOM` (rendered inside a shadow root) and, on a `repeat`, `2 items`.
@@ -1634,7 +1636,8 @@ the framework, not in the method that changed the array.
 ## Router tab
 
 The Router tab shows `@aurelia/router` state (Aurelia 2) and `aurelia-router`
-state (Aurelia 1).
+state (Aurelia 1). With several apps in one page it shows the first app
+that has a router.
 
 - The header shows the current path and title, and "navigating" while a
   navigation runs. The URL appears only when it differs from the path, for
@@ -1742,7 +1745,8 @@ and 2).
 
 - The container tree lists each app's root container, then the containers of
   components that have their own registrations (for example through
-  `dependencies`), nested by component ancestry.
+  `dependencies`), nested by component ancestry. With several apps in one page, the second
+  app's root is "Root container (app 2)", and so on.
 - The list shows the selected container's **own** registrations, with lifetime
   (singleton, transient, instance, callback, `alias → Target`, `array (n)`)
   and origin. A key registered twice shows as one `array (2)` row.

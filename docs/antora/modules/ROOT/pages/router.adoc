@@ -2,6 +2,7 @@
 :description: Routes, the current route, Navigate and navigation history.
 
 The Router tab shows `@aurelia/router` state (Aurelia 2) and `aurelia-router` state (Aurelia 1).
+With several apps in one page it shows the first app that has a router.
 
 .Routes with the active `about` route selected
 image::router.png[Router tab: current path /about, the route tree with old-users marked as redirect to users/1 and reports as lazy, and the about route's Route, Config and Hooks]

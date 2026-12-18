@@ -21,7 +21,13 @@ Code read on HEAD `b5792b35`.
 
 ## Results
 
-(to fill while building: what each tab showed on HEAD, bugs found and fixed, v1 outcome)
+On HEAD `6b13b8e9` all four scenarios passed on both fixtures; no product code changed and `build/hook.js` is unchanged.
+
+- Components: top-level rows `app` and `second-app`, `second-note` once, under `second-app` (v2 and v1).
+- Messaging: top level "App 1" and "App 2"; `second:ping` only under "App 2" (v2 and v1).
+- Services: "Root container" and "Root container (app 2)"; the second lists `SecondService` as singleton (v2 shows its minified name, read from `__fixtureServiceNames`).
+- Router: the same rows with and without `?twoApps`; `findRouter` skips the routerless second app.
+- v1 (D2) worked well inside the time box: `new Aurelia(first.loader, new Container())` (a fresh container, so the first app's global `Container.instance` stays), `standardConfiguration()`, `setRoot('second-app', div)` on a `<div>` appended to `body` after the first `setRoot`.
 
 ## Risks
 

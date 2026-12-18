@@ -9,6 +9,7 @@ image::services.png[Services tab: container tree with Root container, service-sc
 == Containers and registrations
 
 * The container tree lists each app's root container, then the containers of components that have their own registrations (for example through `dependencies`), nested by component ancestry.
+With several apps in one page, the second app's root is "Root container (app 2)", and so on.
 * The list shows the selected container's *own* registrations, with lifetime (`singleton`, `transient`, `instance`, `callback`, `alias → Target`, `array (n)`) and origin.
 A key registered twice shows as one `array (2)` row.
 * Names come from the interface name, the class name or a Symbol's description.
