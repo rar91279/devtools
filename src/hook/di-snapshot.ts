@@ -324,6 +324,7 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
         const name = keyName(key, target).name;
         for (const r of strategyOf(target) === 4 ? stateOf(target) : [target]) {
           const instance = isInstanceProvider(r) || strategyOf(r) === 0 ? resolverInstance(r) : 0;
+          if (!instance || typeof instance !== 'object') continue;
           const entry = index.get(instance);
           if (!entry) index.set(instance, { c, keys: [name], lifetime: lifetimeOf(target, key).lifetime });
           else if (entry.c === c) entry.keys.push(name);

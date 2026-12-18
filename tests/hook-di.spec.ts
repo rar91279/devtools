@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, jest, mock, spyOn } from 'bun:test';
-import { all, DI, lazy, newInstanceForScope, newInstanceOf, Registration } from '@aurelia/kernel';
+import { all, DI, InstanceProvider, lazy, newInstanceForScope, newInstanceOf, Registration } from '@aurelia/kernel';
 import { resolverMap, getByName, listRegistrations, resolverInstance, protoOf } from '@/hook/di';
 import { install } from '@/hook/install';
 
@@ -674,6 +674,14 @@ describe('injected services the hook finds', () => {
     const root = DI.createContainer().register(Registration.instance(IPlugin, a), Registration.instance(IPlugin, b));
     mount('my-el', class {}, root, { plugins: [a, b], mixed: [a, {}] });
     expect(held('my-el')).toEqual([['plugins', 'IPlugin', 'Root', 'array']]);
+  });
+
+  it('lists no empty array field when an instance provider has no instance yet', () => {
+    const IController = DI.createInterface<object>('IController');
+    const root = DI.createContainer();
+    root.registerResolver(IController, new InstanceProvider('IController'));
+    mount('my-el', class {}, root, { items: [] });
+    expect(held('my-el')).toEqual([]);
   });
 
   it('Aurelia 1: lists a field holding a root singleton', () => {
