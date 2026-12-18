@@ -588,6 +588,8 @@ export interface ErrorEntry {
   componentId?: string; componentName?: string;
 }
 export interface TimelineConfig { recording: boolean; layers: TimelineLayer[]; bufferSize: number }
+/** Saved rules the hook applies before a Timeline row or a message enters its buffer; exact, case-sensitive */
+export type ExcludeRule = { on: 'event'; layer: TimelineLayer; title: string } | { on: 'component'; name: string } | { on: 'message'; name: string };
 /** Set by "Reload and record" before the hook installs on the reloaded page. */
 export const RECORD_ON_START_KEY = '__AURELIA_DEVTOOLS_RECORD_ON_START__' as const;
 export type RecordOnStart = Partial<Pick<TimelineConfig, 'layers' | 'bufferSize'>> & { profile?: boolean };
