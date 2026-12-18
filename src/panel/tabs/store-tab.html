@@ -8,7 +8,7 @@
     </div>
 
     <split-pane if.bind="isReady" storage-key="store" label="Resize action log">
-      <div au-slot="start" class="store-pane ${dimClass}" ref="pane" scroll.trigger="updateView()">
+      <div au-slot="start" class="store-pane ${dimClass} ${columns.hiddenClass}" style.bind="columns.style" ref="pane" scroll.trigger="updateView()">
         <div if.bind="pending || busy" class="store-progress" aria-hidden="true"></div>
         <div class="pane-toolbar toolbar-wrap store-toolbar">
           <label if.bind="multipleStores" class="store-picker">
@@ -94,6 +94,13 @@
           <button type="button" class="text-btn" data-icon="reload" click.trigger="reloadPage()">Reload page</button>
         </p>
         <p if.bind="showTimeTravelNote" class="empty small">Time travel is off: this store does not keep past states.</p>
+        <div if.bind="optionCount" class="store-row store-columns" role="group" aria-label="Action columns" contextmenu.trigger="columnMenu.openAt($event)">
+          <span class="store-index"><span aria-hidden="true">#</span><column-handle columns.bind="columns" column="index"></column-handle></span>
+          <span class="store-label"><span aria-hidden="true">Action</span></span>
+          <span class="store-changes"><column-handle columns.bind="columns" column="changes" edge="start"></column-handle><span aria-hidden="true">Changes</span></span>
+          <span class="store-time"><column-handle columns.bind="columns" column="time" edge="start"></column-handle><span aria-hidden="true">Time</span></span>
+          <column-menu columns.bind="columns" component.ref="columnMenu"></column-menu>
+        </div>
         <div class="store-log"
              virtual.class="virtual"
              role="listbox"
@@ -120,7 +127,7 @@
                 <span class="store-index">${row.index}</span>
                 <span class="store-label" title.bind="row.label">${row.label}</span>
                 <span if.bind="row.pinned" class="store-pinned" title.bind="row.pinned">${row.pinned}</span>
-                <span if.bind="row.changes" class="store-changes" title.bind="row.changesTitle">${row.changes}</span>
+                <span class="store-changes" title.bind="row.changesTitle">${row.changes}</span>
                 <span if.bind="marks[row.key].current" class="store-marker" aria-hidden="true">current</span>
                 <span class="store-time">${row.time}</span>
               </div>

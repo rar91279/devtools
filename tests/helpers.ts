@@ -78,3 +78,45 @@ export function readSharedStyles(): string {
   const entry = resolve(__dirname, '../src/sidebar/sidebar-app.css');
   return readFileSync(entry, 'utf8').replace(/@import '([^']+)';/g, (_, file: string) => readFileSync(resolve(dirname(entry), file), 'utf8'));
 }
+
+export interface ColumnsCase {
+  table: string;
+  header: string;
+  container: string;
+  rows: string;
+  labels: string[];
+  handles: string[];
+  main: string;
+  hide: string;
+  hideId: string;
+}
+
+/** Drives a panel table header built on TableColumns: labels, handles, a keyboard resize that keeps the rows, and hiding a column from the header context menu. */
+export async function checkColumns(root: ParentNode, c: ColumnsCase, settle: () => Promise<void>): Promise<void> {
+  const { expect } = await import('bun:test');
+  const header = root.querySelector(c.header)!;
+  const container = root.querySelector<HTMLElement>(c.container)!;
+  expect([...header.querySelectorAll('[aria-hidden="true"]')].map((s) => s.textContent!.trim()).filter(Boolean)).toEqual(c.labels);
+  const handles = [...header.querySelectorAll('[role="separator"]')];
+  expect(handles.map((s) => s.getAttribute('aria-label'))).toEqual(c.handles.map((label) => `${label} column width`));
+  const firstRow = root.querySelector<HTMLElement>(c.rows)!;
+  firstRow.dataset.kept = 'yes';
+  handles[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
+  await settle();
+  expect(container.getAttribute('style')).toMatch(/--col-[\w-]+: 32px/);
+  expect(root.querySelector<HTMLElement>(c.rows)!.dataset.kept).toBe('yes');
+
+  header.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+  await settle();
+  const items = [...header.querySelectorAll<HTMLElement>('[role="menu"] [role^="menuitem"]')];
+  expect(items.map((i) => [i.textContent!.trim(), i.getAttribute('aria-disabled')])).toEqual([
+    ...c.labels.map((label) => [label, String(label === c.main)]),
+    ['Reset columns', null],
+  ]);
+  items[c.labels.indexOf(c.hide)].click();
+  await settle();
+  expect(container.classList.contains(`col-hidden-${c.hideId}`)).toBe(true);
+  const saved = JSON.parse(localStorage.getItem(`au-devtools.columns.${c.table}`)!);
+  expect(saved.h).toEqual([c.hideId]);
+  expect(Object.values(saved.w)).toEqual([32]);
+}

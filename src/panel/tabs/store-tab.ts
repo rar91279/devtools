@@ -9,6 +9,7 @@ import { stringifyHidden } from '../../shared/hide-secrets';
 import { diffStates, statePath, type StateChange } from '../../shared/state-diff';
 import { FIND_LIMIT, actionLabel, expandedPaths, findInState, stateSizeText, storeActionTest, toProperties } from '../../sidebar/store-format';
 import { downloadJson } from '../download';
+import { TableColumns } from '../table-columns';
 import { VIRTUAL_MIN_ROWS, scrollRowIntoView, sliceWindow, type RowWindow } from '../../sidebar/virtual-window';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import { PREF_STORE_KEEP_ON_RELOAD, parseBoolean, parseStorePins, readHidePattern, readPref, storePinKey, writePref, type StorePins } from '../../sidebar/preferences';
@@ -181,6 +182,12 @@ export class StoreTab {
   viewTop = 0;
   viewHeight = 0;
   rowHeight = ROW_HEIGHT;
+  readonly columns = new TableColumns('store', 'action', [
+    { id: 'index', label: '#' },
+    { id: 'action', label: 'Action' },
+    { id: 'changes', label: 'Changes' },
+    { id: 'time', label: 'Time' },
+  ]);
 
   log: HTMLElement | null = null;
   @observable pane: HTMLElement | null = null;

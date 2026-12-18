@@ -72,7 +72,8 @@ store-tab {
   align-items: center;
   gap: var(--space-2);
   height: var(--row);
-  padding: 0 var(--space-3);
+  /* the right padding keeps the header's Columns button clear of the last column */
+  padding: 0 calc(var(--space-5) + var(--space-4)) 0 var(--space-3);
   border-bottom: 1px solid var(--divider-soft);
   cursor: default;
 }
@@ -92,7 +93,8 @@ store-tab {
   font-variant-numeric: tabular-nums;
 }
 
-.store-index { min-width: 2.5em; text-align: right; }
+.store-index { flex: 0 0 var(--col-index, 2.5em); overflow: hidden; text-align: right; }
+.store-time { flex: 0 0 var(--col-time, 12ch); overflow: hidden; }
 .store-row.current .store-index { color: var(--accent-text); }
 
 .store-label {
@@ -119,10 +121,30 @@ store-tab {
 }
 
 .store-changes {
-  flex: 0 0 auto;
+  flex: 0 0 var(--col-changes, 10ch);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--text-muted);
   font-size: var(--size-small);
 }
+
+.store-columns,
+.store-columns:hover {
+  background: var(--bg-toolbar);
+  color: var(--text-muted);
+}
+
+.store-columns > span {
+  overflow: visible;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.col-hidden-index .store-index,
+.col-hidden-changes .store-changes,
+.col-hidden-time .store-time { display: none; }
 
 .store-pinned {
   flex: 0 1 auto;

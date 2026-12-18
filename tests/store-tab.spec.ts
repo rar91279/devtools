@@ -15,7 +15,7 @@ import { RefreshButton } from '@/sidebar/components/refresh-button';
 import { StackTrace } from '@/sidebar/components/stack-trace';
 import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
 import type { HookEvent, StoreActionRecord, StoreSnapshot } from '@/shared/types';
-import { controlNames, defineElement } from './helpers';
+import { checkColumns, controlNames, defineElement } from './helpers';
 
 const rec = (index: number, type: string, state: unknown, extra: Partial<StoreActionRecord> = {}): StoreActionRecord => ({
   store: 'default',
@@ -1754,7 +1754,7 @@ describe('StoreTab state editing', () => {
 });
 
 describe('StoreTab cached lists', () => {
-  const texts = (root: Element) => [...root.querySelectorAll('.store-label, .store-note')].map((n) => n.textContent!.trim());
+  const texts = (root: Element) => [...root.querySelectorAll('.store-log .store-label, .store-note')].map((n) => n.textContent!.trim());
   const marked = (root: Element) =>
     [...root.querySelectorAll('[role="option"]')].map((o) => `${o.querySelector('.store-index')!.textContent}${o.getAttribute('aria-selected') === 'true' ? 's' : ''}${o.getAttribute('aria-current') ? 'c' : ''}`);
 
@@ -2016,6 +2016,28 @@ describe('StoreTab pinned path', () => {
     const { stop } = await render(host);
     await settle();
     expect(host.storePin).not.toHaveBeenCalled();
+    await stop(true);
+  });
+});
+
+describe('StoreTab columns', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('has a header with #, Action, Changes and Time, resizes without re-rendering rows and hides Changes', async () => {
+    const { root, stop } = await render();
+    document.body.appendChild(root);
+    await checkColumns(root, {
+      table: 'store', header: '.store-columns', container: '.store-pane', rows: '.store-row[role="option"]',
+      labels: ['#', 'Action', 'Changes', 'Time'], handles: ['#', 'Changes', 'Time'], main: 'Action', hide: 'Changes', hideId: 'changes',
+    }, settle);
+    expect(root.querySelector('.store-log')!.contains(root.querySelector('.store-columns'))).toBe(false);
+    await stop(true);
+  });
+
+  it('keeps a Changes cell in every row so the columns line up', async () => {
+    const { root, stop } = await render();
+    const rows = [...root.querySelectorAll('.store-row[role="option"]')];
+    expect(rows.map((row) => row.querySelectorAll('.store-changes').length)).toEqual(rows.map(() => 1));
     await stop(true);
   });
 });
