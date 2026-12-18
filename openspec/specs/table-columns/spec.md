@@ -66,8 +66,8 @@ The Store log, Messaging messages, Messaging subscribers and Router history list
 - **THEN** the Preview header and cells are hidden and the saved value for `messaging-messages` hides `preview`
 
 #### Scenario: Router history width [unit]
-- **WHEN** the user presses ArrowRight on the Router history Kind handle
-- **THEN** the history container's `--col-kind` grows by one step and no row re-renders
+- **WHEN** the user presses ArrowRight on the Router history Time handle
+- **THEN** the history container's `--col-time` grows by one step and no row re-renders, and the Columns menu lists Time, Path and Details only
 
 #### Scenario: Lists in Chrome [e2e]
 - **WHEN** the user drags a column edge and hides a column in Store, Messaging and Router history on both fixtures, then closes and reopens DevTools

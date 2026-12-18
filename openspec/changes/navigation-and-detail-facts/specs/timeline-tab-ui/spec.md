@@ -8,7 +8,7 @@ The Event facts SHALL leave out every fact whose value the row already shows (ty
 - **THEN** the Event facts have "Subscribers" 0 and no Channel, Type, name or time row
 
 ### Requirement: Framework frames folded
-In the shared stack trace a run of two or more consecutive frames whose URL has a framework area (the Memory tab's `frameworkArea` rule) SHALL fold into one collapsed row "<n> framework frames", a button with `aria-expanded` that lists them when expanded. A single framework frame SHALL stay a plain frame.
+In the shared stack trace a run of two or more consecutive frames whose URL is a framework file (`FRAMEWORK_URL` in `src/shared/stack.ts`, the rule the Memory tab uses to mark framework frames: Aurelia packages, `node_modules`, `jspm_packages`) SHALL fold into one collapsed row "<n> framework frames", a button with `aria-expanded` that lists them when expanded. A single framework frame SHALL stay a plain frame.
 
 #### Scenario: Framework frames folded [unit]
 - **WHEN** a stack has an app frame, then 7 frames from `/node_modules/.vite/deps/aurelia.js`, then an app frame

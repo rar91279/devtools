@@ -280,7 +280,7 @@ The debug host's `reloadAndRecord(config)` SHALL call `inspectedWindow.reload({ 
 
 #### Scenario: Reload and record (CDP e2e)
 - **WHEN** Reload and record is used on the v2 fixture at `/users/2`
-- **THEN** without pressing Record the Timeline shows the first "Navigating to /users/2" and "Navigated to /users/2" rows, no `page load` row, and the Store's first row is not `@attached`; on the v1 fixture it shows the `page load /` row
+- **THEN** without pressing Record the Timeline shows the first navigation as one "Navigated to /users/2" row, no `page load` row, and the Store's first row is not `@attached`; on the v1 fixture it shows the `page load /` row
 
 ### Requirement: Navigation rows name the target
 The hook SHALL title router navigation rows of Aurelia 1 and 2 with the rooted path as in "Navigating to /users/1" and SHALL set `componentId` and `componentName` of the deepest routed component on the "Navigated to" row, with `detail.components` listing all routed component names from the root.
@@ -431,7 +431,7 @@ On Aurelia 1 each navigation event SHALL carry the trigger aurelia-router report
 
 #### Scenario: Fixture [e2e]
 - **WHEN** the Timeline records on the Aurelia 1 fixture and the user clicks About, then User 1, then presses Back
-- **THEN** the three "Navigated to" rows show Trigger "link or code", "link or code" and "back or forward", and Router History's start rows end in `api`, `api` and `popstate`
+- **THEN** the three "Navigated to" rows show Trigger "link or code", "link or code" and "back or forward", and Router History's rows end in "by link or code", "by link or code" and "by back or forward"
 
 ### Requirement: Aurelia 1 Timeline module
 The Aurelia 1 parts of the Timeline (v1 listener owners, v1 event and lifecycle wraps, the history tap and the v1 navigation rows) SHALL live in `src/hook/v1-timeline.ts`; `src/hook/timeline.ts` SHALL keep only the version switch and the calls into it.

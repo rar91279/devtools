@@ -1062,7 +1062,8 @@ and 2).
   own.
 - The list has the columns **Service**, **Lifetime** and **Created**, plus
   **Origin** while two or more chips are on. **Created** says "yes" once
-  something has resolved a singleton; the tool never creates one. The
+  something has resolved a singleton and a muted "no" before that; the tool
+  never creates one. The
   container tree shows counts such as "11 services" on every container; they
   follow the chips and the filter, so a filter that matches nothing reads
   "0 services" everywhere. The status bar says how many services the chips show
@@ -1081,9 +1082,13 @@ and 2).
   created yet. It is created the first time something resolves it.": the tool
   never resolves or creates a service. When the page creates it, the list
   says so ("AuthService created").
-- **Registration** is a plain list without quotes: Key, Lifetime, Origin
-  ("Aurelia" for framework rows, no row for app rows), Container, and Alias of
-  or Count only when the registration has one.
+- The detail header names the service and its lifetime and state as muted
+  text, such as "singleton · created", at every width.
+- **Registration** is a plain list without quotes of what the header and the
+  tree do not show: Origin ("Aurelia" for framework rows, no row for app
+  rows), Key kind (interface, class or string, with "minified" when the
+  bundler shortened the name), and Alias of or Count only when the
+  registration has one.
 - The **Registration** and **State** sections collapse from their headers
   (click, Enter or Space). Both start expanded and stay as you left them when
   you select another service, until the panel is closed.
@@ -1100,15 +1105,17 @@ and 2).
   registration). For a registration of a plain value, such as `IAppConfig`,
   both buttons are disabled and their tooltip says there is no class to open.
 - A row whose name another container of the same app also registers shows
-  "in 2 containers" after its name; its tooltip and accessible name add
-  "also registered in service-scope". This is a fact, not an error: a
+  "in 2 containers" after its name in muted text; its tooltip and
+  accessible name add "also registered in service-scope". This is a fact, not an error: a
   deliberate per-component instance (`NewInstance.of`, a feature's own
   service) is marked too. A line under the list header names these services
   as links, such as "1 service registered in more than one container:
   ScopedCounter"; a link selects the first container that registers it and
   the row. Framework services count only while **Framework** is on, on a
   second line "Framework: …"; the providers Aurelia puts into every
-  component container (`INode`, `IController`, …) are never marked.
+  component container (`INode`, `IController`, …) are never marked. The
+  line is a way to rows out of view, so it hides while the list already
+  shows every name it would name.
 - Selecting a marked row adds **Registered in** to the Registration section:
   one link per container, such as "service-scope · singleton · not created
   yet", and a sentence such as "2 instances exist, one per container."
@@ -1232,7 +1239,7 @@ Each row's **Type** column uses the chip's name in the singular:
 | --- | --- | --- |
 | Events | Event | A template event binding handling a DOM event (`click.trigger`, `click.delegate` and so on, on Aurelia 1 and 2). Detail shows the target and handler expression; payload shows the event. When the handler threw, the row reads `click: handler threw`. A change of a property watched with Log changes or Pause when it changes is a **Change** row in this layer: `counter.value: 1 → 2`, with both values, typed, in the payload. |
 | Messages | Message | `EventAggregator.publish` (Aurelia 1 and 2). The title is the channel (or the message class name); detail shows the subscriber count. The router's own publishes (`au:router:*`, Aurelia 1 `router:navigation:*`) are Navigation rows instead. |
-| Navigation | Navigation | Router events: `au:router:*` on Aurelia 2, `router:navigation:*` on Aurelia 1. On Aurelia 1 also `pushState`, `replaceState` and `popstate` rows, but only for a history change the router did not make (app code); a router link or Back gives no such row. On both, one `page load` row for a full page load, such as a typed URL: `page load /users/1`, or `page load /old-users → /users/1` when a redirect route moved it. Each in-app navigation gives "Navigating to /users/1" and "Navigated to /users/1" (or "Navigation to /x cancelled", "Navigation to /x failed: &lt;error&gt;"); the "Navigated to" row names the routed component, and its Event section lists Path, Trigger ("link or code", "back or forward"), Components (`app > user-detail`), Redirected from and Error. A redirect ends with "Navigated to /users/1 (redirected from /old-users)". A router link click is not a page change: rows, Messaging and Store stay, each row once. |
+| Navigation | Navigation | Router events: `au:router:*` on Aurelia 2, `router:navigation:*` on Aurelia 1. On Aurelia 1 also `pushState`, `replaceState` and `popstate` rows, but only for a history change the router did not make (app code); a router link or Back gives no such row. On both, one `page load` row for a full page load, such as a typed URL: `page load /users/1`, or `page load /old-users → /users/1` when a redirect route moved it. Each in-app navigation is one row: "Navigating to /users/1…" while it runs, then "Navigated to /users/1" (or "Navigation to /x cancelled", "Navigation to /x failed: &lt;error&gt;") at the time it started, with its duration; the "Navigated to" row names the routed component, and its Event section lists Path, Trigger ("link or code", "back or forward"), Components (`app > user-detail`), Redirected from and Error. A redirect ends with "Navigated to /users/1 (redirected from /old-users)". A router link click is not a page change: rows, Messaging and Store stay, each row once. |
 | Errors | Error | Uncaught errors, failed lifecycle hooks and navigations: see [Errors](#errors). |
 | Warnings | Warning | Aurelia warnings printed to the Console by development builds: see [Warnings](#warnings). |
 | Plugins | the plugin's name | A row a plugin recorded, such as "Item added" tagged "Cart". Detail names the plugin and lists what it passed. |
@@ -1254,9 +1261,10 @@ Each row's **Type** column uses the chip's name in the singular:
 - A long list (more than 300 rows) puts only the rows in view on the page, so
   DevTools' own Find (Ctrl+F) finds only those; use **Filter** to find any row.
 - Select a row to see its **Event**, **Payload** and **Component** sections.
-  The Event section starts with **Type** (the row's type word, such as
-  Message) and, on Message rows, **Subscribers** with how many subscribers
-  received it. A payload is a copy of at most 2000 objects; past that each object reads `[Too large]`, and symbols and BigInts read as text (`Symbol(id)`, `10n`).
+  The Event section adds to the row instead of repeating it: no type, title,
+  time or component, and no value equal to the title (a message's channel).
+  It starts, on Message rows, with **Subscribers** with how many subscribers
+  received it (also 0), then the facts such as **Target** and **Handler**. A payload is a copy of at most 2000 objects; past that each object reads `[Too large]`, and symbols and BigInts read as text (`Symbol(id)`, `10n`).
   The component link (or Alt+Enter on a row, or a double-click) selects the
   component in the Components tab. Hovering a row highlights its component.
 - **Caused by.** A recorded event, publish or navigation is the cause of the
@@ -1401,14 +1409,18 @@ The last 200 errors are kept. While the Timeline records the **Errors** layer,
 each one is also a red Error row. Its Event section shows the message, the
 source (`error`, `promise`, `lifecycle` or `navigation`), the `AURnnnn` code
 when the message has one, **Open in Sources** and **Open in editor** for the
-first app frame of the stack, a **Docs** link only when the message itself contains an Aurelia docs link (`docs.aurelia.io` for Aurelia 2, `aurelia.io/docs` for Aurelia 1; any other link in the message gives none), and the
+first app frame of the stack, a docs link first in the action row, such as **AUR0507 docs** (**Docs** without a code), only when the message itself contains an Aurelia docs link (`docs.aurelia.io` for Aurelia 2, `aurelia.io/docs` for Aurelia 1; any other link in the message gives none), and the
 stack.
 
 The stack is a list of frames: each shows its function name and, for a frame
 with a file, a link such as `broken-widget.ts:12` and an **Editor** button.
 The link opens that line in Sources, original file first; **Editor** opens it
 in your editor. Frames of the extension itself are left
-out, and a long stack stops after 50 frames with "… <n> more frames".
+out, and a long stack stops after 50 frames with "… <n> more frames". Two or
+more framework frames in a row (Aurelia packages, `node_modules`) fold into
+one "7 framework frames" button, so your own frames stand out; Enter, Space or
+a click lists them. The same holds for Dispatched from in Store and Published
+from in Messaging.
 
 Open in Sources on an error, a Timeline row or a subscribe site opens your
 original file through the source map, for example
@@ -1903,7 +1915,8 @@ that has a router.
 - **Refresh routes** (the last button of the Routes row; not on History) re-reads
   the route tree and the current route and says "Routes reloaded". History
   keeps its rows.
-- The detail shows the **Route** (path, final path, component, title),
+- The detail shows the **Route** (path, final path only when it differs from
+  the path, component, title only when it differs from the header),
   **Config** (`viewport`, `transitionPlan`, `caseSensitive`, `nav`, and
   `id`, `redirectTo` and `fallback` when set), **Hooks**, and the route's
   params, query params and data, each only when it has entries and all
@@ -1923,20 +1936,22 @@ that has a router.
   Components tab. It is disabled for routes that are not active.
 - The Components inspector's **Show in Router** (in its Route section) opens
   this tab with the inspected component's route selected and focused.
-- **History** lists the navigations since the panel attached under a header
-  with **Time**, **Id**, **Kind** (`start`, `end`, `cancel`, `error`),
-  **Path** and **Details**. Every column but Path can be resized and hidden
-  (see [Columns](#columns)). `end` rows show the
-  duration, `error` rows the message. When a redirect route moved an in-app
-  navigation (Aurelia 1 and 2), its `end` row shows where it ended and adds
-  "redirected from /old-users" after the duration. The clear button empties
+- **History** lists the navigations since the panel attached, one row per
+  navigation, under a header with **Time**, **Path** and **Details**. Time
+  and Details can be resized and hidden (see [Columns](#columns)). A
+  running navigation reads "Navigating…"; when it ends the same row shows
+  where it went and, in Details, the duration, "redirected from /old-users"
+  when a redirect route moved it, and what started it: "8 ms · redirected
+  from /old-users · by link or code" ("by back or forward" for Back or
+  Forward). A cancelled navigation says "cancelled", a failed one
+  "failed: <message>". The clear button empties
   the list. A Timeline navigation row's **Show in Router** opens History with
   the same navigation marked and focused; if History no longer has it, Routes
   selects the route its path matches, or the current route with "This
   navigation is no longer in the Router history. Showing the current route." A
-  full page load (a reload or a typed URL) adds a `page load` row with the
-  path the app settled on; if a redirect route moved it, the row says
-  "redirected from /old-users". The router finishes this first navigation
+  full page load (a reload or a typed URL) adds a row with the path the app
+  settled on and "page load" in Details ("page load · redirected from
+  /old-users" when a redirect route moved it). The router finishes this first navigation
   before DevTools can listen, so it is captured at page start and shown when
   the panel connects.
 - When the inspected tab goes to a page of another origin (another app), the
@@ -1950,8 +1965,8 @@ layer when it is recording.
 
 On Aurelia 1 the tree lists the configured routes of the app router (and of
 the child router of the active route) with the module as component, and
-History shows `router:navigation:processing`, `success`, `canceled` and
-`error` as `start`, `end`, `cancel` and `error`. A redirect route shows
+History reads `router:navigation:processing`, `success`, `canceled` and
+`error` into one row per navigation, as on Aurelia 2. A redirect route shows
 `→ <target>`. **Hooks** on the root row lists the app router's pipeline steps
 (`authorize`, `preActivate`, `preRender`, `postRender`), marked
 `(pipeline)`; on the active route it lists the `canActivate`, `activate`,

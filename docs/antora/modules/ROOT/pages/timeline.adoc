@@ -48,7 +48,7 @@ A change of a property watched with *Log changes to console* or *Pause when it c
 |Router events: `au:router:*` on Aurelia 2, `router:navigation:*` on Aurelia 1.
 On Aurelia 1 also `pushState`, `replaceState` and `popstate` rows, but only for a history change the router did not make (app code); a router link or Back gives no such row.
 On both, one `page load` row for a full page load, such as a typed URL: `page load /users/1`, or `page load /old-users → /users/1` when a redirect route moved it.
-Each in-app navigation gives two rows, "Navigating to /users/1" and "Navigated to /users/1", or "Navigation to /x cancelled" or "Navigation to /x failed: <error>" instead of the second.
+Each in-app navigation is one row: "Navigating to /users/1…" while it runs, then "Navigated to /users/1", "Navigation to /x cancelled" or "Navigation to /x failed: <error>", at the time it started and with its duration.
 The "Navigated to" row names the routed component in the Component column (a link that selects it in Components), and its Event section lists Path, Trigger ("link or code", or "back or forward"), Components (the routed components from the root, such as `app > user-detail`) and, when set, Redirected from and Error.
 A navigation that a redirect route moved ends with "Navigated to /users/1 (redirected from /old-users)".
 A router link click changes only the address, not the page: the list, Messaging and Store keep their rows, and each row shows once.
@@ -79,7 +79,7 @@ A token that is not a number, such as `>x`, is plain text.
 * The newest row is on top; older rows move down as new ones arrive.
 * A long list (more than 300 rows) puts only the rows in view on the page, so DevTools' own Find (Ctrl+F) finds only those; use *Filter* to find any row.
 * Select a row to see its *Event*, *Payload* and *Component* sections.
-The Event section starts with *Type* (the row's type word, such as Message) and, on Message rows, *Subscribers* with how many subscribers received it. A payload is a copy of at most 2000 objects; past that each object reads `[Too large]`, and symbols and BigInts read as text (`Symbol(id)`, `10n`).
+The Event section adds to the row instead of repeating it: no type, title, time or component, and no value equal to the title (a message's channel). On Message rows it starts with *Subscribers*, how many subscribers received it (also 0), then facts such as *Target* and *Handler*. A payload is a copy of at most 2000 objects; past that each object reads `[Too large]`, and symbols and BigInts read as text (`Symbol(id)`, `10n`).
 The component link (or kbd:[Alt+Enter] on a row, or a double-click) selects the component in the xref:components.adoc[Components tab].
 Hovering a row highlights its component.
 * [[caused-by]]*Caused by.* A recorded event, publish or navigation is the cause of the rows that follow it in the same task, until the browser runs its next task.
@@ -174,11 +174,13 @@ The app still gets the same error; the extension only looks at it.
 
 The last 200 errors are kept.
 While the Timeline records the *Errors* layer, each one is also a red Error row.
-Its Event section shows the message, the source (`error`, `promise`, `lifecycle` or `navigation`), the `AURnnnn` code when the message has one, *Open in Sources* and *Open in editor* for the first app frame of the stack, a *Docs* link only when the message itself contains an Aurelia docs link (`docs.aurelia.io` for Aurelia 2, `aurelia.io/docs` for Aurelia 1; any other link in the message gives none), and the stack.
+Its Event section shows the message, the source (`error`, `promise`, `lifecycle` or `navigation`), the `AURnnnn` code when the message has one, *Open in Sources* and *Open in editor* for the first app frame of the stack, a docs link first in the action row, such as *AUR0507 docs* (*Docs* without a code), only when the message itself contains an Aurelia docs link (`docs.aurelia.io` for Aurelia 2, `aurelia.io/docs` for Aurelia 1; any other link in the message gives none), and the stack.
 
 The stack is a list of frames: each shows its function name and, for a frame with a file, a link such as `broken-widget.ts:12` and an *Editor* button.
 The link opens that line in Sources, original file first; *Editor* opens it in your editor.
 Frames of the extension itself are left out, and a long stack stops after 50 frames with "… <n> more frames".
+Two or more framework frames in a row (Aurelia packages, `node_modules`) fold into one "7 framework frames" button, so your own frames stand out; kbd:[Enter], kbd:[Space] or a click lists them.
+The same holds for Dispatched from in Store and Published from in Messaging.
 Open in Sources opens your original file through the source map and announces it, for example "Opened src/components/broken-widget.ts:12 in Sources".
 When the project folder is connected in Sources > Workspace, DevTools shows the file on disk instead.
 Without a source map it opens the compiled bundle line and says "This is compiled code: the script has no source map."

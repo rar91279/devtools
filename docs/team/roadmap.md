@@ -249,7 +249,7 @@ QA at the end:
 Manual checklist for the user (branded Chrome; v2 fixture on 5173, v1 fixture on 4181):
 
 1. Inspector, `service-scope` and `di-modes` on both fixtures, panel and Elements pane at about 300 px, light and dark: one line per service, "in 2 containers" (×2 narrow), hierarchy on one line; `second-note` shows "none" and starts collapsed.
-2. Timeline: click About; one "Navigated to /about" row, no "Navigating to" row; select it and "Show in Router" marks one History row with "… ms · by link or code".
+2. Timeline: click About; one "Navigated to /about" row, no "Navigating to" row; select it and "Show in Router" marks one History row with "… ms · by link or code". Throw a fixture error: the stack shows "<n> framework frames" folded (Enter opens it), and an AUR error starts its action row with "AURnnnn docs".
 3. Services: select a framework `IEventAggregator`: facts are Origin and Key kind only; "in 2 containers" is grey; the notice is gone when ScopedCounter is in view.
 4. Overview: "2 errors" opens Components filtered to `has:errors`; no version on a one-version page.
 5. Components: no Clear counts with Track updates off; one Expand all / Collapse all button; the panel inspector has no "In the Console" line.

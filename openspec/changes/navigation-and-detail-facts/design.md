@@ -71,7 +71,14 @@ The docs link moves to the start of the action row and reads "<code> docs" ("AUR
 
 ## Verified
 
-(Developer: record the results here.)
+Recorded by the Developer against the code (no Playwright run, per the round 66 testing rule).
+
+1. Rows enter the list in two places: `append` (stream push and `pull` both call it) and `loadFile`. One module function `toItems(rows, kept, folded)` folds for both; the end-id map is a `Map<endId, startId>` per list (live, and one per loaded file), read by `causeRowPresent` and `revealRow` (so "Caused by", `showRow` from other tabs and the Profiler all resolve an end id). A fold that replaces a kept item reassigns `items` once, because an index write is not observed. Saved files now hold the folded row (start id and time, end title and detail); `getTimeline()` is unchanged.
+2. Code reading only (fixture not run): Aurelia 1 `idOf(instruction)` in `src/hook/router-v1.ts` keys the id on the instruction object, and `processing`, `success`, `canceled` and `error` are published with the same instruction (a redirect's success too, per the comment there), so start and end share `detail.id`. `page load` rows carry `instructions`, `trigger: 'page load'` and `redirectedFrom`, no id, so they never fold. QA: confirm on the v1 fixture with About, User 1 and Back.
+3. `parseColumnPrefs` keeps only widths and hidden ids that are columns of the table, so a saved `router-history` value with `id` or `kind` loads and drops them.
+4. The row shows the type tag (`.timeline-tag`), the title, the time and the component cell for every layer; `eventFacts` drops exactly those (Type, name, time) and every detail value equal to `row.title`. Plugin rows keep their keys as written.
+5. `frameworkArea` names an area only for `@aurelia/<pkg>`, `aurelia-<pkg>` and linked package paths; it returns null for Vite's pre-bundled `/node_modules/.vite/deps/aurelia.js` and `@aurelia_router.js`, so it would fold nothing on the v2 fixture. The fold uses `FRAMEWORK_URL` instead, the rule the Memory tab's creation flame uses to mark a frame as framework (Aurelia packages, `node_modules`, `jspm_packages`). The v1 fixture bundles aurelia-store with the app, so its frames are not folded and no app frame is hidden.
+6. Selectors moved: `.history-id` (`router-tab.spec.ts` unit, `timeline-store-links-devtools`), `.history-kind` (`table-columns-devtools`), `.services-lifetime-chip` and `.services-summary` (`services.spec.ts`), `.services-spread` (kept, now muted), "Navigating to" in `aurelia1-devtools`, `reload-and-record-devtools`, `router-tab.spec.ts` and `timeline-navigation-devtools` (the hook-level `router-hook.spec.ts` and `hook-timeline.spec.ts` keep both rows). `timeline-docs` keeps its class.
 
 ## Risks / Trade-offs
 

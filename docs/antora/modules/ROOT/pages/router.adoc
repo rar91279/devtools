@@ -37,7 +37,7 @@ The setting is remembered.
 
 The detail shows:
 
-* *Route*: path, final path, component, title
+* *Route*: path, final path (only when it differs from the path), component, title (only when it differs from the header)
 * *Config*: `viewport`, `transitionPlan`, `caseSensitive`, `nav`, and `id`, `redirectTo` and `fallback` when set
 * *Hooks*: the router hooks that run for the route (`canLoad`, `loading`, `loaded`, `canUnload`, `unloading`), from the component and from `@lifecycleHooks` classes, which are marked `(lifecycle)`.
 Hooks of a lazy route are known only after it loads.
@@ -60,20 +60,19 @@ The Components inspector's *Show in Router* (in its Route section) opens this ta
 == History
 
 .History after a page load and two navigations
-image::router-history.png[History rows: page load, then start and end rows for old-users, whose end reads users/1 redirected from /old-users, and about with their durations]
+image::router-history.png[History rows: a page load row, then one row per navigation with its duration, the redirect and what started it]
 
-*History* lists the navigations since the panel attached under a header with *Time*, *Id*, *Kind* (`start`, `end`, `cancel`, `error`), *Path* and *Details*.
-Every column but Path can be resized and hidden, see xref:timeline.adoc#columns[Columns].
+*History* lists the navigations since the panel attached, one row per navigation, under a header with *Time*, *Path* and *Details*.
+Time and Details can be resized and hidden, see xref:timeline.adoc#columns[Columns].
 When the inspected tab goes to a page of another origin (another app), the tab forgets the picked route, the Navigate text, the last result and History, and reads the new app's routes; a reload of the same app keeps them.
-`end` rows show the duration, `error` rows the message.
-When a redirect route moved an in-app navigation (Aurelia 1 and 2), its `end` row shows where it ended and adds "redirected from /old-users" after the duration.
+A running navigation reads "Navigating…"; when it ends the same row shows where it went and, in Details, the duration, "redirected from /old-users" when a redirect route moved it (Aurelia 1 and 2), and what started it: "8 ms · redirected from /old-users · by link or code" ("by back or forward" for Back or Forward).
+A cancelled navigation says "cancelled", a failed one "failed: <message>".
 The clear button empties the list.
 
 A Timeline navigation row's *Show in Router* opens History with the same navigation marked and focused.
 If History no longer has it, the Routes view selects the route its path matches, or the current route with "This navigation is no longer in the Router history. Showing the current route."
 
-A full page load (a reload or a typed URL) adds a `page load` row with the path the app settled on.
-If a redirect route moved it, the row says "redirected from /old-users".
+A full page load (a reload or a typed URL) adds a row with the path the app settled on and "page load" in Details ("page load · redirected from /old-users" when a redirect route moved it).
 The router finishes this first navigation before DevTools can listen, so it is captured at page start and shown when the panel connects.
 
 The tab updates itself after every navigation.
@@ -83,7 +82,7 @@ Navigations also appear in the xref:timeline.adoc[Timeline] Navigation layer whe
 == Aurelia 1
 
 The tree lists the configured routes of the app router (and of the child router of the active route) with the module as component.
-History shows `router:navigation:processing`, `success`, `canceled` and `error` as `start`, `end`, `cancel` and `error`.
+History reads `router:navigation:processing`, `success`, `canceled` and `error` into one row per navigation, as on Aurelia 2.
 A redirect route shows `→ <target>`.
 *Hooks* on the root row lists the app router's pipeline steps (`authorize`, `preActivate`, `preRender`, `postRender`), marked `(pipeline)`; on the active route it lists the `canActivate`, `activate`, `canDeactivate` and `deactivate` its view-model implements.
 Active routes know their component, so Select in Components and the inspector's Show in Router work as on Aurelia 2.

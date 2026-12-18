@@ -93,11 +93,11 @@ A search input named "Filter services" SHALL filter rows by case-insensitive sub
 - **THEN** the list shows `No services match "<text>".`
 
 ### Requirement: Registration detail
-Selecting a row SHALL show a read-only Registration section as a facts list (see `devtools-panel` "Detail facts"): key, key kind, lifetime, origin ("Aurelia" for framework rows, no row for app rows), container, and `aliasOf` or `count` only where present, all without quotes. Instantiated singletons and instances SHALL also show a State section with the shared `<property-list>`, expandable and editable.
+Selecting a row SHALL show a read-only Registration section as a facts list (see `devtools-panel` "Detail facts"): origin ("Aurelia" for framework rows, none for app rows), key kind, and `aliasOf` or `count` only where present; no key, lifetime or container row, all without quotes. Instantiated singletons and instances SHALL also show a State section with the shared `<property-list>`, expandable and editable.
 
 #### Scenario: Plain facts [unit]
 - **WHEN** a framework `IEventAggregator` singleton is selected
-- **THEN** the Registration `dl` has Origin "Aurelia", no value in quotes and no Alias or Count row
+- **THEN** the Registration `dl` has Origin "Aurelia" and Key kind, no Key, Lifetime or Container row, no value in quotes and no Alias or Count row
 
 #### Scenario: Instantiated service state
 - **WHEN** `AuthService` is created and the user selects it
@@ -208,11 +208,15 @@ In the panel, the inspector SHALL reach the Services tab through the `⋯` menu 
 - **THEN** there is no "Available services" list and no footer "Show in Services" button
 
 ### Requirement: Registration table header
-The registration list SHALL have a header row "Service", "Lifetime", "Created", plus "Origin" only while the Framework chip is pressed (otherwise no origin column). A created singleton SHALL show "yes" under Created; other rows show nothing there. Accessible names SHALL stay as today.
+The registration list SHALL have a header row "Service", "Lifetime", "Created", plus "Origin" only while the Framework chip is pressed (otherwise no origin column). A created singleton SHALL show "yes" under Created and a singleton not created yet a muted "no"; other rows show nothing there. Accessible names SHALL stay as today.
 
 #### Scenario: App only [unit]
 - **WHEN** the Framework chip is not pressed
 - **THEN** the header reads "Service", "Lifetime", "Created" and no row shows an origin
+
+#### Scenario: Not created yet [unit]
+- **WHEN** the list shows a singleton that is not created yet
+- **THEN** its Created cell reads "no" in the muted colour
 
 ### Requirement: Counts with units
 Container tree rows SHALL show their count as "<n> services". The status bar SHALL show "<n> services" for the selected container and, while the Framework chip hides some, "<m> hidden"; the list SHALL have no header row.
@@ -233,11 +237,11 @@ A singleton's state SHALL be named "created" or "not created yet" everywhere the
 - **THEN** within 3 seconds that option is named "AuthService, singleton, app, created" and "AuthService created" is announced
 
 ### Requirement: Detail toolbar order
-The Services detail toolbar SHALL show, from the left, the service name, the lifetime chip and the state word ("created" or "not created yet") next to each other, and "Open in Sources" and "Open in editor" at the right end.
+The Services detail toolbar SHALL show, from the left, the service name and the lifetime and state text (see "Detail header state text") next to each other, and "Open in Sources" and "Open in editor" at the right end.
 
 #### Scenario: Created singleton [e2e]
 - **WHEN** the user selects a singleton that was created
-- **THEN** the state word starts at most 16 px right of the lifetime chip and the open actions end at the toolbar's right edge
+- **THEN** the header text reads "singleton · created" without a border and the open actions end at the toolbar's right edge
 
 ### Requirement: State list stays put across reads
 The Services State list SHALL keep its row objects across the 2 s poll, the re-read after a write and the re-read after a tree change when the service's property names and their order are unchanged, updating values and types in place. A field opened in the list SHALL stay open and focused, and an open More actions menu SHALL stay open, across those reads. A changed name list SHALL replace the rows. Aurelia 1 and Aurelia 2.
@@ -296,7 +300,7 @@ The Services tab SHALL show the container tree on its first visit without Refres
 - **THEN** the tree lists "Root container" with `service-scope` selected and the header reads "service-scope · <n> services"
 
 ### Requirement: Names registered in more than one container
-A row of app origin whose name (without a `#n` copy suffix) is also an app registration of another container of the same app SHALL show "in <n> containers" after its name in the warning colour, with "also registered in <container labels>" in its title and accessible name, computed from the container list with no extra hook call. Resource rows are not marked; framework rows follow "Framework names in more than one container"; another app root does not count. Aurelia 1 and Aurelia 2.
+A row of app origin whose name (without a `#n` copy suffix) is also an app registration of another container of the same app SHALL show "in <n> containers" after its name as muted text, with "also registered in <container labels>" in its title and accessible name, computed from the container list with no extra hook call. Resource rows are not marked; framework rows follow "Framework names in more than one container"; another app root does not count. Aurelia 1 and Aurelia 2.
 
 #### Scenario: Late registration on Aurelia 2 [e2e]
 - **WHEN** the v2 fixture is open and the user opens Services
@@ -314,8 +318,8 @@ A row of app origin whose name (without a `#n` copy suffix) is also an app regis
 When the selected container's app has names marked as registered in more than one container, the list SHALL show one line under the list header: "<n> service(s) registered in more than one container:" followed by the first 3 names as links and "+<m> more" for the rest. Activating a name SHALL select the first container (in tree order) that registers it and select its row, turning the App category on and clearing a text filter that would hide it. Without such names the line SHALL NOT be shown.
 
 #### Scenario: Notice on the v2 fixture [e2e]
-- **WHEN** the user opens Services on the v2 fixture
-- **THEN** the line reads "1 service registered in more than one container:" with the ScopedCounter name as a link, and activating it selects that row in the Root container
+- **WHEN** the user opens Services on the v2 fixture, where the Root list shows ScopedCounter, and then types a filter that hides every row
+- **THEN** no line is shown at first; with the filter the line reads "1 service registered in more than one container:" with the ScopedCounter name as a link, and activating it selects that row in the Root container
 
 #### Scenario: No duplicates [unit]
 - **WHEN** no app name is in more than one container of the selected app
@@ -325,8 +329,8 @@ When the selected container's app has names marked as registered in more than on
 While the Framework category is on, a framework row whose name is also a framework registration of another container of the same app SHALL be marked like an app row, and the notice SHALL add a second line "Framework: <n> service(s) registered in more than one container:" with the same links, a link turning the Framework category on when needed. While Framework is off, no framework name SHALL be marked or named. Names Aurelia registers in every component container SHALL never be marked.
 
 #### Scenario: Feature's own event aggregator [e2e]
-- **WHEN** on the v2 fixture the user presses Framework in Services
-- **THEN** the notice has the line "Framework: 1 service registered in more than one container:" naming `IEventAggregator`, and the `IEventAggregator` row of Root shows "in 2 containers"
+- **WHEN** on the v2 fixture the user presses Framework in Services with the Root container selected
+- **THEN** the `IEventAggregator` row of Root shows "in 2 containers" in the muted colour and no notice is shown, because the list shows `IEventAggregator`
 
 #### Scenario: Framework off by default [unit]
 - **WHEN** two containers of one app list `IEventAggregator` in `ownNames.framework` and Framework is off
@@ -357,3 +361,17 @@ When the text filter hides every row of the selected container while other conta
 #### Scenario: Filter with Root selected on Aurelia 1 [e2e]
 - **WHEN** on the v1 fixture the user types "ScopedCounter" with the Root container selected
 - **THEN** the message reads `No services match "ScopedCounter". Found in service-scope, di-modes.` and activating `di-modes` selects that container with the row listed
+
+### Requirement: Notice hidden when its names are in view
+When every name the notice for names in more than one container would list is a row of the current list of the selected container, the notice SHALL NOT be shown.
+
+#### Scenario: Names already in view [unit]
+- **WHEN** the only name registered in more than one container is `ScopedCounter` and the selected container's list shows its row
+- **THEN** no notice is rendered
+
+### Requirement: Detail header state text
+The registration detail header SHALL show the lifetime and, for a singleton, its state as one muted text without a border ("singleton · created", "singleton · not created yet"), at every panel width, ellipsized when narrow.
+
+#### Scenario: Narrow panel [unit]
+- **WHEN** a created singleton is selected and the tab is narrower than the narrow breakpoint
+- **THEN** the header text "singleton · created" is rendered and has no border

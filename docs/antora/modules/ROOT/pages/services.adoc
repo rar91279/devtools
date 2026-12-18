@@ -31,7 +31,7 @@ When the filter hides every service, the line right under the list header says `
 == State
 
 * The list has the columns *Service*, *Lifetime* and *Created*, plus *Origin* while Framework is pressed.
-*Created* says "yes" once something has resolved a singleton; the tool never creates one.
+*Created* says "yes" once something has resolved a singleton and a muted "no" before that; the tool never creates one.
 * The container tree shows counts such as "11 services" on every container; they follow the chips and the filter, so a filter that matches nothing reads "0 services" everywhere.
 The status bar says how many services the chips show and how many Framework hides ("11 services", "174 hidden"), and while the filter has text how many match.
 * *Show in Services* in the xref:resources.adoc[Resources] tab selects the resource's registration, for example `au:resource:custom-element:local-tag`.
@@ -44,7 +44,8 @@ A value field or a row's More actions menu you have open stays open through thes
 Values can be edited like in the xref:components.adoc#_live_values_and_editing[inspector].
 * A singleton nobody used yet says "Not created yet. It is created the first time something resolves it.": the tool never resolves or creates a service.
 When the page creates it, the list says so ("AuthService created").
-* *Registration* is a plain list without quotes: Key, Lifetime, Origin ("Aurelia" for framework rows, no row for app rows), Container, and Alias of or Count only when the registration has one.
+* The detail header names the service and its lifetime and state as muted text, such as "singleton · created", at every width.
+* *Registration* is a plain list without quotes of what the header and the tree do not show: Origin ("Aurelia" for framework rows, no row for app rows), Key kind (interface, class or string, with "minified" when the bundler shortened the name), and Alias of or Count only when the registration has one.
 * The *Registration* and *State* sections collapse from their headers (click, kbd:[Enter] or kbd:[Space]).
 Both start expanded and stay as you left them when you select another service, until the panel is closed.
 * *Show in Services* (kbd:[Alt+S], in the Components inspector's More actions menu) jumps to the component's nearest container.
@@ -54,18 +55,19 @@ For a registration of a plain value, such as `IAppConfig`, both buttons are disa
 
 == Services in more than one container
 
-* A row whose name another container of the same app also registers shows "in 2 containers" after its name; its tooltip and accessible name add "also registered in service-scope".
+* A row whose name another container of the same app also registers shows "in 2 containers" after its name in muted text; its tooltip and accessible name add "also registered in service-scope".
 This states a fact, not an error: a deliberate per-component instance (`NewInstance.of`, a feature's own service) is marked too.
 * A line under the list header names these services as links, such as "1 service registered in more than one container: ScopedCounter".
 A link selects the first container that registers it and the row, turning its category on and clearing a filter that hides it.
 * Framework services count only while *Framework* is on, on a second line "Framework: …", so app services stay quiet by default.
 The providers Aurelia puts into every component container (`INode`, `IController`, …) are never marked.
+* The line is a way to rows out of view, so it hides while the list already shows every name it would name.
 * Selecting a marked row adds *Registered in* to the Registration section: one link per container, such as "service-scope · singleton · not created yet", and a sentence such as "2 instances exist, one per container."
 * When the filter hides every row of the selected container but other containers match, the message adds "Found in service-scope, di-modes." with each container as a link.
 * If the nearest registration of an injected singleton was never created but a container further up holds an instance, the Components inspector names the one that holds it ("singleton · Root", "in 2 containers") and its tooltip lists the nearer one as "also registered in service-scope (not used)".
 
 .Is a service created twice?
-. Open Services and read the line under the list header.
+. Open Services and read the line under the list header; if the list already shows the names, look for "in 2 containers" in the rows.
 . Select the name: *Registered in* lists every container with its state.
 . The sentence under it says how many instances exist.
 
