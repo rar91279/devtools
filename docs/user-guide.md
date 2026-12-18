@@ -6,7 +6,7 @@ Aurelia DevTools is a Chrome DevTools extension for inspecting Aurelia 2 and
 Aurelia 1 applications. It adds two things to DevTools:
 
 - the **Aurelia panel**, a top-level DevTools tab with the Overview, Components,
-  Timeline, Profiler, Memory, Router, Services, Resources, Store and Messaging tabs,
+  Services, Resources, Timeline, Profiler, Memory, Router, Store and Messaging tabs,
   plus Plugins when a plugin adds a panel
 - the **Aurelia pane** in the Elements panel, a quick inspector for the element
   selected in Elements (`$0`)
@@ -24,12 +24,12 @@ for the few things that differ.
 - [Components tab](#components-tab)
 - [Highlight, picker and reveal](#highlight-picker-and-reveal)
 - [Apps in iframes](#apps-in-iframes)
+- [Services tab](#services-tab)
+- [Resources tab](#resources-tab)
 - [Timeline tab](#timeline-tab)
 - [Profiler tab](#profiler-tab)
 - [Memory tab](#memory-tab)
 - [Router tab](#router-tab)
-- [Services tab](#services-tab)
-- [Resources tab](#resources-tab)
 - [Store tab](#store-tab)
 - [Messaging tab](#messaging-tab)
 - [Plugins](#plugins)
@@ -119,8 +119,11 @@ The panel header holds the tab list, the detected version (for example
 Settings gear. **Highlight on hover** is in [Settings](#settings) and on Alt+H.
 
 The tab list holds only the tabs the page can use: Overview, Components,
-Timeline, Profiler, Memory, Router, Services, Resources, Store, Messaging, and
-Plugins once a plugin has registered a panel. The panel opens on the tab you
+Services, Resources, Timeline, Profiler, Memory, Router, Store, Messaging, and
+Plugins once a plugin has registered a panel. Thin lines group the tabs:
+Overview; Components, Services and Resources (what the app is made of);
+Timeline, Profiler and Memory (recording and measuring); Router, Store and
+Messaging (what the app is doing); Plugins. The **»** menu shows the same lines. The panel opens on the tab you
 had open last, or on Components the first time. When the Plugins tab is open and the last
 plugin panel goes, the panel switches to Components and says "Plugins tab
 closed: no plugin panels on this page". Tabs that do not fit the width move,
@@ -1011,6 +1014,164 @@ frame row.
 The [Elements pane](#elements-pane) needs no choice: it always inspects the
 element selected in Elements, in whichever frame that element is.
 
+## Services tab
+
+The Services tab shows the app's dependency injection containers (Aurelia 1
+and 2).
+
+- The container tree lists each app's root container, then the containers of
+  components that have their own registrations (for example through
+  `dependencies`), nested by component ancestry. With several apps in one page, the second
+  app's root is "Root container (app 2)", and so on.
+- The list shows the selected container's **own** registrations, with lifetime
+  (singleton, transient, instance, callback, `alias → Target`, `array (n)`)
+  and origin. A key registered twice shows as one `array (2)` row.
+- Names come from the interface name, the class name or a Symbol's
+  description. A key without any of these is named after what it holds:
+  `instance of Clock` or `callback createClock`. An interface created without
+  a name (such as Aurelia's own `IModuleLoader`) is named after the class it
+  resolves to.
+- `newInstanceForScope` registers its instance in the requesting component's
+  container, so that component appears in the tree. `lazy`, `optional`,
+  `all`, `factory` and `newInstanceOf` resolve without registering anything,
+  so they are not listed.
+- The **App** and **Framework** chips filter by origin (only App is on at
+  first), and **Filter** filters services by name (`.*` for a
+  regular expression, as in the Timeline). Ctrl/Cmd+F or / focuses
+  the filter. When the filter hides every service, the line right under the
+  list header says `No services match "zzz".` with a **Clear filter** button. The chips are
+  remembered. The filter, the chips and **Refresh
+  services** share one toolbar row; below 480px the filter takes a line of its
+  own.
+- The list has the columns **Service**, **Lifetime** and **Created**, plus
+  **Origin** while two or more chips are on. **Created** says "yes" once
+  something has resolved a singleton; the tool never creates one. The
+  container tree shows counts such as "11 services" on every container; they
+  follow the chips and the filter, so a filter that matches nothing reads
+  "0 services" everywhere. Above the list a line such as "11 services shown,
+  174 hidden by the filters" says how many the chips and the filter hide.
+- Lifetime, Origin and Created can be resized and hidden from the
+  **Columns** button or a right-click on the header (see [Columns](#columns)).
+- The tab re-reads the selected container every 2 seconds while it is visible.
+  If it found no container yet, for example right after the page loaded, it
+  reads the container list again instead, so the tree shows without Refresh.
+  A value field or a row's More actions menu you have open stays open
+  through these reads; a value that changed meanwhile shows once the field
+  closes.
+- Select a created singleton or an instance to see its **State**. Values
+  can be edited like in the inspector. A singleton nobody used yet says "Not
+  created yet. It is created the first time something resolves it.": the tool
+  never resolves or creates a service. When the page creates it, the list
+  says so ("AuthService created").
+- The **Registration** and **State** sections collapse from their headers
+  (click, Enter or Space). Both start expanded and stay as you left them when
+  you select another service, until the panel is closed.
+- **Show in Services** (Alt+S, in the Components inspector's More actions menu) jumps to the component's nearest
+  container.
+- In the inspector's Dependency injection section, an injected service's
+  name is a link to Services: it selects that registration in the container
+  its "from" line names (so "from Root" selects it in the root container),
+  or else in the component's container or the nearest parent container that
+  has it. This includes
+  services found in fields, such as those injected with `resolve()`.
+- The detail header has **Open in sources** and **Open in editor** for the
+  selected registration's class (or the factory function of a callback
+  registration). For a registration of a plain value, such as `IAppConfig`,
+  both buttons are disabled and their tooltip says there is no class to open.
+- A row whose name another container of the same app also registers shows
+  "in 2 containers" after its name; its tooltip and accessible name add
+  "also registered in service-scope". This is a fact, not an error: a
+  deliberate per-component instance (`NewInstance.of`, a feature's own
+  service) is marked too. A line under the list header names these services
+  as links, such as "1 service registered in more than one container:
+  ScopedCounter"; a link selects the first container that registers it and
+  the row. Framework services count only while **Framework** is on, on a
+  second line "Framework: …"; the providers Aurelia puts into every
+  component container (`INode`, `IController`, …) are never marked.
+- Selecting a marked row adds **Registered in** to the Registration section:
+  one link per container, such as "service-scope · singleton · not created
+  yet", and a sentence such as "2 instances exist, one per container."
+- When the filter hides every row of the selected container but other
+  containers match, the message adds "Found in service-scope, di-modes." with
+  each container as a link.
+- If the nearest registration of an injected singleton was never created but
+  a container further up holds an instance, the inspector names the one that
+  holds it ("from Root · singleton") and lists the nearer one as "also
+  registered in service-scope (not used)".
+
+**Is a service created twice?** Open Services and read the line under the
+list header. Select the name: **Registered in** lists every container with
+its state, and the sentence says how many instances exist.
+
+Custom elements, attributes, value converters and binding behaviors are not
+listed here; the [Resources tab](#resources-tab) shows them.
+
+Origin is a best guess. Production builds minify class names, so class keys
+show their minified names, marked "(minified)" when they are two characters
+or fewer, and interface keys keep their friendly name. A long lifetime such as
+`alias → IAppConfig` is cut with an ellipsis; its tooltip has the full text.
+
+On Aurelia 1, the tree lists the root container and the containers of custom
+elements that hold app registrations (for example through
+`NewInstance.of`), including routed and containerless components, nested like
+the component tree. Aurelia 1 turns a singleton
+into an instance once it is resolved, so an instance of its own class key
+shows as a resolved singleton. A row named after what it holds, such as
+`instance of PipelineSlot`, takes the origin of that class. Show in Services works on Aurelia 1 too: it selects the component's own
+container or the nearest one above it in the component tree.
+
+## Resources tab
+
+The Resources tab lists what the app registered for its templates (Aurelia 1
+and 2), in four groups: **Custom elements**, **Custom attributes**, **Value
+converters** and **Binding behaviors**, each with its count.
+
+- Each row shows the resource name. A template controller (`if`, `repeat`)
+  is marked **tc**. A resource registered for one component only (Aurelia 2
+  `dependencies`, Aurelia 1 `<require>`) says "local to user-detail".
+- Custom elements and attributes say how many are rendered now ("2 rendered")
+  or "not rendered". Value converters and binding behaviors say how many
+  bindings on the page use them now ("used 3 times") or "not used", uses
+  inside a longer expression included. Hidden branches (`if` false, other
+  routes) are not counted.
+- The header over the tree reads **Name** and **On page**. On page holds
+  these counts in a column of its own; drag its edge to give names more room,
+  or hide it (see [Columns](#columns)). The Components tree has no such column.
+- **Framework** (off at first, remembered) shows Aurelia's own resources
+  (`if`, `repeat`, `au-compose`, `sanitize`, `debounce`…). **Filter**
+  filters by name; Ctrl/Cmd+F or / focuses it. When nothing matches, the list says
+  `No resources match "zzz".` with a **Clear filter** button that empties the
+  filter and puts the cursor back in it.
+- Select a resource to see its **Class**, where it is **Registered in** (the
+  root container or a component) and its **Aliases**. **Show in Services**
+  (Aurelia 2 only) opens that container in the Services tab with the
+  resource's registration selected, for example
+  `au:resource:custom-element:local-tag`. Services has no category for
+  resources, so it lists that one row anyway, with the line "local-tag is a
+  resource; shown because you came from Resources." under the list header,
+  until you select another container or leave the tab. For a component that
+  registers only resources, it opens the nearest container with services. **Open in
+  sources** opens the class.
+- **Used in** lists the rendered components whose templates use the resource,
+  each with its count ("user-list · 4"), at most 200 and then "and n more".
+  Each component name is a link; picking it selects the component in the Components tab. With no use it reads
+  "Not used in what is rendered now." The note under it says: "Counts cover
+  what is rendered now. Hidden branches (if false, other routes) are not
+  counted." The list is read again when you select a resource and when the
+  tree changes.
+- The tab reads the page when you open it and on **Refresh resources**. While
+  it is hidden, a change in the component tree only marks it out of date; it
+  reads once when you come back. It never reads on a timer.
+
+A resource counts as Aurelia's own when its class has an Aurelia class name or
+when its kind and registered name are one Aurelia 2 registers (`if`, `repeat`,
+`au-compose`, `debounce`, `sanitize`, ...), so minified production builds sort
+the same way. An app resource registered under one of those names (your own
+`if`) replaces Aurelia's and is listed as Aurelia's own too. On Aurelia 1, Show in
+Services is not offered (resources are not DI registrations there) and
+Registered in reads "Global resources" or the component whose view
+`<require>`s it.
+
 ## Timeline tab
 
 The Timeline tab records app-wide events. Nothing is recorded until you press
@@ -1768,164 +1929,6 @@ while this route is active." and Open in sources opens only the active
 route's class, its hooks and the steps' `run`; on the root row it opens
 the class of the component that configured the router (`app`). Navigate calls
 `router.navigate`.
-
-## Services tab
-
-The Services tab shows the app's dependency injection containers (Aurelia 1
-and 2).
-
-- The container tree lists each app's root container, then the containers of
-  components that have their own registrations (for example through
-  `dependencies`), nested by component ancestry. With several apps in one page, the second
-  app's root is "Root container (app 2)", and so on.
-- The list shows the selected container's **own** registrations, with lifetime
-  (singleton, transient, instance, callback, `alias → Target`, `array (n)`)
-  and origin. A key registered twice shows as one `array (2)` row.
-- Names come from the interface name, the class name or a Symbol's
-  description. A key without any of these is named after what it holds:
-  `instance of Clock` or `callback createClock`. An interface created without
-  a name (such as Aurelia's own `IModuleLoader`) is named after the class it
-  resolves to.
-- `newInstanceForScope` registers its instance in the requesting component's
-  container, so that component appears in the tree. `lazy`, `optional`,
-  `all`, `factory` and `newInstanceOf` resolve without registering anything,
-  so they are not listed.
-- The **App** and **Framework** chips filter by origin (only App is on at
-  first), and **Filter** filters services by name (`.*` for a
-  regular expression, as in the Timeline). Ctrl/Cmd+F or / focuses
-  the filter. When the filter hides every service, the line right under the
-  list header says `No services match "zzz".` with a **Clear filter** button. The chips are
-  remembered. The filter, the chips and **Refresh
-  services** share one toolbar row; below 480px the filter takes a line of its
-  own.
-- The list has the columns **Service**, **Lifetime** and **Created**, plus
-  **Origin** while two or more chips are on. **Created** says "yes" once
-  something has resolved a singleton; the tool never creates one. The
-  container tree shows counts such as "11 services" on every container; they
-  follow the chips and the filter, so a filter that matches nothing reads
-  "0 services" everywhere. Above the list a line such as "11 services shown,
-  174 hidden by the filters" says how many the chips and the filter hide.
-- Lifetime, Origin and Created can be resized and hidden from the
-  **Columns** button or a right-click on the header (see [Columns](#columns)).
-- The tab re-reads the selected container every 2 seconds while it is visible.
-  If it found no container yet, for example right after the page loaded, it
-  reads the container list again instead, so the tree shows without Refresh.
-  A value field or a row's More actions menu you have open stays open
-  through these reads; a value that changed meanwhile shows once the field
-  closes.
-- Select a created singleton or an instance to see its **State**. Values
-  can be edited like in the inspector. A singleton nobody used yet says "Not
-  created yet. It is created the first time something resolves it.": the tool
-  never resolves or creates a service. When the page creates it, the list
-  says so ("AuthService created").
-- The **Registration** and **State** sections collapse from their headers
-  (click, Enter or Space). Both start expanded and stay as you left them when
-  you select another service, until the panel is closed.
-- **Show in Services** (Alt+S, in the Components inspector's More actions menu) jumps to the component's nearest
-  container.
-- In the inspector's Dependency injection section, an injected service's
-  name is a link to Services: it selects that registration in the container
-  its "from" line names (so "from Root" selects it in the root container),
-  or else in the component's container or the nearest parent container that
-  has it. This includes
-  services found in fields, such as those injected with `resolve()`.
-- The detail header has **Open in sources** and **Open in editor** for the
-  selected registration's class (or the factory function of a callback
-  registration). For a registration of a plain value, such as `IAppConfig`,
-  both buttons are disabled and their tooltip says there is no class to open.
-- A row whose name another container of the same app also registers shows
-  "in 2 containers" after its name; its tooltip and accessible name add
-  "also registered in service-scope". This is a fact, not an error: a
-  deliberate per-component instance (`NewInstance.of`, a feature's own
-  service) is marked too. A line under the list header names these services
-  as links, such as "1 service registered in more than one container:
-  ScopedCounter"; a link selects the first container that registers it and
-  the row. Framework services count only while **Framework** is on, on a
-  second line "Framework: …"; the providers Aurelia puts into every
-  component container (`INode`, `IController`, …) are never marked.
-- Selecting a marked row adds **Registered in** to the Registration section:
-  one link per container, such as "service-scope · singleton · not created
-  yet", and a sentence such as "2 instances exist, one per container."
-- When the filter hides every row of the selected container but other
-  containers match, the message adds "Found in service-scope, di-modes." with
-  each container as a link.
-- If the nearest registration of an injected singleton was never created but
-  a container further up holds an instance, the inspector names the one that
-  holds it ("from Root · singleton") and lists the nearer one as "also
-  registered in service-scope (not used)".
-
-**Is a service created twice?** Open Services and read the line under the
-list header. Select the name: **Registered in** lists every container with
-its state, and the sentence says how many instances exist.
-
-Custom elements, attributes, value converters and binding behaviors are not
-listed here; the [Resources tab](#resources-tab) shows them.
-
-Origin is a best guess. Production builds minify class names, so class keys
-show their minified names, marked "(minified)" when they are two characters
-or fewer, and interface keys keep their friendly name. A long lifetime such as
-`alias → IAppConfig` is cut with an ellipsis; its tooltip has the full text.
-
-On Aurelia 1, the tree lists the root container and the containers of custom
-elements that hold app registrations (for example through
-`NewInstance.of`), including routed and containerless components, nested like
-the component tree. Aurelia 1 turns a singleton
-into an instance once it is resolved, so an instance of its own class key
-shows as a resolved singleton. A row named after what it holds, such as
-`instance of PipelineSlot`, takes the origin of that class. Show in Services works on Aurelia 1 too: it selects the component's own
-container or the nearest one above it in the component tree.
-
-## Resources tab
-
-The Resources tab lists what the app registered for its templates (Aurelia 1
-and 2), in four groups: **Custom elements**, **Custom attributes**, **Value
-converters** and **Binding behaviors**, each with its count.
-
-- Each row shows the resource name. A template controller (`if`, `repeat`)
-  is marked **tc**. A resource registered for one component only (Aurelia 2
-  `dependencies`, Aurelia 1 `<require>`) says "local to user-detail".
-- Custom elements and attributes say how many are rendered now ("2 rendered")
-  or "not rendered". Value converters and binding behaviors say how many
-  bindings on the page use them now ("used 3 times") or "not used", uses
-  inside a longer expression included. Hidden branches (`if` false, other
-  routes) are not counted.
-- The header over the tree reads **Name** and **On page**. On page holds
-  these counts in a column of its own; drag its edge to give names more room,
-  or hide it (see [Columns](#columns)). The Components tree has no such column.
-- **Framework** (off at first, remembered) shows Aurelia's own resources
-  (`if`, `repeat`, `au-compose`, `sanitize`, `debounce`…). **Filter**
-  filters by name; Ctrl/Cmd+F or / focuses it. When nothing matches, the list says
-  `No resources match "zzz".` with a **Clear filter** button that empties the
-  filter and puts the cursor back in it.
-- Select a resource to see its **Class**, where it is **Registered in** (the
-  root container or a component) and its **Aliases**. **Show in Services**
-  (Aurelia 2 only) opens that container in the Services tab with the
-  resource's registration selected, for example
-  `au:resource:custom-element:local-tag`. Services has no category for
-  resources, so it lists that one row anyway, with the line "local-tag is a
-  resource; shown because you came from Resources." under the list header,
-  until you select another container or leave the tab. For a component that
-  registers only resources, it opens the nearest container with services. **Open in
-  sources** opens the class.
-- **Used in** lists the rendered components whose templates use the resource,
-  each with its count ("user-list · 4"), at most 200 and then "and n more".
-  Each component name is a link; picking it selects the component in the Components tab. With no use it reads
-  "Not used in what is rendered now." The note under it says: "Counts cover
-  what is rendered now. Hidden branches (if false, other routes) are not
-  counted." The list is read again when you select a resource and when the
-  tree changes.
-- The tab reads the page when you open it and on **Refresh resources**. While
-  it is hidden, a change in the component tree only marks it out of date; it
-  reads once when you come back. It never reads on a timer.
-
-A resource counts as Aurelia's own when its class has an Aurelia class name or
-when its kind and registered name are one Aurelia 2 registers (`if`, `repeat`,
-`au-compose`, `debounce`, `sanitize`, ...), so minified production builds sort
-the same way. An app resource registered under one of those names (your own
-`if`) replaces Aurelia's and is listed as Aurelia's own too. On Aurelia 1, Show in
-Services is not offered (resources are not DI registrations there) and
-Registered in reads "Global resources" or the component whose view
-`<require>`s it.
 
 ## Store tab
 
