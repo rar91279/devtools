@@ -517,10 +517,10 @@ describe('StoreTab view model', () => {
       expect(again.expandedValue!.properties[0].expandedValue!.properties).toHaveLength(0);
     });
 
-    it('hides the payload for @init and offers it collapsed otherwise', async () => {
+    it('hides the payload for @init and offers it open otherwise', async () => {
       await start();
       expect(tab.showPayload).toBe(true);
-      expect(tab.payloadOpen).toBe(false);
+      expect(tab.payloadOpen).toBe(true);
       expect(tab.payloadProperties.map((p) => p.name)).toEqual(['type', 'value']);
       tab.select(0);
       expect(tab.showPayload).toBe(false);
@@ -558,7 +558,8 @@ describe('StoreTab view model', () => {
         ],
       }));
       await start();
-      expect(options().map((row) => [row.index, row.changes, row.changesTitle])).toEqual([[2, '', ''], [1, '3 changes', '3 state paths changed'], [0, '', '']]);
+      expect(options().map((row) => [row.index, row.changes, row.changesTitle])).toEqual([[2, '', ''], [1, '3', '3 state paths changed'], [0, '', '']]);
+      expect(tab.marks[options()[1].key].name).toContain('3 changes');
       tab.select(1);
       expect(tab.showChanges).toBe(true);
       expect(tab.changeRows.map((row) => [row.sign, row.kind, row.path, row.text])).toEqual([
@@ -734,6 +735,7 @@ describe('StoreTab view model', () => {
       const mark = (index: number) => tab.marks[tab.rows.find((row) => row.index === index)!.key];
       const [one, two] = [mark(1), mark(2)];
       expect(one.current).toBe(true);
+      expect(one.marker).toBe(true);
       expect(one.name).toContain('current state');
       expect(two.className).toContain('after');
       expect(two.name).toContain('after current state');
@@ -1322,7 +1324,7 @@ describe('StoreTab rendered', () => {
     host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { a: 1 }), rec(1, 'big', undefined, { prev: 0, stateOmitted: true })], currentIndex: 1 }));
     const { root, stop } = await render(host);
     await settle();
-    expect([...root.querySelectorAll('.property-name')].map((n) => n.textContent)).toEqual(['big']);
+    expect([...root.querySelectorAll('.property-name')].map((n) => n.textContent)).toEqual(['type', 'value', 'big']);
 
     expect(root.querySelectorAll('input[aria-label="Find in state"]')).toHaveLength(1);
     await stop(true);
@@ -1337,7 +1339,7 @@ describe('StoreTab rendered', () => {
     expect(root.querySelectorAll('[role="option"][tabindex="0"]')).toHaveLength(1);
     expect(opts.map((o) => o.getAttribute('aria-current'))).toEqual(['true', null, null]);
     expect(opts[0].getAttribute('aria-selected')).toBe('true');
-    expect(opts.map((o) => o.querySelector('.store-marker')?.textContent?.trim() ?? '')).toEqual(['current', '', '']);
+    expect(opts.map((o) => o.querySelector('.store-marker')?.textContent?.trim() ?? '')).toEqual(['', '', '']);
     expect(root.textContent).not.toContain('Store: default');
     expect(root.querySelector('.store-picker')).toBeNull();
     expect(root.querySelector('select')).toBeNull();
@@ -1752,6 +1754,8 @@ describe('StoreTab state editing', () => {
     expect(announce.mock.calls).toContainEqual(['Page state changed: count']);
     expect(root.querySelector('[aria-label="Action payload"]')).not.toBeNull();
     expect(root.querySelector('[aria-label="Dispatched from"]')).toBeNull();
+    const order = [...root.querySelectorAll('[aria-label="Changes"], [aria-label="Action payload"], .store-pane property-list, .store-state-not-kept')].map((el) => el.getAttribute('aria-label') ?? 'state');
+    expect(order.indexOf('Action payload')).toBeLessThan(order.indexOf('state'));
     announce.mockRestore();
     await stop(true);
   });

@@ -70,7 +70,9 @@ export interface LogRow {
   position: number;
   label: string;
   time: string;
+  /** The bare count; the row's name says "N changes" */
   changes: string;
+  changesWord: string;
   changesTitle: string;
   /** The pinned path's value after this action */
   pinned: string;
@@ -100,6 +102,8 @@ export interface RowMark {
   name: string;
   className: string;
   current: boolean;
+  /** The visible "current" label: only after a jump, when the current row is not the newest */
+  marker: boolean;
   selected: boolean;
   title: string;
 }
@@ -157,7 +161,7 @@ export class StoreTab {
   stateNotKept = false;
   copyAsTestDisabled = true;
   paused = false;
-  payloadOpen = false;
+  payloadOpen = true;
   originOpen = true;
   originsTurnedOn = false;
   changesOpen = true;
@@ -382,7 +386,8 @@ export class StoreTab {
         position: 0,
         label: actionLabel(record.action),
         time: this.timeOf(record),
-        changes: record.changes ? plural(record.changes, 'change', 'changes') : '',
+        changes: record.changes ? String(record.changes) : '',
+        changesWord: record.changes ? plural(record.changes, 'change', 'changes') : '',
         changesTitle: record.changes ? `${plural(record.changes, 'state path', 'state paths')} changed` : '',
         pinned: record.pinned === null ? 'not kept' : record.pinned ?? '',
         ...(record === records[0] && { base: true }),
@@ -450,10 +455,11 @@ export class StoreTab {
 
   // A keyed repeat keeps a row's first item, so everything that follows selection or the current index lives here
   // Keyed by row key: the same index can stand on two pages
-  @computed({ deps: ['rendered', 'currentIndex', 'selectedIndex', 'selectedPage', 'page', 'pinText'] })
+  @computed({ deps: ['rendered', 'currentIndex', 'selectedIndex', 'selectedPage', 'page', 'pinText', 'records.length'] })
   get marks(): Record<string, RowMark> {
     const marks: Record<string, RowMark> = {};
     const pin = this.pinText;
+    const newest = this.records.at(-1)?.index;
     for (const row of this.rendered.items) {
       if (!row.isOption) continue;
       const earlier = row.page !== this.page;
@@ -462,9 +468,10 @@ export class StoreTab {
       const selected = row.page === this.selectedPage && row.index === this.selectedIndex;
       const suffix = earlier ? ', from before the reload' : current ? ', current state' : after ? ', after current state' : '';
       marks[row.key] = {
-        name: `#${row.index} ${row.label}${row.pinned ? `, ${pin} ${row.pinned}` : ''}, ${row.time.slice(0, 8)}${suffix}`,
+        name: `#${row.index} ${row.label}${row.changesWord ? `, ${row.changesWord}` : ''}${row.pinned ? `, ${pin} ${row.pinned}` : ''}, ${row.time.slice(0, 8)}${suffix}`,
         className: `${selected ? 'selected' : ''} ${after ? 'after' : ''} ${current ? 'current' : ''} ${earlier ? 'earlier' : ''}`,
         current,
+        marker: current && row.index !== newest,
         selected,
         title: earlier ? EARLIER : '',
       };

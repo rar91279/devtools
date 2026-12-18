@@ -140,11 +140,14 @@ test.describe('Store tab', () => {
     await clickInPage(app, '.store-increment-btn');
     await clickInPage(app, '.store-add-btn');
     await expect(log(panel).getByRole('option')).toHaveCount(3);
+    await expect(log(panel).locator('.store-marker')).toHaveCount(0);
     await log(panel).getByRole('option').nth(1).click();
+    await expect(storeTab(panel).locator('[aria-label="Action payload"] .section-header')).toHaveAttribute('aria-expanded', 'true');
     await storeTab(panel).getByRole('button', { name: 'Jump to state' }).click();
     await expect(app.locator('.store-count')).toHaveText('1');
     await expect(app.locator('.store-items li')).toHaveCount(0);
     await expect(log(panel).getByRole('option').nth(1)).toHaveAttribute('aria-current', 'true');
+    await expect(log(panel).getByRole('option').nth(1).locator('.store-marker')).toHaveText('current');
     await log(panel).getByRole('option').nth(2).click();
     await storeTab(panel).getByRole('button', { name: 'Jump to state' }).click();
     await expect(app.locator('.store-count')).toHaveText('0');
@@ -234,7 +237,7 @@ test.describe('Store acceptance on the production fixture', () => {
     await expect(options(panel)).toHaveCount(1);
     await dispatchTwo(app, panel);
     const changes = storeTab(panel).getByRole('region', { name: 'Changes' });
-    await expect(log(panel).locator('.store-changes')).toHaveText(['1 change', '1 change', '']);
+    await expect(log(panel).locator('.store-changes')).toHaveText(['1', '1', '']);
     await options(panel).nth(1).click();
     await expect(changes.locator('.store-change')).toHaveText([/~\s+count\s+0 → 1/]);
     await expect(changes.getByRole('img', { name: 'changed' })).toHaveCount(1);
@@ -348,7 +351,7 @@ test.describe('Store acceptance on the production fixture', () => {
     await panel.keyboard.press('Shift+R');
     await expect(options(panel).nth(0)).toHaveAttribute('aria-current', 'true');
     await expect(app.locator('.store-count')).toHaveText('2');
-    await expect(options(panel).nth(0).locator('.store-marker')).toHaveText('current');
+    await expect(options(panel).nth(0).locator('.store-marker')).toHaveCount(0);
     await expect(options(panel)).toHaveCount(4);
     await app.close();
     await panel.close();
