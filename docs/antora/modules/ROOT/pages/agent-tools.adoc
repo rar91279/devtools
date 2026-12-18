@@ -21,7 +21,7 @@ When the Timeline does not record, the result says so; start it in the xref:time
 
 * The tools exist only on pages where the extension's page hook is installed, which happens when you open DevTools with the extension on the tab.
 They stay until the page reloads.
-* Values under keys like `password`, `token`, `secret`, `cookie` or `session` show `[hidden]`.
-Your own Hide values setting is not applied here.
+* Values under keys matching your xref:settings.adoc#hide[Hide values of keys matching] setting show `[hidden]`; by default `password`, `token`, `secret`, `cookie`, `session` and similar.
+An empty setting shows every value.
 * No tool changes the app.
 * The DevTools API behind them is experimental and may change.

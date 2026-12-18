@@ -12,8 +12,8 @@
 - **THEN** the `email` value is `[hidden]` and the `password` value is shown
 
 #### Scenario: Pattern from Settings [e2e]
-- **WHEN** the user sets Hide values to `count` in Settings on the Aurelia 2 and the Aurelia 1 fixture and an agent executes `aurelia_component_state` for `counter`
-- **THEN** the `count` value is `[hidden]`
+- **WHEN** the user sets Hide values to `^label$` in Settings on the Aurelia 2 and the Aurelia 1 fixture and an agent executes `aurelia_component_state` for `counter`
+- **THEN** the `label` value is `[hidden]`, and after the user empties the field it shows again
 
 ### Requirement: Timeline rows tool
 `aurelia_timeline_rows` SHALL return the last `limit` Timeline rows (default 100, at most 500) with payload keys masked as above, and SHALL say when the Timeline is not recording.

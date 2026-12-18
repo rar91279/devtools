@@ -61,7 +61,7 @@ image::settings-narrow.png[Settings page at 360 pixels wide: the groups in one c
 
 |Hide values of keys matching
 |`password{vbar}passwd{vbar}secret{vbar}token{vbar}authorization{vbar}api[-_]?key{vbar}cookie{vbar}session`
-|In General. Values of matching keys are written as `"[hidden]"` in exported files and copied JSON. See <<hide>>.
+|In General. Values of matching keys are written as `"[hidden]"` in exported files, copied JSON and xref:agent-tools.adoc[agent tools]. See <<hide>>.
 
 |Editor: Project root, Open with, URL template
 |empty, JetBrains IDEs
@@ -75,6 +75,7 @@ The page ends with a muted line naming the extension version, for example "Aurel
 
 A case-insensitive pattern of key names, in the General group.
 Store *Export* and *Copy as test*, Timeline *Save*, the inspector's *Copy as JSON*, Messaging *Copy as JSON* and a row's *Copy* write `"[hidden]"` in place of the value of every matching key, at any depth.
+The xref:agent-tools.adoc[agent tools] show `[hidden]` for them too.
 Values shown in the panel and the Elements pane stay visible.
 An empty field keeps every value.
 A pattern that is not valid shows "Not a valid pattern; still using the last one." and is not saved.

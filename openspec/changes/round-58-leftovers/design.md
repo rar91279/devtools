@@ -21,7 +21,8 @@ No `types.ts` addition (the hook method takes a string and returns nothing).
 
 ## Results
 
-(filled by the Developer)
+- D1 (flake). `--repeat-each=20 --workers=4`: 40 of 40 passed (20 Aurelia 2). `--workers=6`: 1 of 40 failed, Aurelia 2 repeat 17, at line 163: `TypeError: window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getMessageLog is not a function`. The panel's app was up but the devtools page had not yet installed the page hook, so the global was still the pre-hook object, and `expect.poll` fails at once on a throw instead of retrying. None of the suspects (a)-(c): a test race, no product cause. Fix in `fc7284fb`: both hook polls in the file use optional calls (`?.getMessageLog?.(0)?.recording`, `?.configureTimeline?.()?.recording`) and retry until the hook is there. After it: `--workers=6` 40 of 40.
+- D2-D4 as designed. `setHideKeys` keeps the last valid pattern on an invalid one and masks nothing on an empty one. The e2e uses `^label$` (the fixture counter has no `count` key) and checks that emptying the field shows the value again. A frame that leaves the shown set gets the stored pattern again, not an "off" value, which is harmless. `build/hook.js` 248223 bytes; pre-hook unchanged (3.74 kB).
 
 ## Risks
 
