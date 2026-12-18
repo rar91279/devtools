@@ -178,9 +178,12 @@ test.describe('Panel highlight clearing and picker cancel on the real fixture ho
     await panel.keyboard.press('Alt+KeyP');
     await expect(pick).toHaveAttribute('aria-pressed', 'true');
     await expect(live).toHaveText('Picker on. Click a component, Escape to cancel');
-    const box = (await app.locator('counter').first().boundingBox())!;
-    await app.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await expect(app.locator('au-devtools-overlay')).toHaveAttribute('data-component', 'counter');
+    // the page can still shift after the box is read, so measure and hover again until the overlay names counter
+    await expect(async () => {
+      const box = (await app.locator('counter').first().boundingBox())!;
+      await app.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await expect(app.locator('au-devtools-overlay')).toHaveAttribute('data-component', 'counter', { timeout: 1000 });
+    }).toPass({ timeout: 10000 });
 
     const search = panel.locator('input.tree-search');
     await search.fill('note');
