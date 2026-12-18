@@ -99,9 +99,9 @@ test.describe('Store tab in real DevTools', () => {
     await app.locator('.store-add-btn').click();
     await expect.poll(() => labels(panel)).toEqual(['addItem', '@init']);
     await selectNewest();
-    await expect.poll(() => panel.eval<string>(`${region}?.querySelector('.origin-note')?.textContent.replace(/\\s+/g, ' ').trim() ?? ''`)).toBe('Where this action came from was not recorded. Record origins');
+    await expect.poll(() => panel.eval<string>(`${region}?.querySelector('.origin-note')?.textContent.replace(/\\s+/g, ' ').trim() ?? ''`)).toBe('Origin not recorded Record origins');
     await panel.eval(`([...${region}.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Record origins').click(), true)`);
-    await expect.poll(() => panel.eval<string>(`${region}.querySelector('.origin-note')?.textContent.trim() ?? ''`)).toBe('Recording origins from now on. Dispatch again to see where it came from.');
+    await expect.poll(() => panel.eval<string>(`${region}.querySelector('.origin-note')?.textContent.trim() ?? ''`)).toBe('Origin not recorded · Dispatch again to record it');
     expect(await panel.eval<string | null>(`localStorage.getItem('au-devtools.recordOrigins')`)).toBe('true');
 
     await app.locator('.store-code-btn').click();
@@ -150,7 +150,9 @@ test.describe('Store tab in real DevTools', () => {
     await browser.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads, eventsEnabled: true });
     const names: string[] = [];
     browser.on('Browser.downloadWillBegin', (event) => names.push(event.suggestedFilename));
-    await panel.eval(`([...document.querySelectorAll('#panel-store button')].find((b) => b.textContent.trim() === 'Export').click(), true)`);
+    await panel.eval(`(document.querySelector('#panel-store more-menu button[aria-haspopup="menu"]').click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-store [role="menuitem"]')`)).toBe(true);
+    await panel.eval(`([...document.querySelectorAll('#panel-store [role="menuitem"]')].find((b) => b.textContent.trim() === 'Export').click(), true)`);
     await expect.poll(() => names).toEqual(['default-state.json']);
     const file = path.join(downloads, 'default-state.json');
     await expect.poll(() => fs.existsSync(file)).toBe(true);

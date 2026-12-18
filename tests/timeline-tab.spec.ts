@@ -737,7 +737,7 @@ describe('timeline-tab stream gaps', () => {
 });
 
 describe('timeline-tab detail', () => {
-  it('shows Event, Payload and Component sections and keeps the selection', async () => {
+  it('shows Event and Payload sections, Select in Components in the action row and keeps the selection', async () => {
     const { appHost, shell, tab, stop } = await render();
     shell.push(row({ detail: { target: 'button.increment' }, payload: { isTrusted: true, clientX: 3 } }));
     await settle();
@@ -745,10 +745,11 @@ describe('timeline-tab detail', () => {
     await settle();
     const detail = q(appHost, '[role="region"][aria-label="Event detail"]')!;
     const titles = [...detail.querySelectorAll('.section-title')].map((t) => t.textContent!.trim());
-    expect(titles).toEqual(['Event', 'Payload', 'Component']);
+    expect(titles).toEqual(['Event', 'Payload']);
     expect(detail.textContent).toContain('button.increment');
     expect(detail.textContent).toContain('clientX');
-    expect(q(detail, '.timeline-component-link')!.textContent!.trim()).toBe('<counter>');
+    const select = q(detail, '.timeline-actions .timeline-component-link')!;
+    expect([select.textContent!.trim(), select.getAttribute('title'), select.getAttribute('aria-disabled')]).toEqual(['Select in Components', 'Select in Components (Alt+Enter)', 'false']);
     shell.push(row(), row());
     tab.filterText = 'nothing';
     await settle();
@@ -764,11 +765,11 @@ describe('timeline-tab detail', () => {
     options(appHost)[0].click();
     await settle();
     const titles = [...appHost.querySelectorAll('[aria-label="Event detail"] .section-title')].map((t) => t.textContent!.trim());
-    expect(titles).toEqual(['Event', 'Component']);
+    expect(titles).toEqual(['Event']);
     await stop(true);
   });
 
-  it('renders a detached component as text', async () => {
+  it('disables Select in Components for a detached component', async () => {
     const host = makeHost();
     host.getComponentTreeV2.mockResolvedValue({ version: 2, apps: [], generatedAt: 0 } as any);
     const { appHost, shell, stop } = await render({ host });
@@ -776,8 +777,8 @@ describe('timeline-tab detail', () => {
     await settle();
     options(appHost)[0].click();
     await settle();
-    expect(q(appHost, '.timeline-component-link')).toBeNull();
-    expect(q(appHost, '.timeline-detached')!.textContent!.trim()).toBe('<counter> (detached)');
+    const select = q(appHost, '.timeline-component-link')!;
+    expect([select.getAttribute('aria-disabled'), select.getAttribute('title')]).toEqual(['true', '<counter> is detached']);
     await stop(true);
   });
 
@@ -812,7 +813,7 @@ describe('timeline-tab detail', () => {
     await settle();
     const link = q(appHost, '.timeline-show-listeners')!;
     expect(link.textContent!.trim()).toBe('Show subscribers');
-    const first = q(appHost, '.timeline-error-links')!.firstElementChild!;
+    const first = q(appHost, '.timeline-actions')!.firstElementChild!;
     expect([first.className, first.textContent!.trim()]).toEqual(['text-btn timeline-show-listeners', 'Show subscribers']);
     link.click();
     expect(showMessagingChannel.mock.calls).toEqual([['counter:changed']]);
@@ -1207,14 +1208,14 @@ describe('timeline-tab warnings layer', () => {
     await stop(true);
   });
 
-  it('shows the component of a warning in its column and the Component section', async () => {
+  it('shows the component of a warning in its column and offers Select in Components', async () => {
     const { appHost, shell, stop } = await render();
     shell.push(warningRow({ componentId: 'aui-3', componentName: 'counter' }));
     await settle();
     expect(options(appHost)[0].querySelector('.timeline-component')!.textContent!.trim()).toBe('counter');
     options(appHost)[0].click();
     await settle();
-    expect(q(appHost, '[aria-label="Event detail"] .timeline-component-link')!.textContent!.trim()).toBe('<counter>');
+    expect(q(appHost, '[aria-label="Event detail"] .timeline-component-link')!.textContent!.trim()).toBe('Select in Components');
     await stop(true);
   });
 
@@ -2069,7 +2070,16 @@ describe('timeline-tab exclude rules', () => {
     shell.removeExcludeRule = mock((rule: any) => (shell.excludeRules = shell.excludeRules.filter((r: any) => JSON.stringify(r) !== JSON.stringify(rule))));
     return shell as ReturnType<typeof makeShell>;
   };
-  const exclusions = (root: Element) => [...root.querySelectorAll('.timeline-exclude button')].map((b) => b.textContent!.trim());
+  const openMore = async (root: Element) => {
+    (root.querySelector('.timeline-actions more-menu button[aria-haspopup="menu"]') as HTMLElement).click();
+    await settle();
+  };
+  const exclusions = async (root: Element) => {
+    await openMore(root);
+    const names = [...root.querySelectorAll('.timeline-actions [role="menuitem"]')].map((b) => b.textContent!.trim());
+    await openMore(root);
+    return names;
+  };
   const ruleChips = (root: Element) => [...root.querySelectorAll('[role="list"][aria-label="Not recorded"] [role="listitem"]')].map((c) => c.textContent!.replace('×', '').trim());
 
   it('Exclude an event: adds an event rule for the row and a component rule for its component', async () => {
@@ -2079,9 +2089,12 @@ describe('timeline-tab exclude rules', () => {
     await settle();
     options(appHost)[0].click();
     await settle();
-    expect(exclusions(appHost)).toEqual(['Exclude this event', 'Exclude counter']);
+    expect(await exclusions(appHost)).toEqual(['Exclude this event', 'Exclude counter']);
+    await openMore(appHost);
     expect(byLabel(appHost, 'Exclude this event').title).toBe('Stop recording Events input rows');
     byLabel(appHost, 'Exclude this event').click();
+    await settle();
+    await openMore(appHost);
     byLabel(appHost, 'Exclude counter').click();
     expect(shell.addExcludeRule.mock.calls).toEqual([[{ on: 'event', layer: 'events', title: 'input' }], [{ on: 'component', name: 'counter' }]]);
     await settle();
@@ -2096,7 +2109,7 @@ describe('timeline-tab exclude rules', () => {
     await settle();
     options(appHost)[0].click();
     await settle();
-    expect(exclusions(appHost)).toEqual(['Exclude this event']);
+    expect(await exclusions(appHost)).toEqual(['Exclude this event']);
     await stop(true);
   });
 

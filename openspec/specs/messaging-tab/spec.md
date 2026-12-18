@@ -339,7 +339,7 @@ The Messaging tab SHALL use: "No event aggregator yet. Aurelia creates it the fi
 - **THEN** the first and last texts are shown
 
 ### Requirement: Published from
-The Messaging message detail SHALL show a section "Published from" after "Payload", listing the stack's frames, each with a Sources link and an icon-only Editor button (`nav-action`), with the first app frame first. Without a stack it SHALL say "Published from the Messaging tab.", "No stack trace: this message was recorded before the setting was on." while the setting is on, or "Where this message came from was not recorded." with a button "Record origins" while it is off.
+The message detail SHALL show a section "Published from" after "Payload", listing the stack's frames, each with a Sources link and an icon-only Editor button (`nav-action`), first app frame first. Without a stack the section SHALL stay collapsed with one header line from the helper Store "Dispatched from without a stack" uses: "Published from the Messaging tab", or "Origin not recorded" with the reason or a "Record origins" button.
 
 #### Scenario: Published from the counter [e2e]
 - **WHEN** the setting is on, Messaging records and the user clicks + on Main Counter
@@ -347,7 +347,11 @@ The Messaging message detail SHALL show a section "Published from" after "Payloa
 
 #### Scenario: Own publish [unit]
 - **WHEN** a message with `origin: 'messaging-tab'` is selected
-- **THEN** the section says "Published from the Messaging tab."
+- **THEN** the section header reads "Published from the Messaging tab"
+
+#### Scenario: Not recorded [unit]
+- **WHEN** a message without a stack is selected while the setting is off
+- **THEN** the section header reads "Origin not recorded" with "Record origins" and the section is collapsed
 
 ### Requirement: Subscribers in every label
 Messaging SHALL call receivers "subscribers" in every visible label, empty text and accessible name: "No subscribers.", "Received by", "No subscribers received it.", "Loading subscribers…", "<n> subscribers". The words "listener" and "Delivered to" SHALL not appear.
@@ -474,3 +478,10 @@ While the Timeline records, a Messaging log entry SHALL carry the Timeline cause
 #### Scenario: Caused by in Chrome [e2e]
 - **WHEN** the Timeline records and the user clicks a publishing button, on the Aurelia 2 and the Aurelia 1 fixture, and selects the message in Messaging
 - **THEN** "Caused by click …" shows and activating it shows the Timeline tab with the click row selected
+
+### Requirement: Messaging detail toolbar
+The message and subscriber details SHALL each have one toolbar row (see `devtools-panel` "Detail toolbar model") and show Payload, Published from and Received by as collapsible `.section` blocks like the Inspector's, without `h3` titles.
+
+#### Scenario: Sections [unit]
+- **WHEN** a message with a payload is selected
+- **THEN** the detail has one `.messaging-detail-toolbar` and a `.section` whose header reads "Payload"

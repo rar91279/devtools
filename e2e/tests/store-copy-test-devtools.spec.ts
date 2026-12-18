@@ -18,7 +18,8 @@ async function copySecondAction(app: Page, port: string, url: string, button: st
   await expect.poll(() => labels(panel)).toEqual([label, label, '@init']);
   await panel.eval(`(navigator.clipboard.writeText = (text) => { window.__copied = text; return Promise.resolve(); }, true)`);
   await panel.eval(`(${STORE}.querySelectorAll('[role=option]')[0].click(), true)`);
-  await expect.poll(() => panel.eval<boolean | null>(`${STORE}.querySelector('.store-copy-test')?.disabled ?? null`)).toBe(false);
+  const openMore = `(() => { if (!${STORE}.querySelector('.store-copy-test')) ${STORE}.querySelector('more-menu button[aria-haspopup="menu"]')?.click(); return ${STORE}.querySelector('.store-copy-test')?.getAttribute('aria-disabled') ?? null; })()`;
+  await expect.poll(() => panel.eval<string | null>(openMore)).toBe('false');
   await panel.eval(`(${STORE}.querySelector('.store-copy-test').click(), true)`);
   await expect.poll(() => panel.eval<string | null>('window.__copied ?? null')).not.toBeNull();
   const text = await panel.eval<string>('window.__copied');

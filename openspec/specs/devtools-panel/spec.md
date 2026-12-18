@@ -521,3 +521,10 @@ Fixed metadata in a detail pane SHALL be a plain `dl` (`.facts`): values as text
 #### Scenario: No quoted facts [unit]
 - **WHEN** a Services registration with no alias and no count is selected
 - **THEN** the Registration facts have no `"` around values and no Alias or Count row
+
+### Requirement: Detail toolbar model
+A detail pane SHALL have one toolbar row in the order: name and summary, in-panel actions, open-actions (Sources, Editor) at the right end, then a "More actions" menu (`more-menu`) for rare actions when it has any. Blocks below SHALL be collapsible `.section`s like the Inspector's.
+
+#### Scenario: Timeline detail [unit]
+- **WHEN** a click row is selected in the Timeline
+- **THEN** its detail has one action row with "Select in Components" and a "More actions" button whose menu holds "Exclude this event", and no Component section

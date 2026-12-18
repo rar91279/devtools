@@ -1138,8 +1138,9 @@ describe('MessagingTab Published from', () => {
   it('lists the publisher frames after Payload and opens Sources on click', async () => {
     const { root, host, stop } = await renderWith({ stack: APP }, true);
     const detail = root.querySelector('.messaging-message-detail')!;
-    const titles = [...detail.querySelectorAll('.messaging-section-title')].map((el) => el.textContent!.trim());
+    const titles = [...detail.querySelectorAll('.section .section-title')].map((el) => el.textContent!.trim());
     expect(titles).toEqual(['Payload', 'Published from', 'Received by']);
+    expect([detail.querySelectorAll('.messaging-detail-toolbar').length, detail.querySelectorAll('h3').length]).toEqual([1, 0]);
     expect([...region(root)!.querySelectorAll('.stack-fn')].map((el) => el.textContent)).toEqual(['Counter.increment']);
     region(root)!.querySelector<HTMLButtonElement>('ol.stack-trace button')!.click();
     await settle();
@@ -1149,13 +1150,14 @@ describe('MessagingTab Published from', () => {
 
   it('says the Messaging tab published its own messages', async () => {
     const { root, stop } = await renderWith({ origin: 'messaging-tab' });
-    expect(note(root)).toBe('Published from the Messaging tab.');
+    expect(note(root)).toBe('Published from the Messaging tab');
     await stop(true);
   });
 
   it('offers Record origins in place while the setting is off', async () => {
     const { root, shell, stop } = await renderWith({});
-    expect(note(root)).toBe('Where this message came from was not recorded. Record origins');
+    expect(note(root)).toBe('Origin not recorded Record origins');
+    expect([region(root)!.querySelector('.section-header')!.getAttribute('aria-expanded'), region(root)!.querySelector('.section-body')]).toEqual(['false', null]);
     const button = [...region(root)!.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Record origins')!;
     expect(button.getAttribute('title')).toBe('Record where actions and messages come from. Makes dispatch and publish slightly slower.');
     expect([...region(root)!.querySelectorAll('button')].some((b) => b.textContent?.trim() === 'Open Settings')).toBe(false);
@@ -1163,13 +1165,13 @@ describe('MessagingTab Published from', () => {
     await settle();
     expect(shell.applySetting.mock.calls).toEqual([['recordOrigins', true]]);
     expect(shell.openSettings).not.toHaveBeenCalled();
-    expect(note(root)).toBe('Recording origins from now on. Publish again to see where it came from.');
+    expect(note(root)).toBe('Origin not recorded · Publish again to record it');
     await stop(true);
   });
 
   it('explains a missing stack for a message recorded before the setting was on', async () => {
     const { root, stop } = await renderWith({}, true);
-    expect(note(root)).toBe('No stack trace: this message was recorded before the setting was on.');
+    expect(note(root)).toBe('Origin not recorded · recorded before the setting was on');
     await stop(true);
   });
 });

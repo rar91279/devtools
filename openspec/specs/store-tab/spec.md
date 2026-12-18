@@ -179,11 +179,15 @@ In the Dispatch editor, "Dispatch" or Ctrl/Cmd+Enter SHALL call `storeDispatch(s
 - **THEN** "Invalid JSON: …" is shown under it and the host is not called
 
 ### Requirement: Export and import state
-The state pane toolbar SHALL offer "Export" (title "Download the shown state as JSON") and "Import…" (title "Replace the store state with JSON"). Export SHALL download the shown state, pretty-printed, as `<store>-state.json` through a Blob link from the panel; it SHALL be disabled while the shown state is not available.
+The state pane SHALL offer "Export" (title "Download the shown state as JSON"), "Import…" (title "Replace the store state with JSON") and "Copy as test" as items of its "More actions" menu (see `devtools-panel` "Detail toolbar model"), after the buttons Jump to state and Show in Timeline. Export SHALL download the shown state, pretty-printed, as `<store>-state.json` through a Blob link from the panel; it SHALL be disabled while the shown state is not available.
 
 #### Scenario: Export on the fixture
-- **WHEN** the user selects the `increment` row and activates Export
+- **WHEN** the user selects the `increment` row and activates More actions, then Export
 - **THEN** a file `default-state.json` with `{ "count": 1, "items": [] }` is downloaded
+
+#### Scenario: Toolbar order [unit]
+- **WHEN** a non-current row is selected
+- **THEN** the state pane toolbar reads Jump to state, Show in Timeline, More actions, and the menu holds Export, Import… and Copy as test
 
 ### Requirement: Import state
 Import SHALL open an inline editor "State (JSON)" prefilled with the shown state, with "Apply" (or Ctrl/Cmd+Enter) and "Cancel" (or Escape). Apply SHALL call `storeImport(store, json)`; invalid JSON SHALL show "Invalid JSON: <parser message>" and send nothing, a `{ error }` SHALL show "Import failed: <message>". On success the editor SHALL close, the live region SHALL announce "Store state replaced" and the snapshot SHALL be read again.
@@ -302,11 +306,11 @@ The Store detail SHALL show a section "Dispatched from" after "Action payload" f
 - **THEN** Sources shows a file ending in `store-panel.ts`
 
 ### Requirement: Dispatched from without a stack
-Without a stack the section SHALL say "Dispatched from the Store tab." for the tab's own Dispatch, "No stack trace: this action was recorded before the setting was on." while the setting is on, and "Where this action came from was not recorded." with a button "Record origins" while the setting is off. The section SHALL NOT link to Settings.
+Without a stack the "Dispatched from" section SHALL stay collapsed with one line in its header: "Dispatched from the Store tab" for the tab's own Dispatch, "Origin not recorded · recorded before the setting was on" while the setting is on, and "Origin not recorded" with an inline button "Record origins" while the setting is off. The section SHALL NOT link to Settings. The text SHALL come from the helper Messaging "Published from" uses.
 
 #### Scenario: Setting off [unit]
 - **WHEN** an action without a stack is selected while the setting is off
-- **THEN** the section says "Where this action came from was not recorded." and shows "Record origins"
+- **THEN** the section header reads "Origin not recorded", shows "Record origins", has `aria-expanded="false"` and no body
 
 ### Requirement: Pause and resume
 The Store toolbar SHALL show "Pause" (title "Pause recording actions", `aria-pressed="false"`) after "Dispatch…" and before "Clear". Pressing it SHALL turn recording off in the page, show "Resume" (title "Resume recording actions", `aria-pressed="true"`) and announce "Action recording paused"; pressing Resume SHALL turn it on and announce "Action recording resumed". A full page load SHALL show "Pause" again.

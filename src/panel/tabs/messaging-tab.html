@@ -136,11 +136,10 @@
         <div class="messaging-message-detail" hidden.bind="!messagesShown">
           <p if.bind="!selectedMessage" class="empty">Select a message to see its payload and who received it.</p>
           <template else>
-            <div class="pane-toolbar messaging-detail-toolbar">
+            <div class="pane-toolbar toolbar-wrap messaging-detail-toolbar">
               <span class="messaging-detail-name" title.bind="messageTitle">${messageTitle}</span>
               <span class="messaging-summary">${messageSummary}</span>
-            </div>
-            <div class="messaging-actions messaging-message-actions" role="toolbar" aria-label="Message actions">
+              <span class="messaging-actions messaging-message-actions" role="toolbar" aria-label="Message actions">
               <button type="button"
                       class="text-btn"
                       data-icon="console"
@@ -158,28 +157,47 @@
                       data-icon="clear-filter"
                       title="Stop recording ${selectedMessage.name} messages"
                       click.trigger="excludeMessage()">Exclude this message</button>
+              </span>
             </div>
-            <h3 class="messaging-section-title">Payload</h3>
-            <property-list if.bind="payloadIsObject" properties.bind="payloadProperties" owner.bind="null" editable.bind="false" copyable.bind="true"></property-list>
-            <p else class="messaging-payload-value">${messagePreview}</p>
-            <section role="region" aria-label="Published from">
-              <h3 class="messaging-section-title">Published from</h3>
-              <stack-trace if.bind="messageOrigin.stack" stack.bind="messageOrigin.stack" open.bind="(site) => openSite(site)" open-in-editor.bind="(site) => openSiteInEditor(site)"></stack-trace>
-              <p else class="empty small origin-note">
-                ${messageOrigin.note}
+            <section class="section" role="region" aria-label="Payload">
+              <button type="button" class="section-header" aria-expanded="${detailOpen.payload}" click.trigger="toggleDetail('payload')">
+                <span class="disclosure ${detailOpen.payload ? 'open' : ''}"></span>
+                <span class="section-title">Payload</span>
+              </button>
+              <div if.bind="detailOpen.payload" class="section-body">
+                <property-list if.bind="payloadIsObject" properties.bind="payloadProperties" owner.bind="null" editable.bind="false" copyable.bind="true"></property-list>
+                <p else class="messaging-payload-value">${messagePreview}</p>
+              </div>
+            </section>
+            <section class="section" role="region" aria-label="Published from">
+              <div class="section-header-row origin-note">
+                <button type="button" class="section-header" aria-expanded="${originExpanded}" click.trigger="toggleDetail('origin')">
+                  <span class="${messageOrigin.stack ? 'disclosure' : 'disclosure-spacer'} ${originExpanded ? 'open' : ''}"></span>
+                  <span class="section-title">${messageOrigin.header}</span>
+                </button>
                 <button if.bind="messageOrigin.offerRecord" type="button" class="text-btn" data-icon="record" title="Record where actions and messages come from. Makes dispatch and publish slightly slower." click.trigger="recordOrigins()">Record origins</button>
-              </p>
+              </div>
+              <div if.bind="originExpanded" class="section-body">
+                <stack-trace stack.bind="messageOrigin.stack" open.bind="(site) => openSite(site)" open-in-editor.bind="(site) => openSiteInEditor(site)"></stack-trace>
+              </div>
             </section>
             <p if.bind="selectedMessage.cause" class="messaging-cause">Caused by <button type="button" class="link-btn" title="Show this event in the Timeline" click.trigger="showCause()">${selectedMessage.cause.label}</button>${causeParentText}</p>
-            <h3 class="messaging-section-title">Received by</h3>
-            <p if.bind="noDelivery" class="empty small">No subscribers received it.</p>
-            <ul class="messaging-delivered-list">
-              <li repeat.for="row of deliveredRows; key: key" class="messaging-delivered-row">
-                <span class="messaging-label">${row.label}</span>
-                <span if.bind="row.site" class="messaging-owner">${row.site}</span>
-                <span if.bind="row.kind" class="messaging-kind">${row.kind}</span>
-              </li>
-            </ul>
+            <section class="section" role="region" aria-label="Received by">
+              <button type="button" class="section-header" aria-expanded="${detailOpen.received}" click.trigger="toggleDetail('received')">
+                <span class="disclosure ${detailOpen.received ? 'open' : ''}"></span>
+                <span class="section-title">Received by</span>
+              </button>
+              <div if.bind="detailOpen.received" class="section-body">
+                <p if.bind="noDelivery" class="empty small">No subscribers received it.</p>
+                <ul class="messaging-delivered-list">
+                  <li repeat.for="row of deliveredRows; key: key" class="messaging-delivered-row">
+                    <span class="messaging-label">${row.label}</span>
+                    <span if.bind="row.site" class="messaging-owner">${row.site}</span>
+                    <span if.bind="row.kind" class="messaging-kind">${row.kind}</span>
+                  </li>
+                </ul>
+              </div>
+            </section>
           </template>
         </div>
 
@@ -187,50 +205,50 @@
           <p if.bind="selectedGone" class="empty">${goneText}</p>
           <p if.bind="!selectedKey" class="empty">Select a channel or signal to see who is listening.</p>
           <template if.bind="showDetail">
-            <div class="pane-toolbar messaging-detail-toolbar">
+            <div class="pane-toolbar toolbar-wrap messaging-detail-toolbar">
               <span class="messaging-detail-name" title.bind="selectedTitle">${selectedTitle}</span>
               <span class="messaging-summary">${selectedSummary}</span>
+              <span if.bind="!isOpaque" class="messaging-actions" role="toolbar" aria-label="Subscriber actions">
+              <button if.bind="isSignal"
+                      type="button"
+                      class="text-btn"
+                      data-icon="select"
+                      aria-label.bind="selectLabel"
+                      aria-keyshortcuts="Alt+C"
+                      aria-disabled="${!canSelectComponent}"
+                      title.bind="selectTitle"
+                      click.trigger="selectOwner()">Select in Components</button>
+              <button type="button"
+                      class="text-btn"
+                      data-icon="console"
+                      aria-label.bind="logLabel"
+                      aria-keyshortcuts="Alt+L"
+                      aria-disabled="${!canLog}"
+                      title.bind="logTitle"
+                      click.trigger="log()">Log to console</button>
+              <button if.bind="isSignal"
+                      type="button"
+                      class="text-btn messaging-dispatch"
+                      data-icon="run"
+                      aria-label.bind="dispatchLabel"
+                      title="Dispatch this signal in the page"
+                      click.trigger="dispatch()">Dispatch</button>
+              <button if.bind="canPublish"
+                      type="button"
+                      class="text-btn"
+                      data-icon="run"
+                      aria-label.bind="publishLabel"
+                      aria-expanded="${publishOpen}"
+                      title="Publish a message with a JSON payload on this channel"
+                      click.trigger="openPublish()">Publish…</button>
+              <span if.bind="!isSignal" class="open-actions">
+                <nav-action kind="sources" subject.bind="selectedSubject" tip.bind="openTitle" shortcut="Alt+O" disabled.bind="!canOpenSource" action.bind="() => openSource()"></nav-action>
+                <nav-action kind="editor" subject.bind="selectedSubject" tip.bind="editorTitle" disabled.bind="!canOpenInEditor" action.bind="() => openInEditor()"></nav-action>
+              </span>
+              </span>
             </div>
             <p if.bind="isOpaque" class="empty messaging-opaque">${opaqueText}</p>
             <template else>
-              <div class="messaging-actions" role="toolbar" aria-label="Subscriber actions">
-                <button if.bind="isSignal"
-                        type="button"
-                        class="text-btn"
-                        data-icon="select"
-                        aria-label.bind="selectLabel"
-                        aria-keyshortcuts="Alt+C"
-                        aria-disabled="${!canSelectComponent}"
-                        title.bind="selectTitle"
-                        click.trigger="selectOwner()">Select in Components</button>
-                <button type="button"
-                        class="text-btn"
-                        data-icon="console"
-                        aria-label.bind="logLabel"
-                        aria-keyshortcuts="Alt+L"
-                        aria-disabled="${!canLog}"
-                        title.bind="logTitle"
-                        click.trigger="log()">Log to console</button>
-                <button if.bind="isSignal"
-                        type="button"
-                        class="text-btn messaging-dispatch"
-                        data-icon="run"
-                        aria-label.bind="dispatchLabel"
-                        title="Dispatch this signal in the page"
-                        click.trigger="dispatch()">Dispatch</button>
-                <button if.bind="canPublish"
-                        type="button"
-                        class="text-btn"
-                        data-icon="run"
-                        aria-label.bind="publishLabel"
-                        aria-expanded="${publishOpen}"
-                        title="Publish a message with a JSON payload on this channel"
-                        click.trigger="openPublish()">Publish…</button>
-                <span if.bind="!isSignal" class="open-actions">
-                  <nav-action kind="sources" subject.bind="selectedSubject" tip.bind="openTitle" shortcut="Alt+O" disabled.bind="!canOpenSource" action.bind="() => openSource()"></nav-action>
-                  <nav-action kind="editor" subject.bind="selectedSubject" tip.bind="editorTitle" disabled.bind="!canOpenInEditor" action.bind="() => openInEditor()"></nav-action>
-                </span>
-              </div>
               <div if.bind="publishOpen" class="messaging-publish">
                 <template if.bind="publishTargets.length">
                   <label for="messaging-publish-on" class="messaging-section-title">Publish on</label>

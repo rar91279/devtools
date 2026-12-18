@@ -540,6 +540,10 @@ export class StoreTab {
     return originView(this.selected ?? {}, !!this.shell?.recordOrigins, 'store', this.originsTurnedOn);
   }
 
+  get originExpanded(): boolean {
+    return this.originOpen && !!this.origin.stack;
+  }
+
   toggleOrigin(): void {
     this.originOpen = !this.originOpen;
   }

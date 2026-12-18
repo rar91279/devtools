@@ -215,31 +215,11 @@ timeline-tab {
   overflow: auto;
 }
 
-.section-body.timeline-component-body {
-  padding: var(--space-1) var(--space-3) var(--space-1) calc(var(--space-3) + var(--space-4));
-}
-
-.timeline-detached { color: var(--text-muted); }
-
-.timeline-component-link {
-  color: var(--accent-text);
-  font-family: var(--font-code);
-}
-
 @container (max-width: 399px) {
   .timeline-component { display: none; }
   .timeline-time { flex-basis: var(--col-time, 48px); }
   .timeline-time-full { display: none; }
   .timeline-time-short { display: inline; }
-}
-
-.timeline-error-links {
-  flex-wrap: wrap;
-  display: flex;
-  gap: var(--space-3);
-  /* the button padding and icon hang left, so the labels line up with the section text */
-  margin: var(--space-2) 0 var(--space-2) calc(-1 * var(--space-4));
-  padding: 0 var(--space-4) 0 0;
 }
 
 .timeline-printed {

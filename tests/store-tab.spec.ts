@@ -1397,15 +1397,22 @@ describe('StoreTab rendered', () => {
     await stop(true);
   });
 
-  it('Dropped state: Copy as test sits after Export and is disabled with the title', async () => {
+  it('Dropped state: More actions holds Export, Copy as test (disabled, with the title) and Import…', async () => {
     const host = makeHost();
     host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { a: 1 }), rec(1, 'gone', undefined, { prev: 0, stateDropped: true }), rec(2, 'next', { a: 2 }, { prev: 1 })], currentIndex: 2 }));
     const { root, stop } = await render(host);
-    const names = () => [...root.querySelector('.store-title')!.parentElement!.querySelectorAll('button')].map((b) => b.textContent!.trim());
-    expect(names().slice(0, 3)).toEqual(['Export', 'Copy as test', 'Import…']);
+    const toolbar = () => root.querySelector('.store-title')!.parentElement!;
+    const more = () => toolbar().querySelector<HTMLElement>('more-menu button[aria-haspopup="menu"]')!;
+    expect([...toolbar().querySelectorAll(':scope > button')].map((b) => b.textContent!.trim())).toEqual(['Show in Timeline']);
+    more().click();
+    await settle();
+    expect([...toolbar().querySelectorAll('[role="menuitem"]')].map((b) => b.textContent!.trim())).toEqual(['Export', 'Copy as test', 'Import…']);
     const button = () => root.querySelector<HTMLButtonElement>('.store-copy-test');
-    expect([button()!.disabled, button()!.title]).toEqual([true, 'The state before or after this action was not kept']);
+    expect([button()!.getAttribute('aria-disabled'), button()!.title]).toEqual(['true', 'The state before or after this action was not kept']);
+    more().click();
     root.querySelectorAll<HTMLElement>('[role="option"]')[2].click();
+    await settle();
+    more().click();
     await settle();
     expect(button()).toBeNull();
     await stop(true);
@@ -1635,13 +1642,14 @@ describe('StoreTab Dispatched from', () => {
 
   it('says the Store tab dispatched its own actions', async () => {
     const { root, stop } = await renderWith({ origin: 'store-tab' });
-    expect(note(root)).toBe('Dispatched from the Store tab.');
+    expect(note(root)).toBe('Dispatched from the Store tab');
     await stop(true);
   });
 
   it('offers Record origins in place while the setting is off', async () => {
     const { root, shell, stop } = await renderWith({});
-    expect(note(root)).toBe('Where this action came from was not recorded. Record origins');
+    expect(note(root)).toBe('Origin not recorded Record origins');
+    expect([region(root)!.querySelector('.section-header')!.getAttribute('aria-expanded'), region(root)!.querySelector('.section-body')]).toEqual(['false', null]);
     const button = [...region(root)!.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Record origins')!;
     expect(button.getAttribute('title')).toBe('Record where actions and messages come from. Makes dispatch and publish slightly slower.');
     expect([...region(root)!.querySelectorAll('button')].some((b) => b.textContent?.trim() === 'Open Settings')).toBe(false);
@@ -1649,13 +1657,13 @@ describe('StoreTab Dispatched from', () => {
     await settle();
     expect(shell.applySetting.mock.calls).toEqual([['recordOrigins', true]]);
     expect(shell.openSettings).not.toHaveBeenCalled();
-    expect(note(root)).toBe('Recording origins from now on. Dispatch again to see where it came from.');
+    expect(note(root)).toBe('Origin not recorded · Dispatch again to record it');
     await stop(true);
   });
 
   it('explains a missing stack for an action recorded before the setting was on', async () => {
     const { root, stop } = await renderWith({}, true);
-    expect(note(root)).toBe('No stack trace: this action was recorded before the setting was on.');
+    expect(note(root)).toBe('Origin not recorded · recorded before the setting was on');
     await stop(true);
   });
 

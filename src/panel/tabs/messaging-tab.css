@@ -173,8 +173,6 @@ messaging-tab {
 
 .messaging-actions {
   flex-wrap: wrap;
-  padding: var(--space-1) var(--space-3);
-  border-bottom: 1px solid var(--divider);
 }
 
 .messaging-label {

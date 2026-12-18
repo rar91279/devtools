@@ -147,34 +147,6 @@
         <div class="pane-toolbar store-toolbar">
           <span class="store-title">${paneTitle}</span>
           <span class="store-spacer"></span>
-          <button type="button"
-                  class="text-btn"
-                  data-icon="export"
-                  disabled.bind="exportDisabled"
-                  title="Download the shown state as JSON"
-                  click.trigger="exportState()">Export</button>
-          <button if.bind="showCopyAsTest"
-                  type="button"
-                  class="text-btn store-copy-test"
-                  data-icon="copy"
-                  disabled.bind="copyAsTestDisabled"
-                  title.bind="copyAsTestTitle"
-                  click.trigger="copyAsTest()">Copy as test</button>
-          <button type="button"
-                  class="text-btn"
-                  data-icon="import"
-                  disabled.bind="importDisabled"
-                  aria-expanded="${importOpen}"
-                  aria-controls="store-import"
-                  title.bind="importTitle"
-                  click.trigger="openImport()">Import…</button>
-          <button if.bind="showTimelineButton"
-                  type="button"
-                  class="text-btn"
-                  data-icon="go-to"
-                  aria-label.bind="showTimelineLabel"
-                  title="Show the Timeline at the moment of this action"
-                  click.trigger="showInTimeline()">Show in Timeline</button>
           <button if.bind="showJump"
                   type="button"
                   class="text-btn store-jump"
@@ -182,6 +154,35 @@
                   disabled.bind="jumpDisabled"
                   title.bind="jumpTitle"
                   click.trigger="jump()">Jump to state</button>
+          <button if.bind="showTimelineButton"
+                  type="button"
+                  class="text-btn"
+                  data-icon="go-to"
+                  aria-label.bind="showTimelineLabel"
+                  title="Show the Timeline at the moment of this action"
+                  click.trigger="showInTimeline()">Show in Timeline</button>
+          <more-menu>
+            <button type="button"
+                    role="menuitem"
+                    class="more-item"
+                    aria-disabled.bind="exportDisabled"
+                    title="Download the shown state as JSON"
+                    click.trigger="exportState()">Export</button>
+            <button if.bind="showCopyAsTest"
+                    type="button"
+                    role="menuitem"
+                    class="more-item store-copy-test"
+                    aria-disabled.bind="copyAsTestDisabled"
+                    title.bind="copyAsTestTitle"
+                    click.trigger="copyAsTest()">Copy as test</button>
+            <button type="button"
+                    role="menuitem"
+                    class="more-item"
+                    aria-disabled.bind="importDisabled"
+                    aria-controls="store-import"
+                    title.bind="importTitle"
+                    click.trigger="openImport()">Import…</button>
+          </more-menu>
         </div>
         <div if.bind="importOpen" id="store-import" class="messaging-publish">
           <label for="store-import-input" class="messaging-section-title">State (JSON)</label>
@@ -246,16 +247,15 @@
           </div>
         </section>
         <section if.bind="showOrigin" class="section" role="region" aria-label="Dispatched from">
-          <button type="button" class="section-header" aria-expanded="${originOpen}" click.trigger="toggleOrigin()">
-            <span class="disclosure ${originOpen ? 'open' : ''}"></span>
-            <span class="section-title">Dispatched from</span>
-          </button>
-          <div if.bind="originOpen" class="section-body">
-            <stack-trace if.bind="origin.stack" stack.bind="origin.stack" open.bind="(site) => openSite(site)" open-in-editor.bind="(site) => openSiteInEditor(site)"></stack-trace>
-            <p else class="empty small origin-note">
-              ${origin.note}
-              <button if.bind="origin.offerRecord" type="button" class="text-btn" data-icon="record" title="Record where actions and messages come from. Makes dispatch and publish slightly slower." click.trigger="recordOrigins()">Record origins</button>
-            </p>
+          <div class="section-header-row origin-note">
+            <button type="button" class="section-header" aria-expanded="${originExpanded}" click.trigger="toggleOrigin()">
+              <span class="${origin.stack ? 'disclosure' : 'disclosure-spacer'} ${originExpanded ? 'open' : ''}"></span>
+              <span class="section-title">${origin.header}</span>
+            </button>
+            <button if.bind="origin.offerRecord" type="button" class="text-btn" data-icon="record" title="Record where actions and messages come from. Makes dispatch and publish slightly slower." click.trigger="recordOrigins()">Record origins</button>
+          </div>
+          <div if.bind="originExpanded" class="section-body">
+            <stack-trace stack.bind="origin.stack" open.bind="(site) => openSite(site)" open-in-editor.bind="(site) => openSiteInEditor(site)"></stack-trace>
           </div>
         </section>
         <p if.bind="selected.cause" class="store-cause">Caused by <button type="button" class="link-btn" title="Show this event in the Timeline" click.trigger="showCause()">${selected.cause.label}</button>${causeParentText}</p>

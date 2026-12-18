@@ -1,0 +1,18 @@
+<template>
+  <div class="more-actions">
+    <button type="button"
+            class="icon-btn"
+            title="More actions"
+            aria-label="More actions"
+            aria-haspopup="menu"
+            aria-expanded="${open}"
+            click.trigger="toggle()">
+      <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+        <circle cx="3.5" cy="8" r="1.2" fill="currentColor"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/><circle cx="12.5" cy="8" r="1.2" fill="currentColor"/>
+      </svg>
+    </button>
+    <div if.bind="open" class="more-menu" role="menu" aria-label="More actions" keydown.trigger="onKeydown($event)" focusout.trigger="onFocusout($event)" click.trigger="onClick($event)">
+      <au-slot></au-slot>
+    </div>
+  </div>
+</template>

@@ -133,6 +133,22 @@
         <p if.bind="selectedDropped" class="empty">This event was dropped from the buffer.</p>
         <p if.bind="!selected" class="empty">Select an event to see its details.</p>
         <template if.bind="showDetail">
+          <div if.bind="hasDetailLinks" class="pane-toolbar toolbar-wrap timeline-actions">
+            <button if.bind="isBusRow" type="button" class="text-btn timeline-show-listeners" data-icon="go-to" aria-label="Show subscribers of ${busChannel} in Messaging" click.trigger="showListeners()">Show subscribers</button>
+            <button if.bind="navigationTarget" type="button" class="text-btn" data-icon="go-to" title="Show this navigation in the Router tab" click.trigger="showInRouter()">Show in Router</button>
+            <button if.bind="profilerTitle" type="button" class="text-btn" data-icon="go-to" aria-label="Show ${profilerTitle} in Profiler" title="Show this moment in the Profiler" click.trigger="showInProfiler()">Show in Profiler</button>
+            <button if.bind="hasComponent" type="button" class="text-btn timeline-component-link" data-icon="select" aria-disabled.bind="componentDetached" title.bind="selectComponentTitle" click.trigger="goToComponent()">Select in Components</button>
+            <span if.bind="hasOpenActions" class="open-actions">
+              <nav-action if.bind="targetName" kind="elements" subject.bind="targetName" action.bind="() => revealTarget()"></nav-action>
+              <nav-action if.bind="site && !loaded" kind="sources" subject.bind="siteName" action.bind="() => openSite()"></nav-action>
+              <nav-action if.bind="site && !loaded" kind="editor" subject.bind="siteName" tip.bind="siteEditorTitle" action.bind="() => openSiteInEditor()"></nav-action>
+              <a if.bind="docsUrl" class="text-btn timeline-docs" data-icon="go-to" href.bind="docsUrl" target="_blank" rel="noopener noreferrer">Docs</a>
+            </span>
+            <more-menu if.bind="canExclude" class="timeline-exclude">
+              <button type="button" role="menuitem" class="more-item" aria-label="Exclude this event" title.bind="excludeEventTitle" click.trigger="excludeEvent()">Exclude this event</button>
+              <button if.bind="excludeComponentName" type="button" role="menuitem" class="more-item" aria-label="Exclude ${excludeComponentName}" title="Stop recording rows of ${excludeComponentName}" click.trigger="excludeComponent()">Exclude ${excludeComponentName}</button>
+            </more-menu>
+          </div>
           <section class="section">
             <button type="button" class="section-header" aria-expanded="${expanded.event}" click.trigger="toggleSection('event')">
               <span class="disclosure ${expanded.event ? 'open' : ''}"></span>
@@ -143,26 +159,11 @@
                 <template repeat.for="fact of eventFacts"><dt>${fact.term}</dt><dd>${fact.value}</dd></template>
               </dl>
               <p if.bind="cause" class="timeline-cause">Caused by <button if.bind="causeRowPresent" type="button" class="link-btn timeline-cause-link" title="Select the event that caused this one" click.trigger="showCause()">${cause.label}</button><span else>${cause.label}</span>${causeParentText}<span if.bind="!causeRowPresent"> (no longer in the Timeline)</span></p>
-              <p if.bind="hasDetailLinks" class="timeline-error-links">
-                <button if.bind="isBusRow" type="button" class="text-btn timeline-show-listeners" data-icon="go-to" aria-label="Show subscribers of ${busChannel} in Messaging" click.trigger="showListeners()">Show subscribers</button>
-                <button if.bind="navigationTarget" type="button" class="text-btn" data-icon="go-to" title="Show this navigation in the Router tab" click.trigger="showInRouter()">Show in Router</button>
-                <button if.bind="profilerTitle" type="button" class="text-btn" data-icon="go-to" aria-label="Show ${profilerTitle} in Profiler" title="Show this moment in the Profiler" click.trigger="showInProfiler()">Show in Profiler</button>
-                <span if.bind="hasOpenActions" class="open-actions">
-                  <nav-action if.bind="targetName" kind="elements" subject.bind="targetName" action.bind="() => revealTarget()"></nav-action>
-                  <nav-action if.bind="site && !loaded" kind="sources" subject.bind="siteName" action.bind="() => openSite()"></nav-action>
-                  <nav-action if.bind="site && !loaded" kind="editor" subject.bind="siteName" tip.bind="siteEditorTitle" action.bind="() => openSiteInEditor()"></nav-action>
-                  <a if.bind="docsUrl" class="text-btn timeline-docs" data-icon="go-to" href.bind="docsUrl" target="_blank" rel="noopener noreferrer">Docs</a>
-                </span>
-              </p>
               <p if.bind="loaded && site" class="empty small timeline-loaded-site">Recorded at ${siteName}</p>
               <p if.bind="revealNoteText" class="empty small timeline-reveal-note">${revealNoteText}</p>
               <p if.bind="printedText" class="timeline-printed">${printedText}</p>
               <pre if.bind="loaded && stack" class="timeline-loaded-stack">${stack}</pre>
               <stack-trace if.bind="stack && !loaded" stack.bind="stack" open.bind="(site) => openSite(site)" open-in-editor.bind="(site) => openSiteInEditor(site)"></stack-trace>
-              <p if.bind="canExclude" class="timeline-error-links timeline-exclude">
-                <button type="button" class="text-btn" data-icon="clear-filter" aria-label="Exclude this event" title.bind="excludeEventTitle" click.trigger="excludeEvent()">Exclude this event</button>
-                <button if.bind="excludeComponentName" type="button" class="text-btn" data-icon="clear-filter" aria-label="Exclude ${excludeComponentName}" title="Stop recording rows of ${excludeComponentName}" click.trigger="excludeComponent()">Exclude ${excludeComponentName}</button>
-              </p>
             </div>
           </section>
           <section if.bind="hasPayload" class="section">
@@ -172,16 +173,6 @@
             </button>
             <div if.bind="expanded.payload" class="section-body">
               <property-list properties.bind="payloadProperties" owner.bind="null" editable.bind="false" copyable.bind="true"></property-list>
-            </div>
-          </section>
-          <section if.bind="hasComponent" class="section">
-            <button type="button" class="section-header" aria-expanded="${expanded.component}" click.trigger="toggleSection('component')">
-              <span class="disclosure ${expanded.component ? 'open' : ''}"></span>
-              <span class="section-title">Component</span>
-            </button>
-            <div if.bind="expanded.component" class="section-body timeline-component-body">
-              <span if.bind="componentDetached" class="timeline-detached">${componentTag} (detached)</span>
-              <button else type="button" class="link-btn timeline-component-link" title="Select in Components (Alt+Enter)" click.trigger="goToComponent()">${componentTag}</button>
             </div>
           </section>
         </template>

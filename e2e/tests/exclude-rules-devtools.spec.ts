@@ -52,6 +52,8 @@ test.describe('Exclude rules in real DevTools', () => {
       await increment(page);
       await expect.poll(() => panel.eval<number>(ROWS('click')), { timeout: 10000 }).toBe(1);
       await panel.eval(`(${TIMELINE}.select(${TIMELINE}.items.find((item) => item.row.title === 'click')), true)`);
+      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline .timeline-exclude button[aria-haspopup="menu"]')`)).toBe(true);
+      await panel.eval(`(document.querySelector('#panel-timeline .timeline-exclude button[aria-haspopup="menu"]').click(), true)`);
       await expect.poll(() => panel.eval<boolean>(`!!${BUTTON('#panel-timeline .timeline-exclude', 'Exclude this event')}`)).toBe(true);
       await panel.eval(`(${BUTTON('#panel-timeline .timeline-exclude', 'Exclude this event')}.click(), true)`);
       await expect.poll(() => panel.eval<string[]>(CHIPS('#panel-timeline'))).toEqual(['click']);

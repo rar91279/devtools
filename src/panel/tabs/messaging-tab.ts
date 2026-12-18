@@ -154,6 +154,7 @@ export class MessagingTab {
   paused = false;
   selectedSeq: number | null = null;
   originsTurnedOn = false;
+  detailOpen: Record<'payload' | 'origin' | 'received', boolean> = { payload: true, origin: true, received: true };
   publishOpen = false;
   publishText = '{}';
   publishError: string | null = null;
@@ -536,6 +537,14 @@ export class MessagingTab {
 
   get messageOrigin(): OriginView {
     return originView(this.selectedMessage ?? {}, !!this.shell?.recordOrigins, 'messaging', this.originsTurnedOn);
+  }
+
+  get originExpanded(): boolean {
+    return this.detailOpen.origin && !!this.messageOrigin.stack;
+  }
+
+  toggleDetail(section: 'payload' | 'origin' | 'received'): void {
+    this.detailOpen[section] = !this.detailOpen[section];
   }
 
   get causeParentText(): string {

@@ -195,7 +195,7 @@ export class TimelineTab {
   loaded: { line: string; items: TimelineItem[] } | null = null;
   fileError: string | null = null;
   fileInput: HTMLInputElement | null = null;
-  expanded: Record<string, boolean> = { event: true, payload: true, component: true };
+  expanded: Record<string, boolean> = { event: true, payload: true };
   /** The list's scroll position below the header, its height and the row height: the inputs of the rendered window */
   viewTop = 0;
   viewHeight = 0;
@@ -559,7 +559,11 @@ export class TimelineTab {
   }
 
   get hasDetailLinks(): boolean {
-    return this.isBusRow || !!this.navigationTarget || !!this.profilerTitle || this.hasOpenActions;
+    return this.isBusRow || !!this.navigationTarget || !!this.profilerTitle || this.hasComponent || this.hasOpenActions || this.canExclude;
+  }
+
+  get selectComponentTitle(): string {
+    return this.componentDetached ? `${this.componentTag} is detached` : 'Select in Components (Alt+Enter)';
   }
 
   get hasOpenActions(): boolean {
@@ -1039,7 +1043,7 @@ export class TimelineTab {
 
   goToComponent(item: TimelineItem | null = this.selected): void {
     const id = item?.row.componentId;
-    if (id) this.shell?.selectComponent(id);
+    if (id && !(item === this.selected && this.componentDetached)) this.shell?.selectComponent(id);
   }
 
   // Filter

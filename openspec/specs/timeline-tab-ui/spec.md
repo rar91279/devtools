@@ -79,21 +79,16 @@ The filter SHALL hide the rows whose title, component name, target and channel d
 - **THEN** the list shows `No events match "<text>" in the selected layers.` with a "Clear filter" button
 
 ### Requirement: Event detail
-Selecting a row SHALL show the detail region "Event detail" with three sections:
-- **Event**: layer, type/title, time and the row's `detail` fields
-- **Payload**: the sanitized payload, read-only, with copy allowed. The section is hidden when there is no payload.
-- **Component**: a link to the component
-
-The selection SHALL be kept by row id across new rows and filter changes.
+Selecting a row SHALL show the detail region "Event detail" with one action row (Show subscribers, Show in Router, Show in Profiler and "Select in Components" when they apply, then "More actions" with the Exclude actions), an Event facts list (layer, type/title, time and the row's `detail` fields, no empty rows) and a Payload section only when there is a payload. There SHALL be no Component section. The selection SHALL be kept by row id across new rows and filter changes.
 
 #### Scenario: Click row detail
 - **WHEN** the `click` row for `counter` is selected
-- **THEN** the Event section shows `type` `click` and `target` `button.increment`, the Payload section lists payload fields, and the Component section shows a `<counter>` link
+- **THEN** the Event facts show `type` `click` and `target` `button.increment` without quotes, the Payload section lists payload fields, and the action row has "Select in Components"
 
 #### Scenario: Detached component
 - **GIVEN** the row's `componentId` no longer resolves in the tree
 - **WHEN** the row is selected
-- **THEN** the Component section shows `<counter> (detached)` as plain text, not a link
+- **THEN** "Select in Components" is disabled with the title "<counter> is detached"
 
 ### Requirement: Component link and hover highlight
 The component link (and Alt+Enter on a row) SHALL call the shell's `selectComponent(componentId)`, which switches to the Components tab and selects and focuses the component's tree row. Each row that has a `componentId` SHALL use the shared `highlight-source` attribute, so hover, focus, leave, blur, the highlight setting and frame coalescing follow the one `HighlightService`. The tab SHALL NOT call `highlight` directly.
