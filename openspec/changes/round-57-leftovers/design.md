@@ -24,6 +24,8 @@ Code read on HEAD `42aad847`.
 
 **D3:** a pending navigation retry is kept when the tab is hidden (`navigationRetries` set), since the hidden-tab change of `d9b98db5` keeps those retries running on purpose; only a scheduled tree-change read is dropped.
 
+**D4:** `getRecentUpdates` answers `{ updates, recording }` (`recording` through the new read-only `timeline.recording` getter); the inspector makes one host call per refresh and no `configureTimeline` call. A hook error also counts as recording, so no hint shows. `build/hook.js` 245 190 bytes before this change (HEAD `2fddfe13` build), 245 343 bytes after (D2 and D4), +153 bytes. Recent-updates e2e: `update-causes-devtools` on both fixtures, `update-highlighting-devtools` "Updates says tracking is off" (Aurelia 2) and `aurelia1-devtools` "Track updates flashes counter" (Aurelia 1) pass; the last two now also check the hint.
+
 ## Risks
 
 - D1 may find a hook-side cause (b); then `build/hook.js` changes and QA's `HOOK_MEASURE` A/B covers it.

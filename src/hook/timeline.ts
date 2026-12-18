@@ -50,6 +50,7 @@ export interface Timeline {
   recordChange(controller: Controller, prop: string, oldValue: unknown, newValue: unknown): void;
   /** An Aurelia warning printed to the Console; the stack is read only for a new text. */
   recordWarning(text: string, stack: () => string): void;
+  readonly recording: boolean;
   /** Whether a warning would be recorded now, so the caller can skip building its text. */
   readonly recordsWarnings: boolean;
   /** A row a plugin passed to its record function: { title, detail?, duration? } */
@@ -644,6 +645,9 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         detail: { change: 'watched', from: changePreview(oldValue), to: changePreview(newValue) },
         payload: deps.sanitize({ oldValue, newValue }),
       });
+    },
+    get recording() {
+      return config.recording;
     },
     get recordsWarnings() {
       return rec.warnings;

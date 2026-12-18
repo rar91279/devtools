@@ -18,8 +18,8 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 
 ## 4. Recording in one read
 
-- [ ] 4.1 Failing unit tests: `getRecentUpdates` returns `{ updates, recording }`; `inspector-view` makes one host call per refresh and shows the hint only when `recording` is false; an array result shows no hint.
-- [ ] 4.2 Design D4; 4.1 passes; the inspector recent-updates e2e on both fixtures passes.
+- [x] 4.1 Failing unit tests: `getRecentUpdates` returns `{ updates, recording }`; `inspector-view` makes one host call per refresh and shows the hint only when `recording` is false; an array result shows no hint.
+- [x] 4.2 Design D4; 4.1 passes; the inspector recent-updates e2e on both fixtures passes.
 
 ## 5. Check
 

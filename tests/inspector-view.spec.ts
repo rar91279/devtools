@@ -927,13 +927,33 @@ describe('InspectorView (rendered)', () => {
       await stop(true);
     });
 
-    it('says once that causes need a Timeline recording while it does not record', async () => {
-      const host = stubDebugHost({ getRecentUpdates: mock().mockResolvedValue(updates), configureTimeline: mock().mockResolvedValue({ recording: false, layers: [], bufferSize: 500 }) });
+    it('says once that causes need a Timeline recording while it does not record, from the one updates read', async () => {
+      const host = stubDebugHost({ getRecentUpdates: mock().mockResolvedValue({ updates, recording: false }) });
       const { header, body, stop } = await renderUpdates(host);
       header().click();
       await settle();
       expect(body().split('Record the Timeline to see what caused each update.').length).toBe(2);
-      expect(host.configureTimeline).toHaveBeenCalledWith();
+      expect(host.getRecentUpdates).toHaveBeenCalledTimes(1);
+      expect(host.configureTimeline).not.toHaveBeenCalled();
+      await stop(true);
+    });
+
+    it('shows no hint while the Timeline records', async () => {
+      const { header, body, appHost, stop } = await renderUpdates(stubDebugHost({ getRecentUpdates: mock().mockResolvedValue({ updates, recording: true }) }));
+      header().click();
+      await settle();
+      expect(appHost.querySelectorAll('.recent-update').length).toBe(2);
+      expect(body()).not.toContain('Record the Timeline');
+      await stop(true);
+    });
+
+    it('shows the updates and no hint for a hook of an older build that answers an array', async () => {
+      const host = stubDebugHost({ getRecentUpdates: mock().mockResolvedValue(updates), configureTimeline: mock().mockResolvedValue({ recording: false, layers: [], bufferSize: 500 }) });
+      const { header, body, appHost, stop } = await renderUpdates(host);
+      header().click();
+      await settle();
+      expect(appHost.querySelectorAll('.recent-update').length).toBe(2);
+      expect(body()).not.toContain('Record the Timeline');
       await stop(true);
     });
 

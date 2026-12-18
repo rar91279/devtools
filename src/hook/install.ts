@@ -609,7 +609,10 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getUpdateCounts: updates.counts,
     clearUpdateCounts: updates.clear,
     getUpdateFlashes: updates.flashes,
-    getRecentUpdates: updates.recent,
+    getRecentUpdates: (componentId: string) => {
+      const recent = updates.recent(componentId);
+      return Array.isArray(recent) ? { updates: recent, recording: timeline.recording } : recent;
+    },
     setOriginCapture: origins.set,
     getPendingActivation: (componentId: string) => {
       if (isV1Page()) return { error: 'unsupported' };

@@ -883,10 +883,12 @@ export class InspectorView {
       this.recentUpdates = [];
       return;
     }
-    const [result, timeline] = await Promise.all([this.debugHost.getRecentUpdates(componentKey), this.debugHost.configureTimeline()]);
+    const result = await this.debugHost.getRecentUpdates(componentKey);
     if (componentKey !== this.componentKey) return;
-    this.recentUpdates = Array.isArray(result) ? result : [];
-    this.timelineRecording = isHookCallError(timeline) || timeline.recording;
+    // An array comes from a hook of an older build, which does not say whether the Timeline records
+    const { updates, recording } = Array.isArray(result) ? { updates: result, recording: true } : isHookCallError(result) ? { updates: [], recording: true } : result;
+    this.recentUpdates = updates;
+    this.timelineRecording = recording;
   }
 
   get showCauseHint(): boolean {

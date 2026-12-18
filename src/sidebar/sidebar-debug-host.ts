@@ -36,6 +36,7 @@ import {
   ProfileSnapshotV3,
   ProfilingStatus,
   RecentUpdate,
+  RecentUpdatesResult,
   PendingActivation,
   TimelineConfig,
   TimelineSnapshot,
@@ -1389,8 +1390,9 @@ export class SidebarDebugHost {
     return this.evalHook<true>('clearUpdateCounts').then(orUnavailable);
   }
 
-  getRecentUpdates(componentId: string): Promise<RecentUpdate[] | HookCallError> {
-    return this.evalHook<RecentUpdate[]>('getRecentUpdates', componentId).then(orUnavailable);
+  /** An array comes from a hook of an older build */
+  getRecentUpdates(componentId: string): Promise<RecentUpdatesResult | RecentUpdate[] | HookCallError> {
+    return this.evalHook<RecentUpdatesResult | RecentUpdate[]>('getRecentUpdates', componentId).then(orUnavailable);
   }
 
   /** false when the component has no pending activation */

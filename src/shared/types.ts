@@ -696,6 +696,8 @@ export type StoreCommandResult = { ok: true } | HookCallError;
 /** The recorded event, publish or navigation row whose task made a row or a binding write; parent: the cause it ran inside */
 export interface UpdateCause { rowId: string; label: string; parent?: string }
 export interface RecentUpdate { t: number; target: string; expression: string; cause?: UpdateCause }
+/** recording: whether the Timeline records, so the inspector can say causes need a recording */
+export interface RecentUpdatesResult { updates: RecentUpdate[]; recording: boolean }
 export interface UpdateCountsPayload { counts: Record<string, number>; last?: Record<string, Omit<RecentUpdate, 't'>> }
 
 // pending-activations
