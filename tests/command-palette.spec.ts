@@ -64,6 +64,13 @@ describe('command-palette', () => {
     await stop(true);
   });
 
+  it('matches the frame name shown as a row detail', async () => {
+    const { labels, type, stop } = await render([component('app-root'), { ...component('app-root'), detail: 'checkout-frame' }]);
+    await type('checkout app');
+    expect(labels()).toEqual(['app-root']);
+    await stop(true);
+  });
+
   it('shows at most 50 rows and says how many more match', async () => {
     const { appHost, labels, type, stop } = await render([...Array.from({ length: 120 }, (_, i) => component(`row-${i}`)), component('other')]);
     await type('row');

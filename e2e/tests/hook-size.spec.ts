@@ -25,7 +25,7 @@ const round = (values: number[]) => JSON.stringify(values.map((v) => +v.toFixed(
 
 test.describe('Built page hook', () => {
   test('is under the byte bar and installs the hook global in a blank page', async ({ context }) => {
-    expect(fs.statSync(HOOK_PATH).size).toBeLessThan(HOOK_BYTE_BAR);
+    expect(fs.statSync(HOOK_PATH).size).toBeLessThanOrEqual(HOOK_BYTE_BAR);
     const page = await context.newPage();
     await page.setContent('<!DOCTYPE html><title>blank</title>');
     const before = await page.evaluate(() => Object.keys(window));

@@ -25,7 +25,7 @@ export class CommandPalette {
 
   binding(): void {
     this.returnTo = document.activeElement as HTMLElement | null;
-    this.haystacks = this.entries.map((entry) => `${entry.group} ${entry.label}`.toLowerCase());
+    this.haystacks = this.entries.map((entry) => `${entry.group} ${entry.label} ${entry.detail ?? ''}`.toLowerCase());
     this.queryChanged();
   }
 
@@ -56,7 +56,7 @@ export class CommandPalette {
   }
 
   get activeId(): string | null {
-    return this.activeIndex < Math.min(this.matches.length, MAX_ROWS) ? `palette-option-${this.activeIndex}` : null;
+    return this.activeIndex < this.rows.length ? `palette-option-${this.activeIndex}` : null;
   }
 
   onKeydown(event: KeyboardEvent): boolean {
