@@ -88,6 +88,7 @@ A publish made inside another handler names that handler too: "Caused by publish
 When the buffer has dropped the causing row, the line reads "Caused by click button.save (no longer in the Timeline)" without a link.
 Each event outside a handler starts its own cause, so a double click gives two.
 A cause does not reach work after a timer, a `fetch` or an `await`, and work the browser runs before that timer ends the cause (a due interval or an animation frame) can be counted too.
+Messages in xref:messaging.adoc[Messaging] and actions in xref:store.adoc[Store] keep the cause too and show the same line.
 Aurelia 1 and 2.
 * A Message row's Event section
  has a *Show subscribers* link that opens the xref:messaging.adoc#subscribers[Messaging tab] filtered to that channel.

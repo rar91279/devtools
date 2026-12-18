@@ -55,6 +55,9 @@ The Timeline must have been recording: with no row within one second it says "Th
 Each frame has a Sources link and an *Editor* button.
 It needs xref:settings.adoc#origins[Record where actions and messages come from]; while that is off the section says "Where this action came from was not recorded." and offers *Record origins*, which turns the setting on in place: "Recording origins from now on. Dispatch again to see where it came from."
 Actions from the tab's own *Dispatch…* read "Dispatched from the Store tab."
+* *Caused by* (after Dispatched from) appears while the Timeline records: "Caused by click button.add" names the event that led to the action, with " ← click …" when that event ran inside another handler.
+The label shows the causing row in the Timeline tab, or the moment of the action when the buffer has dropped the row; see xref:timeline.adoc#caused-by[Caused by].
+Actions the tab writes itself (`@init`, `@attached`, Import, edits) have no cause.
 * *Clear* (Clear action log, kbd:[Ctrl+L] or kbd:[Cmd+L]) only clears the tab.
 It is disabled while the log holds only the initial state.
 * *Keep on reload* (after Clear, off by default) keeps the log when the page reloads or navigates: the earlier rows stay below a row "Page reloaded at 14:03:21" and the new page's actions follow above it.

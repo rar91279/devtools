@@ -1050,7 +1050,9 @@ Each row's **Type** column uses the chip's name in the singular:
   double click gives two. A cause does not reach work after a timer, a
   `fetch` or an `await`, and work the browser runs
   before that timer ends the cause (a due interval or an animation frame) can
-  be counted too. Aurelia 1 and 2.
+  be counted too. Messages in the Messaging tab and store actions in the
+  Store tab keep the cause too and show the same "Caused by" line. Aurelia 1
+  and 2.
 - A Message row's Event section has a **Show subscribers** link that opens
   the [Messaging tab](#messaging-tab) filtered to that channel.
 - A DOM event row's Event section has **Reveal in Elements**, which selects
@@ -1939,6 +1941,12 @@ store (Aurelia 1).
   setting on in place: "Recording origins from now on. Dispatch again to see
   where it came from." Actions from the tab's own **Dispatch…** read
   "Dispatched from the Store tab."
+- **Caused by** (after Dispatched from) appears while the Timeline records:
+  "Caused by click button.add" names the event that led to the action, with
+  " ← click …" when that event ran inside another handler. The label shows
+  the causing row in the Timeline tab, or the moment of the action when the
+  buffer has dropped the row. Actions the tab writes itself (`@init`,
+  `@attached`, Import, edits) have no cause. Aurelia 1 and 2.
 - **Clear** (Clear action log, Ctrl/Cmd+L) only clears the tab. It is
   disabled while the log holds only the initial state.
 - **Keep on reload** (after Clear, off by default) keeps the log when the
@@ -2070,6 +2078,11 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   with **Record origins**, which turns it on in place ("Publish again to see
   where it came from."). Messages from the tab's own **Publish** read
   "Published from the Messaging tab."
+- **Caused by** (after Published from) appears while the Timeline records:
+  "Caused by click button.save" names the event that published the message,
+  with " ← click …" when it ran inside another handler. The label shows the
+  causing row in the Timeline tab, or the moment of the message when the
+  buffer has dropped the row. Aurelia 1 and 2.
 - **Exclude this message** in the message detail stops recording messages of
   that channel or class (Aurelia 1 and 2): the page drops them before the log,
   so they are not listed and not counted in Subscribers' published counts.
