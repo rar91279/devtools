@@ -11,4 +11,4 @@ export interface StatusSource {
 
 export const count = (n: number, word: string, many = `${word}s`): string => `${n} ${n === 1 ? word : many}`;
 
-export const matchesText = (n: number): string => count(n, 'match', 'matches');
+export const matchesText = (n: number): string => (n ? count(n, 'match', 'matches') : 'No matches');

@@ -250,7 +250,7 @@ describe('MessagingTab rendered: tree and states', () => {
     vm.applyFilter();
     await settle();
     expect(root.textContent).toContain('No channels or signals match "zzz".');
-    expect(vm.statusMatch).toBe('0 matches');
+    expect(vm.statusMatch).toBe('No matches');
     await stop(true);
   });
 

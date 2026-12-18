@@ -281,7 +281,7 @@ test.describe('Panel Components tab, remaining criteria', () => {
 
     await search(page).fill('zzz');
     await expect(page.getByText('No components match "zzz".')).toBeVisible();
-    await expect(page.locator('#status-match')).toHaveText('0 matches');
+    await expect(page.locator('#status-match')).toHaveText('No matches');
     await expect(page.getByRole('button', { name: 'Next match' })).toHaveAttribute('aria-disabled', 'true');
     await page.getByRole('button', { name: 'Clear search' }).click();
     await expect(search(page)).toHaveValue('');

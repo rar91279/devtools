@@ -695,11 +695,11 @@ describe('ComponentsTab', () => {
       expect(focusRow).not.toHaveBeenCalled();
     });
 
-    it('shows n matches before stepping and 0 matches with disabled steppers when nothing matches', () => {
+    it('shows n matches before stepping and No matches with disabled steppers when nothing matches', () => {
       expect(tab.statusMatch).toBe('3 matches');
       expect(tab.stepDisabled).toBe(false);
       (tab.treeView as any).matchIds = [];
-      expect(tab.statusMatch).toBe('0 matches');
+      expect(tab.statusMatch).toBe('No matches');
       expect(tab.stepDisabled).toBe(true);
     });
 
