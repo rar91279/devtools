@@ -1,12 +1,14 @@
 import { scopeOf, whereIs } from './scope-chain';
 
+export const astKind = (ast: any): string | undefined => ast.$kind || ast.kind || ast.type || (ast.constructor && ast.constructor.name);
+
 export function extractReferencedNames(ast) {
   const names = [];
   if (!ast) return names;
 
   const visit = (node) => {
     if (!node) return;
-    const kind = node.$kind || node.kind || node.type || (node.constructor && node.constructor.name);
+    const kind = astKind(node);
 
     switch (kind) {
       case 'AccessScope':
@@ -16,7 +18,7 @@ export function extractReferencedNames(ast) {
         break;
       case 'AccessMember':
         if (node.object) {
-          const objKind = node.object.$kind || node.object.kind || node.object.type || (node.object.constructor && node.object.constructor.name);
+          const objKind = astKind(node.object);
           if (objKind === 'AccessScope' && node.object.name && !node.object.ancestor) {
             names.push(node.object.name);
           }
@@ -127,7 +129,7 @@ export function unparseExpression(expr: any): string {
   try {
     const visit = (node) => {
       if (!node) return '';
-      const kind = node.$kind || node.kind || node.type || (node.constructor && node.constructor.name);
+      const kind = astKind(node);
       switch (kind) {
         case 'AccessThis':
           if (node.ancestor === 0) return '$this';
@@ -224,7 +226,7 @@ export function unparseExpression(expr: any): string {
 
 function isAccessMemberAst(ast) {
   if (!ast) return false;
-  const kind = ast.$kind || ast.kind || ast.type || (ast.constructor && ast.constructor.name);
+  const kind = astKind(ast);
   return kind === 'AccessMember' || kind === 'CallMember' || kind === 'AccessKeyed';
 }
 
@@ -236,7 +238,7 @@ function getFromScope(scope: any, name: any, ancestor?: number) {
 function evaluateAstNode(expr, scope) {
   try {
     if (!expr) return undefined;
-    const kind = expr.$kind || expr.kind || expr.type || (expr.constructor && expr.constructor.name);
+    const kind = astKind(expr);
     switch (kind) {
       case 'AccessThis':
         return scope && scope.bindingContext ? scope.bindingContext : scope;
@@ -315,7 +317,7 @@ export function forEachResourceUse(ast: any, add: (kind: 'value-converter' | 'bi
     for (const node of ast) forEachResourceUse(node, add);
     return;
   }
-  const kind = ast.$kind || ast.kind || ast.type || (ast.constructor && ast.constructor.name);
+  const kind = astKind(ast);
   const fields = AST_CHILDREN[kind];
   if (fields) {
     if (kind === 'ValueConverter') add('value-converter', ast.name);

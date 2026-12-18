@@ -1,5 +1,5 @@
 import { bindingAst, bindingTarget, calledMember, classifyBinding, modeName, templateBindingIds } from './reactivity';
-import { extractReferencedNames, unparseExpression } from './expression';
+import { astKind, extractReferencedNames, unparseExpression } from './expression';
 import { scopeOf, whereIs } from './scope-chain';
 import { definitionInfo } from './definition';
 
@@ -226,7 +226,7 @@ export function createTemplateSnapshots({ detectControllerVersion, formatPreview
         const ast = binding.ast || binding.sourceExpression || binding.expression;
         if (!ast) continue;
 
-        const kind = ast.$kind || ast.kind || ast.type || (ast.constructor && ast.constructor.name);
+        const kind = astKind(ast);
         if (kind === 'Interpolation') {
           const fullExpr = unparseExpression(ast);
           const referencedNames = extractReferencedNames(ast);

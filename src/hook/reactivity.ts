@@ -4,6 +4,7 @@ import { framesOf, scopeOf, whereIs } from './scope-chain';
 import { viewsOf } from './tree';
 import { v1Declaration, v1TemplateController } from './v1';
 import { errorText } from './error-text';
+import { astKind } from './expression';
 
 type Obj = Record<string, any>;
 
@@ -32,7 +33,7 @@ export function bindingTarget(binding: Obj, type?: TemplateBinding['type']): str
 }
 
 export function classifyBinding(binding: Obj, ast: Obj): TemplateBinding['type'] {
-  const kind = ast.$kind || ast.kind || ast.type || (ast.constructor && ast.constructor.name) || 'unknown';
+  const kind = astKind(ast) || 'unknown';
   if (kind === 'Interpolation' || kind === 'InterpolationBinding' || isTextNode(binding.target)) return 'interpolation';
   if (binding.targetEvent || kind === 'ListenerBinding' || kind === 'Listener') return 'listener';
   if (kind === 'RefBinding' || binding.targetProperty === '$ref') return 'ref';

@@ -46,7 +46,7 @@ import { hasDevtoolsOptedOut } from '../shared/devtools-optout';
 import { slotInfo, slotNode } from './slots';
 import { previewValue, toJson } from '../shared/value-preview';
 import { sanitizeForTransport, serializePropertyValue } from './sanitize';
-import { unparseExpression } from './expression';
+import { astKind, unparseExpression } from './expression';
 import { createDebugValues, notByValue, ValueRange } from './debug-values';
 import { createDISnapshots } from './di-snapshot';
 import { createTemplateSnapshots } from './template-snapshot';
@@ -1021,7 +1021,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
           const ast = binding.ast || binding.sourceExpression || binding.expression;
           if (!ast) continue;
 
-          const kind = ast.$kind || ast.kind || ast.type || (ast.constructor && ast.constructor.name);
+          const kind = astKind(ast);
           const expr = unparseExpression(ast);
 
           if (kind === 'Interpolation') {
