@@ -350,10 +350,10 @@ test.describe('Components inspector in real DevTools', () => {
     await panel.eval(openInternals(INSPECTOR));
     await expect.poll(() => panel.eval<string | null>(`${header}?.getAttribute('aria-expanded') ?? null`)).not.toBeNull();
     if ((await panel.eval<string>(`${header}.getAttribute('aria-expanded')`)) === 'false') await panel.eval(`(${header}.click(), true)`);
-    await expect.poll(() => panel.eval<string[]>(fromLines)).toEqual(['from Root · transient']);
+    await expect.poll(() => panel.eval<string[]>(fromLines)).toEqual(['from Root · transient', 'from Root · singleton', 'from Root · instance', 'from di-modes · instance']);
 
     await select(panel, 'service-scope');
-    await expect.poll(() => panel.eval<string[]>(fromLines)).toEqual(['from service-scope · singleton | also registered in Root (not used)', "this component's container"]);
+    await expect.poll(() => panel.eval<string[]>(fromLines)).toEqual(['from Root · singleton | also registered in service-scope (not used)', "this component's container", 'from service-scope · singleton']);
     const owner = `document.querySelector(${js(`${INSPECTOR} .dep-from button[aria-label="Select service-scope in Components"]`)})`;
     expect(await panel.eval<boolean>(`!!${owner}`)).toBe(true);
     panel.close();

@@ -211,7 +211,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
 
     await selectRow(panel, 'user-card');
     await expand(panel, I, 'Dependency injection');
-    await expect.poll(() => sectionText(panel, I, 'Dependency injection')).toContain('No dependencies.');
+    await expect.poll(() => sectionText(panel, I, 'Dependency injection')).toContain('Injects no services.');
 
     await showTab(panel, 'Components');
     await selectRow(panel, 'counter');
@@ -280,14 +280,14 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect(app.locator('profile-card')).toBeAttached();
     const panel = await openPanel(port);
     const I = PANEL_INSPECTOR;
-    const mains = `[...document.querySelectorAll('${I} .dep-row')].map((r) => r.querySelector('.dep-main').textContent.trim() + ' | ' + [...r.querySelectorAll('.dep-from')].map((l) => l.textContent.replace(/\\s+/g, ' ').trim()).join(' | '))`;
+    const mains = `[...document.querySelectorAll('${I} .dep-row')].map((r) => r.querySelector('.dep-main').textContent.replace(/\\s+/g, ' ').trim() + ' | ' + [...r.querySelectorAll('.dep-from')].map((l) => l.textContent.replace(/\\s+/g, ' ').trim()).join(' | '))`;
 
     await showTab(panel, 'Components');
     await waitForRow(panel, 'profile-card');
     await selectRow(panel, 'profile-card');
     await expand(panel, I, 'Dependency injection');
-    await expect.poll(() => panel.eval<string[]>(mains)).toEqual([expect.stringMatching(/^EventAggregator \| from Root · singleton/), expect.stringMatching(/^Lazy\.of\(ApiClient\)/)]);
-    expect(await sectionText(panel, I, 'Dependency injection')).not.toContain('No dependencies.');
+    await expect.poll(() => panel.eval<string[]>(mains)).toEqual([expect.stringMatching(/^ea EventAggregator \| from Root · singleton/), expect.stringMatching(/^Lazy\.of\(ApiClient\)/)]);
+    expect(await sectionText(panel, I, 'Dependency injection')).not.toContain('Injects no services.');
     await panel.eval(`(document.querySelector('${I} button[aria-label="Show EventAggregator in Services"]').click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-services [role=tree] [role=treeitem][aria-selected=true]')?.getAttribute('aria-label')`), { timeout: 10000 }).toMatch(/^Root container,/);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-services [role=listbox] [role=option][aria-selected=true]')?.getAttribute('aria-label')`)).toMatch(/^EventAggregator,/);

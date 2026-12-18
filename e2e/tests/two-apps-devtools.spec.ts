@@ -23,6 +23,18 @@ async function openPanel(port: string): Promise<Cdp> {
   return panel;
 }
 
+const INSPECTOR = '#panel-components inspector-view';
+// Each Injected services row as "<field> <key> | <from line>"
+const INJECTED = `[...document.querySelectorAll('${INSPECTOR} .dep-row')].map((r) => [r.querySelector('.dep-field')?.textContent.trim() ?? '-', r.querySelector('.dep-link, .dep-name, .dep-key')?.textContent.trim()].join(' ') + ' | ' + (r.querySelector('.dep-from')?.textContent.replace(/\\s+/g, ' ').trim() ?? ''))`;
+const DI_TEXT = `document.querySelector('${INSPECTOR} [data-section="dependencies"]')?.closest('section')?.innerText.replace(/\\s+/g, ' ') ?? ''`;
+
+async function selectComponent(panel: Cdp, name: string) {
+  const row = `[...document.querySelectorAll('#panel-components [role=treeitem]')].find((r) => r.querySelector('.node-name')?.textContent.trim() === ${JSON.stringify(name)})`;
+  await expect.poll(() => panel.eval<boolean>(`!!${row}`), { timeout: 15000 }).toBe(true);
+  await panel.eval(`(${row}.querySelector('.node-name').click(), true)`);
+  await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR} .component-name')?.textContent.trim()`)).toBe(name);
+}
+
 // Rows from `from` up to the next row at `from`'s level or above
 function subtree(rows: string[], name: string): string[] {
   const start = rows.findIndex((r) => r.split(' ').slice(1).join(' ') === name);
@@ -77,6 +89,32 @@ test.describe('Two apps in one document in real DevTools', () => {
       await panel.eval(`(${second}.click(), true)`);
       const option = `document.querySelector('#panel-services [role=option][aria-label^=${JSON.stringify(name + ',')}]')?.getAttribute('aria-label') ?? ''`;
       await expect.poll(() => panel.eval<string>(option), { timeout: 10000 }).toContain('singleton');
+      panel.close();
+    });
+
+    test(`Two apps (${label}): Dependency injection lists services found in fields and says when nothing is injected`, async () => {
+      const app = await openApp(context, base, '?twoApps');
+      const service = await app.evaluate(() => ((window as any).__fixtureServiceNames?.SecondService ?? 'SecondService') as string);
+      const ea = label === 'Aurelia 2' ? 'IEventAggregator' : 'EventAggregator';
+      const panel = await openPanel(port);
+
+      await selectComponent(panel, 'second-note');
+      await expect.poll(() => panel.eval<string>(DI_TEXT), { timeout: 10000 }).toContain('Injects no services.');
+      expect(await panel.eval<string>(DI_TEXT)).toContain(label === 'Aurelia 2' ? 'Container hierarchy Root second-app second-note' : 'Container hierarchy Root second-note');
+
+      await selectComponent(panel, 'second-app');
+      await expect.poll(() => panel.eval<string[]>(INJECTED), { timeout: 10000 }).toEqual(expect.arrayContaining([
+        `service ${service} | from Root · singleton`,
+        `events ${ea} | from Root · singleton`,
+      ]));
+      await panel.eval(`(document.querySelector('${INSPECTOR} button[aria-label="Show ${ea} in Services"]').click(), true)`);
+      await expect.poll(() => panel.eval<string>(`document.getElementById('tab-services').getAttribute('aria-selected')`)).toBe('true');
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-services [role=tree] [role=treeitem][aria-selected=true]')?.getAttribute('aria-label') ?? ''`), { timeout: 10000 }).toMatch(/^Root container \(app 2\),/);
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-services [role=listbox] [role=option][aria-selected=true]')?.getAttribute('aria-label') ?? ''`)).toMatch(new RegExp(`^${ea},`));
+
+      await panel.eval(`(document.getElementById('tab-components').click(), true)`);
+      await selectComponent(panel, 'counter');
+      await expect.poll(() => panel.eval<string[]>(INJECTED), { timeout: 10000 }).toContain(`ea ${ea} | from Root · singleton`);
       panel.close();
     });
 
