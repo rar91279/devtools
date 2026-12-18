@@ -797,12 +797,15 @@ export class ComponentsTab {
     return !!this.shell?.updateHighlight && !this.shell.updateHighlightError;
   }
 
+  get clearCountsShown(): boolean {
+    return this.tracking;
+  }
+
   get clearCountsDisabled(): 'true' | null {
     return this.tracking && Object.values(this.updateCounts).some((n) => n > 0) ? null : 'true';
   }
 
   get clearCountsTitle(): string {
-    if (!this.tracking) return 'Turn on Track updates in Settings to count updates';
     return this.clearCountsDisabled ? 'No updates counted yet' : 'Reset the update count badges on every component';
   }
 
@@ -946,6 +949,27 @@ export class ComponentsTab {
 
   setComponentsOnly(on: boolean): void {
     this.shell?.applySetting('treeHide', { ...(this.shell.treeHide ?? SHOW_ALL_ROWS), templateControllers: on, attributes: on, framework: on });
+  }
+
+  private get expanding(): boolean {
+    return !!this.treeView?.anyCollapsed;
+  }
+
+  get expandLabel(): string {
+    return this.expanding ? 'Expand all' : 'Collapse all';
+  }
+
+  get expandTitle(): string {
+    return this.expanding ? 'Expand every row of the tree' : 'Collapse every row below the app roots';
+  }
+
+  get expandIcon(): string {
+    return this.expanding ? 'expand' : 'collapse';
+  }
+
+  toggleExpand(): void {
+    if (this.expanding) this.expandAll();
+    else this.collapseAll();
   }
 
   expandAll(): void {

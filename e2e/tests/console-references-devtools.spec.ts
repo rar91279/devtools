@@ -62,7 +62,7 @@ test.describe('Console references in real DevTools', () => {
     await expect.poll(() => viewModelIs(app, '$au0', counterId)).toBe(true);
     expect(await viewModelIs(app, '$au1', appId)).toBe(true);
     expect(await app.evaluate(() => (window as any).$au2)).toBeUndefined();
-    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components inspector-view .console-ref')?.textContent.trim()`)).toBe('In the Console: $au0');
+    expect(await panel.eval<number>(`document.querySelectorAll('#panel-components inspector-view .console-ref').length`)).toBe(0);
 
     const VALUE_ROW = `[...document.querySelectorAll('#panel-components .property-row')].find((r) => r.querySelector('.property-name')?.textContent.trim() === 'value')`;
     const logValue = () => panel.eval(chooseRowAction(VALUE_ROW, 'Log to console'));

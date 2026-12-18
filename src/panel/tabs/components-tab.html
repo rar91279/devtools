@@ -2,12 +2,6 @@
   <split-pane storage-key="components" label="Resize component tree" keydown.trigger="onKeydown($event)">
     <div au-slot="start" class="tree-pane">
       <div class="pane-toolbar toolbar-wrap components-toolbar">
-        <button type="button"
-                class="text-btn clear-counts"
-                data-icon="clear"
-                title.bind="clearCountsTitle"
-                aria-disabled.bind="clearCountsDisabled"
-                click.trigger="clearCounts()">Clear counts</button>
         <input type="search"
                class="search-input filter-input tree-search"
                placeholder="Find component"
@@ -29,8 +23,14 @@
                 aria-pressed="${componentsOnly}"
                 title="Hide template controllers, custom attributes and framework elements"
                 click.trigger="setComponentsOnly(!componentsOnly)">Components only</button>
-        <button type="button" class="text-btn tree-expand" data-icon="expand" title="Expand every row of the tree" click.trigger="expandAll()">Expand all</button>
-        <button type="button" class="text-btn tree-expand" data-icon="collapse" title="Collapse every row below the app roots" click.trigger="collapseAll()">Collapse all</button>
+        <button type="button" class="text-btn tree-expand" data-icon.bind="expandIcon" title.bind="expandTitle" click.trigger="toggleExpand()">${expandLabel}</button>
+        <button if.bind="clearCountsShown"
+                type="button"
+                class="text-btn clear-counts"
+                data-icon="clear"
+                title.bind="clearCountsTitle"
+                aria-disabled.bind="clearCountsDisabled"
+                click.trigger="clearCounts()">Clear counts</button>
         <button if.bind="activatingToggleShown"
                 type="button"
                 class="layer-chip pending-only"

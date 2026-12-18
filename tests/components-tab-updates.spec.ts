@@ -174,21 +174,20 @@ describe('ComponentsTab update counts', () => {
     expect(debugHost.getComponentTreeV2).toHaveBeenCalledTimes(3);
   });
 
-  it('shows no counts and a disabled Clear counts with the setting off or in the error state', () => {
+  it('Tracking off: no counts and no Clear counts with the setting off or in the error state', () => {
+    expect(tab.clearCountsShown).toBe(true);
     push({ a2: 2 }, false);
     jest.advanceTimersByTime(COUNTS_FLUSH_MS);
     shell.updateHighlight = false;
     push({}, true);
     expect(counter()).toBeUndefined();
-    expect(tab.clearCountsDisabled).toBe('true');
-    expect(tab.clearCountsTitle).toBe('Turn on Track updates in Settings to count updates');
+    expect(tab.clearCountsShown).toBe(false);
     shell.updateHighlight = true;
     shell.updateHighlightError = 'Could not attach to bindings: boom';
     push({ a2: 1 }, false);
     jest.advanceTimersByTime(COUNTS_FLUSH_MS);
     expect(counter()).toBeUndefined();
-    expect(tab.clearCountsDisabled).toBe('true');
-    expect(tab.clearCountsTitle).toBe('Turn on Track updates in Settings to count updates');
+    expect(tab.clearCountsShown).toBe(false);
   });
 
   it('Clear counts clears the hook and the rows and announces it; disabled while all are 0', async () => {

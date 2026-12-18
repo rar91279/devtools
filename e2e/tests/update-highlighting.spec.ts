@@ -113,9 +113,7 @@ test.describe('Update highlighting', () => {
     const { app, panel } = await openBridgedPanel(context, extensionId);
     await panel.waitForSelector('[role=tree][aria-label=Components] [role=treeitem]');
     const before = await counterHostState(app);
-    const clearWhileOff = panel.getByRole('button', { name: 'Clear counts' });
-    await expect(clearWhileOff).toHaveAttribute('aria-disabled', 'true');
-    await expect(clearWhileOff).toHaveAttribute('title', 'Turn on Track updates in Settings to count updates');
+    await expect(panel.getByRole('button', { name: 'Clear counts' })).toHaveCount(0);
     const checkbox = await settingsCheckbox(panel);
     await checkbox.check();
     await panel.keyboard.press('Escape');

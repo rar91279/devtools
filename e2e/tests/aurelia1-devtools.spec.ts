@@ -531,11 +531,12 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const flashNames = () => app.evaluate(() => ((window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__?.getUpdateFlashes?.() ?? []).map((f: { name: string }) => f.name));
     const increment = () => app.evaluate(() => (document.querySelector('counter button.increment') as HTMLButtonElement).click());
 
-    expect(await panel.eval<boolean>(`!!document.querySelector('components-tab .clear-counts')`)).toBe(true);
+    expect(await panel.eval<boolean>(`!!document.querySelector('components-tab .clear-counts')`)).toBe(false);
     await panel.eval(`(document.querySelector('button[aria-label="Settings"]').click(), true)`);
     await expect.poll(() => panel.eval<boolean>(`!!document.getElementById('update-highlight-help')`)).toBe(true);
     await panel.eval(`([...document.querySelectorAll('#settings-page label')].find((l) => l.textContent.trim() === 'Track updates').querySelector('input').click(), true)`);
     await expect.poll(() => panel.eval<string | null>(`localStorage.getItem('au-devtools.updateHighlight')`)).toBe('true');
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('components-tab .clear-counts')`)).toBe(true);
     await panel.eval(`([...document.querySelectorAll('#settings-page label')].find((l) => l.textContent.trim() === 'Outline updates on the page').querySelector('input').click(), true)`);
     await expect.poll(() => panel.eval<string | null>(`localStorage.getItem('au-devtools.updateOutline')`)).toBe('true');
     expect(await panel.eval<boolean>(`!!document.querySelector('#settings-page .notice-error')`)).toBe(false);

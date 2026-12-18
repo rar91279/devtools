@@ -71,9 +71,11 @@ test.describe('Components tree settings in real DevTools', () => {
 
       const button = (text: string) => `[...document.querySelectorAll('.components-toolbar button')].find((b) => b.textContent.trim() === ${js(text)})`;
       const expanded = `[...document.querySelectorAll('#component-tree [role=treeitem][aria-expanded]')].map((r) => [Number(r.getAttribute('aria-level')), r.getAttribute('aria-expanded')])`;
+      expect(await panel.eval<number>(`document.querySelectorAll('.components-toolbar .tree-expand').length`)).toBe(1);
       await panel.eval(`(${button('Collapse all')}.click(), true)`);
       await expect.poll(() => panel.eval<[number, string][]>(expanded)).toEqual(expect.arrayContaining([[1, 'true']]));
       expect((await panel.eval<[number, string][]>(expanded)).filter(([level, state]) => level > 1 && state === 'true')).toEqual([]);
+      await expect.poll(() => panel.eval<boolean>(`!!${button('Expand all')}`)).toBe(true);
       await panel.eval(`(${button('Expand all')}.click(), true)`);
       await expect.poll(async () => (await panel.eval<[number, string][]>(expanded)).every(([, state]) => state === 'true')).toBe(true);
       await expect.poll(() => panel.eval<[string, number][]>(ROWS)).toContainEqual(['user-card', expect.any(Number)]);

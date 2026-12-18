@@ -461,7 +461,7 @@ test.describe('Panel Components tab, remaining criteria', () => {
       await expect(row(page, 'aui-2')).toHaveAttribute('aria-selected', 'true');
       await expect(hint(page, 'aui-2')).toHaveText('$au0');
       await expect(row(page, 'aui-2')).toHaveAttribute('aria-description', 'Console: $au0');
-      await expect(page.locator('inspector-view .console-ref')).toHaveText('In the Console: $au0');
+      await expect(page.locator('inspector-view .console-ref')).toHaveCount(0);
       expect(await page.evaluate(() => (window as any).__reveals)).toEqual([]);
 
       await row(page, 'aui-3').locator('.node-name').dblclick();
@@ -492,7 +492,7 @@ test.describe('Panel Components tab, remaining criteria', () => {
       await page.close();
     });
 
-    test('hides the row hint in a narrow tree pane but keeps the header line', async ({ context, extensionId }) => {
+    test('hides the row hint in a narrow tree pane and the panel header has no Console line', async ({ context, extensionId }) => {
       const page = await context.newPage();
       await openPanel(page, extensionId);
       await stubConsoleRefs(page);
@@ -504,7 +504,7 @@ test.describe('Panel Components tab, remaining criteria', () => {
       await page.keyboard.press('Home');
       await expect.poll(() => page.locator('.tree-pane').evaluate((el) => el.getBoundingClientRect().width)).toBeLessThan(240);
       await expect(hint(page, 'aui-2')).toBeHidden();
-      await expect(page.locator('inspector-view .console-ref')).toBeVisible();
+      await expect(page.locator('inspector-view .console-ref')).toHaveCount(0);
       await page.close();
     });
   });

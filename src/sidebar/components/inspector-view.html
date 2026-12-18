@@ -26,7 +26,7 @@
                               title="Select ${component.declaredIn.name}${selectSuffix}"
                               click.trigger="selectDeclaredIn()">${component.declaredIn.name}</button>
         </div>
-        <div if.bind="consoleRef" class="console-ref" title="Type ${consoleRef} in the Console to use this component">In the Console: ${consoleRef}</div>
+        <div if.bind="consoleLine" class="console-ref" title="Type ${consoleRef} in the Console to use this component">In the Console: ${consoleRef}</div>
       </div>
       <div class="header-actions">
         <nav-action if.bind="showReveal" kind="elements" tip.bind="revealTitle" shortcut="Alt+E" disabled.bind="revealDisabled" action.bind="() => revealInElements()"></nav-action>

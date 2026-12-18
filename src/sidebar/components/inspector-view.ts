@@ -1643,6 +1643,11 @@ export class InspectorView {
     return this.consoleSlot === null || this.consoleSlot === undefined ? null : `$au${this.consoleSlot}`;
   }
 
+  /** The panel's selected tree row already shows the slot */
+  get consoleLine(): string | null {
+    return this.surface === 'panel' ? null : this.consoleRef;
+  }
+
   get canLog(): boolean {
     return !!this.component?.instanceId;
   }

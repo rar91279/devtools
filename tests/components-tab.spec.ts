@@ -331,15 +331,19 @@ describe('ComponentsTab', () => {
       expect(shell.applySetting.mock.calls[1]).toEqual(['treeHide', none]);
     });
 
-    it('Expand all and Collapse all change only the rows and announce it', () => {
+    it('Expand all and Collapse all are one button that changes only the rows and announces it', () => {
       const calls = () => Object.values(debugHost).reduce((n: number, fn: any) => n + fn.mock.calls.length, 0);
       const before = calls();
-      tab.expandAll();
-      expect(tree.expandAll).toHaveBeenCalledTimes(1);
-      expect(announcer.message).toBe('All rows expanded');
-      tab.collapseAll();
+      tree.anyCollapsed = false;
+      expect([tab.expandLabel, tab.expandTitle]).toEqual(['Collapse all', 'Collapse every row below the app roots']);
+      tab.toggleExpand();
       expect(tree.collapseAll).toHaveBeenCalledTimes(1);
       expect(announcer.message).toBe('All rows collapsed');
+      tree.anyCollapsed = true;
+      expect([tab.expandLabel, tab.expandTitle]).toEqual(['Expand all', 'Expand every row of the tree']);
+      tab.toggleExpand();
+      expect(tree.expandAll).toHaveBeenCalledTimes(1);
+      expect(announcer.message).toBe('All rows expanded');
       expect(calls()).toBe(before);
     });
 

@@ -128,6 +128,8 @@ export class TreeView {
   visibleRows: TreeRow[] = [];
   /** A field, not a getter: observing a getter would subscribe to every row of every search */
   matchIds: string[] = [];
+  /** A rendered row with children is collapsed; any hidden collapsed row has a rendered collapsed ancestor */
+  anyCollapsed = false;
   range = { start: 0, end: 0 };
   rowHeight = FALLBACK_ROW_PX;
   body: HTMLElement | null = null;
@@ -247,6 +249,7 @@ export class TreeView {
     this.rows = this.flatten();
     this.visibleRows = this.rows.filter((row) => !row.hidden);
     this.matchIds = this.rows.filter((row) => row.matched).map((row) => row.id);
+    this.anyCollapsed = this.rows.some((row) => row.expanded === false);
     this.positions = new Map(this.visibleRows.map((row, i) => [row.id, i]));
     this.updateWindow();
   }

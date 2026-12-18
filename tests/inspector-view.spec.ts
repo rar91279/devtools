@@ -2276,7 +2276,7 @@ describe('InspectorView console references (rendered)', () => {
       ...overrides,
     });
 
-  async function render(host: ReturnType<typeof stubDebugHost>, options: { component?: IControllerInfo | null; slot?: number | null; hidden?: boolean } = {}) {
+  async function render(host: ReturnType<typeof stubDebugHost>, options: { component?: IControllerInfo | null; slot?: number | null; hidden?: boolean; surface?: string } = {}) {
     localStorage.clear();
     localStorage.setItem('au-devtools.sections', JSON.stringify({ internals: true, controller: true, computed: true }));
     const announcer = new Announcer();
@@ -2285,9 +2285,10 @@ describe('InspectorView console references (rendered)', () => {
       attributes: IControllerInfo[] = [{ ...ci('tooltip'), instanceId: 'aui-9', bindables: [{ name: 'text', value: 'hi', type: 'string' }] }];
       slot = options.slot === undefined ? 0 : options.slot;
       hidden = options.hidden ?? false;
+      surface = options.surface ?? 'panel';
     };
     const fixture = createFixture(
-      '<div hidden.bind="hidden"><inspector-view component.bind="component" attributes.bind="attributes" console-slot.bind="slot"></inspector-view></div>',
+      '<div hidden.bind="hidden"><inspector-view component.bind="component" attributes.bind="attributes" console-slot.bind="slot" surface.bind="surface"></inspector-view></div>',
       App,
       [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, announcer)]
     );
@@ -2310,7 +2311,7 @@ describe('InspectorView console references (rendered)', () => {
   };
 
   it('shows "In the Console: $auN" for the inspected component slot', async () => {
-    const { appHost, app, stop } = await render(logHost(), { slot: 0 });
+    const { appHost, app, stop } = await render(logHost(), { slot: 0, surface: 'elements' });
     expect(hint(appHost)!.textContent!.trim()).toBe('In the Console: $au0');
     expect(hint(appHost)!.getAttribute('title')).toBe('Type $au0 in the Console to use this component');
     app.slot = 2;
@@ -2319,12 +2320,18 @@ describe('InspectorView console references (rendered)', () => {
     await stop(true);
   });
 
+  it('Selected row and header: the panel inspector header has no Console line', async () => {
+    const { appHost, stop } = await render(logHost(), { slot: 0, surface: 'panel' });
+    expect(hint(appHost)).toBeNull();
+    await stop(true);
+  });
+
   it('shows no line without a slot and no line without a component', async () => {
-    const noSlot = await render(logHost(), { slot: null });
+    const noSlot = await render(logHost(), { slot: null, surface: 'elements' });
     expect(hint(noSlot.appHost)).toBeNull();
     await noSlot.stop(true);
 
-    const none = await render(logHost(), { component: null });
+    const none = await render(logHost(), { component: null, surface: 'elements' });
     expect(hint(none.appHost)).toBeNull();
     await none.stop(true);
   });

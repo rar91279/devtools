@@ -394,8 +394,10 @@ describe('tree-view', () => {
   it('collapses every row below the roots and expands every row again', async () => {
     const { appHost, app, stop } = await render();
     const tree = app.tree as TreeView;
+    expect(tree.anyCollapsed).toBe(false);
     tree.collapseAll();
     await tasksSettled();
+    expect(tree.anyCollapsed).toBe(true);
     expect(row(appHost, 'app').getAttribute('aria-expanded')).toBe('true');
     expect(rows(appHost).map((r) => r.id)).toEqual(['tree-app', 'tree-c1', 'tree-c2', 'tree-if', 'tree-repeat', 'tree-note', 'tree-card']);
     expect(['if', 'repeat', 'card'].map((id) => row(appHost, id).getAttribute('aria-expanded'))).toEqual(['false', 'false', 'false']);
@@ -406,6 +408,13 @@ describe('tree-view', () => {
     await tasksSettled();
     expect(rows(appHost).filter((r) => r.hasAttribute('aria-expanded')).map((r) => r.getAttribute('aria-expanded'))).toEqual(['true', 'true', 'true', 'true']);
     expect(tree.isShown('u1')).toBe(true);
+    expect(tree.anyCollapsed).toBe(false);
+    await stop(true);
+  });
+
+  it('Tree indent: a row indents 12 px per level', async () => {
+    const { appHost, stop } = await render();
+    expect([row(appHost, 'app').style.paddingLeft, row(appHost, 'u1').style.paddingLeft]).toEqual(['4px', '28px']);
     await stop(true);
   });
 

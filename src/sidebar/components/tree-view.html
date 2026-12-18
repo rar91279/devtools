@@ -19,7 +19,7 @@
          title.bind="row.title"
          tabindex="${row.id === tabbableId ? 0 : -1}"
          hidden.bind="row.hidden"
-         style="padding-left: ${row.level * 14 - 8}px"
+         style="padding-left: ${row.level * 12 - 8}px"
          click.trigger="activate(row.id)"
          dblclick.trigger="open(row.id)"
          focus.trigger="onRowFocus(row.id)">
