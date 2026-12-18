@@ -868,6 +868,22 @@ ASK USER:
 
 1. **i18n and Validation tabs** (`openspec/changes/plugin-tabs`, M to L; main hook about −1,850 bytes net, new on-demand `build/hook-plugins.js` with its own bar; after `panel-tab-groups` and `overview-tab` are archived). User: "explore separate tabs for registered plugins like i18n (message catalog, missing translations) and validation (as pretty confusable plugin configuration)". Explored by PO, UX and DevEx from the framework sources the fixtures install (design.md, file:line evidence, v1 and v2). DECIDED by the user 2026-12-18: one tab per detected plugin, shown only when registered, in the App state group after Router and Store; Messaging moves between Timeline and Profiler (order Overview | Components · Services · Resources | Timeline · Messaging · Profiler · Memory | Router · Store · i18n · Validation | Plugins). i18n: Keys (catalog per locale, untranslated cells, filter), Missing (records missing and fallen-back keys only while recording, "Re-translate page"), Config, key usages with Reveal in Elements. Validation: controllers by component, trigger, renderers, fields, rules, errors, Validate and Reset, and a notice for v2 `& validate` bindings no controller sees (silent today). The i18n panel and watch leave the Plugins tab and the main hook; the inspector Validation section stays. Verify-first items V1-V7 in design.md come before building.
 2. **Validation link from the inspector section** (idea, follow-up of row 1; S, 0 hook bytes). "Show in Validation" on the inspector Validation section, selecting that controller in the tab. Not in `plugin-tabs`: not asked for.
+3. DECIDED by the user 2026-12-18 (tab review Q6 "no"): the Plugins tab does not become a sub-tab strip. Dedicated tabs are built only for well-known plugins where it is exactly known what to show (i18n, Validation); any other registered plugin stays in the Plugins tab, because the extension cannot know every plugin.
+
+## User request 2026-12-18: footer status bar and Overview logo
+
+1. **Footer status bar** (S to M, 0 hook bytes). User: "move stats to status bar on footer of panels". DECIDED 2026-12-18: a footer status bar in the panel tabs like the Chrome Network panel; it takes each tab's totals and the search match counts ("N matches", then "1 of N"); previous/next match arrows stay by the search box; per-item summaries in detail toolbars stay. Build through the round loop with a PO and UX plan. Round 65 was stopped in planning on the user's request; nothing was written but the archive `a55045b2`.
+2. **Aurelia logo instead of the Overview tab label** (S, 0 hook bytes). User: "drop Overview as tab name in favour of the Aurelia logo". The separate logo left of the tab bar becomes the Overview tab; "Overview" stays as screen-reader text (tests find tabs by text) and in the tooltip.
+
+## User request 2026-12-18: tab review
+
+Full report: `docs/team/tab-review-2026-12-18.md` (UX and DevEx review of every panel tab, read-only, high-priority findings spot-checked against the code). Consistency patterns C1-C11, top changes 1-15, per-tab findings 3.1-3.81, keep list K1-K11. Which numbers to build is not decided yet. DECIDED by the user 2026-12-18 on its questions:
+- Q1 yes: hide the Store and Router tabs when the page has no store or router, like plugin tabs.
+- Q2: not answered.
+- Q3 yes, be consistent: "Keep on reload" becomes "Preserve log" (Chrome's word), and Messaging gets the same option.
+- Q4 fold: the Timeline folds "Navigating to" into "Navigated to" (one row per navigation), like the Router history (finding 15).
+- Q5 yes: Dependency injection stays open by default when the component injects something (finding 2 covers the empty case). Also: explore a simplified output with a single row per service in Injected services.
+- Q6 no: see "plugin tabs" row 3.
 
 ## Awaiting reporter confirmation (2026-12-17)
 
