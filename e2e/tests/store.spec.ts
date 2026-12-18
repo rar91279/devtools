@@ -268,6 +268,20 @@ test.describe('Store acceptance on the production fixture', () => {
     await panel.close();
   });
 
+  test('on a row that is not the current state the toolbar starts with Jump to state and ends with More actions', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'store' });
+    await expect(options(panel)).toHaveCount(1);
+    await dispatchTwo(app, panel);
+    await options(panel).nth(1).click();
+    await expect(options(panel).nth(1)).not.toHaveAttribute('aria-current', 'true');
+    const names = await storeTab(panel).locator('.store-toolbar button:not(.more-item)').evaluateAll((buttons) => buttons.map((b) => b.getAttribute('aria-label') ?? b.textContent!.trim()));
+    expect(names[0]).toBe('Jump to state');
+    expect(names.at(-1)).toBe('More actions');
+    expect(names.filter((name) => name !== 'Jump to state' && name !== 'More actions').every((name) => /^Show .+ in Timeline$|^Show in Timeline$/.test(name))).toBe(true);
+    await app.close();
+    await panel.close();
+  });
+
   test('Export downloads the shown state and Import replaces the page state', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'store' });
     await expect(options(panel)).toHaveCount(1);
