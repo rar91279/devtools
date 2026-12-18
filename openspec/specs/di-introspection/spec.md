@@ -169,11 +169,19 @@ For an Aurelia 2 component the DI data SHALL show a dependency's instance only w
 - **THEN** the fixture's `RequestId` construction count is the same as before the selection and the `RequestId` dependency shows no instance
 
 ### Requirement: Which container answers each dependency
-For each injected dependency the hook SHALL report the nearest container with an own registration of the key (its owner and the registration's lifetime), every farther container that also registers it, or that none does, reading resolver maps only, on Aurelia 1 and Aurelia 2. A resolver key SHALL be described by what the resolver does.
+For each injected dependency the hook SHALL report the answering container (owner and lifetime), every other container on the chain that registers the key, or that none does, reading resolver maps only, on Aurelia 1 and Aurelia 2. The nearest own registration answers, unless it is a singleton not created yet and a farther one holds an instance; then the farther one answers. A resolver key SHALL be described by what the resolver does.
 
 #### Scenario: Own registration hides the root's [unit]
-- **WHEN** a key is registered in the component's own container and in the root
+- **WHEN** a key is registered in the component's own container and in the root, and the own registration is created or not a singleton
 - **THEN** `answeredBy` is the component's container and `shadowed` holds the root
+
+#### Scenario: Own singleton never created [unit]
+- **WHEN** a key is registered in the component's own container as a singleton not created yet, and in the root with a created instance
+- **THEN** `answeredBy` is the root and `shadowed` holds the component's container
+
+#### Scenario: Late own registration on the v2 fixture [e2e]
+- **WHEN** the user opens Dependency injection for `service-scope` on the v2 fixture
+- **THEN** the ScopedCounter row reads "from Root · singleton" and "also registered in service-scope (not used)"
 
 #### Scenario: Root singleton [unit]
 - **WHEN** a key is registered only in the root as a singleton

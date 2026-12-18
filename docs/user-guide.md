@@ -1820,6 +1820,30 @@ and 2).
   selected registration's class (or the factory function of a callback
   registration). For a registration of a plain value, such as `IAppConfig`,
   both buttons are disabled and their tooltip says there is no class to open.
+- A row whose name another container of the same app also registers shows
+  "in 2 containers" after its name; its tooltip and accessible name add
+  "also registered in service-scope". This is a fact, not an error: a
+  deliberate per-component instance (`NewInstance.of`, a feature's own
+  service) is marked too. A line under the list header names these services
+  as links, such as "1 service registered in more than one container:
+  ScopedCounter"; a link selects the first container that registers it and
+  the row. Framework services count only while **Framework** is on, on a
+  second line "Framework: …"; the providers Aurelia puts into every
+  component container (`INode`, `IController`, …) are never marked.
+- Selecting a marked row adds **Registered in** to the Registration section:
+  one link per container, such as "service-scope · singleton · not created
+  yet", and a sentence such as "2 instances exist, one per container."
+- When the filter hides every row of the selected container but other
+  containers match, the message adds "Found in service-scope, di-modes." with
+  each container as a link.
+- If the nearest registration of an injected singleton was never created but
+  a container further up holds an instance, the inspector names the one that
+  holds it ("from Root · singleton") and lists the nearer one as "also
+  registered in service-scope (not used)".
+
+**Is a service created twice?** Open Services and read the line under the
+list header. Select the name: **Registered in** lists every container with
+its state, and the sentence says how many instances exist.
 
 Custom elements, attributes, value converters and binding behaviors are not
 listed here; the [Resources tab](#resources-tab) shows them.

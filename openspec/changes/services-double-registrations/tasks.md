@@ -18,4 +18,4 @@ TDD: the failing test first. Developers run only the touched spec files and `bun
 
 ## 3. Docs
 
-- [ ] 3.1 User guide Services section: the marker, notice, "Registered in" and a three-line "Is a service created twice?" how-to; Antora `services.adoc` and a refreshed `services.png`; backlog row closed.
+- [x] 3.1 User guide Services section: the marker, notice, "Registered in" and a three-line "Is a service created twice?" how-to; Antora `services.adoc` and a refreshed `services.png`; backlog row closed.

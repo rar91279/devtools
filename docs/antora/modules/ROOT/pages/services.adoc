@@ -4,7 +4,7 @@
 The Services tab shows the app's dependency injection containers (Aurelia 1 and 2).
 
 .The root container with a resolved `AuthService` singleton
-image::services.png[Services tab: container tree with Root container, service-scope and di-modes; registrations with lifetimes singleton, transient, instance, callback, array (2) and alias; the State of AuthService]
+image::services.png[Services tab: container tree with Root container, service-scope and di-modes; the line "1 service registered in more than one container" above the list; registrations with lifetimes singleton, transient, instance, callback, array (2) and alias; the State of AuthService]
 
 == Containers and registrations
 
@@ -50,6 +50,23 @@ Both start expanded and stay as you left them when you select another service, u
 * The name of an injected dependency in the Components inspector is a link to Services: it selects that registration, in the component's container or the nearest parent container that has it, and turns its category on if it was hidden.
 * The detail header has *Open in sources* and *Open in editor* for the selected registration's class (or the factory function of a callback registration).
 For a registration of a plain value, such as `IAppConfig`, both buttons are disabled and their tooltip says there is no class to open.
+
+== Services in more than one container
+
+* A row whose name another container of the same app also registers shows "in 2 containers" after its name; its tooltip and accessible name add "also registered in service-scope".
+This states a fact, not an error: a deliberate per-component instance (`NewInstance.of`, a feature's own service) is marked too.
+* A line under the list header names these services as links, such as "1 service registered in more than one container: ScopedCounter".
+A link selects the first container that registers it and the row, turning its category on and clearing a filter that hides it.
+* Framework services count only while *Framework* is on, on a second line "Framework: …", so app services stay quiet by default.
+The providers Aurelia puts into every component container (`INode`, `IController`, …) are never marked.
+* Selecting a marked row adds *Registered in* to the Registration section: one link per container, such as "service-scope · singleton · not created yet", and a sentence such as "2 instances exist, one per container."
+* When the filter hides every row of the selected container but other containers match, the message adds "Found in service-scope, di-modes." with each container as a link.
+* If the nearest registration of an injected singleton was never created but a container further up holds an instance, the Components inspector names the one that holds it ("from Root · singleton") and lists the nearer one as "also registered in service-scope (not used)".
+
+.Is a service created twice?
+. Open Services and read the line under the list header.
+. Select the name: *Registered in* lists every container with its state.
+. The sentence under it says how many instances exist.
 
 NOTE: Origin is a best guess.
 Production builds minify class names, so class keys show their minified names, marked "(minified)" when they are two characters or fewer, and interface keys (`DI.createInterface`) keep their friendly name.
