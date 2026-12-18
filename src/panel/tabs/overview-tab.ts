@@ -136,7 +136,9 @@ export class OverviewTab {
   }
 
   onTabActive(): void {
-    if (this.isActive && this.stale) void this.load();
+    // Lifecycle errors change without a tree change, so every visit reads again
+    if (!this.isActive) this.stale = true;
+    else if (this.stale) void this.load();
   }
 
   private onTreeChanged(): void {

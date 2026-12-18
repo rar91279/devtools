@@ -193,6 +193,19 @@ describe('OverviewTab', () => {
     await stop(true);
   });
 
+  it('reads the error counts again on every visit', async () => {
+    const host = makeHost();
+    const { appHost, shell, stop } = await render(host);
+    shell.activeTab = 'components';
+    shell.overviewTab!.onTabActive();
+    host.getErrorCounts.mockImplementation(async () => ({ 'aui-2': 2 }));
+    shell.activeTab = 'overview';
+    shell.overviewTab!.onTabActive();
+    await settle();
+    expect(text(cards(appHost)[0])).toContain('2 errors');
+    await stop(true);
+  });
+
   it('reads only while shown', async () => {
     const host = makeHost();
     const { shell, stop } = await render(host, false);
