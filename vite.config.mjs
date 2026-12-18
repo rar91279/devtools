@@ -69,6 +69,7 @@ export default defineConfig(({ mode }) => {
       build: {
         emptyOutDir: false,
         sourcemap: false,
+        target: 'chrome111',
         minify: process.argv.includes('--watch') ? false : 'esbuild',
         outDir: 'dist/build',
         lib: {
@@ -89,6 +90,7 @@ export default defineConfig(({ mode }) => {
       build: {
         emptyOutDir: false,
         sourcemap: false,
+        target: 'chrome111',
         minify: true,
         outDir: 'dist/build',
         lib: {
