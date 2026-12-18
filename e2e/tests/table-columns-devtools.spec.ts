@@ -185,7 +185,7 @@ test.describe('Table columns in real DevTools', () => {
       await panel.eval(`(document.querySelector('#tab-history').click(), true)`);
       const navigation = `document.querySelector('#panel-history [role=listitem]')`;
       await expect.poll(() => panel.eval<boolean>(`!!${navigation}`), { timeout: 10000 }).toBe(true);
-      await resizeAndHide(panel, { scope: '#panel-history', header: '.router-history-columns', cell: '.history-kind', row: navigation, handle: 'Kind', dx: 30, hide: 'Details', hidden: '.history-extra' });
+      await resizeAndHide(panel, { scope: '#panel-history', header: '.router-history-columns', cell: '.timeline-time', row: navigation, handle: 'Time', dx: 30, hide: 'Details', hidden: '.history-extra' });
       panel.close();
 
       const second = await context.newPage();
@@ -197,7 +197,7 @@ test.describe('Table columns in real DevTools', () => {
       const kept = (scope: string) => panel.eval<string>(`(() => { const el = document.querySelector(${js(scope)}); return el ? el.getAttribute('style') + ' ' + el.className : ''; })()`);
       await expect.poll(() => kept('#panel-messages')).toMatch(/--col-time: \d+px.*col-hidden-delivered/);
       expect(await kept('#panel-messaging .messaging-subscriber-detail')).toMatch(/--col-kind: \d+px.*col-hidden-owner/);
-      expect(await kept('#panel-history')).toMatch(/--col-kind: \d+px.*col-hidden-extra/);
+      expect(await kept('#panel-history')).toMatch(/--col-time: \d+px.*col-hidden-extra/);
       await panel.eval(`(${VM}.activeTab = 'store', true)`);
       await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-store .store-columns')`), { timeout: 10000 }).toBe(true);
       expect(await kept('#panel-store .store-pane')).toMatch(/--col-time: \d+px.*col-hidden-changes/);

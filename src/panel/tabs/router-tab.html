@@ -94,8 +94,6 @@
             <p if.bind="dropped" class="empty small">${droppedText}</p>
             <div if.bind="!historyEmpty" class="timeline-row router-history-columns" role="group" aria-label="History columns" contextmenu.trigger="historyColumnMenu.openAt($event)">
               <span class="timeline-time"><span aria-hidden="true">Time</span><column-handle columns.bind="historyColumns" column="time"></column-handle></span>
-              <span class="history-id"><span aria-hidden="true">Id</span><column-handle columns.bind="historyColumns" column="id"></column-handle></span>
-              <span class="history-kind"><span aria-hidden="true">Kind</span><column-handle columns.bind="historyColumns" column="kind"></column-handle></span>
               <span class="timeline-title router-path"><span aria-hidden="true">Path</span></span>
               <span class="history-extra"><column-handle columns.bind="historyColumns" column="extra" edge="start"></column-handle><span aria-hidden="true">Details</span></span>
               <column-menu columns.bind="historyColumns" component.ref="historyColumnMenu"></column-menu>
@@ -109,8 +107,6 @@
                    title.bind="item.channel"
                    click.trigger="selectHistory(item)">
                 <span class="timeline-time"><span class="timeline-time-full">${item.time}</span><span class="timeline-time-short">${item.shortTime}</span></span>
-                <span class="history-id">${item.idText}</span>
-                <span class="history-kind ${item.isError ? 'error' : ''} ${item.isCancel ? 'cancel' : ''}">${item.kind}</span>
                 <span class="timeline-title router-path">${item.instructions}</span>
                 <span class="history-extra extra-${item.kind}">${item.extra}</span>
               </div>

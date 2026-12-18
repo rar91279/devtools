@@ -188,23 +188,41 @@ describe('RouterTab view model', () => {
     await start();
     for (let id = 1; id <= 50; id++) shell.push(nav('start', id, id * 100), nav(id % 10 ? 'end' : 'error', id, id * 100 + 20));
     expect((tab as unknown as { starts: Map<number, number> }).starts.size).toBe(0);
-    expect(tab.history.filter((h) => h.kind === 'end').every((h) => h.extra === '20 ms')).toBe(true);
+    expect(tab.history).toHaveLength(50);
+    expect(tab.history.filter((h) => h.kind === 'end').every((h) => h.extra === '20 ms · by link or code')).toBe(true);
   });
 
-  it('builds history rows with kinds, duration by id, error message and count', async () => {
+  it('keeps one history row per navigation, updated in place when it ends', async () => {
     await start();
     expect(tab.historyEmpty).toBe(true);
     expect(tab.subTabs[1].label).toBe('History 0');
-    shell.push(nav('start', 7, 1000), nav('end', 7, 1070), nav('cancel', 8, 1100, { instructions: 'admin' }), nav('error', 9, 1200, { instructions: 'nope', error: 'no route' }));
-    expect(tab.history.map((h) => h.kind)).toEqual(['start', 'end', 'cancel', 'error']);
-    expect(tab.history[0].extra).toBe('api');
-    expect(tab.history[1].extra).toBe('70 ms');
-    expect(tab.history[3]).toMatchObject({ isError: true, extra: 'no route', instructions: 'nope' });
-    expect(tab.history[2].isCancel).toBe(true);
-    expect(tab.history[0].channel).toBe('au:router:navigation-start');
-    expect(tab.subTabs[1].label).toBe('History 4');
+    shell.push(nav('start', 7, 1000), nav('end', 7, 1070));
+    shell.push(nav('start', 8, 1100, { instructions: 'admin' }), nav('cancel', 8, 1110, { instructions: 'admin' }));
+    shell.push(nav('start', 9, 1200, { instructions: 'nope' }), nav('error', 9, 1210, { instructions: 'nope', error: 'no route' }));
+    expect(tab.history.map((h) => [h.kind, h.instructions, h.extra])).toEqual([
+      ['end', 'users/2', '70 ms · by link or code'],
+      ['cancel', 'admin', 'cancelled'],
+      ['error', 'nope', 'failed: no route'],
+    ]);
+    expect([tab.history[1].isCancel, tab.history[2].isError]).toEqual([true, true]);
+    expect(tab.subTabs[1].label).toBe('History 3');
     tab.clearHistory();
     expect(tab.history).toEqual([]);
+  });
+
+  it('reads Navigating… while a navigation runs and keeps its row key when it ends', async () => {
+    await start();
+    shell.push(nav('start', 4, 1000));
+    expect(tab.history.map((h) => h.extra)).toEqual(['Navigating…']);
+    const key = tab.history[0].key;
+    shell.push(nav('end', 4, 1008));
+    expect(tab.history.map((h) => [h.key, h.extra])).toEqual([[key, '8 ms · by link or code']]);
+  });
+
+  it('adds an end without its start as its own row', async () => {
+    await start();
+    shell.push(nav('end', 4, 1008, { trigger: 'popstate' }));
+    expect(tab.history.map((h) => h.extra)).toEqual(['by back or forward']);
   });
 
   it('forgets the selection, the Navigate field and the history when the page moves to another origin', async () => {
@@ -214,7 +232,7 @@ describe('RouterTab view model', () => {
     shell.push(nav('start', 7, 1000), nav('end', 7, 1070));
     shell.pageListener!();
     await flush();
-    expect([tab.selectedId, tab.navigateValue, tab.history.length]).toEqual(['//users/:id', '/users/2', 2]);
+    expect([tab.selectedId, tab.navigateValue, tab.history.length]).toEqual(['//users/:id', '/users/2', 1]);
     host.getPageUrl.mockResolvedValueOnce('');
     host.getPageUrl.mockResolvedValue('http://localhost:4178/');
     host.getRouterSnapshot.mockResolvedValue(snapshot('about'));
@@ -230,18 +248,17 @@ describe('RouterTab view model', () => {
     await start();
     shell.push({ kind: 'navigation', seq: ++seq, t: 500, payload: { channel: 'page-load', id: null, instructions: '/users/1', trigger: 'page load', redirectedFrom: '/old-users' } });
     shell.push({ kind: 'navigation', seq: ++seq, t: 600, payload: { channel: 'page-load', id: null, instructions: '/about', trigger: 'page load' } });
-    expect(tab.history.map(({ kind, idText, instructions, extra }) => ({ kind, idText, instructions, extra }))).toEqual([
-      { kind: 'page load', idText: '', instructions: '/users/1', extra: 'redirected from /old-users' },
-      { kind: 'page load', idText: '', instructions: '/about', extra: '' },
+    expect(tab.history.map(({ kind, instructions, extra }) => ({ kind, instructions, extra }))).toEqual([
+      { kind: 'page load', instructions: '/users/1', extra: 'page load · redirected from /old-users' },
+      { kind: 'page load', instructions: '/about', extra: 'page load' },
     ]);
-    shell.push(nav('start', 7, 1000));
-    expect(tab.history[2].idText).toBe('#7');
   });
 
   it('adds the redirect to an in-app navigation end', async () => {
     await start();
     shell.push(nav('start', 7, 1000, { instructions: 'old-users' }), nav('end', 7, 1040, { instructions: 'users/1', redirectedFrom: '/old-users' }));
-    expect(tab.history[1]).toMatchObject({ instructions: 'users/1', extra: '40 ms, redirected from /old-users' });
+    expect(tab.history).toHaveLength(1);
+    expect(tab.history[0]).toMatchObject({ instructions: 'users/1', extra: '40 ms · redirected from /old-users · by link or code' });
   });
 
   it('re-pulls once per 100 ms on end, cancel and error, not on start', async () => {
@@ -1338,7 +1355,7 @@ describe('RouterTab showNavigation', () => {
     await settle();
     expect((shell as any).routerTab.subTab).toBe('history');
     const current = historyRows(root).filter((row) => row.getAttribute('aria-current') === 'true');
-    expect(current.map((row) => row.querySelector('.history-id')!.textContent)).toEqual(['#4']);
+    expect(current.map((row) => historyRows(root).indexOf(row))).toEqual([1]);
     expect(document.activeElement?.getAttribute('aria-current')).toBe('true');
     await stop(true);
   });
@@ -1379,9 +1396,9 @@ describe('RouterTab history columns', () => {
     await settle();
     await checkColumns(root, {
       table: 'router-history', header: '.router-history-columns', container: '#panel-history', rows: '.router-history-row',
-      labels: ['Time', 'Id', 'Kind', 'Path', 'Details'], handles: ['Time', 'Id', 'Kind', 'Details'], main: 'Path', hide: 'Details', hideId: 'extra',
+      labels: ['Time', 'Path', 'Details'], handles: ['Time', 'Details'], main: 'Path', hide: 'Details', hideId: 'extra',
     }, settle);
-    expect(root.querySelectorAll('.router-history-row')).toHaveLength(2);
+    expect(root.querySelectorAll('.router-history-row')).toHaveLength(1);
     await stop(true);
   });
 });

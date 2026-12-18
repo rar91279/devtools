@@ -31,16 +31,17 @@ test.describe('Router tab', () => {
     await expect(header(panel)).toContainText('/about');
 
     await routerTab(panel).getByRole('tab', { name: /^History/ }).click();
-    await expect(historyRows(panel).filter({ hasText: 'start' }).filter({ hasText: 'about' })).toHaveCount(1);
-    await expect(historyRows(panel).filter({ hasText: /\bend\b/ }).filter({ hasText: 'about' })).toContainText(/\d+ ms/);
+    await expect(historyRows(panel).filter({ hasText: 'about' })).toHaveCount(1);
+    await expect(historyRows(panel).filter({ hasText: 'about' })).toContainText(/\d+ ms · by link or code/);
+    await expect(routerTab(panel).locator('.router-history-columns')).not.toContainText(/Kind|Id/);
 
     await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad('/users/fail'));
-    const error = historyRows(panel).filter({ hasText: 'error' });
+    const error = historyRows(panel).filter({ hasText: 'failed:' });
     await expect(error).toHaveCount(1);
-    await expect(error).toContainText('User fail could not be loaded');
+    await expect(error).toContainText('failed: User fail could not be loaded');
 
     await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad('/nope'));
-    await expect(historyRows(panel).filter({ hasText: 'cancel' }).filter({ hasText: 'nope' })).toHaveCount(1);
+    await expect(historyRows(panel).filter({ hasText: 'cancelled' }).filter({ hasText: 'nope' })).toHaveCount(1);
 
     await panel.evaluate(() => ((window as any).__vm.activeTab = 'timeline'));
     const timeline = panel.locator('#panel-timeline');

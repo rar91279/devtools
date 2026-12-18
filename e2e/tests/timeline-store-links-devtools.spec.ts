@@ -9,6 +9,7 @@ const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'
 const OPTION = (pattern: string) =>
   `[...document.querySelectorAll('#panel-timeline [role=option]')].find((o) => new RegExp(${js(pattern)}).test(o.querySelector('.timeline-title').textContent.trim()))`;
 const DETAIL_BUTTON = (text: string) => `[...document.querySelectorAll('#panel-timeline .timeline-detail button')].find((b) => b.textContent.trim() === ${js(text)})`;
+const CURRENT_PATHS = `[...document.querySelectorAll('#panel-history [role=listitem][aria-current="true"] .router-path')].map((el) => el.textContent.trim())`;
 const SELECTED_NODE = `(async () => {
   const UI = await import('./ui/legacy/legacy.js');
   const SDK = await import('./core/sdk/sdk.js');
@@ -99,8 +100,7 @@ test.describe('Timeline and Store links in real DevTools', () => {
     await panel.eval(`(${DETAIL_BUTTON('Show in Router')}.click(), true)`);
 
     await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('router');
-    const current = `document.querySelector('#panel-history [role=listitem][aria-current="true"] .history-id')?.textContent.trim()`;
-    await expect.poll(() => panel.eval<string>(current), { timeout: 10000 }).toBe(`#${id}`);
+    await expect.poll(() => panel.eval<string[]>(CURRENT_PATHS), { timeout: 10000 }).toEqual([expect.stringMatching(/about$/)]);
     await expect.poll(() => panel.eval<string>(`document.activeElement?.getAttribute('aria-current')`)).toBe('true');
     panel.close();
   });
@@ -145,8 +145,7 @@ test.describe('Timeline and Store links in real DevTools', () => {
     await panel.eval(`(${DETAIL_BUTTON('Show in Router')}.click(), true)`);
 
     await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('router');
-    const current = `document.querySelector('#panel-history [role=listitem][aria-current="true"] .history-id')?.textContent.trim()`;
-    await expect.poll(() => panel.eval<string>(current), { timeout: 10000 }).toBe(`#${id}`);
+    await expect.poll(() => panel.eval<string[]>(CURRENT_PATHS), { timeout: 10000 }).toEqual([expect.stringMatching(/about$/)]);
     panel.close();
   });
 });

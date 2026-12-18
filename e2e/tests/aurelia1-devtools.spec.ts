@@ -622,11 +622,11 @@ test.describe('Aurelia 1 in real DevTools', () => {
 
     await showTab(panel, 'Router');
     await showTab(panel, 'History');
-    const starts = `[...document.querySelectorAll('#panel-history [role="listitem"]')].map((row) => row.textContent.replace(/\\s+/g, ' ').trim()).filter((t) => / start /.test(t))`;
-    await expect.poll(() => panel.eval<string[]>(starts), { timeout: 10000 }).toEqual([
-      expect.stringMatching(/#\d+ start about api$/),
-      expect.stringMatching(/#\d+ start users\/1 api$/),
-      expect.stringMatching(/#\d+ start about popstate$/),
+    const ended = `[...document.querySelectorAll('#panel-history [role="listitem"]')].map((row) => row.textContent.replace(/\\s+/g, ' ').trim()).filter((t) => / by /.test(t))`;
+    await expect.poll(() => panel.eval<string[]>(ended), { timeout: 10000 }).toEqual([
+      expect.stringMatching(/about \d+ ms · by link or code$/),
+      expect.stringMatching(/users\/1 \d+ ms · by link or code$/),
+      expect.stringMatching(/about \d+ ms · by back or forward$/),
     ]);
     panel.close();
   });
@@ -645,12 +645,12 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => panel.eval<string | null>(`${route('about')}?.getAttribute('aria-describedby') ?? null`), { timeout: 10000 }).not.toBeNull();
     await showTab(panel, 'History');
     const history = `[...document.querySelectorAll('#panel-history [role="listitem"]')].map((row) => row.textContent.replace(/\\s+/g, ' ').trim())`;
-    await expect.poll(() => panel.eval<string[]>(history), { timeout: 10000 }).toEqual(expect.arrayContaining([expect.stringMatching(/start .*about/), expect.stringMatching(/end .*about/)]));
+    await expect.poll(() => panel.eval<string[]>(history), { timeout: 10000 }).toContainEqual(expect.stringMatching(/about \d+ ms/));
     await panel.eval(`(() => { const input = document.querySelector('#panel-router input[aria-label^="Navigate"]') ?? document.querySelector('#panel-router .navigate-input'); input.value = '/old-users'; input.dispatchEvent(new Event('input')); return true; })()`);
     await panel.eval(`([...document.querySelectorAll('#panel-router button')].find((b) => b.textContent.trim() === 'Go').click(), true)`);
     await expect(app).toHaveURL(/\/users\/1$/);
     await showTab(panel, 'History');
-    await expect.poll(() => panel.eval<string[]>(history), { timeout: 10000 }).toContainEqual(expect.stringMatching(/end users\/1 \d+ ms, redirected from \/old-users$/));
+    await expect.poll(() => panel.eval<string[]>(history), { timeout: 10000 }).toContainEqual(expect.stringMatching(/users\/1 \d+ ms · redirected from \/old-users( · by [a-z ]+)?$/));
 
     const historyLength = await app.evaluate(() => history.length);
     await showTab(panel, 'Routes');

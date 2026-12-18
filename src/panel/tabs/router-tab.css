@@ -213,17 +213,6 @@ router-tab {
   outline-offset: -1px;
 }
 
-.history-id,
-.history-kind {
-  flex: 0 0 auto;
-  font-family: var(--font-code);
-  font-size: var(--size-code);
-}
-
-.history-id { flex-basis: var(--col-id, 4ch); overflow: hidden; color: var(--text-muted); }
-.history-kind { flex-basis: var(--col-kind, 10ch); overflow: hidden; white-space: nowrap; }
-.history-kind.cancel { color: var(--text-muted); }
-.history-kind.error,
 .extra-error { color: var(--danger); }
 
 .history-extra {
@@ -253,8 +242,6 @@ router-tab {
 }
 
 #panel-history.col-hidden-time .timeline-time,
-#panel-history.col-hidden-id .history-id,
-#panel-history.col-hidden-kind .history-kind,
 #panel-history.col-hidden-extra .history-extra { display: none; }
 
 .router-detail-toolbar {

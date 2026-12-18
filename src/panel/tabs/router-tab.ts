@@ -9,6 +9,7 @@ import { nextMatch } from '../../sidebar/components/tree-search';
 import { TableColumns } from '../table-columns';
 import { count, matchesText } from '../status';
 import { Fact, facts } from '../facts';
+import { triggerWords } from '../../shared/trigger-words';
 import type { TabDefinition } from '../../sidebar/components/tab-bar';
 import {
   HookEvent,
@@ -49,7 +50,7 @@ export interface HistoryItem {
   time: string;
   shortTime: string;
   id: number | null;
-  idText: string;
+  /** start, end, cancel, error or page load: the navigation's last event */
   kind: string;
   channel: string;
   instructions: string;
@@ -218,7 +219,7 @@ export class RouterTab {
   private manualSelection = false;
   private visible = true;
   private load: { path: string; id: number | null } | null = null;
-  private readonly starts = new Map<number, number>();
+  private readonly starts = new Map<number, { t: number; trigger: string | null }>();
   private refreshTimer: ReturnType<typeof setTimeout> | null = null;
   private loadingTimer: ReturnType<typeof setTimeout> | null = null;
   private loadTimer: ReturnType<typeof setTimeout> | null = null;
@@ -504,8 +505,6 @@ export class RouterTab {
 
   readonly historyColumns = new TableColumns('router-history', 'path', [
     { id: 'time', label: 'Time' },
-    { id: 'id', label: 'Id' },
-    { id: 'kind', label: 'Kind' },
     { id: 'path', label: 'Path' },
     { id: 'extra', label: 'Details' },
   ]);
@@ -781,31 +780,41 @@ export class RouterTab {
     if (refresh) this.scheduleRefresh();
   }
 
+  /** One row per navigation: its end, cancel or error replaces the start's row in place */
   private addHistory(event: HookEvent<RouterNavigationEvent>): HistoryItem {
     const { channel, id, instructions, trigger, error, redirectedFrom } = event.payload;
     const redirect = redirectedFrom ? `redirected from ${redirectedFrom}` : '';
-    if (channel === 'page-load') return this.pushHistory(event, { id, kind: 'page load', channel, instructions, extra: redirect });
+    if (channel === 'page-load') return this.pushHistory(event, { id, kind: 'page load', channel, instructions, extra: ['page load', redirect].filter(Boolean).join(' · ') });
     const kind = channel.startsWith(CHANNEL_PREFIX) ? channel.slice(CHANNEL_PREFIX.length) : channel;
-    if (kind === 'start' && id != null) this.starts.set(id, event.t);
-    const startedAt = id != null ? this.starts.get(id) : undefined;
-    if (kind !== 'start' && id != null) this.starts.delete(id);
-    const duration = kind === 'end' && startedAt !== undefined ? `${event.t - startedAt} ms` : '';
-    const extra = kind === 'start' ? (trigger ?? '') : kind === 'error' ? (error ?? '') : [duration, redirect].filter(Boolean).join(', ');
-    return this.pushHistory(event, { id, kind, channel, instructions, extra });
+    if (kind === 'start') {
+      if (id != null) this.starts.set(id, { t: event.t, trigger: trigger ?? null });
+      return this.pushHistory(event, { id, kind, channel, instructions, extra: 'Navigating…' });
+    }
+    const started = id != null ? this.starts.get(id) : undefined;
+    if (id != null) this.starts.delete(id);
+    const by = trigger ?? started?.trigger;
+    const extra =
+      kind === 'error' ? `failed: ${error ?? ''}`
+      : kind === 'cancel' ? 'cancelled'
+      : [started ? `${event.t - started.t} ms` : '', redirect, by == null ? '' : `by ${triggerWords(by)}`].filter(Boolean).join(' · ');
+    let at = -1;
+    if (started) for (let i = this.history.length - 1; i >= 0 && at < 0; i--) if (this.history[i].id === id && this.history[i].kind === 'start') at = i;
+    return this.pushHistory(event, { id, kind, channel, instructions, extra }, at);
   }
 
-  private pushHistory(event: HookEvent<RouterNavigationEvent>, fields: Pick<HistoryItem, 'id' | 'kind' | 'channel' | 'instructions' | 'extra'>): HistoryItem {
-    const time = formatTimestamp(event.t);
+  private pushHistory(event: HookEvent<RouterNavigationEvent>, fields: Pick<HistoryItem, 'id' | 'kind' | 'channel' | 'instructions' | 'extra'>, at = -1): HistoryItem {
+    const start = this.history[at];
+    const time = start?.time ?? formatTimestamp(event.t);
     const item: HistoryItem = {
       ...fields,
-      key: `nav-${event.seq}`,
+      key: start?.key ?? `nav-${event.seq}`,
       time,
       shortTime: time.slice(0, 8),
-      idText: fields.id == null ? '' : `#${fields.id}`,
       isError: fields.kind === 'error',
       isCancel: fields.kind === 'cancel',
     };
-    this.history.push(item);
+    if (start) this.history.splice(at, 1, item);
+    else this.history.push(item);
     return item;
   }
 

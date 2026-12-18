@@ -193,7 +193,7 @@ test.describe('Router tab in real DevTools', () => {
     await app.goto(`${baseURL}/old-users`);
     await expect(app.locator('p.user-detail')).toHaveText('User 1');
     const history = `[...document.querySelectorAll('#panel-history [role="listitem"]')].map((row) => row.textContent.replace(/\\s+/g, ' ').trim())`;
-    await expect.poll(() => panel.eval<string[]>(history), { timeout: 10000 }).toContainEqual(expect.stringMatching(/page load \/users\/1 redirected from \/old-users$/));
+    await expect.poll(() => panel.eval<string[]>(history), { timeout: 10000 }).toContainEqual(expect.stringMatching(/\/users\/1 page load · redirected from \/old-users$/));
     const titles = `[...document.querySelectorAll('#panel-timeline .timeline-title')].map((el) => el.textContent.trim())`;
     await expect.poll(() => panel.eval<string[]>(titles), { timeout: 10000 }).toContain('page load /old-users → /users/1');
     panel.close();
@@ -215,7 +215,7 @@ test.describe('Router tab in real DevTools', () => {
     await expect.poll(() => panel.eval<string[]>(titles), { timeout: 10000 }).toContain('Navigated to /users/1 (redirected from /old-users)');
     expect((await panel.eval<string[]>(titles)).filter((t) => t.startsWith('Navigated to'))).toEqual(['Navigated to /users/1 (redirected from /old-users)', 'Navigated to /about']);
     const history = `[...document.querySelectorAll('#panel-history [role="listitem"]')].map((row) => row.textContent.replace(/\\s+/g, ' ').trim())`;
-    await expect.poll(() => panel.eval<string[]>(history), { timeout: 10000 }).toContainEqual(expect.stringMatching(/end users\/1 \d+ ms, redirected from \/old-users$/));
+    await expect.poll(() => panel.eval<string[]>(history), { timeout: 10000 }).toContainEqual(expect.stringMatching(/users\/1 \d+ ms · redirected from \/old-users · by link or code$/));
     panel.close();
   });
 });

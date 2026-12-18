@@ -19,6 +19,7 @@ import { causeParent } from './origin-note';
 import { savedAtText } from '../profile-file';
 import { readTimelineFile, saveTimelineFile, timelineFileName } from '../timeline-file';
 import { count, matchesText } from '../status';
+import { triggerWords } from '../../shared/trigger-words';
 import { Fact, facts } from '../facts';
 
 export const FILTER_DEBOUNCE_MS = 150;
@@ -121,14 +122,11 @@ interface Chip {
   title: string;
 }
 
-// The router cannot tell a load link from a router.load() call: both are 'api'
-const TRIGGER_WORDS: Record<string, string> = { popstate: 'back or forward', hashchange: 'back or forward', api: 'link or code' };
-
 function navigationFields(detail: NonNullable<TimelineRow['detail']>): Record<string, unknown> {
   const { path, trigger, components, redirectedFrom, error } = detail;
   return {
     Path: path,
-    ...(trigger == null ? {} : { Trigger: TRIGGER_WORDS[String(trigger)] ?? trigger }),
+    ...(trigger == null ? {} : { Trigger: triggerWords(trigger) }),
     ...(components == null ? {} : { Components: components }),
     ...(redirectedFrom == null ? {} : { 'Redirected from': redirectedFrom }),
     ...(error == null ? {} : { Error: error }),
