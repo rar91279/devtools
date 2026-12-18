@@ -4,7 +4,7 @@ The user (2026-12-18, tab review Q5): "explore a simplified output with a single
 
 Today each Injected services entry takes two to five lines: the field, the key and the kind; then "from <owner> · <lifetime>"; then "also registered in <owner> (not used)"; then the resolver or not-registered text; then up to four instance preview pairs. A real row from the user's screenshot reads "route  ICurrentRoute" over "from Root · singleton". With five services the section is 12 to 20 lines high, and the eye has to jump between lines to pair a field with where it comes from. The Container hierarchy below adds one line per container.
 
-Feature id: user request 2026-12-18 (tab review Q5, `docs/team/tab-review-2026-12-18.md`, finding 2 and patterns C5, C6). Dependencies: `di-first-class` archived first (its "Injected services in the inspector" requirement is the list this change reshapes; its open tasks 2.3 and 3.2 do not touch the row).
+Feature id: user request 2026-12-18 (tab review Q5, `docs/team/tab-review-2026-12-18.md`, finding 2 and patterns C5, C6). Dependencies: `di-first-class` archived in round 66 without D4 "Used by" (moved to the backlog, ASK USER) (its "Injected services in the inspector" requirement is the list this change reshapes; its open tasks 2.3 and 3.2 do not touch the row).
 
 ## What Changes
 
@@ -18,7 +18,9 @@ Feature id: user request 2026-12-18 (tab review Q5, `docs/team/tab-review-2026-1
 
 Aurelia 1 and 2: both, same row; Aurelia 1 rows carry the resolver in the key name, Aurelia 2 resolver keys read "a resolver".
 
-Not changed: which services are listed, the merge by key, the links' targets and labels, the section's place and default state, the empty text "Injects no services.", tab review finding 2 (hiding the hierarchy when nothing is injected, not decided).
+Not changed: which services are listed, the merge by key, the links' targets and labels, the section's place and default state, the empty text "Injects no services.".
+
+Added in round 66: tab review finding 2. With nothing injected the header shows "none", the section starts collapsed and draws no Container hierarchy.
 
 ## Capabilities
 

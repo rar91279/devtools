@@ -152,3 +152,23 @@ One `@container (max-width: 319.98px)` rule, the breakpoint the inspector header
 2. The kind word stays on the row at panel width (it hides only at the narrow pane width).
 3. Aurelia 1 `NewInstance.of(...)` rows show "new instance" in place of the registration's lifetime (panel only, read from the key name).
 4. The Container hierarchy becomes one line with the same links.
+
+## Finding 2 (round 66)
+
+Tab review finding 2 (decided with "build all of it" and Q5): a component that injects nothing shows a large block that says nothing. Today (`inspector-view.html` 164-215, HEAD `808a06be`) the section opens by default, says "Injects no services." and still draws the Container hierarchy.
+
+- The header count slot shows "none" when `injectedServices` is empty (the existing `.section-count`, no new element).
+- The section is collapsed on first selection when the list is empty and expanded when it has rows (Q5). The user's own toggle wins, as today.
+- Opened while empty, it says "Injects no services." and draws no Container hierarchy (the chain explains which container answers; with no answers it explains nothing).
+- e2e that used `second-note` for the hierarchy move to `second-app` (it injects `service` and `events`).
+
+## Verify first (round 66)
+
+1. How `expandedSections.dependencies` gets its default and whether it is remembered per component or per user (`inspector-view.ts`); the empty-default rule must not overwrite a remembered choice.
+2. The `second-app` chain on the v2 fixture with `?twoApps` (expected "Root second-app"), and on Aurelia 1 which component the `two-apps-devtools` Aurelia 1 case selects.
+3. Every e2e and unit selector that expects `.container-tree` or "Injects no services." for a component that injects nothing: `grep -rn "container-tree|Injects no services" tests e2e`.
+4. `hasDependencies` and the second `.section-count` (line 169): which snapshots set both counts, so "none" does not show next to a legacy count.
+
+## Verified
+
+(Developer: record the results here.)
