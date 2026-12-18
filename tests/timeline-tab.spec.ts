@@ -1188,6 +1188,17 @@ describe('timeline-tab warnings layer', () => {
     await stop(true);
   });
 
+  it('shows the component of a warning in its column and the Component section', async () => {
+    const { appHost, shell, stop } = await render();
+    shell.push(warningRow({ componentId: 'aui-3', componentName: 'counter' }));
+    await settle();
+    expect(options(appHost)[0].querySelector('.timeline-component')!.textContent!.trim()).toBe('counter');
+    options(appHost)[0].click();
+    await settle();
+    expect(q(appHost, '[aria-label="Event detail"] .timeline-component-link')!.textContent!.trim()).toBe('<counter>');
+    await stop(true);
+  });
+
   it('toggles Warnings with 5', async () => {
     const { appHost, shell, stop } = await render();
     shell.push(warningRow());
