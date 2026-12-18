@@ -6,8 +6,8 @@ Aurelia DevTools is a Chrome DevTools extension for inspecting Aurelia 2 and
 Aurelia 1 applications. It adds two things to DevTools:
 
 - the **Aurelia panel**, a top-level DevTools tab with the Overview, Components,
-  Services, Resources, Timeline, Profiler, Memory, Router, Store and Messaging tabs,
-  plus Plugins when a plugin adds a panel
+  Services, Resources, Timeline, Messaging, Profiler, Memory, Router and Store tabs,
+  plus i18n, Validation and Plugins when the page registers those plugins
 - the **Aurelia pane** in the Elements panel, a quick inspector for the element
   selected in Elements (`$0`)
 
@@ -120,17 +120,20 @@ Overview tab; screen readers hear "Overview"), the detected version (for example
 Settings gear. **Highlight on hover** is in [Settings](#settings) and on Alt+H.
 
 The tab list holds only the tabs the page can use: Overview, Components,
-Services, Resources, Timeline, Profiler, Memory, Router (when an app of the
-inspected frame has a router), Store (when one has a store), Messaging, and
-Plugins once a plugin has registered a panel. Router and Store are listed
+Services, Resources, Timeline, Messaging, Profiler, Memory, Router (when an app of the
+inspected frame has a router), Store (when one has a store), i18n (when the
+page registers `@aurelia/i18n` or `aurelia-i18n`), Validation (when it
+registers `@aurelia/validation` or `aurelia-validation`), and Plugins once a
+plugin has registered a panel or the page has i18n or validation. Router and Store are listed
 until the panel has read the app list; a frame change reads it again. Thin lines group the tabs:
 Overview; Components, Services and Resources (what the app is made of);
-Timeline, Profiler and Memory (recording and measuring); Router, Store and
-Messaging (what the app is doing); Plugins. The **»** menu shows the same lines. The panel opens on the tab you
+Timeline, Messaging, Profiler and Memory (recording and measuring); Router, Store,
+i18n and Validation (the app's state); Plugins. The **»** menu shows the same lines. The panel opens on the tab you
 had open last, or on Components the first time. When the open tab is left out,
 the panel switches to Components and says why: "Plugins tab closed: no plugin
-panels on this page", "Router tab closed: no router on this page" or "Store
-tab closed: no store on this page". Tabs that do not fit the width move,
+panels on this page", "Router tab closed: no router on this page", "Store
+tab closed: no store on this page", "i18n tab closed: no i18n on this page"
+or "Validation tab closed: no validation on this page". Tabs that do not fit the width move,
 from the end, into the **»** button (**More tabs**); the open tab always stays
 in the bar.
 
@@ -2325,7 +2328,8 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
 
 Aurelia plugins and the app itself can add their own state to the
 inspector and to a **Plugins** tab (Aurelia 1 and 2). The tab appears, last in
-the tab list, once a plugin has registered a panel. Plugin
+the tab list, once a plugin has registered a panel or the page has i18n or
+validation. Plugin
 functions run only when you look: when the Plugins tab is shown, when you
 press **Refresh plugin data** (the Refresh button), when you expand a
 plugin section, while an expanded section's component changes and after an
@@ -2337,6 +2341,9 @@ action.
   **Retry**; a call over 50 ms shows "Took <n> ms"; content over the limits
   ends with "Some content was left out (limit reached)." A panel with no
   content says "Cart has nothing to show yet." with **Refresh**.
+- i18n and Validation have their own tabs and stay listed here: their detail
+  reads "Validation has its own tab." with **Open Validation tab**. Only these
+  two well-known plugins get a tab of their own.
 - Plugins with an inspector part get a section after the built-in ones in
   the inspector, in the panel and in the Elements pane. It has a `plugin`
   badge, starts collapsed and remembers whether it is open. An open section

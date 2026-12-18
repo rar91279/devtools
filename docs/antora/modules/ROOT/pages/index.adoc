@@ -69,10 +69,10 @@ Both surfaces use the same inspector and the same xref:settings.adoc[settings].
 The panel header holds the tab list, whose first tab is the Aurelia logo (the Overview tab; screen readers hear "Overview"), the detected version (for example `Aurelia 2`; nothing until the version is known), and the *Panel actions* toolbar: the picker and the Settings gear.
 *Highlight on hover* is in xref:settings.adoc[Settings] and on kbd:[Alt+H].
 
-The tab list holds only the tabs the page can use: xref:overview.adoc[Overview], Components, Services, Resources, Timeline, Profiler, Memory, Router (when an app of the inspected frame has a router), Store (when one has a store), Messaging, and Plugins once a plugin has registered a panel.
+The tab list holds only the tabs the page can use: xref:overview.adoc[Overview], Components, Services, Resources, Timeline, Messaging, Profiler, Memory, Router (when an app of the inspected frame has a router), Store (when one has a store), i18n (when the page registers `@aurelia/i18n` or `aurelia-i18n`), Validation (when it registers `@aurelia/validation` or `aurelia-validation`), and Plugins once a plugin has registered a panel or the page has i18n or validation.
 Router and Store are listed until the panel has read the app list; a frame change reads it again.
 When the open tab is left out, the panel switches to Components and says why, for example "Store tab closed: no store on this page".
-Thin lines group the tabs: Overview; Components, Services and Resources (what the app is made of); Timeline, Profiler and Memory (recording and measuring); Router, Store and Messaging (what the app is doing); Plugins. The *»* menu shows the same lines.
+Thin lines group the tabs: Overview; Components, Services and Resources (what the app is made of); Timeline, Messaging, Profiler and Memory (recording and measuring); Router, Store, i18n and Validation (the app's state); Plugins. The *»* menu shows the same lines.
 The panel opens on the tab you had open last, or on Components the first time.
 Tabs that do not fit the width move, from the end, into the *»* button (*More tabs*); the open tab always stays in the bar.
 
