@@ -595,7 +595,7 @@ export class TimelineTab {
   }
 
   get hasDetailLinks(): boolean {
-    return this.isBusRow || !!this.navigationTarget || !!this.profilerTitle || this.hasComponent || this.hasOpenActions || this.canExclude;
+    return !!this.docsUrl || this.isBusRow || !!this.navigationTarget || !!this.profilerTitle || this.hasComponent || this.hasOpenActions || this.canExclude;
   }
 
   get selectComponentTitle(): string {
@@ -603,7 +603,7 @@ export class TimelineTab {
   }
 
   get hasOpenActions(): boolean {
-    return !!this.targetName || (!!this.site && !this.loaded) || !!this.docsUrl;
+    return !!this.targetName || (!!this.site && !this.loaded);
   }
 
   showInProfiler(): void {
@@ -678,6 +678,11 @@ export class TimelineTab {
   get docsUrl(): string {
     const docs = this.selected?.row.detail?.docs;
     return isAureliaDocsUrl(docs) ? docs : '';
+  }
+
+  get docsLabel(): string {
+    const code = this.selected?.row.detail?.code;
+    return code ? `${code} docs` : 'Docs';
   }
 
   get site(): SourceSite | null {

@@ -262,6 +262,17 @@ timeline-tab {
   margin-left: var(--space-2);
 }
 
+.stack-fold-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-muted);
+}
+
+.stack-fold-btn:hover { color: var(--text); }
+
+.stack-trace .stack-folded { padding-left: var(--space-4); }
+
 .timeline-cause {
   margin: var(--space-2) 0 0;
   padding: 0 var(--space-4);

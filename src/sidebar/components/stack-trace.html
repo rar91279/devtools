@@ -1,9 +1,12 @@
 <template>
   <ol class="stack-trace" aria-label="Stack trace">
-    <li repeat.for="frame of frames">
-      <span class="stack-fn">${frame.fn}</span>
-      <button if.bind="frame.site" type="button" class="link-btn" aria-label.bind="frame.ariaLabel" title="Open in Sources" click.trigger="activate(frame.site, $event)" keydown.trigger="onKeydown(frame.site, $event)">${frame.label}</button>
-      <nav-action if.bind="frame.site && openInEditor" kind="editor" compact.bind="true" subject.bind="frame.subject" tip="Open in your editor" action.bind="() => openInEditor(frame.site)"></nav-action>
+    <li repeat.for="row of rows; key: key" class="${row.folded ? 'stack-folded' : ''}">
+      <template if.bind="row.frame">
+        <span class="stack-fn">${row.frame.fn}</span>
+        <button if.bind="row.frame.site" type="button" class="link-btn" aria-label.bind="row.frame.ariaLabel" title="Open in Sources" click.trigger="activate(row.frame.site, $event)" keydown.trigger="onKeydown(row.frame.site, $event)">${row.frame.label}</button>
+        <nav-action if.bind="row.frame.site && openInEditor" kind="editor" compact.bind="true" subject.bind="row.frame.subject" tip="Open in your editor" action.bind="() => openInEditor(row.frame.site)"></nav-action>
+      </template>
+      <button else type="button" class="stack-fold-btn" aria-expanded="${row.open}" click.trigger="toggle(row.at)"><span class="disclosure ${row.open ? 'open' : ''}"></span>${row.foldText}</button>
     </li>
     <li if.bind="moreText" class="stack-more">${moreText}</li>
   </ol>

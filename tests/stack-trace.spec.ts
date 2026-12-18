@@ -81,6 +81,24 @@ describe('stack-trace', () => {
     await stop(true);
   });
 
+  it('folds a run of framework frames into one collapsed button that lists them', async () => {
+    const vite = (i: number) => `    at f${i} (http://localhost:4173/node_modules/.vite/deps/aurelia.js?v=1:${i + 1}:1)`;
+    const stack = ['Error', '    at app (http://localhost:4173/src/app.ts:3:1)', ...Array.from({ length: 7 }, (_, i) => vite(i)), '    at main (http://localhost:4173/src/main.ts:9:1)', vite(9)].join('\n');
+    const { appHost, stop } = await render(stack);
+    expect(items(appHost)).toEqual(['app app.ts:3', '7 framework frames', 'main main.ts:9', 'f9 aurelia.js:10']);
+    const fold = appHost.querySelector<HTMLButtonElement>('ol.stack-trace button[aria-expanded]')!;
+    expect(fold.getAttribute('aria-expanded')).toBe('false');
+    fold.click();
+    await tasksSettled();
+    expect(fold.getAttribute('aria-expanded')).toBe('true');
+    expect(items(appHost)).toHaveLength(11);
+    expect(items(appHost)[2]).toBe('f0 aurelia.js:1');
+    fold.click();
+    await tasksSettled();
+    expect(items(appHost)).toHaveLength(4);
+    await stop(true);
+  });
+
   it('follows a new stack', async () => {
     const { appHost, component, stop } = await render(STACK);
     (component as unknown as { stack: string }).stack = 'Error\n    at g (http://x/b.js:4:1)';

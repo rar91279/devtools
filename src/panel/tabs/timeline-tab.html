@@ -134,6 +134,7 @@
         <p if.bind="!selected" class="empty">Select an event to see its details.</p>
         <template if.bind="showDetail">
           <div if.bind="hasDetailLinks" class="pane-toolbar toolbar-wrap timeline-actions">
+            <a if.bind="docsUrl" class="text-btn timeline-docs" data-icon="go-to" href.bind="docsUrl" target="_blank" rel="noopener noreferrer">${docsLabel}</a>
             <button if.bind="isBusRow" type="button" class="text-btn timeline-show-listeners" data-icon="go-to" aria-label="Show subscribers of ${busChannel} in Messaging" click.trigger="showListeners()">Show subscribers</button>
             <button if.bind="navigationTarget" type="button" class="text-btn" data-icon="go-to" title="Show this navigation in the Router tab" click.trigger="showInRouter()">Show in Router</button>
             <button if.bind="profilerTitle" type="button" class="text-btn" data-icon="go-to" aria-label="Show ${profilerTitle} in Profiler" title="Show this moment in the Profiler" click.trigger="showInProfiler()">Show in Profiler</button>
@@ -142,7 +143,6 @@
               <nav-action if.bind="targetName" kind="elements" subject.bind="targetName" action.bind="() => revealTarget()"></nav-action>
               <nav-action if.bind="site && !loaded" kind="sources" subject.bind="siteName" action.bind="() => openSite()"></nav-action>
               <nav-action if.bind="site && !loaded" kind="editor" subject.bind="siteName" tip.bind="siteEditorTitle" action.bind="() => openSiteInEditor()"></nav-action>
-              <a if.bind="docsUrl" class="text-btn timeline-docs" data-icon="go-to" href.bind="docsUrl" target="_blank" rel="noopener noreferrer">Docs</a>
             </span>
             <more-menu if.bind="canExclude" class="timeline-exclude">
               <button type="button" role="menuitem" class="more-item" aria-label="Exclude this event" title.bind="excludeEventTitle" click.trigger="excludeEvent()">Exclude this event</button>

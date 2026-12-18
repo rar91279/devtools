@@ -1134,6 +1134,17 @@ describe('timeline-tab errors layer', () => {
     await stop(true);
   });
 
+  it('puts the docs link first and names the code in it', async () => {
+    const { appHost, shell, stop } = await render();
+    shell.push(errorRow({ detail: { error: 'x', source: 'error', code: 'AUR0507', docs: 'https://docs.aurelia.io/aur0507' }, stack: undefined }));
+    await settle();
+    options(appHost)[0].click();
+    await settle();
+    const first = q(appHost, '.timeline-actions')!.querySelector('a, button')!;
+    expect([first.className.includes('timeline-docs'), first.textContent!.trim()]).toEqual([true, 'AUR0507 docs']);
+    await stop(true);
+  });
+
   it('drops a docs link that is not an Aurelia docs URL, whoever sent it', async () => {
     const { appHost, shell, stop } = await render();
     shell.push(errorRow({ detail: { error: 'x', source: 'error', docs: 'https://evil.example/x' }, stack: undefined, site: undefined }));
