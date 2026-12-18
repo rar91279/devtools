@@ -97,6 +97,21 @@ describe('OverviewTab', () => {
     await stop(true);
   });
 
+  it('keeps the newest read when an older one answers last', async () => {
+    const host = makeHost();
+    const { appHost, component, stop } = await render(host);
+    let answerOld!: (apps: unknown) => void;
+    host.getApps.mockImplementationOnce(() => new Promise((resolve) => (answerOld = resolve)));
+    const older = component.shell.overviewTab!.load();
+    host.getApps.mockImplementationOnce(async () => [APPS[1]]);
+    await component.shell.overviewTab!.load();
+    answerOld(APPS);
+    await older;
+    await settle();
+    expect(cards(appHost)).toHaveLength(1);
+    await stop(true);
+  });
+
   it('selects the root in Components from Show root', async () => {
     const { appHost, shell, stop } = await render();
     button(cards(appHost)[1], 'Show root').click();

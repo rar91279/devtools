@@ -14,16 +14,16 @@
         <dt>Root</dt>
         <dd>
           <span class="overview-root">${card.root}</span>
-          <button if.bind="card.rootId" type="button" class="text-btn" title="Select this app's root component in Components" click.trigger="showRoot(card)">Show root</button>
+          <button if.bind="card.rootId" type="button" class="text-btn" data-icon="select" title="Select this app's root component in Components" click.trigger="showRoot(card)">Show root</button>
         </dd>
         <dt>Router</dt>
         <dd>
-          <button if.bind="card.hasRouter" type="button" class="text-btn" title="Show the routes in the Router tab" click.trigger="showTab('router')">${card.router}</button>
+          <button if.bind="card.hasRouter" type="button" class="text-btn" data-icon="go-to" title="Show the routes in the Router tab" click.trigger="showTab('router')">${card.router}</button>
           <span else>${card.router}</span>
         </dd>
         <dt>Store</dt>
         <dd>
-          <button if.bind="card.hasStore" type="button" class="text-btn" title="Show the state in the Store tab" click.trigger="showTab('store')">${card.stores}</button>
+          <button if.bind="card.hasStore" type="button" class="text-btn" data-icon="go-to" title="Show the state in the Store tab" click.trigger="showTab('store')">${card.stores}</button>
           <span else>${card.stores}</span>
         </dd>
         <dt>Plugins</dt>

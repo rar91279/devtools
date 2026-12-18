@@ -69,6 +69,7 @@ export class OverviewTab {
   private stopTree: (() => void) | null = null;
   private treeTimer: ReturnType<typeof setTimeout> | null = null;
   private stale = true;
+  private loads = 0;
   private readonly debugHost = resolve(IDebugHost);
 
   readonly refresh = (): Promise<void> => this.load();
@@ -113,13 +114,16 @@ export class OverviewTab {
 
   async load(): Promise<void> {
     this.stale = false;
+    const load = ++this.loads;
     const [apps, tree] = await Promise.all([this.debugHost.getApps(), this.debugHost.getComponentTreeV2()]);
+    if (load !== this.loads) return;
     if (isHookCallError(apps)) {
       this.error = apps.error;
       return;
     }
     const roots = tree && !isHookCallError(tree) ? tree.apps : [];
     const snapshot = apps.some((app) => app.router) ? await this.debugHost.getRouterSnapshot() : null;
+    if (load !== this.loads) return;
     const routes = snapshot && !isHookCallError(snapshot) && snapshot.tree ? routeCount(snapshot.tree) : null;
     this.error = null;
     this.cards = appCards(apps, roots, routes);
