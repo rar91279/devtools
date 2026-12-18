@@ -64,8 +64,8 @@ Rules for every task:
 
 ## 3. Detail facts, toolbars, origin line, Preserve log, wording, docs and screenshots (C5-C8, C10, Q3)
 
-- [ ] 3.1 Verify first, item 3 (design.md list).
-- [ ] 3.2 D13 facts:
+- [x] 3.1 Verify first, item 3 (design.md list).
+- [x] 3.2 D13 facts:
   - Add the `.facts` style. Resources and Overview move to it.
   - Services Registration becomes a `dl` with "Aurelia" as origin.
   - Timeline Event becomes a `dl`.
@@ -73,23 +73,23 @@ Rules for every task:
   - Resources Aliases shows only with aliases.
   - Plugins cells are unquoted.
   - Each change gets its failing unit test first.
-- [ ] 3.3 D14 `more-menu`:
+- [x] 3.3 D14 `more-menu`:
   - Add the shared element (registered in `src/panel/main.ts`) with its unit test (keyboard: open, arrows, Esc returns focus, focus-out closes).
   - Messaging: one detail toolbar and `.section` blocks.
   - Timeline: one action row, Select in Components, Exclude in More actions, and no Component section.
   - Store: Jump to state, Show in Timeline, More actions (Export, Import…, Copy as test).
   - Leak check: Log to console before Open in Sources.
-- [ ] 3.4 D15 recording toolbars:
+- [x] 3.4 D15 recording toolbars:
   - Profiler: the new order, Ctrl+Shift+E, and Clear with `aria-keyshortcuts`.
   - Memory: the new order, Ctrl+E and Ctrl+L, and Clear also clears creations ("Snapshots and creations cleared").
   - Timeline: check the order.
   - Update `src/shared/shortcuts.ts`.
-- [ ] 3.5 D16 origin line: change the `origin-note.ts` helper. Store and Messaging sections stay collapsed with one header line and Record origins.
-- [ ] 3.6 D17 Preserve log:
+- [x] 3.5 D16 origin line: change the `origin-note.ts` helper. Store and Messaging sections stay collapsed with one header line and Record origins.
+- [x] 3.6 D17 Preserve log:
   - Store: the label only.
   - Messaging: the pref, the earlier pages and the divider, rows keyed `<page>-<seq>`, and the cap.
   - Failing unit tests first. Then update e2e `store-keep-devtools.spec.ts`.
-- [ ] 3.7 D18 wording: "Open in Sources" (`nav-action.ts`, inspector menu, announcements), tree badges "N updates" and "N errors", the Services origin "Aurelia", the Elements search tags, the Timeline blank cell, Memory "–", and palette "Turn on/off …". Update unit and e2e strings in the files verify-first 1 found.
+- [x] 3.7 D18 wording: "Open in Sources" (`nav-action.ts`, inspector menu, announcements), tree badges "N updates" and "N errors", the Services origin "Aurelia", the Elements search tags, the Timeline blank cell, Memory "–", and palette "Turn on/off …". Update unit and e2e strings in the files verify-first 1 found.
 - [ ] 3.8 Docs and screenshots:
   - Update `docs/user-guide.md` and `docs/antora/modules/ROOT/pages/*.adoc` for items 1-3.
   - Run `bun run build`, then `bun x playwright test --config=e2e/docs/playwright.config.ts` to refresh every panel shot and `docs/store/1-components.png` to `4-memory.png`.
