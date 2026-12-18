@@ -682,7 +682,7 @@ export interface StoreInfo { name: string; source: 'state' | 'store-v1' | 'redux
 /** Who made a Store action or published message when the extension itself did: its Dispatch or Publish */
 export type RecordOrigin = 'store-tab' | 'messaging-tab';
 /** stack: the dispatching code's frames, kept while Record where actions and messages come from is on */
-export interface StoreActionRecord { store: string; index: number; t: number; action: unknown; state?: unknown; stateOmitted?: true; stateDropped?: true; tooLarge?: true; prev?: number; changes?: number; stack?: string; origin?: RecordOrigin; /** The pinned path's value after this action; null when the state was dropped before the pin was set */ pinned?: string | null }
+export interface StoreActionRecord { store: string; index: number; t: number; action: unknown; state?: unknown; stateOmitted?: true; stateDropped?: true; tooLarge?: true; prev?: number; changes?: number; stack?: string; origin?: RecordOrigin; cause?: UpdateCause; /** The pinned path's value after this action; null when the state was dropped before the pin was set */ pinned?: string | null }
 export interface StoreSnapshot {
   status: 'ok' | 'none'; stores: StoreInfo[]; state: unknown; actions: StoreActionRecord[];
   store?: string;
@@ -767,6 +767,7 @@ export interface MessageLogEntry {
   unregistered?: true;
   stack?: string;
   origin?: RecordOrigin;
+  cause?: UpdateCause;
 }
 export interface MessageLogConfig { recording: boolean }
 export interface MessageLogSnapshot { entries: MessageLogEntry[]; recording: boolean; dropped: number }

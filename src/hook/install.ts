@@ -320,6 +320,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     pre,
     track,
     origins,
+    cause: () => timeline.cause(),
   });
   const messageLog = createMessageLog({
     getAppRecords: () => appRecords(),
@@ -334,6 +335,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     isStreaming: stream.isStreaming,
     childAggregators: () => services.ownInstances(isEventAggregator),
     exclude,
+    cause: () => timeline.cause(),
   });
   const messagingDeps: messaging.MessagingDeps = {
     log: messageLog,

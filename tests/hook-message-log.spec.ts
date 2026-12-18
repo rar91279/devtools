@@ -584,3 +584,17 @@ describe('message log exclude rules', () => {
     }
   });
 });
+
+describe('message causes', () => {
+  it('keeps the held Timeline cause on the entry', () => {
+    const { ea, log, deps, entries } = setup();
+    let held: { rowId: string; label: string } | undefined = { rowId: 'tl-3', label: 'click button.save' };
+    deps.cause = () => held;
+    log.configure({ recording: true });
+    ea.publish('users:added', {});
+    held = undefined;
+    ea.publish('users:removed', {});
+    expect(entries()[0].cause).toEqual({ rowId: 'tl-3', label: 'click button.save' });
+    expect(entries()[1]).not.toHaveProperty('cause');
+  });
+});

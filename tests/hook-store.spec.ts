@@ -1164,3 +1164,34 @@ describe('store attach is all or nothing', () => {
     expect(store.middlewares.size).toBe(1);
   });
 });
+
+describe('action causes', () => {
+  const click = { rowId: 'tl-7', label: 'click button.add' };
+
+  it('keeps the held Timeline cause on an app action', () => {
+    const { snapshot, store, deps, emit } = setup();
+    deps.cause = () => click;
+    snapshot();
+    store.dispatch({ type: 'increment' });
+    expect(snapshot().actions[1].cause).toEqual(click);
+    expect(emit).toHaveBeenCalledWith('store-action', expect.objectContaining({ index: 1, cause: click }));
+  });
+
+  it('gives the hook rows no cause', () => {
+    const { inspector, snapshot, deps } = setup({ stores: { default: new Store({ count: 0, user: { name: 'Bo' } }, reducer) } });
+    deps.cause = () => click;
+    snapshot();
+    inspector.storeEditState('default', ['user', 'name'], 'Ann');
+    const actions = snapshot().actions;
+    expect(actions.map((a) => (a.action as any).type)).toEqual(['@init', '@edit']);
+    expect(actions.some((a) => 'cause' in a)).toBe(false);
+  });
+
+  it('leaves the cause out when none is held', () => {
+    const { snapshot, store, deps } = setup();
+    deps.cause = () => undefined;
+    snapshot();
+    store.dispatch({ type: 'increment' });
+    expect(snapshot().actions[1]).not.toHaveProperty('cause');
+  });
+});

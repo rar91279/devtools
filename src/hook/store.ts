@@ -1,4 +1,4 @@
-import type { HookCallError, ReduxConnectionRecord, StoreActionRecord, StoreCommandResult, StoreSnapshot } from '../shared/types';
+import type { HookCallError, ReduxConnectionRecord, StoreActionRecord, StoreCommandResult, StoreSnapshot, UpdateCause } from '../shared/types';
 import type { AppRecord } from './apps';
 import { storeLabel, type PerformanceTrack } from './performance-track';
 import { timelineClock, type Timeline } from './timeline';
@@ -22,6 +22,7 @@ export interface StoreDeps {
   now?: () => number;
   track?: PerformanceTrack;
   origins?: OriginCapture;
+  cause?: () => UpdateCause | undefined;
 }
 
 export interface StoreInspector {
@@ -173,12 +174,12 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
     return entry.parsed.value;
   }
 
-  function push(entry: Entry, action: unknown, state: unknown, origin?: OriginFields): StoreActionRecord & Kept {
+  function push(entry: Entry, action: unknown, state: unknown, origin?: OriginFields, cause?: UpdateCause): StoreActionRecord & Kept {
     const { json, value } = copy(state);
     const from = entry.records.find((r) => r.index === entry.current);
     // pinned always sits in the literal, so pinning adds no record shape to the per-push scans over the buffer
     const pinned = entry.pin ? pinnedPreview(value, entry.pin) : undefined;
-    const record: Kept = { store: entry.name, index: entry.next++, t: now(), action: copy(action).value, json, pinned, ...origin };
+    const record: Kept = { store: entry.name, index: entry.next++, t: now(), action: copy(action).value, json, pinned, ...origin, ...(cause && { cause }) };
     if (from) {
       record.prev = from.index;
       if (from.json === json) record.changes = 0;
@@ -223,7 +224,7 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
       if (!recording) return undefined;
       try {
         const key = originKey(store, action);
-        const { json, ...kept } = push(entry, action, state, key && originOf.get(key));
+        const { json, ...kept } = push(entry, action, state, key && originOf.get(key), deps.cause?.());
         deps.emit('store-action', json.length > PUSH_LIMIT ? omitState(kept) : kept);
       } catch {
         // never break the app's dispatch

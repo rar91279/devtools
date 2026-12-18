@@ -1,4 +1,4 @@
-import type { HookCallError, MessageLogConfig, MessageLogEntry, MessageLogSnapshot, MessagingListener, SourceSite } from '../shared/types';
+import type { HookCallError, MessageLogConfig, MessageLogEntry, MessageLogSnapshot, MessagingListener, SourceSite, UpdateCause } from '../shared/types';
 import { FRAMEWORK_URL, parseStack } from '../shared/stack';
 import { previewValue, toJson } from '../shared/value-preview';
 import type { AppRecord } from './apps';
@@ -31,6 +31,7 @@ export interface MessageLogDeps {
   /** Event aggregators already held by component containers; read once per aggregator the log has not seen */
   childAggregators?: () => OwnInstance[];
   exclude?: Pick<ExcludeRules, 'message'>;
+  cause?: () => UpdateCause | undefined;
 }
 
 interface Place { appIndex: number; containerId?: string; owner?: string }
@@ -169,6 +170,7 @@ export function createMessageLog(deps: MessageLogDeps) {
     stats.delete(key);
     stats.set(key, { published: stat.published + 1, lastT: t });
     if (stats.size > STATS_CAP) stats.delete(stats.keys().next().value!);
+    const cause = deps.cause?.();
     const entry: MessageLogEntry = {
       seq: ++seq,
       t,
@@ -182,6 +184,7 @@ export function createMessageLog(deps: MessageLogDeps) {
       ...(place?.containerId && { containerId: place.containerId, owner: place.owner }),
       ...(!place && { unregistered: true as const }),
       ...deps.origins?.take(),
+      ...(cause && { cause }),
     };
     entries.push(entry);
     payloads.set(entry.seq, hold(payload));
