@@ -458,21 +458,21 @@ describe('timeline-tab reload and record', () => {
 });
 
 describe('timeline-tab list', () => {
-  it('starts the Event section with Type and Subscribers and hides layer and listeners', async () => {
+  it('starts the Event section with Subscribers and leaves out what the row shows', async () => {
     const { appHost, shell, stop } = await render();
     shell.push(row(), row({ layer: 'event-bus', title: 'user:login', componentId: undefined, componentName: undefined, detail: { channel: 'user:login', subscribers: 2 } }));
     await settle();
     const eventRows = () => [...appHost.querySelectorAll('.timeline-detail dl.facts dt')].map((dt) => [dt.textContent!.trim(), dt.nextElementSibling!.textContent!.trim()]);
     options(appHost)[0].click();
     await settle();
-    expect(eventRows().slice(0, 2)).toEqual([['Type', 'Message'], ['Subscribers', '2']]);
+    expect(eventRows()).toEqual([['Subscribers', '2']]);
     expect(options(appHost)[0].querySelector('.timeline-component')!.textContent).toBe('');
     expect(eventRows().map(([name]) => name)).not.toContain('layer');
     expect(eventRows().map(([name]) => name)).not.toContain('listeners');
     expect(eventRows().map(([name]) => name)).not.toContain('subscribers');
     options(appHost)[1].click();
     await settle();
-    expect(eventRows()[0]).toEqual(['Type', 'Event']);
+    expect(eventRows()).toEqual([]);
     expect(eventRows().map(([name]) => name)).not.toContain('Subscribers');
     await stop(true);
   });
@@ -1276,9 +1276,9 @@ describe('timeline-tab links', () => {
     await settle();
     tab.select(tab.items[0]);
     const pairs = () => tab.eventFacts.map((f) => [f.term, f.value]);
-    expect(pairs()).toEqual([['Type', 'Navigation'], ['name', 'Navigated to /users/1'], ['time', tab.items[0].time], ['Path', '/users/1'], ['Trigger', 'back or forward'], ['Components', 'app > user-detail'], ['Redirected from', '/old-users']]);
+    expect(pairs()).toEqual([['Path', '/users/1'], ['Trigger', 'back or forward'], ['Components', 'app > user-detail'], ['Redirected from', '/old-users']]);
     tab.select(tab.items[1]);
-    expect(pairs().slice(3)).toEqual([['Path', '/x'], ['Trigger', 'link or code'], ['Error', 'no route']]);
+    expect(pairs()).toEqual([['Path', '/x'], ['Trigger', 'link or code'], ['Error', 'no route']]);
     await stop(true);
   });
 
@@ -1714,7 +1714,7 @@ describe('timeline-tab causes', () => {
     await settle();
     options(appHost)[0].click();
     await settle();
-    expect(tab.eventFacts.map((f) => f.term)).toEqual(['Type', 'Subscribers', 'name', 'time', 'channel']);
+    expect(tab.eventFacts.map((f) => f.term)).toEqual(['Subscribers']);
     expect(q(appHost, '[aria-label="Event detail"] dl.facts')!.textContent).not.toMatch(/cause|"/i);
     await stop(true);
   });
@@ -1738,7 +1738,7 @@ describe('timeline-tab watched changes', () => {
     shell.push(change('1', '2'));
     await settle();
     tab.select(tab.items[0]);
-    expect(tab.eventFacts.map((f) => [f.term, f.value])).toEqual([['Type', 'Change'], ['name', 'counter.value'], ['time', tab.items[0].time]]);
+    expect(tab.eventFacts).toEqual([]);
     expect(tab.payloadProperties.map((p) => [p.name, p.value])).toEqual([['oldValue', 1], ['newValue', 2]]);
     await stop(true);
   });
@@ -1748,7 +1748,7 @@ describe('timeline-tab watched changes', () => {
     shell.push(change('1', '2', 'raw'));
     await settle();
     tab.select(tab.items[0]);
-    expect(tab.eventFacts.map((f) => f.term)).toEqual(['Type', 'name', 'time', 'from', 'to']);
+    expect(tab.eventFacts.map((f) => f.term)).toEqual(['From', 'To']);
     await stop(true);
   });
 
@@ -2197,6 +2197,35 @@ describe('timeline-tab one row per navigation', () => {
     const file = new File([JSON.stringify({ format: 'aurelia-devtools-timeline', version: 1, savedAt: new Date(2026, 11, 6).toISOString(), page: { url: 'http://localhost/', aureliaVersion: 2 }, dropped: 0, rows: [start(5, '/x'), end(5, '/x')] })], 'old.json');
     await tab.loadFile(file);
     expect(tab.shownItems.map((item) => [item.row.id, item.title])).toEqual([['tl-1', 'Navigated to /x']]);
+    await stop(true);
+  });
+});
+
+describe('timeline-tab event facts without repeats', () => {
+  it('shows Target in sentence case without Type, name or time for a click row', async () => {
+    const { shell, tab, stop } = await render();
+    shell.push(row({ detail: { target: 'button.increment', handler: 'increment()' } }));
+    await settle();
+    tab.select(tab.items[0]);
+    expect(tab.eventFacts.map((f) => [f.term, f.value])).toEqual([['Target', 'button.increment'], ['Handler', 'increment()']]);
+    await stop(true);
+  });
+
+  it('leaves out a message channel equal to the title and keeps Subscribers 0', async () => {
+    const { shell, tab, stop } = await render();
+    shell.push(row({ layer: 'event-bus', title: 'counter:changed', componentId: undefined, componentName: undefined, detail: { channel: 'counter:changed', subscribers: 0 } }));
+    await settle();
+    tab.select(tab.items[0]);
+    expect(tab.eventFacts.map((f) => [f.term, f.value])).toEqual([['Subscribers', '0']]);
+    await stop(true);
+  });
+
+  it('keeps the keys of a plugin row as the plugin wrote them', async () => {
+    const { shell, tab, stop } = await render();
+    shell.push(row({ layer: 'plugins', title: 'saved', detail: { Plugin: 'i18n', localeName: 'de' } }));
+    await settle();
+    tab.select(tab.items[0]);
+    expect(tab.eventFacts.map((f) => f.term)).toEqual(['Plugin', 'localeName']);
     await stop(true);
   });
 });

@@ -133,6 +133,12 @@ function navigationFields(detail: NonNullable<TimelineRow['detail']>): Record<st
   };
 }
 
+/** The hook's own keys in sentence case, without a value equal to the title; a plugin's keys stay as it wrote them */
+function ownFields(row: TimelineRow, detail: Record<string, unknown>): Record<string, unknown> {
+  if (row.layer === 'plugins') return detail;
+  return Object.fromEntries(Object.entries(detail).filter(([, value]) => value !== row.title).map(([key, value]) => [key[0].toUpperCase() + key.slice(1), value]));
+}
+
 function hasTypedValues(payload: unknown): boolean {
   return !!payload && typeof payload === 'object' && 'oldValue' in payload && 'newValue' in payload;
 }
@@ -471,22 +477,17 @@ export class TimelineTab {
     return visible.some((item) => item.row.id === preferred) ? preferred : (visible[0]?.row.id ?? null);
   }
 
+  /** The row's detail without what the row shows: type, title, time and component */
   get eventFacts(): Fact[] {
-    const item = this.selected;
-    if (!item) return [];
-    const { row } = item;
+    const row = this.selected?.row;
+    if (!row) return [];
     const { subscribers, change, ...detail } = row.detail ?? {};
     if (change === 'watched' && hasTypedValues(row.payload)) {
       delete detail.from;
       delete detail.to;
     }
-    return facts({
-      Type: item.tag,
-      ...(subscribers === undefined ? {} : { Subscribers: subscribers }),
-      name: row.title,
-      time: item.time,
-      ...(row.layer === 'navigation' && detail.path != null ? navigationFields(detail) : detail),
-    });
+    const own = row.layer === 'navigation' && detail.path != null ? navigationFields(detail) : ownFields(row, detail);
+    return facts({ ...(subscribers === undefined ? {} : { Subscribers: subscribers }), ...own });
   }
 
   get cause(): UpdateCause | null {

@@ -149,6 +149,19 @@ describe('RouterTab view model', () => {
     expect(tab.loadingShown).toBe(true);
   });
 
+  it('leaves out a finalPath equal to the path and a title equal to the header', async () => {
+    const about = node('about', { component: 'about-page', title: 'about', active: true, finalPath: 'about' });
+    host.getRouterSnapshot.mockResolvedValue({ ...snapshot('none'), tree: { ...snapshot('none').tree!, children: [about] } });
+    await start();
+    tab.select('//about');
+    expect(tab.routeFacts.map((f) => f.term)).toEqual(['path', 'component']);
+    tab.select('//users/:id');
+    host.getRouterSnapshot.mockResolvedValue(snapshot('users'));
+    await tab.refresh();
+    tab.select('//users/:id');
+    expect(tab.routeFacts.map((f) => f.term)).toEqual(['path', 'finalPath', 'component', 'title']);
+  });
+
   it('selects the deepest active route and maps the tree', async () => {
     await start();
     expect(tab.selectedId).toBe('//users/:id');
