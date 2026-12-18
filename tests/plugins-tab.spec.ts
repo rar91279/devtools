@@ -27,7 +27,7 @@ const panel = (id: string, label: string, order = 0): PluginResult => ({
   content: { sections: [{ title: label, rows: [{ label: 'Id', value: id }] }], actions: [{ id: 'go', label: `Go ${label}` }] },
 });
 
-function makeHost(panels: PluginResult[] = [panel('au:i18n', 'i18n', 100), panel('cart', 'Cart')]) {
+function makeHost(panels: PluginResult[] = [panel('au:dialog', 'Dialogs', 100), panel('cart', 'Cart')]) {
   return {
     getPluginPanels: mock(async () => panels),
     runPluginAction: mock(async () => ({ ok: true })),
@@ -35,9 +35,13 @@ function makeHost(panels: PluginResult[] = [panel('au:i18n', 'i18n', 100), panel
   };
 }
 
-async function render(host = makeHost(), active = true) {
+async function render(host = makeHost(), active = true, own: { hasI18n?: boolean; hasValidation?: boolean } = {}) {
   let pluginsListener: () => void = () => {};
-  const shell = { activeTab: active ? 'plugins' : 'components', pluginsTab: null as PluginsTab | null, onPluginsChanged: (fn: () => void) => ((pluginsListener = fn), () => {}) };
+  const shell = {
+    activeTab: active ? 'plugins' : 'components', pluginsTab: null as PluginsTab | null, hasI18n: false, hasValidation: false, ...own,
+    showTab: mock((id: string) => void id),
+    onPluginsChanged: (fn: () => void) => ((pluginsListener = fn), () => {}),
+  };
   const fixture = createFixture(
     '<au-compose component.bind="tab" model.bind="shell"></au-compose>',
     class { tab = TabElement; shell = shell; },
@@ -59,9 +63,9 @@ const text = (el: Element) => el.textContent!.replace(/\s+/g, ' ').trim();
 describe('PluginsTab', () => {
   it('lists the panels in the order given and shows the first', async () => {
     const { appHost, stop } = await render();
-    expect(options(appHost).map(text)).toEqual(['i18n built-in', 'Cart']);
+    expect(options(appHost).map(text)).toEqual(['Dialogs built-in', 'Cart']);
     expect(options(appHost)[0].getAttribute('aria-selected')).toBe('true');
-    expect(text(appHost.querySelector('.plugins-detail')!)).toContain('Go i18n');
+    expect(text(appHost.querySelector('.plugins-detail')!)).toContain('Go Dialogs');
     await stop(true);
   });
 
@@ -103,7 +107,7 @@ describe('PluginsTab', () => {
     const { appHost, host, stop } = await render();
     appHost.querySelector<HTMLButtonElement>('.plugin-actions button')!.click();
     await settle();
-    expect(host.runPluginAction).toHaveBeenCalledWith('au:i18n', 'go', undefined);
+    expect(host.runPluginAction).toHaveBeenCalledWith('au:dialog', 'go', undefined);
     expect(host.getPluginPanels).toHaveBeenCalledTimes(2);
     await stop(true);
   });
@@ -111,7 +115,7 @@ describe('PluginsTab', () => {
   it('edits a value of the selected plugin', async () => {
     const { shell, host, stop } = await render();
     await shell.pluginsTab!.editValue('items', 7);
-    expect(host.editPluginValue).toHaveBeenCalledWith('au:i18n', 'items', 7);
+    expect(host.editPluginValue).toHaveBeenCalledWith('au:dialog', 'items', 7);
     await stop(true);
   });
 
@@ -141,6 +145,47 @@ describe('PluginsTab with no plugin panels', () => {
     answer([panel('cart', 'Cart')]);
     await settle();
     expect(options(appHost).map(text)).toEqual(['Cart']);
+    await stop(true);
+  });
+});
+
+describe('PluginsTab rows for plugins with their own tab', () => {
+  it('lists i18n and Validation after the panels', async () => {
+    const host = makeHost([panel('cart', 'Cart'), panel('au:dialog', 'Dialogs', 200)]);
+    const { appHost, stop } = await render(host, true, { hasI18n: true, hasValidation: true });
+    expect(options(appHost).map(text)).toEqual(['Cart', 'Dialogs built-in', 'i18n built-in', 'Validation built-in']);
+    await stop(true);
+  });
+
+  it('keeps a hook i18n panel instead of the link while the hook still sends one', async () => {
+    const host = makeHost([panel('cart', 'Cart'), panel('au:i18n', 'i18n', 100)]);
+    const { appHost, stop } = await render(host, true, { hasI18n: true, hasValidation: true });
+    expect(options(appHost).map(text)).toEqual(['Cart', 'i18n built-in', 'Validation built-in']);
+    options(appHost)[1].click();
+    await settle();
+    expect(appHost.querySelector('.plugins-detail plugin-content')).not.toBeNull();
+    await stop(true);
+  });
+
+  it('Link to the i18n tab: says it has its own tab and opens it', async () => {
+    const host = makeHost([panel('cart', 'Cart')]);
+    const { appHost, shell, stop } = await render(host, true, { hasI18n: true });
+    options(appHost)[1].click();
+    await settle();
+    const detail = appHost.querySelector('.plugins-detail')!;
+    expect(detail.querySelector('plugin-content')).toBeNull();
+    expect(text(detail.querySelector('.plugins-own-tab')!)).toBe('i18n has its own tab. Open i18n tab');
+    const open = detail.querySelector<HTMLButtonElement>('.plugins-own-tab button')!;
+    expect([open.className, open.dataset.icon]).toEqual(['text-btn', 'go-to']);
+    open.click();
+    expect(shell.showTab).toHaveBeenCalledWith('i18n');
+    await stop(true);
+  });
+
+  it('Only i18n: the listbox holds only i18n, selected', async () => {
+    const { appHost, stop } = await render(makeHost([]), true, { hasI18n: true });
+    expect(options(appHost).map(text)).toEqual(['i18n built-in']);
+    expect(options(appHost)[0].getAttribute('aria-selected')).toBe('true');
     await stop(true);
   });
 });

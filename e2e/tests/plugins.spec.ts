@@ -36,11 +36,23 @@ test.describe('Plugins tab', () => {
   test('lists the page plugin and the built-ins, last in the tab list', async ({ context, extensionId }) => {
     const { app, panel } = await openForms(context, extensionId);
     await expect(panel.getByRole('tab').last()).toHaveText('Plugins');
-    await expect(pluginsTab(panel).getByRole('listbox', { name: 'Plugin panels' }).getByRole('option')).toHaveText([/^\s*Cart\s*$/, /^\s*i18n\s*built-in\s*$/, /^\s*Dialogs\s*built-in\s*$/]);
+    await expect(pluginsTab(panel).getByRole('listbox', { name: 'Plugin panels' }).getByRole('option')).toHaveText([/^\s*Cart\s*$/, /^\s*i18n\s*built-in\s*$/, /^\s*Dialogs\s*built-in\s*$/, /^\s*Validation\s*built-in\s*$/]);
     await expect(pluginsTab(panel).getByRole('button', { name: 'Refresh plugin data' })).toHaveAttribute('title', 'Read plugin data again from the page');
     await expect(rowValue(pluginsTab(panel), 'Items')).toHaveText('2');
     await pluginsTab(panel).getByRole('button', { name: 'Add item' }).click();
     await expect(rowValue(pluginsTab(panel), 'Items')).toHaveText('3');
+    await app.close();
+    await panel.close();
+  });
+
+  test('links Validation to its own tab', async ({ context, extensionId }) => {
+    const { app, panel } = await openForms(context, extensionId);
+    const tablist = panel.getByRole('tablist', { name: 'Aurelia panel' });
+    await expect(tablist.getByRole('tab', { name: 'Validation' })).toHaveCount(1);
+    await panelOption(panel, 'Validation').click();
+    await expect(pluginsTab(panel).locator('.plugins-own-tab p')).toHaveText('Validation has its own tab.');
+    await pluginsTab(panel).getByRole('button', { name: 'Open Validation tab' }).click();
+    await expect(tablist.getByRole('tab', { selected: true })).toHaveText('Validation');
     await app.close();
     await panel.close();
   });

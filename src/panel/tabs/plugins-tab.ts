@@ -6,6 +6,9 @@ export interface PluginsShell {
   activeTab: string;
   settingsOpen?: boolean;
   pluginsTab: PluginsTab | null;
+  hasI18n: boolean | null;
+  hasValidation: boolean | null;
+  showTab(id: string): void;
   onPluginsChanged(listener: () => void): () => void;
 }
 
@@ -15,6 +18,14 @@ const MOVES: Record<string, (at: number, last: number) => number> = {
   Home: () => 0,
   End: (_at, last) => last,
 };
+
+/** A plugin with its own panel tab: listed here as a link, never as a hook panel */
+export type PluginRow = PluginResult & { tab?: string };
+
+const OWN_TABS: Array<{ id: string; tab: string; label: string; flag: 'hasI18n' | 'hasValidation' }> = [
+  { id: 'au:i18n', tab: 'i18n', label: 'i18n', flag: 'hasI18n' },
+  { id: 'au:validation', tab: 'validation', label: 'Validation', flag: 'hasValidation' },
+];
 
 /** Panels added by plugins and apps; pulled only while the tab is shown */
 export class PluginsTab {
@@ -58,8 +69,23 @@ export class PluginsTab {
     return this.shell?.activeTab === 'plugins' && !this.shell.settingsOpen;
   }
 
-  get selected(): PluginResult | null {
-    return this.panels.find((panel) => panel.id === this.selectedId) ?? null;
+  get rows(): PluginRow[] {
+    const shell = this.shell;
+    // shortcut: the hook's i18n panel wins until plugin-tabs item 2 drops it from the hook, then i18n becomes a link row
+    const links = OWN_TABS.filter((own) => shell?.[own.flag] && !this.panels.some((panel) => panel.id === own.id));
+    return [...this.panels, ...links.map(({ id, tab, label }): PluginRow => ({ id, tab, label, order: 0, builtIn: true }))];
+  }
+
+  get selected(): PluginRow | null {
+    return this.rows.find((row) => row.id === this.selectedId) ?? null;
+  }
+
+  get selectedPanel(): PluginRow | null {
+    return this.selected?.tab ? null : this.selected;
+  }
+
+  openTab(id: string): void {
+    this.shell?.showTab(id);
   }
 
   async load(): Promise<void> {
@@ -70,7 +96,8 @@ export class PluginsTab {
     }
     this.error = null;
     this.panels = result;
-    if (!result.some((panel) => panel.id === this.selectedId)) this.selectedId = result[0]?.id ?? null;
+    const rows = this.rows;
+    if (!rows.some((row) => row.id === this.selectedId)) this.selectedId = rows[0]?.id ?? null;
   }
 
   select(id: string): void {
@@ -79,9 +106,10 @@ export class PluginsTab {
 
   onListKeydown(event: KeyboardEvent): boolean {
     const move = MOVES[event.key];
-    if (!move || !this.panels.length) return true;
-    const at = this.panels.findIndex((panel) => panel.id === this.selectedId);
-    this.selectedId = this.panels[move(at, this.panels.length - 1)].id;
+    const rows = this.rows;
+    if (!move || !rows.length) return true;
+    const at = rows.findIndex((row) => row.id === this.selectedId);
+    this.selectedId = rows[move(at, rows.length - 1)].id;
     queueTask(() => this.list?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus());
     return false;
   }

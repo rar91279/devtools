@@ -63,8 +63,9 @@ test.describe('Plugins tab in real DevTools', () => {
     const app = await turnOn(context);
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     await expect.poll(() => panel.eval<string>(`${TABS}.at(-1)`), { timeout: 15000 }).toBe('Plugins');
+    expect((await panel.eval<string[]>(TABS)).slice(-5)).toEqual(['Router', 'Store', 'i18n', 'Validation', 'Plugins']);
     await showTab(panel, 'Plugins');
-    await expect.poll(() => panel.eval<string[]>(OPTIONS)).toEqual(['Cart', 'i18n', 'Dialogs']);
+    await expect.poll(() => panel.eval<string[]>(OPTIONS)).toEqual(['Cart', 'i18n', 'Dialogs', 'Validation']);
 
     await expect.poll(() => rowValue(panel, '#panel-plugins', 'Items')).toBe('2');
     await clickButton(panel, '#panel-plugins', 'Add item');
@@ -116,6 +117,8 @@ test.describe('Plugins tab in real DevTools', () => {
     await expect(app.locator('.plugins-off')).toBeVisible();
     await expect.poll(() => panel.eval<string[]>(TABS), { timeout: 15000 }).toContain('Messaging');
     await expect.poll(() => panel.eval<string[]>(TABS)).not.toContain('Plugins');
+    expect(await panel.eval<string[]>(TABS)).not.toContain('i18n');
+    expect(await panel.eval<string[]>(TABS)).not.toContain('Validation');
     panel.close();
   });
 
@@ -124,7 +127,7 @@ test.describe('Plugins tab in real DevTools', () => {
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     await expect.poll(() => panel.eval<string>(`${TABS}.at(-1)`), { timeout: 15000 }).toBe('Plugins');
     await showTab(panel, 'Plugins');
-    await expect.poll(() => panel.eval<string[]>(OPTIONS)).toEqual(['Cart', 'i18n', 'Dialogs']);
+    await expect.poll(() => panel.eval<string[]>(OPTIONS)).toEqual(['Cart', 'i18n', 'Dialogs', 'Validation']);
     await choose(panel, 'i18n');
     await expect.poll(() => buttons(panel)).toEqual(['Change locale', 'Watch missing keys']);
     await clickButton(panel, '#panel-plugins', 'Watch missing keys');

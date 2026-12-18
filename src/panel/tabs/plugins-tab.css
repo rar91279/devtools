@@ -25,3 +25,15 @@
   padding-left: var(--space-2);
   font-weight: 600;
 }
+
+.plugins-own-tab {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  color: var(--text-muted);
+}
+
+.plugins-own-tab p {
+  margin: 0;
+}
