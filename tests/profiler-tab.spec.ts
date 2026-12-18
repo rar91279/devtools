@@ -137,17 +137,18 @@ afterEach(() => {
 describe('profiler-tab states', () => {
   it('orders the toolbar as Record, Load, Save, Clear, views once there is a profile', async () => {
     const f = await shown();
-    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Load', 'Compare…', 'Save', 'Clear', 'Filter components', 'Use regular expression', 'Waterfall', 'Ranked']);
+    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Clear', 'Filter components', 'Use regular expression', 'Save', 'Load', 'Compare…', 'Waterfall', 'Ranked']);
     expect(button(f.appHost, 'Waterfall').getAttribute('aria-pressed')).toBe('true');
     await f.stop(true);
   });
 
   it('has a disabled Clear and no view switch before the first profile', async () => {
     const f = await render();
-    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Load', 'Clear']);
+    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Clear', 'Load']);
     expect(button(f.appHost, 'Clear').disabled).toBe(true);
     expect(text(f.appHost)).toContain(EMPTY_TEXT);
     expect(EMPTY_TEXT).toBe('Press Record, use the app, then press Stop to see where the time went.');
+    expect(['Reload and profile', 'Clear'].map((name) => button(f.appHost, name).getAttribute('aria-keyshortcuts'))).toEqual(['Control+Shift+E', 'Control+L']);
     expect(recordBtn(f.appHost).getAttribute('aria-keyshortcuts')).toBe('Control+E');
     await f.stop(true);
   });
@@ -960,11 +961,21 @@ describe('profiler-tab ranked by component', () => {
 });
 
 describe('profiler-tab reload and profile', () => {
+  it('runs Reload and profile on Ctrl+Shift+E', async () => {
+    const host = Object.assign(makeHost(), { reloadAndRecord: mock(async (_cfg: unknown) => true) });
+    const f = await render({ host });
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'E', ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true }));
+    await settle();
+    expect(host.reloadAndRecord.mock.calls).toEqual([[{ profile: true }]]);
+    expect(host.startProfiling).not.toHaveBeenCalled();
+    await f.stop(true);
+  });
+
   it('reloads with the profile flag and shows the recording state until Stop', async () => {
     const host = Object.assign(makeHost(), { reloadAndRecord: mock(async (_cfg: unknown) => true) });
     const f = await render({ host });
     const reload = button(f.appHost, 'Reload and profile');
-    expect(reload.getAttribute('title')).toBe('Reload the page and record from the start');
+    expect(reload.getAttribute('title')).toBe('Reload the page and record from the start (Ctrl+Shift+E)');
     await click(reload);
     expect(host.reloadAndRecord.mock.calls).toEqual([[{ profile: true }]]);
     expect(host.startProfiling).not.toHaveBeenCalled();
@@ -1252,14 +1263,14 @@ describe('profiler-tab save and load', () => {
 
   it('shows Load always, Save after Load with a profile, and disables Load while recording', async () => {
     const f = await render();
-    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Load', 'Clear']);
+    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Clear', 'Load']);
     expect(button(f.appHost, 'Load').title).toBe('Load a profile saved with Save');
     recordBtn(f.appHost).click();
     await settle();
     expect(button(f.appHost, 'Load').disabled).toBe(true);
     recordBtn(f.appHost).click();
     await settle();
-    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Load', 'Compare…', 'Save', 'Clear', 'Filter components', 'Use regular expression', 'Waterfall', 'Ranked']);
+    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Clear', 'Filter components', 'Use regular expression', 'Save', 'Load', 'Compare…', 'Waterfall', 'Ranked']);
     expect(button(f.appHost, 'Save').title).toBe("Save this profile as a JSON file. It contains this page's component names and request URLs.");
     expect(button(f.appHost, 'Load').disabled).toBe(false);
     await f.stop(true);
@@ -1349,7 +1360,7 @@ describe('profiler-tab save and load', () => {
     const shell = makeShell({ status: { version: null }, fileOnly: true, openedProfile: opened, closeFileOnly: mock() });
     const f = await render({ shell });
     expect(shell.openedProfile).toBeNull();
-    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Load', 'Compare…', 'Close profile', 'Filter components', 'Use regular expression', 'Waterfall', 'Ranked']);
+    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Filter components', 'Use regular expression', 'Load', 'Compare…', 'Close profile', 'Waterfall', 'Ranked']);
     expect(button(f.appHost, 'Close profile').title).toBe('Close the profile and go back');
     expect(f.appHost.querySelector('.profiler-loaded [role="status"]')!.textContent).toBe(`Loaded from ${NAME} (saved 2026-12-06 14:12 from http://localhost:4173/users/1).`);
     expect(f.appHost.querySelector('.profiler-loaded button')).toBeNull();
@@ -1371,7 +1382,7 @@ describe('profiler-tab save and load', () => {
     const f = await render({ shell });
     shell.fileOnly = false;
     await settle();
-    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Load', 'Compare…', 'Save', 'Clear', 'Filter components', 'Use regular expression', 'Waterfall', 'Ranked']);
+    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Clear', 'Filter components', 'Use regular expression', 'Save', 'Load', 'Compare…', 'Waterfall', 'Ranked']);
     expect(f.appHost.querySelector('.profiler-loaded [role="status"]')!.textContent).toStartWith('Loaded from');
     await click(button(f.appHost, 'Close'));
     expect(text(f.appHost)).toContain(EMPTY_TEXT);
@@ -1560,7 +1571,7 @@ describe('profiler-tab compare', () => {
     const f = await render({ host: makeHost(AFTER) });
     expect(controlNames(f.appHost, '.profiler-toolbar')).not.toContain('Compare…');
     await recordAndStop(f);
-    expect(controlNames(f.appHost, '.profiler-toolbar').slice(2, 4)).toEqual(['Load', 'Compare…']);
+    expect(controlNames(f.appHost, '.profiler-toolbar').slice(6, 8)).toEqual(['Load', 'Compare…']);
     expect(button(f.appHost, 'Compare…').title).toBe('Compare this profile with a saved one');
     const opened = spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
     await click(button(f.appHost, 'Compare…'));

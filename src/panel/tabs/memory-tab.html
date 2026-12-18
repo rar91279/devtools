@@ -1,18 +1,20 @@
 <template>
-  <div class="memory-tab">
+  <div class="memory-tab" ref="root">
     <div class="pane-toolbar toolbar-wrap memory-toolbar">
-      <button type="button" class="text-btn" data-icon="snapshot" disabled.bind="taking || leakOpen" click.trigger="takeSnapshot()">Take snapshot</button>
-      <button if.bind="canCollectGarbage" type="button" class="text-btn" data-icon="gc" title.bind="gcTitle" click.trigger="collectGarbage()">Collect garbage</button>
-      <button type="button" class="text-btn" data-icon="clear" aria-label="Clear snapshots" title="Clear snapshots" disabled.bind="!snapshots.length || taking || leakOpen" click.trigger="clear()">
-        <span class="btn-text">Clear</span>
-      </button>
-      <button type="button" class="text-btn memory-leak-btn" data-icon="leak" disabled.bind="leakOpen || recordingCreations" click.trigger="openLeakCheck()">Check for leaks</button>
       <button type="button"
               class="text-btn record-btn memory-record-btn ${recordingCreations ? 'recording' : ''}"
               data-icon.bind="recordingCreations ? 'stop' : 'record'"
               aria-pressed="${recordingCreations}"
+              aria-keyshortcuts="Control+E"
+              title="Record where components, views, bindings and subscriptions are created (Ctrl+E)"
               disabled.bind="leakOpen"
               click.trigger="toggleCreations()"><span class="btn-text">${recordingCreations ? 'Stop' : 'Record creations'}</span></button>
+      <button type="button" class="text-btn memory-clear" data-icon="clear" aria-keyshortcuts="Control+L" title="Clear snapshots and creations (Ctrl+L)" disabled.bind="!canClear" click.trigger="clear()">
+        <span class="btn-text">Clear</span>
+      </button>
+      <button type="button" class="text-btn" data-icon="snapshot" disabled.bind="taking || leakOpen" click.trigger="takeSnapshot()">Take snapshot</button>
+      <button if.bind="canCollectGarbage" type="button" class="text-btn" data-icon="gc" title.bind="gcTitle" click.trigger="collectGarbage()">Collect garbage</button>
+      <button type="button" class="text-btn memory-leak-btn" data-icon="leak" disabled.bind="leakOpen || recordingCreations" click.trigger="openLeakCheck()">Check for leaks</button>
     </div>
 
     <leak-check if.bind="leakOpen" can-collect-garbage.bind="canCollectGarbage" close.trigger="closeLeakCheck()"></leak-check>

@@ -944,8 +944,8 @@ export class ProfilerTab {
       this.filterInput?.focus();
       return;
     }
-    if (this.fileOnly || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== 'e') return;
+    if (this.fileOnly || !(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== 'e') return;
     event.preventDefault();
-    void this.toggleRecording();
+    void (event.shiftKey ? this.reloadAndProfile() : this.toggleRecording());
   };
 }

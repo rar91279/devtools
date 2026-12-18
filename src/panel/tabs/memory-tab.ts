@@ -1,4 +1,5 @@
 import { resolve } from 'aurelia';
+import { isClearShortcut } from '../../shared/shortcuts';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
@@ -94,7 +95,7 @@ export function summaryText(snapshots: Snapshot[]): string {
 export function changeText(before: number | null | undefined, after: number | null | undefined, format = number): string {
   if (before == null || after == null) return '–';
   const diff = after - before;
-  if (diff === 0) return 'same';
+  if (diff === 0) return '–';
   return diff > 0 ? `+${format(diff)}` : `−${format(-diff)}`;
 }
 
@@ -159,14 +160,37 @@ export class MemoryTab {
   readonly openSite = async (site: SourceSite): Promise<void> => this.announcer.announce((await this.debugHost.openSourceSite(site)).message);
   readonly openSiteInEditor = async (site: SourceSite): Promise<void> => void (await this.editor.open({ kind: 'site', site }));
 
+  root: HTMLElement | null = null;
+
   attaching(): void {
     void this.debugHost.hasCommandLineApi().then((available) => (this.canCollectGarbage = available));
     void this.resumeCreations();
+    window.addEventListener('keydown', this.onWindowKeydown);
   }
 
   detaching(): void {
+    window.removeEventListener('keydown', this.onWindowKeydown);
     this.stopPolling();
     this.stopCreationsPolling();
+  }
+
+  private readonly onWindowKeydown = (event: KeyboardEvent) => {
+    if (event.defaultPrevented || !this.root?.isConnected || this.root.closest('[hidden]')) return;
+    if (isClearShortcut(event)) {
+      event.preventDefault();
+      if (this.canClear) this.clear();
+    } else if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'e') {
+      event.preventDefault();
+      if (!this.leakOpen) void this.toggleCreations();
+    }
+  };
+
+  get canClear(): boolean {
+    return (!!this.snapshots.length || this.creationsShown) && !this.taking && !this.leakOpen;
+  }
+
+  private get creationsShown(): boolean {
+    return !!this.creations && !this.recordingCreations;
   }
 
   get creationsTotals(): string {
@@ -331,11 +355,13 @@ export class MemoryTab {
   }
 
   clear(): void {
+    const cleared = [this.snapshots.length ? 'Snapshots' : '', this.creationsShown ? 'creations' : ''].filter(Boolean);
     this.stopPolling();
     this.snapshots = [];
     this.nextN = 1;
     this.error = null;
-    this.announcer.announce('Snapshots cleared');
+    if (this.creationsShown) this.creations = null;
+    this.announcer.announce(`${cleared.join(' and ').replace(/^c/, 'C')} cleared`);
   }
 
   private replace(n: number, counts: MemoryCounts): void {

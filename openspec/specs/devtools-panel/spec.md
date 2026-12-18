@@ -528,3 +528,10 @@ A detail pane SHALL have one toolbar row in the order: name and summary, in-pane
 #### Scenario: Timeline detail [unit]
 - **WHEN** a click row is selected in the Timeline
 - **THEN** its detail has one action row with "Select in Components" and a "More actions" button whose menu holds "Exclude this event", and no Component section
+
+### Requirement: Recording toolbar order
+Recording toolbars SHALL use the order Record, Reload and…, Clear, then the filter, then Save, Load, Compare, with the shortcuts Ctrl+E (Record), Ctrl+Shift+E (Reload and…) and Ctrl+L (Clear), each in `aria-keyshortcuts`, the title and the Keyboard shortcuts list.
+
+#### Scenario: Profiler and Memory keys [unit]
+- **WHEN** the Profiler and the Memory tab are rendered
+- **THEN** Profiler Record, Reload and profile and Clear have `Control+E`, `Control+Shift+E` and `Control+L`, and Memory Record creations and Clear have `Control+E` and `Control+L`

@@ -2815,11 +2815,13 @@ do not show it.
 | Alt+L | Inspector, Services, Store | Log the focused value, or the component, to the console |
 | Alt+Enter | Any tree (Components, ...) | Open the focused row, same as a double click (Components: Reveal in Elements) |
 | W / B | Focused property row | Log changes to console / Pause when it changes |
-| Ctrl/Cmd+F or / | Components, Timeline, Services, Router, Messaging, Profiler (Ranked), Resources, inspector | Focus the search or filter (inside the inspector: Filter properties; / not while typing in a text field) |
+| Ctrl/Cmd+F or / | Components, Timeline, Services, Router, Messaging, Profiler, Resources, inspector | Focus the search or filter (inside the inspector: Filter properties; / not while typing in a text field) |
 | Ctrl/Cmd+E | Timeline | Start or stop recording |
 | Ctrl/Cmd+E | Profiler | Start or stop recording |
+| Ctrl/Cmd+E | Memory | Start or stop recording creations |
 | Ctrl/Cmd+Shift+E | Timeline | Reload the page and record from the start |
-| Ctrl+L / Cmd+L | Timeline, Store, Messaging (Messages), Profiler | Clear the recording (not while typing in a text field) |
+| Ctrl/Cmd+Shift+E | Profiler | Reload the page and profile from the start |
+| Ctrl+L / Cmd+L | Timeline, Store, Messaging (Messages), Profiler, Memory | Clear the recording (not while typing in a text field) |
 | 1 to 6 | Timeline list | Toggle a layer (6: Plugins, when shown) |
 | Alt+Enter | Timeline list | Select the row's component |
 | Ctrl/Cmd+C | Timeline list | Copy the row |

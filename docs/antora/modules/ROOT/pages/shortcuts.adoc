@@ -66,7 +66,7 @@
 |Log changes to console / Pause when it changes
 
 |kbd:[Ctrl+F] / kbd:[Cmd+F] or kbd:[/]
-|Components, Timeline, Services, Router, Messaging, Profiler (Ranked), Resources, inspector
+|Components, Timeline, Services, Router, Messaging, Profiler, Resources, inspector
 |Focus the search or filter (inside the inspector: Filter properties; / not while typing in a text field)
 
 |kbd:[Ctrl+E] / kbd:[Cmd+E]
@@ -77,12 +77,20 @@
 |Profiler
 |Start or stop recording
 
+|kbd:[Ctrl+E] / kbd:[Cmd+E]
+|Memory
+|Start or stop recording creations
+
 |kbd:[Ctrl+Shift+E] / kbd:[Cmd+Shift+E]
 |Timeline
 |Reload the page and record from the start
 
+|kbd:[Ctrl+Shift+E] / kbd:[Cmd+Shift+E]
+|Profiler
+|Reload the page and profile from the start
+
 |kbd:[Ctrl+L] / kbd:[Cmd+L]
-|Timeline, Store, Messaging (Messages), Profiler
+|Timeline, Store, Messaging (Messages), Profiler, Memory
 |Clear the recording (not while typing in a text field)
 
 |kbd:[1] to kbd:[6]

@@ -7,11 +7,15 @@ The Profiler tab of the Aurelia panel records activities (what the app did after
 ## Requirements
 
 ### Requirement: Profiler toolbar
-The Profiler toolbar SHALL have the Record toggle (`aria-pressed`, visible "Record" or "Stop", `aria-keyshortcuts="Control+E"`), "Reload and profile", "Load", "Save" (only with a profile) and "Clear" (title "Clear the profile", disabled without a profile or while recording). "Waterfall" and "Ranked" (`aria-pressed`) SHALL show only with a profile. While recording, a polite live region SHALL read "Recording… <s> s, <n> activities", at most once per second.
+The Profiler toolbar SHALL have, in this order, Record (`aria-pressed`, "Record" or "Stop", Ctrl+E), "Reload and profile" (Ctrl+Shift+E), "Clear" (Ctrl+L, disabled without a profile or while recording), then with a profile the "Filter components" field and "Save", then "Load", "Compare…" with a profile, and "Close profile" while a file is open. "Waterfall" and "Ranked" show only with a profile. While recording a polite live region reads "Recording… <s> s, <n> activities".
 
 #### Scenario: First visit [unit]
 - **WHEN** the Profiler opens without a profile
-- **THEN** the toolbar is Record, Reload and profile, Load, Clear; Clear is disabled and there is no "Save", "Waterfall" or "Ranked" button
+- **THEN** the toolbar is Record, Reload and profile, Clear, Load; Clear is disabled and there is no "Save", "Waterfall", "Ranked" or filter
+
+#### Scenario: Reload shortcut [unit]
+- **WHEN** the user presses Ctrl+Shift+E in the Profiler tab
+- **THEN** Reload and profile runs
 
 ### Requirement: Profiler states
 The tab SHALL say "Press Record, use the app, then press Stop to see where the time went." before recording, "Nothing was recorded. Use the app while recording." after an empty recording, and "Recording stopped at the limit of 500 activities." or "Recording stopped at the limit of 20,000 spans." after an automatic stop. A hook error SHALL show its text with a Retry button.

@@ -74,16 +74,17 @@ describe('MemoryTab', () => {
 
   it('starts with the toolbar and the empty text', async () => {
     const t = await render(makeHost([]));
-    expect(controlNames(t.el, '.memory-toolbar')).toEqual(['Take snapshot', 'Collect garbage', 'Clear snapshots', 'Check for leaks', 'Record creations']);
-    expect(t.el.querySelector<HTMLButtonElement>('.memory-toolbar button[aria-label="Clear snapshots"]')!.disabled).toBe(true);
-    expect(t.el.querySelector('.memory-toolbar button[title]')!.getAttribute('title')).toBe(GC_TITLE);
+    expect(controlNames(t.el, '.memory-toolbar')).toEqual(['Record creations', 'Clear', 'Take snapshot', 'Collect garbage', 'Check for leaks']);
+    expect(t.el.querySelector<HTMLButtonElement>('.memory-toolbar .memory-clear')!.disabled).toBe(true);
+    expect(['.memory-record-btn', '.memory-clear'].map((sel) => t.el.querySelector(sel)!.getAttribute('aria-keyshortcuts'))).toEqual(['Control+E', 'Control+L']);
+    expect(t.el.querySelector('.memory-toolbar [data-icon="gc"]')!.getAttribute('title')).toBe(GC_TITLE);
     expect(t.text('.memory-empty')).toBe(EMPTY_TEXT);
     expect(t.el.querySelector('table')).toBeNull();
   });
 
   it('leaves Collect garbage out without the Command Line API', async () => {
     const t = await render(makeHost([], false));
-    expect(controlNames(t.el, '.memory-toolbar')).toEqual(['Take snapshot', 'Clear snapshots', 'Check for leaks', 'Record creations']);
+    expect(controlNames(t.el, '.memory-toolbar')).toEqual(['Record creations', 'Clear', 'Take snapshot', 'Check for leaks']);
   });
 
   it('shows +1 on Components on the page after one more user-card', async () => {
@@ -95,7 +96,7 @@ describe('MemoryTab', () => {
     expect(t.text('caption')).toBe('Memory counts');
     expect(t.row('Components on the page')).toEqual(['32', '33', '+1']);
     expect(t.row('Bindings')).toEqual(['212', '209', '−3']);
-    expect(t.row('Views')).toEqual(['41', '41', 'same']);
+    expect(t.row('Views')).toEqual(['41', '41', '–']);
     expect(t.row('DOM nodes in the app')).toEqual(['1,604', '1,618', '+14']);
     expect(t.announcer.message).toBe('Snapshot 2 taken');
     expect(t.host.getMemoryCounts.mock.calls[0]).toEqual([true]);
@@ -170,7 +171,7 @@ describe('MemoryTab', () => {
     expect(t.row('Page memory')).toEqual([MEASURING, MEASURING, '–']);
     jest.advanceTimersByTime(MEASURE_POLL_MS);
     await settle();
-    expect(t.row('Page memory')).toEqual(['41.2 MB (measured by Chrome)', '41.2 MB (measured by Chrome)', 'same']);
+    expect(t.row('Page memory')).toEqual(['41.2 MB (measured by Chrome)', '41.2 MB (measured by Chrome)', '–']);
     jest.advanceTimersByTime(MEASURE_POLL_MS * 3);
     await settle();
     expect(host.getMemoryCounts).toHaveBeenCalledTimes(3);
@@ -184,7 +185,7 @@ describe('MemoryTab', () => {
     host.getMemoryCounts.mockImplementationOnce(() => new Promise<MemoryCounts>((r) => (answer = r)));
     const taking = t.tab.takeSnapshot();
     await settle();
-    const clearButton = t.el.querySelector<HTMLButtonElement>('button[aria-label="Clear snapshots"]')!;
+    const clearButton = t.el.querySelector<HTMLButtonElement>('.memory-clear')!;
     expect(clearButton.disabled).toBe(true);
     answer(counts());
     await taking;
@@ -198,7 +199,7 @@ describe('MemoryTab', () => {
     await t.take();
     await t.take();
     expect(t.row('Components on the page')).toEqual(['–', '–', '–']);
-    expect(t.row('DOM nodes in the app')).toEqual(['1,604', '1,604', 'same']);
+    expect(t.row('DOM nodes in the app')).toEqual(['1,604', '1,604', '–']);
     expect(t.el.textContent).not.toContain('Aurelia 2');
   });
 
@@ -251,6 +252,31 @@ describe('MemoryTab creations', () => {
     });
   }
   const recordButton = (el: Element) => el.querySelector<HTMLButtonElement>('.memory-record-btn')!;
+
+  it('clears snapshots and creations with Ctrl+L and records with Ctrl+E while the tab is shown', async () => {
+    document.body.replaceChildren();
+    const host = creationsHost();
+    const t = await render(host);
+    document.body.appendChild(t.el);
+    const press = (key: string) => window.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey: true, bubbles: true, cancelable: true }));
+    await t.take();
+    await t.take();
+    press('e');
+    await settle();
+    expect(host.startCreations).toHaveBeenCalledTimes(1);
+    press('e');
+    await settle();
+    expect(t.el.querySelector('creation-flame')).not.toBeNull();
+    press('l');
+    await settle();
+    expect([t.el.querySelector('table'), t.el.querySelector('creation-flame')]).toEqual([null, null]);
+    expect(t.announcer.message).toBe('Snapshots and creations cleared');
+    t.el.hidden = true;
+    press('e');
+    await settle();
+    expect(host.startCreations).toHaveBeenCalledTimes(1);
+    await t.stop(true);
+  });
 
   it('names no stack count when every creation kept its stack', () => {
     expect(creationTotalsText(recording({ sampled: 360 }))).toBe('3 components, 5 views, 312 bindings and 40 subscriptions created.');
