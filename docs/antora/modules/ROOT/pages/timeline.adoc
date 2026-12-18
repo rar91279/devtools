@@ -195,7 +195,8 @@ While DevTools is open and the Timeline records the *Warnings* layer, each Aurel
 
 The same text printed again does not add a row: its row moves to the top and ends with the count, such as "Fixture warning: check (2×)".
 The Event section shows the full message, "Printed once" or "Printed 3 times", *Open in sources* and *Open in editor* for the first app frame of the stack, and the stack.
-Which component caused the warning is not shown, because Aurelia does not say while it prints.
+A warning printed while a component's lifecycle hook or one of its event handlers runs names that component in the Component column and the Component section, with *Exclude* for it; a warning printed later, after an `await` or a timer, names none.
+A repeated warning keeps the component of its first print.
 Up to 200 different warnings are kept per page; *Clear* starts counting again.
 
 The Console still shows every warning as before.

@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Warnings name their component
-A new `warnings` row SHALL carry the `componentId` and `componentName` of the custom element whose lifecycle (Aurelia 2 `activate` or `deactivate`, Aurelia 1 `bind`, `attached`, `detached` or `unbind`) runs synchronously when the warning is printed; when none does, those of the owner of the running recorded event handler; otherwise neither. Aurelia 1 and Aurelia 2.
+A new `warnings` row SHALL carry the `componentId` and `componentName` of the custom element whose lifecycle (Aurelia 2 `activate` or `deactivate`, Aurelia 1 `bind`, `attached`, `detached` or `unbind`) runs synchronously when the warning is printed; when none does, those of the owner of the running event handler (wrapped while the `events` or the `warnings` layer records); otherwise neither. Aurelia 1 and Aurelia 2.
 
 #### Scenario: Warning inside a lifecycle hook [unit]
 - **WHEN** the warnings layer records and `console.warn('[DEV:aurelia] x')` is called inside the `attaching` hook of `user-card`
@@ -14,6 +14,10 @@ A new `warnings` row SHALL carry the `componentId` and `componentName` of the cu
 #### Scenario: Warning from a click handler [unit]
 - **WHEN** a recorded click handler of `app` prints the warning
 - **THEN** the `warnings` row has `componentName: 'app'`
+
+#### Scenario: Warning from a click handler without the events layer [unit]
+- **WHEN** only the `warnings` layer records and a click handler of `app` prints the warning
+- **THEN** the `warnings` row has `componentName: 'app'` and there is no `events` row
 
 #### Scenario: Warn twice in Chrome [e2e]
 - **WHEN** the Timeline records and the user presses "Warn twice", on the Aurelia 2 and the Aurelia 1 fixture
