@@ -72,6 +72,7 @@ export interface ServiceRow {
   lifetime: string;
   marker: string;
   markerTitle: string;
+  spread: string;
   originBadge: string;
   originTitle: string;
   title: string;
@@ -109,6 +110,26 @@ export function lifetimeLabel(r: ServiceRegistration): string {
 
 const domIdOf = (name: string): string => `service-${name.replace(/[^\w-]/g, '_')}`;
 
+// Aurelia 2 registers these in every component container, so two containers holding them says nothing (probe in services-double-registrations)
+const PER_COMPONENT_PROVIDERS = new Set(['IContainer', 'INode', 'Element', 'HTMLElement', 'IController', 'Instruction', 'IRenderLocation', 'IViewFactory', 'IAuSlotsInfo', 'IHydrationContext']);
+const baseName = (name: string): string => name.replace(/#\d+$/, '');
+type Holders = Record<ListedOrigin, Map<string, ServiceContainerInfo[]>>;
+
+export interface DuplicateNotice {
+  origin: ListedOrigin;
+  text: string;
+  names: { name: string; containerId: string }[];
+  more: number;
+}
+
+export interface RegisteredIn {
+  containerId: string;
+  name: string;
+  text: string;
+  registration: ServiceRegistration;
+  label: string;
+}
+
 export class ServicesTab {
   shell: ServicesShell | null = null;
   containers: ServiceContainerInfo[] = [];
@@ -127,6 +148,7 @@ export class ServicesTab {
   expandedSections: Record<'registration' | 'state', boolean> = { registration: true, state: true };
   focusedName: string | null = null;
   pinnedName: string | null = null;
+  registeredIn: RegisteredIn[] | null = null;
 
   treeView: TreeView | null = null;
   filterInput: HTMLInputElement | null = null;
@@ -270,8 +292,50 @@ export class ServicesTab {
     return this.containers.filter((c) => c.parentId === null).map(toItem);
   }
 
+  private appOf(id: string | null): string | null {
+    let c = this.containers.find((x) => x.containerId === id);
+    while (c?.parentId) c = this.containers.find((x) => x.containerId === c!.parentId);
+    return c?.containerId ?? null;
+  }
+
+  /** Names of the selected container's app that more than one of its containers registers, with those containers in list order */
+  get holders(): Holders {
+    const app = this.appOf(this.selectedContainerId);
+    const out: Holders = { app: new Map(), framework: new Map() };
+    for (const c of this.containers) {
+      if (this.appOf(c.containerId) !== app) continue;
+      for (const origin of ORIGINS) {
+        for (const own of c.ownNames[origin]) {
+          const name = baseName(own);
+          if (origin === 'framework' && PER_COMPONENT_PROVIDERS.has(name)) continue;
+          const list = out[origin].get(name) ?? [];
+          if (!list.includes(c)) list.push(c);
+          out[origin].set(name, list);
+        }
+      }
+    }
+    for (const map of Object.values(out)) for (const [name, list] of map) if (list.length < 2) map.delete(name);
+    return out;
+  }
+
+  private holdersOf(r: ServiceRegistration, holders = this.holders): ServiceContainerInfo[] | null {
+    if (r.origin === 'resource' || (r.origin === 'framework' && !this.filters.framework)) return null;
+    return holders[r.origin].get(baseName(r.name)) ?? null;
+  }
+
+  get duplicateNotices(): DuplicateNotice[] {
+    const holders = this.holders;
+    return ORIGINS.filter((origin) => origin === 'app' || this.filters.framework).flatMap((origin) => {
+      const names = [...holders[origin].keys()].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+      if (!names.length) return [];
+      const text = `${origin === 'framework' ? 'Framework: ' : ''}${servicesWord(names.length)} registered in more than one container:`;
+      return [{ origin, text, names: names.slice(0, 3).map((name) => ({ name, containerId: holders[origin].get(name)![0].containerId })), more: Math.max(0, names.length - 3) }];
+    });
+  }
+
   get visibleRegistrations(): ServiceRow[] {
     const matcher = this.matcher;
+    const holders = this.holders;
     return this.registrations
       .filter((r) => this.matches(r))
       .sort(byGroupThenName)
@@ -280,13 +344,18 @@ export class ServicesTab {
         const hit = matcher.find(name);
         const state = stateWord(registration);
         const lifetime = lifetimeLabel(registration);
+        const spreadIn = this.holdersOf(registration, holders);
+        const spread = spreadIn ? `in ${spreadIn.length} containers` : '';
+        const also = spreadIn ? `also registered in ${spreadIn.filter((c) => c.containerId !== this.selectedContainerId).map((c) => c.label).join(', ')}` : '';
+        const title = registration.minified ? `${name} (minified: the bundler shortened this class name)` : name;
         return {
           registration,
           name,
           domId: domIdOf(name),
-          title: registration.minified ? `${name} (minified: the bundler shortened this class name)` : name,
+          title: also ? `${title}, ${also}` : title,
           lifetime,
-          ariaLabel: [name, registration.minified && 'minified', lifetime, registration.origin, state].filter(Boolean).join(', '),
+          ariaLabel: [name, registration.minified && 'minified', lifetime, registration.origin, state, spread, also].filter(Boolean).join(', '),
+          spread,
           marker: state && registration.instantiated ? 'yes' : '',
           markerTitle: state ? state[0].toUpperCase() + state.slice(1) : '',
           originBadge: ORIGIN_WORDS[registration.origin].badge,
@@ -325,6 +394,51 @@ export class ServicesTab {
     if (!this.registrations.length) return 'No registrations in this container.';
     if (this.query) return `No services match "${this.filterText.trim()}".`;
     return 'No services match the filters.';
+  }
+
+  get foundElsewhere(): ServiceContainerInfo[] {
+    if (!this.query || !this.emptyMessage) return [];
+    return this.containers.filter((c) => c.containerId !== this.selectedContainerId && this.countFor(c) > 0);
+  }
+
+  goToContainer(id: string): void {
+    this.selectContainer(id);
+    this.treeView?.reveal(id);
+  }
+
+  showIn(containerId: string, name: string): Promise<void> {
+    return this.showRegistration({ containerId, own: true }, name);
+  }
+
+  get registeredInSentence(): string | null {
+    const rows = this.registeredIn;
+    if (!rows) return null;
+    const created = rows.filter((r) => r.registration.instantiated === true);
+    if (created.length >= 2) return `${created.length} instances exist, one per container.`;
+    const waiting = rows.filter((r) => r.registration.lifetime === 'singleton' && r.registration.instantiated === false);
+    if (created.length !== 1 || waiting.length !== rows.length - 1) return null;
+    return `One instance, in ${created[0].label}. ${waiting.map((r) => r.label).join(', ')} registered it too, but nothing resolved it there yet; the first resolve there creates a second instance.`;
+  }
+
+  private async loadRegisteredIn(): Promise<void> {
+    const selected = this.selected;
+    const id = this.selectedContainerId;
+    const holders = selected && this.holdersOf(selected);
+    if (!selected || !holders) {
+      this.registeredIn = null;
+      return;
+    }
+    const name = baseName(selected.name);
+    const rows = await Promise.all(holders.map(async (c) => {
+      if (c.containerId === id) return selected;
+      const result = await this.debugHost.listRegistrations(c.containerId);
+      return isHookCallError(result) ? undefined : result.find((r) => r.origin === selected.origin && baseName(r.name) === name);
+    }));
+    if (id !== this.selectedContainerId || selected.name !== this.selectedName) return;
+    this.registeredIn = holders.flatMap((c, i) => {
+      const r = rows[i];
+      return r ? [{ containerId: c.containerId, name: r.name, label: c.label, registration: r, text: [c.label, lifetimeLabel(r), stateWord(r)].filter(Boolean).join(' · ') }] : [];
+    });
   }
 
   get showClearFilter(): boolean {
@@ -485,6 +599,7 @@ export class ServicesTab {
     const flipped = result.filter((r) => r.lifetime === 'singleton' && r.instantiated && before.get(r.name)?.instantiated === false);
     for (const r of flipped) this.announcer.announce(`${r.name} created`);
     if (this.selectedName && !this.selected) this.selectedName = null;
+    void this.loadRegisteredIn();
     if (this.showStateSection) await this.loadState();
     else this.stateProperties = null;
   }
@@ -550,6 +665,8 @@ export class ServicesTab {
     this.focusedName = name;
     this.stateProperties = null;
     this.errors.state = null;
+    this.registeredIn = null;
+    void this.loadRegisteredIn();
     if (this.showStateSection) void this.loadState();
   }
 

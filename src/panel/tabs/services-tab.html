@@ -46,8 +46,13 @@
             <div class="services-header">${headerSummary}</div>
             <state-notice if.bind="errors.registrations" state="error" message.bind="errors.registrations" retry-label="registrations" retry.bind="() => loadRegistrations()"></state-notice>
             <p if.bind="pinNote" class="empty small services-pin-note">${pinNote}</p>
+            <div if.bind="duplicateNotices.length" class="services-notice">
+              <p repeat.for="notice of duplicateNotices; key: origin">${notice.text}
+                <template repeat.for="item of notice.names; key: name"><button type="button" class="link-btn" title="Show ${item.name} in its first container" click.trigger="showIn(item.containerId, item.name)">${item.name}</button>${$last ? '' : ', '}</template><span if.bind="notice.more > 0">, +${notice.more} more</span></p>
+            </div>
             <div if.bind="emptyMessage" class="empty">
               ${emptyMessage}
+              <span if.bind="foundElsewhere.length" class="services-found-in">Found in <template repeat.for="c of foundElsewhere; key: containerId"><button type="button" class="link-btn" title="Select the ${c.label} container" click.trigger="goToContainer(c.containerId)">${c.label}</button>${$last ? '.' : ', '}</template></span>
               <button if.bind="showClearFilter" type="button" class="text-btn" data-icon="clear-filter" click.trigger="clearFilter()">Clear filter</button>
               <button if.bind="showFrameworkButton" type="button" class="text-btn" data-icon="list" click.trigger="showFramework()">Show framework services</button>
             </div>
@@ -73,7 +78,7 @@
                    title.bind="row.title"
                    tabindex="${row.name === tabStopName ? 0 : -1}"
                    click.trigger="selectService(row.name)">
-                <span class="timeline-title services-name">${row.matchBefore}<mark if.bind="row.match">${row.match}</mark>${row.matchAfter}<span if.bind="row.registration.minified" class="services-minified"> (minified)</span></span>
+                <span class="timeline-title services-name">${row.matchBefore}<mark if.bind="row.match">${row.match}</mark>${row.matchAfter}<span if.bind="row.registration.minified" class="services-minified"> (minified)</span><span if.bind="row.spread" class="services-spread"> ${row.spread}</span></span>
                 <span class="services-lifetime" aria-hidden="true" title.bind="row.lifetime">${row.lifetime}</span>
                 <span if.bind="showOrigin" class="services-origin" aria-hidden="true" title.bind="row.originTitle">${row.originBadge}</span>
                 <span class="services-marker ${row.registration.instantiated ? 'on' : ''}" aria-hidden="true" title.bind="row.markerTitle">${row.marker}</span>
@@ -102,6 +107,11 @@
             </button>
             <div if.bind="expandedSections.registration" class="section-body">
               <property-list properties.bind="registrationProperties" owner.bind="null" editable.bind="false" copyable.bind="true"></property-list>
+              <div if.bind="registeredIn" class="services-registered-in" role="group" aria-label="Registered in">
+                <div class="services-registered-in-title">Registered in</div>
+                <button repeat.for="item of registeredIn; key: containerId" type="button" class="link-btn" title="Select ${item.name} in ${item.label}" click.trigger="showIn(item.containerId, item.name)">${item.text}</button>
+                <p if.bind="registeredInSentence" class="services-registered-in-note">${registeredInSentence}</p>
+              </div>
             </div>
           </section>
           <section if.bind="showStateSection" class="section" role="region" aria-label="State">

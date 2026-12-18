@@ -928,3 +928,168 @@ describe('ServicesTab columns', () => {
     expect(css).toMatch(/\.col-hidden-origin \.services-origin/);
   });
 });
+
+describe('ServicesTab names in more than one container', () => {
+  const DUP_CONTAINERS: ServiceContainerInfo[] = [
+    { containerId: 'root:0', label: 'Root container', componentId: null, parentId: null, ownNames: { app: ['uo', 'AuthService', 'Api', 'Cfg', 'A', 'B', 'C'], framework: ['IEventAggregator', 'INode', 'IContainer'] } },
+    { containerId: 'aui-1', label: 'service-scope', componentId: 'aui-1', parentId: 'root:0', ownNames: { app: ['uo'], framework: ['IEventAggregator', 'INode', 'IController', 'IContainer'] } },
+    { containerId: 'aui-2', label: 'di-modes', componentId: 'aui-2', parentId: 'root:0', ownNames: { app: ['Helper', 'Helper#2', 'Api', 'Cfg#2', 'A', 'B', 'C'], framework: ['INode'] } },
+    { containerId: 'root:1', label: 'Root container (app 2)', componentId: null, parentId: null, ownNames: { app: ['AuthService'], framework: ['IEventAggregator'] } },
+  ];
+  const ROWS: Record<string, ServiceRegistration[]> = {
+    'root:0': [
+      reg('uo', { instantiated: true }), reg('AuthService'), reg('Api', { lifetime: 'transient', instantiated: null }), reg('Cfg', { lifetime: 'instance', instantiated: true }),
+      reg('A'), reg('B'), reg('C'),
+      reg('IEventAggregator', { origin: 'framework', instantiated: true }), reg('INode', { origin: 'framework', lifetime: 'unknown', instantiated: null }), reg('IContainer', { origin: 'framework', lifetime: 'unknown', instantiated: null }),
+    ],
+    'aui-1': [reg('uo'), reg('IEventAggregator', { origin: 'framework', instantiated: true }), reg('INode', { origin: 'framework', lifetime: 'unknown', instantiated: null })],
+    'aui-2': [reg('Helper'), reg('Helper#2'), reg('Api', { lifetime: 'transient', instantiated: null }), reg('Cfg#2', { lifetime: 'instance', instantiated: true }), reg('A'), reg('B'), reg('C')],
+    'root:1': [reg('AuthService')],
+  };
+  let tab: ServicesTab;
+  let host: ReturnType<typeof makeHost>;
+  let announcer: Announcer;
+
+  beforeEach(async () => {
+    jest.useFakeTimers();
+    localStorage.clear();
+    host = makeHost();
+    host.listContainers = mock(async (): Promise<unknown> => DUP_CONTAINERS);
+    host.listRegistrations = mock(async (id: string): Promise<unknown> => ROWS[id]);
+    announcer = new Announcer();
+    tab = DI.createContainer()
+      .register(Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, announcer))
+      .get(ServicesTab);
+    tab.activate(makeShell());
+    tab.attaching();
+    await flush();
+  });
+
+  afterEach(() => {
+    tab.detaching();
+    announcer.dispose();
+    jest.useRealTimers();
+  });
+
+  const row = (name: string) => tab.visibleRegistrations.find((r) => r.name === name);
+
+  it('marks an app name another container of the same app registers, not one of another app', () => {
+    expect([row('uo')!.spread, row('uo')!.title, row('uo')!.ariaLabel]).toEqual([
+      'in 2 containers',
+      'uo, also registered in service-scope',
+      'uo, singleton, app, created, in 2 containers, also registered in service-scope',
+    ]);
+    expect(row('AuthService')!.spread).toBe('');
+  });
+
+  it('ignores a copy suffix and copies in the same container', async () => {
+    tab.selectContainer('aui-2');
+    await flush();
+    expect([row('Helper')!.spread, row('Helper#2')!.spread, row('Cfg#2')!.spread]).toEqual(['', '', 'in 2 containers']);
+  });
+
+  it('marks framework names only while Framework is on, never the per-component providers', () => {
+    expect(row('IEventAggregator')).toBeUndefined();
+    expect(tab.duplicateNotices.map((n) => n.origin)).toEqual(['app']);
+    tab.toggleFilter('framework');
+    expect([row('IEventAggregator')!.spread, row('INode')!.spread, row('IContainer')!.spread]).toEqual(['in 2 containers', '', '']);
+    expect(tab.duplicateNotices.map((n) => [n.text, n.names.map((x) => x.name), n.more])).toEqual([
+      ['6 services registered in more than one container:', ['A', 'Api', 'B'], 3],
+      ['Framework: 1 service registered in more than one container:', ['IEventAggregator'], 0],
+    ]);
+  });
+
+  it('shows no notice without names in more than one container', async () => {
+    tab.selectContainer('root:1');
+    await flush();
+    tab.toggleFilter('framework');
+    expect(tab.duplicateNotices).toEqual([]);
+  });
+
+  it('a notice name selects the first container and its row, turning its category on and clearing a hiding filter', async () => {
+    tab.selectContainer('aui-2');
+    await flush();
+    tab.toggleFilter('app');
+    tab.filterText = tab.query = 'zzz';
+    const [notice] = tab.duplicateNotices;
+    const uo = notice.names.find((n) => n.name === 'A')!;
+    expect(uo.containerId).toBe('root:0');
+    await tab.showIn(uo.containerId, uo.name);
+    await flush();
+    expect([tab.selectedContainerId, tab.selectedName, tab.filters.app, tab.query]).toEqual(['root:0', 'A', true, '']);
+  });
+
+  it('lists Registered in with one created and one waiting singleton', async () => {
+    tab.selectService('uo');
+    await flush();
+    expect(tab.registeredIn!.map((r) => [r.containerId, r.text])).toEqual([
+      ['root:0', 'Root container · singleton · created'],
+      ['aui-1', 'service-scope · singleton · not created yet'],
+    ]);
+    expect(tab.registeredInSentence).toBe('One instance, in Root container. service-scope registered it too, but nothing resolved it there yet; the first resolve there creates a second instance.');
+    expect(host.listRegistrations.mock.calls.map((c) => c[0])).toEqual(['root:0', 'aui-1']);
+  });
+
+  it('says how many instances exist when each container created one', async () => {
+    tab.selectService('Cfg');
+    await flush();
+    expect(tab.registeredIn!.map((r) => [r.name, r.text])).toEqual([['Cfg', 'Root container · instance'], ['Cfg#2', 'di-modes · instance']]);
+    expect(tab.registeredInSentence).toBe('2 instances exist, one per container.');
+  });
+
+  it('shows transients without a state and no sentence, and nothing for an unmarked row', async () => {
+    tab.selectService('Api');
+    await flush();
+    expect(tab.registeredIn!.map((r) => r.text)).toEqual(['Root container · transient', 'di-modes · transient']);
+    expect(tab.registeredInSentence).toBeNull();
+    tab.selectService('AuthService');
+    await flush();
+    expect(tab.registeredIn).toBeNull();
+  });
+
+  it('names other containers with matches when the filter hides every row', async () => {
+    tab.filterText = tab.query = 'Helper';
+    expect(tab.emptyMessage).toBe('No services match "Helper".');
+    expect(tab.foundElsewhere.map((c) => c.label)).toEqual(['di-modes']);
+    tab.filterText = tab.query = 'uo';
+    expect(tab.foundElsewhere).toEqual([]);
+  });
+});
+
+describe('ServicesTab rendering of names in more than one container', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('renders the marker, the notice link and Registered in', async () => {
+    const host = makeHost();
+    host.listContainers = mock(async (): Promise<unknown> => [
+      CONTAINERS[0],
+      { ...CONTAINERS[1], ownNames: { app: ['ScopedCounter'], framework: [] } },
+      { ...CONTAINERS[0], containerId: 'root:0x', label: 'x', parentId: 'root:0', ownNames: { app: ['ScopedCounter'], framework: [] } },
+    ]);
+    const { root, stop } = await render(host);
+    root.querySelector<HTMLElement>('[role="treeitem"][aria-label^="service-scope"]')!.click();
+    await settle();
+    expect(root.querySelector('.services-notice')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('1 service registered in more than one container: ScopedCounter');
+    expect(root.querySelector('.services-row .services-spread')!.textContent!.trim()).toBe('in 2 containers');
+    root.querySelector<HTMLElement>('[role="option"][aria-label^="ScopedCounter"]')!.click();
+    await settle();
+    await settle();
+    const group = root.querySelector('[role="group"][aria-label="Registered in"]')!;
+    expect([...group.querySelectorAll('button')].map((b) => b.textContent!.trim())).toEqual(['service-scope · singleton · not created yet', 'x · singleton · not created yet']);
+    await stop(true);
+  });
+
+  it('renders Found in links in the empty message', async () => {
+    const { root, stop } = await render();
+    const input = root.querySelector<HTMLInputElement>('input[aria-label="Filter services"]')!;
+    input.value = 'Scoped';
+    input.dispatchEvent(new Event('input'));
+    await new Promise((r) => setTimeout(r, FILTER_DEBOUNCE_MS + 20));
+    await settle();
+    expect(root.querySelector('.empty')!.textContent!.replace(/\s+/g, ' ').trim()).toContain('No services match "Scoped". Found in service-scope.');
+    root.querySelector<HTMLElement>('.services-found-in button')!.click();
+    await settle();
+    expect(root.querySelector('[role="treeitem"][aria-selected="true"]')!.getAttribute('aria-label')).toBe('service-scope, 1 service');
+    await stop(true);
+  });
+});
