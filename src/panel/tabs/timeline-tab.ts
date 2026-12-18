@@ -116,6 +116,7 @@ interface Chip {
   layer: TimelineLayer;
   text: string;
   pressed: boolean;
+  empty: boolean;
   title: string;
 }
 
@@ -297,6 +298,7 @@ export class TimelineTab {
       layer,
       text: counts[layer] ? `${label} ${counts[layer]}` : label,
       pressed: this.layerOn[layer],
+      empty: !counts[layer],
       title: filtered ? `Show or hide ${hint}. ${counts[layer] ?? 0} shown with the current filter` : `Show or hide ${hint}`,
     }));
   }

@@ -5,10 +5,11 @@
         <button repeat.for="option of kindButtons"
                 type="button"
                 class="layer-chip"
+                chip-empty.class="option.empty"
                 aria-pressed="${option.pressed}"
                 disabled.bind="option.disabled"
                 title.bind="option.title"
-                click.trigger="setKind(option.kind)"><span if.bind="option.pressed" class="chip-check" aria-hidden="true">✓ </span>${option.label}</button>
+                click.trigger="setKind(option.kind)">${option.label}</button>
       </span>
       <label class="toolbar-check flame-hide-framework">
         <input type="checkbox" checked.bind="hideFramework" change.trigger="rebuild()">

@@ -4,6 +4,13 @@
       <div au-slot="start" class="messaging-start">
         <div class="pane-toolbar messaging-subtabs">
           <tab-bar tabs.bind="subTabs" active.two-way="subTab" label="Messaging views"></tab-bar>
+          <span class="toolbar-spacer"></span>
+          <button type="button"
+                  class="layer-chip"
+                  aria-pressed="${showFramework}"
+                  aria-label="Include Aurelia's own messages"
+                  title="Include Aurelia's own messages"
+                  click.trigger="toggleFramework()">Aurelia's own</button>
         </div>
 
         <div id="panel-messages" role="tabpanel" aria-labelledby="tab-messages" class="messaging-view ${messageColumns.hiddenClass}" style.bind="messageColumns.style" hidden.bind="!messagesShown">
@@ -36,10 +43,6 @@
                      keydown.trigger="onMessageFilterKeydown($event)">
               <button type="button" class="filter-regex" aria-pressed="${regex}" aria-label="Use regular expression" title="Use regular expression" click.trigger="toggleRegex()">.* <span class="filter-regex-word">Regex</span></button>
             </span>
-            <label class="toolbar-check">
-              <input type="checkbox" aria-label="Include Aurelia's own messages" checked.to-view="showFramework" change.trigger="toggleFramework()">
-              Include Aurelia's own messages
-            </label>
           </div>
           <div if.bind="messageExcludeChips.length" class="exclude-chips" role="list" aria-label="Not recorded">
             <span class="exclude-chips-label" aria-hidden="true">Not recorded</span>
@@ -57,6 +60,7 @@
             <div if.bind="noMessageMatches" class="empty">
               ${noMessageMatchText}
               <button if.bind="messageFilter" type="button" class="text-btn" data-icon="clear-filter" click.trigger="clearMessageFilter()">Clear filter</button>
+              <button else type="button" class="text-btn" data-icon="list" click.trigger="toggleFramework()">Show Aurelia's own</button>
             </div>
             <div role="listbox"
                  class="messaging-log"
@@ -104,10 +108,6 @@
                      keydown.trigger="onFilterKeydown($event)">
               <button type="button" class="filter-regex" aria-pressed="${regex}" aria-label="Use regular expression" title="Use regular expression" click.trigger="toggleRegex()">.* <span class="filter-regex-word">Regex</span></button>
             </span>
-            <label class="toolbar-check">
-              <input type="checkbox" aria-label="Include Aurelia's own messages" checked.to-view="showFramework" change.trigger="toggleFramework()">
-              Include Aurelia's own messages
-            </label>
             <refresh-button things="channels and signals" refresh.bind="() => refresh()"></refresh-button>
           </div>
           <div if.bind="busy" class="messaging-progress" aria-hidden="true"></div>

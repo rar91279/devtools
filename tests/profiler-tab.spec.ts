@@ -370,11 +370,17 @@ describe('profiler-tab waterfall', () => {
     await f.stop(true);
   });
 
+  it('renders no row-type chips for fewer than two row types', async () => {
+    const f = await shown(snapshot([activity(0, 600, 630, 'user-card activate', [span(40, 'activate', 600, 630, null, { componentId: 'aui-3', name: 'user-card' })])]));
+    expect(f.appHost.querySelectorAll('.wf-legend .layer-chip')).toHaveLength(0);
+    await f.stop(true);
+  });
+
   it('hides a row type from the legend and keeps Waiting as a plain key', async () => {
     const f = await shown();
     const legend = f.appHost.querySelector('[role="toolbar"][aria-label="Row types"]')!;
     expect([...legend.querySelectorAll('button')].map((b) => b.querySelector('.btn-text')!.textContent)).toEqual(['Navigation', 'Components', 'Hooks', 'Router hooks', 'Requests', 'Templates']);
-    expect(text(legend)).toContain('✓ Requests');
+    expect(legend.querySelector('.chip-check')).toBeNull();
     expect(text(legend)).toContain('Waiting');
     expect(button(f.appHost, 'Waiting')).toBeUndefined();
     button(f.appHost, 'Requests').click();

@@ -203,7 +203,7 @@ export class CreationFlame {
     this.rebuild();
   }
 
-  get kindButtons(): Array<{ kind: KindFilter; label: string; pressed: boolean; disabled: boolean; title: string | null }> {
+  get kindButtons(): Array<{ kind: KindFilter; label: string; pressed: boolean; empty: boolean; disabled: boolean; title: string | null }> {
     const missing = this.unavailable ?? [];
     const totals = this.totals;
     const sampled = this.sampledByKind;
@@ -212,7 +212,7 @@ export class CreationFlame {
       const created = totals ? sumOf(totals, kind) : 0;
       const kept = sumOf(sampled, kind);
       const text = !totals ? label : kept < created ? `${label} ${number(kept)} of ${number(created)}` : `${label} ${number(created)}`;
-      return { kind, label: text, pressed: kind === this.kind, disabled, title: disabled ? 'Not found in this app' : null };
+      return { kind, label: text, pressed: kind === this.kind, empty: !!totals && !created, disabled, title: disabled ? 'Not found in this app' : null };
     });
   }
 

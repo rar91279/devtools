@@ -127,7 +127,7 @@ describe('timeline-tab controls', () => {
     const { appHost, stop } = await render();
     expect(controlNames(appHost, '.timeline-toolbar, .timeline-layers')).toEqual([
       'Start recording', 'Reload and record', 'Clear timeline', 'Filter events', 'Use regular expression', 'Save', 'Load',
-      '✓ Events', '✓ Messages', '✓ Navigation', '✓ Errors', '✓ Warnings',
+      'Events', 'Messages', 'Navigation', 'Errors', 'Warnings',
     ]);
     const toolbar = appHost.querySelector('.timeline-toolbar')!;
     expect(toolbar.classList.contains('toolbar-wrap')).toBe(true);
@@ -143,7 +143,7 @@ describe('timeline-tab controls', () => {
     expect((byLabel(appHost, 'Clear timeline') as HTMLButtonElement).disabled).toBe(true);
     expect(byLabel(appHost, 'Filter events').tagName).toBe('INPUT');
     expect(chips(appHost).map((c) => [c.textContent!.trim(), c.getAttribute('aria-pressed')])).toEqual([
-      ['✓ Events', 'true'], ['✓ Messages', 'true'], ['✓ Navigation', 'true'], ['✓ Errors', 'true'], ['✓ Warnings', 'true'],
+      ['Events', 'true'], ['Messages', 'true'], ['Navigation', 'true'], ['Errors', 'true'], ['Warnings', 'true'],
     ]);
     expect(q(appHost, '.timeline-count')).toBeNull();
     expect(recordBtn(appHost).textContent!.trim()).toBe('Record');
@@ -194,9 +194,14 @@ describe('timeline-tab controls', () => {
     const { appHost, shell, stop } = await render();
     shell.push(...Array.from({ length: 42 }, () => row()));
     await settle();
-    expect(chips(appHost)[0].textContent!.trim()).toBe('✓ Events 42');
-    expect(chips(appHost)[1].textContent!.trim()).toBe('✓ Messages');
+    expect(chips(appHost)[0].textContent!.trim()).toBe('Events 42');
+    expect(chips(appHost)[1].textContent!.trim()).toBe('Messages');
     expect(chips(appHost)[1].title).toBe('Show or hide event aggregator messages');
+    expect(chips(appHost).map((c) => c.classList.contains('chip-empty'))).toEqual([false, true, true, true, true]);
+    expect(appHost.querySelector('.chip-check')).toBeNull();
+    chips(appHost)[4].click();
+    await settle();
+    expect(chips(appHost)[4].getAttribute('aria-pressed')).toBe('false');
     await stop(true);
   });
 
@@ -204,17 +209,17 @@ describe('timeline-tab controls', () => {
     const { appHost, shell, tab, stop } = await render();
     shell.push(...Array.from({ length: 10 }, () => row({ title: 'input' })), row(), row(), row({ layer: 'event-bus', title: 'click:bus', componentId: undefined, componentName: undefined }));
     await settle();
-    expect(chips(appHost)[0].textContent!.trim()).toBe('✓ Events 12');
+    expect(chips(appHost)[0].textContent!.trim()).toBe('Events 12');
     tab.layerOn['event-bus'] = false;
     tab.filter = 'click';
     await settle();
-    expect(chips(appHost)[0].textContent!.trim()).toBe('✓ Events 2');
+    expect(chips(appHost)[0].textContent!.trim()).toBe('Events 2');
     expect(chips(appHost)[0].title).toBe('Show or hide DOM events handled by event bindings and watched property changes. 2 shown with the current filter');
     expect(chips(appHost)[1].textContent!.trim()).toBe('Messages 1');
-    expect(chips(appHost)[2].textContent!.trim()).toBe('✓ Navigation');
+    expect(chips(appHost)[2].textContent!.trim()).toBe('Navigation');
     tab.filter = '';
     await settle();
-    expect(chips(appHost)[0].textContent!.trim()).toBe('✓ Events 12');
+    expect(chips(appHost)[0].textContent!.trim()).toBe('Events 12');
     expect(chips(appHost)[0].title).toBe('Show or hide DOM events handled by event bindings and watched property changes');
     await stop(true);
   });
@@ -324,7 +329,7 @@ describe('timeline-tab page reload', () => {
     await tab.catchUp();
     await settle();
     expect(tab.items.length).toBe(7);
-    expect(chips(appHost).find((c) => c.textContent!.includes('Navigation'))!.textContent!.trim()).toBe('✓ Navigation 7');
+    expect(chips(appHost).find((c) => c.textContent!.includes('Navigation'))!.textContent!.trim()).toBe('Navigation 7');
     await stop(true);
   });
 
@@ -829,7 +834,7 @@ describe('timeline-tab detail', () => {
 
   it('shows every chip, Events included, and the one empty text on Aurelia 1', async () => {
     const { appHost, stop } = await render({ shell: makeShell({ status: { version: 1 } }) });
-    expect(chips(appHost).map((c) => c.textContent!.trim())).toEqual(['✓ Events', '✓ Messages', '✓ Navigation', '✓ Errors', '✓ Warnings']);
+    expect(chips(appHost).map((c) => c.textContent!.trim())).toEqual(['Events', 'Messages', 'Navigation', 'Errors', 'Warnings']);
     expect(appHost.textContent).not.toContain('Aurelia 1:');
     expect(appHost.textContent).toContain('Press Record, use the app, then press Stop. Events, messages and navigations show up here.');
     await stop(true);
@@ -1049,7 +1054,7 @@ describe('timeline-tab errors layer', () => {
     shell.push(errorRow(), errorRow());
     await settle();
     const chip = chips(appHost)[3];
-    expect(chip.textContent!.trim()).toBe('✓ Errors 2');
+    expect(chip.textContent!.trim()).toBe('Errors 2');
     expect(chip.title).toBe('Show or hide uncaught errors, failed lifecycle hooks and navigations');
     expect(options(appHost)[0].querySelector('.timeline-tag')!.textContent).toBe('Error');
     expect(options(appHost)[0].classList.contains('layer-errors')).toBe(true);
@@ -1168,7 +1173,7 @@ describe('timeline-tab warnings layer', () => {
     shell.push(warningRow());
     await settle();
     const chip = chips(appHost)[4];
-    expect(chip.textContent!.trim()).toBe('✓ Warnings 1');
+    expect(chip.textContent!.trim()).toBe('Warnings 1');
     expect(chip.title).toBe('Show or hide Aurelia warnings printed by development builds');
     expect(options(appHost)[0].querySelector('.timeline-tag')!.textContent).toBe('Warning');
     expect(options(appHost)[0].classList.contains('layer-warnings')).toBe(true);
@@ -1399,15 +1404,15 @@ describe('timeline-tab cached lists', () => {
     shell.push(row({ title: 'click' }), row({ title: 'cl.ck', layer: 'event-bus' }));
     await settle();
     expect(titles(appHost)).toEqual(['cl.ck', 'click']);
-    expect(chipText(appHost)).toContain('✓ Events 1');
+    expect(chipText(appHost)).toContain('Events 1');
     shell.push(row({ title: 'input' }));
     await settle();
     expect(titles(appHost)).toEqual(['input', 'cl.ck', 'click']);
-    expect(chipText(appHost)).toContain('✓ Events 2');
+    expect(chipText(appHost)).toContain('Events 2');
     tab.items = tab.items.slice(1);
     await settle();
     expect(titles(appHost)).toEqual(['input', 'cl.ck']);
-    expect(chipText(appHost)).toContain('✓ Events 1');
+    expect(chipText(appHost)).toContain('Events 1');
     tab.items = [...tab.items].reverse();
     await settle();
     expect(titles(appHost)).toEqual(['cl.ck', 'input']);
@@ -1810,7 +1815,7 @@ describe('timeline-tab plugins layer', () => {
     shell.push(pluginRow());
     await settle();
     const chip = chips(appHost)[5];
-    expect(chip.textContent!.trim()).toBe('✓ Plugins 1');
+    expect(chip.textContent!.trim()).toBe('Plugins 1');
     expect(chip.title).toBe('Show or hide rows added by Aurelia plugins');
     expect(options(appHost)[0].querySelector('.timeline-tag')!.textContent).toBe('Cart');
     expect(options(appHost)[0].classList.contains('layer-plugins')).toBe(true);

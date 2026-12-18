@@ -6,7 +6,7 @@
                 type="button"
                 class="layer-chip wf-chip wf-${entry.type}"
                 aria-pressed="${entry.pressed}"
-                click.trigger="toggleType(entry.type)"><span class="wf-swatch" aria-hidden="true"></span><span if.bind="entry.pressed" class="chip-check" aria-hidden="true">✓ </span><span class="btn-text">${entry.word}</span></button>
+                click.trigger="toggleType(entry.type)"><span class="wf-swatch" aria-hidden="true"></span><span class="btn-text">${entry.word}</span></button>
         <span if.bind="hasWaiting" class="wf-key"><span class="wf-swatch wf-swatch-wait" aria-hidden="true"></span>Waiting</span>
         <span if.bind="hasRead" class="wf-key"><span class="wf-swatch wf-swatch-read" aria-hidden="true"></span>Reading the body</span>
       </div>

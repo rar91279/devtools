@@ -24,10 +24,11 @@
           <button type="button" class="icon-btn" data-icon="down" aria-label="Next match" title="Next match (Enter)" aria-disabled.bind="stepDisabled" click.trigger="step(1)">
           </button>
         </template>
-        <label class="toolbar-check" title="Hide template controllers, custom attributes and framework elements">
-          <input type="checkbox" aria-label="Components only" checked.to-view="componentsOnly" change.trigger="setComponentsOnly($event.target.checked)">
-          Components only
-        </label>
+        <button type="button"
+                class="layer-chip components-only"
+                aria-pressed="${componentsOnly}"
+                title="Hide template controllers, custom attributes and framework elements"
+                click.trigger="setComponentsOnly(!componentsOnly)">Components only</button>
         <button type="button" class="text-btn tree-expand" data-icon="expand" title="Expand every row of the tree" click.trigger="expandAll()">Expand all</button>
         <button type="button" class="text-btn tree-expand" data-icon="collapse" title="Collapse every row below the app roots" click.trigger="collapseAll()">Collapse all</button>
         <button if.bind="activatingToggleShown"
@@ -36,7 +37,7 @@
                 aria-pressed="${pendingOnly}"
                 aria-label="Show only components that are still activating"
                 title="Show only components that are still activating"
-                click.trigger="togglePendingOnly()"><span if.bind="pendingOnly" class="chip-check" aria-hidden="true">✓ </span>${activatingToggleText}</button>
+                click.trigger="togglePendingOnly()">${activatingToggleText}</button>
         <refresh-button things="components" refresh.bind="() => loadComponentTree()"></refresh-button>
       </div>
       <div if.bind="error" class="notice notice-error" role="alert">

@@ -152,14 +152,17 @@ describe('MessagingTab rendered: tree and states', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => mock.restore());
 
-  it('orders both toolbars as Pause, Clear, filter, checkbox and filter, checkbox, Refresh', async () => {
+  it('orders both toolbars as Pause, Clear, filter and filter, Refresh, with one Aurelia\'s own chip by the views', async () => {
     const { root, stop } = await render();
     expect(controlNames(root, '.messaging-log-toolbar')).toEqual([
-      'Pause', 'Clear the message log', 'Filter messages', 'Use regular expression', "Include Aurelia's own messages",
+      'Pause', 'Clear the message log', 'Filter messages', 'Use regular expression',
     ]);
     expect(controlNames(root, '#panel-subscribers > .pane-toolbar')).toEqual([
-      'Filter channels and signals', 'Use regular expression', "Include Aurelia's own messages", 'Refresh channels and signals',
+      'Filter channels and signals', 'Use regular expression', 'Refresh channels and signals',
     ]);
+    const own = [...root.querySelectorAll('[aria-label="Include Aurelia\'s own messages"]')];
+    expect(own.map((b) => [b.tagName, b.className, b.textContent!.trim(), b.getAttribute('title')])).toEqual([['BUTTON', 'layer-chip', "Aurelia's own", "Include Aurelia's own messages"]]);
+    expect(own[0].parentElement!.classList.contains('messaging-subtabs')).toBe(true);
     const clear = root.querySelector('button[aria-label="Clear the message log"]')!;
     expect([clear.textContent!.trim(), clear.className, clear.getAttribute('data-icon')]).toEqual(['Clear', 'text-btn', 'clear']);
     expect([...root.querySelectorAll('.filter-regex')].map((b) => b.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['.* Regex', '.* Regex']);
@@ -218,17 +221,16 @@ describe('MessagingTab rendered: tree and states', () => {
     await stop(true);
   });
 
-  it('hides the framework group by default, shows it with the checkbox and remembers it', async () => {
+  it('hides the framework group by default, shows it with the chip and remembers it', async () => {
     const first = await render();
-    const boxes = [...first.root.querySelectorAll<HTMLInputElement>('input[type="checkbox"][aria-label="Include Aurelia\'s own messages"]')];
-    expect(boxes.map((b) => b.checked)).toEqual([false, false]);
+    const chip = first.root.querySelector<HTMLButtonElement>('button[aria-label="Include Aurelia\'s own messages"]')!;
+    expect(chip.getAttribute('aria-pressed')).toBe('false');
     expect(first.row('Framework channels')).toBeUndefined();
     expect(first.row('au:router:navigation-end')).toBeUndefined();
-    boxes[1].checked = true;
-    boxes[1].dispatchEvent(new Event('change', { bubbles: true }));
+    chip.click();
     await settle();
     expect(first.row('Framework channels')).toBeDefined();
-    expect(boxes.map((b) => b.checked)).toEqual([true, true]);
+    expect(chip.getAttribute('aria-pressed')).toBe('true');
     expect(localStorage.getItem(PREF_MESSAGING_FRAMEWORK)).toBe('true');
     await first.stop(true);
     const second = await render();
@@ -991,12 +993,12 @@ describe('MessagingTab messages', () => {
     await stop(true);
   });
 
-  it('labels classes, shows framework messages only with the checkbox, and Clear shows the empty text', async () => {
+  it('labels classes, shows framework messages only with the chip, and Clear shows the empty text', async () => {
     const host = withLog([entry(1, 'au:router:navigation-end'), entry(2, 'md', { group: 'type' })]);
     const { root, messages, click, stop } = await render(host);
     expect(messages().map(nameOf)).toEqual(['md (class)']);
     expect(messages()[0].querySelector('.messaging-message-name')!.getAttribute('title')).toBe('Class names are minified in production builds');
-    await click(root.querySelector('.messaging-log-toolbar input[type="checkbox"]')!);
+    await click(root.querySelector('.messaging-subtabs .layer-chip')!);
     expect(messages().map(nameOf)).toEqual(['md (class)', 'au:router:navigation-end']);
     host.getMessageLog.mockResolvedValue({ entries: [], recording: true, dropped: 0 });
     await click(root.querySelector('button[aria-label="Clear the message log"]')!);
@@ -1190,8 +1192,11 @@ describe('MessagingTab cached lists', () => {
   it("says Aurelia's own messages are hidden instead of quoting an empty filter", async () => {
     const { vm, root, stop } = await render(withLog([entry(1, 'au:router:navigation-end')]));
     expect(vm.noMessageMatches).toBe(true);
-    expect(root.querySelector('.messaging-log-scroller .empty')!.textContent!.trim()).toBe("Only Aurelia's own messages so far. Check Include Aurelia's own messages to see them.");
-    expect(root.querySelector('.messaging-log-scroller .empty button')).toBeNull();
+    expect(root.querySelector('.messaging-log-scroller .empty')!.textContent!.replace(/\s+/g, ' ').trim()).toBe("Only Aurelia's own messages so far. Show Aurelia's own");
+    root.querySelector<HTMLButtonElement>('.messaging-log-scroller .empty button')!.click();
+    await settle();
+    expect(vm.showFramework).toBe(true);
+    vm.toggleFramework();
     vm.messageFilter = 'user';
     await settle();
     expect(root.querySelector('.messaging-log-scroller .empty')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('No messages match "user". Clear filter');

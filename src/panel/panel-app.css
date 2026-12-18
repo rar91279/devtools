@@ -237,6 +237,25 @@ button.crumb:hover {
 }
 
 /* Exclude rules of the Timeline and Messaging tabs, under their toolbars */
+.layer-chip {
+  height: 20px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  border: 1px solid var(--divider);
+  border-bottom-width: 2px;
+}
+
+.layer-chip[aria-pressed="true"] {
+  color: var(--text);
+  background: var(--bg-active);
+  border-color: transparent;
+}
+
+.layer-chip.chip-empty {
+  color: var(--text-faint);
+}
+
 .exclude-chips {
   display: flex;
   flex-wrap: wrap;

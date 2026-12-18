@@ -158,7 +158,7 @@ async function render(stacks: CreationStack[], unavailable: string[] = [], total
     target.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
     await tasksSettled();
   };
-  const kindButton = (label: string) => [...el.querySelectorAll<HTMLButtonElement>('.flame-kinds button')].find((b) => b.textContent!.replace('✓', '').trim().split(' ')[0] === label)!;
+  const kindButton = (label: string) => [...el.querySelectorAll<HTMLButtonElement>('.flame-kinds button')].find((b) => b.textContent!.trim().split(' ')[0] === label)!;
   return { fixture, el, cells, cell, click, key, kindButton, open, openInEditor };
 }
 
@@ -237,8 +237,9 @@ describe('creation-flame', () => {
 
   it('shows the created count on each kind chip, and kept of created where stacks stopped at the limit', async () => {
     const t = await render([{ kind: 'view', count: 1, stack: STACKS[2].stack }], [], { component: 2, view: 4, binding: 0, subscription: 0 });
-    const chips = [...t.el.querySelectorAll('.flame-kinds button')].map((b) => b.textContent!.replace('✓', '').trim());
-    expect(chips).toEqual(['All 1 of 6', 'Components 0 of 2', 'Views 1 of 4', 'Bindings 0', 'Subscriptions 0']);
+    const chips = [...t.el.querySelectorAll('.flame-kinds button')];
+    expect(chips.map((b) => b.textContent!.trim())).toEqual(['All 1 of 6', 'Components 0 of 2', 'Views 1 of 4', 'Bindings 0', 'Subscriptions 0']);
+    expect(chips.map((b) => b.classList.contains('chip-empty'))).toEqual([false, false, false, true, true]);
   });
 
   it('says how many of the kind were created when none was sampled', async () => {

@@ -522,7 +522,7 @@ export class MessagingTab {
   }
 
   get noMessageMatchText(): string {
-    return this.messageFilter.trim() ? `No messages match "${this.messageFilter}".` : "Only Aurelia's own messages so far. Check Include Aurelia's own messages to see them.";
+    return this.messageFilter.trim() ? `No messages match "${this.messageFilter}".` : "Only Aurelia's own messages so far.";
   }
 
   get noMessageMatches(): boolean {
