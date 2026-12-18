@@ -14,6 +14,9 @@ A template controller (`if`, `repeat`) is marked *tc*.
 * Custom elements and attributes say how many are rendered now ("2 rendered") or "not rendered".
 * Value converters and binding behaviors say how many bindings on the page use them now ("used 3 times") or "not used", uses inside a longer expression included.
 Hidden branches (`if` false, other routes) are not counted.
+* The header over the tree reads *Name* and *On page*.
+On page holds these counts in a column of its own; drag its edge to give names more room, or hide it, see xref:timeline.adoc#columns[Columns].
+The Components tree has no such column.
 
 == Filtering
 

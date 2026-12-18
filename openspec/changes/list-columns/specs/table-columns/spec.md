@@ -20,7 +20,7 @@ The Store log, Messaging messages, Messaging subscribers and Router history list
 - **THEN** the widths and hidden columns are kept and "Reset columns" restores them
 
 ### Requirement: Resources columns
-The Resources tree SHALL have a header row with a resizable Name column (main) and an "On page" column showing the count, which can be hidden, saved as `resources`; the Components tree SHALL look and behave as before.
+The Resources tree SHALL have a header row with a Name column (main) and an "On page" column showing the count, whose edge sets how much room Name gets and which can be hidden, saved as `resources`; the Components tree SHALL look and behave as before.
 
 #### Scenario: Hide On page [unit]
 - **WHEN** the user unchecks On page in the Resources Columns menu

@@ -15,6 +15,7 @@ Each row shows the time, the channel (or `Name (class)` for a message class), a 
 `0⚠` means nobody was listening.
 A message published on a component's own event aggregator reads "scope:ping on service-scope"; one published on an aggregator outside every app and component container reads "… on an unregistered event aggregator".
 The panel reads the log only when the page reports a new message, so an idle Messages view makes no calls into the page.
+* The header names the columns *Time*, *Message*, *Preview* and *Delivered*; all but Message can be resized and hidden, see xref:timeline.adoc#columns[Columns].
 * Recording starts when the panel opens, so messages published while another tab is shown are there when you switch.
 Closing DevTools stops it; it starts again when you open the tab.
 The log keeps the last 500 messages.
@@ -89,6 +90,7 @@ The message goes through the one you choose, and the status reads "Published on 
 * In the filter, kbd:[Esc] clears it (or, when empty, moves focus to the tree) and kbd:[↓] moves focus to the tree.
 * A single click selects a name and loads its subscribers; double click or kbd:[Alt+Enter] on a name also moves focus to its first subscriber.
 In the subscriber list, the arrow keys, kbd:[Home] and kbd:[End] move between rows.
+Its header names *Subscriber*, *Kind* (`bound`, a signal binding's kind) and *Owner*; Kind and Owner can be resized and hidden.
 * The view reads a new snapshot when it is shown, on Refresh, after the page navigates and after router navigations while it is visible.
 While recording, the published count and last time follow new messages.
 After a page reload it waits until the reloaded app answers (up to 10 seconds) and keeps the old list until then.

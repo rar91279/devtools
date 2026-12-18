@@ -24,7 +24,9 @@ Header labels use the Components-header text style; the header is `aria-hidden` 
 
 ## Results
 
-To be filled by task 1 (D1).
+D1 (2026-12-18): Resources is buildable with no change to `tree-view`. `TreeBadge` already has `className`; the Resources count badge gets `resources-count`, and `resources-tab.css` gives `.resources-tree .resources-count` a fixed width pushed to the row end (`margin-left: auto`) plus `.col-hidden-count`. The Components tree never gets that class and the shared styles do not name it. Name is the main column and flexes; the handle on the On page edge sets how much room Name gets.
+
+Store header cells use their own classes (`store-col-*`), because many e2e helpers read `#panel-store .store-label` and `.store-row`. Every Store row now renders a Changes cell (empty for `@init`) so the columns line up. Messaging, Router and Resources headers reuse the row cell classes, since every existing selector there is scoped to options, list items or the detail pane.
 
 ## Risks
 

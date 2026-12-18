@@ -1083,8 +1083,10 @@ and record** to record from the start.
 
 ### Columns
 
-The Timeline, Services, the Profiler's Ranked list and Differences table and
-the Memory table let you change their columns (Aurelia 1 and 2):
+The Timeline, Services, the Profiler's Ranked list and Differences table,
+the Memory table, the Store action log, the Messaging message and subscriber
+lists, the Router history and the Resources tree let you change their columns
+(Aurelia 1 and 2):
 
 - Drag a column's edge in the header to make it wider or narrower; the rows
   follow at once. With the edge focused (Tab), Left and Right arrows step it
@@ -1093,7 +1095,8 @@ the Memory table let you change their columns (Aurelia 1 and 2):
   its width in pixels.
 - The **Columns** button at the right end of the header, or a right-click on
   the header, opens a menu with a check box per column and **Reset columns**.
-  The main column (Event, Service, Component, Measure) is always shown.
+  The main column (Event, Service, Component, Measure, Action, Message,
+  Subscriber, Path, Name) is always shown.
   **Reset columns** puts back the first widths and shows every column.
 - Widths and hidden columns are remembered per table, also after you close
   DevTools. A narrow panel can still hide more columns, as before.
@@ -1651,8 +1654,10 @@ state (Aurelia 1).
   Components tab. It is disabled for routes that are not active.
 - The Components inspector's **Show in Router** (in its Route section) opens
   this tab with the inspected component's route selected and focused.
-- **History** lists the navigations since the panel attached: time, id, kind
-  (`start`, `end`, `cancel`, `error`) and instructions. `end` rows show the
+- **History** lists the navigations since the panel attached under a header
+  with **Time**, **Id**, **Kind** (`start`, `end`, `cancel`, `error`),
+  **Path** and **Details**. Every column but Path can be resized and hidden
+  (see [Columns](#columns)). `end` rows show the
   duration, `error` rows the message. When a redirect route moved an in-app
   navigation (Aurelia 1 and 2), its `end` row shows where it ended and adds
   "redirected from /old-users" after the duration. The clear button empties
@@ -1782,6 +1787,9 @@ converters** and **Binding behaviors**, each with its count.
   bindings on the page use them now ("used 3 times") or "not used", uses
   inside a longer expression included. Hidden branches (`if` false, other
   routes) are not counted.
+- The header over the tree reads **Name** and **On page**. On page holds
+  these counts in a column of its own; drag its edge to give names more room,
+  or hide it (see [Columns](#columns)). The Components tree has no such column.
 - **Framework** (off at first, remembered) shows Aurelia's own resources
   (`if`, `repeat`, `au-compose`, `sanitize`, `debounce`…). **Filter**
   filters by name; Ctrl/Cmd+F or / focuses it. When nothing matches, the list says
@@ -1832,6 +1840,8 @@ store (Aurelia 1).
   action and the action's payload. The row marked **current** is the
   page's current state. With only `@init` the log says "Only the initial state
   so far. Actions the app dispatches appear here."
+- The log has a header with **#**, **Action**, **Changes** and **Time**; #,
+  Changes and Time can be resized and hidden (see [Columns](#columns)).
 - An array with more than 100 items in the state opens into the same groups as
   in the inspector (`[0 … 99]`, `[100 … 199]`, …), so every item can be
   reached. Open groups stay open when you select another row.
@@ -1988,6 +1998,9 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   `0⚠` means nobody was listening. The panel reads the log only when the
   page reports a new message, so an idle Messages view makes no calls into
   the page.
+- The header names the columns **Time**, **Message**, **Preview** and
+  **Delivered**; all but Message can be resized and hidden (see
+  [Columns](#columns)).
 - Recording starts when the panel opens, so messages published while another
   tab is shown are there when you switch. Closing DevTools stops it; it starts
   again when you open the tab. The log keeps the last 500
@@ -2054,7 +2067,9 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   and Down arrow moves focus to the tree.
 - A single click selects a name and loads its subscribers; double click or
   Alt+Enter on a name also moves focus to its first subscriber. In the
-  subscriber list, the arrow keys, Home and End move between rows.
+  subscriber list, the arrow keys, Home and End move between rows. Its header
+  names **Subscriber**, **Kind** (`bound`, a signal binding's kind) and
+  **Owner**; Kind and Owner can be resized and hidden (see [Columns](#columns)).
 - Subscribers are named by their function name; an arrow function by where it
   subscribed (`about-page.ts:10`), otherwise "anonymous function". `once`
   marks a `subscribeOnce` and `bound` a bound function. Signal subscribers
