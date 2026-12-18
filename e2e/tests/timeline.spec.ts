@@ -175,7 +175,7 @@ test.describe('Timeline tab', () => {
     await expect(detail).toContainText('isTrusted');
     expect(misplaced(await panel.evaluate(sectionIndents('#panel-timeline')))).toEqual([]);
 
-    await detail.getByRole('button', { name: '<counter>' }).click();
+    await detail.getByRole('button', { name: 'Select in Components' }).click();
     await expect(panel.getByRole('tab', { name: 'Components' })).toHaveAttribute('aria-selected', 'true');
     const treeitem = panel.getByRole('treeitem', { name: /counter/ }).first();
     await expect(treeitem).toHaveAttribute('aria-selected', 'true');

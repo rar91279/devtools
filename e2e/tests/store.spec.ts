@@ -270,7 +270,7 @@ test.describe('Store acceptance on the production fixture', () => {
     await expect(options(panel)).toHaveCount(1);
     await dispatchTwo(app, panel);
     await options(panel).nth(1).click();
-    await storeTab(panel).getByRole('button', { name: 'More actions' }).click();
+    await storeTab(panel).getByRole('button', { name: 'More actions', exact: true }).click();
     const [download] = await Promise.all([panel.waitForEvent('download'), storeTab(panel).getByRole('menuitem', { name: 'Export' }).click()]);
     expect(download.suggestedFilename()).toBe('default-state.json');
     const stream = await download.createReadStream();
@@ -278,7 +278,7 @@ test.describe('Store acceptance on the production fixture', () => {
     for await (const chunk of stream) text += chunk;
     expect(JSON.parse(text)).toEqual({ count: 1, items: [], auth: { token: '[hidden]' } });
 
-    await storeTab(panel).getByRole('button', { name: 'More actions' }).click();
+    await storeTab(panel).getByRole('button', { name: 'More actions', exact: true }).click();
     await storeTab(panel).getByRole('menuitem', { name: 'Import…' }).click();
     const field = storeTab(panel).getByLabel('State (JSON)');
     await expect(field).toBeFocused();
@@ -303,7 +303,7 @@ test.describe('Store acceptance on the production fixture', () => {
     await field.fill('');
     await field.blur();
     await panel.getByRole('button', { name: 'Back to Store' }).click();
-    await storeTab(panel).getByRole('button', { name: 'More actions' }).click();
+    await storeTab(panel).getByRole('button', { name: 'More actions', exact: true }).click();
     const [download] = await Promise.all([panel.waitForEvent('download'), storeTab(panel).getByRole('menuitem', { name: 'Export' }).click()]);
     let text = '';
     for await (const chunk of await download.createReadStream()) text += chunk;

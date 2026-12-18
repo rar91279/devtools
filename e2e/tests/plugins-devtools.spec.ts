@@ -135,7 +135,7 @@ test.describe('Plugins tab in real DevTools', () => {
     await expect.poll(async () => {
       await refreshPlugin(panel);
       return cells(panel);
-    }).toEqual(['"forms.nameHint"', '"translation"', '"en"']);
+    }).toEqual(['forms.nameHint', 'translation', 'en']);
     await clickButton(panel, '#panel-plugins', 'Stop watching');
     await expect.poll(() => buttons(panel)).toEqual(['Change locale', 'Watch missing keys']);
     expect(await ownTr(app)).toBe(false);

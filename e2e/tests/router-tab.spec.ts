@@ -64,7 +64,7 @@ test.describe('Router tab', () => {
     await expect(region('Params')).toContainText('2');
     await expect(region('Params')).not.toContainText('"');
     await expect(region('Query params')).toContainText('tab');
-    await expect(region('Query params')).toContainText('"posts"');
+    await expect(region('Query params')).toContainText('posts');
     await expect(region('Data')).toContainText('section');
 
     await routerTab(panel).getByRole('button', { name: 'Select in Components' }).click();
