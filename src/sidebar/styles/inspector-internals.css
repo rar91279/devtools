@@ -93,20 +93,10 @@
   min-width: 0;
 }
 
-.dep-glyph {
+.dep-kind {
   flex: 0 0 auto;
-  width: 7px;
-  height: 7px;
-  border: 1px solid var(--text-muted);
-  border-radius: 1px;
-}
-
-.dep-glyph.interface {
-  border-radius: 50%;
-}
-
-.dep-glyph.service {
-  background: var(--text-muted);
+  color: var(--text-faint);
+  font-size: var(--size-small);
 }
 
 .dep-name {

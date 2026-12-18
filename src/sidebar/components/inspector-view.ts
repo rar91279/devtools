@@ -1291,6 +1291,8 @@ export class InspectorView {
     return Object.entries(snapshot).map(([key, value]) => ({ key, value: formatExpandedValue(value) }));
   }
 
+  readonly keyKinds: Record<EnhancedDependencyInfo['type'], string> = { interface: 'interface', service: 'class', token: 'token', unknown: '' };
+
   previewRows(preview: Record<string, unknown> | undefined): SnapshotRow[] {
     return this.snapshotRows(preview);
   }

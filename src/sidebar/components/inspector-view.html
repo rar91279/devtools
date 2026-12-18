@@ -176,12 +176,12 @@
               <div repeat.for="dep of injectedServices" class="dep-row">
                 <div class="dep-main">
                   <span if.bind="dep.field" class="property-name dep-field">${dep.field}</span>
-                  <span class="dep-glyph ${dep.type}" aria-hidden="true"></span>
                   <button if.bind="canShowRegistration" type="button" class="link-btn dep-link ${dep.instanceName ? 'dep-name' : 'dep-key'}" aria-label="Show ${dep.instanceName || dep.name} in Services" title="Show ${dep.instanceName || dep.name} in Services" click.trigger="showDependency(dep)">${dep.instanceName || dep.name}</button>
                   <template else>
                     <span if.bind="dep.instanceName" class="dep-name">${dep.instanceName}</span>
                     <span else class="dep-key">${dep.name}</span>
                   </template>
+                  <span if.bind="keyKinds[dep.type]" class="dep-kind">${keyKinds[dep.type]}</span>
                 </div>
                 <div if.bind="dep.answeredBy" class="dep-from">from
                   <button if.bind="dep.answeredBy.ownerId" type="button" class="link-btn container-owner" aria-label="Select ${dep.answeredBy.ownerName}${selectSuffix}" title="Select ${dep.answeredBy.ownerName}${selectSuffix}" click.trigger="selectOwner(dep.answeredBy)">${dep.answeredBy.ownerName}</button>
@@ -218,8 +218,8 @@
           </template>
           <template else>
             <div repeat.for="dep of dependencies.dependencies" class="dep-row simple">
-              <span class="dep-glyph ${dep.type}" aria-hidden="true"></span>
               <span class="dep-name">${dep.name}</span>
+              <span if.bind="keyKinds[dep.type]" class="dep-kind">${keyKinds[dep.type]}</span>
             </div>
           </template>
 

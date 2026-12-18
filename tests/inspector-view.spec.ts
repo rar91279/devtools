@@ -2131,6 +2131,7 @@ describe('InspectorView services links (rendered)', () => {
     expect(section.querySelector('.group-title')!.textContent!.trim()).toBe('Injected services');
     const row = section.querySelector('.dep-row')!;
     expect(row.querySelector('.dep-field')!.textContent!.trim()).toBe('ea');
+    expect(row.querySelector('.dep-kind')!.textContent!.trim()).toBe('interface');
     expect(row.querySelector('.dep-from')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('from Root · singleton');
     row.querySelector<HTMLButtonElement>('button[aria-label="Show IEventAggregator in Services"]')!.click();
     expect(showRegistration.mock.calls).toEqual([['aui-1', 'app', 'IEventAggregator', true]]);
