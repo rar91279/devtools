@@ -330,6 +330,21 @@ describe('enhanced DI unavailable reason', () => {
       expect([dep.answeredBy.ownerName, dep.answeredBy.isRoot]).toEqual(['service-scope', false]);
     });
 
+    it('answers Lazy.of(key) from the nearest registration even when that singleton is not created yet', () => {
+      class Lazy {
+        constructor(public _key: unknown) {}
+        get() {}
+      }
+      const root = v1Container([[ScopedCounter, v1(0, new ScopedCounter())]]);
+      const app = mountV1('my-app', class App {}, v1Container([], root));
+      class ServiceScope {
+        static inject = [new Lazy(ScopedCounter)];
+      }
+      mountV1('service-scope', ServiceScope, v1Container([[ScopedCounter, v1(1, ScopedCounter)]], app.container), app.container.element);
+      const [dep] = (hooks.getEnhancedDISnapshot('service-scope') as any).dependencies;
+      expect([dep.answeredBy.ownerName, dep.answeredBy.lifetime, dep.shadowed.map((s: any) => s.ownerName)]).toEqual(['service-scope', 'singleton', ['Root']]);
+    });
+
     it('answers Parent.of(key) from the parent container even when the own container registers the key', () => {
       class Parent {
         constructor(public _key: unknown) {}

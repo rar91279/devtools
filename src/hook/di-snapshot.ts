@@ -166,15 +166,15 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
   }
 
   // One walk over own resolver maps up to the root, never container.get: the nearest registration answers, farther ones are shadowed
-  function answerDependency(dep, container, key, mapOf, ownerOf) {
+  function answerDependency(dep, container, key, mapOf, ownerOf, deferred = false) {
     let found = null;
     const shadowed = [];
     for (let c = container, depth = 0; c; c = c.parent, depth++) {
       const resolver = mapOf(c)?.get(key);
       if (!resolver) continue;
       const life = lifetimeOf(resolver, key);
-      // A component that exists already resolved its singletons, so a nearer singleton nobody created cannot be what it got
-      if (found && !(found.life.lifetime === 'singleton' && !found.life.instantiated && life.instantiated)) shadowed.push(ownerOf(c));
+      // A component that exists already resolved its eager singletons, so a nearer singleton nobody created cannot be what it got; Lazy and Factory resolve later
+      if (found && (deferred || !(found.life.lifetime === 'singleton' && !found.life.instantiated && life.instantiated))) shadowed.push(ownerOf(c));
       else {
         if (found) shadowed.push(ownerOf(found.container));
         found = { container: c, resolver, depth, life };
@@ -288,7 +288,7 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
     }
     // Parent.of skips the own container and asks container.parent
     const fromParent = resolverKey?.kind === 'Parent';
-    const found = answerDependency(dep, fromParent ? container.parent : container, lookup, v1Resolvers, ownerOf);
+    const found = answerDependency(dep, fromParent ? container.parent : container, lookup, v1Resolvers, ownerOf, resolverKey?.kind === 'Lazy' || resolverKey?.kind === 'Factory');
     if (found) {
       dep.containerDepth = found.depth + (fromParent ? 1 : 0);
       dep.containerInfo = v1ContainerInfo(found.container);

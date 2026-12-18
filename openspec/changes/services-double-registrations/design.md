@@ -60,7 +60,7 @@ For a marked row, the Registration section gains "Registered in" rows read with 
 - otherwise nothing.
 
 ### D4 Inspector answer for a registration never created
-In `answerDependency`, when the nearest registration is a singleton with `instantiated === false` and a farther one holds an instance, the farther one is `answeredBy` and the nearer one joins `shadowed` (shown as "also registered in <owner> (not used)"). A component that exists already resolved its singleton dependencies, so a singleton nobody created cannot be what it got. Resolver keys (`lazy`, `newInstanceOf`, v1 `NewInstance.of`, …) keep today's text. About 90 bytes.
+In `answerDependency`, when the nearest registration is a singleton with `instantiated === false` and a farther one holds an instance, the farther one is `answeredBy` and the nearer one joins `shadowed` (shown as "also registered in <owner> (not used)"). A component that exists already resolved its singleton dependencies, so a singleton nobody created cannot be what it got. Resolver keys (`lazy`, `newInstanceOf`, v1 `NewInstance.of`, …) keep today's text. Aurelia 1 `Lazy.of` and `Factory.of` resolve later, from the nearest registration, so they skip the rule and keep the nearest answer. About 170 bytes.
 
 Rejected: an identity check of the component's field against each instance (that is `di-first-class` D2 and needs a field name; D4 covers constructor injection without it).
 
