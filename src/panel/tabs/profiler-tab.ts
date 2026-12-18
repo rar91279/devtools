@@ -9,7 +9,8 @@ import { profileFileName, readProfileFile, saveProfileFile, savedAtText } from '
 import { ProfileComparisonRow, compareActivities, matchActivity } from '../profile-compare';
 import { PREF_PROFILER_GROUP, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { TableColumns } from '../table-columns';
-import { RankedComponent, activityAt, aureliaTime, childrenOf, spanAt, duration, formatMs, groupRanked, isActivation, isHookRow, longestActivity, ownTime, rankActivity, rowName, waitedFor, waterfallRows } from '../../shared/profile';
+import { RankedComponent, activityAt, aureliaTime, childrenOf, spanAt, duration, formatMs, groupRanked, isActivation, isHookRow, longestActivity, ownTime, rankActivity, rowName, spansMatching, waitedFor, waterfallRows } from '../../shared/profile';
+import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { matchesText } from '../status';
 
 export const STATUS_POLL_MS = 1000;
@@ -149,6 +150,7 @@ export class ProfilerTab {
   selectedRankedKey: string | null = null;
   grouped = readPref(PREF_PROFILER_GROUP, parseBoolean, false);
   filterText = '';
+  regex = readPref(regexPrefKey('profiler'), parseBoolean, false);
   instancesOf: string | null = null;
   filterInput: HTMLInputElement | null = null;
   selectedInteraction = 0;
@@ -331,12 +333,31 @@ export class ProfilerTab {
     return span ? { t: this.profile.timeOrigin + span.start, name: rowName(span) } : { t: this.profile.timeOrigin + activity.start, name: activity.trigger.text };
   }
 
+  get matcher(): TextMatcher {
+    return textMatcher(this.filterText.trim(), this.regex);
+  }
+
+  get filterTitle(): string {
+    return this.matcher.invalid ? INVALID_REGEX : '';
+  }
+
+  get filterShown(): boolean {
+    return this.hasResults && (this.showWaterfall || this.showRanked);
+  }
+
+  /** Null without filter text, so the Waterfall shows every row */
+  get spanFilter(): ((text: string) => boolean) | null {
+    const matcher = this.matcher;
+    return this.filterText.trim() ? (text) => matcher.test(text) : null;
+  }
+
   get rankedItems(): RankedItem[] {
     const query = this.filterText.trim().toLowerCase();
+    const matcher = this.matcher;
     const grouped = this.grouped;
     const exact = query === this.instancesOf?.toLowerCase();
     return (grouped ? groupRanked : rankActivity)(this.currentSpans)
-      .filter((item) => (exact ? item.name.toLowerCase() === query : item.name.toLowerCase().includes(query)))
+      .filter((item) => (exact ? item.name.toLowerCase() === query : matcher.test(item.name)))
       .map((item) => ({
         ...item,
         domId: `profiler-ranked-${item.key}`,
@@ -349,7 +370,9 @@ export class ProfilerTab {
   }
 
   get statusMatch(): string {
-    return this.filterText.trim() ? matchesText(this.rankedItems.length) : '';
+    const filter = this.spanFilter;
+    if (!filter || !this.filterShown) return '';
+    return matchesText(this.view === 'waterfall' ? spansMatching(this.currentSpans, filter).matches : this.rankedItems.length);
   }
 
   get statusItems(): string[] {
@@ -663,10 +686,16 @@ export class ProfilerTab {
   }
 
   onFilterKey(event: KeyboardEvent): boolean {
-    if (event.key !== 'Escape' || !this.filterText) return true;
-    this.filterText = '';
+    if (event.key !== 'Escape') return true;
+    if (this.filterText) this.filterText = '';
+    else this.root?.querySelector<HTMLElement>('#profiler-ranked-list [tabindex="0"], [aria-label="Waterfall"] [tabindex="0"]')?.focus();
     event.preventDefault();
     return false;
+  }
+
+  toggleRegex(): void {
+    this.regex = !this.regex;
+    writePref(regexPrefKey('profiler'), String(this.regex));
   }
 
   async openInSources(): Promise<void> {
@@ -910,7 +939,7 @@ export class ProfilerTab {
       this.clear();
       return;
     }
-    if (isFindShortcut(event) && this.showRanked && this.hasResults) {
+    if (isFindShortcut(event) && this.filterShown) {
       event.preventDefault();
       this.filterInput?.focus();
       return;

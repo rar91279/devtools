@@ -147,7 +147,7 @@ profiler-tab {
   gap: var(--space-3);
 }
 
-.profiler-ranked-filter {
+.profiler-filter {
   flex: 1 1 160px;
   max-width: 280px;
   --filter-tools-room: var(--space-2);

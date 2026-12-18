@@ -151,6 +151,35 @@ describe('ResourcesTab', () => {
     expect(tab.emptyMessage).toBe('No resources match "zzz".');
   });
 
+  it('matches a regular expression with the toggle', async () => {
+    await start();
+    tab.toggleRegex();
+    tab.filterText = '^user-';
+    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+    expect(labels(tab)).toEqual([['Custom elements (1)', 'user-card, 2 rendered']]);
+    expect(tab.statusMatch).toBe('1 match');
+    tab.filterText = '[';
+    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+    expect(tab.filterTitle).toBe('Invalid regular expression');
+  });
+
+  it('names the Aurelia resources a filter matches while Framework is off and shows them on request', async () => {
+    await start();
+    tab.filterText = 'repeat';
+    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+    expect(tab.emptyMessage).toBe('No app resources match "repeat". Aurelia has 1.');
+    expect(tab.showFrameworkButton).toBe(true);
+    tab.toggleFramework();
+    expect(labels(tab)).toEqual([['Custom attributes (1)', 'repeat, template controller, 1 rendered']]);
+    expect(tab.showFrameworkButton).toBe(false);
+  });
+
+  it('offers Show framework resources when the app has none of its own', async () => {
+    host.listResources.mockResolvedValue({ rows: ROWS.filter((r) => r.framework), version: 2 });
+    await start();
+    expect([tab.emptyMessage, tab.showFrameworkButton]).toEqual(['No app resources.', true]);
+  });
+
   it('shows Class, Registered in and Aliases and opens the class in sources', async () => {
     await start();
     tab.select('element:user-card@root:0');
@@ -368,6 +397,22 @@ describe('ResourcesTab rendering', () => {
     line()!.querySelector<HTMLButtonElement>('button')!.click();
     await settle();
     expect([input.value, view.query, line(), document.activeElement === input]).toEqual(['', '', null, true]);
+    await fixture.stop(true);
+  });
+
+  it('clears the filter on Esc and moves to the list on a second Esc', async () => {
+    const { fixture, root, view } = await renderTab();
+    const input = root.querySelector<HTMLInputElement>('input[aria-label="Filter resources"]')!;
+    input.focus();
+    view.filterText = 'user';
+    const esc = () => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    esc();
+    await settle();
+    expect([input.value, document.activeElement === input]).toEqual(['', true]);
+    esc();
+    await settle();
+    expect(document.activeElement!.getAttribute('role')).toBe('treeitem');
+    expect(root.querySelector('.filter-regex')!.getAttribute('aria-pressed')).toBe('false');
     await fixture.stop(true);
   });
 

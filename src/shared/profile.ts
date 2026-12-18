@@ -148,6 +148,19 @@ export function waterfallRows(spans: WaterfallSpan[], hidden: Partial<Record<Row
   return rows;
 }
 
+/** The spans whose row name matches, with their ancestors so each keeps its place in the tree */
+export function spansMatching(spans: WaterfallSpan[], test: (text: string) => boolean): { kept: WaterfallSpan[]; matches: number } {
+  const byId = new Map(spans.map((span) => [span.id, span]));
+  const keep = new Set<number>();
+  let matches = 0;
+  for (const span of spans) {
+    if (!test(rowName(span))) continue;
+    matches++;
+    for (let s: WaterfallSpan | undefined = span; s && !keep.has(s.id); s = byId.get(s.parent!)) keep.add(s.id);
+  }
+  return { kept: spans.filter((span) => keep.has(span.id)), matches };
+}
+
 export const rankActivity = (spans: WaterfallSpan[]): RankedComponent[] => rank(spans, false);
 
 /** One row per component name: own, update and requests summed, waiting as the union of all instances' waits. */

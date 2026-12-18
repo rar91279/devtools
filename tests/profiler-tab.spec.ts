@@ -137,7 +137,7 @@ afterEach(() => {
 describe('profiler-tab states', () => {
   it('orders the toolbar as Record, Load, Save, Clear, views once there is a profile', async () => {
     const f = await shown();
-    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Load', 'Compare…', 'Save', 'Clear', 'Waterfall', 'Ranked']);
+    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Load', 'Compare…', 'Save', 'Clear', 'Filter components', 'Use regular expression', 'Waterfall', 'Ranked']);
     expect(button(f.appHost, 'Waterfall').getAttribute('aria-pressed')).toBe('true');
     await f.stop(true);
   });
@@ -811,16 +811,38 @@ describe('profiler-tab ranked by component', () => {
     return f;
   }
 
-  it('shows Group by component and Filter components only in Ranked', async () => {
+  it('shows Group by component only in Ranked and Filter components in the main toolbar for both views', async () => {
     const f = await shown(CARDS);
     expect(groupBox(f.appHost)).toBeNull();
-    expect(filter(f.appHost)).toBeNull();
+    expect(filter(f.appHost).closest('.profiler-toolbar')).not.toBeNull();
     await click(button(f.appHost, 'Ranked'));
     expect(groupBox(f.appHost).checked).toBe(false);
     expect(groupBox(f.appHost).closest('label')!.textContent!.trim()).toBe('Group by component');
     expect(groupBox(f.appHost).closest('label')!.getAttribute('title')).toBe('Add up all instances of each component');
     expect(filter(f.appHost).placeholder).toBe('Filter components');
     expect(labels(f.appHost)).toEqual(['app, own 10 ms', 'user-card, own 5.0 ms, 2 requests', 'user-card, own 3.0 ms, 1 request', 'user-list, own 2.0 ms']);
+    await f.stop(true);
+  });
+
+  it('filters the Waterfall to matching rows and their ancestors, with the match count', async () => {
+    const f = await shown(CARDS);
+    await type(filter(f.appHost), 'card');
+    expect(rows(f.appHost).map((r) => r.getAttribute('aria-label')!.split(',')[0])).toEqual(['app activate', 'user-list activate', 'user-card activate', 'user-card activate']);
+    expect(f.tab.statusMatch).toBe('2 matches');
+    await f.stop(true);
+  });
+
+  it('matches a regular expression with the toggle and moves to the list on Esc in an empty field', async () => {
+    const f = await rankedShown();
+    await click(f.appHost.querySelector<HTMLButtonElement>('.profiler-toolbar .filter-regex')!);
+    await type(filter(f.appHost), '^user-c');
+    expect(labels(f.appHost).map((l) => l!.split(',')[0])).toEqual(['user-card', 'user-card']);
+    key(filter(f.appHost), 'Escape');
+    await settle();
+    filter(f.appHost).focus();
+    key(filter(f.appHost), 'Escape');
+    await settle();
+    expect(document.activeElement!.getAttribute('role')).toBe('option');
     await f.stop(true);
   });
 
@@ -896,7 +918,7 @@ describe('profiler-tab ranked by component', () => {
     await f.stop(true);
   });
 
-  it('focuses the filter with Ctrl+F or Cmd+F while Ranked is shown and clears it with Escape', async () => {
+  it('focuses the filter with Ctrl+F or Cmd+F in both views and clears it with Escape', async () => {
     const f = await rankedShown();
     key(document.body, 'f', { ctrlKey: true });
     await settle();
@@ -910,7 +932,9 @@ describe('profiler-tab ranked by component', () => {
     expect(filter(f.appHost).value).toBe('');
     expect(labels(f.appHost)).toHaveLength(4);
     await click(button(f.appHost, 'Waterfall'));
-    expect(key(document.body, 'f', { ctrlKey: true })).toBe(true);
+    filter(f.appHost).blur();
+    expect(key(document.body, 'f', { ctrlKey: true })).toBe(false);
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Filter components');
     await f.stop(true);
   });
 
@@ -1228,7 +1252,7 @@ describe('profiler-tab save and load', () => {
     expect(button(f.appHost, 'Load').disabled).toBe(true);
     recordBtn(f.appHost).click();
     await settle();
-    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Load', 'Compare…', 'Save', 'Clear', 'Waterfall', 'Ranked']);
+    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Load', 'Compare…', 'Save', 'Clear', 'Filter components', 'Use regular expression', 'Waterfall', 'Ranked']);
     expect(button(f.appHost, 'Save').title).toBe("Save this profile as a JSON file. It contains this page's component names and request URLs.");
     expect(button(f.appHost, 'Load').disabled).toBe(false);
     await f.stop(true);
@@ -1313,12 +1337,12 @@ describe('profiler-tab save and load', () => {
     await f.stop(true);
   });
 
-  it('shows a profile opened without an app with Load, Compare… and Close profile only', async () => {
+  it('shows a profile opened without an app with Load, Compare…, Close profile and the filter only', async () => {
     const opened = { name: NAME, saved: { format: 'aurelia-devtools-profile' as const, version: 1, savedAt: AT.toISOString(), page: { url: 'http://localhost:4173/users/1', aureliaVersion: 2 as const }, profile: PROFILE } };
     const shell = makeShell({ status: { version: null }, fileOnly: true, openedProfile: opened, closeFileOnly: mock() });
     const f = await render({ shell });
     expect(shell.openedProfile).toBeNull();
-    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Load', 'Compare…', 'Close profile', 'Waterfall', 'Ranked']);
+    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Load', 'Compare…', 'Close profile', 'Filter components', 'Use regular expression', 'Waterfall', 'Ranked']);
     expect(button(f.appHost, 'Close profile').title).toBe('Close the profile and go back');
     expect(f.appHost.querySelector('.profiler-loaded [role="status"]')!.textContent).toBe(`Loaded from ${NAME} (saved 2026-12-06 14:12 from http://localhost:4173/users/1).`);
     expect(f.appHost.querySelector('.profiler-loaded button')).toBeNull();
@@ -1340,7 +1364,7 @@ describe('profiler-tab save and load', () => {
     const f = await render({ shell });
     shell.fileOnly = false;
     await settle();
-    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Load', 'Compare…', 'Save', 'Clear', 'Waterfall', 'Ranked']);
+    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Load', 'Compare…', 'Save', 'Clear', 'Filter components', 'Use regular expression', 'Waterfall', 'Ranked']);
     expect(f.appHost.querySelector('.profiler-loaded [role="status"]')!.textContent).toStartWith('Loaded from');
     await click(button(f.appHost, 'Close'));
     expect(text(f.appHost)).toContain(EMPTY_TEXT);

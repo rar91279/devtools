@@ -53,6 +53,9 @@ export const PANEL_TABS: PanelTab[] = [
   { id: 'plugins', group: 'plugins', label: 'Plugins', title: 'Plugins: panels added by Aurelia plugins and by this app (Alt+[ / Alt+] to switch tabs)', component: PluginsTab },
 ];
 
+/** After the tabs' 150 ms filter debounce, so the count is the settled one */
+export const MATCH_ANNOUNCE_MS = 300;
+
 const parseTab = (raw: string): string | undefined => (PANEL_TABS.some((tab) => tab.id === raw) ? raw : undefined);
 // Physical keys, so de-DE (Ü and +) works; Ctrl+[ / Ctrl+] stay with DevTools panel switching
 const CYCLE_CODES: Record<string, number> = { BracketLeft: -1, BracketRight: 1 };
@@ -82,6 +85,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   fileOnly = false;
   openedProfile: OpenedProfile | null = null;
   private visible = true;
+  private matchTimer: ReturnType<typeof setTimeout> | null = null;
   /** The open command palette's entries, built when it opens; null while closed */
   paletteEntries: PaletteEntry[] | null = null;
   /** Each mounted tab's composition, so the status bar reads the active tab */
@@ -418,7 +422,19 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.onOpenRequest();
   }
 
+  /** Every tab filter is described by the status bar's match item, so one place announces it */
+  onFilterInput(event: Event): void {
+    if ((event.target as Element | null)?.getAttribute('aria-describedby') !== 'status-match') return;
+    if (this.matchTimer) clearTimeout(this.matchTimer);
+    this.matchTimer = setTimeout(() => {
+      this.matchTimer = null;
+      const text = this.statusSource?.statusMatch;
+      if (text && !text.includes(' of ')) this.announcer.announceThrottled(text);
+    }, MATCH_ANNOUNCE_MS);
+  }
+
   override detaching(): void {
+    if (this.matchTimer) clearTimeout(this.matchTimer);
     window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
     window.removeEventListener('keydown', this.onKeydown, true);
     window.removeEventListener(OPEN_REQUEST_EVENT, this.onOpenRequest);

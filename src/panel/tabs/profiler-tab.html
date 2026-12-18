@@ -57,6 +57,21 @@
               click.trigger="clear()">
         <span class="btn-text">Clear</span>
       </button>
+      <span if.bind="filterShown" class="filter-field profiler-filter">
+        <input type="search"
+               class="search-input filter-input"
+               placeholder="Filter components"
+               aria-label="Filter components"
+               aria-describedby="status-match"
+               aria-keyshortcuts="Control+F"
+               aria-invalid="${matcher.invalid}"
+               title.bind="filterTitle"
+               ref="filterInput"
+               value.bind="filterText"
+               input.trigger="onFilterInput()"
+               keydown.trigger="onFilterKey($event)">
+        <button type="button" class="filter-regex" aria-pressed="${regex}" aria-label="Use regular expression" title="Use regular expression" click.trigger="toggleRegex()">.* <span class="filter-regex-word">Regex</span></button>
+      </span>
       <span if.bind="hasResults && !comparison" class="profiler-views" role="group" aria-label="View">
         <button type="button" class="text-btn" data-icon="waterfall" aria-pressed="${view === 'waterfall'}" click.trigger="setView('waterfall')">Waterfall</button>
         <button type="button" class="text-btn" data-icon="ranked" aria-pressed="${view === 'ranked'}" click.trigger="setView('ranked')">Ranked</button>
@@ -162,6 +177,7 @@
 
           <profiler-waterfall if.bind="showWaterfall"
                               spans.bind="currentSpans"
+                              filter.bind="spanFilter"
                               start.bind="axisStart"
                               end.bind="axisEnd"
                               selected-id.two-way="selectedSpanId"></profiler-waterfall>
@@ -172,19 +188,6 @@
                 <input type="checkbox" class="profiler-group" checked.to-view="grouped" change.trigger="setGrouped($event.target.checked)">
                 Group by component
               </label>
-              <span class="filter-field profiler-ranked-filter">
-                <input type="search"
-                       class="search-input filter-input"
-                       placeholder="Filter components"
-                       aria-label="Filter components"
-                       aria-describedby="status-match"
-                       aria-controls="profiler-ranked-list"
-                       aria-keyshortcuts="Control+F"
-                       ref="filterInput"
-                       value.bind="filterText"
-                       input.trigger="onFilterInput()"
-                       keydown.trigger="onFilterKey($event)">
-              </span>
             </div>
             <div class="ranked-row ranked-head ${grouped ? 'ranked-grouped' : ''}" role="group" aria-label="Ranked columns" contextmenu.trigger="rankedMenu.openAt($event)">
               <span aria-hidden="true">Component</span>

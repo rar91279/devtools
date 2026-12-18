@@ -3,7 +3,7 @@ import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { CustomElement, DI, IPlatform, PLATFORM, Registration } from 'aurelia';
-import { PanelApp, PANEL_TABS } from '@/panel/panel-app';
+import { PanelApp, PANEL_TABS, MATCH_ANNOUNCE_MS } from '@/panel/panel-app';
 import { chromeMajorVersion, isPerformanceTrackSupported } from '@/sidebar/devtools-shell';
 import { ComponentsTab } from '@/panel/tabs/components-tab';
 import { OverviewTab } from '@/panel/tabs/overview-tab';
@@ -1634,6 +1634,19 @@ describe('PanelApp status bar and logo tab (rendered)', () => {
     vm.toggleSettings();
     await tasksSettled();
     expect(bar(appHost)).toBeNull();
+    await stop(true);
+  });
+
+  it('announces the match count once a filter the user types in settles', async () => {
+    const { appHost, vm, stop } = await mount();
+    const said = spyOn(vm.announcer, 'announceThrottled');
+    const input = appHost.querySelector<HTMLInputElement>('input[aria-label="Find component"]')!;
+    expect(input.getAttribute('aria-describedby')).toBe('status-match');
+    input.value = 'zzz';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise((r) => setTimeout(r, MATCH_ANNOUNCE_MS + 20));
+    await tasksSettled();
+    expect(said.mock.calls).toEqual([['No matches']]);
     await stop(true);
   });
 

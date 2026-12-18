@@ -1,7 +1,7 @@
 import { bindable } from 'aurelia';
 import type { WaterfallSpan } from '../../shared/types';
 import { TableColumns } from '../table-columns';
-import { ROW_TYPES, RowType, WaterfallRow, duration, formatMs, rowName, rowType, rulerTicks, waterfallRows } from '../../shared/profile';
+import { ROW_TYPES, RowType, WaterfallRow, duration, formatMs, rowName, rowType, rulerTicks, spansMatching, waterfallRows } from '../../shared/profile';
 
 export const ROW_CAP = 1000;
 export const ROW_STEP = 500;
@@ -31,6 +31,7 @@ export class ProfilerWaterfall {
   @bindable start = 0;
   @bindable end = 0;
   @bindable selectedId: number | null = null;
+  @bindable filter: ((text: string) => boolean) | null = null;
 
   hidden: Partial<Record<RowType, boolean>> = {};
   readonly columns = new TableColumns('profiler-waterfall', 'name', [{ id: 'name', label: 'Name' }]);
@@ -94,7 +95,7 @@ export class ProfilerWaterfall {
   }
 
   get rows(): WaterfallRow[] {
-    return waterfallRows(this.spans, this.hidden);
+    return waterfallRows(this.filter ? spansMatching(this.spans, this.filter).kept : this.spans, this.hidden);
   }
 
   /** Rows not inside a collapsed row. */

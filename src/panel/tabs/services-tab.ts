@@ -718,7 +718,6 @@ export class ServicesTab {
     this.filterTimer = setTimeout(() => {
       this.filterTimer = null;
       this.query = this.filterText.trim();
-      if (this.query) this.announcer.announceThrottled(matchesText(this.visibleRegistrations.length));
     }, FILTER_DEBOUNCE_MS);
   }
 

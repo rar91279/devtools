@@ -9,9 +9,12 @@
                    placeholder="Filter resources"
                    aria-label="Filter resources"
                    aria-describedby="status-match"
+                   aria-invalid="${matcher.invalid}"
+                   title.bind="filterTitle"
                    ref="filterInput"
                    value.bind="filterText"
                    keydown.trigger="onFilterKeydown($event)">
+            <button type="button" class="filter-regex" aria-pressed="${regex}" aria-label="Use regular expression" title="Use regular expression" click.trigger="toggleRegex()">.* <span class="filter-regex-word">Regex</span></button>
           </span>
           <button type="button"
                   class="layer-chip"
@@ -29,7 +32,8 @@
             <span class="resources-count"><column-handle columns.bind="columns" column="count" edge="start"></column-handle><span aria-hidden="true">On page</span></span>
             <column-menu columns.bind="columns" component.ref="columnMenu"></column-menu>
           </div>
-          <tree-view nodes.bind="treeItems"
+          <tree-view component.ref="treeView"
+                     nodes.bind="treeItems"
                      selected-id.bind="selectedKey"
                      label="Resources"
                      busy.bind="busy"
@@ -37,6 +41,7 @@
           <div if.bind="emptyMessage" class="empty">
             ${emptyMessage}
             <button if.bind="query" type="button" class="text-btn" data-icon="clear-filter" click.trigger="clearFilter()">Clear filter</button>
+            <button if.bind="showFrameworkButton" type="button" class="text-btn" data-icon="list" click.trigger="toggleFramework()">Show framework resources</button>
           </div>
         </div>
       </div>

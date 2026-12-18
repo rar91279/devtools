@@ -48,7 +48,7 @@
 
   <state-notice if.bind="status.staleHook" state="stale-hook" reload.bind="() => reloadPage()"></state-notice>
   <div class="panel-content">
-    <main if.bind="hasTabs" class="panel-tabs" hidden.bind="settingsOpen">
+    <main if.bind="hasTabs" class="panel-tabs" hidden.bind="settingsOpen" input.trigger="onFilterInput($event)">
       <div repeat.for="tab of mountedTabs"
            class="tab-panel"
            role="tabpanel"

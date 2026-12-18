@@ -2,8 +2,8 @@ import { observable, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { parseBoolean, readPref, writePref } from '../../sidebar/preferences';
-import { textMatcher } from '../../sidebar/text-match';
-import type { TreeBadge, TreeItem } from '../../sidebar/components/tree-view';
+import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
+import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
 import { ContainerLookup, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, ResourceKind, ResourceRow, ResourceUsage, isHookCallError } from '../../shared/types';
 import { isFindShortcut } from '../../shared/shortcuts';
 import { TableColumns } from '../table-columns';
@@ -60,12 +60,14 @@ export class ResourcesTab {
   loadingShown = false;
   busy = false;
   framework = readPref(PREF_RESOURCES_FRAMEWORK, parseBoolean, false);
+  regex = readPref(regexPrefKey('resources'), parseBoolean, false);
   @observable filterText = '';
   query = '';
   selectedKey: string | null = null;
   usage: ResourceUsage | null = null;
   usageError: string | null = null;
   filterInput: HTMLInputElement | null = null;
+  treeView: TreeView | null = null;
 
   private readonly debugHost = resolve(IDebugHost);
   private readonly announcer = resolve(IAnnouncer);
@@ -167,10 +169,21 @@ export class ResourcesTab {
     return this.rows.filter((r) => this.framework || !r.framework);
   }
 
+  get matcher(): TextMatcher {
+    return textMatcher(this.query, this.regex);
+  }
+
+  get filterTitle(): string {
+    return this.matcher.invalid ? INVALID_REGEX : '';
+  }
+
+  private get matchedRows(): ResourceRow[] {
+    const matcher = this.matcher;
+    return this.listedRows.filter((r) => matcher.test(r.name));
+  }
+
   get statusMatch(): string {
-    if (!this.query) return '';
-    const matcher = textMatcher(this.query);
-    return matchesText(this.listedRows.filter((r) => matcher.test(r.name)).length);
+    return this.query ? matchesText(this.matchedRows.length) : '';
   }
 
   get statusItems(): string[] {
@@ -178,8 +191,7 @@ export class ResourcesTab {
   }
 
   get treeItems(): TreeItem[] {
-    const matcher = textMatcher(this.query);
-    const shown = this.listedRows.filter((r) => matcher.test(r.name));
+    const shown = this.matchedRows;
     return GROUPS.map(([kind, label]) => {
       const children = shown.filter((r) => r.kind === kind).map((r): TreeItem => ({ id: r.key, label: r.name, badges: badgesOf(r), children: [], title: r.className ? `${r.name} (${r.className})` : r.name }));
       return { id: `group:${kind}`, label: `${label} (${children.length})`, children };
@@ -188,7 +200,19 @@ export class ResourcesTab {
 
   get emptyMessage(): string | null {
     if (!this.loaded || this.error || this.treeItems.length) return null;
-    return this.query ? `No resources match "${this.query}".` : this.framework ? 'This app registers no resources.' : 'No app resources. Press Framework to see Aurelia\'s own.';
+    const hidden = this.hiddenFrameworkMatches;
+    if (hidden) return this.query ? `No app resources match "${this.query}". Aurelia has ${hidden}.` : 'No app resources.';
+    return this.query ? `No resources match "${this.query}".` : 'This app registers no resources.';
+  }
+
+  private get hiddenFrameworkMatches(): number {
+    if (this.framework) return 0;
+    const matcher = this.matcher;
+    return this.rows.filter((r) => r.framework && matcher.test(r.name)).length;
+  }
+
+  get showFrameworkButton(): boolean {
+    return !!this.emptyMessage && this.hiddenFrameworkMatches > 0;
   }
 
   get selected(): ResourceRow | null {
@@ -228,6 +252,11 @@ export class ResourcesTab {
     }, FILTER_DEBOUNCE_MS);
   }
 
+  toggleRegex(): void {
+    this.regex = !this.regex;
+    writePref(regexPrefKey('resources'), String(this.regex));
+  }
+
   clearFilter(): void {
     if (this.filterTimer) clearTimeout(this.filterTimer);
     this.filterTimer = null;
@@ -236,8 +265,9 @@ export class ResourcesTab {
   }
 
   onFilterKeydown(event: KeyboardEvent): boolean {
-    if (event.key !== 'Escape' || !this.filterText) return true;
-    this.filterText = this.query = '';
+    if (event.key !== 'Escape') return true;
+    if (this.filterText) this.filterText = this.query = '';
+    else this.treeView?.focusRow(this.treeView.tabbableId);
     event.preventDefault();
     return false;
   }
