@@ -1,7 +1,7 @@
 import { resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { frameKey } from '../../shared/frame-key';
-import { isHookCallError, type AppSummary, type ComponentNode, type RouteNodeInfo } from '../../shared/types';
+import { isHookCallError, type AppSummary, type ComponentNode, type InspectedFrame, type RouteNodeInfo } from '../../shared/types';
 
 export const TREE_COALESCE_MS = 250;
 
@@ -9,59 +9,99 @@ export interface OverviewShell {
   activeTab: string;
   settingsOpen?: boolean;
   overviewTab?: OverviewTab | null;
+  tabs?: { id: string; recording?: boolean }[];
+  frames?: InspectedFrame[];
+  selectedFrame?: string | null;
   onTreeChanged(listener: () => void): () => void;
   selectComponent(componentId: string): void;
   showTab(id: string): void;
 }
 
 export interface AppCard {
-  title: string;
+  name: string;
+  hostTag: string | null;
+  notStarted: boolean;
+  label: string;
   version: string;
   rootId: string | null;
-  root: string;
-  router: string;
-  hasRouter: boolean;
+  path: string | null;
+  routes: string | null;
+  router: boolean;
   stores: string;
-  hasStore: boolean;
   plugins: string;
+  bare: boolean;
   counts: string;
+  errors: string | null;
+}
+
+export interface RouterFacts {
+  path: string;
+  routes: number;
+}
+
+export interface PageItem {
+  text: string;
+  dot: 'danger' | 'accent' | 'ok' | 'faint';
+  tab?: string;
+  link?: string;
 }
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-function countKinds(node: ComponentNode | undefined, counts = { 'custom-element': 0, 'custom-attribute': 0 } as Record<string, number>): Record<string, number> {
-  if (!node) return counts;
-  if (node.kind in counts) counts[node.kind]++;
-  for (const child of node.children) countKinds(child, counts);
-  return counts;
+function tally(node: ComponentNode | undefined, errors: Record<string, number>, sum = { elements: 0, attributes: 0, errors: 0 }) {
+  if (!node) return sum;
+  if (node.kind === 'custom-element') sum.elements++;
+  else if (node.kind !== 'synthetic') sum.attributes++;
+  sum.errors += errors[node.componentId] ?? 0;
+  for (const child of node.children) tally(child, errors, sum);
+  return sum;
 }
 
 const routeCount = (node: RouteNodeInfo): number => node.children.reduce((n, child) => n + 1 + routeCount(child), 0);
 
-export function appCards(apps: AppSummary[], roots: ComponentNode[], routes: number | null): AppCard[] {
+export function appCards(apps: AppSummary[], roots: ComponentNode[], router: RouterFacts | null, errors: Record<string, number>): AppCard[] {
   const routerAt = apps.findIndex((app) => app.router);
   return apps.map((app, i) => {
     const root = roots.find((node) => node.componentId === app.rootId);
-    const counts = countKinds(root);
+    const sum = tally(root, errors);
     const stores = app.stores ?? [];
+    const name = root?.name ?? (app.host ? `<${app.host}>` : 'App');
+    const facts = i === routerAt ? router : null;
     return {
-      title: `App ${i + 1}`,
+      name,
+      hostTag: root && app.host && app.host !== root.name ? `<${app.host}>` : null,
+      notStarted: !root,
+      label: `${name} app`,
       version: `Aurelia ${app.version}`,
       rootId: root?.componentId ?? null,
-      root: root ? (app.host && app.host !== root.name ? `${root.name} <${app.host}>` : root.name) : app.host ? `<${app.host}>` : 'Not started',
-      router: !app.router ? 'No router' : i === routerAt && routes !== null ? `Router, ${plural(routes, 'route')}` : 'Router',
-      hasRouter: !!app.router,
-      stores: stores.join(', ') || 'No store',
-      hasStore: stores.length > 0,
-      plugins: app.plugins?.join(', ') || 'None',
-      counts: `${plural(counts['custom-element'], 'custom element')}, ${plural(counts['custom-attribute'], 'custom attribute')}`,
+      path: facts ? `/${facts.path}` : null,
+      routes: facts ? plural(facts.routes, 'route') : null,
+      router: !!app.router,
+      stores: stores.join(', '),
+      plugins: app.plugins?.join(', ') ?? '',
+      bare: !app.router && !stores.length,
+      counts: sum.attributes ? `${plural(sum.elements, 'component')} · ${plural(sum.attributes, 'attribute')}` : plural(sum.elements, 'component'),
+      errors: sum.errors ? plural(sum.errors, 'error') : null,
     };
   });
 }
 
-/** One card per app on the page; read while the tab is shown and when the tree changes */
+export function pageStatus(errors: number, tabs: { id: string; recording?: boolean }[], frames: InspectedFrame[], selectedFrame: string | null, apps: number): PageItem[] {
+  const recording = (id: string) => !!tabs.find((tab) => tab.id === id)?.recording;
+  const top = selectedFrame === null ? apps : frames.find((frame) => frame.url === null)?.apps ?? 0;
+  const iframes = frames.filter((frame) => frame.url !== null && frame.apps > 0).map((frame) => `${plural(frame.apps, 'app')} in ${frame.label}`);
+  return [
+    errors ? { text: plural(errors, 'lifecycle error'), dot: 'danger', tab: 'components', link: 'Components' } : { text: 'No lifecycle errors', dot: 'ok' },
+    recording('timeline') ? { text: 'Timeline is recording', dot: 'accent', tab: 'timeline', link: 'Timeline' } : { text: 'Timeline is not recording', dot: 'faint' },
+    recording('profiler') ? { text: 'Profiler is recording', dot: 'accent', tab: 'profiler', link: 'Profiler' } : { text: 'Profiler idle', dot: 'faint' },
+    { text: `${top ? plural(top, 'app') : 'No app'} in the top frame, ${iframes.join(', ') || 'no iframe apps'}`, dot: 'faint' },
+  ];
+}
+
+/** One section per app on the page and the page status; read while the tab is shown and when the tree changes */
 export class OverviewTab {
   cards: AppCard[] = [];
+  errorTotal = 0;
   error: string | null = null;
   loaded = false;
 
@@ -115,7 +155,7 @@ export class OverviewTab {
   async load(): Promise<void> {
     this.stale = false;
     const load = ++this.loads;
-    const [apps, tree] = await Promise.all([this.debugHost.getApps(), this.debugHost.getComponentTreeV2()]);
+    const [apps, tree, counts] = await Promise.all([this.debugHost.getApps(), this.debugHost.getComponentTreeV2(), this.debugHost.getErrorCounts()]);
     if (load !== this.loads) return;
     if (isHookCallError(apps)) {
       this.error = apps.error;
@@ -124,10 +164,17 @@ export class OverviewTab {
     const roots = tree && !isHookCallError(tree) ? tree.apps : [];
     const snapshot = apps.some((app) => app.router) ? await this.debugHost.getRouterSnapshot() : null;
     if (load !== this.loads) return;
-    const routes = snapshot && !isHookCallError(snapshot) && snapshot.tree ? routeCount(snapshot.tree) : null;
+    const router = snapshot && !isHookCallError(snapshot) && snapshot.tree ? { path: snapshot.current?.path ?? '', routes: routeCount(snapshot.tree) } : null;
+    const errors = counts && !isHookCallError(counts) ? counts : {};
     this.error = null;
-    this.cards = appCards(apps, roots, routes);
+    this.cards = appCards(apps, roots, router, errors);
+    this.errorTotal = roots.reduce((n, root) => n + tally(root, errors).errors, 0);
     this.loaded = true;
+  }
+
+  get pageItems(): PageItem[] {
+    const shell = this.shell;
+    return pageStatus(this.errorTotal, shell?.tabs ?? [], shell?.frames ?? [], shell?.selectedFrame ?? null, this.cards.length);
   }
 
   showRoot(card: AppCard): void {

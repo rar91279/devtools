@@ -37,7 +37,7 @@ export interface PanelTab {
 }
 
 export const PANEL_TABS: PanelTab[] = [
-  { id: 'overview', label: 'Overview', title: 'Overview: each Aurelia app on this page, with its version, router, store, plugins and component counts (Alt+[ / Alt+] to switch tabs)', component: OverviewTab },
+  { id: 'overview', label: 'Overview', title: 'Overview: each Aurelia app on this page with its route, store and components, and what the page is doing (Alt+[ / Alt+] to switch tabs)', component: OverviewTab },
   { id: 'components', label: 'Components', title: "Components: the component tree and the selected component's state (Alt+[ / Alt+] to switch tabs)", component: ComponentsTab },
   { id: 'timeline', label: 'Timeline', title: 'Timeline: DOM events, event bus messages, navigations, errors and warnings over time (Alt+[ / Alt+] to switch tabs)', component: TimelineTab, recordingTitle: 'Timeline is recording' },
   { id: 'profiler', label: 'Profiler', title: 'Profiler: how long components take to activate, deactivate and update while recording (Alt+[ / Alt+] to switch tabs)', component: ProfilerTab, recordingTitle: 'Profiler is recording' },

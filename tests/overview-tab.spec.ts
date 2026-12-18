@@ -3,11 +3,11 @@ import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
-import { OverviewTab, TREE_COALESCE_MS, appCards } from '@/panel/tabs/overview-tab';
+import { OverviewTab, TREE_COALESCE_MS, appCards, pageStatus } from '@/panel/tabs/overview-tab';
 import { StateNotice } from '@/sidebar/components/state-notice';
 import { RefreshButton } from '@/sidebar/components/refresh-button';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
-import type { AppSummary, ComponentNode } from '@/shared/types';
+import type { AppSummary, ComponentNode, InspectedFrame } from '@/shared/types';
 import { defineElement } from './helpers';
 
 const TabElement = await defineElement('overview-tab', OverviewTab, 'src/panel/tabs/overview-tab.html');
@@ -34,7 +34,8 @@ function makeHost(apps: unknown = APPS) {
     frameURL: null,
     getApps: mock(async () => apps),
     getComponentTreeV2: mock(async () => ({ version: 2, apps: ROOTS, generatedAt: 0 })),
-    getRouterSnapshot: mock(async () => ({ status: 'ok', current: null, isNavigating: false, tree: route('root', [route('a'), route('b', [route('c')])]) })),
+    getErrorCounts: mock(async (): Promise<Record<string, number>> => ({})),
+    getRouterSnapshot: mock(async () => ({ status: 'ok', current: { path: 'users', url: 'users', title: null }, isNavigating: false, tree: route('root', [route('a'), route('b', [route('c')])]) })),
   };
 }
 
@@ -43,6 +44,9 @@ async function render(host = makeHost(), active = true) {
   const shell = {
     activeTab: active ? 'overview' : 'components',
     overviewTab: null as OverviewTab | null,
+    tabs: [{ id: 'timeline', recording: false }, { id: 'profiler', recording: false }],
+    frames: [] as InspectedFrame[],
+    selectedFrame: null,
     onTreeChanged: (fn: () => void) => ((treeListener = fn), () => {}),
     selectComponent: mock((_id: string) => {}),
     showTab: mock((_id: string) => {}),
@@ -63,37 +67,67 @@ async function settle() {
 }
 
 const text = (el: Element) => el.textContent!.replace(/\s+/g, ' ').trim();
-const cards = (root: Element) => [...root.querySelectorAll('.overview-card')] as HTMLElement[];
+const cards = (root: Element) => [...root.querySelectorAll('.overview-app')] as HTMLElement[];
 const button = (root: Element, label: string) => [...root.querySelectorAll('button')].find((b) => text(b) === label) as HTMLButtonElement;
 
 describe('appCards', () => {
-  it('counts custom elements and custom attributes, not template controllers', () => {
-    expect(appCards(APPS, ROOTS, 3)[0].counts).toBe('3 custom elements, 1 custom attribute');
+  const ROUTER = { path: 'users', routes: 3 };
+
+  it('counts the way the Components toolbar does', () => {
+    expect(appCards(APPS, ROOTS, null, {})[0].counts).toBe('3 components · 2 attributes');
+    expect(appCards(APPS, ROOTS, null, {})[1].counts).toBe('1 component');
   });
 
-  it('puts the route count on the app with the router and plain words on the rest', () => {
-    const [first, second] = appCards(APPS, ROOTS, 3);
-    expect([first.router, first.stores, first.plugins, first.root]).toEqual(['Router, 3 routes', 'default', 'i18n', 'app']);
-    expect([second.router, second.stores, second.plugins, second.counts]).toEqual(['No router', 'No store', 'None', '1 custom element, 0 custom attributes']);
+  it('names each section by its root and leaves out facts that do not exist', () => {
+    const [first, second] = appCards(APPS, ROOTS, ROUTER, {});
+    expect([first.name, first.hostTag, first.version, first.path, first.routes, first.stores, first.plugins, first.label]).toEqual(['app', null, 'Aurelia 2', '/users', '3 routes', 'default', 'i18n', 'app app']);
+    expect([second.name, second.path, second.router, second.stores, second.plugins, second.bare]).toEqual(['second-app', null, false, '', '', true]);
+  });
+
+  it('shows the route only on the app the router snapshot belongs to', () => {
+    const apps = [{ ...APPS[0] }, { ...APPS[1], router: true }];
+    const [first, second] = appCards(apps, ROOTS, ROUTER, {});
+    expect([first.path, second.path, second.router, second.bare]).toEqual(['/users', null, true, false]);
+  });
+
+  it('sums lifecycle errors over the app tree', () => {
+    const [first, second] = appCards(APPS, ROOTS, null, { 'aui-2': 2, 'aui-5': 1, 'aui-77': 4 });
+    expect([first.errors, second.errors]).toEqual(['3 errors', null]);
   });
 
   it('pairs each app with its own root, not the root at the same index', () => {
-    const [pending, started] = appCards([{ ...APPS[0], rootId: undefined }, { ...APPS[1], rootId: 'aui-1' }], [ROOTS[0]], null);
-    expect([pending.root, pending.rootId, started.root, started.rootId]).toEqual(['<app>', null, 'app <second-app>', 'aui-1']);
+    const [pending, started] = appCards([{ ...APPS[0], rootId: undefined }, { ...APPS[1], rootId: 'aui-1' }], [ROOTS[0]], null, {});
+    expect([pending.name, pending.notStarted, pending.rootId, started.name, started.hostTag, started.rootId]).toEqual(['<app>', true, null, 'app', '<second-app>', 'aui-1']);
+  });
+});
+
+describe('pageStatus', () => {
+  it('says a quiet page is quiet', () => {
+    expect(pageStatus(0, [], [], null, 2).map((item) => item.text)).toEqual(['No lifecycle errors', 'Timeline is not recording', 'Profiler idle', '2 apps in the top frame, no iframe apps']);
   });
 
-  it('names the host tag when it differs from the root', () => {
-    expect(appCards([{ ...APPS[0], host: 'div' }], ROOTS, null)[0].root).toBe('app <div>');
+  it('links errors and recording tabs', () => {
+    const items = pageStatus(3, [{ id: 'timeline', recording: true }, { id: 'profiler', recording: true }], [], null, 1);
+    expect(items.slice(0, 3).map((item) => [item.text, item.tab])).toEqual([['3 lifecycle errors', 'components'], ['Timeline is recording', 'timeline'], ['Profiler is recording', 'profiler']]);
+  });
+
+  it('names the iframe apps', () => {
+    const frames: InspectedFrame[] = [
+      { url: null, label: 'Top frame (no Aurelia)', title: '', apps: 0, version: null, inspectable: true },
+      { url: 'http://x/child.html', label: 'child.html', title: '', apps: 1, version: 2, inspectable: true },
+      { url: 'http://y/', label: 'y (cannot inspect)', title: '', apps: 0, version: null, inspectable: false },
+    ];
+    expect(pageStatus(0, [], frames, 'http://x/child.html', 1)[3].text).toBe('No app in the top frame, 1 app in child.html');
   });
 });
 
 describe('OverviewTab', () => {
-  it('shows one card per app', async () => {
+  it('shows one section per app, named by its root', async () => {
     const { appHost, stop } = await render();
-    expect(cards(appHost).map((card) => card.getAttribute('aria-label'))).toEqual(['App 1', 'App 2']);
-    expect(text(cards(appHost)[0])).toContain('Router, 3 routes');
-    expect(text(cards(appHost)[1])).toContain('No router');
-    expect(text(cards(appHost)[1])).toContain('No store');
+    expect(cards(appHost).map((card) => card.getAttribute('aria-label'))).toEqual(['app app', 'second-app app']);
+    expect(text(cards(appHost)[0])).toContain('Route /users 3 routes');
+    expect(text(cards(appHost)[1])).toContain('No router, no store');
+    expect(text(appHost)).not.toMatch(/App 1|None|Version/);
     await stop(true);
   });
 
@@ -119,12 +153,27 @@ describe('OverviewTab', () => {
     await stop(true);
   });
 
-  it('links the router and the store to their tabs', async () => {
-    const { appHost, shell, stop } = await render();
-    button(cards(appHost)[0], 'Router, 3 routes').click();
+  it('links the routes, the store and the errors to their tabs', async () => {
+    const host = makeHost();
+    host.getErrorCounts.mockImplementation(async () => ({ 'aui-2': 2 }));
+    const { appHost, shell, stop } = await render(host);
+    button(cards(appHost)[0], '3 routes').click();
     button(cards(appHost)[0], 'default').click();
-    expect(shell.showTab.mock.calls.map(([id]) => id)).toEqual(['router', 'store']);
-    expect(button(cards(appHost)[1], 'No router')).toBeUndefined();
+    button(cards(appHost)[0], '2 errors').click();
+    expect(shell.showTab.mock.calls.map(([id]) => id)).toEqual(['router', 'store', 'components']);
+    expect(text(cards(appHost)[1])).not.toContain('error');
+    await stop(true);
+  });
+
+  it('shows the page status and follows the Timeline recording flag', async () => {
+    const { appHost, shell, stop } = await render();
+    const page = () => text(appHost.querySelector('[aria-label="This page"]')!);
+    expect(page()).toBe('This page No lifecycle errors Timeline is not recording Profiler idle 2 apps in the top frame, no iframe apps');
+    shell.tabs[0].recording = true;
+    await settle();
+    expect(page()).toContain('Timeline is recording');
+    button(appHost.querySelector('[aria-label="This page"]')!, 'Timeline').click();
+    expect(shell.showTab).toHaveBeenCalledWith('timeline');
     await stop(true);
   });
 
