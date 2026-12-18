@@ -34,6 +34,7 @@ const hookSites = (): string[] =>
 
 /** One entry per call; a function that reads twice is listed twice. */
 const ALLOWED: Array<[site: string, reason: string]> = [
+  ['updates.ts:preview', 'a written value, shown as a preview'],
   ['install.ts:install', 'finalizer cleanup: drops the id of a collected controller'],
   ['install.ts:getStoredController', 'the one guarded controller path: held-out ids return before it'],
   ['leaks.ts:reasonsOf', "the check's own records: the removed host, compared with the selected element"],

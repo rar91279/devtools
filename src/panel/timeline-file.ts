@@ -1,4 +1,5 @@
 import type { SavedTimeline, TimelineLayer, TimelineRow } from '../shared/types';
+import { TIMELINE_LAYERS } from '../shared/types';
 import { stringifyHidden } from '../shared/hide-secrets';
 import { readHidePattern } from '../sidebar/preferences';
 import { MAX_PROFILE_BYTES, TOO_LARGE, isRecord, isTime, stampedFileName } from './profile-file';
@@ -6,7 +7,7 @@ import { MAX_PROFILE_BYTES, TOO_LARGE, isRecord, isTime, stampedFileName } from 
 export const NOT_A_TIMELINE = 'This file is not an Aurelia DevTools Timeline.';
 export const NEWER_TIMELINE = 'This Timeline was saved by a newer version of the extension.';
 
-const LAYERS = new Set<TimelineLayer>(['events', 'event-bus', 'navigation', 'errors', 'warnings', 'plugins']);
+const LAYERS = new Set<TimelineLayer>(TIMELINE_LAYERS);
 
 export const timelineFileName = (url: string, at: Date): string => stampedFileName('timeline', url, at);
 

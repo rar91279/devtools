@@ -1,4 +1,5 @@
 import type { ErrorEntry, HookCallError, PageLoad, PerformanceTrackConfig, TimelineConfig, TimelineLayer, TimelineRow, TimelineSnapshot, UpdateCause } from '../shared/types';
+import { TIMELINE_LAYERS } from '../shared/types';
 import type { AppRecord } from './apps';
 import { componentLabel, createPerformanceTrack, eventLabel, messageLabel, routerLabel, type PerformanceTrack } from './performance-track';
 import { bindingHosts, viewsOf, type WalkedController } from './tree';
@@ -68,7 +69,6 @@ export interface Timeline {
 
 export type PublishTap = (ea: any, channel: unknown, message: unknown) => void;
 
-const ALL_LAYERS: TimelineLayer[] = ['events', 'event-bus', 'navigation', 'errors', 'warnings', 'plugins'];
 // rows that reach the app from outside; the rest of a task results from them
 const CAUSE_LAYERS = new Set<TimelineLayer>(['events', 'event-bus', 'navigation']);
 const CAUSE_LABEL_MAX = 80;
@@ -136,7 +136,7 @@ const gateFor = (rec: Flags, tracking: boolean): Gate => ({
 });
 
 export function createTimeline(deps: TimelineDeps): Timeline {
-  let config: TimelineConfig = { recording: false, layers: [...ALL_LAYERS], bufferSize: 500 };
+  let config: TimelineConfig = { recording: false, layers: [...TIMELINE_LAYERS] as TimelineLayer[], bufferSize: 500 };
   const track = deps.track ?? createPerformanceTrack({ perf: performance });
   const rec: Flags = { events: false, bus: false, nav: false, errors: false, warnings: false, plugins: false };
   // One precomputed boolean per wrapper, so a call costs one check while Timeline and track are both off
@@ -574,7 +574,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         if (next.recording && !config.recording) v1.startRecording();
         if (!next.recording) cause = undefined;
         if (cfg?.bufferSize !== undefined) next.bufferSize = clampBuffer(cfg.bufferSize, config.bufferSize);
-        if (Array.isArray(cfg?.layers)) next.layers = ALL_LAYERS.filter((layer) => cfg.layers!.includes(layer));
+        if (Array.isArray(cfg?.layers)) next.layers = TIMELINE_LAYERS.filter((layer) => cfg.layers!.includes(layer));
         const flags = flagsFor(next);
         ensurePatches(gateFor(flags, track.on), version);
         config = next;

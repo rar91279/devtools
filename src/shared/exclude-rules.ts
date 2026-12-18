@@ -1,8 +1,9 @@
 import type { ExcludeRule, TimelineLayer } from './types';
+import { TIMELINE_LAYERS } from './types';
 
 export const MAX_EXCLUDE_RULES = 50;
 
-const LAYERS = new Set<TimelineLayer>(['events', 'event-bus', 'navigation', 'errors', 'warnings', 'plugins']);
+const LAYERS = new Set<TimelineLayer>(TIMELINE_LAYERS);
 
 const isRule = (rule: any): rule is ExcludeRule =>
   rule?.on === 'event'

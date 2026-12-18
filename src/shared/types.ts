@@ -566,7 +566,8 @@ export interface PickerHoverPayload { componentId: string | null }
 export type SourceNavResult = boolean | HookCallError;
 
 // app-timeline-tab
-export type TimelineLayer = 'events' | 'event-bus' | 'navigation' | 'errors' | 'warnings' | 'plugins';
+export const TIMELINE_LAYERS = ['events', 'event-bus', 'navigation', 'errors', 'warnings', 'plugins'] as const;
+export type TimelineLayer = (typeof TIMELINE_LAYERS)[number];
 export interface TimelineRow {
   id: string; layer: TimelineLayer; t: number; duration?: number;
   title: string;
