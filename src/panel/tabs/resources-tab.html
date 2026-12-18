@@ -21,8 +21,13 @@
           <refresh-button things="resources" refresh.bind="() => refresh()"></refresh-button>
         </div>
         <div if.bind="loadingShown" class="empty" aria-live="polite">Loading resources…</div>
-        <div class="resources-tree ${busy ? 'resources-busy' : ''}">
+        <div class="resources-tree ${busy ? 'resources-busy' : ''} ${columns.hiddenClass}" style.bind="columns.style">
           <state-notice if.bind="error" state="error" message.bind="error" retry-label="resources" retry.bind="() => refresh()"></state-notice>
+          <div if.bind="treeItems.length" class="resources-columns" role="group" aria-label="Resource columns" contextmenu.trigger="columnMenu.openAt($event)">
+            <span class="resources-name"><span aria-hidden="true">Name</span></span>
+            <span class="resources-count"><column-handle columns.bind="columns" column="count" edge="start"></column-handle><span aria-hidden="true">On page</span></span>
+            <column-menu columns.bind="columns" component.ref="columnMenu"></column-menu>
+          </div>
           <tree-view nodes.bind="treeItems"
                      selected-id.bind="selectedKey"
                      label="Resources"

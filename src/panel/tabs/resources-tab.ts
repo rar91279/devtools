@@ -6,6 +6,7 @@ import { textMatcher } from '../../sidebar/text-match';
 import type { TreeBadge, TreeItem } from '../../sidebar/components/tree-view';
 import { ContainerLookup, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, ResourceKind, ResourceRow, ResourceUsage, isHookCallError } from '../../shared/types';
 import { isFindShortcut } from '../../shared/shortcuts';
+import { TableColumns } from '../table-columns';
 
 export const TREE_COALESCE_MS = 250;
 export const FILTER_DEBOUNCE_MS = 150;
@@ -44,7 +45,7 @@ function badgesOf(row: ResourceRow): TreeBadge[] {
   if (row.localTo) badges.push({ text: `local to ${row.localTo.name}`, word: `local to ${row.localTo.name}`, title: `Registered only for ${row.localTo.name} and its view` });
   if (row.rendered !== undefined) {
     const text = countWord(row);
-    badges.push({ text, word: text, count: true, title: row.kind === 'element' || row.kind === 'attribute' ? 'How many are on the page now' : 'How many bindings on the page use it now' });
+    badges.push({ text, word: text, count: true, className: 'resources-count', title: row.kind === 'element' || row.kind === 'attribute' ? 'How many are on the page now' : 'How many bindings on the page use it now' });
   }
   return badges;
 }
@@ -155,6 +156,11 @@ export class ResourcesTab {
   showComponent(componentId: string): void {
     this.shell?.selectComponent?.(componentId);
   }
+
+  readonly columns = new TableColumns('resources', 'name', [
+    { id: 'name', label: 'Name' },
+    { id: 'count', label: 'On page' },
+  ]);
 
   get treeItems(): TreeItem[] {
     const matcher = textMatcher(this.query);

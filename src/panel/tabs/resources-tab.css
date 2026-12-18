@@ -28,6 +28,8 @@ resources-tab {
 
 .resources-tree {
   flex: 1 1 auto;
+  /* rows scrolled into view stay clear of the sticky column header */
+  scroll-padding-top: var(--row);
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
@@ -37,6 +39,40 @@ resources-tab {
 .resources-tree .tree-body {
   max-height: none;
 }
+
+.resources-columns {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--row);
+  padding: 0 calc(var(--space-5) + var(--space-4)) 0 var(--space-3);
+  color: var(--text-muted);
+  background: var(--bg-toolbar);
+  border-bottom: 1px solid var(--divider-soft);
+}
+
+.resources-name {
+  flex: 1 1 auto;
+}
+
+.resources-tree .tree-node {
+  padding-right: calc(var(--space-5) + var(--space-4));
+}
+
+.resources-tree .resources-count {
+  flex: 0 0 var(--col-count, 12ch);
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.resources-columns > .resources-count { overflow: visible; }
+
+.col-hidden-count .resources-count { display: none; }
 
 .resources-busy {
   opacity: 0.6;

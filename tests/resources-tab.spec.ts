@@ -8,8 +8,9 @@ import { TreeView } from '@/sidebar/components/tree-view';
 import { StateNotice } from '@/sidebar/components/state-notice';
 import { RefreshButton } from '@/sidebar/components/refresh-button';
 import { NavAction } from '@/sidebar/components/nav-action';
-import { defineElement } from './helpers';
+import { checkColumns, defineElement, readSharedStyles } from './helpers';
 import { readFileSync } from 'node:fs';
+import { resolve as resolvePath } from 'node:path';
 import { ResourcesTab, PREF_RESOURCES_FRAMEWORK, TREE_COALESCE_MS, FILTER_DEBOUNCE_MS } from '@/panel/tabs/resources-tab';
 import { PANEL_TABS } from '@/panel/panel-app';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
@@ -371,5 +372,40 @@ describe('ResourcesTab rendering', () => {
       ['link-btn resources-used-link', false, 'user-card', 'Select user-card in Components'],
     ]);
     await fixture.stop(true);
+  });
+});
+
+describe('ResourcesTab columns', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('puts Name and On page over the tree and hides the count column', async () => {
+    const shell = makeShell();
+    const fixture = createFixture(
+      '<au-compose component.bind="tab" model.bind="shell"></au-compose>',
+      class {
+        tab = TabElement;
+        shell = shell;
+      },
+      [TabElement, ...elements, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, makeHost()), Registration.instance(IAnnouncer, new Announcer())]
+    );
+    await fixture.startPromise;
+    await settle();
+    const root = fixture.appHost as HTMLElement;
+    const counts = [...root.querySelectorAll('.tree-node .node-kind.resources-count')].map((badge) => badge.textContent!.trim());
+    expect(counts).toContain('2 rendered');
+    expect(root.querySelectorAll('.tree-node .node-kind:not(.resources-count)').length).toBeGreaterThan(0);
+    await checkColumns(root, {
+      table: 'resources', header: '.resources-columns', container: '.resources-tree', rows: '[role="treeitem"]',
+      labels: ['Name', 'On page'], handles: ['On page'], main: 'Name', hide: 'On page', hideId: 'count',
+    }, settle);
+    await fixture.stop(true);
+  });
+
+  it('styles the count column only inside the Resources tree, so the Components tree is unchanged', () => {
+    const css = readFileSync(resolvePath('src/panel/tabs/resources-tab.css'), 'utf8');
+    const shared = readSharedStyles();
+    expect(css).toMatch(/\.resources-tree \.resources-count \{[^}]*var\(--col-count, /);
+    expect(css).toMatch(/\.col-hidden-count \.resources-count \{ display: none; \}/);
+    expect(shared).not.toContain('resources-count');
   });
 });
