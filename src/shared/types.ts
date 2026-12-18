@@ -212,9 +212,18 @@ export interface AvailableService {
   minified?: true;
 }
 
+/** A view-model field holding an instance a container on the component's chain already holds: how resolve() injections show */
+export interface HeldService extends DependencyOwner {
+  field: string;
+  /** The holding container's keys for the instance, aliases included */
+  keys: string[];
+  lifetime: ServiceLifetime;
+}
+
 export interface EnhancedDISnapshot {
   version: 1 | 2;
   dependencies: EnhancedDependencyInfo[];
+  held?: HeldService[];
   containerHierarchy: ContainerHierarchy | null;
   availableServices: AvailableService[];
   unavailableReason?: DIUnavailableReason;

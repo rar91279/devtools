@@ -1,7 +1,7 @@
-import { resolverMap, resolverInstance, existingInstance } from './di';
+import { resolverMap, resolverInstance, existingInstance, isInstanceProvider, strategyOf } from './di';
 import { componentName, v1ComponentType, v1InjectKeys, v1Resolvers, v1ResolverKey } from './v1';
 import type { createOverlay } from './overlay';
-import { lifetimeOf, type createServices } from './services';
+import { keyName, lifetimeOf, type createServices } from './services';
 
 interface DISnapshotDeps {
   detectControllerVersion: (controller: any) => number;
@@ -313,6 +313,32 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
     return chain;
   }
 
+  // resolve() leaves no trace but the instance itself: a field holding what a container up the parent chain already holds, nearest container first
+  function heldFields(controller, ownerOf) {
+    const index = new Map();
+    const stateOf = (r) => r._state ?? r.state;
+    for (let c = controller.container; c; c = c.parent) {
+      const map = resolverMap(c) ?? v1Resolvers(c);
+      for (const [key, resolver] of map ?? []) {
+        const target = strategyOf(resolver) === 5 ? map.get(stateOf(resolver)) ?? resolver : resolver;
+        const name = keyName(key, target).name;
+        for (const r of strategyOf(target) === 4 ? stateOf(target) : [target]) {
+          const instance = isInstanceProvider(r) || strategyOf(r) === 0 ? resolverInstance(r) : 0;
+          const entry = index.get(instance);
+          if (!entry) index.set(instance, { c, keys: [name], lifetime: lifetimeOf(target, key).lifetime });
+          else if (entry.c === c) entry.keys.push(name);
+        }
+      }
+    }
+    const vm = controller.viewModel ?? {};
+    const skip = ['$controller', ...Object.keys(controller.definition?.bindables ?? {}), ...(controller.behavior?.properties ?? []).map((p) => p.name)];
+    return Object.keys(vm).flatMap((field) => {
+      const value = vm[field];
+      const entry = value && typeof value === 'object' && !skip.includes(field) && index.get(Array.isArray(value) && value.every((item) => index.has(item)) ? value[0] : value);
+      return entry ? [{ field, keys: entry.keys, ...ownerOf(entry.c), lifetime: entry.lifetime }] : [];
+    });
+  }
+
   function extractV1DISnapshot(controller) {
     const container = controller.container;
     if (!container) return { version: 1, dependencies: [], containerHierarchy: null, availableServices: [] };
@@ -329,27 +355,33 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
       version: 1,
       dependencies: v1InjectKeys(v1ComponentType(controller)).map((key) => v1Dependency(container, key, ownerOf)),
       containerHierarchy: { current: infos[0], ancestors: infos.slice(1) },
+      held: heldFields(controller, ownerOf),
       availableServices: services.availableServices(container)
     };
   }
 
-  function extractEnhancedDependencies(controller) {
-    const version = detectControllerVersion(controller);
-    if (version !== 2) return null;
+  // Aurelia caches what it injected (static inject, @inject, design:paramtypes, inherited) on the class's own metadata when it first constructs it
+  function v2InjectKeys(Type) {
+    return [].concat(Type[(Symbol as any).metadata]?.['au:annotation:di:dependencies'] ?? Type.inject ?? []);
+  }
 
+  function v2OwnerOf(controller) {
+    const owners = containerOwners(controller);
+    return (c) => {
+      const owner = owners.get(c);
+      return { ownerName: c.parent ? owner?.definition?.name ?? getContainerOwnerName(c) ?? undefined : 'Root', ...(owner ? { ownerId: getInstanceId(owner) } : {}), isRoot: !c.parent };
+    };
+  }
+
+  function extractEnhancedDependencies(controller, ownerOf) {
     const container = controller.container;
     const Type = controller.definition && controller.definition.Type;
-    if (!Type || !Type.inject || !container) return null;
+    if (!Type || !container) return null;
 
     try {
       const deps = [];
-      const injectKeys = Array.isArray(Type.inject) ? Type.inject : [Type.inject];
+      const injectKeys = v2InjectKeys(Type);
       const readable = !!resolverMap(container);
-      const owners = containerOwners(controller);
-      const ownerOf = (c) => {
-        const owner = owners.get(c);
-        return { ownerName: c.parent ? owner?.definition?.name ?? getContainerOwnerName(c) ?? undefined : 'Root', ...(owner ? { ownerId: getInstanceId(owner) } : {}), isRoot: !c.parent };
-      };
 
       injectKeys.forEach(function(key) {
         const dep: any = {
@@ -404,13 +436,19 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
       const result = {
         version: 2,
         dependencies: [],
+        held: [],
         containerHierarchy: null,
         availableServices: [],
         unavailableReason: resolverMap(controller.container) ? undefined : 'build'
       };
 
+      const ownerOf = v2OwnerOf(controller);
       try {
-        result.dependencies = extractEnhancedDependencies(controller) || [];
+        result.dependencies = extractEnhancedDependencies(controller, ownerOf) || [];
+      } catch {}
+
+      try {
+        result.held = heldFields(controller, ownerOf);
       } catch {}
 
       try {

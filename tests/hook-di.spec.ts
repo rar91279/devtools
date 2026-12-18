@@ -599,3 +599,93 @@ describe('which container answers each Aurelia 2 dependency', () => {
     expect(rootGet).not.toHaveBeenCalled();
   });
 });
+
+describe('injected services the hook finds', () => {
+  let hooks: ReturnType<typeof install>['hooks'];
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    document.body.innerHTML = '';
+    hooks = install(undefined as any).hooks;
+  });
+
+  afterEach(() => {
+    jest.clearAllTimers();
+    jest.useRealTimers();
+  });
+
+  function mount(name: string, Type: any, container: any, viewModel: object = {}, extra: object = {}) {
+    const el = document.createElement(name);
+    const controller: any = { definition: { name, key: `au:resource:custom-element:${name}`, Type, ...extra }, viewModel, host: el, container };
+    (el as any).$au = { 'au:resource:custom-element': controller };
+    document.body.appendChild(el);
+    return controller;
+  }
+  const snap = (name: string) => hooks.getEnhancedDISnapshot(name) as any;
+  const held = (name: string) => (snap(name).held as any[]).map((h) => [h.field, h.keys.join(', '), h.ownerName, h.lifetime]);
+
+  it('reads the declared list from the DI cache Aurelia writes on the class', () => {
+    const IEA = DI.createInterface<object>('IEventAggregator');
+    const root = DI.createContainer().register(Registration.instance(IEA, {}));
+    class Decorated {}
+    (Decorated as any)[(Symbol as any).metadata] = { 'au:annotation:di:dependencies': [IEA] };
+    mount('my-el', Decorated, root);
+    expect(snap('my-el').dependencies.map((d: any) => d.name)).toEqual(['IEventAggregator']);
+  });
+
+  it('falls back to static inject without a DI cache', () => {
+    class RequestId {}
+    mount('my-el', class { static inject = [RequestId]; }, DI.createContainer());
+    expect(snap('my-el').dependencies.map((d: any) => d.name)).toEqual(['RequestId']);
+  });
+
+  it('lists a field holding a created singleton, an instance provider and an alias, skipping bindables, transients and $controller', () => {
+    const created: string[] = [];
+    class Store { constructor() { created.push('Store'); } }
+    class Fresh { constructor() { created.push('Fresh'); } }
+    class Scoped {}
+    const IAppConfig = DI.createInterface<object>('IAppConfig');
+    const ISettings = DI.createInterface<object>('ISettings');
+    const config = { debug: true };
+    const root = DI.createContainer().register(Registration.singleton(Store, Store), Registration.transient(Fresh, Fresh), Registration.instance(IAppConfig, config), Registration.aliasTo(IAppConfig, ISettings));
+    const store = root.get(Store);
+    const fresh = root.get(Fresh);
+    const own = root.createChild();
+    const scoped = own.get(newInstanceForScope(Scoped));
+    created.length = 0;
+    const get = spyOn(own, 'get');
+    const rootGet = spyOn(root, 'get');
+    const vm = { store, fresh, config, scoped, bound: store, $controller: {}, count: 1 };
+    mount('my-el', class {}, own, vm, { bindables: { bound: {} } });
+    expect(held('my-el')).toEqual([
+      ['store', 'Store', 'Root', 'singleton'],
+      ['config', 'IAppConfig, ISettings', 'Root', 'instance'],
+      ['scoped', 'Scoped', 'my-el', 'instance'],
+    ]);
+    expect(created).toEqual([]);
+    expect(get).not.toHaveBeenCalled();
+    expect(rootGet).not.toHaveBeenCalled();
+  });
+
+  it('lists an array field whose items are all held', () => {
+    const IPlugin = DI.createInterface<object>('IPlugin');
+    const a = { a: 1 };
+    const b = { b: 2 };
+    const root = DI.createContainer().register(Registration.instance(IPlugin, a), Registration.instance(IPlugin, b));
+    mount('my-el', class {}, root, { plugins: [a, b], mixed: [a, {}] });
+    expect(held('my-el')).toEqual([['plugins', 'IPlugin', 'Root', 'array']]);
+  });
+
+  it('Aurelia 1: lists a field holding a root singleton', () => {
+    class EventAggregator {}
+    const ea = new EventAggregator();
+    const root = { _resolvers: new Map<unknown, unknown>([[EventAggregator, { strategy: 0, state: ea, get() {} }]]), parent: null, get: mock(() => { throw new Error('never call get'); }) };
+    const own = { _resolvers: new Map(), parent: root, get: root.get };
+    const el = document.createElement('counter-el');
+    const controller: any = { behavior: { elementName: 'counter-el', target: class {}, properties: [{ name: 'bound' }] }, viewModel: { ea, bound: ea }, container: own };
+    (el as any).au = { controller };
+    document.body.appendChild(el);
+    expect(held('counter-el')).toEqual([['ea', 'EventAggregator', 'Root', 'singleton']]);
+    expect(root.get).not.toHaveBeenCalled();
+  });
+});
