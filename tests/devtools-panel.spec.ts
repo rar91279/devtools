@@ -440,6 +440,27 @@ describe('devtools page: preferences applied to the hook', () => {
     localStorage.removeItem('au-devtools.hideKeys');
   });
 
+  it('sends the stored exclude rules after a hook install and on their storage change', async () => {
+    const rules = [{ on: 'event', layer: 'events', title: 'input' }];
+    localStorage.setItem('au-devtools.excludeRules', JSON.stringify(rules));
+    const ruleCalls = (chrome: any) => chrome.devtools.inspectedWindow.eval.mock.calls.map((call: unknown[]) => String(call[0]).match(/setExcludeRules\((\[.*?\])\)/)?.[1]).filter(Boolean);
+    const { chrome } = installChrome();
+    withPort(chrome);
+    withHookInstall(chrome);
+    let onStorage: (event: StorageEvent) => void = () => undefined;
+    const add = spyOn(window, 'addEventListener').mockImplementation(((type: string, fn: any) => {
+      if (type === 'storage') onStorage = fn;
+    }) as any);
+    await importFresh('@/devtools/devtools');
+    add.mockRestore();
+    await tick();
+    expect(ruleCalls(chrome)).toEqual([JSON.stringify(rules)]);
+    chrome.devtools.inspectedWindow.eval.mockClear();
+    localStorage.removeItem('au-devtools.excludeRules');
+    onStorage(new StorageEvent('storage', { key: 'au-devtools.excludeRules', newValue: null }));
+    expect(ruleCalls(chrome)).toEqual(['[]']);
+  });
+
   it('applies an update highlight storage change', async () => {
     const { chrome } = installChrome();
     withPort(chrome);

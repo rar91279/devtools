@@ -12,6 +12,8 @@ import {
   toggledStars,
   MAX_STARS,
   writePref,
+  PREF_EXCLUDE_RULES,
+  readExcludeRules,
 } from '@/sidebar/preferences';
 
 describe('preferences', () => {
@@ -89,5 +91,17 @@ describe('update highlight preference', () => {
     expect(parseStars('["a",1,"b"]')).toEqual(['a', 'b']);
     expect(parseStars('{}')).toBeUndefined();
     expect(parseStars('nope')).toBeUndefined();
+  });
+});
+
+describe('exclude rules preference', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('reads the valid rules only and no rules for a missing or broken value', () => {
+    expect(readExcludeRules()).toEqual([]);
+    localStorage.setItem(PREF_EXCLUDE_RULES, JSON.stringify([{ on: 'event', layer: 'events', title: 'input' }, { on: 'event', layer: 'events' }, 'x', { on: 'message', name: 'tick' }]));
+    expect(readExcludeRules()).toEqual([{ on: 'event', layer: 'events', title: 'input' }, { on: 'message', name: 'tick' }]);
+    localStorage.setItem(PREF_EXCLUDE_RULES, '{nope');
+    expect(readExcludeRules()).toEqual([]);
   });
 });

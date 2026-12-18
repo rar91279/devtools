@@ -1,6 +1,6 @@
 import type { DEVTOOLS_PAGE_PORT_PREFIX, FrameSelectMessage, FrameSurface, InspectRequestPayload, LAST_SELECTION_EVENT, LAST_SELECTION_KEY, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, RuntimeHookBatch, SELECTION_REPORT_EVENT, SelectionReport } from '../shared/types';
-import type { PREF_HIDE_KEYS, PREF_PERFORMANCE_TRACK, PREF_RECORD_ORIGINS, PREF_UPDATE_HIGHLIGHT, PREF_UPDATE_OUTLINE } from '../sidebar/preferences';
-import { readEditorPrefs, readHideKeys } from '../sidebar/preferences';
+import type { PREF_EXCLUDE_RULES, PREF_HIDE_KEYS, PREF_PERFORMANCE_TRACK, PREF_RECORD_ORIGINS, PREF_UPDATE_HIGHLIGHT, PREF_UPDATE_OUTLINE } from '../sidebar/preferences';
+import { readEditorPrefs, readExcludeRules, readHideKeys } from '../sidebar/preferences';
 import { fetchScript, fetchText } from '../shared/editor-link';
 import { followContentHeight } from './pane-height';
 import { createWorkspaceRoots, mappedOriginals, openResource, pageScripts } from '../shared/open-resource';
@@ -20,6 +20,7 @@ const UPDATE_HIGHLIGHT_PREF: typeof PREF_UPDATE_HIGHLIGHT = 'au-devtools.updateH
 const UPDATE_OUTLINE_PREF: typeof PREF_UPDATE_OUTLINE = 'au-devtools.updateOutline';
 const RECORD_ORIGINS_PREF: typeof PREF_RECORD_ORIGINS = 'au-devtools.recordOrigins';
 const HIDE_KEYS_PREF: typeof PREF_HIDE_KEYS = 'au-devtools.hideKeys';
+const EXCLUDE_RULES_PREF: typeof PREF_EXCLUDE_RULES = 'au-devtools.excludeRules';
 
 // Stored settings the hook must follow; applied after every hook install and on storage changes, with or without a surface open
 const PREF_HOOK_CALLS: Array<{ key: string; also?: string; method: string; args: (on: boolean) => unknown[] }> = [
@@ -27,6 +28,7 @@ const PREF_HOOK_CALLS: Array<{ key: string; also?: string; method: string; args:
   { key: UPDATE_HIGHLIGHT_PREF, also: UPDATE_OUTLINE_PREF, method: 'enableUpdateHighlight', args: (on) => [on, readFlag(UPDATE_OUTLINE_PREF)] },
   { key: RECORD_ORIGINS_PREF, method: 'setOriginCapture', args: (on) => [on] },
   { key: HIDE_KEYS_PREF, method: 'setHideKeys', args: () => [readHideKeys()] },
+  { key: EXCLUDE_RULES_PREF, method: 'setExcludeRules', args: () => [readExcludeRules()] },
 ];
 
 function readFlag(key: string, fallback = false): boolean {
