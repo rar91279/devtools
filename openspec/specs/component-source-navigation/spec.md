@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines the inspector header's Reveal in Elements and Open in sources actions and the Open in editor action next to every Open in sources: the id-based eval contracts, source-map resolution, result and error handling, and when each action is available.
+Defines the inspector header's Reveal in Elements and Open in Sources actions and the Open in editor action next to every Open in Sources: the id-based eval contracts, source-map resolution, result and error handling, and when each action is available.
 
 ## Requirements
 
@@ -24,8 +24,8 @@ Reveal and Open evals SHALL embed the component id with `JSON.stringify`, be wra
 - **WHEN** a unit test calls reveal for id `aui-4` on `SidebarDebugHost` with a mocked `chrome.devtools.inspectedWindow.eval`
 - **THEN** the evaluated string contains `getComponentHost("aui-4")` and `inspect(`, and does not contain `findElementByComponentInfo`
 
-### Requirement: Open in sources
-The inspector header SHALL offer "Sources" (`{ }` icon and text, title "Open the component class in sources (Alt+O)", aria-label "Open in sources"). Activating it SHALL evaluate an expression that calls `inspect(hook.getComponentType(id))`, where the type is the component's `definition.Type`, so DevTools opens the class source.
+### Requirement: Open in Sources
+The inspector header SHALL offer "Sources" (`{ }` icon and text, title "Open the component class in Sources (Alt+O)", aria-label "Open in Sources"). Activating it SHALL evaluate an expression that calls `inspect(hook.getComponentType(id))`, where the type is the component's `definition.Type`, so DevTools opens the class source.
 
 #### Scenario: Open eval string uses getComponentType
 - **WHEN** a unit test calls open-in-sources for id `aui-4`
@@ -37,7 +37,7 @@ The inspector header SHALL offer "Sources" (`{ }` icon and text, title "Open the
 
 #### Scenario: Lands on the original file (CDP e2e)
 - **GIVEN** the fixture ships source maps
-- **WHEN** Open in sources is activated on `user-card` in the Components inspector of the real DevTools panel
+- **WHEN** Open in Sources is activated on `user-card` in the Components inspector of the real DevTools panel
 - **THEN** Sources shows `user-card.ts`, never the bundle or `@aurelia/*`
 
 ### Requirement: Scroll into view
@@ -62,14 +62,14 @@ A result of `false` or a `HookCallError` (per `isHookCallError`) from Reveal, Op
 - **THEN** the notice is gone
 
 ### Requirement: Navigation error texts
-The texts for `false` SHALL be: Open "Could not open the component class in sources. Reload the page with DevTools open and try again."; Reveal "This component is no longer on the page. Select it again."; Scroll "This component has nothing rendered to scroll to.".
+The texts for `false` SHALL be: Open "Could not open the component class in Sources. Reload the page with DevTools open and try again."; Reveal "This component is no longer on the page. Select it again."; Scroll "This component has nothing rendered to scroll to.".
 
 #### Scenario: False result shows an error
-- **WHEN** the mocked eval returns `false` for Open in sources
-- **THEN** a `.notice-error` with `role=alert` contains "Could not open the component class in sources. Reload the page with DevTools open and try again." and a link "Why?", and it is gone after selecting another component
+- **WHEN** the mocked eval returns `false` for Open in Sources
+- **THEN** a `.notice-error` with `role=alert` contains "Could not open the component class in Sources. Reload the page with DevTools open and try again." and a link "Why?", and it is gone after selecting another component
 
 ### Requirement: Navigation error texts for hook errors
-A `HookCallError` notice SHALL name the failed action followed by ": <error>": "Could not open the component class in sources", "Could not reveal the component in Elements", "Could not scroll the component into view"; an Open in editor failure is "Could not open the component class in your editor: <opener message>".
+A `HookCallError` notice SHALL name the failed action followed by ": <error>": "Could not open the component class in Sources", "Could not reveal the component in Elements", "Could not scroll the component into view"; an Open in editor failure is "Could not open the component class in your editor: <opener message>".
 
 #### Scenario: Error object shows its message
 - **WHEN** the mocked eval returns `{ error: "boom" }` for Reveal
@@ -90,7 +90,7 @@ Unavailable actions SHALL use `aria-disabled="true"` (not `disabled`) so they st
 - **THEN** no eval is sent
 
 ### Requirement: Open in editor action
-Every place that offers Open in sources (inspector header and Errors rows, Router route detail, Messaging subscriber rows, Timeline event detail) SHALL also offer "Open in editor" with the same availability rules. Without a saved or detected project root the action SHALL stay enabled with the title "Open in editor needs your project folder. Set it in Settings, or let your dev server publish it in com.chrome.devtools.json." and activating it SHALL open Settings at the Project root field.
+Every place that offers Open in Sources (inspector header and Errors rows, Router route detail, Messaging subscriber rows, Timeline event detail) SHALL also offer "Open in editor" with the same availability rules. Without a saved or detected project root the action SHALL stay enabled with the title "Open in editor needs your project folder. Set it in Settings, or let your dev server publish it in com.chrome.devtools.json." and activating it SHALL open Settings at the Project root field.
 
 #### Scenario: No project root [unit]
 - **WHEN** the inspector menu opens with an empty project root and nothing detected
@@ -168,16 +168,16 @@ For a stack site (error, Timeline row, Messaging subscriber, page lookup returni
 - **THEN** `webpack://fixture/src/components/message-log.js` (dot segments removed, as DevTools does) is passed to `openResource`
 
 #### Scenario: Error row opens the original [e2e]
-- **WHEN** the broken widget error is recorded and the user picks Open in sources on its Timeline row in the real DevTools panel
+- **WHEN** the broken widget error is recorded and the user picks Open in Sources on its Timeline row in the real DevTools panel
 - **THEN** Sources shows a URL ending in `src/components/broken-widget.ts`, not `assets/index-*.js`
 
 #### Scenario: Workspace file wins [e2e]
 - **GIVEN** the temp profile has the v2 fixture folder in `devtools.file_system_paths`
-- **WHEN** the user picks Open in sources on `user-card` in the inspector and on the broken widget error row
+- **WHEN** the user picks Open in Sources on `user-card` in the inspector and on the broken widget error row
 - **THEN** Sources shows a `file:///…/aurelia-app/src/components/…` URL both times
 
 ### Requirement: Site open outcome is announced
-Every site open SHALL announce one of: "Opened <relative path>:<line> in sources"; "Opened <bundle file>:<line> in sources. This is compiled code: the script has no source map."; "Opened <bundle file>:<line> in sources. This is compiled code: the source map could not be loaded."; "Opened <bundle file>:<line> in sources. This is compiled code: DevTools has not loaded the original file."; "Could not open <file>:<line> in sources. Reload the page with DevTools open and try again.".
+Every site open SHALL announce one of: "Opened <relative path>:<line> in Sources"; "Opened <bundle file>:<line> in Sources. This is compiled code: the script has no source map."; "Opened <bundle file>:<line> in Sources. This is compiled code: the source map could not be loaded."; "Opened <bundle file>:<line> in Sources. This is compiled code: DevTools has not loaded the original file."; "Could not open <file>:<line> in Sources. Reload the page with DevTools open and try again.".
 
 #### Scenario: Failure reported [unit]
 - **WHEN** both `openResource` calls receive an error status
@@ -192,7 +192,7 @@ Every site open SHALL announce one of: "Opened <relative path>:<line> in sources
 - **THEN** the bundle opens and the "the source map could not be loaded" message is announced
 
 ### Requirement: Open disabled when the class is unknown
-When the component's definition reports `hasType: false`, the inspector's Open in sources and Open in editor SHALL stay focusable with `aria-disabled="true"` and the title "This Aurelia version does not report the component class, so there is nothing to open.", and activating them SHALL do nothing.
+When the component's definition reports `hasType: false`, the inspector's Open in Sources and Open in editor SHALL stay focusable with `aria-disabled="true"` and the title "This Aurelia version does not report the component class, so there is nothing to open.", and activating them SHALL do nothing.
 
 #### Scenario: No type [unit]
 - **WHEN** `getDefinition` returns `hasType: false` for an Aurelia 2 component
@@ -250,11 +250,11 @@ The hook SHALL expose `getLifecycleHookSource(componentKey, hook)` that returns 
 - **WHEN** the lookup is called with `constructor` or `toString`
 - **THEN** it returns an error and no function
 
-### Requirement: Open lifecycle hooks in sources and editor
-Open in sources for a hook SHALL evaluate `inspect(hook.getLifecycleHookSource(id, name))`; Open in editor SHALL resolve the hook's function text through the page's scripts and source maps like a component class, without the name fallback.
+### Requirement: Open lifecycle hooks in Sources and editor
+Open in Sources for a hook SHALL evaluate `inspect(hook.getLifecycleHookSource(id, name))`; Open in editor SHALL resolve the hook's function text through the page's scripts and source maps like a component class, without the name fallback.
 
 #### Scenario: v2 hook in Sources [e2e]
-- **WHEN** the user picks Open in sources on the `binding` row of `broken-widget` in the real DevTools panel
+- **WHEN** the user picks Open in Sources on the `binding` row of `broken-widget` in the real DevTools panel
 - **THEN** Sources shows `broken-widget.ts`, never the bundle
 
 #### Scenario: v1 hook in editor [e2e]
@@ -288,13 +288,13 @@ For an Aurelia 1 controller, `getComponentType` SHALL return `behavior.target` w
 - **THEN** `getComponentType` returns `null` and `hasType` is false
 
 ### Requirement: Header actions on Aurelia 1
-On Aurelia 1, Open in sources and Open in editor SHALL be rendered in the inspector header and the More actions menu, with Alt+O and Alt+Shift+O, exactly as on Aurelia 2, whenever `hasType` is not false. Reveal in Elements SHALL keep working.
+On Aurelia 1, Open in Sources and Open in editor SHALL be rendered in the inspector header and the More actions menu, with Alt+O and Alt+Shift+O, exactly as on Aurelia 2, whenever `hasType` is not false. Reveal in Elements SHALL keep working.
 
 #### Scenario: Header [unit]
 - **WHEN** the selected component is from an Aurelia 1 app with `hasType: true`
 - **THEN** the header has "Elements", "Sources" and "Editor"
 
-#### Scenario: Open in sources [e2e]
+#### Scenario: Open in Sources [e2e]
 - **WHEN** in real DevTools on the v1 fixture the user selects `counter` and presses Sources
 - **THEN** the Sources panel opens `counter.js` at the `Counter` class
 
@@ -306,7 +306,7 @@ On Aurelia 1, Open in sources and Open in editor SHALL be rendered in the inspec
 - **THEN** the original `Base.prototype.binding` is returned
 
 #### Scenario: Router hook in Sources [e2e]
-- **WHEN** the user opens `loading` of `user-detail` in sources from the inspector while the Profiler records
+- **WHEN** the user opens `loading` of `user-detail` in Sources from the inspector while the Profiler records
 - **THEN** Sources shows `user-detail.ts`
 
 ### Requirement: Editor answer is checked
@@ -384,18 +384,18 @@ With the JetBrains preset chosen, Settings SHALL show under the editor fields "T
 - **THEN** the hint text is shown and it is not shown for VS Code
 
 ### Requirement: Open a lifecycle hook class method
-Open in sources and Open in editor on a lifecycle hook class sub-row SHALL open that class's hook method, found through the class entry's instance, by the same lookup and messages as a component's own hook.
+Open in Sources and Open in editor on a lifecycle hook class sub-row SHALL open that class's hook method, found through the class entry's instance, by the same lookup and messages as a component's own hook.
 
 #### Scenario: Class source [unit]
 - **WHEN** `lifecycleHookSource(controller, 'loading', 0)` runs for a controller whose first `loading` entry is `AuditHooks`
 - **THEN** it returns `AuditHooks`' `loading` method
 
-#### Scenario: Open in sources [e2e]
-- **WHEN** the user presses Open in sources on the `AuditHooks.loading()` sub-row of `user-detail` on the v2 fixture
+#### Scenario: Open in Sources [e2e]
+- **WHEN** the user presses Open in Sources on the `AuditHooks.loading()` sub-row of `user-detail` on the v2 fixture
 - **THEN** Sources opens `audit-hooks.ts`
 
 ### Requirement: Open the component template
-The More menu SHALL offer **Open template in editor**, and Definition a **Template** row with its actions at its right end, when the template file is found among the source-map sources; both open it at line 1. **Open template in sources** (entry and row action) SHALL be offered only when DevTools has the template's original HTML. The lookup SHALL run at most once per selected component, only once More actions or Definition opens, never for a custom attribute.
+The More menu SHALL offer **Open template in editor**, and Definition a **Template** row with its actions at its right end, when the template file is found among the source-map sources; both open it at line 1. **Open template in Sources** (entry and row action) SHALL be offered only when DevTools has the template's original HTML. The lookup SHALL run at most once per selected component, only once More actions or Definition opens, never for a custom attribute.
 
 #### Scenario: Hidden without a template [unit]
 - **WHEN** the template lookup for the selected component finds nothing
@@ -403,11 +403,11 @@ The More menu SHALL offer **Open template in editor**, and Definition a **Templa
 
 #### Scenario: Compiled module only [unit]
 - **WHEN** the page's only resource at the template URL is a JS module (`export const template = …`, `CustomElement.define`)
-- **THEN** no Open template in sources entry or row action is rendered and Open template in editor is
+- **THEN** no Open template in Sources entry or row action is rendered and Open template in editor is
 
-#### Scenario: Open template in sources [e2e]
+#### Scenario: Open template in Sources [e2e]
 - **WHEN** the user selects `user-card` on the Aurelia 2 fixture (either build) and opens More actions
-- **THEN** Open template in sources is offered only if Sources would show HTML, and when offered Sources shows a document starting with `<div class="user-card`
+- **THEN** Open template in Sources is offered only if Sources would show HTML, and when offered Sources shows a document starting with `<div class="user-card`
 
 #### Scenario: Open template in editor [e2e]
 - **WHEN** the user presses Open template in editor for `user-card` on the Aurelia 2 production build
@@ -492,11 +492,11 @@ A stack frame SHALL count as framework code only when its URL is under `@aurelia
 - **THEN** each counts as framework code
 
 ### Requirement: Sources on other sites need no grant
-Open in editor, Open template and Open in sources SHALL find the original files on a page served from a host outside `host_permissions` with no optional host permission granted, because Chrome counts the content scripts' `<all_urls>` match as site access for the extension pages. The extension SHALL NOT call `chrome.permissions.request`.
+Open in editor, Open template and Open in Sources SHALL find the original files on a page served from a host outside `host_permissions` with no optional host permission granted, because Chrome counts the content scripts' `<all_urls>` match as site access for the extension pages. The extension SHALL NOT call `chrome.permissions.request`.
 
 #### Scenario: Sources found on another host [e2e]
 - **GIVEN** the fixtures are opened as `http://aurelia.test:<port>/` and `chrome.permissions.contains` answers `false` for `http://aurelia.test/*`
-- **WHEN** Open in editor runs on the `attached` hook of the Aurelia 1 `message-log`, Open in editor and Open template run on the Aurelia 2 `user-card`, and Open in sources runs on the `counter:changed` page subscriber in Messaging
+- **WHEN** Open in editor runs on the `attached` hook of the Aurelia 1 `message-log`, Open in editor and Open template run on the Aurelia 2 `user-card`, and Open in Sources runs on the `counter:changed` page subscriber in Messaging
 - **THEN** the opened URLs name `src/components/message-log.js` (line 11), `src/components/user-card.ts` and `src/components/user-card.html`, and Sources shows `about-page.ts` at `onCounterChanged`, as on localhost
 
 ### Requirement: Custom-scheme editor links open through the inspected tab
@@ -565,21 +565,21 @@ A decoded source map SHALL keep one `Int32Array` per generated line (four number
 - **WHEN** the existing source-map tests and a generated map with 2 million segments are decoded
 - **THEN** every `originalPositionFor` answer is unchanged and each decoded line is an `Int32Array`
 
-### Requirement: Open in sources wording
-Every place that names the action of opening code in DevTools Sources SHALL write it as "in sources", matching "Open in editor" ("Open in sources", "Open template in sources"). The nav-action button label "Sources", phrases that name the Sources panel and Chrome's own "Reveal in Sources panel" SHALL stay.
+### Requirement: Open in Sources wording
+Every place that names the action of opening code in DevTools Sources SHALL write it as "in Sources", with the DevTools panel name capitalised (see `devtools-panel` "Wording rules"; "Open in Sources", "Open template in Sources"). The nav-action button label "Sources", phrases that name the Sources panel and Chrome's own "Reveal in Sources panel" SHALL stay.
 
 #### Scenario: Inspector menu [unit]
 - **WHEN** the inspector's More menu is rendered for a component with a template file
-- **THEN** it has the items "Open in sources" and "Open template in sources" and no text "in Sources"
+- **THEN** it has the items "Open in Sources" and "Open template in Sources" and no text "in sources"
 
 #### Scenario: No old phrase left [unit]
-- **WHEN** a test scans every text file under `src/` and `docs/` except `docs/team/` and `docs/store/release-notes-2.0.0-rc.1.md` for `\b[Oo]pen(ed|s|ing)?\b(?:[^.\n]|\.(?=\S)){0,60}\bin Sources\b`
+- **WHEN** a test scans every text file under `src/` and `docs/` except `docs/team/` and `docs/store/release-notes-2.0.0-rc.1.md` for `\b[Oo]pen(ed|s|ing)?\b(?:[^.\n]|\.(?=\S)){0,60}\bin sources\b`
 - **THEN** there is no match
 
 #### Scenario: Shortcut list parity [unit]
 - **WHEN** the in-app shortcut list is compared with `shortcuts.adoc`
-- **THEN** both read "Open in sources" and the rows are equal
+- **THEN** both read "Open in Sources" and the rows are equal
 
 #### Scenario: Panel menu [e2e]
 - **WHEN** a component is selected in the panel and its More menu is opened
-- **THEN** the menu item reads "Open in sources" and the nav button still reads "Sources"
+- **THEN** the menu item reads "Open in Sources" and the nav button still reads "Sources"

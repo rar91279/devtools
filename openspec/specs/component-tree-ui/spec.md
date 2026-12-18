@@ -224,18 +224,18 @@ When the selected component is hidden by a tree setting, the tree SHALL show "Th
 - **THEN** "The selected component is hidden by a tree setting." shows above the rows and the inspector still shows the `if` controller
 
 ### Requirement: Error badge
-A component with recorded errors SHALL get a red `!N` badge after its other badges, with the title "N errors. Select to see them" ("1 error. Select to see it" for one), and "N errors" in the row's accessible name. The badge SHALL show whether or not the Timeline records and whether or not update counting is on. Badge words are not searchable.
+A component with recorded errors SHALL get a red "N errors" badge ("1 error" for one) after its other badges, with the title "N errors. Select to see them" ("1 error. Select to see it" for one), and "N errors" in the row's accessible name. The badge SHALL show whether or not the Timeline records and whether or not update counting is on. Badge words are not searchable.
 
 #### Scenario: Two errors
 - **WHEN** a component has two recorded errors
-- **THEN** its row shows `!2` with the title "2 errors. Select to see them" and its accessible name contains "2 errors"
+- **THEN** its row shows "2 errors" with the title "2 errors. Select to see them" and its accessible name contains "2 errors"
 
 ### Requirement: Error badge counts
 The panel SHALL read the error badge counts with `getErrorCounts()` when the Components tab is attached, add pushed `error` events, drop them on page navigation, and drop one component's count when its inspector clears its errors.
 
 #### Scenario: Pushed error
 - **WHEN** an `error` event for component `a2` arrives
-- **THEN** the row of `a2` shows `!1` and its accessible name contains "1 error"
+- **THEN** the row of `a2` shows "1 error" and its accessible name contains "1 error"
 
 ### Requirement: Large trees render a window of rows
 When a `<tree-view>` has more than 300 visible rows, it SHALL render only the rows inside its scroll viewport plus 20 rows above and below, positioned over one `aria-hidden` spacer element whose height keeps the full scroll height. With 300 visible rows or fewer it SHALL render every visible row and no spacer. Rows hidden by the filter SHALL NOT be rendered once the tree is virtual.
@@ -300,7 +300,7 @@ The tree's update count badge title SHALL read "Updated <n> times. Last: <target
 
 #### Scenario: Badge title in the panel [e2e]
 - **WHEN** the user clicks + on Main Counter with the setting on
-- **THEN** the counter row's `×N` badge title names the last of its bindings that wrote, for example "Last: text ← value"
+- **THEN** the counter row's "N updates" badge title names the last of its bindings that wrote, for example "Last: text ← value"
 
 ### Requirement: Promise branch badge
 A `promise` template controller row SHALL show its branch ("pending", "resolved", "rejected") with the title "Promise state as shown by promise.bind".

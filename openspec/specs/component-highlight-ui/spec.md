@@ -141,7 +141,7 @@ The UI SHALL start the picker only through the hook's `startPicker()`. The page-
 - **THEN** the eval string calls the hook's `startPicker()`, contains neither `aurelia-picker-highlight` nor `__aureliaDevtoolsStopPicker`, and no polling interval is created
 
 ### Requirement: Keyboard shortcuts
-While focus is inside the panel or sidebar document, matching on `event.code`: Alt+P toggles the picker, Alt+E reveals the selected component in Elements, Alt+O opens it in sources, Alt+H toggles hover highlight, and Escape cancels the picker before any other Escape behaviour. Shortcuts SHALL appear in button titles and `aria-keyshortcuts`. The UI MUST NOT bind Ctrl/Cmd+Shift+C or Ctrl/Cmd+Shift+P.
+While focus is inside the panel or sidebar document, matching on `event.code`: Alt+P toggles the picker, Alt+E reveals the selected component in Elements, Alt+O opens it in Sources, Alt+H toggles hover highlight, and Escape cancels the picker before any other Escape behaviour. Shortcuts SHALL appear in button titles and `aria-keyshortcuts`. The UI MUST NOT bind Ctrl/Cmd+Shift+C or Ctrl/Cmd+Shift+P.
 
 #### Scenario: Alt+P toggles the picker
 - **WHEN** Alt+P is pressed twice in the panel

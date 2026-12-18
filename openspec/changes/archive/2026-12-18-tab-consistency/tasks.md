@@ -98,9 +98,9 @@ Rules for every task:
 
 ## 4. Check and archive
 
-- [ ] 4.1 `bun run lint`, `bun x openspec validate tab-consistency --strict`, the touched unit and e2e specs, `bun run build`, and `build/hook.js` at its HEAD size.
+- [x] 4.1 `bun run lint`, `bun x openspec validate tab-consistency --strict`, the touched unit and e2e specs, `bun run build`, and `build/hook.js` at its HEAD size.
 - [ ] 4.2 Manual checklist for the user in real Chrome (roadmap "Next: round 65").
-- [ ] 4.3 At archive:
+- [x] 4.3 At archive (round 66; the deltas of `panel-router-tab` "No-router empty state", `services-tab` "Text filter", `store-tab` "Store tab placement" and `timeline-tab-ui` "Timeline toolbar" were synced then, the rest was already in the main specs; "Keep on reload" was already gone, and the `!N` error badges became "N errors" in the same sweep):
   - Sync the deltas.
   - Mechanically bring quoted strings in `openspec/specs/` in line with `devtools-panel` "Wording rules": "Open in sources" becomes "Open in Sources"; "×N" tree badges become "N updates" (`component-tree-ui` "Count badge names the last update"; `component-update-highlighting` "Tree update count badge", "Tree update count badge is quiet", "Tree count refresh", "Clear counts in place"); "Keep on reload" becomes "Preserve log".
   - Use one commit for this sweep.

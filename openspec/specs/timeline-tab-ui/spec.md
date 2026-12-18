@@ -7,7 +7,7 @@ The Timeline tab of the Aurelia panel. It shows the app-wide event timeline reco
 ## Requirements
 
 ### Requirement: Timeline toolbar
-The Timeline toolbar SHALL have a Record toggle (`aria-pressed`, named "Start recording" or "Stop recording", visible text "Record" or "Stop"), "Reload and record", a "Clear" button named "Clear timeline", the "Filter events" field and a `toolbar` "Layers" with `aria-pressed` chips Events, Messages, Navigation, Errors and Warnings. A chip SHALL show "✓" before its label while on and an outline while off, and its row count when above 0. There SHALL be no `shown/buffer` count.
+The Timeline toolbar SHALL have, in this order, Record (`aria-pressed`, named "Start recording" or "Stop recording", text "Record" or "Stop", Ctrl+E), "Reload and record" (Ctrl+Shift+E), "Clear" named "Clear timeline" (Ctrl+L), the "Filter events" field and a `toolbar` "Layers" of `layer-chip` chips Events, Messages, Navigation, Errors and Warnings, without check glyphs, with their row count above 0 and dimmed at 0. There SHALL be no `shown/buffer` count in the toolbar.
 
 #### Scenario: Record label follows the state [unit]
 - **WHEN** the user activates Record
@@ -212,11 +212,11 @@ The Errors chip SHALL have the tag `ERR` and the title "Show or hide uncaught er
 - **THEN** its row has the `--danger` left border and title, and the chip reads `ERR`
 
 ### Requirement: Error row detail
-Selecting an error row SHALL show, in the Event section, the message, source and code as properties, an "Open in sources" button (`aria-label` "Open <file>:<line> in sources") for the row's `site` that calls `openSourceSite(site)`, a "Docs" link opening in a new tab only when the row's `detail.docs` is set, and the stack as a list of frame links (see "Stack frames are links").
+Selecting an error row SHALL show, in the Event section, the message, source and code as properties, an "Open in Sources" button (`aria-label` "Open <file>:<line> in Sources") for the row's `site` that calls `openSourceSite(site)`, a "Docs" link opening in a new tab only when the row's `detail.docs` is set, and the stack as a list of frame links (see "Stack frames are links").
 
 #### Scenario: Error row detail
 - **GIVEN** an error row with a stack and a site in `broken-widget.ts` line 5
-- **WHEN** it is selected and "Open broken-widget.ts:5 in sources" is activated
+- **WHEN** it is selected and "Open broken-widget.ts:5 in Sources" is activated
 - **THEN** `openSourceSite` is called with that site, and no Docs link is shown
 
 ### Requirement: Stack frames with Sources and Editor
@@ -227,7 +227,7 @@ The shared stack trace (Timeline detail, Store "Dispatched from", Messaging "Pub
 - **THEN** that frame is not listed
 
 ### Requirement: Stack frame links
-A stack frame with a URL SHALL also have a link `<file>:<line>` (`aria-label` "Open <file> line <line> in sources", title "Open in sources") that opens Sources, original file first, and an icon-only `nav-action` Editor button (`aria-label` "Open <file> line <line> in editor", title "Open in your editor") that opens the editor.
+A stack frame with a URL SHALL also have a link `<file>:<line>` (`aria-label` "Open <file> line <line> in Sources", title "Open in Sources") that opens Sources, original file first, and an icon-only `nav-action` Editor button (`aria-label` "Open <file> line <line> in editor", title "Open in your editor") that opens the editor.
 
 #### Scenario: Editor button [unit]
 - **WHEN** the user activates the Editor button on a frame
@@ -387,7 +387,7 @@ The Event section of a navigation row SHALL list "Path", "Trigger" ("back or for
 - **THEN** the Event section shows "Trigger" "back or forward"
 
 ### Requirement: Warnings chip and detail
-The Layers toolbar SHALL show a chip "Warnings" (tag "Warning", title "Show or hide Aurelia warnings printed by development builds") after Errors. Warning rows SHALL use the `--warn` token for their left border, and a row with a count above 1 SHALL end with " (<n>×)". Selecting one SHALL show the message, "Printed once" or "Printed <n> times", "Open in sources" for its site and the stack list.
+The Layers toolbar SHALL show a chip "Warnings" (tag "Warning", title "Show or hide Aurelia warnings printed by development builds") after Errors. Warning rows SHALL use the `--warn` token for their left border, and a row with a count above 1 SHALL end with " (<n>×)". Selecting one SHALL show the message, "Printed once" or "Printed <n> times", "Open in Sources" for its site and the stack list.
 
 #### Scenario: Row and detail [unit]
 - **GIVEN** a warnings row "Fixture warning: check" with `count: 2`

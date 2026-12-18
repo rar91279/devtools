@@ -159,11 +159,11 @@ The Template mode column and the Bindables rows of bound bindables SHALL read `o
 - **THEN** the Template row shows `fromView`
 
 ### Requirement: Errors section
-On both surfaces, when the selected component has recorded errors, the inspector SHALL show an "Errors" section as its first section, open by default, listing them newest first with time, message and an "Open in sources" button (`aria-label` "Open <file>:<line> in sources") for each error with a site. Errors pushed for the shown component SHALL be added live.
+On both surfaces, when the selected component has recorded errors, the inspector SHALL show an "Errors" section as its first section, open by default, listing them newest first with time, message and an "Open in Sources" button (`aria-label` "Open <file>:<line> in Sources") for each error with a site. Errors pushed for the shown component SHALL be added live.
 
 #### Scenario: Errors listed first
 - **WHEN** the selected component has two recorded errors, one with a site
-- **THEN** the Errors section is the first section, open, newest first, and only the error with a site has "Open in sources"
+- **THEN** the Errors section is the first section, open, newest first, and only the error with a site has "Open in Sources"
 
 ### Requirement: Clear a component's errors
 A "Clear errors" button in the Errors section SHALL call `clearErrors(componentId)`, empty the section (which then hides) and dispatch a bubbling `errors-cleared` event with the component id, which the Components tab uses to drop the tree badge.
@@ -174,18 +174,18 @@ A "Clear errors" button in the Errors section SHALL call `clearErrors(componentI
 - **THEN** `clearErrors` is called with its id, the Errors section is gone, and its tree badge is removed
 
 ### Requirement: Lifecycle hook row actions
-Each row of the Lifecycle hooks section (it lists only implemented hooks) SHALL have two buttons, `aria-label` "Open <hook> in sources" (title "Open <name>.<hook>() in sources") and "Open <hook> in editor" (title "Open <name>.<hook>() in your editor", or the editor's unavailable reason; like every Open in editor, a click then opens Settings at the missing field instead of being disabled). Both buttons SHALL work on Aurelia 1 and 2.
+Each row of the Lifecycle hooks section (it lists only implemented hooks) SHALL have two buttons, `aria-label` "Open <hook> in Sources" (title "Open <name>.<hook>() in Sources") and "Open <hook> in editor" (title "Open <name>.<hook>() in your editor", or the editor's unavailable reason; like every Open in editor, a click then opens Settings at the missing field instead of being disabled). Both buttons SHALL work on Aurelia 1 and 2.
 
 #### Scenario: Only implemented hooks [unit]
 - **WHEN** the snapshot has `binding` implemented and `attached` not implemented
 - **THEN** only the `binding` row is listed, and it has both buttons
 
 ### Requirement: Lifecycle hook open failures
-A failed Sources open of a lifecycle hook SHALL show "Could not open <hook> in sources. Reload the page with DevTools open and try again." (or "Could not open <hook> in sources: <hook error>") with `role=alert` in the section; a failed editor open SHALL show "Could not open <hook> in your editor: <message>" there.
+A failed Sources open of a lifecycle hook SHALL show "Could not open <hook> in Sources. Reload the page with DevTools open and try again." (or "Could not open <hook> in Sources: <hook error>") with `role=alert` in the section; a failed editor open SHALL show "Could not open <hook> in your editor: <message>" there.
 
 #### Scenario: Sources open fails
-- **WHEN** opening the `binding` hook in sources returns `false`
-- **THEN** the Lifecycle section shows "Could not open binding in sources. Reload the page with DevTools open and try again." with `role=alert`
+- **WHEN** opening the `binding` hook in Sources returns `false`
+- **THEN** the Lifecycle section shows "Could not open binding in Sources. Reload the page with DevTools open and try again." with `role=alert`
 
 ### Requirement: Open in editor in the inspector header
 The inspector header SHALL show "Editor" as an icon and text button directly after "Sources" (title "Open the component class in your editor (Alt+Shift+O)", `aria-label` "Open in editor", `aria-keyshortcuts="Alt+Shift+O"`). Alt+Shift+O (matched by `KeyO`) SHALL run it on both surfaces when focus is not in a text field.
@@ -199,11 +199,11 @@ The inspector header SHALL show "Editor" as an icon and text button directly aft
 - **THEN** nothing is opened
 
 ### Requirement: Shortcuts in the narrow header menu
-Below 320 px, where the inspector header buttons move into the `⋯` menu, the menu SHALL show "Alt+E", "Alt+O" and "Alt+Shift+O" right-aligned next to Reveal in Elements, Open in sources and Open in editor.
+Below 320 px, where the inspector header buttons move into the `⋯` menu, the menu SHALL show "Alt+E", "Alt+O" and "Alt+Shift+O" right-aligned next to Reveal in Elements, Open in Sources and Open in editor.
 
 #### Scenario: Narrow header
 - **WHEN** the inspector is narrower than 320 px and the user opens the `⋯` menu
-- **THEN** Open in editor shows "Alt+Shift+O" right-aligned, and Reveal in Elements and Open in sources show "Alt+E" and "Alt+O"
+- **THEN** Open in editor shows "Alt+Shift+O" right-aligned, and Reveal in Elements and Open in Sources show "Alt+E" and "Alt+O"
 
 ### Requirement: Show an injected dependency in Services
 In the Aurelia panel, the name of each dependency in the Dependency injection section's "Injected services" list (Aurelia 1 and Aurelia 2) SHALL be a link (title and `aria-label` "Show <name> in Services") that opens the Services tab at the container the row's "from" line names (the component's container when it names none) with that registration selected and focused; the row SHALL have no separate "Show in Services" button. The Elements pane SHALL show the name as plain text.
@@ -329,7 +329,7 @@ When Reveal in Elements or Scroll into view fails because the component is gone,
 - **THEN** the notice says "Its parent is no longer on the page either. Select a component on the page."
 
 ### Requirement: Header actions in words
-The inspector header SHALL show the buttons "Elements", "Sources" and "Editor" with icon and text (accessible names "Reveal in Elements", "Open in sources", "Open in editor"), followed by "More actions" (`⋯`) whose menu holds "Scroll into view", "Log to console", "Copy as JSON" and, in the panel, "Show in Services". The Elements pane SHALL leave out "Elements" and the Sources pane "Sources". Below 320 px inspector width the shown buttons SHALL move into the menu as its first items.
+The inspector header SHALL show the buttons "Elements", "Sources" and "Editor" with icon and text (accessible names "Reveal in Elements", "Open in Sources", "Open in editor"), followed by "More actions" (`⋯`) whose menu holds "Scroll into view", "Log to console", "Copy as JSON" and, in the panel, "Show in Services". The Elements pane SHALL leave out "Elements" and the Sources pane "Sources". Below 320 px inspector width the shown buttons SHALL move into the menu as its first items.
 
 #### Scenario: Pane header [e2e]
 - **WHEN** a component is inspected in the Elements pane at the default width
@@ -686,19 +686,19 @@ When a view-model has no `routeConfig`, the Route section SHALL take the route p
 - **THEN** the Route section shows `/users/1` and `id 1`
 
 ### Requirement: Router hooks in the Lifecycle hooks list
-The Lifecycle hooks list SHALL also list the router hooks the view-model implements, after the lifecycle hooks, each marked "(router)" with Open in sources and Open in editor: `canLoad`, `loading`, `loaded`, `canUnload`, `unloading` on Aurelia 2 and `canActivate`, `activate`, `canDeactivate`, `deactivate` on Aurelia 1. Router hooks that are not implemented SHALL NOT be listed, and the header count SHALL cover both kinds.
+The Lifecycle hooks list SHALL also list the router hooks the view-model implements, after the lifecycle hooks, each marked "(router)" with Open in Sources and Open in editor: `canLoad`, `loading`, `loaded`, `canUnload`, `unloading` on Aurelia 2 and `canActivate`, `activate`, `canDeactivate`, `deactivate` on Aurelia 1. Router hooks that are not implemented SHALL NOT be listed, and the header count SHALL cover both kinds.
 
 #### Scenario: Aurelia 2 [unit]
 - **WHEN** a v2 view-model implements `attached` and `loading`
 - **THEN** the snapshot lists `attached` and then `loading` with `router: true`, and no other router hook
 
 #### Scenario: Aurelia 1 source [unit]
-- **WHEN** Open in sources is asked for `activate` of a v1 routed component
+- **WHEN** Open in Sources is asked for `activate` of a v1 routed component
 - **THEN** `lifecycleHookSource` returns the view-model's `activate` function
 
 #### Scenario: Fixtures [e2e]
 - **WHEN** the user selects `user-detail` on the Aurelia 2 and on the Aurelia 1 fixture
-- **THEN** its router hook row shows "(router)" and Open in sources opens the hook
+- **THEN** its router hook row shows "(router)" and Open in Sources opens the hook
 
 ### Requirement: Aurelia 1 Template section tags
 The Template section SHALL show the "containerless" and shadow DOM tags of an Aurelia 1 element as it does on Aurelia 2, from the same definition reading the Definition section uses. A template with such tags and no bindings SHALL still show the section.
@@ -712,21 +712,21 @@ The Template section SHALL show the "containerless" and shadow DOM tags of an Au
 - **THEN** the first has `isContainerless: true` and the second `shadowMode: 'open'`
 
 ### Requirement: Watches list in Definition
-On Aurelia 2, a Definition Watches row with a count above 0 SHALL expand to one line per watch: its expression (or "function") and Open in sources and Open in editor for its callback. Aurelia 1 keeps "–".
+On Aurelia 2, a Definition Watches row with a count above 0 SHALL expand to one line per watch: its expression (or "function") and Open in Sources and Open in editor for its callback. Aurelia 1 keeps "–".
 
 #### Scenario: Watches list [e2e]
 - **WHEN** `counter` is selected on the v2 fixture and Definition › Watches is expanded
-- **THEN** it lists `value` and Open in sources opens its `logValue` callback
+- **THEN** it lists `value` and Open in Sources opens its `logValue` callback
 
 #### Scenario: Watch rows [unit]
 - **WHEN** the definition has two watches, one with a member-name callback and one with a function callback
 - **THEN** the Watches row shows 2 and expands to two lines whose buttons ask `openMemberSource` and `openWatchSource`
 
 ### Requirement: Computed rows open their source
-Each Computed row SHALL have Open in sources and Open in editor at the right end of the row (shared `open-actions`), opening the getter, or the setter when the property has no getter, on Aurelia 1 and 2. A failure SHALL show "Could not open <name> in sources: <reason>" where the Lifecycle hooks show theirs.
+Each Computed row SHALL have Open in Sources and Open in editor at the right end of the row (shared `open-actions`), opening the getter, or the setter when the property has no getter, on Aurelia 1 and 2. A failure SHALL show "Could not open <name> in Sources: <reason>" where the Lifecycle hooks show theirs.
 
 #### Scenario: Getter in Sources [unit]
-- **WHEN** Open in sources is clicked on the Computed row `doubled`
+- **WHEN** Open in Sources is clicked on the Computed row `doubled`
 - **THEN** the debug host is asked `openMemberSource(id, 'doubled')`
 
 #### Scenario: Setter-only accessor [unit]
@@ -738,7 +738,7 @@ Each Computed row SHALL have Open in sources and Open in editor at the right end
 - **THEN** the hook returns the class's getter, not the observer's accessor
 
 #### Scenario: Both fixtures [e2e]
-- **WHEN** Open in sources is used on Computed `doubled` of `counter` on the v2 and the Aurelia 1 fixture
+- **WHEN** Open in Sources is used on Computed `doubled` of `counter` on the v2 and the Aurelia 1 fixture
 - **THEN** Sources opens at the getter
 
 #### Scenario: Computed rows under the filter [e2e]
@@ -757,7 +757,7 @@ The hook SHALL answer `getWatchSource(componentId, index)` with the original of 
 - **THEN** it returns `{ error: 'Watch not found' }`
 
 ### Requirement: Event bindings open the called member
-A Template section event binding whose expression is a call of a view-model method (`click.trigger="save()"`, Aurelia 1 `click.delegate`/`trigger` too) SHALL have Open in sources and Open in editor for that method. Any other expression SHALL show no button.
+A Template section event binding whose expression is a call of a view-model method (`click.trigger="save()"`, Aurelia 1 `click.delegate`/`trigger` too) SHALL have Open in Sources and Open in editor for that method. Any other expression SHALL show no button.
 
 #### Scenario: Member call [unit]
 - **WHEN** the template snapshot reads `click.trigger="save()"` and `click.trigger="count = 1"`
@@ -931,14 +931,14 @@ On Aurelia 1, an Injected row for a `Parent.of(Key)` dependency SHALL say that t
 - **THEN** the `Parent.of(EventAggregator)` row says the value comes from the parent container (Root), not from `service-scope`
 
 ### Requirement: Inspector for a cached component
-Selecting a cached row SHALL show the component in the inspector read-only, with a note naming the template controller that hides it ("Hidden by if: shows again when its condition is true.", or "...is false." for a component in the else branch), and without Reveal in Elements, highlight or any edit control. Open in sources and Open in editor stay available, as the class is still there.
+Selecting a cached row SHALL show the component in the inspector read-only, with a note naming the template controller that hides it ("Hidden by if: shows again when its condition is true.", or "...is false." for a component in the else branch), and without Reveal in Elements, highlight or any edit control. Open in Sources and Open in editor stay available, as the class is still there.
 
 #### Scenario: Read-only cached component [unit]
 - **WHEN** the inspector shows a component whose node has `inactive: true`
-- **THEN** the note is shown, Reveal in Elements is absent, no property row offers an edit control and Open in sources is enabled
+- **THEN** the note is shown, Reveal in Elements is absent, no property row offers an edit control and Open in Sources is enabled
 
 ### Requirement: Lifecycle hook classes
-On Aurelia 2, each hook row SHALL list, one 12px step in, the `@lifecycleHooks` classes that run that hook for the component ("also runs AuditHooks.loading()", or "runs AuditHooks.loading()" when the component does not implement it), read from the controller's `lifecycleHooks` without resolving or creating anything. Each row SHALL keep its Open in sources and Open in editor in `open-actions` at the right end. Aurelia 1 SHALL list none.
+On Aurelia 2, each hook row SHALL list, one 12px step in, the `@lifecycleHooks` classes that run that hook for the component ("also runs AuditHooks.loading()", or "runs AuditHooks.loading()" when the component does not implement it), read from the controller's `lifecycleHooks` without resolving or creating anything. Each row SHALL keep its Open in Sources and Open in editor in `open-actions` at the right end. Aurelia 1 SHALL list none.
 
 #### Scenario: Snapshot classes [unit]
 - **WHEN** a controller's `lifecycleHooks.loading` holds one `AuditHooks` entry
@@ -950,7 +950,7 @@ On Aurelia 2, each hook row SHALL list, one 12px step in, the `@lifecycleHooks` 
 
 #### Scenario: Sub-row [unit]
 - **WHEN** the inspector renders a hook with one class
-- **THEN** a sub-row one 12px step in reads "also runs AuditHooks.loading()" with Open in sources and Open in editor at its right end
+- **THEN** a sub-row one 12px step in reads "also runs AuditHooks.loading()" with Open in Sources and Open in editor at its right end
 
 #### Scenario: Class-only hook row [unit]
 - **WHEN** the component does not implement `loading` and `AuditHooks` runs it

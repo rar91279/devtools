@@ -125,10 +125,14 @@ After a Navigate call, a navigation that is cancelled SHALL show the muted line 
 - **THEN** the result line is removed
 
 ### Requirement: No-router empty state
-When the snapshot status is `no-router`, the tab SHALL show the normal notice "No router registered", not an error. The header, Navigate bar, sub tabs and tree SHALL not be shown.
+When no app of the inspected frame has a router, the Router tab SHALL NOT be in the tab list (see `devtools-panel` "Tabs the page can use"). When the tab is still shown while that is unknown and the snapshot status is `no-router`, the tab SHALL show the normal notice "No router registered", not an error, without header, Navigate bar, sub tabs or tree.
 
 #### Scenario: Fixture without router
-- **WHEN** the fixture is loaded with `?noRouter` and the Router tab is shown
+- **WHEN** the fixture is loaded with `?noRouter`
+- **THEN** the panel has no Router tab
+
+#### Scenario: Snapshot says no router [unit]
+- **WHEN** the Router tab is active and `getRouterSnapshot` answers `no-router`
 - **THEN** the text "No router registered" is visible, there is no `role=tree` and no `role=alert`
 
 ### Requirement: Unsupported state
@@ -140,18 +144,18 @@ When the snapshot status is `unsupported` (`router-direct`), the tab SHALL show 
 
 #### Scenario: Aurelia 1 snapshot (unit)
 - **WHEN** the host returns a snapshot with `version: 1` and the active route is selected
-- **THEN** the Hooks region is shown and Open in sources is enabled
+- **THEN** the Hooks region is shown and Open in Sources is enabled
 
 ### Requirement: Aurelia 1 hooks section
-For a snapshot with `version: 1` the detail SHALL show the Hooks section. A pipeline entry's owner SHALL read "<owner> (pipeline)". For a route with `hooks: null` the section SHALL say "Hooks are shown while this route is active." and Open in sources SHALL be `aria-disabled` with the title "Open the route first: Aurelia 1 keeps only the active route's component". "Not supported in Aurelia 1" SHALL NOT appear.
+For a snapshot with `version: 1` the detail SHALL show the Hooks section. A pipeline entry's owner SHALL read "<owner> (pipeline)". For a route with `hooks: null` the section SHALL say "Hooks are shown while this route is active." and Open in Sources SHALL be `aria-disabled` with the title "Open the route first: Aurelia 1 keeps only the active route's component". "Not supported in Aurelia 1" SHALL NOT appear.
 
 #### Scenario: Inactive route [unit]
 - **WHEN** the host returns a `version: 1` snapshot and an inactive route is selected
-- **THEN** the Hooks region says "Hooks are shown while this route is active." and Open in sources has that title
+- **THEN** the Hooks region says "Hooks are shown while this route is active." and Open in Sources has that title
 
 #### Scenario: Root route [unit]
 - **WHEN** the host returns a `version: 1` snapshot whose root has no component and `/` is selected
-- **THEN** Open in sources is `aria-disabled` with the title "The root route has no component"
+- **THEN** Open in Sources is `aria-disabled` with the title "The root route has no component"
 
 #### Scenario: Pipeline owner [unit]
 - **WHEN** `/` is selected and its hooks hold `authorize` owned by `AuthorizeStep` with `source: 'pipeline'`
@@ -159,7 +163,7 @@ For a snapshot with `version: 1` the detail SHALL show the Hooks section. A pipe
 
 #### Scenario: Fixture [e2e]
 - **WHEN** on the v1 fixture the Router tab navigates to `/users/1` and selects `users/:id`, then `/`
-- **THEN** Hooks lists `canActivate` and `activate` of `UserDetail` and Open in sources is enabled; `/` shows `app`, lists `authorize` with "AuthorizeStep (pipeline)" and its Open in sources is enabled; `reports` says "Hooks are shown while this route is active."
+- **THEN** Hooks lists `canActivate` and `activate` of `UserDetail` and Open in Sources is enabled; `/` shows `app`, lists `authorize` with "AuthorizeStep (pipeline)" and its Open in Sources is enabled; `reports` says "Hooks are shown while this route is active."
 
 ### Requirement: Per-pane error with Retry
 When a snapshot call returns `{ error }`, the tab SHALL show an error notice with `role=alert` and a Retry button in the affected pane, and keep the last good header. Retry SHALL request the snapshot again.
@@ -235,7 +239,7 @@ The route detail SHALL show a read-only, copyable Config section after the Route
 - **THEN** the region "Config" contains `redirectTo` with `users/1`, and the region "Route" has no `component` row
 
 ### Requirement: Hooks section
-The route detail SHALL show a Hooks section after Config, with a count in its header. Each implemented hook SHALL be a row with the hook name, its owner (`<ClassName> (lifecycle)` for lifecycle hooks) and an Open in sources button. With no hooks it SHALL show "No hooks". For a lazy route that has not loaded it SHALL show "Hooks are known after the route loads.", and for a redirect route "Redirect routes have no component".
+The route detail SHALL show a Hooks section after Config, with a count in its header. Each implemented hook SHALL be a row with the hook name, its owner (`<ClassName> (lifecycle)` for lifecycle hooks) and an Open in Sources button. With no hooks it SHALL show "No hooks". For a lazy route that has not loaded it SHALL show "Hooks are known after the route loads.", and for a redirect route "Redirect routes have no component".
 
 #### Scenario: Hooks of users/:id
 - **WHEN** the user selects `users/:id` (bridged panel e2e)
@@ -249,27 +253,27 @@ The route detail SHALL show a Hooks section after Config, with a count in its he
 - **WHEN** the selected node has `hooks: []` (unit test with a fake host)
 - **THEN** the Hooks section is rendered with count `0` and the body "No hooks"
 
-### Requirement: Open route source in sources
-The detail toolbar SHALL offer Open in sources for the route component (`aria-label` "Open <component> in sources", `aria-keyshortcuts` "Alt+O"). Each hook row and a function fallback row SHALL offer one too (`aria-label` "Open <hook> of <owner> in sources"). Activating it SHALL evaluate `inspect()` on what `getRouteSource` returns, passing only the route id and target as JSON. For a lazy route not loaded yet or a redirect, it SHALL be `aria-disabled` with the reason as `title`.
+### Requirement: Open route source in Sources
+The detail toolbar SHALL offer Open in Sources for the route component (`aria-label` "Open <component> in Sources", `aria-keyshortcuts` "Alt+O"). Each hook row and a function fallback row SHALL offer one too (`aria-label` "Open <hook> of <owner> in Sources"). Activating it SHALL evaluate `inspect()` on what `getRouteSource` returns, passing only the route id and target as JSON. For a lazy route not loaded yet or a redirect, it SHALL be `aria-disabled` with the reason as `title`.
 
 #### Scenario: Eval string
 - **WHEN** `openRouteSource('/users/:id', 0)` is called on the host (unit test)
 - **THEN** the evaluated string calls `inspect(` on the hook's `getRouteSource` with the JSON-encoded route id and `0`, and contains no other page-derived text
 
 #### Scenario: Sources opens in real DevTools
-- **WHEN** a route is selected in the Router tab of the real DevTools panel and the user activates Open in sources (real DevTools over CDP, `store-devtools.spec.ts` pattern)
+- **WHEN** a route is selected in the Router tab of the real DevTools panel and the user activates Open in Sources (real DevTools over CDP, `store-devtools.spec.ts` pattern)
 - **THEN** the DevTools Sources panel becomes the selected panel and, with the fixture's source maps, shows `user-detail.ts`, never the bundle or `@aurelia/*`
 
 #### Scenario: Disabled for a lazy route that has not loaded
 - **WHEN** the user selects `reports` before visiting it
-- **THEN** the toolbar Open in sources button has `aria-disabled="true"` and `title` "Component is not loaded yet", and activating it makes no host call
+- **THEN** the toolbar Open in Sources button has `aria-disabled="true"` and `title` "Component is not loaded yet", and activating it makes no host call
 
-#### Scenario: Lifecycle hook method opens in sources
-- **WHEN** the user activates Open in sources on a `(lifecycle)` hook row in real DevTools (manual check)
+#### Scenario: Lifecycle hook method opens in Sources
+- **WHEN** the user activates Open in Sources on a `(lifecycle)` hook row in real DevTools (manual check)
 - **THEN** Sources opens on the lifecycle class's method
 
-### Requirement: Open in sources failure line
-When opening a route source fails, the detail SHALL show an inline `role=alert` line under the toolbar, `Could not open <name> in sources: <message>`. The line SHALL clear on the next selection.
+### Requirement: Open in Sources failure line
+When opening a route source fails, the detail SHALL show an inline `role=alert` line under the toolbar, `Could not open <name> in Sources: <message>`. The line SHALL clear on the next selection.
 
 #### Scenario: Failure shown and cleared
 - **WHEN** the host returns `{ error: 'boom' }` for an open (unit test with a fake host), and the user then selects another route
@@ -283,7 +287,7 @@ When the snapshot marks the config or the hooks of a node as unreadable, only th
 - **THEN** the region "Hooks" contains an alert and a Retry button, the region "Config" renders its rows, and Retry calls `getRouterSnapshot` again
 
 ### Requirement: Router tab keyboard shortcuts
-While the Router tab is the visible tab, and with focus anywhere in the panel document, Ctrl/Cmd+F SHALL switch to the Routes sub tab and focus and select the search box, and Alt+O SHALL open the selected route's component in sources. The listeners SHALL be on `window` and SHALL do nothing while the Router tab panel is hidden. Alt+C and Shift+Enter in the tree keep their meaning. The tab SHALL NOT bind Alt+F, Ctrl+Shift+F, F3 or Ctrl+G.
+While the Router tab is the visible tab, and with focus anywhere in the panel document, Ctrl/Cmd+F SHALL switch to the Routes sub tab and focus and select the search box, and Alt+O SHALL open the selected route's component in Sources. The listeners SHALL be on `window` and SHALL do nothing while the Router tab panel is hidden. Alt+C and Shift+Enter in the tree keep their meaning. The tab SHALL NOT bind Alt+F, Ctrl+Shift+F, F3 or Ctrl+G.
 
 #### Scenario: Ctrl+F with focus on the tab bar
 - **WHEN** focus is on the Router tab button and the user presses Ctrl+F (bridged panel e2e)
@@ -389,11 +393,11 @@ Route detail values SHALL not show internal component ids (" (aui-N)"); the curr
 - **THEN** the value reads `home-page`
 
 ### Requirement: Aurelia 1 root route source
-On Aurelia 1 the root `/` SHALL offer Open in sources and Open in editor as on Aurelia 2 when it has a component (the app root, router-inspection "Aurelia 1 root route component"); without a component both SHALL be `aria-disabled` with the title "The root route has no component".
+On Aurelia 1 the root `/` SHALL offer Open in Sources and Open in editor as on Aurelia 2 when it has a component (the app root, router-inspection "Aurelia 1 root route component"); without a component both SHALL be `aria-disabled` with the title "The root route has no component".
 
 #### Scenario: Root route with the app component [unit]
 - **WHEN** the host returns a `version: 1` snapshot whose root has component `app` and `/` is selected
-- **THEN** Open in sources is enabled with the label "Open app in sources"
+- **THEN** Open in Sources is enabled with the label "Open app in Sources"
 
 ### Requirement: Nested Check match result
 Check match SHALL join nested patterns with "/" and list the params of every level, say "Matches <route> · open <route> to check <rest>" when the route is not open, "Matches <route> · <rest> is ignored: <route> has no child routes" when it has none (Aurelia 1 only), and "Matches <route> · no route in <route> matches <rest>" when the child router has no match (on Aurelia 2 also for a route without child routes). It SHALL select the deepest matching row in the tree.

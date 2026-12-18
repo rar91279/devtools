@@ -97,7 +97,7 @@ The Elements pane SHALL show the same lifecycle hook class sub-rows and the same
 
 #### Scenario: user-detail in the Elements pane [e2e]
 - **WHEN** the user selects `user-detail` in the Elements panel on the Aurelia 2 fixture
-- **THEN** the pane's Lifecycle hooks read "also runs AuditHooks.loading()" and More actions lists Open template in sources and Open template in editor
+- **THEN** the pane's Lifecycle hooks read "also runs AuditHooks.loading()" and More actions lists Open template in Sources and Open template in editor
 
 ### Requirement: No Reveal in Elements in the Elements pane
 The Elements pane's inspector SHALL NOT offer Reveal in Elements for the selected component: no header button, no More menu entry, and Alt+E does nothing there. The panel SHALL keep it.

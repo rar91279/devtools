@@ -123,21 +123,21 @@ The hook SHALL expose `enableUpdateHighlight(on)`, `getUpdateCounts()`, `clearUp
 - **THEN** it returns `{ enabled: true, status: 'ok' }` once the page has bindings
 
 ### Requirement: Tree update count badge
-While the setting is on, each Components tree row with a count of at least 1 SHALL show an `×N` badge as its last badge (`×9999+` above 9999, exact number in the badge `title`, see Count badge names the last update in `component-tree-ui`). With the setting off no count badge SHALL show.
+While the setting is on, each Components tree row with a count of at least 1 SHALL show an "N updates" badge as its last badge ("9999+ updates" above 9999, "1 update" for one, exact number in the badge `title`, see Count badge names the last update in `component-tree-ui`). With the setting off no count badge SHALL show.
 
 #### Scenario: Row shows the count [e2e]
 - **WHEN** the setting is on and the user clicks counter `+` twice
-- **THEN** the `counter` row shows `×1` and then `×2`, and its `aria-label` contains "updated 2 times"
+- **THEN** the `counter` row shows "1 update" and then "2 updates", and its `aria-label` contains "updated 2 times"
 
 #### Scenario: Narrow pane keeps the count [manual]
 - **WHEN** the tree pane is narrower than 320 px
-- **THEN** kind badges hide before the `×N` badge
+- **THEN** kind badges hide before the "N updates" badge
 
 ### Requirement: Tree update count badge is quiet
 The update count badge SHALL be `aria-hidden` and not interactive, its count SHALL be in the row `aria-label` ("counter, updated 2 times"), and it SHALL use the `recent` modifier (`--accent-text`) for 600 ms after it changes. Search SHALL NOT match the badge.
 
 #### Scenario: Single click on the badge only selects [e2e]
-- **WHEN** the user clicks the `×2` badge on a row
+- **WHEN** the user clicks the "2 updates" badge on a row
 - **THEN** the row is selected and the count is unchanged
 
 ### Requirement: Tree count refresh
@@ -149,7 +149,7 @@ The Components tab SHALL apply pushed counts at most every 250 ms, SHALL pull `g
 
 #### Scenario: Survives refresh [unit]
 - **WHEN** a tree refresh arrives while `counter` has count 2
-- **THEN** the `counter` row still shows `×2`
+- **THEN** the `counter` row still shows "2 updates"
 
 ### Requirement: Update highlighting follows DevTools
 `devtools.ts` SHALL apply the preference to the page hook after every hook install and re-install (including navigation) and whenever the preference changes, so it works with only the Elements sidebar shown. Hiding the Aurelia panel or the sidebar pane SHALL NOT stop flashing. When DevTools for the tab closes, the hook SHALL disable update highlighting. A new document SHALL start with zero counts.

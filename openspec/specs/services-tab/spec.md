@@ -82,11 +82,11 @@ App registrations SHALL always be listed. The tab SHALL offer one chip, Framewor
 - **THEN** `AuthService` is listed and there is no App chip
 
 ### Requirement: Text filter
-A search input named "Filter services" SHALL filter rows by case-insensitive substring of name or string key, combined with the categories by AND, update tree counts and the "N of M" header, and clear on Escape. With the `.*` toggle on (see ui-theme "Filter regular expression toggle") the text SHALL be matched as a regular expression.
+A search input named "Filter services" SHALL filter rows by case-insensitive substring of name or string key, combined with the Framework chip, update tree counts and the status bar match item, and follow `devtools-panel` "One filter field". With the `.*` toggle on (see ui-theme "Filter regular expression toggle") the text SHALL be matched as a regular expression.
 
 #### Scenario: Filter by name
 - **WHEN** the user types "auth"
-- **THEN** only the `AuthService` option remains and the header reads "1 of" the container's total
+- **THEN** only the `AuthService` option remains and the status bar match item reads "1 match"
 
 #### Scenario: No match
 - **WHEN** the filter matches no row
@@ -168,10 +168,10 @@ The Framework chip SHALL be one tab stop, the tree and list SHALL each be one ta
 - **THEN** `scrollWidth <= clientWidth` for the tab panel and the chip keeps the accessible name Framework
 
 ### Requirement: Open the service class
-The Services detail header SHALL show, after the service name, two icon buttons: `aria-label` "Open <name> in sources" with title "Open the <name> class in sources", and `aria-label` "Open <name> in editor" with title "Open the <name> class in your editor". Open in sources SHALL reveal the registration's class or factory function in Sources (`inspect()`, so the workspace or original file opens); Open in editor SHALL open the same function's file and line, with no name fallback.
+The Services detail header SHALL show, after the service name, two icon buttons: `aria-label` "Open <name> in Sources" with title "Open the <name> class in Sources", and `aria-label` "Open <name> in editor" with title "Open the <name> class in your editor". Open in Sources SHALL reveal the registration's class or factory function in Sources (`inspect()`, so the workspace or original file opens); Open in editor SHALL open the same function's file and line, with no name fallback.
 
 #### Scenario: Service class in Sources [e2e]
-- **WHEN** the user selects the fixture's `ScopedCounter` registration and activates "Open ScopedCounter in sources"
+- **WHEN** the user selects the fixture's `ScopedCounter` registration and activates "Open ScopedCounter in Sources"
 - **THEN** Sources shows a file ending in `src/services.ts`
 
 ### Requirement: Service class buttons without a class
@@ -233,7 +233,7 @@ A singleton's state SHALL be named "created" or "not created yet" everywhere the
 - **THEN** within 3 seconds that option is named "AuthService, singleton, app, created" and "AuthService created" is announced
 
 ### Requirement: Detail toolbar order
-The Services detail toolbar SHALL show, from the left, the service name, the lifetime chip and the state word ("created" or "not created yet") next to each other, and "Open in sources" and "Open in editor" at the right end.
+The Services detail toolbar SHALL show, from the left, the service name, the lifetime chip and the state word ("created" or "not created yet") next to each other, and "Open in Sources" and "Open in editor" at the right end.
 
 #### Scenario: Created singleton [e2e]
 - **WHEN** the user selects a singleton that was created
