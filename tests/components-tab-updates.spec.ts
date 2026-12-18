@@ -48,6 +48,12 @@ describe('toTreeItems with update counts', () => {
     expect(find(toTreeItems(tree().apps, { counts: { a2: 1 }, recent: {} }), 'a2')!.badges!.at(-1)!.title).toBe('Updated 1 time.');
   });
 
+  it('names the values of the last update in the title', () => {
+    const title = (last: Record<string, object>) => find(toTreeItems(tree().apps, { counts: { a2: 4 }, recent: {}, last } as any), 'a2')!.badges!.at(-1)!.title;
+    expect(title({ a2: { target: 'text', expression: 'value', value: '4', previous: '3' } })).toBe('Updated 4 times. Last: text ← value (3 → 4)');
+    expect(title({ a2: { target: 'text', expression: 'value', value: '4' } })).toBe('Updated 4 times. Last: text ← value (4)');
+  });
+
   it('names the cause of the last update in the title', () => {
     const last = { a2: { target: 'text', expression: 'value', cause: { rowId: 'tl-4', label: 'click button.save' } } };
     expect(find(toTreeItems(tree().apps, { counts: { a2: 2 }, recent: {}, last }), 'a2')!.badges!.at(-1)!.title).toBe('Updated 2 times. Last: text ← value after click button.save');

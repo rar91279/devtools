@@ -78,6 +78,12 @@ export function typeClass(type: string | undefined): string {
   return TYPE_CLASSES[normalized] ?? 'type-default';
 }
 
+// '' for an entry without values (an older hook, or a write without an argument)
+export function valuesText({ value, previous }: { value?: string; previous?: string }, before = '', after = ''): string {
+  if (value === undefined) return '';
+  return `${before}${previous === undefined ? value : `${previous} → ${value}`}${after}`;
+}
+
 export function formatTimestamp(timestamp: number): string {
   const date = new Date(timestamp);
   const time = date.toLocaleTimeString('en-US', {

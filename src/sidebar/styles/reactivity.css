@@ -180,6 +180,13 @@
   text-overflow: ellipsis;
 }
 
+.recent-update-value {
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-code);
+  text-overflow: ellipsis;
+}
+
 .recent-update-cause {
   min-width: 0;
   overflow: hidden;

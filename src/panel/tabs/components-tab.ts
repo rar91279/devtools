@@ -5,6 +5,7 @@ import { IAnnouncer } from '../../sidebar/announcer';
 import type { DevtoolsShell } from '../../sidebar/devtools-shell';
 import { searchable, type TreeBadge, type TreeItem, type TreeSearch, type TreeView } from '../../sidebar/components/tree-view';
 import { textMatcher } from '../../sidebar/text-match';
+import { valuesText } from '../../sidebar/format';
 import { SHOW_ALL_ROWS, nameRulePattern, starKeyOf, type TreeHide } from '../../sidebar/preferences';
 import { nextMatch } from '../../sidebar/components/tree-search';
 import { ComponentNode, ComponentTreeSnapshot, ErrorEntry, type ActivationSettledPayload, type ActivationsPendingPayload, type InspectedFrame, isHookCallError, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, type UpdateCountsPayload } from '../../shared/types';
@@ -88,7 +89,7 @@ function countBadge(count: number, recent: boolean, last?: LastUpdates[string]):
     word: `updated ${times}`,
     count: true,
     className: recent ? 'count recent' : 'count',
-    title: last ? `Updated ${times}. Last: ${last.target} ← ${last.expression}${last.cause ? ` after ${last.cause.label}` : ''}` : `Updated ${times}.`,
+    title: last ? `Updated ${times}. Last: ${last.target} ← ${last.expression}${valuesText(last, ' (', ')')}${last.cause ? ` after ${last.cause.label}` : ''}` : `Updated ${times}.`,
   };
 }
 

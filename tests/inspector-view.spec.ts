@@ -918,6 +918,20 @@ describe('InspectorView (rendered)', () => {
       await stop(true);
     });
 
+    it('shows the previous and the new value after the expression, and nothing for an entry without values', async () => {
+      const valued = [
+        { ...updates[0], expression: 'count', value: '4', previous: '3' },
+        { ...updates[1], target: 'text', expression: 'label', value: '"Hi"' },
+        updates[1],
+      ];
+      const { appHost, header, stop } = await renderUpdates(stubDebugHost({ getRecentUpdates: mock().mockResolvedValue(valued) }));
+      header().click();
+      await settle();
+      expect(rowTexts(appHost)).toEqual(['09:05:02.042 text ← count 3 → 4', '09:05:01.042 text ← label "Hi"', '09:05:01.042 input.value ← user.name']);
+      expect(appHost.querySelectorAll('.recent-update-value').length).toBe(2);
+      await stop(true);
+    });
+
     it('names the cause as plain text where no Timeline is shown', async () => {
       const { appHost, header, stop } = await renderUpdates(stubDebugHost({ getRecentUpdates: mock().mockResolvedValue(caused) }));
       header().click();

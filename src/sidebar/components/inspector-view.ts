@@ -11,7 +11,7 @@ import { withinTimeout, type MemberName, type SidebarDebugHost } from '../sideba
 import { stringifyHidden } from '../../shared/hide-secrets';
 import { isFindShortcut } from '../../shared/shortcuts';
 import type { EnhancedDependencyInfo, PluginActionResult, PluginInfo, PluginResult } from '../../shared/types';
-import { BINDING_TYPE_LABELS, formatExpandedValue, formatPath, formatTimestamp, modeTitle, propertyMatches, serializeProperties, siteLabel } from '../format';
+import { BINDING_TYPE_LABELS, formatExpandedValue, formatPath, formatTimestamp, modeTitle, valuesText, propertyMatches, serializeProperties, siteLabel } from '../format';
 import { PREF_SECTIONS, readHidePattern, readPref, starKeyOf, writePref } from '../preferences';
 import {
   ComputedPropertyInfo,
@@ -873,8 +873,8 @@ export class InspectorView {
 
   // Updates: offering Turn on while tracking is off; pulled only while expanded, refreshed when the selected component's update count changes
 
-  get recentUpdateRows(): Array<RecentUpdate & { time: string }> {
-    return this.recentUpdates.map((update) => ({ ...update, time: formatTimestamp(update.t) }));
+  get recentUpdateRows(): Array<RecentUpdate & { time: string; values: string }> {
+    return this.recentUpdates.map((update) => ({ ...update, time: formatTimestamp(update.t), values: valuesText(update) }));
   }
 
   private async loadRecentUpdates(): Promise<void> {
