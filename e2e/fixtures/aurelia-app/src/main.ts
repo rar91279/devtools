@@ -31,6 +31,7 @@ import { AuditHooks } from './audit-hooks';
 import { ProbeLocaleValueConverter } from './pages/home-page';
 import { PluginsConfiguration, registerFixturePlugin } from './plugins';
 import { I18N } from '@aurelia/i18n';
+import { startSecondApp } from './second-app';
 
 const params = new URLSearchParams(location.search);
 
@@ -65,6 +66,8 @@ function start() {
   if (params.has('reduxApp')) void Promise.resolve(started).then(() => au.container.get(IStore).connectDevTools({}));
   // e2e reads the i18n service to check that the devtools put its tr back
   if (params.has('plugins')) void Promise.resolve(started).then(() => ((window as any).__fixtureI18n = au.container.get(I18N)));
+  // ?twoApps starts a second app after the first, so it is App 2 everywhere
+  if (params.has('twoApps')) void Promise.resolve(started).then(startSecondApp);
   if (params.has('soak')) void Promise.resolve(started).then(() => startSoak(au));
 }
 
