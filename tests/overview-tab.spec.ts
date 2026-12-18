@@ -20,8 +20,8 @@ const node = (componentId: string, name: string, kind: ComponentNode['kind'] = '
   ({ componentId, name, kind, children, containerless: false, inShadowRoot: false, appIndex: 0 });
 
 const APPS: AppSummary[] = [
-  { version: 2, host: 'app', startedAt: 1, router: true, stores: ['default'], plugins: ['i18n'] },
-  { version: 2, host: 'second-app', startedAt: 2, router: false, stores: [], plugins: [] },
+  { version: 2, host: 'app', startedAt: 1, rootId: 'aui-1', router: true, stores: ['default'], plugins: ['i18n'] },
+  { version: 2, host: 'second-app', startedAt: 2, rootId: 'aui-9', router: false, stores: [], plugins: [] },
 ];
 const ROOTS = [
   node('aui-1', 'app', 'custom-element', [node('aui-2', 'nav-bar', 'custom-element', [node('aui-3', 'tooltip', 'custom-attribute'), node('aui-4', 'if', 'template-controller', [node('aui-5', 'card')])])]),
@@ -75,6 +75,11 @@ describe('appCards', () => {
     const [first, second] = appCards(APPS, ROOTS, 3);
     expect([first.router, first.stores, first.plugins, first.root]).toEqual(['Router, 3 routes', 'default', 'i18n', 'app']);
     expect([second.router, second.stores, second.plugins, second.counts]).toEqual(['No router', 'No store', 'None', '1 custom element, 0 custom attributes']);
+  });
+
+  it('pairs each app with its own root, not the root at the same index', () => {
+    const [pending, started] = appCards([{ ...APPS[0], rootId: undefined }, { ...APPS[1], rootId: 'aui-1' }], [ROOTS[0]], null);
+    expect([pending.root, pending.rootId, started.root, started.rootId]).toEqual(['<app>', null, 'app <second-app>', 'aui-1']);
   });
 
   it('names the host tag when it differs from the root', () => {

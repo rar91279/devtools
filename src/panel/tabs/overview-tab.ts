@@ -41,7 +41,7 @@ const routeCount = (node: RouteNodeInfo): number => node.children.reduce((n, chi
 export function appCards(apps: AppSummary[], roots: ComponentNode[], routes: number | null): AppCard[] {
   const routerAt = apps.findIndex((app) => app.router);
   return apps.map((app, i) => {
-    const root = roots[i];
+    const root = roots.find((node) => node.componentId === app.rootId);
     const counts = countKinds(root);
     const stores = app.stores ?? [];
     return {

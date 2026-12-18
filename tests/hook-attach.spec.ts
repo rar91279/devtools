@@ -239,6 +239,16 @@ describe('getApps', () => {
     expect(apps.map((a: any) => [a.router, a.stores, a.plugins])).toEqual([[true, ['default'], []], [false, [], []]]);
   });
 
+  it('names the root instance of each started app on the installed hook', async () => {
+    const started = { aurelia: { container: {}, root: { controller: { definition: { name: 'app' } } } }, host: null, startedAt: 1 };
+    const pending = { aurelia: { container: {} }, host: null, startedAt: 2 };
+    w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = prehook({ apps: [pending, started], version: 2 });
+    await importFresh('@/hook/index.ts');
+    const [first, second] = w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getApps();
+    expect(first.rootId).toBeUndefined();
+    expect(second.rootId).toMatch(/^aui-\d+$/);
+  });
+
   it('maps the bare v1 record to an empty host', () => {
     expect(getApps(window, prehook({ version: 1 }))).toEqual([{ version: 1, host: '', startedAt: 0 }]);
   });
