@@ -1754,7 +1754,7 @@ describe('StoreTab state editing', () => {
 });
 
 describe('StoreTab cached lists', () => {
-  const texts = (root: Element) => [...root.querySelectorAll('.store-log .store-label, .store-note')].map((n) => n.textContent!.trim());
+  const texts = (root: Element) => [...root.querySelectorAll('.store-label, .store-note')].map((n) => n.textContent!.trim());
   const marked = (root: Element) =>
     [...root.querySelectorAll('[role="option"]')].map((o) => `${o.querySelector('.store-index')!.textContent}${o.getAttribute('aria-selected') === 'true' ? 's' : ''}${o.getAttribute('aria-current') ? 'c' : ''}`);
 

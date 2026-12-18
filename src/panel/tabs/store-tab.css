@@ -67,7 +67,8 @@ store-tab {
   border-radius: var(--radius);
 }
 
-.store-row {
+.store-row,
+.store-columns {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -93,8 +94,12 @@ store-tab {
   font-variant-numeric: tabular-nums;
 }
 
-.store-index { flex: 0 0 var(--col-index, 2.5em); overflow: hidden; text-align: right; }
-.store-time { flex: 0 0 var(--col-time, 12ch); overflow: hidden; }
+.store-index,
+.store-col-index { flex: 0 0 var(--col-index, 2.5em); overflow: hidden; text-align: right; }
+.store-time,
+.store-col-time { flex: 0 0 var(--col-time, 12ch); overflow: hidden; }
+.store-col-action { flex: 1 1 auto; min-width: 0; }
+.store-col-changes { flex: 0 0 var(--col-changes, 10ch); }
 .store-row.current .store-index { color: var(--accent-text); }
 
 .store-label {
@@ -129,8 +134,7 @@ store-tab {
   font-size: var(--size-small);
 }
 
-.store-columns,
-.store-columns:hover {
+.store-columns {
   background: var(--bg-toolbar);
   color: var(--text-muted);
 }
@@ -142,9 +146,9 @@ store-tab {
   font-size: inherit;
 }
 
-.col-hidden-index .store-index,
-.col-hidden-changes .store-changes,
-.col-hidden-time .store-time { display: none; }
+.col-hidden-index :is(.store-index, .store-col-index),
+.col-hidden-changes :is(.store-changes, .store-col-changes),
+.col-hidden-time :is(.store-time, .store-col-time) { display: none; }
 
 .store-pinned {
   flex: 0 1 auto;
@@ -275,5 +279,6 @@ store-tab {
 }
 
 @container (max-width: 400px) {
-  .store-index { display: none; }
+  .store-index,
+  .store-col-index { display: none; }
 }
