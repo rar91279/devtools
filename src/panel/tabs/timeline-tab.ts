@@ -15,6 +15,7 @@ import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import type { NavigationTarget } from './router-tab';
 import { TableColumns } from '../table-columns';
 import { downloadJson } from '../download';
+import { causeParent } from './origin-note';
 import { savedAtText } from '../profile-file';
 import { readTimelineFile, saveTimelineFile, timelineFileName } from '../timeline-file';
 
@@ -450,7 +451,7 @@ export class TimelineTab {
   }
 
   get causeParentText(): string {
-    return this.cause?.parent ? ` ← ${this.cause.parent}` : '';
+    return causeParent(this.cause);
   }
 
   get payloadProperties(): Property[] {

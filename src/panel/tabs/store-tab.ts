@@ -3,7 +3,7 @@ import { computed, observable, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
-import { originView, type OriginView } from './origin-note';
+import { causeParent, originView, type OriginView } from './origin-note';
 import { formatTimestamp, formatValue } from '../../sidebar/format';
 import { stringifyHidden } from '../../shared/hide-secrets';
 import { diffStates, statePath, type StateChange } from '../../shared/state-diff';
@@ -558,8 +558,7 @@ export class StoreTab {
   }
 
   get causeParentText(): string {
-    const parent = this.selected?.cause?.parent;
-    return parent ? ` ← ${parent}` : '';
+    return causeParent(this.selected?.cause);
   }
 
   showCause(): void {

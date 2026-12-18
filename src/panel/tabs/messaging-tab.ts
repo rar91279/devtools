@@ -8,7 +8,7 @@ import { parseBoolean, readHidePattern, readPref, writePref } from '../../sideba
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import { TableColumns } from '../table-columns';
-import { originView, type OriginView } from './origin-note';
+import { causeParent, originView, type OriginView } from './origin-note';
 import { formatTimestamp, toProperties } from '../../sidebar/format';
 import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
 import type { TabDefinition } from '../../sidebar/components/tab-bar';
@@ -523,8 +523,7 @@ export class MessagingTab {
   }
 
   get causeParentText(): string {
-    const parent = this.selectedMessage?.cause?.parent;
-    return parent ? ` ← ${parent}` : '';
+    return causeParent(this.selectedMessage?.cause);
   }
 
   showCause(): void {

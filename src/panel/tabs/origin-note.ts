@@ -6,6 +6,8 @@ const WORDS = {
   messaging: { thing: 'message', verb: 'published', again: 'Publish', tab: 'Messaging' },
 } as const;
 
+export const causeParent = (cause?: { parent?: string }) => (cause?.parent ? ` ← ${cause.parent}` : '');
+
 export type OriginKind = keyof typeof WORDS;
 
 export interface OriginView {

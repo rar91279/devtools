@@ -10,7 +10,7 @@ TDD: the failing test first. Developers run only the touched spec files and `bun
 
 ## 2. One cause parent helper
 
-- [ ] 2.1 Design D3: `causeParent` in `src/panel/tabs/origin-note.ts` with a unit test (parent, no parent, no cause); the Messaging, Store and Timeline getters use it; their tab specs green.
+- [x] 2.1 Design D3: `causeParent` in `src/panel/tabs/origin-note.ts` with a unit test (parent, no parent, no cause); the Messaging, Store and Timeline getters use it; their tab specs green.
 
 ## 3. Check
 
