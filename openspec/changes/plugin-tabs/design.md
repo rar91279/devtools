@@ -54,7 +54,7 @@ Overflow: the tabs are hidden while undetected, so the default bar is unchanged 
 
 ## 4. Hook bytes
 
-`build/hook.js` is 249,138 bytes against the 249,800 bar (662 free). Measured in the current minified build: the i18n panel and watch code is about 2,000 bytes (1,890 from `record` to the end of `i18nPlugin`, plus the `list` helper and two constants); the validation section about 755.
+Planning number (round 64): `build/hook.js` 249,138 bytes. At round 67 planning (HEAD `820ed60a`) it is 248,904 against the 249,800 bar (896 free). Measured in the current minified build: the i18n panel and watch code is about 2,000 bytes (1,890 from `record` to the end of `i18nPlugin`, plus the `list` helper and two constants); the validation section about 755.
 
 Plan, chosen: **on-demand page script**. A second IIFE, `build/hook-plugins.js` (vite mode `hook-plugins`, entry `src/hook-plugins/index.ts`, own size bar 16,000 bytes, estimate 6,000 to 9,000 minified), is fetched by the panel with `fetch(chrome.runtime.getURL(...))` (the pattern `reloadAndRecord` already uses, `src/sidebar/sidebar-debug-host.ts:437-438`) and evaluated through `evalCode` into the selected frame the first time the i18n or Validation tab opens. It adds methods to the existing hook object (`Object.assign` onto `__AURELIA_DEVTOOLS_GLOBAL_HOOK__`, a plain object, `src/hook/index.ts:17`), guarded by the build stamp so a second evaluation is a no-op. It reads apps through `getAppRecords(window, hook)` and the existing `di.ts`/`v1.ts` helpers bundled into itself, and listens for the same `devtools-closed` message to restore `tr`.
 
@@ -64,7 +64,8 @@ Plan, chosen: **on-demand page script**. A second IIFE, `build/hook-plugins.js` 
 | detection-only `au:i18n` entry (shape check, label, no panel) | about +120 |
 | Validation tab | 0 (all in the on-demand script) |
 | inspector Validation section | 0 (unchanged) |
-| Net | about −1,850 (to about 247,300) |
+| read-only entry point for the script (R4) | about +150 |
+| Net | about −1,700 (to about 247,200) |
 
 Zero overhead for pages that never open the tabs: the script is never evaluated. Considered: keeping the code in the main hook (does not fit), panel-side string snippets (untestable and unbundled), moving unrelated hook code out (larger blast radius for the same gain). Risk: CSP. `inspectedWindow.eval` is not subject to the page CSP, the same as the main hook evaluation today; verify-first item V3.
 
@@ -116,19 +117,19 @@ Empty states: i18n "No translations loaded yet." when `store.data` is empty; Val
 
 Narrow dock (container query, below about 520 px): the list takes the full width and the detail stacks under it; the Keys table keeps Key and the active locale and adds "Untranslated in" (other locales as text); the toolbar wraps the filter to a second line; the footer keeps one line and cuts from the end.
 
-DevTools conventions: view switch as a toolbar segmented control (like Network's Headers/Preview), `⟳` Refresh at the right, one row height, monospace keys, missing cells in `--danger-text`, no colour without a word. Totals and match counts sit only in the footer status bar (decided), not in the toolbar.
+DevTools conventions: view switch as the `tab-bar` sub-tab strip (like Network's Headers/Preview), `⟳` Refresh at the right, one row height, monospace keys, missing cells in `--danger-text`, no colour without a word. Totals and match counts sit only in the footer status bar (decided), not in the toolbar.
 
 ## Decisions
 
 **D1 Order and groups.** `PANEL_TABS`: overview, components, services, resources, timeline, messaging, profiler, memory, router, store, i18n, validation, plugins. Groups: overview; inspect; performance (timeline, messaging, profiler, memory); app (router, store, i18n, validation); plugins.
 
-**D2 Visibility.** `barTabs` leaves out i18n unless `getPlugins()` lists `au:i18n`, and Validation unless it lists `au:validation`, kept while unknown and active (the Plugins rule). Plugins is shown only with a plugin that has a panel (unchanged). Leaving an active plugin tab falls back to Components with "i18n tab closed: no i18n on this page" (and Validation's).
+**D2 Visibility.** Two more `OPTIONAL_TABS` entries (`src/panel/panel-app.ts:61-65`, round 65): `{ id: 'i18n', thing: 'i18n', flag: 'hasI18n', whileUnknown: false }` and `{ id: 'validation', thing: 'validation', flag: 'hasValidation', whileUnknown: false }`, set in `refreshOptionalTabs` from the `getPlugins()` answer it already reads (`au:i18n`, `au:validation`). `barTabs`, `showTab`, the fallback and its announcement need no new code. Plugins is shown with a plugin panel, `au:i18n` or `au:validation` (`hasPluginPanels` becomes "has a Plugins row").
 
-**D3 On-demand script.** Section 4. Hook methods added by the script: `i18nSnapshot()`, `i18nUses(key)`, `i18nRecord(on)`, `i18nMissing()`, `i18nRetranslate()`, `i18nSetLocale(lng)`, `i18nElement(n)`; `validationSnapshot()`, `validationRun(id, action)`, `validationElement(n)`. Snapshots are capped (5,000 keys, values cut at 120 characters, 200 controllers) and sanitized with the hook's own rules.
+**D3 On-demand script.** Section 4 and "Round 67 re-check" R3-R5. Hook methods added by the script: `i18nSnapshot()`, `i18nUses(key)`, `i18nRecord(on)`, `i18nMissing()`, `i18nRetranslate()`, `i18nSetLocale(lng)`, `i18nElement(n)`; `validationSnapshot()`, `validationRun(id, action)`, `validationElement(n)`. Snapshots are capped (5,000 keys, values cut at 120 characters, 200 controllers) and sanitized with the hook's own rules.
 
-**D4 Plugins tab.** The built-in i18n panel leaves the Plugins tab; Dialogs and page plugins stay.
+**D4 Plugins tab.** The built-in i18n panel content leaves the Plugins tab; Dialogs and page plugins stay. User decision 2026-12-18: i18n and Validation stay listed as rows whose detail is "<label> has its own tab." and an "Open <label> tab" button (`text-btn`, `data-icon="go-to"`). The rows come panel-side from `getPlugins()` (a fixed map `au:i18n` → `i18n`, `au:validation` → `validation`), not from a hook panel, so they cost no hook bytes.
 
-**D5 Inspector.** The "Validation" inspector section is unchanged.
+**D5 Inspector.** The "Validation" inspector section keeps its rows and "Validate now". User decision 2026-12-18: in the panel it gains "Show in Validation" (`text-btn`, `data-icon="go-to"`, like "Show in Router" at `inspector-view.html:252`), through a `showValidation(componentId)` bindable set only by `components-tab.html` (the `showContainer` pattern, `inspector-view.ts:428`), so the Elements and Sources panes never show it. It selects the first controller of that component in the Validation tab.
 
 ## Verify first (before building)
 
@@ -150,3 +151,18 @@ DevTools conventions: view switch as a toolbar segmented control (like Network's
 ## Migration
 
 The remembered tab id is unchanged for existing tabs; a remembered `i18n` or `validation` tab on a page without the plugin falls back to Components. Rollback: restore the i18n panel module and `PANEL_TABS`.
+
+## Round 67 re-check at HEAD `820ed60a` (2026-12-19)
+
+Re-read by the Project Owner, the Architect and the UX expert after rounds 65 and 66 changed the tab bar, optional tab hiding, chips, facts and toolbars. What changes in this design:
+
+- R1 Tab bar. `PANEL_TABS` (`src/panel/panel-app.ts:43-55`) still has Messaging in `app` after Store; the move is one entry and its `group`. Round 65 added `OPTIONAL_TABS` with `whileUnknown` (Router and Store hide like Plugins), the logo Overview tab and group lines; D2 now builds on that table instead of new `barTabs` code. The 554 px split changes: today the bar holds Overview to Memory and the menu Router, Store, Messaging; with Messaging after Timeline the estimate is Overview to Profiler in the bar and Memory, Router, Store in the menu. The `devtools-panel` delta states that estimate; QA measures it in its e2e run and the lead corrects the scenario if it differs (Developers do not run Playwright, user rule 2026-12-18).
+- R2 Tab look. Both new tabs use what rounds 65 and 66 made common: the panel footer status bar (`panel-app.html:87`, fed by the active tab through `statusSource`) for totals and match counts, `pane-toolbar` with the shared `refresh-button` last, `state-notice` for empty and error states, the facts list (`dl` rows) for the Config view and the controller header, Components-header buttons (`text-btn` with `data-icon`) for Record, Stop, Re-translate page, Clear, Validate, Reset, Reveal and the Open/Show links, `split-pane` for list and detail, and `column-handle`/`column-menu` (table-columns) for the Keys, Missing, Fields and Errors tables. The view switch (Keys, Missing, Config) is the `tab-bar` sub-tab strip Messaging uses (`messaging-tab.html:6`), not a new control. No new chip kind: "Untranslated only" is a toggle, like Messaging's toggles.
+- R3 Build. `vite.config.mjs` gets `mode === 'hook-plugins'`: the `hook` branch with entry `src/hook-plugins/index.ts`, `fileName` `hook-plugins.js`, name `AureliaDevtoolsHookPlugins`, `wrapHook()` and `sizeBar('hook-plugins.js', 16000)`. `hookBuildStamp()` also hashes `src/hook-plugins`, so both files carry one stamp and a changed script tells an open page to reload like a changed hook. `package.json`: `build` adds `&& vite build --mode hook-plugins`, `start` adds `watch:hook-plugins` (scripts only, no dependency).
+- R4 Page access. The script needs the hook's own component ids (a second WeakRef registry would hand out different `aui-N`), so `install.ts` adds one hook method `pluginKit()` returning `{ appRecords, walkControllers, getInstanceId, getController: getControllerByInstanceId, sanitize: sanitizeForTransport, unparse: unparseExpression }` (about 150 bytes). The script imports only types and pure helpers from `src/hook` (`v1.ts` shape checks); it never imports `install.ts` or `tree.ts`. `index.ts` of the script: if the hook is missing or `hook.__au_plugins__ === __HOOK_BUILD__`, return; else `Object.assign(hook, methods, { __au_plugins__: __HOOK_BUILD__ })` and add its own `devtools-closed` message listener that restores `tr` (the same check as `install.ts:498-500`).
+- R5 Loading and size report. `sidebar-debug-host.ts` gets `ensurePluginScript()`: `evalCode` of `!!globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__?.__au_plugins__` in the selected frame; when false it evaluates the source, read once per panel with `fetch(chrome.runtime.getURL('build/hook-plugins.js'))` (the `getHookSource` pattern of `devtools.ts:150-155` and `reloadAndRecord` at `sidebar-debug-host.ts:437`). Extension pages may fetch their own files, so no manifest entry, permission or `web_accessible_resources` is needed (that variant stays ASK USER). Every i18n and Validation call goes through it first; a reload or frame change asks the page again, so the script is evaluated once per document and frame. Reveal uses `inspectSource('i18nElement' | 'validationElement', ...)` (`sidebar-debug-host.ts:170-172`). Size: the vite bar fails the build over 16,000 bytes; `e2e/tests/hook-size.spec.ts` asserts the bar, checks the script adds no global and prints its bytes with `HOOK_MEASURE`; QA reports `build/hook.js` and `build/hook-plugins.js` bytes in the round status line.
+- R6 Plugins tab rows (D4) and Show in Validation (D5): user decisions 2026-12-18, panel-side, 0 hook bytes.
+- R7 Verify first without Playwright. The user's testing rule (2026-12-18) leaves Playwright to QA. V2, V4 and V5 are read from the fixtures' built framework files (`node_modules/@aurelia/*/dist/esm/index.mjs`, `aurelia-*/dist/es2015`): field names present unmangled, recorded with file:line here. V1, V3 (second evaluation), V6 (orphan `& validate` shape) and the 5,000-key timing are unit tests with framework-shaped stubs. V7 is the `bun run build` size. The real-browser proof (CSP, iframe, production fixture) is QA's e2e: if it fails, QA reports it and the round stops for the user.
+- R8 Leftover from the tab review: finding 3.71 (i18n "Stop watching" wording and action placement) is closed by the Missing view's Record and Stop.
+- R9 Aurelia 1 parity. Every view works on Aurelia 1 except the "no controller" notice (aurelia-validation throws instead, said in the empty state of the notice spec) and "Used on page" on v1 reads the `t`/`i18n` attributes instead of bindings.
+

@@ -52,3 +52,18 @@ The Validation tab's page code SHALL live in `build/hook-plugins.js` (see the i1
 #### Scenario: Production build [e2e]
 - **WHEN** the tab reads the production-built v2 fixture
 - **THEN** the trigger and rules shown match the unminified values
+
+### Requirement: Show in Validation from the inspector
+In the panel's Components inspector, the "Validation" section of a component that holds a validation controller SHALL offer a "Show in Validation" button in the Components-header button style (`text-btn`, `data-icon="go-to"`, like "Show in Router"). It SHALL select the Validation tab and that component's first controller there. The Elements pane and the Sources pane SHALL NOT offer it.
+
+#### Scenario: From the forms page [unit]
+- **WHEN** the forms page component is selected in the panel, its Validation section is expanded and the user presses "Show in Validation"
+- **THEN** the Validation tab is active and `forms-page › validation` is selected
+
+#### Scenario: Not in the Elements pane [unit]
+- **WHEN** the same section is shown in the Elements pane
+- **THEN** there is no "Show in Validation" button
+
+#### Scenario: Both fixtures [e2e]
+- **WHEN** the user presses "Show in Validation" for `forms-page` on the v2 `/forms?plugins` page and for `plugin-demo` on the v1 `/plugin-demo?plugin` page
+- **THEN** the Validation tab shows that component's controller selected

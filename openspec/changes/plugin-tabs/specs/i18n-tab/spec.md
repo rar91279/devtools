@@ -85,7 +85,7 @@ The Config view SHALL list Language, Resolved chain (`i18next.languages`), Fallb
 - **THEN** Language reads `en`, Resolved chain `en`, Supported locales `en, de` and Loaded names `en` and `de`
 
 ### Requirement: i18n tab costs nothing until opened
-The page code of the i18n tab SHALL live in the on-demand script `build/hook-plugins.js`, evaluated into the selected frame only when the i18n or Validation tab is first shown in that document, and SHALL NOT add to `build/hook.js`. Evaluating it twice SHALL change nothing.
+The page code of the i18n tab SHALL live in the on-demand script `build/hook-plugins.js`, evaluated into the selected frame only when the i18n or Validation tab is first shown in that document, and SHALL NOT add to `build/hook.js`. The panel SHALL fetch it from the extension package as it fetches `build/hook.js`, with no manifest entry, permission or `web_accessible_resources`. Evaluating it twice SHALL change nothing.
 
 #### Scenario: Not loaded without the tab [e2e]
 - **WHEN** the panel is used on the `?plugins` page without showing the i18n or Validation tab
