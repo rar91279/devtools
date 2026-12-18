@@ -1,5 +1,6 @@
 import { describe, it, expect, mock, spyOn } from 'bun:test';
 import { createTimeline, TimelineDeps } from '@/hook/timeline';
+import { createExcludeRules } from '@/hook/exclude-rules';
 import { protoOf } from '@/hook/di';
 import { createPerformanceTrack } from '@/hook/performance-track';
 import { createProfiler } from '@/hook/profiler';
@@ -48,7 +49,7 @@ function classes() {
   return { ListenerBinding, EventAggregator, Controller };
 }
 
-function setup(options: { version?: 1 | 2; noBinding?: boolean; noApps?: boolean; pageLoad?: PageLoad; onError?: TimelineDeps['onError']; profiler?: TimelineDeps['profiler']; pending?: TimelineDeps['pending'] } = {}) {
+function setup(options: { version?: 1 | 2; noBinding?: boolean; noApps?: boolean; pageLoad?: PageLoad; onError?: TimelineDeps['onError']; profiler?: TimelineDeps['profiler']; pending?: TimelineDeps['pending']; exclude?: TimelineDeps['exclude'] } = {}) {
   const { ListenerBinding, EventAggregator, Controller } = classes();
   const ea = new EventAggregator();
   const root = new Controller('customElement', 'app');
@@ -92,6 +93,7 @@ function setup(options: { version?: 1 | 2; noBinding?: boolean; noApps?: boolean
     onError: options.onError,
     profiler: options.profiler,
     pending: options.pending,
+    exclude: options.exclude,
   };
   const timeline = createTimeline(deps);
   return {
@@ -2005,5 +2007,56 @@ describe('timeline recorder: plugin rows', () => {
     expect(s.rows()).toHaveLength(1);
     expect(row.title).toHaveLength(200);
     expect(row.duration).toBeUndefined();
+  });
+});
+
+describe('timeline recorder: exclude rules', () => {
+  const withRules = (rules: unknown[], options: Parameters<typeof setup>[0] = {}) => {
+    const exclude = createExcludeRules();
+    exclude.set(rules);
+    return setup({ ...options, exclude });
+  };
+
+  it('Excluded event: an event rule keeps its rows out of the buffer and the dropped count', () => {
+    const s = withRules([{ on: 'event', layer: 'events', title: 'click' }]);
+    s.record(ALL, 50);
+    for (let i = 0; i < 60; i++) s.binding.handleEvent(click(s.button));
+    s.ea.publish('users:added');
+    expect(s.rows().map((r) => r.title)).toEqual(['users:added']);
+    expect((s.timeline.get() as TimelineSnapshot).dropped).toBe(0);
+    expect(s.deps.emit).toHaveBeenCalledTimes(1);
+  });
+
+  it('Excluded component: a component rule drops that component rows on any layer', () => {
+    const s = withRules([{ on: 'component', name: 'counter' }]);
+    s.record();
+    s.binding.handleEvent(click(s.button));
+    s.ea.publish('users:added');
+    expect(s.rows().map((r) => r.title)).toEqual(['users:added']);
+  });
+
+  it('Excluded row is no cause: a publish after an excluded click has no cause', () => {
+    const s = withRules([{ on: 'event', layer: 'events', title: 'click' }]);
+    s.record();
+    s.binding.handler = () => s.ea.publish('users:added');
+    expect(s.binding.handleEvent(click(s.button))).toBe('published');
+    expect(s.rows().map((r) => [r.title, r.cause ?? null])).toEqual([['users:added', null]]);
+  });
+
+  it('keeps a repeated excluded warning out of the buffer', () => {
+    const s = withRules([{ on: 'event', layer: 'warnings', title: 'AUR0001' }]);
+    s.record(['warnings']);
+    s.timeline.recordWarning('AUR0001', () => '');
+    s.timeline.recordWarning('AUR0001', () => '');
+    expect(s.rows()).toEqual([]);
+    expect(s.deps.emit).not.toHaveBeenCalled();
+  });
+
+  it('excludes Aurelia 1 rows pushed through the shared push', () => {
+    const s = withRules([{ on: 'event', layer: 'navigation', title: 'pushState' }], { version: 1 });
+    s.record();
+    s.win.history.pushState({}, '', '/next');
+    s.run();
+    expect(s.rows()).toEqual([]);
   });
 });

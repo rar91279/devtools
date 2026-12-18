@@ -7,6 +7,7 @@ import { recordSubscriptions, type Subscriptions } from './subscribe-recorder';
 import type { PublishTap } from './timeline';
 import type { OriginCapture } from './origins';
 import type { OwnInstance } from './services';
+import type { ExcludeRules } from './exclude-rules';
 import { eventAggregatorOf, handlerCallback, handlerType } from './v1';
 
 export interface MessageLogDeps {
@@ -28,6 +29,7 @@ export interface MessageLogDeps {
   isStreaming?: () => boolean;
   /** Event aggregators already held by component containers; read once per aggregator the log has not seen */
   childAggregators?: () => OwnInstance[];
+  exclude?: Pick<ExcludeRules, 'message'>;
 }
 
 interface Place { appIndex: number; containerId?: string; owner?: string }
@@ -150,10 +152,11 @@ export function createMessageLog(deps: MessageLogDeps) {
 
   const record: PublishTap = (ea, channel, message) => {
     const isString = typeof channel === 'string';
+    const name = isString ? channel : String((channel as any)?.constructor?.name || 'anonymous class');
+    if (deps.exclude?.message(name)) return;
     const handlers: unknown[] = isString
       ? (ea.eventLookup?.[channel] ?? []).slice()
       : (Array.isArray(ea.messageHandlers) ? ea.messageHandlers : []).filter((h: any) => typeof handlerType(h) === 'function' && channel instanceof (handlerType(h) as Function)).map(handlerCallback);
-    const name = isString ? channel : String((channel as any)?.constructor?.name || 'anonymous class');
     const payload = isString ? message : channel;
     const place = placeOf(ea);
     const appIndex = place?.appIndex ?? 0;

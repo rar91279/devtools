@@ -11,6 +11,7 @@ import type { Profiler } from './profiler';
 import type { PendingActivations } from './pending';
 import { siteFromStack } from './message-log';
 import { previewValue } from '../shared/value-preview';
+import type { ExcludeRules } from './exclude-rules';
 
 type Controller = any;
 
@@ -34,6 +35,7 @@ export interface TimelineDeps {
   profiler?: Pick<Profiler, 'on' | 'enter' | 'leave' | 'fail' | 'event' | 'navigation'>;
   /** While on, activations that return a promise are tracked until they settle. */
   pending?: Pick<PendingActivations, 'on' | 'start' | 'end'>;
+  exclude?: Pick<ExcludeRules, 'timeline'>;
 }
 
 export interface Timeline {
@@ -216,6 +218,8 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   };
 
   const push = (row: Omit<TimelineRow, 'id' | 'seq'>): TimelineRow => {
+    // callers keep the returned row (warnings, navigations), so an excluded one is returned but never stored, emitted or made a cause
+    if (deps.exclude?.timeline(row)) return { ...row, id: '', seq: 0 } as TimelineRow;
     const next = ++seq;
     const full = { ...row, id: `tl-${next}`, seq: next } as TimelineRow;
     followCause(full);
@@ -271,7 +275,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       payload: deps.sanitize(payload),
       detail,
     });
-    if (element?.nodeType === 1) targets.set(row.id, new WeakRef(element));
+    if (row.id && element?.nodeType === 1) targets.set(row.id, new WeakRef(element));
     return row;
   }
 
@@ -674,7 +678,8 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       if (stack) row.stack = stack;
       const site = siteFromStack(stack);
       if (site) row.site = site;
-      warnings.set(text, push(row));
+      const full = push(row);
+      if (full.id) warnings.set(text, full);
     },
     get recordsPlugins() {
       return rec.plugins;

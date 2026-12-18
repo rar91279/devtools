@@ -6,6 +6,7 @@ import { createBindingOwners } from '@/hook/binding-owners';
 import { walkControllers } from '@/hook/tree';
 import type { AppRecord } from '@/hook/apps';
 import type { Subscriptions } from '@/hook/subscribe-recorder';
+import { createExcludeRules } from '@/hook/exclude-rules';
 import { createOriginCapture, type OriginCapture } from '@/hook/origins';
 import type { MessageLogSnapshot, MessagingApp, MessagingSnapshot } from '@/shared/types';
 
@@ -61,7 +62,7 @@ function classes(version: 1 | 2 = 2) {
 
 const APP_STACK = 'Error\n    at Ea.subscribe (eval at x (http://localhost:4173/hook.js:1:1), <anonymous>:1:1)\n    at http://localhost:4173/node_modules/.vite/deps/aurelia.js:10:2\n    at AboutPage.attached (http://localhost:4173/src/pages/about-page.ts?t=12:10:23)\n    at http://localhost:4173/src/main.ts:3:1';
 
-function setup(stack = APP_STACK, version: 1 | 2 = 2, subscriptions?: Subscriptions, origins?: OriginCapture) {
+function setup(stack = APP_STACK, version: 1 | 2 = 2, subscriptions?: Subscriptions, origins?: OriginCapture, exclude?: MessageLogDeps['exclude']) {
   const { Ea } = classes(version);
   const ea = new Ea();
   const c: any = { parent: null };
@@ -87,6 +88,7 @@ function setup(stack = APP_STACK, version: 1 | 2 = 2, subscriptions?: Subscripti
     stack: () => stack,
     subscriptions,
     origins,
+    exclude,
     tapPublish: mock((listener) => {
       tap = listener;
       return true;
@@ -562,5 +564,23 @@ for (const version of [2, 1] as const) describe(`own aggregator cache, Aurelia $
     expect(snapshot(records, messagingDeps, log).aggregators).toBeUndefined();
     log.treeChanged();
     expect(snapshot(records, messagingDeps, log).aggregators?.map((a) => a.containerId)).toEqual(['aui-7']);
+  });
+});
+
+describe('message log exclude rules', () => {
+  it('Excluded channel: a message rule keeps the channel out of the log and its publish count', () => {
+    for (const version of [2, 1] as const) {
+      const exclude = createExcludeRules();
+      exclude.set([{ on: 'message', name: 'tick' }, { on: 'message', name: 'CounterChanged' }]);
+      const { ea, log, entries } = setup(APP_STACK, version, undefined, undefined, exclude);
+      log.configure({ recording: true });
+      ea.publish('tick', 1);
+      ea.publish('user:saved', 2);
+      ea.publish(new CounterChanged(1));
+      expect(entries().map((e) => e.name)).toEqual(['user:saved']);
+      expect(log.statsFor(0).has('channel:tick')).toBe(false);
+      expect(log.statsFor(0).has('type:CounterChanged')).toBe(false);
+      expect(log.statsFor(0).get('channel:user:saved')?.published).toBe(1);
+    }
   });
 });

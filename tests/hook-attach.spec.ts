@@ -72,6 +72,30 @@ describe('timeline router channels', () => {
 
     expect(hook.getTimeline().rows.map((r: any) => r.title)).toEqual(['Navigated to /']);
   });
+
+  it('applies setExcludeRules to the Timeline and the message log', async () => {
+    class EventAggregator {
+      eventLookup: Record<string, unknown[]> = {};
+      publish(_channel: string, _msg: unknown) {}
+    }
+    const ea = new EventAggregator();
+    const map = new Map<unknown, any>([
+      [{ friendlyName: 'IContainer' }, { $isResolver: true }],
+      [{ friendlyName: 'IEventAggregator' }, { $isResolver: true, _strategy: 0, _state: ea }],
+    ]);
+    const container = { parent: null, r: map, get: (key: unknown) => map.get(key)?._state };
+    const root = { controller: { vmKind: 'customElement', definition: { name: 'app' }, children: [] } };
+    w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = prehook({ apps: [{ aurelia: { container, root }, host: null, startedAt: 1 }], version: 2 });
+    await importFresh('@/hook/index.ts');
+    const hook = w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+    expect(hook.setExcludeRules([{ on: 'event', layer: 'event-bus', title: 'tick' }, { on: 'message', name: 'tock' }])).toBe(true);
+    hook.configureTimeline({ recording: true, layers: ['event-bus'] });
+    hook.configureMessageLog({ recording: true });
+    for (const channel of ['tick', 'tock', 'saved']) ea.publish(channel, 1);
+
+    expect(hook.getTimeline().rows.map((r: any) => r.title)).toEqual(['tock', 'saved']);
+    expect(hook.getMessageLog().entries.map((e: any) => e.name)).toEqual(['tick', 'saved']);
+  });
 });
 
 describe('performance track on the hook', () => {

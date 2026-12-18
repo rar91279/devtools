@@ -39,6 +39,7 @@ import { createCreations } from './creations';
 import { createPendingActivations } from './pending';
 import * as messaging from './messaging';
 import { createMessageLog } from './message-log';
+import { createExcludeRules } from './exclude-rules';
 import { callerStack, createOriginCapture } from './origins';
 import { warningText, wrapConsoleWarn } from './warnings';
 import { hasDevtoolsOptedOut } from '../shared/devtools-optout';
@@ -196,7 +197,9 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     setInterval: (fn, ms) => window.setInterval(fn, ms),
     clearInterval: (handle) => window.clearInterval(handle),
   });
+  const exclude = createExcludeRules();
   const timeline = createTimeline({
+    exclude,
     profiler,
     pending,
     getAppRecords: () => appRecords(),
@@ -333,6 +336,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     emit: stream.emit,
     isStreaming: stream.isStreaming,
     childAggregators: () => services.ownInstances(isEventAggregator),
+    exclude,
   });
   const messagingDeps: messaging.MessagingDeps = {
     log: messageLog,
@@ -592,6 +596,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     editPluginValue: plugins.editValue,
     getOverrideContextForNode: (node) => readRoot('node#context', () => resolveOverrideContextFromNode(node)),
     configureTimeline,
+    setExcludeRules: exclude.set,
     getTimeline: timeline.get,
     clearTimeline: () => {
       const result = timeline.clear();
