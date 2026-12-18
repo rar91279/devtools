@@ -345,7 +345,7 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
     const chain = v1ContainerChain(controller);
     const ownerOf = (c) => {
       const owner = chain.find((entry) => entry.container === c)?.owner;
-      return { ownerName: owner ? componentName(owner) : c.parent ? undefined : 'Root', ...(owner ? { ownerId: getInstanceId(owner) } : {}), isRoot: !c.parent };
+      return { ownerName: c.parent ? owner && componentName(owner) : 'Root', ...(owner ? { ownerId: getInstanceId(owner) } : {}), isRoot: !c.parent };
     };
     const infos = chain.map(({ container: c, owner }, index) => v1ContainerInfo(c, {
       ownerName: owner ? componentName(owner) : 'Root',

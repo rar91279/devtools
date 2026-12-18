@@ -688,4 +688,16 @@ describe('injected services the hook finds', () => {
     expect(held('counter-el')).toEqual([['ea', 'EventAggregator', 'Root', 'singleton']]);
     expect(root.get).not.toHaveBeenCalled();
   });
+
+  it('Aurelia 1: the root container is named Root even when an app root component uses it as its own', () => {
+    class SecondService {}
+    const service = new SecondService();
+    const root = { _resolvers: new Map<unknown, unknown>([[SecondService, { strategy: 0, state: service, get() {} }]]), parent: null };
+    const el = document.createElement('second-app');
+    const controller: any = { behavior: { elementName: 'second-app', target: class { static inject = [SecondService]; } }, viewModel: { service }, container: root };
+    (el as any).au = { controller };
+    document.body.appendChild(el);
+    expect(held('second-app')).toEqual([['service', 'SecondService', 'Root', 'singleton']]);
+    expect(snap('second-app').dependencies[0].answeredBy.ownerName).toBe('Root');
+  });
 });
