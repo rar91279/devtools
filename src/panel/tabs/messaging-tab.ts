@@ -13,6 +13,7 @@ import { formatTimestamp, toProperties } from '../../sidebar/format';
 import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
 import type { TabDefinition } from '../../sidebar/components/tab-bar';
 import { VIRTUAL_MIN_ROWS, scrollRowIntoView, sliceWindow, type RowWindow } from '../../sidebar/virtual-window';
+import { matchesText } from '../status';
 import {
   type ExcludeRule,
   ConsoleLogTarget,
@@ -497,8 +498,23 @@ export class MessagingTab {
     this.focusMessage();
   }
 
-  get messageCountText(): string {
-    return plural(this.messageRows.length, 'message');
+  @computed({ deps: ['subTab', 'messageRows', 'messageFilter', 'filter', 'regex', 'entries', 'showFramework'], flush: 'sync' })
+  get statusMatch(): string {
+    if (this.subTab === 'messages') return this.messageFilter ? matchesText(this.messageRows.length) : '';
+    const matcher = this.channelMatcher;
+    if (!this.filter || matcher.invalid) return '';
+    return matchesText(this.shownEntries.filter((entry) => matcher.test(entry.label)).length);
+  }
+
+  /** Messages kept (Aurelia's own only while included), or the channels the Subscribers view lists */
+  @computed({ deps: ['subTab', 'messages', 'messages.length', 'entries', 'showFramework'], flush: 'sync' })
+  get statusItems(): string[] {
+    if (this.subTab === 'messages') return [plural(this.showFramework ? this.messages.length : this.messages.filter((m) => !m.framework).length, 'message')];
+    return [plural(this.shownEntries.filter((entry) => entry.group === 'channel').length, 'channel')];
+  }
+
+  private get shownEntries(): NameEntry[] {
+    return [...this.entries.values()].filter((entry) => this.showFramework || !this.isFrameworkEntry(entry));
   }
 
   get noMessages(): boolean {

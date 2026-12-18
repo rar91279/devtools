@@ -77,7 +77,7 @@ test.describe('Panel Components tab on the real fixture hook', () => {
       return counts;
     });
     expect(kinds.attributes).toBeGreaterThan(0);
-    await expect(panel.locator('#panel-components .tree-count')).toHaveText(`${kinds.elements} components · ${kinds.attributes} attribute${kinds.attributes === 1 ? '' : 's'}`);
+    await expect(panel.locator('footer[aria-label="Status"] .status-item')).toHaveText(`${kinds.elements} components · ${kinds.attributes} attribute${kinds.attributes === 1 ? '' : 's'}`);
   });
 
   test('the inspector header shows Elements, Sources and Editor as words and the menu holds the rest', async ({ context, extensionId }) => {
@@ -153,13 +153,25 @@ test.describe('Panel Components tab on the real fixture hook', () => {
     const { panel } = await openBridgedPanel(context, extensionId);
     const searchBox = panel.getByRole('searchbox', { name: 'Find component' });
     await searchBox.fill('card');
-    await expect(panel.locator('.tree-count')).toHaveText(/^0 of [2-9]$/);
+    await expect(panel.locator('#status-match')).toHaveText(/^[2-9] matches$/);
     await searchBox.press('Enter');
     await searchBox.press('Enter');
-    await expect(panel.locator('.tree-count')).toHaveText(/^2 of /);
+    await expect(panel.locator('#status-match')).toHaveText(/^2 of /);
     const second = await panel.evaluate(() => (window as any).__vm.componentsTab.searchMatches[1]);
     await expect(panel.locator(`#tree-${second}`)).toHaveAttribute('aria-selected', 'true');
     await expect(searchBox).toBeFocused();
+  });
+
+  test('Narrow dock: at 340 px the status bar shows only the match count and nothing scrolls sideways', async ({ context, extensionId }) => {
+    const { panel } = await openBridgedPanel(context, extensionId);
+    await panel.setViewportSize({ width: 340, height: 720 });
+    await panel.getByRole('searchbox', { name: 'Find component' }).fill('card');
+    const items = panel.locator('footer[aria-label="Status"] .status-item');
+    await expect(panel.locator('#status-match')).toHaveText(/^[2-9] matches$/);
+    await expect(items.nth(1)).toBeHidden();
+    await expect(panel.locator('footer[aria-label="Status"]')).toHaveAttribute('title', /^[2-9] matches · \d+ components/);
+    const sizes = await panel.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+    expect(sizes[0]).toBeLessThanOrEqual(sizes[1]);
   });
 
   test('the inspector filter narrows counter properties, keeps live values and resets on a new selection', async ({ context, extensionId }) => {

@@ -642,11 +642,12 @@ describe('ComponentsTab', () => {
     row.remove();
   });
 
-  it('names both counts in the search title, so matched template controllers never exceed the total', async () => {
+  it('gives the status bar the component count, and the match count only while searching', async () => {
     await tab.loadComponentTree();
+    expect([tab.statusItems, tab.statusMatch]).toEqual([['4 components · 2 attributes'], '']);
     tab.filter = 'i';
     tab.treeView = { matchIds: ['if', 'panel', 'repeat'], matchCount: 3 } as any;
-    expect(tab.searchCountTitle).toBe('3 of 4 components · 2 attributes match');
+    expect([tab.statusItems, tab.statusMatch]).toEqual([['4 components · 2 attributes'], '3 matches']);
   });
 
   it('Unknown qualifier: says so instead of no matches and passes only the known parts to the tree', () => {
@@ -684,7 +685,7 @@ describe('ComponentsTab', () => {
       const seen: string[] = [];
       for (let i = 0; i < 4; i++) {
         enter();
-        seen.push(`${tab.searchCountMain}${tab.searchCountRest}`);
+        seen.push(tab.statusMatch);
       }
       expect(seen).toEqual(['1 of 3', '2 of 3', '3 of 3', '1 of 3']);
       expect(debugHost.selectComponentByKey.mock.calls.map(([id]: [string]) => id)).toEqual(['m1', 'm2', 'm3', 'm1']);
@@ -694,11 +695,11 @@ describe('ComponentsTab', () => {
       expect(focusRow).not.toHaveBeenCalled();
     });
 
-    it('shows 0 of n before stepping and 0 of 0 with disabled steppers when nothing matches', () => {
-      expect(`${tab.searchCountMain}${tab.searchCountRest}`).toBe('0 of 3');
+    it('shows n matches before stepping and 0 matches with disabled steppers when nothing matches', () => {
+      expect(tab.statusMatch).toBe('3 matches');
       expect(tab.stepDisabled).toBe(false);
       (tab.treeView as any).matchIds = [];
-      expect(`${tab.searchCountMain}${tab.searchCountRest}`).toBe('0 of 0');
+      expect(tab.statusMatch).toBe('0 matches');
       expect(tab.stepDisabled).toBe(true);
     });
 
@@ -708,7 +709,7 @@ describe('ComponentsTab', () => {
       tab.searchText = 'user-';
       tab.searchTextChanged();
       jest.advanceTimersByTime(150);
-      expect(tab.searchCountMain).toBe('0');
+      expect(tab.statusMatch).toBe('3 matches');
       enter();
       expect(tab.selectedKey).toBe('m1');
     });

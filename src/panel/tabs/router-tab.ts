@@ -7,6 +7,7 @@ import { isFindShortcut } from '../../shared/shortcuts';
 import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
 import { nextMatch } from '../../sidebar/components/tree-search';
 import { TableColumns } from '../table-columns';
+import { count, matchesText } from '../status';
 import type { TabDefinition } from '../../sidebar/components/tab-bar';
 import {
   HookEvent,
@@ -179,6 +180,8 @@ function badgesOf(node: RouteNodeInfo): TreeBadge[] {
   else if (isUnloaded(node)) badges.push({ text: '(not loaded)', word: 'not loaded', className: 'route-component' });
   return badges;
 }
+
+const routeCount = (node: RouteNodeInfo | null | undefined): number => (node ? node.children.reduce((n, child) => n + 1 + routeCount(child), 0) : 0);
 
 export class RouterTab {
   shell: RouterShell | null = null;
@@ -541,17 +544,15 @@ export class RouterTab {
     return this.matchId ? this.searchMatches.indexOf(this.matchId) + 1 : 0;
   }
 
-  get searchCountMain(): string {
-    if (!this.filter) return '';
-    return String(this.matchPosition || this.searchMatches.length);
+  /** "N matches" until the user steps, then "k of N"; History has no search */
+  get statusMatch(): string {
+    if (!this.filter || this.historyShown) return '';
+    const total = this.searchMatches.length;
+    return this.matchPosition ? `${this.matchPosition} of ${total}` : matchesText(total);
   }
 
-  get searchCountRest(): string {
-    return this.filter && this.matchPosition ? ` / ${this.searchMatches.length}` : '';
-  }
-
-  get searchCountTitle(): string {
-    return `${this.searchMatches.length} matching routes`;
+  get statusItems(): string[] {
+    return [this.historyShown ? count(this.history.length, 'navigation') : count(routeCount(this.snapshot?.tree), 'route')];
   }
 
   get noMatches(): boolean {

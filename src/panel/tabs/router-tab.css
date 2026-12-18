@@ -192,10 +192,6 @@ router-tab {
   min-width: 96px;
 }
 
-.router-search .tree-count {
-  flex: 0 0 auto;
-}
-
 .route-open-error {
   flex: 0 0 auto;
   margin: 0;
@@ -289,10 +285,6 @@ router-tab {
 
 @container (max-width: 479.98px) {
   .router-url { display: none; }
-}
-
-@container (max-width: 319.98px) {
-  .router-search .count-rest { display: none; }
 }
 
 @container (max-width: 399.98px) {

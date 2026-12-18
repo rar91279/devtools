@@ -27,6 +27,7 @@
                      class="search-input filter-input"
                      placeholder="Filter messages"
                      aria-label="Filter messages"
+                     aria-describedby="status-match"
                      aria-keyshortcuts="Control+F Meta+F"
                      aria-invalid="${messageMatcher.invalid}"
                      title.bind="messageFilterTitle"
@@ -39,7 +40,6 @@
               <input type="checkbox" aria-label="Include Aurelia's own messages" checked.to-view="showFramework" change.trigger="toggleFramework()">
               Include Aurelia's own messages
             </label>
-            <span class="messaging-message-count">${messageCountText}</span>
           </div>
           <div if.bind="messageExcludeChips.length" class="exclude-chips" role="list" aria-label="Not recorded">
             <span class="exclude-chips-label" aria-hidden="true">Not recorded</span>
@@ -95,6 +95,7 @@
                      class="search-input filter-input"
                      placeholder="Filter subscribers"
                      aria-label="Filter channels and signals"
+                     aria-describedby="status-match"
                      aria-keyshortcuts="Control+F Meta+F"
                      aria-invalid="${channelMatcher.invalid}"
                      title.bind="filterTitle"

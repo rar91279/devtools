@@ -6,7 +6,8 @@ const APPS = `[...document.querySelectorAll('#panel-overview .overview-app')].ma
 const PAGE_TEXT = `document.querySelector('#panel-overview [aria-label="This page"]')?.textContent ?? ''`;
 const page = async (panel: { eval<T>(code: string): Promise<T> }) => (await panel.eval<string>(PAGE_TEXT)).replace(/\s+/g, ' ').trim();
 const apps = async (panel: { eval<T>(code: string): Promise<T> }) => (await panel.eval<string[]>(APPS)).map((c) => c.replace(/\s+/g, ' ').trim());
-const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
+const STATUS = `[...document.querySelectorAll('footer[aria-label="Status"] .status-item')].map((item) => item.textContent.trim())`;
+const VM =`document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
 
 test.describe('Overview tab in real DevTools', () => {
   let context: BrowserContext;
@@ -39,7 +40,10 @@ test.describe('Overview tab in real DevTools', () => {
       expect(first).toContain(`Aurelia ${version}`);
       expect(second).toMatch(/^second-app( <[a-z-]+>)? Aurelia [12] Show root Components [1-9]\d* components?.* No router, no store$/);
       expect(`${first} ${second}`).not.toMatch(/App 1|None|Version/);
-      await expect.poll(() => page(panel)).toContain('2 apps in the top frame, no iframe apps');
+      await expect.poll(() => page(panel)).toBe('This page No errors, nothing recording.');
+      expect(await panel.eval<string[]>(STATUS)).toEqual(['2 apps']);
+      expect(await panel.eval<string>(`document.querySelector('footer[aria-label="Status"] refresh-button button').getAttribute('aria-label')`)).toBe('Refresh apps');
+      expect(await panel.eval<number>(`document.querySelectorAll('#panel-overview .pane-toolbar').length`)).toBe(0);
       await panel.eval(`([...document.querySelectorAll('#panel-overview .overview-app')][1].querySelector('button').click(), true)`);
       await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('components');
       const selected = `document.querySelector('#panel-components [role=treeitem][aria-selected=true]')?.getAttribute('aria-label').split(',')[0].trim() ?? ''`;
@@ -51,7 +55,7 @@ test.describe('Overview tab in real DevTools', () => {
   test('Overview names the apps in iframes on a page without its own app', async () => {
     const { app, panel } = await openOverview('http://localhost:4192/frames.html');
     await expect.poll(() => app.frame({ url: 'http://localhost:4192/' })?.locator('counter').count() ?? 0, { timeout: 15000 }).toBeGreaterThan(0);
-    await expect.poll(() => page(panel), { timeout: 15000 }).toMatch(/No app in the top frame, (.*, )?1 app in localhost:4192\//);
+    await expect.poll(() => page(panel), { timeout: 15000 }).toMatch(/^This page (.*, )?1 app in localhost:4192\/(, .*)?$/);
     panel.close();
   });
 });

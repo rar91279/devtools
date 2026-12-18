@@ -157,7 +157,7 @@ describe('ServicesTab view model', () => {
     expect(tab.showOrigin).toBe(false);
     tab.toggleFilter('framework');
     expect(tab.showOrigin).toBe(true);
-    expect(tab.headerSummary).toBe('Root container · 5 services');
+    expect([tab.statusItems, tab.statusMatch]).toEqual([['5 services'], '']);
   });
 
   it('defaults to App only, combines chips with OR and persists them', async () => {
@@ -195,7 +195,7 @@ describe('ServicesTab view model', () => {
     expect(tab.visibleRegistrations).toHaveLength(3);
     jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
     expect(tab.visibleRegistrations.map((r) => [r.matchBefore, r.match, r.matchAfter])).toEqual([['', 'Auth', 'Service']]);
-    expect(tab.headerSummary).toBe('Root container · 1 service shown, 4 hidden by the filters');
+    expect([tab.statusItems, tab.statusMatch]).toEqual([['5 services', '2 hidden'], '1 match']);
     expect(tab.treeItems[0].badges[0].text).toBe('1 service');
     tab.filterText = 'zzz';
     jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
@@ -519,7 +519,7 @@ describe('ServicesTab view model', () => {
       ...['R1', 'R2', 'R3', 'R4'].map((n) => reg(n, { origin: 'resource' })),
     ]);
     await start();
-    expect(tab.headerSummary).toBe('Root container · 2 services shown, 3 hidden by the filters');
+    expect(tab.statusItems).toEqual(['5 services', '3 hidden']);
   });
 
   it('Counts follow the text filter in every container row', async () => {
@@ -806,7 +806,7 @@ describe('ServicesTab rendering', () => {
     shell.servicesTab!.filterText = 'zzz';
     await new Promise((r) => setTimeout(r, FILTER_DEBOUNCE_MS + 20));
     await settle();
-    const next = root.querySelector('.services-header')!.nextElementSibling!;
+    const next = root.querySelector('.services-list-pane')!.firstElementChild!;
     expect(next.className).toBe('empty');
     expect(next.textContent!.replace(/\s+/g, ' ').trim()).toBe('No services match "zzz". Clear filter');
     await stop(true);
@@ -816,7 +816,7 @@ describe('ServicesTab rendering', () => {
     const { root, shell, stop } = await render();
     await shell.servicesTab!.showRegistration({ containerId: 'root:0', own: true }, 'au:resource:custom-element:counter');
     await settle();
-    const next = root.querySelector('.services-header')!.nextElementSibling!;
+    const next = root.querySelector('.services-list-pane')!.firstElementChild!;
     expect(next.textContent!.trim()).toBe('counter is a resource; shown because you came from Resources.');
     expect(root.querySelector('[role="option"][aria-selected="true"]')!.id).toBe('service-au_resource_custom-element_counter');
     await stop(true);

@@ -103,12 +103,12 @@ describe('appCards', () => {
 
 describe('pageStatus', () => {
   it('says a quiet page is quiet', () => {
-    expect(pageStatus(0, [], [], null, 2).map((item) => item.text)).toEqual(['No lifecycle errors', 'Timeline is not recording', 'Profiler idle', '2 apps in the top frame, no iframe apps']);
+    expect(pageStatus(0, [], [])).toEqual([]);
   });
 
   it('links errors and recording tabs', () => {
-    const items = pageStatus(3, [{ id: 'timeline', recording: true }, { id: 'profiler', recording: true }], [], null, 1);
-    expect(items.slice(0, 3).map((item) => [item.text, item.tab])).toEqual([['3 lifecycle errors', 'components'], ['Timeline is recording', 'timeline'], ['Profiler is recording', 'profiler']]);
+    const items = pageStatus(3, [{ id: 'timeline', recording: true }, { id: 'profiler', recording: true }], []);
+    expect(items.map((item) => [item.text, item.tab])).toEqual([['3 lifecycle errors', 'components'], ['Timeline is recording', 'timeline'], ['Profiler is recording', 'profiler']]);
   });
 
   it('names the iframe apps', () => {
@@ -117,7 +117,7 @@ describe('pageStatus', () => {
       { url: 'http://x/child.html', label: 'child.html', title: '', apps: 1, version: 2, inspectable: true },
       { url: 'http://y/', label: 'y (cannot inspect)', title: '', apps: 0, version: null, inspectable: false },
     ];
-    expect(pageStatus(0, [], frames, 'http://x/child.html', 1)[3].text).toBe('No app in the top frame, 1 app in child.html');
+    expect(pageStatus(0, [], frames).map((item) => item.text)).toEqual(['1 app in child.html']);
   });
 });
 
@@ -168,10 +168,10 @@ describe('OverviewTab', () => {
   it('shows the page status and follows the Timeline recording flag', async () => {
     const { appHost, shell, stop } = await render();
     const page = () => text(appHost.querySelector('[aria-label="This page"]')!);
-    expect(page()).toBe('This page No lifecycle errors Timeline is not recording Profiler idle 2 apps in the top frame, no iframe apps');
+    expect(page()).toBe('This page No errors, nothing recording.');
     shell.tabs[0].recording = true;
     await settle();
-    expect(page()).toContain('Timeline is recording');
+    expect(page()).toBe('This page Timeline is recording Timeline');
     button(appHost.querySelector('[aria-label="This page"]')!, 'Timeline').click();
     expect(shell.showTab).toHaveBeenCalledWith('timeline');
     await stop(true);
@@ -179,7 +179,20 @@ describe('OverviewTab', () => {
 
   it('shows the empty state without an app', async () => {
     const { appHost, stop } = await render(makeHost([]));
-    expect(text(appHost.querySelector('.empty')!)).toBe('No Aurelia app on this page');
+    expect(text(appHost.querySelector('.empty')!)).toBe('No Aurelia app has started yet. Apps appear here when they start.');
+    await stop(true);
+  });
+
+  it('has no toolbar and gives the status bar the app count and its Refresh', async () => {
+    const host = makeHost();
+    const { appHost, shell, stop } = await render(host);
+    const tab = shell.overviewTab!;
+    expect(appHost.querySelector('.pane-toolbar')).toBeNull();
+    expect(tab.statusItems).toEqual(['2 apps']);
+    shell.frames = [{ url: 'http://x/child.html', label: 'child.html', title: '', apps: 1, version: 2, inspectable: true }];
+    expect(tab.statusItems).toEqual(['2 apps', '1 in iframes']);
+    await tab.statusRefresh();
+    expect(host.getApps).toHaveBeenCalledTimes(2);
     await stop(true);
   });
 

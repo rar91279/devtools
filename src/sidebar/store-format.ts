@@ -131,9 +131,17 @@ export function formatSize(length: number): string {
 
 const jsonLength = (value: unknown): number => JSON.stringify(value)?.length ?? 0;
 
+export interface StateSize {
+  bytes: number;
+  text: string;
+}
+
 /** The state's JSON length (the measure of the 1 MB budget) and its three largest top-level keys; serialises each top-level key once and sums them. */
-export function stateSizeText(state: unknown): string {
-  if (!state || typeof state !== 'object' || Array.isArray(state)) return `State size: ${formatSize(jsonLength(state))}.`;
+export function stateSize(state: unknown): StateSize {
+  if (!state || typeof state !== 'object' || Array.isArray(state)) {
+    const bytes = jsonLength(state);
+    return { bytes, text: `State size: ${formatSize(bytes)}.` };
+  }
   const sizes: [string, number][] = [];
   let length = 2;
   for (const [key, value] of Object.entries(state)) {
@@ -143,7 +151,7 @@ export function stateSizeText(state: unknown): string {
   }
   const total = `State size: ${formatSize(length)}.`;
   const largest = sizes.sort((x, y) => y[1] - x[1]).slice(0, 3);
-  return largest.length ? `${total} Largest: ${largest.map(([key, size]) => `${key} ${formatSize(size)}`).join(', ')}.` : total;
+  return { bytes: length, text: largest.length ? `${total} Largest: ${largest.map(([key, size]) => `${key} ${formatSize(size)}`).join(', ')}.` : total };
 }
 
 const COPY_LIMIT = 1_000_000;

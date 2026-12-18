@@ -164,14 +164,14 @@ test.describe('Store tab in real DevTools', () => {
     ['v2', '', 'count'],
     ['v1', 'http://localhost:4175/', 'filter'],
   ] as const) {
-    test(`Find in state leaves the ${key} row and the size line starts with State size (${fixture})`, async ({ baseURL }) => {
+    test(`Find in state leaves the ${key} row and the status bar counts the actions (${fixture})`, async ({ baseURL }) => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url || baseURL!);
       const panel = await showAureliaPanel(port);
       await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
       await panel.eval(`(${VM}.activeTab = 'store', true)`);
       await expect.poll(() => labels(panel), { timeout: 10000 }).toEqual(['@init']);
-      expect(await panel.eval<string>(`document.querySelector('#panel-store .store-size').textContent.trim()`)).toMatch(/^State size: \d+ (B|KB)\. Largest: /);
+      expect(await panel.eval<string[]>(`[...document.querySelectorAll('footer[aria-label="Status"] .status-item')].map((item) => item.textContent.trim())`)).toEqual(['0 actions']);
       await panel.eval(`(() => { const input = document.querySelector('#panel-store input[aria-label="Find in state"]'); input.value = '${key}'; input.dispatchEvent(new Event('input')); return true; })()`);
       const names = () => panel.eval<string[]>(`[...document.querySelectorAll('#panel-store .store-find ~ property-list .property-name')].map((el) => el.textContent)`);
       await expect.poll(names).toEqual([key]);

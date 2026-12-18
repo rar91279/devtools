@@ -7,6 +7,7 @@ import type { TreeBadge, TreeItem } from '../../sidebar/components/tree-view';
 import { ContainerLookup, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, ResourceKind, ResourceRow, ResourceUsage, isHookCallError } from '../../shared/types';
 import { isFindShortcut } from '../../shared/shortcuts';
 import { TableColumns } from '../table-columns';
+import { count, matchesText } from '../status';
 
 export const TREE_COALESCE_MS = 250;
 export const FILTER_DEBOUNCE_MS = 150;
@@ -162,9 +163,23 @@ export class ResourcesTab {
     { id: 'count', label: 'On page' },
   ]);
 
+  private get listedRows(): ResourceRow[] {
+    return this.rows.filter((r) => this.framework || !r.framework);
+  }
+
+  get statusMatch(): string {
+    if (!this.query) return '';
+    const matcher = textMatcher(this.query);
+    return matchesText(this.listedRows.filter((r) => matcher.test(r.name)).length);
+  }
+
+  get statusItems(): string[] {
+    return [count(this.listedRows.length, 'resource')];
+  }
+
   get treeItems(): TreeItem[] {
     const matcher = textMatcher(this.query);
-    const shown = this.rows.filter((r) => (this.framework || !r.framework) && matcher.test(r.name));
+    const shown = this.listedRows.filter((r) => matcher.test(r.name));
     return GROUPS.map(([kind, label]) => {
       const children = shown.filter((r) => r.kind === kind).map((r): TreeItem => ({ id: r.key, label: r.name, badges: badgesOf(r), children: [], title: r.className ? `${r.name} (${r.className})` : r.name }));
       return { id: `group:${kind}`, label: `${label} (${children.length})`, children };

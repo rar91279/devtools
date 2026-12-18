@@ -159,8 +159,11 @@ test.describe('Aurelia panel', () => {
         expect(await tablist.locator('.group-start').evaluateAll((tabs) => tabs.map((tab) => tab.id))).toEqual(['tab-components', 'tab-timeline', 'tab-router']);
       }
       if (width === 554) {
-        expect(shown).toEqual(TABS.slice(0, 6));
-        expect(await page.getByRole('menu').locator('> *').evaluateAll((items) => items.map((item) => (item.getAttribute('role') === 'separator' ? '|' : item.textContent!.trim())))).toEqual(['Memory', '|', 'Router', 'Store', 'Messaging']);
+        expect(shown).toEqual(TABS.slice(0, 7));
+        expect(await page.getByRole('menu').locator('> *').evaluateAll((items) => items.map((item) => (item.getAttribute('role') === 'separator' ? '|' : item.textContent!.trim())))).toEqual(['Router', 'Store', 'Messaging']);
+        await expect(page.locator('#tab-overview img')).toHaveAttribute('alt', '');
+        await expect(page.getByRole('tab', { name: 'Overview' })).toHaveCount(1);
+        await expect(page.locator('.panel-logo')).toHaveCount(0);
       }
       if (width === 360) expect(hidden.length).toBeGreaterThan(0);
       const clipped = await tablist.evaluate((list) => list.scrollWidth > list.clientWidth);

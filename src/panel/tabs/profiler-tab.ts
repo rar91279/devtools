@@ -10,6 +10,7 @@ import { ProfileComparisonRow, compareActivities, matchActivity } from '../profi
 import { PREF_PROFILER_GROUP, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { TableColumns } from '../table-columns';
 import { RankedComponent, activityAt, aureliaTime, childrenOf, spanAt, duration, formatMs, groupRanked, isActivation, isHookRow, longestActivity, ownTime, rankActivity, rowName, waitedFor, waterfallRows } from '../../shared/profile';
+import { matchesText } from '../status';
 
 export const STATUS_POLL_MS = 1000;
 export const RELOAD_WAIT_MS = 5000;
@@ -345,6 +346,14 @@ export class ProfilerTab {
         requestsText: item.requests ? String(item.requests) : '–',
         ariaLabel: [item.name, ...(grouped ? [plural(item.count, 'instance')] : []), ...part(item.own, (n) => `own ${ms(n)}`), ...part(item.waiting, (n) => `waiting ${ms(n)}`), ...part(item.requests, (n) => plural(n, 'request')), ...part(item.waitsFor, (n) => `waits for ${plural(n, 'request')}`)].join(', '),
       }));
+  }
+
+  get statusMatch(): string {
+    return this.filterText.trim() ? matchesText(this.rankedItems.length) : '';
+  }
+
+  get statusItems(): string[] {
+    return [plural(this.profile?.activities.length ?? 0, 'activity', 'activities')];
   }
 
   get rankedEmptyText(): string | null {

@@ -219,6 +219,20 @@ describe('timeline-tab controls', () => {
     await stop(true);
   });
 
+  it('gives the status bar the kept events, the shown count while chips hide rows, and the matches while filtering', async () => {
+    const { shell, tab, stop } = await render();
+    shell.push(...Array.from({ length: 10 }, () => row({ title: 'input' })), row(), row({ layer: 'event-bus', title: 'click:bus', componentId: undefined, componentName: undefined }));
+    await settle();
+    expect([tab.statusItems, tab.statusMatch]).toEqual([['12 events'], '']);
+    tab.layerOn['event-bus'] = false;
+    await settle();
+    expect(tab.statusItems).toEqual(['12 events', '11 shown']);
+    tab.filter = 'click';
+    await settle();
+    expect([tab.statusItems, tab.statusMatch]).toEqual([['12 events'], '1 match']);
+    await stop(true);
+  });
+
   it('labels the duration column Duration', async () => {
     const { appHost, stop } = await render();
     expect(q(appHost, '.timeline-header .timeline-duration')!.textContent!.trim()).toBe('Duration');

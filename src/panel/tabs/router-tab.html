@@ -62,20 +62,19 @@
               <span class="btn-text">Clear</span>
             </button>
             <span class="toolbar-spacer"></span>
-            <refresh-button things="routes" refresh.bind="() => refreshRoutes()"></refresh-button>
+            <refresh-button if.bind="!historyShown" things="routes" refresh.bind="() => refreshRoutes()"></refresh-button>
           </div>
           <div class="pane-toolbar router-search" hidden.bind="subTab === 'history'">
             <input type="search"
                    class="search-input filter-input tree-search"
                    placeholder="Find route"
                    aria-label="Find route"
-                   aria-describedby="route-search-count"
+                   aria-describedby="status-match"
                    aria-keyshortcuts="Control+F Meta+F"
                    ref="searchInput"
                    value.bind="searchText"
                    keydown.trigger="onSearchKeydown($event)">
             <template if.bind="filter">
-              <span id="route-search-count" class="tree-count" title.bind="searchCountTitle"><span>${searchCountMain}</span><span class="count-rest">${searchCountRest}</span></span>
               <button type="button" class="icon-btn" data-icon="up" aria-label="Previous match" title="Previous match (Shift+Enter)" aria-disabled.bind="stepDisabled" click.trigger="step(-1)">
               </button>
               <button type="button" class="icon-btn" data-icon="down" aria-label="Next match" title="Next match (Enter)" aria-disabled.bind="stepDisabled" click.trigger="step(1)">

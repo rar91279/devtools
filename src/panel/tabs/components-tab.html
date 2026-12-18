@@ -14,11 +14,11 @@
                aria-label="Find component"
                title="Find by name or badge. Also: is:starred, is:activating, is:cached, has:errors, is:updated, sort:updates for most updated first, and -word to leave rows out"
                aria-controls="component-tree"
+               aria-describedby="status-match"
                ref="searchInput"
                value.bind="searchText"
                keydown.trigger="onSearchKeydown($event)">
         <template if.bind="filter">
-          <span class="tree-count" title.bind="searchCountTitle"><span>${searchCountMain}</span><span class="count-rest">${searchCountRest}</span></span>
           <button type="button" class="icon-btn" data-icon="up" aria-label="Previous match" title="Previous match (Shift+Enter)" aria-disabled.bind="stepDisabled" click.trigger="step(-1)">
           </button>
           <button type="button" class="icon-btn" data-icon="down" aria-label="Next match" title="Next match (Enter)" aria-disabled.bind="stepDisabled" click.trigger="step(1)">
@@ -37,7 +37,6 @@
                 aria-label="Show only components that are still activating"
                 title="Show only components that are still activating"
                 click.trigger="togglePendingOnly()"><span if.bind="pendingOnly" class="chip-check" aria-hidden="true">✓ </span>${activatingToggleText}</button>
-        <span if.bind="!filter" class="tree-count" title="Number of components in the tree">${componentCountText}</span>
         <refresh-button things="components" refresh.bind="() => loadComponentTree()"></refresh-button>
       </div>
       <div if.bind="error" class="notice notice-error" role="alert">

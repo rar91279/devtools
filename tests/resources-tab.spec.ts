@@ -129,6 +129,16 @@ describe('ResourcesTab', () => {
     expect(again.framework).toBe(true);
   });
 
+  it('gives the status bar the listed resources and the match count while filtering', async () => {
+    await start();
+    const listed = tab.statusItems;
+    expect(listed).toEqual([`${listed[0].split(' ')[0]} resources`]);
+    expect(tab.statusMatch).toBe('');
+    tab.filterText = 'card';
+    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+    expect([tab.statusItems, tab.statusMatch]).toEqual([listed, '1 match']);
+  });
+
   it('filters by name and says when nothing matches', async () => {
     await start();
     tab.filterText = 'card';

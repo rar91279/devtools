@@ -41,7 +41,7 @@ const SAMPLE = `(() => {
     containers: tab?.containers.length ?? -1,
     selected: tab?.selectedContainerId ?? null,
     rows: document.querySelectorAll('#panel-services [role=treeitem]').length,
-    header: document.querySelector('#panel-services .services-header')?.textContent.trim() ?? '',
+    header: document.querySelector('#panel-services [role=tree] [role=treeitem][aria-selected="true"]')?.getAttribute('aria-label') ?? '',
   };
 })()`;
 
@@ -73,7 +73,7 @@ async function showServicesFromComponents(panel: Cdp) {
 }
 
 const rootMiss = (s: Sample) => s.rows === 0 || !s.header.startsWith('Root container');
-const scopeMiss = (s: Sample) => s.rows === 0 || s.selected === null || !s.header.startsWith('service-scope · ');
+const scopeMiss = (s: Sample) => s.rows === 0 || s.selected === null || !s.header.startsWith('service-scope,');
 
 type Scenario = 'a' | 'b' | 'c';
 

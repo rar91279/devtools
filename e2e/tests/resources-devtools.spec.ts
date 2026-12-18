@@ -142,7 +142,7 @@ test.describe('Resources tab in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(selected), { timeout: 10000 }).toMatch(/^service-scope,/);
     const option = `document.querySelector('#panel-services [role=option][aria-selected="true"]')?.getAttribute('aria-label')`;
     await expect.poll(() => panel.eval<string>(option)).toMatch(/^au:resource:custom-element:local-tag,/);
-    expect(await panel.eval<string>(`document.querySelector('#panel-services .services-header').nextElementSibling.textContent.trim()`))
+    expect(await panel.eval<string>(`document.querySelector('#panel-services .services-list-pane').firstElementChild.textContent.trim()`))
       .toBe('local-tag is a resource; shown because you came from Resources.');
     panel.close();
   });

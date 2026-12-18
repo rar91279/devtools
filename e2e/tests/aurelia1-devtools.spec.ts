@@ -144,7 +144,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
       return counts;
     })()`);
     expect(kinds.attributes).toBeGreaterThan(0);
-    expect(await panel.eval<string>(`document.querySelector('#panel-components .tree-count').textContent.trim()`)).toBe(`${kinds.elements} components · ${kinds.attributes} attribute${kinds.attributes === 1 ? '' : 's'}`);
+    expect(await panel.eval<string>(`document.querySelector('footer[aria-label="Status"] .status-item').textContent.trim()`)).toBe(`${kinds.elements} components · ${kinds.attributes} attribute${kinds.attributes === 1 ? '' : 's'}`);
     panel.close();
   });
 

@@ -2,7 +2,7 @@
   <div class="sr-only" role="status" aria-live="polite" aria-atomic="true">${announcer.message}</div>
 
   <header class="panel-bar">
-    <img class="panel-logo" src="images/16.png" srcset="images/16.png 1x, images/48.png 2x" width="16" height="16" alt="">
+    <img if.bind="logoShown" class="panel-logo" src="images/16.png" srcset="images/16.png 1x, images/48.png 2x" width="16" height="16" alt="">
     <tab-bar if.bind="hasTabs" hidden.bind="settingsOpen" tabs.bind="barTabs" active.two-way="activeTab" keyshortcuts.bind="cycleShortcuts" hint="Previous / next tab: Alt+[ / Alt+]"></tab-bar>
     <span class="panel-spacer"></span>
     <span if.bind="status.isDetected && versionLabel" class="toolbar-version" title="Aurelia version detected on the page">${versionLabel}</span>
@@ -55,7 +55,7 @@
            id="panel-${tab.id}"
            aria-labelledby="tab-${tab.id}"
            hidden.bind="tab.id !== activeTab">
-        <au-compose component.bind="tab.component" model.bind="shell"></au-compose>
+        <au-compose component.bind="tab.component" model.bind="shell" composition.bind="compositions[tab.id]"></au-compose>
       </div>
     </main>
     <settings-page if.bind="settingsOpen"
@@ -84,5 +84,11 @@
                    hide-keys.bind="hideKeys"
                    on-change.bind="onSettingChange"></settings-page>
   </div>
+  <footer if.bind="statusSource" class="status-bar" aria-label="Status" title.bind="statusTitle">
+    <span if.bind="statusSource.statusMatch" id="status-match" class="status-item" title.bind="statusSource.statusMatch">${statusSource.statusMatch}</span>
+    <span repeat.for="entry of statusEntries" class="status-item" title.bind="entry.title">${entry.text}</span>
+    <span class="status-spacer"></span>
+    <refresh-button if.bind="statusSource.statusRefresh" things="apps" refresh.bind="statusSource.statusRefresh"></refresh-button>
+  </footer>
   <command-palette if.bind="paletteEntries" entries.bind="paletteEntries" close.bind="closePalette"></command-palette>
 </template>

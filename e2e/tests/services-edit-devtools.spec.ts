@@ -88,7 +88,7 @@ for (const [label, url] of [['Aurelia 1', 'http://localhost:4175/'], ['Aurelia 2
       const filter = `document.querySelector('#panel-services input[aria-label="Filter services"]')`;
       await panel.eval(`(${filter}.value = 'zzz', ${filter}.dispatchEvent(new Event('input')), true)`);
       await expect.poll(() => panel.eval<string[]>(`[...new Set(${COUNTS})]`)).toEqual(['0 services']);
-      const next = `document.querySelector('#panel-services .services-header + .empty, #panel-services .services-header + .services-notice + .empty')`;
+      const next = `document.querySelector('#panel-services .services-list-pane > .empty:first-child, #panel-services .services-list-pane > .services-notice:first-child + .empty')`;
       expect(await panel.eval<string>(`${next}.textContent.replace(/\\s+/g, ' ').trim()`)).toBe('No services match "zzz". Clear filter');
       panel.close();
     });

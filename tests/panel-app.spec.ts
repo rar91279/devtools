@@ -737,8 +737,9 @@ describe('PanelApp (rendered)', () => {
     expect(appHost.querySelector('components-tab')).toBe(tree);
     expect(appHost.querySelector('#panel-store store-tab')!.textContent).toContain('No store found');
     expect(appHost.querySelectorAll('[aria-live]')).toHaveLength(1);
-    const logo = appHost.querySelector<HTMLImageElement>('.panel-bar img.panel-logo')!;
-    expect([logo.getAttribute('src'), logo.getAttribute('alt')]).toEqual(['images/16.png', '']);
+    expect(appHost.querySelector('.panel-bar .panel-logo')).toBeNull();
+    const logo = appHost.querySelector<HTMLImageElement>('#tab-overview img')!;
+    expect([logo.getAttribute('src'), logo.getAttribute('alt')]).toEqual(['images/48.png', '']);
 
     const pick = appHost.querySelectorAll<HTMLButtonElement>('button[aria-keyshortcuts="Alt+P"]');
     expect(pick).toHaveLength(1);
@@ -1571,5 +1572,111 @@ describe('PanelApp frame label (rendered)', () => {
     const label = appHost.querySelector<HTMLElement>('.panel-bar .toolbar-frame')!;
     expect([label.textContent!.trim(), label.title]).toEqual(['App in localhost:4173/', 'http://localhost:4173/']);
     await stop(true);
+  });
+});
+
+describe('PanelApp status bar and logo tab (rendered)', () => {
+  const mount = async (detected = true) => {
+    const elements = await Promise.all([
+      defineElement('panel-app', PanelApp, 'src/panel/panel-app.html'),
+      defineElement('components-tab', ComponentsTab, 'src/panel/tabs/components-tab.html'),
+      defineElement('overview-tab', OverviewTab, 'src/panel/tabs/overview-tab.html'),
+      defineElement('store-tab', StoreTab, 'src/panel/tabs/store-tab.html'),
+      defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+      defineElement('refresh-button', RefreshButton, 'src/sidebar/components/refresh-button.html'),
+      defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
+      defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
+      defineElement('tree-view', TreeView, 'src/sidebar/components/tree-view.html'),
+      defineElement('tab-bar', TabBar, 'src/sidebar/components/tab-bar.html'),
+      defineElement('split-pane', SplitPane, 'src/sidebar/components/split-pane.html'),
+      defineElement('settings-page', SettingsPage, 'src/sidebar/components/settings-page.html'),
+    ]);
+    localStorage.clear();
+    const notFound = { state: 'not-found', version: null, hasPreHook: true, earlyEvents: { count: 0, dropped: 0 } };
+    const host = stubDebugHost({
+      getApps: mock().mockResolvedValue([{ index: 0, version: 2, rootId: null, host: 'my-app', router: false, stores: [] }]),
+      ...(!detected && { getDetectionState: mock().mockResolvedValue(notFound) }),
+    });
+    const fixture = createFixture('<panel-app></panel-app>', class {}, [...elements, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host)]);
+    await fixture.startPromise;
+    const vm = CustomElement.for(fixture.appHost.querySelector('panel-app')!).viewModel as any;
+    if (detected) vm.status.state = 'detected';
+    await tasksSettled();
+    await tasksSettled();
+    return { ...fixture, vm };
+  };
+  const bar = (root: Element) => root.querySelector<HTMLElement>('footer[aria-label="Status"]');
+  const items = (root: Element) => [...root.querySelectorAll('footer[aria-label="Status"] .status-item')].map((item) => item.textContent!.trim());
+
+  it("shows the active tab's totals, none for a tab without stats or while Settings is open, and is not live", async () => {
+    const { appHost, vm, stop } = await mount();
+    expect(bar(appHost)!.className).toContain('status-bar');
+    expect(items(appHost)).toEqual(['0 components']);
+    expect(bar(appHost)!.closest('[aria-live]')).toBeNull();
+    expect(bar(appHost)!.querySelectorAll('[aria-live]')).toHaveLength(0);
+
+    vm.activeTab = 'store';
+    await tasksSettled();
+    expect(items(appHost)).toEqual(['0 actions']);
+
+    vm.activeTab = 'overview';
+    await tasksSettled();
+    await tasksSettled();
+    expect(items(appHost)).toEqual(['1 app']);
+    expect(bar(appHost)!.querySelector('refresh-button button')!.getAttribute('aria-label')).toBe('Refresh apps');
+    expect(appHost.querySelector('overview-tab .pane-toolbar')).toBeNull();
+
+    vm.activeTab = 'plugins';
+    await tasksSettled();
+    expect(bar(appHost)).toBeNull();
+
+    vm.activeTab = 'components';
+    vm.toggleSettings();
+    await tasksSettled();
+    expect(bar(appHost)).toBeNull();
+    await stop(true);
+  });
+
+  it('shows the Components match count before and after a step, described by the search field', async () => {
+    const { appHost, vm, stop } = await mount();
+    const node = (componentId: string, name: string, children: any[] = []) => ({ componentId, name, kind: 'custom-element', containerless: false, inShadowRoot: false, appIndex: 0, children });
+    vm.debugHost.getComponentTreeV2.mockResolvedValue({ version: 2, apps: [node('aui-1', 'app', [node('aui-2', 'user-card'), node('aui-3', 'user-list')])], generatedAt: 0 });
+    await vm.componentsTab.loadComponentTree();
+    await tasksSettled();
+    const input = appHost.querySelector<HTMLInputElement>('components-tab .tree-search')!;
+    expect(input.getAttribute('aria-describedby')).toBe('status-match');
+    vm.componentsTab.searchText = 'user';
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    await tasksSettled();
+    expect(appHost.querySelector('#status-match')!.textContent!.trim()).toBe('2 matches');
+    expect(appHost.querySelector('components-tab .tree-count')).toBeNull();
+    vm.componentsTab.step(1);
+    await tasksSettled();
+    expect(appHost.querySelector('#status-match')!.textContent!.trim()).toBe('1 of 2');
+    expect(vm.announcer.message).toStartWith('Match 1 of 2: ');
+    await stop(true);
+  });
+
+  it('shows the logo as the Overview tab, and the separate logo only without that tab', async () => {
+    const { appHost, vm, stop } = await mount(false);
+    expect(appHost.querySelector<HTMLImageElement>('.panel-bar img.panel-logo')!.getAttribute('alt')).toBe('');
+    vm.debugHost.getDetectionState.mockResolvedValue({ state: 'detected', version: 2, hasPreHook: true, earlyEvents: { count: 0, dropped: 0 } });
+    await vm.refreshDetectionState();
+    await tasksSettled();
+    const tab = appHost.querySelector('#tab-overview')!;
+    expect(tab.querySelector('img')!.getAttribute('alt')).toBe('');
+    expect(tab.textContent).toContain('Overview');
+    expect(tab.querySelector('.sr-only')!.textContent).toBe('Overview');
+    expect(tab.getAttribute('title')).toStartWith('Overview: ');
+    expect(appHost.querySelector('.panel-bar .panel-logo')).toBeNull();
+    vm.toggleSettings();
+    await tasksSettled();
+    expect(appHost.querySelectorAll('.panel-bar .panel-logo')).toHaveLength(1);
+    await stop(true);
+  });
+
+  it('hides every status item but the first below 360 px', async () => {
+    const css = await Bun.file('src/panel/panel-app.css').text();
+    expect(css).toMatch(/@container \(max-width: 359\.98px\) \{\s*\.status-item:not\(:first-child\) \{\s*display: none;/);
   });
 });

@@ -10,6 +10,7 @@ import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sid
 import type { TreeItem, TreeView } from '../../sidebar/components/tree-view';
 import { TableColumns } from '../table-columns';
 import { keepProperties } from '../../sidebar/components/property-list';
+import { matchesText } from '../status';
 import {
   ConsoleLogTarget,
   ContainerLookup,
@@ -367,10 +368,15 @@ export class ServicesTab {
       });
   }
 
-  get headerSummary(): string {
-    const shown = this.visibleRegistrations.length;
-    const hidden = this.registrations.length - shown;
-    return `${this.containerLabel} · ${servicesWord(shown)}${hidden ? ` shown, ${hidden} hidden by the filters` : ''}`;
+  get statusMatch(): string {
+    return this.query ? matchesText(this.visibleRegistrations.length) : '';
+  }
+
+  /** The selected container's services, and how many the category chips hide */
+  get statusItems(): string[] {
+    const all = this.registrations.filter((r) => r.origin !== 'resource');
+    const hidden = all.filter((r) => !this.filters[r.origin]).length;
+    return [servicesWord(all.length), ...(hidden ? [`${hidden} hidden`] : [])];
   }
 
   readonly columns = new TableColumns('services', 'name', [
@@ -729,7 +735,7 @@ export class ServicesTab {
     this.filterTimer = setTimeout(() => {
       this.filterTimer = null;
       this.query = this.filterText.trim();
-      if (this.query) this.announcer.announceThrottled(`${this.visibleRegistrations.length} services match`);
+      if (this.query) this.announcer.announceThrottled(matchesText(this.visibleRegistrations.length));
     }, FILTER_DEBOUNCE_MS);
   }
 

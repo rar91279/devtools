@@ -688,13 +688,25 @@ describe('StoreTab view model', () => {
   });
 
   describe('state size', () => {
+    it('gives the status bar the action count, the match count while filtering and the state size from 100 KB', async () => {
+      const big = { list: 'x'.repeat(100 * 1024) };
+      host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { a: 1 }), rec(1, 'addItem', big, { prev: 0 }), rec(2, 'removeItem', { a: 1 }, { prev: 1 })], currentIndex: 2 }));
+      await start();
+      tab.select(0);
+      expect([tab.statusItems, tab.statusMatch]).toEqual([['2 actions'], '']);
+      tab.select(1);
+      expect(tab.statusItems).toEqual(['2 actions', { text: 'State 100 KB', title: 'State size: 100 KB. Largest: list 100 KB.' }]);
+      tab.filterText = 'add';
+      expect(tab.statusMatch).toBe('1 match');
+    });
+
     it('describes the selected state and hides while the state is not kept', async () => {
       host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { a: 1 }), rec(1, 'gone', undefined, { prev: 0, stateDropped: true })], currentIndex: 1 }));
       await start();
-      expect(tab.sizeText).toBe('');
+      expect(tab.stateSize).toBeNull();
       expect(tab.showFind).toBe(false);
       tab.select(0);
-      expect(tab.sizeText).toBe('State size: 7 B. Largest: a 1 B.');
+      expect(tab.stateSize).toEqual({ bytes: 7, text: 'State size: 7 B. Largest: a 1 B.' });
       expect(tab.showFind).toBe(true);
     });
 
@@ -708,7 +720,7 @@ describe('StoreTab view model', () => {
         tab.select(1);
         tab.select(0);
         expect(stringify.mock.calls.filter(([value]) => value === big.list)).toHaveLength(1);
-        expect(tab.sizeText).toBe('State size: 16 B. Largest: list 7 B.');
+        expect(tab.stateSize.text).toBe('State size: 16 B. Largest: list 7 B.');
       } finally {
         stringify.mockRestore();
       }
@@ -1287,13 +1299,13 @@ describe('StoreTab rendered', () => {
     await stop(true);
   });
 
-  it('finds in state with a labelled field, marks the match and shows the size line', async () => {
+  it('finds in state with a labelled field, marks the match and shows no size line', async () => {
     const host = makeHost();
     host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { users: [{ name: 'Ada' }], count: 3 })], currentIndex: 0 }));
     const { root, stop } = await render(host);
     const input = root.querySelector<HTMLInputElement>('input[aria-label="Find in state"]')!;
     expect([input.placeholder, input.title]).toEqual(['Find in state', 'Find keys and values in this state']);
-    expect(root.querySelector('.store-size')!.textContent!.trim()).toMatch(/^State size: \d+ B\. Largest: users \d+ B, count 1 B\.$/);
+    expect(root.querySelector('.store-size')).toBeNull();
     input.value = 'ada';
     input.dispatchEvent(new Event('input'));
     await new Promise((r) => setTimeout(r, 200));
@@ -1305,13 +1317,13 @@ describe('StoreTab rendered', () => {
     await stop(true);
   });
 
-  it('shows Find in state and the size line once an omitted selected state arrives', async () => {
+  it('shows Find in state once an omitted selected state arrives', async () => {
     const host = makeHost();
     host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { a: 1 }), rec(1, 'big', undefined, { prev: 0, stateOmitted: true })], currentIndex: 1 }));
     const { root, stop } = await render(host);
     await settle();
     expect([...root.querySelectorAll('.property-name')].map((n) => n.textContent)).toEqual(['big']);
-    expect(root.querySelector('.store-size')?.textContent?.trim() ?? null).toBe('State size: 12 B. Largest: big 4 B.');
+
     expect(root.querySelectorAll('input[aria-label="Find in state"]')).toHaveLength(1);
     await stop(true);
   });

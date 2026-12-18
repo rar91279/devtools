@@ -18,6 +18,7 @@ import { downloadJson } from '../download';
 import { causeParent } from './origin-note';
 import { savedAtText } from '../profile-file';
 import { readTimelineFile, saveTimelineFile, timelineFileName } from '../timeline-file';
+import { count, matchesText } from '../status';
 
 export const FILTER_DEBOUNCE_MS = 150;
 const PAGE_ROWS = 10;
@@ -341,6 +342,19 @@ export class TimelineTab {
 
   get visibleCount(): number {
     return this.visibleItems.length;
+  }
+
+  @computed({ deps: ['visibleItems', 'filter'] })
+  get statusMatch(): string {
+    return this.filter.trim() ? matchesText(this.visibleItems.length) : '';
+  }
+
+  /** The events kept, and how many the chips show while they hide some */
+  @computed({ deps: ['visibleItems', 'filter', ...LIST_DEPS] })
+  get statusItems(): string[] {
+    const kept = this.shownItems.length;
+    const shown = this.visibleItems.length;
+    return [count(kept, 'event'), ...(shown !== kept && !this.filter.trim() ? [`${shown} shown`] : [])];
   }
 
   get virtual(): boolean {

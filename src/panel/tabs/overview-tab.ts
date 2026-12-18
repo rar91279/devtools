@@ -86,17 +86,19 @@ export function appCards(apps: AppSummary[], roots: ComponentNode[], router: Rou
   });
 }
 
-export function pageStatus(errors: number, tabs: { id: string; recording?: boolean }[], frames: InspectedFrame[], selectedFrame: string | null, apps: number): PageItem[] {
+/** Only what is going on: lifecycle errors, recording tabs and apps in iframes; empty on a quiet page */
+export function pageStatus(errors: number, tabs: { id: string; recording?: boolean }[], frames: InspectedFrame[]): PageItem[] {
   const recording = (id: string) => !!tabs.find((tab) => tab.id === id)?.recording;
-  const top = selectedFrame === null ? apps : frames.find((frame) => frame.url === null)?.apps ?? 0;
   const iframes = frames.filter((frame) => frame.url !== null && frame.apps > 0).map((frame) => `${plural(frame.apps, 'app')} in ${frame.label}`);
-  return [
-    errors ? { text: plural(errors, 'lifecycle error'), dot: 'danger', tab: 'components', link: 'Components' } : { text: 'No lifecycle errors', dot: 'ok' },
-    recording('timeline') ? { text: 'Timeline is recording', dot: 'accent', tab: 'timeline', link: 'Timeline' } : { text: 'Timeline is not recording', dot: 'faint' },
-    recording('profiler') ? { text: 'Profiler is recording', dot: 'accent', tab: 'profiler', link: 'Profiler' } : { text: 'Profiler idle', dot: 'faint' },
-    { text: `${top ? plural(top, 'app') : 'No app'} in the top frame, ${iframes.join(', ') || 'no iframe apps'}`, dot: 'faint' },
-  ];
+  const items: PageItem[] = [];
+  if (errors) items.push({ text: plural(errors, 'lifecycle error'), dot: 'danger', tab: 'components', link: 'Components' });
+  if (recording('timeline')) items.push({ text: 'Timeline is recording', dot: 'accent', tab: 'timeline', link: 'Timeline' });
+  if (recording('profiler')) items.push({ text: 'Profiler is recording', dot: 'accent', tab: 'profiler', link: 'Profiler' });
+  if (iframes.length) items.push({ text: iframes.join(', '), dot: 'faint' });
+  return items;
 }
+
+const iframeApps = (frames: InspectedFrame[]): number => frames.reduce((n, frame) => n + (frame.url !== null ? frame.apps : 0), 0);
 
 /** One section per app on the page and the page status; read while the tab is shown and when the tree changes */
 export class OverviewTab {
@@ -113,6 +115,12 @@ export class OverviewTab {
   private readonly debugHost = resolve(IDebugHost);
 
   readonly refresh = (): Promise<void> => this.load();
+  readonly statusRefresh = this.refresh;
+
+  get statusItems(): string[] {
+    const inFrames = iframeApps(this.shell?.frames ?? []);
+    return [plural(this.cards.length, 'app'), ...(inFrames ? [`${inFrames} in iframes`] : [])];
+  }
 
   activate(shell: OverviewShell): void {
     this.shell = shell;
@@ -176,7 +184,7 @@ export class OverviewTab {
 
   get pageItems(): PageItem[] {
     const shell = this.shell;
-    return pageStatus(this.errorTotal, shell?.tabs ?? [], shell?.frames ?? [], shell?.selectedFrame ?? null, this.cards.length);
+    return pageStatus(this.errorTotal, shell?.tabs ?? [], shell?.frames ?? []);
   }
 
   showRoot(card: AppCard): void {

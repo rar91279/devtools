@@ -8,6 +8,7 @@
                    class="search-input filter-input"
                    placeholder="Filter services"
                    aria-label="Filter services"
+                   aria-describedby="status-match"
                    aria-controls="services-list"
                    aria-invalid="${matcher.invalid}"
                    title.bind="filterTitle"
@@ -43,7 +44,6 @@
                        on-select.bind="onSelectContainer"></tree-view>
           </div>
           <div au-slot="end" class="services-list-pane ${columns.hiddenClass}" style.bind="columns.style">
-            <div class="services-header">${headerSummary}</div>
             <state-notice if.bind="errors.registrations" state="error" message.bind="errors.registrations" retry-label="registrations" retry.bind="() => loadRegistrations()"></state-notice>
             <p if.bind="pinNote" class="empty small services-pin-note">${pinNote}</p>
             <div if.bind="duplicateNotices.length" class="services-notice">

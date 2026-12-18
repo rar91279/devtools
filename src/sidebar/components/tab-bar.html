@@ -10,7 +10,7 @@
             hidden.bind="overflow[tab.id]"
             aria-selected="${tab.id === active}"
             tabindex="${tab.id === active ? 0 : -1}"
-            click.trigger="select(tab.id)">${tab.label}<span if.bind="tab.recording" class="recording-dot tab-dot" title.bind="tab.recordingTitle" aria-hidden="true"></span></button>
+            click.trigger="select(tab.id)"><template if.bind="tab.icon"><img class="tab-icon" src.bind="tab.icon" width="16" height="16" alt=""><span class="sr-only">${tab.label}</span></template><template else>${tab.label}</template><span if.bind="tab.recording" class="recording-dot tab-dot" title.bind="tab.recordingTitle" aria-hidden="true"></span></button>
   </div>
   <div if.bind="hasOverflow" class="tab-more">
     <button type="button"

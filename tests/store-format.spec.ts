@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { actionLabel, expandedPaths, findInState, formatSize, stateSizeText, storeActionTest, toProperties } from '@/sidebar/store-format';
+import { actionLabel, expandedPaths, findInState, formatSize, stateSize, storeActionTest, toProperties } from '@/sidebar/store-format';
 import { flattenProperties } from '@/sidebar/format';
 import { statePath } from '@/shared/state-diff';
 import type { Property } from '@/shared/types';
@@ -196,23 +196,24 @@ describe('state sizes', () => {
 
   it('names the three largest top-level keys of an object state', () => {
     const state = { ui: 'x'.repeat(298), entities: 'y'.repeat(1498), tiny: 1, users: 'z'.repeat(98) };
-    expect(stateSizeText(state)).toBe(`State size: ${formatSize(JSON.stringify(state).length)}. Largest: entities 1 KB, ui 300 B, users 100 B.`);
+    expect(stateSize(state).text).toBe(`State size: ${formatSize(JSON.stringify(state).length)}. Largest: entities 1 KB, ui 300 B, users 100 B.`);
   });
 
   it('sums the top-level keys to the full JSON length, skipping keys JSON leaves out', () => {
     const state = { a: undefined, 'k"ey': 'é"\n', f: () => 1, n: null, list: [1, undefined, { x: 'y' }], deep: { z: 'w'.repeat(1100) } };
-    expect(stateSizeText(state)).toBe(`State size: ${formatSize(JSON.stringify(state).length)}. Largest: deep 1 KB, list 18 B, k"ey 7 B.`);
-    expect(stateSizeText({})).toBe('State size: 2 B.');
+    expect(stateSize(state).text).toBe(`State size: ${formatSize(JSON.stringify(state).length)}. Largest: deep 1 KB, list 18 B, k"ey 7 B.`);
+    expect(stateSize(state).bytes).toBe(JSON.stringify(state).length);
+    expect(stateSize({}).text).toBe('State size: 2 B.');
   });
 
   it('names fewer keys when the state has fewer', () => {
-    expect(stateSizeText({ a: 1 })).toBe('State size: 7 B. Largest: a 1 B.');
+    expect(stateSize({ a: 1 }).text).toBe('State size: 7 B. Largest: a 1 B.');
   });
 
   it('gives only the size for an array or primitive state', () => {
     const state = ['x'.repeat(496)];
-    expect(stateSizeText(state)).toBe('State size: 500 B.');
-    expect(stateSizeText(5)).toBe('State size: 1 B.');
+    expect(stateSize(state).text).toBe('State size: 500 B.');
+    expect(stateSize(5).text).toBe('State size: 1 B.');
   });
 });
 

@@ -1,4 +1,5 @@
-import { ICustomElementViewModel, observable, queueTask } from 'aurelia';
+import { ICustomElementViewModel, computed, observable, queueTask } from 'aurelia';
+import type { StatusItem, StatusSource } from './status';
 import { DevtoolsShell, type PickedElementInfo } from '../sidebar/devtools-shell';
 import {
   DEFAULT_TIMELINE_BUFFER,
@@ -35,10 +36,11 @@ export interface PanelTab {
   recording?: boolean;
   recordingTitle?: string;
   group?: string;
+  icon?: string;
 }
 
 export const PANEL_TABS: PanelTab[] = [
-  { id: 'overview', group: 'overview', label: 'Overview', title: 'Overview: each Aurelia app on this page with its route, store and components, and what the page is doing (Alt+[ / Alt+] to switch tabs)', component: OverviewTab },
+  { id: 'overview', group: 'overview', label: 'Overview', icon: 'images/48.png', title: 'Overview: each Aurelia app on this page with its route, store and components, and what the page is doing (Alt+[ / Alt+] to switch tabs)', component: OverviewTab },
   { id: 'components', group: 'inspect', label: 'Components', title: "Components: the component tree and the selected component's state (Alt+[ / Alt+] to switch tabs)", component: ComponentsTab },
   { id: 'services', group: 'inspect', label: 'Services', title: 'Services: DI registrations per container, with their lifetime and state (Alt+[ / Alt+] to switch tabs)', component: ServicesTab },
   { id: 'resources', group: 'inspect', label: 'Resources', title: 'Resources: the custom elements, attributes, value converters and binding behaviors the app registered (Alt+[ / Alt+] to switch tabs)', component: ResourcesTab },
@@ -82,6 +84,8 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   private visible = true;
   /** The open command palette's entries, built when it opens; null while closed */
   paletteEntries: PaletteEntry[] | null = null;
+  /** Each mounted tab's composition, so the status bar reads the active tab */
+  compositions: Record<string, { controller: { viewModel: unknown } } | undefined> = {};
 
   private readonly onOpenRequest = () => {
     const message = (window as any)[OPEN_REQUEST_KEY] as OpenPanelMessage | undefined;
@@ -147,6 +151,31 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   /** A reload of a detected page passes through checking; unmounting there would mount every tab a second time */
   private get reloadingDetected(): boolean {
     return this.status.state === 'checking' && this.status.version !== null && !this.status.invalidated;
+  }
+
+  /** The active tab when it has stats; null without tabs or while Settings is open */
+  @computed({ deps: ['hasTabs', 'settingsOpen', 'activeTab', 'compositions[activeTab].controller.viewModel'] })
+  get statusSource(): StatusSource | null {
+    if (!this.hasTabs || this.settingsOpen) return null;
+    const source = this.compositions[this.activeTab]?.controller.viewModel as Partial<StatusSource> | undefined;
+    return source && 'statusItems' in source ? (source as StatusSource) : null;
+  }
+
+  /** The active tab's totals; its match count shows before them */
+  @computed({ deps: ['statusSource', 'statusSource.statusItems'] })
+  get statusEntries(): { text: string; title: string }[] {
+    return (this.statusSource?.statusItems ?? []).map((item: StatusItem) => (typeof item === 'string' ? { text: item, title: item } : item));
+  }
+
+  /** Every item's full text, also the ones a narrow panel hides */
+  get statusTitle(): string {
+    const match = this.statusSource?.statusMatch;
+    return [...(match ? [match] : []), ...this.statusEntries.map((entry) => entry.title)].join(' · ');
+  }
+
+  /** The separate logo stands in for the Overview tab while the bar does not show it */
+  get logoShown(): boolean {
+    return !this.hasTabs || this.settingsOpen || !this.barTabs.some((tab) => tab.icon);
   }
 
   get showNotice(): boolean {

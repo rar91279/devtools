@@ -1,11 +1,7 @@
 <template>
   <div class="overview-tab">
-    <div class="pane-toolbar">
-      <span class="toolbar-spacer"></span>
-      <refresh-button things="apps" refresh.bind="refresh"></refresh-button>
-    </div>
     <state-notice if.bind="error" state="error" message.bind="error" retry-label="apps" retry.bind="refresh"></state-notice>
-    <div if.bind="empty" class="empty">No Aurelia app on this page</div>
+    <div if.bind="empty" class="empty">No Aurelia app has started yet. Apps appear here when they start.</div>
     <section repeat.for="card of cards" class="overview-section overview-app" aria-label="${card.label}">
       <div class="overview-header">
         <h2 class="overview-title">${card.name}</h2>
@@ -47,7 +43,8 @@
     </section>
     <section if.bind="loaded && !error" class="overview-section" aria-label="This page">
       <div class="overview-header"><h2 class="overview-title">This page</h2></div>
-      <ul class="overview-page">
+      <p if.bind="!pageItems.length" class="overview-quiet">No errors, nothing recording.</p>
+      <ul else class="overview-page">
         <li repeat.for="item of pageItems">
           <span class="overview-dot overview-dot-${item.dot}" aria-hidden="true"></span>
           <span>${item.text}</span>

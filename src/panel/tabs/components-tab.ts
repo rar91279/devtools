@@ -15,6 +15,7 @@ import { isFindShortcut } from '../../shared/shortcuts';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import { PROPERTY_WRITTEN_EVENT } from '../../sidebar/components/property-list';
 import { matchPath, selectionPath, type PathStep } from './selection-path';
+import { matchesText } from '../status';
 
 export const TREE_CHANGED_DEBOUNCE_MS = 100;
 export const SEARCH_DEBOUNCE_MS = 150;
@@ -990,16 +991,15 @@ export class ComponentsTab {
     return this.matchId ? this.searchMatches.indexOf(this.matchId) + 1 : 0;
   }
 
-  get searchCountMain(): string {
-    return String(this.matchPosition);
+  /** "N matches" until the user steps, then "k of N" */
+  get statusMatch(): string {
+    if (!this.filter) return '';
+    const total = this.searchMatches.length;
+    return this.matchPosition ? `${this.matchPosition} of ${total}` : matchesText(total);
   }
 
-  get searchCountRest(): string {
-    return ` of ${this.searchMatches.length}`;
-  }
-
-  get searchCountTitle(): string {
-    return `${this.searchMatches.length} of ${this.componentCountText} match`;
+  get statusItems(): string[] {
+    return [this.componentCountText];
   }
 
   get stepDisabled(): boolean {

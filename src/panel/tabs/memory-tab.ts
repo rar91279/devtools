@@ -5,6 +5,7 @@ import { IEditorOpener } from '../../sidebar/editor-opener';
 import { creationSites } from './creation-flame';
 import { CreationRecording, MemoryCounts, PageMemory, SourceSite, isHookCallError } from '../../shared/types';
 import { TableColumns } from '../table-columns';
+import { count } from '../status';
 
 export const EMPTY_TEXT = 'Take a snapshot to count what the app keeps in memory. Use the app, then take another to see what changed.';
 export const NOT_ISOLATED = "Page memory is only reported on cross-origin isolated pages. For heap size, use Chrome's Memory panel.";
@@ -171,6 +172,11 @@ export class MemoryTab {
   get creationsTotals(): string {
     if (!this.creations) return '';
     return `${this.recordingCreations ? 'Recording… ' : ''}${creationTotalsText(this.creations)}`;
+  }
+
+  get statusItems(): string[] {
+    const totals = this.creationsTotals;
+    return [count(this.snapshots.length, 'snapshot'), ...(totals ? [totals] : [])];
   }
 
   get showFlame(): boolean {

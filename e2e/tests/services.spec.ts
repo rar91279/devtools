@@ -274,7 +274,7 @@ async function bridgeComponentSelection(panel: Page) {
 }
 
 test.describe('Services tab acceptance details', () => {
-  const header = (panel: Page) => servicesTab(panel).locator('.services-header');
+  const status = (panel: Page) => panel.locator('footer[aria-label="Status"] .status-item');
   const filter = (panel: Page) => servicesTab(panel).getByRole('searchbox', { name: 'Filter services' });
   const liveRegion = (panel: Page) => panel.locator('panel-app [role="status"][aria-live="polite"]').first();
 
@@ -304,7 +304,7 @@ test.describe('Services tab acceptance details', () => {
     await framework.click();
 
     await expect(option(panel, names.AuthService)).toHaveCount(1);
-    await expect(header(panel)).toHaveText(/\d+ services? shown, \d+ hidden by the filters$/);
+    await expect(status(panel)).toHaveText([/^\d+ services?$/, /^\d+ hidden$/]);
     await filter(panel).fill('zzz-no-such-service');
     await expect(servicesTab(panel)).toContainText('No services match "zzz-no-such-service".');
     await filter(panel).press('Escape');

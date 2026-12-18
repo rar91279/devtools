@@ -7,7 +7,8 @@ import { causeParent, originView, type OriginView } from './origin-note';
 import { formatTimestamp, formatValue } from '../../sidebar/format';
 import { stringifyHidden } from '../../shared/hide-secrets';
 import { diffStates, statePath, type StateChange } from '../../shared/state-diff';
-import { FIND_LIMIT, actionLabel, expandedPaths, findInState, stateSizeText, storeActionTest, toProperties } from '../../sidebar/store-format';
+import { FIND_LIMIT, actionLabel, expandedPaths, findInState, formatSize, stateSize, storeActionTest, toProperties, type StateSize } from '../../sidebar/store-format';
+import { matchesText, type StatusItem } from '../status';
 import { downloadJson } from '../download';
 import { TableColumns } from '../table-columns';
 import { VIRTUAL_MIN_ROWS, scrollRowIntoView, sliceWindow, type RowWindow } from '../../sidebar/virtual-window';
@@ -85,6 +86,8 @@ export interface ChangeRow {
   text: string;
 }
 
+/** Below this a state saves, exports and travels at once, so its size says nothing */
+const LARGE_STATE = 100 * 1024;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 function changeRow(change: StateChange, i: number): ChangeRow {
@@ -177,7 +180,8 @@ export class StoreTab {
   @observable findText = '';
   findNote = '';
   findQuery = '';
-  sizeText = '';
+  /** The selected state's size; a field, set on select like showFind */
+  stateSize: StateSize | null = null;
   regex = readPref(regexPrefKey('store'), parseBoolean, false);
   /** The pane's scroll position above the log, its height and the row height: the inputs of the rendered window */
   viewTop = 0;
@@ -200,7 +204,7 @@ export class StoreTab {
   private readonly announcer = resolve(IAnnouncer);
   private readonly editor = resolve(IEditorOpener);
   private readonly expanded = new Set<string>();
-  private readonly sizeTexts = new WeakMap<StoreActionRecord, string>();
+  private readonly sizes = new WeakMap<StoreActionRecord, StateSize>();
   // toLocaleTimeString is the costliest part of a row; a 5000-row log rebuilds its rows on every filter keystroke
   private readonly timeTexts = new WeakMap<StoreActionRecord, string>();
   showFind = false;
@@ -391,6 +395,20 @@ export class StoreTab {
     let count = 0;
     for (const row of this.rows) if (row.isOption) count++;
     return count;
+  }
+
+  get statusMatch(): string {
+    if (!this.filterText.trim() || this.matcher.invalid) return '';
+    let matches = 0;
+    for (const row of this.rows) if (row.isOption && !row.base) matches++;
+    return matchesText(matches);
+  }
+
+  /** The action count, and the selected state's size once it is large enough to slow things down */
+  get statusItems(): StatusItem[] {
+    const actions = plural(Math.max(0, this.records.length - 1), 'action', 'actions');
+    const size = this.stateSize;
+    return size && size.bytes >= LARGE_STATE ? [actions, { text: `State ${formatSize(size.bytes)}`, title: size.text }] : [actions];
   }
 
   get noActionMatches(): boolean {
@@ -844,7 +862,7 @@ export class StoreTab {
     // A field, not a getter: `'state' in record` is not observed, so a fetched state would leave the field hidden
     this.showFind = hasState(record);
     this.copyAsTestDisabled = earlier || !kept(record) || !kept(this.previousOf(record));
-    this.sizeText = this.showFind ? this.sizeOf(record!) : '';
+    this.stateSize = this.showFind ? this.sizeOf(record!) : null;
     this.showState();
     this.loadChanges(record);
   }
@@ -855,10 +873,10 @@ export class StoreTab {
     return text;
   }
 
-  private sizeOf(record: StoreActionRecord): string {
-    let text = this.sizeTexts.get(record);
-    if (text === undefined) this.sizeTexts.set(record, (text = stateSizeText(record.state)));
-    return text;
+  private sizeOf(record: StoreActionRecord): StateSize {
+    let size = this.sizes.get(record);
+    if (size === undefined) this.sizes.set(record, (size = stateSize(record.state)));
+    return size;
   }
 
   findTextChanged(): void {

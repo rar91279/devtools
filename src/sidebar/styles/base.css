@@ -385,8 +385,7 @@ p {
   margin-inline-start: auto;
 }
 
-.section-count,
-.tree-count {
+.section-count {
   flex: 0 0 auto;
   color: var(--text-faint);
   font-size: var(--size-ui);

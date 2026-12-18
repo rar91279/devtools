@@ -243,10 +243,14 @@ describe('MessagingTab rendered: tree and states', () => {
     await settle();
     expect(row('refresh').hidden).toBe(false);
     expect(row('user:saved').hidden).toBe(true);
+    vm.subTab = 'subscribers';
+    expect(vm.statusMatch).toBe('1 match');
+    expect(vm.statusItems[0]).toMatch(/^\d+ channels?$/);
     vm.filterText = 'zzz';
     vm.applyFilter();
     await settle();
     expect(root.textContent).toContain('No channels or signals match "zzz".');
+    expect(vm.statusMatch).toBe('0 matches');
     await stop(true);
   });
 
@@ -928,7 +932,7 @@ describe('MessagingTab messages', () => {
     expect(messages()[0].querySelector('.messaging-delivered')!.textContent!.trim()).toBe('0⚠');
     expect(messages()[0].querySelector('.messaging-delivered')!.getAttribute('title')).toBe('Published with no subscribers');
     expect(messages()[1].querySelector('.messaging-delivered')!.textContent!.trim()).toBe('2');
-    expect(root.querySelector('.messaging-message-count')!.textContent).toBe('2 messages');
+    expect(root.querySelector('.messaging-message-count')).toBeNull();
     await stop(true);
   });
 
@@ -1178,7 +1182,7 @@ describe('MessagingTab cached lists', () => {
   it('builds the message rows without watching each message', async () => {
     const { vm, messages, stop } = await render(withLog([entry(1, 'a'), entry(2, 'b')]));
     expect(messages()).toHaveLength(2);
-    expect([vm.messageCountText, vm.noMessageMatches, vm.messageTabStop]).toEqual(['2 messages', false, 2]);
+    expect([vm.statusItems, vm.noMessageMatches, vm.messageTabStop]).toEqual([['2 messages'], false, 2]);
     expect(vm.messages.map(watched)).toEqual([[], []]);
     await stop(true);
   });

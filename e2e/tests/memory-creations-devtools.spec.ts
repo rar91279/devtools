@@ -6,7 +6,7 @@ import { frontend, launchWithDevTools, showPanel, SOURCES_SELECTION, type Cdp } 
 const js = JSON.stringify;
 const TAB = '#panel-memory';
 const RECORD = `document.querySelector('${TAB} .memory-record-btn')`;
-const TOTALS = `document.querySelector('${TAB} .memory-creations-totals')?.textContent.trim() ?? ''`;
+const TOTALS = `document.querySelectorAll('footer[aria-label="Status"] .status-item')[1]?.textContent.trim() ?? ''`;
 const CELLS = `[...document.querySelectorAll('${TAB} creation-flame [role=treeitem]')]`;
 const showTab = (panel: Cdp, tab: string) => panel.eval(`([...document.querySelectorAll('[role=tab]')].find((t) => t.textContent.trim() === ${js(tab)}).click(), true)`);
 

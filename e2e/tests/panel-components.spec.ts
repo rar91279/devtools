@@ -138,7 +138,7 @@ test.describe('Panel Components tab', () => {
     await expect(row(page, 'aui-4')).toBeVisible();
     await expect(row(page, 'aui-1')).toBeVisible();
     await expect(row(page, 'aui-2')).toBeHidden();
-    await expect(page.locator('.tree-count')).toHaveText('0 of 2');
+    await expect(page.locator('#status-match')).toHaveText('2 matches');
     await page.close();
   });
 
@@ -281,7 +281,7 @@ test.describe('Panel Components tab, remaining criteria', () => {
 
     await search(page).fill('zzz');
     await expect(page.getByText('No components match "zzz".')).toBeVisible();
-    await expect(page.locator('.tree-count')).toHaveText('0 of 0');
+    await expect(page.locator('#status-match')).toHaveText('0 matches');
     await expect(page.getByRole('button', { name: 'Next match' })).toHaveAttribute('aria-disabled', 'true');
     await page.getByRole('button', { name: 'Clear search' }).click();
     await expect(search(page)).toHaveValue('');
@@ -295,11 +295,11 @@ test.describe('Panel Components tab, remaining criteria', () => {
     await expect(row(page, 'aui-5')).toBeVisible();
 
     await search(page).fill('user');
-    await expect(page.locator('.tree-count')).toHaveText('0 of 2');
+    await expect(page.locator('#status-match')).toHaveText('2 matches');
     await search(page).press('Enter');
     await search(page).press('Enter');
     await expect(row(page, 'aui-u2')).toHaveAttribute('aria-selected', 'true');
-    await expect(page.locator('.tree-count')).toHaveText('2 of 2');
+    await expect(page.locator('#status-match')).toHaveText('2 of 2');
     await expect(search(page)).toBeFocused();
     await search(page).press('Enter');
     await expect(row(page, 'aui-u1')).toHaveAttribute('aria-selected', 'true');

@@ -518,7 +518,7 @@ describe('RouterTab rendered', () => {
   afterEach(() => {
     mock.restore();
   });
-  it('ends the view row with Refresh routes, after Clear history on History', async () => {
+  it('ends the view row with Refresh routes on Routes and with Clear history on History', async () => {
     const { root, shell, stop } = await render();
     expect(controlNames(root, '.router-subtabs')).toEqual(['Routes', 'History 0', 'Refresh routes']);
     (root.querySelector('#tab-history') as HTMLElement).click();
@@ -528,7 +528,8 @@ describe('RouterTab rendered', () => {
     expect(clear().querySelector('.btn-text')!.textContent).toBe('Clear');
     shell.push(nav('end', 1, 0));
     await settle();
-    expect(controlNames(root, '.router-subtabs')).toEqual(['Routes', 'History 1', 'Clear history', 'Refresh routes']);
+    expect(controlNames(root, '.router-subtabs')).toEqual(['Routes', 'History 1', 'Clear history']);
+    expect((shell as any).routerTab.statusItems).toEqual(['1 navigation']);
     expect(clear().disabled).toBe(false);
     await stop(true);
   });
@@ -774,7 +775,7 @@ async function renderDetail(host = routeHost(), options: { withInspector?: boole
   const selected = () => root.querySelector('[role="treeitem"][aria-selected="true"] .node-name')?.textContent;
   const region = (name: string) => root.querySelector(`[role="region"][aria-label="${name}"]`) as HTMLElement;
   const button = (label: string) => root.querySelector(`button[aria-label="${label}"]`) as HTMLButtonElement;
-  const count = () => root.querySelector('#route-search-count')!.textContent!.replace(/\s+/g, ' ').trim();
+  const count = () => (shell as any).routerTab.statusMatch as string;
   const app = fixture.component as { componentsShown: boolean };
   return Object.assign(fixture, { host, shell, announcer, root, search, item, selected, region, button, count, app });
 }
@@ -804,7 +805,8 @@ describe('RouterTab route search', () => {
   });
 
   it('filters by path, component and badge words with a total count', async () => {
-    const { search, item, root, count, stop } = await renderDetail();
+    const { search, item, root, count, shell, stop } = await renderDetail();
+    expect((shell as any).routerTab.statusItems).toEqual([`${root.querySelectorAll('[role="treeitem"]').length - 1} routes`]);
     expect(search().getAttribute('placeholder')).toBe('Find route');
     expect(search().getAttribute('type')).toBe('search');
     await typeInto(search(), 'user');
@@ -812,7 +814,7 @@ describe('RouterTab route search', () => {
     expect(item('about').hidden).toBe(true);
     expect(item('old-users').hidden).toBe(false);
     expect(item('users/:id/posts').hidden).toBe(false);
-    expect(count()).toBe('4');
+    expect(count()).toBe('4 matches');
     await typeInto(search(), 'not loaded');
     expect(item('reports').hidden).toBe(false);
     expect(root.querySelectorAll('[role="treeitem"]:not([hidden])').length).toBeGreaterThan(0);
@@ -825,11 +827,11 @@ describe('RouterTab route search', () => {
     key(search(), 'Enter');
     await settle();
     expect(selected()).toBe('users/:id');
-    expect(count()).toBe('1 / 4');
+    expect(count()).toBe('1 of 4');
     key(search(), 'Enter', { shiftKey: true });
     await settle();
     expect(selected()).toBe('old-users');
-    expect(count()).toBe('4 / 4');
+    expect(count()).toBe('4 of 4');
     key(search(), 'Enter');
     await settle();
     expect(selected()).toBe('users/:id');
@@ -846,7 +848,7 @@ describe('RouterTab route search', () => {
     const { search, button, root, stop } = await renderDetail();
     expect(button('Previous match')).toBeNull();
     expect(button('Next match')).toBeNull();
-    expect(root.querySelector('#route-search-count')).toBeNull();
+    expect(root.querySelector('#status-match')).toBeNull();
     await typeInto(search(), 'user');
     expect(button('Next match')).not.toBeNull();
     await typeInto(search(), '');
@@ -897,7 +899,7 @@ describe('RouterTab route search', () => {
   it('keeps the filter across a snapshot refresh and updates the count', async () => {
     const { search, shell, host, count, item, stop } = await renderDetail();
     await typeInto(search(), 'user');
-    expect(count()).toBe('4');
+    expect(count()).toBe('4 matches');
     const next = detailSnapshot();
     next.tree!.children = next.tree!.children.filter((c) => c.path !== 'old-users');
     host.getRouterSnapshot.mockResolvedValue(next);
@@ -906,7 +908,7 @@ describe('RouterTab route search', () => {
     await settle();
     await settle();
     expect(search().value).toBe('user');
-    expect(count()).toBe('3');
+    expect(count()).toBe('3 matches');
     expect(item('about').hidden).toBe(true);
     await stop(true);
   });

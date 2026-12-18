@@ -50,6 +50,7 @@
                    class="search-input filter-input"
                    placeholder="Filter actions"
                    aria-label="Filter actions"
+                   aria-describedby="status-match"
                    aria-invalid="${matcher.invalid}"
                    title.bind="filterTitle"
                    ref="filterInput"
@@ -232,7 +233,6 @@
                    keydown.trigger="onFindKeydown($event)">
           </span>
           <div class="store-find-note" aria-live="polite"><p if.bind="findNote">${findNote}</p></div>
-          <p class="store-size">${sizeText}</p>
         </div>
         <p if.bind="stateNotKept" class="empty small store-state-not-kept">${stateNotKeptText}</p>
         <property-list else properties.bind="stateProperties" owner.bind="null" editable.bind="stateEditable" set-path.bind="editState" mark.bind="findQuery" read-only-title.bind="stateReadOnlyTitle" copyable.bind="true" loggable.bind="true" log-target.bind="stateLogTarget" log-label.bind="stateLogLabel" pin.bind="pinRow"></property-list>

@@ -291,7 +291,11 @@ Item 3:
 
 ## Verified
 
-(Filled in by the developer per item.)
+Item 1 (developer, round 65):
+1. `composition.bind="compositions[tab.id]"` on `au-compose` inside `repeat.for` fills the map (`tests/panel-app.spec.ts` "PanelApp status bar and logo tab (rendered)"), so the D1 fallback is not needed. `aurelia` exports no `ICompositionController` type, so `panel-app.ts` types the entry as `{ controller: { viewModel } }`. `statusSource` and `statusEntries` are `@computed` with expression deps (`compositions[activeTab].controller.viewModel`, `statusSource.statusItems`), so the shell never walks a tab's lists through the observation proxy.
+2. Removed counts and their tests: `components-tab.html:21,40` (`searchCountMain/Rest/Title`, tests in `tests/components-tab.spec.ts`), `services-tab.html:46` (`headerSummary`, `tests/services-tab.spec.ts` three cases, two rendered cases that used `.services-header` as anchor now use `.services-list-pane` first child), `memory-tab.html:52` (`tests/memory-tab.spec.ts`), `store-tab.html:235` (`sizeText`, now `stateSize: { bytes, text }` from `store-format.ts` `stateSize`), `messaging-tab.html:42` (`messageCountText`), `router-tab.html:78` (`searchCount*`). E2E: `panel-components*.spec.ts`, `aurelia1-devtools.spec.ts:147`, `services.spec.ts:277,307`, `services-edit-devtools.spec.ts:91`, `services-first-visit-devtools.spec.ts:44,76` (now reads the selected container row's label), `resources-devtools.spec.ts:145`, `memory-creations-devtools.spec.ts:9`, `store-devtools.spec.ts:174`, `router-tab.spec.ts:264,289,442`. Dead CSS removed: `.tree-count` (base.css), `.count-rest` (component-tree.css, router-tab.css), `.services-header`, `.messaging-message-count`.
+3. Overview: `tests/overview-tab.spec.ts` (`pageStatus` and the rendered page list) and `overview-devtools.spec.ts:42,54` read the old "This page" lines; no test pressed the toolbar Refresh.
+4. `tests/panel-app.spec.ts:740` read `.panel-bar img.panel-logo`; tab text tests use `textContent`, which still holds "Overview". With the logo tab the 554 px bar fits seven tabs (Overview to Memory) and the More tabs menu holds Router, Store, Messaging (`e2e/tests/panel.spec.ts:162`).
 
 ## Risks / Trade-offs
 

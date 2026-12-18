@@ -273,3 +273,46 @@ button.crumb:hover {
   background: var(--bg-hover);
   color: var(--text);
 }
+
+/* One status bar for the panel, like the Network panel's summary bar: the active tab's match count and totals */
+.status-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 22px;
+  padding: 0 var(--space-2) 0 var(--space-3);
+  overflow: hidden;
+  background: var(--bg-toolbar);
+  border-top: 1px solid var(--divider);
+  color: var(--text-muted);
+  font-size: var(--size-ui);
+  white-space: nowrap;
+}
+
+.status-item {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.status-item + .status-item {
+  margin-left: var(--space-3);
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--divider);
+}
+
+.status-spacer {
+  flex: 1 1 auto;
+}
+
+.tab-icon {
+  display: block;
+}
+
+@container (max-width: 359.98px) {
+  .status-item:not(:first-child) {
+    display: none;
+  }
+}

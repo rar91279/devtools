@@ -7,6 +7,8 @@ export interface TabDefinition {
   recording?: boolean;
   recordingTitle?: string;
   group?: string;
+  /** Shown instead of the label, which stays for screen readers */
+  icon?: string;
 }
 
 const MORE_WIDTH = 28;

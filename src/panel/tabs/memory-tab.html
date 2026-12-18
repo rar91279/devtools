@@ -49,7 +49,6 @@
         <h2 id="memory-creations-title" class="memory-section-title">Where objects are created</h2>
         <p class="empty small memory-note memory-creations-note">${creationsNote}</p>
         <p if.bind="creationsMessage" class="memory-creations-message" role="status">${creationsMessage}</p>
-        <p if.bind="creationsTotals" class="memory-creations-totals">${creationsTotals}</p>
         <p if.bind="showCapped" class="empty small memory-note memory-creations-capped">${cappedNote}</p>
         <creation-flame if.bind="showFlame" stacks.bind="creations.stacks" unavailable.bind="creations.unavailable" totals.bind="creations.totals" origins.bind="creationOrigins" open.bind="openSite" open-in-editor.bind="openSiteInEditor"></creation-flame>
       </section>

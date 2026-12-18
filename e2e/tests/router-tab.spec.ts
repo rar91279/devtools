@@ -261,7 +261,7 @@ test.describe('Router tab', () => {
     await search.fill('user');
     await expect(route(panel, 'users/:id')).toBeVisible();
     await expect(route(panel, 'about')).toBeHidden();
-    await expect(routerTab(panel).locator('#route-search-count')).toHaveText(/^\d+$/);
+    await expect(panel.locator('#status-match')).toHaveText(/^\d+ match(es)?$/);
     await route(panel, 'users/:id').click();
     await search.fill('xyz');
     await expect(routerTab(panel)).toContainText('No routes match "xyz".');
@@ -286,15 +286,15 @@ test.describe('Router tab', () => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/users/1', tab: 'router' });
     const search = routerTab(panel).getByRole('searchbox', { name: 'Find route' });
     await search.fill('user');
-    const count = routerTab(panel).locator('#route-search-count');
-    await expect(count).toHaveText(/^\d+$/);
-    const total = Number(await count.textContent());
+    const count = panel.locator('#status-match');
+    await expect(count).toHaveText(/^\d+ matches$/);
+    const total = Number((await count.textContent())!.split(' ')[0]);
     expect(total).toBeGreaterThanOrEqual(2);
     const selected = () => tree(panel).locator('[role="treeitem"][aria-selected="true"]').getAttribute('aria-label');
     const seen: Array<string | null> = [];
     for (let i = 0; i <= total; i++) {
       await search.press('Enter');
-      await expect(count).toHaveText(new RegExp(`^${(i % total) + 1} / ${total}$`));
+      await expect(count).toHaveText(new RegExp(`^${(i % total) + 1} of ${total}$`));
       seen.push(await selected());
     }
     expect(new Set(seen.slice(0, total)).size).toBe(total);
@@ -439,7 +439,6 @@ test.describe('Router tab', () => {
       const sizes = await routerTab(panel).locator(toolbar).evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
       expect(sizes.scroll).toBeLessThanOrEqual(sizes.client);
     }
-    await expect(routerTab(panel).locator('#route-search-count .count-rest')).toBeHidden();
     await expect(routerTab(panel).getByRole('button', { name: 'Check which route matches without navigating' })).toBeVisible();
     await app.close();
     await panel.close();
