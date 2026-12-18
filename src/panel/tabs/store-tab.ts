@@ -50,6 +50,7 @@ export interface StoreShell {
   onStoreActions(listener: (events: HookEvent<StoreActionRecord>[], dropped: number) => void): () => void;
   onPageNavigated(listener: () => void): () => void;
   showTimelineAt?(t: number): void;
+  showTimelineRow?(rowId: string, t: number): void;
   recordOrigins?: boolean;
   openSettings?(fieldId: string): void;
   applySetting?(key: 'recordOrigins', value: boolean): void;
@@ -554,6 +555,16 @@ export class StoreTab {
   showInTimeline(): void {
     const record = this.selected;
     if (record && !this.isInitial) this.shell?.showTimelineAt?.(record.t);
+  }
+
+  get causeParentText(): string {
+    const parent = this.selected?.cause?.parent;
+    return parent ? ` ← ${parent}` : '';
+  }
+
+  showCause(): void {
+    const record = this.selected;
+    if (record?.cause) this.shell?.showTimelineRow?.(record.cause.rowId, record.t);
   }
 
   get showJump(): boolean {

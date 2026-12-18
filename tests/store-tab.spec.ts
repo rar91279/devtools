@@ -2041,3 +2041,28 @@ describe('StoreTab columns', () => {
     await stop(true);
   });
 });
+
+describe('StoreTab Caused by', () => {
+  const causeLine = (root: Element) => root.querySelector('.store-cause');
+
+  async function renderWith(extra: Partial<StoreActionRecord>) {
+    const host = makeHost();
+    host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { count: 0 }), rec(1, 'increment', { count: 1 }, extra)], currentIndex: 1 }));
+    const shell = Object.assign(makeShell(), { showTimelineRow: mock((_rowId: string, _t: number) => undefined) });
+    return Object.assign(await render(host, shell), { shell });
+  }
+
+  it('links the cause to its Timeline row', async () => {
+    const { root, shell, stop } = await renderWith({ cause: { rowId: 'tl-7', label: 'click button.add', parent: 'click li' } });
+    expect(causeLine(root)!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Caused by click button.add ← click li');
+    causeLine(root)!.querySelector<HTMLButtonElement>('button.link-btn')!.click();
+    expect(shell.showTimelineRow.mock.calls).toEqual([['tl-7', rec(1, 'increment', undefined).t]]);
+    await stop(true);
+  });
+
+  it('has no line without a cause', async () => {
+    const { root, stop } = await renderWith({});
+    expect(causeLine(root)).toBeNull();
+    await stop(true);
+  });
+});

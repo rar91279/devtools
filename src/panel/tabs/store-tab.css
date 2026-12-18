@@ -282,3 +282,9 @@ store-tab {
   .store-index,
   .store-col-index { display: none; }
 }
+
+.store-cause {
+  margin: var(--space-2) 0 0;
+  padding: 0 var(--space-4);
+  color: var(--text-muted);
+}

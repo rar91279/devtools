@@ -258,6 +258,7 @@
             </p>
           </div>
         </section>
+        <p if.bind="selected.cause" class="store-cause">Caused by <button type="button" class="link-btn" title="Show this event in the Timeline" click.trigger="showCause()">${selected.cause.label}</button>${causeParentText}</p>
       </div>
     </split-pane>
   </div>

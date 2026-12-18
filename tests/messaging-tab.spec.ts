@@ -1499,3 +1499,28 @@ describe('MessagingTab exclude rules', () => {
     await stop(true);
   });
 });
+
+describe('MessagingTab Caused by', () => {
+  const causeLine = (root: Element) => root.querySelector('.messaging-cause');
+
+  async function renderWith(extra: Partial<MessageLogEntry>) {
+    const shell = Object.assign(makeShell(), { showTimelineRow: mock((_rowId: string, _t: number) => undefined) });
+    const rendered = await render(withLog([entry(1, 'counter:changed', extra)]), shell);
+    await rendered.click(rendered.messages()[0]);
+    return Object.assign(rendered, { shell });
+  }
+
+  it('links the cause to its Timeline row', async () => {
+    const { root, shell, stop } = await renderWith({ cause: { rowId: 'tl-4', label: 'click button.save' } });
+    expect(causeLine(root)!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Caused by click button.save');
+    causeLine(root)!.querySelector<HTMLButtonElement>('button.link-btn')!.click();
+    expect(shell.showTimelineRow.mock.calls).toEqual([['tl-4', entry(1, 'counter:changed').t]]);
+    await stop(true);
+  });
+
+  it('has no line without a cause', async () => {
+    const { root, stop } = await renderWith({});
+    expect(causeLine(root)).toBeNull();
+    await stop(true);
+  });
+});

@@ -58,6 +58,7 @@ export interface MessagingShell {
   onPageNavigated(listener: () => void): () => void;
   onMessagesLogged(listener: () => void): () => void;
   selectComponent(componentId: string): void;
+  showTimelineRow?(rowId: string, t: number): void;
   recordOrigins?: boolean;
   openSettings?(fieldId: string): void;
   applySetting?(key: 'recordOrigins', value: boolean): void;
@@ -519,6 +520,16 @@ export class MessagingTab {
 
   get messageOrigin(): OriginView {
     return originView(this.selectedMessage ?? {}, !!this.shell?.recordOrigins, 'messaging', this.originsTurnedOn);
+  }
+
+  get causeParentText(): string {
+    const parent = this.selectedMessage?.cause?.parent;
+    return parent ? ` ← ${parent}` : '';
+  }
+
+  showCause(): void {
+    const message = this.selectedMessage;
+    if (message?.cause) this.shell?.showTimelineRow?.(message.cause.rowId, message.t);
   }
 
   /** Turns the Record origins setting on from the section that lacked a stack */
