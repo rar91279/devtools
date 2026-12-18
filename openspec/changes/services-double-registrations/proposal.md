@@ -15,6 +15,8 @@ Feature id: user request 2026-12-18 (Services review). No earlier backlog row.
 - Registration detail: a "Registered in" group listing every container of the app that registers the key, with its lifetime and state ("Root container · singleton · created"), each a link, and one sentence saying how many instances exist.
 - Empty filter message: when the selected container has no match but others do, it names them as links ("Found in service-scope, di-modes.").
 - Hook: when the nearest registration of an injected key is a singleton that was never created and a farther one holds an instance, the inspector names the farther one as the answer and lists the nearer one under "also registered in … (not used)". The inspector and Services then agree.
+- Framework services (user decision 2026-12-18): a framework name in more than one container of the app (a feature's own `IEventAggregator`) gets the same marker and its own "Framework:" notice line, but only while the Framework chip is on, so app services stay quiet by default. Per-component providers (`INode`, `IController`, …) are never marked.
+- Deliberate per-component instances (`NewInstance.of`) get the marker too, as a fact, not an error (user decision 2026-12-18).
 - Not changed: the tab name (user decision 2026-12-18), the chips, the columns, the poll, the pre-hook.
 
 Aurelia 1 and 2: both. On the v1 fixture the marker shows `ScopedCounter` in `service-scope` and `di-modes` (two `NewInstance.of` instances, on purpose); the detail sentence says so.

@@ -48,7 +48,7 @@ Take-away: none of the browser tools flags "one service, two instances"; the IDE
 ## Decisions
 
 ### D1 "In N containers" on the row
-Group containers by app (follow `parentId` to `root:N`). A row of app origin whose name, without a `#n` copy suffix, is in `ownNames.app` of another container of the same app shows `in <n> containers` after the name in `--warn`; title and accessible name add "also registered in <labels>". Framework rows never get it.
+Group containers by app (follow `parentId` to `root:N`). A row of app origin whose name, without a `#n` copy suffix, is in `ownNames.app` of another container of the same app shows `in <n> containers` after the name in `--warn`; title and accessible name add "also registered in <labels>". Framework rows follow D7.
 
 ### D2 Notice above the list
 When the selected container's app has such names, one line under the list header: "<n> service(s) registered in more than one container: <names>" (first 3, then "+<m> more"); each name is a text link (Components-header style) that selects the first container holding it and that row, turning App on if needed and clearing a filter that hides it.
@@ -68,7 +68,19 @@ Rejected: an identity check of the component's field against each instance (that
 When the text filter hides every row of the selected container but other containers have matches (the tree counts already know), the empty message adds "Found in <labels>." with each label a link selecting that container. Panel only.
 
 ### D6 Budget
-Hook about 90 bytes (D4). `build/hook.js` 248,137 bytes on `5e160c53` against the 249,800 bar; `di-first-class` reserves 850, which leaves about 720 after both.
+Hook about 90 bytes (D4). `build/hook.js` 248,137 bytes on `5e160c53` against the 249,800 bar; `di-first-class` reserves 850, which leaves about 720 after both. D7 adds 0 bytes.
+
+### D7 Framework services as their own group (user decision 2026-12-18)
+The user: framework services, such as a feature's own `IEventAggregator`, are covered too, as their own group, so app services stay quiet by default. Panel only, from `ownNames.framework`:
+- A framework row whose name is also a framework registration of another container of the same app gets the same "in <n> containers" marker, title and accessible name as D1.
+- These names count only while the Framework chip is on (default off). With Framework on, the notice gets a second line under the app line: "Framework: <n> service(s) registered in more than one container: <names>" (same links, first 3, "+<m> more"; a link turns Framework on when needed). With Framework off nothing about framework names is shown.
+- Names Aurelia puts into every component container (per-component providers such as `INode`, `IController`, `IHydrationContext`, `IRenderLocation`; the probe's 12 framework duplicates minus `IEventAggregator`) are never marked. They live in one panel constant; task 1.2 takes the list from both fixtures before it is written.
+- On the fixtures the group holds `IEventAggregator` (v2, `service-scope` and Root) and `EventAggregator` (v1, `service-scope` and Root).
+
+Not built: listing a container whose own registrations are all framework ones (problem 7). It needs a hook change to `ownsRegistrations` and this round's hook bytes are spent; a backlog row records it.
+
+### D8 Deliberate per-component instances (user decision 2026-12-18)
+A deliberate second instance (v1 `NewInstance.of`, v2 `newInstanceForScope`, a feature's own service) gets the marker too. The marker states a fact in `--warn` text with no icon and no error colour; the D3 sentence ("<n> instances exist, one per container.") says it is by container, not a fault.
 
 ## Fit with other changes
 

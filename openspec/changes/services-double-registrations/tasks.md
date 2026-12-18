@@ -5,14 +5,16 @@ TDD: the failing test first. Developers run only the touched spec files and `bun
 ## 1. Hook
 
 - [ ] 1.1 Record `build/hook.js` bytes on HEAD. D4: failing unit tests (own singleton never created with a created root instance; own created keeps today's answer; resolver keys unchanged; no `get`); change `answerDependency`; bytes in design.md. If `di-first-class` task 1.1 is still open, mark it settled by this change's design ("Fit with other changes").
+- [ ] 1.2 Verify first (D7): on both fixtures list the framework names that are in more than one listed container of the same app; record in design.md which are per-component providers (the panel constant) and confirm `IEventAggregator` / `EventAggregator` is the only other one. No code yet.
 
 ## 2. Services tab
 
-- [ ] 2.1 D1: failing unit tests (same-app duplicate marked, other app root not counted, framework never marked, `#n` suffix ignored); the marker, title and accessible name; style in `services-tab.css` with `--warn`.
+- [ ] 2.1 D1: failing unit tests (same-app duplicate marked, other app root not counted, framework not marked while Framework is off, `#n` suffix ignored); the marker, title and accessible name; style in `services-tab.css` with `--warn`.
 - [ ] 2.2 D2: failing unit tests (notice text, 3 names then "+N more", link selects the first container and row, turns App on, clears a hiding filter, no notice without duplicates).
 - [ ] 2.3 D3: failing unit tests (rows per container, the two sentences, nothing for transients); the "Registered in" group, read only for a marked row.
-- [ ] 2.4 D5: failing unit test; "Found in …" links in the empty message.
-- [ ] 2.5 e2e: v2 marker, notice and "Registered in" (`e2e/tests/services.spec.ts`), v2 inspector "from Root" for `service-scope`, v1 marker, sentence and "Found in" (`e2e/tests/aurelia1-devtools.spec.ts`); light and dark shots at 1280 and 640 px checked by eye.
+- [ ] 2.4 D7: failing unit tests (framework duplicate marked only with Framework on, per-component providers never marked, "Framework:" notice line with Framework on and none with it off, its link turns Framework on); then the code, reusing the D1 and D2 computation with the origin as a parameter.
+- [ ] 2.5 D5: failing unit test; "Found in …" links in the empty message.
+- [ ] 2.6 e2e: v2 marker, notice and "Registered in" (`e2e/tests/services.spec.ts`), v2 inspector "from Root" for `service-scope`, v1 marker, sentence and "Found in" (`e2e/tests/aurelia1-devtools.spec.ts`), the v2 "Framework:" line for `IEventAggregator` after pressing Framework; light and dark shots at 1280 and 640 px checked by eye.
 
 ## 3. Docs
 
