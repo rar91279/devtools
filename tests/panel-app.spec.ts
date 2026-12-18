@@ -124,7 +124,7 @@ describe('PanelApp', () => {
   });
 
   it('declares the tabs in order', () => {
-    expect(PANEL_TABS.map((tab) => tab.label)).toEqual(['Overview', 'Components', 'Timeline', 'Profiler', 'Memory', 'Router', 'Services', 'Resources', 'Store', 'Messaging', 'Plugins']);
+    expect(PANEL_TABS.map((tab) => tab.label)).toEqual(['Overview', 'Components', 'Services', 'Resources', 'Timeline', 'Profiler', 'Memory', 'Router', 'Store', 'Messaging', 'Plugins']);
   });
 
   it('gives every tab a tooltip that says what it shows', () => {
@@ -425,7 +425,7 @@ describe('PanelApp', () => {
   it('cycles tabs with Alt+[ and Alt+] matched by the physical key', () => {
     app.attaching();
     pressOn(document.body, { key: ']', code: 'BracketRight', altKey: true });
-    expect(app.activeTab).toBe('timeline');
+    expect(app.activeTab).toBe('services');
     pressOn(document.body, { key: '[', code: 'BracketLeft', altKey: true });
     pressOn(document.body, { key: '[', code: 'BracketLeft', altKey: true });
     expect(app.activeTab).toBe('overview');
@@ -436,7 +436,7 @@ describe('PanelApp', () => {
   it('cycles on a de-DE layout, where the bracket keys type Ü and +', () => {
     app.attaching();
     const event = pressOn(document.body, { key: '+', code: 'BracketRight', altKey: true });
-    expect(app.activeTab).toBe('timeline');
+    expect(app.activeTab).toBe('services');
     expect(event.defaultPrevented).toBe(true);
     pressOn(document.body, { key: 'ü', code: 'BracketLeft', altKey: true });
     expect(app.activeTab).toBe('components');
@@ -489,8 +489,8 @@ describe('PanelApp', () => {
       const event = ctrlK();
       expect(event.defaultPrevented).toBe(true);
       expect(labels()).toEqual([
-        'Tabs: Go to Overview', 'Tabs: Go to Components', 'Tabs: Go to Timeline', 'Tabs: Go to Profiler', 'Tabs: Go to Memory', 'Tabs: Go to Router',
-        'Tabs: Go to Services', 'Tabs: Go to Resources', 'Tabs: Go to Store', 'Tabs: Go to Messaging',
+        'Tabs: Go to Overview', 'Tabs: Go to Components', 'Tabs: Go to Services', 'Tabs: Go to Resources', 'Tabs: Go to Timeline', 'Tabs: Go to Profiler',
+        'Tabs: Go to Memory', 'Tabs: Go to Router', 'Tabs: Go to Store', 'Tabs: Go to Messaging',
         'Actions: Start the picker', 'Actions: Hover highlight off', 'Actions: Track updates on', 'Actions: Settings', 'Actions: Keyboard shortcuts',
         'Components: counter', 'Components: app',
       ]);
@@ -908,7 +908,7 @@ describe('PanelApp saved profile without an app', () => {
     host.getDetectionState.mockResolvedValue({ state: 'detected', version: 2, hasPreHook: true, earlyEvents: { count: 0, dropped: 0 } });
     await vm.refreshDetectionState();
     await settle();
-    expect(tabNames(appHost)).toEqual(['Overview', 'Components', 'Timeline', 'Profiler', 'Memory', 'Router', 'Services', 'Resources', 'Store', 'Messaging']);
+    expect(tabNames(appHost)).toEqual(['Overview', 'Components', 'Services', 'Resources', 'Timeline', 'Profiler', 'Memory', 'Router', 'Store', 'Messaging']);
     expect(vm.activeTab).toBe('profiler');
     expect(appHost.querySelector('.profiler-loaded [role="status"]')!.textContent).toStartWith('Loaded from p.json');
     expect(buttonNamed(appHost, 'Record')).toBeDefined();
@@ -1004,9 +1004,9 @@ describe('PanelApp timeline hooks', () => {
 
   it('shows Timeline, Profiler and Memory in that order on Aurelia 1 and 2', () => {
     const ids = () => app.barTabs.map((tab: any) => tab.id);
-    expect(ids().slice(2, 5)).toEqual(['timeline', 'profiler', 'memory']);
+    expect(ids().slice(4, 7)).toEqual(['timeline', 'profiler', 'memory']);
     app.status.version = 1;
-    expect(ids().slice(2, 5)).toEqual(['timeline', 'profiler', 'memory']);
+    expect(ids().slice(4, 7)).toEqual(['timeline', 'profiler', 'memory']);
     expect(ids()).toContain('messaging');
   });
 
@@ -1309,7 +1309,7 @@ describe('PanelApp plugins tab', () => {
     localStorage.clear();
     const { app } = create();
     await app.refreshDetectionState();
-    expect(app.barTabs.map((tab: any) => tab.label)).toEqual(['Overview', 'Components', 'Timeline', 'Profiler', 'Memory', 'Router', 'Services', 'Resources', 'Store', 'Messaging']);
+    expect(app.barTabs.map((tab: any) => tab.label)).toEqual(['Overview', 'Components', 'Services', 'Resources', 'Timeline', 'Profiler', 'Memory', 'Router', 'Store', 'Messaging']);
     expect(app.activeTab).toBe('components');
   });
 

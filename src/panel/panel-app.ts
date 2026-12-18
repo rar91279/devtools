@@ -34,20 +34,21 @@ export interface PanelTab {
   title: string;
   recording?: boolean;
   recordingTitle?: string;
+  group?: string;
 }
 
 export const PANEL_TABS: PanelTab[] = [
-  { id: 'overview', label: 'Overview', title: 'Overview: each Aurelia app on this page with its route, store and components, and what the page is doing (Alt+[ / Alt+] to switch tabs)', component: OverviewTab },
-  { id: 'components', label: 'Components', title: "Components: the component tree and the selected component's state (Alt+[ / Alt+] to switch tabs)", component: ComponentsTab },
-  { id: 'timeline', label: 'Timeline', title: 'Timeline: DOM events, event bus messages, navigations, errors and warnings over time (Alt+[ / Alt+] to switch tabs)', component: TimelineTab, recordingTitle: 'Timeline is recording' },
-  { id: 'profiler', label: 'Profiler', title: 'Profiler: how long components take to activate, deactivate and update while recording (Alt+[ / Alt+] to switch tabs)', component: ProfilerTab, recordingTitle: 'Profiler is recording' },
-  { id: 'memory', label: 'Memory', title: 'Memory: exact counts of components, bindings, DOM nodes and listeners, snapshot by snapshot (Alt+[ / Alt+] to switch tabs)', component: MemoryTab },
-  { id: 'router', label: 'Router', title: 'Router: the current route, the route table and the navigation history (Alt+[ / Alt+] to switch tabs)', component: RouterTab },
-  { id: 'services', label: 'Services', title: 'Services: DI registrations per container, with their lifetime and state (Alt+[ / Alt+] to switch tabs)', component: ServicesTab },
-  { id: 'resources', label: 'Resources', title: 'Resources: the custom elements, attributes, value converters and binding behaviors the app registered (Alt+[ / Alt+] to switch tabs)', component: ResourcesTab },
-  { id: 'store', label: 'Store', title: 'Store: state and dispatched actions of @aurelia/state and aurelia-store stores, with time travel (Alt+[ / Alt+] to switch tabs)', component: StoreTab },
-  { id: 'messaging', label: 'Messaging', title: 'Messaging: event aggregator messages and their subscribers (Alt+[ / Alt+] to switch tabs)', component: MessagingTab },
-  { id: 'plugins', label: 'Plugins', title: 'Plugins: panels added by Aurelia plugins and by this app (Alt+[ / Alt+] to switch tabs)', component: PluginsTab },
+  { id: 'overview', group: 'overview', label: 'Overview', title: 'Overview: each Aurelia app on this page with its route, store and components, and what the page is doing (Alt+[ / Alt+] to switch tabs)', component: OverviewTab },
+  { id: 'components', group: 'inspect', label: 'Components', title: "Components: the component tree and the selected component's state (Alt+[ / Alt+] to switch tabs)", component: ComponentsTab },
+  { id: 'services', group: 'inspect', label: 'Services', title: 'Services: DI registrations per container, with their lifetime and state (Alt+[ / Alt+] to switch tabs)', component: ServicesTab },
+  { id: 'resources', group: 'inspect', label: 'Resources', title: 'Resources: the custom elements, attributes, value converters and binding behaviors the app registered (Alt+[ / Alt+] to switch tabs)', component: ResourcesTab },
+  { id: 'timeline', group: 'performance', label: 'Timeline', title: 'Timeline: DOM events, event bus messages, navigations, errors and warnings over time (Alt+[ / Alt+] to switch tabs)', component: TimelineTab, recordingTitle: 'Timeline is recording' },
+  { id: 'profiler', group: 'performance', label: 'Profiler', title: 'Profiler: how long components take to activate, deactivate and update while recording (Alt+[ / Alt+] to switch tabs)', component: ProfilerTab, recordingTitle: 'Profiler is recording' },
+  { id: 'memory', group: 'performance', label: 'Memory', title: 'Memory: exact counts of components, bindings, DOM nodes and listeners, snapshot by snapshot (Alt+[ / Alt+] to switch tabs)', component: MemoryTab },
+  { id: 'router', group: 'app', label: 'Router', title: 'Router: the current route, the route table and the navigation history (Alt+[ / Alt+] to switch tabs)', component: RouterTab },
+  { id: 'store', group: 'app', label: 'Store', title: 'Store: state and dispatched actions of @aurelia/state and aurelia-store stores, with time travel (Alt+[ / Alt+] to switch tabs)', component: StoreTab },
+  { id: 'messaging', group: 'app', label: 'Messaging', title: 'Messaging: event aggregator messages and their subscribers (Alt+[ / Alt+] to switch tabs)', component: MessagingTab },
+  { id: 'plugins', group: 'plugins', label: 'Plugins', title: 'Plugins: panels added by Aurelia plugins and by this app (Alt+[ / Alt+] to switch tabs)', component: PluginsTab },
 ];
 
 const parseTab = (raw: string): string | undefined => (PANEL_TABS.some((tab) => tab.id === raw) ? raw : undefined);
