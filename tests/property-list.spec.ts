@@ -519,6 +519,17 @@ describe('PropertyList rendering', () => {
     await stop(true);
   });
 
+  it('Default toView: hides the mode label of a bindable bound in its default mode and keeps the mode in the title', async () => {
+    const { appHost, startPromise, stop } = render(stubDebugHost(), [prop({ name: 'value', value: 1, type: 'number', bindingMode: 'toView' })]);
+    await startPromise;
+
+    const row = appHost.querySelector('.property-row')!;
+    expect(row.querySelector('.binding-mode')).toBeNull();
+    expect(row.querySelector('.property-name')!.getAttribute('title')).toBe('value · toView: parent → component');
+
+    await stop(true);
+  });
+
   it('renders an object preview unquoted and keeps it out of the editor', async () => {
     const { appHost, startPromise, stop } = render(stubDebugHost(), [
       prop({ name: 'owner', value: '{name: "User 6"}', type: 'object', canExpand: true }),

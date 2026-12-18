@@ -335,6 +335,8 @@ export const REACTIVITY_DEBOUNCE_MS = 150;
 export const PLUGIN_REFRESH_MS = 500;
 export const NAV_INFO_MS = 6000;
 const FLOW_COLLAPSE_ABOVE = 8;
+const REPEAT_FLAGS = ['$first', '$last', '$middle', '$even', '$odd'];
+const contextRank = (name: string) => (name === '$index' ? 1 : name === '$length' ? 2 : name.startsWith('$') ? 3 : 0);
 
 export interface FlowHopView {
   key: string;
@@ -343,8 +345,10 @@ export interface FlowHopView {
   text: string;
   detail: string;
   note: string;
+  /** Empty when it equals the row's own mode; the title then carries the mode */
   mode: string;
   modeTitle: string;
+  title: string | null;
   reacts: string | null;
   depth: number;
   /** "and <n> more" in place of a hop for views past the read cap */
@@ -367,8 +371,10 @@ export interface FlowRowView {
 
 const count = (n: number) => (n ? String(n) : 'none');
 
-function hopView(hop: DataFlowHop, index: number, downstream: boolean): FlowHopView {
-  const reacts = downstream && hop.componentId ? `reacts: ${hop.listeners.length ? hop.listeners.join(', ') : 'none'}` : null;
+function hopView(hop: DataFlowHop, index: number, downstream: boolean, rowMode: string | null): FlowHopView {
+  const reacts = downstream && hop.componentId && hop.listeners.length ? `reacts: ${hop.listeners.join(', ')}` : null;
+  const modeTitleText = modeTitle(hop.mode, hop.componentId || !downstream ? 'component' : 'element');
+  const sameMode = hop.mode === rowMode;
   return {
     key: `${index}:${hop.componentId ?? hop.componentName}:${hop.property}`,
     componentId: hop.componentId,
@@ -376,8 +382,9 @@ function hopView(hop: DataFlowHop, index: number, downstream: boolean): FlowHopV
     text: [hop.componentName, hop.property || hop.expression].filter(Boolean).join(' · '),
     detail: hop.binding ?? '',
     note: hop.note ?? '',
-    mode: hop.mode,
-    modeTitle: modeTitle(hop.mode, hop.componentId || !downstream ? 'component' : 'element'),
+    mode: sameMode ? '' : hop.mode,
+    modeTitle: modeTitleText,
+    title: sameMode ? modeTitleText : null,
     reacts,
     depth: hop.depth ?? 0,
     more: hop.more ? `and ${hop.more} more` : null,
@@ -386,7 +393,7 @@ function hopView(hop: DataFlowHop, index: number, downstream: boolean): FlowHopV
 
 function flowRows(snapshot: DataFlowSnapshot | null): FlowRowView[] {
   return (snapshot?.chains ?? []).map((chain) => {
-    const from = chain.from.map((hop, i) => hopView(hop, i, false));
+    const from = chain.from.map((hop, i) => hopView(hop, i, false, chain.mode));
     const parts = [`Reacts here: ${count(chain.reacts.length)}`, `Goes to: ${count(chain.to.filter((hop) => !hop.controller && !hop.more).length)}`];
     if (chain.bindable) parts.unshift(from.length ? `Comes from ${from[0].text}` : 'not bound');
     return {
@@ -400,7 +407,7 @@ function flowRows(snapshot: DataFlowSnapshot | null): FlowRowView[] {
       from,
       more: chain.more ? `and ${chain.more} more` : null,
       reacts: chain.reacts,
-      to: chain.to.map((hop, i) => hopView(hop, i, true)),
+      to: chain.to.map((hop, i) => hopView(hop, i, true, chain.mode)),
     };
   });
 }
@@ -1146,6 +1153,15 @@ export class InspectorView {
       attributes: { rows: attributes, count: query ? `${attributeKept} of ${attributeTotal}` : String(this.attributes.length), shown: attributes.length > 0 },
     };
     return { ...sections, query, none: !!query && !Object.values(sections).some((s) => s.shown) };
+  }
+
+  /** The item first, then $index and $length; the flags go to one muted line */
+  get contextRows(): Property[] {
+    return this.filtered.context.rows.filter((row) => !REPEAT_FLAGS.includes(row.name)).sort((a, b) => contextRank(a.name) - contextRank(b.name));
+  }
+
+  get contextFlags(): string {
+    return this.filtered.context.rows.filter((row) => REPEAT_FLAGS.includes(row.name) && row.value === true).map((row) => row.name).join(' ');
   }
 
   onFilterKeydown(event: KeyboardEvent): void {

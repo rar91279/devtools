@@ -1238,7 +1238,37 @@ describe('InspectorView (rendered)', () => {
       expect(headers(appHost)).toEqual(['Errors', 'Bindables', 'Properties', 'Dependency injection', 'Custom attributes', 'Repeat context', 'Route', 'Slots', 'Updates', 'Internals', 'Evaluate']);
       expect(appHost.querySelector('[data-section="dependencies"]')!.getAttribute('aria-expanded')).toBe('true');
       expect(internals().getAttribute('aria-expanded')).toBe('false');
-      expect(internals().querySelector('.section-subtitle')!.textContent!.trim()).toBe('Controller, lifecycle hooks, computed, reactivity, scope chain, definition, template');
+      expect(internals().querySelector('.section-subtitle')).toBeNull();
+      expect(internals().getAttribute('title')).toBe('Controller, lifecycle hooks, computed, reactivity, scope chain, definition, template');
+      await stop(true);
+    });
+
+    it('Slots: the header reads "1 of 1 filled" with the slots in the title', async () => {
+      const { appHost, stop } = await renderFull(null);
+      const count = appHost.querySelector('[data-section="slots"] .section-count')!;
+      expect([count.textContent!.trim(), count.getAttribute('title')]).toEqual(['1 of 1 filled', '1 of 1 slots have projected content']);
+      await stop(true);
+    });
+
+    it('Second of three: the repeat detail shows the item, $index and $length, then the true flags in one muted row', async () => {
+      const { appHost, component, stop } = await renderFull(null);
+      component.component = {
+        ...full(),
+        overrideContext: [
+          { name: '$first', value: false, type: 'boolean' },
+          { name: '$index', value: 1, type: 'number' },
+          { name: '$last', value: false, type: 'boolean' },
+          { name: '$middle', value: true, type: 'boolean' },
+          { name: '$even', value: false, type: 'boolean' },
+          { name: '$odd', value: true, type: 'boolean' },
+          { name: '$length', value: 3, type: 'number' },
+          { name: 'user', value: 'Ann', type: 'string' },
+        ],
+      } as IControllerInfo;
+      await settle();
+      const body = [...appHost.querySelectorAll('.section')].find((s) => s.querySelector('.section-title')?.textContent === 'Repeat context')!;
+      expect([...body.querySelectorAll('.property-name')].map((el) => el.textContent!.trim())).toEqual(['user', '$index', '$length']);
+      expect(body.querySelector('.repeat-flags')!.textContent!.trim()).toBe('$middle $odd');
       await stop(true);
     });
 
@@ -2568,8 +2598,8 @@ describe('InspectorView watch and break (rendered)', () => {
     const bindables = sectionHeader(appHost, 'Bindables');
     const count = bindables.querySelector('.watched-count')!;
     expect(count.getAttribute('title')).toBe('1 watched');
-    expect(count.querySelector('.watched-long')!.textContent).toBe('1 watched');
-    expect(count.querySelector('.watched-short')!.textContent).toBe('1 watch');
+    expect(count.textContent).toBe('1 watched');
+    expect(count.querySelector('.watched-short')).toBeNull();
     expect(sectionHeader(appHost, 'Properties').querySelector('.watched-count')).toBeNull();
     expect(sectionHeader(appHost, 'Custom attributes').querySelector('.watched-count')!.getAttribute('title')).toBe('1 watched');
     await stop(true);

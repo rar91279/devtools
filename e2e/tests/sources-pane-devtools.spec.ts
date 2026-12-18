@@ -93,7 +93,7 @@ test.describe('Aurelia pane in Sources in real DevTools', () => {
 
       const pane = await showSourcesPane(port);
       await expect.poll(() => pane.eval<string>(PANE_NAME), { timeout: 10000 }).toBe('user-card');
-      expect(await pane.eval<string>(`document.querySelector('sources-app .toolbar .toolbar-note')?.textContent.trim()`)).toBe('Read only. Edit values in the Aurelia panel or the Elements pane.');
+      expect(await pane.eval<string>(`document.querySelector('sources-app .toolbar .toolbar-note')?.textContent.trim()`)).toBe('Read only');
       expect(await pane.eval<number>(`document.querySelectorAll('sources-app .property-value.editable').length`)).toBe(0);
 
       const rootName = await panel.eval<string>(`document.querySelector('#panel-components [role=treeitem] .node-name')?.textContent.trim()`);

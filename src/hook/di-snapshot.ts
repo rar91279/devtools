@@ -104,22 +104,6 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
     }
   }
 
-  function getContainerOwnerName(container) {
-    try {
-      if (container.root === container) return 'Root';
-
-      const res = container.res;
-      if (res) {
-        for (const key in res) {
-          if (key.startsWith('au:resource:custom-element:')) {
-            return key.replace('au:resource:custom-element:', '');
-          }
-        }
-      }
-    } catch {}
-    return null;
-  }
-
   // Nearest custom element on the parent chain per container; the app root owns the root container
   function containerOwners(controller) {
     const owners = new Map();
@@ -129,7 +113,8 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
       top = c;
     }
     const root = top.container?.root;
-    if (root && !owners.has(root)) owners.set(root, top);
+    // Only the app root's container is a child of the root; a deactivated (cached) controller has no parent, so its top is itself
+    if (root && !owners.has(root) && top.container.parent === root) owners.set(root, top);
     return owners;
   }
 
@@ -149,7 +134,7 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
           depth: typeof current.depth === 'number' ? current.depth : depthCounter,
           isRoot: current.parent === null,
           registrationCount: getRegistrationCount(current),
-          ownerName: current.parent && owners.get(current)?.definition?.name || getContainerOwnerName(current),
+          ownerName: current.parent ? owners.get(current)?.definition?.name : 'Root',
           ...(depthCounter > 0 && owners.has(current) ? { ownerId: getInstanceId(owners.get(current)) } : {})
         });
         current = current.parent;
@@ -370,7 +355,7 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
     const owners = containerOwners(controller);
     return (c) => {
       const owner = owners.get(c);
-      return { ownerName: c.parent ? owner?.definition?.name ?? getContainerOwnerName(c) ?? undefined : 'Root', ...(owner ? { ownerId: getInstanceId(owner) } : {}), isRoot: !c.parent };
+      return { ownerName: c.parent ? owner?.definition?.name : 'Root', ...(owner ? { ownerId: getInstanceId(owner) } : {}), isRoot: !c.parent };
     };
   }
 

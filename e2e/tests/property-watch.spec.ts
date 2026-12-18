@@ -226,7 +226,7 @@ test.describe('Row actions in the inspector (panel bridge)', () => {
     await choose(panel, 'value', 'Log changes to console');
     await expect(badge(panel, 'value')).toHaveText('logs changes');
     const count = panel.locator('.section-header', { hasText: 'Bindables' }).locator('.watched-count');
-    await expect(count.locator('.watched-long')).toHaveText('1 watched');
+    await expect(count).toHaveText('1 watched');
 
     await panel.locator(`#tree-${ids['toggled-panel'][0]}`).click();
     await expect(panel.locator('inspector-view .component-name')).toHaveText('toggled-panel');
@@ -281,9 +281,8 @@ test.describe('Row actions in the inspector (panel bridge)', () => {
 
     const count = sidebar.locator('.section-header', { hasText: 'Bindables' }).locator('.watched-count');
     await expect(count).toHaveAttribute('title', '1 watched');
-    await expect(count.locator('.watched-short')).toBeVisible();
-    await expect(count.locator('.watched-short')).toHaveText('1 watch');
-    await expect(count.locator('.watched-long')).toBeHidden();
+    await expect(count).toBeVisible();
+    await expect(count).toHaveText('1 watched');
     expect(await sidebar.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   });
 });

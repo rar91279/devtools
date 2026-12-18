@@ -12,6 +12,8 @@ const rowValue = (section: string, name: string, scope = INSPECTOR) =>
   `[...(${sectionHeader(section, scope)}?.closest('section')?.querySelectorAll('.property-row') ?? [])].find((r) => r.querySelector('.property-name')?.textContent.trim() === ${js(name)})?.querySelector('.property-value')?.textContent.trim()`;
 const frameLabels = (scope: string) => `[...document.querySelectorAll(${js(`${scope} .scope-chain .scope-label`)})].map((l) => l.textContent.trim())`;
 const FRAME_LABELS = frameLabels(INSPECTOR);
+const REPEAT_FIRST = `${sectionHeader('Repeat context')}?.closest('section')?.querySelector('.property-name')?.textContent.trim()`;
+const REPEAT_FLAGS = `${sectionHeader('Repeat context')}?.closest('section')?.querySelector('.repeat-flags')?.textContent.trim()`;
 
 async function selectSecond(panel: Cdp, name: string) {
   await expect.poll(() => panel.eval<number>(`${ROWS(name)}.length`), { timeout: 15000 }).toBeGreaterThan(1);
@@ -48,6 +50,8 @@ test.describe('Scope chain in real DevTools', () => {
 
       await expect.poll(() => panel.eval<string>(rowValue('Repeat context', '$index'))).toBe('1');
       expect(await panel.eval<string>(rowValue('Repeat context', 'user'))).toBeTruthy();
+    expect(await panel.eval<string>(REPEAT_FIRST)).toBe('user');
+    expect(await panel.eval<string>(REPEAT_FLAGS)).toBe('$last $odd');
 
       await expandScopeChain(panel);
       await expect.poll(() => panel.eval<string[]>(FRAME_LABELS)).toEqual(['user-card view-model', 'repeat.for="user of users" · item 2 of 2', 'app view-model']);
@@ -115,6 +119,8 @@ test.describe('Scope chain in real DevTools', () => {
 
     await expect.poll(() => panel.eval<string>(rowValue('Repeat context', '$index'))).toBe('1');
     expect(await panel.eval<string>(rowValue('Repeat context', 'user'))).toBeTruthy();
+    expect(await panel.eval<string>(REPEAT_FIRST)).toBe('user');
+    expect(await panel.eval<string>(REPEAT_FLAGS)).toBe('$last $odd');
 
     await expandScopeChain(panel);
     await expect.poll(() => panel.eval<string[]>(FRAME_LABELS)).toEqual(['user-card view-model', 'repeat.for="user of users" · item 2 of 2', 'app view-model']);

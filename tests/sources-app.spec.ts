@@ -160,7 +160,7 @@ describe('SourcesApp', () => {
     const html = readFileSync(resolvePath(import.meta.dir, '../src/sources/sources-app.html'), 'utf8');
     expect(html).toContain('editable.bind="false"');
     expect(html).not.toContain('readonly.bind');
-    expect(html).toContain('<span class="toolbar-note" title="Edit values in the Aurelia panel or the Elements pane.">Read only. Edit values in the Aurelia panel or the Elements pane.</span>');
+    expect(html).toContain('<span class="toolbar-note" title="Read only. Edit values in the Aurelia panel or the Elements pane.">Read only</span>');
     expect(html).not.toContain('inspector-note');
     expect(html).toContain('surface="sources"');
     expect(html).not.toContain('<settings-page');

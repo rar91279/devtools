@@ -51,6 +51,8 @@ export interface PropertyListRow {
   title: string;
   isGroup: boolean;
   nameTitle: string;
+  /** The binding mode label; empty for toView, the default mode of a bindable */
+  modeLabel: string;
   markedName: MarkedText;
   markedValue: MarkedText;
 }
@@ -102,6 +104,9 @@ export interface CommitResult {
 }
 
 const REFOCUS_MS = 2000;
+// shortcut: toView is the default only for most bindables; one declared with another default still shows its label until the hook reports the declared mode
+const modeFacts = ({ name, bindingMode }: Property) =>
+  bindingMode === 'toView' ? { nameTitle: `${name} · ${modeTitle(bindingMode)}`, modeLabel: '' } : { nameTitle: name, modeLabel: bindingMode ?? '' };
 const NEW_VALUE_HINT = 'Number, true, false, null, text or JSON';
 const COMPARED_BY_VALUE = new Set<string>(['path', 'markedName', 'markedValue']);
 const sameRow = (a: PropertyListRow, b: PropertyListRow): boolean =>
@@ -205,13 +210,13 @@ export class PropertyList implements ICustomElementViewModel {
     const markedValue = this.marked(this.displayValue(value, row.property.type), value === null || typeof value !== 'object');
     const placeholder = TYPE_CHANGING.has(row.property.type) ? NEW_VALUE_HINT : null;
     const pinLabel = this.pin && row.path.every((key) => typeof key !== 'object') ? `Pin ${statePath(row.path as Array<string | number>)} in the log` : '';
-    return { ...row, editable, addKind, canDelete, showWatch, canWatch, canReveal, title, placeholder, pinLabel, isGroup: false, nameTitle: row.property.name, markedName: this.marked(row.property.name), markedValue, hasMenu: editable || this.loggable || canWatch || canReveal || !!addKind || canDelete || !!pinLabel };
+    return { ...row, editable, addKind, canDelete, showWatch, canWatch, canReveal, title, placeholder, pinLabel, isGroup: false, ...modeFacts(row.property), markedName: this.marked(row.property.name), markedValue, hasMenu: editable || this.loggable || canWatch || canReveal || !!addKind || canDelete || !!pinLabel };
   }
 
   private groupRow(row: PropertyRow): PropertyListRow {
     const [first, last] = row.property.name.slice(1, -1).split(' … ');
     const title = `Items ${first} to ${last}`;
-    return { ...row, editable: false, addKind: null, canDelete: false, placeholder: null, showWatch: false, canWatch: false, canReveal: false, pinLabel: '', hasMenu: false, isGroup: true, title, nameTitle: title, markedName: this.marked(row.property.name, false), markedValue: this.marked('', false) };
+    return { ...row, editable: false, addKind: null, canDelete: false, placeholder: null, showWatch: false, canWatch: false, canReveal: false, pinLabel: '', hasMenu: false, isGroup: true, title, nameTitle: title, modeLabel: '', markedName: this.marked(row.property.name, false), markedValue: this.marked('', false) };
   }
 
   private marked(text: string, markable = true): MarkedText {

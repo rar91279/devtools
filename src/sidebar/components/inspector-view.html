@@ -141,7 +141,7 @@
         <button type="button" class="section-header" aria-expanded="${expandedSections.bindables}" click.trigger="toggleSection('bindables')">
           <span class="disclosure ${expandedSections.bindables ? 'open' : ''}"></span>
           <span class="section-title">Bindables</span>
-          <span if.bind="bindablesWatched" class="watched-count" title="${bindablesWatched} watched"><span class="watched-long">${bindablesWatched} watched</span><span class="watched-short">${bindablesWatched} watch</span></span>
+          <span if.bind="bindablesWatched" class="watched-count" title="${bindablesWatched} watched">${bindablesWatched} watched</span>
           <span class="section-count">${filtered.bindables.count}</span>
         </button>
         <div if.bind="expandedSections.bindables" class="section-body">
@@ -153,7 +153,7 @@
         <button type="button" class="section-header" aria-expanded="${expandedSections.properties}" click.trigger="toggleSection('properties')">
           <span class="disclosure ${expandedSections.properties ? 'open' : ''}"></span>
           <span class="section-title">Properties</span>
-          <span if.bind="propertiesWatched" class="watched-count" title="${propertiesWatched} watched"><span class="watched-long">${propertiesWatched} watched</span><span class="watched-short">${propertiesWatched} watch</span></span>
+          <span if.bind="propertiesWatched" class="watched-count" title="${propertiesWatched} watched">${propertiesWatched} watched</span>
           <span class="section-count">${filtered.properties.count}</span>
         </button>
         <div if.bind="expandedSections.properties" class="section-body">
@@ -217,7 +217,7 @@
         <button type="button" class="section-header" aria-expanded="${expandedSections.attributes}" click.trigger="toggleSection('attributes')">
           <span class="disclosure ${expandedSections.attributes ? 'open' : ''}"></span>
           <span class="section-title">Custom attributes</span>
-          <span if.bind="attributesWatched" class="watched-count" title="${attributesWatched} watched"><span class="watched-long">${attributesWatched} watched</span><span class="watched-short">${attributesWatched} watch</span></span>
+          <span if.bind="attributesWatched" class="watched-count" title="${attributesWatched} watched">${attributesWatched} watched</span>
           <span class="section-count">${filtered.attributes.count}</span>
         </button>
         <div if.bind="expandedSections.attributes" class="section-body">
@@ -235,7 +235,8 @@
           <span class="section-count">${filtered.context.count}</span>
         </button>
         <div if.bind="expandedSections.context" class="section-body">
-          <property-list properties.bind="filtered.context.rows" filter.bind="filtered.query" owner.bind="component" loggable.bind="true" log-target.bind="contextLogTarget"></property-list>
+          <property-list properties.bind="contextRows" filter.bind="filtered.query" owner.bind="component" loggable.bind="true" log-target.bind="contextLogTarget"></property-list>
+          <p if.bind="contextFlags" class="repeat-flags" title="The repeat flags that are true">${contextFlags}</p>
         </div>
       </section>
 
@@ -262,7 +263,7 @@
         <button type="button" class="section-header" data-section="slots" aria-expanded="${expandedSections.slots}" click.trigger="toggleSection('slots')">
           <span class="disclosure ${expandedSections.slots ? 'open' : ''}"></span>
           <span class="section-title">Slots</span>
-          <span class="section-count">${activeSlotCount}/${slotInfo.slots.length}</span>
+          <span class="section-count" title="${activeSlotCount} of ${slotInfo.slots.length} slots have projected content">${activeSlotCount} of ${slotInfo.slots.length} filled</span>
         </button>
         <state-notice if.bind="sectionErrors.slots" state="error" retry-label="Slots" message.bind="sectionErrors.slots" retry.bind="() => retry('slots')"></state-notice>
         <div if.bind="expandedSections.slots" class="section-body">
@@ -296,7 +297,6 @@
         <button type="button" class="section-header" data-section="plugin:${plugin.id}" aria-expanded="${expandedPlugins[plugin.id]}" click.trigger="togglePlugin(plugin.id)">
           <span class="disclosure ${expandedPlugins[plugin.id] ? 'open' : ''}"></span>
           <span class="section-title">${plugin.label}</span>
-          <span class="section-count">plugin</span>
         </button>
         <div if.bind="expandedPlugins[plugin.id]" class="section-body">
           <state-notice if.bind="!pluginResults[plugin.id]" state="loading"></state-notice>
@@ -310,10 +310,9 @@
       </section>
 
       <section class="section internals">
-        <button type="button" class="section-header" data-section="internals" aria-expanded="${internalsOpen}" click.trigger="toggleSection('internals')">
+        <button type="button" class="section-header" data-section="internals" title="Controller, lifecycle hooks, computed, reactivity, scope chain, definition, template" aria-expanded="${internalsOpen}" click.trigger="toggleSection('internals')">
           <span class="disclosure ${internalsOpen ? 'open' : ''}"></span>
           <span class="section-title">Internals</span>
-          <span class="section-subtitle">Controller, lifecycle hooks, computed, reactivity, scope chain, definition, template</span>
         </button>
         <div if.bind="internalsOpen" class="internals-body">
         <section if.bind="filtered.controller.shown" class="section">
@@ -362,7 +361,7 @@
           <button type="button" class="section-header" data-section="computed" aria-expanded="${expandedSections.computed}" click.trigger="toggleSection('computed')">
             <span class="disclosure ${expandedSections.computed ? 'open' : ''}"></span>
             <span class="section-title">Computed</span>
-            <span if.bind="computedWatched" class="watched-count" title="${computedWatched} watched"><span class="watched-long">${computedWatched} watched</span><span class="watched-short">${computedWatched} watch</span></span>
+            <span if.bind="computedWatched" class="watched-count" title="${computedWatched} watched">${computedWatched} watched</span>
             <span class="section-count">${filtered.computed.count}</span>
           </button>
           <state-notice if.bind="sectionErrors.computed" state="error" retry-label="Computed properties" message.bind="sectionErrors.computed" retry.bind="() => retry('computed')"></state-notice>
@@ -423,31 +422,30 @@
                   <div if.bind="row.showFrom" class="flow-group flow-from">
                     <dt>Comes from</dt>
                     <dd if.bind="!row.from.length" class="flow-none">not bound (default value or a plain attribute)</dd>
-                    <dd repeat.for="hop of row.from" class="flow-hop">
+                    <dd repeat.for="hop of row.from" class="flow-hop" title.bind="hop.title">
                       <button if.bind="hop.componentId" type="button" class="link-btn flow-link" click.trigger="goToHop(hop)">${hop.text}</button>
                       <span else class="flow-target">${hop.text}</span>
                       <code if.bind="hop.detail" class="flow-binding">${hop.detail}</code>
-                      <span class="binding-mode" title.bind="hop.modeTitle">${hop.mode}</span>
+                      <span if.bind="hop.mode" class="binding-mode" title.bind="hop.modeTitle">${hop.mode}</span>
                       <span if.bind="hop.note" class="flow-note-item">${hop.note}</span>
                     </dd>
                     <dd if.bind="row.more" class="flow-none">${row.more}</dd>
                   </div>
-                  <div class="flow-group flow-reacts">
+                  <div if.bind="row.reacts.length" class="flow-group flow-reacts">
                     <dt>Reacts here</dt>
-                    <dd if.bind="!row.reacts.length" class="flow-none">none</dd>
-                    <dd if.bind="row.reacts.length" class="flow-hop">
+                    <dd class="flow-hop">
                       <button repeat.for="listener of row.reacts" type="button" class="link-btn flow-listener" aria-label="Open ${listener.member} in Sources" title="Open ${listener.member} in Sources" click.trigger="openListener(listener)">${listener.label}</button>
                     </dd>
                   </div>
                   <div class="flow-group flow-to">
                     <dt>Goes to</dt>
                     <dd if.bind="!row.to.length" class="flow-none">none</dd>
-                    <dd repeat.for="hop of row.to" class="flow-hop" style="--depth: ${hop.depth}">
+                    <dd repeat.for="hop of row.to" class="flow-hop" style="--depth: ${hop.depth}" title.bind="hop.title">
                       <span if.bind="hop.more" class="flow-none">${hop.more}</span>
                       <template else>
                         <button if.bind="hop.componentId" type="button" class="link-btn flow-link" click.trigger="goToHop(hop)">${hop.text}</button>
                         <span else class="flow-target">${hop.text}</span>
-                        <span class="binding-mode" title.bind="hop.modeTitle">${hop.mode}</span>
+                        <span if.bind="hop.mode" class="binding-mode" title.bind="hop.modeTitle">${hop.mode}</span>
                         <span if.bind="hop.note" class="flow-note-item">${hop.note}</span>
                         <span if.bind="hop.reacts" class="flow-reacts-note">${hop.reacts}</span>
                       </template>

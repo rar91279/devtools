@@ -49,13 +49,11 @@
   flex: 0 0 auto;
 }
 
-.section-subtitle {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
+.repeat-flags {
+  margin: 0;
+  padding: 0 var(--space-4);
   color: var(--text-faint);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-family: var(--font-code);
 }
 
 /* A nested level indents as a whole: header, notices and body move together */

@@ -20,7 +20,7 @@
 
     <span class="property-name" title.bind="row.nameTitle">${row.markedName.before}<mark if.bind="row.markedName.match">${row.markedName.match}</mark>${row.markedName.after}</span>
     <template if.bind="!row.isGroup">
-    <span if.bind="row.property.bindingMode" class="binding-mode" title.bind="modeTitle(row.property.bindingMode)">${row.property.bindingMode}</span>
+    <span if.bind="row.modeLabel" class="binding-mode" title.bind="modeTitle(row.modeLabel)">${row.modeLabel}</span>
     <span class="property-colon">:</span>
 
     <template if.bind="row.property.isEditing">

@@ -162,6 +162,19 @@ describe('enhanced DI unavailable reason', () => {
     expect(ancestors.map((a: any) => a.ownerName)).toEqual(['my-app', 'Root']);
   });
 
+  it('gives a cached component no owners it cannot see: Aurelia clears the parent of a deactivated controller', () => {
+    const root = fakeContainer([]);
+    const appContainer = fakeContainer([], root);
+    appContainer.res = { 'au:resource:custom-element:team-chip': {} };
+    const panelContainer = fakeContainer([], appContainer);
+    mountV2('my-app', appContainer);
+    const cached = mountV2('cached-el', fakeContainer([], panelContainer));
+    cached.parent = null;
+    const { current, ancestors } = (hooks.getEnhancedDISnapshot(cached.host.localName) as any).containerHierarchy;
+    expect(current.ownerName).toBe('cached-el');
+    expect(ancestors.map((a: any) => [a.ownerName ?? null, a.ownerId ?? null])).toEqual([[null, null], [null, null], ['Root', null]]);
+  });
+
   it('reports build when no registration map exists', () => {
     mountV2('my-app', { parent: null, get: () => undefined });
     expect((hooks.getEnhancedDISnapshot('my-app') as any).unavailableReason).toBe('build');
