@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { test, expect } from '../helpers/extension-fixture';
 
 // panel.html alone has no page, so no plugin panel and no Plugins tab
-const TABS = ['Overview', 'Components', 'Services', 'Resources', 'Timeline', 'Profiler', 'Memory', 'Router', 'Store', 'Messaging'];
+const TABS = ['Overview', 'Components', 'Services', 'Resources', 'Timeline', 'Messaging', 'Profiler', 'Memory', 'Router', 'Store'];
 
 const component = {
   name: 'user-card',
@@ -160,7 +160,7 @@ test.describe('Aurelia panel', () => {
       }
       if (width === 554) {
         expect(shown).toEqual(TABS.slice(0, 7));
-        expect(await page.getByRole('menu').locator('> *').evaluateAll((items) => items.map((item) => (item.getAttribute('role') === 'separator' ? '|' : item.textContent!.trim())))).toEqual(['Router', 'Store', 'Messaging']);
+        expect(await page.getByRole('menu').locator('> *').evaluateAll((items) => items.map((item) => (item.getAttribute('role') === 'separator' ? '|' : item.textContent!.trim())))).toEqual(['Memory', '|', 'Router', 'Store']);
         await expect(page.locator('#tab-overview img')).toHaveAttribute('alt', '');
         await expect(page.getByRole('tab', { name: 'Overview' })).toHaveCount(1);
         await expect(page.locator('.panel-logo')).toHaveCount(0);
@@ -330,14 +330,14 @@ test.describe('Aurelia panel shell acceptance', () => {
 
     await tab('Components').focus();
     await page.keyboard.press('End');
-    await expect(tab('Messaging')).toBeFocused();
-    await expect(tab('Messaging')).toHaveAttribute('aria-selected', 'true');
-    await expect(tab('Messaging')).toHaveAttribute('tabindex', '0');
+    await expect(tab('Store')).toBeFocused();
+    await expect(tab('Store')).toHaveAttribute('aria-selected', 'true');
+    await expect(tab('Store')).toHaveAttribute('tabindex', '0');
     await page.keyboard.press('ArrowRight');
     await expect(tab('Overview')).toBeFocused();
     await expect(tab('Overview')).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('ArrowLeft');
-    await expect(tab('Messaging')).toHaveAttribute('aria-selected', 'true');
+    await expect(tab('Store')).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('Home');
     await expect(tab('Overview')).toBeFocused();
     await expect(tab('Overview')).toHaveAttribute('aria-selected', 'true');

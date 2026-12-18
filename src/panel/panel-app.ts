@@ -28,6 +28,8 @@ import { ResourcesTab } from './tabs/resources-tab';
 import { StoreTab } from './tabs/store-tab';
 import { MessagingTab } from './tabs/messaging-tab';
 import { PluginsTab } from './tabs/plugins-tab';
+import { I18nTab } from './tabs/i18n-tab';
+import { ValidationTab } from './tabs/validation-tab';
 
 export interface PanelTab {
   id: string;
@@ -46,11 +48,13 @@ export const PANEL_TABS: PanelTab[] = [
   { id: 'services', group: 'inspect', label: 'Services', title: 'Services: DI registrations per container, with their lifetime and state', component: ServicesTab },
   { id: 'resources', group: 'inspect', label: 'Resources', title: 'Resources: the custom elements, attributes, value converters and binding behaviors the app registered', component: ResourcesTab },
   { id: 'timeline', group: 'performance', label: 'Timeline', title: 'Timeline: DOM events, messages, navigations, errors and warnings over time', component: TimelineTab, recordingTitle: 'Timeline is recording' },
+  { id: 'messaging', group: 'performance', label: 'Messaging', title: 'Messaging: event aggregator messages and their subscribers', component: MessagingTab },
   { id: 'profiler', group: 'performance', label: 'Profiler', title: 'Profiler: how long components take to activate, deactivate and update while recording', component: ProfilerTab, recordingTitle: 'Profiler is recording' },
   { id: 'memory', group: 'performance', label: 'Memory', title: 'Memory: exact counts of components, bindings, DOM nodes and listeners, snapshot by snapshot', component: MemoryTab },
   { id: 'router', group: 'app', label: 'Router', title: 'Router: the current route, the route table and the navigation history', component: RouterTab },
   { id: 'store', group: 'app', label: 'Store', title: 'Store: state and dispatched actions of @aurelia/state and aurelia-store stores, with time travel', component: StoreTab },
-  { id: 'messaging', group: 'app', label: 'Messaging', title: 'Messaging: event aggregator messages and their subscribers', component: MessagingTab },
+  { id: 'i18n', group: 'app', label: 'i18n', title: 'i18n: the message catalog per locale, missing translations and the i18n configuration', component: I18nTab },
+  { id: 'validation', group: 'app', label: 'Validation', title: 'Validation: validation controllers, their rules, fields and errors', component: ValidationTab },
   { id: 'plugins', group: 'plugins', label: 'Plugins', title: 'Plugins: panels added by Aurelia plugins and by this app', component: PluginsTab },
 ];
 
@@ -58,10 +62,12 @@ export const PANEL_TABS: PanelTab[] = [
 export const MATCH_ANNOUNCE_MS = 300;
 
 /** Most apps have a router and a store, so those two stay listed until the app list says otherwise; few have plugin panels */
-const OPTIONAL_TABS: Array<{ id: string; label: string; thing: string; flag: 'hasPluginPanels' | 'hasRouter' | 'hasStore'; whileUnknown: boolean }> = [
+const OPTIONAL_TABS: Array<{ id: string; label: string; thing: string; flag: 'hasPluginPanels' | 'hasRouter' | 'hasStore' | 'hasI18n' | 'hasValidation'; whileUnknown: boolean }> = [
   { id: 'plugins', label: 'Plugins', thing: 'plugin panels', flag: 'hasPluginPanels', whileUnknown: false },
   { id: 'router', label: 'Router', thing: 'router', flag: 'hasRouter', whileUnknown: true },
   { id: 'store', label: 'Store', thing: 'store', flag: 'hasStore', whileUnknown: true },
+  { id: 'i18n', label: 'i18n', thing: 'i18n', flag: 'hasI18n', whileUnknown: false },
+  { id: 'validation', label: 'Validation', thing: 'validation', flag: 'hasValidation', whileUnknown: false },
 ];
 
 const parseTab = (raw: string): string | undefined => (PANEL_TABS.some((tab) => tab.id === raw) ? raw : undefined);
@@ -295,8 +301,10 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     void this.refreshOptionalTabs();
   }
 
-  /** Whether the page has a plugin panel; null until the plugin list is read */
+  /** Whether the Plugins tab has a row: a plugin panel, i18n or validation; null until the plugin list is read */
   hasPluginPanels: boolean | null = null;
+  hasI18n: boolean | null = null;
+  hasValidation: boolean | null = null;
   /** Whether an app of the inspected frame has a router, a store; null until the app list is read */
   hasRouter: boolean | null = null;
   hasStore: boolean | null = null;
@@ -310,12 +318,14 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     if (this.optionalTabsStale && this.status.state === 'detected') await this.refreshOptionalTabs();
   }
 
-  /** Plugins, Router and Store are listed only when the page has them */
+  /** Plugins, Router, Store, i18n and Validation are listed only when the page has them */
   async refreshOptionalTabs(): Promise<void> {
     const [plugins, apps] = await Promise.all([this.debugHost.getPlugins(), this.debugHost.getApps()]);
     if (!isHookCallError(plugins)) {
       this.optionalTabsStale = false;
-      this.hasPluginPanels = plugins.some((plugin) => plugin.hasPanel);
+      this.hasI18n = plugins.some((plugin) => plugin.id === 'au:i18n');
+      this.hasValidation = plugins.some((plugin) => plugin.id === 'au:validation');
+      this.hasPluginPanels = this.hasI18n || this.hasValidation || plugins.some((plugin) => plugin.hasPanel);
       this.hasTimelinePlugins = plugins.some((plugin) => plugin.hasTimeline);
     }
     if (!isHookCallError(apps)) {
@@ -341,7 +351,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.syncTabActivity();
   }
 
-  /** The tabs this page can use: Plugins, Router and Store only when the page has them (kept while unknown and open) */
+  /** The tabs this page can use: Plugins, Router, Store, i18n and Validation only when the page has them (kept while unknown and open) */
   get barTabs(): PanelTab[] {
     if (this.fileOnly) return this.mountedTabs;
     const left = new Set(OPTIONAL_TABS.filter((tab) => !(this[tab.flag] ?? (tab.whileUnknown || this.activeTab === tab.id))).map((tab) => tab.id));

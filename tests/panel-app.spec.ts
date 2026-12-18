@@ -125,7 +125,16 @@ describe('PanelApp', () => {
   });
 
   it('declares the tabs in order', () => {
-    expect(PANEL_TABS.map((tab) => tab.label)).toEqual(['Overview', 'Components', 'Services', 'Resources', 'Timeline', 'Profiler', 'Memory', 'Router', 'Store', 'Messaging', 'Plugins']);
+    expect(PANEL_TABS.map((tab) => tab.label)).toEqual(['Overview', 'Components', 'Services', 'Resources', 'Timeline', 'Messaging', 'Profiler', 'Memory', 'Router', 'Store', 'i18n', 'Validation', 'Plugins']);
+  });
+
+  it('groups the tabs: Messaging in Performance, i18n and Validation in App state', () => {
+    const groups = PANEL_TABS.map((tab) => `${tab.id}:${tab.group}`);
+    expect(groups).toEqual([
+      'overview:overview', 'components:inspect', 'services:inspect', 'resources:inspect',
+      'timeline:performance', 'messaging:performance', 'profiler:performance', 'memory:performance',
+      'router:app', 'store:app', 'i18n:app', 'validation:app', 'plugins:plugins',
+    ]);
   });
 
   it('gives every tab a tooltip that says what it shows', () => {
@@ -444,7 +453,7 @@ describe('PanelApp', () => {
     pressOn(document.body, { key: '[', code: 'BracketLeft', altKey: true });
     expect(app.activeTab).toBe('overview');
     pressOn(document.body, { key: '[', code: 'BracketLeft', altKey: true });
-    expect(app.activeTab).toBe('messaging');
+    expect(app.activeTab).toBe('store');
   });
 
   it('cycles on a de-DE layout, where the bracket keys type Ü and +', () => {
@@ -503,8 +512,8 @@ describe('PanelApp', () => {
       const event = ctrlK();
       expect(event.defaultPrevented).toBe(true);
       expect(labels()).toEqual([
-        'Tabs: Go to Overview', 'Tabs: Go to Components', 'Tabs: Go to Services', 'Tabs: Go to Resources', 'Tabs: Go to Timeline', 'Tabs: Go to Profiler',
-        'Tabs: Go to Memory', 'Tabs: Go to Router', 'Tabs: Go to Store', 'Tabs: Go to Messaging',
+        'Tabs: Go to Overview', 'Tabs: Go to Components', 'Tabs: Go to Services', 'Tabs: Go to Resources', 'Tabs: Go to Timeline', 'Tabs: Go to Messaging',
+        'Tabs: Go to Profiler', 'Tabs: Go to Memory', 'Tabs: Go to Router', 'Tabs: Go to Store',
         'Actions: Start the picker', 'Actions: Turn off Highlight on hover', 'Actions: Turn on Track updates', 'Actions: Settings', 'Actions: Keyboard shortcuts',
         'Components: counter', 'Components: app',
       ]);
@@ -747,7 +756,7 @@ describe('PanelApp (rendered)', () => {
     await tasksSettled();
 
     const panels = () => [...appHost.querySelectorAll('.panel-tabs > [role="tabpanel"]')] as HTMLElement[];
-    expect(panels()).toHaveLength(11);
+    expect(panels()).toHaveLength(13);
     expect(panels().filter((panel) => !panel.hidden).map((panel) => panel.id)).toEqual(['panel-components']);
     const tree = appHost.querySelector('components-tab');
     expect(controlNames(appHost, 'components-tab .tree-pane > .pane-toolbar')).toEqual(['Find component', 'Components only', 'Collapse all', 'Refresh components']);
@@ -761,7 +770,7 @@ describe('PanelApp (rendered)', () => {
 
     vm.activeTab = 'store';
     await tasksSettled();
-    expect(panels()).toHaveLength(11);
+    expect(panels()).toHaveLength(13);
     expect(panels().filter((panel) => !panel.hidden).map((panel) => panel.id)).toEqual(['panel-store']);
     expect(appHost.querySelector('components-tab')).toBe(tree);
     expect(appHost.querySelector('#panel-store store-tab')!.textContent).toContain('No store found');
@@ -939,7 +948,7 @@ describe('PanelApp saved profile without an app', () => {
     host.getDetectionState.mockResolvedValue({ state: 'detected', version: 2, hasPreHook: true, earlyEvents: { count: 0, dropped: 0 } });
     await vm.refreshDetectionState();
     await settle();
-    expect(tabNames(appHost)).toEqual(['Overview', 'Components', 'Services', 'Resources', 'Timeline', 'Profiler', 'Memory', 'Router', 'Store', 'Messaging']);
+    expect(tabNames(appHost)).toEqual(['Overview', 'Components', 'Services', 'Resources', 'Timeline', 'Messaging', 'Profiler', 'Memory', 'Router', 'Store']);
     expect(vm.activeTab).toBe('profiler');
     expect(appHost.querySelector('.profiler-loaded [role="status"]')!.textContent).toStartWith('Loaded from p.json');
     expect(buttonNamed(appHost, 'Record')).toBeDefined();
@@ -1035,9 +1044,9 @@ describe('PanelApp timeline hooks', () => {
 
   it('shows Timeline, Profiler and Memory in that order on Aurelia 1 and 2', () => {
     const ids = () => app.barTabs.map((tab: any) => tab.id);
-    expect(ids().slice(4, 7)).toEqual(['timeline', 'profiler', 'memory']);
+    expect(ids().slice(4, 8)).toEqual(['timeline', 'messaging', 'profiler', 'memory']);
     app.status.version = 1;
-    expect(ids().slice(4, 7)).toEqual(['timeline', 'profiler', 'memory']);
+    expect(ids().slice(4, 8)).toEqual(['timeline', 'messaging', 'profiler', 'memory']);
     expect(ids()).toContain('messaging');
   });
 
@@ -1340,7 +1349,7 @@ describe('PanelApp plugins tab', () => {
     localStorage.clear();
     const { app } = create();
     await app.refreshDetectionState();
-    expect(app.barTabs.map((tab: any) => tab.label)).toEqual(['Overview', 'Components', 'Services', 'Resources', 'Timeline', 'Profiler', 'Memory', 'Router', 'Store', 'Messaging']);
+    expect(app.barTabs.map((tab: any) => tab.label)).toEqual(['Overview', 'Components', 'Services', 'Resources', 'Timeline', 'Messaging', 'Profiler', 'Memory', 'Router', 'Store']);
     expect(app.activeTab).toBe('components');
   });
 
@@ -1432,6 +1441,60 @@ describe('PanelApp plugins tab', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(ids(app)).toContain('plugins');
     app.detaching();
+  });
+
+  const i18n = { id: 'au:i18n', label: 'i18n', order: 100, builtIn: true, hasPanel: false, hasInspector: false, hasTimeline: false };
+  const validation = { ...i18n, id: 'au:validation', label: 'Validation' };
+
+  it('Only i18n: lists i18n after Store, no Validation, and Plugins last', async () => {
+    const { app } = create([i18n]);
+    await app.refreshDetectionState();
+    expect(ids(app).slice(-4)).toEqual(['router', 'store', 'i18n', 'plugins']);
+  });
+
+  it('lists i18n and Validation between Store and Plugins when the page has both', async () => {
+    const { app } = create([panel, i18n, validation]);
+    await app.refreshDetectionState();
+    expect(ids(app).slice(-5)).toEqual(['router', 'store', 'i18n', 'validation', 'plugins']);
+  });
+
+  it('i18n and Validation stay unknown until the plugin list answers', () => {
+    localStorage.clear();
+    const { app } = create([i18n, validation]);
+    expect(ids(app)).not.toContain('i18n');
+    expect(ids(app)).not.toContain('validation');
+  });
+
+  it('i18n goes: a new page without au:i18n selects Components and says why', async () => {
+    const { app, debugHost } = create([i18n]);
+    await app.refreshDetectionState();
+    app.activeTab = 'i18n';
+    debugHost.getPlugins.mockResolvedValue([]);
+    await app.refreshOptionalTabs();
+    expect(app.activeTab).toBe('components');
+    expect(app.announcer.message).toBe('i18n tab closed: no i18n on this page');
+  });
+
+  it('falls back from a remembered Validation tab on a page without validation', async () => {
+    localStorage.setItem('au-devtools.panel.tab', 'validation');
+    const { app } = create([i18n]);
+    expect(ids(app)).toContain('validation');
+    await app.refreshDetectionState();
+    expect(app.activeTab).toBe('components');
+    expect(app.announcer.message).toBe('Validation tab closed: no validation on this page');
+  });
+
+  it('keeps Plugins while i18n is the only row and drops it with the last plugin', async () => {
+    const { app, debugHost } = create([panel, i18n]);
+    await app.refreshDetectionState();
+    debugHost.getPlugins.mockResolvedValue([i18n]);
+    await app.refreshOptionalTabs();
+    expect(ids(app)).toContain('plugins');
+    app.activeTab = 'plugins';
+    debugHost.getPlugins.mockResolvedValue([]);
+    await app.refreshOptionalTabs();
+    expect(app.activeTab).toBe('components');
+    expect(app.announcer.message).toBe('Plugins tab closed: no plugin panels on this page');
   });
 
   it('reads the plugin list again for a new page, so a reload without plugins drops the tab', async () => {

@@ -872,7 +872,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await openV1(context);
     const panel = await openPanel(port);
     const tabs = `[...document.querySelectorAll('.panel-bar [role=tab]')].map((t) => t.textContent.trim())`;
-    await expect.poll(() => panel.eval<string[]>(tabs)).toEqual(['Overview', 'Components', 'Services', 'Resources', 'Timeline', 'Profiler', 'Memory', 'Router', 'Store', 'Messaging']);
+    await expect.poll(() => panel.eval<string[]>(tabs)).toEqual(['Overview', 'Components', 'Services', 'Resources', 'Timeline', 'Messaging', 'Profiler', 'Memory', 'Router', 'Store']);
     panel.close();
   });
 
@@ -937,7 +937,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect(app.locator('.plugins-off')).toHaveText('Plugins are off. Turn on plugins (i18n, validation, dialog and the V1 Cart page-API plugin)');
     const panel = await openPanel(port);
     const lastTab = `[...document.querySelectorAll('.panel-bar [role=tab]')].at(-1)?.textContent.trim()`;
-    await expect.poll(() => panel.eval<string>(lastTab)).toBe('Messaging');
+    await expect.poll(() => panel.eval<string>(lastTab)).toBe('Store');
     await app.getByRole('link', { name: 'Turn on plugins (i18n, validation, dialog and the V1 Cart page-API plugin)' }).click();
     await expect(app.locator('.plugins-on')).toHaveText('Plugins are on: i18n, validation, dialog and V1 Cart. Turn off plugins');
     await expect.poll(() => panel.eval<string>(lastTab), { timeout: 15000 }).toBe('Plugins');
