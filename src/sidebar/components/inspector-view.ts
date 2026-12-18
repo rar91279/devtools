@@ -390,7 +390,7 @@ export class InspectorView {
   @bindable surface: 'panel' | 'elements' | 'sources' = 'panel';
   @bindable aureliaVersion: number | null = null;
   @bindable showContainer: ((componentId: string, componentName: string) => void) | null = null;
-  @bindable showRegistration: ((componentId: string, componentName: string, key: string) => void) | null = null;
+  @bindable showRegistration: ((componentId: string, componentName: string, key: string, fromRoot?: boolean) => void) | null = null;
   @bindable consoleSlot: number | null = null;
   /** Panel only: selects a component in the Components tab; false when it is gone */
   @bindable selectComponent: ((componentId: string) => void) | null = null;
@@ -1213,7 +1213,9 @@ export class InspectorView {
   showDependency(dep: EnhancedDependencyInfo): void {
     const id = this.componentKey;
     // From the container that answers ("from Root"), not the nearest one that registers the key
-    if (id && this.canShowRegistration) this.showRegistration!(dep.answeredBy?.ownerId ?? id, this.component?.name ?? id, dep.registrationName ?? dep.name);
+    const owner = dep.answeredBy;
+    // The Aurelia 1 Root carries no owner id, so the Services tab starts from the app root instead of the nearer registration
+    if (id && this.canShowRegistration) this.showRegistration!(owner?.ownerId ?? id, this.component?.name ?? id, dep.registrationName ?? dep.name, !!owner?.isRoot && !owner.ownerId);
   }
 
   showOwnContainer(): void {

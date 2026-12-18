@@ -2118,7 +2118,7 @@ describe('InspectorView services links (rendered)', () => {
     expect(controls.map((el) => [el.textContent!.trim(), el.getAttribute('aria-label'), el.getAttribute('title')])).toEqual([['NewInstance.of(ScopedCounter)', 'Show NewInstance.of(ScopedCounter) in Services', 'Show NewInstance.of(ScopedCounter) in Services']]);
     expect(appHost.querySelectorAll('.dep-show')).toHaveLength(0);
     (controls[0] as HTMLButtonElement).click();
-    expect(showRegistration.mock.calls).toEqual([['aui-1', 'app', 'ScopedCounter']]);
+    expect(showRegistration.mock.calls).toEqual([['aui-1', 'app', 'ScopedCounter', false]]);
     await stop(true);
   });
 
@@ -2133,7 +2133,7 @@ describe('InspectorView services links (rendered)', () => {
     expect(row.querySelector('.dep-field')!.textContent!.trim()).toBe('ea');
     expect(row.querySelector('.dep-from')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('from Root · singleton');
     row.querySelector<HTMLButtonElement>('button[aria-label="Show IEventAggregator in Services"]')!.click();
-    expect(showRegistration.mock.calls).toEqual([['aui-1', 'app', 'IEventAggregator']]);
+    expect(showRegistration.mock.calls).toEqual([['aui-1', 'app', 'IEventAggregator', true]]);
     await stop(true);
   });
 
@@ -2142,7 +2142,7 @@ describe('InspectorView services links (rendered)', () => {
     const showRegistration = mock();
     const { appHost, stop } = await render(mock(), showRegistration, 2, snapshot);
     appHost.querySelector<HTMLButtonElement>('button[aria-label="Show ScopedCounter in Services"]')!.click();
-    expect(showRegistration.mock.calls).toEqual([['aui-0', 'app', 'ScopedCounter']]);
+    expect(showRegistration.mock.calls).toEqual([['aui-0', 'app', 'ScopedCounter', false]]);
     await stop(true);
   });
 
@@ -2161,7 +2161,7 @@ describe('InspectorView services links (rendered)', () => {
     const link = appHost.querySelector<HTMLButtonElement>('.dep-row button[aria-label="Show AuthService in Services"]')!;
     expect([link.textContent!.trim(), link.classList.contains('dep-name')]).toEqual(['AuthService', true]);
     link.click();
-    expect(showRegistration.mock.calls).toEqual([['aui-1', 'app', 'AuthService']]);
+    expect(showRegistration.mock.calls).toEqual([['aui-1', 'app', 'AuthService', false]]);
     await stop(true);
   });
 
@@ -2185,7 +2185,7 @@ describe('InspectorView services links (rendered)', () => {
     appHost.querySelector<HTMLButtonElement>('button[aria-label="Show NewInstance.of(ScopedCounter) in Services"]')!.click();
     appHost.querySelector<HTMLButtonElement>('button[aria-label="Show Lazy.of(Cache) in Services"]')!.click();
     appHost.querySelector<HTMLButtonElement>('button[aria-label="Show EventAggregator in Services"]')!.click();
-    expect(showRegistration.mock.calls).toEqual([['aui-1', 'app', 'ScopedCounter'], ['aui-1', 'app', 'Lazy.of(Cache)'], ['aui-1', 'app', 'EventAggregator']]);
+    expect(showRegistration.mock.calls).toEqual([['aui-1', 'app', 'ScopedCounter', false], ['aui-1', 'app', 'Lazy.of(Cache)', false], ['aui-1', 'app', 'EventAggregator', false]]);
     expect((await openMenu(appHost)).map((el) => el.textContent!.trim())).toContain('Show in Services');
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyS', altKey: true, bubbles: true, cancelable: true }));
     expect(show.mock.calls).toEqual([['aui-1', 'app']]);

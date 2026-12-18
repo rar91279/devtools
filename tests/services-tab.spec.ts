@@ -446,6 +446,15 @@ describe('ServicesTab view model', () => {
     expect(tab.selectedName).toBe('ScopedCounter');
   });
 
+  it('starts at the app root for a dependency answered by a Root with no owner id', async () => {
+    await start();
+    host.listRegistrations.mockClear();
+    await tab.showRegistration({ containerId: 'aui-3', own: true, fromRoot: true }, 'IEventAggregator');
+    await flush();
+    expect(host.listRegistrations.mock.calls[0]).toEqual(['root:0']);
+    expect(tab.selectedContainerId).toBe('root:0');
+  });
+
   it('shows a registration made in a parent container and turns its category on', async () => {
     await start();
     await tab.showRegistration({ containerId: 'aui-3', own: true }, 'IEventAggregator');

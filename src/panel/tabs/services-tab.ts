@@ -682,7 +682,7 @@ export class ServicesTab {
   /** Entry point for "Show in Services": selects the registration in the nearest container, from the component's up, that has it. */
   async showRegistration(lookup: ContainerLookup, key: string, componentName?: string): Promise<void> {
     if (!this.containers.some((c) => c.containerId === lookup.containerId)) await this.loadContainers();
-    let id: string | null = lookup.containerId;
+    let id: string | null = lookup.fromRoot ? this.appOf(lookup.containerId) ?? lookup.containerId : lookup.containerId;
     let found: ServiceRegistration | undefined;
     let rows: ServiceRegistration[] = [];
     while (id && !found) {

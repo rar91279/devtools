@@ -354,13 +354,13 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   };
 
   /** Cross-tab entry point from the inspector: shows the Services tab with one injected registration selected. */
-  readonly showRegistration = async (componentId: string, componentName: string, key: string): Promise<void> => {
+  readonly showRegistration = async (componentId: string, componentName: string, key: string, fromRoot = false): Promise<void> => {
     const lookup = await this.debugHost.findContainerId(componentId);
     if (isHookCallError(lookup)) {
       this.announcer.announce(`Could not find the container of ${componentName}`);
       return;
     }
-    this.showRegistrationLookup(lookup, key, componentName);
+    this.showRegistrationLookup(fromRoot ? { ...lookup, fromRoot } : lookup, key, componentName);
   };
 
   /** Cross-tab entry point from Resources: shows the Services tab with a registration of a known container selected. */

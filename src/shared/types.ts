@@ -668,7 +668,7 @@ export interface ServiceRegistration {
   /** Registered as a literal object, array or primitive: no class to open */
   noClass?: true;
 }
-export interface ContainerLookup { containerId: string; own: boolean }
+export interface ContainerLookup { containerId: string; own: boolean; fromRoot?: boolean }
 
 // resources-tab
 export type ResourceKind = 'element' | 'attribute' | 'value-converter' | 'binding-behavior';
