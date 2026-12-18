@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Tabs the page can use
-The panel SHALL render one `role=tablist` with Overview, Components, Services, Resources, Timeline, Messaging, Profiler, Memory, Router, Store, i18n, Validation and Plugins, in that order, leaving out i18n while the page has no i18n service (`getPlugins()` lists no `au:i18n`), Validation while it has no validation registration (no `au:validation`), and Plugins while the page has no plugin panel. A left-out tab that is active SHALL stay until the plugin list is known.
+The panel SHALL render one `role=tablist` with Overview, Components, Services, Resources, Timeline, Messaging, Profiler, Memory, Router, Store, i18n, Validation and Plugins, in that order. It SHALL leave out Router and Store when no app of the inspected frame has one (`getApps()`), i18n without `au:i18n`, Validation without `au:validation` and Plugins without a plugin panel (`getPlugins()`). A tab SHALL be kept while its presence is unknown and it is active.
 
 #### Scenario: v2 without plugins [unit]
 - **WHEN** the panel is detected on Aurelia 2 without plugin panels, i18n or validation
@@ -18,6 +18,14 @@ The panel SHALL render one `role=tablist` with Overview, Components, Services, R
 #### Scenario: Only i18n [unit]
 - **WHEN** `getPlugins()` lists `au:i18n` and no `au:validation`
 - **THEN** the tab list has i18n after Store and no Validation tab
+
+#### Scenario: No router [e2e]
+- **WHEN** the panel is opened on the v2 fixture with `?noRouter`
+- **THEN** the tab list has no Router tab and Store is still listed
+
+#### Scenario: One app with a store is enough [unit]
+- **WHEN** `getApps()` returns two apps and only the first has a store and a router
+- **THEN** Store and Router are listed
 
 ### Requirement: Tab groups
 Each panel tab SHALL belong to one group: Overview; Inspect (Components, Services, Resources); Performance (Timeline, Messaging, Profiler, Memory); App state (Router, Store, i18n, Validation); Plugins. Among the tabs shown in the bar, a tab whose group differs from the tab shown before it, other than the first shown tab, SHALL start with a 1 px `--divider` line inside its own padding.
@@ -50,11 +58,15 @@ The group lines SHALL add no width, no text, no role and no accessible name. Gro
 - **THEN** one `role=separator` sits between Memory and Router, none before Profiler, and ArrowDown from Memory focuses Router
 
 ### Requirement: Fallback when a tab is left out
-A remembered or requested tab that is left out SHALL fall back to Components. When the last plugin panel goes while Plugins is active, Components SHALL be selected and "Plugins tab closed: no plugin panels on this page" announced. When i18n or validation goes while its tab is active (a new document without it), Components SHALL be selected and "i18n tab closed: no i18n on this page" or "Validation tab closed: no validation on this page" announced.
+A remembered or requested tab that is left out SHALL fall back to Components. When an active tab goes because the page has no plugin panel, router, store, i18n or validation, Components SHALL be selected and "<Tab> tab closed: no <thing> on this page" announced, for example "Plugins tab closed: no plugin panels on this page", "Router tab closed: no router on this page" or "i18n tab closed: no i18n on this page".
 
 #### Scenario: Last plugin goes [unit]
 - **WHEN** Plugins is active and the last plugin panel unregisters
 - **THEN** Components is selected and the announcement is made
+
+#### Scenario: Store remembered on a page without a store [unit]
+- **WHEN** the remembered tab is Store and `getApps()` reports no store
+- **THEN** Components is selected and "Store tab closed: no store on this page" is announced
 
 #### Scenario: i18n goes [unit]
 - **WHEN** i18n is active and a new document loads whose `getPlugins()` lists no `au:i18n`

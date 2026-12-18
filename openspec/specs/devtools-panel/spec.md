@@ -216,7 +216,7 @@ Each panel tab SHALL belong to one group: Overview; Inspect (Components, Service
 
 #### Scenario: No width cost [e2e]
 - **WHEN** the panel is 554 px wide on the v2 fixture
-- **THEN** the tabs in the bar are Overview, Components, Services, Resources, Timeline and Profiler, and Memory, Router, Store and Messaging are in the "More tabs" menu
+- **THEN** the tabs in the bar are Overview (the logo tab), Components, Services, Resources, Timeline, Profiler and Memory, and Router, Store and Messaging are in the "More tabs" menu
 
 ### Requirement: Group lines stay visual
 The group lines SHALL add no width, no text, no role and no accessible name. Group names SHALL NOT be shown in the panel. In the "More tabs" menu an item whose group differs from the item before it, other than the first, SHALL be preceded by a non-focusable `role=separator` line.
