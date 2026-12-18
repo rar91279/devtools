@@ -1,12 +1,13 @@
 import { DEFAULT_HIDE_KEYS, HIDDEN, secretPattern, stringifyHidden } from '../shared/hide-secrets';
 import { listen } from './listen';
-import type { ComponentNode, ComponentTreeSnapshot, HookCallError, PropertySnapshot, TimelineSnapshot } from '../shared/types';
+import type { ComponentNode, ComponentTreeSnapshot, HookCallError, PropertySnapshot, SetPropertyResult, TimelineSnapshot } from '../shared/types';
 import { errorText } from './error-text';
 
 export interface AgentToolDeps {
   tree: () => ComponentTreeSnapshot | HookCallError;
   state: (id: string) => PropertySnapshot | null;
   timeline: () => TimelineSnapshot | HookCallError;
+  set: (id: string, name: string, value: unknown) => SetPropertyResult;
 }
 
 interface AgentNode { id: string; name: string; kind: string; children: AgentNode[] }
@@ -52,6 +53,16 @@ function componentState(deps: AgentToolDeps, id: string, secret: RegExp | null) 
   return { id: String(id), bindables: rows(snapshot.bindables, secret), properties: rows(snapshot.properties, secret) };
 }
 
+function setProperty(deps: AgentToolDeps, id: string, name: string, value: unknown, secret: RegExp | null) {
+  const state = componentState(deps, id, secret);
+  if ('error' in state) return state;
+  const row = [...state.bindables, ...state.properties].find((r) => r.name === name);
+  if (!row) return { error: `No property ${name} on ${id}. See aurelia_component_state.` };
+  // the rows are masked, so a hidden name or a hidden key at any depth shows as HIDDEN
+  if (secret && JSON.stringify(row.value)?.includes(`"${HIDDEN}"`)) return { error: `${name} is hidden by Hide values.` };
+  return deps.set(id, name, value);
+}
+
 function timelineRows(deps: AgentToolDeps, limit: unknown, secret: RegExp | null) {
   const snapshot = deps.timeline();
   if ('error' in snapshot) return snapshot;
@@ -61,12 +72,12 @@ function timelineRows(deps: AgentToolDeps, limit: unknown, secret: RegExp | null
   return recording ? { recording, rows: picked } : { recording, rows: picked, note: 'The Timeline is not recording. Start it in the Aurelia panel.' };
 }
 
-/** Answers Chrome DevTools for agents' tool discovery with read-only Aurelia tools; nothing runs until an agent asks. */
+/** Answers Chrome DevTools for agents' tool discovery with Aurelia tools that read and set one property; nothing runs until an agent asks. */
 export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
   let secret: RegExp | null = new RegExp(DEFAULT_HIDE_KEYS, 'i');
   const group = {
     name: 'Aurelia DevTools',
-    description: 'Read-only views of the Aurelia app on this page: component tree, one component\'s state and the Timeline.',
+    description: 'Read the Aurelia app on this page (component tree, one component\'s state, the Timeline) and set one property.',
     tools: [
       {
         name: 'aurelia_component_tree',
@@ -85,6 +96,12 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
         description: 'The last rows of the Aurelia Timeline (lifecycle, bindings, store, router, events). Keys matching the Hide values setting show [hidden].',
         inputSchema: schema({ limit: { type: 'integer', minimum: 1, maximum: 500, default: 100 } }),
         execute: (args: { limit?: unknown }) => safely(() => timelineRows(deps, args?.limit, secret)),
+      },
+      {
+        name: 'aurelia_set_property',
+        description: 'Set a component property by id, as the inspector\'s edit does. Hide values keys cannot be set.',
+        inputSchema: schema({ id: { type: 'string' }, name: { type: 'string' }, value: {} }, ['id', 'name', 'value']),
+        execute: (args: { id?: unknown; name?: unknown; value?: unknown }) => safely(() => setProperty(deps, String(args?.id), String(args?.name), args?.value, secret)),
       },
     ],
   };

@@ -13,6 +13,9 @@ const runTool = (app: Page, name: string, args: Record<string, unknown> = {}) =>
     window.dispatchEvent(Object.assign(new Event('devtoolstooldiscovery'), { respondWith: (g: unknown) => (group = g) }));
     return group.tools.find((tool: any) => tool.name === name).execute(args);
   }, { name, args });
+const INSPECTOR = '#panel-components inspector-view';
+const ROW = (name: string) => `[...document.querySelectorAll('[role=treeitem]')].find((r) => r.querySelector('.node-name').textContent.trim() === '${name}')`;
+const VALUE = (name: string) => `[...document.querySelectorAll('${INSPECTOR} .property-row')].find((r) => r.querySelector('.property-name')?.textContent.trim() === '${name}')?.querySelector('.property-value')?.textContent.trim()`;
 const flatten = (nodes: Node[]): Node[] => nodes.flatMap((node) => [node, ...flatten(node.children)]);
 
 test.describe('Agent tools in real DevTools', () => {
@@ -65,6 +68,24 @@ test.describe('Agent tools in real DevTools', () => {
       await expect.poll(label).toBe('[hidden]');
       await panel.eval(`(() => { const field = document.getElementById('hide-keys'); field.value = ''; field.dispatchEvent(new Event('change')); return true; })()`);
       await expect.poll(label).toBe('Main Counter');
+    });
+
+    test(`agent tools set a counter value the inspector shows on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await panel.eval(`(${VM}.activeTab = 'components', true)`);
+      await expect.poll(() => panel.eval<boolean>(`!!${ROW('counter')}`), { timeout: 10000 }).toBe(true);
+      await panel.eval(`(${ROW('counter')}.querySelector('.node-name').click(), true)`);
+      await expect.poll(() => panel.eval<string>(VALUE('value'))).toBe('0');
+
+      const counter = flatten((await runTool(app, 'aurelia_component_tree')).components).find((node) => node.name === 'counter')!;
+      expect(await runTool(app, 'aurelia_set_property', { id: counter.id, name: 'value', value: 42 })).toEqual({ ok: true });
+      await expect(app.locator('counter .counter-value').first()).toHaveText('42');
+      expect((await runTool(app, 'aurelia_component_state', { id: counter.id })).properties.concat((await runTool(app, 'aurelia_component_state', { id: counter.id })).bindables).find((row: { name: string }) => row.name === 'value').value).toBe(42);
+      await expect.poll(() => panel.eval<string>(VALUE('value')), { timeout: 3000 }).toBe('42');
+      expect(await runTool(app, 'aurelia_set_property', { id: counter.id, name: 'increment', value: 1 })).toEqual({ error: `No property increment on ${counter.id}. See aurelia_component_state.` });
     });
   }
 });

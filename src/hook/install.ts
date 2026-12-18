@@ -1140,7 +1140,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     },
   };
 
-  Object.assign(hooks, installAgentTools(window, { tree: () => hooks.getComponentTreeV2(), state: hooks.getPropertySnapshot, timeline: () => timeline.get() }));
+  Object.assign(hooks, installAgentTools(window, { tree: () => hooks.getComponentTreeV2(), state: hooks.getPropertySnapshot, timeline: () => timeline.get(), set: hooks.setPropertyById }));
 
   return { hooks, debugValueLookup };
 }

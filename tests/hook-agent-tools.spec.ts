@@ -9,7 +9,7 @@ const node = (componentId: string, name: string, children: any[] = []) => ({ com
 
 function discover(deps: Partial<AgentToolDeps>) {
   const target = new EventTarget();
-  const { setHideKeys } = installAgentTools(target, { tree: () => ({ version: 2, apps: [], generatedAt: 0 }), state: () => null, timeline: () => ({ error: 'none' }), ...deps } as AgentToolDeps);
+  const { setHideKeys } = installAgentTools(target, { tree: () => ({ version: 2, apps: [], generatedAt: 0 }), state: () => null, timeline: () => ({ error: 'none' }), set: () => ({ ok: true }), ...deps } as AgentToolDeps);
   const respondWith = mock((_group: any) => {});
   const event = Object.assign(new Event('devtoolstooldiscovery'), { respondWith });
   target.dispatchEvent(event);
@@ -19,11 +19,11 @@ function discover(deps: Partial<AgentToolDeps>) {
 }
 
 describe('agent tools', () => {
-  it('answers discovery with one Aurelia DevTools group of three draft-07 tools', () => {
+  it('answers discovery with one Aurelia DevTools group of four draft-07 tools', () => {
     const { respondWith, group } = discover({});
     expect(respondWith).toHaveBeenCalledTimes(1);
     expect(group.name).toBe('Aurelia DevTools');
-    expect(group.tools.map((t: any) => t.name)).toEqual(['aurelia_component_tree', 'aurelia_component_state', 'aurelia_timeline_rows']);
+    expect(group.tools.map((t: any) => t.name)).toEqual(['aurelia_component_tree', 'aurelia_component_state', 'aurelia_timeline_rows', 'aurelia_set_property']);
     for (const tool of group.tools) {
       expect(tool.inputSchema.$schema).toBe('http://json-schema.org/draft-07/schema#');
       expect(tool.inputSchema.type).toBe('object');
@@ -68,6 +68,8 @@ describe('agent tools', () => {
     expect(state.properties.find((p: any) => p.name === 'password').value).toBe('[hidden]');
     expect(state.properties.find((p: any) => p.name === 'label').value).toBe('x');
     expect(run('aurelia_timeline_rows').recording).toBe(false);
+    expect(run('aurelia_set_property', { id: appId, name: 'label', value: 'y' })).toEqual({ ok: true });
+    expect(run('aurelia_component_state', { id: appId }).properties.find((p: any) => p.name === 'label').value).toBe('y');
     hooks.setHideKeys('label');
     expect(run('aurelia_component_state', { id: appId }).properties.find((p: any) => p.name === 'label').value).toBe('[hidden]');
 
@@ -130,5 +132,42 @@ describe('agent tools', () => {
     setHideKeys('');
     expect(values()).toEqual(['a@b', 'p']);
     expect(run('aurelia_timeline_rows', { limit: 1 }).rows[0].payload).toEqual({ secret: 's', n: 4 });
+  });
+
+  describe('aurelia_set_property', () => {
+    const state = (id: string) => (id === 'aui-3' ? {
+      componentKey: id,
+      bindables: [{ name: 'label', value: 'Hi', type: 'string' }],
+      properties: [{ name: 'password', value: 'p4ss', type: 'string' }, { name: 'user', value: { name: 'a', token: 'x' }, type: 'object' }],
+      timestamp: 0,
+    } : null) as any;
+    const setUp = () => {
+      const set = mock((_id: string, _name: string, _value: unknown) => ({ ok: true }) as const);
+      return { set, ...discover({ state, set }) };
+    };
+
+    it('writes a listed bindable through set', () => {
+      const { run, set } = setUp();
+      expect(run('aurelia_set_property', { id: 'aui-3', name: 'label', value: 42 })).toEqual({ ok: true });
+      expect(set.mock.calls).toEqual([['aui-3', 'label', 42]]);
+    });
+
+    it('refuses an unknown id, an unknown name, a hidden name and a value holding a hidden key', () => {
+      const { run, set } = setUp();
+      const put = (id: string, name: string) => run('aurelia_set_property', { id, name, value: 'y' });
+      expect(put('aui-9', 'label')).toEqual({ error: 'No component with id aui-9. Call aurelia_component_tree for ids.' });
+      expect(put('aui-3', 'increment')).toEqual({ error: 'No property increment on aui-3. See aurelia_component_state.' });
+      expect(put('aui-3', 'password')).toEqual({ error: 'password is hidden by Hide values.' });
+      expect(put('aui-3', 'user')).toEqual({ error: 'user is hidden by Hide values.' });
+      expect(set).not.toHaveBeenCalled();
+    });
+
+    it('writes hidden keys when hiding is off', () => {
+      const { run, set, setHideKeys } = setUp();
+      setHideKeys('');
+      expect(run('aurelia_set_property', { id: 'aui-3', name: 'password', value: 'y' })).toEqual({ ok: true });
+      expect(run('aurelia_set_property', { id: 'aui-3', name: 'user', value: {} })).toEqual({ ok: true });
+      expect(set).toHaveBeenCalledTimes(2);
+    });
   });
 });
