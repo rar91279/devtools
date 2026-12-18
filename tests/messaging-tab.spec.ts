@@ -16,7 +16,7 @@ import { TabBar } from '@/sidebar/components/tab-bar';
 import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
 import type { HookEvent, MessageLogEntry, MessagingApp, MessagingListeners, MessagingSnapshot, RouterNavigationEvent } from '@/shared/types';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from '@/panel/tabs/navigation-retry';
-import { controlNames, defineElement } from './helpers';
+import { checkColumns, controlNames, defineElement } from './helpers';
 import { StackTrace } from '@/sidebar/components/stack-trace';
 import { IEditorOpener } from '@/sidebar/editor-opener';
 
@@ -1439,6 +1439,33 @@ describe('MessagingTab child event aggregators', () => {
     await click(row('user:saved'));
     await click(button('Publish…'));
     expect(root.querySelector('.messaging-publish select')).toBeNull();
+    await stop(true);
+  });
+});
+
+describe('MessagingTab columns', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => mock.restore());
+
+  it('gives the message log a header outside the scroller and hides Preview', async () => {
+    const { root, stop } = await render(withLog([entry(1, 'user:saved'), entry(2, 'counter:changed', { preview: '5', payload: 5 })]));
+    await checkColumns(root, {
+      table: 'messaging-messages', header: '.messaging-message-columns', container: '#panel-messages', rows: '.messaging-log [role="option"]',
+      labels: ['Time', 'Message', 'Preview', 'Delivered'], handles: ['Time', 'Preview', 'Delivered'], main: 'Message', hide: 'Preview', hideId: 'preview',
+    }, settle);
+    expect(root.querySelector('.messaging-log-scroller')!.contains(root.querySelector('.messaging-message-columns'))).toBe(false);
+    await stop(true);
+  });
+
+  it('gives the subscriber list a header and hides Owner', async () => {
+    const host = makeHost();
+    host.getMessagingListeners.mockResolvedValue({ opaque: false, rows: [{ label: 'onStep', once: true, site: 'wizard.ts:12' }, { label: 'onSaved', bound: true }] });
+    const { row, click, root, stop } = await render(host);
+    await click(row('user:saved'));
+    await checkColumns(root, {
+      table: 'messaging-subscribers', header: '.messaging-listener-columns', container: '.messaging-subscriber-detail', rows: '.messaging-listeners [role="option"]',
+      labels: ['Subscriber', 'Kind', 'Owner'], handles: ['Kind', 'Owner'], main: 'Subscriber', hide: 'Owner', hideId: 'owner',
+    }, settle);
     await stop(true);
   });
 });

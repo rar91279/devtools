@@ -6,7 +6,7 @@
           <tab-bar tabs.bind="subTabs" active.two-way="subTab" label="Messaging views"></tab-bar>
         </div>
 
-        <div id="panel-messages" role="tabpanel" aria-labelledby="tab-messages" class="messaging-view" hidden.bind="!messagesShown">
+        <div id="panel-messages" role="tabpanel" aria-labelledby="tab-messages" class="messaging-view ${messageColumns.hiddenClass}" style.bind="messageColumns.style" hidden.bind="!messagesShown">
           <div class="pane-toolbar toolbar-wrap messaging-toolbar messaging-log-toolbar">
             <button type="button"
                     class="text-btn"
@@ -40,6 +40,13 @@
               Include Aurelia's own messages
             </label>
             <span class="messaging-message-count">${messageCountText}</span>
+          </div>
+          <div if.bind="messageRows.length" class="timeline-row messaging-columns messaging-message-columns" role="group" aria-label="Message columns" contextmenu.trigger="messageColumnMenu.openAt($event)">
+            <span class="timeline-time"><span aria-hidden="true">Time</span><column-handle columns.bind="messageColumns" column="time"></column-handle></span>
+            <span class="messaging-message-name"><span aria-hidden="true">Message</span></span>
+            <span class="messaging-preview"><column-handle columns.bind="messageColumns" column="preview" edge="start"></column-handle><span aria-hidden="true">Preview</span></span>
+            <span class="messaging-delivered"><column-handle columns.bind="messageColumns" column="delivered" edge="start"></column-handle><span aria-hidden="true">Delivered</span></span>
+            <column-menu columns.bind="messageColumns" component.ref="messageColumnMenu"></column-menu>
           </div>
           <div class="messaging-tree messaging-log-scroller" ref="messageScroller" scroll.trigger="updateMessageView()">
             <p if.bind="noMessages" class="empty">No messages yet. Publish something in the page, or switch to Subscribers to see who is listening.</p>
@@ -164,7 +171,7 @@
           </template>
         </div>
 
-        <div class="messaging-subscriber-detail" hidden.bind="!subscribersShown">
+        <div class="messaging-subscriber-detail ${subscriberColumns.hiddenClass}" style.bind="subscriberColumns.style" hidden.bind="!subscribersShown">
           <p if.bind="selectedGone" class="empty">${goneText}</p>
           <p if.bind="!selectedKey" class="empty">Select a channel or signal to see who is listening.</p>
           <template if.bind="showDetail">
@@ -239,6 +246,12 @@
               </div>
               <state-notice if.bind="listenerError" state="error" message.bind="listenerError" retry-label="subscribers" retry.bind="() => loadListeners()"></state-notice>
               <p if.bind="noListeners" class="empty">No subscribers.</p>
+              <div if.bind="listenerRows.length" class="timeline-row messaging-columns messaging-listener-columns" role="group" aria-label="Subscriber columns" contextmenu.trigger="subscriberColumnMenu.openAt($event)">
+                <span class="timeline-title messaging-label"><span aria-hidden="true">Subscriber</span></span>
+                <span class="messaging-kinds"><column-handle columns.bind="subscriberColumns" column="kind" edge="start"></column-handle><span aria-hidden="true">Kind</span></span>
+                <span class="messaging-owner"><column-handle columns.bind="subscriberColumns" column="owner" edge="start"></column-handle><span aria-hidden="true">Owner</span></span>
+                <column-menu columns.bind="subscriberColumns" component.ref="subscriberColumnMenu"></column-menu>
+              </div>
               <div role="listbox"
                    class="messaging-listeners"
                    aria-label.bind="listLabel"
@@ -256,9 +269,8 @@
                      click.trigger="selectRow(row.index)"
                      dblclick.trigger="runPrimary(row.index)">
                   <span class="timeline-title messaging-label">${row.label}</span>
-                  <span if.bind="row.listener.bound" class="messaging-kind" aria-hidden="true">bound</span>
-                  <span if.bind="row.kind" class="messaging-kind" aria-hidden="true">${row.kind}</span>
-                  <span if.bind="row.owner" class="messaging-owner" aria-hidden="true">${row.owner}</span>
+                  <span class="messaging-kinds" aria-hidden="true"><span if.bind="row.listener.bound" class="messaging-kind">bound</span> <span if.bind="row.kind" class="messaging-kind">${row.kind}</span></span>
+                  <span class="messaging-owner" aria-hidden="true">${row.owner}</span>
                 </div>
               </div>
             </template>

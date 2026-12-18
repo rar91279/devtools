@@ -7,6 +7,7 @@ import { IEditorOpener } from '../../sidebar/editor-opener';
 import { parseBoolean, readHidePattern, readPref, writePref } from '../../sidebar/preferences';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
+import { TableColumns } from '../table-columns';
 import { originView, type OriginView } from './origin-note';
 import { formatTimestamp, toProperties } from '../../sidebar/format';
 import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
@@ -382,6 +383,19 @@ export class MessagingTab {
   get messageFilterTitle(): string {
     return this.messageMatcher.invalid ? INVALID_REGEX : '';
   }
+
+  readonly messageColumns = new TableColumns('messaging-messages', 'message', [
+    { id: 'time', label: 'Time' },
+    { id: 'message', label: 'Message' },
+    { id: 'preview', label: 'Preview' },
+    { id: 'delivered', label: 'Delivered' },
+  ]);
+
+  readonly subscriberColumns = new TableColumns('messaging-subscribers', 'subscriber', [
+    { id: 'subscriber', label: 'Subscriber' },
+    { id: 'kind', label: 'Kind' },
+    { id: 'owner', label: 'Owner' },
+  ]);
 
   get filterTitle(): string {
     return this.channelMatcher.invalid ? INVALID_REGEX : '';

@@ -52,15 +52,17 @@ messaging-tab {
   white-space: nowrap;
 }
 
-.messaging-message .timeline-time {
-  flex: 0 0 auto;
+.messaging-message .timeline-time,
+.messaging-message-columns .timeline-time {
+  flex: 0 0 var(--col-time, 12ch);
+  overflow: hidden;
   color: var(--text-muted);
   font-family: var(--font-code);
   font-size: var(--size-code);
 }
 
 .messaging-message-name {
-  flex: 0 1 auto;
+  flex: 1 1 0;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -71,7 +73,7 @@ messaging-tab {
 }
 
 .messaging-preview {
-  flex: 1 1 0;
+  flex: 0 1 var(--col-preview, 40%);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -82,8 +84,8 @@ messaging-tab {
 }
 
 .messaging-delivered {
-  flex: 0 0 auto;
-  min-width: 2ch;
+  flex: 0 0 var(--col-delivered, 9ch);
+  overflow: hidden;
   text-align: right;
   color: var(--text-muted);
   font-size: var(--size-small);
@@ -182,6 +184,7 @@ messaging-tab {
 }
 
 .messaging-label {
+  flex: 1 1 0;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -208,6 +211,39 @@ messaging-tab {
   font-size: var(--size-code);
 }
 
+.messaging-kinds {
+  flex: 0 0 var(--col-kind, 12ch);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.messaging-listener .messaging-owner,
+.messaging-listener-columns .messaging-owner {
+  flex: 0 1 var(--col-owner, 35%);
+}
+
+.messaging-columns,
+.messaging-columns:hover {
+  flex: 0 0 auto;
+  background: var(--bg-toolbar);
+  border-bottom: 1px solid var(--divider-soft);
+}
+
+.messaging-columns > span {
+  overflow: visible;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.col-hidden-time .messaging-message-columns .timeline-time,
+.col-hidden-time .messaging-message .timeline-time,
+.col-hidden-preview .messaging-preview,
+.col-hidden-delivered .messaging-delivered,
+.col-hidden-kind .messaging-kinds,
+.col-hidden-owner .messaging-listener .messaging-owner,
+.col-hidden-owner .messaging-listener-columns .messaging-owner { display: none; }
+
 .messaging-listener.selected .messaging-kind { color: var(--text); }
 
 .messaging-message-detail[hidden],
@@ -220,7 +256,8 @@ messaging-tab {
 
 @container (max-width: 399px) {
   .messaging-summary { display: none; }
-  .messaging-message .timeline-time { display: none; }
+  .messaging-message .timeline-time,
+  .messaging-message-columns .timeline-time { display: none; }
 }
 
 .messaging-publish {
