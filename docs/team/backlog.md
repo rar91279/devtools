@@ -845,6 +845,10 @@ ASK USER:
 
 1. Should the Aurelia panel open on Overview for a user with no remembered tab (today it falls back to Components; round 63 keeps that)?
 
+## User request 2026-12-18: DI as a first-level citizen
+
+1. **Injected services and DI at top level** (`openspec/changes/di-first-class`, M, hook budget 850 bytes). User: "extend the Dependency injection pane with injected services and promote that to top level". Explored and proved (design.md probe on both fixtures): v2 "No dependencies." comes from reading only `Type.inject`, so `resolve()` components (`counter`, `nav-bar`, `store-panel`, `second-app`) show nothing; `second-note` really injects nothing. Build order: (1) v2 declared list from Aurelia's DI metadata cache, (2) "Held services" by identity of view-model fields against held container instances (v1 and v2, under 1 ms), (3) Dependency injection section out of Internals to after Properties, (4) Services registration detail "Used by". ASK USER: rename the Services tab to "Dependency injection"?
+
 ## Awaiting reporter confirmation (2026-12-17)
 
 1. **Use in Navigate drops parent paths** (external report). In a nested router app, Use in Navigate on `home/budget-forecast` filled `/budget-forecast`, and Go landed on the app's 404. Fixed in `4c00c0f2`: `prefill()` now joins each route's `finalPath || path` from the top of the tree down. The unit test and the router e2e pass. The user cannot reproduce it, so it waits for the reporter to confirm in their app. Aurelia 1 checked 2026-12-17: an active parent holds the whole fragment, so `/reports/q1` came out as `/reports/q1/q1`; fixed in `381ab375` (each level keeps only the part before its active child) and covered by the Aurelia 1 router e2e. If the reporter says it still fails, reopen it as a round item.
