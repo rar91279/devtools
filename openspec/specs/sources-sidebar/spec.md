@@ -36,7 +36,7 @@ The Sources pane SHALL read the component when it is shown, when the user presse
 - **THEN** the pane still shows the component
 
 ### Requirement: Read-only Sources pane
-The Sources pane SHALL NOT offer editing or forcing. Its toolbar SHALL say "Read only. Edit values in the Aurelia panel or the Elements pane." on the line of Refresh, ellipsized with the full sentence in its title, so no note line takes height from the sections.
+The Sources pane SHALL NOT offer editing or forcing. Its toolbar SHALL say "Read only" on the line of Refresh, with the title "Read only. Edit values in the Aurelia panel or the Elements pane.", so no note line takes height from the sections.
 
 #### Scenario: No edit [unit]
 - **WHEN** a component is shown in the Sources pane

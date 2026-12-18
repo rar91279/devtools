@@ -34,6 +34,7 @@ kbd:[↓] moves focus into the tree at the current match, and kbd:[Esc] clears t
 Clearing restores the expanded rows you had.
 Search words:: `is:starred` (starred components), `is:activating` (still activating), `is:cached` (hidden, cached components), `has:errors` (a red error count), `is:updated` (an update count, with Track updates on) and `-word` (leave out rows whose name or badge matches the word) narrow the search.
 Words combine, so `is:starred -compose user` finds starred rows named like "user" that are not "compose".
+When nothing matches, the tree says so and lists these words.
 A left-out row stays visible when a match is inside it.
 An unknown word such as `is:foo` is named under the search box.
 Most updated first:: `sort:updates` lists the rows with an update count as a flat list, the most updated first, so the component that re-renders most is on top.
@@ -88,8 +89,10 @@ The Elements pane never lists cached components.
 image::cached-component.png[Components tree with a muted cached toggled-panel row under its if, and the read-only inspector with the Hidden by if note]
 
 The Components toolbar has the same switches in place: the *Components only* chip turns all three Hide settings on (pressed) or off; it is pressed only while all three are on.
-*Expand all* opens every row; *Collapse all* closes every row below the app roots and, when the selected row ends up inside a closed row, selects its app root.
+One button expands and collapses: it reads *Expand all* while any row is closed and opens every row, otherwise *Collapse all*, which closes every row below the app roots and, when the selected row ends up inside a closed row, selects its app root.
 Neither reads the page again.
+*Clear counts* follows it while Track updates is on.
+Rows indent 12 px per level, in every tree of the panel.
 
 === Activations
 
@@ -111,7 +114,7 @@ A tree with more than 300 visible rows renders only the rows in view, so large a
 
 == Inspector
 
-The inspector header shows the component name and kind, the line "In the Console: $au0" (see xref:console.adoc[]), a *Star* button and three buttons, the same in the panel and the Elements pane:
+The inspector header shows the component name and kind, in the Elements and Sources panes the line "In the Console: $au0" (see xref:console.adoc[]; in the panel the selected tree row shows it), a *Star* button and three buttons, the same in the panel and the Elements pane:
 
 * *Star* (☆, ★ when on) marks every component with this name on this site (the page's origin).
 Starred rows get a ★ in the tree, and `is:starred` finds them.
@@ -174,7 +177,7 @@ On Aurelia 1 the Elements pane cannot find the parent and says so; the panel can
 
 The sections below the header appear when the component has data for them, in this order: Errors (only when there are errors), the component's state (Bindables, Properties, Dependency injection, Custom attributes, Repeat context, Route, Slots), Updates, plugin sections, *Internals* and Evaluate.
 Dependency injection starts expanded when the component injects something; when it injects nothing its header says *none* and it starts collapsed.
-Internals is one collapsed group for the framework details: Controller, Lifecycle hooks, Computed, Reactivity, Scope chain, Definition and Template.
+Internals is one collapsed group for the framework details: Controller, Lifecycle hooks, Computed, Reactivity, Scope chain, Definition and Template (its header's tooltip names them).
 Each section and the Internals group can be collapsed, and the open or closed state is remembered and shared by both surfaces.
 
 *Filter* above the sections narrows the property rows by name or shown value (case-insensitive) in Bindables, Properties, Repeat context, Controller, Custom attributes and Computed. Computed rows match by name only.
@@ -197,7 +200,7 @@ When nothing matches, `No properties match "foo".` and a *Clear filter* button a
 Shown only when there are errors, always first.
 
 |Bindables
-|The component's bindable properties. A bindable set by a binding in the parent shows its mode after the name (`toView`, `fromView`, `twoWay` or `oneTime`).
+|The component's bindable properties. A bindable set by a binding in the parent shows its mode after the name (`fromView`, `twoWay` or `oneTime`); `toView`, the default, is not shown, and hovering the name says it.
 
 |Properties
 |Other view-model properties. The template's bindings are not listed here (on Aurelia 1 and 2); they are under *Internals* › Controller and *Internals* › Template. An `@observable` field is listed here too, as a normal editable row, on Aurelia 1 and 2: an edit goes through its setter, so its `Changed` handler (for example `stepChanged`) runs.
@@ -222,14 +225,15 @@ The container hierarchy follows the page structure.
 |Custom attributes on the element, with their bindables, which can be edited.
 
 |Repeat context
-|The nearest `repeat` item or `with` context above the component, or above the element selected in the Elements panel: the item (for example `user`), `$index`, `$first` and so on. Aurelia 1 and 2.
+|The nearest `repeat` item or `with` context above the component, or above the element selected in the Elements panel: the item (for example `user`), `$index` and `$length` (Aurelia 2) first, then one muted line with the flags that are true, for example `$last $odd`. Aurelia 1 and 2.
 
 |Route
 |The route the component renders and its parameters (read from the router on Aurelia 1 and 2, so any routed page shows it; a `routeConfig` the view-model sets still wins).
 In the panel, *Show in Router* opens the xref:router.adoc[Router tab] with this component's route selected; a component without a route of its own selects the current route and says so.
 
 |Slots
-|Each slot (`au-slot` and shadow DOM `slot`) and whether content is projected into it.
+|The header says how many slots have content, for example "1 of 2 filled".
+Each slot (`au-slot` and shadow DOM `slot`) and whether content is projected into it.
 A slot with content has a *Reveal in Elements* icon that selects the first projected element in the Elements panel.
 
 |Updates
@@ -263,7 +267,7 @@ a|Getters and setters, marked `get` and `set`.
 Bindables are not listed here (they are under Bindables), also on Aurelia 1, where they are accessors on the class. An `@observable` is not listed here either; it is under Properties.
 A getter with a setter shows its value when Aurelia already runs that getter (`@computedFrom`, or used by the template or a watch). Any other one shows `(…)`, and its getter runs only when you click it (*Read <name>*), so selecting a component never runs app code. You edit the value like a property (click the value): the new value goes through the setter, and the row then shows what the getter returns.
 An object or array value is not editable there but expands like a property, and a setter that throws shows its message under the row.
-A getter without a setter shows no value and never runs.
+A getter without a setter follows the same rule: its value when Aurelia already runs it, otherwise `(…)`.
 Each row has *Open in Sources* and *Open in editor*, which open the getter (the setter when there is no getter). Aurelia 1 and 2.
 
 image::computed.png[Computed section of user-card: initials and isAdmin show their names, displayName shows "John Doe" after Read displayName and get set, contact shows the (…) button Read contact and get set]
@@ -321,13 +325,14 @@ An open row has three groups:
 
 *Comes from*:: The binding in the parent that sets the value, as "<component> · <property>" with the binding as written (for example `value.two-way="counter"`) and its mode.
 When that parent property is itself a bindable, the next line shows where it comes from, up to 8 levels, then "and n more".
+A hop's mode is shown only when it differs from the row's own mode; hovering the hop shows it.
 A literal or an expression ends the chain.
 A bindable with no binding reads "not bound (default value or a plain attribute)".
 Inside a `repeat` or a `with`, the chain goes through it: for the second `<user-card repeat.for="user of users" name.bind="user.name">`, `name` comes from `app · user.name`, then `app · users` `repeat.for="user of users"` `toView` with the note "item 2 of 2", and goes on from where `users` comes from.
 The note names the item by its position: "item 2 of 4, key "admin"" for a Map, "key of item 2 of 4" when the key is read, "name of item 2 of 4" for a destructured name; a `with` hop reads "read through with: selected.name".
 `$index` and the other contextual values end the chain ("$index of item 3 of 50"), and so does a literal list, shown as plain text (`repeat · 5`).
-*Reacts here*:: What runs in this component when the value changes: `valueChanged()`, `propertyChanged()`, `@watch logValue()` and getters such as `get doubled`, or "none". Each opens in Sources.
-*Goes to*:: The bindings in this component's template that read the value: a child component as "<child> · <property>" with its mode and what reacts there ("reacts: countChanged()" or "reacts: none"), or an element as "<element> · <target>" (for example `span · text`), or "none".
+*Reacts here*:: What runs in this component when the value changes: `valueChanged()`, `propertyChanged()`, `@watch logValue()` and getters such as `get doubled`. Each opens in Sources. When nothing reacts, the group is left out.
+*Goes to*:: The bindings in this component's template that read the value: a child component as "<child> · <property>" with its mode and what reacts there ("reacts: countChanged()"; nothing when nothing reacts), or an element as "<element> · <target>" (for example `span · text`), or "none".
 A binding into `repeat`, `with` or `if` shows as plain text (`repeat · user of users`) and continues into its rendered views, one step in: for app's `users`, `user-card · name` with "in each of 2 items".
 Identical bindings are grouped ("in each of 4 items"), and at most 200 views are read; the rest show as "and 37 more".
 A `repeat`, `with` or `if` whose own binding does not read the value is listed too when a binding in its views reads it: for `<p if.bind="open">${user.name}</p>`, `user` goes to `if · open` and, one step in, `p · text`.
@@ -483,7 +488,7 @@ Pausing does nothing while breakpoints are deactivated in Sources (kbd:[Ctrl+F8]
 
 Focus a row and press kbd:[W] or kbd:[B] (no modifier) to switch them from the keyboard.
 The keys do nothing while the value editor is open.
-A row with one on says so next to its value, "logs changes", "pauses on change" or both, and the section header shows "N watched".
+A row with one on says so next to its value, "logs changes", "pauses on change" or both, and the section header shows "N watched" (cut short with "…" in a narrow pane).
 Edits you make in the inspector are logged but never pause.
 While the Timeline records the Events layer, each logged change is also a Change row there (see xref:timeline.adoc[Timeline]).
 A nested watch logs and records its path: `toggled-panel.selectedUser.name: …`.
@@ -521,7 +526,7 @@ The tab reads the component when it is shown, when you press *Refresh*, and each
 So while the page is paused at a breakpoint, it shows the values at the pause, for example the count before `counter++` runs.
 Live updates wait until you resume.
 
-The tab does not edit or force values: its toolbar says "Read only. Edit values in the Aurelia panel or the Elements pane." on the same line as *Refresh*, so the short Sources sidebar keeps its room for the Bindables rows.
+The tab does not edit or force values: its toolbar says "Read only" on the same line as *Refresh* (hover it: "Edit values in the Aurelia panel or the Elements pane."), so the short Sources sidebar keeps its room for the Bindables rows.
 Reveal in Elements, Open in editor and the watches work as in the other two places; there is no Open in Sources for the component, because you are already in the Sources panel.
 It works the same on Aurelia 1 and 2.
 

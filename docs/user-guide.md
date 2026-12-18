@@ -203,16 +203,16 @@ The extension never reloads the page on its own.
 The Overview tab answers "which app, where is it now, is anything wrong" for
 the page (or the selected frame), Aurelia 1 and 2. Each app has its own
 section, in the order the apps started, headed by its root component's name
-(with its host tag when it differs, `app <div>`), "Aurelia 1" or
-"Aurelia 2" and **Show root**, which selects the root in Components. Under
-the header only the facts that exist:
+(with its host tag when it differs, `app <div>`), and "Aurelia 1" or
+"Aurelia 2" only when the page's apps differ in version or the app is in an
+iframe. Under the header only the facts that exist:
 
 | Row | What it says |
 | --- | --- |
 | Route | The current path and the route count, a link to the Router tab |
 | Store | The store names, a link to the Store tab; an Aurelia 1 store is `default` |
-| Components | "20 components · 27 attributes", counted the way the Components status bar counts them (template controllers such as `if` and `repeat` are attributes), and "N errors" with a link to Components when the app's components have lifecycle errors |
-| Plugins | i18n, Dialogs and Validation as the Plugins tab finds them, only when there are some |
+| Components | "20 components · 27 attributes", counted the way the Components status bar counts them (template controllers such as `if` and `repeat` are attributes). The counts are a button that selects the app's root component in Components. "N errors" opens Components with the search set to `has:errors` when the app's components have lifecycle errors |
+| Plugins | i18n, Dialogs and Validation as the Plugins tab finds them, only when there are some; each name opens the Plugins tab |
 
 An app with neither router nor store says "No router, no store". The route
 belongs to the first app with a router; another app with its own router shows
@@ -279,7 +279,8 @@ re-reads the tree by hand.
   or badge matches the word) narrow the search. Words combine, so
   `is:starred -compose user` finds starred rows named like "user" that are not
   "compose". A left-out row stays visible when a match is inside it. An unknown
-  word such as `is:foo` is named under the search box.
+  word such as `is:foo` is named under the search box. When nothing matches,
+  the tree says so and lists these words.
 - **Most updated first**: `sort:updates` lists the rows with an update count
   as a flat list, the most updated first, so the component that re-renders most
   is on top. The other words narrow the list first, for example
@@ -356,9 +357,12 @@ Memory tab are not affected. The Elements pane never lists cached components.
 
 The Components toolbar has the same switches in place: **Components only**
 is a chip that turns all three Hide settings on (pressed) or off; it is
-pressed only while all three are on. **Expand all** opens every row; **Collapse all**
-closes every row below the app roots and, when the selected row ends up inside
-a closed row, selects its app root. Neither reads the page again.
+pressed only while all three are on. One button expands and collapses: it reads
+**Expand all** while any row is closed and opens every row, otherwise
+**Collapse all**, which closes every row below the app roots and, when the
+selected row ends up inside a closed row, selects its app root. Neither reads
+the page again. **Clear counts** follows it while Track updates is on. Rows
+indent 12 px per level, in every tree of the panel.
 
 #### Activations
 
@@ -390,9 +394,11 @@ reach every row.
 
 ### Inspector
 
-The inspector header shows the component name and kind, the line
-"In the Console: $au0" (see [Console references](#console-references)), a
-**Star** button and three buttons, the same in the panel and the Elements pane:
+The inspector header shows the component name and kind, in the Elements and
+Sources panes the line "In the Console: $au0" (see
+[Console references](#console-references); in the panel the selected tree row
+shows it), a **Star** button and three buttons, the same in the panel and the
+Elements pane:
 
 - **Star** (☆, ★ when on) marks every component with this name on this site
   (the page's origin). Starred rows get a ★ in the tree, and `is:starred` finds
@@ -487,7 +493,7 @@ in this order: Errors (only when there are errors), the component's state
 context, Route, Slots), Updates, plugin sections, **Internals** and Evaluate.
 Dependency injection starts expanded when the component injects something; when it injects nothing its header says **none** and it starts collapsed. Internals is one collapsed group for the
 framework details: Controller, Lifecycle hooks, Computed, Reactivity, Scope
-chain, Definition and Template. Each
+chain, Definition and Template (its header's tooltip names them). Each
 section and the Internals group can be collapsed, and the open or closed state
 is remembered and shared by both surfaces.
 
@@ -510,17 +516,17 @@ another component. When nothing matches, `No properties match "foo".` and a
 | Section | Contents |
 | --- | --- |
 | Errors | The component's recorded errors, the newest 200, newest first, with time, message, **Open in Sources** and **Open in editor** for the first app frame of the stack. **Clear errors** removes them. Shown only when there are errors, always first. |
-| Bindables | The component's bindable properties. A bindable set by a binding in the parent shows its mode after the name (`toView`, `fromView`, `twoWay` or `oneTime`). |
+| Bindables | The component's bindable properties. A bindable set by a binding in the parent shows its mode after the name (`fromView`, `twoWay` or `oneTime`); `toView`, the default, is not shown, and hovering the name says it. |
 | Properties | Other view-model properties. The template's bindings are not listed here (on Aurelia 1 and 2); they are under Internals › Controller and Internals › Template. An `@observable` field is listed here too, as a normal editable row, on Aurelia 1 and 2: an edit goes through its setter, so its `Changed` handler (for example `stepChanged`) runs. |
 | Dependency injection | The services the component injects, under **Injected services**, and the container hierarchy. The list has one row per service: what the class declares (see below) and what its fields hold. A field that holds an instance a container of the component already holds (a created singleton, an instance registration or one of the instances Aurelia provides, such as `INode`) is listed with the field name first, for example **ea IEventAggregator**; this is how services injected with `resolve()` show, since `resolve()` leaves no other trace. A declared service whose instance a field holds is one row with that field name. Bindables and `$controller` are never listed; a field that got a singleton some other way (assigned from another service, for example) is listed too, because only the instance is compared. Transients and resolver results (`lazy`, `factory`, `newInstanceOf`) are never matched in fields; they show only when declared. When nothing is injected the header says **none**, the section starts collapsed, and opened it says **Injects no services.** with no container hierarchy. In the panel, the dependency's name is a link to Services (**Show <name> in Services**): it selects that registration in the Services tab (in the container the row names, or else the component's container or the nearest parent container that has it). In the Elements pane the name is plain text. Each service is one line: the field, the key, the kind (interface, class or token, hidden below 320 px), the lifetime and the container that answers it, for example **route ICurrentRoute interface · singleton · Root**. The owner is the component whose container has the nearest registration, as a link that selects it (in the Elements and Sources panes it shows it in the pane) (**Root** for the root container). An Aurelia 1 `NewInstance.of(...)` row says **new instance** in place of the lifetime. When a farther container registers the same key too, the line ends with **in 2 containers** in the warning colour (**×2** below 320 px). When no container answers, the line says why in short: **not registered**, **this component's container** or, for an Aurelia 2 resolver such as `lazy(...)` (its key stays hidden), **a resolver**. Hover a row for the details: **from <owner> · <lifetime>**, **also registered in Root (not used)**, and the full resolver text (Aurelia 1, for example **a new instance for this component** for `NewInstance.of(...)`; a class nobody registers adds **Aurelia registers a class in the root container on first use**). The instance itself is under Properties, in the field that holds it. This reads the registrations only and creates nothing. The container hierarchy is one line from the root to the component's container, such as **Root › app › service-scope**, the component's own container in the accent colour; a parent container whose owner component is known shows the owner's name as a link (**Root** for the root container, which belongs to the app root): it selects that component in Components, or, in the Elements and Sources panes, shows it in the pane. Every service of a container is listed in the Services tab. On Aurelia 2 the declared list comes from what Aurelia records on the class when it first creates it (static `inject`, `@inject(...)`, `design:paramtypes` and a base class's injects), falling back to static `inject`. On Aurelia 1 the dependencies come from the class's `inject` (an array or a static `inject()`), which `@autoinject` and parameter decorators such as `@lazy(ApiClient)` also fill, or, for a class with no `inject` (for example one with only `@customElement`), from its `design:paramtypes` metadata. The list is what Aurelia will inject, so a build that emits no decorator metadata shows none for `@autoinject`; a resolver such as `NewInstance.of(ScopedCounter)` is listed under that name, and its name link selects `ScopedCounter`. The container hierarchy follows the page structure. |
 | Custom attributes | Custom attributes on the element, with their bindables, which can be edited. |
-| Repeat context | The nearest `repeat` item or `with` context above the component, or above the element selected in the Elements panel: the item (for example `user`), `$index`, `$first` and so on. Aurelia 1 and 2. |
+| Repeat context | The nearest `repeat` item or `with` context above the component, or above the element selected in the Elements panel: the item (for example `user`), `$index` and `$length` (Aurelia 2) first, then one muted line with the flags that are true, for example `$last $odd`. Aurelia 1 and 2. |
 | Route | The route the component renders and its parameters (read from the router on Aurelia 1 and 2, so any routed page shows it; a `routeConfig` the view-model sets still wins). In the panel, **Show in Router** opens the Router tab with this component's route selected; a component without a route of its own selects the current route and says so. |
-| Slots | Each slot (`au-slot` and shadow DOM `slot`) and whether content is projected into it. A slot with content has a **Reveal in Elements** icon that selects the first projected element in the Elements panel. |
+| Slots | The header says how many slots have content, for example "1 of 2 filled". Each slot (`au-slot` and shadow DOM `slot`) and whether content is projected into it. A slot with content has a **Reveal in Elements** icon that selects the first projected element in the Elements panel. |
 | Updates | Collapsed by default. While [Track updates](#track-updates) is off it says "Track updates is off." with **Turn on** on the same line, which turns it on (Alt+U toggles it) and shows the updates or "No updates yet." in its place; this works in the Sources pane too. Why the component re-rendered: its last 20 updates, newest first, as `HH:MM:SS.mmm target ← expression`, for example `text ← value` for `${value}` in text, `input.value ← user.name` for an element property and `user-card.user ← selected` for a child's bindable. After the expression comes what the binding wrote: `3 → 4` with the value it wrote before, or `4` alone for its first write since tracking started. Values are short previews (objects show their first entries, "(gone)" once the page dropped the object) and are not masked by Hide values. A binding that writes without passing a value (an attribute interpolation on Aurelia 2, or `let`) shows no value. Refreshed when the component's count changes. While the Timeline records, an update ends with "after click button.save", the event that caused it; see [Causes](#track-updates). |
 | Internals › Controller | Controller details, including its `bindings` (and `instructions` on Aurelia 1). |
 | Internals › Lifecycle hooks | The lifecycle hooks the view-model implements, with their count, and which are async. Router hooks the view-model implements follow, marked "(router)": `canLoad`, `loading`, `loaded`, `canUnload` and `unloading` on Aurelia 2, `canActivate`, `activate`, `canDeactivate` and `deactivate` on Aurelia 1 (where `activate` also runs for a `compose` view-model). "This component implements no lifecycle hooks." when there are none. Each hook has **Open in Sources** and **Open in editor** at the right end of its row; a hook inherited from a base class opens in the base class. On Aurelia 2, each hook also lists, one step in, the `@lifecycleHooks` classes that run it for this component ("also runs AuditHooks.loading()", or "runs AuditHooks.loading()" when the component has no such method itself, which then lists the hook too), each with its own **Open in Sources** and **Open in editor**. A class's router hooks are listed only on a component a route renders, since the router calls them on no other. Aurelia 1 and 2. |
-| Internals › Computed | Getters and setters, marked `get` and `set`. Bindables are not listed here (they are under Bindables), also on Aurelia 1, where they are accessors on the class. An `@observable` is not listed here either; it is under Properties. A getter with a setter shows its value when Aurelia already runs that getter (`@computedFrom`, or used by the template or a watch). Any other one shows `(…)`, and its getter runs only when you click it (*Read <name>*), so selecting a component never runs app code. You edit the value like a property (click the value): the new value goes through the setter, and the row then shows what the getter returns. An object or array value is not editable there but expands like a property, and a setter that throws shows its message under the row. A getter without a setter shows no value and never runs. Each row has **Open in Sources** and **Open in editor**, which open the getter (the setter when there is no getter). Aurelia 1 and 2. |
+| Internals › Computed | Getters and setters, marked `get` and `set`. Bindables are not listed here (they are under Bindables), also on Aurelia 1, where they are accessors on the class. An `@observable` is not listed here either; it is under Properties. A getter with a setter shows its value when Aurelia already runs that getter (`@computedFrom`, or used by the template or a watch). Any other one shows `(…)`, and its getter runs only when you click it (*Read <name>*), so selecting a component never runs app code. You edit the value like a property (click the value): the new value goes through the setter, and the row then shows what the getter returns. An object or array value is not editable there but expands like a property, and a setter that throws shows its message under the row. A getter without a setter follows the same rule: its value when Aurelia already runs it, otherwise `(…)`. Each row has **Open in Sources** and **Open in editor**, which open the getter (the setter when there is no getter). Aurelia 1 and 2. |
 | Internals › Reactivity | Where each property's value comes from, what reacts to it and where it goes: see [Reactivity](#reactivity) below. Loaded only while the section is open. |
 | Internals › Scope chain | The scopes that bindings on the element look up names in, nearest first: see [Scope chain](#scope-chain) below. Shown only when there is more than the component's own view-model. |
 | Internals › Definition | Collapsed by default. The public definition fields: Name, Aliases, Containerless, Shadow DOM (`open`, `closed` or `none`), Native &lt;slot&gt; (shadow DOM `<slot>` elements only; `<au-slot>` projections are listed under Slots), Capture, Registered resources (the count of the template resources, not the injected services; hover for the names) and Watches (the count; on Aurelia 2 click it to list each `@watch`: its expression, or "function" for a getter function, and its callback with **Open in Sources** and **Open in editor**). When the template file is found (see Open template in More actions), a **Template** row names it, for example `user-card.html`, with **Open in Sources** and **Open in editor**. On Aurelia 1, Native &lt;slot&gt; is Yes when the element's compiled template keeps a real `<slot>` (a shadow DOM element; Aurelia 1 replaces the `<slot>`s of a light DOM element with its own anchors) and Registered resources are the resources its template `<require>`s (0 when it uses only global ones, an aliased resource counted once, a `<require as>` named as the view uses it with the registered name after it, for example `person-card (user-card)`); Aliases lists a custom attribute's aliases and shows "–" for an element; Capture and Watches show "–". Anything the definition does not have shows "–". |
@@ -574,7 +580,8 @@ An open row has three groups:
   "<component> · <property>" with the binding as written (for example
   `value.two-way="counter"`) and its mode. When that parent property is itself
   a bindable, the next line shows where it comes from, up to 8 levels, then
-  "and n more". A literal or an expression ends the chain. A bindable with no
+  "and n more". A hop's mode is shown only when it differs from the row's own
+  mode; hovering the hop shows it. A literal or an expression ends the chain. A bindable with no
   binding reads "not bound (default value or a plain attribute)".
 
   Inside a `repeat` or a `with`, the chain goes through it. For the second
@@ -590,10 +597,11 @@ An open row has three groups:
   followed one after another.
 - **Reacts here**: what runs in this component when the value changes:
   `valueChanged()`, `propertyChanged()`, `@watch logValue()` and getters such
-  as `get doubled`, or "none". Each opens in Sources.
+  as `get doubled`. Each opens in Sources. When nothing reacts, the group is
+  left out.
 - **Goes to**: the bindings in this component's template that read the value:
   a child component as "<child> · <property>" with its mode and what reacts
-  there ("reacts: countChanged()" or "reacts: none"), or an element as
+  there ("reacts: countChanged()"; nothing when nothing reacts), or an element as
   "<element> · <target>" (for example `span · text`), or "none". A binding
   into `repeat`, `with` or `if` shows as plain text (`repeat · user
   of users`) and continues into its rendered views, one step in: for app's
@@ -815,7 +823,7 @@ observer for that key; rows under an array index or a Map or Set entry do not.
 Focus a row and press W or B (no modifier) to switch them from the keyboard.
 The keys do nothing while the value editor is open. A row with one on says so
 next to its value, "logs changes", "pauses on change" or both, and the
-section header shows "N watched". Edits you
+section header shows "N watched" (cut short with "…" in a narrow pane). Edits you
 make in the inspector are logged but never pause. While the Timeline records
 the Events layer, each logged change is also a Change row there (see
 [Timeline tab](#timeline-tab)). A nested watch logs and records its path:
@@ -871,8 +879,9 @@ each time the page pauses. So while the page is paused at a breakpoint, it
 shows the values at the pause, for example the count before `counter++` runs.
 Live updates wait until you resume.
 
-The tab does not edit or force values: its toolbar says "Read only. Edit values
-in the Aurelia panel or the Elements pane." on the same line as **Refresh**, so
+The tab does not edit or force values: its toolbar says "Read only" on the same
+line as **Refresh** (hover it: "Edit values in the Aurelia panel or the
+Elements pane."), so
 the short Sources sidebar keeps its room for the Bindables rows. Reveal in
 Elements, Open in editor and the watches work as in the other two places; there
 is no Open in Sources for the component, because you are already in the Sources panel.
@@ -892,8 +901,9 @@ component of the new page by an old id.
 The page keeps the view-models of the last five components you selected, in
 the panel or the Elements pane, as `$au0` to `$au4` in the Console. `$au0`
 is the most recent. Selecting a component again moves it to `$au0`. The
-inspector header shows "In the Console: $au0" for the inspected component,
-and in the panel tree the selected or hovered row shows its own `$auN`.
+inspector header in the Elements and Sources panes shows "In the Console: $au0"
+for the inspected component, and in the panel tree the selected or hovered row
+shows its own `$auN`.
 `$au` without a number is never defined, and a `$auN` name the page already
 uses is left alone.
 
@@ -1991,8 +2001,9 @@ store (Aurelia 1).
 - The action log lists every action dispatched since DevTools attached, with
   its index and time with milliseconds (`23:59:52.734`, like the Timeline). The newest action is on top and the initial state
   (`@init`) at the bottom; Down moves to older rows, Home selects the newest. The right pane shows the state after the selected
-  action and the action's payload. The row marked **current** is the
-  page's current state. With only `@init` the log says "Only the initial state
+  action, in this order: Changes, the action's payload (open), the state and
+  Dispatched from. The current row holds the page's current state; after a
+  jump it is marked **current**. With only `@init` the log says "Only the initial state
   so far. Actions the app dispatches appear here."
 - The log has a header with **#**, **Action**, **Changes** and **Time**; #,
   Changes and Time can be resized and hidden (see [Columns](#columns)).
@@ -2025,7 +2036,8 @@ store (Aurelia 1).
   the value at each dispatch only while a path is pinned.
 - **Changes** above the state lists what the selected action changed:
   `+ items[2]` (added), `− user.token` (removed), `~ count 1 → 2` (changed).
-  Each row shows how many state paths its action changed ("3 changes").
+  Each row's Changes column shows how many state paths its action changed
+  ("3"; hover it for "3 state paths changed").
 - **Jump to state** (button, Enter or double-click on a row) sets the page to
   that row's state. To go back to the initial state, select the `@init` row and
   use Jump to state. Rows after the current one stay, so you can jump forward
@@ -2046,7 +2058,7 @@ store (Aurelia 1).
   must have been recording: with no row within one second it says "The
   Timeline has no events from this moment. Record in the Timeline, then
   dispatch again." `@init` has no moment, so it has no such button.
-- **Dispatched from** (after Action payload) lists the code that dispatched
+- **Dispatched from** (after the state) lists the code that dispatched
   the selected action, with the first app frame on top. Each frame has a
   Sources link and an **Editor** button. It needs
   [Record where actions and messages come from](#record-where-actions-and-messages-come-from)
@@ -2571,8 +2583,7 @@ forced-colours mode it uses the system highlight colour without the fill.
 - Several writes in one frame give one flash; each write still adds to the
   count. At most 50 outlines are drawn per frame; counts stay exact.
 - **Clear counts** in the Components tree toolbar resets every count. It is
-  always there, disabled while tracking is off ("Turn on Track updates in
-  Settings to count updates") or while nothing was counted. The count badge is
+  there only while tracking is on, disabled while nothing was counted. The count badge is
   not a button: clicking it selects the row.
 - The count badge's tooltip names the last update and its values, for
   example "Updated 3 times. Last: text ← value (2 → 3)". The inspector's

@@ -155,7 +155,7 @@ The watch items apply when `<property-list>`'s `watchable` bindable (default `fa
 - **THEN** the menu closes and focus returns to the `value` row
 
 ### Requirement: Watch state in words
-A row with Watch or Break on SHALL show a text badge "logs changes", "pauses on change" or "logs changes, pauses on change", which is also its `aria-describedby` text. A section with such rows SHALL show "N watched" in its header, shortened to "N watch" with the full text in `title` below a 240px container width.
+A row with Watch or Break on SHALL show a text badge "logs changes", "pauses on change" or "logs changes, pauses on change", which is also its `aria-describedby` text. A section with such rows SHALL show "N watched" in its header, ellipsized with the full text in `title` below a 240px container width.
 
 #### Scenario: Active row
 - **WHEN** Watch is on for `value`
@@ -167,7 +167,7 @@ A row with Watch or Break on SHALL show a text badge "logs changes", "pauses on 
 
 #### Scenario: Very narrow container
 - **WHEN** the inspector container is 230px wide with one active watch
-- **THEN** the header reads "1 watch" with `title` "1 watched" and the page has no horizontal scroll
+- **THEN** the header text is "1 watched" (ellipsized when it does not fit) with `title` "1 watched" and the page has no horizontal scroll
 
 ### Requirement: Watch interaction and hook reconciliation
 Choosing "Log changes to console" or "Pause when it changes" (or pressing W or B) SHALL switch the state and the badge at once, call `setPropertyWatch` through the debug host with the full `{ log, break }` pair, and then take the hook's returned state as final. On success the shell's polite live region SHALL announce the change.

@@ -70,7 +70,15 @@ Hook: `build/hook.js` about 249,144 of 249,800 bytes (about 650 left). Only D5 t
 
 ## Verified
 
-(Developer: record the results here.)
+1. No tab opened Components with a search: `selectComponent` clears the search, the palette selects a row. New shell entry point `searchComponents(text)` shows Components and calls `ComponentsTab.setSearch`, or keeps the text in `pendingSearch` until the lazily mounted tab activates. `setSearch` applies the filter at once (no typing debounce).
+2. `getApps()` knows the version per app but nothing about iframes; the Overview reads the selected frame only, so "in an iframe" is `shell.selectedFrame !== null`. `appCards(…, inFrame)` shows the version when the apps differ or `inFrame`.
+3. The inspector already has `surface` ('panel' | 'elements' | 'sources'); the Console line is a `consoleLine` getter that is null on the panel. Tests reading the line: `inspector-view.spec` (now on the elements surface), e2e `console-references-devtools`, `panel-components` (two places, now expect no line), `aurelia1-devtools` (Elements pane, unchanged).
+4. The Repeat context section renders `component.overrideContext` (hook `scope-chain.valuesOf`): the item from the binding context, then `$index`, `$length` (Aurelia 2 only) and the flags in object order; Aurelia 1 sets `$first`…`$odd` as own fields, Aurelia 2 reads them as getters. The order and the flag line are built panel-side (`contextRows`, `contextFlags`), no hook bytes.
+5. 3.17: wrong, fixed. Aurelia 2 `Controller.unbind()` sets `parent = null`, so a cached component's `containerOwners` walk stopped at itself and gave the root container its own id (the Root link selected the component itself), and `getContainerOwnerName` named an unowned container after the first element it registers locally (`team-chip` on the app container). The root owner is now set only when the top controller's container is a child of the root, and the local-element fallback is gone. Not run against the fixture (no e2e by the testing rule); unit test in `hook-di.spec`.
+6. `build/hook.js` on HEAD: 249,144 bytes. After D5 and the 3.17 fix: 248,904 (-240): D5 removes the getter-only early return, 3.17 removes `getContainerOwnerName`.
+7. Selectors moved: "Show root" (`overview-devtools`), `clear-counts` (`aurelia1-devtools`, `update-highlighting`), Expand all / Collapse all (`tree-settings-devtools`), "In the Console" (see 3), `watched-short` (`property-watch`), "Read only. Edit" (`sources-pane-devtools`), `store-changes` and `store-marker` (`store.spec`). No e2e measures the tree indent.
+
+Departure: 3.22 hides the label for `toView` only. The hook does not report a bindable's declared mode, and spending hook bytes on it was not worth it; a bindable declared with another default keeps its label (code comment `shortcut:`).
 
 ## Risks / Trade-offs
 

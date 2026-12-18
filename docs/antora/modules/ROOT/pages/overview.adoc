@@ -2,7 +2,7 @@
 :description: Each Aurelia app on the page with its current route, store and components, and what the page is doing.
 
 The Overview tab answers "which app, where is it now, is anything wrong" for the page (or the selected frame), Aurelia 1 and 2.
-Each app has its own section, in the order the apps started, headed by its root component's name (with its host tag when it differs, `app <div>`), "Aurelia 1" or "Aurelia 2" and *Show root*, which selects the root in xref:components.adoc[Components].
+Each app has its own section, in the order the apps started, headed by its root component's name (with its host tag when it differs, `app <div>`), and "Aurelia 1" or "Aurelia 2" only when the page's apps differ in version or the app is in an iframe.
 
 .Two apps in one document
 image::overview.png[Overview tab: the app section with route /, 5 routes, the store default and 20 components · 27 attributes; the second-app section with 2 components and No router, no store; then This page with No lifecycle errors, Timeline is not recording, Profiler idle and 2 apps in the top frame]
@@ -22,10 +22,12 @@ Only the facts that exist are shown.
 |The store names, a link to the xref:store.adoc[Store] tab; an Aurelia 1 store is `default`
 
 |Components
-|"20 components · 27 attributes", counted the way the Components status bar counts them (template controllers such as `if` and `repeat` are attributes), and "N errors" with a link to Components when the app's components have lifecycle errors
+|"20 components · 27 attributes", counted the way the Components status bar counts them (template controllers such as `if` and `repeat` are attributes).
+The counts are a button that selects the app's root component in xref:components.adoc[Components].
+"N errors" opens Components with the search set to `has:errors` when the app's components have lifecycle errors
 
 |Plugins
-|i18n, Dialogs and Validation as the xref:plugins.adoc[Plugins] tab finds them, only when there are some
+|i18n, Dialogs and Validation as the xref:plugins.adoc[Plugins] tab finds them, only when there are some; each name opens the Plugins tab
 |===
 
 An app with neither router nor store says "No router, no store".

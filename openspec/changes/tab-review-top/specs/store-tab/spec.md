@@ -10,7 +10,7 @@ The state pane SHALL show, in this order, Changes, Action payload (open by defau
 ## MODIFIED Requirements
 
 ### Requirement: State changes per action
-Each row whose record has a nonzero `changes` count SHALL show the bare count N in the Changes column (title "N state paths changed"; singular for 1; the accessible name keeps "N changes"). For a selected row that has `prev`, the state pane SHALL show a "Changes" section above the state, open by default and collapsible. Row 0 SHALL have no section. An omitted previous state SHALL be fetched with `getStoreState` once.
+Each row whose record has a nonzero `changes` count SHALL show the bare count N in the Changes column (title "N state paths changed"; singular for 1; the row's accessible name contains "N changes"). For a selected row that has `prev`, the state pane SHALL show a "Changes" section above the state, open by default and collapsible. Row 0 SHALL have no section. An omitted previous state SHALL be fetched with `getStoreState` once.
 
 #### Scenario: Previous state dropped
 - **WHEN** the selected record's `prev` is no longer in the log

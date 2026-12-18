@@ -7,7 +7,7 @@ The page keeps the view-models of the last five components you selected, in the 
 `$au0` is the most recent.
 Selecting a component again moves it to `$au0`.
 
-The inspector header shows "In the Console: $au0" for the inspected component, and in the panel tree the selected or hovered row shows its own `$auN`.
+The inspector header in the Elements and Sources panes shows "In the Console: $au0" for the inspected component, and in the panel tree the selected or hovered row shows its own `$auN`.
 `$au` without a number is never defined, and a `$auN` name the page already uses is left alone.
 
 The globals read the component when you use them.

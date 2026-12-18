@@ -410,7 +410,7 @@ The panel's Components toolbar SHALL show a chip "Components only" (`layer-chip`
 - **THEN** no `if`, `repeat` or `au-viewport` row is left
 
 ### Requirement: Expand all and Collapse all
-The Components toolbar SHALL show the buttons "Expand all" (title "Expand every row of the tree") and "Collapse all" (title "Collapse every row below the app roots"). They SHALL change only which rows are expanded, without a call to the page, and announce "All rows expanded" or "All rows collapsed". When Collapse all hides the selected row, the selection SHALL move to its app root row.
+The Components toolbar SHALL show one button that reads "Expand all" (title "Expand every row of the tree") while any row with children is collapsed, and "Collapse all" (title "Collapse every row below the app roots") otherwise. They SHALL change only which rows are expanded, without a call to the page, and announce "All rows expanded" or "All rows collapsed". When Collapse all hides the selected row, the selection SHALL move to its app root row.
 
 #### Scenario: Expand all [unit]
 - **WHEN** the user presses "Expand all"
@@ -854,3 +854,17 @@ A component hidden and shown again by a template controller SHALL have its row i
 #### Scenario: Quick hide and show [e2e]
 - **WHEN** the selected `toggled-panel` is hidden and shown again on both fixtures
 - **THEN** its row is in the tree and selected within 5 s in 10 of 10 runs
+
+### Requirement: No-match text names the filter syntax
+When the Components search matches nothing, the empty state SHALL read `No components match "<filter>". Try is:starred, is:activating, is:cached, has:errors, is:updated or -word.` with Clear search.
+
+#### Scenario: No match [unit]
+- **WHEN** the search is `zzz` and nothing matches
+- **THEN** the empty state contains "has:errors" and a Clear search button
+
+### Requirement: Tree indent
+Every `tree-view` row SHALL indent 12 px per level.
+
+#### Scenario: Level 3 [unit]
+- **WHEN** a tree renders a row at level 3
+- **THEN** its left padding is 28 px

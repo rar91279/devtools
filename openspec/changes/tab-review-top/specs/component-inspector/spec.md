@@ -26,7 +26,7 @@ Plugin sections SHALL leave the header count slot empty. The Slots section SHALL
 - **THEN** the Slots header reads "1 of 2 filled"
 
 ### Requirement: Default binding mode label hidden
-A bound bindable whose binding uses the bindable's default mode SHALL NOT show the mode label; its title SHALL keep the mode text. Other modes SHALL show the label as today.
+A bound bindable whose binding uses `toView`, the default mode of a bindable, SHALL NOT show the mode label; the name's title SHALL keep the mode text ("value · toView: parent → component"). Other modes SHALL show the label as today, also for a bindable declared with another default mode, because the hook does not report the declared mode.
 
 #### Scenario: Default toView [unit]
 - **WHEN** a bindable with default mode toView is bound with `value.bind`

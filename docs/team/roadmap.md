@@ -251,8 +251,10 @@ Manual checklist for the user (branded Chrome; v2 fixture on 5173, v1 fixture on
 1. Inspector, `service-scope` and `di-modes` on both fixtures, panel and Elements pane at about 300 px, light and dark: one line per service, "in 2 containers" (×2 narrow), hierarchy on one line; `second-note` shows "none" and starts collapsed.
 2. Timeline: click About; one "Navigated to /about" row, no "Navigating to" row; select it and "Show in Router" marks one History row with "… ms · by link or code". Throw a fixture error: the stack shows "<n> framework frames" folded (Enter opens it), and an AUR error starts its action row with "AURnnnn docs".
 3. Services: select a framework `IEventAggregator`: facts are Origin and Key kind only; "in 2 containers" is grey; the notice is gone when ScopedCounter is in view.
-4. Overview: "2 errors" opens Components filtered to `has:errors`; no version on a one-version page.
-5. Components: no Clear counts with Track updates off; one Expand all / Collapse all button; the panel inspector has no "In the Console" line.
+4. Overview: "2 errors" opens Components filtered to `has:errors` (the search box shows it); no version on a one-version page; the counts text selects the root; a plugin name opens Plugins.
+5. Components: no Clear counts with Track updates off, after the expand button once on; one Expand all / Collapse all button whose label follows the tree; the panel inspector has no "In the Console" line (the Elements pane keeps it); tree rows indent 12 px per level in every tree.
+5a. Inspector, both fixtures: second `user-card` Repeat context reads `user`, `$index`, then a muted `$last $odd`; Slots reads "1 of 2 filled"; no "plugin" in a plugin header; Internals has no subtitle (hover it); a Reactivity row without listeners has no "Reacts here"; `counter`'s `value` hop from app shows no `twoWay`; a `toView` bindable has no label (hover the name); "N watched" in a 230 px Elements pane is cut short; the Sources pane says "Read only"; getter-only Computed rows show a value or `(…)`, never a bare name. With Settings › Show hidden (cached) components on, hide the toggled panel and select a cached child: Container hierarchy names no `team-chip` and Root does not select the child itself.
+5b. Store: the payload is open under Changes; the Changes column shows "1"; "current" appears only after Jump to state on an older row.
 6. Profiler: waterfall rows end with a duration; "user-card rendered".
 7. Settings: Keyboard shortcuts link first, groups Components, Recording, Privacy, Editor; tab tooltips have no "Alt+[".
 
