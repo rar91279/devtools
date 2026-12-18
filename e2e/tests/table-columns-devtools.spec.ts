@@ -290,6 +290,8 @@ test.describe('Table columns in real DevTools', () => {
     await expect.poll(() => panel.eval<boolean>(`!!${take}`)).toBe(true);
     await panel.eval(`(${take}.click(), true)`);
     await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-memory .memory-table')`), { timeout: 15000 }).toBe(true);
+    // the page summary arrives after the table and pushes it down, so a drag before it presses where the handle was
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-memory .memory-summary')`), { timeout: 15000 }).toBe(true);
     const measure = `document.querySelector('#panel-memory .memory-table thead .memory-measure')`;
     const measureBefore = await width(panel, measure);
     await drag(panel, HANDLE('#panel-memory .memory-table', 'Measure'), 60);
