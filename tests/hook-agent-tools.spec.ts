@@ -9,7 +9,7 @@ const node = (componentId: string, name: string, children: any[] = []) => ({ com
 
 function discover(deps: Partial<AgentToolDeps>) {
   const target = new EventTarget();
-  const { setHideKeys } = installAgentTools(target, { tree: () => ({ version: 2, apps: [], generatedAt: 0 }), state: () => null, timeline: () => ({ error: 'none' }), set: () => ({ ok: true }), ...deps } as AgentToolDeps);
+  const { setHideKeys } = installAgentTools(target, { tree: () => ({ version: 2, apps: [], generatedAt: 0 }), state: () => null, timeline: () => ({ error: 'none' }), set: () => ({ ok: true }), raw: () => undefined, ...deps } as AgentToolDeps);
   const respondWith = mock((_group: any) => {});
   const event = Object.assign(new Event('devtoolstooldiscovery'), { respondWith });
   target.dispatchEvent(event);
@@ -54,7 +54,7 @@ describe('agent tools', () => {
     document.body.innerHTML = '';
     const log = spyOn(console, 'log').mockImplementation(() => {});
     const hooks: any = install({}).hooks;
-    const fixture = createFixture('<span>${password}</span>', class { password = 'p4ss'; label = 'x'; }, [Registration.instance(IPlatform, PLATFORM)]);
+    const fixture = createFixture('<span>${password}</span>', class { password = 'p4ss'; label = 'x'; user = { name: 'a', token: 'x' }; deep = new Map([['k', { session: 's' }]]); plain = { name: 'a' }; }, [Registration.instance(IPlatform, PLATFORM)]);
     await fixture.startPromise;
     (fixture.appHost as any).$aurelia = { root: { controller: (fixture.appHost as any).$au['au:resource:custom-element'] }, container: fixture.container };
     const respondWith = mock((_group: any) => {});
@@ -67,6 +67,12 @@ describe('agent tools', () => {
     const state = run('aurelia_component_state', { id: appId });
     expect(state.properties.find((p: any) => p.name === 'password').value).toBe('[hidden]');
     expect(state.properties.find((p: any) => p.name === 'label').value).toBe('x');
+    const value = (name: string) => run('aurelia_component_state', { id: appId }).properties.find((p: any) => p.name === name).value;
+    expect(value('user')).toBe('[hidden]');
+    expect(value('deep')).toBe('[hidden]');
+    expect(value('plain')).toContain('name');
+    expect(run('aurelia_set_property', { id: appId, name: 'user', value: {} })).toEqual({ error: 'user is hidden by Hide values.' });
+    expect(run('aurelia_set_property', { id: appId, name: 'deep', value: {} })).toEqual({ error: 'deep is hidden by Hide values.' });
     expect(run('aurelia_timeline_rows').recording).toBe(false);
     expect(run('aurelia_set_property', { id: appId, name: 'label', value: 'y' })).toEqual({ ok: true });
     expect(run('aurelia_component_state', { id: appId }).properties.find((p: any) => p.name === 'label').value).toBe('y');
@@ -89,11 +95,11 @@ describe('agent tools', () => {
       properties: [{ name: 'password', value: 'p4ss', type: 'string' }, { name: 'user', value: { name: 'A', token: 't' }, type: 'object' }],
       timestamp: 0,
     } : null));
-    const { run } = discover({ state: state as any });
+    const { run } = discover({ state: state as any, raw: (_id, name) => (name === 'user' ? { name: 'A', token: 't' } : undefined) });
     expect(run('aurelia_component_state', { id: 'aui-3' })).toEqual({
       id: 'aui-3',
       bindables: [{ name: 'label', value: 'Hi' }],
-      properties: [{ name: 'password', value: '[hidden]' }, { name: 'user', value: { name: 'A', token: '[hidden]' } }],
+      properties: [{ name: 'password', value: '[hidden]' }, { name: 'user', value: '[hidden]' }],
     });
   });
 
@@ -138,12 +144,13 @@ describe('agent tools', () => {
     const state = (id: string) => (id === 'aui-3' ? {
       componentKey: id,
       bindables: [{ name: 'label', value: 'Hi', type: 'string' }],
-      properties: [{ name: 'password', value: 'p4ss', type: 'string' }, { name: 'user', value: { name: 'a', token: 'x' }, type: 'object' }],
+      properties: [{ name: 'password', value: 'p4ss', type: 'string' }, { name: 'user', value: '{name: "a", token: "x"}', type: 'object' }],
       timestamp: 0,
     } : null) as any;
+    const raw = (_id: string, name: string) => (name === 'user' ? { name: 'a', token: 'x' } : undefined);
     const setUp = () => {
       const set = mock((_id: string, _name: string, _value: unknown) => ({ ok: true }) as const);
-      return { set, ...discover({ state, set }) };
+      return { set, ...discover({ state, set, raw }) };
     };
 
     it('writes a listed bindable through set', () => {

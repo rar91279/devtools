@@ -1,4 +1,5 @@
-import { DEFAULT_HIDE_KEYS, HIDDEN, secretPattern, stringifyHidden } from '../shared/hide-secrets';
+import { DEFAULT_HIDE_KEYS, HIDDEN, hideInJson, secretPattern, stringifyHidden } from '../shared/hide-secrets';
+import { toJson } from '../shared/value-preview';
 import { listen } from './listen';
 import type { ComponentNode, ComponentTreeSnapshot, HookCallError, PropertySnapshot, SetPropertyResult, TimelineSnapshot } from '../shared/types';
 import { errorText } from './error-text';
@@ -8,6 +9,7 @@ export interface AgentToolDeps {
   state: (id: string) => PropertySnapshot | null;
   timeline: () => TimelineSnapshot | HookCallError;
   set: (id: string, name: string, value: unknown) => SetPropertyResult;
+  raw: (id: string, name: string) => unknown;
 }
 
 interface AgentNode { id: string; name: string; kind: string; children: AgentNode[] }
@@ -15,7 +17,9 @@ interface AgentNode { id: string; name: string; kind: string; children: AgentNod
 const MAX_NODES = 2000;
 const schema = (properties: Record<string, unknown> = {}, required: string[] = []) => ({ $schema: 'http://json-schema.org/draft-07/schema#', type: 'object', properties, required, additionalProperties: false });
 const mask = (value: unknown, secret: RegExp | null) => (value === undefined ? undefined : JSON.parse(stringifyHidden(value, secret, 0)));
-const rows = (list: PropertySnapshot['bindables'], secret: RegExp | null) => list.map(({ name, value }) => ({ name, value: secret?.test(name) ? HIDDEN : mask(value, secret) }));
+// object rows are preview text, so the live value decides whether a hidden key sits inside
+const holds = (value: unknown, secret: RegExp) => !!value && typeof value === 'object' && hideInJson(toJson(value), secret).includes(`"${HIDDEN}"`);
+const rows = (list: PropertySnapshot['bindables'], secret: RegExp | null, raw: (name: string) => unknown) => list.map(({ name, value }) => ({ name, value: secret && (secret.test(name) || holds(raw(name), secret)) ? HIDDEN : mask(value, secret) }));
 
 function safely<T>(read: () => T) {
   try {
@@ -50,7 +54,8 @@ function componentTree(deps: AgentToolDeps) {
 function componentState(deps: AgentToolDeps, id: string, secret: RegExp | null) {
   const snapshot = deps.state(String(id));
   if (!snapshot) return { error: `No component with id ${id}. Call aurelia_component_tree for ids.` };
-  return { id: String(id), bindables: rows(snapshot.bindables, secret), properties: rows(snapshot.properties, secret) };
+  const raw = (name: string) => deps.raw(String(id), name);
+  return { id: String(id), bindables: rows(snapshot.bindables, secret, raw), properties: rows(snapshot.properties, secret, raw) };
 }
 
 function setProperty(deps: AgentToolDeps, id: string, name: string, value: unknown, secret: RegExp | null) {
@@ -58,8 +63,7 @@ function setProperty(deps: AgentToolDeps, id: string, name: string, value: unkno
   if ('error' in state) return state;
   const row = [...state.bindables, ...state.properties].find((r) => r.name === name);
   if (!row) return { error: `No property ${name} on ${id}. See aurelia_component_state.` };
-  // the rows are masked, so a hidden name or a hidden key at any depth shows as HIDDEN
-  if (secret && JSON.stringify(row.value)?.includes(`"${HIDDEN}"`)) return { error: `${name} is hidden by Hide values.` };
+  if (secret && row.value === HIDDEN) return { error: `${name} is hidden by Hide values.` };
   return deps.set(id, name, value);
 }
 
