@@ -1255,19 +1255,25 @@ When Evaluate fails with "<name> is not defined" and the selected component has 
 - **THEN** the expression history is empty
 
 ### Requirement: Evaluate completes members after this
-Typing `this.` at the end of the Evaluate input, optionally followed by a dotted path such as `this.user.address.`, SHALL list the members of the value at that path, starting from the selected component: own fields, getters and the methods of its prototype chain up to `Object.prototype`, sorted by name, without `constructor` and array indices, marked `prop` or `fn`, filtered by the typed prefix case-insensitively, at most 50. The page SHALL read the typed path the way Run would and SHALL NOT read the listed members. The input SHALL be an ARIA combobox with a listbox. Up and Down SHALL move the active option; Tab, Enter or a click SHALL insert it, a method as `name()` with the caret between the parentheses; Escape and blur SHALL close the list. Enter SHALL run the expression when the active option is a field whose name is already typed in full. Text without `this.` at its end SHALL show no list. Ctrl+Space SHALL open the list too; when the text does not end in a `this.` path, it SHALL first put `this.` before the trailing bare word (or at the end).
-
-#### Scenario: Ctrl+Space [unit]
-- **WHEN** the input reads `1 + re` and Ctrl+Space is pressed
-- **THEN** the input reads `1 + this.re` and the list shows `reset`
+Typing `this.` at the end of the Evaluate input, optionally followed by a dotted path such as `this.user.address.`, SHALL list the members of the value at that path, starting from the selected component: own fields, getters and the methods of its prototype chain up to `Object.prototype`, sorted by name, without `constructor` and array indices, marked `prop` or `fn`, filtered by the typed prefix case-insensitively, at most 50.
 
 #### Scenario: Top level [unit]
 - **WHEN** the input reads `this.RE` on a component with `count`, `reset()` and `user`
 - **THEN** the list shows `reset`, and Tab makes the input `this.reset()`
 
+### Requirement: Evaluate completion reads only the typed path
+The page SHALL read the typed path the way Run would and SHALL NOT read the listed members. Text without `this.` at its end SHALL show no list. Ctrl+Space SHALL open the list too; when the text does not end in a `this.` path, it SHALL first put `this.` before the trailing bare word (or at the end).
+
+#### Scenario: Ctrl+Space [unit]
+- **WHEN** the input reads `1 + re` and Ctrl+Space is pressed
+- **THEN** the input reads `1 + this.re` and the list shows `reset`
+
 #### Scenario: Nested path [unit]
 - **WHEN** the input reads `this.user.address.` and Down then Enter are pressed
 - **THEN** the page is asked for the members at `['user', 'address']` and the second member is inserted, without running
+
+### Requirement: Evaluate completion is a combobox
+The input SHALL be an ARIA combobox with a listbox. Up and Down SHALL move the active option; Tab, Enter or a click SHALL insert it, a method as `name()` with the caret between the parentheses; Escape and blur SHALL close the list. Enter SHALL run the expression when the active option is a field whose name is already typed in full.
 
 #### Scenario: Name typed in full [unit]
 - **WHEN** the input reads `this.count` and Enter is pressed

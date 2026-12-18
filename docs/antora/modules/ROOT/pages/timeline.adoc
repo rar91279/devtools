@@ -141,7 +141,7 @@ Save is off while the list is empty.
 
 *Load* opens such a file read-only: the list, filters, layers, Event detail and Caused by work on the file's rows, and a line says "Loaded from <file>, saved <date> from <url>."
 
-* Record, Reload and record, Clear and Save are hidden, and so are links to the live page (Reveal in Elements, Open in Sources, Show subscribers, Show in Router and Show in Profiler); the source line shows as text.
+* Record, Reload and record, Clear and Save are hidden, and so are links to the live page (Reveal in Elements, Open in sources, Show subscribers, Show in Router and Show in Profiler); the source line shows as text.
 * *Back to live* returns to the live rows, which kept arriving while the file was open.
 A link from another tab to a Timeline row also goes back to live.
 * A file that is not a Timeline, was saved by a newer version or is larger than 20 MB shows a message and leaves the list as it was.
