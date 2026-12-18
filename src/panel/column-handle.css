@@ -13,15 +13,15 @@
   user-select: none;
 }
 
-.column-handle.end { right: -4px; }
-.column-handle.start { left: -4px; }
+.column-handle.end { right: calc(-1 * var(--space-2)); }
+.column-handle.start { left: calc(-1 * var(--space-2)); }
 
 .column-handle::after {
   content: "";
   position: absolute;
-  top: 3px;
-  bottom: 3px;
-  left: 3px;
+  top: var(--space-1);
+  bottom: var(--space-1);
+  left: 50%;
   width: 1px;
   background: var(--divider);
 }

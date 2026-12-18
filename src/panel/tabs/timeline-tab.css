@@ -119,7 +119,7 @@ timeline-tab {
   gap: var(--space-2);
   height: var(--row);
   /* the right padding keeps the header's Columns button clear of the last column */
-  padding: 0 calc(var(--space-3) + 20px) 0 var(--space-3);
+  padding: 0 calc(var(--space-5) + var(--space-4)) 0 var(--space-3);
   font-size: var(--size-ui);
 }
 
