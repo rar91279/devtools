@@ -67,7 +67,7 @@ test.describe('Memory tab Record creations in real DevTools', () => {
       expect(bindings).toBeGreaterThan(0);
       expect(await panel.eval<number>(`${CELLS}.length`)).toBeGreaterThan(0);
       expect(await panel.eval<string[]>(`[...document.querySelectorAll('${TAB} .flame-kinds button[disabled]')].map((b) => b.textContent.trim())`)).toEqual([]);
-      expect(await panel.eval<string>(`document.querySelector('${TAB} .memory-creations-note').textContent`)).toContain('Not the whole JavaScript heap');
+      expect(await panel.eval<boolean>(`!!document.querySelector('${TAB} .memory-creations-note')`)).toBe(false);
       panel.close();
     });
 

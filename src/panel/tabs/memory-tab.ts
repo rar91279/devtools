@@ -22,12 +22,12 @@ export const CREATIONS_POLL_MS = 1000;
 type CountKey = 'components' | 'views' | 'bindings' | 'messageSubscribers' | 'signalSubscribers' | 'domNodes' | 'listeners';
 
 export const COUNT_ROWS: Array<{ key: CountKey; label: string }> = [
-  { key: 'components', label: 'Components on the page' },
+  { key: 'components', label: 'Components' },
   { key: 'views', label: 'Views' },
   { key: 'bindings', label: 'Bindings' },
   { key: 'messageSubscribers', label: 'Message subscribers' },
   { key: 'signalSubscribers', label: 'Signal subscribers' },
-  { key: 'domNodes', label: 'DOM nodes in the app' },
+  { key: 'domNodes', label: 'DOM nodes' },
   { key: 'listeners', label: 'Window and document listeners' },
 ];
 
@@ -39,7 +39,8 @@ export interface Snapshot {
 
 export interface MemoryRow {
   label: string;
-  cells: Array<{ text: string; older: boolean }>;
+  title?: string;
+  cells: Array<{ text: string; older: boolean; title?: string }>;
   change: string;
 }
 
@@ -153,7 +154,6 @@ export class MemoryTab {
   private collectedForMeasure = false;
 
   readonly gcTitle = GC_TITLE;
-  readonly notIsolatedText = NOT_ISOLATED;
   readonly emptyText = EMPTY_TEXT;
   readonly creationsNote = CREATIONS_NOTE;
   readonly cappedNote = CAPPED_NOTE;
@@ -298,8 +298,8 @@ export class MemoryTab {
     return !this.snapshots.length && !this.error;
   }
 
-  get showNotIsolated(): boolean {
-    return this.latest?.pageMemory.state === 'not-isolated';
+  get showCreationsNote(): boolean {
+    return !this.creations && !this.recordingCreations;
   }
 
   get summary(): string {
@@ -322,13 +322,13 @@ export class MemoryTab {
       }),
       change: changeText(before?.[key], after?.[key]),
     }));
-    if (this.snapshots.some((snapshot) => snapshot.counts && snapshot.counts.pageMemory.state !== 'not-isolated')) {
-      rows.push({
-        label: 'Page memory',
-        cells: this.snapshots.map((snapshot, i) => ({ text: snapshot.counts ? pageMemoryText(snapshot.counts.pageMemory) : 'Counting…', older: i < count - 2 })),
-        change: changeText(measuredBytes(before?.pageMemory), measuredBytes(after?.pageMemory), (bytes) => `${mb(bytes)} MB`),
-      });
-    }
+    const isolated = (memory: PageMemory | undefined) => memory?.state !== 'not-isolated';
+    rows.push({
+      label: 'Page memory',
+      ...(isolated(this.latest?.pageMemory) ? {} : { title: NOT_ISOLATED }),
+      cells: this.snapshots.map((snapshot, i) => ({ text: snapshot.counts ? pageMemoryText(snapshot.counts.pageMemory) : 'Counting…', older: i < count - 2, ...(isolated(snapshot.counts?.pageMemory) ? {} : { title: NOT_ISOLATED }) })),
+      change: changeText(measuredBytes(before?.pageMemory), measuredBytes(after?.pageMemory), (bytes) => `${mb(bytes)} MB`),
+    });
     return rows;
   }
 

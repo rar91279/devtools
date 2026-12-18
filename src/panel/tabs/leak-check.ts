@@ -108,7 +108,7 @@ export class LeakCheck {
       name: row.name,
       line:
         report.gc === 'full'
-          ? `${row.name} ×${row.count} · removed ${row.removedSecondsAgo} s ago · still in memory after garbage collection`
+          ? `${row.name} ×${row.count}`
           : `${row.name} ×${row.count} · still in memory ${row.removedSecondsAgo} s after removal`,
       reasons: row.reasons.length ? row.reasons.map(reasonText) : [noReasonText(row.className ?? row.name)],
     }));

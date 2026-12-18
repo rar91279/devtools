@@ -20,7 +20,7 @@
       <template if.bind="selected">
         <span class="flame-detail-name">${selected.name}</span>
         <span class="flame-detail-meta">${selected.file} · ${selected.count} created (${selected.share})</span>
-        <span class="flame-detail-meta flame-detail-creator">${selected.creator}</span>
+        <span if.bind="selected.creator" class="flame-detail-meta flame-detail-creator">${selected.creator}</span>
         <span if.bind="selected.site" class="open-actions">
           <nav-action kind="sources" subject.bind="selected.file" action.bind="() => openSelected()"></nav-action>
           <nav-action if.bind="!selected.framework" kind="editor" subject.bind="selected.file" action.bind="() => openSelectedInEditor()"></nav-action>
@@ -41,7 +41,7 @@
            title.bind="cell.title"
            tabindex="${cell.id === tabStop ? 0 : -1}"
            css.bind="cell.style"
-           click.trigger="select(cell.id)">${cell.name}</div>
+           click.trigger="select(cell.id)"><span class="flame-label">${cell.name}</span></div>
     </div>
   </div>
 </template>

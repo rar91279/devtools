@@ -94,10 +94,10 @@ describe('MemoryTab', () => {
     await t.take();
     expect(t.headers()).toEqual(['Measure', 'Snapshot 1', 'Snapshot 2', 'Change']);
     expect(t.text('caption')).toBe('Memory counts');
-    expect(t.row('Components on the page')).toEqual(['32', '33', '+1']);
+    expect(t.row('Components')).toEqual(['32', '33', '+1']);
     expect(t.row('Bindings')).toEqual(['212', '209', '−3']);
     expect(t.row('Views')).toEqual(['41', '41', '–']);
-    expect(t.row('DOM nodes in the app')).toEqual(['1,604', '1,618', '+14']);
+    expect(t.row('DOM nodes')).toEqual(['1,604', '1,618', '+14']);
     expect(t.announcer.message).toBe('Snapshot 2 taken');
     expect(t.host.getMemoryCounts.mock.calls[0]).toEqual([true]);
     expect(t.text('.memory-summary')).toBe('Since snapshot 1: +1 component, −3 bindings, +14 DOM nodes.');
@@ -136,11 +136,15 @@ describe('MemoryTab', () => {
     expect(t.olderHeaders()).toEqual(['Snapshot 1']);
   });
 
-  it('shows the not-isolated note and no Page memory row', async () => {
+  it('says why Page memory is not measured in the row and cell titles, with no note below the table', async () => {
     const t = await render(makeHost([counts()]));
     await t.take();
-    expect(t.row('Page memory')).toBeNull();
-    expect(t.text('.memory-not-isolated')).toBe(NOT_ISOLATED);
+    expect(t.row('Page memory')).toEqual(['–', '–']);
+    expect([...t.el.querySelectorAll('tbody th')].map((th) => th.textContent!.trim())).toEqual(['Components', 'Views', 'Bindings', 'Message subscribers', 'Signal subscribers', 'DOM nodes', 'Window and document listeners', 'Page memory']);
+    const tr = [...t.el.querySelectorAll('tbody tr')].find((r) => r.querySelector('th')!.textContent!.trim() === 'Page memory')!;
+    expect([tr.querySelector('th')!.getAttribute('title'), tr.querySelector('td')!.getAttribute('title')]).toEqual([NOT_ISOLATED, NOT_ISOLATED]);
+    expect(t.el.querySelector('.memory-not-isolated')).toBeNull();
+    expect(t.el.querySelector('.memory-results .memory-note')).toBeNull();
   });
 
   it('shows measured page memory on an isolated page, polling while Chrome measures', async () => {
@@ -155,7 +159,7 @@ describe('MemoryTab', () => {
     expect(host.collectGarbage).toHaveBeenCalledTimes(1);
     expect(host.getMemoryCounts.mock.calls[1]).toEqual([false]);
     expect(t.row('Page memory')).toEqual(['41.2 MB (measured by Chrome)', '–']);
-    expect(t.row('Components on the page')).toEqual(['32', '–']);
+    expect(t.row('Components')).toEqual(['32', '–']);
     jest.advanceTimersByTime(MEASURE_POLL_MS * 3);
     await settle();
     expect(host.getMemoryCounts).toHaveBeenCalledTimes(2);
@@ -198,8 +202,8 @@ describe('MemoryTab', () => {
     const t = await render(makeHost([v1, v1]));
     await t.take();
     await t.take();
-    expect(t.row('Components on the page')).toEqual(['–', '–', '–']);
-    expect(t.row('DOM nodes in the app')).toEqual(['1,604', '1,604', '–']);
+    expect(t.row('Components')).toEqual(['–', '–', '–']);
+    expect(t.row('DOM nodes')).toEqual(['1,604', '1,604', '–']);
     expect(t.el.textContent).not.toContain('Aurelia 2');
   });
 
@@ -282,11 +286,14 @@ describe('MemoryTab creations', () => {
     expect(creationTotalsText(recording({ sampled: 360 }))).toBe('3 components, 5 views, 312 bindings and 40 subscriptions created.');
   });
 
-  it('shows the scope note before anything is recorded', async () => {
+  it('shows the scope note only before anything is recorded', async () => {
     const t = await render(creationsHost());
     expect(t.text('.memory-creations h2')).toBe('Where objects are created');
     expect(t.text('.memory-creations-note')).toBe(CREATIONS_NOTE);
     expect(recordButton(t.el).getAttribute('aria-pressed')).toBe('false');
+    await t.tab.toggleCreations();
+    await settle();
+    expect(t.el.querySelector('.memory-creations-note')).toBeNull();
   });
 
   it('records, shows live totals and draws the graph after Stop', async () => {
@@ -328,11 +335,14 @@ describe('MemoryTab creations', () => {
     expect(t.text('.memory-creations-capped')).toBe(CAPPED_NOTE);
   });
 
-  it('disables Record creations while Check for leaks is open', async () => {
+  it('hides the toolbar while Check for leaks is open and brings it back on close', async () => {
     const t = await render(creationsHost());
     t.tab.openLeakCheck();
     await settle();
-    expect(recordButton(t.el).disabled).toBe(true);
+    expect(t.el.querySelector('.memory-toolbar')).toBeNull();
+    t.tab.closeLeakCheck();
+    await settle();
+    expect(controlNames(t.el, '.memory-toolbar')).toEqual(['Record creations', 'Clear', 'Take snapshot', 'Collect garbage', 'Check for leaks']);
   });
 
   it('disables Check for leaks while a recording runs', async () => {

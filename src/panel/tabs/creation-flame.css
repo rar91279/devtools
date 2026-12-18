@@ -36,6 +36,7 @@ creation-flame {
   line-height: calc(var(--row) - 2px);
   white-space: nowrap;
   text-overflow: ellipsis;
+  container-type: inline-size;
   cursor: default;
   background: color-mix(in srgb, var(--flame-color) 28%, var(--bg));
 }
@@ -88,4 +89,15 @@ creation-flame {
 
 .flame-empty {
   padding: var(--space-2) var(--space-3);
+}
+
+.flame-label {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* a cell too narrow for three characters shows no clipped text; its title still names it */
+@container (max-width: 31.98px) {
+  .flame-label { visibility: hidden; }
 }

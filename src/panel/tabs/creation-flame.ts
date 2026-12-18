@@ -127,6 +127,7 @@ export function layoutFlame(root: FlameNode): FlameCell[] {
     const share = `${Math.round(width * 10) / 10}%`;
     const file = fileOf(node.site);
     const kind = dominant(node.byKind);
+    const creator = node.creator === `created by ${node.name}() (${file})` ? '' : node.creator;
     const cell: FlameCell = {
       id: `f${n++}`,
       parentId,
@@ -141,8 +142,8 @@ export function layoutFlame(root: FlameNode): FlameCell[] {
       framework: node.framework,
       merged,
       site: node.site,
-      creator: node.creator,
-      title: `${node.name}${file ? ` · ${file}` : ''} · ${node.count.toLocaleString('en-US')} created (${share})${node.creator ? ` · ${node.creator}` : ''}`,
+      creator,
+      title: `${node.name}${file ? ` · ${file}` : ''} · ${node.count.toLocaleString('en-US')} created (${share})${creator ? ` · ${creator}` : ''}`,
       style: `left: ${left}%; width: ${width}%; top: calc(${depth} * var(--row))`,
       className: `flame-cell flame-${kind}${node.framework ? ' flame-framework' : ''}${merged ? ' flame-more' : ''}`,
     };

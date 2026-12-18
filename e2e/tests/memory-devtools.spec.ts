@@ -50,12 +50,13 @@ test.describe('Memory tab in real DevTools', () => {
     await app.evaluate(() => window.addEventListener('resize', () => {}));
     await takeSnapshot(panel, 2);
     expect(await headers(panel)).toEqual(['Measure', 'Snapshot 1', 'Snapshot 2', 'Change']);
-    expect((await row(panel, 'Components on the page'))![2]).toBe('+1');
+    expect((await row(panel, 'Components'))![2]).toBe('+1');
     expect((await row(panel, 'Window and document listeners'))![2]).toBe('+1');
     expect(await panel.eval<string>(`document.querySelector('#panel-memory .memory-summary').textContent.trim()`)).toMatch(/^Since snapshot 1: \+1 component \(user-card \+1\)/);
-    expect((await row(panel, 'DOM nodes in the app'))![0]).toMatch(/^[\d,]+$/);
-    expect(await row(panel, 'Page memory')).toBeNull();
-    expect(await panel.eval<string>(`document.querySelector('#panel-memory .memory-not-isolated').textContent.trim()`)).toMatch(/^Page memory is only reported on cross-origin isolated pages/);
+    expect((await row(panel, 'DOM nodes'))![0]).toMatch(/^[\d,]+$/);
+    expect(await row(panel, 'Page memory')).toEqual(['–', '–', '–']);
+    expect(await panel.eval<string>(`[...document.querySelectorAll('#panel-memory tbody th')].find((th) => th.textContent.trim() === 'Page memory').title`)).toMatch(/^Page memory is only reported on cross-origin isolated pages/);
+    expect(await panel.eval<boolean>(`!!document.querySelector('#panel-memory .memory-results .memory-note')`)).toBe(false);
     panel.close();
   });
 
@@ -64,7 +65,7 @@ test.describe('Memory tab in real DevTools', () => {
     expect(await app.evaluate(() => crossOriginIsolated)).toBe(true);
     await takeSnapshot(panel, 1);
     await expect.poll(async () => (await row(panel, 'Page memory'))?.[0], { timeout: 25000 }).toMatch(/^\d+\.\d MB \(measured by Chrome\)$/);
-    expect(await panel.eval<boolean>(`!!document.querySelector('#panel-memory .memory-not-isolated')`)).toBe(false);
+    expect(await panel.eval<string>(`[...document.querySelectorAll('#panel-memory tbody th')].find((th) => th.textContent.trim() === 'Page memory').title`)).toBe('');
     panel.close();
   });
 
@@ -89,8 +90,8 @@ test.describe('Memory tab in real DevTools', () => {
     await takeSnapshot(panel, 1);
     await app.click('.add-user-btn');
     await takeSnapshot(panel, 2);
-    expect((await row(panel, 'Components on the page'))![2]).toBe('+1');
-    for (const label of ['Views', 'Bindings', 'Message subscribers', 'Signal subscribers', 'DOM nodes in the app']) {
+    expect((await row(panel, 'Components'))![2]).toBe('+1');
+    for (const label of ['Views', 'Bindings', 'Message subscribers', 'Signal subscribers', 'DOM nodes']) {
       expect((await row(panel, label))![1]).toMatch(/^[1-9][\d,]*$/);
     }
     expect(await panel.eval<string>(`document.querySelector('#panel-memory').textContent`)).not.toContain('Aurelia 2');

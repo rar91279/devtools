@@ -143,7 +143,7 @@ describe('leak check', () => {
     expect(t.text('.leak-result-heading')).toBe('1 removed component is still in memory');
     expect(t.focusedClass()).toContain('leak-result-heading');
     expect(t.announcer.message).toBe('1 removed component is still in memory');
-    expect(t.text('.leak-row-line')).toBe('leaky-panel ×1 · removed 12 s ago · still in memory after garbage collection');
+    expect(t.text('.leak-row-line')).toBe('leaky-panel ×1');
     expect(t.texts('.leak-reasons li')).toEqual([
       'Still listening on window for "resize" (added in attached())',
       'Message subscription to "leaky:ping" was not disposed (added in binding())',

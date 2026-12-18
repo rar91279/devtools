@@ -1,20 +1,19 @@
 <template>
   <div class="memory-tab" ref="root">
-    <div class="pane-toolbar toolbar-wrap memory-toolbar">
+    <div if.bind="!leakOpen" class="pane-toolbar toolbar-wrap memory-toolbar">
       <button type="button"
               class="text-btn record-btn memory-record-btn ${recordingCreations ? 'recording' : ''}"
               data-icon.bind="recordingCreations ? 'stop' : 'record'"
               aria-pressed="${recordingCreations}"
               aria-keyshortcuts="Control+E"
               title="Record where components, views, bindings and subscriptions are created (Ctrl+E)"
-              disabled.bind="leakOpen"
               click.trigger="toggleCreations()"><span class="btn-text">${recordingCreations ? 'Stop' : 'Record creations'}</span></button>
       <button type="button" class="text-btn memory-clear" data-icon="clear" aria-keyshortcuts="Control+L" title="Clear snapshots and creations (Ctrl+L)" disabled.bind="!canClear" click.trigger="clear()">
         <span class="btn-text">Clear</span>
       </button>
-      <button type="button" class="text-btn" data-icon="snapshot" disabled.bind="taking || leakOpen" click.trigger="takeSnapshot()">Take snapshot</button>
+      <button type="button" class="text-btn" data-icon="snapshot" disabled.bind="taking" click.trigger="takeSnapshot()">Take snapshot</button>
       <button if.bind="canCollectGarbage" type="button" class="text-btn" data-icon="gc" title.bind="gcTitle" click.trigger="collectGarbage()">Collect garbage</button>
-      <button type="button" class="text-btn memory-leak-btn" data-icon="leak" disabled.bind="leakOpen || recordingCreations" click.trigger="openLeakCheck()">Check for leaks</button>
+      <button type="button" class="text-btn memory-leak-btn" data-icon="leak" disabled.bind="recordingCreations" click.trigger="openLeakCheck()">Check for leaks</button>
     </div>
 
     <leak-check if.bind="leakOpen" can-collect-garbage.bind="canCollectGarbage" close.trigger="closeLeakCheck()"></leak-check>
@@ -38,18 +37,17 @@
           </thead>
           <tbody>
             <tr repeat.for="row of rows">
-              <th scope="row">${row.label}</th>
-              <td repeat.for="cell of row.cells" class="memory-num ${cell.older ? 'memory-older' : ''}">${cell.text}</td>
+              <th scope="row" title.bind="row.title">${row.label}</th>
+              <td repeat.for="cell of row.cells" class="memory-num ${cell.older ? 'memory-older' : ''}" title.bind="cell.title">${cell.text}</td>
               <td class="memory-num memory-change">${row.change}</td>
             </tr>
           </tbody>
         </table>
-        <p if.bind="showNotIsolated" class="empty small memory-note memory-not-isolated">${notIsolatedText}</p>
       </div>
 
       <section class="memory-creations" aria-labelledby="memory-creations-title">
         <h2 id="memory-creations-title" class="memory-section-title">Where objects are created</h2>
-        <p class="empty small memory-note memory-creations-note">${creationsNote}</p>
+        <p if.bind="showCreationsNote" class="empty small memory-note memory-creations-note">${creationsNote}</p>
         <p if.bind="creationsMessage" class="memory-creations-message" role="status">${creationsMessage}</p>
         <p if.bind="showCapped" class="empty small memory-note memory-creations-capped">${cappedNote}</p>
         <creation-flame if.bind="showFlame" stacks.bind="creations.stacks" unavailable.bind="creations.unavailable" totals.bind="creations.totals" origins.bind="creationOrigins" open.bind="openSite" open-in-editor.bind="openSiteInEditor"></creation-flame>

@@ -1,4 +1,5 @@
 import { describe, it, expect, mock } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
@@ -205,6 +206,15 @@ describe('creation-flame', () => {
     const t = await render(STACKS);
     await t.click(t.cell('main'));
     expect(t.el.querySelector('.flame-detail-creator')!.textContent!.trim()).toBe('created by show() (panel.ts:7)');
+  });
+
+  it('leaves the creator out when the selected frame is the creator, and puts each name in a label a narrow cell hides', async () => {
+    const t = await render(STACKS);
+    await t.click(t.cell('show'));
+    expect(t.el.querySelector('.flame-detail-name')!.textContent).toContain('show');
+    expect(t.el.querySelector('.flame-detail-creator')).toBeNull();
+    expect(t.cell('show').querySelector('.flame-label')!.textContent).toBe('show');
+    expect(readFileSync('src/panel/tabs/creation-flame.css', 'utf8')).toMatch(/\.flame-cell \{[^}]*container-type: inline-size;[\s\S]*@container \(max-width: [\d.]+px\) \{\s*\.flame-label \{ visibility: hidden; \}/);
   });
 
   it('offers Sources but no Editor on a framework frame', async () => {
