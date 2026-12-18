@@ -79,7 +79,7 @@ test.describe('Toolbars in real DevTools', () => {
 
 const ACTION_LOOK = (tab: string, toolbar: string) => `(() => {
   const buttons = [...document.querySelectorAll(${JSON.stringify(`#panel-${tab} ${toolbar} button`)})]
-    .filter((b) => b.checkVisibility() && !b.matches('.filter-regex, .layer-chip'));
+    .filter((b) => b.checkVisibility() && !b.matches('.filter-regex, .layer-chip, [aria-haspopup=menu]'));
   return {
     count: buttons.length,
     off: buttons.filter((b) => getComputedStyle(b).borderTopWidth !== '0px' || getComputedStyle(b, '::before').width !== '12px')

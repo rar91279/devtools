@@ -136,7 +136,7 @@ test.describe('Update causes in real DevTools', () => {
 
       await panel.eval(`(${VM}.activeTab = 'messaging', true)`);
       await expect.poll(() => panel.eval<number>(`${MESSAGING}.messages.find((m) => m.name === 'counter:changed' && m.cause)?.seq ?? 0`), { timeout: 10000 }).toBeGreaterThan(0);
-      await panel.eval(`(${MESSAGING}.selectMessage(${MESSAGING}.messages.find((m) => m.name === 'counter:changed' && m.cause).seq), true)`);
+      await panel.eval(`(${MESSAGING}.selectMessage(((m) => m.page + '-' + m.seq)(${MESSAGING}.messages.find((m) => m.name === 'counter:changed' && m.cause))), true)`);
       await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-messaging .messaging-cause')?.textContent.trim() ?? ''`)).toMatch(/^Caused by click button\.increment/);
       await panel.eval(`(document.querySelector('#panel-messaging .messaging-cause button').click(), true)`);
       await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('timeline');
