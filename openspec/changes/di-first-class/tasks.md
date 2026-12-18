@@ -14,7 +14,7 @@ TDD: the failing test first. Developers run only the touched spec files and `bun
 
 ## 3. Panel and panes
 
-- [ ] 3.1 D3: move Dependency injection after Properties; Internals subtitle; "Held services" group with Services and owner links; "Injects no services."; unit tests; update the section-order and indent e2e.
+- [ ] 3.1 D3: move Dependency injection after Properties; Internals subtitle; one "Injected services" list (declared and held merged by key) with Services and owner links; "Injects no services."; unit tests; update the section-order and indent e2e.
 - [ ] 3.2 Services "Used by" section with unit tests.
 - [ ] 3.3 e2e: `second-note`, `second-app` and `counter` (v2), `counter` (v1), Services Used by.
 

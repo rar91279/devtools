@@ -61,7 +61,7 @@ Identity scan false positives and limits:
 One index per read: walk own container up to the root, `listRegistrations` per container, `resolverInstance`/`existingInstance` for held instances only (no `get`, no creating `resolve`), `Map<instance, {keys, container}>`. Then own enumerable fields of the view-model minus bindables and `$controller`; an object value found in the map, or an array whose items are all found (`all(...)`), is one `HeldService { field, keys, ownerName, ownerId, isRoot, lifetime, containerId }`. Same for v1 through `v1Resolvers`. Snapshot gains `held`. About 450 bytes.
 
 ### D3 Inspector placement
-Move the section out of Internals to directly after Properties (before Custom attributes), expanded by default, its header count = declared + held. The Internals subtitle drops "dependency injection". Groups: "Injected" (as today), "Held services" (field name, key link to Services in the panel, owner link to Components, lifetime), "Container hierarchy" (as today). Empty: "Injects no services." when both lists are empty. Panel-side only.
+Move the section out of Internals to directly after Properties (before Custom attributes), expanded by default, its header count = declared + held. The Internals subtitle drops "dependency injection". Groups: "Injected services" (user decision 2026-12-18; declared and held merged by key, one row per key: field name when held, key link to Services in the panel, owner link to Components, lifetime), "Container hierarchy" (as today). Empty: "Injects no services." when both lists are empty. Panel-side only.
 
 Rejected: keep it in Internals and only add rows (the user asked for top level); put it above Bindables (pushes the most used rows down on every component).
 
@@ -75,7 +75,7 @@ Hook total 850 bytes against about 1,663 left on HEAD (`build/hook.js` 248,137 o
 
 ## Risks / Trade-offs
 
-- [Identity scan names a singleton that was assigned, not injected] → "Held services" wording, bindables skipped, documented in the guide.
+- [Identity scan names a singleton that was assigned, not injected] → bindables skipped, documented in the guide.
 - [Metadata key is Aurelia-internal (`au:annotation:di:dependencies`)] → fallback to `Type.inject`; unit test with both shapes.
 - [Owner differs between the two lists] → on v2 `service-scope` the declared row says ScopedCounter is answered by the `service-scope` container, while the probe's identity scan (own container first) found the instance under the root's resolver. Not explained by the probe; task 1.1 settles which container holds it before D2 is built, and the held row must name the container whose resolver holds that instance.
 - [Large apps, root with many registrations] → one index per read, O(registrations + fields); the probe measured under 1 ms at 213.
