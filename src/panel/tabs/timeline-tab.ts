@@ -350,11 +350,11 @@ export class TimelineTab {
   }
 
   /** The events kept, and how many the chips show while they hide some */
-  @computed({ deps: ['visibleItems', 'filter', ...LIST_DEPS] })
+  @computed({ deps: ['visibleItems', ...LIST_DEPS] })
   get statusItems(): string[] {
     const kept = this.shownItems.length;
     const shown = this.visibleItems.length;
-    return [count(kept, 'event'), ...(shown !== kept && !this.filter.trim() ? [`${shown} shown`] : [])];
+    return [count(kept, 'event'), ...(shown !== kept ? [`${shown} shown`] : [])];
   }
 
   get virtual(): boolean {

@@ -133,14 +133,14 @@ const jsonLength = (value: unknown): number => JSON.stringify(value)?.length ?? 
 
 export interface StateSize {
   bytes: number;
-  text: string;
+  /** "entities 146 KB, ui 3 KB"; empty for an array or primitive state */
+  largest: string;
 }
 
 /** The state's JSON length (the measure of the 1 MB budget) and its three largest top-level keys; serialises each top-level key once and sums them. */
 export function stateSize(state: unknown): StateSize {
   if (!state || typeof state !== 'object' || Array.isArray(state)) {
-    const bytes = jsonLength(state);
-    return { bytes, text: `State size: ${formatSize(bytes)}.` };
+    return { bytes: jsonLength(state), largest: '' };
   }
   const sizes: [string, number][] = [];
   let length = 2;
@@ -149,9 +149,8 @@ export function stateSize(state: unknown): StateSize {
     sizes.push([key, size ?? 0]);
     if (size !== undefined) length += (length > 2 ? 1 : 0) + JSON.stringify(key).length + 1 + size;
   }
-  const total = `State size: ${formatSize(length)}.`;
   const largest = sizes.sort((x, y) => y[1] - x[1]).slice(0, 3);
-  return { bytes: length, text: largest.length ? `${total} Largest: ${largest.map(([key, size]) => `${key} ${formatSize(size)}`).join(', ')}.` : total };
+  return { bytes: length, largest: largest.map(([key, size]) => `${key} ${formatSize(size)}`).join(', ') };
 }
 
 const COPY_LIMIT = 1_000_000;

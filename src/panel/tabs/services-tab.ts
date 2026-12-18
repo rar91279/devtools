@@ -372,11 +372,11 @@ export class ServicesTab {
     return this.query ? matchesText(this.visibleRegistrations.length) : '';
   }
 
-  /** The selected container's services, and how many the category chips hide */
+  /** The selected container's services the chips show, and how many the Framework chip hides */
   get statusItems(): string[] {
     const all = this.registrations.filter((r) => r.origin !== 'resource');
-    const hidden = all.filter((r) => !this.filters[r.origin]).length;
-    return [servicesWord(all.length), ...(hidden ? [`${hidden} hidden`] : [])];
+    const shown = all.filter((r) => this.filters[r.origin]).length;
+    return [servicesWord(shown), ...(shown < all.length ? [`${all.length - shown} hidden`] : [])];
   }
 
   readonly columns = new TableColumns('services', 'name', [

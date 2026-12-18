@@ -170,7 +170,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   /** Every item's full text, also the ones a narrow panel hides */
   get statusTitle(): string {
     const match = this.statusSource?.statusMatch;
-    return [...(match ? [match] : []), ...this.statusEntries.map((entry) => entry.title)].join(' · ');
+    return [...(match ? [match] : []), ...this.statusEntries.map((entry) => entry.text)].join(' · ');
   }
 
   /** The separate logo stands in for the Overview tab while the bar does not show it */

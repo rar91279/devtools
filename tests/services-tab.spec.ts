@@ -195,7 +195,7 @@ describe('ServicesTab view model', () => {
     expect(tab.visibleRegistrations).toHaveLength(3);
     jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
     expect(tab.visibleRegistrations.map((r) => [r.matchBefore, r.match, r.matchAfter])).toEqual([['', 'Auth', 'Service']]);
-    expect([tab.statusItems, tab.statusMatch]).toEqual([['5 services', '2 hidden'], '1 match']);
+    expect([tab.statusItems, tab.statusMatch]).toEqual([['3 services', '2 hidden'], '1 match']);
     expect(tab.treeItems[0].badges[0].text).toBe('1 service');
     tab.filterText = 'zzz';
     jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
@@ -519,7 +519,7 @@ describe('ServicesTab view model', () => {
       ...['R1', 'R2', 'R3', 'R4'].map((n) => reg(n, { origin: 'resource' })),
     ]);
     await start();
-    expect(tab.statusItems).toEqual(['5 services', '3 hidden']);
+    expect(tab.statusItems).toEqual(['2 services', '3 hidden']);
   });
 
   it('Counts follow the text filter in every container row', async () => {

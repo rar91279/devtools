@@ -408,7 +408,7 @@ export class StoreTab {
   get statusItems(): StatusItem[] {
     const actions = plural(Math.max(0, this.records.length - 1), 'action', 'actions');
     const size = this.stateSize;
-    return size && size.bytes >= LARGE_STATE ? [actions, { text: `State ${formatSize(size.bytes)}`, title: size.text }] : [actions];
+    return size && size.bytes >= LARGE_STATE ? [actions, { text: `State ${formatSize(size.bytes)}`, title: size.largest && `Largest: ${size.largest}` }] : [actions];
   }
 
   get noActionMatches(): boolean {

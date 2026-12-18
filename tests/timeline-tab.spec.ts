@@ -229,7 +229,7 @@ describe('timeline-tab controls', () => {
     expect(tab.statusItems).toEqual(['12 events', '11 shown']);
     tab.filter = 'click';
     await settle();
-    expect([tab.statusItems, tab.statusMatch]).toEqual([['12 events'], '1 match']);
+    expect([tab.statusItems, tab.statusMatch]).toEqual([['12 events', '1 shown'], '1 match']);
     await stop(true);
   });
 

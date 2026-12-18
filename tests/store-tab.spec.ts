@@ -695,7 +695,7 @@ describe('StoreTab view model', () => {
       tab.select(0);
       expect([tab.statusItems, tab.statusMatch]).toEqual([['2 actions'], '']);
       tab.select(1);
-      expect(tab.statusItems).toEqual(['2 actions', { text: 'State 100 KB', title: 'State size: 100 KB. Largest: list 100 KB.' }]);
+      expect(tab.statusItems).toEqual(['2 actions', { text: 'State 100 KB', title: 'Largest: list 100 KB' }]);
       tab.filterText = 'add';
       expect(tab.statusMatch).toBe('1 match');
     });
@@ -706,7 +706,7 @@ describe('StoreTab view model', () => {
       expect(tab.stateSize).toBeNull();
       expect(tab.showFind).toBe(false);
       tab.select(0);
-      expect(tab.stateSize).toEqual({ bytes: 7, text: 'State size: 7 B. Largest: a 1 B.' });
+      expect(tab.stateSize).toEqual({ bytes: 7, largest: 'a 1 B' });
       expect(tab.showFind).toBe(true);
     });
 
@@ -720,7 +720,7 @@ describe('StoreTab view model', () => {
         tab.select(1);
         tab.select(0);
         expect(stringify.mock.calls.filter(([value]) => value === big.list)).toHaveLength(1);
-        expect(tab.stateSize.text).toBe('State size: 16 B. Largest: list 7 B.');
+        expect(tab.stateSize).toEqual({ bytes: 16, largest: 'list 7 B' });
       } finally {
         stringify.mockRestore();
       }
