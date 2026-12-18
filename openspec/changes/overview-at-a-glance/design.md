@@ -47,6 +47,10 @@ B. It answers "which app, where, anything wrong" in the first screen, at any wid
 - Counts: try the Components toolbar rule (template controllers such as `if` and `repeat` count as attributes; the word "components"). Keep it only if it reads well in the refreshed `overview.png`; otherwise keep the round 63 wording ("N custom elements, N custom attributes") and write why here (task 3.2).
 - The app switcher (option C) is not built now; it is a separate backlog idea.
 
+## Counts line judged (task 3.2, 2026-12-18)
+
+Kept "N components · N attributes". In the refreshed `overview.png` and in throwaway shots at 420 px light and dark it reads as one short line ("20 components · 27 attributes" and "2 components" for an app without attributes, as the toolbar drops a zero), and the sum over both apps (22 · 27) now matches the Components toolbar on the same page.
+
 ## Decisions
 
 - D1 Header: `<h2>` root name, muted `<host>` when it differs, muted "Aurelia N", "Show root" (`select` icon, Components-header button style) pushed right. Section `aria-label` "<root> app". Not started: the host tag and "Not started".

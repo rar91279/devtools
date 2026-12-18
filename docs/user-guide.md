@@ -182,22 +182,31 @@ The extension never reloads the page on its own.
 
 ## Overview tab
 
-The Overview tab lists each Aurelia app on the page (or in the selected frame)
-as a card, in the order the apps started: **App 1**, **App 2**, and so on
-(Aurelia 1 and 2). Each card shows:
+The Overview tab answers "which app, where is it now, is anything wrong" for
+the page (or the selected frame), Aurelia 1 and 2. Each app has its own
+section, in the order the apps started, headed by its root component's name
+(with its host tag when it differs, `app <div>`), "Aurelia 1" or
+"Aurelia 2" and **Show root**, which selects the root in Components. Under
+the header only the facts that exist:
 
 | Row | What it says |
 | --- | --- |
-| Version | `Aurelia 1` or `Aurelia 2` |
-| Root | The root component's name, with its host tag when it differs (`app <div>`), and **Show root**, which selects the root in Components |
-| Router | "Router, 5 routes" (a link to the Router tab), or "No router" |
-| Store | The store names (a link to the Store tab), or "No store"; an Aurelia 1 store is `default` |
-| Plugins | i18n, Dialogs and Validation as the Plugins tab finds them in this app, or "None" |
-| Components | How many custom elements and custom attributes the app renders now; template controllers (`if`, `repeat`) are not counted |
+| Route | The current path and the route count, a link to the Router tab |
+| Store | The store names, a link to the Store tab; an Aurelia 1 store is `default` |
+| Components | "20 components · 27 attributes", counted the way the Components toolbar counts them (template controllers such as `if` and `repeat` are attributes), and "N errors" with a link to Components when the app's components have lifecycle errors |
+| Plugins | i18n, Dialogs and Validation as the Plugins tab finds them, only when there are some |
 
-The route count belongs to the first app with a router; another app with its
-own router shows "Router" without a count. The tab reads the page when you open
-it and when the component tree changes; **Refresh** reads it again.
+An app with neither router nor store says "No router, no store". The route
+belongs to the first app with a router; another app with its own router shows
+a "Routes" link instead.
+
+After the apps, **This page** lists the lifecycle errors (or "No lifecycle
+errors"), whether the Timeline is recording (with a link while it is), whether
+the Profiler is recording or idle, and how many apps are in the top frame and
+in iframes. The coloured dots only repeat what the text says.
+
+The tab reads the page when you open it and when the component tree changes;
+**Refresh** reads it again.
 
 ## Components tab
 
