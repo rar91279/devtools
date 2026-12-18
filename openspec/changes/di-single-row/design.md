@@ -171,4 +171,7 @@ Tab review finding 2 (decided with "build all of it" and Q5): a component that i
 
 ## Verified
 
-(Developer: record the results here.)
+1. `expandedSections.dependencies` is one remembered preference per user (`PREF_SECTIONS`, shared by the surfaces, default open), written only by the user's toggle. The empty rule is a per-component `diOpen`: on a component's first DI load it is the preference and "has rows"; a toggle sets it and the preference and counts as that component's choice, also when made before the section loaded. The preference is never written by the default.
+2. Old e2e text for `second-note` on v2 was "Container hierarchy Root second-app second-note", so `second-app` reads "Root second-app"; on Aurelia 1 `second-note` read "Root second-note" (the second app's root has no own container in the chain), so the two-apps e2e checks the hierarchy line on Aurelia 2 only.
+3. Selectors that expected a hierarchy or "Injects no services." for a component that injects nothing: `two-apps-devtools` (`second-note`, moved to `second-app`), `aurelia1-devtools` (`user-card`, now waits for "none" and opens it), `pane-links-devtools` Aurelia 2 (`user-card` `.container-tree` owner link, now the Scope chain link as on Aurelia 1), and the unit link tests (their snapshot now has a dependency).
+4. `hasDependencies` is true only for a legacy `DISnapshot` (no `version`) with dependencies; "none" shows only when `diUnavailableReason` is `none`, which needs no dependencies and no held fields, so it never stands next to a count.

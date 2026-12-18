@@ -181,7 +181,7 @@ For each injected dependency the hook SHALL report the answering container (owne
 
 #### Scenario: Late own registration on the v2 fixture [e2e]
 - **WHEN** the user opens Dependency injection for `service-scope` on the v2 fixture
-- **THEN** the ScopedCounter row reads "from Root · singleton" and "also registered in service-scope (not used)"
+- **THEN** the ScopedCounter row reads "singleton · Root" and "in 2 containers", and its title says "also registered in service-scope (not used)"
 
 #### Scenario: Root singleton [unit]
 - **WHEN** a key is registered only in the root as a singleton

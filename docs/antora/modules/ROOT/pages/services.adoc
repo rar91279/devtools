@@ -48,7 +48,7 @@ When the page creates it, the list says so ("AuthService created").
 * The *Registration* and *State* sections collapse from their headers (click, kbd:[Enter] or kbd:[Space]).
 Both start expanded and stay as you left them when you select another service, until the panel is closed.
 * *Show in Services* (kbd:[Alt+S], in the Components inspector's More actions menu) jumps to the component's nearest container.
-* The name of an injected service in the Components inspector is a link to Services: it selects that registration, in the container its "from" line names, or else the component's container or the nearest parent container that has it, and turns its category on if it was hidden. This includes services found in fields, such as those injected with `resolve()`.
+* The name of an injected service in the Components inspector is a link to Services: it selects that registration, in the container the row names, or else the component's container or the nearest parent container that has it, and turns its category on if it was hidden. This includes services found in fields, such as those injected with `resolve()`.
 * The detail header has *Open in Sources* and *Open in editor* for the selected registration's class (or the factory function of a callback registration).
 For a registration of a plain value, such as `IAppConfig`, both buttons are disabled and their tooltip says there is no class to open.
 
@@ -62,7 +62,7 @@ A link selects the first container that registers it and the row, turning its ca
 The providers Aurelia puts into every component container (`INode`, `IController`, …) are never marked.
 * Selecting a marked row adds *Registered in* to the Registration section: one link per container, such as "service-scope · singleton · not created yet", and a sentence such as "2 instances exist, one per container."
 * When the filter hides every row of the selected container but other containers match, the message adds "Found in service-scope, di-modes." with each container as a link.
-* If the nearest registration of an injected singleton was never created but a container further up holds an instance, the Components inspector names the one that holds it ("from Root · singleton") and lists the nearer one as "also registered in service-scope (not used)".
+* If the nearest registration of an injected singleton was never created but a container further up holds an instance, the Components inspector names the one that holds it ("singleton · Root", "in 2 containers") and its tooltip lists the nearer one as "also registered in service-scope (not used)".
 
 .Is a service created twice?
 . Open Services and read the line under the list header.
