@@ -39,15 +39,14 @@ export const handlerType = (handler: any): unknown => handler?.type ?? handler?.
 export const handlerCallback = (handler: any): unknown => handler?.cb ?? handler?.callback;
 
 // Classes and keys that aurelia-framework, -templating, -binding, -router and -event-aggregator register in an app's root container
-export const V1_FRAMEWORK_NAMES: ReadonlySet<string> = new Set([
-  'Animator', 'ActivateNextStep', 'AppRouter', 'AttributeMap', 'Aurelia', 'BindingEngine', 'BindingLanguage', 'BindingSignaler',
-  'BuildNavigationPlanStep', 'CanActivateNextStep', 'CanDeactivatePreviousStep', 'CommitChangesStep', 'CompositionEngine',
-  'CompositionTransaction', 'Container', 'DeactivatePreviousStep', 'DirtyChecker', 'Element', 'EventAggregator', 'EventManager',
-  'History', 'HTMLSanitizer', 'LinkHandler', 'Loader', 'LoadRouteStep', 'ModuleAnalyzer', 'ObserverLocator', 'Parser',
-  'PipelineProvider', 'PipelineSlot', 'RepeatStrategyLocator', 'RouteLoader', 'Router', 'SVGAnalyzer', 'SyntaxInterpreter',
-  'TaskQueue', 'TemplatingBindingLanguage', 'TemplatingEngine', 'ViewCompiler', 'ViewEngine', 'ViewLocator', 'ViewResources',
-  'aurelia-dom-boundary',
-]);
+export const V1_FRAMEWORK_NAMES: ReadonlySet<string> = new Set(`
+Animator ActivateNextStep AppRouter AttributeMap Aurelia BindingEngine BindingLanguage BindingSignaler
+BuildNavigationPlanStep CanActivateNextStep CanDeactivatePreviousStep CommitChangesStep CompositionEngine
+CompositionTransaction Container DeactivatePreviousStep DirtyChecker Element EventAggregator EventManager History
+HTMLSanitizer LinkHandler Loader LoadRouteStep ModuleAnalyzer ObserverLocator Parser PipelineProvider PipelineSlot
+RepeatStrategyLocator RouteLoader Router SVGAnalyzer SyntaxInterpreter TaskQueue TemplatingBindingLanguage
+TemplatingEngine ViewCompiler ViewEngine ViewLocator ViewResources aurelia-dom-boundary
+`.trim().split(/\s+/));
 // HtmlBehaviorResource.prototype.aliases is a method that throws; only an own array holds aliases
 export const v1Aliases = (behavior: any): string[] => {
   const value = behavior ? Object.getOwnPropertyDescriptor(behavior, 'aliases')?.value : undefined;

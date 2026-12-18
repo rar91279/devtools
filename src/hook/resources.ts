@@ -28,10 +28,10 @@ const KINDS: Record<string, ResourceKind> = {
 };
 const ORDER: ResourceKind[] = ['element', 'attribute', 'value-converter', 'binding-behavior'];
 // aurelia-templating-resources and aurelia-templating-router register these globally
-const V1_FRAMEWORK_RESOURCES: ReadonlySet<string> = new Set([
-  'if', 'else', 'repeat', 'compose', 'show', 'hide', 'focus', 'with', 'replaceable', 'sanitizeHTML', 'attr', 'oneTime', 'oneWay', 'toView',
-  'fromView', 'twoWay', 'throttle', 'debounce', 'self', 'signal', 'updateTrigger', 'router-view', 'route-href', 'view-spy', 'compile-spy', 'au-slot',
-]);
+const V1_FRAMEWORK_RESOURCES: ReadonlySet<string> = new Set(`
+if else repeat compose show hide focus with replaceable sanitizeHTML attr oneTime oneWay toView fromView twoWay throttle
+debounce self signal updateTrigger router-view route-href view-spy compile-spy au-slot
+`.trim().split(/\s+/));
 
 const errorOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 const classNameOf = (Type: unknown): string | null => (typeof Type === 'function' && Type.name ? Type.name : null);
