@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Hiding the tab cancels a scheduled tree read
-When the Components tab or the panel is hidden while a tree read is scheduled, the tab SHALL cancel that read and mark the tree out of date, so it is read once when shown again.
+When the Components tab or the panel is hidden while a tree read is scheduled, the tab SHALL cancel that read and mark the tree out of date, so it is read once when shown again. A navigation retry after a page load keeps running.
 
 #### Scenario: Reload scheduled before hiding [unit]
 - **WHEN** a `tree-changed` push arrives and the user shows another tab within 100 ms

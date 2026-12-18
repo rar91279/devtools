@@ -23,4 +23,4 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 
 ## 5. Check
 
-- [ ] 5.1 `bun run lint`, `bun x openspec validate round-57-leftovers --strict`, `build/hook.js` bytes in Results, `bun run build`.
+- [x] 5.1 `bun run lint`, `bun x openspec validate round-57-leftovers --strict`, `build/hook.js` bytes in Results, `bun run build`.
