@@ -90,7 +90,7 @@ Rules for every task:
   - Messaging: the pref, the earlier pages and the divider, rows keyed `<page>-<seq>`, and the cap.
   - Failing unit tests first. Then update e2e `store-keep-devtools.spec.ts`.
 - [x] 3.7 D18 wording: "Open in Sources" (`nav-action.ts`, inspector menu, announcements), tree badges "N updates" and "N errors", the Services origin "Aurelia", the Elements search tags, the Timeline blank cell, Memory "–", and palette "Turn on/off …". Update unit and e2e strings in the files verify-first 1 found.
-- [ ] 3.8 Docs and screenshots:
+- [x] 3.8 Docs and screenshots:
   - Update `docs/user-guide.md` and `docs/antora/modules/ROOT/pages/*.adoc` for items 1-3.
   - Run `bun run build`, then `bun x playwright test --config=e2e/docs/playwright.config.ts` to refresh every panel shot and `docs/store/1-components.png` to `4-memory.png`.
   - Look at the status bar, the logo tab and the chips in light and dark, and at the tree badges in a narrow shot.
