@@ -57,10 +57,10 @@ test.describe('Elements-pane search in real DevTools', () => {
     const sidebar = await openSidebar(port);
 
     await sidebar.eval(search('shadow-ch'));
-    await expect.poll(() => sidebar.eval<string[]>(OPTIONS), { timeout: 10000 }).toEqual(['el shadow-child shadow DOM']);
+    await expect.poll(() => sidebar.eval<string[]>(OPTIONS), { timeout: 10000 }).toEqual(['shadow-child shadow DOM']);
 
     await sidebar.eval(search('plain'));
-    await expect.poll(() => sidebar.eval<string[]>(OPTIONS), { timeout: 10000 }).toEqual(['el plain-note no host element']);
+    await expect.poll(() => sidebar.eval<string[]>(OPTIONS), { timeout: 10000 }).toEqual(['plain-note no host element']);
     await sidebar.eval(`document.querySelector('component-search input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))`);
     await expect.poll(() => sidebar.eval<string>(`document.querySelector('inspector-view .component-name')?.textContent.trim()`), { timeout: 10000 }).toBe('plain-note');
     sidebar.close();
@@ -80,7 +80,7 @@ test.describe('Elements-pane search in real DevTools', () => {
     })()`);
     for (const text of ['u', 'us', 'use', 'user', 'user-', 'user-c']) await sidebar.eval(search(text));
 
-    await expect.poll(() => sidebar.eval<string[]>(OPTIONS), { timeout: 10000 }).toEqual(expect.arrayContaining(['el user-card']));
+    await expect.poll(() => sidebar.eval<string[]>(OPTIONS), { timeout: 10000 }).toEqual(expect.arrayContaining(['user-card']));
     expect(await sidebar.eval<number>(`window.__searches`)).toBe(1);
     sidebar.close();
   });
