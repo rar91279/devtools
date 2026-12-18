@@ -1,4 +1,5 @@
 import { DEFAULT_HIDE_KEYS, HIDDEN, stringifyHidden } from '../shared/hide-secrets';
+import { listen } from './listen';
 import type { ComponentNode, ComponentTreeSnapshot, HookCallError, PropertySnapshot, TimelineSnapshot } from '../shared/types';
 
 export interface AgentToolDeps {
@@ -86,5 +87,5 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
       },
     ],
   };
-  target.addEventListener('devtoolstooldiscovery', (event) => (event as Event & { respondWith?: (g: typeof group) => void }).respondWith?.(group));
+  listen(target, 'devtoolstooldiscovery', (event: Event) => (event as Event & { respondWith?: (g: typeof group) => void }).respondWith?.(group));
 }
