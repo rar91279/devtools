@@ -13,3 +13,7 @@ const isRule = (rule: any): rule is ExcludeRule =>
 export const parseExcludeRules = (value: unknown): ExcludeRule[] => (Array.isArray(value) ? value.filter(isRule).slice(0, MAX_EXCLUDE_RULES) : []);
 
 export const eventRuleKey = (layer: string, title: string): string => `${layer}\u0000${title}`;
+
+export const excludeRuleKey = (rule: ExcludeRule): string => (rule.on === 'event' ? `event:${eventRuleKey(rule.layer, rule.title)}` : `${rule.on}:${rule.name}`);
+
+export const excludeRuleName = (rule: ExcludeRule): string => (rule.on === 'event' ? rule.title : rule.name);

@@ -2031,3 +2031,54 @@ describe('timeline-tab save and load', () => {
     await stop(true);
   });
 });
+
+describe('timeline-tab exclude rules', () => {
+  const ruleShell = (excludeRules: unknown[] = []) => {
+    const shell: any = makeShell({ excludeRules });
+    shell.addExcludeRule = mock((rule: any) => (shell.excludeRules = [...shell.excludeRules, rule]));
+    shell.removeExcludeRule = mock((rule: any) => (shell.excludeRules = shell.excludeRules.filter((r: any) => JSON.stringify(r) !== JSON.stringify(rule))));
+    return shell as ReturnType<typeof makeShell>;
+  };
+  const exclusions = (root: Element) => [...root.querySelectorAll('.timeline-exclude button')].map((b) => b.textContent!.trim());
+  const ruleChips = (root: Element) => [...root.querySelectorAll('[role="list"][aria-label="Not recorded"] [role="listitem"]')].map((c) => c.textContent!.replace('×', '').trim());
+
+  it('Exclude an event: adds an event rule for the row and a component rule for its component', async () => {
+    const shell: any = ruleShell();
+    const { appHost, stop } = await render({ shell });
+    shell.push(row({ title: 'input' }));
+    await settle();
+    options(appHost)[0].click();
+    await settle();
+    expect(exclusions(appHost)).toEqual(['Exclude this event', 'Exclude counter']);
+    expect(byLabel(appHost, 'Exclude this event').title).toBe('Stop recording Events input rows');
+    byLabel(appHost, 'Exclude this event').click();
+    byLabel(appHost, 'Exclude counter').click();
+    expect(shell.addExcludeRule.mock.calls).toEqual([[{ on: 'event', layer: 'events', title: 'input' }], [{ on: 'component', name: 'counter' }]]);
+    await settle();
+    expect(ruleChips(appHost)).toEqual(['input', 'counter']);
+    await stop(true);
+  });
+
+  it('offers the component button only when the row names a component', async () => {
+    const shell: any = ruleShell();
+    const { appHost, stop } = await render({ shell });
+    shell.push(row({ layer: 'event-bus', title: 'tick', componentId: undefined, componentName: undefined }));
+    await settle();
+    options(appHost)[0].click();
+    await settle();
+    expect(exclusions(appHost)).toEqual(['Exclude this event']);
+    await stop(true);
+  });
+
+  it('Remove a rule: shows Timeline rules only and hides the list without them', async () => {
+    const shell: any = ruleShell([{ on: 'event', layer: 'events', title: 'input' }, { on: 'message', name: 'tick' }]);
+    const { appHost, stop } = await render({ shell });
+    expect(ruleChips(appHost)).toEqual(['input']);
+    expect(q(appHost, '[role="listitem"]')!.title).toBe('Events');
+    byLabel(appHost, 'Record input again').click();
+    await settle();
+    expect(shell.removeExcludeRule.mock.calls).toEqual([[{ on: 'event', layer: 'events', title: 'input' }]]);
+    expect(q(appHost, '[aria-label="Not recorded"]')).toBeNull();
+    await stop(true);
+  });
+});

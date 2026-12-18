@@ -529,6 +529,29 @@ describe('SidebarApp', () => {
     });
   });
 
+  describe('exclude rules', () => {
+    it('saves an added rule once, announces it and removes it again', () => {
+      const input = { on: 'event', layer: 'events', title: 'input' } as const;
+      app.addExcludeRule(input);
+      app.addExcludeRule({ ...input });
+      expect(JSON.parse(localStorage.getItem('au-devtools.excludeRules')!)).toEqual([input]);
+      expect(app.announcer.message).toBe('input rows will not be recorded');
+      app.addExcludeRule({ on: 'component', name: 'clock' });
+      app.removeExcludeRule({ ...input });
+      expect(app.excludeRules).toEqual([{ on: 'component', name: 'clock' }]);
+      expect(JSON.parse(localStorage.getItem('au-devtools.excludeRules')!)).toEqual([{ on: 'component', name: 'clock' }]);
+      expect(app.announcer.message).toBe('input rows recorded again');
+    });
+
+    it('picks up rules another surface saved', () => {
+      app.attaching();
+      localStorage.setItem('au-devtools.excludeRules', JSON.stringify([{ on: 'message', name: 'tick' }]));
+      window.dispatchEvent(new StorageEvent('storage', { key: 'au-devtools.excludeRules' }));
+      expect(app.excludeRules).toEqual([{ on: 'message', name: 'tick' }]);
+      app.detaching();
+    });
+  });
+
   describe('stars', () => {
     it('Toggle and badge: stars the selected name for the page origin and reads the store back after a reload', async () => {
       debugHost.getPageUrl = mock().mockResolvedValue('http://localhost:4173/users?x=1');

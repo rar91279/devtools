@@ -60,6 +60,10 @@
                   title.bind="chip.title"
                   click.trigger="toggleLayer(chip.layer)"><span if.bind="chip.pressed" class="chip-check" aria-hidden="true">✓ </span>${chip.text}</button>
         </div>
+        <div if.bind="excludeChips.length" class="exclude-chips" role="list" aria-label="Not recorded">
+          <span class="exclude-chips-label" aria-hidden="true">Not recorded</span>
+          <span repeat.for="chip of excludeChips" role="listitem" class="exclude-chip" title.bind="chip.kind">${chip.name}<button type="button" class="exclude-chip-remove" aria-label="Record ${chip.name} again" title="Record ${chip.name} again" click.trigger="shell.removeExcludeRule(chip.rule)">×</button></span>
+        </div>
         <input type="file" accept="application/json,.json" hidden ref="fileInput" change.trigger="onFileChosen($event)">
         <div if.bind="loaded" class="timeline-loaded">
           <span role="status">${loaded.line}</span>
@@ -145,6 +149,10 @@
                   <nav-action if.bind="site && !loaded" kind="editor" subject.bind="siteName" tip.bind="siteEditorTitle" action.bind="() => openSiteInEditor()"></nav-action>
                   <a if.bind="docsUrl" class="text-btn timeline-docs" data-icon="go-to" href.bind="docsUrl" target="_blank" rel="noopener noreferrer">Docs</a>
                 </span>
+              </p>
+              <p if.bind="canExclude" class="timeline-error-links timeline-exclude">
+                <button type="button" class="text-btn" data-icon="clear-filter" aria-label="Exclude this event" title.bind="excludeEventTitle" click.trigger="excludeEvent()">Exclude this event</button>
+                <button if.bind="excludeComponentName" type="button" class="text-btn" data-icon="clear-filter" aria-label="Exclude ${excludeComponentName}" title="Stop recording rows of ${excludeComponentName}" click.trigger="excludeComponent()">Exclude ${excludeComponentName}</button>
               </p>
               <p if.bind="loaded && site" class="empty small timeline-loaded-site">Recorded at ${siteName}</p>
               <p if.bind="revealNoteText" class="empty small timeline-reveal-note">${revealNoteText}</p>

@@ -1470,3 +1470,32 @@ describe('MessagingTab columns', () => {
     await stop(true);
   });
 });
+
+describe('MessagingTab exclude rules', () => {
+  async function renderRules(excludeRules: unknown[] = []) {
+    const shell: any = Object.assign(makeShell(), { excludeRules });
+    shell.addExcludeRule = mock((rule: any) => (shell.excludeRules = [...shell.excludeRules, rule]));
+    shell.removeExcludeRule = mock((rule: any) => (shell.excludeRules = shell.excludeRules.filter((r: any) => r.name !== rule.name)));
+    return Object.assign(await render(withLog([entry(1, 'tick')]), shell), { shell });
+  }
+  const chips = (root: Element) => [...root.querySelectorAll('[role="list"][aria-label="Not recorded"] [role="listitem"]')].map((c) => c.textContent!.replace('×', '').trim());
+
+  it('Exclude this message: adds a message rule for the selected name and shows its chip', async () => {
+    const { root, shell, click, messages, button, stop } = await renderRules();
+    await click(messages()[0]);
+    expect(button('Exclude this message').title).toBe('Stop recording tick messages');
+    await click(button('Exclude this message'));
+    expect(shell.addExcludeRule.mock.calls).toEqual([[{ on: 'message', name: 'tick' }]]);
+    expect(chips(root)).toEqual(['tick']);
+    await stop(true);
+  });
+
+  it('shows message rules only and removes one with its × button', async () => {
+    const { root, shell, click, stop } = await renderRules([{ on: 'message', name: 'tick' }, { on: 'event', layer: 'events', title: 'input' }]);
+    expect(chips(root)).toEqual(['tick']);
+    await click(root.querySelector('[aria-label="Record tick again"]')!);
+    expect(shell.removeExcludeRule.mock.calls).toEqual([[{ on: 'message', name: 'tick' }]]);
+    expect(root.querySelector('[aria-label="Not recorded"]')).toBeNull();
+    await stop(true);
+  });
+});

@@ -14,6 +14,7 @@ import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tre
 import type { TabDefinition } from '../../sidebar/components/tab-bar';
 import { VIRTUAL_MIN_ROWS, scrollRowIntoView, sliceWindow, type RowWindow } from '../../sidebar/virtual-window';
 import {
+  type ExcludeRule,
   ConsoleLogTarget,
   HookEvent,
   MessageLogEntry,
@@ -60,6 +61,9 @@ export interface MessagingShell {
   recordOrigins?: boolean;
   openSettings?(fieldId: string): void;
   applySetting?(key: 'recordOrigins', value: boolean): void;
+  excludeRules?: ExcludeRule[];
+  addExcludeRule?(rule: ExcludeRule): void;
+  removeExcludeRule?(rule: ExcludeRule): void;
 }
 
 interface NameEntry {
@@ -529,6 +533,19 @@ export class MessagingTab {
 
   async openSiteInEditor(site: SourceSite): Promise<void> {
     await this.editor.open({ kind: 'site', site });
+  }
+
+  get messageExcludeChips(): Array<{ rule: ExcludeRule; name: string }> {
+    return (this.shell?.excludeRules ?? []).flatMap((rule) => (rule.on === 'message' ? [{ rule, name: rule.name }] : []));
+  }
+
+  get canExcludeMessage(): boolean {
+    return !!this.shell?.addExcludeRule;
+  }
+
+  excludeMessage(): void {
+    const name = this.selectedMessage?.name;
+    if (name) this.shell?.addExcludeRule?.({ on: 'message', name });
   }
 
   get messageTitle(): string {

@@ -21,6 +21,8 @@ import {
   writePref,
   PREF_HIDE_KEYS,
   readHideKeys,
+  PREF_EXCLUDE_RULES,
+  readExcludeRules,
   parseStars,
   starKeyOf,
   editorRootKey,
@@ -34,10 +36,11 @@ import { IAnnouncer } from './announcer';
 import { IEditorOpener } from './editor-opener';
 import type { EditorPrefs } from '../shared/editor-link';
 import { DEFAULT_HIDE_KEYS } from '../shared/hide-secrets';
+import { MAX_EXCLUDE_RULES, excludeRuleKey, excludeRuleName } from '../shared/exclude-rules';
 import { IHighlightService } from './highlight-service';
 import { noticeHeading } from './components/state-notice';
 import { InspectorView, SelectedNodeType, componentKeyOf } from './components/inspector-view';
-import { AureliaInfo, ConsoleSlots, ErrorEntry, HookCallError, isHookCallError, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, Property, PanelVisibilityDetail, SELECTION_REPORT_EVENT, type SelectionReport, PickerHoverPayload, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, RouterNavigationEvent, StoreActionRecord, TimelineRow, TreeChangedPayload, UpdateCountsPayload, type ActivationSettledPayload, type ActivationsPendingPayload, type WatchStoppedPayload } from '../shared/types';
+import { type ExcludeRule, AureliaInfo, ConsoleSlots, ErrorEntry, HookCallError, isHookCallError, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, Property, PanelVisibilityDetail, SELECTION_REPORT_EVENT, type SelectionReport, PickerHoverPayload, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, RouterNavigationEvent, StoreActionRecord, TimelineRow, TreeChangedPayload, UpdateCountsPayload, type ActivationSettledPayload, type ActivationsPendingPayload, type WatchStoppedPayload } from '../shared/types';
 import { applyExpandedValue, applyPushedValue, COLLECTION_EXPANDED_EVENT, EDIT_CLOSED_EVENT, isCollectionRow, turnedExpandable } from './components/property-list';
 import { pushedType, pushedValue } from './format';
 
@@ -106,6 +109,8 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   treeHide: TreeHide = SHOW_ALL_ROWS;
   treeCached = false;
   hideKeys = DEFAULT_HIDE_KEYS;
+  /** Saved Timeline and Messaging exclude rules; the devtools page sends them to the hook */
+  excludeRules: ExcludeRule[] = [];
   /** componentId -> N of the page global $auN */
   consoleSlots: Record<string, number> = {};
   /** Starred component names of the inspected origin, oldest first */
@@ -622,6 +627,28 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.onStarsChanged();
   };
 
+  addExcludeRule(rule: ExcludeRule): void {
+    const key = excludeRuleKey(rule);
+    if (this.excludeRules.some((r) => excludeRuleKey(r) === key)) return;
+    if (this.excludeRules.length >= MAX_EXCLUDE_RULES) {
+      this.announcer.announce(`At most ${MAX_EXCLUDE_RULES} rules. Remove one first.`);
+      return;
+    }
+    this.saveExcludeRules([...this.excludeRules, rule]);
+    this.announcer.announce(`${excludeRuleName(rule)} rows will not be recorded`);
+  }
+
+  removeExcludeRule(rule: ExcludeRule): void {
+    const key = excludeRuleKey(rule);
+    this.saveExcludeRules(this.excludeRules.filter((r) => excludeRuleKey(r) !== key));
+    this.announcer.announce(`${excludeRuleName(rule)} rows recorded again`);
+  }
+
+  private saveExcludeRules(rules: ExcludeRule[]): void {
+    this.excludeRules = rules;
+    writePref(PREF_EXCLUDE_RULES, JSON.stringify(rules));
+  }
+
   /** The project folder the dev server publishes, used by Open in editor while no root is saved */
   protected async refreshWorkspaceRoot(origin: string): Promise<void> {
     this.editor.detectedRoot = await this.debugHost.detectWorkspaceRoot(origin);
@@ -870,11 +897,12 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.treeHide = readPref(PREF_TREE_HIDE, parseTreeHide, SHOW_ALL_ROWS);
     this.treeCached = readPref(PREF_TREE_CACHED, parseBoolean, false);
     this.hideKeys = readHideKeys();
+    this.excludeRules = readExcludeRules();
     this.editor.load();
   }
 
   private syncSetting(key: string | null): void {
-    if (![PREF_FOLLOW_SELECTION, PREF_HOVER_HIGHLIGHT, PREF_PERFORMANCE_TRACK, PREF_UPDATE_HIGHLIGHT, PREF_UPDATE_OUTLINE, PREF_RECORD_ORIGINS, PREF_TREE_HIDE, PREF_TREE_CACHED, PREF_EDITOR, PREF_HIDE_KEYS].includes(key ?? '')) return;
+    if (![PREF_FOLLOW_SELECTION, PREF_HOVER_HIGHLIGHT, PREF_PERFORMANCE_TRACK, PREF_UPDATE_HIGHLIGHT, PREF_UPDATE_OUTLINE, PREF_RECORD_ORIGINS, PREF_TREE_HIDE, PREF_TREE_CACHED, PREF_EDITOR, PREF_HIDE_KEYS, PREF_EXCLUDE_RULES].includes(key ?? '')) return;
     const { updateHighlight, updateOutline } = this;
     this.restoreSettings();
     this.applyTheme();

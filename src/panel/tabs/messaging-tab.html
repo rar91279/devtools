@@ -41,6 +41,10 @@
             </label>
             <span class="messaging-message-count">${messageCountText}</span>
           </div>
+          <div if.bind="messageExcludeChips.length" class="exclude-chips" role="list" aria-label="Not recorded">
+            <span class="exclude-chips-label" aria-hidden="true">Not recorded</span>
+            <span repeat.for="chip of messageExcludeChips" role="listitem" class="exclude-chip" title="Message">${chip.name}<button type="button" class="exclude-chip-remove" aria-label="Record ${chip.name} again" title="Record ${chip.name} again" click.trigger="shell.removeExcludeRule(chip.rule)">×</button></span>
+          </div>
           <div class="messaging-tree messaging-log-scroller" ref="messageScroller" scroll.trigger="updateMessageView()">
             <div if.bind="messageRows.length" class="timeline-row messaging-columns messaging-message-columns" role="group" aria-label="Message columns" contextmenu.trigger="messageColumnMenu.openAt($event)">
               <span class="timeline-time"><span aria-hidden="true">Time</span><column-handle columns.bind="messageColumns" column="time"></column-handle></span>
@@ -147,6 +151,12 @@
                       data-icon="copy"
                       title="Copy the payload as JSON"
                       click.trigger="copyPayload()">Copy as JSON</button>
+              <button if.bind="canExcludeMessage"
+                      type="button"
+                      class="text-btn"
+                      data-icon="clear-filter"
+                      title="Stop recording ${selectedMessage.name} messages"
+                      click.trigger="excludeMessage()">Exclude this message</button>
             </div>
             <h3 class="messaging-section-title">Payload</h3>
             <property-list if.bind="payloadIsObject" properties.bind="payloadProperties" owner.bind="null" editable.bind="false" copyable.bind="true"></property-list>

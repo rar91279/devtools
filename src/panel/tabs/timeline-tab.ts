@@ -7,7 +7,7 @@ import { formatTimestamp, siteLabel, toProperties } from '../../sidebar/format';
 import { PREF_TIMELINE_LAYERS, PREF_TIMELINE_LAYERS_OFF, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { INVALID_REGEX, parseDurationFilter, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { BUFFER_FIELD_ID } from '../../sidebar/components/settings-page';
-import { HookCallError, ProfileSnapshotV3, Property, SavedTimeline, SourceSite, TimelineConfig, TimelineLayer, TimelineRow, UpdateCause, isHookCallError } from '../../shared/types';
+import { type ExcludeRule, HookCallError, ProfileSnapshotV3, Property, SavedTimeline, SourceSite, TimelineConfig, TimelineLayer, TimelineRow, UpdateCause, isHookCallError } from '../../shared/types';
 import { activityAt } from '../../shared/profile';
 import { isAureliaDocsUrl } from '../../shared/docs-url';
 import { VIRTUAL_MIN_ROWS, scrollRowIntoView, sliceWindow, type RowWindow } from '../../sidebar/virtual-window';
@@ -89,6 +89,9 @@ export interface TimelineShell {
   showProfilerAt?(t: number, navigation: boolean): void;
   /** A registered plugin adds Timeline rows: the Plugins chip is shown */
   hasTimelinePlugins?: boolean;
+  excludeRules?: ExcludeRule[];
+  addExcludeRule?(rule: ExcludeRule): void;
+  removeExcludeRule?(rule: ExcludeRule): void;
 }
 
 export interface TimelineItem {
@@ -461,6 +464,35 @@ export class TimelineTab {
 
   get componentTag(): string {
     return `<${this.selected?.row.componentName ?? ''}>`;
+  }
+
+  /** A loaded file is not a recording, so it offers no rule */
+  get canExclude(): boolean {
+    return !this.loaded && !!this.selected && !!this.shell?.addExcludeRule;
+  }
+
+  get excludeEventTitle(): string {
+    const row = this.selected?.row;
+    return row ? `Stop recording ${LAYER_INFO[row.layer].label} ${row.title} rows` : '';
+  }
+
+  get excludeComponentName(): string {
+    return this.selected?.row.componentName ?? '';
+  }
+
+  get excludeChips(): Array<{ rule: ExcludeRule; name: string; kind: string }> {
+    return (this.shell?.excludeRules ?? []).flatMap((rule): Array<{ rule: ExcludeRule; name: string; kind: string }> =>
+      rule.on === 'event' ? [{ rule, name: rule.title, kind: LAYER_INFO[rule.layer].label }] : rule.on === 'component' ? [{ rule, name: rule.name, kind: 'Component' }] : []
+    );
+  }
+
+  excludeEvent(): void {
+    const row = this.selected?.row;
+    if (row) this.shell?.addExcludeRule?.({ on: 'event', layer: row.layer, title: row.title });
+  }
+
+  excludeComponent(): void {
+    if (this.excludeComponentName) this.shell?.addExcludeRule?.({ on: 'component', name: this.excludeComponentName });
   }
 
   get isBusRow(): boolean {
