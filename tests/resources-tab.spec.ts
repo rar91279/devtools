@@ -115,6 +115,8 @@ describe('ResourcesTab', () => {
       ['Custom attributes (1)', 'highlight, 1 rendered'],
       ['Value converters (3)', 'money, used 3 times', 'once, used 1 time', 'spare, not used'],
     ]);
+    const local = tab.treeItems[0].children[0].badges![0];
+    expect([local.text, local.word, local.title]).toEqual(['local', 'local to user-detail', 'local to user-detail: registered only for user-detail and its view']);
   });
 
   it('shows the framework resources when Framework is pressed and keeps the choice', async () => {
@@ -280,7 +282,8 @@ describe('ResourcesTab', () => {
     expect(tab.usageEmpty).toBe(true);
     const html = readFileSync('src/panel/tabs/resources-tab.html', 'utf8');
     expect(html).toContain('Not used in what is rendered now.');
-    expect(html).toContain('Counts cover what is rendered now. Hidden branches (if false, other routes) are not counted.');
+    expect(html).toContain('title="Counts cover what is rendered now. Hidden branches (if false, other routes) are not counted."');
+    expect(html).not.toContain('resources-used-note');
     expect(JSON.stringify(labels(tab)) + html).not.toMatch(/unused/i);
   });
 
@@ -420,7 +423,7 @@ describe('ResourcesTab rendering', () => {
     await fixture.stop(true);
   });
 
-  it('shows the components that use a resource as plain links', async () => {
+  it('shows the components that use a resource as plain links with a rendered count', async () => {
     const { fixture, root, view } = await renderTab();
     view.select('element:user-card@root:0');
     await settle();
@@ -430,6 +433,10 @@ describe('ResourcesTab rendering', () => {
       ['link-btn resources-used-link', false, 'app', 'Select app in Components'],
       ['link-btn resources-used-link', false, 'user-card', 'Select user-card in Components'],
     ]);
+    expect([...root.querySelectorAll('.resources-used-list li')].map((li) => li.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['app · 2 rendered', 'user-card · 1 rendered']);
+    const container = root.querySelector<HTMLButtonElement>('.facts .resources-services-link')!;
+    expect([container.className, container.textContent!.trim(), container.title]).toEqual(['link-btn resources-services-link', 'Root container', 'Show Root container in Services']);
+    expect([...root.querySelectorAll('.resources-detail button')].some((b) => b.textContent!.trim() === 'Show in Services')).toBe(false);
     await fixture.stop(true);
   });
 });

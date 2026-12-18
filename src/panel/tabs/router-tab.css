@@ -280,3 +280,12 @@ router-tab {
   .extra-start,
   .select-in-components .btn-text { display: none; }
 }
+
+.route-hook .nav-action {
+  opacity: 0;
+}
+
+.route-hook:hover .nav-action,
+.route-hook:focus-within .nav-action {
+  opacity: 1;
+}

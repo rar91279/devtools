@@ -24,8 +24,9 @@ async function openApp(context: BrowserContext, url: string, ready: string): Pro
 // A value converter's Used in names the routed page that uses it; its link selects that page in Components
 async function expectConverterUsedIn(panel: Cdp): Promise<void> {
   await panel.eval(`(${ITEM('probeLocale,')}.click(), true)`);
-  await expect.poll(() => panel.eval<string[]>(USED_IN)).toEqual(['home-page · 1']);
-  expect(await panel.eval<string>(`document.querySelector('#panel-resources .resources-used-note').textContent.trim()`)).toBe('Counts cover what is rendered now. Hidden branches (if false, other routes) are not counted.');
+  await expect.poll(() => panel.eval<string[]>(USED_IN)).toEqual(['home-page · used 1 time']);
+  expect(await panel.eval<string>(`document.querySelector('#panel-resources .resources-used-in .resources-section-title').title`)).toBe('Counts cover what is rendered now. Hidden branches (if false, other routes) are not counted.');
+  expect(await panel.eval<boolean>(`!!document.querySelector('#panel-resources .resources-used-note')`)).toBe(false);
   await panel.eval(`(${USED_LINK('home-page')}.click(), true)`);
   await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('components');
   await expect.poll(() => panel.eval<string>(SELECTED_COMPONENT), { timeout: 10000 }).toBe('home-page');
@@ -116,7 +117,7 @@ test.describe('Resources tab in real DevTools', () => {
     expect(labels).toContain('probeLocale, used 1 time');
     expect(labels).toContain('local-tag, local to service-scope, 1 rendered');
     await panel.eval(`(${ITEM('local-tag,')}.click(), true)`);
-    await expect.poll(() => panel.eval<string[]>(USED_IN)).toEqual(['service-scope · 1']);
+    await expect.poll(() => panel.eval<string[]>(USED_IN)).toEqual(['service-scope · 1 rendered']);
     await expectConverterUsedIn(panel);
     panel.close();
   });
@@ -135,7 +136,8 @@ test.describe('Resources tab in real DevTools', () => {
     await openApp(context, PROD_URL, 'p.home-page');
     const panel = await openResources(port, 'local-tag,');
     await panel.eval(`(${ITEM('local-tag,')}.click(), true)`);
-    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-resources .resources-services-link')`)).toBe(true);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-resources .resources-services-link')?.textContent.trim() ?? ''`)).toBe('service-scope');
+    expect(await panel.eval<string>(`[...document.querySelectorAll('#panel-resources [role=treeitem]')].find((el) => el.getAttribute('aria-label').startsWith('local-tag,')).querySelector('.node-kind:not(.resources-count)').textContent.trim()`)).toBe('local');
     await panel.eval(`(document.querySelector('#panel-resources .resources-services-link').click(), true)`);
     await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('services');
     const selected = `document.querySelector('#panel-services [role=tree] [role=treeitem][aria-selected="true"]')?.getAttribute('aria-label')`;
@@ -180,7 +182,7 @@ test.describe('Resources tab in real DevTools', () => {
     await panel.eval(`(${ITEM('highlight,')}.click(), true)`);
     const aliases = `[...document.querySelectorAll('#panel-resources .facts dt')].find((dt) => dt.textContent.trim() === 'Aliases')?.nextElementSibling.textContent.trim()`;
     await expect.poll(() => panel.eval<string>(aliases)).toBe('hl');
-    await expect.poll(() => panel.eval<string[]>(USED_IN)).toEqual(['app · 3']);
+    await expect.poll(() => panel.eval<string[]>(USED_IN)).toEqual(['app · 3 rendered']);
     panel.close();
   });
 

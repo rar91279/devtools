@@ -34,16 +34,18 @@ export interface ResourcesShell {
   selectComponent?(componentId: string): void;
 }
 
+const isRendered = (kind: ResourceRow['kind']): boolean => kind === 'element' || kind === 'attribute';
+
 function countWord(row: ResourceRow): string {
   const n = row.rendered!;
-  if (row.kind === 'element' || row.kind === 'attribute') return n ? `${n} rendered` : 'not rendered';
+  if (isRendered(row.kind)) return n ? `${n} rendered` : 'not rendered';
   return n ? `used ${n} ${n === 1 ? 'time' : 'times'}` : 'not used';
 }
 
 function badgesOf(row: ResourceRow): TreeBadge[] {
   const badges: TreeBadge[] = [];
   if (row.templateController) badges.push(TC_BADGE);
-  if (row.localTo) badges.push({ text: `local to ${row.localTo.name}`, word: `local to ${row.localTo.name}`, title: `Registered only for ${row.localTo.name} and its view` });
+  if (row.localTo) badges.push({ text: 'local', word: `local to ${row.localTo.name}`, title: `local to ${row.localTo.name}: registered only for ${row.localTo.name} and its view` });
   if (row.rendered !== undefined) {
     const text = countWord(row);
     badges.push({ text, word: text, count: true, className: 'resources-count', title: row.kind === 'element' || row.kind === 'attribute' ? 'How many are on the page now' : 'How many bindings on the page use it now' });
@@ -150,6 +152,11 @@ export class ResourcesTab {
     const failed = isHookCallError(result);
     this.usage = failed ? null : result;
     this.usageError = failed ? `Could not read where ${this.selected?.name ?? key} is used: ${result.error}` : null;
+  }
+
+  get usageItems(): Array<{ componentId: string; name: string; countText: string }> {
+    const rendered = !!this.selected && isRendered(this.selected.kind);
+    return (this.usage?.components ?? []).map(({ componentId, name, count }) => ({ componentId, name, countText: rendered ? `${count} rendered` : `used ${count} ${count === 1 ? 'time' : 'times'}` }));
   }
 
   get usageEmpty(): boolean {

@@ -59,21 +59,20 @@
             <dt>Class</dt>
             <dd>${classText}</dd>
             <dt>Registered in</dt>
-            <dd>${selected.containerLabel}<button if.bind="showServicesLink" type="button" class="text-btn resources-services-link" data-icon="go-to" click.trigger="showInServices()">Show in Services</button></dd>
+            <dd><button if.bind="showServicesLink" type="button" class="link-btn resources-services-link" title="Show ${selected.containerLabel} in Services" click.trigger="showInServices()">${selected.containerLabel}</button><template else>${selected.containerLabel}</template></dd>
             <template if.bind="aliasesText"><dt>Aliases</dt><dd>${aliasesText}</dd></template>
           </dl>
           <section class="resources-used-in" role="region" aria-label="Used in">
-            <h3 class="resources-section-title">Used in</h3>
+            <h3 class="resources-section-title" title="Counts cover what is rendered now. Hidden branches (if false, other routes) are not counted.">Used in</h3>
             <p if.bind="usageError" class="empty small">${usageError}</p>
             <p if.bind="usageEmpty" class="empty small">Not used in what is rendered now.</p>
             <ul if.bind="usage && !usageEmpty" class="resources-used-list">
-              <li repeat.for="use of usage.components; key: componentId">
+              <li repeat.for="use of usageItems; key: componentId">
                 <button type="button" class="link-btn resources-used-link" title="Select ${use.name} in Components" click.trigger="showComponent(use.componentId)">${use.name}</button>
-                <span class="resources-used-count">· ${use.count}</span>
+                <span class="resources-used-count">· ${use.countText}</span>
               </li>
               <li if.bind="usage.more" class="resources-used-more">and ${usage.more} more</li>
             </ul>
-            <p class="resources-used-note">Counts cover what is rendered now. Hidden branches (if false, other routes) are not counted.</p>
           </section>
         </template>
       </div>

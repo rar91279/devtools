@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, mock, jest, spyOn } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
@@ -374,7 +375,7 @@ describe('RouterTab view model', () => {
       'Matches users/:id · id = 2 · query tab = info',
       'Redirects to /users/1',
       'No route matches /foo · Falls back to not-found',
-      'Could not test /x: No router found',
+      'Could not check /x: No router found',
     ]);
     expect(tab.result?.kind).toBe('error');
     expect(host.routerLoad).not.toHaveBeenCalled();
@@ -1125,6 +1126,12 @@ describe('RouterTab Config and Hooks', () => {
       const row = region('Hooks').querySelector('.route-hook')!;
       expect([row.querySelector('.property-name')!.textContent, row.querySelector('.route-hook-owner')!.textContent]).toEqual(['authorize', 'AuthorizeStep (pipeline)']);
       await stop(true);
+    });
+
+    it('shows the compact Sources button of a hook row only on hover or focus, keeping it in the tab order', () => {
+      const css = readFileSync('src/panel/tabs/router-tab.css', 'utf8');
+      expect(css).toMatch(/\.route-hook \.nav-action \{\s*opacity: 0;\s*\}/);
+      expect(css).toMatch(/\.route-hook:hover \.nav-action,\s*\.route-hook:focus-within \.nav-action \{\s*opacity: 1;\s*\}/);
     });
 
     it('explains why the root route cannot open in Sources', async () => {

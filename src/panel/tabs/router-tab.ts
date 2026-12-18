@@ -911,7 +911,7 @@ export class RouterTab {
     if (!path) return;
     const result = await this.debugHost.testRoute(path);
     if (isHookCallError(result)) {
-      this.result = { kind: 'error', text: `Could not test ${path}: ${result.error}` };
+      this.result = { kind: 'error', text: `Could not check ${path}: ${result.error}` };
       return;
     }
     let node: RouteNodeInfo | undefined;

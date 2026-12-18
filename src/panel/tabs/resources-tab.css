@@ -120,11 +120,6 @@ resources-tab {
   padding: var(--space-1) 0;
 }
 
-.resources-used-note {
-  color: var(--text-muted);
-  font-size: var(--size-small);
-}
-
 .resources-used-count,
 .resources-used-more {
   color: var(--text-muted);
