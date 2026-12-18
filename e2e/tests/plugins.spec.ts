@@ -24,7 +24,7 @@ test.describe('Plugins tab', () => {
   test('is left out on a page without plugin panels, falling back to Components', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'plugins' });
     // The bridge sets the detected state directly, so it reads the plugin list the way detection does
-    await panel.evaluate(() => (window as any).__vm.refreshPluginPanels());
+    await panel.evaluate(() => (window as any).__vm.refreshOptionalTabs());
     const tablist = panel.getByRole('tablist', { name: 'Aurelia panel' });
     await expect(tablist.getByRole('tab', { selected: true })).toHaveText('Components');
     await expect(tablist.getByRole('tab', { name: 'Plugins' })).toHaveCount(0);

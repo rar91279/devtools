@@ -133,12 +133,21 @@ test.describe('Router tab', () => {
     await panel.close();
   });
 
-  test('5: no-router and unsupported states', async ({ context, extensionId }) => {
+  test('5: no Router tab without a router', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/?noRouter', tab: 'router' });
-    await expect(routerTab(panel)).toContainText('No router registered');
-    await expect(routerTab(panel).getByRole('tree')).toHaveCount(0);
-    await expect(routerTab(panel).getByRole('alert')).toHaveCount(0);
+    // The bridge sets the detected state directly, so it reads the optional tabs the way detection does
+    await panel.evaluate(() => (window as any).__vm.refreshOptionalTabs());
+    const tablist = panel.getByRole('tablist', { name: 'Aurelia panel' });
+    await expect(tablist.getByRole('tab', { selected: true })).toHaveText('Components');
+    const ids = await panel.evaluate(() => (window as any).__vm.barTabs.map((tab: { id: string }) => tab.id));
+    expect(ids).not.toContain('router');
+    expect(ids).toContain('store');
+    await app.close();
+    await panel.close();
+  });
 
+  test('5b: unsupported router state', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'router' });
     await panel.evaluate(async () => {
       const vm = (window as any).__vm;
       vm.debugHost.getRouterSnapshot = async () => ({ status: 'unsupported', current: null, tree: null, isNavigating: false });

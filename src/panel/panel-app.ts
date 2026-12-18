@@ -56,6 +56,13 @@ export const PANEL_TABS: PanelTab[] = [
 /** After the tabs' 150 ms filter debounce, so the count is the settled one */
 export const MATCH_ANNOUNCE_MS = 300;
 
+/** Most apps have a router and a store, so those two stay listed until the app list says otherwise; few have plugin panels */
+const OPTIONAL_TABS: Array<{ id: string; label: string; thing: string; flag: 'hasPluginPanels' | 'hasRouter' | 'hasStore'; whileUnknown: boolean }> = [
+  { id: 'plugins', label: 'Plugins', thing: 'plugin panels', flag: 'hasPluginPanels', whileUnknown: false },
+  { id: 'router', label: 'Router', thing: 'router', flag: 'hasRouter', whileUnknown: true },
+  { id: 'store', label: 'Store', thing: 'store', flag: 'hasStore', whileUnknown: true },
+];
+
 const parseTab = (raw: string): string | undefined => (PANEL_TABS.some((tab) => tab.id === raw) ? raw : undefined);
 // Physical keys, so de-DE (Ü and +) works; Ctrl+[ / Ctrl+] stay with DevTools panel switching
 const CYCLE_CODES: Record<string, number> = { BracketLeft: -1, BracketRight: 1 };
@@ -231,6 +238,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.tabs = this.tabs.map((tab) => (tab.id === 'components' ? tab : { ...tab }));
     void this.refreshStars();
     await this.refreshDetectionState();
+    void this.refreshOptionalTabs();
     if (announce) this.announcer.announce(`Other tabs now show the app in ${this.frameLabel ?? 'the top frame'}.`);
   }
 
@@ -281,31 +289,40 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.fileOnly = false;
     this.pluginsTab?.onTabActive();
     this.showAvailableTab();
-    void this.refreshPluginPanels();
+    void this.refreshOptionalTabs();
   }
 
   /** Whether the page has a plugin panel; null until the plugin list is read */
   hasPluginPanels: boolean | null = null;
+  /** Whether an app of the inspected frame has a router, a store; null until the app list is read */
+  hasRouter: boolean | null = null;
+  hasStore: boolean | null = null;
   /** A plugin adds Timeline rows: the Timeline shows its Plugins chip */
   hasTimelinePlugins = false;
   // A reload keeps the detection state at detected, so onDetected does not run for the new page
-  private pluginListStale = false;
+  private optionalTabsStale = false;
 
   override async refreshDetectionState(): Promise<void> {
     await super.refreshDetectionState();
-    if (this.pluginListStale && this.status.state === 'detected') await this.refreshPluginPanels();
+    if (this.optionalTabsStale && this.status.state === 'detected') await this.refreshOptionalTabs();
   }
 
-  async refreshPluginPanels(): Promise<void> {
-    const plugins = await this.debugHost.getPlugins();
-    if (isHookCallError(plugins)) return;
-    this.pluginListStale = false;
-    const had = this.hasPluginPanels;
-    this.hasPluginPanels = plugins.some((plugin) => plugin.hasPanel);
-    this.hasTimelinePlugins = plugins.some((plugin) => plugin.hasTimeline);
-    if (this.hasPluginPanels || this.activeTab !== 'plugins') return;
+  /** Plugins, Router and Store are listed only when the page has them */
+  async refreshOptionalTabs(): Promise<void> {
+    const [plugins, apps] = await Promise.all([this.debugHost.getPlugins(), this.debugHost.getApps()]);
+    if (!isHookCallError(plugins)) {
+      this.optionalTabsStale = false;
+      this.hasPluginPanels = plugins.some((plugin) => plugin.hasPanel);
+      this.hasTimelinePlugins = plugins.some((plugin) => plugin.hasTimeline);
+    }
+    if (!isHookCallError(apps)) {
+      this.hasRouter = apps.some((app) => app.router);
+      this.hasStore = apps.some((app) => !!app.stores?.length);
+    }
+    const missing = OPTIONAL_TABS.find((tab) => tab.id === this.activeTab && this[tab.flag] === false);
+    if (!missing) return;
     this.activeTab = 'components';
-    if (had) this.announcer.announce('Plugins tab closed: no plugin panels on this page');
+    this.announcer.announce(`${missing.label} tab closed: no ${missing.thing} on this page`);
   }
 
   private showAvailableTab(): void {
@@ -321,11 +338,11 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.syncTabActivity();
   }
 
-  /** The tabs this page can use: Plugins only with a plugin panel (kept while unknown and open) */
+  /** The tabs this page can use: Plugins, Router and Store only when the page has them (kept while unknown and open) */
   get barTabs(): PanelTab[] {
     if (this.fileOnly) return this.mountedTabs;
-    const plugins = this.hasPluginPanels ?? this.activeTab === 'plugins';
-    return this.tabs.filter((tab) => tab.id !== 'plugins' || plugins);
+    const left = new Set(OPTIONAL_TABS.filter((tab) => !(this[tab.flag] ?? (tab.whileUnknown || this.activeTab === tab.id))).map((tab) => tab.id));
+    return this.tabs.filter((tab) => !left.has(tab.id));
   }
 
   showTab(id: string): void {
@@ -408,9 +425,9 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.unsubscribers.push(
       this.onPageNavigated(() => {
         this.pluginsTab?.onTabActive();
-        this.pluginListStale = true;
+        this.optionalTabsStale = true;
       }),
-      this.onPluginsChanged(() => void this.refreshPluginPanels()),
+      this.onPluginsChanged(() => void this.refreshOptionalTabs()),
       this.debugHost.onFrameDocumentAdded(() => {
         if (this.visible) void this.refreshFrames();
       })

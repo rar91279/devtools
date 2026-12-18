@@ -76,7 +76,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     getErrors: mock().mockResolvedValue([]),
     getPendingActivation: mock().mockResolvedValue(false),
     getPlugins: mock().mockResolvedValue([]),
-    getApps: mock().mockResolvedValue([]),
+    getApps: mock().mockResolvedValue([{ version: 2, host: 'my-app', startedAt: 0, router: true, stores: ['default'] }]),
     getProfilingStatus: mock().mockResolvedValue({ recording: false, activities: 0, spans: 0, truncated: false }),
     getPluginPanels: mock().mockResolvedValue([]),
     getPluginSections: mock().mockResolvedValue([]),
@@ -1321,7 +1321,7 @@ describe('PanelApp plugins tab', () => {
     expect(app.tabs.at(-1).title).toBe('Plugins: panels added by Aurelia plugins and by this app (Alt+[ / Alt+] to switch tabs)');
     app.activeTab = 'plugins';
     debugHost.getPlugins.mockResolvedValue([{ ...panel, hasPanel: false }]);
-    await app.refreshPluginPanels();
+    await app.refreshOptionalTabs();
     expect(ids(app)).not.toContain('plugins');
     expect(app.activeTab).toBe('components');
     expect(app.announcer.message).toBe('Plugins tab closed: no plugin panels on this page');
@@ -1334,6 +1334,44 @@ describe('PanelApp plugins tab', () => {
     expect(ids(app)).toContain('plugins');
     await app.refreshDetectionState();
     expect(app.activeTab).toBe('components');
+  });
+
+  it('leaves out Router and Store when no app of the frame has them, and one app with them is enough', async () => {
+    const { app, debugHost } = create();
+    debugHost.getApps.mockResolvedValue([{ version: 2, host: 'a', startedAt: 0, router: false, stores: [] }]);
+    await app.refreshDetectionState();
+    expect(ids(app)).not.toContain('router');
+    expect(ids(app)).not.toContain('store');
+    debugHost.getApps.mockResolvedValue([{ version: 2, host: 'a', startedAt: 0, router: true, stores: ['default'] }, { version: 2, host: 'b', startedAt: 0, router: false, stores: [] }]);
+    await app.refreshOptionalTabs();
+    expect(ids(app)).toEqual(expect.arrayContaining(['router', 'store']));
+  });
+
+  it('falls back from a remembered Store tab on a page without a store and says why', async () => {
+    localStorage.setItem('au-devtools.panel.tab', 'store');
+    const { app, debugHost } = create();
+    debugHost.getApps.mockResolvedValue([{ version: 2, host: 'a', startedAt: 0, router: true, stores: [] }]);
+    expect(ids(app)).toContain('store');
+    await app.refreshDetectionState();
+    expect(app.activeTab).toBe('components');
+    expect(app.announcer.message).toBe('Store tab closed: no store on this page');
+  });
+
+  it('reads the optional tabs again when the inspected frame changes', async () => {
+    const { app, debugHost } = create();
+    await app.refreshDetectionState();
+    expect(ids(app)).toContain('router');
+    debugHost.getApps.mockResolvedValue([{ version: 2, host: 'a', startedAt: 0, router: false, stores: ['default'] }]);
+    await app.followFrame('http://localhost/frame.html', false);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(ids(app)).not.toContain('router');
+  });
+
+  it('keeps the tabs when the app list cannot be read', async () => {
+    const { app, debugHost } = create();
+    debugHost.getApps.mockResolvedValue({ error: 'no hook' });
+    await app.refreshDetectionState();
+    expect(ids(app)).toEqual(expect.arrayContaining(['router', 'store']));
   });
 
   it('restores Plugins as the stored tab when the page has plugin panels', async () => {
@@ -1349,7 +1387,7 @@ describe('PanelApp plugins tab', () => {
     expect(app.hasTimelinePlugins).toBe(true);
     expect(ids(app)).not.toContain('plugins');
     debugHost.getPlugins.mockResolvedValue([panel]);
-    await app.refreshPluginPanels();
+    await app.refreshOptionalTabs();
     expect(app.hasTimelinePlugins).toBe(false);
   });
 
@@ -1594,7 +1632,7 @@ describe('PanelApp status bar and logo tab (rendered)', () => {
     localStorage.clear();
     const notFound = { state: 'not-found', version: null, hasPreHook: true, earlyEvents: { count: 0, dropped: 0 } };
     const host = stubDebugHost({
-      getApps: mock().mockResolvedValue([{ index: 0, version: 2, rootId: null, host: 'my-app', router: false, stores: [] }]),
+      getApps: mock().mockResolvedValue([{ index: 0, version: 2, rootId: null, host: 'my-app', router: false, stores: ['default'] }]),
       ...(!detected && { getDetectionState: mock().mockResolvedValue(notFound) }),
     });
     const fixture = createFixture('<panel-app></panel-app>', class {}, [...elements, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host)]);
