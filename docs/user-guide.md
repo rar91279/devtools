@@ -162,15 +162,18 @@ Ctrl+[ and Ctrl+] are left to DevTools, which uses them to switch DevTools
 panels. Alt+[ and Alt+] are not bound in DevTools or Chrome; Ctrl+Shift+[ and ]
 were not used because they switch browser tabs on macOS. AltGr combinations
 are ignored. In the tab list itself, the arrow keys, Home and End move between
-the tabs in the bar; Right on the last one moves to **»**.
+the tabs in the bar; Right on the last one moves to **»**. Each tab's tooltip
+says what the tab shows; the tab list's own tooltip names the keys:
+"Previous / next tab: Alt+[ / Alt+]. Commands: Ctrl+K".
 
 ### Run a command (Ctrl+K)
 
 Ctrl+K (Cmd+K on macOS) opens **Run a command** at the top of the panel, also
 from a text field, but not while Settings is open. It lists "Go to" for every
 tab the page can use, the panel actions (Start or Stop the picker, Turn on or
-off Hover highlight, Turn on or off Track updates, Settings, Keyboard shortcuts),
-each named by what it will do now, and every component row the Components tree
+off Highlight on hover, Turn on or off Track updates, Settings, Keyboard shortcuts),
+each named by what it will do now and with its shortcut key at the right end
+(Alt+P, Alt+H, Alt+U, ?), and every component row the Components tree
 shows; a row inside an iframe names its frame. Type words in any order to
 narrow the list; "card user" finds user-card. ArrowUp and ArrowDown move,
 Enter or a click runs the row, Escape closes. The list shows 50 rows at a time
@@ -320,7 +323,7 @@ another component in the Elements panel or open a custom attribute.
 Double-click a row in the tree to select the component's element in the Elements
 panel. A single click only selects the row and keeps you in the Aurelia panel.
 
-**Settings > Components tree** can hide rows: template controllers (`if`,
+**Settings > Components > Hide in the tree** can hide rows: template controllers (`if`,
 `repeat`, `with`…), custom attributes, and framework elements (`au-viewport`,
 `au-compose`, `au-slot`, and on Aurelia 1 `router-view` and `compose`). All
 are shown by default. The children of a hidden row move up a level, and the
@@ -329,7 +332,7 @@ is hidden, the tree says "The selected component is hidden by a tree setting."
 and the inspector still shows it; **Show it** turns off only the settings that
 hides it and focuses its row. The Elements-pane search is not affected.
 
-**Settings > Components tree > Hide components whose name matches** hides
+**Settings > Components > Hide in the tree > Hide components whose name matches** hides
 the app's own wrappers, such as layout or library elements. Tick the box and
 type a regular expression, for example `^ux-` or `-wrapper$`; case does not
 matter, and the rule matches a row's name and its written tag. Matching rows
@@ -339,7 +342,7 @@ nothing. **Show it** on a row hidden by the rule turns the rule off and keeps
 its text, so ticking the box brings it back. The rule is empty and off by
 default, kept across sessions, and works on Aurelia 1 and 2.
 
-**Settings > Components tree > Show hidden (cached) components** (off by
+**Settings > Components > Show hidden (cached) components** (off by
 default, kept across sessions) also lists what a template controller keeps
 while it hides it: an `if` (Aurelia 1 and 2) with `cache` on, the other
 branch of an `if`/`else`, a `switch` case and a `promise` branch. Such a
@@ -1166,7 +1169,8 @@ converters** and **Binding behaviors**, each with its count.
 
 - Each row shows the resource name. A template controller (`if`, `repeat`)
   is marked **tc**. A resource registered for one component only (Aurelia 2
-  `dependencies`, Aurelia 1 `<require>`) says "local to user-detail".
+  `dependencies`, Aurelia 1 `<require>`) shows the badge **local**; its
+  tooltip says "local to user-detail: registered only for user-detail and its view".
 - Custom elements and attributes say how many are rendered now ("2 rendered")
   or "not rendered". Value converters and binding behaviors say how many
   bindings on the page use them now ("used 3 times") or "not used", uses
@@ -1185,8 +1189,8 @@ converters** and **Binding behaviors**, each with its count.
   with **Show framework resources**.
 - Select a resource to see its **Class**, where it is **Registered in** (the
   root container or a component) and its **Aliases** (only when it has
-  some). **Show in Services**
-  (Aurelia 2 only) opens that container in the Services tab with the
+  some). On Aurelia 2 the container name under Registered in is a link
+  ("Show Root container in Services") that opens that container in the Services tab with the
   resource's registration selected, for example
   `au:resource:custom-element:local-tag`. Services has no category for
   resources, so it lists that one row anyway, with the line "local-tag is a
@@ -1195,11 +1199,13 @@ converters** and **Binding behaviors**, each with its count.
   registers only resources, it opens the nearest container with services. **Open in
   sources** opens the class.
 - **Used in** lists the rendered components whose templates use the resource,
-  each with its count ("user-list · 4"), at most 200 and then "and n more".
+  each with its count ("user-list · 4 rendered" for an element or attribute,
+  "user-list · used 2 times" for a value converter or binding behavior), at
+  most 200 and then "and n more".
   Each component name is a link; picking it selects the component in the Components tab. With no use it reads
-  "Not used in what is rendered now." The note under it says: "Counts cover
-  what is rendered now. Hidden branches (if false, other routes) are not
-  counted." The list is read again when you select a resource and when the
+  "Not used in what is rendered now." Hover the **Used in** header for
+  "Counts cover what is rendered now. Hidden branches (if false, other routes)
+  are not counted." The list is read again when you select a resource and when the
   tree changes.
 - The tab reads the page when you open it and on **Refresh resources**. While
   it is hidden, a change in the component tree only marks it out of date; it
@@ -1525,11 +1531,12 @@ named after it ("click → increment()"), one a binding update started
   is cut ("cut at 30 s"). After Stop the longest activity is selected.
   Requests no hook started are listed last as "Other requests (3)", and
   slow clicks, key presses and taps as "Slow interactions (2)". Up/Down,
-  Home and End move.
+  Home and End move. Drag the divider between the Activities and the
+  waterfall to resize the list; the width is remembered.
 - **Slow interactions** lists every click, key press or tap during the
   recording that took 200 ms or more until the next paint, the same measure
   Chrome uses for Interaction to Next Paint. Each row, for example
-  `click on button "Slow click", 312 ms`, has one bar in three parts: input
+  `click on button "Slow click"` followed by a muted "312 ms", has one bar in three parts: input
   delay (hatched, the time before the page started handling it), processing
   (solid, the event handlers) and presentation (light, until the next paint).
   Selected row then says what was clicked and in which component, how the
@@ -1548,7 +1555,8 @@ named after it ("click → increment()"), one a binding update started
 - **Waterfall** shows the selected activity as a tree on one time axis: the
   navigation, each component's activate or deactivate, its hooks
   (`binding()`), router hooks (`loading()`), requests (`GET /users/1.json`),
-  "template compiled", "rendered" and "<name> updates (3)". Each row's bar is
+  "user-card template compiled", "user-card rendered" and "<name> updates (3)".
+  Each row's name ends with its duration in muted text ("12.3 ms"). Each row's bar is
   solid while it worked and hatched while it waited for a promise. Up/Down
   move, Right opens a row or goes to its first child, Left closes it or goes
   to its parent, Enter or a click selects. At most 1,000 rows are drawn;
@@ -1652,9 +1660,9 @@ per component and step (a hook, a request, an activation) with the summed
 time on each side: **Component**, **Step**, **Before**, **After** and
 **Change**, largest change first. A step on one side only shows "–" on the
 other. Changes read "+12.3 ms" (slower, in red) or "−4.0 ms" (faster). After
-200 rows the table says "and 12 more". The last row, **Slow interactions**,
-shows how many slow interactions started inside each activity and the
-longest one. Selecting another activity compares it with its own match.
+200 rows the table says "and 12 more". Step names the step only, without
+repeating the component. Rows whose change rounds to 0 ms fold into one
+muted last row, "5 unchanged". Selecting another activity compares it with its own match.
 Close comparison, Load, Record, Reload and profile and Clear end the
 comparison. The Ranked list and the Differences table have resizable columns
 and a **Columns** menu, and the waterfall a resizable name column (see
@@ -1704,7 +1712,7 @@ grows while you use it. It sits after the Profiler.
 
 The toolbar reads **Record creations** (Ctrl/Cmd+E), **Clear** (Ctrl/Cmd+L,
 clears the snapshots and the creation graph), **Take snapshot**, **Collect
-garbage** and **Check for leaks**.
+garbage** and **Check for leaks**. It is hidden while Check for leaks is open.
 
 Press **Take snapshot**, use the app, then press **Take snapshot** again.
 Each snapshot adds a column (at most 10; the oldest goes first), and the
@@ -1720,14 +1728,14 @@ example "Since snapshot 1: +1 component (user-card +1), +12 bindings.", or
 
 | Row | What is counted |
 | --- | --- |
-| Components on the page | Custom elements that are active now |
+| Components | Custom elements that are active now |
 | Views | Views of `if`, `repeat`, `with` and other template controllers that are active now |
 | Bindings | Bindings of those components and views |
 | Message subscribers | Event aggregator subscriptions (channels and message classes) |
 | Signal subscribers | Bindings listening to a `& signal` |
-| DOM nodes in the app | Elements under the app hosts, shadow roots included |
+| DOM nodes | Elements under the app hosts, shadow roots included |
 | Window and document listeners | Event listeners on `window` and `document`, without the extension's own |
-| Page memory | Only on cross-origin isolated pages: the page's memory as Chrome measured it |
+| Page memory | On cross-origin isolated pages: the page's memory as Chrome measured it; elsewhere `–` |
 
 The counts are exact: the tab walks the component tree once and reads the
 event aggregator and signaler the app already created. Counting creates
@@ -1746,7 +1754,7 @@ measures at its next garbage collection, which can take up to 20 s; the tab
 shows "Measuring…" and runs one garbage collection to speed it up. Every
 snapshot still measuring gets the same answer, since Chrome measures the whole
 page. **Clear** waits until the snapshot being taken is done. On other
-pages the tab says so under the table; use Chrome's **Memory** panel for heap
+pages the row shows `–` and its tooltip says why; use Chrome's **Memory** panel for heap
 size. The tab never shows `performance.memory`, which is rounded and updated
 too rarely to compare.
 
@@ -1771,9 +1779,8 @@ garbage: it allocates short-lived memory in the page for a moment (a few
 hundred milliseconds), because the DevTools command `queryObjects` alone
 leaves removed components in memory. Then it runs `queryObjects` (the Console
 may show an empty list) and lists each component the second
-round trip removed that is still in memory, for example "leaky-panel ×1 ·
-removed 12 s ago · still in memory after garbage collection", with the
-reasons it found:
+round trip removed that is still in memory after garbage collection, for
+example "leaky-panel ×1", with the reasons it found:
 
 - Still listening on window for "resize" (added in attached())
 - Message subscription to "user:changed" was not disposed (added in binding())
@@ -1831,8 +1838,8 @@ the table back.
 
 **Record creations** (Aurelia 1 and 2) shows which code makes the app create
 so many components, views, bindings and subscriptions. Press it, use the app,
-then press **Stop** (the same button, as in Timeline and Profiler). It is off
-while Check for leaks is open.
+then press **Stop** (the same button, as in Timeline and Profiler). Until
+the first recording the tab explains what it does in place of the graph.
 
 While it records, the status bar counts every creation per kind ("Recording…
 3 components, 3 views, 24 bindings and 39 subscriptions created."). The hook keeps the JavaScript stack of every
@@ -1859,12 +1866,13 @@ stacks at 2000 different stacks or 20 000 creations, and the totals then add
   renders in a microtask, is drawn as one cell **Framework (templating)**
   (or router, binding, DI), named after the innermost frame whose package is
   known; plain **Framework** when no frame names a known package.
+- A frame too narrow for its name shows no text; hover it for the name.
 - Hover a frame for its name, file, count, share and creator. Click it, or
   move with the arrow keys (Down to the widest call it made, Up to its caller,
   Left and Right along the row). The row above the graph names the creator,
   "created by App.addUser() (app.ts:42)": the innermost frame of your code in
   the heaviest stack through that frame, or "created by the framework
-  (templating)". **Sources** opens that line; **Editor** shows only on frames
+  (templating)". When that is the selected frame itself, the line is left out. **Sources** opens that line; **Editor** shows only on frames
   of your code. A **Framework** cell has neither.
 - Frames under half a percent are merged into one "…" frame, and the graph
   stops at 2000 frames.
@@ -1895,7 +1903,8 @@ that has a router.
   if the page lost its router meanwhile, it says "This page has no router.".
   **Check match** (or Shift+Enter in the field) shows which route the path matches,
   without navigating: "Matches users/:id · id = 2 · query tab = info",
-  "Redirects to /users/1" or "No route matches /foo". A path into a child
+  "Redirects to /users/1" or "No route matches /foo"; when the page cannot
+  answer it says "Could not check …". A path into a child
   route names every level, on Aurelia 1 and Aurelia 2: "Matches
   reports/:quarter · quarter = q1". Child routes can only be asked while
   their parent route is open, so from another page the line reads "Matches
@@ -1937,7 +1946,8 @@ that has a router.
   it loads. For a route that has never rendered, `@lifecycleHooks` that its
   own component registers are not listed.
 - **Open in Sources** (Alt+O) opens the route's component class in Sources;
-  the button on a hook row opens that hook. It is unavailable for a lazy
+  the button on a hook row opens that hook; it shows while you hover the row
+  or it has the focus, and stays in the Tab order. It is unavailable for a lazy
   route that has not loaded and for redirect routes. The tab never loads a
   lazy route to read it. **Open in editor** next to it opens the component
   class in your editor (see [Open in editor](#open-in-editor)). A
@@ -2166,16 +2176,17 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
 ### Messages
 
 - A live log of `ea.publish` calls while the panel is open, newest on top.
-  Each row shows the time, the channel (or `Name (class)` for a message
-  class), a one-line payload preview, and how many subscribers received it.
+  Each row shows the time, the channel (or the class name for a message
+  class), a one-line payload preview (without the class name), and how many
+  subscribers received it.
   A message published on a component's own event aggregator reads
   "scope:ping on service-scope"; one published on an aggregator outside every
   app and component container reads "… on an unregistered event aggregator".
-  `0⚠` means nobody was listening. The panel reads the log only when the
+  A `0` in the warning colour means nobody was listening. The panel reads the log only when the
   page reports a new message, so an idle Messages view makes no calls into
   the page.
 - The header names the columns **Time**, **Message**, **Preview** and
-  **Delivered**; all but Message can be resized and hidden (see
+  **Received by**; all but Message can be resized and hidden (see
   [Columns](#columns)).
 - Recording starts when the panel opens, so messages published while another
   tab is shown are there when you switch. Closing DevTools stops it; it starts
@@ -2230,19 +2241,20 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
 
 ### Subscribers
 
-- The tree on the left has four groups: **Channels** (string channels of
-  `ea.subscribe`), **Message types** (`ea.subscribe(SomeClass, ...)`, labelled
-  `<name> (class)`), **Framework channels** (`au:` and `i18n:` channels,
+- The tree on the left has four groups: **Channels in Root container** (string channels of
+  `ea.subscribe`), **Message types** (`ea.subscribe(SomeClass, ...)`, each
+  labelled with its class name), **Framework channels** (`au:` and `i18n:` channels,
   shown only with the **Aurelia's own** chip and collapsed at first) and **Signals** (`& signal` bindings and value converters
   with `signals`). Each name shows its subscriber count, and how
   often it was published since the panel opened or the message log was last
   cleared ("14 published"; the tooltip has the last time; Clear resets it). A channel published while nobody listens is listed too,
   with a ⚠. With several apps on the page each app gets its own top level.
-- The Channels and Message types groups are the app's root event aggregator
-  (the Channels group's tooltip says "Root container only"). An event
+- The Channels in Root container and Message types groups are the app's root event aggregator
+  (the Channels group's tooltip says "Root container only", the Message types
+  group's "Messages published and subscribed by class"). An event
   aggregator registered in a component's own container, such as a feature
   that gives itself its own aggregator, gets its own group after them,
-  "<component> event aggregator", with its channels and message types. Its
+  "Channels in <component>", with its channels and message types. Its
   subscribers have the same actions as the root's. Only aggregators that
   already exist are listed: the extension never creates one. On Aurelia 2,
   register it in the component's container before resolving it (a
@@ -2263,6 +2275,8 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   subscriber list, the arrow keys, Home and End move between rows. Its header
   names **Subscriber**, **Kind** (`bound`, a signal binding's kind) and
   **Owner**; Kind and Owner can be resized and hidden (see [Columns](#columns)).
+  Kind is left out when no row has one. The first subscriber is selected when
+  a name's subscribers load.
 - Subscribers are named by their function name; an arrow function by where it
   subscribed (`about-page.ts:10`), otherwise "anonymous function". `once`
   marks a `subscribeOnce` and `bound` a bound function. Signal subscribers
@@ -2525,24 +2539,31 @@ German keyboard Shift+ß) opens the Keyboard shortcuts view straight away,
 except while you type in a text field; its **Back** returns to the tab. Changes apply at once, are stored per browser
 profile, and sync live between the panel and the pane.
 
-The page groups the settings under General, Components tree (panel only) and
-Editor, then has a **Keyboard shortcuts** button that opens every shortcut,
-one table per area, in its own view (**Back** returns to Settings). In a wide
-panel the groups sit in two columns.
+The page starts with a **Keyboard shortcuts** button that opens every
+shortcut, one table per area, in its own view (**Back** returns to Settings).
+Then it groups the settings by what they change: **Components** (selection,
+hover and, in the panel, **Hide in the tree**), **Recording** (Track updates
+and what else is recorded), **Privacy** (Hide values) and **Editor**, then the
+About line. In a wide panel the groups sit in two columns. The picker button
+is hidden while Settings is open.
 
 | Setting | Default | Effect |
 | --- | --- | --- |
+| **Components** | | |
 | Follow Elements selection | On | The inspector follows the element selected in Elements. |
 | Highlight on hover | On | Hovering components in the UI highlights them in the page. |
+| Hide in the tree: Hide template controllers, Hide custom attributes, Hide framework elements | Off | Hides those rows in the Components tree; their children move up a level. Panel only. The Components toolbar's **Components only** switches all three at once. See [Component tree](#component-tree). |
+| Hide in the tree: Hide components whose name matches | Off, empty | Hides rows whose name or written tag matches the case-insensitive regular expression in the field; their children move up a level. An invalid expression shows "Not a valid regular expression" and hides nothing. Panel only. See [Component tree](#component-tree). |
+| Show hidden (cached) components | Off | Lists the components an `if`, `switch` case or `promise` branch keeps while hidden, as muted read-only rows with the badge `cached`. Panel only. See [Component tree](#component-tree). |
+| **Recording** | | |
 | Track updates | Off | Counts updates in the tree and lists them under Updates. Alt+U. See below. |
 | Outline updates on the page | Off | Under Track updates, disabled while it is off. Outlines a component on the page when it re-renders. See below. |
 | Show Aurelia in the Performance panel | Off | Adds an Aurelia track group to Chrome Performance recordings. See below. |
+| Keep the last [500] Timeline events | 500 | Rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Panel only. |
 | Record where actions and messages come from | Off | Keeps a stack trace with each Store action and published message, for Dispatched from and Published from. Panel only. See below. |
-| Components tree: Hide template controllers, Hide custom attributes, Hide framework elements | Off | Hides those rows in the Components tree; their children move up a level. Panel only. The Components toolbar's **Components only** switches all three at once. See [Component tree](#component-tree). |
-| Components tree: Hide components whose name matches | Off, empty | Hides rows whose name or written tag matches the case-insensitive regular expression in the field; their children move up a level. An invalid expression shows "Not a valid regular expression" and hides nothing. Panel only. See [Component tree](#component-tree). |
-| Components tree: Show hidden (cached) components | Off | Lists the components an `if`, `switch` case or `promise` branch keeps while hidden, as muted read-only rows with the badge `cached`. Panel only. See [Component tree](#component-tree). |
-| Keep the last [500] Timeline events | 500 | In General. Rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Panel only. |
-| Hide values of keys matching | `password\|passwd\|secret\|token\|authorization\|api[-_]?key\|cookie\|session` | In General. A case-insensitive pattern of key names. Store Export and Copy as test, Timeline Save, Copy as JSON (inspector), Messaging Copy as JSON and a row's Copy write `"[hidden]"` in place of the value of every matching key, at any depth, and the agent tools show `[hidden]` for them and cannot set them. Values on screen stay visible. Empty keeps every value. A pattern that is not valid shows "Not a valid pattern; still using the last one." and is not saved. See below. |
+| **Privacy** | | |
+| Hide values of keys matching | `password\|passwd\|secret\|token\|authorization\|api[-_]?key\|cookie\|session` | A case-insensitive pattern of key names. Store Export and Copy as test, Timeline Save, Copy as JSON (inspector), Messaging Copy as JSON and a row's Copy write `"[hidden]"` in place of the value of every matching key, at any depth, and the agent tools show `[hidden]` for them and cannot set them. Values on screen stay visible. Empty keeps every value. A pattern that is not valid shows "Not a valid pattern; still using the last one." and is not saved. See below. |
+| **Editor** | | |
 | Editor: Project root, Open with, URL template | empty, JetBrains IDEs | Where Open in editor finds your files and which editor opens them. See [Open in editor](#open-in-editor). |
 
 Hide values matches key names only: a secret under a neutral name such as
@@ -2661,7 +2682,7 @@ Notes:
 Shows which code dispatched a Store action or published a message.
 
 1. Turn on **Record where actions and messages come from** in the panel's
-   Settings > General, or press **Record origins** in Dispatched from or
+   Settings > Recording, or press **Record origins** in Dispatched from or
    Published from. The hint reads "Adds a stack trace to each Store action
    and published message. Makes dispatch and publish slightly slower."
 2. Dispatch or publish in the app.
@@ -2982,7 +3003,7 @@ They differ from Aurelia 2 only here:
   scan.
 - **Resources**: read from `aurelia.resources` and each rendered view's
   resources. A custom attribute is listed once under its own name, with
-  its aliases (`hl` for `highlight`); there is no Show in Services.
+  its aliases (`hl` for `highlight`); the container name is plain text.
 
 For `@aurelia/router-direct` apps the Router tab shows "This router is not
 supported" and "The Router tab reads @aurelia/router. Components, Timeline and the other tabs work as usual."

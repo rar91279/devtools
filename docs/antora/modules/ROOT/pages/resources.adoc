@@ -10,7 +10,7 @@ image::resources.png[Resources tab: groups Custom elements, Custom attributes, V
 
 * Each row shows the resource name.
 A template controller (`if`, `repeat`) is marked *tc*.
-* A resource registered for one component only (Aurelia 2 `dependencies`, Aurelia 1 `<require>`) says "local to user-detail".
+* A resource registered for one component only (Aurelia 2 `dependencies`, Aurelia 1 `<require>`) shows the badge *local*; its tooltip says "local to user-detail: registered only for user-detail and its view".
 * Custom elements and attributes say how many are rendered now ("2 rendered") or "not rendered".
 * Value converters and binding behaviors say how many bindings on the page use them now ("used 3 times") or "not used", uses inside a longer expression included.
 Hidden branches (`if` false, other routes) are not counted.
@@ -28,17 +28,17 @@ When only Aurelia's own resources match while Framework is off, it says `No app 
 == Detail
 
 * Select a resource to see its *Class*, where it is *Registered in* (the root container or a component) and its *Aliases* (only when it has some).
-* *Show in Services* (Aurelia 2 only) opens that container in the xref:services.adoc[Services] tab with the resource's registration selected, for example `au:resource:custom-element:local-tag`, and a line under the list header that says it is a resource shown because you came from Resources.
+* On Aurelia 2 the container name under Registered in is a link ("Show Root container in Services") that opens that container in the xref:services.adoc[Services] tab with the resource's registration selected, for example `au:resource:custom-element:local-tag`, and a line under the list header that says it is a resource shown because you came from Resources.
 For a component that registers only resources, it opens the nearest container with services.
 * *Open in Sources* opens the class.
 
 == Used in
 
-*Used in* lists the rendered components whose templates use the selected resource, each with its count ("user-list · 4"), at most 200 and then "and n more".
+*Used in* lists the rendered components whose templates use the selected resource, each with its count ("user-list · 4 rendered" for an element or attribute, "user-list · used 2 times" for a value converter or binding behavior), at most 200 and then "and n more".
 Picking a component selects it in the xref:components.adoc[Components] tab.
 With no use it reads "Not used in what is rendered now."
 
-The note under the list says: "Counts cover what is rendered now. Hidden branches (if false, other routes) are not counted."
+Hover the *Used in* header for "Counts cover what is rendered now. Hidden branches (if false, other routes) are not counted."
 The list is read again when you select a resource and when the component tree changes.
 
 == When it reads
@@ -54,4 +54,4 @@ NOTE: A resource counts as Aurelia's own when its class has an Aurelia class nam
 Resources are read from `aurelia.resources` and each rendered view's resources.
 Registered in reads "Global resources" or the component whose view ``<require>``s it.
 A custom attribute is listed once under its own name, with its aliases (for example `hl` for `highlight`), and Used in counts the uses through an alias.
-There is no Show in Services (resources are not DI registrations on Aurelia 1).
+The container name is plain text (resources are not DI registrations on Aurelia 1).

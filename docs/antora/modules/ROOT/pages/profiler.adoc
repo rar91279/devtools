@@ -51,6 +51,7 @@ The *Activities* list shows them in time order with their time.
 After Stop the longest activity is selected.
 Requests that no hook started are listed last as "Other requests (3)", and slow clicks, key presses and taps as "Slow interactions (2)".
 kbd:[↑], kbd:[↓], kbd:[Home] and kbd:[End] move.
+Drag the divider between the Activities and the waterfall to resize the list; the width is remembered.
 
 == Waterfall
 
@@ -60,8 +61,10 @@ The waterfall shows the selected activity as a tree on one time axis, one row pe
 * each component's activate or deactivate, "user-detail activate";
 * its hooks, such as `binding()`, and its router hooks, such as `loading()`;
 * requests, such as "GET /users/1.json";
-* "template compiled" (first use of a template only) and "rendered";
+* "user-card template compiled" (first use of a template only) and "user-card rendered";
 * binding updates, one row per component, "counter updates (3)".
+
+Each row's name ends with its duration in muted text, such as "12.3 ms".
 
 A bar is solid while the row worked and hatched while it waited for a promise.
 kbd:[↑] and kbd:[↓] move, kbd:[→] opens a row or goes to its first child, kbd:[←] closes it or goes to its parent, kbd:[Enter] or a click selects.
@@ -169,7 +172,8 @@ Selecting another activity compares it with its own match.
 * The table has one row per component and step (a hook, a request, an activation) with the summed time on each side, largest change first.
 A step on one side only shows "–" on the other.
 Changes read "+12.3 ms" (slower, in red) or "−4.0 ms" (faster); after 200 rows the table says "and 12 more".
-* The last row, *Slow interactions*, shows how many slow interactions started inside each activity and the longest one.
+* Step names the step only, without repeating the component.
+* Rows whose change rounds to 0 ms fold into one muted last row, "5 unchanged".
 * *Close comparison*, Load, Record, Reload and profile and Clear end the comparison.
 Nothing is sent to the page.
 
@@ -188,7 +192,7 @@ A hook written as an instance field (`binding = async () => …`) is not wrapped
 Slow interactions lists every click, key press or tap during the recording that took 200 ms or more until the next paint, the same measure Chrome uses for Interaction to Next Paint.
 image::profiler-interactions.png[Profiler with Slow interactions (1) selected: the key for input delay, processing and presentation, the row for the Slow click and its Selected row lines with Show activity]
 
-Each row, for example `click on button "Slow click", 312 ms`, has one bar in three parts:
+Each row, for example `click on button "Slow click"` followed by a muted "312 ms", has one bar in three parts:
 
 * input delay, hatched: the time before the page started handling the input;
 * processing, solid: the event handlers;

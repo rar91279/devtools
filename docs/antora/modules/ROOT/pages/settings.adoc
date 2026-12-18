@@ -6,7 +6,9 @@ The tab stays open underneath: *Back*, kbd:[Esc] or the gear bring it back with 
 kbd:[?] (on a German keyboard kbd:[Shift+ß]) opens the Keyboard shortcuts view straight away, except while you type in a text field; its *Back* returns to the tab.
 Changes apply at once, are stored per browser profile, and sync live between the panel and the pane.
 
-The page groups the settings under *General*, *Components tree* (panel only) and *Editor*, then has a *Keyboard shortcuts* button that opens every shortcut (see xref:shortcuts.adoc[Keyboard shortcuts]) in its own view; its *Back* returns to Settings.
+The page starts with a *Keyboard shortcuts* button that opens every shortcut (see xref:shortcuts.adoc[Keyboard shortcuts]) in its own view; its *Back* returns to Settings.
+Then it groups the settings by what they change: *Components* (selection, hover and, in the panel, *Hide in the tree*), *Recording* (Track updates and what else is recorded), *Privacy* (Hide values) and *Editor*, then the About line.
+The picker button is hidden while Settings is open.
 In a wide panel the groups sit in two columns.
 
 .Settings
@@ -19,6 +21,8 @@ image::settings-narrow.png[Settings page at 360 pixels wide: the groups in one c
 |===
 |Setting |Default |Effect
 
+3+|*Components*
+
 |Follow Elements selection
 |On
 |The inspector follows the element selected in Elements.
@@ -26,6 +30,20 @@ image::settings-narrow.png[Settings page at 360 pixels wide: the groups in one c
 |Highlight on hover
 |On
 |Hovering components in the UI highlights them in the page.
+
+|Hide in the tree: Hide template controllers, Hide custom attributes, Hide framework elements
+|Off
+|Hides those rows in the Components tree; their children move up a level. Panel only. The Components toolbar's *Components only* switches all three at once. See xref:components.adoc#_component_tree[Component tree].
+
+|Hide in the tree: Hide components whose name matches
+|Off, empty
+|Hides rows whose name or written tag matches the case-insensitive regular expression in the field; their children move up a level. An invalid expression shows "Not a valid regular expression" and hides nothing. Panel only. See xref:components.adoc#_component_tree[Component tree].
+
+|Show hidden (cached) components
+|Off
+|Lists the components an `if`, `switch` case or `promise` branch keeps while hidden, as muted read-only rows with the badge `cached`. Panel only. See xref:components.adoc#_component_tree[Component tree].
+
+3+|*Recording*
 
 |Track updates
 |Off
@@ -39,29 +57,21 @@ image::settings-narrow.png[Settings page at 360 pixels wide: the groups in one c
 |Off
 |Adds an Aurelia track group to Chrome Performance recordings. See <<performance>>.
 
+|Keep the last [500] Timeline events
+|500
+|Rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Panel only.
+
 |Record where actions and messages come from
 |Off
 |Keeps a stack trace with each Store action and published message, for Dispatched from and Published from. Panel only. See <<origins>>.
 
-|Components tree: Hide template controllers, Hide custom attributes, Hide framework elements
-|Off
-|Hides those rows in the Components tree; their children move up a level. Panel only. The Components toolbar's *Components only* switches all three at once. See xref:components.adoc#_component_tree[Component tree].
-
-|Components tree: Hide components whose name matches
-|Off, empty
-|Hides rows whose name or written tag matches the case-insensitive regular expression in the field; their children move up a level. An invalid expression shows "Not a valid regular expression" and hides nothing. Panel only. See xref:components.adoc#_component_tree[Component tree].
-
-|Components tree: Show hidden (cached) components
-|Off
-|Lists the components an `if`, `switch` case or `promise` branch keeps while hidden, as muted read-only rows with the badge `cached`. Panel only. See xref:components.adoc#_component_tree[Component tree].
-
-|Keep the last [500] Timeline events
-|500
-|In General. Rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Panel only.
+3+|*Privacy*
 
 |Hide values of keys matching
 |`password{vbar}passwd{vbar}secret{vbar}token{vbar}authorization{vbar}api[-_]?key{vbar}cookie{vbar}session`
-|In General. Values of matching keys are written as `"[hidden]"` in exported files, copied JSON and xref:agent-tools.adoc[agent tools]. See <<hide>>.
+|Values of matching keys are written as `"[hidden]"` in exported files, copied JSON and xref:agent-tools.adoc[agent tools]. See <<hide>>.
+
+3+|*Editor*
 
 |Editor: Project root, Open with, URL template
 |empty, JetBrains IDEs
@@ -73,7 +83,7 @@ The page ends with a muted line naming the extension version, for example "Aurel
 [#hide]
 == Hide values of keys matching
 
-A case-insensitive pattern of key names, in the General group.
+A case-insensitive pattern of key names, in the Privacy group.
 Store *Export* and *Copy as test*, Timeline *Save*, the inspector's *Copy as JSON*, Messaging *Copy as JSON* and a row's *Copy* write `"[hidden]"` in place of the value of every matching key, at any depth.
 The xref:agent-tools.adoc[agent tools] show `[hidden]` for them too and cannot set them.
 Values shown in the panel and the Elements pane stay visible.
@@ -185,7 +195,7 @@ Interactions after the app has started are recorded.
 
 Shows which code dispatched a Store action or published a message.
 
-. Turn on *Record where actions and messages come from* in the panel's Settings > General, or press *Record origins* in Dispatched from or Published from.
+. Turn on *Record where actions and messages come from* in the panel's Settings > Recording, or press *Record origins* in Dispatched from or Published from.
 The hint reads "Adds a stack trace to each Store action and published message. Makes dispatch and publish slightly slower."
 . Dispatch or publish in the app.
 . In the xref:store.adoc[Store tab] select the action, or in xref:messaging.adoc[Messaging] > Messages the message.

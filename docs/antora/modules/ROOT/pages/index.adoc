@@ -91,9 +91,10 @@ kbd:[Alt+[] and kbd:[Alt+\]] switch to the previous and next tab from anywhere i
 They are matched by the physical key, so on a German keyboard they are kbd:[Alt+Ü] and kbd:[Alt+{plus}].
 kbd:[Ctrl+[] and kbd:[Ctrl+\]] are left to DevTools, which uses them to switch DevTools panels.
 In the tab list itself, the arrow keys, kbd:[Home] and kbd:[End] move between tabs.
+Each tab's tooltip says what the tab shows; the tab list's own tooltip names the keys: "Previous / next tab: Alt+[ / Alt+]. Commands: Ctrl+K".
 
 kbd:[Ctrl+K] (kbd:[Cmd+K] on macOS) opens *Run a command* at the top of the panel, also from a text field, but not while Settings is open.
-It lists "Go to" for every tab the page can use, the panel actions (start or stop the picker, Hover highlight, Track updates, Settings, Keyboard shortcuts) named by what they will do now, and every component row the Components tree shows; a row inside an iframe names its frame.
+It lists "Go to" for every tab the page can use, the panel actions (start or stop the picker, Highlight on hover, Track updates, Settings, Keyboard shortcuts) named by what they will do now and with their shortcut key at the right end (kbd:[Alt+P], kbd:[Alt+H], kbd:[Alt+U], kbd:[?]), and every component row the Components tree shows; a row inside an iframe names its frame.
 Type words in any order to narrow the list: "card user" finds `user-card`.
 kbd:[ArrowUp] and kbd:[ArrowDown] move, kbd:[Enter] or a click runs the row, kbd:[Esc] closes and gives the focus back.
 The list shows 50 rows and says how many more match.

@@ -11,11 +11,11 @@ It has two views: *Messages* (shown first) and *Subscribers*.
 image::messaging.png[Messages view: CounterChanged (class), counter:changed and router messages, newest on top, with delivered counts; the detail shows the payload and Received by onCounterChanged]
 
 * A live log of `ea.publish` calls while the panel is open, newest on top.
-Each row shows the time, the channel (or `Name (class)` for a message class), a one-line payload preview, and how many subscribers received it.
-`0⚠` means nobody was listening.
+Each row shows the time, the channel (or the class name for a message class), a one-line payload preview (without the class name), and how many subscribers received it.
+A `0` in the warning colour means nobody was listening.
 A message published on a component's own event aggregator reads "scope:ping on service-scope"; one published on an aggregator outside every app and component container reads "… on an unregistered event aggregator".
 The panel reads the log only when the page reports a new message, so an idle Messages view makes no calls into the page.
-* The header names the columns *Time*, *Message*, *Preview* and *Delivered*; all but Message can be resized and hidden, see xref:timeline.adoc#columns[Columns].
+* The header names the columns *Time*, *Message*, *Preview* and *Received by*; all but Message can be resized and hidden, see xref:timeline.adoc#columns[Columns].
 * Recording starts when the panel opens, so messages published while another tab is shown are there when you switch.
 Closing DevTools stops it; it starts again when you open the tab.
 The log keeps the last 500 messages.
@@ -45,15 +45,15 @@ Timeline Messages rows have their own rules, see xref:timeline.adoc#exclude[Excl
 image::messaging-subscribers.png[Subscribers view: Channels, Message types and Signals groups with counts and publish counts; the selected counter:changed channel lists onCounterChanged]
 
 * The tree on the left has four groups:
-** *Channels*: string channels of `ea.subscribe`
-** *Message types*: `ea.subscribe(SomeClass, ...)`, labelled `<name> (class)`
+** *Channels in Root container*: string channels of `ea.subscribe`
+** *Message types*: `ea.subscribe(SomeClass, ...)`, each labelled with its class name
 ** *Framework channels*: `au:` and `i18n:` channels, shown only with the *Aurelia's own* chip and collapsed at first
 ** *Signals*: `& signal` bindings and value converters with `signals`
 * Each name shows its subscriber count, and how often it was published since the panel opened or the message log was last cleared ("14 published"; the tooltip has the last time; Clear resets it).
 A channel published while nobody listens is listed too, with a ⚠.
 With several apps on the page each app gets its own top level.
-* The Channels and Message types groups are the app's root event aggregator (the Channels group's tooltip says "Root container only").
-* An event aggregator registered in a component's own container gets its own group after them, "<component> event aggregator", with its channels and message types.
+* The Channels and Message types groups are the app's root event aggregator (the Channels group's tooltip says "Root container only", the Message types group's "Messages published and subscribed by class").
+* An event aggregator registered in a component's own container gets its own group after them, "Channels in <component>", with its channels and message types.
 Its subscribers have the same actions as the root's.
 Only aggregators that already exist are listed: the extension never creates one.
 On Aurelia 2, register it in the component's container before resolving it; a registration in `static dependencies` is added after the constructor ran, so constructor injection still gets the root aggregator.
@@ -96,7 +96,7 @@ The message goes through the one you choose, and the status reads "Published on 
 * In the filter, kbd:[Esc] clears it (or, when empty, moves focus to the tree) and kbd:[↓] moves focus to the tree.
 * A single click selects a name and loads its subscribers; double click or kbd:[Alt+Enter] on a name also moves focus to its first subscriber.
 In the subscriber list, the arrow keys, kbd:[Home] and kbd:[End] move between rows.
-Its header names *Subscriber*, *Kind* (`bound`, a signal binding's kind) and *Owner*; Kind and Owner can be resized and hidden.
+Its header names *Subscriber*, *Kind* (`bound`, a signal binding's kind) and *Owner*; Kind and Owner can be resized and hidden. Kind is left out when no row has one, and the first subscriber is selected when a name's subscribers load.
 * The view reads a new snapshot when it is shown, on Refresh, after the page navigates and after router navigations while it is visible.
 While recording, the published count and last time follow new messages.
 After a page reload it waits until the reloaded app answers (up to 10 seconds) and keeps the old list until then.
