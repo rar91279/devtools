@@ -418,7 +418,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         if (rec.events) row = recordEvent(this, event, who);
       } catch {}
       // an unrecorded handler is no cause level, so a publish inside it keeps its cause for the writes after it
-      if (row) depth++;
+      if (row?.id) depth++;
       try {
         return orig.apply(this, arguments as any);
       } catch (error) {
@@ -426,7 +426,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         throw error;
       } finally {
         current = outerOwner;
-        if (row) leaveHandler(outer);
+        if (row?.id) leaveHandler(outer);
         // The stream posts rows in a later task, so this still goes out with the row
         try {
           if (row) row.duration = deps.now() - row.t;

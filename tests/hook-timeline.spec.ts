@@ -2043,6 +2043,18 @@ describe('timeline recorder: exclude rules', () => {
     expect(s.rows().map((r) => [r.title, r.cause ?? null])).toEqual([['users:added', null]]);
   });
 
+  it('Excluded handler keeps the publish cause for the writes after the publish', () => {
+    const s = withRules([{ on: 'event', layer: 'events', title: 'click' }]);
+    s.record();
+    let after: unknown;
+    s.binding.handler = () => {
+      s.ea.publish('saved');
+      after = s.timeline.cause();
+    };
+    s.binding.handleEvent(click(s.button));
+    expect(after).toEqual({ rowId: s.rows()[0].id, label: 'publish saved' });
+  });
+
   it('keeps a repeated excluded warning out of the buffer', () => {
     const s = withRules([{ on: 'event', layer: 'warnings', title: 'AUR0001' }]);
     s.record(['warnings']);
