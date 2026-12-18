@@ -2137,6 +2137,15 @@ describe('InspectorView services links (rendered)', () => {
     await stop(true);
   });
 
+  it('looks the registration up from the container the row says it comes from', async () => {
+    const snapshot = { ...di, dependencies: [{ name: 'ScopedCounter', registrationName: 'ScopedCounter', key: 'ScopedCounter', type: 'service', containerDepth: 0, containerInfo: null, instanceName: null, answeredBy: { ownerName: 'Root', ownerId: 'aui-0', isRoot: true, lifetime: 'singleton' } }] };
+    const showRegistration = mock();
+    const { appHost, stop } = await render(mock(), showRegistration, 2, snapshot);
+    appHost.querySelector<HTMLButtonElement>('button[aria-label="Show ScopedCounter in Services"]')!.click();
+    expect(showRegistration.mock.calls).toEqual([['aui-0', 'app', 'ScopedCounter']]);
+    await stop(true);
+  });
+
   it('Pane has no button', async () => {
     const { appHost, stop } = await render(null);
     const row = appHost.querySelector('.dep-row')!;

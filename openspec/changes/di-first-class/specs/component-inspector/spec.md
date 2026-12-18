@@ -11,6 +11,25 @@ The inspector SHALL show, in order: Errors (only when present), Bindables, Prope
 - **WHEN** the user expands "Internals" and selects another component
 - **THEN** "Internals" is still expanded
 
+### Requirement: Show an injected dependency in Services
+In the Aurelia panel, the name of each dependency in the Dependency injection section's "Injected services" list (Aurelia 1 and Aurelia 2) SHALL be a link (title and `aria-label` "Show <name> in Services") that opens the Services tab at the container the row's "from" line names (the component's container when it names none) with that registration selected and focused; the row SHALL have no separate "Show in Services" button. The Elements pane SHALL show the name as plain text.
+
+#### Scenario: Injected service selected [e2e]
+- **WHEN** the user selects the fixture component that injects a service and activates the dependency's name on its row
+- **THEN** the Services tab is active and the selected registration row names that service
+
+#### Scenario: Name link calls Show in Services [unit]
+- **WHEN** the inspector renders an injected dependency with `registrationName` `ScopedCounter` and name `NewInstance.of(ScopedCounter)` in the panel and the user clicks the name
+- **THEN** `showRegistration` receives `ScopedCounter`, the row has one tab stop and no `dep-show` button exists
+
+#### Scenario: Pane has no button [unit]
+- **WHEN** the inspector renders in the Elements pane
+- **THEN** the dependency name is plain text and no "Show <name> in Services" control exists
+
+#### Scenario: Link follows the from line [unit]
+- **WHEN** a row says "from Root" with the owner id of the app root and the user clicks its name
+- **THEN** `showRegistration` is called with the app root's id, so the root container's registration is selected
+
 ## ADDED Requirements
 
 ### Requirement: Injected services in the inspector

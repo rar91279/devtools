@@ -206,7 +206,7 @@ Below 320 px, where the inspector header buttons move into the `⋯` menu, the m
 - **THEN** Open in editor shows "Alt+Shift+O" right-aligned, and Reveal in Elements and Open in sources show "Alt+E" and "Alt+O"
 
 ### Requirement: Show an injected dependency in Services
-In the Aurelia panel, the name of each dependency in the Dependency injection section's "Injected" group (Aurelia 1 and Aurelia 2) SHALL be a link (title and `aria-label` "Show <name> in Services") that opens the Services tab at the component's container with that registration selected and focused; the row SHALL have no separate "Show in Services" button. The Elements pane SHALL show the name as plain text.
+In the Aurelia panel, the name of each dependency in the Dependency injection section's "Injected services" list (Aurelia 1 and Aurelia 2) SHALL be a link (title and `aria-label` "Show <name> in Services") that opens the Services tab at the container the row's "from" line names (the component's container when it names none) with that registration selected and focused; the row SHALL have no separate "Show in Services" button. The Elements pane SHALL show the name as plain text.
 
 #### Scenario: Injected service selected [e2e]
 - **WHEN** the user selects the fixture component that injects a service and activates the dependency's name on its row
@@ -219,6 +219,10 @@ In the Aurelia panel, the name of each dependency in the Dependency injection se
 #### Scenario: Pane has no button [unit]
 - **WHEN** the inspector renders in the Elements pane
 - **THEN** the dependency name is plain text and no "Show <name> in Services" control exists
+
+#### Scenario: Link follows the from line [unit]
+- **WHEN** a row says "from Root" with the owner id of the app root and the user clicks its name
+- **THEN** `showRegistration` is called with the app root's id, so the root container's registration is selected
 
 ### Requirement: Show in Services finds the registering container
 When the injected registration is only in an ancestor container, Show in Services SHALL select that container instead; the registration's category chip SHALL be turned on and a text filter that hides it cleared; when none has it, the container stays selected and "<key> is not registered in this container or its parents." is announced.

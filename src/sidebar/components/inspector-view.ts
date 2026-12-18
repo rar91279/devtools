@@ -1212,7 +1212,8 @@ export class InspectorView {
 
   showDependency(dep: EnhancedDependencyInfo): void {
     const id = this.componentKey;
-    if (id && this.canShowRegistration) this.showRegistration!(id, this.component?.name ?? id, dep.registrationName ?? dep.name);
+    // From the container that answers ("from Root"), not the nearest one that registers the key
+    if (id && this.canShowRegistration) this.showRegistration!(dep.answeredBy?.ownerId ?? id, this.component?.name ?? id, dep.registrationName ?? dep.name);
   }
 
   showOwnContainer(): void {

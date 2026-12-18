@@ -360,7 +360,7 @@ test.describe('Services tab acceptance details', () => {
     await panel.close();
   });
 
-  test('Show in Services on an injected dependency selects its registration', async ({ context, extensionId }) => {
+  test('Show in Services on an injected dependency selects its registration in the container that answers it', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'components' });
     const names = await fixtureNames(app);
     await bridgeComponentSelection(panel);
@@ -372,7 +372,7 @@ test.describe('Services tab acceptance details', () => {
     await expect(components.locator('.dep-show')).toHaveCount(0);
     await nameLink.click();
     await expect(panel.locator('#tab-services')).toHaveAttribute('aria-selected', 'true');
-    await expect(containerItem(panel, 'service-scope')).toHaveAttribute('aria-selected', 'true');
+    await expect(containerItem(panel, 'Root container')).toHaveAttribute('aria-selected', 'true');
     await expect(option(panel, names.ScopedCounter)).toHaveAttribute('aria-selected', 'true');
     await expect(option(panel, names.ScopedCounter)).toBeFocused();
     await app.close();
