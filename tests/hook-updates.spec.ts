@@ -306,7 +306,7 @@ describe('update highlighter', () => {
     s.counterBinding.updateTarget(3);
     s.c.frame();
     const id = s.getInstanceId(s.counter);
-    expect(s.emit.mock.calls).toEqual([['update-counts', { counts: { [id]: 3 }, last: { [id]: { target: '?', expression: '?' } } }]]);
+    expect(s.emit.mock.calls).toEqual([['update-counts', { counts: { [id]: 3 }, last: { [id]: { target: '?', expression: '?', value: '3', previous: '2' } } }]]);
     expect(s.hl.counts()).toEqual({ [id]: 3 });
   });
 
@@ -405,7 +405,7 @@ describe('recent updates', () => {
     }
     const list = s.hl.recent(s.getInstanceId(s.counter)) as any[];
     expect(list.length).toBe(20);
-    expect(list[0]).toEqual({ t: 1024, target: 'text', expression: 'e24' });
+    expect(list[0]).toEqual({ t: 1024, target: 'text', expression: 'e24', value: '24', previous: '23' });
     expect(list[19].t).toBe(1005);
   });
 
@@ -504,7 +504,73 @@ describe('recent updates', () => {
     textBinding(s, 'value').updateTarget(2);
     s.c.frame();
     const [, payload] = s.emit.mock.calls[1] as [string, any];
-    expect(payload.last).toEqual({ [s.getInstanceId(s.counter)]: { target: 'text', expression: 'value' } });
+    expect(payload.last).toEqual({ [s.getInstanceId(s.counter)]: { target: 'text', expression: 'value', value: '2' } });
+  });
+
+  it('keeps the value a binding wrote and the one it wrote before', () => {
+    const s = setup();
+    s.hl.enable(true);
+    const b = textBinding(s, 'count');
+    b.updateTarget(null);
+    expect((s.hl.recent(s.getInstanceId(s.counter)) as any[])[0].value).toBe('null');
+    b.updateTarget(3);
+    b.updateTarget(4);
+    s.c.frame();
+    const id = s.getInstanceId(s.counter);
+    const [newest, older, first] = s.hl.recent(id) as any[];
+    expect(newest).toMatchObject({ value: '4', previous: '3' });
+    expect(older).toMatchObject({ value: '3', previous: 'null' });
+    expect('previous' in first).toBe(false);
+    expect((s.emit.mock.calls[0] as [string, any])[1].last[id]).toEqual({ target: 'text', expression: 'count', value: '4', previous: '3' });
+  });
+
+  it('keeps strings cut to 200 and shows 60 characters, and no value for a write without an argument', () => {
+    const s = setup();
+    s.hl.enable(true);
+    const b = textBinding(s, 'label');
+    const long = 'x'.repeat(500);
+    b.updateTarget(long);
+    b.updateTarget();
+    const [none, cut] = s.hl.recent(s.getInstanceId(s.counter)) as any[];
+    expect(cut.value).toBe(`"${'x'.repeat(58)}…`);
+    expect(cut.value.length).toBe(60);
+    expect('value' in none || 'previous' in none).toBe(false);
+  });
+
+  it('previews a collected object as (gone)', () => {
+    const realWeakRef = (globalThis as any).WeakRef;
+    const dead = new Set<object>();
+    (globalThis as any).WeakRef = class {
+      constructor(private target: object) {}
+      deref() { return dead.has(this.target) ? undefined : this.target; }
+    };
+    try {
+      const s = setup();
+      s.hl.enable(true);
+      const user = { name: 'Ann' };
+      textBinding(s, 'user').updateTarget(user);
+      const id = s.getInstanceId(s.counter);
+      expect((s.hl.recent(id) as any[])[0].value).toBe('{name: "Ann"}');
+      dead.add(user);
+      expect((s.hl.recent(id) as any[])[0].value).toBe('(gone)');
+    } finally {
+      (globalThis as any).WeakRef = realWeakRef;
+    }
+  });
+
+  it('forgets the previous value on clear and disable', () => {
+    const s = setup();
+    s.hl.enable(true);
+    const b = textBinding(s, 'count');
+    const id = s.getInstanceId(s.counter);
+    b.updateTarget(1);
+    s.hl.clear();
+    b.updateTarget(2);
+    expect('previous' in (s.hl.recent(id) as any[])[0]).toBe(false);
+    s.hl.enable(false);
+    s.hl.enable(true);
+    b.updateTarget(3);
+    expect('previous' in (s.hl.recent(id) as any[])[0]).toBe(false);
   });
 
   it('keeps the cause held at the write in recent updates and in update-counts last', () => {
@@ -522,7 +588,7 @@ describe('recent updates', () => {
     expect(caused.cause).toEqual({ rowId: 'tl-4', label: 'click button.save' });
     expect('cause' in plain).toBe(false);
     expect(newest.cause).toEqual(held);
-    expect((s.emit.mock.calls[0] as [string, any])[1].last[id]).toEqual({ target: 'text', expression: 'label', cause: held });
+    expect((s.emit.mock.calls[0] as [string, any])[1].last[id]).toEqual({ target: 'text', expression: 'label', value: '3', cause: held });
   });
 });
 

@@ -5,6 +5,7 @@ import { methodOwner, wrapOnce } from './patch';
 import { bindingHosts } from './tree';
 import type { Profiler } from './profiler';
 import { componentName } from './v1';
+import { previewValue } from '../shared/value-preview';
 import { createV1BindingOwners } from './v1-bindings';
 
 type Controller = any;
@@ -43,6 +44,24 @@ const LABEL_MIN_HEIGHT = 20;
 const ACTIVATED = 2;
 const RECENT_MAX = 20;
 const EXPRESSION_MAX = 120;
+const HELD_STRING_MAX = 200;
+const VALUE_MAX = 60;
+// no value: a write without an argument (Aurelia 2 attribute interpolation, let), or no earlier write of the binding
+const NONE = Symbol();
+// primitives as they are, objects and functions weakly, so a write copies nothing
+type Held = unknown;
+
+const hold = (value: unknown): Held =>
+  typeof value === 'string' ? value.slice(0, HELD_STRING_MAX) : (value && typeof value === 'object') || typeof value === 'function' ? { ref: new WeakRef(value as object) } : value;
+
+const preview = (held: Held): string => {
+  const value = held && typeof held === 'object' ? (held as { ref: WeakRef<object> }).ref.deref() : held;
+  const text = value === undefined && held !== undefined ? '(gone)' : previewValue(value);
+  return text.length > VALUE_MAX ? `${text.slice(0, VALUE_MAX - 1)}…` : text;
+};
+
+const valuesOf = (value: Held, previous: Held): { value?: string; previous?: string } =>
+  value === NONE ? {} : previous === NONE ? { value: preview(value) } : { value: preview(value), previous: preview(previous) };
 
 const CSS = `
 .box { position: absolute; box-sizing: border-box; border: 2px solid ${ACCENT}; animation: au-fade ${LIFETIME}ms linear forwards; }
@@ -74,7 +93,7 @@ const feedsTemplateController = (binding: any): boolean => {
 };
 
 // The one gate every patched updateTarget checks; null while no highlighter is enabled
-let record: ((binding: object) => void) | null = null;
+let record: ((binding: object, value: unknown) => void) | null = null;
 // Second gate: set only while the profiler records
 let profiling: Pick<Profiler, 'begin' | 'update'> | null = null;
 
@@ -82,7 +101,7 @@ const wrapUpdateTarget = (orig: (...args: any[]) => any) =>
   function (this: object) {
     if (record) {
       try {
-        record(this);
+        record(this, arguments.length ? arguments[0] : NONE);
       } catch {
         // a devtools failure must never break the page's DOM write
       }
@@ -108,11 +127,12 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
   // updates per component since the last drawn frame
   const fresh = new Map<string, number>();
   const boxes = new Map<string, Box>();
-  const recent = new Map<string, Array<{ t: number; ref: { deref(): any }; cause?: UpdateCause }>>();
+  const recent = new Map<string, Array<{ t: number; ref: { deref(): any }; cause?: UpdateCause; value: Held; previous: Held }>>();
+  let lastValues = new WeakMap<object, Held>();
   const refOf = (binding: object) => (typeof WeakRef === 'function' ? new WeakRef(binding) : { deref: () => binding });
-  const liveOf = (id: string) => (recent.get(id) ?? []).flatMap(({ t, ref, cause }) => {
+  const liveOf = (id: string) => (recent.get(id) ?? []).flatMap(({ t, ref, cause, value, previous }) => {
     const binding = ref.deref();
-    return binding ? [{ t, binding, cause }] : [];
+    return binding ? [{ t, binding, cause, value, previous }] : [];
   });
   const v1Owners = createV1BindingOwners();
   let v1 = false;
@@ -152,14 +172,22 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
     return holder;
   }
 
-  function onUpdate(binding: object): void {
+  function onUpdate(binding: object, written: unknown): void {
     const component = componentToCount(binding);
     if (!component) return;
     const id = getInstanceId(component);
     counts.set(id, (counts.get(id) ?? 0) + 1);
     const ring = recent.get(id) ?? recent.set(id, []).get(id)!;
     const cause = deps.cause?.();
-    ring.push(cause ? { t: stamp(), ref: refOf(binding), cause } : { t: stamp(), ref: refOf(binding) });
+    let previous: Held = NONE;
+    let value: Held = NONE;
+    if (written !== NONE) {
+      previous = lastValues.get(binding);
+      if (previous === undefined && !lastValues.has(binding)) previous = NONE;
+      value = hold(written);
+      lastValues.set(binding, value);
+    }
+    ring.push({ t: stamp(), ref: refOf(binding), cause, value, previous });
     if (ring.length > RECENT_MAX) ring.shift();
     dirty.set(id, component);
     fresh.set(id, (fresh.get(id) ?? 0) + 1);
@@ -244,7 +272,7 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
       counts: Object.fromEntries(changed.map(([id]) => [id, counts.get(id) ?? 0])),
       last: Object.fromEntries(changed.flatMap(([id]) => {
         const newest = liveOf(id).at(-1);
-        return newest ? [[id, withCause(describe(newest.binding), newest.cause)]] : [];
+        return newest ? [[id, withCause({ ...describe(newest.binding), ...valuesOf(newest.value, newest.previous) }, newest.cause)]] : [];
       })),
     });
     if (outline) {
@@ -317,6 +345,7 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
     removeBoxes();
     counts.clear();
     recent.clear();
+    lastValues = new WeakMap();
     dirty.clear();
     fresh.clear();
   }
@@ -340,6 +369,7 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
     clear(): true {
       counts.clear();
       recent.clear();
+      lastValues = new WeakMap();
       dirty.clear();
       return true;
     },
@@ -351,7 +381,7 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
     },
     recent(componentId: string): RecentUpdate[] | HookCallError {
       if (deps.isLive && !deps.isLive(componentId)) return { error: 'gone' };
-      return liveOf(componentId).map(({ t, binding, cause }) => withCause({ t, ...describe(binding) }, cause)).reverse();
+      return liveOf(componentId).map(({ t, binding, cause, value, previous }) => withCause({ t, ...describe(binding), ...valuesOf(value, previous) }, cause)).reverse();
     },
     flashes: (): UpdateFlash[] => [...boxes.values()].map(({ componentId, name, count, rect, el }) => ({ componentId, name, count, rect, className: el.className })),
     onTreeChanged(added?: Controller[]): void {

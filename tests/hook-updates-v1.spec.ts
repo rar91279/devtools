@@ -168,7 +168,7 @@ describe('update highlighter on Aurelia 1', () => {
     s.hl.enable(true);
     part.updateTarget(4);
     expect(s.hl.counts()).toEqual({ [s.getInstanceId(s.counter)]: 1 });
-    expect(s.hl.recent(s.getInstanceId(s.counter))).toEqual([{ t: 1000, target: 'span.title', expression: 'doubled' }]);
+    expect(s.hl.recent(s.getInstanceId(s.counter))).toEqual([{ t: 1000, target: 'span.title', expression: 'doubled', value: '4' }]);
   });
 
   it('does not count an unknown binding until the next tree change re-indexes', () => {
@@ -218,8 +218,8 @@ describe('update highlighter on Aurelia 1', () => {
   it('describes a text interpolation from targetProperty and sourceExpression', () => {
     const s = fakes();
     s.hl.enable(true);
-    s.countBinding.updateTarget(1);
-    expect(s.hl.recent(s.getInstanceId(s.counter))).toEqual([{ t: 1000, target: 'text', expression: 'count' }]);
+    s.countBinding.updateTarget(2);
+    expect(s.hl.recent(s.getInstanceId(s.counter))).toEqual([{ t: 1000, target: 'text', expression: 'count', value: '2' }]);
   });
 
   it('counts and lists updates with the outline off', () => {
@@ -228,7 +228,7 @@ describe('update highlighter on Aurelia 1', () => {
     s.countBinding.updateTarget(1);
     s.raf.mock.calls.forEach(([fn]) => fn());
     expect(s.hl.counts()).toEqual({ [s.getInstanceId(s.counter)]: 1 });
-    expect(s.hl.recent(s.getInstanceId(s.counter))).toEqual([{ t: 1000, target: 'text', expression: 'count' }]);
+    expect(s.hl.recent(s.getInstanceId(s.counter))).toEqual([{ t: 1000, target: 'text', expression: 'count', value: '1' }]);
     expect(document.querySelector('au-devtools-updates')).toBeNull();
   });
 });
