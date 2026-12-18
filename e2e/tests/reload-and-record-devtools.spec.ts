@@ -41,7 +41,7 @@ test.describe('Reload and record in real DevTools', () => {
     await reloadButton(panel);
     await expect.poll(async () => (await options(panel)).join('\n'), { timeout: 15000 }).toMatch(/Navigation Navigated to \//);
     const rows = await options(panel);
-    expect(rows.join('\n')).toMatch(/Navigation Navigating to \//);
+    expect(rows.join('\n')).not.toMatch(/Navigating to/);
     expect(rows.filter((row) => row.includes('page load'))).toHaveLength(0);
     expect(rows.filter((row) => /Lifecycle/.test(row))).toHaveLength(0);
     expect(await recordPressed(panel)).toBe('true');

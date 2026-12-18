@@ -146,6 +146,37 @@ function latestOf(fresh: TimelineRow[]): TimelineRow[] {
   return fresh.filter((row, index) => latest.get(row.id) === index);
 }
 
+const isNavigationStart = (row: TimelineRow): boolean => row.layer === 'navigation' && row.detail?.id != null && row.title.startsWith('Navigating to ');
+
+/** Folds a navigation's end row into its start row in the list, which keeps its id, time and place */
+function foldNavigation(list: TimelineItem[], end: TimelineRow, folded: Map<string, string>): TimelineItem | null {
+  for (let i = list.length - 1; i >= 0; i--) {
+    const start = list[i].row;
+    if (!isNavigationStart(start) || start.detail!.id !== end.detail!.id) continue;
+    folded.set(end.id, start.id);
+    return (list[i] = toItem({ ...end, id: start.id, t: start.t, cause: start.cause ?? end.cause }));
+  }
+  return null;
+}
+
+/** Rows to items, one row per navigation; kept items a fold replaced are returned in replaced */
+function toItems(rows: TimelineRow[], kept: TimelineItem[], folded: Map<string, string>): { added: TimelineItem[]; replaced: TimelineItem[] } {
+  const added: TimelineItem[] = [];
+  const replaced: TimelineItem[] = [];
+  for (const row of rows) {
+    if (row.layer === 'navigation' && row.detail?.id != null && !isNavigationStart(row)) {
+      if (foldNavigation(added, row, folded)) continue;
+      const item = foldNavigation(kept, row, folded);
+      if (item) {
+        replaced.push(item);
+        continue;
+      }
+    }
+    added.push(toItem(row));
+  }
+  return { added, replaced };
+}
+
 function toItem(row: TimelineRow): TimelineItem {
   const time = formatTimestamp(row.t);
   const info = LAYER_INFO[row.layer] ?? LAYER_INFO.events;
@@ -153,7 +184,7 @@ function toItem(row: TimelineRow): TimelineItem {
   const isError = row.detail?.error != null;
   const isChange = row.detail?.change === 'watched';
   const durationText = row.duration === undefined ? '' : `${row.duration.toFixed(1)} ms`;
-  const title = isChange ? `${row.title}: ${row.detail!.from} → ${row.detail!.to}` : (row.count ?? 0) > 1 ? `${row.title} (${row.count}×)` : row.title;
+  const title = isChange ? `${row.title}: ${row.detail!.from} → ${row.detail!.to}` : (row.count ?? 0) > 1 ? `${row.title} (${row.count}×)` : isNavigationStart(row) ? `${row.title}…` : row.title;
   return {
     row,
     domId: `timeline-row-${row.id}`,
@@ -192,7 +223,7 @@ export class TimelineTab {
   componentDetached = false;
   newCount = 0;
   /** A saved file shown read-only; live rows keep arriving in items meanwhile */
-  loaded: { line: string; items: TimelineItem[] } | null = null;
+  loaded: { line: string; items: TimelineItem[]; folded: Map<string, string> } | null = null;
   fileError: string | null = null;
   fileInput: HTMLInputElement | null = null;
   expanded: Record<string, boolean> = { event: true, payload: true };
@@ -219,6 +250,8 @@ export class TimelineTab {
   private readonly announcer = resolve(IAnnouncer);
   private readonly editor = resolve(IEditorOpener);
   private lastSeq = 0;
+  /** End row id to the id of the start row it folded into */
+  private folded = new Map<string, string>();
   private pulling = false;
   private pullAgain = false;
   private timeOrigin: number | undefined;
@@ -464,7 +497,11 @@ export class TimelineTab {
 
   get causeRowPresent(): boolean {
     const id = this.cause?.rowId;
-    return !!id && this.shownItems.some((item) => item.row.id === id);
+    return !!id && this.shownItems.some((item) => item.row.id === this.rowIdOf(id));
+  }
+
+  private rowIdOf(id: string): string {
+    return (this.loaded?.folded ?? this.folded).get(id) ?? id;
   }
 
   get causeParentText(): string {
@@ -601,7 +638,8 @@ export class TimelineTab {
     return this.revealRow(id);
   }
 
-  private revealRow(id: string): boolean {
+  private revealRow(rawId: string): boolean {
+    const id = this.rowIdOf(rawId);
     const item = this.shownItems.find((candidate) => candidate.row.id === id);
     if (item) this.reveal(item);
     return !!item;
@@ -794,6 +832,7 @@ export class TimelineTab {
 
   private resetList(): void {
     this.items = [];
+    this.folded.clear();
     this.resetSelection();
     this.dropped = 0;
   }
@@ -842,8 +881,9 @@ export class TimelineTab {
     }
     this.fileError = null;
     // Saved component ids name instances of another page load: no live links
-    const items = parsed.rows.map((row) => toItem({ ...row, componentId: undefined }));
-    this.loaded = { line: `Loaded from ${file.name}, saved ${savedAtText(parsed.savedAt)} from ${parsed.page.url}.${parsed.dropped ? ` ${parsed.dropped} older events were dropped before saving.` : ""}`, items };
+    const folded = new Map<string, string>();
+    const { added: items } = toItems(parsed.rows.map((row) => ({ ...row, componentId: undefined })), [], folded);
+    this.loaded = { folded, line: `Loaded from ${file.name}, saved ${savedAtText(parsed.savedAt)} from ${parsed.page.url}.${parsed.dropped ? ` ${parsed.dropped} older events were dropped before saving.` : ""}`, items };
     this.resetSelection();
     queueMicrotask(() => this.scrollToTop());
     this.announcer.announce(`Loaded ${file.name}`);
@@ -896,15 +936,17 @@ export class TimelineTab {
     if (!fresh.length) return;
     this.lastSeq = fresh[fresh.length - 1].seq;
     const movedFromAbove = this.removeRepeats(fresh);
-    const added = latestOf(fresh).map(toItem);
+    const { added, replaced } = toItems(latestOf(fresh), this.items, this.folded);
+    // a fold replaced a kept item in place, which the list's observers do not see
+    if (replaced.length) this.items = this.items.slice();
     this.items.push(...added);
-    if (this.selected && !this.loaded) this.selected = added.find((item) => item.row.id === this.selected!.row.id) ?? this.selected;
+    if (this.selected && !this.loaded) this.selected = [...added, ...replaced].find((item) => item.row.id === this.selected!.row.id) ?? this.selected;
     this.evict();
-    if (this.loaded) return;
-    if (!this.active) this.hiddenRows += fresh.length;
+    if (this.loaded || !added.length) return;
+    if (!this.active) this.hiddenRows += added.length;
     else if (this.atTop) queueMicrotask(() => this.scrollToTop());
     else {
-      this.newCount += fresh.length;
+      this.newCount += added.length;
       this.keepPlace(added, movedFromAbove);
     }
   }

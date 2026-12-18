@@ -2126,3 +2126,77 @@ describe('timeline-tab exclude rules', () => {
     await stop(true);
   });
 });
+
+describe('timeline-tab one row per navigation', () => {
+  const start = (id: number, path: string, extra: Partial<TimelineRow> = {}) =>
+    row({ layer: 'navigation', title: `Navigating to ${path}`, componentId: undefined, componentName: undefined, detail: { id, path, instructions: path }, ...extra });
+  const end = (id: number, path: string, extra: Partial<TimelineRow> = {}) =>
+    row({ layer: 'navigation', title: `Navigated to ${path}`, componentId: 'aui-9', componentName: 'user-detail', duration: 8, detail: { id, path, instructions: path, trigger: 'api' }, ...extra });
+  const navChip = (root: Element) => chips(root).find((c) => c.textContent!.includes('Navigation'))!.textContent!.trim();
+
+  it('folds the end row into its start row, which keeps its id and time', async () => {
+    const { appHost, shell, tab, stop } = await render();
+    shell.push(start(3, '/users/1', { t: T0 }));
+    await settle();
+    shell.push(end(3, '/users/1', { t: T0 + 8 }));
+    await settle();
+    expect(tab.items.map((item) => [item.row.id, item.row.t, item.title, item.durationText, item.component])).toEqual([['tl-1', T0, 'Navigated to /users/1', '8.0 ms', 'user-detail']]);
+    expect(navChip(appHost)).toBe('Navigation 1');
+    await stop(true);
+  });
+
+  it('folds a start and end row that arrive in one batch', async () => {
+    const { shell, tab, stop } = await render();
+    shell.push(start(3, '/a'), end(3, '/a'), start(4, '/b'));
+    await settle();
+    expect(tab.items.map((item) => item.title)).toEqual(['Navigated to /a', 'Navigating to /b…']);
+    await stop(true);
+  });
+
+  it('reads Navigating to with an ellipsis while the navigation runs', async () => {
+    const { appHost, shell, stop } = await render();
+    shell.push(start(3, '/users/1'));
+    await settle();
+    expect(q(options(appHost)[0], '.timeline-title')!.textContent!.trim()).toBe('Navigating to /users/1…');
+    await stop(true);
+  });
+
+  it('adds an end row without its start as its own row', async () => {
+    const { shell, tab, stop } = await render();
+    shell.push(start(1, '/a'), end(2, '/about'));
+    await settle();
+    expect(tab.items.map((item) => item.title)).toEqual(['Navigating to /a…', 'Navigated to /about']);
+    await stop(true);
+  });
+
+  it('keeps the selection on the folded row', async () => {
+    const { shell, tab, stop } = await render();
+    shell.push(start(3, '/a'));
+    await settle();
+    tab.select(tab.items[0]);
+    shell.push(end(3, '/a'));
+    await settle();
+    expect(tab.selected!.title).toBe('Navigated to /a');
+    await stop(true);
+  });
+
+  it('resolves a cause naming the end row to the folded row', async () => {
+    const { appHost, shell, tab, stop } = await render();
+    shell.push(start(3, '/a'), end(3, '/a'), row({ layer: 'event-bus', title: 'loaded', cause: { rowId: 'tl-2', label: 'Navigated to /a' } }));
+    await settle();
+    options(appHost)[0].click();
+    await settle();
+    q(appHost, '[aria-label="Event detail"] .timeline-cause button')!.click();
+    await settle();
+    expect(tab.selectedId).toBe('tl-1');
+    await stop(true);
+  });
+
+  it('folds the rows of a loaded file', async () => {
+    const { tab, stop } = await render();
+    const file = new File([JSON.stringify({ format: 'aurelia-devtools-timeline', version: 1, savedAt: new Date(2026, 11, 6).toISOString(), page: { url: 'http://localhost/', aureliaVersion: 2 }, dropped: 0, rows: [start(5, '/x'), end(5, '/x')] })], 'old.json');
+    await tab.loadFile(file);
+    expect(tab.shownItems.map((item) => [item.row.id, item.title])).toEqual([['tl-1', 'Navigated to /x']]);
+    await stop(true);
+  });
+});

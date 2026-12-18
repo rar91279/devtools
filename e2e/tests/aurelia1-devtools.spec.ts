@@ -468,7 +468,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const rows = () => panel.eval<Array<[string, string]>>(`[...document.querySelectorAll('#panel-timeline [role=option]')].map((o) => [o.querySelector('.timeline-title').textContent.trim(), o.querySelector('.timeline-component').textContent.trim()])`);
     const titles = async () => (await rows()).map(([title]) => title);
     await expect.poll(async () => (await titles()).filter((t) => t.startsWith('Navigated to')).length, { timeout: 5000 }).toBe(2);
-    expect((await stable(titles)).filter((t) => t.startsWith('Navigating to'))).toEqual(['Navigating to /users/1', 'Navigating to /about']);
+    expect((await stable(titles)).filter((t) => t.startsWith('Navigating to'))).toEqual([]);
     expect((await rows()).filter(([t]) => t.startsWith('Navigated to'))).toEqual([['Navigated to /users/1', 'user-detail'], ['Navigated to /about', 'about-page']]);
     // user-detail is unbound by Back, so its link is followed while it is still shown; the hidden Components tab reads the tree when the link shows it
     const index = (await titles()).indexOf('Navigated to /users/1');

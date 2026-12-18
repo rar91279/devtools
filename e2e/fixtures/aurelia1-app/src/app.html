@@ -109,7 +109,7 @@
 
     <section class="routing card">
       <h2>Router</h2>
-      <p class="hint">Press <b>Record</b> in the Timeline, then click <b>About</b>: "Navigating to /about" and "Navigated to /about"; browser Back adds another pair. Type <code>/old-users</code> in the address bar (redirect to <code>users/1</code>), or <code>/reports</code> (lazy chunk). <b>About</b> shows <code>message-log</code>, which subscribes to <code>counter:changed</code> (named <code>onCounterChanged</code>) and makes a <code>subscribeOnce</code> on <code>about:ready</code>. Home has the signals <code>refresh</code> and <code>locale</code>. Publish from the Console: <code>__fixtureEa.publish(new __fixtureMessages.CounterChanged(1))</code>.</p>
+      <p class="hint">Press <b>Record</b> in the Timeline, then click <b>About</b>: one "Navigated to /about" row; browser Back adds another. Type <code>/old-users</code> in the address bar (redirect to <code>users/1</code>), or <code>/reports</code> (lazy chunk). <b>About</b> shows <code>message-log</code>, which subscribes to <code>counter:changed</code> (named <code>onCounterChanged</code>) and makes a <code>subscribeOnce</code> on <code>about:ready</code>. Home has the signals <code>refresh</code> and <code>locale</code>. Publish from the Console: <code>__fixtureEa.publish(new __fixtureMessages.CounterChanged(1))</code>.</p>
       <nav-bar></nav-bar>
       <router-view></router-view>
     </section>

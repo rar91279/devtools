@@ -18,7 +18,7 @@ test.describe('Timeline navigation rows in real DevTools', () => {
     await context.close();
   });
 
-  test('records one page load row and one pair per link click, with the routed component', async ({ baseURL }) => {
+  test('records one page load row and one row per link click, with the routed component', async ({ baseURL }) => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${baseURL}/old-users`);
     await expect(app.locator('p.user-detail')).toHaveText('User 1');
@@ -38,9 +38,9 @@ test.describe('Timeline navigation rows in real DevTools', () => {
     await expect.poll(async () => (await rows()).filter(([title]) => title.startsWith('Navigated to')).length, { timeout: 10000 }).toBe(3);
     const all = await rows();
     expect(all.filter(([title]) => title.startsWith('page load'))).toEqual([['page load /old-users → /users/1', '']]);
-    expect(all.filter(([title]) => title.startsWith('Navigating to')).map(([title]) => title)).toEqual(['Navigating to /', 'Navigating to /users/1', 'Navigating to /about']);
+    expect(all.filter(([title]) => title.startsWith('Navigating to'))).toEqual([]);
     expect(all.filter(([title]) => title.startsWith('Navigated to'))).toEqual([['Navigated to /', 'home-page'], ['Navigated to /users/1', 'user-detail'], ['Navigated to /about', 'about-page']]);
-    expect(await panel.eval<string>(`[...document.querySelectorAll('#panel-timeline [role=toolbar][aria-label="Layers"] button')].find((b) => b.textContent.includes('Navigation')).textContent.replace(/\\s+/g, ' ').trim()`)).toMatch(/Navigation 7$/);
+    expect(await panel.eval<string>(`[...document.querySelectorAll('#panel-timeline [role=toolbar][aria-label="Layers"] button')].find((b) => b.textContent.includes('Navigation')).textContent.replace(/\\s+/g, ' ').trim()`)).toMatch(/Navigation 4$/);
 
     const index = all.findIndex(([title]) => title === 'Navigated to /');
     await panel.eval(`(document.querySelectorAll('#panel-timeline [role=option]')[${index}].click(), true)`);
