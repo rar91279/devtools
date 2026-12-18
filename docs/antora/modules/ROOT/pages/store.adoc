@@ -52,7 +52,7 @@ The Timeline must have been recording: with no row within one second it says "Th
 `@init` has no moment, so it has no such button.
 * *Dispatched from* (after Action payload) lists the code that dispatched the selected action, with the first app frame on top.
 Each frame has a Sources link and an *Editor* button.
-It needs xref:settings.adoc#origins[Record where actions and messages come from]; while that is off the section says "Where this action came from was not recorded." and offers *Record origins*, which turns the setting on in place: "Recording origins from now on. Dispatch again to see where it came from."
+It needs xref:settings.adoc#origins[Record where actions and messages come from]; without a stack the section stays collapsed with one line in its header: "Origin not recorded" with *Record origins* while the setting is off (it turns the setting on in place: "Origin not recorded · Dispatch again to record it"), "Origin not recorded · recorded before the setting was on" for older actions, and "Dispatched from the Store tab" for the tab's own *Dispatch…*.
 Actions from the tab's own *Dispatch…* read "Dispatched from the Store tab."
 * *Caused by* (after Dispatched from) appears while the Timeline records: "Caused by click button.add" names the event that led to the action, with " ← click …" when that event ran inside another handler.
 The label shows the causing row in the Timeline tab, or the moment of the action when the buffer has dropped the row; see xref:timeline.adoc#caused-by[Caused by].
@@ -79,10 +79,11 @@ The button then reads *Resume*.
 Closing DevTools stops recording; opening the tab again resumes it unless you paused.
 A page load records again.
 The action appears in the log like any other.
+* The state pane's toolbar has *Jump to state* and *Show in Timeline*; *More actions* (the "…" button) holds *Export*, *Copy as test* and *Import…*.
 * *Export* downloads the shown state as `<store>-state.json`, with the values of keys matching xref:settings.adoc#hide[Hide values of keys matching] (by default `token`, `password` and similar) written as `"[hidden]"`.
 * *Import…* opens the shown state as JSON; edit it and *Apply* (kbd:[Ctrl+Enter] or kbd:[Cmd+Enter]) to set it as the page's state.
 The log gets an `@import` row.
-* *Copy as test* (after Export) copies a test body for the selected action: a comment with the store, the action number and its name, the state before, the action and the state after as JSON, and one assertion.
+* *Copy as test* (in More actions, after Export) copies a test body for the selected action: a comment with the store, the action number and its name, the state before, the action and the state after as JSON, and one assertion.
 On `@aurelia/state` it reads `expect(handler(before, action)).toEqual(after);` (rename `handler` to your action handler); on `aurelia-store` `expect(await addTodo(before, "Todo 2")).toEqual(after);`.
 There are no imports, so it fits Jest, Vitest and bun test, and secret keys are hidden as in Export.
 Text over 1 MB is cut with a last line `// cut at 1 MB`.

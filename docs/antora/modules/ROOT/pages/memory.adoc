@@ -9,6 +9,7 @@ image::memory.png[Memory tab with Take snapshot, Collect garbage, Clear, Check f
 
 == Snapshots
 
+* The toolbar reads *Record creations* (kbd:[Ctrl+E]), *Clear* (kbd:[Ctrl+L], clears the snapshots and the creation graph), *Take snapshot*, *Collect garbage* and *Check for leaks*.
 * *Take snapshot*, use the app, then *Take snapshot* again.
 Each snapshot adds a column; the tab keeps the last 10.
 * *Change* compares the last two snapshots: `+1`, `−3`, or `–` when the values are equal or a value is unknown.

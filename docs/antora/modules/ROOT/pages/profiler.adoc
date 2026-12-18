@@ -10,7 +10,8 @@ image::profiler.png[Profiler tab with the Activities list, the waterfall of the 
 
 * *Record* (kbd:[Ctrl+E] or kbd:[Cmd+E] while the tab is shown) starts recording; while it records it reads *Stop*, press it again to stop.
 While recording, the toolbar shows "Recording… 3 s, 2 activities" and the Profiler tab label shows a red dot ("Profiler is recording"), also while another tab is shown.
-* *Reload and profile* reloads the page and records from the start, so the app's first activation, its first navigation and its first requests are in the first activity ("app activate").
+* The toolbar reads, as in the Timeline, *Record*, *Reload and profile*, *Clear*, then the filter, then *Save*, *Load* and *Compare…*.
+* *Reload and profile* (kbd:[Ctrl+Shift+E]) reloads the page and records from the start, so the app's first activation, its first navigation and its first requests are in the first activity ("app activate").
 The Timeline does not start with it.
 Press *Stop* when the page has loaded.
 If the reloaded page has not started recording after 5 s, the tab stops and shows *Record* again.

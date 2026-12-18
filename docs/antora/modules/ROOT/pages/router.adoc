@@ -42,7 +42,7 @@ The detail shows:
 * *Hooks*: the router hooks that run for the route (`canLoad`, `loading`, `loaded`, `canUnload`, `unloading`), from the component and from `@lifecycleHooks` classes, which are marked `(lifecycle)`.
 Hooks of a lazy route are known only after it loads.
 For a route that has never rendered, `@lifecycleHooks` that its own component registers are not listed.
-* the route's params, query params and data
+* the route's params, query params and data, each only when it has entries, without quotes
 
 Actions:
 

@@ -1081,6 +1081,9 @@ and 2).
   created yet. It is created the first time something resolves it.": the tool
   never resolves or creates a service. When the page creates it, the list
   says so ("AuthService created").
+- **Registration** is a plain list without quotes: Key, Lifetime, Origin
+  ("Aurelia" for framework rows, no row for app rows), Container, and Alias of
+  or Count only when the registration has one.
 - The **Registration** and **State** sections collapse from their headers
   (click, Enter or Space). Both start expanded and stay as you left them when
   you select another service, until the panel is closed.
@@ -1164,7 +1167,8 @@ converters** and **Binding behaviors**, each with its count.
   while Framework is off, it says `No app resources match "repeat". Aurelia has 1.`
   with **Show framework resources**.
 - Select a resource to see its **Class**, where it is **Registered in** (the
-  root container or a component) and its **Aliases**. **Show in Services**
+  root container or a component) and its **Aliases** (only when it has
+  some). **Show in Services**
   (Aurelia 2 only) opens that container in the Services tab with the
   resource's registration selected, for example
   `au:resource:custom-element:local-tag`. Services has no category for
@@ -1321,7 +1325,8 @@ Rows you never look at (an `input` handler, a ticking clock component, a
 polling channel) can be kept out of the recording, so they do not push the
 rows that matter out of the buffer (Aurelia 1 and 2):
 
-- In Event detail, **Exclude this event** stops recording rows with the same
+- In Event detail, **More actions** (the "…" button at the end of the
+  action row) holds **Exclude this event**, which stops recording rows with the same
   layer and title (for example Events `input`), and **Exclude <name>**, shown
   when the row names a component, stops recording that component's rows on
   every layer. Each announces "<name> rows will not be recorded".
@@ -1433,7 +1438,7 @@ section shows the full message, "Printed once" or "Printed 3 times",
 **Open in Sources** and **Open in editor** for the first app frame of the
 stack, and the stack. A warning printed while a component's lifecycle
 hook or one of its event handlers runs names that component in the
-Component column and the Component section, with **Exclude** for it; a
+Component column and offers **Select in Components** and **Exclude** for it; a
 warning printed later, after an `await` or a timer, names none. A repeated
 warning keeps the component of its first print. Up to 200 different warnings
 are kept per page; **Clear** starts counting again.
@@ -1457,7 +1462,9 @@ updates and requests, as on Aurelia 2. An activity a DOM event started is
 named after it ("click → increment()"), one a binding update started
 "Updates", and one nothing else names "Activity".
 
-- **Reload and profile** reloads the page and records from the start, so
+- The toolbar reads, as in the Timeline, **Record**, **Reload and profile**,
+  **Clear**, then the filter, then **Save**, **Load** and **Compare…**.
+- **Reload and profile** (Ctrl/Cmd+Shift+E) reloads the page and records from the start, so
   the app's first activation, its first navigation and its first requests
   are in the first activity ("app activate"). The Timeline does not start
   with it. Press **Stop** when the page has loaded. If the reloaded page
@@ -1672,6 +1679,10 @@ which then does nothing.
 
 The Memory tab counts what the app keeps in memory, so you can see what
 grows while you use it. It sits after the Profiler.
+
+The toolbar reads **Record creations** (Ctrl/Cmd+E), **Clear** (Ctrl/Cmd+L,
+clears the snapshots and the creation graph), **Take snapshot**, **Collect
+garbage** and **Check for leaks**.
 
 Press **Take snapshot**, use the app, then press **Take snapshot** again.
 Each snapshot adds a column (at most 10; the oldest goes first), and the
@@ -1895,8 +1906,8 @@ that has a router.
 - The detail shows the **Route** (path, final path, component, title),
   **Config** (`viewport`, `transitionPlan`, `caseSensitive`, `nav`, and
   `id`, `redirectTo` and `fallback` when set), **Hooks**, and the route's
-  params, query params and data ("No params", "No query params", "No data"
-  when empty). **Hooks** lists the router hooks that run
+  params, query params and data, each only when it has entries and all
+  without quotes. **Hooks** lists the router hooks that run
   for the route (`canLoad`, `loading`, `loaded`, `canUnload`,
   `unloading`), from the component and from `@lifecycleHooks` classes,
   which are marked `(lifecycle)`. Hooks of a lazy route are known only after
@@ -2024,11 +2035,12 @@ store (Aurelia 1).
   the selected action, with the first app frame on top. Each frame has a
   Sources link and an **Editor** button. It needs
   [Record where actions and messages come from](#record-where-actions-and-messages-come-from)
-  in Settings; while that is off the section says "Where this action came
-  from was not recorded." and offers **Record origins**, which turns the
-  setting on in place: "Recording origins from now on. Dispatch again to see
-  where it came from." Actions from the tab's own **Dispatch…** read
-  "Dispatched from the Store tab."
+  in Settings. Without a stack the section stays collapsed with one line in
+  its header: "Origin not recorded" with **Record origins** while the setting
+  is off (it turns the setting on in place: "Origin not recorded · Dispatch
+  again to record it"), "Origin not recorded · recorded before the setting was
+  on" for older actions, and "Dispatched from the Store tab" for the tab's own
+  **Dispatch…**.
 - **Caused by** (after Dispatched from) appears while the Timeline records:
   "Caused by click button.add" names the event that led to the action, with
   " ← click …" when that event ran inside another handler. The label shows
@@ -2066,12 +2078,15 @@ store (Aurelia 1).
   paused the page copies and compares nothing, and no rows appear. The button
   then reads **Resume**. A page load records again. Closing DevTools stops
   recording; opening the tab again resumes it unless you paused.
+- The state pane's toolbar has **Jump to state** and **Show in Timeline**;
+  **More actions** (the "…" button) holds **Export**, **Copy as test** and
+  **Import…**.
 - **Export** downloads the shown state as `<store>-state.json`, with the values
   of keys matching [Hide values of keys matching](#settings) (by default
   `token`, `password` and similar) written as `"[hidden]"`. **Import…**
   opens the shown state as JSON; edit it and **Apply** (Ctrl/Cmd+Enter) to set
   it as the page's state. The log gets an `@import` row.
-- **Copy as test** (after Export) copies a test body for the selected action:
+- **Copy as test** (in More actions, after Export) copies a test body for the selected action:
   a comment with the store, the action number and its name, the state before,
   the action and the state after as JSON, and one assertion. On
   `@aurelia/state` it reads `expect(handler(before, action)).toEqual(after);`
@@ -2166,10 +2181,12 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   message, the same way as the Store tab's Dispatched from: each frame has a
   Sources link and an **Editor** button. It needs
   [Record where actions and messages come from](#record-where-actions-and-messages-come-from);
-  while that is off it says "Where this message came from was not recorded."
-  with **Record origins**, which turns it on in place ("Publish again to see
-  where it came from."). Messages from the tab's own **Publish** read
-  "Published from the Messaging tab."
+  without a stack the section stays collapsed with one header line, as in the
+  Store: "Origin not recorded" with **Record origins**, "Origin not recorded ·
+  recorded before the setting was on", or "Published from the Messaging tab"
+  for the tab's own **Publish**. The message's actions (Log payload, Copy as
+  JSON, Exclude this message) sit in its one toolbar row, and Payload,
+  Published from and Received by are sections that collapse from their headers.
 - **Caused by** (after Published from) appears while the Timeline records:
   "Caused by click button.save" names the event that published the message,
   with " ← click …" when it ran inside another handler. The label shows the
@@ -2629,8 +2646,7 @@ Shows which code dispatched a Store action or published a message.
 Notes:
 
 - Only actions and messages recorded while the setting is on have a stack.
-  Older ones say "No stack trace: this action was recorded before the setting
-  was on." (or "this message").
+  Older ones say "Origin not recorded · recorded before the setting was on".
 - The stack is taken synchronously, in the call to `dispatch` or `publish`.
   A dispatch from a promise callback or a timer shows the frames up to that
   callback, not the code that scheduled it (no async stacks).

@@ -121,7 +121,7 @@ The `page load` row is the exception: it is captured at page start.
 
 Rows you never look at (an `input` handler, a ticking clock component, a polling channel) can be kept out of the recording, so they do not push the rows that matter out of the buffer, on Aurelia 1 and 2.
 
-* In Event detail, *Exclude this event* stops recording rows with the same layer and title (for example Events `input`), and *Exclude <name>*, shown when the row names a component, stops recording that component's rows on every layer.
+* In Event detail, *More actions* (the "…" button at the end of the action row) holds *Exclude this event*, which stops recording rows with the same layer and title (for example Events `input`), and *Exclude <name>*, shown when the row names a component, stops recording that component's rows on every layer.
 Each announces "<name> rows will not be recorded".
 * The page drops matching rows before they enter the buffer: they are not listed, not counted as dropped and are no cause of later rows.
 Rows already recorded stay. Matching is exact and case-sensitive.
@@ -196,7 +196,7 @@ While DevTools is open and the Timeline records the *Warnings* layer, each Aurel
 
 The same text printed again does not add a row: its row moves to the top and ends with the count, such as "Fixture warning: check (2×)".
 The Event section shows the full message, "Printed once" or "Printed 3 times", *Open in Sources* and *Open in editor* for the first app frame of the stack, and the stack.
-A warning printed while a component's lifecycle hook or one of its event handlers runs names that component in the Component column and the Component section, with *Exclude* for it; a warning printed later, after an `await` or a timer, names none.
+A warning printed while a component's lifecycle hook or one of its event handlers runs names that component in the Component column and offers *Select in Components* and *Exclude* for it; a warning printed later, after an `await` or a timer, names none.
 A repeated warning keeps the component of its first print.
 Up to 200 different warnings are kept per page; *Clear* starts counting again.
 

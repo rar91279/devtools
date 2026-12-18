@@ -44,6 +44,7 @@ A value field or a row's More actions menu you have open stays open through thes
 Values can be edited like in the xref:components.adoc#_live_values_and_editing[inspector].
 * A singleton nobody used yet says "Not created yet. It is created the first time something resolves it.": the tool never resolves or creates a service.
 When the page creates it, the list says so ("AuthService created").
+* *Registration* is a plain list without quotes: Key, Lifetime, Origin ("Aurelia" for framework rows, no row for app rows), Container, and Alias of or Count only when the registration has one.
 * The *Registration* and *State* sections collapse from their headers (click, kbd:[Enter] or kbd:[Space]).
 Both start expanded and stay as you left them when you select another service, until the panel is closed.
 * *Show in Services* (kbd:[Alt+S], in the Components inspector's More actions menu) jumps to the component's nearest container.
