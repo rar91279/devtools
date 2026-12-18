@@ -17,7 +17,7 @@ import { RefreshButton } from '@/sidebar/components/refresh-button';
 import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
 import type { HookEvent, RouteHookInfo, RouteNodeInfo, RouterNavigationEvent, RouterSnapshot } from '@/shared/types';
 import { InspectorView } from '@/sidebar/components/inspector-view';
-import { controlNames, defineElement, stubDebugHost } from './helpers';
+import { checkColumns, controlNames, defineElement, stubDebugHost } from './helpers';
 import { IEditorOpener } from '@/sidebar/editor-opener';
 
 const DEFAULT_CONFIG = { viewport: 'default', transitionPlan: 'replace', caseSensitive: false, nav: true };
@@ -1357,6 +1357,24 @@ describe('RouterTab showNavigation', () => {
     await settle();
     expect(selected()).toBe('users/:id');
     expect(announcer.message).toBe('This navigation is no longer in the Router history. Showing the current route.');
+    await stop(true);
+  });
+});
+
+describe('RouterTab history columns', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('gives the history list a header with Path as the main column and hides Details', async () => {
+    const { root, shell, stop } = await render();
+    (root.querySelector('#tab-history') as HTMLElement).click();
+    shell.push(nav('start', 1, 0));
+    shell.push(nav('end', 1, 0));
+    await settle();
+    await checkColumns(root, {
+      table: 'router-history', header: '.router-history-columns', container: '#panel-history', rows: '.router-history-row',
+      labels: ['Time', 'Id', 'Kind', 'Path', 'Details'], handles: ['Time', 'Id', 'Kind', 'Details'], main: 'Path', hide: 'Details', hideId: 'extra',
+    }, settle);
+    expect(root.querySelectorAll('.router-history-row')).toHaveLength(2);
     await stop(true);
   });
 });

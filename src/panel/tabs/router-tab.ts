@@ -6,6 +6,7 @@ import { formatTimestamp, toProperties } from '../../sidebar/format';
 import { isFindShortcut } from '../../shared/shortcuts';
 import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
 import { nextMatch } from '../../sidebar/components/tree-search';
+import { TableColumns } from '../table-columns';
 import type { TabDefinition } from '../../sidebar/components/tab-bar';
 import {
   HookEvent,
@@ -497,6 +498,14 @@ export class RouterTab {
       { id: 'history', label: `History ${this.history.length}` },
     ];
   }
+
+  readonly historyColumns = new TableColumns('router-history', 'path', [
+    { id: 'time', label: 'Time' },
+    { id: 'id', label: 'Id' },
+    { id: 'kind', label: 'Kind' },
+    { id: 'path', label: 'Path' },
+    { id: 'extra', label: 'Details' },
+  ]);
 
   get historyEmpty(): boolean {
     return this.history.length === 0;

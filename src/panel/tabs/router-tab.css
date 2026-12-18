@@ -224,19 +224,40 @@ router-tab {
   font-size: var(--size-code);
 }
 
-.history-id { color: var(--text-muted); }
-.history-kind { min-width: 40px; }
+.history-id { flex-basis: var(--col-id, 4ch); overflow: hidden; color: var(--text-muted); }
+.history-kind { flex-basis: var(--col-kind, 7ch); overflow: hidden; }
 .history-kind.cancel { color: var(--text-muted); }
 .history-kind.error,
 .extra-error { color: var(--danger); }
 
 .history-extra {
-  flex: 0 1 auto;
+  flex: 0 1 var(--col-extra, 30%);
+  white-space: nowrap;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   color: var(--text-muted);
 }
+
+.router-history-columns,
+.router-history-columns:hover {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg-toolbar);
+}
+
+.router-history-columns > span {
+  overflow: visible;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: inherit;
+}
+
+#panel-history.col-hidden-time .timeline-time,
+#panel-history.col-hidden-id .history-id,
+#panel-history.col-hidden-kind .history-kind,
+#panel-history.col-hidden-extra .history-extra { display: none; }
 
 .router-detail-toolbar {
   gap: var(--space-3);
