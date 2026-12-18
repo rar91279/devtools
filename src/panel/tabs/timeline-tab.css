@@ -47,11 +47,9 @@ timeline-tab {
   animation: blink 1.2s ease-in-out infinite;
 }
 
-/* Sits in the tab's right padding, so the tab strip keeps its width while recording */
 .tab-dot {
-  position: absolute;
-  top: var(--space-1);
-  right: 1px;
+  margin-left: var(--space-2);
+  vertical-align: middle;
 }
 
 @keyframes blink {
@@ -116,7 +114,8 @@ timeline-tab {
 .timeline-row {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  --col-gap: var(--space-3);
+  gap: var(--col-gap);
   height: var(--row);
   /* the right padding keeps the header's Columns button clear of the last column */
   padding: 0 calc(var(--space-5) + var(--space-4)) 0 var(--space-3);
