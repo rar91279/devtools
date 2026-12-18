@@ -9,6 +9,10 @@
 |Panel
 |Previous / next tab
 
+|kbd:[Ctrl+K] / kbd:[Cmd+K]
+|Panel
+|Run a command: go to a tab, run a panel action or select a component
+
 |kbd:[?] (de-DE: kbd:[Shift+ß])
 |Panel, pane
 |Show the keyboard shortcuts (not while typing in a text field)

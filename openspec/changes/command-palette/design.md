@@ -16,7 +16,7 @@ Real DevTools e2e (`e2e/helpers/devtools-cdp.ts`), both fixtures: focus the Aure
 **D1 Key.** Ctrl+K / Cmd+K (`(ctrlKey || metaKey) && !altKey && !shiftKey && event.key.toLowerCase() === 'k'`), also inside text fields (no text editing uses it), not while Settings is open. `preventDefault` and `stopPropagation` only when handled. Pressing it again while open closes the palette.
 
 **D2 Entries.** Built when the palette opens, not kept up to date while open (a list that moves under the cursor is worse than one that is a moment old):
-- `{ group: 'Tabs', label: 'Go to <label>', run: () => (activeTab = id) }` for `barTabs`;
+- `{ group: 'Tabs', label: 'Go to <label>', run: () => showTab(id) }` for `barTabs` (focuses the tab, so the focus is not left in a hidden tab panel);
 - `{ group: 'Actions', ... }`: "Start the picker" / "Stop the picker", "Hover highlight on" / "off", "Track updates on" / "off" (label from the current state), "Settings", "Keyboard shortcuts"; actions that the page cannot use right now (picker while no app is detected) are left out, matching their disabled buttons;
 - `{ group: 'Components', label: '<name>', detail: '<frame label>' when not the top frame, run: () => { activeTab = 'components'; selectComponent(id) } }` from `componentsTab.paletteRows()`, which walks the frame-filtered snapshot once (iterative, no recursion limit) and returns `{ id, name }`. With 5,000 rows this is one array walk per open.
 
@@ -28,7 +28,9 @@ Real DevTools e2e (`e2e/helpers/devtools-cdp.ts`), both fixtures: focus the Aure
 
 ## Results
 
-(filled by the Developer: verify-first result, key chosen)
+- Verify first (`e2e/tests/command-palette-devtools.spec.ts`, real DevTools, Aurelia 2 and Aurelia 1 fixtures): with the Timeline tab button focused, a trusted Control+K reached a capture-phase `keydown` listener in the panel with `key === 'k'` and `ctrlKey`, and DevTools still showed the Aurelia panel. Key chosen: **Ctrl+K / Cmd+K**; Alt+K not needed.
+- The palette restores the focus in `detaching` only while the focus is still inside it (or on the body), so an entry that moves the focus (Go to, a component row) keeps that focus.
+- `paletteRows()` walks the tree items the Components tab shows (raw, without the observation proxy), skips hidden rows, frame rows and the "more frames" row, and names a row inside an iframe by its frame row's label.
 
 ## Risks
 

@@ -29,6 +29,10 @@ describe('SHORTCUTS', () => {
     expect(new Set(seen).size).toBe(seen.length);
   });
 
+  it('lists Ctrl+K for the command palette right after the tab keys', () => {
+    expect(SHORTCUTS[1]).toEqual({ keys: 'Ctrl+K / Cmd+K', where: 'Panel', action: 'Run a command: go to a tab, run a panel action or select a component' });
+  });
+
   it('lists ? for the shortcuts list and Alt+Shift+O for the editor', () => {
     expect(SHORTCUTS.some((s) => s.keys.startsWith('? ') && s.action.startsWith('Show the keyboard shortcuts'))).toBe(true);
     expect(SHORTCUTS.some((s) => s.keys === 'Alt+Shift+O' && s.action.startsWith('Open in editor'))).toBe(true);

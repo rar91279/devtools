@@ -8,7 +8,7 @@ Ctrl+K (Cmd+K on macOS) in the Aurelia panel SHALL open a dialog "Run a command"
 - **THEN** the Memory tab is active and the palette is closed
 
 ### Requirement: Command palette filter and run
-Typed words SHALL filter the entries in any order, case-insensitive; at most 50 rows SHALL show, followed by "<n> more, type to narrow" when more match. Enter or a click SHALL run the active entry through the same method as its button or shortcut and close the dialog; Escape SHALL close it; both SHALL return focus to where it was.
+Typed words SHALL filter the entries in any order, case-insensitive; at most 50 rows SHALL show, followed by "<n> more, type to narrow" when more match. Enter or a click SHALL run the active entry through the same method as its button or shortcut and close the dialog; Escape SHALL close it. Closing SHALL return focus to where it was, unless the entry moves it (a Go to entry focuses its tab, a component entry its tree row).
 
 #### Scenario: Words in any order [unit]
 - **WHEN** the entries hold a component "user-card" and the user types "card user"

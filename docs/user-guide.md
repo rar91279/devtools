@@ -144,6 +144,21 @@ were not used because they switch browser tabs on macOS. AltGr combinations
 are ignored. In the tab list itself, the arrow keys, Home and End move between
 the tabs in the bar; Right on the last one moves to **»**.
 
+### Run a command (Ctrl+K)
+
+Ctrl+K (Cmd+K on macOS) opens **Run a command** at the top of the panel, also
+from a text field, but not while Settings is open. It lists "Go to" for every
+tab the page can use, the panel actions (Start or Stop the picker, Hover
+highlight on or off, Track updates on or off, Settings, Keyboard shortcuts),
+each named by what it will do now, and every component row the Components tree
+shows; a row inside an iframe names its frame. Type words in any order to
+narrow the list; "card user" finds user-card. ArrowUp and ArrowDown move,
+Enter or a click runs the row, Escape closes. The list shows 50 rows at a time
+and says how many more match. Closing gives the focus back to where it was; a
+component row opens the Components tab with that component selected, and a
+"Go to" row focuses the tab. The list is built when it opens and does not
+change while you type.
+
 ## Detection notices
 
 Until an app is found, both surfaces show one notice instead of the tabs. The
@@ -2671,6 +2686,7 @@ do not show it.
 | Keys | Where | Action |
 | --- | --- | --- |
 | Alt+[ / Alt+] (de-DE: Alt+Ü / Alt++) | Panel | Previous / next tab |
+| Ctrl+K / Cmd+K | Panel | Run a command: go to a tab, run a panel action or select a component |
 | ? (de-DE: Shift+ß) | Panel, pane | Show the keyboard shortcuts (not while typing in a text field) |
 | Alt+P | Panel, pane | Start or stop the picker |
 | Escape | While picking | Cancel the picker |
