@@ -286,7 +286,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await waitForRow(panel, 'profile-card');
     await selectRow(panel, 'profile-card');
     await expand(panel, I, 'Dependency injection');
-    await expect.poll(() => panel.eval<string[]>(mains)).toEqual([expect.stringMatching(/^ea EventAggregator \| from Root · singleton/), expect.stringMatching(/^Lazy\.of\(ApiClient\)/)]);
+    await expect.poll(() => panel.eval<string[]>(mains)).toEqual([expect.stringMatching(/^ea EventAggregator class \| from Root · singleton/), expect.stringMatching(/^Lazy\.of\(ApiClient\)/)]);
     expect(await sectionText(panel, I, 'Dependency injection')).not.toContain('Injects no services.');
     await panel.eval(`(document.querySelector('${I} button[aria-label="Show EventAggregator in Services"]').click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-services [role=tree] [role=treeitem][aria-selected=true]')?.getAttribute('aria-label')`), { timeout: 10000 }).toMatch(/^Root container,/);
@@ -324,7 +324,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => panel.eval<boolean>(`!!${parentRow}`), { timeout: 10000 }).toBe(true);
     const lines = await panel.eval<string[]>(`[...${parentRow}.querySelectorAll('.dep-from')].map((l) => l.textContent.replace(/\\s+/g, ' ').trim())`);
     expect(lines).toEqual(['from Root · singleton', 'from the parent container']);
-    expect(await panel.eval<string>(`${parentRow}.querySelector('.dep-main').textContent.trim()`)).toBe('EventAggregator');
+    expect(await panel.eval<string>(`${parentRow}.querySelector('.dep-main .dep-link, .dep-main .dep-key, .dep-main .dep-name').textContent.trim()`)).toBe('EventAggregator');
     expect(await panel.eval<boolean>(`!!${parentRow}.querySelector('button[aria-label="Select service-scope in Components"]')`)).toBe(false);
     panel.close();
   });
@@ -470,7 +470,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     // user-detail is unbound by Back, so its link is followed while it is still shown; the hidden Components tab reads the tree when the link shows it
     const index = (await titles()).indexOf('Navigated to /users/1');
     await panel.eval(`(document.querySelectorAll('#panel-timeline [role=option]')[${index}].click(), true)`);
-    await panel.eval(`([...document.querySelectorAll('#panel-timeline .timeline-detail button')].find((b) => b.textContent.trim() === '<user-detail>').click(), true)`);
+    await panel.eval(`([...document.querySelectorAll('#panel-timeline .timeline-detail button')].find((b) => b.textContent.trim() === 'Select in Components').click(), true)`);
     await expect.poll(() => panel.eval<string>(`${ROW('user-detail')}?.getAttribute('aria-selected') ?? ''`)).toBe('true');
     await showTab(panel, 'Timeline');
     await app.goBack();
@@ -545,7 +545,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
       await increment();
       return flashNames();
     }, { timeout: 10000 }).toContain('counter');
-    await expect.poll(() => panel.eval<string>(`${ROW('counter')}.querySelector('.node-kind.count')?.textContent.trim() ?? ''`)).toMatch(/^×\d+$/);
+    await expect.poll(() => panel.eval<string>(`${ROW('counter')}.querySelector('.node-kind.count')?.textContent.trim() ?? ''`)).toMatch(/^\d+ updates?$/);
     await expect.poll(async () => {
       await increment();
       return panel.eval<string[]>(`[...document.querySelectorAll('${PANEL_INSPECTOR} .recent-update')].map((row) => row.textContent.replace(/\\s+/g, ' ').trim().split(' ').slice(1, 4).join(' '))`);
@@ -1038,7 +1038,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(async () => {
       await refresh();
       return panel.eval<string[]>(`[...document.querySelectorAll('#panel-plugins table.plugin-table tbody td')].map((td) => td.textContent.trim())`);
-    }).toEqual(['"demo.nameHint"', '"translation"', '"de"']);
+    }).toEqual(['demo.nameHint', 'translation', 'de']);
     await click('Stop watching');
     await expect.poll(buttons).toEqual(['Change locale', 'Watch missing keys']);
     expect(await ownTr()).toBe(false);

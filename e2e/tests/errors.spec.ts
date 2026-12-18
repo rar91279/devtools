@@ -38,7 +38,7 @@ test.describe('Errors', () => {
 
     await panel.evaluate(() => ((window as any).__vm.activeTab = 'components'));
     const row = panel.locator(`#tree-${widgetError.componentId}`);
-    await expect(row.locator('.node-kind.errors')).toHaveText('!1');
+    await expect(row.locator('.node-kind.errors')).toHaveText('1 error');
     await expect(row).toHaveAttribute('aria-label', /1 error/);
     await row.locator('.node-name').click();
     const section = panel.locator('#panel-components inspector-view section.errors-section');
