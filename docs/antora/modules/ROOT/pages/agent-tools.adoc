@@ -1,7 +1,7 @@
 = Agent tools (experimental)
-:description: Read-only Aurelia tools for AI agents through Chrome DevTools for agents.
+:description: Aurelia tools for AI agents through Chrome DevTools for agents.
 
-AI agents that drive Chrome through Chrome DevTools for agents (chrome-devtools-mcp 0.25.0 or later, started with `--categoryExperimentalThirdParty=true`) can read the Aurelia app with three read-only tools in an "Aurelia DevTools" group.
+AI agents that drive Chrome through Chrome DevTools for agents (chrome-devtools-mcp 0.25.0 or later, started with `--categoryExperimentalThirdParty=true`) can read the Aurelia app and set one component property with four tools in an "Aurelia DevTools" group.
 
 == Tools
 
@@ -17,11 +17,17 @@ An unknown id returns an error that names the id.
 Takes an optional `limit` (1 to 500, default 100) and returns the last Timeline rows.
 When the Timeline does not record, the result says so; start it in the xref:timeline.adoc[Timeline].
 
+`aurelia_set_property`::
+Takes an `id`, a property `name` and a JSON `value`, sets one bindable or property the way the inspector's inline edit does, on Aurelia 1 and 2, and returns `{ ok: true }`.
+It only sets a name that `aurelia_component_state` lists for that component, so it cannot add fields or replace methods.
+It refuses a key matching Hide values and a property whose value holds such a key at any depth.
+
 == Where they work
 
 * The tools exist only on pages where the extension's page hook is installed, which happens when you open DevTools with the extension on the tab.
 They stay until the page reloads.
 * Values under keys matching your xref:settings.adoc#hide[Hide values of keys matching] setting show `[hidden]`; by default `password`, `token`, `secret`, `cookie`, `session` and similar.
-An empty setting shows every value.
-* No tool changes the app.
+An empty setting shows every value and lets `aurelia_set_property` set every listed property.
+* Only `aurelia_set_property` changes the app: while DevTools is open on a tab, an agent with the experimental flag can change that page's component state.
+A Break on change watch does not pause on its writes, as for inspector edits.
 * The DevTools API behind them is experimental and may change.

@@ -2300,8 +2300,8 @@ is no custom rendering and all plugins share the one Plugins layer.
 
 AI agents that drive Chrome through Chrome DevTools for agents
 (chrome-devtools-mcp 0.25.0 or later, started with
-`--categoryExperimentalThirdParty=true`) can read the Aurelia app with three
-read-only tools in an "Aurelia DevTools" group:
+`--categoryExperimentalThirdParty=true`) can read the Aurelia app and set one
+component property with four tools in an "Aurelia DevTools" group:
 
 - `aurelia_component_tree`: the id (`aui-N`), name, kind and children of each
   component, on Aurelia 1 and 2. At most 2000 components; past that the result
@@ -2312,14 +2312,23 @@ read-only tools in an "Aurelia DevTools" group:
 - `aurelia_timeline_rows` with an optional `limit` (1 to 500, default 100): the
   last Timeline rows. When the Timeline does not record, the result says so;
   start it in the Aurelia panel.
+- `aurelia_set_property` with an `id`, a property `name` and a JSON `value`:
+  sets one bindable or property the way the inspector's inline edit does, on
+  Aurelia 1 and 2, and returns `{ ok: true }`. It only sets a name that
+  `aurelia_component_state` lists for that component, so it cannot add fields
+  or replace methods. It refuses a key matching Hide values and a property whose
+  value holds such a key at any depth.
 
 The tools exist only on pages where the extension's page hook is installed,
 which happens when you open DevTools with the extension on the tab; they stay
 until the page reloads. Values under keys matching your
 [Hide values of keys matching](#settings) setting show `[hidden]`; by default
 `password`, `token`, `secret`, `cookie`, `session` and similar. An empty setting
-shows every value. No tool changes the app. The DevTools API behind them is
-experimental and may change.
+shows every value and lets `aurelia_set_property` set every listed property.
+Only `aurelia_set_property` changes the app: while DevTools is open on a tab, an
+agent with the experimental flag can change that page's component state. A
+Break on change watch does not pause on its writes, as for inspector edits. The
+DevTools API behind them is experimental and may change.
 
 ## Elements pane
 
@@ -2399,7 +2408,7 @@ panel the groups sit in two columns.
 | Components tree: Hide components whose name matches | Off, empty | Hides rows whose name or written tag matches the case-insensitive regular expression in the field; their children move up a level. An invalid expression shows "Not a valid regular expression" and hides nothing. Panel only. See [Component tree](#component-tree). |
 | Components tree: Show hidden (cached) components | Off | Lists the components an `if`, `switch` case or `promise` branch keeps while hidden, as muted read-only rows with the badge `cached`. Panel only. See [Component tree](#component-tree). |
 | Keep the last [500] Timeline events | 500 | In General. Rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Panel only. |
-| Hide values of keys matching | `password\|passwd\|secret\|token\|authorization\|api[-_]?key\|cookie\|session` | In General. A case-insensitive pattern of key names. Store Export and Copy as test, Timeline Save, Copy as JSON (inspector), Messaging Copy as JSON and a row's Copy write `"[hidden]"` in place of the value of every matching key, at any depth, and the agent tools show `[hidden]` for them. Values on screen stay visible. Empty keeps every value. A pattern that is not valid shows "Not a valid pattern; still using the last one." and is not saved. See below. |
+| Hide values of keys matching | `password\|passwd\|secret\|token\|authorization\|api[-_]?key\|cookie\|session` | In General. A case-insensitive pattern of key names. Store Export and Copy as test, Timeline Save, Copy as JSON (inspector), Messaging Copy as JSON and a row's Copy write `"[hidden]"` in place of the value of every matching key, at any depth, and the agent tools show `[hidden]` for them and cannot set them. Values on screen stay visible. Empty keeps every value. A pattern that is not valid shows "Not a valid pattern; still using the last one." and is not saved. See below. |
 | Editor: Project root, Open with, URL template | empty, JetBrains IDEs | Where Open in editor finds your files and which editor opens them. See [Open in editor](#open-in-editor). |
 
 Hide values matches key names only: a secret under a neutral name such as
