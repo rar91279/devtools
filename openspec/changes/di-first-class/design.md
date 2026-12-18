@@ -77,7 +77,7 @@ Hook total 850 bytes against about 1,663 left on HEAD (`build/hook.js` 248,137 o
 
 - [Identity scan names a singleton that was assigned, not injected] → bindables skipped, documented in the guide.
 - [Metadata key is Aurelia-internal (`au:annotation:di:dependencies`)] → fallback to `Type.inject`; unit test with both shapes.
-- [Owner differs between the two lists] → on v2 `service-scope` the declared row says ScopedCounter is answered by the `service-scope` container, while the probe's identity scan (own container first) found the instance under the root's resolver. Not explained by the probe; task 1.1 settles which container holds it before D2 is built, and the held row must name the container whose resolver holds that instance.
+- [Owner differs between the two lists] → on v2 `service-scope` the declared row says ScopedCounter is answered by the `service-scope` container, while the probe's identity scan (own container first) found the instance under the root's resolver. Settled by the `services-double-registrations` probe (2026-12-18): the Root resolver holds the instance; `service-scope` registers ScopedCounter only after its constructor ran and never creates it. That change (built first in round 64) makes the declared row say Root; the held row names Root too.
 - [Large apps, root with many registrations] → one index per read, O(registrations + fields); the probe measured under 1 ms at 213.
 
 ## Decided question

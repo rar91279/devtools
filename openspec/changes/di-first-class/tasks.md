@@ -4,7 +4,7 @@ TDD: the failing test first. Developers run only the touched spec files and `bun
 
 ## 1. Verify and measure first
 
-- [ ] 1.1 Record `build/hook.js` bytes on HEAD. Settle the design risk "Owner differs between the two lists" on v2 `service-scope` (which container's resolver holds the ScopedCounter instance) and record it in design.md.
+- [ ] 1.1 Record `build/hook.js` bytes on HEAD. Check on v2 `service-scope` that, after `services-double-registrations` D4, the declared ScopedCounter row says Root (the risk "Owner differs between the two lists" is settled in design.md).
 
 ## 2. Hook
 
