@@ -29,13 +29,13 @@ async function expectTitleLine(cdp: Cdp, scope: string) {
   })()`);
   expect(title).toBeLessThanOrEqual(withoutStar + 0.5);
 
-  await cdp.eval(`(document.querySelector(${js(`${scope} .star-btn`)}).focus(), true)`);
-  const ring = await cdp.eval<{ outline: string; overflow: string }>(`(() => {
-    const button = getComputedStyle(document.querySelector(${js(`${scope} .star-btn`)}));
-    return { outline: button.outlineStyle, overflow: getComputedStyle(document.querySelector(${js(`${scope} .component-header`)})).overflow };
-  })()`);
-  expect(ring.overflow).toBe('visible');
-  expect(ring.outline).not.toBe('none');
+  expect(await cdp.eval<string>(`getComputedStyle(document.querySelector(${js(`${scope} .component-header`)})).overflow`)).toBe('visible');
+  // focus and read together: a late re-render of the header can replace the focused button (Aurelia 1, 1 in 11)
+  await expect.poll(() => cdp.eval<string>(`(() => {
+    const star = document.querySelector(${js(`${scope} .star-btn`)});
+    star.focus();
+    return getComputedStyle(star).outlineStyle;
+  })()`)).not.toBe('none');
 }
 
 test.describe('Inspector layout in real DevTools', () => {
