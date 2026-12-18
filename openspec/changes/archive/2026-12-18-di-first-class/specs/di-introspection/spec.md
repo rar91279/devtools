@@ -52,10 +52,3 @@ DI data SHALL name the root container "Root" on Aurelia 1 and Aurelia 2, also wh
 #### Scenario: Aurelia 1 app root component [unit]
 - **WHEN** an Aurelia 1 component whose container is the root container declares or holds a root registration
 - **THEN** its dependency and its held service say they come from "Root"
-
-### Requirement: Consumers of a registration
-The hook SHALL answer, for one registration (container id and name), the components of that container's app that declare its key or hold its instance, each with its component id, name and how ("declared" or the field name), reading the tree once and creating nothing.
-
-#### Scenario: Event aggregator consumers [e2e]
-- **WHEN** consumers of `IEventAggregator` in the v2 fixture's root container are read
-- **THEN** they include `counter` with field `ea` and do not include `second-app`
