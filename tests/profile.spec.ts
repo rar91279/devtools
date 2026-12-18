@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { activityAt, aureliaTime, childrenOf, spanAt, formatMs, groupRanked, longestActivity, waitedFor, ownTime, rankActivity, rowName, rowType, rulerTicks, waterfallRows } from '@/shared/profile';
+import { activityAt, aureliaTime, childrenOf, spanAt, formatMs, groupRanked, longestActivity, waitedFor, ownTime, rankActivity, rowName, rowType, rulerTicks, spansMatching, waterfallRows } from '@/shared/profile';
 import type { Activity, WaterfallKind, WaterfallSpan } from '@/shared/types';
 
 let ids = 0;
@@ -52,13 +52,24 @@ describe('waterfallRows', () => {
       'user-detail activate',
       'loading()',
       'GET /users/1.json',
-      'template compiled',
+      'user-detail template compiled',
       'counter updates (3)',
-      'rendered',
+      'x rendered',
       'canLoad()',
     ]);
+    expect([s('compile', 0, 1, null), s('render', 0, 1, null)].map(rowName)).toEqual(['template compiled', 'rendered']);
     expect(rowType('deactivate')).toBe('component');
     expect(rowType('render')).toBe('template');
+  });
+
+  it('runs one match pass per span list and filter', () => {
+    const spans = [nav, act, hook];
+    const test = (text: string) => text.includes('load');
+    const first = spansMatching(spans, test);
+    expect(first.matches).toBe(1);
+    expect(spansMatching(spans, test)).toBe(first);
+    expect(spansMatching([...spans], test)).not.toBe(first);
+    expect(spansMatching(spans, (text) => text.includes('load'))).not.toBe(first);
   });
 });
 

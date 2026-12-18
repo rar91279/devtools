@@ -225,8 +225,13 @@ test.describe('Profiler tab', () => {
       .getByRole('row')
       .filter({ has: panel.getByRole('rowheader', { name: 'user-detail', exact: true }) })
       .filter({ has: panel.getByRole('cell', { name: 'activate', exact: true }) });
-    await expect(row.getByRole('cell').nth(1)).toHaveText(/^\d+\.\d ms$/);
-    await expect(row.getByRole('cell').nth(2)).toHaveText(/^\d+\.\d ms$/);
+    // an activate that took the same time in both runs folds into "<n> unchanged"
+    await expect(row.or(table.locator('.profiler-compare-unchanged')).first()).toBeVisible();
+    if (await row.count()) {
+      await expect(row.getByRole('cell').nth(1)).toHaveText(/^\d+\.\d ms$/);
+      await expect(row.getByRole('cell').nth(2)).toHaveText(/^\d+\.\d ms$/);
+    }
+    await expect(table.getByRole('cell', { name: 'Slow interactions' })).toHaveCount(0);
 
     await tab.getByRole('button', { name: 'Close comparison' }).click();
     await expect(table).toHaveCount(0);

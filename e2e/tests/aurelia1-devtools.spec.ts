@@ -891,9 +891,9 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const selectedActivity = `document.querySelector('#panel-profiler [role="listbox"][aria-label="Activities"] [aria-selected="true"]')?.getAttribute('aria-label') ?? ''`;
     await expect.poll(() => panel.eval<string>(selectedActivity), { timeout: 10000 }).toMatch(/^Navigation to \/users\/1, [\d.]+ ms$/);
     const rows = await panel.eval<string[]>(`[...document.querySelectorAll('#panel-profiler [role="tree"] [role="treeitem"]')].map((el) => el.getAttribute('aria-label'))`);
-    for (const name of ['user-detail activate', 'activate()', 'rendered', 'GET /api/users/1']) expect(rows.some((label) => label.startsWith(`${name}, `))).toBe(true);
+    for (const name of ['user-detail activate', 'activate()', 'user-detail rendered', 'GET /api/users/1']) expect(rows.some((label) => label.startsWith(`${name}, `))).toBe(true);
     expect(await panel.eval<string[]>(PROFILER_LEGEND)).toContain('Templates');
-    expect(await profilerRowDetail(panel, 'rendered')).toMatch(/^user-detail rendered · [\d.]+ ms$/);
+    expect(await profilerRowDetail(panel, 'user-detail rendered')).toMatch(/^user-detail rendered · [\d.]+ ms$/);
     expect(await profilerRowDetail(panel, 'activate()')).toMatch(/^user-detail · activate\(\) · /);
 
     const row = `[...document.querySelectorAll('#panel-profiler [role="tree"] [role="treeitem"]')].find((el) => el.getAttribute('aria-label').startsWith('user-detail activate, '))`;
@@ -928,7 +928,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
       await expect(app.locator('p.report-page')).toBeVisible();
     });
     await expect.poll(() => panel.eval<string>(PROFILER_SELECTED), { timeout: 10000 }).toMatch(/^Navigation to \/reports, [\d.]+ ms$/);
-    expect(await profilerRowDetail(panel, 'template compiled')).toMatch(/^report-page template compiled · [\d.]+ ms · first use only$/);
+    expect(await profilerRowDetail(panel, 'report-page template compiled')).toMatch(/^report-page template compiled · [\d.]+ ms · first use only$/);
     panel.close();
   });
 

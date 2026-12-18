@@ -65,9 +65,9 @@ export function rowName(span: WaterfallSpan): string {
     case 'router-hook':
       return `${span.label}()`;
     case 'compile':
-      return 'template compiled';
+      return span.name ? `${span.name} template compiled` : 'template compiled';
     case 'render':
-      return 'rendered';
+      return span.name ? `${span.name} rendered` : 'rendered';
     case 'update':
       return `${span.name} updates (${span.count ?? 0})`;
     default:
@@ -148,8 +148,11 @@ export function waterfallRows(spans: WaterfallSpan[], hidden: Partial<Record<Row
   return rows;
 }
 
-/** The spans whose row name matches, with their ancestors so each keeps its place in the tree */
+let lastMatch: { spans: WaterfallSpan[]; test: (text: string) => boolean; result: { kept: WaterfallSpan[]; matches: number } } | null = null;
+
+/** The spans whose row name matches, with their ancestors so each keeps its place in the tree; the last result is reused for the same list and test, so the status line and the Waterfall share one pass */
 export function spansMatching(spans: WaterfallSpan[], test: (text: string) => boolean): { kept: WaterfallSpan[]; matches: number } {
+  if (lastMatch?.spans === spans && lastMatch.test === test) return lastMatch.result;
   const byId = new Map(spans.map((span) => [span.id, span]));
   const keep = new Set<number>();
   let matches = 0;
@@ -158,7 +161,8 @@ export function spansMatching(spans: WaterfallSpan[], test: (text: string) => bo
     matches++;
     for (let s: WaterfallSpan | undefined = span; s && !keep.has(s.id); s = byId.get(s.parent!)) keep.add(s.id);
   }
-  return { kept: spans.filter((span) => keep.has(span.id)), matches };
+  lastMatch = { spans, test, result: { kept: spans.filter((span) => keep.has(span.id)), matches } };
+  return lastMatch.result;
 }
 
 export const rankActivity = (spans: WaterfallSpan[]): RankedComponent[] => rank(spans, false);

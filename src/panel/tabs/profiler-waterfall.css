@@ -202,3 +202,26 @@ profiler-waterfall {
 }
 
 .wf-ruler .wf-name { overflow: visible; --col-gap: 0%; }
+
+.wf-row .wf-name {
+  display: flex;
+}
+
+.wf-toggle {
+  flex: none;
+}
+
+.wf-label {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wf-ms {
+  flex: none;
+  margin-left: auto;
+  padding: 0 var(--space-2);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}

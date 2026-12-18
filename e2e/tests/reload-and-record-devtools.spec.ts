@@ -137,11 +137,11 @@ test.describe('Reload and record in real DevTools', () => {
     await panel.eval(`(${first}.click(), true)`);
     const rows = () => panel.eval<string[]>(`[...document.querySelectorAll('#panel-profiler [role=tree] [role=treeitem]')].map((r) => r.getAttribute('aria-label'))`);
     await expect.poll(async () => (await rows()).join('\n')).toMatch(/^app activate, /m);
-    const compiles = (await rows()).filter((row) => row.startsWith('template compiled, ')).length;
+    const compiles = (await rows()).filter((row) => row.includes('template compiled, ')).length;
     const detail = `document.querySelector('#panel-profiler .profiler-detail-text')?.textContent.trim() ?? ''`;
     const details: string[] = [];
     for (let i = 0; i < compiles; i++) {
-      await panel.eval(`([...document.querySelectorAll('#panel-profiler [role=tree] [role=treeitem]')].filter((el) => el.getAttribute('aria-label').startsWith('template compiled, '))[${i}].click(), true)`);
+      await panel.eval(`([...document.querySelectorAll('#panel-profiler [role=tree] [role=treeitem]')].filter((el) => el.getAttribute('aria-label').includes('template compiled, '))[${i}].click(), true)`);
       await expect.poll(() => panel.eval<string>(detail)).toContain('template compiled');
       details.push(await panel.eval<string>(detail));
     }

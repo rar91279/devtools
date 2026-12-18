@@ -10,6 +10,7 @@ export const MAX_ZOOM = 64;
 export interface WaterfallItem extends WaterfallRow {
   domId: string;
   name: string;
+  msText: string;
   label: string;
   type: RowType;
   indent: string;
@@ -123,6 +124,7 @@ export class ProfilerWaterfall {
         ...row,
         domId: `wf-row-${span.id}`,
         name,
+        msText: `${formatMs(ms)} ms`,
         label: `${name}, ${formatMs(ms)} ms${waiting ? `, waiting ${formatMs(waiting)} ms` : ''}${span.request?.read ? `, read ${formatMs(read)} ms` : ''}`,
         type: rowType(span.kind),
         indent: `${(row.level - 1) * 12 + 4}px`,

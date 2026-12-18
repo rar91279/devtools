@@ -7,6 +7,7 @@ import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
 import { ProfilerTab, EMPTY_TEXT, GONE_TITLE, HIDDEN_TIMING, NOTHING_RECORDED, RELOAD_WAIT_MS, STATUS_POLL_MS } from '@/panel/tabs/profiler-tab';
 import { ProfilerWaterfall } from '@/panel/tabs/profiler-waterfall';
+import { SplitPane } from '@/sidebar/components/split-pane';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import type { Activity, ProfileSnapshotV3, ProfilingStatus, RequestInfo, WaterfallKind, WaterfallSpan } from '@/shared/types';
@@ -16,6 +17,7 @@ import { IEditorOpener } from '@/sidebar/editor-opener';
 
 const TabElement = await defineElement('profiler-tab', ProfilerTab, 'src/panel/tabs/profiler-tab.html');
 const WaterfallElement = await defineElement('profiler-waterfall', ProfilerWaterfall, 'src/panel/tabs/profiler-waterfall.html');
+const SplitPaneElement = await defineElement('split-pane', SplitPane, 'src/sidebar/components/split-pane.html');
 
 const span = (id: number, kind: WaterfallKind, start: number, end: number, parent: number | null, extra: Partial<WaterfallSpan> = {}): WaterfallSpan => ({ id, parent, kind, label: kind, start, end, ...extra });
 const UD = { componentId: 'aui-2', name: 'user-detail' };
@@ -83,7 +85,7 @@ async function render(options: { host?: ReturnType<typeof makeHost>; shell?: Ret
       tab = TabElement;
       shell = shell;
     },
-    [TabElement, WaterfallElement, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, announcer)]
+    [TabElement, WaterfallElement, SplitPaneElement, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, announcer)]
   );
   await fixture.startPromise;
   fixture.container.get(IEditorOpener).setOrigin('http://localhost:4173');
@@ -294,6 +296,10 @@ describe('profiler-tab activities', () => {
     ]);
     expect(activities(f.appHost).filter((o) => o.getAttribute('aria-selected') === 'true').map((o) => o.getAttribute('aria-label'))).toEqual(['Navigation to /users/1, 412 ms']);
     expect(f.announcer.message).toBe('Recording stopped, 3 activities');
+    const split = f.appHost.querySelector('.profiler-main .split')!;
+    expect(split.querySelector('.split-start [role="listbox"]')!.getAttribute('aria-label')).toBe('Activities');
+    expect(split.querySelector('.split-separator')!.getAttribute('aria-label')).toBe('Resize activity list');
+    expect(split.querySelector('.split-end .profiler-view')).not.toBeNull();
     await f.stop(true);
   });
 
@@ -330,11 +336,11 @@ describe('profiler-tab waterfall', () => {
     expect(rowNames(f.appHost)).toEqual([
       'Navigation to /users/1, 412 ms',
       'user-detail activate, 390 ms',
-      'template compiled, 3.2 ms',
+      'user-detail template compiled, 3.2 ms',
       'loading(), 212 ms, waiting 208 ms',
       'GET /users/1.json, 180 ms',
       'binding(), 1.0 ms',
-      'rendered, 1.1 ms',
+      'user-detail rendered, 1.1 ms',
       'user-card activate, 4.0 ms',
     ]);
     expect(rows(f.appHost).map((r) => r.getAttribute('aria-level'))).toEqual(['1', '2', '3', '3', '4', '3', '3', '3']);
@@ -343,6 +349,8 @@ describe('profiler-tab waterfall', () => {
     expect(row(f.appHost, 'loading()').querySelectorAll('.wf-wait')).toHaveLength(1);
     expect(row(f.appHost, 'binding()').querySelectorAll('.wf-wait')).toHaveLength(0);
     expect(row(f.appHost, 'GET /users/1.json').classList.contains('wf-request')).toBe(true);
+    expect(rows(f.appHost).slice(0, 3).map((r) => r.querySelector('.wf-name .wf-ms')!.textContent)).toEqual(['412 ms', '390 ms', '3.2 ms']);
+    expect(row(f.appHost, 'loading()').querySelector('.wf-label')!.textContent).toBe('loading()');
     await f.stop(true);
   });
 
@@ -582,8 +590,8 @@ describe('profiler-tab waterfall', () => {
 describe('profiler-tab detail', () => {
   const lines: Array<[string, string[]]> = [
     ['loading()', ['user-detail · loading() · 212 ms · own 4.0 ms · waiting 208 ms · started 1 request', 'waits for GET /users/1.json (177 ms)']],
-    ['template compiled', ['user-detail template compiled · 3.2 ms · first use only']],
-    ['rendered', ['user-detail rendered · 1.1 ms']],
+    ['user-detail template compiled', ['user-detail template compiled · 3.2 ms · first use only']],
+    ['user-detail rendered', ['user-detail rendered · 1.1 ms']],
     ['user-card activate', ['user-card · activate · 4.0 ms · own 4.0 ms · Aurelia 4.0 ms · parent user-detail']],
     ['GET /users/1.json', ['GET /users/1.json · 200 · 180 ms · started in user-detail loading()', 'http://localhost:4173/users/1.json', 'connect 12 ms · waiting for server 150 ms · download 3.0 ms']],
   ];
@@ -837,6 +845,7 @@ describe('profiler-tab ranked by component', () => {
     await type(filter(f.appHost), 'card');
     expect(rows(f.appHost).map((r) => r.getAttribute('aria-label')!.split(',')[0])).toEqual(['app activate', 'user-list activate', 'user-card activate', 'user-card activate']);
     expect(f.tab.statusMatch).toBe('2 matches');
+    expect(f.tab.spanFilter).toBe(f.tab.spanFilter);
     await f.stop(true);
   });
 
@@ -1433,6 +1442,7 @@ describe('profiler-tab slow interactions', () => {
     await click(last(f.appHost));
     expect(rows(f.appHost).length).toBe(0);
     expect(tree(f.appHost).map((r) => r.getAttribute('aria-label'))).toEqual(['click on button "Slow click", 312 ms', 'keydown on input, 208 ms']);
+    expect(tree(f.appHost).map((r) => [r.querySelector('.wf-label')!.textContent, r.querySelector('.wf-ms')!.textContent])).toEqual([['click on button "Slow click"', '312 ms'], ['keydown on input', '208 ms']]);
     expect(tree(f.appHost)[0].getAttribute('aria-selected')).toBe('true');
     expect([...tree(f.appHost)[0].querySelectorAll('.si-bar > span')].map((s) => s.className)).toEqual(['si-delay', 'si-processing', 'si-presentation']);
     await f.stop(true);
@@ -1611,9 +1621,22 @@ describe('profiler-tab compare', () => {
     expect(cells(f.appHost)).toEqual([
       ['user-detail', 'loading', '10.0 ms', '22.3 ms', '+12.3 ms'],
       ['user-card', 'activate', '4.0 ms', '–', '−4.0 ms'],
-      ['–', 'Slow interactions', '–', '–', '0 ms'],
     ]);
-    expect([...table(f.appHost)!.querySelectorAll('tbody tr td:last-child')].map((td) => td.className.trim())).toEqual(['profiler-change pc-change diff-up', 'profiler-change pc-change diff-down', 'profiler-change pc-change']);
+    expect([...table(f.appHost)!.querySelectorAll('tbody tr td:last-child')].map((td) => td.className.trim())).toEqual(['profiler-change pc-change diff-up', 'profiler-change pc-change diff-down']);
+    expect(f.appHost.querySelector('.profiler-compare-unchanged')).toBeNull();
+    await f.stop(true);
+  });
+
+  it('folds rows that did not change into one muted "<n> unchanged" row at the end', async () => {
+    const same = (id: number) => span(id, 'activate', 30, 34, null, { componentId: `aui-${id}`, name: `c${id}` });
+    const f = await shown(snapshot([activity(0, 0, 100, 'click → open(1)', [span(1, 'router-hook', 10, 32.3, null, { ...UD, label: 'loading' }), same(2), same(3)])]));
+    await f.tab.compareFile(file(snapshot([activity(0, 0, 100, 'click → open(1)', [span(1, 'router-hook', 10, 20, null, { ...UD, label: 'loading' }), same(2), same(3)])])));
+    await settle();
+    expect(cells(f.appHost)).toEqual([
+      ['user-detail', 'loading', '10.0 ms', '22.3 ms', '+12.3 ms'],
+      ['2 unchanged'],
+    ]);
+    expect(f.appHost.querySelector('tbody tr:last-child')!.className).toContain('profiler-compare-unchanged');
     await f.stop(true);
   });
 
@@ -1622,7 +1645,7 @@ describe('profiler-tab compare', () => {
     const f = await shown(many);
     await f.tab.compareFile(file(snapshot([])));
     await settle();
-    expect(cells(f.appHost)).toHaveLength(201);
+    expect(cells(f.appHost)).toHaveLength(200);
     expect(f.appHost.querySelector('.profiler-compare-more')!.textContent!.trim()).toBe('and 12 more');
     await f.stop(true);
   });

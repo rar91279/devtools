@@ -82,6 +82,8 @@ export interface LongFrameItem {
 export interface InteractionItem {
   index: number;
   domId: string;
+  name: string;
+  msText: string;
   label: string;
   delay: string;
   processing: string;
@@ -113,7 +115,7 @@ const share = (n: number, of: number): string => `${(n / of) * 100}%`;
 const fileOf = (url: string): string => url.replace(/[?#].*$/, '').split('/').pop() || url;
 const oneDecimal = (n: number): string => `${n.toFixed(1)} ms`;
 const changeText = (n: number): string => (n === 0 ? '0 ms' : `${n > 0 ? '+' : '−'}${oneDecimal(Math.abs(n))}`);
-const side = (n: number | null, count: number | undefined): string => (n === null ? '–' : count === undefined ? oneDecimal(n) : `${count}, longest ${oneDecimal(n)}`);
+const side = (n: number | null): string => (n === null ? '–' : oneDecimal(n));
 const part = (n: number | undefined, text: (n: number) => string): string[] => (n ? [text(n)] : []);
 
 function collectNames(nodes: ComponentNode[], into: Record<string, string>): void {
@@ -285,12 +287,12 @@ export class ProfilerTab {
     return (this.comparison?.profile.activities ?? []).map((a, index) => ({ index, text: a.trigger.text }));
   }
 
-  get comparisonResult(): { items: ComparisonItem[]; moreText: string | null } {
+  get comparisonResult(): { items: ComparisonItem[]; moreText: string | null; unchangedText: string | null } {
     const after = this.currentActivity;
     const before = this.comparison?.profile;
-    if (!after || !before) return { items: [], moreText: null };
-    const { rows, more } = compareActivities(before.activities[this.comparedIndex] ?? null, after, before.interactions ?? [], this.interactions);
-    return { items: rows.map((row) => this.comparisonItem(row)), moreText: more ? `and ${more} more` : null };
+    if (!after || !before) return { items: [], moreText: null, unchangedText: null };
+    const { rows, more, unchanged } = compareActivities(before.activities[this.comparedIndex] ?? null, after);
+    return { items: rows.map((row) => this.comparisonItem(row)), moreText: more ? `and ${more} more` : null, unchangedText: unchanged ? `${unchanged} unchanged` : null };
   }
 
   get canShowActivity(): boolean {
@@ -302,6 +304,8 @@ export class ProfilerTab {
     return this.interactions.map((i, index) => ({
       index,
       domId: `profiler-interaction-${index}`,
+      name: `${i.type} on ${i.target}`,
+      msText: wholeMs(i.duration),
       label: `${i.type} on ${i.target}, ${wholeMs(i.duration)}`,
       delay: share(i.inputDelay, longest),
       processing: share(i.processing, longest),
@@ -783,8 +787,8 @@ export class ProfilerTab {
       key: row.key,
       component: row.component,
       step: row.step,
-      before: side(row.before, row.beforeCount),
-      after: side(row.after, row.afterCount),
+      before: side(row.before),
+      after: side(row.after),
       change: changeText(change),
       changeClass: change > 0 ? 'diff-up' : change < 0 ? 'diff-down' : '',
     };
