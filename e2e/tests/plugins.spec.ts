@@ -90,7 +90,7 @@ test.describe('Plugin inspector sections', () => {
     await expect(panel.locator('inspector-view .component-name')).toHaveText('forms-page');
     const header = panel.locator('[data-section="plugin:au:validation"]');
     await expect(header).toHaveAttribute('aria-expanded', 'false');
-    await expect(header).toContainText('plugin');
+    await expect(header).toHaveText('Validation');
     await header.click();
     const section = panel.locator('section.plugin-section', { has: header });
     await expect(rowValue(section, 'Errors')).toHaveText('0');

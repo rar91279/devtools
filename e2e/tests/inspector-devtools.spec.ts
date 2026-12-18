@@ -124,6 +124,7 @@ test.describe('Components inspector in real DevTools', () => {
     return pending;
   })()`;
   const openAllInternals = async (cdp: Cdp, scope: string, label: string) => {
+    await cdp.eval(`(window.__e2eClicked = new WeakSet(), true)`);
     await cdp.eval(openInternals(scope));
     await expect.poll(() => cdp.eval<string[]>(expandStep(scope)), { timeout: 10000, message: label }).toEqual([]);
     await expect.poll(async () => misplaced(await cdp.eval<SectionIndent[]>(sectionIndents(scope))), { message: label }).toEqual([]);

@@ -65,7 +65,7 @@ test.describe('Pinned Store path in real DevTools', () => {
     await app.locator('.toggle-filter-btn').click();
     await expect.poll(() => labels(panel)).toEqual(['toggleFilter', 'toggleFilter', '@init']);
     await expect.poll(() => pinned(panel)).toEqual(['"all"', '"open"', '"all"']);
-    expect(await panel.eval<string>(`${STORE}.querySelector('[role=option]').getAttribute('aria-label')`)).toContain('toggleFilter, filter "all"');
+    expect(await panel.eval<string>(`${STORE}.querySelector('[role=option]').getAttribute('aria-label')`)).toContain('toggleFilter, 1 change, filter "all"');
     panel.close();
   });
 

@@ -52,6 +52,8 @@ for (const fixture of FIXTURES) {
 
       await app.reload();
       await expect(app.locator('service-scope .scope-ping')).toBeVisible();
+      // The new page's hook records messages only once the panel turned its log on again
+      await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__?.getMessageLog?.(0)?.recording), { timeout: 10000 }).toBe(true);
       await app.locator('service-scope .scope-ping').click();
       await expect.poll(() => rows(panel), { timeout: 10000 }).toEqual([PING, 'divider', PING]);
       expect(await panel.eval<string>(`${TAB}.querySelector('.messaging-divider').textContent.trim()`)).toMatch(/^Page reloaded at \d\d:\d\d:\d\d$/);

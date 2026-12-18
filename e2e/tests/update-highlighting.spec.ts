@@ -101,11 +101,12 @@ test.describe('Update highlighting', () => {
     await expect(checkbox).toHaveAccessibleDescription(/^Counts updates in the tree/);
     const boxes = page.getByRole('region', { name: 'Settings' }).getByRole('checkbox');
     await expect(boxes.nth(1)).toHaveAccessibleName('Highlight on hover');
-    await expect(boxes.nth(2)).toHaveAccessibleName(SETTING);
-    await expect(boxes.nth(3)).toHaveAccessibleName('Outline updates on the page');
-    await expect(boxes.nth(3)).not.toBeChecked();
-    await expect(boxes.nth(3)).toBeDisabled();
-    await expect(boxes.nth(3)).toHaveAccessibleDescription(/re-renders/);
+    const outline = boxes.nth(8);
+    await expect(boxes.nth(7)).toHaveAccessibleName(SETTING);
+    await expect(outline).toHaveAccessibleName('Outline updates on the page');
+    await expect(outline).not.toBeChecked();
+    await expect(outline).toBeDisabled();
+    await expect(outline).toHaveAccessibleDescription(/re-renders/);
     await page.close();
   });
 

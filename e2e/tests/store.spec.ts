@@ -274,7 +274,7 @@ test.describe('Store acceptance on the production fixture', () => {
     await dispatchTwo(app, panel);
     await options(panel).nth(1).click();
     await expect(options(panel).nth(1)).not.toHaveAttribute('aria-current', 'true');
-    const names = await storeTab(panel).locator('.store-toolbar button:not(.more-item)').evaluateAll((buttons) => buttons.map((b) => b.getAttribute('aria-label') ?? b.textContent!.trim()));
+    const names = await storeTab(panel).locator('.store-toolbar:has(.store-title) button:not(.more-item)').evaluateAll((buttons) => buttons.map((b) => b.getAttribute('aria-label') ?? b.textContent!.trim()));
     expect(names[0]).toBe('Jump to state');
     expect(names.at(-1)).toBe('More actions');
     expect(names.filter((name) => name !== 'Jump to state' && name !== 'More actions').every((name) => /^Show .+ in Timeline$|^Show in Timeline$/.test(name))).toBe(true);

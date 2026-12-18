@@ -48,7 +48,7 @@ test.describe('Reactivity section in real DevTools', () => {
     await openCounterReactivity(panel);
     await expect.poll(() => panel.eval<string>(`${HEAD('value')}?.textContent.replace(/\\s+/g, ' ').trim()`), { timeout: 10000 }).toBe('value bindable twoWay');
     expect(await panel.eval<string[]>(GROUP_TEXTS('value'))).toEqual([
-      'Comes from app · counter value.two-way="counter" twoWay',
+      'Comes from app · counter value.two-way="counter"',
       'Reacts here valueChanged()@watch logValue()get doubled',
       expect.stringContaining('Goes to'),
     ]);
@@ -73,7 +73,7 @@ test.describe('Reactivity section in real DevTools', () => {
     await openCounterReactivity(panel);
     await expect.poll(() => panel.eval<string>(`${HEAD('value')}?.textContent.replace(/\\s+/g, ' ').trim()`), { timeout: 10000 }).toBe('value bindable twoWay');
     const groups = await panel.eval<string[]>(GROUP_TEXTS('value'));
-    expect(groups[0]).toBe('Comes from app · counter value.two-way="counter" twoWay');
+    expect(groups[0]).toBe('Comes from app · counter value.two-way="counter"');
     expect(groups[1]).toBe('Reacts here valueChanged()get doubled');
     expect(groups[2]).toContain('counter-badge · count toView reacts: countChanged()');
     expect(await panel.eval<string>(`document.querySelector('section.reactivity .flow-note')?.textContent.trim()`)).toBe('@watch and getter dependencies need Aurelia 2.');
@@ -88,8 +88,8 @@ test.describe('Reactivity section in real DevTools', () => {
     await openCounterReactivity(panel, 'flow-card');
     await expect.poll(() => panel.eval<boolean>(`!!${ROW('user')}?.querySelector('.flow-to .flow-hop')`), { timeout: 10000 }).toBe(true);
     expect(await panel.eval<string[][]>(`[...${ROW('user')}.querySelectorAll('.flow-to .flow-hop')].map((d) => [d.style.getPropertyValue('--depth'), d.textContent.replace(/\\s+/g, ' ').trim()])`)).toEqual([
-      ['0', 'if · open toView'],
-      ['1', 'p · text toView'],
+      ['0', 'if · open'],
+      ['1', 'p · text'],
     ]);
     panel.close();
   });
