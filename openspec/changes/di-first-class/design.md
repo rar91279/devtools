@@ -68,7 +68,7 @@ Rejected: keep it in Internals and only add rows (the user asked for top level);
 ### D4 Services tab "Used by" (panel tab)
 `getServiceConsumers(containerId, name)` walks the selected app's tree once, and for each component checks its declared keys and its held instances against the selected registration (key identity, or the held instance identity). Called once when a registration is selected, never per component from the panel. The detail lists "Used by" rows (component name links selecting it in Components; "declared" or "field <name>"). About 350 bytes.
 
-Rejected: renaming the Services tab to "Dependency injection" without the user (see Open question); a cross-component "who injects what" matrix (L, no ask).
+Rejected: renaming the Services tab to "Dependency injection" (user decision 2026-12-18: no rename, see Decided question); a cross-component "who injects what" matrix (L, no ask).
 
 ### D5 Budget
 Hook total 850 bytes against about 1,663 left on HEAD (`build/hook.js` 248,137 of 249,800). If D2 goes over 450, D4 waits and the user is asked.
@@ -80,6 +80,6 @@ Hook total 850 bytes against about 1,663 left on HEAD (`build/hook.js` 248,137 o
 - [Owner differs between the two lists] → on v2 `service-scope` the declared row says ScopedCounter is answered by the `service-scope` container, while the probe's identity scan (own container first) found the instance under the root's resolver. Not explained by the probe; task 1.1 settles which container holds it before D2 is built, and the held row must name the container whose resolver holds that instance.
 - [Large apps, root with many registrations] → one index per read, O(registrations + fields); the probe measured under 1 ms at 213.
 
-## Open question
+## Decided question
 
-Rename the Services tab to "Dependency injection" (or "DI")? It touches the tab list, Alt+S wording, shortcuts docs and many e2e; the change works without it.
+Rename the Services tab to "Dependency injection" (or "DI")? Decided by the user on 2026-12-18: no rename. "Services is a good naming for what it is — it shows services with their scopes and their containers. It has already helped 2 teams find double-initialised services that had to be singletons." The tab list, Alt+S wording, shortcuts docs and e2e stay as they are.
