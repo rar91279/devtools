@@ -150,15 +150,15 @@
                   <a if.bind="docsUrl" class="text-btn timeline-docs" data-icon="go-to" href.bind="docsUrl" target="_blank" rel="noopener noreferrer">Docs</a>
                 </span>
               </p>
-              <p if.bind="canExclude" class="timeline-error-links timeline-exclude">
-                <button type="button" class="text-btn" data-icon="clear-filter" aria-label="Exclude this event" title.bind="excludeEventTitle" click.trigger="excludeEvent()">Exclude this event</button>
-                <button if.bind="excludeComponentName" type="button" class="text-btn" data-icon="clear-filter" aria-label="Exclude ${excludeComponentName}" title="Stop recording rows of ${excludeComponentName}" click.trigger="excludeComponent()">Exclude ${excludeComponentName}</button>
-              </p>
               <p if.bind="loaded && site" class="empty small timeline-loaded-site">Recorded at ${siteName}</p>
               <p if.bind="revealNoteText" class="empty small timeline-reveal-note">${revealNoteText}</p>
               <p if.bind="printedText" class="timeline-printed">${printedText}</p>
               <pre if.bind="loaded && stack" class="timeline-loaded-stack">${stack}</pre>
               <stack-trace if.bind="stack && !loaded" stack.bind="stack" open.bind="(site) => openSite(site)" open-in-editor.bind="(site) => openSiteInEditor(site)"></stack-trace>
+              <p if.bind="canExclude" class="timeline-error-links timeline-exclude">
+                <button type="button" class="text-btn" data-icon="clear-filter" aria-label="Exclude this event" title.bind="excludeEventTitle" click.trigger="excludeEvent()">Exclude this event</button>
+                <button if.bind="excludeComponentName" type="button" class="text-btn" data-icon="clear-filter" aria-label="Exclude ${excludeComponentName}" title="Stop recording rows of ${excludeComponentName}" click.trigger="excludeComponent()">Exclude ${excludeComponentName}</button>
+              </p>
             </div>
           </section>
           <section if.bind="hasPayload" class="section">
