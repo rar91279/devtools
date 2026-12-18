@@ -27,7 +27,11 @@ Budget 350 bytes; over it, drop `plugins` from the hook and read the Plugins tab
 
 ## Results
 
-(to fill while building: D1 order check, `build/hook.js` bytes before and after, screenshot)
+- D1: `getApps()` and `getComponentTreeV2().apps` list the apps in the same order and count on `?twoApps` on both fixtures; the e2e "Overview (Aurelia 2|1)" finds `second-app` on App 2 and Show root selects it. Cards match tree roots by index.
+- D2: `build/hook.js` 247,964 bytes before, 248,068 after (+104, budget 350); `plugins` stays in the hook. `getApps` takes an optional per-record callback that `install.ts` fills, so `apps.ts` imports nothing new; `appStores` is exported from `store.ts` and `discover()` calls it.
+- D3: plugins show the Plugins tab's labels (i18n, Dialogs, Validation). The route count goes on the first app with a router, the one `getRouterSnapshot` reads; `getRouterSnapshot` is read only when some app has a router. Template controllers are not counted as custom attributes.
+- D4: card values use `text-btn` for Show root and the router and store links; no "No Aurelia app" state-notice inside the tab (the panel shows its own notice and no tabs without an app), only a plain "No Aurelia app on this page" line for an empty list.
+- D6: `docs/antora/modules/ROOT/images/overview.png` from `e2e/docs/screenshots.spec.ts` ("overview"), on `/?twoApps`; `getApps` added to the e2e panel bridge.
 
 ## Risks
 
