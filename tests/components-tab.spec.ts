@@ -615,9 +615,21 @@ describe('ComponentsTab', () => {
     jest.advanceTimersByTime(1);
     expect(tab.filter).toBe('zzz');
     expect(tab.noMatches).toBe(true);
-    expect(tab.noMatchText).toBe('No components match "zzz".');
+    expect(tab.noMatchText).toBe('No components match "zzz". Try is:starred, is:activating, is:cached, has:errors, is:updated or -word.');
     tab.clearSearch();
     expect(tab.filter).toBe('');
+  });
+
+  it('Errors filter: a search from another tab fills the box and filters at once', () => {
+    tab.setSearch('has:errors');
+    expect([tab.searchText, tab.filter, tab.query.include]).toEqual(['has:errors', 'has:errors', ['has:errors']]);
+    jest.advanceTimersByTime(200);
+    expect(tab.filter).toBe('has:errors');
+    const next = DI.createContainer()
+      .register(Registration.instance(SidebarDebugHost, debugHost), Registration.instance(IAnnouncer, announcer))
+      .get(ComponentsTab);
+    next.activate({ ...shell, pendingSearch: 'has:errors' });
+    expect(next.filter).toBe('has:errors');
   });
 
   it('focuses the search on Ctrl+F and Cmd+F', () => {

@@ -7,9 +7,7 @@
         <h2 class="overview-title">${card.name}</h2>
         <span if.bind="card.hostTag" class="overview-muted">${card.hostTag}</span>
         <span if.bind="card.notStarted" class="overview-muted">Not started</span>
-        <span class="overview-muted">${card.version}</span>
-        <span class="toolbar-spacer"></span>
-        <button if.bind="card.rootId" type="button" class="text-btn" data-icon="select" title="Select this app's root component in Components" click.trigger="showRoot(card)">Show root</button>
+        <span if.bind="card.version" class="overview-muted">${card.version}</span>
       </div>
       <dl class="facts">
         <template if.bind="card.path">
@@ -31,12 +29,13 @@
         </template>
         <dt>Components</dt>
         <dd>
-          <span>${card.counts}</span>
-          <button if.bind="card.errors" type="button" class="text-btn overview-errors" data-icon="go-to" title="Show the components with lifecycle errors in Components" click.trigger="showTab('components')">${card.errors}</button>
+          <button if.bind="card.rootId" type="button" class="text-btn" data-icon="select" title="Select this app's root component in Components" click.trigger="showRoot(card)">${card.counts}</button>
+          <span else>${card.counts}</span>
+          <button if.bind="card.errors" type="button" class="text-btn overview-errors" data-icon="go-to" title="Show the components with lifecycle errors in Components" click.trigger="showErrors()">${card.errors}</button>
         </dd>
-        <template if.bind="card.plugins">
+        <template if.bind="card.plugins.length">
           <dt>Plugins</dt>
-          <dd>${card.plugins}</dd>
+          <dd><button repeat.for="plugin of card.plugins" type="button" class="text-btn" data-icon="go-to" title="Show ${plugin} in the Plugins tab" click.trigger="showTab('plugins')">${plugin}</button></dd>
         </template>
       </dl>
       <p if.bind="card.bare" class="overview-bare">No router, no store</p>

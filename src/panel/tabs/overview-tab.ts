@@ -15,6 +15,7 @@ export interface OverviewShell {
   onTreeChanged(listener: () => void): () => void;
   selectComponent(componentId: string): void;
   showTab(id: string): void;
+  searchComponents(text: string): void;
 }
 
 export interface AppCard {
@@ -28,7 +29,7 @@ export interface AppCard {
   routes: string | null;
   router: boolean;
   stores: string;
-  plugins: string;
+  plugins: string[];
   bare: boolean;
   counts: string;
   errors: string | null;
@@ -59,8 +60,9 @@ function tally(node: ComponentNode | undefined, errors: Record<string, number>, 
 
 const routeCount = (node: RouteNodeInfo): number => node.children.reduce((n, child) => n + 1 + routeCount(child), 0);
 
-export function appCards(apps: AppSummary[], roots: ComponentNode[], router: RouterFacts | null, errors: Record<string, number>): AppCard[] {
+export function appCards(apps: AppSummary[], roots: ComponentNode[], router: RouterFacts | null, errors: Record<string, number>, inFrame = false): AppCard[] {
   const routerAt = apps.findIndex((app) => app.router);
+  const showVersion = inFrame || apps.some((app) => app.version !== apps[0].version);
   return apps.map((app, i) => {
     const root = roots.find((node) => node.componentId === app.rootId);
     const sum = tally(root, errors);
@@ -72,13 +74,13 @@ export function appCards(apps: AppSummary[], roots: ComponentNode[], router: Rou
       hostTag: root && app.host && app.host !== root.name ? `<${app.host}>` : null,
       notStarted: !root,
       label: `${name} app`,
-      version: `Aurelia ${app.version}`,
+      version: showVersion ? `Aurelia ${app.version}` : '',
       rootId: root?.componentId ?? null,
       path: facts ? `/${facts.path}` : null,
       routes: facts ? plural(facts.routes, 'route') : null,
       router: !!app.router,
       stores: stores.join(', '),
-      plugins: app.plugins?.join(', ') ?? '',
+      plugins: app.plugins ?? [],
       bare: !app.router && !stores.length,
       counts: sum.attributes ? `${plural(sum.elements, 'component')} · ${plural(sum.attributes, 'attribute')}` : plural(sum.elements, 'component'),
       errors: sum.errors ? plural(sum.errors, 'error') : null,
@@ -178,7 +180,7 @@ export class OverviewTab {
     const router = snapshot && !isHookCallError(snapshot) && snapshot.tree ? { path: snapshot.current?.path ?? '', routes: routeCount(snapshot.tree) } : null;
     const errors = counts && !isHookCallError(counts) ? counts : {};
     this.error = null;
-    this.cards = appCards(apps, roots, router, errors);
+    this.cards = appCards(apps, roots, router, errors, (this.shell?.selectedFrame ?? null) !== null);
     this.errorTotal = roots.reduce((n, root) => n + tally(root, errors).errors, 0);
     this.loaded = true;
   }
@@ -194,5 +196,9 @@ export class OverviewTab {
 
   showTab(id: string): void {
     this.shell?.showTab(id);
+  }
+
+  showErrors(): void {
+    this.shell?.searchComponents('has:errors');
   }
 }

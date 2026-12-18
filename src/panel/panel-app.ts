@@ -75,6 +75,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   componentsTab: ComponentsTab | null = null;
   overviewTab: OverviewTab | null = null;
   pendingComponentId: string | null = null;
+  pendingSearch: string | null = null;
   servicesTab: ServicesTab | null = null;
   resourcesTab: ResourcesTab | null = null;
   routerTab: RouterTab | null = null;
@@ -481,6 +482,13 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.activeTab = 'components';
     if (this.componentsTab) this.componentsTab.selectComponent(componentId);
     else this.pendingComponentId = componentId;
+  };
+
+  /** Cross-tab entry point: shows the Components tab with the search set to the text */
+  readonly searchComponents = (text: string): void => {
+    this.activeTab = 'components';
+    if (this.componentsTab) this.componentsTab.setSearch(text);
+    else this.pendingSearch = text;
   };
 
   /** Cross-tab entry point from the inspector: shows the Router tab with the component's route selected. */

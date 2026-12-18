@@ -68,6 +68,7 @@ export interface PendingStarts {
 export type ComponentsShell = DevtoolsShell & {
   componentsTab?: ComponentsTab | null;
   pendingComponentId?: string | null;
+  pendingSearch?: string | null;
   activeTab?: string;
   /** Every frame the panel found; iframes with an app (or that cannot be inspected) become frame rows */
   frames?: InspectedFrame[];
@@ -372,6 +373,8 @@ export class ComponentsTab {
     this.active = (shell.activeTab ?? 'components') === 'components';
     this.pendingSelection = shell.pendingComponentId ?? null;
     shell.pendingComponentId = null;
+    if (shell.pendingSearch) this.setSearch(shell.pendingSearch);
+    shell.pendingSearch = null;
   }
 
   attaching(): void {
@@ -1016,7 +1019,7 @@ export class ComponentsTab {
   }
 
   get noMatchText(): string {
-    return `No components match "${this.filter}".`;
+    return `No components match "${this.filter}". Try is:starred, is:activating, is:cached, has:errors, is:updated or -word.`;
   }
 
   get breadcrumb(): Array<{ id: string; name: string }> {
@@ -1103,6 +1106,12 @@ export class ComponentsTab {
       this.filter = this.searchText.trim();
       this.matchId = null;
     }, SEARCH_DEBOUNCE_MS);
+  }
+
+  /** A search from another tab: shown in the box and applied without the typing debounce */
+  setSearch(text: string): void {
+    this.clearSearch();
+    this.searchText = this.filter = text;
   }
 
   clearSearch(): void {

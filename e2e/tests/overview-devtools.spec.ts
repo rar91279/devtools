@@ -1,7 +1,7 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
 import { launchWithDevTools, showPanel } from '../helpers/devtools-cdp';
 
-const FIXTURES = [['Aurelia 2', 'http://localhost:4192/', 2], ['Aurelia 1', 'http://localhost:4175/', 1]] as const;
+const FIXTURES = [['Aurelia 2', 'http://localhost:4192/'], ['Aurelia 1', 'http://localhost:4175/']] as const;
 const APPS = `[...document.querySelectorAll('#panel-overview .overview-app')].map((c) => c.textContent)`;
 const PAGE_TEXT = `document.querySelector('#panel-overview [aria-label="This page"]')?.textContent ?? ''`;
 const page = async (panel: { eval<T>(code: string): Promise<T> }) => (await panel.eval<string>(PAGE_TEXT)).replace(/\s+/g, ' ').trim();
@@ -30,16 +30,15 @@ test.describe('Overview tab in real DevTools', () => {
     return { app, panel };
   }
 
-  for (const [label, base, version] of FIXTURES) {
-    test(`Overview (${label}): one section per app named by its root, Show root selects the second root`, async () => {
+  for (const [label, base] of FIXTURES) {
+    test(`Overview (${label}): one section per app named by its root, the counts text selects the second root`, async () => {
       const { app, panel } = await openOverview(`${base}?twoApps`);
       await expect(app.locator('.second-note')).toBeVisible();
       await expect.poll(() => panel.eval<string[]>(APPS), { timeout: 15000 }).toHaveLength(2);
       const [first, second] = await apps(panel);
-      expect(first).toMatch(/^app( <[a-z-]+>)? Aurelia [12] Show root Route \/\S* \d+ routes? Store default Components \d+ components? · \d+ attributes?/);
-      expect(first).toContain(`Aurelia ${version}`);
-      expect(second).toMatch(/^second-app( <[a-z-]+>)? Aurelia [12] Show root Components [1-9]\d* components?.* No router, no store$/);
-      expect(`${first} ${second}`).not.toMatch(/App 1|None|Version/);
+      expect(first).toMatch(/^app( <[a-z-]+>)? Route \/\S* \d+ routes? Store default Components \d+ components? · \d+ attributes?/);
+      expect(second).toMatch(/^second-app( <[a-z-]+>)? Components [1-9]\d* components?.* No router, no store$/);
+      expect(`${first} ${second}`).not.toMatch(/App 1|None|Version|Show root|Aurelia [12]/);
       await expect.poll(() => page(panel)).toBe('This page No errors, nothing recording.');
       expect(await panel.eval<string[]>(STATUS)).toEqual(['2 apps']);
       expect(await panel.eval<string>(`document.querySelector('footer[aria-label="Status"] refresh-button button').getAttribute('aria-label')`)).toBe('Refresh apps');
@@ -51,6 +50,21 @@ test.describe('Overview tab in real DevTools', () => {
       panel.close();
     });
   }
+
+  test('Overview (Aurelia 2): the errors link opens Components with the has:errors search', async () => {
+    const { app, panel } = await openOverview('http://localhost:4192/');
+    await expect(app.locator('user-card').first()).toBeVisible();
+    await app.locator('.break-widget input').check();
+    const errorsLink = `document.querySelector('#panel-overview .overview-errors')`;
+    await expect.poll(async () => {
+      await panel.eval(`(${VM}.overviewTab?.load(), true)`);
+      return panel.eval<string>(`${errorsLink}?.textContent.trim() ?? ''`);
+    }, { timeout: 15000 }).toMatch(/^\d+ errors?$/);
+    await panel.eval(`(${errorsLink}.click(), true)`);
+    await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('components');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components .tree-search').value`)).toBe('has:errors');
+    panel.close();
+  });
 
   test('Overview names the apps in iframes on a page without its own app', async () => {
     const { app, panel } = await openOverview('http://localhost:4192/frames.html');

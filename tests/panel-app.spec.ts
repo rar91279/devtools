@@ -343,6 +343,18 @@ describe('PanelApp', () => {
     expect(app.pendingComponentId).toBe('aui-2');
   });
 
+  it('opens Components with a search, kept until the tab exists', () => {
+    app.activeTab = 'overview';
+    app.searchComponents('has:errors');
+    expect([app.activeTab, app.pendingSearch]).toEqual(['components', 'has:errors']);
+    const tab = { setSearch: mock(), onTabActive: mock() };
+    app.componentsTab = tab as any;
+    app.pendingSearch = null;
+    app.searchComponents('has:errors');
+    expect(tab.setSearch).toHaveBeenCalledWith('has:errors');
+    expect(app.pendingSearch).toBeNull();
+  });
+
   it('shows a component route in the Router tab', () => {
     const tab = { showComponentRoute: mock() };
     app.routerTab = tab;

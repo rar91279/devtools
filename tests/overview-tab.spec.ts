@@ -50,6 +50,7 @@ async function render(host = makeHost(), active = true) {
     onTreeChanged: (fn: () => void) => ((treeListener = fn), () => {}),
     selectComponent: mock((_id: string) => {}),
     showTab: mock((_id: string) => {}),
+    searchComponents: mock((_text: string) => {}),
   };
   const fixture = createFixture(
     '<au-compose component.bind="tab" model.bind="shell"></au-compose>',
@@ -80,8 +81,13 @@ describe('appCards', () => {
 
   it('names each section by its root and leaves out facts that do not exist', () => {
     const [first, second] = appCards(APPS, ROOTS, ROUTER, {});
-    expect([first.name, first.hostTag, first.version, first.path, first.routes, first.stores, first.plugins, first.label]).toEqual(['app', null, 'Aurelia 2', '/users', '3 routes', 'default', 'i18n', 'app app']);
-    expect([second.name, second.path, second.router, second.stores, second.plugins, second.bare]).toEqual(['second-app', null, false, '', '', true]);
+    expect([first.name, first.hostTag, first.version, first.path, first.routes, first.stores, first.plugins, first.label]).toEqual(['app', null, '', '/users', '3 routes', 'default', ['i18n'], 'app app']);
+    expect([second.name, second.path, second.router, second.stores, second.plugins, second.bare]).toEqual(['second-app', null, false, '', [], true]);
+  });
+
+  it('shows the version only when the apps differ or the app is in an iframe', () => {
+    expect(appCards([APPS[0], { ...APPS[1], version: 1 }], ROOTS, null, {}).map((card) => card.version)).toEqual(['Aurelia 2', 'Aurelia 1']);
+    expect(appCards(APPS, ROOTS, null, {}, true).map((card) => card.version)).toEqual(['Aurelia 2', 'Aurelia 2']);
   });
 
   it('shows the route only on the app the router snapshot belongs to', () => {
@@ -124,6 +130,7 @@ describe('pageStatus', () => {
 describe('OverviewTab', () => {
   it('shows one section per app, named by its root', async () => {
     const { appHost, stop } = await render();
+    expect(text(appHost)).not.toContain('Aurelia 2');
     expect(cards(appHost).map((card) => card.getAttribute('aria-label'))).toEqual(['app app', 'second-app app']);
     expect(text(cards(appHost)[0])).toContain('Route /users 3 routes');
     expect(text(cards(appHost)[1])).toContain('No router, no store');
@@ -146,9 +153,10 @@ describe('OverviewTab', () => {
     await stop(true);
   });
 
-  it('selects the root in Components from Show root', async () => {
+  it('selects the root in Components from the counts text', async () => {
     const { appHost, shell, stop } = await render();
-    button(cards(appHost)[1], 'Show root').click();
+    expect(text(appHost)).not.toContain('Show root');
+    button(cards(appHost)[1], '1 component').click();
     expect(shell.selectComponent).toHaveBeenCalledWith('aui-9');
     await stop(true);
   });
@@ -159,8 +167,10 @@ describe('OverviewTab', () => {
     const { appHost, shell, stop } = await render(host);
     button(cards(appHost)[0], '3 routes').click();
     button(cards(appHost)[0], 'default').click();
+    button(cards(appHost)[0], 'i18n').click();
     button(cards(appHost)[0], '2 errors').click();
-    expect(shell.showTab.mock.calls.map(([id]) => id)).toEqual(['router', 'store', 'components']);
+    expect(shell.showTab.mock.calls.map(([id]) => id)).toEqual(['router', 'store', 'plugins']);
+    expect(shell.searchComponents).toHaveBeenCalledWith('has:errors');
     expect(text(cards(appHost)[1])).not.toContain('error');
     await stop(true);
   });
