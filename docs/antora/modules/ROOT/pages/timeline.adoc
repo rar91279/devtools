@@ -115,6 +115,19 @@ NOTE: Events that happened before you pressed Record are not shown; use *Reload 
 The `page load` row is the exception: it is captured at page start.
 
 [#columns]
+[#exclude]
+== Exclude rules
+
+Rows you never look at (an `input` handler, a ticking clock component, a polling channel) can be kept out of the recording, so they do not push the rows that matter out of the buffer, on Aurelia 1 and 2.
+
+* In Event detail, *Exclude this event* stops recording rows with the same layer and title (for example Events `input`), and *Exclude <name>*, shown when the row names a component, stops recording that component's rows on every layer.
+Each announces "<name> rows will not be recorded".
+* The page drops matching rows before they enter the buffer: they are not listed, not counted as dropped and are no cause of later rows.
+Rows already recorded stay. Matching is exact and case-sensitive.
+* While rules exist, a *Not recorded* row under the layer chips lists them; the × on a chip (labelled "Record <name> again") removes the rule.
+* Rules are saved, hold with the panel closed and after a reload, and are shared with the xref:messaging.adoc[Messaging] rules (at most 50 in all).
+A loaded Timeline file is not filtered.
+
 == Columns
 
 The Timeline, Services, the Profiler's Ranked list and Differences table, the Memory table, the Store action log, the Messaging message and subscriber lists, the Router history and the Resources tree let you change their columns, on Aurelia 1 and 2.

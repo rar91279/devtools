@@ -1082,6 +1082,25 @@ one tab-separated line, and Escape in the filter clears it.
 Events that happened before you pressed Record are not shown; use **Reload
 and record** to record from the start.
 
+### Exclude rules
+
+Rows you never look at (an `input` handler, a ticking clock component, a
+polling channel) can be kept out of the recording, so they do not push the
+rows that matter out of the buffer (Aurelia 1 and 2):
+
+- In Event detail, **Exclude this event** stops recording rows with the same
+  layer and title (for example Events `input`), and **Exclude <name>**, shown
+  when the row names a component, stops recording that component's rows on
+  every layer. Each announces "<name> rows will not be recorded".
+- The page drops matching rows before they enter the buffer: they are not
+  listed, not counted as dropped and are no cause of later rows. Rows already
+  recorded stay. Matching is exact and case-sensitive.
+- While rules exist, a **Not recorded** row under the layer chips lists them;
+  the × on a chip (labelled "Record <name> again") removes the rule.
+- Rules are saved, hold with the panel closed and after a reload, and are
+  shared with the Messaging tab's rules (at most 50 in all). A loaded
+  Timeline file is not filtered.
+
 ### Columns
 
 The Timeline, Services, the Profiler's Ranked list and Differences table,
@@ -2033,6 +2052,12 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   with **Record origins**, which turns it on in place ("Publish again to see
   where it came from."). Messages from the tab's own **Publish** read
   "Published from the Messaging tab."
+- **Exclude this message** in the message detail stops recording messages of
+  that channel or class (Aurelia 1 and 2): the page drops them before the log,
+  so they are not listed and not counted in Subscribers' published counts.
+  Messages already logged stay. The rules show as **Not recorded** chips under
+  the toolbar; the × on a chip records the name again. Timeline Messages rows
+  have their own rules (see [Exclude rules](#exclude-rules)).
 - Message class names of 2 characters or fewer are probably minified by the
   production build; their tooltip says so.
 

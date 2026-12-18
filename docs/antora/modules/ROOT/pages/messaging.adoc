@@ -30,6 +30,10 @@ When the filter hides every message, the log says `No messages match "zzz".` wit
 The log holds object payloads weakly, so once the app drops a payload both say it is no longer in memory; the payload shown in the tab stays.
 * *Published from* (after Payload) lists the code that published the message: each frame has a Sources link and an *Editor* button.
 It needs xref:settings.adoc#origins[Record where actions and messages come from]; while that is off it says "Where this message came from was not recorded." with *Record origins*, which turns it on in place ("Publish again to see where it came from."). Messages from the tab's own *Publish* read "Published from the Messaging tab."
+* *Exclude this message* in the message detail stops recording messages of that channel or class, on Aurelia 1 and 2: the page drops them before the log, so they are not listed and not counted in Subscribers' published counts.
+Messages already logged stay.
+The rules show as *Not recorded* chips under the toolbar; the × on a chip records the name again.
+Timeline Messages rows have their own rules, see xref:timeline.adoc#exclude[Exclude rules].
 * Message class names of 2 characters or fewer are probably minified by the production build; their tooltip says so.
 
 [#subscribers]
