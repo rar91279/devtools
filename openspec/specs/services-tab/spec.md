@@ -207,11 +207,11 @@ The registration list SHALL have a header row "Service", "Lifetime", "Created", 
 - **THEN** the header reads "Service", "Lifetime", "Created" and no row shows an origin
 
 ### Requirement: Counts with units
-Container tree rows SHALL show their count as "<n> services". When the filters hide registrations, the toolbar SHALL say "<n> services shown, <m> hidden by the filters".
+Container tree rows SHALL show their count as "<n> services". The status bar SHALL show "<n> services" for the selected container and, while the Framework chip hides some, "<m> hidden"; the list SHALL have no header row.
 
 #### Scenario: Filtered root [unit]
-- **WHEN** the root container has 185 registrations and 11 are shown
-- **THEN** the summary reads "11 services shown, 174 hidden by the filters"
+- **WHEN** the root container has 185 registrations, 11 of them app ones, and Framework is off
+- **THEN** the status bar items are "11 services" and "174 hidden", and no `.services-header` exists
 
 ### Requirement: Created wording
 A singleton's state SHALL be named "created" or "not created yet" everywhere the Services tab names it: the option's accessible name ("<name>, singleton, <origin>, created" or "…, not created yet"), the marker title ("Created" or "Not created yet"), the detail text "Not created yet. It is created the first time something resolves it." and the announcement "<name> created". The words "instantiated" and "not instantiated" SHALL not appear in the tab.
@@ -263,11 +263,11 @@ When Show in Services comes from the Resources tab, Services SHALL select the re
 - **THEN** that row is listed and selected, the note line names it, and after another container is selected and the first one again it is no longer listed
 
 ### Requirement: Hidden count without resources
-The list header's "N hidden by the filters" SHALL count only rows that a category or the text filter hides; resource rows SHALL NOT be counted.
+The status bar's "N hidden" SHALL count only rows that the Framework chip hides (the text filter's count is the match item); resource rows SHALL NOT be counted.
 
 #### Scenario: Resource rows not hidden [unit]
-- **WHEN** a container has 2 app, 3 framework and 4 resource rows and only App is on
-- **THEN** the header reads "2 services shown, 3 hidden by the filters"
+- **WHEN** a container has 2 app, 3 framework and 4 resource rows and Framework is off
+- **THEN** the status bar reads "2 services" and "3 hidden"
 
 ### Requirement: Empty filter message under the header
 When no row of the selected container passes the filters, the empty message and its Clear filter or Show framework services button SHALL sit directly under the list header, where the first row would be.

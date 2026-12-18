@@ -384,7 +384,7 @@ Above the State tree a field "Find in state" (title "Find keys and values in thi
 
 #### Scenario: In Chrome [e2e]
 - **WHEN** the user types `count` in Find in state on the v2 fixture's store, or `filter` on the v1 fixture's store
-- **THEN** only that row is shown, the line says "1 match" and the size line starts with "State size:"
+- **THEN** only that row is shown, the line says "1 match" and the status bar reads "0 actions"
 
 ### Requirement: Find keeps a key match's children
 In Find in state, a row that matches by key SHALL keep all its children in order: children holding a match expanded down to it, the other children shown collapsed and not marked. Counts and the 200 cap SHALL be unchanged.
@@ -409,15 +409,19 @@ A polite line under the field SHALL say "<n> matches" ("1 match"), "Showing the 
 - **THEN** 200 are shown and the line says "Showing the first 200 matches."
 
 ### Requirement: State size
-A line SHALL give the selected state's JSON size and its three largest top-level keys: "State size: <size>. Largest: <key> <size>, …." (only "State size: <size>." for an array or primitive state). Sizes are "<n> B" below 1 KB, whole "<n> KB" below 1 MB and "<n.n> MB" above. It SHALL be hidden while the state is not kept.
+From 100 KB, the status bar SHALL give the selected state's JSON size as "State <size>" with the title "Largest: <key> <size>, …" for its three largest top-level keys (no title for an array or primitive state); below 100 KB, and while the state is not kept, it SHALL show no size. Sizes are whole "<n> KB" below 1 MB and "<n.n> MB" above. The state pane SHALL have no size line.
 
 #### Scenario: Object state [unit]
-- **WHEN** the state's JSON is 2048 characters, of which `entities` is 1500 and `ui` 300
-- **THEN** the line starts with "State size: 2 KB. Largest: entities 1 KB, ui 300 B"
+- **WHEN** the state's JSON is 204,800 characters, of which `entities` is 150,000 and `ui` 3,000
+- **THEN** the status bar has "State 200 KB" with the title starting "Largest: entities 146 KB, ui 3 KB"
 
 #### Scenario: Array state [unit]
-- **WHEN** the state is an array whose JSON is 500 characters
-- **THEN** the line is "State size: 500 B."
+- **WHEN** the state is an array whose JSON is 204,800 characters
+- **THEN** the status bar has "State 200 KB" without a title
+
+#### Scenario: Small state [unit]
+- **WHEN** the state's JSON is 2048 characters
+- **THEN** the status bar has no "State" item and there is no `.store-size` element
 
 ### Requirement: Old rows fetch their state
 The Store tab SHALL keep the state of the newest 50 actions (and row 0). An older row SHALL drop its state and, when selected, SHALL read it from the page once and show its state and Changes.

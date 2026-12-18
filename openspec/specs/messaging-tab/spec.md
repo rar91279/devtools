@@ -30,7 +30,7 @@ The Messages view SHALL list the messages published on the event aggregator, new
 - **THEN** `counter:changed` is first with `0⚠`, `user:saved` second with `2`, and the count is "2 messages"
 
 ### Requirement: Message log toolbar and empty state
-The Messages view toolbar SHALL show, in this order, Pause, Clear, a Filter field (matching channel and preview), the "Include Aurelia's own messages" checkbox (shared with Subscribers) and the count "N messages". With no messages it SHALL say "No messages yet. Publish something in the page, or switch to Subscribers to see who is listening."
+The Messages view toolbar SHALL show, in this order, Pause, Clear, a Filter field (matching channel and preview), and the "Include Aurelia's own messages" checkbox (shared with Subscribers). The status bar SHALL show "N messages" (and "N channels" in Subscribers) and the match item while the filter has text. With no messages it SHALL say "No messages yet. Publish something in the page, or switch to Subscribers to see who is listening."
 
 #### Scenario: Counter publish (panel e2e and CDP e2e)
 - **WHEN** the user clicks + on the fixture's About page

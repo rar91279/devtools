@@ -172,11 +172,11 @@ At a tab width below 720 px, the panes SHALL stack vertically. Below 400 px, the
 - **THEN** `scrollWidth <= clientWidth` holds for the tab root, and the component column of the tree rows is not visible
 
 ### Requirement: Route search
-While the Routes sub tab is shown, a search row SHALL sit under the sub tabs. It SHALL hold a search box (`aria-label` "Find route", placeholder "Find route"), and, only while the box has text, a match count and previous and next buttons. Typing SHALL filter the tree in place, case-insensitively, with a 150 ms debounce. Matching SHALL cover the shown path text, the component name and the badge words. Ancestors of matches SHALL stay visible.
+While the Routes sub tab is shown, a search row under the sub tabs SHALL hold a search box (`aria-label` and placeholder "Find route", `aria-describedby="status-match"`) and, while it has text, previous and next buttons; the match count SHALL be in the status bar. Typing SHALL filter the tree in place, case-insensitively, after 150 ms, on path text, component name and badge words, keeping ancestors of matches visible.
 
 #### Scenario: Filter by text
 - **WHEN** the user types `user` in "Find route" on `/users/1` (bridged panel e2e)
-- **THEN** the treeitem `users/:id` is visible, `about` is not, and the count shows the number of matches
+- **THEN** the treeitem `users/:id` is visible, `about` is not, and the status bar match item shows the number of matches
 
 #### Scenario: No match
 - **WHEN** the user types `xyz`
@@ -184,7 +184,7 @@ While the Routes sub tab is shown, a search row SHALL sit under the sub tabs. It
 
 #### Scenario: Snapshot refresh keeps the filter
 - **WHEN** a filter is applied and a navigation refreshes the snapshot (unit test with a fake host)
-- **THEN** the filter stays applied and the count reflects the new tree
+- **THEN** the filter stays applied and the match item reflects the new tree
 
 ### Requirement: Search match cycling
 In the search box, Enter SHALL select the next match and Shift+Enter the previous one, wrapping at both ends. The previous and next buttons SHALL do the same. Moving to a match SHALL select the route and scroll it into view, but SHALL keep focus in the search box. It SHALL NOT navigate the page or open Sources. Before the first move the count SHALL show the total. After a move it SHALL show `current / total`.
@@ -346,7 +346,7 @@ The Router tab SHALL expose `showNavigation({ id?, path? })`: with an `id` that 
 - **THEN** the current route is selected and the sentence is announced
 
 ### Requirement: Refresh routes
-The Router's view row SHALL end with the shared Refresh button ("Refresh routes", "Read routes again from the page") in both views, after Clear history (History only) and a spacer. It SHALL reload the route tree and the current route and announce "Routes reloaded"; History SHALL not be cleared or reloaded.
+The Router's view row SHALL end with the shared Refresh button ("Refresh routes", "Read routes again from the page") on the Routes view only, after a spacer; History ends with Clear history. It SHALL reload the route tree and the current route and announce "Routes reloaded"; History SHALL not be cleared or reloaded.
 
 #### Scenario: Refresh [unit]
 - **WHEN** the user activates "Refresh routes"
@@ -466,3 +466,10 @@ The Router tab SHALL drop a navigation's start time when its end or error event 
 #### Scenario: Many navigations [unit]
 - **WHEN** 50 navigations start and end
 - **THEN** no start time is kept and each end row shows its duration
+
+### Requirement: Router counts in the status bar
+The status bar SHALL show "N routes" on the Routes sub tab and "N navigations" on the History sub tab, and the route search match item ("N matches", then "k of N" after a step) while Find route has text. The Router toolbar's Refresh SHALL show only on the Routes sub tab.
+
+#### Scenario: Routes [unit]
+- **WHEN** the Routes sub tab shows a tree of 6 routes
+- **THEN** the status bar reads "6 routes" and Refresh is shown; on History it is not

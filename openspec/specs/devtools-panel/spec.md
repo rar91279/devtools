@@ -433,3 +433,47 @@ The keyboard shortcut list and the Antora shortcuts page SHALL list "Ctrl+K / Cm
 #### Scenario: Listed in Settings [unit]
 - **WHEN** the shortcut list renders
 - **THEN** it has the row "Ctrl+K / Cmd+K" for "Panel" after the Alt+[ / Alt+] row
+
+### Requirement: Status bar
+The panel SHALL show one status bar (`<footer>` named "Status") under the tab panels, fed by the active tab: the tab's match item first while its search or filter has text, then its totals, items separated by a 1 px divider line, in muted text, ellipsized with the full text in the title. The bar SHALL NOT be an `aria-live` region. It SHALL NOT be rendered while Settings is open, while there is no tab bar, or for a tab without stats (Plugins); a tab with stats SHALL render it also at zero.
+
+#### Scenario: Totals of the active tab [unit]
+- **WHEN** the Timeline tab is active with 12 events kept and no filter
+- **THEN** the status bar reads "12 events" and switching to Components shows that tab's component count instead
+
+#### Scenario: No bar without stats [unit]
+- **WHEN** the Plugins tab is active, or Settings is open
+- **THEN** no element named "Status" is rendered
+
+#### Scenario: Not a live region [unit]
+- **WHEN** the status bar is rendered
+- **THEN** neither it nor any ancestor below the panel root has `aria-live`
+
+### Requirement: Match counts in the status bar
+While a tab's search or filter has text, the status bar's first item (id `status-match`) SHALL read "N matches", or "k of N" once the user has stepped in a step-through search (Components, Router routes). Previous and next buttons SHALL stay by the search box. The input SHALL have `aria-describedby="status-match"`, and the tab SHALL announce "N matches" (throttled) once the filter settles and "Match k of N: <name>" on each step.
+
+#### Scenario: Before and after a step [unit]
+- **WHEN** the Components search matches 2 rows, then the user presses Enter
+- **THEN** the match item reads "2 matches", then "1 of 2", and "Match 1 of 2: <name>" is announced
+
+#### Scenario: Described by the count [unit]
+- **WHEN** the Services filter has text
+- **THEN** the filter input's `aria-describedby` is `status-match` and that element's text is the match count
+
+### Requirement: Status bar at narrow width
+Below a 360 px panel width (container query) the status bar SHALL show only its first item and the Overview Refresh; the hidden items' text SHALL be in the bar's title. The panel SHALL have no horizontal scroll.
+
+#### Scenario: Narrow dock [e2e]
+- **WHEN** the panel is 340 px wide with a Components search that matches
+- **THEN** only the match item is visible in the status bar and `scrollWidth <= clientWidth`
+
+### Requirement: Aurelia logo is the Overview tab
+The Overview tab SHALL show the 16 px Aurelia logo (`alt=""`) instead of a visible label, with "Overview" as screen-reader-only text inside the tab and in its title; its accessible name SHALL be "Overview" and the "More tabs" menu SHALL show the word. A separate decorative logo SHALL show left of the bar only while no Overview tab is in it (not detected, Settings open, a file-only profile).
+
+#### Scenario: Logo tab [unit]
+- **WHEN** the panel is detected
+- **THEN** `#tab-overview` contains an `img` with `alt=""`, its `textContent` contains "Overview", the tab's name is "Overview" and there is no separate `.panel-logo`
+
+#### Scenario: Not detected [unit]
+- **WHEN** the panel has no tab bar
+- **THEN** the decorative `.panel-logo` is shown

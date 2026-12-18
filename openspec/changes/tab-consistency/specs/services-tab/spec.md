@@ -42,7 +42,7 @@ Container tree rows SHALL show their count as "<n> services". The status bar SHA
 - **THEN** the status bar items are "11 services" and "174 hidden", and no `.services-header` exists
 
 ### Requirement: Hidden count without resources
-The status bar's "N hidden" SHALL count only rows that the Framework chip or the text filter hides; resource rows SHALL NOT be counted.
+The status bar's "N hidden" SHALL count only rows that the Framework chip hides (the text filter's count is the match item); resource rows SHALL NOT be counted.
 
 #### Scenario: Resource rows not hidden [unit]
 - **WHEN** a container has 2 app, 3 framework and 4 resource rows and Framework is off

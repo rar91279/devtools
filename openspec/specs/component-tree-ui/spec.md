@@ -104,15 +104,15 @@ When the selected component is listed in a `tree-changed` `removed` list or is a
 - **THEN** the nearest ancestor still present (the `if` row) becomes selected and focused
 
 ### Requirement: Panel search filters the tree in place
-The panel search SHALL be an `input type=search` (`role=searchbox`) with `aria-controls` pointing at the tree. After a 150 ms debounce it SHALL filter case-insensitively by name and badge words: matching rows get a `<mark>` around the match, their ancestors stay visible, all other rows get the `hidden` attribute, and a "current of matches" count is shown ("0 of 2" before the first step). Below 320px the count SHALL show only the first number. Clearing SHALL restore the previous expanded state.
+The panel search SHALL be an `input type=search` (`role=searchbox`) with `aria-controls` pointing at the tree and `aria-describedby="status-match"`. After a 150 ms debounce it SHALL filter case-insensitively by name and badge words: matching rows get a `<mark>`, their ancestors stay visible and all other rows get `hidden`. The match count SHALL be in the status bar, not the toolbar. Clearing SHALL restore the previous expanded state.
 
 #### Scenario: Search for user
 - **WHEN** the user types `user` into the panel search and waits 150 ms
-- **THEN** `user-card` rows contain `mark`, the `repeat` and `app` rows are visible, the `counter` rows have `hidden`, and the count reads "0 of 2" for the two fixture users
+- **THEN** `user-card` rows contain `mark`, the `repeat` and `app` rows are visible, the `counter` rows have `hidden`, and the status bar match item reads "2 matches" for the two fixture users
 
 #### Scenario: No matches
 - **WHEN** the user searches for `zzz`
-- **THEN** the text `No components match "zzz".` and a "Clear search" button are shown, the count reads "0 of 0" and the step buttons are `aria-disabled`
+- **THEN** the text `No components match "zzz".` and a "Clear search" button are shown, the match item reads "No matches" and the step buttons are `aria-disabled`
 
 #### Scenario: Keyboard from search
 - **WHEN** the user presses Down in the search
@@ -123,11 +123,11 @@ While the search has text, the Components tab SHALL show ↑ and ↓ buttons (`a
 
 #### Scenario: Cycling three matches
 - **WHEN** three rows match and the user presses Enter four times, then Shift+Enter
-- **THEN** the selection goes 1, 2, 3, 1 and then 3, and the count reads "1 of 3", "2 of 3", "3 of 3", "1 of 3"
+- **THEN** the selection goes 1, 2, 3, 1 and then 3, and the status bar match item reads "1 of 3", "2 of 3", "3 of 3", "1 of 3"
 
 #### Scenario: Empty search
 - **WHEN** the search box is empty
-- **THEN** no step buttons are rendered and the component count is shown
+- **THEN** no step buttons are rendered and the status bar shows the component count
 
 ### Requirement: Each match step selects and announces
 Each step through Find component matches SHALL select the component, scroll its row into view, keep focus in the search box and announce "Match 2 of 5: user-card". Changing the search text SHALL restart at the first match.

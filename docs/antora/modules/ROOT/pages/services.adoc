@@ -33,7 +33,7 @@ When the filter hides every service, the line right under the list header says `
 * The list has the columns *Service*, *Lifetime* and *Created*, plus *Origin* while two or more chips are on.
 *Created* says "yes" once something has resolved a singleton; the tool never creates one.
 * The container tree shows counts such as "11 services" on every container; they follow the chips and the filter, so a filter that matches nothing reads "0 services" everywhere.
-Above the list a line such as "11 services shown, 174 hidden by the filters" says how many the chips and the filter hide.
+The status bar says how many services the chips show and how many Framework hides ("11 services", "174 hidden"), and while the filter has text how many match.
 * *Show in Services* in the xref:resources.adoc[Resources] tab selects the resource's registration, for example `au:resource:custom-element:local-tag`.
 Services has no category for resources, so it lists that one row anyway, with the line "local-tag is a resource; shown because you came from Resources." under the list header, until you select another container or leave the tab.
 * Lifetime, Origin and Created can be resized and hidden from the *Columns* button or a right-click on the header; see xref:timeline.adoc#columns[Columns].

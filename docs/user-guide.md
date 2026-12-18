@@ -114,7 +114,8 @@ Aurelia.
 
 Both surfaces use the same inspector and the same settings.
 
-The panel header holds the tab list, the detected version (for example
+The panel header holds the tab list, whose first tab is the Aurelia logo (the
+Overview tab; screen readers hear "Overview"), the detected version (for example
 `Aurelia 2`; nothing until the version is known), and the **Panel actions** toolbar: the picker and the
 Settings gear. **Highlight on hover** is in [Settings](#settings) and on Alt+H.
 
@@ -129,6 +130,16 @@ plugin panel goes, the panel switches to Components and says "Plugins tab
 closed: no plugin panels on this page". Tabs that do not fit the width move,
 from the end, into the **»** button (**More tabs**); the open tab always stays
 in the bar.
+
+A **status bar** under the tabs, like the one under Chrome's Network panel,
+shows the open tab's totals: "20 components · 27 attributes", "11 services"
+and "174 hidden", "40 events" and "6 shown", "3 activities", "2 snapshots",
+"5 routes" or "3 navigations", "4 actions", "12 messages" or "8 channels",
+"2 apps". While a search or filter has text its match count comes first: "2
+matches", and "1 of 2" once you step with Enter or the arrows next to the
+search box. The search fields point screen readers at that count. Below
+360 px only the first item shows; the bar's tooltip lists them all. The
+Plugins tab and Settings have no status bar.
 
 Every tab toolbar uses the same order, leaving out what a tab does not have:
 the view or store picker, the main actions (Record, Pause, Dispatch…),
@@ -196,20 +207,23 @@ the header only the facts that exist:
 | --- | --- |
 | Route | The current path and the route count, a link to the Router tab |
 | Store | The store names, a link to the Store tab; an Aurelia 1 store is `default` |
-| Components | "20 components · 27 attributes", counted the way the Components toolbar counts them (template controllers such as `if` and `repeat` are attributes), and "N errors" with a link to Components when the app's components have lifecycle errors |
+| Components | "20 components · 27 attributes", counted the way the Components status bar counts them (template controllers such as `if` and `repeat` are attributes), and "N errors" with a link to Components when the app's components have lifecycle errors |
 | Plugins | i18n, Dialogs and Validation as the Plugins tab finds them, only when there are some |
 
 An app with neither router nor store says "No router, no store". The route
 belongs to the first app with a router; another app with its own router shows
 a "Routes" link instead.
 
-After the apps, **This page** lists the lifecycle errors (or "No lifecycle
-errors"), whether the Timeline is recording (with a link while it is), whether
-the Profiler is recording or idle, and how many apps are in the top frame and
-in iframes. The coloured dots only repeat what the text says.
+After the apps, **This page** lists only what is going on: the lifecycle
+errors (with a link to Components), "Timeline is recording" and "Profiler is
+recording" (with a link), and the apps in iframes. On a quiet page it says
+"No errors, nothing recording." The coloured dots only repeat what the text
+says. Without a started app the tab says "No Aurelia app has started yet.
+Apps appear here when they start."
 
-The tab reads the page when you open it and when the component tree changes;
-**Refresh** reads it again.
+The tab has no toolbar: the status bar says "2 apps" (and "1 in iframes" when
+there are some) and holds **Refresh apps**. The tab reads the page when you
+open it and when the component tree changes; **Refresh apps** reads it again.
 
 ## Components tab
 
@@ -249,7 +263,7 @@ re-reads the tree by hand.
 
 - **Search**: type in **Find component** (Ctrl/Cmd+F or / focuses it). Matching
   rows are marked, their ancestors stay visible, other rows are hidden, and the
-  count shows "current of matches", for example `2 of 5`. You can also search by badge words such as
+  status bar shows "5 matches", and "2 of 5" once you step. You can also search by badge words such as
   `no host element`, `shadow DOM` or `attribute` (the older words
   `containerless` and `pending` still match). Enter (or the ↓ button) selects the next
   match and wraps around, Shift+Enter (or ↑) the previous one; focus stays in
@@ -1048,8 +1062,9 @@ and 2).
   something has resolved a singleton; the tool never creates one. The
   container tree shows counts such as "11 services" on every container; they
   follow the chips and the filter, so a filter that matches nothing reads
-  "0 services" everywhere. Above the list a line such as "11 services shown,
-  174 hidden by the filters" says how many the chips and the filter hide.
+  "0 services" everywhere. The status bar says how many services the chips show
+  and how many Framework hides ("11 services", "174 hidden"), and while the
+  filter has text how many match.
 - Lifetime, Origin and Created can be resized and hidden from the
   **Columns** button or a right-click on the header (see [Columns](#columns)).
 - The tab re-reads the selected container every 2 seconds while it is visible.
@@ -1777,9 +1792,8 @@ so many components, views, bindings and subscriptions. Press it, use the app,
 then press **Stop** (the same button, as in Timeline and Profiler). It is off
 while Check for leaks is open.
 
-While it records, the section **Where objects are created** counts every
-creation per kind ("Recording… 3 components, 3 views, 24 bindings and 39
-subscriptions created."). The hook keeps the JavaScript stack of every
+While it records, the status bar counts every creation per kind ("Recording…
+3 components, 3 views, 24 bindings and 39 subscriptions created."). The hook keeps the JavaScript stack of every
 creation, which slows the page while it records; recording stops keeping
 stacks at 2000 different stacks or 20 000 creations, and the totals then add
 "…, 20,000 with stacks". Stop draws those stacks as a flame graph:
@@ -1860,13 +1874,13 @@ that has a router.
   redirect routes. On Aurelia 1 the root row shows the component whose
   `configureRouter` set up the app router, usually `app`.
 - **Find route** (Ctrl/Cmd+F or / from anywhere in the tab) filters the tree by
-  path, component name and the row markers. While it has text it shows the
-  number of matches and the **Previous match** / **Next match** buttons.
+  path, component name and the row markers. While it has text the status bar
+  shows the number of matches and the toolbar the **Previous match** / **Next match** buttons.
   Enter and Shift+Enter, or the **Next match** and **Previous match** buttons,
   select the next or previous match and wrap at the ends; the count then shows
-  `current / total`. Escape clears the search, a second Escape moves focus to
+  "2 of 5", and a screen reader hears "Match 2 of 5: <route>". Escape clears the search, a second Escape moves focus to
   the tree.
-- **Refresh routes** (the last button of the Routes / History row) re-reads
+- **Refresh routes** (the last button of the Routes row; not on History) re-reads
   the route tree and the current route and says "Routes reloaded". History
   keeps its rows.
 - The detail shows the **Route** (path, final path, component, title),
@@ -1959,12 +1973,12 @@ store (Aurelia 1).
   first 200 matches." when there are more, or "No key or value matches
   "zzz"." Escape empties the field and brings back the rows you had open
   before. The field keeps its text when you select another row.
-- Under the field, **State size** gives the size of the selected state as JSON
-  (what the 1 MB limit measures) and its three largest top-level keys:
-  "State size: 1.2 MB. Largest: entities 812 KB, users 120 KB, ui 3 KB." An
-  array state shows only "State size: …". Sizes are in B below 1 KB, whole KB
-  below 1 MB, and MB with one decimal above. Both are hidden while the
-  selected row's state was not kept.
+- From 100 KB the status bar gives the size of the selected state as JSON
+  (what the 1 MB limit measures), for example "State 1.2 MB", and its tooltip
+  the three largest top-level keys: "Largest: entities 812 KB, users 120 KB,
+  ui 3 KB" (an object state only). Sizes are whole KB below 1 MB and MB with
+  one decimal above. A smaller state shows no size, nor does a state that was
+  not kept.
 - **Pin in log** (in a state row's **More actions** menu) keeps one value in
   view: each row of the log then shows that path's value after its action, for
   example `cart.total` as `42`. A row shows "–" when the path did not exist

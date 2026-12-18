@@ -11,17 +11,17 @@ Rules for every task:
 
 ## 1. Status bar, Overview logo and counts (C2, C11, 3.1)
 
-- [ ] 1.1 Verify first, item 1 (design.md list).
-- [ ] 1.2 D1-D5 status bar:
+- [x] 1.1 Verify first, item 1 (design.md list).
+- [x] 1.2 D1-D5 status bar:
   - First the failing `tests/panel-app.spec.ts` cases, from spec "Status bar", "Match counts in the status bar" (`aria-describedby`) and "Status bar at narrow width" (class and container rule present).
   - Then `compositions` and `statusSource` in `panel-app.ts`, and the `<footer>` in `panel-app.html`.
   - Styles go in `src/panel/panel-app.css`: tokens only, and a container query at 360 px.
   - `bun test tests/spacing.spec.ts` green.
-- [ ] 1.3 D7 logo tab:
+- [x] 1.3 D7 logo tab:
   - Failing `tests/tab-bar.spec.ts` and `tests/panel-app.spec.ts` cases (spec "Aurelia logo is the Overview tab").
   - Then add `icon` to `TabDefinition` and `PANEL_TABS`, the `img` and `sr-only` label in `tab-bar.html`, and keep `.panel-logo` only when the bar has no Overview tab.
   - The More-tabs menu shows the word.
-- [ ] 1.4 D6 per tab, each with its failing unit test first. Add `statusItems` (and the match item) to every tab in the D6 table, and remove the toolbar counts it lists:
+- [x] 1.4 D6 per tab, each with its failing unit test first. Add `statusItems` (and the match item) to every tab in the D6 table, and remove the toolbar counts it lists:
   - Components: `.tree-count`, and "N matches" before a step.
   - Services: the `.services-header` row.
   - Memory: `.memory-creations-totals`.
@@ -29,8 +29,8 @@ Rules for every task:
   - Router: `#route-search-count`, plus the step announcement and Refresh only on Routes (3.59).
   - Store: `.store-size` goes; "State <size>" shows from 100 KB.
   - Resources, Timeline and Profiler gain totals.
-- [ ] 1.5 Overview (3.1, 3.3, spec "Overview status bar" and "Page status in the overview"): no toolbar row, Refresh and "N apps" in the bar, "This page" with active states only or the quiet line.
-- [ ] 1.6 e2e, using the selectors from verify-first 2 to 4:
+- [x] 1.5 Overview (3.1, 3.3, spec "Overview status bar" and "Page status in the overview"): no toolbar row, Refresh and "N apps" in the bar, "This page" with active states only or the quiet line.
+- [x] 1.6 e2e, using the selectors from verify-first 2 to 4:
   - Update `panel-components*.spec.ts`, `aurelia1-devtools.spec.ts`, `services*.spec.ts`, `resources-devtools.spec.ts`, `memory-creations-devtools.spec.ts`, `store-devtools.spec.ts`, `overview-devtools.spec.ts` and `panel.spec.ts`. The 554 px More-tabs lists stay green.
   - Add one narrow-dock check (spec "Narrow dock").
   - Docs text: `docs/user-guide.md` and the Antora pages for the status bar, the logo tab and the moved counts. Screenshots wait for 3.8.

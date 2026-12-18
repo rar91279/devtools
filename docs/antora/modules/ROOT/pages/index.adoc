@@ -66,13 +66,19 @@ It shows the Aurelia component of the selected element.
 
 Both surfaces use the same inspector and the same xref:settings.adoc[settings].
 
-The panel header holds the tab list, the detected version (for example `Aurelia 2`; nothing until the version is known), and the *Panel actions* toolbar: the picker and the Settings gear.
+The panel header holds the tab list, whose first tab is the Aurelia logo (the Overview tab; screen readers hear "Overview"), the detected version (for example `Aurelia 2`; nothing until the version is known), and the *Panel actions* toolbar: the picker and the Settings gear.
 *Highlight on hover* is in xref:settings.adoc[Settings] and on kbd:[Alt+H].
 
 The tab list holds only the tabs the page can use: xref:overview.adoc[Overview], Components, Services, Resources, Timeline, Profiler, Memory, Router, Store, Messaging, and Plugins once a plugin has registered a panel.
 Thin lines group the tabs: Overview; Components, Services and Resources (what the app is made of); Timeline, Profiler and Memory (recording and measuring); Router, Store and Messaging (what the app is doing); Plugins. The *»* menu shows the same lines.
 The panel opens on the tab you had open last, or on Components the first time.
 Tabs that do not fit the width move, from the end, into the *»* button (*More tabs*); the open tab always stays in the bar.
+
+A *status bar* under the tabs, like the one under Chrome's Network panel, shows the open tab's totals: "20 components · 27 attributes", "11 services" and "174 hidden", "40 events" and "6 shown", "3 activities", "2 snapshots", "5 routes" or "3 navigations", "4 actions", "12 messages" or "8 channels", "2 apps".
+While a search or filter has text its match count comes first: "2 matches", and "1 of 2" once you step with kbd:[Enter] or the arrows next to the search box.
+The search fields point screen readers at that count.
+Below 360 px only the first item shows; the bar's tooltip lists them all.
+The Plugins tab and Settings have no status bar.
 
 Every tab toolbar uses the same order, leaving out what a tab does not have: the view or store picker, the main actions (Record, Pause, Dispatch…), *Clear* (always with the word, and disabled while there is nothing to clear), the filter or search, chips and view options, the count, and last *Refresh*.
 Refresh is the same circular-arrow button with the word "Refresh" in every tab that reads data from the page (Overview, Components, Services, Resources, Messaging subscribers, Router, Store and Plugins); its name says what it reloads ("Refresh routes") and its tooltip says "Read routes again from the page".

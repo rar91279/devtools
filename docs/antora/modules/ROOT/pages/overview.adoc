@@ -22,7 +22,7 @@ Only the facts that exist are shown.
 |The store names, a link to the xref:store.adoc[Store] tab; an Aurelia 1 store is `default`
 
 |Components
-|"20 components · 27 attributes", counted the way the Components toolbar counts them (template controllers such as `if` and `repeat` are attributes), and "N errors" with a link to Components when the app's components have lifecycle errors
+|"20 components · 27 attributes", counted the way the Components status bar counts them (template controllers such as `if` and `repeat` are attributes), and "N errors" with a link to Components when the app's components have lifecycle errors
 
 |Plugins
 |i18n, Dialogs and Validation as the xref:plugins.adoc[Plugins] tab finds them, only when there are some
@@ -33,14 +33,17 @@ The route belongs to the first app with a router; another app with its own route
 
 == This page
 
-After the apps, *This page* lists:
+After the apps, *This page* lists only what is going on:
 
-* the lifecycle errors, or "No lifecycle errors"
-* whether the xref:timeline.adoc[Timeline] is recording, with a link while it is
-* whether the xref:profiler.adoc[Profiler] is recording or idle
-* how many apps are in the top frame and in iframes, with the frame names
+* the lifecycle errors, with a link to Components
+* "Timeline is recording", with a link to the xref:timeline.adoc[Timeline]
+* "Profiler is recording", with a link to the xref:profiler.adoc[Profiler]
+* the apps in iframes, with the frame names
 
+On a quiet page it says "No errors, nothing recording."
 The coloured dots only repeat what the text says.
+Without a started app the tab says "No Aurelia app has started yet. Apps appear here when they start."
 
-The tab reads the page when you open it and when the component tree changes; *Refresh* reads it again.
+The tab has no toolbar: the status bar says "2 apps" (and "1 in iframes" when there are some) and holds *Refresh apps*.
+The tab reads the page when you open it and when the component tree changes; *Refresh apps* reads it again.
 The panel still opens on the tab you had open last, or on Components the first time.

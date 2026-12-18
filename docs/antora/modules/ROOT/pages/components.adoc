@@ -27,7 +27,7 @@ The count next to the search box reads, for example, `19 components · 28 attrib
 *Refresh components* re-reads the tree by hand.
 
 Search:: Type in *Find component* (kbd:[Ctrl+F], kbd:[Cmd+F] or kbd:[/] focuses it; kbd:[/] not while you type in a text field).
-Matching rows are marked, their ancestors stay visible, other rows are hidden, and the count shows "current of matches", for example `2 of 5`.
+Matching rows are marked, their ancestors stay visible, other rows are hidden, and the status bar shows "5 matches", and "2 of 5" once you step.
 You can also search by badge words such as `no host element`, `shadow DOM` or `attribute` (the older words `containerless` and `pending` still match).
 kbd:[Enter] (or the ↓ button) selects the next match and wraps around, kbd:[Shift+Enter] (or ↑) the previous one; focus stays in the search box.
 kbd:[↓] moves focus into the tree at the current match, and kbd:[Esc] clears the search.

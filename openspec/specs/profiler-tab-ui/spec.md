@@ -543,3 +543,10 @@ Selecting a Ranked row (not grouped) SHALL show as the first "Selected row" line
 #### Scenario: Same number on the fixture [e2e]
 - **WHEN** a navigation to About is recorded on the v2 fixture and the `about-page` Ranked row is selected
 - **THEN** the first Selected row line shows the row's Own time text followed by "in this activity"
+
+### Requirement: Profiler counts in the status bar
+The status bar SHALL show "N activities" for the shown profile and the match item while the component filter has text.
+
+#### Scenario: Profile shown [unit]
+- **WHEN** a profile with 3 activities is shown
+- **THEN** the status bar reads "3 activities"

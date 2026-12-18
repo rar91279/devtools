@@ -71,11 +71,11 @@ The Memory tab SHALL apply each page memory answer to every snapshot still measu
 - **THEN** the Clear button is disabled
 
 ### Requirement: Record creations
-The Memory toolbar SHALL have a toggle "Record creations" (`aria-pressed`) that starts and stops creation sampling and reads "Stop" while recording, as Timeline and Profiler do; it is disabled while Check for leaks is open, and Check for leaks SHALL be disabled while a recording runs. While recording the section "Where objects are created" SHALL say "Recording…" with live totals; a page reload SHALL stop it and say "Recording stopped: page reloaded".
+The Memory toolbar SHALL have a toggle "Record creations" (`aria-pressed`) that starts and stops creation sampling and reads "Stop" while recording, as Timeline and Profiler do; it is disabled while Check for leaks is open, and Check for leaks SHALL be disabled while a recording runs. The creation totals SHALL be in the status bar ("Recording…" first while recording), not in a sentence; a page reload SHALL stop it and say "Recording stopped: page reloaded".
 
 #### Scenario: Record and stop [e2e]
 - **WHEN** on the v2 and the v1 fixture the user presses "Record creations", adds a user card (or the v1 equivalent) and presses it again
-- **THEN** the button read "Stop" while recording and "Record creations" after, and the section shows totals above zero for components, views and bindings and a flame graph
+- **THEN** the button read "Stop" while recording and "Record creations" after, the status bar shows totals above zero for components, views and bindings, and the section shows a flame graph
 
 #### Scenario: Stop label [unit]
 - **WHEN** a creation recording runs

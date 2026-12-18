@@ -632,3 +632,10 @@ While Timeline rules exist, a list labelled "Not recorded" under the toolbar SHA
 #### Scenario: Remove a rule [unit]
 - **WHEN** the `input` rule exists and the user clicks its × button
 - **THEN** the rule is removed from the saved rules and the chip list is hidden
+
+### Requirement: Timeline counts in the status bar
+The status bar SHALL show "N events" for the kept rows and, while chips or the filter hide rows, "N shown"; while the filter has text the match item SHALL come first.
+
+#### Scenario: Filtered [unit]
+- **WHEN** 40 events are kept and the filter `click` matches 6
+- **THEN** the status bar reads "6 matches", "40 events" and "6 shown"
