@@ -565,7 +565,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
-  test('Timeline lists the aurelia-logging warning of Warn twice as one row', async () => {
+  test('Timeline lists the aurelia-logging warning of Warn twice as one row naming app', async () => {
     const app = await openV1(context);
     const panel = await openPanel(port);
     await showTab(panel, 'Timeline');
@@ -574,6 +574,9 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await app.locator('button.warn-btn').click();
     const warningTitles = () => panel.eval<string[]>(`[...document.querySelectorAll('#panel-timeline .timeline-row.layer-warnings .timeline-title')].map((t) => t.textContent.trim())`);
     await expect.poll(warningTitles).toEqual(['WARN [fixture] Fixture warning (2×)']);
+    expect(await panel.eval<string>(`document.querySelector('#panel-timeline .timeline-row.layer-warnings .timeline-component').textContent.trim()`)).toBe('app');
+    await panel.eval(`(document.querySelector('#panel-timeline .timeline-row.layer-warnings').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-timeline [aria-label="Event detail"] .timeline-component-link')?.textContent.trim() ?? ''`)).toBe('<app>');
     panel.close();
   });
 

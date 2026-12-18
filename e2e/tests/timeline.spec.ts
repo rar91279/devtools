@@ -106,7 +106,7 @@ test.describe('Timeline tab', () => {
     await panel.close();
   });
 
-  test('Warn twice gives one Warnings row ending in (2×), with its count, app frame and stack', async ({ context, extensionId }) => {
+  test('Warn twice gives one Warnings row ending in (2×), with its count, app frame, stack and component', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId);
     const tab = timelinePanel(panel);
     await tab.getByRole('button', { name: 'Start recording' }).click();
@@ -116,8 +116,10 @@ test.describe('Timeline tab', () => {
     await expect(warnings).toHaveCount(1);
     await expect(warnings.locator('.timeline-title')).toHaveText('Fixture warning: check (2×)');
     await expect(warnings.locator('.timeline-tag')).toHaveText('Warning');
+    await expect(warnings.locator('.timeline-component')).toHaveText('app');
     await warnings.click();
     await expect(tab.locator('.timeline-printed')).toHaveText('Printed 2 times');
+    await expect(tab.getByRole('region', { name: 'Event detail' }).locator('.timeline-component-link')).toHaveText('<app>');
     await expect(tab.getByRole('button', { name: /^Open \S+:\d+ in sources$/ })).toBeVisible();
     await expect(tab.locator('ol.stack-trace')).toContainText('warnTwice');
     await app.close();
