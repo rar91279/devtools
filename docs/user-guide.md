@@ -5,7 +5,7 @@
 Aurelia DevTools is a Chrome DevTools extension for inspecting Aurelia 2 and
 Aurelia 1 applications. It adds two things to DevTools:
 
-- the **Aurelia panel**, a top-level DevTools tab with the Components,
+- the **Aurelia panel**, a top-level DevTools tab with the Overview, Components,
   Timeline, Profiler, Memory, Router, Services, Resources, Store and Messaging tabs,
   plus Plugins when a plugin adds a panel
 - the **Aurelia pane** in the Elements panel, a quick inspector for the element
@@ -132,7 +132,7 @@ the view or store picker, the main actions (Record, Pause, Dispatch…),
 **Clear** (always with the word, and disabled while there is nothing to
 clear), the filter or search, chips and view options, the count, and last
 **Refresh**. Refresh is the same circular-arrow button with the word "Refresh" in every tab that reads
-data from the page (Components, Services, Resources, Messaging subscribers, Router, Store
+data from the page (Overview, Components, Services, Resources, Messaging subscribers, Router, Store
 and Plugins); its name says what it reloads ("Refresh routes") and its tooltip
 says "Read routes again from the page". A toolbar that does not fit wraps onto a
 second line instead of scrolling.
