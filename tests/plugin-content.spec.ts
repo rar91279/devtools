@@ -128,8 +128,11 @@ describe('plugin-content', () => {
     expect(text(slow.appHost)).toContain('Took 120 ms');
     expect(text(slow.appHost)).toContain('Some content was left out (limit reached).');
     await slow.stop(true);
-    const empty = await render({ ...base, content: null });
-    expect(text(empty.appHost)).toBe('Nothing to show.');
+    const refresh = mock(() => {});
+    const empty = await render({ ...base, content: null }, { refresh });
+    expect(text(empty.appHost)).toBe('Cart has nothing to show yet. Refresh');
+    empty.appHost.querySelector<HTMLButtonElement>('.empty button')!.click();
+    expect(refresh).toHaveBeenCalledTimes(1);
     await empty.stop(true);
   });
 });

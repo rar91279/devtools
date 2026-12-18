@@ -3,7 +3,7 @@
     <p class="notice-title">${errorText}</p>
     <p><button type="button" class="text-btn" data-icon="refresh" click.trigger="refresh()">Retry</button></p>
   </div>
-  <p if.bind="isEmpty" class="empty">Nothing to show.</p>
+  <p if.bind="isEmpty" class="empty">${result.label} has nothing to show yet. <button if.bind="refresh" type="button" class="text-btn" data-icon="refresh" click.trigger="refresh()">Refresh</button></p>
   <p if.bind="result.content.summary" class="plugin-summary">${result.content.summary}</p>
   <template repeat.for="section of sections">
     <h4 if.bind="section.title" class="plugin-section-title">${section.title}</h4>
