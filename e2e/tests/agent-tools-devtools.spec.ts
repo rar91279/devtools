@@ -1,0 +1,62 @@
+import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { launchWithDevTools, showPanel } from '../helpers/devtools-cdp';
+
+// Chrome DevTools for agents dispatches devtoolstooldiscovery on the page; a synthetic event checks the contract the hook answers
+
+const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
+const PANEL_IDS = `[...document.querySelectorAll('[role=treeitem][id^="tree-aui-"]')].map((r) => r.id.slice(5))`;
+
+type Node = { id: string; name: string; children: Node[] };
+const runTool = (app: Page, name: string, args: Record<string, unknown> = {}) =>
+  app.evaluate(({ name, args }) => {
+    let group: any;
+    window.dispatchEvent(Object.assign(new Event('devtoolstooldiscovery'), { respondWith: (g: unknown) => (group = g) }));
+    return group.tools.find((tool: any) => tool.name === name).execute(args);
+  }, { name, args });
+const flatten = (nodes: Node[]): Node[] => nodes.flatMap((node) => [node, ...flatten(node.children)]);
+
+test.describe('Agent tools in real DevTools', () => {
+  let context: BrowserContext;
+  let port: string;
+
+  test.beforeEach(async () => {
+    ({ context, port } = await launchWithDevTools());
+  });
+
+  test.afterEach(async () => {
+    await context.close();
+  });
+
+  for (const { version, url } of [
+    { version: 2, url: 'http://localhost:4192/' },
+    { version: 1, url: 'http://localhost:4175/' },
+  ]) {
+    test(`agent tools read the tree, a component and the Timeline on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await panel.eval(`(${VM}.activeTab = 'components', true)`);
+      await expect.poll(() => panel.eval<number>(`${PANEL_IDS}.length`), { timeout: 10000 }).toBeGreaterThan(0);
+
+      const tree = await runTool(app, 'aurelia_component_tree');
+      expect(tree.version).toBe(version);
+      const nodes = flatten(tree.components);
+      const panelIds = await panel.eval<string[]>(PANEL_IDS);
+      expect(panelIds.every((id) => nodes.some((node) => node.id === id))).toBe(true);
+      const counter = nodes.find((node) => node.name === 'counter')!;
+      expect(counter.id).toMatch(/^aui-\d+$/);
+
+      const state = await runTool(app, 'aurelia_component_state', { id: counter.id });
+      expect(state.bindables.find((row: { name: string }) => row.name === 'label').value).toBe('Main Counter');
+      expect(await runTool(app, 'aurelia_component_state', { id: 'aui-999999' })).toEqual({ error: 'No component with id aui-999999. Call aurelia_component_tree for ids.' });
+
+      expect((await runTool(app, 'aurelia_timeline_rows')).recording).toBe(false);
+      await panel.eval(`(${VM}.activeTab = 'timeline', document.querySelector('#panel-timeline .record-btn').click(), true)`);
+      await expect.poll(async () => (await runTool(app, 'aurelia_timeline_rows')).recording).toBe(true);
+      await app.locator('counter .increment').first().click();
+      await expect.poll(async () => (await runTool(app, 'aurelia_timeline_rows', { limit: 500 })).rows.some((row: { layer: string; title: string }) => row.layer === 'events' && row.title === 'click'), { timeout: 10000 }).toBe(true);
+      expect((await runTool(app, 'aurelia_timeline_rows', { limit: 1 })).rows.length).toBe(1);
+    });
+  }
+});
