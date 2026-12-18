@@ -28,6 +28,7 @@
         <span class="palette-group">${entry.group}</span>
         <span class="palette-label">${entry.label}</span>
         <span if.bind="entry.detail" class="palette-detail">${entry.detail}</span>
+        <kbd if.bind="entry.shortcut" class="palette-detail">${entry.shortcut}</kbd>
       </li>
     </ul>
     <p if.bind="moreText" class="palette-more">${moreText}</p>

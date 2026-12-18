@@ -61,6 +61,7 @@ for (const fixture of [{ name: 'Aurelia 2', url: '/' }, { name: 'Aurelia 1', url
       const panel = await openTimeline(baseURL);
       await ctrlKey(panel, 'KeyK', 'k');
       await expect.poll(() => panel.eval<string>(`document.activeElement?.getAttribute('role') ?? ''`)).toBe('combobox');
+      expect(await panel.eval<string>(`[...document.querySelectorAll('command-palette [role=option]')].find((o) => o.querySelector('.palette-label').textContent.trim().endsWith('Track updates'))?.querySelector('kbd')?.textContent ?? ''`)).toBe('Alt+U');
       await panel.send('Input.insertText', { text: 'counter' });
       await expect.poll(() => panel.eval<string>(`document.querySelector('command-palette [role=option][aria-selected=true] .palette-label')?.textContent.trim() ?? ''`)).toBe('counter');
       await key(panel, 'Enter', 'Enter', 13);

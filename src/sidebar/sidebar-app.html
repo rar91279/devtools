@@ -4,7 +4,8 @@
   <div class="sidebar">
     <div class="toolbar" role="toolbar" aria-label="Aurelia inspector">
       <template if.bind="status.isDetected">
-        <button type="button"
+        <button if.bind="!settingsOpen"
+                type="button"
                 class="tool-btn ${isElementPickerActive ? 'active' : ''}"
                 aria-pressed="${isElementPickerActive}"
                 aria-label="Pick a component on the page"

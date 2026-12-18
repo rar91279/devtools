@@ -3,12 +3,12 @@
 
   <header class="panel-bar">
     <img if.bind="logoShown" class="panel-logo" src="images/16.png" srcset="images/16.png 1x, images/48.png 2x" width="16" height="16" alt="">
-    <tab-bar if.bind="hasTabs" hidden.bind="settingsOpen" tabs.bind="barTabs" active.two-way="activeTab" keyshortcuts.bind="cycleShortcuts" hint="Previous / next tab: Alt+[ / Alt+]"></tab-bar>
+    <tab-bar if.bind="hasTabs" hidden.bind="settingsOpen" tabs.bind="barTabs" active.two-way="activeTab" keyshortcuts.bind="cycleShortcuts" hint="Previous / next tab: Alt+[ / Alt+]. Commands: Ctrl+K"></tab-bar>
     <span class="panel-spacer"></span>
     <span if.bind="status.isDetected && versionLabel" class="toolbar-version" title="Aurelia version detected on the page">${versionLabel}</span>
     <span if.bind="frameLabel" class="toolbar-frame" title.bind="frameTitle">App in ${frameLabel}</span>
     <div class="panel-actions" role="toolbar" aria-label="Panel actions">
-      <button if.bind="status.isDetected"
+      <button if.bind="status.isDetected && !settingsOpen"
               type="button"
               class="tool-btn ${isElementPickerActive ? 'active' : ''}"
               aria-label="Pick a component on the page"

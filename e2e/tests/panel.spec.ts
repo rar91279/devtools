@@ -645,7 +645,8 @@ test.describe('Aurelia panel settings page', () => {
     await detect(page);
     await page.getByRole('button', { name: 'Settings' }).click();
     const settings = page.getByRole('region', { name: 'Settings' });
-    expect(await settings.locator('legend').allTextContents()).toEqual(['General', 'Components tree', 'Editor']);
+    expect(await settings.locator('legend').allTextContents()).toEqual(['Components', 'Recording', 'Privacy', 'Editor']);
+    await expect(page.getByRole('button', { name: 'Pick a component on the page' })).toHaveCount(0);
     await expect(settings.getByRole('spinbutton', { name: /^Keep the last .*Timeline events$/ })).toBeVisible();
     expect(await settings.getByRole('table').count()).toBe(0);
     const outline = await settings.getByRole('heading', { name: 'Settings' }).evaluate((h) => getComputedStyle(h).outlineStyle);

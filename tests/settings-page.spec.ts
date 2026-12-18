@@ -50,14 +50,14 @@ describe('settings-page', () => {
     await stop(true);
   });
 
-  it('lists the General checkboxes first, then the Keyboard shortcuts link', async () => {
+  it('puts the Keyboard shortcuts link first, then Components and Recording', async () => {
     const { appHost, stop } = await render();
-    const general = page(appHost)!.querySelector('fieldset')!;
-    expect(general.querySelector('legend')!.textContent).toBe('General');
-    const labels = [...general.querySelectorAll('label')].map((label) => label.textContent!.trim());
-    expect(labels).toEqual(['Follow Elements selection', 'Highlight on hover', 'Track updates', 'Outline updates on the page', 'Show Aurelia in the Performance panel']);
-    expect(groupNames(appHost)).toEqual(['General']);
-    expect(shortcutsLink(appHost)).toBeDefined();
+    const [components, recording] = [...page(appHost)!.querySelectorAll('fieldset')];
+    const labels = (group: Element) => [...group.querySelectorAll('label')].map((label) => label.textContent!.trim());
+    expect(groupNames(appHost)).toEqual(['Components', 'Recording']);
+    expect(labels(components)).toEqual(['Follow Elements selection', 'Highlight on hover']);
+    expect(labels(recording)).toEqual(['Track updates', 'Outline updates on the page', 'Show Aurelia in the Performance panel']);
+    expect(shortcutsLink(appHost)!.compareDocumentPosition(components) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(page(appHost)!.querySelector('table')).toBeNull();
     await stop(true);
   });
@@ -67,7 +67,7 @@ describe('settings-page', () => {
       mock(),
       `tree-hide.bind="{ templateControllers: false, attributes: false, framework: false }" buffer-size.bind="500" editor.bind="{ root: '', preset: 'vscode', template: '' }"`
     );
-    expect(groupNames(appHost)).toEqual(['General', 'Components tree', 'Editor']);
+    expect(groupNames(appHost)).toEqual(['Components', 'Recording', 'Editor']);
     await stop(true);
   });
 
@@ -374,11 +374,11 @@ describe('settings-page hide values field', () => {
     await stop(true);
   });
 
-  it('shows the pattern in General with its hint and emits a valid new pattern', async () => {
+  it('shows the pattern in Privacy with its hint and emits a valid new pattern', async () => {
     const { appHost, onChange, stop } = await renderHide();
     const input = field(appHost)!;
     expect(input.closest('label')!.textContent!.trim()).toBe('Hide values of keys matching');
-    expect(input.closest('fieldset')!.querySelector('legend')!.textContent).toBe('General');
+    expect(input.closest('fieldset')!.querySelector('legend')!.textContent).toBe('Privacy');
     expect(input.value).toBe(DEFAULT_HIDE_KEYS);
     const hint = appHost.querySelector('#' + input.getAttribute('aria-describedby'))!;
     expect(hint.textContent!.trim()).toBe('Values of these keys are replaced with [hidden] in exported files, copied JSON and agent tools. Leave empty to keep every value.');
@@ -433,7 +433,7 @@ describe('settings-page timeline buffer size', () => {
     const { appHost, onChange, stop } = await renderWithBuffer();
     const input = field(appHost)!;
     expect(input.closest('label')!.textContent!.split(' ').filter(Boolean).join(' ').trim()).toBe('Keep the last Timeline events');
-    expect(input.closest('fieldset')!.querySelector('legend')!.textContent).toBe('General');
+    expect(input.closest('fieldset')!.querySelector('legend')!.textContent).toBe('Recording');
     expect([input.min, input.max, input.step, input.value]).toEqual(['50', '5000', '50', '500']);
     input.value = '1000';
     input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -641,7 +641,7 @@ describe('settings-page components tree group', () => {
     return Object.assign(fixture, { onChange });
   }
 
-  const group = (root: Element) => [...root.querySelectorAll('fieldset')].find((f) => f.querySelector('legend')!.textContent === 'Components tree');
+  const group = (root: Element) => root.querySelector('[role="group"][aria-label="Hide in the tree"]') ?? undefined;
 
   it('is absent unless the tree settings are bound', async () => {
     const { appHost, stop } = await render();
@@ -651,7 +651,8 @@ describe('settings-page components tree group', () => {
 
   it('lists the hide checkboxes with their state and emits the whole setting on change', async () => {
     const { appHost, onChange, stop } = await renderTree();
-    const boxes = [...group(appHost)!.querySelectorAll('label')];
+    const boxes = [...group(appHost)!.querySelectorAll('label'), group(appHost)!.parentElement!.querySelector('.setting-hide-list ~ label')!];
+    expect(group(appHost)!.closest('fieldset')!.querySelector('legend')!.textContent).toBe('Components');
     expect(boxes.map((l) => l.textContent!.trim())).toEqual([
       'Hide template controllers (if, repeat, with…)',
       'Hide custom attributes',
@@ -1186,12 +1187,13 @@ describe('settings-page record origins row', () => {
   const checkbox = (root: Element) =>
     [...page(root)!.querySelectorAll('label')].find((l) => l.textContent!.includes(label))?.querySelector('input') as HTMLInputElement | undefined;
 
-  it('is shown only where bound (the panel), unchecked, last in General, with its hint', async () => {
+  it('is shown only where bound (the panel), unchecked, last in Recording, with its hint', async () => {
     const { appHost, stop } = await renderOrigins(true);
     const box = checkbox(appHost)!;
     expect(box.checked).toBe(false);
-    const general = page(appHost)!.querySelector('fieldset')!;
-    expect([...general.querySelectorAll('label')].pop()!.textContent!.trim()).toBe(label);
+    const recording = box.closest('fieldset')!;
+    expect(recording.querySelector('legend')!.textContent).toBe('Recording');
+    expect([...recording.querySelectorAll('label')].pop()!.textContent!.trim()).toBe(label);
     expect(appHost.querySelector('#' + box.getAttribute('aria-describedby'))!.textContent!.trim()).toBe(
       'Adds a stack trace to each Store action and published message. Makes dispatch and publish slightly slower.'
     );

@@ -11,6 +11,7 @@ import {
   writePref,
 } from '../sidebar/preferences';
 import { SHORTCUTS_FOCUS, type SettingKey, type SettingValue } from '../sidebar/components/settings-page';
+import { SHORTCUTS } from '../shared/shortcuts';
 import type { PaletteEntry } from './command-palette';
 import { ContainerLookup, InspectedFrame, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, ProfileSnapshotV3, isHookCallError } from '../shared/types';
 import { ComponentsTab } from './tabs/components-tab';
@@ -40,17 +41,17 @@ export interface PanelTab {
 }
 
 export const PANEL_TABS: PanelTab[] = [
-  { id: 'overview', group: 'overview', label: 'Overview', icon: 'images/48.png', title: 'Overview: each Aurelia app on this page with its route, store and components, and what the page is doing (Alt+[ / Alt+] to switch tabs)', component: OverviewTab },
-  { id: 'components', group: 'inspect', label: 'Components', title: "Components: the component tree and the selected component's state (Alt+[ / Alt+] to switch tabs)", component: ComponentsTab },
-  { id: 'services', group: 'inspect', label: 'Services', title: 'Services: DI registrations per container, with their lifetime and state (Alt+[ / Alt+] to switch tabs)', component: ServicesTab },
-  { id: 'resources', group: 'inspect', label: 'Resources', title: 'Resources: the custom elements, attributes, value converters and binding behaviors the app registered (Alt+[ / Alt+] to switch tabs)', component: ResourcesTab },
-  { id: 'timeline', group: 'performance', label: 'Timeline', title: 'Timeline: DOM events, event bus messages, navigations, errors and warnings over time (Alt+[ / Alt+] to switch tabs)', component: TimelineTab, recordingTitle: 'Timeline is recording' },
-  { id: 'profiler', group: 'performance', label: 'Profiler', title: 'Profiler: how long components take to activate, deactivate and update while recording (Alt+[ / Alt+] to switch tabs)', component: ProfilerTab, recordingTitle: 'Profiler is recording' },
-  { id: 'memory', group: 'performance', label: 'Memory', title: 'Memory: exact counts of components, bindings, DOM nodes and listeners, snapshot by snapshot (Alt+[ / Alt+] to switch tabs)', component: MemoryTab },
-  { id: 'router', group: 'app', label: 'Router', title: 'Router: the current route, the route table and the navigation history (Alt+[ / Alt+] to switch tabs)', component: RouterTab },
-  { id: 'store', group: 'app', label: 'Store', title: 'Store: state and dispatched actions of @aurelia/state and aurelia-store stores, with time travel (Alt+[ / Alt+] to switch tabs)', component: StoreTab },
-  { id: 'messaging', group: 'app', label: 'Messaging', title: 'Messaging: event aggregator messages and their subscribers (Alt+[ / Alt+] to switch tabs)', component: MessagingTab },
-  { id: 'plugins', group: 'plugins', label: 'Plugins', title: 'Plugins: panels added by Aurelia plugins and by this app (Alt+[ / Alt+] to switch tabs)', component: PluginsTab },
+  { id: 'overview', group: 'overview', label: 'Overview', icon: 'images/48.png', title: 'Overview: each Aurelia app on this page with its route, store and components, and what the page is doing', component: OverviewTab },
+  { id: 'components', group: 'inspect', label: 'Components', title: "Components: the component tree and the selected component's state", component: ComponentsTab },
+  { id: 'services', group: 'inspect', label: 'Services', title: 'Services: DI registrations per container, with their lifetime and state', component: ServicesTab },
+  { id: 'resources', group: 'inspect', label: 'Resources', title: 'Resources: the custom elements, attributes, value converters and binding behaviors the app registered', component: ResourcesTab },
+  { id: 'timeline', group: 'performance', label: 'Timeline', title: 'Timeline: DOM events, messages, navigations, errors and warnings over time', component: TimelineTab, recordingTitle: 'Timeline is recording' },
+  { id: 'profiler', group: 'performance', label: 'Profiler', title: 'Profiler: how long components take to activate, deactivate and update while recording', component: ProfilerTab, recordingTitle: 'Profiler is recording' },
+  { id: 'memory', group: 'performance', label: 'Memory', title: 'Memory: exact counts of components, bindings, DOM nodes and listeners, snapshot by snapshot', component: MemoryTab },
+  { id: 'router', group: 'app', label: 'Router', title: 'Router: the current route, the route table and the navigation history', component: RouterTab },
+  { id: 'store', group: 'app', label: 'Store', title: 'Store: state and dispatched actions of @aurelia/state and aurelia-store stores, with time travel', component: StoreTab },
+  { id: 'messaging', group: 'app', label: 'Messaging', title: 'Messaging: event aggregator messages and their subscribers', component: MessagingTab },
+  { id: 'plugins', group: 'plugins', label: 'Plugins', title: 'Plugins: panels added by Aurelia plugins and by this app', component: PluginsTab },
 ];
 
 /** After the tabs' 150 ms filter debounce, so the count is the settled one */
@@ -133,14 +134,15 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   };
 
   private buildPaletteEntries(): PaletteEntry[] {
-    const action = (label: string, run: () => void): PaletteEntry => ({ group: 'Actions', label, run });
+    const keys = (action: string) => SHORTCUTS.find((shortcut) => shortcut.action === action)?.keys;
+    const action = (label: string, run: () => void, shortcut?: string): PaletteEntry => ({ group: 'Actions', label, run, ...(shortcut ? { shortcut } : {}) });
     return [
       ...this.barTabs.map((tab): PaletteEntry => ({ group: 'Tabs', label: `Go to ${tab.label}`, run: () => this.showTab(tab.id) })),
-      ...(this.status.isDetected ? [action(this.isElementPickerActive ? 'Stop the picker' : 'Start the picker', () => void this.togglePicker())] : []),
-      action(this.hoverHighlight ? 'Turn off Hover highlight' : 'Turn on Hover highlight', () => this.toggleHoverHighlight()),
-      action(this.updateHighlight ? 'Turn off Track updates' : 'Turn on Track updates', () => this.toggleUpdateHighlight()),
+      ...(this.status.isDetected ? [action(this.isElementPickerActive ? 'Stop the picker' : 'Start the picker', () => void this.togglePicker(), keys('Start or stop the picker'))] : []),
+      action(this.hoverHighlight ? 'Turn off Highlight on hover' : 'Turn on Highlight on hover', () => this.toggleHoverHighlight(), keys('Toggle hover highlight')),
+      action(this.updateHighlight ? 'Turn off Track updates' : 'Turn on Track updates', () => this.toggleUpdateHighlight(), keys('Toggle Track updates')),
       action('Settings', () => this.openSettings(null)),
-      action('Keyboard shortcuts', () => this.openSettings(SHORTCUTS_FOCUS)),
+      action('Keyboard shortcuts', () => this.openSettings(SHORTCUTS_FOCUS), keys('Show the keyboard shortcuts (not while typing in a text field)')),
       ...(this.componentsTab?.paletteRows() ?? []).map(({ id, name, detail }): PaletteEntry => ({ group: 'Components', label: name, detail, run: () => this.selectComponent(id) })),
     ];
   }

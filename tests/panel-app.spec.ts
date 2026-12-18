@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, mock, jest, spyOn } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
@@ -129,11 +130,12 @@ describe('PanelApp', () => {
 
   it('gives every tab a tooltip that says what it shows', () => {
     expect(PANEL_TABS.every((tab) => tab.title?.startsWith(`${tab.label}: `))).toBe(true);
-    expect(PANEL_TABS.find((tab) => tab.id === 'timeline')!.title).toBe('Timeline: DOM events, event bus messages, navigations, errors and warnings over time (Alt+[ / Alt+] to switch tabs)');
+    expect(PANEL_TABS.find((tab) => tab.id === 'timeline')!.title).toBe('Timeline: DOM events, messages, navigations, errors and warnings over time');
   });
 
-  it('names the tab switching shortcut in every tab tooltip, which hides the tab list hint', () => {
-    expect(PANEL_TABS.every((tab) => tab.title.endsWith(' (Alt+[ / Alt+] to switch tabs)'))).toBe(true);
+  it('ends every tab tooltip after its description; the tab list hint names the shortcuts', () => {
+    expect(PANEL_TABS.some((tab) => tab.title.includes('Alt+'))).toBe(false);
+    expect(readFileSync('src/panel/panel-app.html', 'utf8')).toContain('hint="Previous / next tab: Alt+[ / Alt+]. Commands: Ctrl+K"');
   });
 
   it('falls back to Components for an invalid stored tab', () => {
@@ -503,9 +505,11 @@ describe('PanelApp', () => {
       expect(labels()).toEqual([
         'Tabs: Go to Overview', 'Tabs: Go to Components', 'Tabs: Go to Services', 'Tabs: Go to Resources', 'Tabs: Go to Timeline', 'Tabs: Go to Profiler',
         'Tabs: Go to Memory', 'Tabs: Go to Router', 'Tabs: Go to Store', 'Tabs: Go to Messaging',
-        'Actions: Start the picker', 'Actions: Turn off Hover highlight', 'Actions: Turn on Track updates', 'Actions: Settings', 'Actions: Keyboard shortcuts',
+        'Actions: Start the picker', 'Actions: Turn off Highlight on hover', 'Actions: Turn on Track updates', 'Actions: Settings', 'Actions: Keyboard shortcuts',
         'Components: counter', 'Components: app',
       ]);
+      const shortcuts = (app.paletteEntries as { label: string; shortcut?: string }[]).filter((entry) => entry.shortcut).map((entry) => [entry.label, entry.shortcut]);
+      expect(shortcuts).toEqual([['Start the picker', 'Alt+P'], ['Turn off Highlight on hover', 'Alt+H'], ['Turn on Track updates', 'Alt+U'], ['Keyboard shortcuts', '? (de-DE: Shift+ß)']]);
       expect((app.paletteEntries as { detail?: string }[]).at(-1)!.detail).toBe('iframe f/');
     });
 
@@ -530,7 +534,7 @@ describe('PanelApp', () => {
       app.hoverHighlight = false;
       app.updateHighlight = true;
       ctrlK();
-      expect(labels()).toEqual(expect.arrayContaining(['Actions: Stop the picker', 'Actions: Turn on Hover highlight', 'Actions: Turn off Track updates']));
+      expect(labels()).toEqual(expect.arrayContaining(['Actions: Stop the picker', 'Actions: Turn on Highlight on hover', 'Actions: Turn off Track updates']));
       app.closePalette();
       app.status.state = 'not-found';
       app.fileOnly = true;
@@ -774,6 +778,7 @@ describe('PanelApp (rendered)', () => {
     expect(region.getAttribute('aria-labelledby')).toBe('settings-heading');
     expect([gear.getAttribute('aria-expanded'), gear.getAttribute('aria-controls')]).toEqual(['true', region.id]);
     expect([appHost.querySelector<HTMLElement>('.panel-tabs')!.hidden, appHost.querySelector<HTMLElement>('tab-bar')!.hidden]).toEqual([true, true]);
+    expect(controlNames(appHost, '[role="toolbar"][aria-label="Panel actions"]')).toEqual(['Settings']);
     expect(tree!.isConnected).toBe(true);
     expect(region.querySelector('button')!.getAttribute('aria-label')).toBe('Back to Store');
     expect(document.activeElement?.id).toBe('settings-heading');
@@ -1332,7 +1337,7 @@ describe('PanelApp plugins tab', () => {
     const { app, debugHost } = create([panel]);
     await app.refreshDetectionState();
     expect(ids(app).at(-1)).toBe('plugins');
-    expect(app.tabs.at(-1).title).toBe('Plugins: panels added by Aurelia plugins and by this app (Alt+[ / Alt+] to switch tabs)');
+    expect(app.tabs.at(-1).title).toBe('Plugins: panels added by Aurelia plugins and by this app');
     app.activeTab = 'plugins';
     debugHost.getPlugins.mockResolvedValue([{ ...panel, hasPanel: false }]);
     await app.refreshOptionalTabs();

@@ -4,6 +4,8 @@ export interface PaletteEntry {
   group: string;
   label: string;
   detail?: string;
+  /** Keys from SHORTCUTS, shown as a key in the detail slot */
+  shortcut?: string;
   run: () => void;
 }
 

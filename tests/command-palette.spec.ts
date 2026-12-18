@@ -54,6 +54,13 @@ describe('command-palette', () => {
     await stop(true);
   });
 
+  it("shows an entry's shortcut in its detail slot as a key", async () => {
+    const { appHost, stop } = await render([{ group: 'Actions', label: 'Turn on Track updates', shortcut: 'Alt+U', run: mock() }, component('app-root')]);
+    const rows = [...appHost.querySelectorAll('[role="option"]')];
+    expect([rows[0].querySelector('kbd.palette-detail')?.textContent, rows[1].querySelector('kbd')]).toEqual(['Alt+U', null]);
+    await stop(true);
+  });
+
   it('matches every typed word in any order, case-insensitive', async () => {
     const { labels, type, stop } = await render([component('app-root'), component('user-card'), component('user-list'), { group: 'Tabs', label: 'Go to Memory', run: mock() }]);
     expect(labels()).toEqual(['app-root', 'user-card', 'user-list', 'Go to Memory']);

@@ -20,9 +20,12 @@
       <button type="button" class="text-btn settings-back" data-icon="back" aria-label.bind="backLabel" click.trigger="back()">Back</button>
       <h2 id="settings-heading" tabindex="-1">Settings</h2>
     </div>
+    <p class="settings-shortcuts-link">
+      <button type="button" id="settings-shortcuts-link" class="text-btn" data-icon="keyboard" aria-keyshortcuts="?" click.trigger="openShortcuts()">Keyboard shortcuts</button>
+    </p>
     <div class="settings-groups">
       <fieldset class="setting-group">
-        <legend>General</legend>
+        <legend>Components</legend>
         <label class="setting">
           <input type="checkbox" checked.bind="follow" change.trigger="emit('follow', follow)">
           Follow Elements selection
@@ -31,6 +34,37 @@
           <input type="checkbox" checked.bind="highlight" change.trigger="emit('highlight', highlight)">
           Highlight on hover
         </label>
+        <template if.bind="treeHide">
+          <div class="setting-hide-list" role="group" aria-label="Hide in the tree">
+            <label class="setting">
+              <input type="checkbox" checked.to-view="treeHide.templateControllers" change.trigger="emitTreeHide('templateControllers', $event)">
+              Hide template controllers (if, repeat, with…)
+            </label>
+            <label class="setting">
+              <input type="checkbox" checked.to-view="treeHide.attributes" change.trigger="emitTreeHide('attributes', $event)">
+              Hide custom attributes
+            </label>
+            <label class="setting">
+              <input type="checkbox" checked.to-view="treeHide.framework" change.trigger="emitTreeHide('framework', $event)">
+              Hide framework elements (au-viewport, au-compose, au-slot)
+            </label>
+            <div class="setting setting-rule">
+              <label class="setting">
+                <input type="checkbox" checked.to-view="treeHide.namesOn" change.trigger="emitTreeHide('namesOn', $event)">
+                Hide components whose name matches
+              </label>
+              <input type="text" aria-label="Name pattern" placeholder="^ux-" spellcheck="false" autocomplete="off" aria-describedby.bind="nameRuleDescribedBy" aria-invalid.bind="nameRuleInvalid || null" value.to-view="nameRuleText" input.trigger="typeNameRule($event)">
+            </div>
+            <p if.bind="nameRuleInvalid" id.bind="nameRuleErrorId" class="setting-hint notice-error" role="alert">${invalidNameRule}</p>
+          </div>
+        </template>
+        <label if.bind="treeCached !== null" class="setting">
+          <input type="checkbox" checked.to-view="treeCached" change.trigger="emit('treeCached', $event.target.checked)">
+          Show hidden (cached) components
+        </label>
+      </fieldset>
+      <fieldset class="setting-group">
+        <legend>Recording</legend>
         <label class="setting">
           <input type="checkbox"
                  checked.bind="updateHighlight"
@@ -64,6 +98,7 @@
         </label>
         <p if.bind="hasPerformanceTrackError" id="performance-track-help" class="setting-hint notice-error" role="alert">${performanceTrackError}</p>
         <p else id="performance-track-help" class="setting-hint">${performanceTrackHelp}</p>
+        <label if.bind="hasBufferSize" class="setting setting-number">Keep the last <input type="number" id.bind="bufferFieldId" min="50" max="5000" step="50" value.to-view="bufferSize" change.trigger="emitBufferSize($event)"> Timeline events</label>
         <template if.bind="hasRecordOrigins">
           <label class="setting">
             <input type="checkbox"
@@ -75,42 +110,15 @@
           </label>
           <p id="record-origins-help" class="setting-hint">Adds a stack trace to each Store action and published message. Makes dispatch and publish slightly slower.</p>
         </template>
-        <label if.bind="hasBufferSize" class="setting setting-number">Keep the last <input type="number" id.bind="bufferFieldId" min="50" max="5000" step="50" value.to-view="bufferSize" change.trigger="emitBufferSize($event)"> Timeline events</label>
-        <template if.bind="hasHideKeys">
-          <label class="setting setting-field">
-            Hide values of keys matching
-            <input type="text" id.bind="hideKeysFieldId" spellcheck="false" autocomplete="off" aria-describedby="hide-keys-help" aria-invalid.bind="hideKeysInvalid || null" value.to-view="hideKeys" change.trigger="emitHideKeys($event)">
-          </label>
-          <p if.bind="hideKeysInvalid" class="setting-hint notice-error" role="alert">${invalidHideKeys}</p>
-          <p id="hide-keys-help" class="setting-hint">${hideKeysHint}</p>
-        </template>
       </fieldset>
-      <fieldset if.bind="treeHide" class="setting-group">
-        <legend>Components tree</legend>
-        <label class="setting">
-          <input type="checkbox" checked.to-view="treeHide.templateControllers" change.trigger="emitTreeHide('templateControllers', $event)">
-          Hide template controllers (if, repeat, with…)
+      <fieldset if.bind="hasHideKeys" class="setting-group">
+        <legend>Privacy</legend>
+        <label class="setting setting-field">
+          Hide values of keys matching
+          <input type="text" id.bind="hideKeysFieldId" spellcheck="false" autocomplete="off" aria-describedby="hide-keys-help" aria-invalid.bind="hideKeysInvalid || null" value.to-view="hideKeys" change.trigger="emitHideKeys($event)">
         </label>
-        <label class="setting">
-          <input type="checkbox" checked.to-view="treeHide.attributes" change.trigger="emitTreeHide('attributes', $event)">
-          Hide custom attributes
-        </label>
-        <label class="setting">
-          <input type="checkbox" checked.to-view="treeHide.framework" change.trigger="emitTreeHide('framework', $event)">
-          Hide framework elements (au-viewport, au-compose, au-slot)
-        </label>
-        <div class="setting setting-rule">
-          <label class="setting">
-            <input type="checkbox" checked.to-view="treeHide.namesOn" change.trigger="emitTreeHide('namesOn', $event)">
-            Hide components whose name matches
-          </label>
-          <input type="text" aria-label="Name pattern" placeholder="^ux-" spellcheck="false" autocomplete="off" aria-describedby.bind="nameRuleDescribedBy" aria-invalid.bind="nameRuleInvalid || null" value.to-view="nameRuleText" input.trigger="typeNameRule($event)">
-        </div>
-        <p if.bind="nameRuleInvalid" id.bind="nameRuleErrorId" class="setting-hint notice-error" role="alert">${invalidNameRule}</p>
-        <label if.bind="treeCached !== null" class="setting">
-          <input type="checkbox" checked.to-view="treeCached" change.trigger="emit('treeCached', $event.target.checked)">
-          Show hidden (cached) components
-        </label>
+        <p if.bind="hideKeysInvalid" class="setting-hint notice-error" role="alert">${invalidHideKeys}</p>
+        <p id="hide-keys-help" class="setting-hint">${hideKeysHint}</p>
       </fieldset>
       <fieldset if.bind="editor" class="setting-group">
         <legend>Editor</legend>
@@ -147,9 +155,6 @@
         <p if.bind="editorHint" id="editor-hint" class="setting-hint">${editorHint}</p>
       </fieldset>
     </div>
-    <p class="settings-shortcuts-link">
-      <button type="button" id="settings-shortcuts-link" class="text-btn" data-icon="keyboard" aria-keyshortcuts="?" click.trigger="openShortcuts()">Keyboard shortcuts</button>
-    </p>
     <p class="settings-about">
       <span>${extensionLabel}</span>
       <span if.bind="pageVersionLabel">${pageVersionLabel}</span>
