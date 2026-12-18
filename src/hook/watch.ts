@@ -1,6 +1,7 @@
 import type { HookEventKind, PropertyChangedPayload, SetPropertyResult } from '../shared/types';
 import { listen, observersOf } from './v1';
 import { rowType } from './sanitize';
+import { errorText } from './error-text';
 
 export interface WatcherOptions {
   getController: (componentId: string) => any;
@@ -79,7 +80,7 @@ export function createWatcher({ getController, emit, sanitize, now = Date.now }:
       else controller.viewModel[name] = value;
       return { ok: true };
     } catch (error) {
-      return { error: error instanceof Error ? error.message : String(error) };
+      return { error: errorText(error) };
     } finally {
       selfWrite = false;
     }

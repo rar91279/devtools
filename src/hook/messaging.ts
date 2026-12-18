@@ -5,6 +5,7 @@ import type { MessageLog } from './message-log';
 import type { OriginCapture } from './origins';
 import type { OwnInstance } from './services';
 import { componentName, eventAggregatorOf as findEventAggregator, handlerCallback, handlerType, signalerOf as findSignaler, v1BindingOwners, v1SignalKind } from './v1';
+import { errorText } from './error-text';
 
 export interface MessagingDeps {
   getByName: (container: any, name: string) => any;
@@ -21,7 +22,7 @@ export interface MessagingDeps {
 type Obj = Record<string, any>;
 type ListResult = { root: unknown[]; opaque: boolean } | HookCallError;
 
-const errorOf = (error: unknown): HookCallError => ({ error: error instanceof Error ? error.message : String(error) });
+const errorOf = (error: unknown): HookCallError => ({ error: errorText(error) });
 const byName = (a: MessagingName, b: MessagingName) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
 // Aurelia 1's router publishes router:navigation:*; the extension's own router tap subscribes to it, as to au:router:* on v2
 const isFramework = (name: string) => name.startsWith('au:') || name.startsWith('i18n:') || name.startsWith('router:navigation:');

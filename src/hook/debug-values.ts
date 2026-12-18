@@ -1,6 +1,7 @@
 import { builtinKind, functionText, previewValue, typedArrayTag, unlistedNote } from '../shared/value-preview';
 import { groupName, valueGroups } from '../shared/value-groups';
 import { getBindingDetails, isBindingLike } from './expression';
+import { errorText } from './error-text';
 
 type GroupOf = 'array' | 'map' | 'set';
 
@@ -131,7 +132,7 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
         stamps.set(id, stamp);
         if (previous && (previous.length !== stamp.length || previous.some((text, i) => text !== stamp[i]))) changed.push({ id });
       } catch (e) {
-        changed.push({ id, error: e instanceof Error ? e.message : String(e) });
+        changed.push({ id, error: errorText(e) });
       }
     }
     return changed;

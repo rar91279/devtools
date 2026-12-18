@@ -15,6 +15,7 @@ import { walkV1Controllers, type WalkedController } from './tree';
 import { FRAMEWORK_NAMES } from './framework-names';
 import { isInstanceProvider, isResolver, isV1Resolver, isV2Resolver, providedInstance, strategyOf } from './di';
 import { isV1ResourceName, V1_FRAMEWORK_NAMES } from './v1';
+import { errorText } from './error-text';
 
 type Controller = any;
 
@@ -52,7 +53,6 @@ const LIFETIMES: ServiceLifetime[] = ['instance', 'singleton', 'transient', 'cal
 const SERVICE_TYPES: Record<ServiceKeyKind, AvailableService['type']> = { interface: 'interface', class: 'service', string: 'token', other: 'unknown' };
 const RESOURCE_PREFIX = 'au:resource:';
 
-const errorOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 function safeString(value: unknown): string {
   try {
@@ -318,7 +318,7 @@ export function createServices(deps: ServicesDeps) {
       try {
         return collect().map((entry) => entry.info);
       } catch (error) {
-        return { error: errorOf(error) };
+        return { error: errorText(error) };
       }
     },
 
@@ -328,7 +328,7 @@ export function createServices(deps: ServicesDeps) {
         if (!container) return { error: 'container-not-found' };
         return api.describeContainer(container).map((entry) => entry.row);
       } catch (error) {
-        return { error: errorOf(error) };
+        return { error: errorText(error) };
       }
     },
 
@@ -337,7 +337,7 @@ export function createServices(deps: ServicesDeps) {
         const found = findRegistration(containerId, name);
         return 'error' in found ? found : deps.toProperties(deps.di.resolverInstance(found.resolver));
       } catch (error) {
-        return { error: errorOf(error) };
+        return { error: errorText(error) };
       }
     },
 
@@ -357,7 +357,7 @@ export function createServices(deps: ServicesDeps) {
         const source = typeof state === 'function' ? state : typeof state === 'object' && state ? state.constructor : undefined;
         return typeof source === 'function' && !(source as any).$isInterface && source !== Object && source !== Array ? source : { error: 'no-class' };
       } catch (error) {
-        return { error: errorOf(error) };
+        return { error: errorText(error) };
       }
     },
 
@@ -371,7 +371,7 @@ export function createServices(deps: ServicesDeps) {
         else instance[property] = value;
         return { ok: true };
       } catch (error) {
-        return { error: errorOf(error) };
+        return { error: errorText(error) };
       }
     },
 
@@ -394,7 +394,7 @@ export function createServices(deps: ServicesDeps) {
         const index = deps.getAppRecords().findIndex((record) => record.aurelia?.root?.controller === top);
         return { containerId: `root:${Math.max(index, 0)}`, own: false };
       } catch (error) {
-        return { error: errorOf(error) };
+        return { error: errorText(error) };
       }
     },
 

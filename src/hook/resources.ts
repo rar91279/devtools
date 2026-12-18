@@ -5,6 +5,7 @@ import { forEachResourceUse } from './expression';
 import { FRAMEWORK_NAMES, FRAMEWORK_RESOURCES } from './framework-names';
 import { viewsOf, walkRendered } from './tree';
 import { componentName, v1Aliases, walkV1Owned } from './v1';
+import { errorText } from './error-text';
 
 type Controller = any;
 /** Who uses a resource: the component whose template holds the use, with a count; keyed by class (elements, attributes) or kind:name */
@@ -33,7 +34,6 @@ if else repeat compose show hide focus with replaceable sanitizeHTML attr oneTim
 debounce self signal updateTrigger router-view route-href view-spy compile-spy au-slot
 `.trim().split(/\s+/));
 
-const errorOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 const classNameOf = (Type: unknown): string | null => (typeof Type === 'function' && Type.name ? Type.name : null);
 const byKindThenName = (a: ResourceRow, b: ResourceRow): number =>
   ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
@@ -220,7 +220,7 @@ export function createResources(deps: ResourcesDeps) {
         });
         return { rows: rows.sort(byKindThenName), version };
       } catch (error) {
-        return { error: errorOf(error) };
+        return { error: errorText(error) };
       }
     },
 
@@ -248,7 +248,7 @@ export function createResources(deps: ResourcesDeps) {
         const components = [...owners].slice(0, MAX_USED_IN).map(([owner, count]) => ({ componentId: deps.getInstanceId(owner), name: componentName(owner), count }));
         return { key, components, total, more: Math.max(0, owners.size - MAX_USED_IN) };
       } catch (error) {
-        return { error: errorOf(error) };
+        return { error: errorText(error) };
       }
     },
   };

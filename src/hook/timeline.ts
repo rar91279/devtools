@@ -13,6 +13,7 @@ import type { PendingActivations } from './pending';
 import { siteFromStack } from './message-log';
 import { previewValue } from '../shared/value-preview';
 import type { ExcludeRules } from './exclude-rules';
+import { errorText } from './error-text';
 
 type Controller = any;
 
@@ -95,7 +96,6 @@ const EVENT_FIELDS = ['type', 'isTrusted', 'key', 'code', 'button', 'clientX', '
 /** Epoch milliseconds with sub-millisecond precision; Timeline rows and store actions share it, so their times compare directly. */
 export const timelineClock = (): number => performance.timeOrigin + performance.now();
 
-const errorOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 const clampBuffer = (size: unknown, fallback: number): number => {
   const n = Number(size);
   return Number.isFinite(n) ? Math.min(MAX_BUFFER, Math.max(MIN_BUFFER, Math.round(n))) : fallback;
@@ -366,7 +366,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       if (msg.instructions != null) detail.instructions = String(msg.instructions);
       if (msg.trigger != null) detail.trigger = String(msg.trigger);
       if (msg.id != null) detail.id = msg.id;
-      if (msg.error != null) detail.error = errorOf(msg.error);
+      if (msg.error != null) detail.error = errorText(msg.error);
       const redirect = kind === 'navigation-end' ? redirectOf(msg) : null;
       if (redirect) {
         detail.instructions = redirect.to;
@@ -411,7 +411,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       try {
         return orig.apply(this, arguments as any);
       } catch (error) {
-        if (row) row.detail!.error = errorOf(error);
+        if (row) row.detail!.error = errorText(error);
         throw error;
       } finally {
         leaveHandler(outer);
@@ -584,7 +584,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         trim();
         return { ...config, layers: [...config.layers] };
       } catch (error) {
-        return { error: errorOf(error) };
+        return { error: errorText(error) };
       }
     },
     get(sinceSeq) {
@@ -592,7 +592,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         const since = Number(sinceSeq) || 0;
         return { rows: [...rows.values()].filter((row) => row.seq > since), dropped, config: { ...config, layers: [...config.layers] }, timeOrigin: performance.timeOrigin };
       } catch (error) {
-        return { error: errorOf(error) };
+        return { error: errorText(error) };
       }
     },
     clear() {
@@ -620,7 +620,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         }
         return { enabled: track.on, version };
       } catch (error) {
-        return { error: errorOf(error) };
+        return { error: errorText(error) };
       }
     },
     target(rowId) {

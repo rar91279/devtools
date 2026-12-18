@@ -1,6 +1,7 @@
 import { DEFAULT_HIDE_KEYS, HIDDEN, secretPattern, stringifyHidden } from '../shared/hide-secrets';
 import { listen } from './listen';
 import type { ComponentNode, ComponentTreeSnapshot, HookCallError, PropertySnapshot, TimelineSnapshot } from '../shared/types';
+import { errorText } from './error-text';
 
 export interface AgentToolDeps {
   tree: () => ComponentTreeSnapshot | HookCallError;
@@ -19,7 +20,7 @@ function safely<T>(read: () => T) {
   try {
     return read();
   } catch (error) {
-    return { error: error instanceof Error ? error.message : String(error) };
+    return { error: errorText(error) };
   }
 }
 

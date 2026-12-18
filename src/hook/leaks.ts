@@ -6,6 +6,7 @@ import { methodOwner } from './patch';
 import { v1Views, viewsOf } from './tree';
 import { componentName, eventAggregatorOf, signalerOf, v1Records, v1Roots, wrapV1RouteViewModels } from './v1';
 import { createPatches, V1_CONTROLLER_HOOKS, V1_ROUTER_HOOKS, type Around } from './vm-hooks';
+import { errorText } from './error-text';
 
 type Controller = any;
 type Ref<T> = { deref(): T | undefined };
@@ -56,7 +57,6 @@ const MAX_OBJECTS = 20000;
 const MAX_CHILDREN = 1000;
 const OWN_GLOBAL = /^(__(AURELIA_DEVTOOLS|au_devtools|REDUX_DEVTOOLS)|\$au\d)/;
 const NOT_RUNNING: HookCallError = { error: 'No leak check is running.' };
-const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 const captureOf = (options: unknown): boolean => (typeof options === 'boolean' ? options : !!(options as AddEventListenerOptions | undefined)?.capture);
 const ownerOf = (obj: any, key: string): any => (Object.prototype.hasOwnProperty.call(obj, key) ? obj : methodOwner(obj, key));
 const sameAs = (a: unknown[], b: unknown[]): boolean => a.length === b.length && a.every((value, i) => value === b[i]);

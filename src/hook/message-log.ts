@@ -9,6 +9,7 @@ import type { OriginCapture } from './origins';
 import type { OwnInstance } from './services';
 import type { ExcludeRules } from './exclude-rules';
 import { eventAggregatorOf, handlerCallback, handlerType } from './v1';
+import { errorText } from './error-text';
 
 export interface MessageLogDeps {
   getAppRecords: () => AppRecord[];
@@ -42,7 +43,7 @@ export const BOUND_REASON = 'Source unknown: bound function';
 
 const isFramework = (name: string) => name.startsWith('au:') || name.startsWith('i18n:') || name.startsWith('router:navigation:');
 const GONE = 'The payload is no longer in memory';
-const errorOf = (error: unknown): HookCallError => ({ error: error instanceof Error ? error.message : String(error) });
+const errorOf = (error: unknown): HookCallError => ({ error: errorText(error) });
 
 /** The first stack frame in app code: frames of the hook (eval, no URL), Aurelia packages and node_modules are skipped. */
 export function siteFromStack(stack: string | undefined, ownUrl?: string): SourceSite | undefined {

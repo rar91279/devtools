@@ -4,6 +4,7 @@ import { registeredInstance } from './di';
 import { isOwnListener } from './listen';
 import { v1Views, viewsOf } from './tree';
 import { componentName, eventAggregatorOf, signalerOf, v1Records } from './v1';
+import { errorText } from './error-text';
 
 export interface MemoryDeps {
   records: () => AppRecord[];
@@ -131,7 +132,7 @@ export function createMemory(deps: MemoryDeps) {
           if (page === measuring) page = { state: 'measured', bytes: result.bytes };
         },
         (error: unknown) => {
-          if (page === measuring) page = { state: 'failed', error: error instanceof Error ? error.message : String(error) };
+          if (page === measuring) page = { state: 'failed', error: errorText(error) };
         }
       );
     return page;
@@ -161,7 +162,7 @@ export function createMemory(deps: MemoryDeps) {
         pageMemory: isolated() ? (page ?? measurePageMemory()) : { state: 'not-isolated' },
       };
     } catch (error) {
-      return { error: error instanceof Error ? error.message : String(error) };
+      return { error: errorText(error) };
     }
   }
 

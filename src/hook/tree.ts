@@ -1,5 +1,6 @@
 import type { AureliaComponentTreeNode, ComponentNode, ComponentTreeSnapshot, HookCallError, TreeChangedPayload } from '../shared/types';
 import { componentName, v1HostTag, v2HostTag } from './v1';
+import { errorText } from './error-text';
 
 // Public Aurelia 2 controller API only (architecture §1.4): children, viewModel, definition, vmKind, host, location, isActive, parent
 type Controller = any;
@@ -227,7 +228,7 @@ export function buildTree(roots: Controller[], getId: (c: Controller) => string,
   try {
     return { version: 2, apps: collectTree(roots, getId, annotate, cached).apps, generatedAt: Date.now() };
   } catch (error) {
-    return { error: error instanceof Error ? error.message : String(error) };
+    return { error: errorText(error) };
   }
 }
 

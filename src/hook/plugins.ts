@@ -1,5 +1,6 @@
 import { listen } from './listen';
 import type { HookCallError, PluginAction, PluginActionResult, PluginContent, PluginInfo, PluginResult, PluginRow, PluginSection, PluginTable } from '../shared/types';
+import { errorText } from './error-text';
 
 export const MAX_SECTIONS = 20;
 export const MAX_ROWS = 200;
@@ -34,7 +35,6 @@ type Entry = PluginRegistration & { builtIn: boolean; legacy?: boolean };
 
 const text = (value: unknown): string | undefined => (typeof value === 'string' && value.trim() ? value.trim() : undefined);
 const isObject = (value: unknown): value is Record<string, any> => !!value && typeof value === 'object';
-const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 export function createPlugins(deps: PluginDeps) {
   const registry = new Map<string, Entry>();

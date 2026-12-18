@@ -1,5 +1,6 @@
 import { builtinKind } from '../shared/value-preview';
 import type { ConsolePathSegment, EntrySegment, SetPropertyResult } from '../shared/types';
+import { errorText } from './error-text';
 
 export interface PropertyPathDeps {
   getController: (componentId: string) => any;
@@ -72,7 +73,7 @@ export function createPropertyPaths({ getController, setPropertyById, resolveEnt
       if (!Object.isExtensible(target instanceof MapEntry ? target.map : target)) return REFUSED;
       return change(target);
     } catch (error) {
-      return { error: error instanceof Error ? error.message : String(error) };
+      return { error: errorText(error) };
     }
   }
 

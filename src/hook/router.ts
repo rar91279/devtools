@@ -4,6 +4,7 @@ import { getByName } from './di';
 import { buildV1Snapshot, installV1RouterTap, isV1Router } from './router-v1';
 import { eventAggregatorOf, v1Instance, v1Roots } from './v1';
 import { originalOf } from './vm-hooks';
+import { errorText } from './error-text';
 
 // Public @aurelia/router members only: routeTree, isNavigating, currentTr, load, options, RouteNode fields, routeConfigContext.childRoutes/config, Controller.lifecycleHooks
 type Router = any;
@@ -21,7 +22,6 @@ export interface SnapshotDeps {
 const META = (Symbol as any).metadata ?? Symbol.for('Symbol.metadata');
 const LAZY = '(lazy)';
 
-const errorOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 const attempt = <T>(read: () => T, fallback: T): T => {
   try {
@@ -140,7 +140,7 @@ function withDetails(base: BaseInfo, src: DetailSource, router: Router, sources?
     cfg = src.config();
     node.config = configInfo(cfg, base.path, router);
   } catch (error) {
-    node.configError = errorOf(error);
+    node.configError = errorText(error);
     node.config = configInfo(undefined, base.path, router);
   }
   node.lazy = src.lazy;
@@ -152,7 +152,7 @@ function withDetails(base: BaseInfo, src: DetailSource, router: Router, sources?
       Type = src.Type();
       slots = hookSlots(Type, src.owner, src.lookup);
     } catch (error) {
-      node.hooksError = errorOf(error);
+      node.hooksError = errorText(error);
       slots = [];
     }
   } else if (redirect) slots = [];
@@ -289,7 +289,7 @@ export function getRouteSource(records: AppRecord[], deps: SnapshotDeps, routeId
     const fn = originalOf(slot?.holder?.[slot.info.name]);
     return typeof fn === 'function' ? fn : { error: `Hook ${String(target)} not found` };
   } catch (error) {
-    return { error: errorOf(error) };
+    return { error: errorText(error) };
   }
 }
 
@@ -299,7 +299,7 @@ export function getRouterSnapshot(records: AppRecord[], deps: SnapshotDeps): Rou
     if ('status' in found) return { status: found.status, current: null, tree: null, isNavigating: false };
     return isV1Router(found.router) ? buildV1Snapshot(found.router, v1Roots(records), deps) : buildSnapshot(found.router, found.container, deps);
   } catch (error) {
-    return { error: errorOf(error) };
+    return { error: errorText(error) };
   }
 }
 
@@ -418,7 +418,7 @@ export function load(router: Router, path: unknown): boolean | HookCallError {
     Promise.resolve(typeof router.load === 'function' ? router.load(path) : router.navigate(path)).catch(() => {});
     return true;
   } catch (error) {
-    return { error: errorOf(error) };
+    return { error: errorText(error) };
   }
 }
 
@@ -443,7 +443,7 @@ function testV2(node: any, path: string, query: Record<string, string>): RouteTe
   try {
     return { ...level, child: testV2(open, String(rest), {}) };
   } catch (error) {
-    return { ...level, child: { route: null, params: {}, query: {}, error: errorOf(error) } };
+    return { ...level, child: { route: null, params: {}, query: {}, error: errorText(error) } };
   }
 }
 
@@ -473,7 +473,7 @@ export function testRoute(records: AppRecord[], path: unknown): RouteTestResult 
     const relative = bare.replace(/^\/+/, '');
     return isV1Router(found.router) ? testV1(found.router, relative, query) : testV2(found.router.routeTree.root, relative, query);
   } catch (error) {
-    return { error: errorOf(error) };
+    return { error: errorText(error) };
   }
 }
 
@@ -482,6 +482,6 @@ export function routerLoad(records: AppRecord[], path: unknown): boolean | HookC
     const found = findRouter(records);
     return load('router' in found ? found.router : null, path);
   } catch (error) {
-    return { error: errorOf(error) };
+    return { error: errorText(error) };
   }
 }

@@ -6,6 +6,7 @@ import { createInteractions, type InteractionPage, type OwnerOf } from './intera
 import { createRequests, type RequestPage } from './requests';
 import { v1Instance, componentName, wrapV1RouteViewModels } from './v1';
 import { createPatches, ROUTER_HOOKS, V1_CONTROLLER_HOOKS, V1_HOOKS, V1_ROUTER_HOOKS, type Around } from './vm-hooks';
+import { errorText } from './error-text';
 
 type Controller = any;
 type UpdateStat = { count: number; time: number; start: number };
@@ -78,7 +79,6 @@ export interface Span extends WaterfallSpan {
 const UPDATES: Trigger = { kind: 'updates', text: 'Updates' };
 const ACTIVITY: Trigger = { kind: 'updates', text: 'Activity' };
 const nameOf = (controller: Controller): string => componentName(controller);
-const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 const isLifecycle = (kind: WaterfallKind): boolean => kind === 'activate' || kind === 'deactivate';
 const CAN_OWN: WaterfallKind[] = ['hook', 'router-hook', 'activate', 'deactivate'];
 

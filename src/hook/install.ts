@@ -54,10 +54,7 @@ import { createComponentExtras } from './component-extras';
 import { createComponentInfo, detectControllerVersion } from './component-info';
 import { createScopeChain, scopeOf } from './scope-chain';
 import { installAgentTools } from './agent-tools';
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
+import { errorText } from './error-text';
 
 export function install(debugValueLookup: Record<number, any>, pre?: any) {
   const denyListProps = [
@@ -376,7 +373,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     convertObjectToDebugInfo,
     dataFlowDeps,
     denyListProps,
-    errorMessage,
+    errorMessage: errorText,
     extractInterpolationMap,
     getControllerByInstanceId,
     getControllerInstructions,
@@ -553,7 +550,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getInstanceId,
     sanitize: (value) => sanitizeForTransport(value),
   };
-  const { extractDependencies, extractEnhancedDISnapshot } = createDISnapshots({ detectControllerVersion, getInstanceId, overlay, services, errorMessage });
+  const { extractDependencies, extractEnhancedDISnapshot } = createDISnapshots({ detectControllerVersion, getInstanceId, overlay, services, errorMessage: errorText });
   const { extractLifecycleHooks, extractComputedProperties, readComputedProperty, extractRouteInfo } = createComponentExtras({ detectControllerVersion, formatPreview, getInstanceId, pre, routerDeps, setValueOnDebugInfo });
   const hooks = {
     getApps: () => getApps(window, pre),
@@ -609,7 +606,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       try {
         return updates.enable(!!on, outline !== false);
       } catch (error) {
-        return { error: errorMessage(error) };
+        return { error: errorText(error) };
       }
     },
     getUpdateCounts: updates.counts,
@@ -652,7 +649,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       try {
         return router.getRouteSource(appRecords(), routerDeps, routeId, target);
       } catch (error) {
-        return { error: errorMessage(error) };
+        return { error: errorText(error) };
       }
     },
     routerLoad: (path: unknown) => router.routerLoad(appRecords(), path),
@@ -758,7 +755,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         if ('apps' in tree) markForced(tree.apps, forceBranches.forcedIds());
         return tree;
       } catch (e) {
-        return { error: errorMessage(e) };
+        return { error: errorText(e) };
       }
     },
     getCustomElementInfo: (element, traverse = true) => {
@@ -872,7 +869,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         try {
           return { id: change.id, ...this.getExpandedDebugValueForId(change.id) };
         } catch (e) {
-          return { id: change.id, error: e instanceof Error ? e.message : String(e) };
+          return { id: change.id, error: errorText(e) };
         }
       });
     },
@@ -943,7 +940,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       } catch (e) {
         return {
           success: false,
-          error: isCspBlock(e) ? 'csp' : errorMessage(e),
+          error: isCspBlock(e) ? 'csp' : errorText(e),
         };
       }
     },
@@ -1047,7 +1044,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
 
         return result;
       } catch (e) {
-        return { error: errorMessage(e) };
+        return { error: errorText(e) };
       }
     },
 
@@ -1101,7 +1098,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         if (!controller) return { error: `Unknown component ${componentId}` };
         return buildDataFlow(controller, dataFlowDeps);
       } catch (error) {
-        return { error: errorMessage(error) };
+        return { error: errorText(error) };
       }
     },
     getScopeChain: (target: ScopeChainTarget) => {
@@ -1113,7 +1110,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         const id = getInstanceId(controller);
         return readRoot(`${id}#scope`, () => scopeChain.getScopeChain(controller, id));
       } catch (error) {
-        return { error: errorMessage(error) };
+        return { error: errorText(error) };
       }
     },
     getMemberSource: (componentId: string, member: string) => memberSource(getControllerByInstanceId(componentId), String(member)),

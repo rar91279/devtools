@@ -6,6 +6,7 @@ import { v1Instance } from './v1';
 import { diffStates, statePath } from '../shared/state-diff';
 import { previewValue } from '../shared/value-preview';
 import type { OriginCapture, OriginFields } from './origins';
+import { errorText } from './error-text';
 
 // Public members only: @aurelia/state registerMiddleware, connectDevTools, getState, IStoreRegistry.getStore; aurelia-store registerMiddleware, state, initialState
 type Store = any;
@@ -63,7 +64,6 @@ const DIFF_LIMIT = 1024 * 1024;
 const PIN_PREVIEW_MAX = 80;
 const MISSING = '–';
 
-const errorOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 const unknownStore = (name: string): HookCallError => ({ error: `No store named "${name}"` });
 const isStore = (value: any): boolean =>
   typeof value?.registerMiddleware === 'function' && typeof value.getState === 'function' && typeof value.dispatch === 'function';
@@ -294,7 +294,7 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
       if (!entry.connection) return { error: 'time-travel-unavailable' };
       return run(entry, entry.connection.listeners[0]);
     } catch (error) {
-      return { error: errorOf(error) };
+      return { error: errorText(error) };
     }
   }
 
@@ -332,7 +332,7 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
           ...(isV1(found[1]) ? { actionNames: actionNamesOf(found[1]) } : {}),
         };
       } catch (error) {
-        return { error: errorOf(error) };
+        return { error: errorText(error) };
       }
     },
     getStoreState(name, index) {
@@ -364,7 +364,7 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
       try {
         parsed = JSON.parse(json);
       } catch (error) {
-        return { error: `Invalid JSON: ${errorOf(error)}` };
+        return { error: `Invalid JSON: ${errorText(error)}` };
       }
       try {
         const store = discover().find(([n]) => n === name)?.[1];
@@ -383,7 +383,7 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
         if (typeof result?.catch === 'function') result.catch(() => undefined);
         return { ok: true };
       } catch (error) {
-        return { error: errorOf(error) };
+        return { error: errorText(error) };
       }
     },
     storeImport(name, json) {
@@ -391,7 +391,7 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
       try {
         state = JSON.parse(json);
       } catch (error) {
-        return { error: `Invalid JSON: ${errorOf(error)}` };
+        return { error: `Invalid JSON: ${errorText(error)}` };
       }
       return command(name, (entry, listener) => {
         listener({ type: 'DISPATCH', payload: { type: 'JUMP_TO_STATE' }, state: JSON.stringify(state) });

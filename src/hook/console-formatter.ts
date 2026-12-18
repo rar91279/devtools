@@ -1,5 +1,6 @@
 import { bindablesOf } from './reactivity';
 import { observersOn } from './v1';
+import { errorText } from './error-text';
 
 export interface ConsoleFormatterDeps {
   win: any;
@@ -13,7 +14,6 @@ const MARKER = '__auDevtoolsFormatter';
 const MAX_ROWS = 100;
 const MUTED = 'opacity: 0.7';
 
-const errorOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 const row = (key: string, value: unknown): JsonML => ['div', {}, `${key}: `, ['object', { object: value }]];
 
@@ -38,7 +38,7 @@ export function createConsoleFormatter({ win, idOf, controllerOf }: ConsoleForma
     try {
       return obj[key];
     } catch (error) {
-      return `(error: ${errorOf(error)})`;
+      return `(error: ${errorText(error)})`;
     }
   };
 

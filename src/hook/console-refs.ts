@@ -1,6 +1,7 @@
 import type { ConsoleLogResult, ConsoleLogTarget, ConsolePathSegment, ConsoleSlots, HookCallError } from '../shared/types';
 import type { PageLog } from './page-console';
 import { componentName } from './v1';
+import { errorText } from './error-text';
 
 export interface ConsoleRefsDeps {
   win: any;
@@ -22,7 +23,6 @@ const WRONG_TARGET = 'inspectAurelia: pass an element, a component view-model or
 const isOurs = (descriptor: PropertyDescriptor | undefined) => !descriptor || !!(descriptor.get ?? descriptor.value)?.[OWN_GETTER];
 const MISSING = Symbol('missing');
 
-const errorOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 export const isCspBlock = (error: unknown): boolean => error instanceof EvalError || (error as Error | null)?.name === 'EvalError';
 
@@ -102,7 +102,7 @@ export function createConsoleRefs({ win, getController, resolveRoot, pageLog, ne
         pageLog(expression, new Function('return (' + expression + ')').call(viewModel));
         return { ok: true };
       } catch (error) {
-        return { error: isCspBlock(error) ? 'csp' : errorOf(error) };
+        return { error: isCspBlock(error) ? 'csp' : errorText(error) };
       }
     },
     log(target: ConsoleLogTarget, path: ConsolePathSegment[], label: string): ConsoleLogResult {
@@ -114,7 +114,7 @@ export function createConsoleRefs({ win, getController, resolveRoot, pageLog, ne
         pageLog(String(label), found ? value : undefined);
         return { ok: true, found };
       } catch (error) {
-        return { error: errorOf(error) };
+        return { error: errorText(error) };
       }
     },
   };

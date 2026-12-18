@@ -1,5 +1,6 @@
 import type { HookCallError, Property, ScopeChain, ScopeFrame, ScopeFrameKind } from '../shared/types';
 import { v1Declaration, type V1Item } from './v1';
+import { errorText } from './error-text';
 
 // Public Scope fields only (architecture R21-1): Aurelia 2 parent, bindingContext, overrideContext, isBoundary;
 // Aurelia 1 override contexts { bindingContext, parentOverrideContext } and binding.source { bindingContext, overrideContext }
@@ -205,7 +206,7 @@ export function createScopeChain({ rowsOf, unparse, getInstanceId, v1ControllerO
       if (!start) return { error: 'This component has no scope yet.' };
       return chainFrom(start, controller, ownId);
     } catch (error) {
-      return { error: error instanceof Error ? error.message : String(error) };
+      return { error: errorText(error) };
     }
   }
 

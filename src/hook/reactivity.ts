@@ -3,6 +3,7 @@ import { originalOf } from './vm-hooks';
 import { framesOf, scopeOf, whereIs } from './scope-chain';
 import { viewsOf } from './tree';
 import { v1Declaration, v1TemplateController } from './v1';
+import { errorText } from './error-text';
 
 type Obj = Record<string, any>;
 
@@ -620,7 +621,7 @@ export function buildDataFlow(controller: Obj, deps: DataFlowDeps): DataFlowSnap
     }
     return version === 1 ? { chains, v1Note: true } : { chains };
   } catch (error) {
-    return { error: error instanceof Error ? error.message : String(error) };
+    return { error: errorText(error) };
   }
 }
 
