@@ -137,7 +137,7 @@ const DEFAULT_SECTIONS: Record<SectionId, boolean> = {
   computed: false,
   reactivity: false,
   scope: false,
-  dependencies: false,
+  dependencies: true,
   route: false,
   slots: false,
   template: false,
@@ -218,8 +218,21 @@ export interface DefinitionRow {
   title: string | null;
 }
 
+type InjectedService = EnhancedDependencyInfo & { field?: string };
+
+// One row per key: a declared dependency takes the field that holds its instance; a held service nobody declared (resolve()) gets its own row
+function mergeInjected(di: EnhancedDISnapshot): InjectedService[] {
+  const rows: InjectedService[] = di.dependencies.map((dep) => ({ ...dep }));
+  for (const held of di.held ?? []) {
+    const row = rows.find((dep) => !dep.field && held.keys.includes(dep.registrationName ?? dep.name));
+    if (row) row.field = held.field;
+    else rows.push({ name: held.keys.join(', '), registrationName: held.keys[0], key: held.keys[0], type: /^I[A-Z]/.test(held.keys[0]) ? 'interface' : 'service', containerDepth: -1, containerInfo: null, answeredBy: held, field: held.field });
+  }
+  return rows;
+}
+
 const DI_UNAVAILABLE_MESSAGES: Record<'none' | DIUnavailableReason, string> = {
-  none: 'No dependencies.',
+  none: 'Injects no services.',
   build: 'Not available for this build.',
 };
 
@@ -417,6 +430,7 @@ export class InspectorView {
   computedProperties: ComputedPropertyInfo[] = [];
   dependencies: DISnapshot | null = null;
   enhancedDI: EnhancedDISnapshot | null = null;
+  injectedServices: InjectedService[] = [];
   routeInfo: RouteSnapshot | null = null;
   slotInfo: SlotSnapshot | null = null;
   templateSnapshot: TemplateSnapshot | null = null;
@@ -1045,8 +1059,10 @@ export class InspectorView {
     if (di && 'version' in di) {
       this.enhancedDI = di as EnhancedDISnapshot;
       this.dependencies = null;
+      this.injectedServices = mergeInjected(this.enhancedDI);
     } else {
       this.enhancedDI = null;
+      this.injectedServices = [];
       this.dependencies = (di as DISnapshot | null) ?? null;
     }
   }
@@ -1058,6 +1074,7 @@ export class InspectorView {
     this.computedProperties = [];
     this.dependencies = null;
     this.enhancedDI = null;
+    this.injectedServices = [];
     this.routeInfo = null;
     this.slotInfo = null;
     this.templateSnapshot = null;
@@ -1253,7 +1270,7 @@ export class InspectorView {
     const di = this.enhancedDI ?? this.dependencies;
     if (!di) return null;
     if (di.unavailableReason === 'build') return 'build';
-    if (di.dependencies?.length) return null;
+    if (di.dependencies?.length || (di as EnhancedDISnapshot).held?.length) return null;
     return di.unavailableReason ?? 'none';
   }
 

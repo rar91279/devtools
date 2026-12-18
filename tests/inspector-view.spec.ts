@@ -237,7 +237,7 @@ describe('InspectorView', () => {
     it('maps each reason to its copy', async () => {
       await loadDI(v2Snapshot());
       expect(view.diUnavailableReason).toBe('none');
-      expect(view.diUnavailableMessage).toBe('No dependencies.');
+      expect(view.diUnavailableMessage).toBe('Injects no services.');
 
       await loadDI(v2Snapshot({ unavailableReason: 'build' }));
       expect(view.diUnavailableReason).toBe('build');
@@ -245,10 +245,30 @@ describe('InspectorView', () => {
 
       await loadDI({ ...v2Snapshot(), version: 1 });
       expect(view.isEnhancedDI).toBe(true);
-      expect(view.diUnavailableMessage).toBe('No dependencies.');
+      expect(view.diUnavailableMessage).toBe('Injects no services.');
 
       await loadDI(v2Snapshot({ dependencies: [{ name: 'A' }] }));
       expect(view.diUnavailableReason).toBeNull();
+
+      await loadDI(v2Snapshot({ held: [{ field: 'ea', keys: ['IEventAggregator'], ownerName: 'Root', isRoot: true, lifetime: 'singleton' }] }));
+      expect(view.diUnavailableReason).toBeNull();
+    });
+
+    it('merges declared and held services by key into one Injected services list', async () => {
+      await loadDI(v2Snapshot({
+        dependencies: [{ name: 'Store', registrationName: 'Store', answeredBy: { ownerName: 'Root', isRoot: true, lifetime: 'singleton' } }, { name: 'RequestId' }],
+        held: [
+          { field: 'store', keys: ['Store'], ownerName: 'Root', isRoot: true, lifetime: 'singleton' },
+          { field: 'ea', keys: ['IEventAggregator'], ownerName: 'Root', isRoot: true, lifetime: 'singleton' },
+          { field: 'config', keys: ['IAppConfig', 'ISettings'], ownerName: 'my-app', ownerId: 'aui-2', isRoot: false, lifetime: 'instance' },
+        ],
+      }));
+      expect(view.injectedServices.map((d: any) => [d.field ?? null, d.name, d.registrationName ?? null, d.answeredBy?.ownerName ?? null, d.answeredBy?.lifetime ?? null])).toEqual([
+        ['store', 'Store', 'Store', 'Root', 'singleton'],
+        [null, 'RequestId', null, null, null],
+        ['ea', 'IEventAggregator', 'IEventAggregator', 'Root', 'singleton'],
+        ['config', 'IAppConfig, ISettings', 'IAppConfig', 'my-app', 'instance'],
+      ]);
     });
 
     it('records a section error and retries into data', async () => {
@@ -1174,9 +1194,10 @@ describe('InspectorView (rendered)', () => {
 
     it('starts with Errors, ends with Evaluate and keeps Internals collapsed by default', async () => {
       const { appHost, internals, stop } = await renderFull(null);
-      expect(headers(appHost)).toEqual(['Errors', 'Bindables', 'Properties', 'Custom attributes', 'Repeat context', 'Route', 'Slots', 'Updates', 'Internals', 'Evaluate']);
+      expect(headers(appHost)).toEqual(['Errors', 'Bindables', 'Properties', 'Dependency injection', 'Custom attributes', 'Repeat context', 'Route', 'Slots', 'Updates', 'Internals', 'Evaluate']);
+      expect(appHost.querySelector('[data-section="dependencies"]')!.getAttribute('aria-expanded')).toBe('true');
       expect(internals().getAttribute('aria-expanded')).toBe('false');
-      expect(internals().querySelector('.section-subtitle')!.textContent!.trim()).toBe('Controller, lifecycle hooks, computed, reactivity, scope chain, dependency injection, definition, template');
+      expect(internals().querySelector('.section-subtitle')!.textContent!.trim()).toBe('Controller, lifecycle hooks, computed, reactivity, scope chain, definition, template');
       await stop(true);
     });
 
@@ -1185,7 +1206,7 @@ describe('InspectorView (rendered)', () => {
       internals().click();
       await settle();
       expect(internals().getAttribute('aria-expanded')).toBe('true');
-      expect(headers(appHost).slice(9)).toEqual(['Controller', 'Lifecycle hooks', 'Computed', 'Reactivity', 'Dependency injection', 'Definition', 'Template', 'Evaluate']);
+      expect(headers(appHost).slice(10)).toEqual(['Controller', 'Lifecycle hooks', 'Computed', 'Reactivity', 'Definition', 'Template', 'Evaluate']);
       expect(JSON.parse(localStorage.getItem('au-devtools.sections')!).internals).toBe(true);
       await stop(true);
     });
@@ -2098,6 +2119,21 @@ describe('InspectorView services links (rendered)', () => {
     expect(appHost.querySelectorAll('.dep-show')).toHaveLength(0);
     (controls[0] as HTMLButtonElement).click();
     expect(showRegistration.mock.calls).toEqual([['aui-1', 'app', 'ScopedCounter']]);
+    await stop(true);
+  });
+
+  it('shows a service found in a field under Injected services with its field, Services link and owner', async () => {
+    const snapshot = { ...di, dependencies: [], held: [{ field: 'ea', keys: ['IEventAggregator'], ownerName: 'Root', isRoot: true, lifetime: 'singleton' }] };
+    const showRegistration = mock();
+    const { appHost, stop } = await render(mock(), showRegistration, 2, snapshot);
+    const section = appHost.querySelector('[data-section="dependencies"]')!.closest('section')!;
+    expect(section.querySelector('.section-count')!.textContent!.trim()).toBe('1');
+    expect(section.querySelector('.group-title')!.textContent!.trim()).toBe('Injected services');
+    const row = section.querySelector('.dep-row')!;
+    expect(row.querySelector('.dep-field')!.textContent!.trim()).toBe('ea');
+    expect(row.querySelector('.dep-from')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('from Root · singleton');
+    row.querySelector<HTMLButtonElement>('button[aria-label="Show IEventAggregator in Services"]')!.click();
+    expect(showRegistration.mock.calls).toEqual([['aui-1', 'app', 'IEventAggregator']]);
     await stop(true);
   });
 
