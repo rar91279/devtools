@@ -436,8 +436,31 @@ test.describe('Services names in more than one container', () => {
     await components.locator('[role="treeitem"][aria-label^="service-scope"]').click();
     await openDependencies(components);
     const dep = components.locator('.dep-row').filter({ has: panel.locator(`button[aria-label="Show ${names.ScopedCounter} in Services"]`) });
-    await expect(dep.locator('.dep-from').first()).toHaveText('from Root · singleton');
-    await expect(dep.locator('.dep-from').nth(1)).toHaveText('also registered in service-scope (not used)');
+    await expect(dep.locator('.dep-facts')).toHaveText(/singleton · Root$/);
+    await expect(dep.locator('.dep-shadow-long')).toHaveText('in 2 containers');
+    await expect(dep).toHaveAttribute('title', 'from Root · singleton; also registered in service-scope (not used)');
+    await expect(dep.locator('.dep-from, .dep-preview')).toHaveCount(0);
+    await app.close();
+    await panel.close();
+  });
+
+  test('Narrow pane: at 300 px every Injected services row is one row high, no kind word shows and ScopedCounter ends with ×2', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'components' });
+    const names = await fixtureNames(app);
+    await bridgeComponentSelection(panel);
+    const components = panel.locator('#panel-components');
+    await components.locator('[role="treeitem"][aria-label^="service-scope"]').click();
+    await openDependencies(components);
+    await panel.setViewportSize({ width: 300, height: 720 });
+    const rows = components.locator('.dep-row');
+    await expect(rows.first()).toBeVisible();
+    const heights = await rows.evaluateAll((els) => els.map((el) => [el.getBoundingClientRect().height, parseFloat(getComputedStyle(el).height)]));
+    for (const [height, row] of heights) expect(height).toBeLessThanOrEqual(row + 1);
+    await expect(components.locator('.dep-kind:visible')).toHaveCount(0);
+    const dep = rows.filter({ has: panel.locator(`button[aria-label="Show ${names.ScopedCounter} in Services"]`) });
+    await expect(dep.locator('.dep-shadow-short')).toBeVisible();
+    await expect(dep.locator('.dep-shadow-short')).toHaveText('×2');
+    await expect(dep.locator('.dep-shadow-long')).toBeHidden();
     await app.close();
     await panel.close();
   });

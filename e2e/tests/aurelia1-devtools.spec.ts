@@ -11,6 +11,8 @@ const js = JSON.stringify;
 const ROW = (name: string) => `[...document.querySelectorAll('[role=treeitem]')].find((r) => r.querySelector('.node-name').textContent.trim() === ${js(name)})`;
 const VISIBLE_ROWS = `[...document.querySelectorAll('[role=treeitem]')].filter((r) => r.checkVisibility()).map((r) => r.querySelector('.node-name').textContent.trim())`;
 const PANEL_INSPECTOR = '#panel-components inspector-view';
+// Each Injected services row as "<facts after the kind> [in N containers] | <title>"
+const DEP_LINES = (scope: string) => `[...document.querySelectorAll('${scope} .dep-row')].map((r) => { const c = r.cloneNode(true); c.querySelectorAll('.dep-kind, .dep-kind + .dep-sep, .dep-shadow-short').forEach((e) => e.remove()); return (c.querySelector('.dep-facts').textContent + ' ' + (c.querySelector('.dep-shadow')?.textContent ?? '')).replace(/\\s+/g, ' ').trim() + ' | ' + r.title; })`;
 const SIDEBAR_INSPECTOR = 'sidebar-app inspector-view';
 
 const propertyRow = (scope: string, name: string) =>
@@ -210,8 +212,11 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await panel.eval(`(document.querySelector('${I} button[aria-label="More actions"]').click(), true)`);
 
     await selectRow(panel, 'user-card');
+    const diHeader = sectionHeader(I, 'Dependency injection');
+    await expect.poll(() => panel.eval<string>(`(${diHeader})?.querySelector('.section-count')?.textContent.trim() + ' ' + (${diHeader})?.getAttribute('aria-expanded')`)).toBe('none false');
     await expand(panel, I, 'Dependency injection');
     await expect.poll(() => sectionText(panel, I, 'Dependency injection')).toContain('Injects no services.');
+    expect(await sectionText(panel, I, 'Dependency injection')).not.toContain('Container hierarchy');
 
     await showTab(panel, 'Components');
     await selectRow(panel, 'counter');
@@ -280,13 +285,13 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect(app.locator('profile-card')).toBeAttached();
     const panel = await openPanel(port);
     const I = PANEL_INSPECTOR;
-    const mains = `[...document.querySelectorAll('${I} .dep-row')].map((r) => r.querySelector('.dep-main').textContent.replace(/\\s+/g, ' ').trim() + ' | ' + [...r.querySelectorAll('.dep-from')].map((l) => l.textContent.replace(/\\s+/g, ' ').trim()).join(' | '))`;
+    const mains = `[...document.querySelectorAll('${I} .dep-row')].map((r) => r.textContent.replace(/\\s+/g, ' ').trim() + ' | ' + r.title)`;
 
     await showTab(panel, 'Components');
     await waitForRow(panel, 'profile-card');
     await selectRow(panel, 'profile-card');
     await expand(panel, I, 'Dependency injection');
-    await expect.poll(() => panel.eval<string[]>(mains)).toEqual([expect.stringMatching(/^ea EventAggregator class \| from Root · singleton/), expect.stringMatching(/^Lazy\.of\(ApiClient\)/)]);
+    await expect.poll(() => panel.eval<string[]>(mains)).toEqual([expect.stringMatching(/^ea EventAggregator class · singleton · Root \| from Root · singleton/),expect.stringMatching(/^Lazy\.of\(ApiClient\)/)]);
     expect(await sectionText(panel, I, 'Dependency injection')).not.toContain('Injects no services.');
     await panel.eval(`(document.querySelector('${I} button[aria-label="Show EventAggregator in Services"]').click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-services [role=tree] [role=treeitem][aria-selected=true]')?.getAttribute('aria-label')`), { timeout: 10000 }).toMatch(/^Root container,/);
@@ -298,16 +303,15 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await openV1(context);
     const panel = await openPanel(port);
     const I = PANEL_INSPECTOR;
-    const fromLines = `[...document.querySelectorAll('${I} .dep-row')].map((r) => [...r.querySelectorAll('.dep-from')].map((l) => l.textContent.replace(/\\s+/g, ' ').trim()).join(' | '))`;
 
     await showTab(panel, 'Components');
     await selectRow(panel, 'service-scope');
     await expand(panel, I, 'Dependency injection');
-    await expect.poll(() => panel.eval<string[]>(fromLines)).toEqual([
-      'from service-scope · singleton | a new instance for this component',
-      "this component's container",
-      'from service-scope · singleton | also registered in Root (not used)',
-      'from Root · singleton | from the parent container',
+    await expect.poll(() => panel.eval<string[]>(DEP_LINES(I))).toEqual([
+      'new instance · service-scope | from service-scope · singleton; a new instance for this component',
+      "this component's container | this component's container",
+      'singleton · service-scope in 2 containers | from service-scope · singleton; also registered in Root (not used)',
+      'singleton · Root | from Root · singleton; from the parent container',
     ]);
     panel.close();
   });
@@ -316,15 +320,14 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await openV1(context);
     const panel = await openPanel(port);
     const I = PANEL_INSPECTOR;
-    const parentRow = `[...document.querySelectorAll('${I} .dep-row')].find((r) => r.textContent.includes('from the parent container'))`;
+    const parentRow = `[...document.querySelectorAll('${I} .dep-row')].find((r) => r.title.includes('from the parent container'))`;
 
     await showTab(panel, 'Components');
     await selectRow(panel, 'service-scope');
     await expand(panel, I, 'Dependency injection');
     await expect.poll(() => panel.eval<boolean>(`!!${parentRow}`), { timeout: 10000 }).toBe(true);
-    const lines = await panel.eval<string[]>(`[...${parentRow}.querySelectorAll('.dep-from')].map((l) => l.textContent.replace(/\\s+/g, ' ').trim())`);
-    expect(lines).toEqual(['from Root · singleton', 'from the parent container']);
-    expect(await panel.eval<string>(`${parentRow}.querySelector('.dep-main .dep-link, .dep-main .dep-key, .dep-main .dep-name').textContent.trim()`)).toBe('EventAggregator');
+    expect(await panel.eval<string>(`${parentRow}.title`)).toBe('from Root · singleton; from the parent container');
+    expect(await panel.eval<string>(`${parentRow}.querySelector('.dep-link, .dep-key, .dep-name').textContent.trim()`)).toBe('EventAggregator');
     expect(await panel.eval<boolean>(`!!${parentRow}.querySelector('button[aria-label="Select service-scope in Components"]')`)).toBe(false);
     panel.close();
   });

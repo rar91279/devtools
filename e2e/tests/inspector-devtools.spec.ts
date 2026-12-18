@@ -344,17 +344,21 @@ test.describe('Components inspector in real DevTools', () => {
     await expect(app.locator('.di-modes')).toBeVisible();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     const header = `document.querySelector(${js(`${INSPECTOR} [data-section="dependencies"]`)})`;
-    const fromLines = `[...document.querySelectorAll(${js(`${INSPECTOR} .dep-row`)})].map((r) => [...r.querySelectorAll('.dep-from')].map((l) => l.textContent.replace(/\\s+/g, ' ').trim()).join(' | '))`;
+    // Each row as "<facts after the kind> [in N containers]", then its title
+    const fromLines = `[...document.querySelectorAll(${js(`${INSPECTOR} .dep-row`)})].map((r) => { const c = r.cloneNode(true); c.querySelectorAll('.dep-kind, .dep-kind + .dep-sep, .dep-shadow-short').forEach((e) => e.remove()); return (c.querySelector('.dep-facts').textContent + ' ' + (c.querySelector('.dep-shadow')?.textContent ?? '')).replace(/\\s+/g, ' ').trim(); })`;
+    const titles = `[...document.querySelectorAll(${js(`${INSPECTOR} .dep-row`)})].map((r) => r.title)`;
 
     await select(panel, 'di-modes');
     await panel.eval(openInternals(INSPECTOR));
     await expect.poll(() => panel.eval<string | null>(`${header}?.getAttribute('aria-expanded') ?? null`)).not.toBeNull();
     if ((await panel.eval<string>(`${header}.getAttribute('aria-expanded')`)) === 'false') await panel.eval(`(${header}.click(), true)`);
-    await expect.poll(() => panel.eval<string[]>(fromLines)).toEqual(['from Root · transient', 'from Root · singleton', 'from Root · instance', 'from di-modes · instance']);
+    await expect.poll(() => panel.eval<string[]>(fromLines)).toEqual(['transient · Root', 'singleton · Root', 'instance · Root', 'instance · di-modes']);
+    expect(await panel.eval<number>(`document.querySelectorAll(${js(`${INSPECTOR} .dep-from, ${INSPECTOR} .dep-preview`)}).length`)).toBe(0);
 
     await select(panel, 'service-scope');
-    await expect.poll(() => panel.eval<string[]>(fromLines)).toEqual(['from Root · singleton | also registered in service-scope (not used)', "this component's container", 'from service-scope · singleton']);
-    const owner = `document.querySelector(${js(`${INSPECTOR} .dep-from button[aria-label="Select service-scope in Components"]`)})`;
+    await expect.poll(() => panel.eval<string[]>(fromLines)).toEqual(['singleton · Root in 2 containers', "this component's container", 'singleton · service-scope']);
+    expect(await panel.eval<string[]>(titles)).toEqual(['from Root · singleton; also registered in service-scope (not used)', "this component's container", 'from service-scope · singleton']);
+    const owner = `document.querySelector(${js(`${INSPECTOR} .dep-facts button[aria-label="Select service-scope in Components"]`)})`;
     expect(await panel.eval<boolean>(`!!${owner}`)).toBe(true);
     panel.close();
   });

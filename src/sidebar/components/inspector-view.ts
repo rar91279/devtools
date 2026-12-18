@@ -675,7 +675,10 @@ export class InspectorView {
   }
 
   toggleSection(id: SectionId): void {
-    if (id === 'dependencies') this.diOpen = !this.diOpen;
+    if (id === 'dependencies') {
+      this.diOpen = !this.diOpen;
+      this.diDefaultFor = this.componentKey;
+    }
     this.expandedSections[id] = id === 'dependencies' ? this.diOpen : !this.expandedSections[id];
     this.persistSections();
     if (id === 'updates') void this.loadRecentUpdates();

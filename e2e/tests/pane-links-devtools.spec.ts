@@ -7,8 +7,7 @@ const js = JSON.stringify;
 const PANE = 'sidebar-app inspector-view';
 const PANE_NAME = `document.querySelector('${PANE} .component-name')?.textContent.trim()`;
 const VM = `document.querySelector('sidebar-app').$au['au:resource:custom-element'].viewModel`;
-// Aurelia 2 links the container owner; Aurelia 1 containers name no owner, so its pane uses the Scope chain frame link
-const OWNER = `[...document.querySelectorAll(${js(`${PANE} .container-tree button.container-owner`)})].at(-1)`;
+// user-card injects nothing, so it shows no Container hierarchy (round 66); both fixtures use the Scope chain frame link
 const SCOPE_LINK = `document.querySelector(${js(`${PANE} .scope-chain .scope-select`)})`;
 const DOLLAR0 = `(async () => {
   const UI = await import('./ui/legacy/legacy.js');
@@ -18,7 +17,7 @@ const DOLLAR0 = `(async () => {
 const PANEL_CONTROLS = `[...document.querySelectorAll('sidebar-app a, sidebar-app button')].filter((el) => /Open in Aurelia panel|Switch to the Aurelia tab/.test(el.textContent + ' ' + (el.getAttribute('aria-label') ?? ''))).length`;
 
 const FIXTURES = [
-  ['Aurelia 2', 'http://localhost:4192/', 'dependencies', OWNER, 'Select app', 'app'],
+  ['Aurelia 2', 'http://localhost:4192/', 'scope', SCOPE_LINK, 'Select app view-model', 'app'],
   ['Aurelia 1', 'http://localhost:4175/', 'scope', SCOPE_LINK, 'Select app view-model', 'body'],
 ] as const;
 

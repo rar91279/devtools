@@ -306,6 +306,10 @@ describe('InspectorView', () => {
       expect(view.expandedSections.dependencies).toBe(false);
       await loadDI(v2Snapshot({ dependencies: [{ name: 'A' }] }), 'third');
       expect(view.diOpen).toBe(false);
+      view.component = ci('c', 'fourth');
+      view.toggleSection('dependencies');
+      await loadDI(v2Snapshot(), 'fourth');
+      expect(view.diOpen).toBe(true);
     });
 
     it('records a section error and retries into data', async () => {
