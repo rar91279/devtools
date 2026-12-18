@@ -129,7 +129,7 @@ type Flags = { events: boolean; bus: boolean; nav: boolean; errors: boolean; war
 type Gate = { events: boolean; busOrNav: boolean; lifecycle: boolean; nav: boolean };
 
 const gateFor = (rec: Flags, tracking: boolean): Gate => ({
-  events: rec.events || tracking,
+  events: rec.events || rec.warnings || tracking,
   busOrNav: rec.bus || rec.nav || !!rec.tap || tracking,
   lifecycle: tracking || rec.warnings,
   nav: rec.nav,
@@ -413,7 +413,9 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       try {
         if (profiler?.on) profiler.event(eventType(this, event), handlerOf(this) ?? '?');
         // Pushed before the handler runs, so rows it causes (a publish) come after it
-        if (rec.events) row = recordEvent(this, event, (current = owner(this) ?? outerOwner));
+        const who = rec.events || rec.warnings ? owner(this) : undefined;
+        if (who) current = who;
+        if (rec.events) row = recordEvent(this, event, who);
       } catch {}
       depth++;
       try {

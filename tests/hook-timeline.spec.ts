@@ -2092,6 +2092,19 @@ describe('timeline recorder: warning owners', () => {
     expect(s.rows().filter((r) => r.layer === 'warnings').map((r) => [r.title, r.componentName ?? null])).toEqual([['x', 'counter'], ['z', null]]);
   });
 
+  it('names the handler owner while only warnings record, and an event row of an unknown owner stays without one', () => {
+    const s = setup();
+    s.record(['warnings']);
+    s.binding.handler = () => s.timeline.recordWarning('x', () => '');
+    s.binding.handleEvent(click(s.button));
+    expect(owners(s)).toEqual([['x', 'counter', 'aui-2', 1]]);
+    s.record(['events', 'warnings']);
+    const stray = new s.ListenerBinding(s.button);
+    s.binding.handler = () => stray.handleEvent(click(s.button));
+    s.binding.handleEvent(click(s.button));
+    expect(s.rows().filter((r) => r.layer === 'events').map((r) => r.componentName ?? null)).toEqual(['counter', null]);
+  });
+
   it('Repeat from another component: keeps the component of the first row', () => {
     const s = setup();
     s.record(['warnings']);
