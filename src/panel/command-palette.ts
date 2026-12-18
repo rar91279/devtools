@@ -31,9 +31,11 @@ export class CommandPalette {
 
   attached(): void {
     this.field?.focus();
+    document.addEventListener('mousedown', this.onOutsidePress, true);
   }
 
   detaching(): void {
+    document.removeEventListener('mousedown', this.onOutsidePress, true);
     const focus = document.activeElement;
     if (!focus || focus === document.body || this.dialog?.contains(focus)) this.returnTo?.focus();
   }
@@ -76,6 +78,11 @@ export class CommandPalette {
     const next = event.relatedTarget as Node | null;
     if (next && !this.dialog?.contains(next)) this.finish();
   }
+
+  // A press on a blank area moves the focus to body with no relatedTarget, which focusout cannot tell from the window losing focus
+  private readonly onOutsidePress = (event: MouseEvent): void => {
+    if (!this.dialog?.contains(event.target as Node)) this.finish();
+  };
 
   run(entry: PaletteEntry): void {
     this.finish();

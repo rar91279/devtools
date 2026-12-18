@@ -108,6 +108,18 @@ describe('command-palette', () => {
     await stop(true);
   });
 
+  it('a pointer press outside the dialog closes it, one inside does not', async () => {
+    const { appHost, close, field, stop } = await render([component('app-root')]);
+    field().dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    await tasksSettled();
+    expect(close).not.toHaveBeenCalled();
+    appHost.querySelector('#before')!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    await tasksSettled();
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(appHost.querySelector('command-palette')).toBeNull();
+    await stop(true);
+  });
+
   it('Escape closes and gives the focus back to where it was', async () => {
     const run = mock();
     const { appHost, close, press, stop } = await render([component('app-root', run)]);
