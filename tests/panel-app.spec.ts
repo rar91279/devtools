@@ -639,6 +639,17 @@ describe('PanelApp', () => {
       expect(announce).toHaveBeenLastCalledWith('Picker cancelled');
     });
 
+    it('opening Settings cancels an active picker and Alt+P does not start one there', async () => {
+      await app.togglePicker();
+      app.openSettings(null);
+      expect(app.isElementPickerActive).toBe(false);
+      expect(debugHost.stopPicker).toHaveBeenCalledTimes(1);
+      key('KeyP', { altKey: true });
+      await flushAsync();
+      expect(debugHost.startPicker).toHaveBeenCalledTimes(1);
+      expect(app.isElementPickerActive).toBe(false);
+    });
+
     it('a picked component stops the picker, selects it and announces it', async () => {
       await app.togglePicker();
       app.componentsTab = { selectComponent: mock(), followShell: mock() };

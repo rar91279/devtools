@@ -185,7 +185,10 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
       return;
     }
     if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || isTyping(event.target)) return;
-    if (event.code === 'KeyP') void this.togglePicker();
+    if (event.code === 'KeyP') {
+      if (this.settingsOpen) return;
+      void this.togglePicker();
+    }
     else if (event.code === 'KeyH') this.toggleHoverHighlight();
     else if (event.code === 'KeyU') this.toggleUpdateHighlight();
     else return;
@@ -881,6 +884,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
       this.settings?.focus(fieldId);
       return;
     }
+    this.cancelPicker();
     this.scrollBeforeSettings = document.scrollingElement?.scrollTop ?? 0;
     this.settingsOpen = true;
     this.onSettingsToggled();
