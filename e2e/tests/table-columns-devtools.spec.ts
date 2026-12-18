@@ -23,6 +23,7 @@ async function drag(panel: Cdp, handle: string, dx: number): Promise<void> {
   const r = await box(panel, handle);
   const y = r.y + r.h / 2;
   const x = r.x + r.w / 2;
+  expect(await panel.eval<boolean>(`document.elementFromPoint(${x}, ${y}) === (${handle})`)).toBe(true);
   const mouse = (type: string, at: number) => panel.send('Input.dispatchMouseEvent', { type, x: at, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
   await mouse('mouseMoved', x);
   await mouse('mousePressed', x);
@@ -163,7 +164,7 @@ test.describe('Table columns in real DevTools', () => {
       await first.locator('counter button.increment, counter .increment').first().click();
       const message = `document.querySelector('#panel-messages .messaging-log [role=option]')`;
       await expect.poll(() => panel.eval<boolean>(`!!${message}`), { timeout: 10000 }).toBe(true);
-      await resizeAndHide(panel, { scope: '#panel-messages', header: '.messaging-message-columns', cell: '.messaging-preview', row: message, handle: 'Preview', dx: -40, hide: 'Delivered', hidden: '.messaging-delivered' });
+      await resizeAndHide(panel, { scope: '#panel-messages', header: '.messaging-message-columns', cell: '.timeline-time', row: message, handle: 'Time', dx: 30, hide: 'Delivered', hidden: '.messaging-delivered' });
 
       await panel.eval(`(${VM}.messagingTab.subTab = 'subscribers', true)`);
       const channel = `[...document.querySelectorAll('#panel-messaging [role=treeitem]')].find((r) => /, [1-9][0-9]* subscribers?/.test(r.getAttribute('aria-label') ?? ''))`;
@@ -194,7 +195,7 @@ test.describe('Table columns in real DevTools', () => {
       panel = await showPanel(port, 'Aurelia', '/panel.html');
       await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`), { timeout: 15000 }).toBe(true);
       const kept = (scope: string) => panel.eval<string>(`(() => { const el = document.querySelector(${js(scope)}); return el ? el.getAttribute('style') + ' ' + el.className : ''; })()`);
-      await expect.poll(() => kept('#panel-messages')).toMatch(/--col-preview: \d+px.*col-hidden-delivered/);
+      await expect.poll(() => kept('#panel-messages')).toMatch(/--col-time: \d+px.*col-hidden-delivered/);
       expect(await kept('#panel-messaging .messaging-subscriber-detail')).toMatch(/--col-kind: \d+px.*col-hidden-owner/);
       expect(await kept('#panel-history')).toMatch(/--col-kind: \d+px.*col-hidden-extra/);
       await panel.eval(`(${VM}.activeTab = 'store', true)`);

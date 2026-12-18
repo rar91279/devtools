@@ -52,8 +52,9 @@ messaging-tab {
   white-space: nowrap;
 }
 
-.messaging-message .timeline-time,
-.messaging-message-columns .timeline-time {
+.messaging-message-columns .timeline-time { flex: 0 0 var(--col-time, 12ch); }
+
+.messaging-message .timeline-time {
   flex: 0 0 var(--col-time, 12ch);
   overflow: hidden;
   color: var(--text-muted);
@@ -308,6 +309,14 @@ messaging-tab {
 
 .messaging-log-scroller {
   position: relative;
+  scroll-padding-top: var(--row);
+}
+
+.messaging-message-columns,
+.messaging-message-columns:hover {
+  position: sticky;
+  top: 0;
+  z-index: 2;
 }
 
 .messaging-log.virtual {

@@ -1447,13 +1447,14 @@ describe('MessagingTab columns', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => mock.restore());
 
-  it('gives the message log a header outside the scroller and hides Preview', async () => {
+  it('gives the message log a header inside the scroller, above the list, and hides Preview', async () => {
     const { root, stop } = await render(withLog([entry(1, 'user:saved'), entry(2, 'counter:changed', { preview: '5', payload: 5 })]));
     await checkColumns(root, {
       table: 'messaging-messages', header: '.messaging-message-columns', container: '#panel-messages', rows: '.messaging-log [role="option"]',
       labels: ['Time', 'Message', 'Preview', 'Delivered'], handles: ['Time', 'Preview', 'Delivered'], main: 'Message', hide: 'Preview', hideId: 'preview',
     }, settle);
-    expect(root.querySelector('.messaging-log-scroller')!.contains(root.querySelector('.messaging-message-columns'))).toBe(false);
+    expect(root.querySelector('.messaging-log-scroller')!.contains(root.querySelector('.messaging-message-columns'))).toBe(true);
+    expect(root.querySelector('.messaging-log')!.contains(root.querySelector('.messaging-message-columns'))).toBe(false);
     await stop(true);
   });
 

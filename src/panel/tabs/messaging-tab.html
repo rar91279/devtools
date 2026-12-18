@@ -41,14 +41,14 @@
             </label>
             <span class="messaging-message-count">${messageCountText}</span>
           </div>
-          <div if.bind="messageRows.length" class="timeline-row messaging-columns messaging-message-columns" role="group" aria-label="Message columns" contextmenu.trigger="messageColumnMenu.openAt($event)">
-            <span class="timeline-time"><span aria-hidden="true">Time</span><column-handle columns.bind="messageColumns" column="time"></column-handle></span>
-            <span class="messaging-message-name"><span aria-hidden="true">Message</span></span>
-            <span class="messaging-preview"><column-handle columns.bind="messageColumns" column="preview" edge="start"></column-handle><span aria-hidden="true">Preview</span></span>
-            <span class="messaging-delivered"><column-handle columns.bind="messageColumns" column="delivered" edge="start"></column-handle><span aria-hidden="true">Delivered</span></span>
-            <column-menu columns.bind="messageColumns" component.ref="messageColumnMenu"></column-menu>
-          </div>
           <div class="messaging-tree messaging-log-scroller" ref="messageScroller" scroll.trigger="updateMessageView()">
+            <div if.bind="messageRows.length" class="timeline-row messaging-columns messaging-message-columns" role="group" aria-label="Message columns" contextmenu.trigger="messageColumnMenu.openAt($event)">
+              <span class="timeline-time"><span aria-hidden="true">Time</span><column-handle columns.bind="messageColumns" column="time"></column-handle></span>
+              <span class="messaging-message-name"><span aria-hidden="true">Message</span></span>
+              <span class="messaging-preview"><column-handle columns.bind="messageColumns" column="preview" edge="start"></column-handle><span aria-hidden="true">Preview</span></span>
+              <span class="messaging-delivered"><column-handle columns.bind="messageColumns" column="delivered" edge="start"></column-handle><span aria-hidden="true">Delivered</span></span>
+              <column-menu columns.bind="messageColumns" component.ref="messageColumnMenu"></column-menu>
+            </div>
             <p if.bind="noMessages" class="empty">No messages yet. Publish something in the page, or switch to Subscribers to see who is listening.</p>
             <div if.bind="noMessageMatches" class="empty">
               ${noMessageMatchText}
