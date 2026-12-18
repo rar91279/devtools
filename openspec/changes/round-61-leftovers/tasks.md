@@ -4,9 +4,9 @@ TDD: the failing test first. Developers run only the touched spec files and `bun
 
 ## 1. Cause in an unrecorded handler (fix first)
 
-- [ ] 1.1 Design D1: failing unit test in `tests/hook-timeline.spec.ts` (publish then a row, event-bus layer, events off, performance track on); record its failure on HEAD in Results.
-- [ ] 1.2 Design D2: `depth++` and `leaveHandler` only when an Events row was pushed; 1.1 passes.
-- [ ] 1.3 Remove the warnings-only fast path; `tests/hook-timeline.spec.ts` and all `tests/hook-*.spec.ts` green; `build/hook.js` bytes before and after in Results.
+- [x] 1.1 Design D1: failing unit test in `tests/hook-timeline.spec.ts` (publish then a row, event-bus layer, events off, performance track on); record its failure on HEAD in Results.
+- [x] 1.2 Design D2: `depth++` and `leaveHandler` only when an Events row was pushed; 1.1 passes.
+- [x] 1.3 Remove the warnings-only fast path; `tests/hook-timeline.spec.ts` and all `tests/hook-*.spec.ts` green; `build/hook.js` bytes before and after in Results.
 
 ## 2. One cause parent helper
 

@@ -19,7 +19,9 @@ No `types.ts` addition.
 
 ## Results
 
-(Developer fills in: D1 test name and its failure on HEAD, `build/hook.js` bytes before and after.)
+- D1: `tests/hook-timeline.spec.ts` "keeps the publish cause after the publish in an unrecorded handler while the track is on" (Event bus recorded, Performance track on via `configurePerformanceTrack`). On HEAD it failed: `cause()` read after the publish was `undefined` instead of `{ rowId: "tl-1", label: "publish saved" }`.
+- D2 and the fast-path removal: the test passes; all 1378 tests in `tests/hook-*.spec.ts` pass, including every warning-owner test. No test relied on the old fast path.
+- `build/hook.js`: 247,110 bytes before, 247,015 after (-95).
 
 ## Risks
 

@@ -2113,6 +2113,19 @@ describe('timeline recorder: warning owners', () => {
     expect(s.timeline.cause()).toEqual({ rowId: s.rows()[0].id, label: 'publish saved' });
   });
 
+  it('keeps the publish cause after the publish in an unrecorded handler while the track is on', () => {
+    const s = setup();
+    s.record(['event-bus']);
+    s.timeline.configurePerformanceTrack({ enabled: true });
+    let after: unknown;
+    s.binding.handler = () => {
+      s.ea.publish('saved');
+      after = s.timeline.cause();
+    };
+    s.binding.handleEvent(click(s.button));
+    expect(after).toEqual({ rowId: s.rows()[0].id, label: 'publish saved' });
+  });
+
   it('Repeat from another component: keeps the component of the first row', () => {
     const s = setup();
     s.record(['warnings']);

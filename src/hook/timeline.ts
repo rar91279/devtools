@@ -406,17 +406,6 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     function (this: any, event: any) {
       if (!gate.events && !profiler?.on) return orig.apply(this, arguments as any);
       const outerOwner = current;
-      // warnings alone only name the owner; a handler they open must not reset the cause of a publish inside it
-      if (!rec.events && !track.on && !profiler?.on) {
-        try {
-          current = owner(this) ?? current;
-        } catch {}
-        try {
-          return orig.apply(this, arguments as any);
-        } finally {
-          current = outerOwner;
-        }
-      }
       let row: TimelineRow | undefined;
       const tracking = track.on;
       const start = tracking ? track.now() : 0;
@@ -428,7 +417,8 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         if (who) current = who;
         if (rec.events) row = recordEvent(this, event, who);
       } catch {}
-      depth++;
+      // an unrecorded handler is no cause level, so a publish inside it keeps its cause for the writes after it
+      if (row) depth++;
       try {
         return orig.apply(this, arguments as any);
       } catch (error) {
@@ -436,7 +426,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         throw error;
       } finally {
         current = outerOwner;
-        leaveHandler(outer);
+        if (row) leaveHandler(outer);
         // The stream posts rows in a later task, so this still goes out with the row
         try {
           if (row) row.duration = deps.now() - row.t;
