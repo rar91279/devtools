@@ -1081,6 +1081,12 @@ describe('MessagingTab messages', () => {
     const rows = [...log.querySelectorAll<HTMLElement>('[role="option"], .messaging-divider')].map((el) => (el.classList.contains('messaging-divider') ? el.textContent!.trim().replace(/\d\d:\d\d:\d\d/, 'T') : nameOf(el)));
     expect(rows).toEqual(['c', 'Page reloaded at T', 'b', 'a']);
     expect(new Set(messages().map((el) => el.id)).size).toBe(3);
+    vm.regex = true;
+    vm.messageFilter = '^[abc]$';
+    expect(vm.statusMatch).toBe('3 matches');
+    vm.regex = false;
+    vm.messageFilter = '';
+    await settle();
     await click(messages()[2]);
     host.logToConsole.mockClear();
     await vm.logPayload();

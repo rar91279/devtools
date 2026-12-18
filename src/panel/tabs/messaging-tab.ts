@@ -530,9 +530,9 @@ export class MessagingTab {
     this.focusMessage();
   }
 
-  @computed({ deps: ['subTab', 'messageRows', 'messageFilter', 'filter', 'regex', 'entries', 'showFramework'], flush: 'sync' })
+  @computed({ deps: ['subTab', 'messageRows', 'messageOptionCount', 'messageFilter', 'filter', 'regex', 'entries', 'showFramework'], flush: 'sync' })
   get statusMatch(): string {
-    if (this.subTab === 'messages') return this.messageFilter ? matchesText(this.messageRows.length) : '';
+    if (this.subTab === 'messages') return this.messageFilter ? matchesText(this.messageOptionCount) : '';
     const matcher = this.channelMatcher;
     if (!this.filter || matcher.invalid) return '';
     return matchesText(this.shownEntries.filter((entry) => matcher.test(entry.label)).length);

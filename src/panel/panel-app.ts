@@ -346,6 +346,8 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   }
 
   showTab(id: string): void {
+    // An Overview card of another frame's app can link to a Router or Store tab this frame leaves out
+    if (!this.barTabs.some((tab) => tab.id === id)) return;
     this.activeTab = id;
     setTimeout(() => document.getElementById(`tab-${id}`)?.focus());
   }

@@ -1365,6 +1365,8 @@ describe('PanelApp plugins tab', () => {
     await app.followFrame('http://localhost/frame.html', false);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(ids(app)).not.toContain('router');
+    app.showTab('router');
+    expect(app.activeTab).not.toBe('router');
   });
 
   it('keeps the tabs when the app list cannot be read', async () => {
