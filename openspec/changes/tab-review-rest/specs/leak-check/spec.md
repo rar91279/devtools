@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Leak line without removal time
-Each leak line SHALL read "<component> ×<n>" followed by its reasons, without the time since removal.
+After a full garbage collection each leak line SHALL read "<component> ×<n>", without the time since removal, followed by its reasons. Without a full garbage collection the line keeps "· still in memory <n> s after removal", the only evidence it has.
 
 #### Scenario: Leaky panel [unit]
 - **WHEN** one `leaky-panel` leaked

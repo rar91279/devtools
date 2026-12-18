@@ -43,8 +43,8 @@ The tab list SHALL use automatic activation with roving tabindex: arrow keys mov
 - **WHEN** focus is anywhere in the panel in real DevTools outside a text field, Store is selected and the user presses Alt+] and then Alt+[
 - **THEN** Messaging is selected and then Store again, and DevTools still shows the Aurelia panel
 - **AND** the keys are matched by `event.code` BracketRight / BracketLeft, so on a de-DE layout Alt++ and Alt+Ü do the same
-- **AND** the tab list has `aria-keyshortcuts="Alt+BracketLeft Alt+BracketRight"` and the title "Previous / next tab: Alt+[ / Alt+]"
-- **AND** each tab's own title, which hides the tab list title, ends with "(Alt+[ / Alt+] to switch tabs)"
+- **AND** the tab list has `aria-keyshortcuts="Alt+BracketLeft Alt+BracketRight"` and the title "Previous / next tab: Alt+[ / Alt+]. Commands: Ctrl+K"
+- **AND** no tab's own title names the Alt keys
 - **AND** the narrow-width tab menu button is titled "<active tab> tab is open: choose another tab" and each menu item carries its tab title
 
 #### Scenario: Alt+] from Components
@@ -62,7 +62,7 @@ The tab list SHALL use automatic activation with roving tabindex: arrow keys mov
 
 #### Scenario: Tab tooltips
 - **WHEN** the user hovers a panel tab
-- **THEN** its title starts with the tab label and says what the tab shows, for example Timeline: "Timeline: DOM events, event bus messages, lifecycle hooks and navigations over time"
+- **THEN** its title starts with the tab label and says what the tab shows, for example Timeline: "Timeline: DOM events, messages, navigations, errors and warnings over time"
 
 ### Requirement: Inactive tabs stay mounted
 Switching tabs SHALL hide inactive tab panels with the `hidden` attribute instead of destroying them, and SHALL pause the timers of hidden tabs.
@@ -290,11 +290,11 @@ The detail sections of the Services, Router, Store, Plugins, Timeline and Leak c
 - **THEN** the row's content starts 12 px (± 2 px) right of the disclosure
 
 ### Requirement: Timeline tab title names every layer
-The Timeline tab's title SHALL be "Timeline: DOM events, event bus messages, navigations, errors and warnings over time (Alt+[ / Alt+] to switch tabs)".
+The Timeline tab's title SHALL be "Timeline: DOM events, messages, navigations, errors and warnings over time".
 
 #### Scenario: Title text [unit]
 - **WHEN** the panel tab list is read
-- **THEN** the Timeline entry's title is "Timeline: DOM events, event bus messages, navigations, errors and warnings over time (Alt+[ / Alt+] to switch tabs)"
+- **THEN** the Timeline entry's title is "Timeline: DOM events, messages, navigations, errors and warnings over time"
 
 ### Requirement: Open a saved profile without an app
 In the Aurelia panel, the notices "No Aurelia app on this page yet" and "No Aurelia application detected" SHALL offer a text button "Open a saved profile" (title "Open a profile saved with the Profiler's Save") that opens a file with the same checks and messages as the Profiler's Load. The Elements pane SHALL NOT show it.
@@ -407,7 +407,7 @@ The Aurelia panel SHALL hold at most one mounted instance of each tab at any tim
 - **THEN** after every step exactly one `#panel-profiler` exists, and its record button reads "Stop" while the page records
 
 ### Requirement: Command palette
-Ctrl+K (Cmd+K on macOS) in the Aurelia panel SHALL open a dialog "Run a command" with a text field and a list of entries: "Go to <tab>" for each tab the page can use, the panel actions (start or stop the picker, Hover highlight, Track updates, Settings, Keyboard shortcuts) labelled by their current state, and one entry per component row the Components tree has loaded. The key SHALL not be handled while Settings is open.
+Ctrl+K (Cmd+K on macOS) in the Aurelia panel SHALL open a dialog "Run a command" with a text field and a list of entries: "Go to <tab>" for each tab the page can use, the panel actions (start or stop the picker, Highlight on hover, Track updates, Settings, Keyboard shortcuts) labelled by their current state, and one entry per component row the Components tree has loaded. The key SHALL not be handled while Settings is open.
 
 #### Scenario: Go to a tab [unit]
 - **WHEN** the palette is open and the user types "mem" and presses Enter
@@ -546,3 +546,10 @@ Panel text SHALL capitalise DevTools panel names ("Open in Sources"), write coun
 #### Scenario: Palette toggle [unit]
 - **WHEN** the palette opens while Track updates is off
 - **THEN** it lists "Turn on Track updates"
+
+### Requirement: Shortcuts in the palette
+A palette entry whose action has a shortcut in `src/shared/shortcuts.ts` SHALL show it in the entry's detail slot as `<kbd>` (the picker Alt+P, Highlight on hover Alt+H, Track updates Alt+U, Keyboard shortcuts ?); toggle entries SHALL use the setting's own label after the verb ("Turn off Highlight on hover").
+
+#### Scenario: Track updates [unit]
+- **WHEN** the palette lists the Track updates toggle
+- **THEN** the entry reads "Turn on Track updates" and its detail slot shows "Alt+U"

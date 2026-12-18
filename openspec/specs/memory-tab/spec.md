@@ -22,11 +22,11 @@ The Memory toolbar SHALL have, in this order, "Record creations", "Clear" (Ctrl+
 - **THEN** the table and the flame graph are gone and "Snapshots and creations cleared" is announced
 
 ### Requirement: Counts table
-Each "Take snapshot" SHALL add a column "Snapshot <n>" to a table with the rows Components on the page, Views, Bindings, Message subscribers, Signal subscribers, DOM nodes in the app and Window and document listeners, and a last column "Change" comparing the last two snapshots as "+<n>" or "−<n>", or "–" when the values are equal or either is unknown; rows without a change SHALL be muted. At most 10 snapshot columns SHALL be kept.
+Each "Take snapshot" SHALL add a column "Snapshot <n>" to a table with the rows Components, Views, Bindings, Message subscribers, Signal subscribers, DOM nodes and Window and document listeners, and a last column "Change" comparing the last two snapshots as "+<n>" or "−<n>", or "–" when the values are equal or either is unknown; rows without a change SHALL be muted. At most 10 snapshot columns SHALL be kept.
 
 #### Scenario: One more card [unit]
 - **WHEN** two snapshots differ by one `user-card`
-- **THEN** "Components on the page" shows "+1" under Change and a row with equal values shows "–"
+- **THEN** "Components" shows "+1" under Change and a row with equal values shows "–"
 
 ### Requirement: Page memory row
 On cross-origin isolated pages the table SHALL have a row "Page memory" with "<n> MB (measured by Chrome)", or "Measuring… Chrome measures at its next garbage collection, up to 20 s." while measuring. Otherwise there SHALL be no such row and the line "Page memory is only reported on cross-origin isolated pages. For heap size, use Chrome's Memory panel." under the table.
@@ -40,7 +40,7 @@ Before the first snapshot the tab SHALL say "Take a snapshot to count what the a
 
 #### Scenario: Aurelia 1 [e2e]
 - **WHEN** the user takes a snapshot on the v1 fixture, presses Add User and takes another
-- **THEN** "Components on the page" shows "+1" under Change and no line mentions Aurelia 2
+- **THEN** "Components" shows "+1" under Change and no line mentions Aurelia 2
 
 ### Requirement: Memory narrow layout
 Below 480px tab width the table SHALL show only the last two snapshot columns and Change, the toolbar SHALL wrap, and the tab SHALL have no horizontal scroll.
@@ -158,3 +158,17 @@ The section SHALL say "Where Aurelia creates components, views, bindings and sub
 #### Scenario: Note [unit]
 - **WHEN** the section renders
 - **THEN** it contains the scope note text
+
+### Requirement: Memory notes only where they apply
+The creations explanation SHALL show only as the creations empty state; the "Page memory is only reported on cross-origin isolated pages…" text SHALL be the title of the Page memory row, not a paragraph. While the leak check is open the Memory toolbar SHALL NOT be rendered.
+
+#### Scenario: Visit after recording [unit]
+- **WHEN** the Memory tab shows recorded creations on a page that is not cross-origin isolated
+- **THEN** neither explanation paragraph is rendered and the Page memory row carries the isolation text as its title
+
+### Requirement: Creation flame labels
+The creation flame SHALL leave out the creator line when the creator is the selected frame, and SHALL render no label in a cell too narrow for it (the title keeps the name).
+
+#### Scenario: Narrow cell [unit]
+- **WHEN** a cell is narrower than the label minimum
+- **THEN** it has no text and its title names the frame

@@ -85,7 +85,16 @@ Hook: 0 bytes. Every fact is already in the panel.
 
 ## Verified
 
-(Developer: record the results here.)
+1. Profiler: the waterfall row `aria-label` is "<name>, <ms> ms" and stays; the visible duration is a separate muted `wf-ms` span after an ellipsizing `wf-label`. `rowName` feeds the waterfall, the detail line and the Ranked list, so naming compile and render rows there covers all three. `spanFilter` is already identity-stable (computed getter caching), so a one-entry cache in `spansMatching` (keyed by the spans array and the test) is enough for one pass. Interaction rows show "<type> on <target>" plus the muted duration, like the waterfall. All detail lines use the UI font.
+2. Messaging: the column keeps the id `delivered`; only the label is now "Received by", so saved widths and hidden state stay.
+3. Creation flame: a label needs about 32 px; cells are a size container and `@container (max-width: 31.98px)` hides the label (the title keeps the name).
+4. Messaging: delivered message listeners carry no owner id or name; only signal subscribers do. Owner link and Sources for Received by rows need hook bytes, so that part of 3.65 is in the backlog and its requirement was dropped from this change.
+5. Settings: every control moved, none added or removed. The picker sits in the panel header (`panel-app.html`) and the Elements pane toolbar (`sidebar-app.html`); both hide it while Settings is open.
+6. Strings: the moved strings were updated in tests, e2e, `docs/user-guide.md`, the Antora pages and the main specs ("Components tree" group, "Hover highlight" palette label, "(class)", "Delivered", "Could not test", "removed … ago", "Slow interactions" compare row, tab title suffixes).
+
+Also found: the Hooks section count already uses `--text-faint`. The leak line without a full garbage collection keeps "still in memory <n> s after removal", its only evidence. Router-hook vs navigation colour: two mid-tones cannot reach 3:1 against each other and 4.5:1 against the background, so the router hook took its own hue (orange #c5531b light, #ff9e57 dark; 4.54 and 7.88 against the background).
+
+D8 (failed-activation race), by reading: found one gap. `pullErrorCounts` (attach time) replaced `errorCounts` with the page's answer; an error pushed while that read was in flight was lost when the older answer arrived, so a failed activation right after the panel opened could miss its badge. Fixed in `f463a3b0`: the pull keeps the larger count per component (unit test in `components-tab-updates.spec.ts`). The row itself already comes from `onErrors` triggering a tree read when the component is unknown.
 
 ## Risks / Trade-offs
 

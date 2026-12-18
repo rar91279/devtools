@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Shortcuts in the palette
-A palette entry whose action has a shortcut in `src/shared/shortcuts.ts` SHALL show it in the entry's detail slot as `<kbd>`; toggle entries SHALL use the setting's own label after the verb.
+A palette entry whose action has a shortcut in `src/shared/shortcuts.ts` SHALL show it in the entry's detail slot as `<kbd>` (the picker Alt+P, Highlight on hover Alt+H, Track updates Alt+U, Keyboard shortcuts ?); toggle entries SHALL use the setting's own label after the verb ("Turn off Highlight on hover").
 
 #### Scenario: Track updates [unit]
 - **WHEN** the palette lists the Track updates toggle

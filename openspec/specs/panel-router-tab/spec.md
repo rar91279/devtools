@@ -380,7 +380,7 @@ The route detail toolbar SHALL offer "Use in Navigate" after "Select in Componen
 - **THEN** "Navigate to path" contains `/about` and the page does not navigate
 
 ### Requirement: Check match
-Next to Go, a "Check match" text button (`aria-label` "Check which route matches without navigating", disabled when the input is empty) and Shift+Enter in the input SHALL call the hook's `testRoute` with the trimmed value and show the existing result lines ("Matches …", "Redirects to …", "No route matches …", "Could not test …"). Checking SHALL NOT navigate.
+Next to Go, a "Check match" text button (`aria-label` "Check which route matches without navigating", disabled when the input is empty) and Shift+Enter in the input SHALL call the hook's `testRoute` with the trimmed value and show the existing result lines ("Matches …", "Redirects to …", "No route matches …", "Could not check …"). Checking SHALL NOT navigate.
 
 #### Scenario: Check /users/2 [e2e]
 - **WHEN** the user fills `/users/2?tab=info` and activates "Check match"
@@ -489,3 +489,10 @@ The status bar SHALL show "N routes" on the Routes sub tab and "N navigations" o
 #### Scenario: Routes [unit]
 - **WHEN** the Routes sub tab shows a tree of 6 routes
 - **THEN** the status bar reads "6 routes" and Refresh is shown; on History it is not
+
+### Requirement: Quiet hook rows
+The Hooks section count stays in the faint section-count colour. The compact Sources button of a hook row SHALL be visible only while the row is hovered or has focus inside, staying in the tab order (opacity, not display). The Check match failure SHALL read "Could not check".
+
+#### Scenario: Hidden until hover [unit]
+- **WHEN** the route detail lists hook rows and none is hovered or focused
+- **THEN** each row's Sources button is in the DOM and in the tab order, with zero opacity

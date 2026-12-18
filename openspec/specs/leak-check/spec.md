@@ -86,7 +86,7 @@ Step 1 SHALL read "Go to the page you want to start from, for example Home. Then
 - **THEN** step 2 reads the text above
 
 ### Requirement: Check results
-While checking the guide SHALL say "Collecting garbage and counting…". With no leak it SHALL say "No leaks found. Everything the second round trip removed was freed." Otherwise it SHALL show "<n> removed components are still in memory" and one row per name "<name> ×<count> · removed <s> s ago · still in memory after garbage collection" with its reasons, then "Log to console" (see "Weak console log") and "Open in Sources" at the row's end, in that order.
+While checking the guide SHALL say "Collecting garbage and counting…". With no leak it SHALL say "No leaks found. Everything the second round trip removed was freed." Otherwise it SHALL show "<n> removed components are still in memory" and one row per name "<name> ×<count>" with its reasons, then "Log to console" (see "Weak console log") and "Open in Sources" at the row's end, in that order.
 
 #### Scenario: Leaky fixture [e2e]
 - **WHEN** on the v2 fixture with `?leak` the user presses Start, toggles the leaky panel twice, Next, toggles it twice and Check in real DevTools
@@ -272,3 +272,10 @@ Every `.deref()` call in the page hook's source SHALL appear in a test allowlist
 #### Scenario: Planted read [unit]
 - **WHEN** a hook source gains a `.deref()` call in a function that is not on the list
 - **THEN** the test fails and names the file and the function
+
+### Requirement: Leak line without removal time
+After a full garbage collection each leak line SHALL read "<component> ×<n>", without the time since removal, followed by its reasons. Without a full garbage collection the line keeps "· still in memory <n> s after removal", the only evidence it has.
+
+#### Scenario: Leaky panel [unit]
+- **WHEN** one `leaky-panel` leaked
+- **THEN** its line starts with "leaky-panel ×1" and contains no "ago"

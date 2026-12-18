@@ -1,18 +1,15 @@
 ## ADDED Requirements
 
-### Requirement: Received by names the owner
-Each "Received by" row SHALL name its owner component as a link that selects it in Components when the owner can be selected (plain text otherwise), and SHALL offer Open in Sources for its subscribe site.
-
-#### Scenario: Owner link [unit]
-- **WHEN** a message received by `onCounterChanged` of `counter` is selected
-- **THEN** its Received by row has a "Select counter in Components" link and a Sources button
-
 ### Requirement: Subscribers view defaults
-The Subscribers view SHALL hide the Kind column when no row has a kind, select the first subscriber when it is first shown, and label the channel group "Channels in <container>".
+The Subscribers view SHALL hide the Kind column when no row has a kind or is bound, select the first subscriber when a name's subscribers load and none is selected, and label the channel groups "Channels in Root container" (title "Root container only") and "Channels in <owner>" for a child event aggregator. Message class rows SHALL show the bare class name (no "(class)"); the "Message types" group SHALL carry the title "Messages published and subscribed by class".
 
 #### Scenario: First show [unit]
-- **WHEN** the Subscribers view is first shown with three subscribers and no kinds
-- **THEN** the first row is selected and there is no Kind header
+- **WHEN** a channel with two subscribers and no kinds is selected
+- **THEN** the first row is selected and the Kind column is hidden
+
+#### Scenario: Group labels [unit]
+- **WHEN** the Subscribers tree renders an app with a `service-scope` event aggregator
+- **THEN** the groups read "Channels in Root container", "Message types", "Channels in service-scope" and "Signals"
 
 ## MODIFIED Requirements
 

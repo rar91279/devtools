@@ -199,11 +199,11 @@ In every tree rendered by the shared tree component, Alt+Enter on the focused ro
 - **THEN** no tree open callback is called
 
 ### Requirement: Tree settings hide rows
-The Settings page of the panel SHALL have a "Components tree" group with the checkboxes "Hide template controllers (if, repeat, with…)", "Hide custom attributes" and "Hide framework elements (au-viewport, au-compose, au-slot)", all off by default and stored as one JSON object under `au-devtools.tree.hide` (`PREF_TREE_HIDE` in `src/sidebar/preferences.ts`, synced through `storage`). The sidebar has no such group, and the Elements-pane search is not affected.
+The Settings page of the panel SHALL have, in its Components group, a group "Hide in the tree" with the checkboxes "Hide template controllers (if, repeat, with…)", "Hide custom attributes" and "Hide framework elements (au-viewport, au-compose, au-slot)", all off by default and stored as one JSON object under `au-devtools.tree.hide` (`PREF_TREE_HIDE` in `src/sidebar/preferences.ts`, synced through `storage`). The sidebar has no such group, and the Elements-pane search is not affected.
 
 #### Scenario: Group in the panel only
 - **WHEN** the user opens Settings in the panel and in the Elements pane
-- **THEN** the panel shows the "Components tree" group with three unchecked boxes and the pane shows no such group
+- **THEN** the panel shows the "Hide in the tree" group with three unchecked boxes and the pane shows no such group
 
 ### Requirement: Hidden rows keep the tree usable
 Framework elements are `au-viewport`, `au-compose`, `au-slot` and, for Aurelia 1, `router-view` and `compose`. A hidden row's children SHALL move up to its nearest shown ancestor, so `aria-level`, roving tabindex, keyboard and the in-place filter follow the shown rows. The tree has no synthetic view rows (the hook folds them into their parent), so there is no setting for them.
@@ -277,7 +277,7 @@ A virtual tree SHALL keep exactly one tabbable element. When the tabbable row is
 - **THEN** the tree body has `tabindex="0"`, no row does, and focusing the body focuses the selected row in view
 
 ### Requirement: Tree settings and virtualisation combine
-Rows removed by the "Components tree" settings and by the filter SHALL reduce the row count used for the 300-row threshold and the window, and switching between plain and virtual mode SHALL keep the focused row.
+Rows removed by the "Hide in the tree" settings and by the filter SHALL reduce the row count used for the 300-row threshold and the window, and switching between plain and virtual mode SHALL keep the focused row.
 
 #### Scenario: Hiding template controllers in a large tree [e2e]
 - **WHEN** "Hide template controllers" is on with `?many=1000`
@@ -563,7 +563,7 @@ Repeating a Components search in one panel SHALL NOT get slower or keep more mem
 - **THEN** the row has its `mark` around the match and its full `aria-label`
 
 ### Requirement: Show hidden (cached) components setting
-The panel's Settings "Components tree" group SHALL have a checkbox "Show hidden (cached) components", off by default, stored as a boolean under `au-devtools.tree.cached` and kept across sessions; the Elements pane SHALL have no such setting.
+The panel's Settings "Components" group SHALL have, after "Hide in the tree", a checkbox "Show hidden (cached) components", off by default, stored as a boolean under `au-devtools.tree.cached` and kept across sessions; the Elements pane SHALL have no such setting.
 
 #### Scenario: Default and stored [unit]
 - **WHEN** the panel opens Settings with no stored value and the user checks the box

@@ -22,12 +22,12 @@ The Messaging tab SHALL have two sub-tabs, **Messages** (the default) and **Subs
 - **THEN** the Messaging tab opens on Subscribers, filtered to that channel, with it selected
 
 ### Requirement: Message log
-The Messages view SHALL list the messages published on the event aggregator, newest on top, one row per publish with the time, the channel or `Name (class)`, a one-line payload preview, and the number of subscribers it was delivered to. A publish with no subscribers SHALL show `0⚠` with the title "Published with no subscribers". A message class name of 2 characters or fewer SHALL have the title "Class names are minified in production builds".
+The Messages view SHALL list the messages published on the event aggregator, newest on top, one row per publish with the time, the channel or the class name, a one-line payload preview without the class name, and the number of subscribers under "Received by". A publish with no subscribers SHALL show `0` in the warning colour with the title "Published with no subscribers". A message class name of 2 characters or fewer SHALL have the title "Class names are minified in production builds".
 
 #### Scenario: Newest first (unit)
 - **GIVEN** the hook logged `user:saved` (2 subscribers) and then `counter:changed` (0 subscribers)
 - **WHEN** Messages renders
-- **THEN** `counter:changed` is first with `0⚠`, `user:saved` second with `2`, and the count is "2 messages"
+- **THEN** `counter:changed` is first with `0` in the warning colour, `user:saved` second with `2`, and the count is "2 messages"
 
 ### Requirement: Message log toolbar and empty state
 The Messages view toolbar SHALL show, in this order, Pause, Clear and a Filter field (matching channel and preview); the "Aurelia's own" chip sits by the views (see "Aurelia's own messages checkbox"). The status bar SHALL show "N messages" (and "N channels" in Subscribers) and the match item while the filter has text. With no messages it SHALL say "No messages yet. Publish something in the page, or switch to Subscribers to see who is listening."
@@ -91,7 +91,7 @@ When the page has more than one Aurelia 2 app, the names tree SHALL show one top
 - **THEN** the tree's top level is "App 1" and "App 2", each with its own groups
 
 ### Requirement: Name rows with counts
-Each name row SHALL show the name in code font with a count badge whose spoken word is "N subscribers". A message type SHALL be labelled `<name> (class)` with the title "Class name in this build (may be minified)", or "Class names are minified in production builds" when the name has 2 characters or fewer.
+Each name row SHALL show the name in code font with a count badge whose spoken word is "N subscribers". A message type SHALL be labelled with its bare class name, under the group "Message types", with the title "Class name in this build (may be minified)", or "Class names are minified in production builds" when the name has 2 characters or fewer.
 
 #### Scenario: Accessible name of a row (unit)
 - **WHEN** the snapshot has `user:saved` with 2 subscribers
@@ -496,3 +496,14 @@ The Messages toolbar SHALL offer a "Preserve log" checkbox after Clear, off by d
 #### Scenario: Option off [unit]
 - **WHEN** the option is off and the page navigates
 - **THEN** the log is emptied
+
+### Requirement: Subscribers view defaults
+The Subscribers view SHALL hide the Kind column when no row has a kind or is bound, select the first subscriber when a name's subscribers load and none is selected, and label the channel groups "Channels in Root container" (title "Root container only") and "Channels in <owner>" for a child event aggregator. Message class rows SHALL show the bare class name (no "(class)"); the "Message types" group SHALL carry the title "Messages published and subscribed by class".
+
+#### Scenario: First show [unit]
+- **WHEN** a channel with two subscribers and no kinds is selected
+- **THEN** the first row is selected and the Kind column is hidden
+
+#### Scenario: Group labels [unit]
+- **WHEN** the Subscribers tree renders an app with a `service-scope` event aggregator
+- **THEN** the groups read "Channels in Root container", "Message types", "Channels in service-scope" and "Signals"

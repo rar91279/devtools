@@ -12,7 +12,7 @@ Selecting a row SHALL show a facts list (see `devtools-panel` "Detail facts") wi
 - **THEN** the facts list has no Aliases row
 
 ### Requirement: Used in
-The resource detail SHALL list under "Used in" the rendered components whose templates use the resource, each as "<component> · <n> rendered", a link that selects the component in Components, at most 200 then "and n more". The section header SHALL carry the title "Counts cover what is rendered now. Hidden branches (if false, other routes) are not counted.", not a visible note. With no use it SHALL read "Not used in what is rendered now."
+The resource detail SHALL list under "Used in" the rendered components whose templates use the resource, each as "<component> · <n> rendered" (value converters and binding behaviors "used <n> times"), a link that selects the component in Components, at most 200 then "and n more". The section header SHALL carry the title "Counts cover what is rendered now. Hidden branches (if false, other routes) are not counted.", not a visible note. With no use it SHALL read "Not used in what is rendered now."
 
 #### Scenario: Value converter [e2e]
 - **WHEN** the user selects a value converter used by one fixture component and picks that component under Used in

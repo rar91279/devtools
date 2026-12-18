@@ -22,11 +22,11 @@ The Activities list and the waterfall SHALL sit in the shared split pane (stored
 - **THEN** the Activities list and the waterfall are the two panes of a `split-pane` with storage key `profiler-activities`
 
 ### Requirement: Profiler wording and colours
-Detail sentences SHALL use the UI font; interaction rows SHALL read "<type> on <target>" only; the router-hook colour SHALL differ from the navigation colour by at least 3:1 contrast in light and dark.
+Detail lines SHALL use the UI font; interaction rows SHALL read "<type> on <target>" followed only by the muted duration, as waterfall rows do (the accessible name keeps "<type> on <target>, <ms> ms"); the router-hook colour SHALL be its own hue (orange) apart from the navigation teal in light and dark, each at least 4.5:1 against the background. Two mid-tone hues cannot also reach 3:1 against each other, so the legend words and hue tell them apart.
 
 #### Scenario: Interaction label [unit]
 - **WHEN** a click interaction on `button "Slow click"` is listed
-- **THEN** its row reads `click on button "Slow click"` without handler or timing text
+- **THEN** its row name reads `click on button "Slow click"`, then the muted "312 ms"
 
 ### Requirement: One match pass per filter
 The status bar match count and the Waterfall rows SHALL share one `spansMatching` pass per spans array and filter text.
@@ -50,4 +50,4 @@ In comparison mode a table "Differences" with the columns "Component", "Step", "
 
 #### Scenario: In Chrome [e2e]
 - **WHEN** the user records a click on User 1, saves, records it again and compares with the saved file
-- **THEN** the Differences table has a `user-detail` row with a Before and an After time
+- **THEN** the Differences table has a `user-detail` row with a Before and an After time, or that row folded into "<n> unchanged" when both runs took the same time

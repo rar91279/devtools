@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Quiet hook rows
-Hook rows SHALL show their count in the muted colour, and the compact Sources button SHALL be visible only while the row is hovered or has focus inside, staying in the tab order. The Check match failure SHALL read "Could not check".
+The Hooks section count stays in the faint section-count colour. The compact Sources button of a hook row SHALL be visible only while the row is hovered or has focus inside, staying in the tab order (opacity, not display). The Check match failure SHALL read "Could not check".
 
 #### Scenario: Hidden until hover [unit]
 - **WHEN** the route detail lists hook rows and none is hovered or focused

@@ -44,11 +44,11 @@ A gear button labelled "Settings" (`aria-expanded`, `aria-controls="settings-pag
 - **THEN** the page's `scrollWidth` is not larger than its `clientWidth` and the gear is visible
 
 ### Requirement: Settings page groups
-The Settings page SHALL contain, in order, "General" (with "Keep the last [500] Timeline events" in the panel), "Components tree" (panel only), "Editor", a "Keyboard shortcuts" link and the About line.
+The Settings page SHALL contain, in order, the "Keyboard shortcuts" link, "Components" (Follow, Highlight on hover, then in the panel "Hide in the tree" and "Show hidden (cached) components"), "Recording" (Track updates, Outline updates, Performance panel, and in the panel the Timeline buffer and Record origins), "Privacy" (Hide values), "Editor" and the About line. No setting SHALL be added or removed.
 
 #### Scenario: Group order in the panel
 - **WHEN** the user opens Settings in the panel
-- **THEN** the groups read General, Components tree and Editor in that order, followed by the Keyboard shortcuts link and the About line
+- **THEN** the Keyboard shortcuts link comes first, then the groups Components, Recording, Privacy and Editor, then the About line
 
 ### Requirement: Question mark opens the shortcuts
 Pressing `?` (by `event.key`, without Ctrl, Alt or Meta) outside a text field (`input`, `textarea`, `select`, contenteditable) SHALL open the "Keyboard shortcuts" view with focus on its heading, on both surfaces, and prevent the default action.
@@ -62,11 +62,11 @@ Pressing `?` (by `event.key`, without Ctrl, Alt or Meta) outside a text field (`
 - **THEN** the field gets `?` and no view opens
 
 ### Requirement: Components tree group
-The panel's Settings page SHALL show a "Components tree" fieldset after the checkboxes with the three hide checkboxes described in `component-tree-ui` "Tree settings hide rows". Each change SHALL emit the whole setting (`treeHide`), apply at once and announce "Tree rows hidden: <list>" or "All tree rows shown". The Elements pane's page SHALL NOT show the group.
+The panel's Settings page SHALL show, inside the Components group after Highlight on hover, a group "Hide in the tree" with the three hide checkboxes described in `component-tree-ui` "Tree settings hide rows". Each change SHALL emit the whole setting (`treeHide`), apply at once and announce "Tree rows hidden: <list>" or "All tree rows shown". The Elements pane's page SHALL NOT show the group.
 
 #### Scenario: Group only in the panel [unit]
 - **WHEN** the page is rendered without a bound tree setting
-- **THEN** there is no "Components tree" fieldset
+- **THEN** there is no "Hide in the tree" group
 
 ### Requirement: About line in the settings
 The Settings page SHALL end with a muted `.settings-about` line showing "Aurelia DevTools <version>" from the manifest `version_name` when present, else `version` (read by the debug host, empty when the extension context is gone) and, once Aurelia is detected, "Aurelia <n> on this page". It SHALL end with the link "User guide" to the user guide, opened in a new tab.
@@ -381,3 +381,10 @@ After the inspected page navigates, every surface SHALL keep the last known orig
 #### Scenario: Open in editor after a reload [e2e]
 - **WHEN** a root is set on the v2 dev-server fixture, the page is reloaded with the panel open and Open in editor runs for `user-card` and `app` (launch stubbed)
 - **THEN** both launch URLs start with the saved root and no project-folder prompt is shown
+
+### Requirement: Picker hidden in Settings
+While the Settings page is open, the element picker button SHALL NOT be shown, in the panel and in the Elements pane.
+
+#### Scenario: Settings open [unit]
+- **WHEN** the user opens Settings
+- **THEN** no picker button is rendered
