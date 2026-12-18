@@ -117,6 +117,33 @@ describe('tree observer', () => {
     expect(controllers.map(getId)).toEqual([getId(added)]);
   });
 
+  it('diffs when the tree is read during a burst, so a hide and show in one burst still reach the reader', () => {
+    const panel = ce('toggled-panel', root);
+    root.children = [panel];
+    observer.setActive(true);
+    root.children = [];
+    fire(root.host);
+    observer.flush();
+    root.children = [panel];
+    fire(root.host);
+    jest.advanceTimersByTime(100);
+
+    expect(calls()).toEqual([
+      ['tree-changed', { added: [], removed: [getId(panel)] }],
+      ['tree-changed', { added: [getId(panel)], removed: [] }],
+    ]);
+  });
+
+  it('collects nothing when the tree is read with no burst pending', () => {
+    let reads = 0;
+    Object.defineProperty(root, 'children', { get: () => (reads++, null) });
+    observer.setActive(true);
+    reads = 0;
+    observer.flush();
+
+    expect(reads).toBe(0);
+  });
+
   it('emits nothing when the id set is unchanged', () => {
     observer.setActive(true);
     root.host.appendChild(document.createElement('span'));

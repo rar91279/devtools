@@ -733,6 +733,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     },
     getComponentTreeV2: (options?: { cached?: boolean }) => {
       try {
+        treeObserver.flush();
         const cached = options?.cached === true;
         const records = appRecords();
         let tree;

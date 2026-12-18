@@ -409,6 +409,12 @@ export function createTreeObserver({ getRoots, getV1Roots, getId, emit, setTimeo
   return {
     // An app that composes after activation has no observed host yet
     refresh: onMutation,
+    // A read mid-burst sees a state the burst may undo (a hide and show), so the burst is diffed against what it saw
+    flush() {
+      if (timer === null) return;
+      clearTimeout(timer);
+      recollect();
+    },
     setActive(on: boolean) {
       if (on === active) return;
       active = on;

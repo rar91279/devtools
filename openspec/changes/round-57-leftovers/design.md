@@ -18,7 +18,9 @@ Code read on HEAD `42aad847`.
 
 ## Results
 
-To be filled by task 1 (D1) and task 4.
+**D1 (2026-12-18, v2 fixture, bridged panel, 10 + 8 + 6 runs of the "stale header" steps with the panel's pushes and reads and the page's hook messages logged): cause (b).** Failing runs (6 of 10, 2 of 8) all have the same log: the row click starts a tree read about 70 ms in, after the hide click, so that read already has no `toggled-panel` row; the show click follows within the hook's 100 ms debounce, so `recollect` runs once after both, `diffIds` finds the same ids (the `if` keeps its cached view, controller and `aui-N`) and no `tree-changed` is sent at all. Nothing then corrects the read the panel made in between; an extra hide and show 5 s later is pushed normally. Passing runs have the hide push about 300 ms in and the show push after the show click. Not (a): `loadComponentTree` already drops a read that is not the latest started (`started !== this.treeReads`), and every logged read was the latest. Not (c): every push found `treeTimer` unset and was followed by one read.
+
+**D2 fix:** the tree observer gets `flush()`: a tree read (`getComponentTreeV2`) during a pending burst diffs that burst at once, so the removal is pushed then and the show is diffed against what the read saw. With no burst pending it does nothing (no extra walk). After the fix: the measuring steps 20 of 20 (the race hit in 2 runs, each now pushing the removal at about 190 ms and the addition at about 330 ms), "stale header" 10 of 10, `inactive-components-devtools` toggled panel 22 of 22 on Aurelia 1 and 21 of 22 on Aurelia 2 (the one failure is `showPanel` not finding the Aurelia panel in DevTools, before any tree step).
 
 ## Risks
 

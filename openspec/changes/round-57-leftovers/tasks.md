@@ -4,12 +4,12 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 
 ## 1. Measure first (D2 cause)
 
-- [ ] 1.1 Design D1 on both fixtures; record the cause and the log summary in Results. Stop and report if none of (a), (b), (c) fits.
+- [x] 1.1 Design D1 on both fixtures; record the cause and the log summary in Results. Stop and report if none of (a), (b), (c) fits.
 
 ## 2. D2 fix
 
-- [ ] 2.1 Failing unit test for the cause found in 1.1 (for (a): an older read finishing after a newer one does not overwrite it; for (c): a push during the throttle gives one trailing read; for (b): hook tree observer test for hide and show in one batch).
-- [ ] 2.2 Design D2 for that cause only; 2.1 passes; `panel-components-live` "stale header" 10 of 10 and `inactive-components-devtools` 3 of 3 on Aurelia 1.
+- [x] 2.1 Failing unit test for the cause found in 1.1 (for (a): an older read finishing after a newer one does not overwrite it; for (c): a push during the throttle gives one trailing read; for (b): hook tree observer test for hide and show in one batch).
+- [x] 2.2 Design D2 for that cause only; 2.1 passes; `panel-components-live` "stale header" 10 of 10 and `inactive-components-devtools` 3 of 3 on Aurelia 1.
 
 ## 3. Hidden tab
 
