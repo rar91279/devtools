@@ -315,7 +315,7 @@ test.describe('Aurelia panel shell acceptance', () => {
 
     const tab = (name: string) => page.getByRole('tab', { name });
     await expect(page.locator('tab-bar').first().locator('[role="tab"][tabindex="0"]')).toHaveCount(1);
-    await expect(page.locator('tab-bar').first().locator('[role="tab"][tabindex="-1"]')).toHaveCount(8);
+    await expect(page.locator('tab-bar').first().locator('[role="tab"][tabindex="-1"]')).toHaveCount(9);
     await expect(tab('Components')).toHaveAttribute('tabindex', '0');
 
     await tab('Components').focus();
@@ -324,13 +324,13 @@ test.describe('Aurelia panel shell acceptance', () => {
     await expect(tab('Messaging')).toHaveAttribute('aria-selected', 'true');
     await expect(tab('Messaging')).toHaveAttribute('tabindex', '0');
     await page.keyboard.press('ArrowRight');
-    await expect(tab('Components')).toBeFocused();
-    await expect(tab('Components')).toHaveAttribute('aria-selected', 'true');
+    await expect(tab('Overview')).toBeFocused();
+    await expect(tab('Overview')).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('ArrowLeft');
     await expect(tab('Messaging')).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('Home');
-    await expect(tab('Components')).toBeFocused();
-    await expect(tab('Components')).toHaveAttribute('aria-selected', 'true');
+    await expect(tab('Overview')).toBeFocused();
+    await expect(tab('Overview')).toHaveAttribute('aria-selected', 'true');
     await page.close();
   });
 
@@ -848,6 +848,7 @@ test.describe('Aurelia panel detecting, section errors and shortcuts', () => {
 
     await page.keyboard.press('Alt+BracketRight');
     await expect(page.getByRole('tab', { name: 'Timeline' })).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('Alt+BracketLeft');
     await page.keyboard.press('Alt+BracketLeft');
     await page.keyboard.press('Alt+BracketLeft');
     await expect(page.getByRole('tab', { name: 'Messaging' })).toHaveAttribute('aria-selected', 'true');
