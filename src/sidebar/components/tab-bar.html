@@ -3,7 +3,7 @@
     <button repeat.for="tab of tabs"
             type="button"
             role="tab"
-            class="tab"
+            class="tab ${groupStarts[tab.id] ? 'group-start' : ''}"
             id="tab-${tab.id}"
             aria-controls="panel-${tab.id}"
             title.bind="tab.title"
@@ -23,14 +23,16 @@
             click.trigger="toggleMenu()"
             keydown.trigger="onMoreKeydown($event)">»</button>
     <div if.bind="isMenuOpen" class="tab-menu-list" role="menu" aria-label="More tabs" ref="menu" keydown.trigger="onMenuKeydown($event)" focusout.trigger="onMenuFocusout($event)">
-      <button repeat.for="tab of overflowTabs"
-              type="button"
-              role="menuitemradio"
-              class="more-item"
-              aria-checked="false"
-              tabindex="-1"
-              title.bind="tab.title"
-              click.trigger="chooseFromMenu(tab.id)">${tab.label}<span if.bind="tab.recording" class="recording-dot tab-dot" title.bind="tab.recordingTitle" aria-hidden="true"></span></button>
+      <template repeat.for="tab of overflowTabs">
+        <div if.bind="menuGroupStarts[tab.id]" role="separator" class="menu-separator"></div>
+        <button type="button"
+                role="menuitemradio"
+                class="more-item"
+                aria-checked="false"
+                tabindex="-1"
+                title.bind="tab.title"
+                click.trigger="chooseFromMenu(tab.id)">${tab.label}<span if.bind="tab.recording" class="recording-dot tab-dot" title.bind="tab.recordingTitle" aria-hidden="true"></span></button>
+      </template>
     </div>
   </div>
 </template>

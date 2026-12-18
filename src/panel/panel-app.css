@@ -74,6 +74,16 @@ tab-bar:not([hidden]) ~ .panel-spacer {
   background: var(--bg-hover);
 }
 
+.tab.group-start::before {
+  content: "";
+  position: absolute;
+  top: var(--space-2);
+  bottom: var(--space-2);
+  left: 0;
+  width: 1px;
+  background: var(--divider);
+}
+
 .tab[aria-selected="true"] {
   color: var(--text);
   box-shadow: inset 0 -2px 0 var(--accent);
@@ -110,6 +120,12 @@ tab-bar:not([hidden]) ~ .panel-spacer {
   border: 1px solid var(--divider);
   border-radius: var(--radius);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.menu-separator {
+  height: 1px;
+  margin: var(--space-1) 0;
+  background: var(--divider);
 }
 
 .panel-tabs {

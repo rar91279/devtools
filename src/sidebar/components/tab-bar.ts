@@ -6,9 +6,13 @@ export interface TabDefinition {
   title?: string;
   recording?: boolean;
   recordingTitle?: string;
+  group?: string;
 }
 
 const MORE_WIDTH = 28;
+
+const groupStarts = (tabs: TabDefinition[]): Record<string, true> =>
+  Object.fromEntries(tabs.flatMap((tab, index) => (index > 0 && tab.group !== tabs[index - 1].group ? [[tab.id, true]] : [])));
 
 /** Indexes of the tabs that go into the More tabs menu, from the end; the active tab always stays in the bar */
 export function overflowingTabs(widths: number[], available: number, moreWidth: number, active: number): number[] {
@@ -48,6 +52,14 @@ export class TabBar {
 
   get overflowTabs(): TabDefinition[] {
     return this.tabs.filter((tab) => this.overflow[tab.id]);
+  }
+
+  get groupStarts(): Record<string, true> {
+    return groupStarts(this.shownTabs);
+  }
+
+  get menuGroupStarts(): Record<string, true> {
+    return groupStarts(this.overflowTabs);
   }
 
   get hasOverflow(): boolean {

@@ -185,3 +185,64 @@ describe('tab-bar recording dot', () => {
     await stop(true);
   });
 });
+
+describe('tab-bar groups', () => {
+  const GROUPS: Record<string, string> = { overview: 'overview', components: 'inspect', services: 'inspect', resources: 'inspect', timeline: 'performance', profiler: 'performance', memory: 'performance', router: 'app', store: 'app', messaging: 'app' };
+  const GROUPED = Object.entries(GROUPS).map(([id, group]) => ({ id, group, label: id[0].toUpperCase() + id.slice(1) }));
+
+  async function renderGrouped(active: string, width: number) {
+    const App = class {
+      tabs = GROUPED;
+      active = active;
+      bar: TabBar | null = null;
+    };
+    const fixture = createFixture('<tab-bar component.ref="bar" tabs.bind="tabs" active.two-way="active"></tab-bar>', App, [
+      TabBarElement,
+      Registration.instance(IPlatform, PLATFORM),
+    ]);
+    await fixture.startPromise;
+    const host = fixture.appHost.querySelector('tab-bar') as HTMLElement;
+    Object.defineProperty(host, 'clientWidth', { configurable: true, get: () => width });
+    for (const tab of tabs(fixture.appHost)) Object.defineProperty(tab, 'offsetWidth', { configurable: true, get: () => 100 });
+    fixture.component.bar!.layout();
+    await tasksSettled();
+    return fixture;
+  }
+
+  const marked = (root: Element) => tabs(root).filter((tab) => !tab.hidden && tab.classList.contains('group-start')).map((tab) => tab.id);
+
+  it('marks the first shown tab of each group but not the first tab', async () => {
+    const { appHost, stop } = await renderGrouped('components', 2000);
+    expect(marked(appHost)).toEqual(['tab-components', 'tab-timeline', 'tab-router']);
+    await stop(true);
+  });
+
+  it('marks an active tab of a later group next to a tab of another group', async () => {
+    const { appHost, stop } = await renderGrouped('messaging', 650);
+    expect(tabs(appHost).filter((tab) => !tab.hidden).map((tab) => tab.id)).toEqual(['tab-overview', 'tab-components', 'tab-services', 'tab-resources', 'tab-timeline', 'tab-messaging']);
+    expect(marked(appHost)).toEqual(['tab-components', 'tab-timeline', 'tab-messaging']);
+    await stop(true);
+  });
+
+  it('keeps the tab list to tabs named by their labels', async () => {
+    const { appHost, stop } = await renderGrouped('components', 2000);
+    const list = appHost.querySelector('[role="tablist"]')!;
+    expect([...list.querySelectorAll('[role]')].map((element) => element.getAttribute('role'))).toEqual(GROUPED.map(() => 'tab'));
+    expect(tabs(appHost).map((tab) => tab.textContent!.trim())).toEqual(GROUPED.map((tab) => tab.label));
+    await stop(true);
+  });
+
+  it('puts a separator line between groups in the More tabs menu, skipped by the arrow keys', async () => {
+    const { appHost, stop } = await renderGrouped('components', 650);
+    (appHost.querySelector('button[aria-haspopup="menu"]') as HTMLButtonElement).click();
+    await tasksSettled();
+    const menu = appHost.querySelector('[role="menu"]')!;
+    expect([...menu.children].map((child) => child.getAttribute('role') === 'separator' ? '|' : child.textContent!.trim())).toEqual(['Memory', '|', 'Router', 'Store', 'Messaging']);
+    expect(menu.querySelector('[role="separator"]')!.hasAttribute('tabindex')).toBe(false);
+    const memory = menu.querySelector('[role="menuitemradio"]') as HTMLElement;
+    memory.focus();
+    await press(memory, 'ArrowDown');
+    expect(document.activeElement?.textContent!.trim()).toBe('Router');
+    await stop(true);
+  });
+});
