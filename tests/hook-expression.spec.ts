@@ -26,6 +26,12 @@ describe('hook expression', () => {
     expect(unparseExpression({ $kind: 'Interpolation', parts: ['Hello ', '!'], expressions: [scope('name')] })).toBe('Hello ${name}!');
   });
 
+  it('unparses template literals, tagged or not', () => {
+    const template = { cooked: ['a', 'b', ''], expressions: [scope('x'), scope('y')] };
+    expect(unparseExpression({ $kind: 'Template', ...template })).toBe('`a${x}b${y}`');
+    expect(unparseExpression({ $kind: 'TaggedTemplate', func: scope('tag'), ...template })).toBe('tag`a${x}b${y}`');
+  });
+
   it('answers undefined for an unknown node', () => {
     expect(unparseExpression({ $kind: 'Unknown' })).toBeUndefined();
   });

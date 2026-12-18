@@ -127,6 +127,11 @@ function extractBindingExpression(binding) {
 
 export function unparseExpression(expr: any): string {
   try {
+    const withExpressions = (parts: string[], exprs: any[]): string => {
+      let text = parts[0] || '';
+      for (let i = 0; i < exprs.length; i++) text += '${' + visit(exprs[i]) + '}' + (parts[i + 1] || '');
+      return text;
+    };
     const visit = (node) => {
       if (!node) return '';
       const kind = astKind(node);
@@ -171,35 +176,12 @@ export function unparseExpression(expr: any): string {
           return `${visit(node.expression)}|${node.name}${(node.args || []).map((a) => ':' + visit(a)).join('')}`;
         case 'BindingBehavior':
           return `${visit(node.expression)}&${node.name}${(node.args || []).map((a) => ':' + visit(a)).join('')}`;
-        case 'Template': {
-          const parts = node.cooked || [];
-          const exprs = node.expressions || [];
-          let text = '`' + (parts[0] || '');
-          for (let i = 0; i < exprs.length; i++) {
-            text += '${' + visit(exprs[i]) + '}' + (parts[i + 1] || '');
-          }
-          text += '`';
-          return text;
-        }
-        case 'TaggedTemplate': {
-          const parts = node.cooked || [];
-          const exprs = node.expressions || [];
-          let text = visit(node.func) + '`' + (parts[0] || '');
-          for (let i = 0; i < exprs.length; i++) {
-            text += '${' + visit(exprs[i]) + '}' + (parts[i + 1] || '');
-          }
-          text += '`';
-          return text;
-        }
-        case 'Interpolation': {
-          const parts = node.parts || [];
-          const exprs = node.expressions || [];
-          let text = parts[0] || '';
-          for (let i = 0; i < exprs.length; i++) {
-            text += '${' + visit(exprs[i]) + '}' + (parts[i + 1] || '');
-          }
-          return text;
-        }
+        case 'Template':
+          return '`' + withExpressions(node.cooked || [], node.expressions || []) + '`';
+        case 'TaggedTemplate':
+          return visit(node.func) + '`' + withExpressions(node.cooked || [], node.expressions || []) + '`';
+        case 'Interpolation':
+          return withExpressions(node.parts || [], node.expressions || []);
         case 'ForOfStatement':
           return `${visit(node.declaration)} of ${visit(node.iterable)}`;
         case 'BindingIdentifier':
