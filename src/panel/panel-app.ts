@@ -13,6 +13,7 @@ import { SHORTCUTS_FOCUS, type SettingKey, type SettingValue } from '../sidebar/
 import type { PaletteEntry } from './command-palette';
 import { ContainerLookup, InspectedFrame, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, ProfileSnapshotV3, isHookCallError } from '../shared/types';
 import { ComponentsTab } from './tabs/components-tab';
+import { OverviewTab } from './tabs/overview-tab';
 import { frameKey } from '../shared/frame-key';
 import { TimelineTab } from './tabs/timeline-tab';
 import { ProfilerTab, type OpenedProfile } from './tabs/profiler-tab';
@@ -36,6 +37,7 @@ export interface PanelTab {
 }
 
 export const PANEL_TABS: PanelTab[] = [
+  { id: 'overview', label: 'Overview', title: 'Overview: each Aurelia app on this page, with its version, router, store, plugins and component counts (Alt+[ / Alt+] to switch tabs)', component: OverviewTab },
   { id: 'components', label: 'Components', title: "Components: the component tree and the selected component's state (Alt+[ / Alt+] to switch tabs)", component: ComponentsTab },
   { id: 'timeline', label: 'Timeline', title: 'Timeline: DOM events, event bus messages, navigations, errors and warnings over time (Alt+[ / Alt+] to switch tabs)', component: TimelineTab, recordingTitle: 'Timeline is recording' },
   { id: 'profiler', label: 'Profiler', title: 'Profiler: how long components take to activate, deactivate and update while recording (Alt+[ / Alt+] to switch tabs)', component: ProfilerTab, recordingTitle: 'Profiler is recording' },
@@ -58,6 +60,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   tabs: PanelTab[] = PANEL_TABS.map((tab) => ({ ...tab }));
   @observable activeTab = readPref(PREF_PANEL_TAB, parseTab, 'components');
   componentsTab: ComponentsTab | null = null;
+  overviewTab: OverviewTab | null = null;
   pendingComponentId: string | null = null;
   servicesTab: ServicesTab | null = null;
   resourcesTab: ResourcesTab | null = null;
@@ -309,6 +312,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   }
 
   private syncTabActivity(): void {
+    this.overviewTab?.onTabActive();
     this.servicesTab?.onTabActive();
     this.resourcesTab?.onTabActive();
     this.messagingTab?.onTabActive();

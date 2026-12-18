@@ -25,12 +25,13 @@ import { ResourcesTab } from './tabs/resources-tab';
 import { StoreTab } from './tabs/store-tab';
 import { MessagingTab } from './tabs/messaging-tab';
 import { PluginsTab } from './tabs/plugins-tab';
+import { OverviewTab } from './tabs/overview-tab';
 import { ColumnHandle } from './column-handle';
 import { ColumnMenu } from './column-menu';
 import { CommandPalette } from './command-palette';
 import { PanelApp } from './panel-app';
 
 new Aurelia()
-  .register(PropertyList, PluginContent, StateNotice, InspectorView, TreeView, TabBar, SplitPane, SettingsPage, HighlightSource, StackTrace, RefreshButton, NavAction, ComponentsTab, TimelineTab, ProfilerTab, ProfilerWaterfall, MemoryTab, LeakCheck, CreationFlame, RouterTab, ServicesTab, ResourcesTab, StoreTab, MessagingTab, PluginsTab, ColumnHandle, ColumnMenu, CommandPalette)
+  .register(PropertyList, PluginContent, StateNotice, InspectorView, TreeView, TabBar, SplitPane, SettingsPage, HighlightSource, StackTrace, RefreshButton, NavAction, ComponentsTab, TimelineTab, ProfilerTab, ProfilerWaterfall, MemoryTab, LeakCheck, CreationFlame, RouterTab, ServicesTab, ResourcesTab, StoreTab, MessagingTab, PluginsTab, OverviewTab, ColumnHandle, ColumnMenu, CommandPalette)
   .app(PanelApp)
   .start();

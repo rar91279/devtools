@@ -6,6 +6,7 @@ import { CustomElement, DI, IPlatform, PLATFORM, Registration } from 'aurelia';
 import { PanelApp, PANEL_TABS } from '@/panel/panel-app';
 import { chromeMajorVersion, isPerformanceTrackSupported } from '@/sidebar/devtools-shell';
 import { ComponentsTab } from '@/panel/tabs/components-tab';
+import { OverviewTab } from '@/panel/tabs/overview-tab';
 import { StoreTab } from '@/panel/tabs/store-tab';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { StateNotice } from '@/sidebar/components/state-notice';
@@ -75,6 +76,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     getErrors: mock().mockResolvedValue([]),
     getPendingActivation: mock().mockResolvedValue(false),
     getPlugins: mock().mockResolvedValue([]),
+    getApps: mock().mockResolvedValue([]),
     getProfilingStatus: mock().mockResolvedValue({ recording: false, activities: 0, spans: 0, truncated: false }),
     getPluginPanels: mock().mockResolvedValue([]),
     getPluginSections: mock().mockResolvedValue([]),
@@ -122,7 +124,7 @@ describe('PanelApp', () => {
   });
 
   it('declares the tabs in order', () => {
-    expect(PANEL_TABS.map((tab) => tab.label)).toEqual(['Components', 'Timeline', 'Profiler', 'Memory', 'Router', 'Services', 'Resources', 'Store', 'Messaging', 'Plugins']);
+    expect(PANEL_TABS.map((tab) => tab.label)).toEqual(['Overview', 'Components', 'Timeline', 'Profiler', 'Memory', 'Router', 'Services', 'Resources', 'Store', 'Messaging', 'Plugins']);
   });
 
   it('gives every tab a tooltip that says what it shows', () => {
@@ -426,6 +428,8 @@ describe('PanelApp', () => {
     expect(app.activeTab).toBe('timeline');
     pressOn(document.body, { key: '[', code: 'BracketLeft', altKey: true });
     pressOn(document.body, { key: '[', code: 'BracketLeft', altKey: true });
+    expect(app.activeTab).toBe('overview');
+    pressOn(document.body, { key: '[', code: 'BracketLeft', altKey: true });
     expect(app.activeTab).toBe('messaging');
   });
 
@@ -485,7 +489,7 @@ describe('PanelApp', () => {
       const event = ctrlK();
       expect(event.defaultPrevented).toBe(true);
       expect(labels()).toEqual([
-        'Tabs: Go to Components', 'Tabs: Go to Timeline', 'Tabs: Go to Profiler', 'Tabs: Go to Memory', 'Tabs: Go to Router',
+        'Tabs: Go to Overview', 'Tabs: Go to Components', 'Tabs: Go to Timeline', 'Tabs: Go to Profiler', 'Tabs: Go to Memory', 'Tabs: Go to Router',
         'Tabs: Go to Services', 'Tabs: Go to Resources', 'Tabs: Go to Store', 'Tabs: Go to Messaging',
         'Actions: Start the picker', 'Actions: Hover highlight off', 'Actions: Track updates on', 'Actions: Settings', 'Actions: Keyboard shortcuts',
         'Components: counter', 'Components: app',
@@ -691,6 +695,7 @@ describe('PanelApp (rendered)', () => {
     const elements = await Promise.all([
       defineElement('panel-app', PanelApp, 'src/panel/panel-app.html'),
       defineElement('components-tab', ComponentsTab, 'src/panel/tabs/components-tab.html'),
+      defineElement('overview-tab', OverviewTab, 'src/panel/tabs/overview-tab.html'),
       defineElement('store-tab', StoreTab, 'src/panel/tabs/store-tab.html'),
       defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
       defineElement('refresh-button', RefreshButton, 'src/sidebar/components/refresh-button.html'),
@@ -715,7 +720,7 @@ describe('PanelApp (rendered)', () => {
     await tasksSettled();
 
     const panels = () => [...appHost.querySelectorAll('.panel-tabs > [role="tabpanel"]')] as HTMLElement[];
-    expect(panels()).toHaveLength(10);
+    expect(panels()).toHaveLength(11);
     expect(panels().filter((panel) => !panel.hidden).map((panel) => panel.id)).toEqual(['panel-components']);
     const tree = appHost.querySelector('components-tab');
     expect(controlNames(appHost, 'components-tab .tree-pane > .pane-toolbar')).toEqual(['Clear counts', 'Find component', 'Components only', 'Expand all', 'Collapse all', 'Refresh components']);
@@ -727,7 +732,7 @@ describe('PanelApp (rendered)', () => {
 
     vm.activeTab = 'store';
     await tasksSettled();
-    expect(panels()).toHaveLength(10);
+    expect(panels()).toHaveLength(11);
     expect(panels().filter((panel) => !panel.hidden).map((panel) => panel.id)).toEqual(['panel-store']);
     expect(appHost.querySelector('components-tab')).toBe(tree);
     expect(appHost.querySelector('#panel-store store-tab')!.textContent).toContain('No store found');
@@ -772,6 +777,7 @@ describe('PanelApp (rendered)', () => {
     const elements = await Promise.all([
       defineElement('panel-app', PanelApp, 'src/panel/panel-app.html'),
       defineElement('components-tab', ComponentsTab, 'src/panel/tabs/components-tab.html'),
+      defineElement('overview-tab', OverviewTab, 'src/panel/tabs/overview-tab.html'),
       defineElement('store-tab', StoreTab, 'src/panel/tabs/store-tab.html'),
       defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
       defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
@@ -843,6 +849,7 @@ describe('PanelApp saved profile without an app', () => {
     const elements = await Promise.all([
       defineElement('panel-app', PanelApp, 'src/panel/panel-app.html'),
       defineElement('components-tab', ComponentsTab, 'src/panel/tabs/components-tab.html'),
+      defineElement('overview-tab', OverviewTab, 'src/panel/tabs/overview-tab.html'),
       defineElement('profiler-tab', ProfilerTab, 'src/panel/tabs/profiler-tab.html'),
       defineElement('profiler-waterfall', ProfilerWaterfall, 'src/panel/tabs/profiler-waterfall.html'),
       defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
@@ -901,7 +908,7 @@ describe('PanelApp saved profile without an app', () => {
     host.getDetectionState.mockResolvedValue({ state: 'detected', version: 2, hasPreHook: true, earlyEvents: { count: 0, dropped: 0 } });
     await vm.refreshDetectionState();
     await settle();
-    expect(tabNames(appHost)).toEqual(['Components', 'Timeline', 'Profiler', 'Memory', 'Router', 'Services', 'Resources', 'Store', 'Messaging']);
+    expect(tabNames(appHost)).toEqual(['Overview', 'Components', 'Timeline', 'Profiler', 'Memory', 'Router', 'Services', 'Resources', 'Store', 'Messaging']);
     expect(vm.activeTab).toBe('profiler');
     expect(appHost.querySelector('.profiler-loaded [role="status"]')!.textContent).toStartWith('Loaded from p.json');
     expect(buttonNamed(appHost, 'Record')).toBeDefined();
@@ -997,9 +1004,9 @@ describe('PanelApp timeline hooks', () => {
 
   it('shows Timeline, Profiler and Memory in that order on Aurelia 1 and 2', () => {
     const ids = () => app.barTabs.map((tab: any) => tab.id);
-    expect(ids().slice(1, 4)).toEqual(['timeline', 'profiler', 'memory']);
+    expect(ids().slice(2, 5)).toEqual(['timeline', 'profiler', 'memory']);
     app.status.version = 1;
-    expect(ids().slice(1, 4)).toEqual(['timeline', 'profiler', 'memory']);
+    expect(ids().slice(2, 5)).toEqual(['timeline', 'profiler', 'memory']);
     expect(ids()).toContain('messaging');
   });
 
@@ -1302,7 +1309,7 @@ describe('PanelApp plugins tab', () => {
     localStorage.clear();
     const { app } = create();
     await app.refreshDetectionState();
-    expect(app.barTabs.map((tab: any) => tab.label)).toEqual(['Components', 'Timeline', 'Profiler', 'Memory', 'Router', 'Services', 'Resources', 'Store', 'Messaging']);
+    expect(app.barTabs.map((tab: any) => tab.label)).toEqual(['Overview', 'Components', 'Timeline', 'Profiler', 'Memory', 'Router', 'Services', 'Resources', 'Store', 'Messaging']);
     expect(app.activeTab).toBe('components');
   });
 

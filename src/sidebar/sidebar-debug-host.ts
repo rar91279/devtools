@@ -1,4 +1,5 @@
 import {
+  AppSummary,
   AureliaInfo,
   PluginActionResult,
   PluginInfo,
@@ -1476,6 +1477,10 @@ export class SidebarDebugHost {
 
   hasCommandLineApi(): Promise<boolean> {
     return this.evalCode<boolean>("typeof queryObjects === 'function' && typeof getEventListeners === 'function'").then((result) => result === true);
+  }
+
+  getApps(): Promise<AppSummary[] | HookCallError> {
+    return this.evalHook<AppSummary[]>('getApps').then(orUnavailable);
   }
 
   getPlugins(): Promise<PluginInfo[] | HookCallError> {
