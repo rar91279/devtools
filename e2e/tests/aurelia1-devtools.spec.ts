@@ -908,7 +908,8 @@ test.describe('Aurelia 1 in real DevTools', () => {
     });
     await expect.poll(() => panel.eval<string>(PROFILER_SELECTED), { timeout: 10000 }).toMatch(/^click → increment\(\), [\d.]+ ms$/);
     expect((await panel.eval<string[]>(PROFILER_ROWS)).some((label) => /^counter updates \(\d+\), /.test(label))).toBe(true);
-    expect(await panel.eval<string[]>(PROFILER_LEGEND)).toContain('Updates');
+    // A click that only updates counter has one row type, so the legend shows no chips
+    expect(await panel.eval<string[]>(PROFILER_LEGEND)).not.toContain('Updates');
     panel.close();
   });
 
