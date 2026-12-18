@@ -222,7 +222,7 @@ says. Without a started app the tab says "No Aurelia app has started yet.
 Apps appear here when they start."
 
 The tab has no toolbar: the status bar says "2 apps" (and "1 in iframes" when
-there are some) and holds **Refresh apps**. The tab reads the page when you
+there are some, or "1 in other frames" while an iframe is selected) and holds **Refresh apps**. The tab reads the page when you
 open it and when the component tree changes; **Refresh apps** reads it again.
 
 ## Components tab

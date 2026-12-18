@@ -113,7 +113,7 @@ The match item is first while a filter has text.
 
 | Tab | Totals (always) | Match item | Removed from the tab |
 |---|---|---|---|
-| Overview | "N apps" (+ "N in iframes" when any) | none | toolbar row (Refresh moves to the bar) |
+| Overview | "N apps" (+ "N in iframes" when any; "N in other frames" while an iframe is selected) | none | toolbar row (Refresh moves to the bar) |
 | Components | `componentCountText` ("N components") | "N matches", then "k of N" after a step | `.tree-count` spans |
 | Services | "N services" of the selected container; "M hidden" while Framework is off and some are hidden | "N matches" | `.services-header` row |
 | Resources | "N resources" | "N matches" | none |

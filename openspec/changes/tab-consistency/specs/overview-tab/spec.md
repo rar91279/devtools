@@ -1,11 +1,15 @@
 ## ADDED Requirements
 
 ### Requirement: Overview status bar
-The Overview tab SHALL have no toolbar row. Its status bar items SHALL be "N apps" and, when apps run in iframes, "N in iframes"; the status bar SHALL hold the Overview's Refresh button (the shared `refresh-button`, "Refresh apps").
+The Overview tab SHALL have no toolbar row. Its status bar items SHALL be "N apps" for the selected frame and, when apps run in other frames, "N in iframes" ("N in other frames" while an iframe is selected); the status bar SHALL hold the Overview's Refresh button (the shared `refresh-button`, "Refresh apps").
 
 #### Scenario: Refresh in the bar [unit]
 - **WHEN** the Overview tab is active on a page with 2 top-frame apps
 - **THEN** the status bar reads "2 apps" and holds a "Refresh apps" button, and the tab has no `.pane-toolbar`
+
+#### Scenario: Iframe selected [unit]
+- **WHEN** an iframe with 2 apps is selected and the top frame holds 3
+- **THEN** the status bar reads "2 apps" and "3 in other frames"
 
 ### Requirement: Overview empty text
 When the page has no started app, the Overview SHALL say "No Aurelia app has started yet. Apps appear here when they start."

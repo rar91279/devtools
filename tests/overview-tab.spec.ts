@@ -191,6 +191,10 @@ describe('OverviewTab', () => {
     expect(tab.statusItems).toEqual(['2 apps']);
     shell.frames = [{ url: 'http://x/child.html', label: 'child.html', title: '', apps: 1, version: 2, inspectable: true }];
     expect(tab.statusItems).toEqual(['2 apps', '1 in iframes']);
+    shell.frames = [{ url: null, label: 'top', title: '', apps: 3, version: 2, inspectable: true }, ...shell.frames];
+    shell.selectedFrame = 'http://x/child.html';
+    expect(tab.statusItems).toEqual(['2 apps', '3 in other frames']);
+    shell.selectedFrame = null;
     await tab.statusRefresh();
     expect(host.getApps).toHaveBeenCalledTimes(2);
     await stop(true);

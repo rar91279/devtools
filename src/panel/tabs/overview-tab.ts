@@ -98,7 +98,7 @@ export function pageStatus(errors: number, tabs: { id: string; recording?: boole
   return items;
 }
 
-const iframeApps = (frames: InspectedFrame[]): number => frames.reduce((n, frame) => n + (frame.url !== null ? frame.apps : 0), 0);
+const otherFrameApps = (frames: InspectedFrame[], selected: string | null): number => frames.reduce((n, frame) => n + (frame.url !== selected ? frame.apps : 0), 0);
 
 /** One section per app on the page and the page status; read while the tab is shown and when the tree changes */
 export class OverviewTab {
@@ -118,8 +118,9 @@ export class OverviewTab {
   readonly statusRefresh = this.refresh;
 
   get statusItems(): string[] {
-    const inFrames = iframeApps(this.shell?.frames ?? []);
-    return [plural(this.cards.length, 'app'), ...(inFrames ? [`${inFrames} in iframes`] : [])];
+    const selected = this.shell?.selectedFrame ?? null;
+    const others = otherFrameApps(this.shell?.frames ?? [], selected);
+    return [plural(this.cards.length, 'app'), ...(others ? [`${others} in ${selected === null ? 'iframes' : 'other frames'}`] : [])];
   }
 
   activate(shell: OverviewShell): void {

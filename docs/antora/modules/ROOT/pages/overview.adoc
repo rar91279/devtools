@@ -44,6 +44,6 @@ On a quiet page it says "No errors, nothing recording."
 The coloured dots only repeat what the text says.
 Without a started app the tab says "No Aurelia app has started yet. Apps appear here when they start."
 
-The tab has no toolbar: the status bar says "2 apps" (and "1 in iframes" when there are some) and holds *Refresh apps*.
+The tab has no toolbar: the status bar says "2 apps" (and "1 in iframes" when there are some, or "1 in other frames" while an iframe is selected) and holds *Refresh apps*.
 The tab reads the page when you open it and when the component tree changes; *Refresh apps* reads it again.
 The panel still opens on the tab you had open last, or on Components the first time.
