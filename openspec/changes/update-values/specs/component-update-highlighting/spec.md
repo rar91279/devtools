@@ -21,7 +21,7 @@ Each `update-counts` event SHALL carry, for the ids it reports, the newest updat
 ## ADDED Requirements
 
 ### Requirement: Values of recent updates
-Each recent update SHALL hold the value its binding wrote and the value the same binding wrote before, absent for its first write since tracking started. Values SHALL be held without copying objects: a primitive as it is (strings cut to 200 characters), an object or function through a weak reference. On Aurelia 1 and Aurelia 2.
+Each recent update SHALL hold the value its binding wrote and the value the same binding wrote before, absent for its first write since tracking started. Values SHALL be held without copying objects: a primitive as it is (strings cut to 200 characters), an object or function through a weak reference. A write that passes no value (an Aurelia 2 attribute interpolation, `let`) SHALL hold none. On Aurelia 1 and Aurelia 2.
 
 #### Scenario: Previous value of the same binding [unit]
 - **WHEN** the `${count}` binding writes 3 and then 4 while enabled

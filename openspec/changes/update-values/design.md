@@ -26,7 +26,22 @@ Expected: (a) is cheaper per write; its cost is memory held by at most 20 entrie
 
 ## Results
 
-(filled by the Developer)
+Built (a), keep raw. `HOOK_MEASURE=1`, Track updates with the outline on, 500 counter clicks, median of 7 per run (ms). The repeat refresh was not measured: the measure step has no repeat-refresh loop, and the counter click goes through the same `updateTarget` wrapper.
+
+| Run | Aurelia 2 | Aurelia 1 |
+| --- | --- | --- |
+| HEAD `546663ff`, 3 runs | 5.2 / 5.9 / 5.9 | 3.8 / 3.4 / 3.4 |
+| (a), 3 runs, first spike | 5.3 / 6.9 / 6.2 | 4.7 / 4.6 / 4.1 |
+| Interleaved HEAD / (a), run 1 | 5.0 / 5.4 | 3.6 / 3.5 |
+| Interleaved HEAD / (a), run 2 | 5.0 / 5.6 | 3.7 / 4.0 |
+| Interleaved HEAD / (a), run 3 | 5.0 / 5.2 | 4.4 / 4.2 |
+
+- The first spike ran in a slower period: its idle medians were up too (v2 5.3 to 5.6, v1 3.4 to 4.5). The interleaved runs swap `dist/build/hook.js` between HEAD and (a) builds and are the fair comparison.
+- Aurelia 1 stays inside the HEAD spread (3.5 to 4.2 against 3.4 to 4.4). Aurelia 2 is about 0.4 ms per 500 clicks above the interleaved HEAD runs (under 1 µs per click), inside the spread of the earlier HEAD runs (5.0 to 5.9).
+- The previous-value lookup is one `WeakMap.get` and one `set` per counted write; `has` runs only when `get` returns undefined.
+- (b) was not spiked: it does everything (a) does per write plus a `previewValue` call, so it cannot be cheaper.
+- A write that passes no argument (Aurelia 2 `InterpolationBinding` for attributes, `LetBinding`, spread bindings) holds no value and shows none.
+- `build/hook.js` is 249,778 bytes (+681 from 249,097), under the 249,800 byte bar. The WeakRef-less fallback was left out of `hold` to fit; Chrome always has WeakRef. The pre-hook is unchanged at 3.74 kB.
 
 ## Risks
 

@@ -106,8 +106,8 @@ At most 50 outlines are drawn per frame; counts stay exact.
 * *Clear counts* in the Components tree toolbar resets every count.
 It is always there, disabled while tracking is off ("Turn on Track updates in Settings to count updates") or while nothing was counted.
 The count badge is not a button: clicking it selects the row.
-* The count badge's tooltip names the last update, for example "Updated 3 times. Last: text ← value".
-The inspector's *Updates* section lists the last 20 updates of the selected component (target and expression, no values).
+* The count badge's tooltip names the last update and its values, for example "Updated 3 times. Last: text ← value (2 → 3)".
+The inspector's *Updates* section lists the last 20 updates of the selected component (target, expression and the old and new value).
 Turning the setting off, Clear counts and removing the component discard them.
 * While the xref:timeline.adoc[Timeline] records, an update made in the task of a recorded event, publish or navigation ends with "after click button.save", and the badge tooltip adds it: "Last: text ← value after click button.save".
 

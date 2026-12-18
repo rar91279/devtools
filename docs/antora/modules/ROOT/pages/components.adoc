@@ -217,7 +217,9 @@ A slot with content has a *Reveal in Elements* icon that selects the first proje
 |Updates
 |Collapsed by default. While xref:settings.adoc#flash[Track updates] is off it says "Track updates is off." with *Turn on* on the same line, which turns it on (kbd:[Alt+U] toggles it) and shows the updates or "No updates yet." in its place; this works in the Sources pane too.
 Why the component re-rendered: its last 20 updates, newest first, as `HH:MM:SS.mmm target ← expression`, for example `text ← value` for `${value}` in text, `input.value ← user.name` for an element property and `user-card.user ← selected` for a child's bindable.
-No values are kept.
+After the expression comes what the binding wrote: `3 → 4` with the value it wrote before, or `4` alone for its first write since tracking started.
+Values are short previews (objects show their first entries, "(gone)" once the page dropped the object) and are not masked by Hide values.
+A binding that writes without passing a value (an attribute interpolation on Aurelia 2, or `let`) shows no value.
 Refreshed when the component's count changes.
 While the Timeline records, an update ends with "after click button.save", the event that caused it; see xref:timeline.adoc#caused-by[Caused by].
 In the Aurelia panel the label opens the Timeline with that row selected; in the Elements and Sources panes it is plain text.

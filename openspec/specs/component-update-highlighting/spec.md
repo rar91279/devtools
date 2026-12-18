@@ -182,7 +182,7 @@ When `enableUpdateHighlight` is missing or returns `{ error }`, the Settings pag
 - **THEN** the "Track updates" checkbox is shown and there is no update error
 
 ### Requirement: Recent updates per component
-While update highlighting is enabled, the hook SHALL keep for each counted component its last 20 updates (time and binding, no values). Turning the setting off, Clear counts and removing the component SHALL discard them. Nothing SHALL be kept while the setting is off.
+While update highlighting is enabled, the hook SHALL keep for each counted component its last 20 updates (time, binding and the written values described in "Values of recent updates"). Turning the setting off, Clear counts and removing the component SHALL discard them. Nothing SHALL be kept while the setting is off.
 
 #### Scenario: Ring of 20 [unit]
 - **WHEN** a component's bindings update 25 times while enabled
@@ -204,11 +204,11 @@ While update highlighting is enabled, the hook SHALL keep for each counted compo
 - **THEN** the entry reads `{ target: 'text', expression: 'count' }`
 
 ### Requirement: Last update in update counts
-Each `update-counts` event SHALL carry, for the ids it reports, the newest update as `last[id] = { target, expression }`.
+Each `update-counts` event SHALL carry, for the ids it reports, the newest update as `last[id] = { target, expression, value?, previous? }`.
 
 #### Scenario: Last in the event [unit]
-- **WHEN** a frame reports a new count for a component whose newest update is `text ← value`
-- **THEN** the payload's `last` maps that id to `{ target: 'text', expression: 'value' }`
+- **WHEN** a frame reports a new count for a component whose newest update is `text ← value` writing 4 after 3
+- **THEN** the payload's `last` maps that id to `{ target: 'text', expression: 'value', value: '4', previous: '3' }`
 
 ### Requirement: Clear counts in place
 The Components toolbar SHALL always show a "Clear counts" text button that calls `clearUpdateCounts()`, removes all count badges and announces "Update counts cleared". It SHALL be disabled while every count is 0, and while tracking is off with the title "Turn on Track updates in Settings to count updates". It SHALL never shorten to `×0`. This SHALL hold on Aurelia 1 and Aurelia 2.
@@ -305,3 +305,32 @@ While the Timeline does not record, the Recent updates section SHALL show once "
 #### Scenario: Older hook [unit]
 - **WHEN** `getRecentUpdates` returns a plain array (a hook from an older build)
 - **THEN** the updates show and no hint shows
+
+### Requirement: Values of recent updates
+Each recent update SHALL hold the value its binding wrote and the value the same binding wrote before, absent for its first write since tracking started. Values SHALL be held without copying objects: a primitive as it is (strings cut to 200 characters), an object or function through a weak reference. A write that passes no value (an Aurelia 2 attribute interpolation, `let`) SHALL hold none. On Aurelia 1 and Aurelia 2.
+
+#### Scenario: Previous value of the same binding [unit]
+- **WHEN** the `${count}` binding writes 3 and then 4 while enabled
+- **THEN** the newest entry has `value: '4'` and `previous: '3'`, and the older entry has `value: '3'` and no `previous`
+
+### Requirement: Value previews in the recent-updates read
+`getRecentUpdates(componentId)` entries SHALL add `value` and `previous` as one-line previews cut to 60 characters; an object no longer alive SHALL preview as "(gone)". Previews SHALL be made when read, not per write.
+
+#### Scenario: Collected object [unit]
+- **WHEN** a binding wrote an object that has since been collected
+- **THEN** the entry's `value` is "(gone)"
+
+#### Scenario: Aurelia 1 value [unit]
+- **WHEN** an Aurelia 1 interpolation binding for `${count}` writes 2
+- **THEN** the entry reads `{ target: 'text', expression: 'count', value: '2' }`
+
+### Requirement: Values in Recent updates
+The inspector's Recent updates SHALL show after the expression "<previous> → <value>" when both are known, "<value>" when only the value is known, and nothing more for an entry without values, in the panel, the Elements pane and the Sources pane. Values SHALL NOT be masked, like other values the inspector shows.
+
+#### Scenario: Row words [unit]
+- **WHEN** the entries `{ target: 'text', expression: 'count', value: '4', previous: '3' }` and `{ target: 'text', expression: 'label', value: '"Hi"' }` are shown
+- **THEN** the rows read "text ← count 3 → 4" and "text ← label "Hi""
+
+#### Scenario: Values in Chrome [e2e]
+- **WHEN** Track updates is on and the user clicks counter + twice on the Aurelia 2 and the Aurelia 1 fixture
+- **THEN** the counter's newest Recent updates row shows the old and the new count as "<old> → <new>"
