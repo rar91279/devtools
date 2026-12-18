@@ -17,17 +17,11 @@
                    keydown.trigger="onFilterKeydown($event)">
             <button type="button" class="filter-regex" aria-pressed="${regex}" aria-label="Use regular expression" title="Use regular expression" click.trigger="toggleRegex()">.* <span class="filter-regex-word">Regex</span></button>
           </span>
-          <div class="services-chips" role="toolbar" aria-label="Service categories" keydown.trigger="onChipKeydown($event)">
-            <button repeat.for="chip of chips; key: origin"
-                    type="button"
-                    class="layer-chip services-chip"
-                    aria-pressed="${chip.pressed}"
-                    aria-label.bind="chip.label"
-                    title.bind="chip.title"
-                    tabindex="${$index === chipFocus ? 0 : -1}"
-                    focus.trigger="chipFocus = $index"
-                    click.trigger="toggleFilter(chip.origin)"><span if.bind="chip.pressed" class="chip-check" aria-hidden="true">✓ </span>${chip.label}</button>
-          </div>
+          <button type="button"
+                  class="layer-chip"
+                  aria-pressed="${filters.framework}"
+                  title="Show registrations made by Aurelia"
+                  click.trigger="toggleFilter('framework')">Framework</button>
           <span class="toolbar-spacer"></span>
           <refresh-button things="services" refresh.bind="() => refresh()"></refresh-button>
         </div>

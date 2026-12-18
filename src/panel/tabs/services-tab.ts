@@ -36,10 +36,10 @@ type ListedOrigin = Exclude<ServiceOrigin, 'resource'>;
 export type ServiceFilters = Record<ListedOrigin, boolean>;
 const DEFAULT_FILTERS: ServiceFilters = { app: true, framework: false };
 const ORIGINS: ListedOrigin[] = ['app', 'framework'];
-const ORIGIN_WORDS: Record<ServiceOrigin, { label: string; badge: string; title: string; chipTitle: string }> = {
-  app: { label: 'App', badge: 'app', title: 'Registered by the app', chipTitle: 'Show registrations made by the app' },
-  framework: { label: 'Framework', badge: 'fw', title: 'Registered by Aurelia', chipTitle: 'Show registrations made by Aurelia' },
-  resource: { label: 'Resource', badge: 'res', title: 'Registered as a resource', chipTitle: '' },
+const ORIGIN_WORDS: Record<ServiceOrigin, { label: string; badge: string; title: string }> = {
+  app: { label: 'App', badge: 'app', title: 'Registered by the app' },
+  framework: { label: 'Framework', badge: 'fw', title: 'Registered by Aurelia' },
+  resource: { label: 'Resource', badge: 'res', title: 'Registered as a resource' },
 };
 // A resource row is listed only while it is pinned as the target of Show in Services from Resources
 const listed = (rows: ServiceRegistration[], pinned: string | null): ServiceRegistration[] => rows.filter((r) => r.origin !== 'resource' || r.name === pinned);
@@ -82,17 +82,10 @@ export interface ServiceRow {
   matchAfter: string;
 }
 
-export interface FilterChip {
-  origin: ListedOrigin;
-  label: string;
-  title: string;
-  pressed: boolean;
-}
-
 export function parseFilters(raw: string): ServiceFilters | undefined {
   try {
     const value = JSON.parse(raw);
-    return ORIGINS.every((o) => typeof value?.[o] === 'boolean') ? { app: value.app, framework: value.framework } : undefined;
+    return ORIGINS.every((o) => typeof value?.[o] === 'boolean') ? { app: true, framework: value.framework } : undefined;
   } catch {
     return undefined;
   }
@@ -145,7 +138,6 @@ export class ServicesTab {
   regex = readPref(regexPrefKey('services'), parseBoolean, false);
   loadingShown = false;
   busy = false;
-  chipFocus = 0;
   expandedSections: Record<'registration' | 'state', boolean> = { registration: true, state: true };
   focusedName: string | null = null;
   pinnedName: string | null = null;
@@ -240,10 +232,6 @@ export class ServicesTab {
   }
 
   // Derived view state
-
-  get chips(): FilterChip[] {
-    return ORIGINS.map((origin) => ({ origin, label: ORIGIN_WORDS[origin].label, title: ORIGIN_WORDS[origin].chipTitle, pressed: this.filters[origin] }));
-  }
 
   get selectedContainer(): ServiceContainerInfo | null {
     return this.containers.find((c) => c.containerId === this.selectedContainerId) ?? null;
@@ -390,13 +378,8 @@ export class ServicesTab {
     return ORIGINS.filter((origin) => this.filters[origin]).length >= 2;
   }
 
-  get allCategoriesOff(): boolean {
-    return ORIGINS.every((origin) => !this.filters[origin]);
-  }
-
   get emptyMessage(): string | null {
     if (!this.selectedContainer || this.errors.registrations || this.visibleRegistrations.length) return null;
-    if (this.allCategoriesOff) return 'All categories are filtered out. Turn on App or Framework.';
     if (!this.registrations.length) return 'No registrations in this container.';
     if (this.query) return `No services match "${this.filterText.trim()}".`;
     return 'No services match the filters.';
@@ -448,7 +431,7 @@ export class ServicesTab {
   }
 
   get showClearFilter(): boolean {
-    return !!this.query && !!this.emptyMessage && !this.allCategoriesOff && this.registrations.length > 0;
+    return !!this.query && !!this.emptyMessage && this.registrations.length > 0;
   }
 
   clearFilter(): void {
@@ -752,16 +735,6 @@ export class ServicesTab {
   }
 
   // Keyboard
-
-  onChipKeydown(event: KeyboardEvent): boolean {
-    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-    if (!step) return true;
-    this.chipFocus = (this.chipFocus + step + ORIGINS.length) % ORIGINS.length;
-    const toolbar = event.currentTarget as HTMLElement;
-    queueTask(() => toolbar.querySelectorAll<HTMLElement>('button')[this.chipFocus]?.focus());
-    event.preventDefault();
-    return false;
-  }
 
   onListKeydown(event: KeyboardEvent): boolean {
     const rows = this.visibleRegistrations;

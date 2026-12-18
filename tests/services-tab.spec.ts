@@ -160,24 +160,30 @@ describe('ServicesTab view model', () => {
     expect([tab.statusItems, tab.statusMatch]).toEqual([['5 services'], '']);
   });
 
-  it('defaults to App only, combines chips with OR and persists them', async () => {
+  it('always lists app services, adds framework ones with the Framework chip and persists it', async () => {
     await start();
-    expect(tab.chips.map((c) => c.pressed)).toEqual([true, false]);
-    expect(tab.chips[1].title).toBe('Show registrations made by Aurelia');
+    expect(tab.filters.framework).toBe(false);
     expect(tab.visibleRegistrations.map((r) => r.name)).toEqual(['ApiClient', 'AuthService', 'IAppConfig']);
     tab.toggleFilter('framework');
     expect(tab.visibleRegistrations).toHaveLength(5);
     expect(JSON.parse(localStorage.getItem(PREF_SERVICES_FILTERS)!)).toEqual({ app: true, framework: true });
-    tab.toggleFilter('app');
     tab.toggleFilter('framework');
-    expect(tab.emptyMessage).toBe('All categories are filtered out. Turn on App or Framework.');
+    expect(tab.visibleRegistrations.map((r) => r.name)).toEqual(['ApiClient', 'AuthService', 'IAppConfig']);
+    expect(tab.emptyMessage).toBeNull();
+  });
+
+  it('ignores a saved filter that hid app services', async () => {
+    localStorage.setItem(PREF_SERVICES_FILTERS, JSON.stringify({ app: false, framework: false }));
+    create();
+    await start();
+    expect(tab.visibleRegistrations.map((r) => r.name)).toContain('AuthService');
   });
 
   it('loads a filter saved with the old Resources chip and lists no resource rows', async () => {
     localStorage.setItem(PREF_SERVICES_FILTERS, JSON.stringify({ app: true, framework: true, resource: true }));
     create();
     await start();
-    expect(tab.chips.map((c) => [c.label, c.pressed])).toEqual([['App', true], ['Framework', true]]);
+    expect(tab.filters).toEqual({ app: true, framework: true });
     expect(tab.visibleRegistrations.some((r) => r.registration.origin === 'resource')).toBe(false);
   });
 
@@ -596,14 +602,10 @@ describe('ServicesTab rendering', () => {
     expect(options).toEqual(['ApiClient, transient, app', 'AuthService, singleton, app, not created yet', 'IAppConfig, instance, app']);
     expect([...root.querySelectorAll('.services-columns > span')].map((s) => s.textContent!.trim())).toEqual(['Service', 'Lifetime', 'Created']);
     expect(root.querySelector('.services-row .services-origin')).toBeNull();
-    const toolbar = root.querySelector('[role="toolbar"]')!;
-    expect(toolbar.getAttribute('aria-label')).toBe('Service categories');
-    const chips = [...toolbar.querySelectorAll('button')];
-    expect(chips.map((b) => [b.getAttribute('aria-label'), b.getAttribute('aria-pressed'), b.tabIndex])).toEqual([
-      ['App', 'true', 0],
-      ['Framework', 'false', -1],
-    ]);
-    expect(chips.map((b) => b.textContent!.trim())).toEqual(['✓ App', 'Framework']);
+    expect(root.querySelector('[role="toolbar"]')).toBeNull();
+    const chips = [...root.querySelectorAll('.layer-chip')];
+    expect(chips.map((b) => [b.textContent!.trim(), b.getAttribute('aria-pressed'), b.getAttribute('title')])).toEqual([['Framework', 'false', 'Show registrations made by Aurelia']]);
+    expect(root.querySelector('.chip-check')).toBeNull();
     expect(root.querySelector('input[aria-label="Filter services"]')).not.toBeNull();
     await stop(true);
   });
@@ -612,7 +614,7 @@ describe('ServicesTab rendering', () => {
     const { root, stop } = await render();
     expect(root.querySelectorAll('.services-start > .pane-toolbar')).toHaveLength(1);
     expect(controlNames(root, '.services-start > .pane-toolbar')).toEqual([
-      'Filter services', 'Use regular expression', 'App', 'Framework', 'Refresh services',
+      'Filter services', 'Use regular expression', 'Framework', 'Refresh services',
     ]);
     expect([...root.querySelectorAll('.filter-regex')].map((b) => b.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['.* Regex']);
     await stop(true);
@@ -671,15 +673,12 @@ describe('ServicesTab rendering', () => {
     await stop(true);
   });
 
-  it('moves chip focus with arrows and toggles with a click', async () => {
+  it('toggles the Framework chip with a click', async () => {
     const { root, stop } = await render();
-    const toolbar = root.querySelector('[role="toolbar"]')!;
-    await key(toolbar.querySelector('button')!, 'ArrowRight');
-    const chips = [...toolbar.querySelectorAll('button')];
-    expect(chips.map((b) => b.tabIndex)).toEqual([-1, 0]);
-    chips[1].click();
+    const chip = root.querySelector<HTMLButtonElement>('.layer-chip')!;
+    chip.click();
     await settle();
-    expect(chips[1].getAttribute('aria-pressed')).toBe('true');
+    expect(chip.getAttribute('aria-pressed')).toBe('true');
     expect(root.querySelector('[role="option"][aria-label^="IEventAggregator"]')).not.toBeNull();
     await stop(true);
   });
@@ -819,15 +818,6 @@ describe('ServicesTab rendering', () => {
     const next = root.querySelector('.services-list-pane')!.firstElementChild!;
     expect(next.textContent!.trim()).toBe('counter is a resource; shown because you came from Resources.');
     expect(root.querySelector('[role="option"][aria-selected="true"]')!.id).toBe('service-au_resource_custom-element_counter');
-    await stop(true);
-  });
-
-  it('offers no Clear filter when only the chips hide every row', async () => {
-    const { root, shell, stop } = await render();
-    shell.servicesTab!.toggleFilter('app');
-    await settle();
-    const line = [...root.querySelectorAll('.empty')].find((e) => e.textContent!.includes('filtered out'))!;
-    expect([...line.querySelectorAll('button')].map((b) => b.textContent!.trim())).not.toContain('Clear filter');
     await stop(true);
   });
 
