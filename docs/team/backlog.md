@@ -798,6 +798,24 @@ Buildable rows left after round 61: none of real value without a user ask. Compo
 
 ASK USER: none new.
 
+Round 61 QA (2026-12-18): PASSED with no defect (`c2cd25c8`); the two changes are archived (`41896d26`). `build/hook.js` 247,110 bytes, 2,690 under the bar. The ponytail review's should-fix and nice-to-have are round 62 item 1.
+
+## Round 62
+
+Picked on 2026-12-18 (roadmap "Next: round 62"), on HEAD `41896d26` after the round 61 QA (passed) and the archive of `warning-owners` and `log-causes`. The round loop runs under the user's 90% weekly cap. One change:
+
+1. `round-61-leftovers` (S; no backlog row). Verify first: a unit test that fails on HEAD (publish then write in a click handler, Event bus recorded, Events off, performance track on). The event wrapper counts depth and calls `leaveHandler` only when it pushed an Events row; the warnings-only fast path goes. One `causeParent` helper for the "Caused by" parent text in Messaging, Store and Timeline.
+
+OpenSpec change (created 2026-12-18, `openspec validate --strict` clean): `openspec/changes/round-61-leftovers`.
+
+Not picked, one reason each: Overview page and the palette's not-built entries (no user asked); per-component warning badge (needs its own count channel, warnings exist only while recording); component time travel (L, page memory, does not fit the free hook bytes); the rest of update causes part 2 (own interaction start, no reader, needs `AsyncContext`, Waiting 10); Performance track jump (no known Chrome reveal hook); SSR (needs a server-rendered fixture first); agent tools that write or reach all sites (user decision).
+
+QA plan and manual checklist: as in the roadmap "Next: round 62".
+
+Buildable rows left after round 62: none without a user ask or an outside release. If round 62 passes, round 63 plans zero items unless QA, a review or the user adds rows.
+
+ASK USER: none new.
+
 ## Awaiting reporter confirmation (2026-12-17)
 
 1. **Use in Navigate drops parent paths** (external report). In a nested router app, Use in Navigate on `home/budget-forecast` filled `/budget-forecast`, and Go landed on the app's 404. Fixed in `4c00c0f2`: `prefill()` now joins each route's `finalPath || path` from the top of the tree down. The unit test and the router e2e pass. The user cannot reproduce it, so it waits for the reporter to confirm in their app. Aurelia 1 checked 2026-12-17: an active parent holds the whole fragment, so `/reports/q1` came out as `/reports/q1/q1`; fixed in `381ab375` (each level keeps only the part before its active child) and covered by the Aurelia 1 router e2e. If the reporter says it still fails, reopen it as a round item.
