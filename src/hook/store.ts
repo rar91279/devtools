@@ -119,6 +119,15 @@ function storesOf(registry: any): Array<[string, Store]> {
   }
 }
 
+export function appStores(record: AppRecord, getByName: StoreDeps['getByName']): Array<[string, Store]> {
+  if (record.version === 1) {
+    const store = v1Instance(record.container, isV1Store);
+    return store ? [['default', store]] : [];
+  }
+  const registry = getByName(record.container, 'IStoreRegistry');
+  return registry ? storesOf(registry) : [];
+}
+
 export function createStoreInspector(deps: StoreDeps): StoreInspector {
   const entries = new Map<string, Entry>();
   const attached = new WeakSet<object>();
@@ -140,14 +149,7 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
   function discover(): Array<[string, Store]> {
     const found: Array<[string, Store]> = [];
     for (const record of deps.getAppRecords()) {
-      if (record.version === 1) {
-        const store = v1Instance(record.container, isV1Store);
-        if (store && !found.some(([n]) => n === 'default')) found.push(['default', store]);
-        continue;
-      }
-      const registry = deps.getByName(record.container, 'IStoreRegistry');
-      if (!registry) continue;
-      for (const [name, store] of storesOf(registry)) if (!found.some(([n]) => n === name)) found.push([name, store]);
+      for (const [name, store] of appStores(record, deps.getByName)) if (!found.some(([n]) => n === name)) found.push([name, store]);
     }
     return found;
   }

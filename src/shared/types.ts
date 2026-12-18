@@ -437,7 +437,7 @@ export interface PreHook {
 
 export interface PageLoad { requestedUrl: string; finalUrl: string; t: number }
 
-export interface AppSummary { version: 1 | 2; host: string; startedAt: number }
+export interface AppSummary { version: 1 | 2; host: string; startedAt: number; router?: boolean; stores?: string[]; plugins?: string[] }
 
 export type DIUnavailableReason = 'build';
 

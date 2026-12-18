@@ -45,7 +45,7 @@ describe('hook index attaches to the pre-hook', () => {
     document.body.appendChild(host);
     await importFresh('@/hook/index.ts');
     expect(w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.__au_devtools_installed__).toBe(__HOOK_BUILD__);
-    expect(w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getApps()).toEqual([{ version: 2, host: 'my-app', startedAt: 0 }]);
+    expect(w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getApps()).toEqual([{ version: 2, host: 'my-app', startedAt: 0, router: false, stores: [], plugins: [] }]);
   });
 });
 
@@ -221,6 +221,22 @@ describe('getApps', () => {
     const apps = getApps(window, pre);
     expect(apps).toEqual([{ version: 2, host: 'app', startedAt: 42 }]);
     expect(JSON.parse(JSON.stringify(apps))).toEqual(apps);
+  });
+
+  it('adds the router, store names and plugins per app on the installed hook', async () => {
+    const singleton = (name: string, value: unknown) => [{ friendlyName: name }, { $isResolver: true, _strategy: 0, _state: value }] as const;
+    const isStore = { registerMiddleware() {}, getState() {}, dispatch() {} };
+    const first = new Map<unknown, any>([
+      [{ friendlyName: 'IContainer' }, { $isResolver: true }],
+      singleton('IRouter', { routeTree: {} }),
+      singleton('IStoreRegistry', { getStore: () => isStore }),
+    ]);
+    const second = new Map<unknown, any>([[{ friendlyName: 'IContainer' }, { $isResolver: true }]]);
+    const app = (r: Map<unknown, any>) => ({ aurelia: { container: { parent: null, r } }, host: null, startedAt: 1 });
+    w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = prehook({ apps: [app(first), app(second)], version: 2 });
+    await importFresh('@/hook/index.ts');
+    const apps = w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getApps();
+    expect(apps.map((a: any) => [a.router, a.stores, a.plugins])).toEqual([[true, ['default'], []], [false, [], []]]);
   });
 
   it('maps the bare v1 record to an empty host', () => {

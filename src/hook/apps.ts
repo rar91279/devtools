@@ -34,8 +34,9 @@ export function getAppRecords(w: any, pre?: Partial<PreHook> | null): AppRecord[
   return records;
 }
 
-export function getApps(w: any, pre?: Partial<PreHook> | null): AppSummary[] {
+export function getApps(w: any, pre?: Partial<PreHook> | null, more?: (record: AppRecord) => Partial<AppSummary>): AppSummary[] {
   return getAppRecords(w, pre).map((record) => ({
+    ...more?.(record),
     version: record.version,
     host: record.host?.tagName.toLowerCase() ?? '',
     startedAt: pre?.apps?.find((app) => app.aurelia === record.aurelia)?.startedAt ?? 0,

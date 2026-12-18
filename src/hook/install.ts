@@ -25,7 +25,7 @@ import { lifecycleHookSource } from './lifecycle';
 import * as router from './router';
 import { createServices } from './services';
 import { createResources } from './resources';
-import { createStoreInspector, timelineBufferSize } from './store';
+import { appStores, createStoreInspector, timelineBufferSize } from './store';
 import { createPageLog } from './page-console';
 import { createConsoleRefs, isCspBlock } from './console-refs';
 import { createConsoleFormatter } from './console-formatter';
@@ -555,7 +555,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   const { extractDependencies, extractEnhancedDISnapshot } = createDISnapshots({ detectControllerVersion, getInstanceId, overlay, services, errorMessage: errorText });
   const { extractLifecycleHooks, extractComputedProperties, readComputedProperty, extractRouteInfo } = createComponentExtras({ detectControllerVersion, formatPreview, getInstanceId, pre, routerDeps, setValueOnDebugInfo });
   const hooks = {
-    getApps: () => getApps(window, pre),
+    getApps: () => getApps(window, pre, (r) => ({ router: !('status' in router.findRouter([r])), stores: appStores(r, getByName).map(([n]) => n), plugins: builtInPlugins([r]).map((p) => p.label) })),
     setStreaming: (on: boolean) => {
       const started = !!on && !stream.isStreaming();
       stream.setStreaming(!!on);
