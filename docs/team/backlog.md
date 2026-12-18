@@ -880,7 +880,7 @@ ASK USER:
 
 Full report: `docs/team/tab-review-2026-12-18.md` (UX and DevEx review of every panel tab, read-only, high-priority findings spot-checked against the code). Consistency patterns C1-C11, top changes 1-15, per-tab findings 3.1-3.81, keep list K1-K11. DECIDED by the user 2026-12-18: build all of it (C1-C11, 1-15 and 3.1-3.81), split over rounds; decisions below override single findings (for example 3.70 is dropped by Q6). DECIDED by the user 2026-12-18 on its questions:
 - Q1 yes: hide the Store and Router tabs when the page has no store or router, like plugin tabs.
-- Q2: not answered.
+- Q2 yes: Services drops the App chip; app services always show and only the Framework chip stays (finding 3.25). The user wrote "q3 drop app chip" on 2026-12-18, meaning this question.
 - Q3 yes, be consistent: "Keep on reload" becomes "Preserve log" (Chrome's word), and Messaging gets the same option.
 - Q4 fold: the Timeline folds "Navigating to" into "Navigated to" (one row per navigation), like the Router history (finding 15).
 - Q5 yes: Dependency injection stays open by default when the component injects something (finding 2 covers the empty case). Also: explore a simplified output with a single row per service in Injected services.
