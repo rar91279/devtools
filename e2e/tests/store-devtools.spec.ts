@@ -155,6 +155,7 @@ test.describe('Store tab in real DevTools', () => {
     const file = path.join(downloads, 'default-state.json');
     await expect.poll(() => fs.existsSync(file)).toBe(true);
     await expect.poll(() => fs.readFileSync(file, 'utf8')).toContain('"count": 1');
+    fs.rmSync(downloads, { recursive: true, force: true });
     browser.close();
     panel.close();
   });
