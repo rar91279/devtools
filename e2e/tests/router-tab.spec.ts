@@ -150,6 +150,7 @@ test.describe('Router tab', () => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'router' });
     await panel.evaluate(async () => {
       const vm = (window as any).__vm;
+      await vm.refreshOptionalTabs();
       vm.debugHost.getRouterSnapshot = async () => ({ status: 'unsupported', current: null, tree: null, isNavigating: false });
       const tab = (document.querySelector('router-tab') as any).$au['au:resource:custom-element'].viewModel;
       await tab.refresh();

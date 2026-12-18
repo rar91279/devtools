@@ -555,7 +555,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   const { extractDependencies, extractEnhancedDISnapshot } = createDISnapshots({ detectControllerVersion, getInstanceId, overlay, services, errorMessage: errorText });
   const { extractLifecycleHooks, extractComputedProperties, readComputedProperty, extractRouteInfo } = createComponentExtras({ detectControllerVersion, formatPreview, getInstanceId, pre, routerDeps, setValueOnDebugInfo });
   const hooks = {
-    getApps: () => getApps(window, pre, (r, c = r.aurelia?.root) => ({ rootId: (c = c?.controller ?? (c?.behavior && c)) && getInstanceId(c), router: !('status' in router.findRouter([r])), stores: appStores(r, getByName).map(([n]) => n), plugins: builtInPlugins([r]).map((p) => p.label) })),
+    getApps: () => getApps(window, pre, (r, c = r.aurelia?.root) => ({ rootId: (c = c?.controller ?? (c?.behavior && c)) && getInstanceId(c), router: (router.findRouter([r]) as { status?: string }).status != 'no-router', stores: appStores(r, getByName).map(([n]) => n), plugins: builtInPlugins([r]).map((p) => p.label) })),
     setStreaming: (on: boolean) => {
       const started = !!on && !stream.isStreaming();
       stream.setStreaming(!!on);

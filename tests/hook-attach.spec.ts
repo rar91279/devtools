@@ -232,11 +232,12 @@ describe('getApps', () => {
       singleton('IStoreRegistry', { getStore: () => isStore }),
     ]);
     const second = new Map<unknown, any>([[{ friendlyName: 'IContainer' }, { $isResolver: true }]]);
+    const direct = new Map<unknown, any>([[{ friendlyName: 'IContainer' }, { $isResolver: true }], singleton('IRouter', { load() {} })]);
     const app = (r: Map<unknown, any>) => ({ aurelia: { container: { parent: null, r } }, host: null, startedAt: 1 });
-    w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = prehook({ apps: [app(first), app(second)], version: 2 });
+    w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = prehook({ apps: [app(first), app(second), app(direct)], version: 2 });
     await importFresh('@/hook/index.ts');
     const apps = w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getApps();
-    expect(apps.map((a: any) => [a.router, a.stores, a.plugins])).toEqual([[true, ['default'], []], [false, [], []]]);
+    expect(apps.map((a: any) => [a.router, a.stores, a.plugins])).toEqual([[true, ['default'], []], [false, [], []], [true, [], []]]);
   });
 
   it('names the root instance of each started app on the installed hook', async () => {
