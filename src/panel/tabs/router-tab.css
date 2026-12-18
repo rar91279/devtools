@@ -239,6 +239,8 @@ router-tab {
   color: var(--text-muted);
 }
 
+#panel-history { scroll-padding-top: var(--row); }
+
 .router-history-columns,
 .router-history-columns:hover {
   position: sticky;
