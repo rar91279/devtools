@@ -95,5 +95,22 @@ test.describe('Update causes in real DevTools', () => {
       await expect.poll(() => isRecording(app)).toBe(false);
       panel.close();
     });
+
+    test(`Recent updates show the old and the new value on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await selectCounter(panel);
+      await panel.eval(`(document.querySelector('${INSPECTOR} .recent-updates button[aria-label="Turn on Track updates"]').click(), true)`);
+      const increment = app.locator('counter .increment').first();
+      const valueRow = `[...document.querySelectorAll('${INSPECTOR} .recent-update')].find((row) => row.textContent.includes('← value'))?.querySelector('.recent-update-value')?.textContent.trim() ?? ''`;
+      // the first click may land before the page turned tracking on, so it only waits for a recorded write
+      await expect.poll(async () => (await increment.click(), panel.eval<string>(valueRow)), { timeout: 10000 }).not.toBe('');
+      await increment.click();
+      const count = Number(await app.locator('counter .counter-value').first().textContent());
+      await expect.poll(() => panel.eval<string>(valueRow), { timeout: 10000 }).toBe(`${count - 1} → ${count}`);
+      panel.close();
+    });
   }
 });

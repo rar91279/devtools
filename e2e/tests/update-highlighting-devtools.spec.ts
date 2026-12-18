@@ -94,12 +94,12 @@ test.describe('Update highlighting in real DevTools', () => {
 
     await expect.poll(async () => {
       await clickIncrement(app);
-      return panel.eval<string[]>(`[...document.querySelectorAll('${INSPECTOR} .recent-update')].map((row) => row.textContent.replace(/\\s+/g, ' ').trim().split(' ').slice(1).join(' '))`);
+      return panel.eval<string[]>(`[...document.querySelectorAll('${INSPECTOR} .recent-update')].map((row) => row.textContent.replace(/\\s+/g, ' ').trim().split(' ').slice(1, 4).join(' '))`);
     }, { timeout: 10000 }).toContain('text ← value');
     expect(await panel.eval<string>(`${UPDATES}.textContent`)).toContain('Record the Timeline to see what caused each update.');
     const time = await panel.eval<string>(`document.querySelector('${INSPECTOR} .recent-update time').textContent`);
     expect(time).toMatch(/^\d\d:\d\d:\d\d\.\d{3}$/);
-    await expect.poll(() => panel.eval<string>(`document.querySelector(${js(`#tree-${id} .node-kind.count`)})?.getAttribute('title') ?? ''`)).toMatch(/^Updated \d+ times?\. Last: (text ← value|count ← value|span\.title ← Doubled: \$\{doubled\})$/);
+    await expect.poll(() => panel.eval<string>(`document.querySelector(${js(`#tree-${id} .node-kind.count`)})?.getAttribute('title') ?? ''`)).toMatch(/^Updated \d+ times?\. Last: (text ← value|count ← value|span\.title ← Doubled: \$\{doubled\})( \(.+\))?$/);
     panel.close();
   });
 

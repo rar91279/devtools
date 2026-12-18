@@ -548,7 +548,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(`${ROW('counter')}.querySelector('.node-kind.count')?.textContent.trim() ?? ''`)).toMatch(/^×\d+$/);
     await expect.poll(async () => {
       await increment();
-      return panel.eval<string[]>(`[...document.querySelectorAll('${PANEL_INSPECTOR} .recent-update')].map((row) => row.textContent.replace(/\\s+/g, ' ').trim().split(' ').slice(1).join(' '))`);
+      return panel.eval<string[]>(`[...document.querySelectorAll('${PANEL_INSPECTOR} .recent-update')].map((row) => row.textContent.replace(/\\s+/g, ' ').trim().split(' ').slice(1, 4).join(' '))`);
     }, { timeout: 10000 }).toContain('text ← value');
     expect(await panel.eval<string>(`document.querySelector('${PANEL_INSPECTOR} .recent-updates').textContent`)).toContain('Record the Timeline to see what caused each update.');
 
