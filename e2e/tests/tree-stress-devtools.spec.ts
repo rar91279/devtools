@@ -116,6 +116,7 @@ test.describe('Component tree under churn in real DevTools', () => {
     await expect(app.locator('.add-user-btn')).toBeVisible();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     await expect.poll(() => panel.eval<number>(COUNT), { timeout: 15000 }).toBeGreaterThan(0);
+    await expect.poll(() => panel.eval<boolean>(`!${TAB}.treeTimer && !${TAB}.busy`), { timeout: 15000 }).toBe(true);
     const before = await panel.eval<number>(COUNT);
     await panel.eval(`(() => {
       window.__treeReads = 0;
