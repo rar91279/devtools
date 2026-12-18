@@ -516,7 +516,7 @@ An empty list or tab SHALL say why it is empty and, when a control of the extens
 - **THEN** the empty text names that and a button turns the chip on
 
 ### Requirement: Detail facts
-Fixed metadata in a detail pane SHALL be a plain `dl` (`.facts`): values as text without JSON quotes, and no row whose value would be "none", empty or 0; a facts section without rows SHALL NOT be rendered. Live values (state, payloads, properties) SHALL stay `property-list`.
+Fixed metadata in a detail pane SHALL be a plain `dl` (`.facts`): values as text without JSON quotes, and no row for an optional field of the extension's own that is missing, empty or 0 (values from the app, such as route params and data or an event's Subscribers 0, SHALL be kept as they are); a facts section without rows SHALL NOT be rendered. Live values (state, payloads, properties) SHALL stay `property-list`.
 
 #### Scenario: No quoted facts [unit]
 - **WHEN** a Services registration with no alias and no count is selected

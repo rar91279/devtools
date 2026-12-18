@@ -465,7 +465,7 @@ export class ServicesTab {
   get registrationFacts(): Fact[] {
     const r = this.selected;
     if (!r) return [];
-    return facts({ Key: `${r.name} (${r.keyKind}${r.minified ? ', minified' : ''})`, Lifetime: r.lifetime, Origin: r.origin === 'app' ? '' : ORIGIN_WORDS[r.origin].badge, Container: this.containerLabel, 'Alias of': r.aliasOf, Count: r.count });
+    return facts({ Key: `${r.name} (${r.keyKind}${r.minified ? ', minified' : ''})`, Lifetime: r.lifetime, Origin: r.origin === 'app' ? undefined : ORIGIN_WORDS[r.origin].badge, Container: this.containerLabel || undefined, 'Alias of': r.aliasOf || undefined, Count: r.count || undefined });
   }
 
   get noClassReason(): string | null {
