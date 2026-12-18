@@ -154,7 +154,7 @@ test.describe('Resources tab in real DevTools', () => {
     const link = `document.querySelector('#panel-resources .resources-services-link')`;
     await expect.poll(() => panel.eval<boolean>(`!!${link}`)).toBe(true);
     const box = `(() => { const b = ${link}; if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, kept: b.dataset.kept === '1' }; })()`;
-    const rowHeight = (label: string) => `[...document.querySelectorAll('#panel-resources .resources-facts dt')].find((dt) => dt.textContent.trim() === ${js(label)}).nextElementSibling.getBoundingClientRect().height`;
+    const rowHeight = (label: string) => `[...document.querySelectorAll('#panel-resources .facts dt')].find((dt) => dt.textContent.trim() === ${js(label)}).nextElementSibling.getBoundingClientRect().height`;
     await panel.eval(`(${link}.dataset.kept = '1', ${link}.scrollIntoView({ block: 'center' }), true)`);
     const start = (await panel.eval<{ x: number; y: number; w: number; h: number }>(box))!;
     await panel.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: start.x + start.w / 2, y: start.y + start.h / 2 });
@@ -178,7 +178,7 @@ test.describe('Resources tab in real DevTools', () => {
     const labels = await panel.eval<string[]>(LABELS);
     expect(labels.filter((l) => /^(highlight|hl),/.test(l))).toEqual(['highlight, 3 rendered']);
     await panel.eval(`(${ITEM('highlight,')}.click(), true)`);
-    const aliases = `[...document.querySelectorAll('#panel-resources .resources-facts dt')].find((dt) => dt.textContent.trim() === 'Aliases')?.nextElementSibling.textContent.trim()`;
+    const aliases = `[...document.querySelectorAll('#panel-resources .facts dt')].find((dt) => dt.textContent.trim() === 'Aliases')?.nextElementSibling.textContent.trim()`;
     await expect.poll(() => panel.eval<string>(aliases)).toBe('hl');
     await expect.poll(() => panel.eval<string[]>(USED_IN)).toEqual(['app · 3']);
     panel.close();

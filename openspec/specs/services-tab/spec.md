@@ -93,7 +93,11 @@ A search input named "Filter services" SHALL filter rows by case-insensitive sub
 - **THEN** the list shows `No services match "<text>".`
 
 ### Requirement: Registration detail
-Selecting a row SHALL show a read-only Registration section (key, key kind, lifetime, origin, container, and `aliasOf` or `count` where present). Instantiated singletons and instances SHALL also show a State section with the shared `<property-list>`, expandable and editable.
+Selecting a row SHALL show a read-only Registration section as a facts list (see `devtools-panel` "Detail facts"): key, key kind, lifetime, origin ("Aurelia" for framework rows, no row for app rows), container, and `aliasOf` or `count` only where present, all without quotes. Instantiated singletons and instances SHALL also show a State section with the shared `<property-list>`, expandable and editable.
+
+#### Scenario: Plain facts [unit]
+- **WHEN** a framework `IEventAggregator` singleton is selected
+- **THEN** the Registration `dl` has Origin "Aurelia", no value in quotes and no Alias or Count row
 
 #### Scenario: Instantiated service state
 - **WHEN** `AuthService` is created and the user selects it

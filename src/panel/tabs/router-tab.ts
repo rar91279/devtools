@@ -8,6 +8,7 @@ import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tre
 import { nextMatch } from '../../sidebar/components/tree-search';
 import { TableColumns } from '../table-columns';
 import { count, matchesText } from '../status';
+import { Fact, facts } from '../facts';
 import type { TabDefinition } from '../../sidebar/components/tab-bar';
 import {
   HookEvent,
@@ -66,8 +67,7 @@ export interface HookRow {
 interface DetailSection {
   key: string;
   title: string;
-  empty: string;
-  properties: Property[];
+  facts: Fact[];
 }
 
 /** A navigation named by another tab: the router's navigation id, else the path it went to. */
@@ -369,13 +369,13 @@ export class RouterTab {
     return this.canSelectInComponents ? 'Select in Components (Alt+C)' : 'Route is not active';
   }
 
-  get routeProperties(): Property[] {
+  get routeFacts(): Fact[] {
     const node = this.selected;
     if (!node) return [];
     const component = isUnloaded(node) && node.lazy ? '(lazy, not loaded)' : node.component;
     const route: Record<string, unknown> = { path: node.path, finalPath: node.finalPath, component, title: node.title };
     if (isRedirect(node)) delete route.component;
-    return toProperties(route);
+    return facts(route);
   }
 
   get fallbackIsFunction(): boolean {
@@ -473,10 +473,10 @@ export class RouterTab {
   get detailSections(): DetailSection[] {
     const node = this.selected;
     return [
-      { key: 'params', title: 'Params', empty: 'No params', properties: toProperties(node?.params) },
-      { key: 'query', title: 'Query params', empty: 'No query params', properties: toProperties(node?.queryParams) },
-      { key: 'data', title: 'Data', empty: 'No data', properties: toProperties(node?.data) },
-    ];
+      { key: 'params', title: 'Params', facts: facts(node?.params ?? {}) },
+      { key: 'query', title: 'Query params', facts: facts(node?.queryParams ?? {}) },
+      { key: 'data', title: 'Data', facts: facts(typeof node?.data === 'object' && node.data ? (node.data as Record<string, unknown>) : { value: node?.data }) },
+    ].filter((part) => part.facts.length);
   }
 
   get detailClass(): string {

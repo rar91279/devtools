@@ -629,7 +629,7 @@ describe('RouterTab rendered', () => {
   });
 
   it('shows Route, Params, Query params and Data regions read-only', async () => {
-    const { root, stop } = await render();
+    const { root, shell, stop } = await render();
     const region = (name: string) => root.querySelector(`[role="region"][aria-label="${name}"]`)!;
     expect(region('Route').textContent).toContain('users/2');
     expect(region('Route').textContent).toContain('user-detail');
@@ -637,7 +637,12 @@ describe('RouterTab rendered', () => {
     expect(region('Params').textContent).toContain('id');
     expect(region('Query params').textContent).toContain('posts');
     expect(region('Data').textContent).toContain('section');
+    expect([...region('Params').querySelectorAll('dl.facts dt, dl.facts dd')].map((el) => el.textContent)).toEqual(['id', '2']);
     expect(root.querySelectorAll('.property-value.editable')).toHaveLength(0);
+    (shell as any).routerTab.select('//about');
+    await settle();
+    expect(['Params', 'Query params', 'Data'].map((name) => !!root.querySelector(`[role="region"][aria-label="${name}"]`))).toEqual([false, false, false]);
+    expect(root.textContent).not.toContain('No params');
     await stop(true);
   });
 

@@ -69,7 +69,7 @@ test.describe('Plugins tab', () => {
     await pluginsTab(panel).getByRole('button', { name: 'Refresh plugin data' }).click();
     const table = pluginsTab(panel).locator('table.plugin-table');
     await expect(table.locator('th')).toHaveText(['Component', 'Modal', 'Lock', 'Order']);
-    await expect(table.locator('tbody tr td').first()).toHaveText('"fixture-dialog"');
+    await expect(table.locator('tbody tr td').first()).toHaveText('fixture-dialog');
     await app.close();
     await panel.close();
   });

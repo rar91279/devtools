@@ -84,7 +84,7 @@ test.describe('Plugins tab in real DevTools', () => {
     await app.locator('.open-dialog').click();
     await expect(app.locator('.fixture-dialog')).toBeVisible();
     await panel.eval(`(document.querySelector('#panel-plugins button[aria-label="Refresh plugin data"]').click(), true)`);
-    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-plugins table.plugin-table tbody td')?.textContent.trim()`)).toBe('"fixture-dialog"');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-plugins table.plugin-table tbody td')?.textContent.trim()`)).toBe('fixture-dialog');
     panel.close();
   });
 

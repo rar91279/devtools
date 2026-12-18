@@ -19,6 +19,7 @@ import { causeParent } from './origin-note';
 import { savedAtText } from '../profile-file';
 import { readTimelineFile, saveTimelineFile, timelineFileName } from '../timeline-file';
 import { count, matchesText } from '../status';
+import { Fact, facts } from '../facts';
 
 export const FILTER_DEBOUNCE_MS = 150;
 const PAGE_ROWS = 10;
@@ -439,7 +440,7 @@ export class TimelineTab {
     return visible.some((item) => item.row.id === preferred) ? preferred : (visible[0]?.row.id ?? null);
   }
 
-  get eventProperties(): Property[] {
+  get eventFacts(): Fact[] {
     const item = this.selected;
     if (!item) return [];
     const { row } = item;
@@ -448,7 +449,7 @@ export class TimelineTab {
       delete detail.from;
       delete detail.to;
     }
-    return toProperties({
+    return facts({
       Type: item.tag,
       ...(subscribers === undefined ? {} : { Subscribers: subscribers }),
       name: row.title,

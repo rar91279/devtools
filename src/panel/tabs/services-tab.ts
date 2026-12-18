@@ -3,7 +3,6 @@ import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
 import { noServiceClass } from '../../sidebar/editor-open';
-import { toProperties } from '../../sidebar/format';
 import { isFindShortcut } from '../../shared/shortcuts';
 import { parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
@@ -11,6 +10,7 @@ import type { TreeItem, TreeView } from '../../sidebar/components/tree-view';
 import { TableColumns } from '../table-columns';
 import { keepProperties } from '../../sidebar/components/property-list';
 import { matchesText } from '../status';
+import { Fact, facts } from '../facts';
 import {
   ConsoleLogTarget,
   ContainerLookup,
@@ -37,8 +37,8 @@ export type ServiceFilters = Record<ListedOrigin, boolean>;
 const DEFAULT_FILTERS: ServiceFilters = { app: true, framework: false };
 const ORIGINS: ListedOrigin[] = ['app', 'framework'];
 const ORIGIN_WORDS: Record<ServiceOrigin, { label: string; badge: string; title: string }> = {
-  app: { label: 'App', badge: 'app', title: 'Registered by the app' },
-  framework: { label: 'Framework', badge: 'fw', title: 'Registered by Aurelia' },
+  app: { label: 'App', badge: '', title: 'Registered by the app' },
+  framework: { label: 'Framework', badge: 'Aurelia', title: 'Registered by Aurelia' },
   resource: { label: 'Resource', badge: 'res', title: 'Registered as a resource' },
 };
 // A resource row is listed only while it is pinned as the target of Show in Services from Resources
@@ -462,11 +462,10 @@ export class ServicesTab {
     return selected ? lifetimeLabel(selected) : '';
   }
 
-  get registrationProperties(): Property[] {
+  get registrationFacts(): Fact[] {
     const r = this.selected;
     if (!r) return [];
-    const extra = r.aliasOf !== undefined ? { aliasOf: r.aliasOf } : r.count !== undefined ? { count: r.count } : {};
-    return toProperties({ key: `${r.name} (${r.keyKind}${r.minified ? ', minified' : ''})`, lifetime: r.lifetime, origin: r.origin, container: this.containerLabel, ...extra });
+    return facts({ Key: `${r.name} (${r.keyKind}${r.minified ? ', minified' : ''})`, Lifetime: r.lifetime, Origin: r.origin === 'app' ? '' : ORIGIN_WORDS[r.origin].badge, Container: this.containerLabel, 'Alias of': r.aliasOf, Count: r.count });
   }
 
   get noClassReason(): string | null {

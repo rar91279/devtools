@@ -23,35 +23,6 @@
   color: var(--text-muted);
 }
 
-.overview-facts {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  column-gap: var(--space-4);
-  margin: 0;
-  padding: var(--space-2) var(--space-4);
-}
-
-.overview-facts dt,
-.overview-facts dd {
-  display: flex;
-  align-items: center;
-  min-height: var(--row);
-}
-
-.overview-facts dt {
-  color: var(--text-muted);
-}
-
-.overview-facts dd {
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin: 0;
-}
-
-.overview-facts dd > .text-btn:first-child {
-  margin-left: calc(-1 * var(--space-2));
-}
-
 .overview-errors {
   color: var(--danger);
 }

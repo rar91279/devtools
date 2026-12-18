@@ -148,7 +148,8 @@ describe('ServicesTab view model', () => {
     const label = (name: string) => tab.visibleRegistrations.find((r) => r.name === name)!;
     expect(label('AuthService')).toMatchObject({ ariaLabel: 'AuthService, singleton, app, not created yet', marker: '', markerTitle: 'Not created yet' });
     expect(label('ApiClient')).toMatchObject({ ariaLabel: 'ApiClient, transient, app', marker: '' });
-    expect(label('IEventAggregator')).toMatchObject({ ariaLabel: 'IEventAggregator, singleton, framework, created', marker: 'yes', markerTitle: 'Created', originBadge: 'fw' });
+    expect(label('IEventAggregator')).toMatchObject({ ariaLabel: 'IEventAggregator, singleton, framework, created', marker: 'yes', markerTitle: 'Created', originBadge: 'Aurelia' });
+    expect(label('AuthService')).toMatchObject({ originBadge: '' });
     expect(label('ApiClient').markerTitle).toBe('');
   });
 
@@ -242,12 +243,14 @@ describe('ServicesTab view model', () => {
     expect(tab.stateNote).toBe('A new instance is created on every resolve.');
     tab.toggleFilter('framework');
     tab.selectService('IContainer');
-    expect(tab.registrationProperties.map((p) => [p.name, p.value])).toEqual([
-      ['key', 'IContainer (interface)'],
-      ['lifetime', 'unknown'],
-      ['origin', 'framework'],
-      ['container', 'Root container'],
+    expect(tab.registrationFacts).toEqual([
+      { term: 'Key', value: 'IContainer (interface)' },
+      { term: 'Lifetime', value: 'unknown' },
+      { term: 'Origin', value: 'Aurelia' },
+      { term: 'Container', value: 'Root container' },
     ]);
+    tab.selectService('AuthService');
+    expect(tab.registrationFacts.map((f) => f.term)).toEqual(['Key', 'Lifetime', 'Container']);
   });
 
   it('loads state for an instantiated service and edits it through setServiceProperty', async () => {
@@ -922,7 +925,7 @@ describe('ServicesTab columns', () => {
   it('uses the custom properties with today\'s widths as defaults', () => {
     const css = readFileSync(resolvePath('src/panel/tabs/services-tab.css'), 'utf8');
     expect(css).toContain('var(--col-lifetime, 19ch)');
-    expect(css).toContain('var(--col-origin, 5ch)');
+    expect(css).toContain('var(--col-origin, 8ch)');
     expect(css).toContain('var(--col-created, 7ch)');
     expect(css).toMatch(/\.col-hidden-origin \.services-origin/);
   });

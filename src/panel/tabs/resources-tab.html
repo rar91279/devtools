@@ -55,13 +55,12 @@
               <nav-action kind="sources" subject.bind="selected.name" tip="Open the ${selected.name} class in sources" action.bind="() => openSource()"></nav-action>
             </span>
           </div>
-          <dl class="resources-facts">
+          <dl class="facts">
             <dt>Class</dt>
             <dd>${classText}</dd>
             <dt>Registered in</dt>
             <dd>${selected.containerLabel}<button if.bind="showServicesLink" type="button" class="text-btn resources-services-link" data-icon="go-to" click.trigger="showInServices()">Show in Services</button></dd>
-            <dt>Aliases</dt>
-            <dd>${aliasesText}</dd>
+            <template if.bind="aliasesText"><dt>Aliases</dt><dd>${aliasesText}</dd></template>
           </dl>
           <section class="resources-used-in" role="region" aria-label="Used in">
             <h3 class="resources-section-title">Used in</h3>

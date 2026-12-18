@@ -462,16 +462,16 @@ describe('timeline-tab list', () => {
     const { appHost, shell, stop } = await render();
     shell.push(row(), row({ layer: 'event-bus', title: 'user:login', componentId: undefined, componentName: undefined, detail: { channel: 'user:login', subscribers: 2 } }));
     await settle();
-    const eventRows = () => [...appHost.querySelectorAll('.timeline-detail .section-body .property-row')].map((r) => [r.querySelector('.property-name')!.textContent!.trim(), r.querySelector('.property-value')?.textContent!.trim()]);
+    const eventRows = () => [...appHost.querySelectorAll('.timeline-detail dl.facts dt')].map((dt) => [dt.textContent!.trim(), dt.nextElementSibling!.textContent!.trim()]);
     options(appHost)[0].click();
     await settle();
-    expect(eventRows().slice(0, 2)).toEqual([['Type', '"Message"'], ['Subscribers', '2']]);
+    expect(eventRows().slice(0, 2)).toEqual([['Type', 'Message'], ['Subscribers', '2']]);
     expect(eventRows().map(([name]) => name)).not.toContain('layer');
     expect(eventRows().map(([name]) => name)).not.toContain('listeners');
     expect(eventRows().map(([name]) => name)).not.toContain('subscribers');
     options(appHost)[1].click();
     await settle();
-    expect(eventRows()[0]).toEqual(['Type', '"Event"']);
+    expect(eventRows()[0]).toEqual(['Type', 'Event']);
     expect(eventRows().map(([name]) => name)).not.toContain('Subscribers');
     await stop(true);
   });
@@ -1273,7 +1273,7 @@ describe('timeline-tab links', () => {
     );
     await settle();
     tab.select(tab.items[0]);
-    const pairs = () => tab.eventProperties.map((p) => [p.name, p.value]);
+    const pairs = () => tab.eventFacts.map((f) => [f.term, f.value]);
     expect(pairs()).toEqual([['Type', 'Navigation'], ['name', 'Navigated to /users/1'], ['time', tab.items[0].time], ['Path', '/users/1'], ['Trigger', 'back or forward'], ['Components', 'app > user-detail'], ['Redirected from', '/old-users']]);
     tab.select(tab.items[1]);
     expect(pairs().slice(3)).toEqual([['Path', '/x'], ['Trigger', 'link or code'], ['Error', 'no route']]);
@@ -1712,8 +1712,8 @@ describe('timeline-tab causes', () => {
     await settle();
     options(appHost)[0].click();
     await settle();
-    expect(tab.eventProperties.map((p) => p.name)).toEqual(['Type', 'Subscribers', 'name', 'time', 'channel']);
-    expect(q(appHost, '[aria-label="Event detail"] property-list')!.textContent).not.toMatch(/cause/i);
+    expect(tab.eventFacts.map((f) => f.term)).toEqual(['Type', 'Subscribers', 'name', 'time', 'channel']);
+    expect(q(appHost, '[aria-label="Event detail"] dl.facts')!.textContent).not.toMatch(/cause|"/i);
     await stop(true);
   });
 });
@@ -1736,7 +1736,7 @@ describe('timeline-tab watched changes', () => {
     shell.push(change('1', '2'));
     await settle();
     tab.select(tab.items[0]);
-    expect(tab.eventProperties.map((p) => [p.name, p.value])).toEqual([['Type', 'Change'], ['name', 'counter.value'], ['time', tab.items[0].time]]);
+    expect(tab.eventFacts.map((f) => [f.term, f.value])).toEqual([['Type', 'Change'], ['name', 'counter.value'], ['time', tab.items[0].time]]);
     expect(tab.payloadProperties.map((p) => [p.name, p.value])).toEqual([['oldValue', 1], ['newValue', 2]]);
     await stop(true);
   });
@@ -1746,7 +1746,7 @@ describe('timeline-tab watched changes', () => {
     shell.push(change('1', '2', 'raw'));
     await settle();
     tab.select(tab.items[0]);
-    expect(tab.eventProperties.map((p) => p.name)).toEqual(['Type', 'name', 'time', 'from', 'to']);
+    expect(tab.eventFacts.map((f) => f.term)).toEqual(['Type', 'name', 'time', 'from', 'to']);
     await stop(true);
   });
 

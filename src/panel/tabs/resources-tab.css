@@ -91,34 +91,6 @@ resources-tab {
   font-family: var(--font-code);
 }
 
-.resources-facts {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: var(--space-2) var(--space-4);
-  margin: 0;
-  padding: var(--space-3);
-}
-
-.resources-facts dt {
-  color: var(--text-muted);
-}
-
-.resources-facts dt,
-.resources-facts dd {
-  display: flex;
-  align-items: center;
-  min-height: 20px;
-}
-
-.resources-facts dd {
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin: 0;
-  overflow-wrap: anywhere;
-  font-family: var(--font-code);
-  font-size: var(--size-code);
-}
-
 .resources-services-link {
   font-family: var(--font-ui);
 }

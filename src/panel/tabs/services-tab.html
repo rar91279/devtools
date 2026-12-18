@@ -100,7 +100,9 @@
               <span class="section-title">Registration</span>
             </button>
             <div if.bind="expandedSections.registration" class="section-body">
-              <property-list properties.bind="registrationProperties" owner.bind="null" editable.bind="false" copyable.bind="true"></property-list>
+              <dl class="facts">
+                <template repeat.for="fact of registrationFacts"><dt>${fact.term}</dt><dd>${fact.value}</dd></template>
+              </dl>
               <div if.bind="registeredIn" class="services-registered-in" role="group" aria-label="Registered in">
                 <div class="services-registered-in-title">Registered in</div>
                 <button repeat.for="item of registeredIn; key: containerId" type="button" class="link-btn" title="Select ${item.name} in ${item.label}" click.trigger="showIn(item.containerId, item.name)">${item.text}</button>

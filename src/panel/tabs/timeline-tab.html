@@ -139,7 +139,9 @@
               <span class="section-title">Event</span>
             </button>
             <div if.bind="expanded.event" class="section-body">
-              <property-list properties.bind="eventProperties" owner.bind="null" editable.bind="false" copyable.bind="true"></property-list>
+              <dl class="facts">
+                <template repeat.for="fact of eventFacts"><dt>${fact.term}</dt><dd>${fact.value}</dd></template>
+              </dl>
               <p if.bind="cause" class="timeline-cause">Caused by <button if.bind="causeRowPresent" type="button" class="link-btn timeline-cause-link" title="Select the event that caused this one" click.trigger="showCause()">${cause.label}</button><span else>${cause.label}</span>${causeParentText}<span if.bind="!causeRowPresent"> (no longer in the Timeline)</span></p>
               <p if.bind="hasDetailLinks" class="timeline-error-links">
                 <button if.bind="isBusRow" type="button" class="text-btn timeline-show-listeners" data-icon="go-to" aria-label="Show subscribers of ${busChannel} in Messaging" click.trigger="showListeners()">Show subscribers</button>

@@ -61,7 +61,8 @@ test.describe('Router tab', () => {
     await expect(region('Route')).toContainText('user-detail');
     await expect(region('Route')).toContainText('User');
     await expect(region('Params')).toContainText('id');
-    await expect(region('Params')).toContainText('"2"');
+    await expect(region('Params')).toContainText('2');
+    await expect(region('Params')).not.toContainText('"');
     await expect(region('Query params')).toContainText('tab');
     await expect(region('Query params')).toContainText('"posts"');
     await expect(region('Data')).toContainText('section');
@@ -208,13 +209,13 @@ test.describe('Router tab', () => {
     await route(panel, 'users/:id').click();
     const detail = routerTab(panel).locator('.router-detail');
     const region = (name: string) => detail.getByRole('region', { name, exact: true });
-    await expect(region('Params')).toContainText('"1"');
+    await expect(region('Params')).toContainText('1');
     await expect(detail.locator('input, textarea, select, [contenteditable="true"]')).toHaveCount(0);
 
     await clickInPage(app, 'a.nav-about');
     await expect(route(panel, 'about')).toHaveAttribute('aria-current', 'location');
     await expect(detail).toContainText('Route is no longer active');
-    await expect(region('Params')).toContainText('"1"');
+    await expect(region('Params')).toContainText('1');
     await routerTab(panel).getByRole('button', { name: 'Select current route' }).click();
     await expect(route(panel, 'about')).toHaveAttribute('aria-selected', 'true');
     await expect(detail).not.toContainText('Route is no longer active');

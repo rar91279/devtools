@@ -146,3 +146,10 @@ A plugin row with `edit` SHALL be editable in the Plugins tab and in plugin insp
 #### Scenario: Read-only rows [unit]
 - **WHEN** a plugin row has no `edit`
 - **THEN** it is not editable
+
+### Requirement: Plain table cells
+Plugin table cells SHALL be plain text: strings without quotes and an empty string as a blank cell; other values use the panel's value format.
+
+#### Scenario: Table cells [unit]
+- **WHEN** a table row has the cells `"en"` and `""`
+- **THEN** the cells read `en` and an empty cell, without quotes

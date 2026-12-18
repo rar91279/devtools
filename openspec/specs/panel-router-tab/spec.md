@@ -69,11 +69,15 @@ The History sub tab SHALL list navigation events in arrival order. Each row SHAL
 - **THEN** the History sub tab shows "No navigations yet. Navigate in the page or use the Navigate field."
 
 ### Requirement: Route detail
-Selecting a route SHALL show its details in read-only sections Route (path, finalPath, component, title), Params, Query params and Data. Empty sections SHALL show "No params", "No query params" or "No data". With no manual selection, the deepest active route SHALL be selected automatically after each navigation.
+Selecting a route SHALL show its details in read-only facts lists (see `devtools-panel` "Detail facts"): Route (path, finalPath, component, title, each only when set), Params, Query params and Data, each section only when it has entries, values without quotes. With no manual selection, the deepest active route SHALL be selected automatically after each navigation.
 
 #### Scenario: Params of the selected route
 - **WHEN** the page is on `/users/2` and the user selects the `users/:id` treeitem
-- **THEN** the region "Params" contains `id` with value `"2"`, and the region "Route" contains `users/2` and `user-detail`
+- **THEN** the region "Params" lists `id` with the value `2` without quotes, and the region "Route" contains `users/2` and `user-detail`
+
+#### Scenario: No empty sections [unit]
+- **WHEN** a route without params, query or data is selected
+- **THEN** there is no "Params", "Query params" or "Data" region and no "No params" text
 
 #### Scenario: Read-only values
 - **WHEN** the route detail is shown

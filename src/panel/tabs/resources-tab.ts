@@ -225,7 +225,7 @@ export class ResourcesTab {
 
   get aliasesText(): string {
     const aliases = this.selected?.aliases ?? [];
-    return aliases.length ? aliases.join(', ') : 'none';
+    return aliases.join(', ');
   }
 
   get showServicesLink(): boolean {

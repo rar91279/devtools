@@ -351,7 +351,7 @@ describe('ResourcesTab rendering', () => {
     const view = shell.resourcesTab!;
     view.select('element:user-card@root:0');
     await settle();
-    const registeredIn = () => [...root.querySelectorAll('.resources-facts dt')].find((dt) => dt.textContent!.trim() === 'Registered in')!.nextElementSibling as HTMLElement;
+    const registeredIn = () => [...root.querySelectorAll('.facts dt')].find((dt) => dt.textContent!.trim() === 'Registered in')!.nextElementSibling as HTMLElement;
     const before = registeredIn();
     const button = before.querySelector('.resources-services-link')!;
     before.dataset.mark = 'kept';
@@ -365,7 +365,11 @@ describe('ResourcesTab rendering', () => {
     await settle();
     expect(registeredIn().dataset.mark).toBe('kept');
     expect(registeredIn().querySelector('.resources-services-link')!.getAttribute('data-mark')).toBe('kept');
-    expect(root.querySelectorAll('.resources-facts dd').length).toBe(3);
+    const terms = () => [...root.querySelectorAll('.facts dt')].map((dt) => dt.textContent!.trim());
+    expect(terms()).toEqual(['Class', 'Registered in', 'Aliases']);
+    view.select('attribute:highlight@root:0');
+    await settle();
+    expect(terms()).toEqual(['Class', 'Registered in']);
     await fixture.stop(true);
   });
 

@@ -786,12 +786,12 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => active('reports'), { timeout: 10000 }).toBe(true);
     await expect.poll(() => active('reports/:quarter')).toBe(true);
     await panel.eval(`(${row('reports/:quarter')}.click(), true)`);
-    const params = () => panel.eval<string>(`document.querySelector('#panel-router section[aria-label="Params"]')?.innerText.replace(/\\s+/g, ' ') ?? ''`);
-    await expect.poll(params).toBe('Params 1 quarter : "q1"');
+    const params = () => panel.eval<string>(`document.querySelector('#panel-router section[aria-label="Params"]')?.innerText.replace(/\\s+/g, ' ').trim() ?? ''`);
+    await expect.poll(params).toBe('Params 1 quarter q1');
     await panel.eval(`(document.querySelector('#panel-router .use-in-navigate').click(), true)`);
     expect(await panel.eval<string>(`${input}.value`)).toBe('/reports/q1');
     await panel.eval(`(${row('reports')}.click(), true)`);
-    await expect.poll(params).toContain('No params');
+    await expect.poll(params).toBe('');
 
     await (await check('/reports/q2')).toBe('Matches reports/:quarter · quarter = q2');
     await expect.poll(() => panel.eval<string>(`${row('reports/:quarter')}.getAttribute('aria-selected')`)).toBe('true');

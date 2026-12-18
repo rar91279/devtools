@@ -35,7 +35,7 @@ describe('plugin-content', () => {
         summary: 'Two items',
         sections: [
           { title: 'Totals', rows: [{ label: 'Items', value: 2 }] },
-          { title: 'Lines', table: { columns: ['Sku', 'Qty'], rows: [['A-1', 2]] } },
+          { title: 'Lines', table: { columns: ['Sku', 'Qty'], rows: [['A-1', 2, '']] } },
         ],
       },
     });
@@ -45,7 +45,7 @@ describe('plugin-content', () => {
     const headers = [...appHost.querySelectorAll('th')];
     expect(headers.map(text)).toEqual(['Sku', 'Qty']);
     expect(headers[0].getAttribute('scope')).toBe('col');
-    expect([...appHost.querySelectorAll('td')].map(text)).toEqual(['"A-1"', '2']);
+    expect([...appHost.querySelectorAll('td')].map(text)).toEqual(['A-1', '2', '']);
     await stop(true);
   });
 
@@ -62,7 +62,7 @@ describe('plugin-content', () => {
   it('keeps markup as text', async () => {
     const { appHost, stop } = await render({ ...base, content: { sections: [{ title: 'T', table: { columns: ['V'], rows: [['<b>x</b>']] } }] } });
     expect(appHost.querySelector('b')).toBeNull();
-    expect(text(appHost.querySelector('td')!)).toBe('"<b>x</b>"');
+    expect(text(appHost.querySelector('td')!)).toBe('<b>x</b>');
     await stop(true);
   });
 

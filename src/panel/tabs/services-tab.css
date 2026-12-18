@@ -66,7 +66,7 @@ services-tab {
 }
 
 .services-origin {
-  flex: 0 0 var(--col-origin, 5ch);
+  flex: 0 0 var(--col-origin, 8ch);
   text-align: center;
   padding: 0 var(--space-1);
   color: var(--text-muted);
@@ -98,7 +98,8 @@ services-tab {
   border-bottom: 1px solid var(--divider-soft);
 }
 
-.services-columns > .services-origin { border-color: transparent; }
+.services-columns > .services-origin,
+.services-origin:empty { border-color: transparent; }
 
 .services-columns > span { overflow: visible; }
 

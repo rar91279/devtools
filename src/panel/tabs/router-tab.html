@@ -149,7 +149,9 @@
                 <span class="section-title">Route</span>
               </button>
               <div if.bind="expanded.route" class="section-body">
-                <property-list properties.bind="routeProperties" owner.bind="null" editable.bind="false" copyable.bind="true"></property-list>
+                <dl class="facts">
+                  <template repeat.for="fact of routeFacts"><dt>${fact.term}</dt><dd>${fact.value}</dd></template>
+                </dl>
               </div>
             </section>
             <section class="section" role="region" aria-label="Config">
@@ -190,11 +192,12 @@
               <button type="button" class="section-header" aria-expanded="${expanded[part.key]}" click.trigger="toggleSection(part.key)">
                 <span class="disclosure ${expanded[part.key] ? 'open' : ''}"></span>
                 <span class="section-title">${part.title}</span>
-                <span class="section-count">${part.properties.length}</span>
+                <span class="section-count">${part.facts.length}</span>
               </button>
               <div if.bind="expanded[part.key]" class="section-body">
-                <property-list if.bind="part.properties.length" properties.bind="part.properties" owner.bind="null" editable.bind="false" copyable.bind="true"></property-list>
-                <p else class="empty small">${part.empty}</p>
+                <dl class="facts">
+                  <template repeat.for="fact of part.facts"><dt>${fact.term}</dt><dd>${fact.value}</dd></template>
+                </dl>
               </div>
             </section>
           </div>

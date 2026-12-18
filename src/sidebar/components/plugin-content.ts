@@ -55,7 +55,7 @@ export class PluginContent {
       editable: canEdit && !!section.rows?.some((row) => row.edit),
       setValue: (label: string, value: unknown) => this.setValue(section, label, value),
       columns: section.table?.columns ?? [],
-      cells: (section.table?.rows ?? []).map((row) => row.map((cell) => formatValue(cell))),
+      cells: (section.table?.rows ?? []).map((row) => row.map((cell) => (typeof cell === 'string' ? cell : formatValue(cell)))),
     }));
   }
 

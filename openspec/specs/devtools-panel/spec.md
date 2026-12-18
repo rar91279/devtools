@@ -514,3 +514,10 @@ An empty list or tab SHALL say why it is empty and, when a control of the extens
 #### Scenario: Hidden by a toggle [unit]
 - **WHEN** a filter matches only rows hidden by a Framework chip that is off
 - **THEN** the empty text names that and a button turns the chip on
+
+### Requirement: Detail facts
+Fixed metadata in a detail pane SHALL be a plain `dl` (`.facts`): values as text without JSON quotes, and no row whose value would be "none", empty or 0; a facts section without rows SHALL NOT be rendered. Live values (state, payloads, properties) SHALL stay `property-list`.
+
+#### Scenario: No quoted facts [unit]
+- **WHEN** a Services registration with no alias and no count is selected
+- **THEN** the Registration facts have no `"` around values and no Alias or Count row
