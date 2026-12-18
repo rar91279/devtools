@@ -1,4 +1,5 @@
 import type { HookCallError } from '../shared/types';
+import { componentNotFound } from './error-text';
 import { originalOf, ROUTER_HOOKS, V1_ROUTER_HOOKS } from './vm-hooks';
 
 type Controller = any;
@@ -10,7 +11,7 @@ export const isV1Controller = (controller: Controller): boolean => !controller?.
 
 /** The hook function itself (own instance property, then the prototype chain), so inherited hooks open in the base class; never a profiler wrapper. */
 export function lifecycleHookSource(controller: Controller, hook: string, classIndex?: number): Function | HookCallError {
-  if (!controller) return { error: 'Component not found' };
+  if (!controller) return componentNotFound();
   if (!(isV1Controller(controller) ? [...V1_LIFECYCLE_HOOKS, ...V1_ROUTER_HOOKS] : [...V2_LIFECYCLE_HOOKS, ...ROUTER_HOOKS]).includes(hook)) return { error: `Unknown lifecycle hook ${hook}` };
   if (classIndex !== undefined) {
     const fn = controller.lifecycleHooks?.[hook]?.[classIndex]?.instance?.[hook];

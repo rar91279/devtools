@@ -6,7 +6,7 @@ import { methodOwner } from './patch';
 import { v1Views, viewsOf } from './tree';
 import { componentName, eventAggregatorOf, signalerOf, v1Records, v1Roots, wrapV1RouteViewModels } from './v1';
 import { createPatches, V1_CONTROLLER_HOOKS, V1_ROUTER_HOOKS, type Around } from './vm-hooks';
-import { errorText } from './error-text';
+import { componentNotFound, errorText } from './error-text';
 
 type Controller = any;
 type Ref<T> = { deref(): T | undefined };
@@ -525,12 +525,12 @@ export function createLeakCheck(deps: LeakCheckDeps) {
 
     /** The class of a component the last check found still in memory, for Open in sources. */
     source(name: string): unknown {
-      return last.get(name)?.type ?? { error: 'Component not found' };
+      return last.get(name)?.type ?? componentNotFound();
     },
 
     log(name: string): { ok: true; found: boolean } | HookCallError {
       const entry = last.get(name);
-      if (!entry) return { error: 'Component not found' };
+      if (!entry) return componentNotFound();
       const alive = entry.viewModels.map((ref) => ref.deref()).filter(Boolean);
       // a WeakRef lets the component go once the user is done looking at it
       const refs = alive.map((viewModel) => new WeakRef(viewModel as object));

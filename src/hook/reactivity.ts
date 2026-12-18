@@ -3,7 +3,7 @@ import { originalOf } from './vm-hooks';
 import { framesOf, scopeOf, whereIs } from './scope-chain';
 import { viewsOf } from './tree';
 import { v1Declaration, v1TemplateController } from './v1';
-import { errorText } from './error-text';
+import { componentNotFound, errorText } from './error-text';
 import { astKind } from './expression';
 
 type Obj = Record<string, any>;
@@ -628,7 +628,7 @@ export function buildDataFlow(controller: Obj, deps: DataFlowDeps): DataFlowSnap
 
 /** A method, getter or (without a getter) setter of the component, for Open in sources */
 export function memberSource(controller: Obj | null, member: string): Function | { error: string } {
-  if (!controller) return { error: 'Component not found' };
+  if (!controller) return componentNotFound();
   const descriptor = descriptorOf(controller.viewModel, member);
   // Aurelia 2 replaces an observed getter with an instance accessor; its ComputedObserver keeps the class's getter and setter
   const observer = (descriptor?.get as Obj | undefined)?.getObserver?.();
@@ -638,7 +638,7 @@ export function memberSource(controller: Obj | null, member: string): Function |
 
 /** The callback of an Aurelia 2 `@watch`, for Open in sources */
 export function watchSource(controller: Obj | null, index: number): Function | { error: string } {
-  if (!controller) return { error: 'Component not found' };
+  if (!controller) return componentNotFound();
   const watch = controller.definition?.watches?.[index];
   if (!watch) return { error: 'Watch not found' };
   return typeof watch.callback === 'function' ? originalOf(watch.callback) : memberSource(controller, String(watch.callback));
