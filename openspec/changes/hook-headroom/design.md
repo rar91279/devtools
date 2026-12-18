@@ -24,7 +24,44 @@ Stop rule: if the leads give less than 3,000 bytes together, build what they giv
 
 ## Results
 
-(filled by the Developer: module table, target result, each cut with bytes, final sizes)
+Rendered bytes per module before minify (`HOOK_SIZES=1 bun x vite build --mode hook`, kept in the `sizeBar` plugin), top 15 on HEAD `6256404b`:
+
+| Module | Bytes |
+| --- | --- |
+| install.ts | 41,904 |
+| reactivity.ts | 27,276 |
+| profiler.ts | 23,772 |
+| timeline.ts | 23,763 |
+| leaks.ts | 19,514 |
+| component-info.ts | 17,911 |
+| router.ts | 17,679 |
+| services.ts | 15,887 |
+| debug-values.ts | 15,771 |
+| overlay.ts | 15,053 |
+| store.ts | 14,194 |
+| di-snapshot.ts | 13,730 |
+| tree.ts | 13,722 |
+| updates.ts | 12,748 |
+| expression.ts | 12,322 |
+
+Target: `build.target: 'chrome111'` saves 21 bytes in `hook.js` and takes `prehook.js` from 3,737 to 3,714 bytes; set in both modes (D2).
+
+Dead exports were no lead: Rollup already drops unused exports, and public hook methods stay. The bytes came from repeated text in the minified output:
+
+| Cut | Commit | Bytes |
+| --- | --- | --- |
+| Size bars (D1), checked by lowering the hook bar to 249,714: "hook.js is 249715 bytes, over the 249714-byte bar" | `d915a906` | 0 |
+| Target chrome111 | `50a22474` | 21 |
+| Framework name sets as one split template string (generator writes the same form) | `b4eb3b89` | 1,068 |
+| One `errorText` helper for 22 modules | `70c2e3b0` | 895 |
+| `Object.hasOwn` for own-property checks | `7c5e80e6` | 345 |
+| `astKind` helper for expression node kinds | `1b7430be` | 442 |
+| One template-parts loop in `unparseExpression` | `99373d34` | 171 |
+| `componentNotFound()` for six hook calls | `7c5c2c98` | 106 |
+
+Final: `build/hook.js` 246,667 bytes (3,048 freed, 3,133 under the bar), `build/prehook.js` 3,714 bytes.
+
+Leads left for later, each small: the overlay and update-flash CSS templates keep their spaces (about 200 bytes if written compact), `Object.getOwnPropertyDescriptor(` appears 17 times and `Object.getPrototypeOf(` 24 times in the build.
 
 ## Risks
 

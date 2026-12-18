@@ -569,7 +569,7 @@ later round picks from here. Each row says why rounds 26 to 43 did not pick it (
 - (parity research 2026-12-17, gap 11) **SSR / hydration inspection.** Missing, M; needs a server-rendered fixture first. Round 57: not picked.
 - (parity research 2026-12-17, gap 12) **Component-state time travel** (store-like replay of view-model state). Missing, L; snapshots per change cost memory. Round 57: not picked.
 - (round 57 spike gaps 6 and 8; Effect UI "lifecycle entries with causes") **Update causes, part 2**: the cause on profiler activities, lifecycle entries, `tree-changed`, store actions and the Messaging log, and a per-binding carry (`handleChange`) for writes in a later task. M. Round 57: not picked, item 1 builds the cause model first. Round 60: not picked, hook-side, waits for `hook-headroom`.
-- (round 60, 2026-12-18) **Hook headroom.** `build/hook.js` is 249,715 of 249,800 bytes, so every hook-side row is blocked. Measure bytes per module, cut at least 3 KB without behaviour change, and make the build fail above the hook and pre-hook bars. S-M. Round 60 `hook-headroom` (item 1): picked. Closes when the item passes QA.
+- (round 60, 2026-12-18) **Hook headroom.** `build/hook.js` is 249,715 of 249,800 bytes, so every hook-side row is blocked. Measure bytes per module, cut at least 3 KB without behaviour change, and make the build fail above the hook and pre-hook bars. S-M. Round 60 `hook-headroom` (item 1): built. `hook.js` is 246,667 bytes (3,048 freed, 3,133 under the bar), `prehook.js` 3,714; the production build now fails above either bar. Closes when the item passes QA.
 
 ## Manual walkthrough 2026-12-16
 

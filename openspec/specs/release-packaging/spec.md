@@ -85,6 +85,17 @@ The production build SHALL minify `build/hook.js` without keeping function and c
 - **WHEN** the production `hook.js` is read
 - **THEN** it contains no esbuild `__name` helper call
 
+### Requirement: Page script byte bars
+The production build SHALL fail when `build/hook.js` is larger than 249,800 bytes or `build/prehook.js` is larger than 3,840 bytes, with a message naming the file, its size and the bar. Watch builds SHALL not check the bars.
+
+#### Scenario: Hook over the bar [build]
+- **WHEN** the hook bundle comes out at 249,801 bytes or more in a production build
+- **THEN** the build stops with "hook.js is <n> bytes, over the 249800-byte bar"
+
+#### Scenario: Within the bars [build]
+- **WHEN** `bun run build` runs on the round 60 tree
+- **THEN** it succeeds and `build/hook.js` is at least 3,000 bytes smaller than 249,715, or the change's Results record why less was possible
+
 ### Requirement: Microsoft Edge check
 The same `dist` build SHALL be checked in Microsoft Edge by an opt-in end-to-end spec (`EDGE=1`) on both fixtures, and the user guide's Install section and the Antora index page SHALL say that Edge loads the same folder in `edge://extensions` with Developer mode on, naming the Edge version checked. Edge SHALL NOT be part of the default suite and SHALL need no Edge-specific code.
 

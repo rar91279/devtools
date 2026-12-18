@@ -4,19 +4,19 @@ Developers run only the touched spec files and `bun run lint`; QA runs the full 
 
 ## 1. Measure
 
-- [ ] 1.1 Design "Measure first" 1 and 2: module table and target result in Results.
-- [ ] 1.2 Design "Measure first" 3: list the leads with estimated bytes in Results; apply the stop rule.
+- [x] 1.1 Design "Measure first" 1 and 2: module table and target result in Results.
+- [x] 1.2 Design "Measure first" 3: list the leads with estimated bytes in Results; apply the stop rule.
 
 ## 2. Bars
 
-- [ ] 2.1 Design D1: lower the hook bar locally to 1 byte under the current size and see the build fail with the message; restore it. Commit the check.
+- [x] 2.1 Design D1: lower the hook bar locally to 1 byte under the current size and see the build fail with the message; restore it. Commit the check.
 
 ## 3. Cuts
 
-- [ ] 3.1 Design D2 (target), if it saves bytes: hook unit tests (`bun test tests/hook-*.spec.ts`) and `bun x playwright test --config=e2e/playwright.config.ts aurelia1-hook` pass.
-- [ ] 3.2 Design D3: one commit per cut with the bytes in the body; `bun test tests/hook-*.spec.ts` after each.
-- [ ] 3.3 Results: final `build/hook.js` and `build/prehook.js` bytes; backlog row "Hook headroom" updated with the freed bytes.
+- [x] 3.1 Design D2 (target), if it saves bytes: hook unit tests (`bun test tests/hook-*.spec.ts`) and `bun x playwright test --config=e2e/playwright.config.ts aurelia1-hook` pass.
+- [x] 3.2 Design D3: one commit per cut with the bytes in the body; `bun test tests/hook-*.spec.ts` after each.
+- [x] 3.3 Results: final `build/hook.js` and `build/prehook.js` bytes; backlog row "Hook headroom" updated with the freed bytes.
 
 ## 4. Check
 
-- [ ] 4.1 `bun run lint`, `bun x openspec validate hook-headroom --strict`, `bun run build`.
+- [x] 4.1 `bun run lint`, `bun x openspec validate hook-headroom --strict`, `bun run build`.
