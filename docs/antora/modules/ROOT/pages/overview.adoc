@@ -1,0 +1,37 @@
+= Overview
+:description: Each Aurelia app on the page with its version, root, router, store, plugins and component counts.
+
+The Overview tab lists each Aurelia app on the page (or in the selected frame) as a card, in the order the apps started: *App 1*, *App 2*, and so on (Aurelia 1 and 2).
+
+.Two apps in one document
+image::overview.png[Overview tab: App 1 with root app, Router with 5 routes, the store default and its component counts; App 2 with root second-app, No router and No store]
+
+== Card rows
+
+[cols="1,4"]
+|===
+|Row |What it says
+
+|Version
+|`Aurelia 1` or `Aurelia 2`
+
+|Root
+|The root component's name, with its host tag when it differs (`app <div>`), and *Show root*, which selects the root in xref:components.adoc[Components]
+
+|Router
+|"Router, 5 routes" (a link to the xref:router.adoc[Router] tab), or "No router"
+
+|Store
+|The store names (a link to the xref:store.adoc[Store] tab), or "No store"; an Aurelia 1 store is `default`
+
+|Plugins
+|i18n, Dialogs and Validation as the xref:plugins.adoc[Plugins] tab finds them in this app, or "None"
+
+|Components
+|How many custom elements and custom attributes the app renders now; template controllers (`if`, `repeat`) are not counted
+|===
+
+The route count belongs to the first app with a router; another app with its own router shows "Router" without a count.
+
+The tab reads the page when you open it and when the component tree changes; *Refresh* reads it again.
+The panel still opens on the tab you had open last, or on Components the first time.

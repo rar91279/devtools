@@ -20,6 +20,7 @@ for the few things that differ.
   - [What the extension does on other pages](#what-the-extension-does-on-other-pages)
 - [Open the inspector](#open-the-inspector)
 - [Detection notices](#detection-notices)
+- [Overview tab](#overview-tab)
 - [Components tab](#components-tab)
 - [Highlight, picker and reveal](#highlight-picker-and-reveal)
 - [Apps in iframes](#apps-in-iframes)
@@ -117,9 +118,10 @@ The panel header holds the tab list, the detected version (for example
 `Aurelia 2`; nothing until the version is known), and the **Panel actions** toolbar: the picker and the
 Settings gear. **Highlight on hover** is in [Settings](#settings) and on Alt+H.
 
-The tab list holds only the tabs the page can use: Components, Timeline,
-Profiler, Memory, Router, Services, Resources, Store, Messaging, and Plugins
-once a plugin has registered a panel. When the Plugins tab is open and the last
+The tab list holds only the tabs the page can use: Overview, Components,
+Timeline, Profiler, Memory, Router, Services, Resources, Store, Messaging, and
+Plugins once a plugin has registered a panel. The panel opens on the tab you
+had open last, or on Components the first time. When the Plugins tab is open and the last
 plugin panel goes, the panel switches to Components and says "Plugins tab
 closed: no plugin panels on this page". Tabs that do not fit the width move,
 from the end, into the **»** button (**More tabs**); the open tab always stays
@@ -177,6 +179,25 @@ going back to an Aurelia page shows the app again.
 | Extension was reloaded | The extension was reloaded or updated. Close and reopen DevTools. |
 
 The extension never reloads the page on its own.
+
+## Overview tab
+
+The Overview tab lists each Aurelia app on the page (or in the selected frame)
+as a card, in the order the apps started: **App 1**, **App 2**, and so on
+(Aurelia 1 and 2). Each card shows:
+
+| Row | What it says |
+| --- | --- |
+| Version | `Aurelia 1` or `Aurelia 2` |
+| Root | The root component's name, with its host tag when it differs (`app <div>`), and **Show root**, which selects the root in Components |
+| Router | "Router, 5 routes" (a link to the Router tab), or "No router" |
+| Store | The store names (a link to the Store tab), or "No store"; an Aurelia 1 store is `default` |
+| Plugins | i18n, Dialogs and Validation as the Plugins tab finds them in this app, or "None" |
+| Components | How many custom elements and custom attributes the app renders now; template controllers (`if`, `repeat`) are not counted |
+
+The route count belongs to the first app with a router; another app with its
+own router shows "Router" without a count. The tab reads the page when you open
+it and when the component tree changes; **Refresh** reads it again.
 
 ## Components tab
 
