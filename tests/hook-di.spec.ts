@@ -515,6 +515,39 @@ describe('which container answers each Aurelia 2 dependency', () => {
     expect(dep.shadowed.map((s: any) => [s.ownerName, ownerTag(s.ownerId), s.isRoot])).toEqual([['Root', 'my-app', true]]);
   });
 
+  it('own singleton never created: the root that holds the instance answers', () => {
+    class Store {}
+    const root = DI.createContainer().register(Registration.singleton(Store, Store));
+    root.get(Store);
+    const app = mount('my-app', [], root);
+    const own = root.createChild().register(Registration.singleton(Store, Store));
+    mount('my-el', [Store], own, app);
+    const [dep] = deps('my-el');
+    expect([dep.answeredBy.ownerName, dep.answeredBy.isRoot, dep.answeredBy.lifetime, dep.containerDepth]).toEqual(['Root', true, 'singleton', 0]);
+    expect(dep.shadowed.map((s: any) => [s.ownerName, s.isRoot])).toEqual([['my-el', false]]);
+  });
+
+  it('own singleton already created keeps the answer', () => {
+    class Store {}
+    const root = DI.createContainer().register(Registration.singleton(Store, Store));
+    root.get(Store);
+    const app = mount('my-app', [], root);
+    const own = root.createChild().register(Registration.singleton(Store, Store));
+    own.get(Store);
+    mount('my-el', [Store], own, app);
+    const [dep] = deps('my-el');
+    expect([dep.answeredBy.ownerName, dep.answeredBy.isRoot]).toEqual(['my-el', false]);
+    expect(dep.shadowed.map((s: any) => s.ownerName)).toEqual(['Root']);
+  });
+
+  it('own singleton never created and no created farther one keeps the nearest answer', () => {
+    class Store {}
+    const root = DI.createContainer().register(Registration.singleton(Store, Store));
+    const app = mount('my-app', [], root);
+    mount('my-el', [Store], root.createChild().register(Registration.singleton(Store, Store)), app);
+    expect(deps('my-el')[0].answeredBy.ownerName).toBe('my-el');
+  });
+
   it('root singleton', () => {
     class Store {}
     const root = DI.createContainer().register(Registration.singleton(Store, Store));

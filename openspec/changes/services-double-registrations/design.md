@@ -68,7 +68,7 @@ Rejected: an identity check of the component's field against each instance (that
 When the text filter hides every row of the selected container but other containers have matches (the tree counts already know), the empty message adds "Found in <labels>." with each label a link selecting that container. Panel only.
 
 ### D6 Budget
-Hook about 90 bytes (D4). `build/hook.js` 248,137 bytes on `5e160c53` against the 249,800 bar; `di-first-class` reserves 850, which leaves about 720 after both. D7 adds 0 bytes.
+Hook about 90 bytes (D4); measured: 248,137 before, 248,260 after D4 (+123 bytes; the lifetime of every found registration is now read in the loop). The 249,800 bar; `di-first-class` reserves 850, which leaves about 720 after both. D7 adds 0 bytes.
 
 ### D7 Framework services as their own group (user decision 2026-12-18)
 The user: framework services, such as a feature's own `IEventAggregator`, are covered too, as their own group, so app services stay quiet by default. Panel only, from `ownNames.framework`:

@@ -4,7 +4,7 @@ TDD: the failing test first. Developers run only the touched spec files and `bun
 
 ## 1. Hook
 
-- [ ] 1.1 Record `build/hook.js` bytes on HEAD. D4: failing unit tests (own singleton never created with a created root instance; own created keeps today's answer; resolver keys unchanged; no `get`); change `answerDependency`; bytes in design.md. If `di-first-class` task 1.1 is still open, mark it settled by this change's design ("Fit with other changes").
+- [x] 1.1 Record `build/hook.js` bytes on HEAD. D4: failing unit tests (own singleton never created with a created root instance; own created keeps today's answer; resolver keys unchanged; no `get`); change `answerDependency`; bytes in design.md. If `di-first-class` task 1.1 is still open, mark it settled by this change's design ("Fit with other changes").
 - [ ] 1.2 Verify first (D7): on both fixtures list the framework names that are in more than one listed container of the same app; record in design.md which are per-component providers (the panel constant) and confirm `IEventAggregator` / `EventAggregator` is the only other one. No code yet.
 
 ## 2. Services tab

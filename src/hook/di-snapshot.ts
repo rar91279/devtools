@@ -172,14 +172,19 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
     for (let c = container, depth = 0; c; c = c.parent, depth++) {
       const resolver = mapOf(c)?.get(key);
       if (!resolver) continue;
-      if (found) shadowed.push(ownerOf(c));
-      else found = { container: c, resolver, depth };
+      const life = lifetimeOf(resolver, key);
+      // A component that exists already resolved its singletons, so a nearer singleton nobody created cannot be what it got
+      if (found && !(found.life.lifetime === 'singleton' && !found.life.instantiated && life.instantiated)) shadowed.push(ownerOf(c));
+      else {
+        if (found) shadowed.push(ownerOf(found.container));
+        found = { container: c, resolver, depth, life };
+      }
     }
     if (!found) {
       if (!dep.resolverText) dep.resolverText = isClassKey(key) ? NOT_REGISTERED_CLASS : 'not registered';
       return null;
     }
-    dep.answeredBy = { ...ownerOf(found.container), lifetime: lifetimeOf(found.resolver, key).lifetime };
+    dep.answeredBy = { ...ownerOf(found.container), lifetime: found.life.lifetime };
     dep.shadowed = shadowed;
     return found;
   }
