@@ -424,6 +424,11 @@ export class ComponentsTab {
 
   onTabActive(active: boolean): void {
     this.active = active;
+    if (!active && this.treeTimer && !this.navigationRetries) {
+      clearTimeout(this.treeTimer);
+      this.treeTimer = null;
+      this.treeStale = true;
+    }
     if (!active) return this.stopPendingTicker();
     if (Object.keys(this.pendingStarts).length) this.setPendingStarts(this.pendingStarts);
     if (!this.treeStale) return;

@@ -72,6 +72,20 @@ describe('ComponentsTab while another tab is shown', () => {
     expect(reads()).toBe(before + 1);
   });
 
+  it('drops a scheduled read when hidden before it fires and reads once when shown again', async () => {
+    const before = reads();
+    treeChanged();
+    jest.advanceTimersByTime(TREE_CHANGED_DEBOUNCE_MS / 2);
+    tab.onTabActive(false);
+    jest.advanceTimersByTime(TREE_CHANGED_DEBOUNCE_MS * 3);
+    await flush();
+    expect(reads()).toBe(before);
+    tab.onTabActive(true);
+    jest.advanceTimersByTime(TREE_CHANGED_DEBOUNCE_MS);
+    await flush();
+    expect(reads()).toBe(before + 1);
+  });
+
   it('keeps reading the tree while tree changes never pause', async () => {
     const before = reads();
     for (let i = 0; i < 20; i++) {
@@ -114,5 +128,15 @@ describe('ComponentsTab while another tab is shown', () => {
     jest.advanceTimersByTime(NAVIGATION_RETRY_MS);
     await flush();
     expect(reads()).toBe(before + 2);
+  });
+
+  it('keeps a navigation retry scheduled before the tab is hidden', async () => {
+    debugHost.getComponentTreeV2.mockResolvedValue(null);
+    const before = reads();
+    navigated();
+    tab.onTabActive(false);
+    jest.advanceTimersByTime(NAVIGATION_RETRY_MS);
+    await flush();
+    expect(reads()).toBe(before + 1);
   });
 });

@@ -22,6 +22,8 @@ Code read on HEAD `42aad847`.
 
 **D2 fix:** the tree observer gets `flush()`: a tree read (`getComponentTreeV2`) during a pending burst diffs that burst at once, so the removal is pushed then and the show is diffed against what the read saw. With no burst pending it does nothing (no extra walk). After the fix: the measuring steps 20 of 20 (the race hit in 2 runs, each now pushing the removal at about 190 ms and the addition at about 330 ms), "stale header" 10 of 10, `inactive-components-devtools` toggled panel 22 of 22 on Aurelia 1 and 21 of 22 on Aurelia 2 (the one failure is `showPanel` not finding the Aurelia panel in DevTools, before any tree step).
 
+**D3:** a pending navigation retry is kept when the tab is hidden (`navigationRetries` set), since the hidden-tab change of `d9b98db5` keeps those retries running on purpose; only a scheduled tree-change read is dropped.
+
 ## Risks
 
 - D1 may find a hook-side cause (b); then `build/hook.js` changes and QA's `HOOK_MEASURE` A/B covers it.

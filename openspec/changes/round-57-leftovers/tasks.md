@@ -13,8 +13,8 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 
 ## 3. Hidden tab
 
-- [ ] 3.1 Failing unit test: a push schedules a reload, the tab is hidden before 100 ms, no read happens; showing the tab reads once.
-- [ ] 3.2 Design D3; 3.1 passes.
+- [x] 3.1 Failing unit test: a push schedules a reload, the tab is hidden before 100 ms, no read happens; showing the tab reads once.
+- [x] 3.2 Design D3; 3.1 passes.
 
 ## 4. Recording in one read
 
