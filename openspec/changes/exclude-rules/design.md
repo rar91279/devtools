@@ -29,7 +29,17 @@ Code read on HEAD `cb0467be`. Contracts: architecture section 4 ("UI <-> page": 
 
 ## Results
 
-(filled by the Developer)
+`HOOK_MEASURE=1` "measure recording cost", Timeline with 500 clicks, median ms per run (3 runs each; `EXCLUDE_RULES=10` sets 10 rules that match no row, 5 event and 5 component):
+
+| Build | Aurelia 2 | Aurelia 1 |
+| --- | --- | --- |
+| HEAD `8a96c9b0` (before) | 7.7, 8.8, 8.3 | 10.4, 12.6, 8.3 |
+| exclude-rules, no rules | 8.2, 7.7, 9.0 | 11.5, 9.9, 12.8 |
+| exclude-rules, 10 rules | 9.9, 8.6, 7.8 | 11.8, 9.4, 12.6 |
+
+All within the run-to-run spread (Aurelia 1 runs span 8.3 to 12.8 ms on one build). `build/hook.js` is 249,097 bytes (+874 against 248,223); the pre-hook is unchanged at 3.74 kB.
+
+Notes from the build: `recordWarning` keeps an excluded warning out of its text map, so a repeated excluded warning is not stored either; the events row keeps no element for an excluded row. The rule chips use shared styles in `src/panel/panel-app.css` (both tabs are panel-only). The Exclude buttons sit at the end of the Event section, after the stack. `hook-size.spec.ts` takes `EXCLUDE_RULES=<n>`.
 
 ## Risks
 

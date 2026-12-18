@@ -172,6 +172,9 @@ test.describe('Built page hook in real DevTools', () => {
         const panel = await showPanel(port, 'Aurelia', '/panel.html');
         await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
         await expect(app.locator('counter .increment').first()).toBeVisible();
+        // EXCLUDE_RULES=10 measures with that many exclude rules that match no row
+        const excludeRules = Number(process.env.EXCLUDE_RULES ?? 0);
+        if (excludeRules) await app.evaluate((n) => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.setExcludeRules(Array.from({ length: n }, (_, i) => (i % 2 ? { on: 'component', name: `none-${i}` } : { on: 'event', layer: 'events', title: `none-${i}` }))), excludeRules);
         const clicks = (page: Page) => page.evaluate(() => {
           const button = document.querySelector('counter .increment') as HTMLElement;
           const start = performance.now();
