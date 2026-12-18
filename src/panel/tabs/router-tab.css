@@ -225,7 +225,7 @@ router-tab {
 }
 
 .history-id { flex-basis: var(--col-id, 4ch); overflow: hidden; color: var(--text-muted); }
-.history-kind { flex-basis: var(--col-kind, 7ch); overflow: hidden; }
+.history-kind { flex-basis: var(--col-kind, 10ch); overflow: hidden; white-space: nowrap; }
 .history-kind.cancel { color: var(--text-muted); }
 .history-kind.error,
 .extra-error { color: var(--danger); }

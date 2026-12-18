@@ -73,7 +73,7 @@ messaging-tab {
 }
 
 .messaging-preview {
-  flex: 0 1 var(--col-preview, 40%);
+  flex: 0 1 var(--col-preview, 30%);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

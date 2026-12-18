@@ -127,8 +127,8 @@
                 <span class="store-index">${row.index}</span>
                 <span class="store-label" title.bind="row.label">${row.label}</span>
                 <span if.bind="row.pinned" class="store-pinned" title.bind="row.pinned">${row.pinned}</span>
-                <span class="store-changes" title.bind="row.changesTitle">${row.changes}</span>
                 <span if.bind="marks[row.key].current" class="store-marker" aria-hidden="true">current</span>
+                <span class="store-changes" title.bind="row.changesTitle">${row.changes}</span>
                 <span class="store-time">${row.time}</span>
               </div>
               <div else role="none" class="empty small store-note" store-divider.class="row.divider" title.bind="row.label">${row.label}</div>
