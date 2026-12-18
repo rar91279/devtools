@@ -118,7 +118,8 @@ profiler-tab {
   display: grid;
   grid-template-columns: minmax(80px, 1fr) var(--col-own, 10ch) var(--col-waiting, 10ch) var(--col-requests, 9ch);
   align-items: center;
-  gap: var(--space-3);
+  --col-gap: var(--space-3);
+  gap: var(--col-gap);
   height: var(--row);
   /* the right padding keeps the header's Columns button clear of the last column */
   padding: 0 calc(var(--space-5) + var(--space-4)) 0 var(--space-3);
@@ -238,7 +239,7 @@ profiler-tab {
   .profiler-views { border-left: 0; padding-left: 0; }
   .profiler-main { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
   .profiler-activities { max-height: 30vh; border-right: 0; border-bottom: 1px solid var(--divider); }
-  .ranked-row { grid-template-columns: minmax(60px, 1fr) var(--col-own, 8ch) var(--col-waiting, 8ch) var(--col-requests, 4ch); gap: var(--space-2); }
+  .ranked-row { grid-template-columns: minmax(60px, 1fr) var(--col-own, 8ch) var(--col-waiting, 8ch) var(--col-requests, 4ch); }
   .ranked-row.ranked-grouped { grid-template-columns: minmax(60px, 1fr) var(--col-count, 4ch) var(--col-own, 8ch) var(--col-waiting, 8ch) var(--col-requests, 4ch); }
   .profiler-detail-text { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; }
   .profiler-frame { flex-wrap: wrap; }
@@ -330,6 +331,7 @@ profiler-tab {
 
 .profiler-compare-table th,
 .profiler-compare-table td {
+  --col-gap: 0%;
   padding: var(--space-1) var(--space-3);
   border-bottom: 1px solid var(--divider);
   text-align: left;

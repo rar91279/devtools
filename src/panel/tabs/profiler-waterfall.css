@@ -201,4 +201,4 @@ profiler-waterfall {
   pointer-events: none;
 }
 
-.wf-ruler .wf-name { overflow: visible; }
+.wf-ruler .wf-name { overflow: visible; --col-gap: 0%; }
