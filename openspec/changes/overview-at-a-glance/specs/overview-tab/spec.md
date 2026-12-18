@@ -1,0 +1,63 @@
+## RENAMED Requirements
+
+- FROM: `### Requirement: One card per app`
+- TO: `### Requirement: One section per app`
+
+## MODIFIED Requirements
+
+### Requirement: One section per app
+The Overview tab SHALL show one section per Aurelia app on the inspected page (or the selected frame), in start order, headed by the root component's name (with its host tag when it differs, or the host tag and "Not started" before the root exists) and "Aurelia N", followed by only the facts that exist. The tab SHALL NOT show "App N" titles, a Version row or "None" rows. Aurelia 1 and Aurelia 2.
+
+#### Scenario: Two apps [e2e]
+- **WHEN** the Overview tab is shown on the v2 fixture with `?twoApps`
+- **THEN** the first section is headed `app` with "Aurelia 2", a Route with the current path and the fixture's route count and the store `default`; the second is headed `second-app` and says "No router, no store"; no text "App 1" or "None" is shown
+
+#### Scenario: Aurelia 1 [e2e]
+- **WHEN** the Overview tab is shown on the v1 fixture
+- **THEN** the first section is headed by the root name with "Aurelia 1", a Route and the store `default`
+
+#### Scenario: Counts [unit]
+- **WHEN** an app's tree has 3 custom elements, 1 custom attribute and 1 template controller
+- **THEN** its section says "3 components · 2 attributes", as the Components toolbar would
+
+#### Scenario: Errors [unit]
+- **WHEN** `getErrorCounts()` reports 2 errors for a component of the first app
+- **THEN** the first section shows "2 errors" with a link to Components and the second shows no error text
+
+### Requirement: Links from the overview
+Each section header SHALL have a "Show root" button that selects the app's root component in Components; the route count and the store names SHALL link to the Router and Store tabs, and the error count to Components. The buttons SHALL use the Components-header button style.
+
+#### Scenario: Show root [unit]
+- **WHEN** the user presses "Show root" in the `second-app` section
+- **THEN** the Components tab is shown with the `second-app` row selected
+
+### Requirement: Overview data from existing calls
+The Overview tab SHALL read the apps through the existing `getApps` hook call, roots and counts from the component tree the panel reads, the current route and route count from `getRouterSnapshot`, and errors from the existing `getErrorCounts`; recording states and frames SHALL come from the panel shell. The tab SHALL read when it is shown and when the tree changes, SHALL NOT poll and SHALL NOT add hook code.
+
+#### Scenario: Per-app fields [unit]
+- **WHEN** `getApps()` runs with two app records, only the first with a router and a store
+- **THEN** the first summary has `router: true` and `stores: ['default']`, the second `router: false` and `stores: []`
+
+## ADDED Requirements
+
+### Requirement: Facts per app
+Each app section SHALL list Route (the current path and the route count, for the app whose router the panel reads), Store (the store names), Components (components and attributes counted as the Components toolbar counts them, plus the app's lifecycle error count when above zero) and Plugins (only when some are detected). An app with neither router nor store SHALL show the single line "No router, no store".
+
+#### Scenario: Bare app [unit]
+- **WHEN** an app has no router, no store and no plugins
+- **THEN** its section shows Components and "No router, no store" and no Route, Store or Plugins row
+
+### Requirement: Page status in the overview
+After the app sections the Overview tab SHALL show a "This page" list: the lifecycle error total (or "No lifecycle errors"), whether the Timeline is recording (with a link to the Timeline while it is), whether the Profiler is recording or idle, and how many apps are in the top frame and in iframes (with the iframe labels). Each item SHALL carry its meaning in text; a coloured dot SHALL be decoration only.
+
+#### Scenario: Quiet page [unit]
+- **WHEN** no component has errors, neither tab records and the only frame is the top frame with 2 apps
+- **THEN** the list says "No lifecycle errors", "Timeline is not recording", "Profiler idle" and "2 apps in the top frame, no iframe apps"
+
+#### Scenario: Recording [unit]
+- **WHEN** the Timeline tab's recording flag turns on while the Overview is shown
+- **THEN** the list says "Timeline is recording" with a link that shows the Timeline tab
+
+#### Scenario: Iframe apps [e2e]
+- **WHEN** the Overview tab is shown on the v2 fixture's `frames.html` (no top-frame app, one same-origin iframe app)
+- **THEN** the list names the iframe's app count and label
