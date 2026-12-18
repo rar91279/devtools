@@ -23,7 +23,8 @@ Errors are returned as `{ error }`, never thrown. Nothing writes to the app; the
 
 ## Results
 
-To be filled by task 1 (D1) and task 4 (hook bytes).
+- Task 1 (2026-12-18, build day): re-read the Chrome docs page (developer.chrome.com/docs/devtools/agents/use-cases/third-party-tools) and devtools-frontend `for_agents/docs/third-party-developer-tools.md`. Names unchanged: `devtoolstooldiscovery` on `window`, `event.respondWith(ToolGroup)`, `ToolGroup { name, description, tools }`, `ToolDefinition { name, description, inputSchema (JSONSchema7), execute(args) => unknown }`, draft-07 only, `--categoryExperimentalThirdParty=true`, 0.25.0+. Neither source says `respondWith` must be synchronous; the listener calls it synchronously. No permission is named. The blog post was not re-read; the two primary sources agree.
+- The state tool reuses the hook's `getPropertySnapshot` (the inspector's serialized rows) and returns no `name`: the agent has it from the tree. A row whose own name matches the default keys is hidden as a whole, nested keys through `stringifyHidden`.
 
 ## Risks
 

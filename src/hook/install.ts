@@ -52,6 +52,7 @@ import { createTemplateSnapshots } from './template-snapshot';
 import { createComponentExtras } from './component-extras';
 import { createComponentInfo, detectControllerVersion } from './component-info';
 import { createScopeChain, scopeOf } from './scope-chain';
+import { installAgentTools } from './agent-tools';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -1134,6 +1135,8 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       return { componentKey, bindables: rows(info.bindables), properties: rows(info.properties), timestamp: Date.now() };
     },
   };
+
+  installAgentTools(window, { tree: () => hooks.getComponentTreeV2(), state: hooks.getPropertySnapshot, timeline: () => timeline.get() });
 
   return { hooks, debugValueLookup };
 }

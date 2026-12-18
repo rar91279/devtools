@@ -4,17 +4,17 @@ TDD: the failing test first in each group. Developers run only the touched spec 
 
 ## 1. Verify first
 
-- [ ] 1.1 Design D1 (a) and (b); record the date and the sources read in Results. Stop and report if the API changed.
+- [x] 1.1 Design D1 (a) and (b); record the date and the sources read in Results. Stop and report if the API changed.
 
 ## 2. Discovery and tree
 
-- [ ] 2.1 Failing unit tests: a synthetic `devtoolstooldiscovery` event with a `respondWith` spy gets one group named "Aurelia DevTools" with three tools and draft-07 object schemas; `aurelia_component_tree` returns ids and names for an Aurelia 2 and an Aurelia 1 tree; more than 2000 nodes sets `truncated`.
-- [ ] 2.2 Design D2 and the tree tool; 2.1 passes.
+- [x] 2.1 Failing unit tests: a synthetic `devtoolstooldiscovery` event with a `respondWith` spy gets one group named "Aurelia DevTools" with three tools and draft-07 object schemas; `aurelia_component_tree` returns ids and names for an Aurelia 2 and an Aurelia 1 tree; more than 2000 nodes sets `truncated`.
+- [x] 2.2 Design D2 and the tree tool; 2.1 passes.
 
 ## 3. State and Timeline
 
-- [ ] 3.1 Failing unit tests: `aurelia_component_state` returns bindables and properties, masks a `password` property, returns an error object for an unknown id; `aurelia_timeline_rows` honours `limit`, masks payload keys, says when not recording.
-- [ ] 3.2 Design D3 for both tools; 3.1 passes.
+- [x] 3.1 Failing unit tests: `aurelia_component_state` returns bindables and properties, masks a `password` property, returns an error object for an unknown id; `aurelia_timeline_rows` honours `limit`, masks payload keys, says when not recording.
+- [x] 3.2 Design D3 for both tools; 3.1 passes.
 
 ## 4. E2e, docs, check
 
