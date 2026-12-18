@@ -1,4 +1,6 @@
 import { PLATFORM } from 'aurelia-pal';
+import { Aurelia, Container } from 'aurelia-framework';
+import { SecondService } from './second-app';
 import { ApiClient, AuthService, IAppConfig, registerServices } from './services';
 import { initialState } from './store';
 import { pluginOn, registerFixturePlugin } from './plugin';
@@ -10,6 +12,15 @@ const params = new URLSearchParams(location.search);
 if (params.has('starthook')) HomePage.prototype.canActivate = function canActivate() {
   return true;
 };
+
+// ?twoApps starts a second app after the first, on a div at the end of body, so it is App 2 everywhere
+function startSecondApp(first) {
+  const second = new Aurelia(first.loader, new Container());
+  second.use.standardConfiguration().globalResources(PLATFORM.moduleName('second-note'));
+  second.container.registerSingleton(SecondService);
+  const host = document.body.appendChild(document.createElement('div'));
+  return second.start().then(() => second.setRoot(PLATFORM.moduleName('second-app'), host));
+}
 
 export function configure(aurelia) {
   aurelia.use
@@ -58,5 +69,6 @@ export function configure(aurelia) {
 
   return aurelia.start().then(() => aurelia.setRoot(PLATFORM.moduleName('app'))).then(() => {
     if (params.has('soak')) startSoak(aurelia);
+    if (params.has('twoApps')) return startSecondApp(aurelia);
   });
 }

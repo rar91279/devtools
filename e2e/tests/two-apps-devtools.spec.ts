@@ -1,19 +1,19 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
-// Two Aurelia 2 apps in one document (?twoApps): the second app starts after the first, has no router and no store
+// Two Aurelia apps in one document (?twoApps, both fixtures): the second app starts after the first, has no router and no store
 
-const BASE = 'http://localhost:4192/';
+const FIXTURES = [['Aurelia 2', 'http://localhost:4192/'], ['Aurelia 1', 'http://localhost:4175/']];
 const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
 // Each tree row as "<level> <name>", the name being the aria-label up to the first comma
 const ROWS = (panel: string) =>
   `[...document.querySelectorAll('#panel-${panel} [role=treeitem]')].map((r) => r.getAttribute('aria-level') + ' ' + r.getAttribute('aria-label').split(',')[0].trim())`;
 
-async function openApp(context: BrowserContext, query: string): Promise<Page> {
+async function openApp(context: BrowserContext, base: string, query: string): Promise<Page> {
   const app = context.pages()[0] ?? (await context.newPage());
-  await app.goto(`${BASE}${query}`);
+  await app.goto(`${base}${query}`);
   await expect(app.locator('p.home-page')).toBeVisible();
-  if (query) await expect(app.locator('second-app .second-note')).toBeVisible();
+  if (query) await expect(app.locator('.second-note')).toBeVisible();
   return app;
 }
 
@@ -44,52 +44,55 @@ test.describe('Two apps in one document in real DevTools', () => {
     await context.close();
   });
 
-  test('Two apps: Components shows two top-level app roots', async () => {
-    await openApp(context, '?twoApps');
-    const panel = await openPanel(port);
-    const top = () => panel.eval<string[]>(`${ROWS('components')}.filter((r) => r.startsWith('1 '))`);
-    await expect.poll(top, { timeout: 15000 }).toEqual(['1 app', '1 second-app']);
-    await expect.poll(async () => subtree(await panel.eval<string[]>(ROWS('components')), 'second-app'), { timeout: 10000 }).toContain('2 second-note');
-    panel.close();
-  });
-
-  test('Two apps: Messaging shows one top level per app and second:ping under App 2', async () => {
-    await openApp(context, '?twoApps');
-    const panel = await openPanel(port);
-    await panel.eval(`(${VM}.activeTab = 'messaging', ${VM}.messagingTab.subTab = 'subscribers', true)`);
-    const rows = () => panel.eval<string[]>(ROWS('messaging'));
-    await expect.poll(async () => (await rows()).filter((r) => r.startsWith('1 ')), { timeout: 15000 }).toEqual(['1 App 1', '1 App 2']);
-    await expect.poll(async () => subtree(await rows(), 'App 2').some((r) => r.endsWith(' second:ping')), { timeout: 10000 }).toBe(true);
-    expect(subtree(await rows(), 'App 1').some((r) => r.endsWith(' second:ping'))).toBe(false);
-    panel.close();
-  });
-
-  test('Two apps: Services lists one root container per app', async () => {
-    const app = await openApp(context, '?twoApps');
-    const name = await app.evaluate(() => (window as any).__fixtureServiceNames.SecondService as string);
-    const panel = await openPanel(port);
-    await panel.eval(`(document.getElementById('tab-services').click(), true)`);
-    const rows = () => panel.eval<string[]>(ROWS('services'));
-    await expect.poll(async () => (await rows()).filter((r) => / Root container/.test(r)), { timeout: 15000 }).toEqual(['1 Root container', '1 Root container (app 2)']);
-    const second = `[...document.querySelectorAll('#panel-services [role=treeitem]')].find((r) => r.getAttribute('aria-label').startsWith('Root container (app 2),'))`;
-    await panel.eval(`(${second}.click(), true)`);
-    const option = `document.querySelector('#panel-services [role=option][aria-label^=${JSON.stringify(name + ',')}]')?.getAttribute('aria-label') ?? ''`;
-    await expect.poll(() => panel.eval<string>(option), { timeout: 10000 }).toContain('singleton');
-    panel.close();
-  });
-
-  test('Two apps: Router shows the first app routes although the second app has no router', async () => {
-    const routes = async (query: string) => {
-      await openApp(context, query);
+  for (const [label, base] of FIXTURES) {
+    test(`Two apps (${label}): Components shows two top-level app roots`, async () => {
+      await openApp(context, base, '?twoApps');
       const panel = await openPanel(port);
-      await panel.eval(`(${VM}.activeTab = 'router', true)`);
-      const rows = () => panel.eval<string[]>(ROWS('router'));
-      await expect.poll(async () => (await rows()).length, { timeout: 15000 }).toBeGreaterThan(1);
-      const shown = await rows();
+      const top = () => panel.eval<string[]>(`${ROWS('components')}.filter((r) => r.startsWith('1 '))`);
+      await expect.poll(top, { timeout: 15000 }).toEqual(['1 app', '1 second-app']);
+      await expect.poll(async () => subtree(await panel.eval<string[]>(ROWS('components')), 'second-app'), { timeout: 10000 }).toContain('2 second-note');
+      expect((await panel.eval<string[]>(ROWS('components'))).filter((r) => r.endsWith(' second-note'))).toHaveLength(1);
       panel.close();
-      return shown;
-    };
-    const single = await routes('');
-    expect(await routes('?twoApps')).toEqual(single);
-  });
+    });
+
+    test(`Two apps (${label}): Messaging shows one top level per app and second:ping under App 2`, async () => {
+      await openApp(context, base, '?twoApps');
+      const panel = await openPanel(port);
+      await panel.eval(`(${VM}.activeTab = 'messaging', ${VM}.messagingTab.subTab = 'subscribers', true)`);
+      const rows = () => panel.eval<string[]>(ROWS('messaging'));
+      await expect.poll(async () => (await rows()).filter((r) => r.startsWith('1 ')), { timeout: 15000 }).toEqual(['1 App 1', '1 App 2']);
+      await expect.poll(async () => subtree(await rows(), 'App 2').some((r) => r.endsWith(' second:ping')), { timeout: 10000 }).toBe(true);
+      expect(subtree(await rows(), 'App 1').some((r) => r.endsWith(' second:ping'))).toBe(false);
+      panel.close();
+    });
+
+    test(`Two apps (${label}): Services lists one root container per app`, async () => {
+      const app = await openApp(context, base, '?twoApps');
+      const name = await app.evaluate(() => ((window as any).__fixtureServiceNames?.SecondService ?? 'SecondService') as string);
+      const panel = await openPanel(port);
+      await panel.eval(`(document.getElementById('tab-services').click(), true)`);
+      const rows = () => panel.eval<string[]>(ROWS('services'));
+      await expect.poll(async () => (await rows()).filter((r) => / Root container/.test(r)), { timeout: 15000 }).toEqual(['1 Root container', '1 Root container (app 2)']);
+      const second = `[...document.querySelectorAll('#panel-services [role=treeitem]')].find((r) => r.getAttribute('aria-label').startsWith('Root container (app 2),'))`;
+      await panel.eval(`(${second}.click(), true)`);
+      const option = `document.querySelector('#panel-services [role=option][aria-label^=${JSON.stringify(name + ',')}]')?.getAttribute('aria-label') ?? ''`;
+      await expect.poll(() => panel.eval<string>(option), { timeout: 10000 }).toContain('singleton');
+      panel.close();
+    });
+
+    test(`Two apps (${label}): Router shows the first app routes although the second app has no router`, async () => {
+      const routes = async (query: string) => {
+        await openApp(context, base, query);
+        const panel = await openPanel(port);
+        await panel.eval(`(${VM}.activeTab = 'router', true)`);
+        const rows = () => panel.eval<string[]>(ROWS('router'));
+        await expect.poll(async () => (await rows()).length, { timeout: 15000 }).toBeGreaterThan(1);
+        const shown = await rows();
+        panel.close();
+        return shown;
+      };
+      const single = await routes('');
+      expect(await routes('?twoApps')).toEqual(single);
+    });
+  }
 });
