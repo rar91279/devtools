@@ -48,6 +48,7 @@ const BRIDGED = [
   'stopProfiling',
   'getProfilingStatus',
   'getPlugins',
+  'getApps',
   'getPluginPanels',
   'getPluginSections',
   'runPluginAction',

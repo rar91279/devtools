@@ -506,6 +506,14 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await shot(panel, 'memory-leak-check');
   });
 
+  extensionTest('overview', async ({ context, extensionId }) => {
+    const { panel } = await openBridgedPanel(context, extensionId, { url: '/?twoApps', tab: 'overview' });
+    await expect(tab(panel, 'overview').locator('.overview-card')).toHaveCount(2);
+    await expect(tab(panel, 'overview')).toContainText(/Router, \d+ routes/);
+    await panel.waitForTimeout(300);
+    await shot(panel, 'overview');
+  });
+
   extensionTest('plugins', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/?plugins', tab: 'plugins' });
     const plugins = tab(panel, 'plugins');
