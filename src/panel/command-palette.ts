@@ -1,0 +1,91 @@
+import { bindable, observable, queueTask } from 'aurelia';
+
+export interface PaletteEntry {
+  group: string;
+  label: string;
+  detail?: string;
+  run: () => void;
+}
+
+const MAX_ROWS = 50;
+
+/** Ctrl+K "Run a command": filters the entries the panel built when it opened */
+export class CommandPalette {
+  @bindable entries: PaletteEntry[] = [];
+  @bindable close: () => void = () => {};
+  @observable query = '';
+
+  dialog: HTMLElement | null = null;
+  field: HTMLInputElement | null = null;
+  matches: PaletteEntry[] = [];
+  activeIndex = 0;
+  private haystacks: string[] = [];
+  private returnTo: HTMLElement | null = null;
+  private closed = false;
+
+  binding(): void {
+    this.returnTo = document.activeElement as HTMLElement | null;
+    this.haystacks = this.entries.map((entry) => `${entry.group} ${entry.label}`.toLowerCase());
+    this.queryChanged();
+  }
+
+  attached(): void {
+    this.field?.focus();
+  }
+
+  detaching(): void {
+    const focus = document.activeElement;
+    if (!focus || focus === document.body || this.dialog?.contains(focus)) this.returnTo?.focus();
+  }
+
+  queryChanged(): void {
+    const words = this.query.toLowerCase().split(' ').filter(Boolean);
+    this.matches = this.entries.filter((_, i) => words.every((word) => this.haystacks[i].includes(word)));
+    this.activeIndex = 0;
+  }
+
+  get rows(): PaletteEntry[] {
+    return this.matches.slice(0, MAX_ROWS);
+  }
+
+  get moreText(): string | null {
+    const more = this.matches.length - MAX_ROWS;
+    return more > 0 ? `${more} more, type to narrow` : null;
+  }
+
+  get activeId(): string | null {
+    return this.activeIndex < Math.min(this.matches.length, MAX_ROWS) ? `palette-option-${this.activeIndex}` : null;
+  }
+
+  onKeydown(event: KeyboardEvent): boolean {
+    const count = this.rows.length;
+    if (event.key === 'Escape') this.finish();
+    else if (event.key === 'Enter') {
+      if (count) this.run(this.rows[this.activeIndex]);
+    } else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && count) {
+      this.activeIndex = (this.activeIndex + (event.key === 'ArrowDown' ? 1 : -1) + count) % count;
+      const id = this.activeId!;
+      queueTask(() => document.getElementById(id)?.scrollIntoView?.({ block: 'nearest' }));
+    } else return true;
+    event.preventDefault();
+    event.stopPropagation();
+    return false;
+  }
+
+  onFocusout(event: FocusEvent): void {
+    const next = event.relatedTarget as Node | null;
+    if (next && !this.dialog?.contains(next)) this.finish();
+  }
+
+  run(entry: PaletteEntry): void {
+    this.finish();
+    entry.run();
+  }
+
+  // Restoring the focus on detach fires focusout, which must not close twice
+  private finish(): void {
+    if (this.closed) return;
+    this.closed = true;
+    this.close();
+  }
+}
