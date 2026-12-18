@@ -243,6 +243,23 @@ describe('ComponentsTab update counts', () => {
     expect(errorBadge()).toBeUndefined();
   });
 
+  it('keeps an error pushed while the attach-time pull was in flight, without counting it twice', async () => {
+    let answer: (counts: Record<string, number>) => void = () => {};
+    debugHost.getErrorCounts.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    tab.detaching();
+    tab.attaching();
+    pushErrors([{ id: 1, t: 0, message: 'x', source: 'lifecycle', componentId: 'a2', componentName: 'counter' }]);
+    answer({});
+    await flush();
+    expect(errorBadge()?.text).toBe('1 error');
+    tab.detaching();
+    tab.attaching();
+    pushErrors([{ id: 2, t: 0, message: 'y', source: 'lifecycle', componentId: 'a2', componentName: 'counter' }]);
+    answer({ a2: 2 });
+    await flush();
+    expect(errorBadge()?.text).toBe('2 errors');
+  });
+
   it('drops error counts on navigation', () => {
     pushErrors([{ id: 1, t: 0, message: 'x', source: 'lifecycle', componentId: 'a2', componentName: 'counter' }]);
     navigated();

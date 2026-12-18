@@ -734,7 +734,10 @@ export class ComponentsTab {
   private async pullErrorCounts(): Promise<void> {
     const counts = await this.debugHost.getErrorCounts();
     if (isHookCallError(counts) || !counts) return;
-    this.errorCounts = keyedBy(counts, this.shell?.selectedFrame ?? null);
+    // An error pushed while the pull was in flight may be missing from the page's older answer, or already in it
+    const pulled = { ...keyedBy(counts, this.shell?.selectedFrame ?? null) };
+    for (const [key, n] of Object.entries(this.errorCounts)) pulled[key] = Math.max(pulled[key] ?? 0, n);
+    this.errorCounts = pulled;
     this.rebuildItems();
   }
 
