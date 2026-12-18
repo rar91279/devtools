@@ -163,7 +163,7 @@ test.describe('Store tab', () => {
   test('stacks the panes at 600px without horizontal scroll', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { width: 600, tab: 'store' });
     await expect(log(panel).getByRole('option')).toHaveCount(1);
-    await expect(storeTab(panel).getByRole('separator')).toHaveAttribute('aria-orientation', 'horizontal');
+    await expect(storeTab(panel).getByRole('separator', { name: 'Resize action log' })).toHaveAttribute('aria-orientation', 'horizontal');
     const sizes = await storeTab(panel).locator('.store-tab').evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
     expect(sizes.scroll).toBeLessThanOrEqual(sizes.client);
     await app.close();
@@ -234,7 +234,7 @@ test.describe('Store acceptance on the production fixture', () => {
     await expect(options(panel)).toHaveCount(1);
     await dispatchTwo(app, panel);
     const changes = storeTab(panel).getByRole('region', { name: 'Changes' });
-    await expect(log(panel).locator('.store-changes')).toHaveText(['1 change', '1 change']);
+    await expect(log(panel).locator('.store-changes')).toHaveText(['1 change', '1 change', '']);
     await options(panel).nth(1).click();
     await expect(changes.locator('.store-change')).toHaveText([/~\s+count\s+0 → 1/]);
     await expect(changes.getByRole('img', { name: 'changed' })).toHaveCount(1);

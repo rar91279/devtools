@@ -57,6 +57,23 @@ const overlaps = (panel: Cdp, row: string) => panel.eval<number>(`(() => {
   return cells.slice(1).filter((c, i) => c.left < cells[i].right - 1).length;
 })()`);
 
+interface ListCase { scope: string; header: string; cell: string; rowCell?: string; row: string; handle: string; dx: number; hide: string; hidden: string }
+
+/** Drags one header edge, checks the header and the first row cell grew together, then hides a column from a header right-click */
+async function resizeAndHide(panel: Cdp, c: ListCase): Promise<void> {
+  const header = `document.querySelector(${js(`${c.scope} ${c.header}`)})`;
+  await expect.poll(() => panel.eval<boolean>(`!!${header}`), { timeout: 10000 }).toBe(true);
+  const rowCell = `(${c.row}).querySelector(${js(c.rowCell ?? c.cell)})`;
+  const before = await width(panel, rowCell);
+  await drag(panel, HANDLE(`${c.scope} ${c.header}`, c.handle), c.dx);
+  // fractional ch widths round either way by one pixel
+  await expect.poll(async () => Math.abs((await width(panel, rowCell)) - before - Math.abs(c.dx)) <= 1).toBe(true);
+  expect(await width(panel, `${header}.querySelector(${js(c.cell)})`)).toBe(await width(panel, rowCell));
+  await rightClick(panel, `${header}.firstElementChild`);
+  await pick(panel, c.hide);
+  await expect.poll(() => panel.eval<number>(`[...document.querySelectorAll(${js(`${c.scope} ${c.hidden}`)})].filter((el) => getComputedStyle(el).display !== 'none').length`)).toBe(0);
+}
+
 async function openTimeline(page: Page, port: string, url: string, record: boolean): Promise<Cdp> {
   await page.goto(url);
   await expect(page.locator('counter').first()).toBeVisible();
@@ -126,6 +143,67 @@ test.describe('Table columns in real DevTools', () => {
 
       await panel.eval(`(document.querySelector('panel-app').style.width = '400px', true)`);
       await expect.poll(() => overlaps(panel, TL_HEADER)).toBe(0);
+      panel.close();
+    });
+
+    test(`Store, Messaging and Router history columns resize, hide, survive reopening and reset on ${name}`, async () => {
+      test.setTimeout(90000);
+      const first = context.pages()[0] ?? (await context.newPage());
+      await first.goto(url);
+      await expect(first.locator('counter').first()).toBeVisible();
+      if (name === 'Aurelia 1') {
+        await first.locator('a.nav-about').click();
+        await expect(first.locator('message-log')).toBeVisible();
+      }
+      let panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`), { timeout: 15000 }).toBe(true);
+
+      await panel.eval(`(${VM}.activeTab = 'messaging', true)`);
+      await expect.poll(() => first.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getMessageLog(0).recording)).toBe(true);
+      await first.locator('counter button.increment, counter .increment').first().click();
+      const message = `document.querySelector('#panel-messages .messaging-log [role=option]')`;
+      await expect.poll(() => panel.eval<boolean>(`!!${message}`), { timeout: 10000 }).toBe(true);
+      await resizeAndHide(panel, { scope: '#panel-messages', header: '.messaging-message-columns', cell: '.messaging-preview', row: message, handle: 'Preview', dx: -40, hide: 'Delivered', hidden: '.messaging-delivered' });
+
+      await panel.eval(`(${VM}.messagingTab.subTab = 'subscribers', true)`);
+      const channel = `[...document.querySelectorAll('#panel-messaging [role=treeitem]')].find((r) => /, [1-9][0-9]* subscribers?/.test(r.getAttribute('aria-label') ?? ''))`;
+      await expect.poll(() => panel.eval<boolean>(`!!${channel}`), { timeout: 10000 }).toBe(true);
+      await panel.eval(`(${channel}.click(), true)`);
+      const listener = `document.querySelector('#panel-messaging .messaging-listeners [role=option]')`;
+      await expect.poll(() => panel.eval<boolean>(`!!${listener}`), { timeout: 10000 }).toBe(true);
+      await resizeAndHide(panel, { scope: '#panel-messaging .messaging-subscriber-detail', header: '.messaging-listener-columns', cell: '.messaging-kinds', row: listener, handle: 'Kind', dx: -30, hide: 'Owner', hidden: '.messaging-owner' });
+
+      await panel.eval(`(${VM}.activeTab = 'store', true)`);
+      const action = `document.querySelector('#panel-store .store-log [role=option]')`;
+      await expect.poll(() => panel.eval<boolean>(`!!${action} && !!document.querySelector('#panel-store .store-columns')`), { timeout: 10000 }).toBe(true);
+      await resizeAndHide(panel, { scope: '#panel-store', header: '.store-columns', cell: '.store-col-time', rowCell: '.store-time', row: action, handle: 'Time', dx: -30, hide: 'Changes', hidden: '.store-changes' });
+
+      await first.locator('a.nav-user').click();
+      await panel.eval(`(${VM}.activeTab = 'router', true)`);
+      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#tab-history')`)).toBe(true);
+      await panel.eval(`(document.querySelector('#tab-history').click(), true)`);
+      const navigation = `document.querySelector('#panel-history [role=listitem]')`;
+      await expect.poll(() => panel.eval<boolean>(`!!${navigation}`), { timeout: 10000 }).toBe(true);
+      await resizeAndHide(panel, { scope: '#panel-history', header: '.router-history-columns', cell: '.history-kind', row: navigation, handle: 'Kind', dx: 30, hide: 'Details', hidden: '.history-extra' });
+      panel.close();
+
+      const second = await context.newPage();
+      await first.close();
+      await second.goto(url);
+      await expect(second.locator('counter').first()).toBeVisible();
+      panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`), { timeout: 15000 }).toBe(true);
+      const kept = (scope: string) => panel.eval<string>(`(() => { const el = document.querySelector(${js(scope)}); return el ? el.getAttribute('style') + ' ' + el.className : ''; })()`);
+      await expect.poll(() => kept('#panel-messages')).toMatch(/--col-preview: \d+px.*col-hidden-delivered/);
+      expect(await kept('#panel-messaging .messaging-subscriber-detail')).toMatch(/--col-kind: \d+px.*col-hidden-owner/);
+      expect(await kept('#panel-history')).toMatch(/--col-kind: \d+px.*col-hidden-extra/);
+      await panel.eval(`(${VM}.activeTab = 'store', true)`);
+      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-store .store-columns')`), { timeout: 10000 }).toBe(true);
+      expect(await kept('#panel-store .store-pane')).toMatch(/--col-time: \d+px.*col-hidden-changes/);
+      await panel.eval(`(document.querySelector('#panel-store .store-columns .column-menu-btn').click(), true)`);
+      await pick(panel, 'Reset columns');
+      await expect.poll(() => kept('#panel-store .store-pane')).not.toMatch(/--col-|col-hidden/);
+      expect(await shown(panel, `document.querySelector('#panel-store .store-log .store-changes')`)).toBe(true);
       panel.close();
     });
 
