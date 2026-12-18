@@ -789,7 +789,7 @@ export class TimelineTab {
     this.fileError = null;
     // Saved component ids name instances of another page load: no live links
     const items = parsed.rows.map((row) => toItem({ ...row, componentId: undefined }));
-    this.loaded = { line: `Loaded from ${file.name}, saved ${savedAtText(parsed.savedAt)} from ${parsed.page.url}.`, items };
+    this.loaded = { line: `Loaded from ${file.name}, saved ${savedAtText(parsed.savedAt)} from ${parsed.page.url}.${parsed.dropped ? ` ${parsed.dropped} older events were dropped before saving.` : ""}`, items };
     this.resetSelection();
     queueMicrotask(() => this.scrollToTop());
     this.announcer.announce(`Loaded ${file.name}`);

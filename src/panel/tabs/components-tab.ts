@@ -89,7 +89,6 @@ function countBadge(count: number, recent: boolean, last?: LastUpdates[string]):
     count: true,
     className: recent ? 'count recent' : 'count',
     title: last ? `Updated ${times}. Last: ${last.target} ← ${last.expression}${last.cause ? ` after ${last.cause.label}` : ''}` : `Updated ${times}.`,
-
   };
 }
 

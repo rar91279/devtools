@@ -236,7 +236,6 @@
             <ol if.bind="recentUpdates.length" class="recent-update-list" role="list">
               <li repeat.for="update of recentUpdateRows" class="recent-update"><time class="mono">${update.time}</time> <span class="recent-update-target">${update.target}</span> ← <code>${update.expression}</code><span if.bind="update.cause" class="recent-update-cause"> after <button if.bind="showTimelineRow" type="button" class="link-btn" title="Show this event in the Timeline" click.trigger="showUpdateCause(update)">${update.cause.label}</button><template else>${update.cause.label}</template></span></li>
             </ol>
-
           </template>
         </div>
       </section>

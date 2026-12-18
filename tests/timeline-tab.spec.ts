@@ -1950,6 +1950,14 @@ describe('timeline-tab save and load', () => {
     await f.stop(true);
   });
 
+  it('says how many older events were dropped before a loaded file was saved', async () => {
+    const { appHost, tab, stop } = await render();
+    await tab.loadFile(saved([row({ title: 'old-d' })], { dropped: 3 }));
+    await settle();
+    expect(q(appHost, '.timeline-loaded [role="status"]')!.textContent!.trim()).toBe(`Loaded from old.json, saved 2026-12-06 14:12 from ${PAGE_URL}. 3 older events were dropped before saving.`);
+    await stop();
+  });
+
   it('shows a loaded file read-only and goes back to the live rows that arrived meanwhile', async () => {
     const { appHost, shell, tab, stop } = await render();
     shell.push(row({ title: 'live-1' }));

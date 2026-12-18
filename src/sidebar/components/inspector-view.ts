@@ -897,7 +897,6 @@ export class InspectorView {
     if (update.cause) this.showTimelineRow?.(update.cause.rowId, update.t);
   }
 
-
   notifyUpdateCounts(componentIds: string[]): void {
     const key = this.componentKey;
     if (!key || !this.expandedSections.updates || this.recentUpdatesTimer || !componentIds.includes(key)) return;

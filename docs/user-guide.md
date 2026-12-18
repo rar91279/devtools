@@ -1032,7 +1032,9 @@ Each row's **Type** column uses the chip's name in the singular:
   line reads "Caused by click button.save (no longer in the Timeline)"
   without a link. Each event outside a handler starts its own cause, so a
   double click gives two. A cause does not reach work after a timer, a
-  `fetch` or an `await`. Aurelia 1 and 2.
+  `fetch` or an `await`, and work the browser runs
+  before that timer ends the cause (a due interval or an animation frame) can
+  be counted too. Aurelia 1 and 2.
 - A Message row's Event section has a **Show subscribers** link that opens
   the [Messaging tab](#messaging-tab) filtered to that channel.
 - A DOM event row's Event section has **Reveal in Elements**, which selects

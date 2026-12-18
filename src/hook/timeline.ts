@@ -187,7 +187,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     }
   };
 
-  // shortcut: a cause lasts until the next task, so work after a timer, fetch or await shows none; upgrade with AsyncContext (Waiting 10)
+  // shortcut: a cause lasts until the next task, so work after a timer, fetch or await shows none, and work the browser runs before that timer (a due interval, an animation frame) gets the cause too; upgrade with AsyncContext (Waiting 10)
   const endCauseWithTask = () => {
     if (causeEnding) return;
     causeEnding = true;

@@ -412,7 +412,6 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   };
 
   /** Cross-tab entry point from the Timeline: shows the Profiler at the activity and row of a moment. */
-
   readonly showProfilerAt = (t: number, navigation: boolean): void => {
     this.activeTab = 'profiler';
     this.profilerTab?.showMoment(t, navigation);
