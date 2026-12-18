@@ -64,7 +64,7 @@ When a data call for one section returns a `HookCallError` (`{ error }`), only t
 
 #### Scenario: One section fails
 - **WHEN** the debug host returns `{ error: 'TypeError: container is undefined' }` for the Dependency injection section
-- **THEN** the Dependency injection section (inside Internals) shows "Could not read dependencies." in an element with `role="alert"`, the text "TypeError: container is undefined", and a button named "Retry Dependencies", and the Bindables section still shows its values
+- **THEN** the Dependency injection section shows "Could not read dependencies." in an element with `role="alert"`, the text "TypeError: container is undefined", and a button named "Retry Dependencies", and the Bindables section still shows its values
 
 #### Scenario: Retry re-runs one call
 - **WHEN** the user activates "Retry Dependencies" and the call now succeeds

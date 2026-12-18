@@ -1,11 +1,11 @@
 ## MODIFIED Requirements
 
 ### Requirement: Inspector section order
-The inspector SHALL show, in order: Errors (only when present), Bindables, Properties, Dependency injection, Custom attributes, Context, Route, Slots, Updates, plugin sections, a group "Internals" and Evaluate. "Internals" SHALL be collapsed by default, remembered, show the subtitle "Controller, lifecycle hooks, computed, reactivity, definition, template" and contain those sections in that order. Lists SHALL render through `<property-list>`, Reactivity through `<tree-view>`.
+The inspector SHALL show, in order: Errors (only when present), Bindables, Properties, Dependency injection, Custom attributes, Context, Route, Slots, Updates, plugin sections, a group "Internals" and Evaluate. "Internals" SHALL be collapsed by default, remembered, show the subtitle "Controller, lifecycle hooks, computed, reactivity, scope chain, definition, template" and contain those sections in that order. Lists SHALL render through `<property-list>`, Reactivity through `<tree-view>`.
 
 #### Scenario: Default view [unit]
 - **WHEN** Main Counter is selected for the first time
-- **THEN** no Controller, Lifecycle hooks or Reactivity header is visible, "Internals" has `aria-expanded="false"` and the "Dependency injection" header follows "Properties"
+- **THEN** no Controller, Lifecycle hooks or Reactivity header is visible, "Internals" has `aria-expanded="false"` and the "Dependency injection" header follows "Properties" and is expanded
 
 #### Scenario: Internals remembered [e2e]
 - **WHEN** the user expands "Internals" and selects another component

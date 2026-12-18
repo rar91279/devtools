@@ -63,11 +63,11 @@ Detection changes SHALL be announced through the single shell-owned `role="statu
 - **THEN** `document.activeElement` is unchanged
 
 ### Requirement: DI section shows why it is empty
-The DI section SHALL replace the generic "No dependency information available." with one of two messages: "No dependencies." when the lookup worked and found none, and "Not available for this build." when the registration map could not be found. Aurelia 1 components SHALL show their dependencies like Aurelia 2 ones. The section SHALL never be hidden silently.
+The DI section SHALL replace the generic "No dependency information available." with one of two messages: "Injects no services." when the lookup worked and found no declared or held service, and "Not available for this build." when the registration map could not be found. Aurelia 1 components SHALL show their dependencies like Aurelia 2 ones. The section SHALL never be hidden silently.
 
 #### Scenario: Each reason maps to its copy
 - **WHEN** the DI data reason is none or `build`
-- **THEN** the section text is "No dependencies." or "Not available for this build." respectively
+- **THEN** the section text is "Injects no services." or "Not available for this build." respectively
 
 #### Scenario: Old copy removed
 - **WHEN** the sidebar template and `src` are searched

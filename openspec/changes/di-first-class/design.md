@@ -73,6 +73,8 @@ Rejected: renaming the Services tab to "Dependency injection" (user decision 202
 ### D5 Budget
 Hook total 850 bytes against about 1,663 left on HEAD (`build/hook.js` 248,137 of 249,800). If D2 goes over 450, D4 waits and the user is asked.
 
+Measured (2026-12-18): D1 and D2 together cost 789 bytes against the 510 budgeted (`build/hook.js` 248,308 → 249,097, 703 left under the bar). Most of it is the held scan itself: one index per read with alias keys, array items and lifetimes, plus the output shape. D2 runs one shared scan for both versions over the container parent chain (`resolverMap ?? v1Resolvers`), so no per-version wrapper. D1 reads `Type[Symbol.metadata]?.[key]` without the own-property checks (Aurelia writes the cache on the class it constructs). D4 (Used by, about 350) is not built: it waits for the user's decision. Aurelia 1 now names the root container "Root" also when an app root component uses it as its own (`second-app` on `?twoApps`), as Aurelia 2 does.
+
 ## Risks / Trade-offs
 
 - [Identity scan names a singleton that was assigned, not injected] → bindables skipped, documented in the guide.
