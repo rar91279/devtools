@@ -137,7 +137,7 @@ test.describe('Main-world pre-hook', () => {
       const hook = (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
       return { same: hook === (window as any).__prehookBefore, installed: hook.__au_devtools_installed__, apps: hook.getApps() };
     });
-    expect(attached).toEqual({ same: true, installed: expect.stringMatching(/^[0-9a-f]{8}$/), apps: [{ version: 2, host: 'app', startedAt: expect.any(Number) }] });
+    expect(attached).toEqual({ same: true, installed: expect.stringMatching(/^[0-9a-f]{8}$/), apps: [{ version: 2, host: 'app', startedAt: expect.any(Number), rootId: 'aui-1', router: true, stores: ['default'], plugins: [] }] });
 
     await page.evaluate(() => {
       const hook = (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__;

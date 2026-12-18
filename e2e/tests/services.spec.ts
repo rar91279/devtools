@@ -142,7 +142,7 @@ test.describe('Services tab', () => {
   test('lists the root registrations with App filter defaults and the Framework toggle', async ({ context, extensionId }) => {
     const { app, panel, names } = await openServices(context, extensionId);
     const tabs = (await panel.getByRole('tablist').first().getByRole('tab').allTextContents()).map((t) => t.trim());
-    expect(tabs.slice(4, 8)).toEqual(['Router', 'Services', 'Resources', 'Store']);
+    expect(tabs.slice(5, 9)).toEqual(['Router', 'Services', 'Resources', 'Store']);
     await expect(containerItem(panel, 'Root container')).toHaveAttribute('aria-selected', 'true');
     await expect(list(panel)).toHaveAttribute('aria-label', 'Registrations in Root container');
     await expect(option(panel, names.AuthService)).toHaveAttribute('aria-label', `${ariaName(names.AuthService)}, singleton, app, not created yet`);
