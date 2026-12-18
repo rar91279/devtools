@@ -193,7 +193,7 @@ test.describe('Messaging tab (panel bridge)', () => {
     await expect(row.locator('.messaging-delivered')).toHaveText('1');
     await row.click();
     const detail = tab(panel).locator('.messaging-message-detail');
-    await expect(detail.locator('.messaging-section-title', { hasText: 'Received by' })).toBeVisible();
+    await expect(detail.locator('.section-title', { hasText: 'Received by' })).toBeVisible();
     await expect(detail).not.toContainText('Delivered to');
     await expect(detail.locator('.messaging-delivered-row')).toHaveCount(1);
     await expect(detail.locator('.messaging-delivered-row')).toContainText('onCounterChanged');

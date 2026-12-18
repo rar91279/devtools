@@ -45,7 +45,7 @@ test.describe('Saved profile without an app in real DevTools', () => {
     await panel.eval(chooseFile(PROFILE, 'saved-profile.json'));
     await expect.poll(() => panel.eval<string[]>(ACTIVITIES), { timeout: 5000 }).toEqual(['click → increment()', 'Navigation to /users']);
     expect(await panel.eval<string[]>(TABS)).toEqual(['Profiler']);
-    expect(await panel.eval<string[]>(BUTTONS)).toEqual(['Load', 'Compare…', 'Close profile', 'Waterfall', 'Ranked']);
+    expect(await panel.eval<string[]>(BUTTONS)).toEqual(['.* Regex', 'Load', 'Compare…', 'Close profile', 'Waterfall', 'Ranked']);
     expect(await panel.eval<string>(`document.querySelector('.profiler-loaded [role="status"]').textContent.trim()`)).toMatch(/^Loaded from saved-profile.json/);
 
     await panel.eval(clickButton('Close profile'));
