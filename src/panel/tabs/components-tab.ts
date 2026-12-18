@@ -966,10 +966,6 @@ export class ComponentsTab {
     return this.expanding ? 'Expand every row of the tree' : 'Collapse every row below the app roots';
   }
 
-  get expandIcon(): string {
-    return this.expanding ? 'expand' : 'collapse';
-  }
-
   toggleExpand(): void {
     if (this.expanding) this.expandAll();
     else this.collapseAll();

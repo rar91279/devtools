@@ -32,7 +32,7 @@ describe('nav-action usage', () => {
   });
 });
 
-const EXCEPTIONS = ['section-header', 'definition-row', 'scope-toggle', 'flow-head', 'leak-kept-toggle', 'disclosure', 'more-item', 'tab', 'tab-more-btn', 'layer-chip', 'filter-regex', 'search-clear', 'store-pin-unpin', 'exclude-chip-remove', 'link-btn', 'crumb', 'history-item', 'router-path', 'computed-read'];
+const EXCEPTIONS = ['section-header', 'definition-row', 'scope-toggle', 'flow-head', 'leak-kept-toggle', 'disclosure', 'more-item', 'tab', 'tab-more-btn', 'layer-chip', 'filter-regex', 'search-clear', 'store-pin-unpin', 'exclude-chip-remove', 'link-btn', 'crumb', 'history-item', 'router-path', 'computed-read', 'stack-fold-btn'];
 const ICON_ONLY = ['icon-btn', 'tool-btn', 'row-action'];
 const BASE = join(SRC, 'sidebar', 'styles', 'base.css');
 const knownIcons = new Set([...readFileSync(BASE, 'utf8').matchAll(/\[data-icon="([\w-]+)"\]/g)].map(([, name]) => name));

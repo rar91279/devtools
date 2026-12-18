@@ -2172,6 +2172,18 @@ describe('timeline-tab one row per navigation', () => {
     await stop(true);
   });
 
+  it('does not fold the end row of a new page into a start row from before the reload', async () => {
+    const { shell, tab, stop } = await render();
+    shell.push(start(3, '/a'));
+    await settle();
+    shell.navigate();
+    await settle();
+    shell.push(end(3, '/b', { seq: 1, id: 'tl-1' }));
+    await settle();
+    expect(tab.items.map((item) => item.title)).toEqual(['Navigating to /a…', 'Navigated to /b']);
+    await stop(true);
+  });
+
   it('adds an end row without its start as its own row', async () => {
     const { shell, tab, stop } = await render();
     shell.push(start(1, '/a'), end(2, '/about'));

@@ -153,8 +153,9 @@ function latestOf(fresh: TimelineRow[]): TimelineRow[] {
 const isNavigationStart = (row: TimelineRow): boolean => row.layer === 'navigation' && row.detail?.id != null && row.title.startsWith('Navigating to ');
 
 /** Folds a navigation's end row into its start row in the list, which keeps its id, time and place */
-function foldNavigation(list: TimelineItem[], end: TimelineRow, folded: Map<string, string>): TimelineItem | null {
+function foldNavigation(list: TimelineItem[], end: TimelineRow, folded: Map<string, string>, earlierPage?: WeakSet<TimelineItem>): TimelineItem | null {
   for (let i = list.length - 1; i >= 0; i--) {
+    if (earlierPage?.has(list[i])) break;
     const start = list[i].row;
     if (!isNavigationStart(start) || start.detail!.id !== end.detail!.id) continue;
     folded.set(end.id, start.id);
@@ -164,13 +165,13 @@ function foldNavigation(list: TimelineItem[], end: TimelineRow, folded: Map<stri
 }
 
 /** Rows to items, one row per navigation; kept items a fold replaced are returned in replaced */
-function toItems(rows: TimelineRow[], kept: TimelineItem[], folded: Map<string, string>): { added: TimelineItem[]; replaced: TimelineItem[] } {
+function toItems(rows: TimelineRow[], kept: TimelineItem[], folded: Map<string, string>, earlierPage?: WeakSet<TimelineItem>): { added: TimelineItem[]; replaced: TimelineItem[] } {
   const added: TimelineItem[] = [];
   const replaced: TimelineItem[] = [];
   for (const row of rows) {
     if (row.layer === 'navigation' && row.detail?.id != null && !isNavigationStart(row)) {
       if (foldNavigation(added, row, folded)) continue;
-      const item = foldNavigation(kept, row, folded);
+      const item = foldNavigation(kept, row, folded, earlierPage);
       if (item) {
         replaced.push(item);
         continue;
@@ -256,6 +257,8 @@ export class TimelineTab {
   private lastSeq = 0;
   /** End row id to the id of the start row it folded into */
   private folded = new Map<string, string>();
+  /** Items kept from before the last reload, whose navigation ids the new page numbers again */
+  private earlierPage = new WeakSet<TimelineItem>();
   private pulling = false;
   private pullAgain = false;
   private timeOrigin: number | undefined;
@@ -721,6 +724,8 @@ export class TimelineTab {
   // A reload brings a new hook that numbers rows from 1 and does not record until told to
   private onPageNavigated(): void {
     this.lastSeq = 0;
+    this.folded.clear();
+    for (const item of this.items) this.earlierPage.add(item);
     this.timeOrigin = undefined;
     if (this.resumeTimer) clearTimeout(this.resumeTimer);
     if (this.recording) void this.resumeRecording(NAVIGATION_RETRIES);
@@ -940,7 +945,7 @@ export class TimelineTab {
     if (!fresh.length) return;
     this.lastSeq = fresh[fresh.length - 1].seq;
     const movedFromAbove = this.removeRepeats(fresh);
-    const { added, replaced } = toItems(latestOf(fresh), this.items, this.folded);
+    const { added, replaced } = toItems(latestOf(fresh), this.items, this.folded, this.earlierPage);
     // a fold replaced a kept item in place, which the list's observers do not see
     if (replaced.length) this.items = this.items.slice();
     this.items.push(...added);

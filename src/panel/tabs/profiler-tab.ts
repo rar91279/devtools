@@ -1,5 +1,5 @@
 import { isClearShortcut, isFindShortcut } from '../../shared/shortcuts';
-import { resolve } from 'aurelia';
+import { computed, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { downloadJson } from '../download';
 import { IAnnouncer } from '../../sidebar/announcer';
@@ -349,7 +349,8 @@ export class ProfilerTab {
     return this.hasResults && (this.showWaterfall || this.showRanked);
   }
 
-  /** Null without filter text, so the Waterfall shows every row */
+  /** Null without filter text, so the Waterfall shows every row; computed so the status line and the Waterfall pass the same test to spansMatching's cache */
+  @computed({ deps: ['filterText', 'regex'], flush: 'sync' })
   get spanFilter(): ((text: string) => boolean) | null {
     const matcher = this.matcher;
     return this.filterText.trim() ? (text) => matcher.test(text) : null;

@@ -23,7 +23,7 @@
                 aria-pressed="${componentsOnly}"
                 title="Hide template controllers, custom attributes and framework elements"
                 click.trigger="setComponentsOnly(!componentsOnly)">Components only</button>
-        <button type="button" class="text-btn tree-expand" data-icon.bind="expandIcon" title.bind="expandTitle" click.trigger="toggleExpand()">${expandLabel}</button>
+        <button type="button" class="text-btn tree-expand" data-icon.bind="expanding ? 'expand' : 'collapse'" title.bind="expandTitle" click.trigger="toggleExpand()">${expandLabel}</button>
         <button if.bind="clearCountsShown"
                 type="button"
                 class="text-btn clear-counts"
