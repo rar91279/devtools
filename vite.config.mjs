@@ -42,6 +42,19 @@ function wrapHook() {
   };
 }
 
+// The bars are the user's numbers; watch builds are unminified and skip them. HOOK_SIZES=1 lists the largest modules
+function sizeBar(file, max) {
+  return {
+    name: 'aurelia-devtools:size-bar',
+    generateBundle(_, bundle) {
+      const chunk = bundle[file];
+      if (process.env.HOOK_SIZES) for (const [id, m] of Object.entries(chunk.modules).sort((a, b) => b[1].renderedLength - a[1].renderedLength).slice(0, 15)) console.log(m.renderedLength, id);
+      const size = Buffer.byteLength(chunk.code);
+      if (size > max && !process.argv.includes('--watch')) this.error(`${file} is ${size} bytes, over the ${max}-byte bar`);
+    }
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const production = mode === 'production';
   const define = mode === 'prehook' ? {} : { __HOOK_BUILD__: JSON.stringify(hookBuildStamp()) };
@@ -51,7 +64,7 @@ export default defineConfig(({ mode }) => {
     // page, so it must not emit import statements or top-level declarations
     // Minified for the release, readable under `bun run start`
     return {
-      plugins: [wrapHook()],
+      plugins: [wrapHook(), sizeBar('hook.js', 249800)],
       define,
       build: {
         emptyOutDir: false,
@@ -72,6 +85,7 @@ export default defineConfig(({ mode }) => {
     // MAIN-world content script: a separate IIFE so Rollup cannot move shared
     // code into a chunk that a content script would have to import
     return {
+      plugins: [sizeBar('prehook.js', 3840)],
       build: {
         emptyOutDir: false,
         sourcemap: false,
