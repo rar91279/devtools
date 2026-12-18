@@ -21,8 +21,8 @@ Closing DevTools stops it; it starts again when you open the tab.
 The log keeps the last 500 messages.
 *Pause* stops recording in the page and then reads *Resume*; *Clear* (kbd:[Ctrl+L] or kbd:[Cmd+L]) empties the log; a full page load starts a new log.
 * The *Filter* field matches channel names and payload previews (`.*` for a regular expression, as in the xref:timeline.adoc[Timeline]; Subscribers shares it).
-Aurelia's own `au:` (router) and `i18n:` messages are hidden until you check *Include Aurelia's own messages*; the checkbox is shared with Subscribers and remembered.
-When only such messages arrived, the log says "Only Aurelia's own messages so far. Check Include Aurelia's own messages to see them."
+Aurelia's own `au:` (router) and `i18n:` messages are hidden until you press the *Aurelia's own* chip at the right of the view switch; it serves both views and is remembered.
+When only such messages arrived, the log says "Only Aurelia's own messages so far." with a *Show Aurelia's own* button.
 When the filter hides every message, the log says `No messages match "zzz".` with a *Clear filter* button.
 * A long log (more than 300 messages) puts only the rows in view on the page, so DevTools' own Find (kbd:[Ctrl+F]) finds only those; use the *Filter* field to find any message.
 * Selecting a message shows its payload (objects in the same property list as the Components tab) and *Received by*: each subscriber's name, where it subscribed (`file:line`) and whether it was a `subscribeOnce` or a bound function. A payload is a copy of at most 2000 objects; past that each object reads `[Too large]`, and symbols and BigInts read as text (`Symbol(id)`, `10n`).
@@ -47,7 +47,7 @@ image::messaging-subscribers.png[Subscribers view: Channels, Message types and S
 * The tree on the left has four groups:
 ** *Channels*: string channels of `ea.subscribe`
 ** *Message types*: `ea.subscribe(SomeClass, ...)`, labelled `<name> (class)`
-** *Framework channels*: `au:` and `i18n:` channels, shown only with *Include Aurelia's own messages* and collapsed at first
+** *Framework channels*: `au:` and `i18n:` channels, shown only with the *Aurelia's own* chip and collapsed at first
 ** *Signals*: `& signal` bindings and value converters with `signals`
 * Each name shows its subscriber count, and how often it was published since the panel opened or the message log was last cleared ("14 published"; the tooltip has the last time; Clear resets it).
 A channel published while nobody listens is listed too, with a ⚠.

@@ -122,3 +122,17 @@ The status bar SHALL show "N resources" for the listed rows (framework rows only
 #### Scenario: Filter [unit]
 - **WHEN** the user types `card` and one listed resource matches
 - **THEN** the status bar reads "1 match" and the unchanged "N resources"
+
+### Requirement: Resources filter and counts
+The "Filter resources" field SHALL follow `devtools-panel` "One filter field" (regex toggle, "N matches" announcement, Esc to clear and then to the list). The status bar SHALL show "N resources" for the listed rows and the match item while the filter has text.
+
+#### Scenario: Regex [unit]
+- **WHEN** the user turns on the regex toggle and types `^user-`
+- **THEN** only resources whose name starts with `user-` are listed and the match item counts them
+
+### Requirement: Framework match empty state
+When the filter matches no app resource but matches framework resources while Framework is off, the list SHALL say `No app resources match "<text>". Aurelia has <n>.` with a button "Show framework resources" that presses Framework.
+
+#### Scenario: Searching repeat [unit]
+- **WHEN** Framework is off and the user filters `repeat`
+- **THEN** the text names 1 Aurelia resource and pressing "Show framework resources" lists `repeat`

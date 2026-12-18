@@ -17,7 +17,7 @@ To time the app start, use *Reload and profile* in the xref:profiler.adoc[Profil
 * *Clear* (kbd:[Ctrl+L] or kbd:[Cmd+L]) empties the list.
 Recording state does not change.
 * *Layers* choose what is captured and shown.
-A chip that is on is filled and starts with a check mark (✓ Messages); a chip that is off is outlined.
+A chip that is on is filled; a chip that is off is outlined. A chip whose count is 0 is dimmed and still works. Every tab uses the same chips.
 Each chip shows its row count; while a filter is set, it counts only the rows that match the filter, also for a chip that is off, and its tooltip says "3 shown with the current filter".
 The layers you turn off are remembered, so a layer added in a later version starts on.
 Keys kbd:[1] to kbd:[5] toggle them while the list has focus, and kbd:[6] toggles Plugins when it is shown.

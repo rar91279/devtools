@@ -395,18 +395,18 @@ When no tree within the 5 seconds has the path, the Components tab SHALL select 
 - **THEN** `app` is selected and the note reads "user-detail is not on the reloaded page. Selected its closest ancestor app." unless `app` is its parent, then "… Selected its parent app."
 
 ### Requirement: Components only switch
-The panel's Components toolbar SHALL show a checkbox "Components only" (title "Hide template controllers, custom attributes and framework elements"). It SHALL be checked when all three tree Hide settings are on. Checking it SHALL turn all three on and unchecking it SHALL turn all three off, stored in `au-devtools.tree.hide` like the Settings checkboxes. The Elements pane SHALL NOT show it.
+The panel's Components toolbar SHALL show a chip "Components only" (`layer-chip`, `aria-pressed`, title "Hide template controllers, custom attributes and framework elements"). It SHALL be pressed when all three tree Hide settings are on. Pressing it SHALL turn all three on and releasing it SHALL turn all three off, stored in `au-devtools.tree.hide` like the Settings checkboxes. The Elements pane SHALL NOT show it.
 
 #### Scenario: Check [unit]
-- **WHEN** the user checks "Components only"
-- **THEN** `au-devtools.tree.hide` is `{"templateControllers":true,"attributes":true,"framework":true}`
+- **WHEN** the user presses "Components only"
+- **THEN** `au-devtools.tree.hide` is `{"templateControllers":true,"attributes":true,"framework":true}` and the chip has `aria-pressed="true"`
 
 #### Scenario: Partly hidden [unit]
 - **WHEN** only "Hide custom attributes" is on
-- **THEN** "Components only" is unchecked
+- **THEN** "Components only" has `aria-pressed="false"`
 
 #### Scenario: In Chrome [e2e]
-- **WHEN** the user checks "Components only" on the Aurelia 2 fixture
+- **WHEN** the user presses "Components only" on the Aurelia 2 fixture
 - **THEN** no `if`, `repeat` or `au-viewport` row is left
 
 ### Requirement: Expand all and Collapse all

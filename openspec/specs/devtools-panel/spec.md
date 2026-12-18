@@ -181,10 +181,10 @@ The Pick button SHALL be rendered in the panel and the Elements pane only while 
 - **THEN** no "Pick a component on the page" button exists in either shell
 
 ### Requirement: Tabs the page can use
-The panel SHALL render one `role=tablist` with Overview, Components, Services, Resources, Timeline, Profiler, Memory, Router, Store, Messaging and Plugins, in that order, leaving out Plugins while the page has no plugin panel.
+The panel SHALL render one `role=tablist` with Overview, Components, Services, Resources, Timeline, Profiler, Memory, Router, Store, Messaging and Plugins, in that order, leaving out Plugins without a plugin panel, Router when no app of the inspected frame has a router, and Store when none has a store. Presence SHALL come from the existing `getApps()` and `getPlugins()` calls (detection, reload, frame change); a tab SHALL be kept while its presence is unknown and it is active.
 
 #### Scenario: v2 without plugins [unit]
-- **WHEN** the panel is detected on Aurelia 2 without plugin panels
+- **WHEN** the panel is detected on Aurelia 2 without plugin panels, with a router and a store
 - **THEN** the tab list has Overview, Components, Services, Resources, Timeline, Profiler, Memory, Router, Store and Messaging, and Components is selected by default
 
 #### Scenario: v1 [e2e]
@@ -194,6 +194,14 @@ The panel SHALL render one `role=tablist` with Overview, Components, Services, R
 #### Scenario: Plugin registers [e2e]
 - **WHEN** the `?plugins` fixture registers a plugin panel
 - **THEN** a Plugins tab appears last in the tab list
+
+#### Scenario: No router [e2e]
+- **WHEN** the panel is opened on the v2 fixture with `?noRouter`
+- **THEN** the tab list has no Router tab and Store is still listed
+
+#### Scenario: One app with a store is enough [unit]
+- **WHEN** `getApps()` returns two apps and only the first has a store and a router
+- **THEN** Store and Router are listed
 
 ### Requirement: Tab groups
 Each panel tab SHALL belong to one group: Overview; Inspect (Components, Services, Resources); Performance (Timeline, Profiler, Memory); App state (Router, Store, Messaging); Plugins. Among the tabs shown in the bar, a tab whose group differs from the tab shown before it, other than the first shown tab, SHALL start with a 1 px `--divider` line inside its own padding.
@@ -222,11 +230,15 @@ The group lines SHALL add no width, no text, no role and no accessible name. Gro
 - **THEN** one `role=separator` sits between Memory and Router, none before Memory, and ArrowDown from Memory focuses Router
 
 ### Requirement: Fallback when a tab is left out
-A remembered or requested tab that is left out SHALL fall back to Components. When the last plugin panel goes while Plugins is active, Components SHALL be selected and "Plugins tab closed: no plugin panels on this page" announced.
+A remembered or requested tab that is left out SHALL fall back to Components. When the last plugin panel goes while Plugins is active, or the page turns out to have no router or no store while Router or Store is active, Components SHALL be selected and "<Tab> tab closed: no <thing> on this page" announced ("Plugins tab closed: no plugin panels on this page", "Router tab closed: no router on this page", "Store tab closed: no store on this page").
 
 #### Scenario: Last plugin goes [unit]
 - **WHEN** Plugins is active and the last plugin panel unregisters
 - **THEN** Components is selected and the announcement is made
+
+#### Scenario: Store remembered on a page without a store [unit]
+- **WHEN** the remembered tab is Store and `getApps()` reports no store
+- **THEN** Components is selected and "Store tab closed: no store on this page" is announced
 
 ### Requirement: More tabs menu
 When the available tabs do not fit the tab bar, the tabs that do not fit SHALL move, from the end, into a "»" button (`aria-label` and title "More tabs", `aria-haspopup="menu"`) whose menu lists them as `menuitemradio`. The active tab SHALL always stay in the bar. This SHALL be the only overflow mechanism at every width.
@@ -477,3 +489,28 @@ The Overview tab SHALL show the 16 px Aurelia logo (`alt=""`) instead of a visib
 #### Scenario: Not detected [unit]
 - **WHEN** the panel has no tab bar
 - **THEN** the decorative `.panel-logo` is shown
+
+### Requirement: One chip style
+Every on/off filter in a tab toolbar SHALL be a `layer-chip` button with `aria-pressed`, filled while pressed and outlined while not, without a check glyph. A chip that shows a count SHALL be dimmed while the count is 0 and stay operable. A chip toolbar with fewer than 2 chips SHALL NOT be rendered; a single on/off filter SHALL be one chip without a toolbar.
+
+#### Scenario: No check glyph [unit]
+- **WHEN** any tab renders a pressed chip
+- **THEN** the chip's text has no "✓" and no `.chip-check` element exists in the panel
+
+#### Scenario: Zero count [unit]
+- **WHEN** the Timeline Warnings chip counts 0 rows
+- **THEN** it has the class `chip-empty` and can still be pressed
+
+### Requirement: One filter field
+Every tab list filter SHALL be a `filter-field` with the `.*` regex toggle (see `ui-theme` "Filter regular expression toggle"), a 150 ms debounce, the match announcement of "Match counts in the status bar", Ctrl/Cmd+F to focus it, Esc to clear it, and Esc in an empty field to move focus to the list's tab stop.
+
+#### Scenario: Esc twice [unit]
+- **WHEN** the Resources filter holds "user" and the user presses Esc twice
+- **THEN** the first Esc empties it and the second moves focus to the resource list's tab stop
+
+### Requirement: Empty states with a way out
+An empty list or tab SHALL say why it is empty and, when a control of the extension can change that, offer it as a button next to the text (for example "Clear filter", "Show framework services", "Show framework resources", "Refresh").
+
+#### Scenario: Hidden by a toggle [unit]
+- **WHEN** a filter matches only rows hidden by a Framework chip that is off
+- **THEN** the empty text names that and a button turns the chip on

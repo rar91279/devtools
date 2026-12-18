@@ -22,7 +22,7 @@ For a selected component, the inspector in both surfaces SHALL show one section 
 - **THEN** the section shows the rows "Errors" and "Objects" and a "Validate now" button
 
 ### Requirement: Plugin content rendering
-`<plugin-content>` SHALL render rows as a property list, read-only except rows with `edit` (see "Editable plugin rows"), tables as a `<table>` with column headers, actions as buttons (with a labelled select before the button when the action has choices) and the summary as muted text, all as text only. A plugin error SHALL show "<label> failed: <message>" with Retry; a slow call "Took <n> ms"; cut content "Some content was left out (limit reached)."; a result without content "Nothing to show."
+`<plugin-content>` SHALL render rows as a property list, read-only except rows with `edit` (see "Editable plugin rows"), tables as a `<table>` with column headers, actions as buttons (with a labelled select before the button when the action has choices) and the summary as muted text, all as text only. A plugin error SHALL show "<label> failed: <message>" with Retry; a slow call "Took <n> ms"; cut content "Some content was left out (limit reached).".
 
 #### Scenario: Error and retry [unit]
 - **WHEN** a plugin result has `error: 'boom'`
@@ -31,6 +31,13 @@ For a selected component, the inspector in both surfaces SHALL show one section 
 #### Scenario: Markup stays text [unit]
 - **WHEN** a row value is the string `<b>x</b>`
 - **THEN** the literal text `<b>x</b>` is shown
+
+### Requirement: Empty plugin result
+A plugin result without content SHALL say "<label> has nothing to show yet." with a Refresh button that pulls the result again.
+
+#### Scenario: Empty result [unit]
+- **WHEN** the Cart plugin returns no content
+- **THEN** "Cart has nothing to show yet." is shown with a Refresh button that re-pulls
 
 ### Requirement: Plugins tab
 The panel SHALL always show a "Plugins" tab after Messaging. It SHALL list the panels in a listbox named "Plugin panels" sorted by `order`, then label, and show the selected panel's content with the shared Refresh button ("Refresh plugin data") as the last control of its toolbar.

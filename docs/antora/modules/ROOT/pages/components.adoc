@@ -87,7 +87,7 @@ The Elements pane never lists cached components.
 
 image::cached-component.png[Components tree with a muted cached toggled-panel row under its if, and the read-only inspector with the Hidden by if note]
 
-The Components toolbar has the same switches in place: *Components only* turns all three Hide settings on (checked) or off (unchecked); it is checked only while all three are on.
+The Components toolbar has the same switches in place: the *Components only* chip turns all three Hide settings on (pressed) or off; it is pressed only while all three are on.
 *Expand all* opens every row; *Collapse all* closes every row below the app roots and, when the selected row ends up inside a closed row, selects its app root.
 Neither reads the page again.
 

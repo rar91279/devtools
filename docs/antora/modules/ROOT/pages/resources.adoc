@@ -21,8 +21,9 @@ The Components tree has no such column.
 == Filtering
 
 * *Framework* (off at first, remembered) shows Aurelia's own resources (`if`, `repeat`, `au-compose`, `sanitize`, `debounce`...).
-* *Filter* filters by name; kbd:[Ctrl+F] (kbd:[Cmd+F]) or kbd:[/] focuses it.
+* *Filter* filters by name (`.*` for a regular expression); kbd:[Ctrl+F] (kbd:[Cmd+F]) or kbd:[/] focuses it, kbd:[Esc] empties it and a second kbd:[Esc] moves to the list.
 When nothing matches, the list says `No resources match "zzz".` with a *Clear filter* button that empties the filter and puts the cursor back in it.
+When only Aurelia's own resources match while Framework is off, it says `No app resources match "repeat". Aurelia has 1.` with *Show framework resources*.
 
 == Detail
 

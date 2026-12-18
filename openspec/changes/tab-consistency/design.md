@@ -297,6 +297,14 @@ Item 1 (developer, round 65):
 3. Overview: `tests/overview-tab.spec.ts` (`pageStatus` and the rendered page list) and `overview-devtools.spec.ts:42,54` read the old "This page" lines; no test pressed the toolbar Refresh.
 4. `tests/panel-app.spec.ts:740` read `.panel-bar img.panel-logo`; tab text tests use `textContent`, which still holds "Overview". With the logo tab the 554 px bar fits seven tabs (Overview to Memory) and the More tabs menu holds Router, Store, Messaging (`e2e/tests/panel.spec.ts:162`).
 
+Item 2 (developer, round 65):
+1. `getApps()` (`src/hook/install.ts:558`) reads `router` with the Router tab's `router.findRouter` and `stores` with the Store tab's `appStores` (`src/hook/store.ts:122`), on the selected frame, so the flags match the tabs. `?noRouter` keeps Store (`e2e/tests/router-tab.spec.ts` test 5). Router and Store stay listed while unknown (only Plugins hides while unknown), so a normal page never sees them appear late; a failed `getApps()` keeps the last flags.
+2. Links: Overview `showTab('router'|'store')` only for `card.router` / `card.stores` (`overview-tab.html:19,25,30`); Timeline Show in Router only on navigation rows; Inspector "Show the component's route" only for routed components; the palette lists `barTabs`. Gap left: an Overview card of an app in another frame can link to a tab the selected frame leaves out.
+3. `router-tab.spec.ts` test 5 now expects no Router tab; the unsupported state moved to 5b on the plain fixture.
+4. Chips: `.chip-check` in components, creation-flame, profiler-waterfall, resources, services, timeline templates; unit strings in `tests/timeline-tab.spec.ts`, `profiler-tab.spec.ts`, `creation-flame.spec.ts`, `services-tab.spec.ts`, `messaging-tab.spec.ts`; e2e in `timeline.spec.ts`, `services.spec.ts`, `messaging-panel.spec.ts`, `tree-settings-devtools.spec.ts`, `aurelia1-devtools.spec.ts` (also its single-type Profiler legend).
+5. Services: App chip and "All categories" in `tests/services-tab.spec.ts` (four cases) and `e2e/tests/services.spec.ts:227,255,314`.
+Choice: the "N matches" announcement is made once by the panel shell (`PanelApp.onFilterInput`, 300 ms after the last input in a field described by `status-match`), not per tab; Services lost its own call. Step positions ("k of N") are left to the tabs.
+
 ## Risks / Trade-offs
 
 - Many e2e selectors move (counts, chips, buttons into menus). The verify-first lists bound them, and QA runs the full suite once.

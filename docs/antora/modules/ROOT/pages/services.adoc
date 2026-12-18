@@ -20,17 +20,17 @@ An interface created without a name (such as Aurelia's own `IModuleLoader`) is n
 
 == Filtering
 
-* The *App* and *Framework* chips filter by origin (only App is on at first).
+* App services are always listed; the *Framework* chip (off at first) adds Aurelia's own.
 * Custom elements, attributes, value converters and binding behaviors are not listed here; the xref:resources.adoc[Resources] tab shows them.
 * *Filter* filters services by name (`.*` for a regular expression, as in the xref:timeline.adoc[Timeline]).
-kbd:[Ctrl+F] (kbd:[Cmd+F]) or kbd:[/] focuses the filter.
+kbd:[Ctrl+F] (kbd:[Cmd+F]) or kbd:[/] focuses the filter; kbd:[Esc] empties it and a second kbd:[Esc] moves to the list.
 When the filter hides every service, the line right under the list header says `No services match "zzz".` with a *Clear filter* button.
-* The chips are remembered.
-* The filter, the chips and *Refresh services* share one toolbar row; below 480px the filter takes a line of its own.
+* The chip is remembered.
+* The filter, the chip and *Refresh services* share one toolbar row; below 480px the filter takes a line of its own.
 
 == State
 
-* The list has the columns *Service*, *Lifetime* and *Created*, plus *Origin* while two or more chips are on.
+* The list has the columns *Service*, *Lifetime* and *Created*, plus *Origin* while Framework is pressed.
 *Created* says "yes" once something has resolved a singleton; the tool never creates one.
 * The container tree shows counts such as "11 services" on every container; they follow the chips and the filter, so a filter that matches nothing reads "0 services" everywhere.
 The status bar says how many services the chips show and how many Framework hides ("11 services", "174 hidden"), and while the filter has text how many match.

@@ -143,9 +143,10 @@ A row's own time adds up all of the component's rows in the activity (template c
 *Group by component* (remembered) adds up all instances of each component in one row with a *Count* column: own time, update time and requests are summed, and time when several instances waited at once counts only once.
 Selecting a grouped row says, for example, "24 instances of user-card in this activity."; *Show instances* unchecks the box and lists only those instances (not `user-card-list`); edit the filter text to match parts of names again.
 
-*Filter components* keeps the rows whose name contains the text, case ignored, grouped or not, and stays when you select another activity.
-kbd:[Ctrl+F] (kbd:[Cmd+F]) or kbd:[/] focuses it while Ranked is shown and kbd:[Esc] empties it.
-With no match the list says "No component matches "<text>"."
+*Filter components*, in the main toolbar, keeps the rows whose name contains the text, case ignored (`.*` for a regular expression), grouped or not, and stays when you select another activity.
+In the Waterfall it keeps the matching rows and the rows above them.
+kbd:[Ctrl+F] (kbd:[Cmd+F]) or kbd:[/] focuses it; kbd:[Esc] empties it and a second kbd:[Esc] moves to the list.
+With no match the Ranked list says "No component matches "<text>"."
 Loaded profiles work the same; the Compare table is not filtered.
 
 The Ranked list and the Differences table have resizable columns and a *Columns* menu, and the waterfall a resizable name column; see xref:timeline.adoc#columns[Columns].

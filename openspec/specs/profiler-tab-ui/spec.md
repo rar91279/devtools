@@ -42,15 +42,19 @@ The waterfall SHALL have one tab stop. Up and Down SHALL move between visible ro
 - **THEN** the row has `aria-expanded="true"` and its children are shown
 
 ### Requirement: Legend and zoom above the waterfall
-Above the waterfall and below the toolbar, one bar SHALL hold the `toolbar` "Row types" (`aria-pressed` buttons with a colour swatch and the words Navigation, Components, Hooks, Router hooks, Requests, Templates and Updates, on by default with "✓" before the word, and a non-interactive "Waiting" key) and the buttons "Zoom in", "Zoom out" and "Fit". Turning a type off SHALL hide those rows and show their children under the nearest shown ancestor.
+Above the waterfall one bar SHALL hold the `toolbar` "Row types" (`layer-chip` buttons with `aria-pressed`, a colour swatch and the type word, on by default, no check glyph, only for types the profile has, not rendered below 2 types; plus a non-interactive "Waiting" key) and the buttons "Zoom in", "Zoom out" and "Fit". Turning a type off SHALL hide those rows and show their children under the nearest shown ancestor.
 
 #### Scenario: Order [unit]
-- **WHEN** a profile is shown in the Waterfall view
+- **WHEN** a profile with component and request rows is shown in the Waterfall view
 - **THEN** in DOM order the "Row types" toolbar and "Zoom in" come before the tree "Waterfall"
 
 #### Scenario: Hide requests [unit]
 - **WHEN** the user presses "Requests"
 - **THEN** it has `aria-pressed="false"` and no request row is shown
+
+#### Scenario: One type [unit]
+- **WHEN** the profile has only component rows
+- **THEN** no "Row types" toolbar is rendered and "Zoom in" is
 
 ### Requirement: Legend lists the row types present
 The "Row types" toolbar SHALL show a type only when the selected activity has at least one span of that type; the "Waiting" key SHALL show only when a span has `waiting`.
@@ -165,15 +169,19 @@ After "Show instances", Ranked SHALL list only rows whose component name equals 
 - **THEN** `user-card` and `user-card-list` instances are listed
 
 ### Requirement: Filter components
-While Ranked is shown, a field "Filter components" SHALL narrow the list to names containing its text (case-insensitive) in both modes; Ctrl/Cmd+F SHALL focus it and Escape clear it. With no match the list SHALL say "No component matches "<text>"."
+While a profile is shown, a field "Filter components" in the main toolbar SHALL follow `devtools-panel` "One filter field" and narrow both views: Ranked to names containing its text (case-insensitive) in both modes, Waterfall to rows whose name matches and their ancestors. With no match the view SHALL say "No component matches "<text>"."
 
 #### Scenario: Filter [unit]
-- **WHEN** the activity has `app`, `user-list` and `user-card` and the user types `USER`
+- **WHEN** the activity has `app`, `user-list` and `user-card`, Ranked is shown and the user types `USER`
 - **THEN** `user-list` and `user-card` are listed
+
+#### Scenario: Filter Waterfall [unit]
+- **WHEN** the same filter is applied in Waterfall
+- **THEN** the `user-card` rows and their ancestors are shown and no `counter` row is
 
 #### Scenario: No match [unit]
 - **WHEN** the user types `zzz`
-- **THEN** the list says "No component matches "zzz"."
+- **THEN** the view says "No component matches "zzz"."
 
 ### Requirement: Profiler narrow layout
 Below 480px tab width the Activities list SHALL stack above the waterfall, the name column SHALL cut with an ellipsis and keep the full name as its title, the legend SHALL wrap, and the lines of the "Selected row" region SHALL wrap instead of being cut. The tab SHALL have no horizontal scroll.

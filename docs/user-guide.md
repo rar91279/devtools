@@ -120,14 +120,17 @@ Overview tab; screen readers hear "Overview"), the detected version (for example
 Settings gear. **Highlight on hover** is in [Settings](#settings) and on Alt+H.
 
 The tab list holds only the tabs the page can use: Overview, Components,
-Services, Resources, Timeline, Profiler, Memory, Router, Store, Messaging, and
-Plugins once a plugin has registered a panel. Thin lines group the tabs:
+Services, Resources, Timeline, Profiler, Memory, Router (when an app of the
+inspected frame has a router), Store (when one has a store), Messaging, and
+Plugins once a plugin has registered a panel. Router and Store are listed
+until the panel has read the app list; a frame change reads it again. Thin lines group the tabs:
 Overview; Components, Services and Resources (what the app is made of);
 Timeline, Profiler and Memory (recording and measuring); Router, Store and
 Messaging (what the app is doing); Plugins. The **»** menu shows the same lines. The panel opens on the tab you
-had open last, or on Components the first time. When the Plugins tab is open and the last
-plugin panel goes, the panel switches to Components and says "Plugins tab
-closed: no plugin panels on this page". Tabs that do not fit the width move,
+had open last, or on Components the first time. When the open tab is left out,
+the panel switches to Components and says why: "Plugins tab closed: no plugin
+panels on this page", "Router tab closed: no router on this page" or "Store
+tab closed: no store on this page". Tabs that do not fit the width move,
 from the end, into the **»** button (**More tabs**); the open tab always stays
 in the bar.
 
@@ -137,7 +140,8 @@ and "174 hidden", "40 events" and "6 shown", "3 activities", "2 snapshots",
 "5 routes" or "3 navigations", "4 actions", "12 messages" or "8 channels",
 "2 apps". While a search or filter has text its match count comes first: "2
 matches", and "1 of 2" once you step with Enter or the arrows next to the
-search box. The search fields point screen readers at that count. Below
+search box. The search fields point screen readers at that count, and the
+panel says the count ("3 matches") once you stop typing. Below
 360 px only the first item shows; the bar's tooltip lists them all. The
 Plugins tab and Settings have no status bar.
 
@@ -351,8 +355,8 @@ Memory tab are not affected. The Elements pane never lists cached components.
 
 
 The Components toolbar has the same switches in place: **Components only**
-turns all three Hide settings on (checked) or off (unchecked); it is checked
-only while all three are on. **Expand all** opens every row; **Collapse all**
+is a chip that turns all three Hide settings on (pressed) or off; it is
+pressed only while all three are on. **Expand all** opens every row; **Collapse all**
 closes every row below the app roots and, when the selected row ends up inside
 a closed row, selects its app root. Neither reads the page again.
 
@@ -1049,12 +1053,11 @@ and 2).
   container, so that component appears in the tree. `lazy`, `optional`,
   `all`, `factory` and `newInstanceOf` resolve without registering anything,
   so they are not listed.
-- The **App** and **Framework** chips filter by origin (only App is on at
-  first), and **Filter** filters services by name (`.*` for a
+- App services are always listed. The **Framework** chip (off at first,
+  remembered) adds Aurelia's own, and **Filter** filters services by name (`.*` for a
   regular expression, as in the Timeline). Ctrl/Cmd+F or / focuses
-  the filter. When the filter hides every service, the line right under the
-  list header says `No services match "zzz".` with a **Clear filter** button. The chips are
-  remembered. The filter, the chips and **Refresh
+  the filter; Escape empties it, and a second Escape moves to the list. When the filter hides every service, the line right under the
+  list header says `No services match "zzz".` with a **Clear filter** button. The filter, the chip and **Refresh
   services** share one toolbar row; below 480px the filter takes a line of its
   own.
 - The list has the columns **Service**, **Lifetime** and **Created**, plus
@@ -1154,9 +1157,12 @@ converters** and **Binding behaviors**, each with its count.
   or hide it (see [Columns](#columns)). The Components tree has no such column.
 - **Framework** (off at first, remembered) shows Aurelia's own resources
   (`if`, `repeat`, `au-compose`, `sanitize`, `debounce`…). **Filter**
-  filters by name; Ctrl/Cmd+F or / focuses it. When nothing matches, the list says
+  filters by name (`.*` for a regular expression); Ctrl/Cmd+F or / focuses it,
+  Escape empties it and a second Escape moves to the list. When nothing matches, the list says
   `No resources match "zzz".` with a **Clear filter** button that empties the
-  filter and puts the cursor back in it.
+  filter and puts the cursor back in it. When only Aurelia's own resources match
+  while Framework is off, it says `No app resources match "repeat". Aurelia has 1.`
+  with **Show framework resources**.
 - Select a resource to see its **Class**, where it is **Registered in** (the
   root container or a component) and its **Aliases**. **Show in Services**
   (Aurelia 2 only) opens that container in the Services tab with the
@@ -1203,8 +1209,9 @@ The Timeline tab records app-wide events. Nothing is recorded until you press
   when the app starts. To time the app start, use **Reload and profile** in
   the [Profiler](#profiler-tab).
 - **Clear** (Ctrl+L / Cmd+L) empties the list. Recording state does not change.
-- **Layers** choose what is captured and shown. A chip that is on is filled
-  and starts with a check mark (✓ Messages); a chip that is off is outlined.
+- **Layers** choose what is captured and shown. A chip that is on is filled;
+  a chip that is off is outlined. A chip whose count is 0 is dimmed and still
+  works. Every tab uses the same chips.
   Each chip shows its row count; while a filter is set, it counts only the rows
   that match the filter, also for a chip that is off, and its tooltip says
   "3 shown with the current filter". Keys 1 to 5 toggle them while the list has
@@ -1573,10 +1580,12 @@ named after it ("click → increment()"), one a binding update started
     instances of user-card in this activity."; **Show instances** unchecks the
     box and lists only those instances (not `user-card-list`); edit the
     filter text to match parts of names again.
-  - **Filter components** keeps the rows whose name contains the text (case
-    does not matter), grouped or not, and stays when you select another
-    activity. Ctrl/Cmd+F or / focuses it while Ranked is shown and Escape empties
-    it. With no match the list says "No component matches "<text>"."
+  - **Filter components**, in the main toolbar, keeps the rows whose name
+    contains the text (case does not matter, `.*` for a regular expression),
+    grouped or not, and stays when you select another activity. In the
+    Waterfall it keeps the matching rows and the rows above them. Ctrl/Cmd+F
+    or / focuses it; Escape empties it and a second Escape moves to the list.
+    With no match the Ranked list says "No component matches "<text>"."
     Loaded profiles work the same; the Compare table is not filtered.
 
 Own time is the time a row worked, before it started waiting, minus its
@@ -1924,8 +1933,8 @@ that has a router.
   History, and reads the new app's routes. A reload of the same app keeps
   them.
 
-The tab updates itself after every navigation. An app without a router shows
-"No router registered". Navigations also appear in the Timeline Navigation
+The tab updates itself after every navigation. A page without a router has no
+Router tab. Navigations also appear in the Timeline Navigation
 layer when it is recording.
 
 On Aurelia 1 the tree lists the configured routes of the app router (and of
@@ -2133,10 +2142,10 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   (Ctrl/Cmd+L) empties the log; a full page load starts a new log.
 - The Filter field matches channel names and payload previews (`.*` for a
   regular expression, as in the Timeline; Subscribers shares it). Aurelia's own
-  `au:` (router) and `i18n:` messages are hidden until you check **Include
-  Aurelia's own messages**; the checkbox is shared with Subscribers and
-  remembered. When only such messages arrived, the log says "Only Aurelia's
-  own messages so far. Check Include Aurelia's own messages to see them." When
+  `au:` (router) and `i18n:` messages are hidden until you press the
+  **Aurelia's own** chip at the right of the view switch; it serves both views
+  and is remembered. When only such messages arrived, the log says "Only Aurelia's
+  own messages so far." with a **Show Aurelia's own** button. When
   the filter hides every message, the log says `No messages match "zzz".` with a
   **Clear filter** button.
 - A long log (more than 300 messages) puts only the rows in view on the page,
@@ -2176,7 +2185,7 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
 - The tree on the left has four groups: **Channels** (string channels of
   `ea.subscribe`), **Message types** (`ea.subscribe(SomeClass, ...)`, labelled
   `<name> (class)`), **Framework channels** (`au:` and `i18n:` channels,
-  shown only with **Include Aurelia's own messages** and collapsed at first) and **Signals** (`& signal` bindings and value converters
+  shown only with the **Aurelia's own** chip and collapsed at first) and **Signals** (`& signal` bindings and value converters
   with `signals`). Each name shows its subscriber count, and how
   often it was published since the panel opened or the message log was last
   cleared ("14 published"; the tooltip has the last time; Clear resets it). A channel published while nobody listens is listed too,
@@ -2264,7 +2273,8 @@ action.
   ones say `built-in`) and shows the selected panel: rows, tables and the
   plugin's actions. A plugin that fails shows "Cart failed: <message>" with
   **Retry**; a call over 50 ms shows "Took <n> ms"; content over the limits
-  ends with "Some content was left out (limit reached)."
+  ends with "Some content was left out (limit reached)." A panel with no
+  content says "Cart has nothing to show yet." with **Refresh**.
 - Plugins with an inspector part get a section after the built-in ones in
   the inspector, in the panel and in the Elements pane. It has a `plugin`
   badge, starts collapsed and remembers whether it is open. An open section

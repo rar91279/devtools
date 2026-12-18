@@ -69,14 +69,16 @@ Both surfaces use the same inspector and the same xref:settings.adoc[settings].
 The panel header holds the tab list, whose first tab is the Aurelia logo (the Overview tab; screen readers hear "Overview"), the detected version (for example `Aurelia 2`; nothing until the version is known), and the *Panel actions* toolbar: the picker and the Settings gear.
 *Highlight on hover* is in xref:settings.adoc[Settings] and on kbd:[Alt+H].
 
-The tab list holds only the tabs the page can use: xref:overview.adoc[Overview], Components, Services, Resources, Timeline, Profiler, Memory, Router, Store, Messaging, and Plugins once a plugin has registered a panel.
+The tab list holds only the tabs the page can use: xref:overview.adoc[Overview], Components, Services, Resources, Timeline, Profiler, Memory, Router (when an app of the inspected frame has a router), Store (when one has a store), Messaging, and Plugins once a plugin has registered a panel.
+Router and Store are listed until the panel has read the app list; a frame change reads it again.
+When the open tab is left out, the panel switches to Components and says why, for example "Store tab closed: no store on this page".
 Thin lines group the tabs: Overview; Components, Services and Resources (what the app is made of); Timeline, Profiler and Memory (recording and measuring); Router, Store and Messaging (what the app is doing); Plugins. The *»* menu shows the same lines.
 The panel opens on the tab you had open last, or on Components the first time.
 Tabs that do not fit the width move, from the end, into the *»* button (*More tabs*); the open tab always stays in the bar.
 
 A *status bar* under the tabs, like the one under Chrome's Network panel, shows the open tab's totals: "20 components · 27 attributes", "11 services" and "174 hidden", "40 events" and "6 shown", "3 activities", "2 snapshots", "5 routes" or "3 navigations", "4 actions", "12 messages" or "8 channels", "2 apps".
 While a search or filter has text its match count comes first: "2 matches", and "1 of 2" once you step with kbd:[Enter] or the arrows next to the search box.
-The search fields point screen readers at that count.
+The search fields point screen readers at that count, and the panel says the count ("3 matches") once you stop typing.
 Below 360 px only the first item shows; the bar's tooltip lists them all.
 The Plugins tab and Settings have no status bar.
 

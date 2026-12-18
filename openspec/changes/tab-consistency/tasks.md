@@ -37,29 +37,29 @@ Rules for every task:
 
 ## 2. Chips, filter field, empty states and optional tabs (C1, C3, C4, C9, Q2)
 
-- [ ] 2.1 Verify first, item 2 (design.md list).
-- [ ] 2.2 D9 chips:
+- [x] 2.1 Verify first, item 2 (design.md list).
+- [x] 2.2 D9 chips:
   - First the failing tests: no `.chip-check` in any tab, `chip-empty` at 0, and no legend below 2 chips.
   - Move `.layer-chip` to `panel-app.css`.
   - Change the chips in Timeline, Profiler legend, Memory creation-flame, Resources and Services.
   - Components "Components only" becomes a chip.
   - Messaging gets one "Aurelia's own" chip at the right of the sub-tab strip, and the two checkboxes go.
-- [ ] 2.3 D12 Services (spec "Category filters", "Keyboard and narrow layout"): failing tests for the `app: false` pref, no App chip and no "All categories" text; then change `parseFilters`, `chips` and the empty-state branch.
-- [ ] 2.4 D10 filter field:
+- [x] 2.3 D12 Services (spec "Category filters", "Keyboard and narrow layout"): failing tests for the `app: false` pref, no App chip and no "All categories" text; then change `parseFilters`, `chips` and the empty-state branch.
+- [x] 2.4 D10 filter field:
   - Resources gets the regex toggle, the announcement and Esc to the list.
   - The Profiler filter moves to the main toolbar and applies to Waterfall (ancestor rule).
   - The other filter tabs get "N matches" through `announceThrottled` where it is missing.
-- [ ] 2.5 D11 empty states:
+- [x] 2.5 D11 empty states:
   - Resources: "Show framework resources".
   - Plugins: "<label> has nothing to show yet." with Refresh.
   - Overview: the empty text.
   - Messaging: "Show Aurelia's own".
-- [ ] 2.6 D8 optional tabs:
+- [x] 2.6 D8 optional tabs:
   - First the failing `tests/panel-app.spec.ts` cases (spec "Tabs the page can use": no router, one app enough; spec "Fallback when a tab is left out": Store remembered).
   - Then `refreshOptionalTabs` with `getApps()`, `barTabs`, the frame-change re-read, and the generalised announcement.
-- [ ] 2.7 e2e:
+- [x] 2.7 e2e:
   - Update `tree-settings-devtools.spec.ts`, `aurelia1-devtools.spec.ts`, `messaging-panel.spec.ts`, `services.spec.ts`, `timeline.spec.ts`, `plugins-devtools.spec.ts`, the profiler specs, and the router `?noRouter` spec (no Router tab).
-  - Add one `?noRouter` tab-list check to `panel.spec.ts`.
+  - Add one `?noRouter` tab-list check to `panel.spec.ts`. (Done in `router-tab.spec.ts` test 5, which already opens `?noRouter`; no second copy.)
   - Docs text for chips, filters, empty states and hidden tabs.
 
 ## 3. Detail facts, toolbars, origin line, Preserve log, wording, docs and screenshots (C5-C8, C10, Q3)

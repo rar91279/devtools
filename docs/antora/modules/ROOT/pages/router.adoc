@@ -77,7 +77,7 @@ If a redirect route moved it, the row says "redirected from /old-users".
 The router finishes this first navigation before DevTools can listen, so it is captured at page start and shown when the panel connects.
 
 The tab updates itself after every navigation.
-An app without a router shows "No router registered".
+A page without a router has no Router tab.
 Navigations also appear in the xref:timeline.adoc[Timeline] Navigation layer when it is recording.
 
 == Aurelia 1

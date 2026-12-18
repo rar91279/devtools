@@ -59,23 +59,27 @@ Class keys show their real, possibly minified names; a row the hook flags `minif
 - **THEN** the row reads "Xe (minified)" and its accessible name starts with "Xe, minified,"
 
 ### Requirement: Category filters
-The tab SHALL offer toggle buttons App (default pressed) and Framework (default not pressed) in a toolbar named "Service categories". Categories combine with OR. Resource registrations SHALL NOT be listed (the Resources tab shows them). Chip state SHALL persist and fall back to the defaults when the stored value is invalid; a stored value from before, with a `resource` field, SHALL still load.
+App registrations SHALL always be listed. The tab SHALL offer one chip, Framework (`layer-chip`, default not pressed), that adds Aurelia's own registrations. Resource registrations SHALL NOT be listed (the Resources tab shows them). The Framework state SHALL persist in `au-devtools.services.filters` and fall back to the default when the stored value is invalid; a stored value from before, with an `app` or `resource` field, SHALL still load, and a stored `app: false` SHALL be ignored.
 
 #### Scenario: Defaults hide framework rows
 - **WHEN** the Services tab opens with default filters on the fixture
 - **THEN** the root list contains `AuthService`, `ApiClient` and `IAppConfig` and no option named starting "IEventAggregator"
 
 #### Scenario: Framework toggle
-- **WHEN** the user presses the Framework button
+- **WHEN** the user presses the Framework chip
 - **THEN** it has `aria-pressed="true"` and an option starting "IEventAggregator" appears
 
 #### Scenario: All categories off
-- **WHEN** both buttons are not pressed
-- **THEN** the list shows "All categories are filtered out. Turn on App or Framework."
+- **WHEN** the Framework chip is not pressed
+- **THEN** app rows are still listed and no text "All categories are filtered out" is shown
 
 #### Scenario: Old saved filter [unit]
 - **WHEN** the stored filter is `{ app: true, framework: true, resource: true }`
-- **THEN** App and Framework are pressed and no resource row is listed
+- **THEN** Framework is pressed and no resource row is listed
+
+#### Scenario: App hidden before [unit]
+- **WHEN** the stored filter is `{ app: false, framework: false }`
+- **THEN** `AuthService` is listed and there is no App chip
 
 ### Requirement: Text filter
 A search input named "Filter services" SHALL filter rows by case-insensitive substring of name or string key, combined with the categories by AND, update tree counts and the "N of M" header, and clear on Escape. With the `.*` toggle on (see ui-theme "Filter regular expression toggle") the text SHALL be matched as a regular expression.
@@ -149,15 +153,15 @@ The tab SHALL show "Loading services…" after 300 ms on first load, and per-zon
 - **THEN** the root container lists AuthService (singleton), ApiClient (transient), IAppConfig (instance), IClock (callback), ISettings (alias → IAppConfig) and IGreeter (array (2)), and the di-modes container is listed with RequestId (transient)
 
 ### Requirement: Keyboard and narrow layout
-The chips SHALL form one tab stop with Left/Right movement, the tree and list SHALL each be one tab stop with arrow, Home/End and type-ahead navigation, Enter on a row SHALL move focus into the detail, and Ctrl/Cmd+F SHALL focus the text filter. At a 380px pane width the tab SHALL have no horizontal scroll.
+The Framework chip SHALL be one tab stop, the tree and list SHALL each be one tab stop with arrow, Home/End and type-ahead navigation, Enter on a row SHALL move focus into the detail, and Ctrl/Cmd+F SHALL focus the text filter. At a 380px pane width the tab SHALL have no horizontal scroll.
 
 #### Scenario: Keyboard path
-- **WHEN** the user tabs to the chips, toggles Framework twice with Space, types "auth" in the filter, tabs to the list and presses Enter on `AuthService` after it was created
+- **WHEN** the user tabs to the Framework chip, toggles it twice with Space, types "auth" in the filter, tabs to the list and presses Enter on `AuthService` after it was created
 - **THEN** focus lands in the detail and the State region is visible
 
 #### Scenario: Narrow pane
 - **WHEN** the panel is 380px wide
-- **THEN** `scrollWidth <= clientWidth` for the tab panel and the chips keep the accessible names App and Framework
+- **THEN** `scrollWidth <= clientWidth` for the tab panel and the chip keeps the accessible name Framework
 
 ### Requirement: Open the service class
 The Services detail header SHALL show, after the service name, two icon buttons: `aria-label` "Open <name> in sources" with title "Open the <name> class in sources", and `aria-label` "Open <name> in editor" with title "Open the <name> class in your editor". Open in sources SHALL reveal the registration's class or factory function in Sources (`inspect()`, so the workspace or original file opens); Open in editor SHALL open the same function's file and line, with no name fallback.
@@ -200,10 +204,10 @@ In the panel, the inspector SHALL reach the Services tab through the `⋯` menu 
 - **THEN** there is no "Available services" list and no footer "Show in Services" button
 
 ### Requirement: Registration table header
-The registration list SHALL have a header row "Service", "Lifetime", "Created", plus "Origin" only while two or more category chips are on (otherwise no origin column). A created singleton SHALL show "yes" under Created; other rows show nothing there. Accessible names SHALL stay as today.
+The registration list SHALL have a header row "Service", "Lifetime", "Created", plus "Origin" only while the Framework chip is pressed (otherwise no origin column). A created singleton SHALL show "yes" under Created; other rows show nothing there. Accessible names SHALL stay as today.
 
 #### Scenario: App only [unit]
-- **WHEN** only the App chip is on
+- **WHEN** the Framework chip is not pressed
 - **THEN** the header reads "Service", "Lifetime", "Created" and no row shows an origin
 
 ### Requirement: Counts with units
