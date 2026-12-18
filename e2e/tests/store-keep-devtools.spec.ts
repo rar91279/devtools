@@ -1,7 +1,7 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
-// Keep on reload keeps the Store log across a reload under a divider, in the real DevTools panel.
+// Preserve log keeps the Store log across a reload under a divider, in the real DevTools panel.
 // STORE_KEEP_MEASURE=1 prints the panel heap after 20 reloads with 50 dispatches each on the Aurelia 1 fixture;
 // STORE_KEEP=on ticks the option first (the measurement runs on a build without it, too).
 
@@ -10,7 +10,7 @@ const STORE = `document.querySelector('#panel-store')`;
 const rows = (panel: Cdp) =>
   panel.eval<string[]>(`[...${STORE}.querySelectorAll('.store-window > *')].map((el) => el.classList.contains('store-divider') ? 'divider' : el.querySelector('.store-label')?.textContent.trim() ?? el.textContent.trim())`);
 const labels = (panel: Cdp) => panel.eval<string[]>(`[...${STORE}.querySelectorAll('.store-label')].map((el) => el.textContent.trim())`);
-const KEEP = `${STORE}.querySelector('input[aria-label="Keep on reload"]')`;
+const KEEP = `${STORE}.querySelector('input[aria-label="Preserve log"]')`;
 
 async function openStore(app: Page, port: string, url: string): Promise<Cdp> {
   await app.goto(url);

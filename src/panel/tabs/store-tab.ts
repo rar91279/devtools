@@ -109,7 +109,7 @@ interface Note {
   text: string;
 }
 
-/** A page's log kept by Keep on reload, shown above a divider with the time it was left */
+/** A page's log kept by Preserve log, shown above a divider with the time it was left */
 interface EarlierPage {
   page: number;
   at: number;

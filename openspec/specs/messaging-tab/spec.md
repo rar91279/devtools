@@ -485,3 +485,14 @@ The message and subscriber details SHALL each have one toolbar row (see `devtool
 #### Scenario: Sections [unit]
 - **WHEN** a message with a payload is selected
 - **THEN** the detail has one `.messaging-detail-toolbar` and a `.section` whose header reads "Payload"
+
+### Requirement: Preserve log in Messaging
+The Messages toolbar SHALL offer a "Preserve log" checkbox after Clear, off by default and remembered (pref `au-devtools.messaging.preserve-log`). When it is on, a reload or navigation SHALL keep the shown messages under a divider row "Page reloaded at HH:MM:SS", with rows keyed by page and sequence number and one cap for all rows; when it is off, a reload SHALL empty the log as before.
+
+#### Scenario: Kept under a divider [unit]
+- **WHEN** the option is on, the log has two messages and the page navigates and publishes once
+- **THEN** the rows are the new message, a divider "Page reloaded at …", then the two earlier messages, and each row has its own id
+
+#### Scenario: Option off [unit]
+- **WHEN** the option is off and the page navigates
+- **THEN** the log is emptied

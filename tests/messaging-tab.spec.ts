@@ -155,7 +155,7 @@ describe('MessagingTab rendered: tree and states', () => {
   it('orders both toolbars as Pause, Clear, filter and filter, Refresh, with one Aurelia\'s own chip by the views', async () => {
     const { root, stop } = await render();
     expect(controlNames(root, '.messaging-log-toolbar')).toEqual([
-      'Pause', 'Clear the message log', 'Filter messages', 'Use regular expression',
+      'Pause', 'Clear the message log', 'Preserve log', 'Filter messages', 'Use regular expression',
     ]);
     expect(controlNames(root, '#panel-subscribers > .pane-toolbar')).toEqual([
       'Filter channels and signals', 'Use regular expression', 'Refresh channels and signals',
@@ -958,7 +958,7 @@ describe('MessagingTab messages', () => {
     expect(messages().map(nameOf)).toEqual(['wizard:step', 'counter:changed']);
     vm.messageFilterText = '[';
     await settle();
-    expect(root.querySelector('#panel-messages input')!.getAttribute('aria-invalid')).toBe('true');
+    expect(root.querySelector('#panel-messages input[type="search"]')!.getAttribute('aria-invalid')).toBe('true');
     expect(messages()).toHaveLength(3);
     await stop(true);
   });
@@ -1063,6 +1063,46 @@ describe('MessagingTab messages', () => {
     await click(messages()[0]);
     await vm.copyPayload();
     expect(writeText.mock.calls[0]).toEqual(['{\n  "user": "ann",\n  "token": "[hidden]"\n}']);
+    await stop(true);
+  });
+
+  it('Preserve log: keeps the earlier messages under a divider, each row with its own id', async () => {
+    localStorage.setItem('au-devtools.messaging.preserve-log', 'true');
+    const host = withLog([entry(1, 'a'), entry(2, 'b')]);
+    const { root, vm, shell, messages, click, stop } = await render(host);
+    const preserve = root.querySelector<HTMLInputElement>('input[aria-label="Preserve log"]')!;
+    expect([preserve.checked, preserve.closest('label')!.textContent!.trim()]).toEqual([true, 'Preserve log']);
+    withLog([entry(1, 'c')], host);
+    shell.pageNavigated();
+    await settle();
+    await vm.pollMessages();
+    await settle();
+    const log = root.querySelector('.messaging-log')!;
+    const rows = [...log.querySelectorAll<HTMLElement>('[role="option"], .messaging-divider')].map((el) => (el.classList.contains('messaging-divider') ? el.textContent!.trim().replace(/\d\d:\d\d:\d\d/, 'T') : nameOf(el)));
+    expect(rows).toEqual(['c', 'Page reloaded at T', 'b', 'a']);
+    expect(new Set(messages().map((el) => el.id)).size).toBe(3);
+    await click(messages()[2]);
+    host.logToConsole.mockClear();
+    await vm.logPayload();
+    expect(host.logToConsole).not.toHaveBeenCalled();
+    expect(vm.selectedMessage?.name).toBe('a');
+    await stop(true);
+  });
+
+  it('Preserve log off: remembers the choice and empties the log on a page load', async () => {
+    const host = withLog([entry(1, 'a')]);
+    const { root, shell, messages, stop } = await render(host);
+    const preserve = root.querySelector<HTMLInputElement>('input[aria-label="Preserve log"]')!;
+    expect(preserve.checked).toBe(false);
+    preserve.checked = true;
+    preserve.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(localStorage.getItem('au-devtools.messaging.preserve-log')).toBe('true');
+    preserve.checked = false;
+    preserve.dispatchEvent(new Event('change', { bubbles: true }));
+    host.getMessageLog.mockResolvedValue({ entries: [], recording: true, dropped: 0 });
+    shell.pageNavigated();
+    await settle();
+    expect(messages()).toHaveLength(0);
     await stop(true);
   });
 
@@ -1186,7 +1226,7 @@ describe('MessagingTab cached lists', () => {
   it('builds the message rows without watching each message', async () => {
     const { vm, messages, stop } = await render(withLog([entry(1, 'a'), entry(2, 'b')]));
     expect(messages()).toHaveLength(2);
-    expect([vm.statusItems, vm.noMessageMatches, vm.messageTabStop]).toEqual([['2 messages'], false, 2]);
+    expect([vm.statusItems, vm.noMessageMatches, vm.messageTabStop]).toEqual([['2 messages'], false, '0-2']);
     expect(vm.messages.map(watched)).toEqual([[], []]);
     await stop(true);
   });
@@ -1222,7 +1262,7 @@ describe('MessagingTab cached lists', () => {
   it('updates the message rows for each input: messages, filter, regex and framework', async () => {
     const { vm, messages, stop } = await render(withLog([entry(1, 'user:saved'), entry(2, 'au:router:navigation-end'), entry(3, 'user.x')]));
     expect(names(messages)).toEqual(['user.x', 'user:saved']);
-    vm.messages = [entry(4, 'wizard:step'), ...vm.messages];
+    vm.messages = [{ ...entry(4, 'wizard:step'), page: 0 }, ...vm.messages];
     await settle();
     expect(names(messages)).toEqual(['wizard:step', 'user.x', 'user:saved']);
     vm.messageFilter = 'user.';
@@ -1258,13 +1298,13 @@ describe('MessagingTab cached lists', () => {
   it('updates the selected message for each input: messages and selection', async () => {
     const { vm, root, stop } = await render(withLog([entry(1, 'a'), entry(2, 'b')]));
     const title = () => root.querySelector('.messaging-detail-name')?.textContent ?? null;
-    vm.selectedSeq = 1;
+    vm.selectedMessageKey = '0-1';
     await settle();
     expect(title()).toBe('a');
-    vm.selectedSeq = 2;
+    vm.selectedMessageKey = '0-2';
     await settle();
     expect(title()).toBe('b');
-    vm.messages = [entry(2, 'b2'), entry(1, 'a')];
+    vm.messages = [{ ...entry(2, 'b2'), page: 0 }, { ...entry(1, 'a'), page: 0 }];
     await settle();
     expect(title()).toBe('b2');
     await stop(true);
@@ -1335,13 +1375,13 @@ describe('MessagingTab long message log', () => {
 
   it('renders, selects and focuses an unrendered message selected by its sequence number', async () => {
     const { vm, scroller, stop } = await longLog(500);
-    vm.selectMessage(10);
+    vm.selectMessage('0-10');
     await settle();
     await settle();
     expect(scroller.scrollTop).toBeGreaterThan(0);
-    const row = document.getElementById('messaging-message-10')!;
+    const row = document.getElementById('messaging-message-0-10')!;
     expect(row.getAttribute('aria-selected')).toBe('true');
-    expect(document.activeElement?.id).toBe('messaging-message-10');
+    expect(document.activeElement?.id).toBe('messaging-message-0-10');
     await stop(true);
   });
 
@@ -1352,13 +1392,13 @@ describe('MessagingTab long message log', () => {
     keydown(listbox, 'End');
     await settle();
     await settle();
-    expect(document.activeElement?.id).toBe('messaging-message-1');
-    expect(document.getElementById('messaging-message-1')!.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement?.id).toBe('messaging-message-0-1');
+    expect(document.getElementById('messaging-message-0-1')!.getAttribute('aria-selected')).toBe('true');
     keydown(listbox, 'Home');
     await settle();
     await settle();
     expect(scroller.scrollTop).toBe(0);
-    expect(document.activeElement?.id).toBe('messaging-message-500');
+    expect(document.activeElement?.id).toBe('messaging-message-0-500');
     await stop(true);
   });
 

@@ -19,7 +19,7 @@ The panel reads the log only when the page reports a new message, so an idle Mes
 * Recording starts when the panel opens, so messages published while another tab is shown are there when you switch.
 Closing DevTools stops it; it starts again when you open the tab.
 The log keeps the last 500 messages.
-*Pause* stops recording in the page and then reads *Resume*; *Clear* (kbd:[Ctrl+L] or kbd:[Cmd+L]) empties the log; a full page load starts a new log.
+*Pause* stops recording in the page and then reads *Resume*; *Clear* (kbd:[Ctrl+L] or kbd:[Cmd+L]) empties the log; a full page load starts a new log unless *Preserve log* (after Clear, off by default, remembered) is ticked: then the earlier messages stay below a row "Page reloaded at 14:03:21". The 500 cap counts them too, and Log payload and Copy as JSON on an earlier row say "This message is no longer kept in the page".
 * The *Filter* field matches channel names and payload previews (`.*` for a regular expression, as in the xref:timeline.adoc[Timeline]; Subscribers shares it).
 Aurelia's own `au:` (router) and `i18n:` messages are hidden until you press the *Aurelia's own* chip at the right of the view switch; it serves both views and is remembered.
 When only such messages arrived, the log says "Only Aurelia's own messages so far." with a *Show Aurelia's own* button.

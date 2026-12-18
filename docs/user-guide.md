@@ -2037,7 +2037,7 @@ store (Aurelia 1).
   `@attached`, Import, edits) have no cause. Aurelia 1 and 2.
 - **Clear** (Clear action log, Ctrl/Cmd+L) only clears the tab. It is
   disabled while the log holds only the initial state.
-- **Keep on reload** (after Clear, off by default) keeps the log when the
+- **Preserve log** (after Clear, off by default) keeps the log when the
   page reloads or navigates: the earlier rows stay below a row "Page
   reloaded at 14:03:21" and the new page's actions follow above it. Earlier
   rows are read only ("From before the reload"): they show their action,
@@ -2139,7 +2139,11 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   tab is shown are there when you switch. Closing DevTools stops it; it starts
   again when you open the tab. The log keeps the last 500
   messages. **Pause** stops recording in the page and then reads **Resume**; **Clear**
-  (Ctrl/Cmd+L) empties the log; a full page load starts a new log.
+  (Ctrl/Cmd+L) empties the log; a full page load starts a new log unless
+  **Preserve log** (after Clear, off by default, remembered) is ticked: then
+  the earlier messages stay below a row "Page reloaded at 14:03:21". The 500
+  cap counts them too, and Log payload and Copy as JSON on an earlier row say
+  "This message is no longer kept in the page".
 - The Filter field matches channel names and payload previews (`.*` for a
   regular expression, as in the Timeline; Subscribers shares it). Aurelia's own
   `au:` (router) and `i18n:` messages are hidden until you press the

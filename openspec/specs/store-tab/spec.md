@@ -514,7 +514,7 @@ The pin SHALL be kept per inspected origin and store name in the extension's loc
 - **THEN** the chip shows "filter" and new log rows show its value
 
 ### Requirement: Keep the Store log on reload
-The Store log toolbar SHALL offer a "Keep on reload" checkbox after Clear, off by default and remembered (pref `au-devtools.store-keep-on-reload`, the choice only); when it is on, a page reload or navigation SHALL keep the current log in panel memory under a divider row "Page reloaded at HH:MM:SS" with the new page's actions after it; when it is off, a reload SHALL empty the log as before.
+The Store log toolbar SHALL offer a "Preserve log" checkbox after Clear, off by default and remembered (pref `au-devtools.store-keep-on-reload`, the choice only, the key unchanged); when it is on, a page reload or navigation SHALL keep the current log in panel memory under a divider row "Page reloaded at HH:MM:SS" with the new page's actions after it; when it is off, a reload SHALL empty the log as before.
 
 #### Scenario: Kept under a divider [unit]
 - **WHEN** the option is on, the log has two actions and the page navigates and dispatches once
@@ -525,7 +525,7 @@ The Store log toolbar SHALL offer a "Keep on reload" checkbox after Clear, off b
 - **THEN** the log is emptied
 
 #### Scenario: Aurelia 1 reload [e2e]
-- **WHEN** the user ticks Keep on reload on the Aurelia 1 fixture, dispatches twice, reloads and dispatches once
+- **WHEN** the user ticks Preserve log on the Aurelia 1 fixture, dispatches twice, reloads and dispatches once
 - **THEN** the log shows the two earlier rows, the divider and the new row
 
 ### Requirement: Rows from before a reload
@@ -536,7 +536,7 @@ A row from before a reload SHALL be read-only, titled "From before the reload": 
 - **THEN** each shows its own fetched state and Jump to state is disabled on the earlier one
 
 #### Scenario: Aurelia 2 reload [e2e]
-- **WHEN** the user ticks Keep on reload on the Aurelia 2 fixture, adds twice, reloads and increments once
+- **WHEN** the user ticks Preserve log on the Aurelia 2 fixture, adds twice, reloads and increments once
 - **THEN** the log shows increment, @init, the divider, addItem, addItem and @init, and an earlier row has Jump to state disabled
 
 #### Scenario: Earlier row selected [e2e]
@@ -596,7 +596,7 @@ Copy as test SHALL fetch states the panel does not hold yet, SHALL not be shown 
 After a page reload or navigation, the Store tab SHALL ask for the store the user had chosen and show it when the new page has a store of that name. While the navigation retries last and the page has not yet registered the chosen store, the tab SHALL show the page's default store and keep asking for the chosen one, and SHALL switch to it once the page registers it. It SHALL fall back to the page's default store for good only when the retries run out without that store.
 
 #### Scenario: Second store kept [unit]
-- **WHEN** the user watches the second store with Keep on reload on and the page reloads with the same two stores
+- **WHEN** the user watches the second store with Preserve log on and the page reloads with the same two stores
 - **THEN** the first snapshot is asked for the second store, the picker shows it and its kept rows show above the divider
 
 #### Scenario: Read lost to the reload [unit]
@@ -612,7 +612,7 @@ After a page reload or navigation, the Store tab SHALL ask for the store the use
 - **THEN** the picker shows the page's default store
 
 #### Scenario: Aurelia 2 second store [e2e]
-- **WHEN** on the v2 fixture the user picks the second store, ticks Keep on reload, dispatches once and reloads the page, twenty times in a row
+- **WHEN** on the v2 fixture the user picks the second store, ticks Preserve log, dispatches once and reloads the page, twenty times in a row
 - **THEN** each time the picker shows the second store and the earlier row shows above the "Page reloaded at" divider
 
 ### Requirement: Missing actions from store indices only

@@ -29,6 +29,10 @@
                     title="Clear the message log (Ctrl+L)"
                     disabled.bind="noMessages"
                     click.trigger="clearMessages()"><span class="btn-text">Clear</span></button>
+            <label class="toolbar-check" title="Keep the log when the page reloads or navigates. The kept rows are lost when DevTools closes.">
+              <input type="checkbox" aria-label="Preserve log" checked.to-view="preserveLog" change.trigger="setPreserveLog($event.target.checked)">
+              Preserve log
+            </label>
             <span class="filter-field messaging-filter">
               <input type="search"
                      class="search-input filter-input"
@@ -72,21 +76,24 @@
                  keydown.trigger="onMessageKeydown($event)">
               <div if.bind="messagesVirtual" class="messaging-spacer" role="none" aria-hidden="true" style="height: ${messagesHeight}px"></div>
               <div class="messaging-window" role="none" style="top: ${messageWindowTop}px">
-                <div repeat.for="row of renderedMessages.items; key: seq"
-                     role="option"
-                     id.bind="row.domId"
-                     aria-setsize.bind="messageRows.length"
-                     aria-posinset.bind="row.position"
-                     class="timeline-row messaging-message ${row.seq === selectedSeq ? 'selected' : ''}"
-                     aria-selected="${row.seq === selectedSeq}"
-                     aria-label.bind="row.ariaLabel"
-                     tabindex="${row.seq === messageTabStop ? 0 : -1}"
-                     click.trigger="selectMessage(row.seq)">
-                  <span class="timeline-time">${row.time}</span>
-                  <span class="messaging-message-name" title.bind="row.title">${row.label}</span>
-                  <span class="messaging-preview">${row.preview}</span>
-                  <span class="messaging-delivered ${row.none ? 'none' : ''}" title.bind="row.countTitle">${row.countText}</span>
-                </div>
+                <template repeat.for="row of renderedMessages.items; key: key">
+                  <div if.bind="row.divider" role="none" class="messaging-divider" id.bind="row.domId">${row.divider}</div>
+                  <div else
+                       role="option"
+                       id.bind="row.domId"
+                       aria-setsize.bind="messageOptionCount"
+                       aria-posinset.bind="row.position"
+                       class="timeline-row messaging-message ${row.key === selectedMessageKey ? 'selected' : ''}"
+                       aria-selected="${row.key === selectedMessageKey}"
+                       aria-label.bind="row.ariaLabel"
+                       tabindex="${row.key === messageTabStop ? 0 : -1}"
+                       click.trigger="selectMessage(row.key)">
+                    <span class="timeline-time">${row.time}</span>
+                    <span class="messaging-message-name" title.bind="row.title">${row.label}</span>
+                    <span class="messaging-preview">${row.preview}</span>
+                    <span class="messaging-delivered ${row.none ? 'none' : ''}" title.bind="row.countTitle">${row.countText}</span>
+                  </div>
+                </template>
               </div>
             </div>
           </div>

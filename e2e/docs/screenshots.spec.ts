@@ -644,7 +644,7 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await panel.evaluate(() => ((window as any).__vm.status.hasPreHook = true));
     const store = tab(panel, 'store');
     await expect(store.getByRole('option')).toHaveCount(1);
-    await store.getByRole('checkbox', { name: 'Keep on reload' }).check();
+    await store.getByRole('checkbox', { name: 'Preserve log' }).check();
     await clickInPage(app, '.store-add-btn');
     await clickInPage(app, '.store-add-btn');
     await expect(store.getByRole('option')).toHaveCount(3);

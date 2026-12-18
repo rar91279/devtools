@@ -45,6 +45,12 @@ const TYPE_TITLE = 'Class name in this build (may be minified)';
 const MINIFIED_TITLE = 'Class names are minified in production builds';
 const NO_SUBSCRIBERS = 'Published with no subscribers';
 export const MESSAGE_CAP = 500;
+export const PREF_MESSAGING_PRESERVE_LOG = 'au-devtools.messaging.preserve-log';
+const EARLIER_MESSAGE = 'This message is no longer kept in the page';
+
+/** A logged message and the page it was published on; seq starts again on every page */
+type PagedMessage = MessageLogEntry & { page: number };
+const messageKey = (m: PagedMessage) => `${m.page}-${m.seq}`;
 const MESSAGE_ROW_PX = 20;
 const UNAVAILABLE = 'Not available in this Aurelia version.';
 const ROOT_AGGREGATOR = 'Root event aggregator';
@@ -109,7 +115,9 @@ const typeTitle = (name: string) => (name.length <= 2 ? MINIFIED_TITLE : TYPE_TI
 export type MessagingSubTab = 'messages' | 'subscribers';
 
 export interface MessageRow {
-  seq: number;
+  key: string;
+  /** "Page reloaded at …" on the row between two pages' messages */
+  divider?: string;
   position: number;
   domId: string;
   time: string;
@@ -148,11 +156,15 @@ export class MessagingTab {
   rowIndex: number | null = null;
   growth: Record<string, number> = {};
   @observable subTab: MessagingSubTab = 'messages';
-  messages: MessageLogEntry[] = [];
+  messages: PagedMessage[] = [];
+  preserveLog = readPref(PREF_MESSAGING_PRESERVE_LOG, parseBoolean, false);
+  private page = 0;
+  /** When each kept page was left, for its divider */
+  private pagesLeft = new Map<number, number>();
   @observable messageFilterText = '';
   messageFilter = '';
   paused = false;
-  selectedSeq: number | null = null;
+  selectedMessageKey: string | null = null;
   originsTurnedOn = false;
   detailOpen: Record<'payload' | 'origin' | 'received', boolean> = { payload: true, origin: true, received: true };
   publishOpen = false;
@@ -300,9 +312,10 @@ export class MessagingTab {
   // The new page answers only once it has loaded and its app has started, so retry until then
   private onPageNavigated(): void {
     this.retriesLeft = NAVIGATION_RETRIES;
-    this.messages = [];
+    if (this.preserveLog && this.messages.length) this.pagesLeft.set(this.page, Date.now());
+    else this.dropMessages();
+    this.page++;
     this.sinceSeq = 0;
-    this.selectedSeq = null;
     if (!this.paused) void this.debugHost.configureMessageLog({ recording: true });
     this.syncVisibility();
   }
@@ -357,9 +370,10 @@ export class MessagingTab {
         const fresh = result.entries.filter((entry) => entry.seq > this.sinceSeq);
         if (fresh.length) {
           this.sinceSeq = fresh[fresh.length - 1].seq;
-          const firstSeq = this.messagesVirtual ? this.messageRows[0]?.seq : undefined;
-          this.messages = [...fresh.reverse(), ...this.messages].slice(0, MESSAGE_CAP);
-          this.keepMessagePlace(firstSeq);
+          const firstKey = this.messagesVirtual ? this.messageRows[0]?.key : undefined;
+          const page = this.page;
+          this.messages = [...fresh.reverse().map((entry) => ({ ...entry, page })), ...this.messages].slice(0, MESSAGE_CAP);
+          this.keepMessagePlace(firstKey);
           if (this.subTab === 'subscribers' && !this.navigationTimer) {
             if (this.busy) this.refreshAgain = true;
             else void this.refresh();
@@ -412,17 +426,35 @@ export class MessagingTab {
   @computed({ deps: ['messages', 'messageFilter', 'regex', 'showFramework'], flush: 'sync' })
   get messageRows(): MessageRow[] {
     const matcher = this.messageMatcher;
-    return this.messages
-      .filter((m) => (this.showFramework || !m.framework) && (matcher.test(m.name) || matcher.test(m.preview)))
-      .map((m, i) => {
+    const rows: MessageRow[] = [];
+    let position = 0;
+    for (const m of this.messages) {
+      if (!(this.showFramework || !m.framework) || !(matcher.test(m.name) || matcher.test(m.preview))) continue;
+      const left = this.pagesLeft.get(m.page);
+      const last = rows.at(-1);
+      if (left !== undefined && last && !last.divider && !last.key.startsWith(`${m.page}-`)) {
+        const text = `Page reloaded at ${formatTimestamp(left).slice(0, 8)}`;
+        rows.push({ key: `divider-${m.page}`, divider: text, position: 0, domId: `messaging-divider-${m.page}`, time: '', label: '', title: null, preview: '', countText: '', countTitle: '', none: false, ariaLabel: text });
+      }
+      rows.push(this.messageRow(m, ++position));
+    }
+    return rows;
+  }
+
+  @computed({ deps: ['messageRows'], flush: 'sync' })
+  get messageOptionCount(): number {
+    return this.messageRows.filter((row) => !row.divider).length;
+  }
+
+  private messageRow(m: PagedMessage, position: number): MessageRow {
         const count = m.delivered.length;
         const label = messageLabel(m);
         let time = this.timeTexts.get(m);
         if (time === undefined) this.timeTexts.set(m, (time = formatTimestamp(m.t)));
         return {
-          seq: m.seq,
-          position: i + 1,
-          domId: `messaging-message-${m.seq}`,
+          key: messageKey(m),
+          position,
+          domId: `messaging-message-${messageKey(m)}`,
           time,
           label,
           title: m.group === 'type' ? typeTitle(m.name) : null,
@@ -432,7 +464,6 @@ export class MessagingTab {
           none: !count,
           ariaLabel: `${time}, ${label}, ${m.preview}, ${count ? plural(count, 'subscriber') : 'no subscribers'}`,
         };
-      });
   }
 
   get messagesVirtual(): boolean {
@@ -455,8 +486,8 @@ export class MessagingTab {
 
   /** The log holds the tab stop while the tab stop row is scrolled out of the window */
   get messageListTabIndex(): number | null {
-    const seq = this.messageTabStop;
-    return this.messagesVirtual && !this.renderedMessages.items.some((row) => row.seq === seq) ? 0 : null;
+    const key = this.messageTabStop;
+    return this.messagesVirtual && !this.renderedMessages.items.some((row) => row.key === key) ? 0 : null;
   }
 
   updateMessageView(): void {
@@ -469,12 +500,12 @@ export class MessagingTab {
   }
 
   // A long log has no rows for the browser's scroll anchoring to hold on to, so the scroller moves down by the rows added above
-  private keepMessagePlace(firstSeq: number | undefined): void {
+  private keepMessagePlace(firstKey: string | undefined): void {
     const scroller = this.messageScroller;
-    if (firstSeq === undefined || !scroller || scroller.scrollTop <= 0) return;
+    if (firstKey === undefined || !scroller || scroller.scrollTop <= 0) return;
     // in a task: the spacer has grown by then, or the browser would clamp the new position
     queueTask(() => {
-      const added = this.messageRows.findIndex((row) => row.seq === firstSeq);
+      const added = this.messageRows.findIndex((row) => row.key === firstKey);
       if (added <= 0) return;
       scroller.scrollTop += added * this.messageRowHeight;
       this.updateMessageView();
@@ -484,7 +515,7 @@ export class MessagingTab {
   /** Scrolls the selected message of a long log into the rendered window, then focuses it */
   private focusMessage(): void {
     const { messageScroller: scroller, messageList: list } = this;
-    const at = this.messageRows.findIndex((row) => row.seq === this.selectedSeq);
+    const at = this.messageRows.findIndex((row) => row.key === this.selectedMessageKey);
     if (this.messagesVirtual && scroller && list && at >= 0) {
       scrollRowIntoView(scroller, at, this.messageRowHeight, list.offsetTop, 'nearest');
       this.updateMessageView();
@@ -495,7 +526,7 @@ export class MessagingTab {
 
   onMessageListFocus(event: FocusEvent): void {
     if (event.target !== event.currentTarget) return;
-    this.selectedSeq ??= this.messageTabStop;
+    this.selectedMessageKey ??= this.messageTabStop;
     this.focusMessage();
   }
 
@@ -530,9 +561,9 @@ export class MessagingTab {
     return this.messages.length > 0 && this.messageRows.length === 0;
   }
 
-  @computed({ deps: ['messages', 'selectedSeq'], flush: 'sync' })
-  get selectedMessage(): MessageLogEntry | null {
-    return this.messages.find((m) => m.seq === this.selectedSeq) ?? null;
+  @computed({ deps: ['messages', 'selectedMessageKey'], flush: 'sync' })
+  get selectedMessage(): PagedMessage | null {
+    return this.messages.find((m) => messageKey(m) === this.selectedMessageKey) ?? null;
   }
 
   get messageOrigin(): OriginView {
@@ -611,21 +642,21 @@ export class MessagingTab {
     }));
   }
 
-  get messageTabStop(): number | null {
-    return this.selectedSeq ?? this.messageRows[0]?.seq ?? null;
+  get messageTabStop(): string | null {
+    return this.selectedMessageKey ?? this.messageRows.find((row) => !row.divider)?.key ?? null;
   }
 
-  selectMessage(seq: number): void {
-    this.selectedSeq = seq;
+  selectMessage(key: string): void {
+    this.selectedMessageKey = key;
     this.focusMessage();
   }
 
   onMessageKeydown(event: KeyboardEvent): boolean {
-    const rows = this.messageRows;
-    const at = Math.max(0, rows.findIndex((row) => row.seq === this.selectedSeq));
+    const rows = this.messageRows.filter((row) => !row.divider);
+    const at = Math.max(0, rows.findIndex((row) => row.key === this.selectedMessageKey));
     const moves: Record<string, number> = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: rows.length - 1 };
     if (!(event.key in moves) || !rows.length) return true;
-    this.selectMessage(rows[Math.max(0, Math.min(rows.length - 1, moves[event.key]))].seq);
+    this.selectMessage(rows[Math.max(0, Math.min(rows.length - 1, moves[event.key]))].key);
     event.preventDefault();
     return false;
   }
@@ -647,24 +678,41 @@ export class MessagingTab {
 
   async clearMessages(): Promise<void> {
     await this.debugHost.clearMessageLog();
-    this.messages = [];
-    this.selectedSeq = null;
+    this.dropMessages();
     if (this.readsLog) void this.pollMessages();
     this.announcer.announce('Messages cleared');
   }
 
+  private dropMessages(): void {
+    this.messages = [];
+    this.pagesLeft.clear();
+    this.selectedMessageKey = null;
+  }
+
+  setPreserveLog(on: boolean): void {
+    this.preserveLog = on;
+    writePref(PREF_MESSAGING_PRESERVE_LOG, String(on));
+  }
+
+  /** A message from before a reload: its seq now names a message of the new page */
+  private isEarlier(m: PagedMessage): boolean {
+    if (m.page === this.page) return false;
+    this.announcer.announce(EARLIER_MESSAGE);
+    return true;
+  }
+
   async logPayload(): Promise<void> {
     const m = this.selectedMessage;
-    if (!m) return;
+    if (!m || this.isEarlier(m)) return;
     const result = await this.debugHost.logToConsole({ kind: 'message', seq: m.seq }, [], `${m.name} payload`);
     if (isHookCallError(result)) this.announcer.announce(`Could not log the payload: ${result.error}`);
-    else if (!result.found) this.announcer.announce('This message is no longer kept in the page');
+    else if (!result.found) this.announcer.announce(EARLIER_MESSAGE);
     else this.announcer.announce(`Logged the ${m.name} payload to the console`);
   }
 
   async copyPayload(): Promise<void> {
     const m = this.selectedMessage;
-    if (!m) return;
+    if (!m || this.isEarlier(m)) return;
     const json = await this.debugHost.getMessageJson(m.seq);
     if (isHookCallError(json)) {
       this.announcer.announce(`Could not copy the payload: ${json.error}`);
@@ -686,7 +734,7 @@ export class MessagingTab {
   onMessageFilterKeydown(event: KeyboardEvent): boolean {
     if (event.key === 'Escape' && this.messageFilterText) this.messageFilterText = '';
     else if (event.key === 'ArrowDown' && this.messageRows.length) {
-      this.selectMessage(this.selectedSeq ?? this.messageRows[0].seq);
+      this.selectMessage(this.messageTabStop!);
     } else return true;
     event.preventDefault();
     return false;

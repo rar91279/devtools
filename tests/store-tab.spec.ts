@@ -1350,7 +1350,7 @@ describe('StoreTab rendered', () => {
     const { root, stop } = await render(host);
     expect(root.querySelectorAll('.store-pane')[0].querySelectorAll(':scope > .pane-toolbar')).toHaveLength(1);
     expect(controlNames(root, '.store-pane > .toolbar-wrap')).toEqual([
-      'select', 'Dispatch an action', 'Pause', 'Clear action log', 'Keep on reload', 'Filter actions', 'Use regular expression', 'Refresh store state',
+      'select', 'Dispatch an action', 'Pause', 'Clear action log', 'Preserve log', 'Filter actions', 'Use regular expression', 'Refresh store state',
     ]);
     const clear = root.querySelector<HTMLButtonElement>('button[aria-label="Clear action log"]')!;
     expect(clear.querySelector('.btn-text')!.textContent).toBe('Clear');
@@ -1370,8 +1370,8 @@ describe('StoreTab rendered', () => {
     const host = makeHost();
     host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { a: 0 }), rec(1, 'gone', undefined, { prev: 0, stateOmitted: true }), rec(2, 'kept', { a: 2 })], currentIndex: 2 }));
     const { root, stop, shell } = await render(host);
-    const keep = root.querySelector<HTMLInputElement>('input[aria-label="Keep on reload"]')!;
-    expect([keep.checked, keep.type, keep.closest('label')!.textContent!.trim()]).toEqual([false, 'checkbox', 'Keep on reload']);
+    const keep = root.querySelector<HTMLInputElement>('input[aria-label="Preserve log"]')!;
+    expect([keep.checked, keep.type, keep.closest('label')!.textContent!.trim()]).toEqual([false, 'checkbox', 'Preserve log']);
     keep.click();
     await settle();
     host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { b: 0 })], currentIndex: 0 }));

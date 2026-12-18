@@ -59,13 +59,13 @@ The label shows the causing row in the Timeline tab, or the moment of the action
 Actions the tab writes itself (`@init`, `@attached`, Import, edits) have no cause.
 * *Clear* (Clear action log, kbd:[Ctrl+L] or kbd:[Cmd+L]) only clears the tab.
 It is disabled while the log holds only the initial state.
-* *Keep on reload* (after Clear, off by default) keeps the log when the page reloads or navigates: the earlier rows stay below a row "Page reloaded at 14:03:21" and the new page's actions follow above it.
+* *Preserve log* (after Clear, off by default) keeps the log when the page reloads or navigates: the earlier rows stay below a row "Page reloaded at 14:03:21" and the new page's actions follow above it.
 Earlier rows are read only ("From before the reload"): they show their action, changes, pinned value and any state the tab already had, but Jump to state is disabled, and a state the tab never had reads "State not kept (page reloaded)".
 Kept rows count toward the xref:settings.adoc[Timeline buffer size], oldest first, and *Clear* empties them too.
 The checkbox is remembered; the kept rows are only in DevTools' memory and are lost when DevTools closes.
 +
-.Keep on reload: the actions from before the reload below the divider
-image::store-keep-on-reload.png[Store tab with Keep on reload ticked: increment and @init of the new page on top, the row Page reloaded at a time, then addItem, addItem and @init from before the reload in grey]
+.Preserve log: the actions from before the reload below the divider
+image::store-keep-on-reload.png[Store tab with Preserve log ticked: increment and @init of the new page on top, the row Page reloaded at a time, then addItem, addItem and @init from before the reload in grey]
 * *Refresh store state* (the last toolbar button) re-reads the store and says how many actions the log has, on `@aurelia/state` and `aurelia-store`.
 The picker, the actions, the filter and Refresh share one toolbar row; below 480px the filter takes a line of its own.
 * *Filter actions* shows only the rows whose label matches (`.*` for a regular expression, as in the Timeline).
