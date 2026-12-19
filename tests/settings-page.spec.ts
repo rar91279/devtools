@@ -182,9 +182,9 @@ describe('shell settings', () => {
     app.performanceTrackError = 'boom';
     app.toggleSettings();
     expect([app.settingsOpen, app.settingsFocus, app.announcer.message]).toEqual([true, null, 'Settings']);
-    expect(app.settingsBackLabel).toBe('Back to Components');
+    expect(app.settingsBackLabel).toBe('Back to Overview');
     app.toggleSettings();
-    expect([app.settingsOpen, app.announcer.message, app.performanceTrackError]).toEqual([false, 'Components', null]);
+    expect([app.settingsOpen, app.announcer.message, app.performanceTrackError]).toEqual([false, 'Overview', null]);
     expect(document.activeElement?.id).toBe('gear');
     gearButton.remove();
     app.detaching();
@@ -239,7 +239,7 @@ describe('shell settings', () => {
     app.toggleSettings();
     expect([app.servicesTab, app.messagingTab, app.pluginsTab].map((tab: any) => tab.onTabActive.mock.calls.length)).toEqual([1, 1, 1]);
     window.dispatchEvent(new KeyboardEvent('keydown', { altKey: true, code: 'BracketRight', bubbles: true }));
-    expect(app.activeTab).toBe('components');
+    expect(app.activeTab).toBe('overview');
     app.toggleSettings();
     expect(app.servicesTab.onTabActive.mock.calls.length).toBe(2);
     app.detaching();
