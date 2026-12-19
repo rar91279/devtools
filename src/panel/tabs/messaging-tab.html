@@ -201,6 +201,8 @@
                     <span class="messaging-label">${row.label}</span>
                     <span if.bind="row.site" class="messaging-owner">${row.site}</span>
                     <span if.bind="row.kind" class="messaging-kind">${row.kind}</span>
+                    <button if.bind="row.ownerId" type="button" class="link-btn" title="Subscribed while ${row.ownerName}'s lifecycle ran" click.trigger="shell.selectComponent(row.ownerId)">Select ${row.ownerName} in Components</button>
+                    <nav-action if.bind="row.src" kind="sources" subject.bind="row.label" compact.bind="true" action.bind="() => openSite(row.src)"></nav-action>
                   </li>
                 </ul>
               </div>

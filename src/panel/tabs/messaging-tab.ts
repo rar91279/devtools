@@ -136,6 +136,9 @@ export interface DeliveredRow {
   label: string;
   site: string;
   kind: string;
+  ownerId?: string;
+  ownerName?: string;
+  src?: SourceSite;
 }
 
 export class MessagingTab {
@@ -645,6 +648,9 @@ export class MessagingTab {
       label: listener.label,
       site: listener.site && listener.site !== listener.label ? listener.site : '',
       kind: [listener.once ? 'subscribeOnce' : '', listener.bound ? 'bound' : ''].filter(Boolean).join(' '),
+      ownerId: listener.ownerId,
+      ownerName: listener.ownerName,
+      src: listener.src,
     }));
   }
 

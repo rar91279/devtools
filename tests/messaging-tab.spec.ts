@@ -1581,6 +1581,27 @@ describe('MessagingTab exclude rules', () => {
   });
 });
 
+describe('MessagingTab Received by owner', () => {
+  const SITE = { url: 'http://localhost:4173/src/components/counter.ts', line: 39, column: 5 };
+
+  it('Owner link: selects the subscribing component, and Open in Sources opens the subscribe site', async () => {
+    const shell = makeShell();
+    const host = Object.assign(withLog([entry(1, 'counter:changed', { delivered: [{ label: 'onChanged', site: 'counter.ts:39', src: SITE, ownerId: 'aui-7', ownerName: 'counter' }, { label: 'stray' }] })]), { openSourceSite: mock(async (_site: unknown) => ({ ok: true, message: 'Opened' })) });
+    const { root, messages, click, stop } = await render(host, shell);
+    await click(messages()[0]);
+    const [owned, stray] = [...root.querySelectorAll('.messaging-delivered-row')];
+    const link = owned.querySelector<HTMLButtonElement>('button.link-btn')!;
+    expect(link.textContent!.trim()).toBe('Select counter in Components');
+    expect(link.title).toBe("Subscribed while counter's lifecycle ran");
+    await click(link);
+    expect(shell.selectComponent.mock.calls).toEqual([['aui-7']]);
+    await click(owned.querySelector<HTMLButtonElement>('button.nav-sources')!);
+    expect(host.openSourceSite.mock.calls).toEqual([[SITE]]);
+    expect(stray.querySelector('button')).toBeNull();
+    await stop(true);
+  });
+});
+
 describe('MessagingTab Caused by', () => {
   const causeLine = (root: Element) => root.querySelector('.messaging-cause');
 
