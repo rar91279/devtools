@@ -1151,3 +1151,36 @@ ASK USER (open; the defaults are what round 73 builds):
 - U5. A keyboard shortcut for the status-bar Refresh and a disabled state while reading. Default NO: nothing built.
 - Round 68 question 1: capture Aurelia warnings always, or only while the Timeline records with the Warnings layer? Default: only while recording.
 - U6 (new). The i18n Keys and Missing tables put their Columns button inside the Key header cell, as Memory does today (M3). Move them to the row end the same way? Default NO: only Memory moves this round.
+
+## Round 74
+
+Planned on 2026-12-20 by the Project Owner with the Architect and the UX expert, on HEAD `e5a9e1bb` (round 73 archived with only the user's manual check open, plain move), from the user's decisions of 2026-12-19: four items. Every item was checked against HEAD first. OpenSpec changes (validated strict, `b15d8ac4`): `chrome-151-promises`, `agent-component-for-element`, `hydrated-apps`.
+
+Hook at HEAD: `build/hook.js` 249,030 of 249,800 (770 free), `hook-plugins.js` 14,632 of 16,000, pre-hook 3,714 of 3,840. Prototypes built on HEAD and reverted measured each item's hook bytes.
+
+### Checked against HEAD
+
+| Item | State at HEAD | Hook bytes (measured) | Pick |
+|---|---|---|---|
+| Chrome 151 Promise forms, `minimum_chrome_version` 151 | `@types/chrome` 0.2.8: Promise forms since Chrome 151 for `inspectedWindow.eval` (`{ result, exceptionInfo }`), `getResources`, `Resource.getContent`, `network.getHAR`; `panels.create`, `createSidebarPane`, `setExpression`, `setObject`, `openResource` only since Chrome 152 (they stay callbacks). Sites: `devtools.ts` (`evalIn` and 8 direct `eval` calls), the host's `evalAt` and `pageDocuments`, `open-resource.ts` (3 `getResources`, 2 `getContent`). Dead gates at 151: the Performance track "Needs Chrome 128" state, the hook's `typeof WeakRef`/`FinalizationRegistry` fallbacks. Playwright Chromium is 151.0.7922.34, so 151 keeps the e2e running (152 would not) | -128 (guards dropped) | built, `chrome-151-promises` |
+| `aurelia_component_for_element` | Not built; held since round 69 for the element input format. The user's research (2026-12-19) gives it: top-level `{ type: 'object', 'x-mcp-type': 'HTMLElement' }`, `execute` gets an `Element`, guard with `instanceof Element`. No chrome-devtools-mcp source on this machine to read. `overlay.nearest` already gives the Inspect pick for both versions | +481 | built, `agent-component-for-element` |
+| #85 rest: plugin value editing, plugin Timeline layers | **Done at HEAD**: round 42 `plugin-extras-b` built `onEdit` with `editPluginValue` (Plugins tab and inspector sections) and `timeline(record)` with the Plugins layer chip (`src/hook/plugins.ts:21-22,132-163`, `plugins-tab.ts:39`, `timeline-tab.ts:38`, specs `plugin-api`, `timeline-tab-ui` "Plugins chip"); closed in round 43 (archive `77e4d998`). The fixtures' Cart plugins use both. Only the npm helper is left, and publishing stays out | 0 | dropped, nothing to build (ASK USER A3) |
+| SSR/hydration inspection | Missed at HEAD: rc.2 `Aurelia.hydrate()` (`@aurelia/runtime-html` `aurelia.ts:108-117`) skips `start()`, so no `$aurelia` and no `au-started`; `apps.ts:21-25` scans only `$aurelia`. The root controller has `$au` on its host and a public `ssrScope`. Detection already scans `$au`. Aurelia 1 has no hydrate | +210 | built, `hydrated-apps` |
+
+Total after all three: about 249,593 of 249,800. If a real build is over, item 2's description is shortened first; the bar is never raised.
+
+### Build order
+
+| Order | Item | Change | Size |
+|---|---|---|---|
+| 1 | Chrome 151 Promise forms, minimum 151, dead gates, docs; small extra: Sources pane pause-read flake if a unit test confirms it | `chrome-151-promises` | M (many test mocks) |
+| 2 | `aurelia_component_for_element` | `agent-component-for-element` | S |
+| 3 | Hydrated apps: fixture page, app-list fallback, "Hydrated" in the Overview | `hydrated-apps` | M (fixture) |
+
+Not in round 74: #85 plugin value editing and Timeline layers (built in round 42; A3); the #85 npm helper (publishing stays out); U5, U6 and the guide sentence on `performance_analyze_custom_track` (open questions, defaults hold); screenshots (QA's run, once).
+
+ASK USER (new; the defaults are what round 74 builds):
+
+- A1. Chrome 152 would also give Promise forms to `panels.create`, `createSidebarPane` and `openResource`, but the e2e's Playwright Chromium is 151, so the e2e could not load the extension. Default: stay at 151, those three keep callbacks.
+- A2. `aurelia_component_for_element` follows your research note; no chrome-devtools-mcp source was on this machine to confirm the element input. Please try one call with chrome-devtools-mcp (manual check). Default: built to the note.
+- A3. Plugin value editing (`onEdit`) and plugin Timeline layers (`timeline(record)`) were built in round 42 and closed in round 43. Did you mean something more, for example the built-in i18n and Validation plugins recording Timeline rows (locale changes, validation runs)? Default: nothing built.
