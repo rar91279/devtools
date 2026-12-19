@@ -140,7 +140,7 @@ test.describe('Router tab', () => {
     // The bridge sets the detected state directly, so it reads the optional tabs the way detection does
     await panel.evaluate(() => (window as any).__vm.refreshOptionalTabs());
     const tablist = panel.getByRole('tablist', { name: 'Aurelia panel' });
-    await expect(tablist.getByRole('tab', { selected: true })).toHaveText('Components');
+    await expect(tablist.getByRole('tab', { selected: true })).toHaveText('Overview');
     const ids = await panel.evaluate(() => (window as any).__vm.barTabs.map((tab: { id: string }) => tab.id));
     expect(ids).not.toContain('router');
     expect(ids).toContain('store');
