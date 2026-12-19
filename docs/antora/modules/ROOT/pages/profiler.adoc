@@ -84,7 +84,7 @@ kbd:[Esc] while dragging cancels, and *Fit* shows the whole activity again.
 
 image::profiler-drag-zoom.png[Profiler waterfall with a magenta band dragged across part of the ruler after 10 ms, about to zoom to that range]
 
-Below 480 px the list stacks above the waterfall, at most 3 rows high so the waterfall keeps the rest, and the Selected row lines wrap instead of being cut:
+Below 480 px the list stacks above the waterfall, starting 3 rows high so the waterfall keeps the rest (drag the separator to make it taller; Enter or a double-click restores 3 rows), and the Selected row lines wrap instead of being cut:
 
 .Profiler at 360 px
 image::profiler-narrow.png[Profiler at 360 px wide with the Activities list above the waterfall and the row types bar wrapped]

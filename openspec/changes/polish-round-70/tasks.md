@@ -4,7 +4,7 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-3; outcome in Results.
+- [x] 1.1 Design "Verify first" 1-3; outcome in Results.
 
 ## 2. Small UX items (group B)
 
@@ -16,14 +16,14 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. Ponytail leftovers (group C)
 
-- [ ] 3.1 D7 `PLUGIN_TABS` as name to tab id; the Overview link tests stay green.
-- [ ] 3.2 Unit first ("Stacked start size"), then D8 (`split-pane` `stackedStart`, Profiler passes 3 rows, CSS cap removed); e2e "Narrow list grows" (written, not run). Under the D8 stop rule revert and record instead.
+- [x] 3.1 D7 `PLUGIN_TABS` as name to tab id; the Overview link tests stay green.
+- [x] 3.2 Unit first ("Stacked start size"), then D8 (`split-pane` `stackedStart`, Profiler passes 3 rows, CSS cap removed); e2e "Narrow list grows" (written, not run). Under the D8 stop rule revert and record instead.
 
 ## 4. Docs
 
-- [ ] 4.1 `docs/user-guide.md` and the Antora pages: Overview Store fact, Services header, Resources header, Router labels, Profiler narrow list.
+- [x] 4.1 `docs/user-guide.md` and the Antora pages: Overview Store fact, Services header, Resources header, Router labels, Profiler narrow list.
 
 ## 5. Check
 
-- [ ] 5.1 `bun run lint`, `bun x openspec validate polish-round-70 --strict`, `bun run build`.
+- [x] 5.1 `bun run lint`, `bun x openspec validate polish-round-70 --strict`, `bun run build`.
 - [ ] 5.2 QA: e2e on both fixtures and the screenshots (Overview, computed, Services, Resources, Router, Profiler narrow).

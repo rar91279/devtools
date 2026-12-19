@@ -53,6 +53,11 @@ Group B (task 2, round 70 item 3):
 - D1-D6 built as designed; no hook bytes. The getter-only row's value no longer grows (`.computed-row > .property-value { flex: 0 1 auto }`), and the kind carries `margin-right: auto`.
 - The deltas for overview-tab, component-inspector, services-tab, resources-tab and panel-router-tab are synced into `openspec/specs`; profiler-tab-ui and split-pane wait for task 3.2.
 
+Group C (task 3, round 70 item 4):
+- Verify 3: `split-pane` is the only place setting `--split-start` (inline style); the Profiler's 480 px rule was the only CSS reading it besides `split-pane.css`. Other `split-pane` users (Components, i18n, Messaging, Plugins, Resources, Router, Services, Store, Timeline, Validation) set no stacked start and keep the 0.40 ratio.
+- D7 built: `PLUGIN_TABS` maps name to tab id; titles unchanged.
+- D8 kept (16 changed lines in `split-pane.ts`). Beyond the design, while stacked the minimum size is the smaller of `minStart` and the stacked start size, because the Profiler's `min-start` of 160 px would otherwise clamp 60 px up to 160 (8 rows). Home goes to 3 rows. Enter stores an empty value, which reads back as "no stacked size".
+
 ## Risks
 
 - e2e selectors that read the Router `path` label, the Overview Store text or the Services header text break: update them (written, not run).
