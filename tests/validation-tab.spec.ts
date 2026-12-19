@@ -1,0 +1,165 @@
+import { describe, it, expect, mock } from 'bun:test';
+import './setup';
+import { createFixture } from '@aurelia/testing';
+import { tasksSettled } from '@aurelia/runtime';
+import { IPlatform, PLATFORM, Registration } from 'aurelia';
+import { ValidationTab } from '@/panel/tabs/validation-tab';
+import { StateNotice } from '@/sidebar/components/state-notice';
+import { RefreshButton } from '@/sidebar/components/refresh-button';
+import { SplitPane } from '@/sidebar/components/split-pane';
+import { NavAction } from '@/sidebar/components/nav-action';
+import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
+import type { ValidationControllerRow, ValidationSnapshot } from '@/shared/types';
+import { defineElement } from './helpers';
+
+const TabElement = await defineElement('validation-tab', ValidationTab, 'src/panel/tabs/validation-tab.html');
+const deps = [
+  await defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+  await defineElement('refresh-button', RefreshButton, 'src/sidebar/components/refresh-button.html'),
+  await defineElement('split-pane', SplitPane, 'src/sidebar/components/split-pane.html'),
+  await defineElement('nav-action', NavAction, 'src/sidebar/components/nav-action.html'),
+];
+
+const controller = (componentId: string, component: string, property: string, extra: Partial<ValidationControllerRow> = {}): ValidationControllerRow => ({
+  id: `${componentId}:${property}`,
+  componentId,
+  component,
+  property,
+  trigger: 'focusout',
+  renderers: ['validation-container'],
+  fieldCount: 1,
+  fields: [{ n: 0, property: 'name', element: 'input.forms-name', trigger: 'focusout', rules: 'required', ran: false }],
+  objects: [],
+  rules: [{ property: 'name', rule: 'required', sequence: 1, tag: '', when: false }],
+  errors: [],
+  ...extra,
+});
+const FORMS = controller('aui-3', 'forms-page', 'validation');
+const snapshotOf = (controllers: ValidationControllerRow[] = [FORMS], extra: Partial<ValidationSnapshot> = {}): ValidationSnapshot => ({ version: 2, controllers, more: 0, orphans: [], ...extra });
+
+function makeHost(snapshot = snapshotOf()) {
+  const state = { snapshot };
+  return {
+    state,
+    validationSnapshot: mock(async () => state.snapshot),
+    validationRun: mock(async (_id: string, _action: string) => true as const),
+    revealValidationElement: mock(async (_n: number) => true as const),
+  };
+}
+
+async function settle() {
+  for (let i = 0; i < 6; i++) await Promise.resolve();
+  await tasksSettled();
+}
+
+async function render(host = makeHost(), activeTab = 'validation') {
+  const shell = { activeTab, settingsOpen: false, validationTab: null as ValidationTab | null, onPageNavigated: () => () => {} };
+  const fixture = createFixture(
+    '<au-compose component.bind="tab" model.bind="shell"></au-compose>',
+    class { tab = TabElement; shell = shell; },
+    [TabElement, ...deps, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host)]
+  );
+  await fixture.startPromise;
+  await settle();
+  return Object.assign(fixture, { host, shell, tab: () => shell.validationTab! });
+}
+
+const button = (root: Element, text: string) => [...root.querySelectorAll('button')].find((b) => b.textContent!.trim() === text) as HTMLButtonElement | undefined;
+const rows = (root: Element, table: string) => [...root.querySelectorAll(`${table} tbody tr`)].map((tr) => [...tr.children].map((td) => td.textContent!.trim()));
+
+describe('Validation tab', () => {
+  it('reads nothing from the page until the tab is shown', async () => {
+    const { host, tab, stop } = await render(makeHost(), 'components');
+    expect(host.validationSnapshot).not.toHaveBeenCalled();
+    tab().onTabActive(true);
+    await settle();
+    expect(host.validationSnapshot).toHaveBeenCalledTimes(1);
+    await stop(true);
+  });
+
+  it('lists the controllers and selects the first, with its trigger, renderers, fields and rules', async () => {
+    const { appHost, tab, stop } = await render();
+    expect(rows(appHost, '.validation-list')).toEqual([['forms-page › validation', '1', '0']]);
+    expect(tab().selectedId).toBe('aui-3:validation');
+    expect([...appHost.querySelectorAll('.validation-detail .facts > *')].map((el) => el.textContent!.trim())).toEqual(['Default trigger', 'focusout', 'Renderers', 'validation-container']);
+    expect(rows(appHost, '.validation-fields')).toEqual([['name', 'input.forms-name', 'focusout', 'required', 'no', '']]);
+    expect(rows(appHost, '.validation-rules')).toEqual([['name', '1. required', '', '']]);
+    expect(appHost.querySelector('.validation-objects')).toBeNull();
+    expect(appHost.querySelector('.validation-no-errors')!.textContent!.trim()).toBe('No errors.');
+    expect(tab().statusItems).toEqual(['1 controller', '1 field', '0 errors']);
+    await stop(true);
+  });
+
+  it('validates and resets the selected controller, then reads the page again', async () => {
+    const host = makeHost();
+    const { appHost, stop } = await render(host);
+    host.state.snapshot = snapshotOf([controller('aui-3', 'forms-page', 'validation', { errors: [{ property: 'name', message: 'Name is required.', rule: 'required' }] })]);
+    button(appHost, 'Validate')!.click();
+    await settle();
+    expect(host.validationRun).toHaveBeenCalledWith('aui-3:validation', 'validate');
+    expect(rows(appHost, '.validation-errors')).toEqual([['name', 'Name is required.', 'required']]);
+    expect(rows(appHost, '.validation-list')).toEqual([['forms-page › validation', '1', '1']]);
+    button(appHost, 'Reset')!.click();
+    await settle();
+    expect(host.validationRun).toHaveBeenCalledWith('aui-3:validation', 'reset');
+    await stop(true);
+  });
+
+  it('reveals a field in Elements', async () => {
+    const { host, appHost, stop } = await render();
+    (appHost.querySelector('.validation-fields tbody td:last-child button') as HTMLButtonElement).click();
+    await settle();
+    expect(host.revealValidationElement).toHaveBeenCalledWith(0);
+    await stop(true);
+  });
+
+  it('names the v2 way to create a controller when there is none', async () => {
+    const { appHost, tab, stop } = await render(makeHost(snapshotOf([])));
+    expect(appHost.querySelector('.validation-empty')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('No validation controller on this page. Controllers appear when a component creates one with newInstanceForScope(IValidationController).');
+    expect(tab().statusItems).toEqual(['0 controllers']);
+    await stop(true);
+  });
+
+  it('names the v1 way on Aurelia 1', async () => {
+    const { appHost, stop } = await render(makeHost(snapshotOf([], { version: 1 })));
+    expect(appHost.querySelector('.validation-empty')!.textContent).toContain('NewInstance.of(ValidationController)');
+    await stop(true);
+  });
+
+  it('names the fields with & validate that no controller sees, and shows the first in Elements', async () => {
+    const host = makeHost(snapshotOf([FORMS], { orphans: [{ n: 1, element: 'input.signup-email', component: 'sign-up' }] }));
+    const { appHost, stop } = await render(host);
+    const notice = appHost.querySelector('.validation-orphans')!;
+    expect(notice.querySelector('.notice-title')!.textContent!.trim()).toBe('1 field has & validate but no controller');
+    expect(notice.textContent).toContain('input.signup-email in sign-up');
+    expect(notice.textContent).toContain('newInstanceForScope(IValidationController)');
+    button(notice, 'Show')!.click();
+    await settle();
+    expect(host.revealValidationElement).toHaveBeenCalledWith(1);
+    await stop(true);
+  });
+
+  it('shows the error of a failed read with Retry', async () => {
+    const host = makeHost();
+    host.validationSnapshot.mockImplementation(async () => ({ error: 'Could not load the page script for this tab' }) as never);
+    const { appHost, stop } = await render(host);
+    expect(appHost.textContent).toContain('Could not load the page script for this tab');
+    await stop(true);
+  });
+
+  it('selects the first controller of a component asked for from the inspector', async () => {
+    const other = controller('aui-7', 'sign-up', 'rules');
+    const { tab, appHost, stop } = await render(makeHost(snapshotOf([FORMS, other, controller('aui-7', 'sign-up', 'second')])));
+    await tab().showController('aui-7');
+    await settle();
+    expect(tab().selectedId).toBe('aui-7:rules');
+    expect(appHost.querySelector('.validation-list tr.selected')!.textContent).toContain('sign-up › rules');
+    await stop(true);
+  });
+
+  it('says how many controllers are past the cap', async () => {
+    const { tab, stop } = await render(makeHost(snapshotOf([FORMS], { more: 4 })));
+    expect(tab().statusItems).toEqual(['1 controller', '1 field', '0 errors', 'and 4 more']);
+    await stop(true);
+  });
+});

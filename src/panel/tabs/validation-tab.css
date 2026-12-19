@@ -1,0 +1,78 @@
+validation-tab {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+
+.validation-tab {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.validation-tab split-pane {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.validation-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.validation-list tbody tr {
+  cursor: pointer;
+}
+
+.validation-list tbody tr:hover {
+  background: var(--bg-hover);
+}
+
+.validation-list tbody tr.selected {
+  background: var(--bg-selected);
+}
+
+.validation-name {
+  font: inherit;
+  text-align: left;
+}
+
+.validation-has-errors {
+  color: var(--danger);
+}
+
+.validation-detail {
+  padding: var(--space-2) var(--space-3);
+}
+
+.validation-detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.validation-title {
+  margin: 0;
+  margin-right: auto;
+  font-size: var(--size-ui);
+  font-weight: 600;
+}
+
+.validation-section-title {
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: var(--size-ui);
+  font-weight: 600;
+}
+
+.validation-orphans {
+  margin: var(--space-2);
+}
+
+.validation-orphan-list {
+  margin: var(--space-1) 0;
+  padding-left: var(--space-4);
+}
