@@ -92,7 +92,25 @@ test.describe('Agent tools in real DevTools', () => {
       }
       const apps = await runTool(app, 'aurelia_read', { area: 'apps' });
       expect(apps.some((entry: { rootId?: string }) => nodes.some((node) => node.id === entry.rootId))).toBe(true);
-      expect(await runTool(app, 'aurelia_read', { area: 'cookies' })).toEqual({ error: 'Unknown area cookies. Areas: errors, warnings, router, store, services, resources, apps, activations.' });
+      expect(await runTool(app, 'aurelia_read', { area: 'cookies' })).toEqual({ error: 'Unknown area cookies. Areas: errors, warnings, router, store, services, resources, apps, activations, dependencies, definition.' });
+    });
+
+    test(`agent tools read dependencies and definition of the root on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      await showPanel(port, 'Aurelia', '/panel.html');
+      await expect.poll(async () => (await runTool(app, 'aurelia_component_tree')).components?.length ?? 0, { timeout: 10000 }).toBeGreaterThan(0);
+
+      const root = (await runTool(app, 'aurelia_component_tree')).components[0];
+      const dependencies = await runTool(app, 'aurelia_read', { area: 'dependencies', id: root.id });
+      expect(dependencies.error).toBeUndefined();
+      expect(Array.isArray(dependencies.dependencies)).toBe(true);
+      expect(JSON.stringify(dependencies).length).toBeLessThan(50_000);
+      const definition = await runTool(app, 'aurelia_read', { area: 'definition', id: root.id });
+      expect(definition.error).toBeUndefined();
+      expect(definition.name).toBe(root.name);
+      expect(await runTool(app, 'aurelia_read', { area: 'definition', id: 'aui-999999' })).toEqual({ error: 'No component with id aui-999999. Call aurelia_component_tree for ids.' });
     });
 
     test(`agent tools set a counter value the inspector shows on Aurelia ${version}`, async () => {
