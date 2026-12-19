@@ -59,6 +59,24 @@ test.describe('Memory tab in real DevTools', () => {
     panel.close();
   });
 
+  test('the Columns button sits at the right end of the header row, clear of Measure', async ({ baseURL }) => {
+    const { panel } = await openMemory(`${baseURL}/`);
+    await takeSnapshot(panel, 1);
+    await takeSnapshot(panel, 2);
+    const place = await panel.eval<{ rowRight: number; buttonRight: number; buttonLeft: number; measureRight: number; overlapsRow: boolean }>(`(() => {
+      const row = document.querySelector('#panel-memory thead tr').getBoundingClientRect();
+      const button = document.querySelector('#panel-memory .column-menu-btn').getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(document.querySelector('#panel-memory .memory-measure').firstChild);
+      const measure = range.getBoundingClientRect();
+      return { rowRight: row.right, buttonRight: button.right, buttonLeft: button.left, measureRight: measure.right, overlapsRow: button.top < row.bottom && button.bottom > row.top };
+    })()`);
+    expect(Math.abs(place.rowRight - place.buttonRight)).toBeLessThanOrEqual(8);
+    expect(place.overlapsRow).toBe(true);
+    expect(place.buttonLeft).toBeGreaterThan(place.measureRight);
+    panel.close();
+  });
+
   test('a cross-origin isolated page shows the Page memory row measured by Chrome', async ({ baseURL }) => {
     const { app, panel } = await openMemory(`${baseURL}/?isolated`);
     expect(await app.evaluate(() => crossOriginIsolated)).toBe(true);

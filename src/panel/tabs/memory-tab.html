@@ -27,10 +27,10 @@
       <div if.bind="snapshots.length" class="memory-results ${tableColumns.hiddenClass}" style.bind="tableColumns.style">
         <p if.bind="summary" class="memory-summary">${summary}</p>
         <table class="memory-table">
-          <caption class="sr-only">Memory counts</caption>
+          <caption class="memory-caption"><span class="sr-only">Memory counts</span><column-menu columns.bind="tableColumns" component.ref="memoryMenu"></column-menu></caption>
           <thead contextmenu.trigger="memoryMenu.openAt($event)">
             <tr>
-              <th scope="col" class="memory-measure">Measure<column-menu columns.bind="tableColumns" component.ref="memoryMenu"></column-menu><column-handle columns.bind="tableColumns" column="measure"></column-handle></th>
+              <th scope="col" class="memory-measure">Measure<column-handle columns.bind="tableColumns" column="measure"></column-handle></th>
               <th repeat.for="column of columns" scope="col" class="memory-num ${column.older ? 'memory-older' : ''}">Snapshot ${column.n}</th>
               <th scope="col" class="memory-num memory-change">Change</th>
             </tr>
@@ -46,12 +46,17 @@
         <p if.bind="showNotIsolated" class="empty small memory-note memory-not-isolated">${notIsolated}</p>
       </div>
 
-      <section class="memory-creations" aria-labelledby="memory-creations-title">
-        <h2 id="memory-creations-title" class="memory-section-title">Where objects are created</h2>
-        <p if.bind="showCreationsNote" class="empty small memory-note memory-creations-note">${creationsNote}</p>
-        <p if.bind="creationsMessage" class="memory-creations-message" role="status">${creationsMessage}</p>
-        <p if.bind="showCapped" class="empty small memory-note memory-creations-capped">${cappedNote}</p>
-        <creation-flame if.bind="showFlame" stacks.bind="creations.stacks" unavailable.bind="creations.unavailable" totals.bind="creations.totals" origins.bind="creationOrigins" open.bind="openSite" open-in-editor.bind="openSiteInEditor"></creation-flame>
+      <section class="section memory-creations" role="region" aria-label="Where objects are created">
+        <button type="button" class="section-header" aria-expanded="${creationsOpen}" click.trigger="creationsOpen = !creationsOpen">
+          <span class="disclosure ${creationsOpen ? 'open' : ''}"></span>
+          <span class="section-title">Where objects are created</span>
+        </button>
+        <div show.bind="creationsOpen" class="section-body">
+          <p if.bind="showCreationsNote" class="empty small memory-note memory-creations-note">${creationsNote}</p>
+          <p if.bind="creationsMessage" class="memory-creations-message" role="status">${creationsMessage}</p>
+          <p if.bind="showCapped" class="empty small memory-note memory-creations-capped">${cappedNote}</p>
+          <creation-flame if.bind="showFlame" stacks.bind="creations.stacks" unavailable.bind="creations.unavailable" totals.bind="creations.totals" origins.bind="creationOrigins" open.bind="openSite" open-in-editor.bind="openSiteInEditor"></creation-flame>
+        </div>
       </section>
     </div>
   </div>

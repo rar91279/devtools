@@ -40,11 +40,13 @@ memory-tab {
 
 .memory-table thead .memory-measure { width: var(--col-measure, auto); }
 
-.memory-table column-menu {
-  position: static;
-  display: inline-flex;
-  margin-left: var(--space-1);
-  vertical-align: middle;
+/* A zero-height caption is as wide as the table: its Columns button lands on the right end of the header row */
+.memory-caption column-menu { bottom: auto; }
+
+/* The last shown column leaves room for the Columns button, header and cells alike so the numbers stay aligned */
+.memory-table :is(th, td):last-child,
+.col-hidden-change .memory-table :is(th, td):nth-last-child(2) {
+  padding-right: calc(var(--space-5) + var(--space-4));
 }
 
 .col-hidden-change .memory-change { display: none; }
@@ -80,13 +82,8 @@ memory-tab {
   border-top: 1px solid var(--divider-soft);
 }
 
-.memory-section-title {
-  margin: 0;
-  padding: var(--space-2) var(--space-3) 0;
-  color: var(--text-muted);
-  font-size: var(--size-small);
-  font-weight: 600;
-  text-transform: uppercase;
+.memory-creations > .section-body {
+  padding: 0 0 var(--space-2);
 }
 
 .memory-creations p {

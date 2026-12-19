@@ -144,6 +144,7 @@ export class MemoryTab {
   finishingCreations = false;
   recordingCreations = false;
   creationsMessage = '';
+  creationsOpen = true;
 
   private readonly debugHost = resolve(IDebugHost);
   private readonly announcer = resolve(IAnnouncer);
@@ -217,6 +218,7 @@ export class MemoryTab {
   }
 
   private async startCreations(): Promise<void> {
+    this.creationsOpen = true;
     this.creationsMessage = '';
     const result = await this.debugHost.startCreations();
     if (isHookCallError(result)) {

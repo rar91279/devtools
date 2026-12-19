@@ -297,7 +297,7 @@ test.describe('Table columns in real DevTools', () => {
     const measureBefore = await width(panel, measure);
     await drag(panel, HANDLE('#panel-memory .memory-table', 'Measure'), 60);
     await expect.poll(() => width(panel, measure)).toBe(measureBefore + 60);
-    await panel.eval(`(${measure}.querySelector('.column-menu-btn').click(), true)`);
+    await panel.eval(`(document.querySelector('#panel-memory .memory-table caption .column-menu-btn').click(), true)`);
     await expect.poll(() => panel.eval<string[]>(`[...document.querySelectorAll('[role="menu"] [role^="menuitem"]')].map((i) => i.textContent.trim())`)).toEqual(['Measure', 'Change', 'Reset columns']);
     await pick(panel, 'Change');
     await expect.poll(() => shown(panel, `document.querySelector('#panel-memory .memory-table thead .memory-change')`)).toBe(false);

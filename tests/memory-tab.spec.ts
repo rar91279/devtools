@@ -94,6 +94,8 @@ describe('MemoryTab', () => {
     await t.take();
     expect(t.headers()).toEqual(['Measure', 'Snapshot 1', 'Snapshot 2', 'Change']);
     expect(t.text('caption')).toBe('Memory counts');
+    expect(t.el.querySelector('th column-menu')).toBeNull();
+    expect(t.el.querySelector('caption column-menu')).not.toBeNull();
     expect(t.row('Components')).toEqual(['32', '33', '+1']);
     expect(t.row('Bindings')).toEqual(['212', '209', '−3']);
     expect(t.row('Views')).toEqual(['41', '41', '–']);
@@ -284,12 +286,30 @@ describe('MemoryTab creations', () => {
 
   it('shows the scope note only before anything is recorded', async () => {
     const t = await render(creationsHost());
-    expect(t.text('.memory-creations h2')).toBe('Where objects are created');
+    const section = t.el.querySelector('section.section.memory-creations[role="region"][aria-label="Where objects are created"]')!;
+    expect(section.querySelector('.section-header')!.getAttribute('aria-expanded')).toBe('true');
+    expect(section.querySelector('.section-header .section-title')!.textContent!.trim()).toBe('Where objects are created');
+    expect(t.el.querySelector('h2')).toBeNull();
     expect(t.text('.memory-creations-note')).toBe(CREATIONS_NOTE);
     expect(recordButton(t.el).getAttribute('aria-pressed')).toBe('false');
     await t.tab.toggleCreations();
     await settle();
     expect(t.el.querySelector('.memory-creations-note')).toBeNull();
+  });
+
+  it('opens the collapsed creations section on Record creations', async () => {
+    const t = await render(creationsHost());
+    const header = t.el.querySelector<HTMLButtonElement>('.memory-creations .section-header')!;
+    header.click();
+    await settle();
+    expect(header.getAttribute('aria-expanded')).toBe('false');
+    const body = t.el.querySelector<HTMLElement>('.memory-creations .section-body')!;
+    expect(body.style.display).toBe('none');
+    recordButton(t.el).click();
+    await settle();
+    expect(header.getAttribute('aria-expanded')).toBe('true');
+    expect(body.style.display).toBe('');
+    await t.tab.toggleCreations();
   });
 
   it('records, shows live totals and draws the graph after Stop', async () => {
