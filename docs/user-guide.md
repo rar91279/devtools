@@ -168,10 +168,9 @@ Plugins tab and Settings have no status bar.
 Every tab toolbar uses the same order, leaving out what a tab does not have:
 the view or store picker, the main actions (Record, Pause, Dispatch…),
 **Clear** (always with the word, and disabled while there is nothing to
-clear), the filter or search, chips and view options, the count, and last
-**Refresh**. Refresh is the same circular-arrow button with the word "Refresh" in every tab that reads
-data from the page (Overview, Components, Services, Resources, Messaging subscribers, Router, Store
-and Plugins); its name says what it reloads ("Refresh routes") and its tooltip
+clear), the filter or search, chips and view options, and last **Refresh**. Refresh is the same circular-arrow button with the word "Refresh" in every tab that reads
+data from the page (Overview, Components, Services, Resources, Messaging subscribers, Router, Store,
+i18n, Validation and Plugins); its name says what it reloads ("Refresh routes") and its tooltip
 says "Read routes again from the page". A toolbar that does not fit wraps onto a
 second line instead of scrolling.
 
