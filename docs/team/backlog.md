@@ -1114,3 +1114,40 @@ ASK USER (open; the defaults are what round 72 builds):
 - U5. Refresh has no keyboard shortcut and no busy state today (see "Checked against HEAD"). Add a Refresh shortcut (for example Alt+R; F5 and Ctrl+R belong to DevTools) and a disabled-while-reading state to the status bar button? Default NO: the button moves as it is.
 - Round 68 question 1: capture Aurelia warnings always, or only while the Timeline records with the Warnings layer? Default: only while recording.
 - The unpicked "Round 69" review rows (RT3, P2, P3, M2, M3, MS1, V1, PL2, E1, T3): build them? Default: not built.
+
+## Round 73
+
+Planned on 2026-12-19 by the Project Owner with the Architect and the UX expert, on HEAD `19004d66`, from the user's standing round loop and the user's decision of 2026-12-19: build all the unpicked "Round 69" review rows (details in the 2026-12-19 UX review). Round 72 QA passed; its three changes were archived in `19004d66` with only the user's manual check open (plain move, specs already in sync). OpenSpec changes (validated strict, `578b1806`): `profiler-legend-chips`, `tab-polish-round-73`, `sources-refresh-palette-shot`.
+
+Hook at HEAD: `build/hook.js` 249,030 of 249,800, `hook-plugins.js` 14,632 of 16,000, pre-hook 3,714 of 3,840. Round 73 is panel code and docs only: 0 hook bytes.
+
+### Checked against HEAD
+
+| Row | State at HEAD | Pick |
+|---|---|---|
+| P2 Profiler legend keys | The keys "Waiting" and "Reading the body" are already plain spans without a chip border (`profiler-waterfall.html:10-11`); missing: a divider before them and hiding them below 420 px (the waiting segment has no title yet, the read segment has one) | built, `profiler-legend-chips` |
+| P3 Profiler vs Timeline chips | Profiler chips hold a 10 px colour swatch; Timeline chips show the layer colour as a pressed bottom border (`timeline-tab.css:75-80`). Pick the Timeline underline; the chip already carries `wf-<type>`, so it knows its colour | built, `profiler-legend-chips` |
+| M2 Memory uppercase heading | Open: `h2.memory-section-title` with `text-transform: uppercase` (`memory-tab.css:83-90`) | built, `tab-polish-round-73` |
+| M3 Memory Columns button | Open: inside `th.memory-measure` (`memory-tab.html:33`). The i18n Keys and Missing tables use the same inline place; not in the row, recorded only | built, `tab-polish-round-73` |
+| RT3 Router History Details | Open: the cell has no title, the row's title is the channel. Pick the cell title; Details stays resizable | built, `tab-polish-round-73` |
+| MS1 Messaging Subscribers Owner | Round 68's owner landed: the cell reads `<owner>` when known, else the site (`messaging-tab.ts:936`). Open: the header still says "Owner" over a column of sites. Pick: "Subscribed at" in the header and the Columns menu when no shown row has an owner | built, `tab-polish-round-73` |
+| V1 Validation "Ran" | Open (`validation-tab.html:84`) | built, `tab-polish-round-73` |
+| PL2 Plugins status bar | **Done at HEAD**: round 72 `status-bar-refresh` gave Plugins "N panels" and the status bar Refresh (`plugins-tab.ts:63-67`) | dropped, nothing to build |
+| E1 Sources pane Refresh | Open: icon-only `tool-btn` right before "Read only" (`sources-app.html:5-16`). Pick the shared `refresh-button` with the word ("Refresh values"); no divider needed | built, `sources-refresh-palette-shot` |
+| T3 palette screenshot | Open: no palette case in `e2e/docs/screenshots.spec.ts`, no image in Antora. The builder adds the case and the `index.adoc` reference; QA's run makes the image | built, `sources-refresh-palette-shot` |
+
+### Build order
+
+| Order | Item | Change | Size |
+|---|---|---|---|
+| 1 | P2, P3 Profiler legend and chip look | `profiler-legend-chips` | S |
+| 2 | M2, M3, RT3, MS1, V1 Memory, Router, Messaging, Validation | `tab-polish-round-73` | S-M (four tabs, one layout check) |
+| 3 | E1 Sources pane Refresh, PL2 check, T3 palette screenshot case | `sources-refresh-palette-shot` | S |
+
+Not in round 73: round 74 (already authorized: `aurelia_component_for_element`, plugin value editing and Timeline layers, SSR/hydration inspection, Chrome 151 promises with `minimum_chrome_version` 151; planned next round); the i18n Columns button place (same pattern as M3, not in the user's list); screenshots (QA's run, once).
+
+ASK USER (open; the defaults are what round 73 builds):
+
+- U5. A keyboard shortcut for the status-bar Refresh and a disabled state while reading. Default NO: nothing built.
+- Round 68 question 1: capture Aurelia warnings always, or only while the Timeline records with the Warnings layer? Default: only while recording.
+- U6 (new). The i18n Keys and Missing tables put their Columns button inside the Key header cell, as Memory does today (M3). Move them to the row end the same way? Default NO: only Memory moves this round.
