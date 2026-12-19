@@ -1544,15 +1544,26 @@ describe('MessagingTab columns', () => {
     await stop(true);
   });
 
-  it('gives the subscriber list a header and hides Owner', async () => {
+  it('gives the subscriber list a header and hides Subscribed at when no owner is known', async () => {
     const host = makeHost();
     host.getMessagingListeners.mockResolvedValue({ opaque: false, rows: [{ label: 'onStep', once: true, site: 'wizard.ts:12' }, { label: 'onSaved', bound: true }] });
     const { row, click, root, stop } = await render(host);
     await click(row('user:saved'));
+    expect([...root.querySelectorAll('.messaging-listeners .messaging-owner')].map((c) => c.textContent)).toEqual(['wizard.ts:12', '']);
     await checkColumns(root, {
       table: 'messaging-subscribers', header: '.messaging-listener-columns', container: '.messaging-subscriber-detail', rows: '.messaging-listeners [role="option"]',
-      labels: ['Subscriber', 'Kind', 'Owner'], handles: ['Kind', 'Owner'], main: 'Subscriber', hide: 'Owner', hideId: 'owner',
+      labels: ['Subscriber', 'Kind', 'Subscribed at'], handles: ['Kind', 'Subscribed at'], main: 'Subscriber', hide: 'Subscribed at', hideId: 'owner',
     }, settle);
+    await stop(true);
+  });
+
+  it('heads the column Owner when a subscriber has an owner', async () => {
+    const host = makeHost();
+    host.getMessagingListeners.mockResolvedValue({ opaque: false, rows: [{ label: 'onSaved', site: 'user-list.ts:20', ownerId: 'aui-4', ownerName: 'user-list' }, { label: 'onStep', site: 'wizard.ts:12' }] });
+    const { row, click, root, stop } = await render(host);
+    await click(row('user:saved'));
+    expect(root.querySelector('.messaging-listener-columns .messaging-owner [aria-hidden="true"]')!.textContent).toBe('Owner');
+    expect([...root.querySelectorAll('.messaging-listeners .messaging-owner')].map((c) => c.textContent)).toEqual(['<user-list>', 'wizard.ts:12']);
     await stop(true);
   });
 });

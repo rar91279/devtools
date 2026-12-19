@@ -287,7 +287,7 @@
               <div if.bind="listenerRows.length" class="timeline-row messaging-columns messaging-listener-columns" role="group" aria-label="Subscriber columns" contextmenu.trigger="subscriberColumnMenu.openAt($event)">
                 <span class="timeline-title messaging-label"><span aria-hidden="true">Subscriber</span></span>
                 <span class="messaging-kinds"><column-handle columns.bind="subscriberColumns" column="kind" edge="start"></column-handle><span aria-hidden="true">Kind</span></span>
-                <span class="messaging-owner"><column-handle columns.bind="subscriberColumns" column="owner" edge="start"></column-handle><span aria-hidden="true">Owner</span></span>
+                <span class="messaging-owner"><column-handle columns.bind="subscriberColumns" column="owner" edge="start"></column-handle><span aria-hidden="true">${ownerHeader}</span></span>
                 <column-menu columns.bind="subscriberColumns" component.ref="subscriberColumnMenu"></column-menu>
               </div>
               <div role="listbox"

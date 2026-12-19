@@ -924,6 +924,10 @@ export class MessagingTab {
     return this.selected?.group === 'signal';
   }
 
+  get ownerHeader(): string {
+    return this.listeners?.rows.some((listener) => listener.ownerName) ? 'Owner' : 'Subscribed at';
+  }
+
   get listLabel(): string {
     const entry = this.selected;
     return entry ? `Subscribers of ${entry.name}` : '';
@@ -1087,6 +1091,7 @@ export class MessagingTab {
     }
     this.listenerError = null;
     this.listeners = result;
+    this.subscriberColumns.columns[2].label = this.ownerHeader;
     if (this.rowIndex !== null && this.rowIndex >= result.rows.length) this.rowIndex = null;
     if (this.rowIndex === null && result.rows.length) this.rowIndex = 0;
   }
