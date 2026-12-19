@@ -1038,3 +1038,40 @@ ASK USER (open; the defaults are what round 70 builds, nothing in round 70 depen
 - U3. A one-line first-run hint on Overview? Default: no hint.
 - U4. Validation "Renderers: none" as a warning on Aurelia 1 only? Default: a plain fact on both.
 - Round 68 question 1: capture Aurelia warnings always, or only while the Timeline records with the Warnings layer? Default: only while recording.
+
+## Round 71
+
+Planned on 2026-12-19 by the Project Owner with the Architect and the DevEx expert, on HEAD `5ebb25cf`, from the user's standing round loop and the round 71 authorization (two groups). Round 70's two changes were archived in `5ebb25cf` (specs already in sync; open only the user's manual check, task 4.3 of `hook-headroom-profiler-tool`). Round 70 QA's D1 and D2 were fixed in `8e006edc`. OpenSpec changes (validated strict, `0af7dc46`): `agent-read-dependencies-definition`, `round-70-leftovers`.
+
+Hook at HEAD: `build/hook.js` 248,757 of 249,800 (1,043 left), `hook-plugins.js` 14,632 of 16,000, pre-hook 3,714 of 3,840.
+
+### Group A: agent tools gaps 6 and 7 (picked, `agent-read-dependencies-definition`)
+
+Checked on HEAD: `aurelia_read` already maps an area to a hook call with an optional id, masks the result and checks the id for `activations`; the hook already has `getEnhancedDISnapshot` (Dependencies, Aurelia 1 and 2, `di-snapshot.ts`) and `getDefinition` (`definition.ts`, both versions), and `getComponentByKey` carries `declaredIn` (`component-info.ts:252`). So both gaps are built as two `aurelia_read` areas, not two tools:
+
+| Order | Gap | What | Bytes |
+|---|---|---|---|
+| 1 | 6 | `dependencies`: the component's DI snapshot (key, answering container, lifetime, shadowed, held, chain) | ~120 |
+| 2 | 7 | `definition`: definition facts plus `declaredIn` when another template declared it | ~80 |
+
+Measured with a throwaway prototype of both (reverted): `build/hook.js` 248,956 (+199), 844 left; with the unknown-id error about +250. Stop rule: above 249,400 keep `dependencies` only and record `definition` with its measured cost here. `natives.ts` aliasing of `Object.keys`/`defineProperty`/`entries` is not needed and stays skipped. Not in `definition`: the class's source file and line (page JavaScript cannot read where a function is defined; the panel's Sources and Editor buttons cover it). Aurelia 1: both areas work; `declaredIn` never appears there (its tree already follows the declaring template), as in the inspector.
+
+### Group B: round 70 ponytail leftovers (picked, `round-70-leftovers`, 0 hook bytes)
+
+Checked on HEAD:
+- (3) Split-pane start before the first measure: open (`split-pane.ts` `startSize` clamps 0 to `minStart`, 160 for the Profiler, before the first ResizeObserver callback). Picked: `stackedStart` or `minStart` while the width is 0.
+- (4) Services Registration blink: open (`services-tab.ts:488` `keyKindOnly` reads `!this.registeredIn`, `null` while loading). Picked: decide from `holdersOf(selected)`, which is known at selection; no loading flag.
+
+Not picked this round (still recorded under "Round 69"): RT3, P2, P3, M2, M3, MS1, V1, PL2, E1, T3; `aurelia_component_for_element` (element input schema still unverified).
+
+After round 71 nothing from the authorized lists is left buildable without a user answer or a new authorization: the "Round 69" not-picked review rows need the user to authorize them, `aurelia_component_for_element` needs the element input format checked first, and the rest waits on the questions below.
+
+ASK USER (open; the defaults are what round 71 builds, nothing in round 71 depends on them):
+
+- A1. Agent tools without opening DevTools? Default NO: tools exist only after DevTools installed the hook.
+- A2. Agent tools that write beyond one property (call a method, dispatch a store action, navigate)? Default NO. Profiler start/stop counts as a recording toggle, not a write.
+- U1. Refresh in the status bar on every tab? Default NO.
+- U2. Fall back to Overview instead of Components when an open optional tab disappears? Default: Components.
+- U3. A one-line first-run hint on Overview? Default: no hint.
+- U4. Validation "Renderers: none" as a warning on Aurelia 1 only? Default: a plain fact on both.
+- Round 68 question 1: capture Aurelia warnings always, or only while the Timeline records with the Warnings layer? Default: only while recording.
