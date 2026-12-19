@@ -1,3 +1,4 @@
+import path from 'path';
 import type { BrowserContext, Page } from '@playwright/test';
 import { injectHook, waitForAureliaDetection } from './extension-utils';
 
@@ -77,6 +78,14 @@ export async function openBridgedPanel(context: BrowserContext, extensionId: str
   await panel.exposeFunction('__hookCall', (method: string, args: unknown[]) =>
     app.evaluate(({ m, a }) => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__[m](...a), { m: method, a: args }));
   await panel.exposeFunction('__pageUrl', () => app.url());
+  // The plugin tabs' calls load build/hook-plugins.js into the page on first use, as the debug host's evalPlugin does
+  await panel.exposeFunction('__pluginCall', async (method: string, args: unknown[]) => {
+    if (!(await app.evaluate(() => !!(window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__?.__au_plugins__))) {
+      await app.addScriptTag({ path: path.join(__dirname, '..', '..', 'dist', 'build', 'hook-plugins.js') });
+    }
+    const result = await app.evaluate(({ m, a }) => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__[m]?.(...a) ?? null, { m: method, a: args });
+    return result ?? { error: 'DevTools hook not available' };
+  });
   type Batch = { events: unknown[]; dropped: number };
   const forward = (b: Batch) => panel.evaluate((x) => (window as any).__vm.onHookEvents(x.events, x.dropped), b);
   // Batches pushed before the panel is wired (the page load row on setStreaming) are held, not dropped
@@ -103,6 +112,7 @@ export async function openBridgedPanel(context: BrowserContext, extensionId: str
       highlight: async () => true,
       getPageUrl: () => w.__pageUrl(),
       selectComponentByKey: async () => undefined,
+      evalPlugin: (method: string, ...args: unknown[]) => w.__pluginCall(method, args),
     });
     vm.status.state = 'detected';
     vm.status.version = version;

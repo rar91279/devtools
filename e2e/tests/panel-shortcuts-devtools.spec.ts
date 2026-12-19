@@ -36,9 +36,9 @@ test.describe('Panel tab shortcuts in real DevTools', () => {
 
   test('Alt+] and Alt+[ cycle panel tabs and DevTools stays on the Aurelia panel', async ({ baseURL }) => {
     const panel = await openStoreTab(baseURL);
-    await press(panel, 1, 'BracketRight', ']', 221);
-    await expect.poll(() => panel.eval<string>(SELECTED('messaging'))).toBe('true');
     await press(panel, 1, 'BracketLeft', '[', 219);
+    await expect.poll(() => panel.eval<string>(SELECTED('router'))).toBe('true');
+    await press(panel, 1, 'BracketRight', ']', 221);
     await expect.poll(() => panel.eval<string>(SELECTED('store'))).toBe('true');
     await settle();
     const devtools = await frontend(port);
@@ -49,9 +49,9 @@ test.describe('Panel tab shortcuts in real DevTools', () => {
 
   test('on a de-DE layout Alt++ and Alt+Ü (the physical bracket keys) cycle panel tabs', async ({ baseURL }) => {
     const panel = await openStoreTab(baseURL);
-    await press(panel, 1, 'BracketRight', '+', 187);
-    await expect.poll(() => panel.eval<string>(SELECTED('messaging'))).toBe('true');
     await press(panel, 1, 'BracketLeft', 'ü', 186);
+    await expect.poll(() => panel.eval<string>(SELECTED('router'))).toBe('true');
+    await press(panel, 1, 'BracketRight', '+', 187);
     await expect.poll(() => panel.eval<string>(SELECTED('store'))).toBe('true');
     panel.close();
   });

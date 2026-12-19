@@ -146,6 +146,7 @@ test.describe('Plugins tab in real DevTools', () => {
     await expect.poll(() => ownTr(app)).toBe(false);
     await showTab(panel, 'Plugins');
 
+    await expect.poll(() => panel.eval<string[]>(OPTIONS)).toEqual(['Cart', 'Dialogs', 'i18n', 'Validation']);
     await choose(panel, 'Dialogs');
     await app.locator('.open-dialog').click();
     await expect(app.locator('.fixture-dialog')).toBeVisible();

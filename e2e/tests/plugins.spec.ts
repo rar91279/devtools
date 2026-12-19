@@ -18,6 +18,8 @@ const rowValue = (scope: ReturnType<Page['locator']>, name: string) =>
 async function openForms(context: BrowserContext, extensionId: string, url = FORMS) {
   const { app, panel } = await openBridgedPanel(context, extensionId, { url, tab: 'plugins' });
   await expect(app.locator('.forms-page')).toBeVisible();
+  // The bridge sets the detected state directly, so it reads the plugin list the way detection does
+  await panel.evaluate(() => (window as any).__vm.refreshOptionalTabs());
   return { app, panel };
 }
 
@@ -69,13 +71,13 @@ test.describe('Plugins tab', () => {
     await i18n.getByRole('tab', { name: 'Missing' }).click();
     await expect(i18n.locator('.i18n-missing-empty')).toHaveText('Not recording. Record, then use the page or Re-translate page.');
     expect(await hasScript()).toBe(true);
-    await i18n.getByRole('button', { name: 'Record' }).click();
+    await i18n.getByRole('button', { name: 'Record', exact: true }).click();
     await i18n.getByRole('button', { name: 'Re-translate page' }).click();
     await expect(i18n.locator('.i18n-missing-table tbody tr', { hasText: 'forms.nameHint' }).locator('td')).toHaveText(['forms.nameHint', 'translation', 'en', 'missing', /\d+/]);
     await i18n.getByRole('combobox', { name: 'Locale' }).selectOption('de');
     await expect(app.locator('.forms-title')).toHaveText('Formulare');
     await i18n.getByRole('button', { name: 'Stop' }).click();
-    await expect(i18n.getByRole('button', { name: 'Record' })).toBeVisible();
+    await expect(i18n.getByRole('button', { name: 'Record', exact: true })).toBeVisible();
     await app.close();
     await panel.close();
   });

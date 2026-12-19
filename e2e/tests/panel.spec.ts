@@ -862,7 +862,7 @@ test.describe('Aurelia panel detecting, section errors and shortcuts', () => {
     await page.keyboard.press('Alt+BracketLeft');
     await page.keyboard.press('Alt+BracketLeft');
     await page.keyboard.press('Alt+BracketLeft');
-    await expect(page.getByRole('tab', { name: 'Messaging' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab', { name: 'Store' })).toHaveAttribute('aria-selected', 'true');
     await page.close();
   });
 });
