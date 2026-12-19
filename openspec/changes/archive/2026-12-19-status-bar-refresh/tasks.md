@@ -19,5 +19,5 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 4. QA
 
-- [ ] 4.1 QA: unit, lint, build; the e2e specs of 3.1 on both fixtures; screenshot run (every tab's bar changed).
+- [x] 4.1 QA: unit, lint, build; the e2e specs of 3.1 on both fixtures; screenshot run (every tab's bar changed).
 - [ ] 4.2 The user's manual check: every tab's Refresh at the bottom right, docked narrow too; Router History and Messaging Messages without one.

@@ -17,5 +17,5 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 4. QA
 
-- [ ] 4.1 QA: unit, lint, build; the hint e2e and the Overview and command palette specs; screenshots unchanged by the hint.
+- [x] 4.1 QA: unit, lint, build; the hint e2e and the Overview and command palette specs; screenshots unchanged by the hint.
 - [ ] 4.2 The user's manual check: on a fresh profile the hint shows; Alt+P or Ctrl+K hides it for good; Dismiss too; light and dark.

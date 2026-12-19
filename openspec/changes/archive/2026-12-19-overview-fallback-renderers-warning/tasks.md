@@ -21,5 +21,5 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 5. QA
 
-- [ ] 5.1 QA: unit, lint, build; Validation e2e on both fixtures; the fallback e2e if one exists.
+- [x] 5.1 QA: unit, lint, build; Validation e2e on both fixtures; the fallback e2e if one exists.
 - [ ] 5.2 The user's manual check: navigate an app from a page with a store to one without while Store is open (Overview shows); an Aurelia 1 controller without a renderer shows the warning.
