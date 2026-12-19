@@ -50,7 +50,7 @@ export class PluginContent {
   get sections(): SectionView[] {
     const canEdit = this.editable && !!this.editValue;
     return (this.result?.content?.sections ?? []).map((section) => ({
-      title: section.title,
+      title: section.title === this.result?.label ? '' : section.title,
       properties: (section.rows ?? []).map((row) => ({ name: row.label, value: row.value, type: typeOf(row.value), title: row.hint, ...(row.edit ? {} : { canEdit: false }) })),
       editable: canEdit && !!section.rows?.some((row) => row.edit),
       setValue: (label: string, value: unknown) => this.setValue(section, label, value),

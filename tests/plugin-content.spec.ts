@@ -49,6 +49,12 @@ describe('plugin-content', () => {
     await stop(true);
   });
 
+  it('No repeated plugin title: hides a section title equal to the label and keeps the others', async () => {
+    const { appHost, stop } = await render({ ...base, content: { sections: [{ title: 'Cart', rows: [{ label: 'Total', value: 3 }] }, { title: 'Items', rows: [{ label: 'A-1', value: 2 }] }] } });
+    expect([...appHost.querySelectorAll('.plugin-section-title')].map(text)).toEqual(['Items']);
+    await stop(true);
+  });
+
   it('shows a row hint as the hover text and none without a hint', async () => {
     const { appHost, stop } = await render({
       ...base,

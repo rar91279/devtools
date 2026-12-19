@@ -2593,7 +2593,8 @@ window.addEventListener('aurelia-devtools-ready', register);
   table?: { columns, rows } }], actions?: [{ id, label, choices?, value? }] }`.
   An action with `choices` shows a list next to its button; the choice is
   passed to `onAction` as `value`. A row's `hint` shows when you hover its
-  value.
+  value. A section titled like the plugin's label shows no title, since the
+  panel already names it.
 - A row with `edit` (an id of your choice) is editable like an inspector
   value when the plugin has `onEdit(editId, value, context)`; `context` is
   `null` for panel rows. Only text, numbers, true/false and null are passed.
