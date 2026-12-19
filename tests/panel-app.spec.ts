@@ -1913,12 +1913,12 @@ describe('PanelApp app switcher', () => {
     await stop(true);
   });
 
-  it('Narrow switcher: one icon button with the accessible name; below 720 px only the icon shows', async () => {
+  it('Narrow switcher: one icon button with the accessible name; below 900 px only the icon shows', async () => {
     const { button, stop } = await mount(TWO_APPS);
     expect(button()!.getAttribute('aria-label')).toBe('App: All apps');
     expect(button()!.querySelectorAll('svg.app-switcher-icon')).toHaveLength(1);
     const css = await Bun.file('src/panel/panel-app.css').text();
-    const narrow = css.split('@container (max-width: 719.98px) {')[1].split(/\r?\n\}/)[0];
+    const narrow = css.split('@container (max-width: 899.98px) {')[1].split(/\r?\n\}/)[0];
     expect(narrow).toContain('.app-switcher-label { display: none; }');
     expect(narrow).toContain('.app-switcher-icon { display: block; }');
     await stop(true);
@@ -1978,6 +1978,16 @@ describe('PanelApp app switcher', () => {
       expect(app.appScope).toBeNull();
       expect(app.announcer.message).toBe('Components, Services and Messaging show every app.');
       expect(app.componentsTab.selectComponent.mock.calls).toEqual([['s1'], ['u1']]);
+    });
+
+    it('an Elements selection widens only while the panel is hidden; DevTools selecting <body> on its own keeps the pick', () => {
+      app.componentsTab = { rootOf: (id: string) => (id === 'u1' ? 'r1' : null), followShell: mock(), onTabActive: mock() };
+      const pick = () => app.onElementPicked({ customElementInfo: { name: 'user-card', key: 'u1', instanceId: 'u1', bindables: [], properties: [] }, customAttributesInfo: [] });
+      pick();
+      expect(app.appScope).toBe(1);
+      app.setVisible(false);
+      pick();
+      expect(app.appScope).toBeNull();
     });
 
     it('tells Services when the scope changes', async () => {

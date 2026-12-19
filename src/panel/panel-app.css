@@ -270,6 +270,10 @@ button.crumb:hover {
 
 @container (max-width: 719.98px) {
   .panel-bar .toolbar-version { display: none; }
+}
+
+/* The text switcher costs two tabs below 900 px, the icon at most one */
+@container (max-width: 899.98px) {
   .app-switcher-label { display: none; }
   .app-switcher-icon { display: block; }
   .app-switcher-btn { justify-content: center; width: 24px; padding: 0; color: var(--text-muted); }

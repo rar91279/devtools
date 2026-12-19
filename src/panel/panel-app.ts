@@ -376,7 +376,8 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   override onElementPicked(info: PickedElementInfo | null): void {
     super.onElementPicked(info);
     const key = this.selectedComponentKey;
-    if (key) this.widenScopeFor(frameKey(key, this.selectedFrame));
+    // While the panel shows, a selection comes from DevTools itself (on Aurelia 1 the default <body> hosts an app), not the user
+    if (key && !this.visible) this.widenScopeFor(frameKey(key, this.selectedFrame));
     this.componentsTab?.followShell();
   }
 

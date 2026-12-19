@@ -77,8 +77,8 @@ export function createMessageLog(deps: MessageLogDeps) {
   // The pre-hook's subscribe patch comes first and is never replaced, so the owner joins at the map both recorders write
   const owner = deps.owner;
   if (owner) {
-    const set = subscriptions.set;
-    subscriptions.set = (fn, info) => set.call(subscriptions, fn, Object.assign(info, owner()));
+    // The native set, so a hook installed again replaces the wrapper instead of stacking on it
+    subscriptions.set = (fn, info) => WeakMap.prototype.set.call(subscriptions, fn, Object.assign(info, owner()));
   }
   const places = new WeakMap<object, Place>();
   // Aggregators outside every app and container, looked up again at most once per log read or app start: a router publishes before its app has a record

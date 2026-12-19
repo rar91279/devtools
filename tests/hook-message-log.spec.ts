@@ -259,6 +259,17 @@ describe('message log', () => {
     ]);
   });
 
+  it('replaces the owner wrapper of the shared map when the hook installs again', () => {
+    const map: Subscriptions = new WeakMap();
+    const stale = mock(() => ({ componentId: 'aui-1', componentName: 'old' }));
+    setup(APP_STACK, 2, map, undefined, undefined, stale);
+    setup(APP_STACK, 2, map, undefined, undefined, () => ({ componentId: 'aui-2', componentName: 'new' }));
+    const fn = () => undefined;
+    map.set(fn, {} as any);
+    expect(stale).not.toHaveBeenCalled();
+    expect(map.get(fn)).toMatchObject({ componentId: 'aui-2' });
+  });
+
   it('logs a class message by class name, a publish nobody hears, and framework channels', () => {
     const { ea, log, entries } = setup();
     ea.subscribe(CounterChanged, onCounterChanged);
