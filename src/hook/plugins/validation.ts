@@ -1,12 +1,12 @@
 import type { PluginContext, PluginRegistration } from '../plugins';
 
-const isController = (value: any): boolean =>
+export const isValidationController = (value: any): boolean =>
   !!value && typeof value === 'object' && typeof value.validate === 'function' && typeof value.addObject === 'function' && Array.isArray(value.results);
 
 export function findValidationController(viewModel: object): any {
   for (const key of Object.keys(viewModel)) {
     const value = (viewModel as Record<string, unknown>)[key];
-    if (isController(value)) return value;
+    if (isValidationController(value)) return value;
   }
   return undefined;
 }

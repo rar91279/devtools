@@ -316,6 +316,17 @@ describe('SidebarDebugHost', () => {
       });
     });
 
+    it('runs the validation calls through the same script', async () => {
+      jest.useRealTimers();
+      await withFetch(async () => {
+        const state = page();
+        await host.validationSnapshot();
+        await host.validationRun('aui-1:validation', 'reset');
+        expect(state.evaluated).toBe(1);
+        expect(state.calls).toEqual(['validationSnapshot', 'validationRun']);
+      });
+    });
+
     it('answers an error when the script cannot be read, and reads it again next time', async () => {
       jest.useRealTimers();
       (global as any).chrome.runtime.getURL = (path: string) => `ext://${path}`;
@@ -2209,6 +2220,18 @@ describe('SidebarDebugHost', () => {
       expect(await host.revealI18nElement(0)).toBe(true);
       expect(inspected[0] === input).toBe(true);
       expect(await host.revealI18nElement(3)).toBe(false);
+      delete w.inspect;
+    });
+
+    it('revealValidationElement selects the field the Validation tab lists', async () => {
+      const input = document.createElement('input');
+      const inspected: unknown[] = [];
+      w.inspect = (value: unknown) => inspected.push(value);
+      w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { validationElement: (n: number) => (n === 1 ? input : null) };
+      evaluateInPage();
+      expect(await host.revealValidationElement(1)).toBe(true);
+      expect(inspected[0] === input).toBe(true);
+      expect(await host.revealValidationElement(0)).toBe(false);
       delete w.inspect;
     });
 

@@ -103,6 +103,17 @@ export interface I18nUse { n: number; label: string }
 /** kind: "missing" or "fell back to <locale>" */
 export interface I18nMissingRow { key: string; ns: string; locale: string; kind: string; count: number }
 export interface I18nMissingAnswer { recording: boolean; rows: I18nMissingRow[]; more: number; moreCapped: boolean }
+/** n: the index validationElement(n) reveals; ran: the field has validated once */
+export interface ValidationFieldRow { n: number; property: string; element: string; trigger: string; rules: string; ran: boolean }
+/** sequence counts from 1; when: the rule has a condition */
+export interface ValidationRuleRow { property: string; rule: string; sequence: number; tag: string; when: boolean }
+export interface ValidationErrorRow { property: string; message: string; rule: string }
+/** id: componentId and property; fieldCount counts every field, fields lists the first of the read's 500 */
+export interface ValidationControllerRow { id: string; componentId: string; component: string; property: string; trigger: string; renderers: string[]; fieldCount: number; fields: ValidationFieldRow[]; objects: Array<{ name: string; rules: number }>; rules: ValidationRuleRow[]; errors: ValidationErrorRow[] }
+/** A v2 field with & validate that no listed controller has registered */
+export interface ValidationOrphanRow { n: number; element: string; component: string }
+/** controllers: the first 200, more counts the rest */
+export interface ValidationSnapshot { version: 1 | 2; controllers: ValidationControllerRow[]; more: number; orphans: ValidationOrphanRow[] }
 export interface PluginResult { id: string; label: string; order: number; builtIn: boolean; content?: PluginContent | null; error?: string; slowMs?: number }
 export type PluginActionResult = { ok: true } | { error: string };
 export interface PropertyChangeRecord {

@@ -15,7 +15,7 @@ const cut = (value: unknown): string => {
   return text.length > MAX_VALUE ? `${text.slice(0, MAX_VALUE - 1)}…` : text;
 };
 const shown = (value: unknown): string => (value === undefined || value === null ? 'not set' : cut(Array.isArray(value) ? value.join(', ') : typeof value === 'object' ? JSON.stringify(value) : value));
-const elementLabel = (el: Element): string => {
+export const elementLabel = (el: Element): string => {
   const tag = el.tagName.toLowerCase();
   return el.id ? `${tag}#${el.id}` : el.classList[0] ? `${tag}.${el.classList[0]}` : tag;
 };

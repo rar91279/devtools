@@ -7,6 +7,7 @@ import {
   I18nSnapshot,
   I18nUse,
   I18nMissingAnswer,
+  ValidationSnapshot,
   PluginResult,
   ComponentTreeSnapshot,
   ComputedPropertyInfo,
@@ -174,7 +175,7 @@ const inspectVia = (lookup: 'getComponentHost' | 'getHostElement' | 'getComponen
   `(() => { try { const h = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${JSON.stringify(id)}); if (!n) return false; inspect(n); return true; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
 // The page resolves the function; the eval only carries the arguments as JSON
-const inspectSource = (lookup: 'getConnectedAncestor' | 'getValueNode' | 'getRouteSource' | 'getMessagingSource' | 'getLifecycleHookSource' | 'getServiceSource' | 'getResourceSource' | 'getSlotNode' | 'getTimelineTarget' | 'getLeakSource' | 'getMemberSource' | 'getWatchSource' | 'i18nElement', ...args: unknown[]) =>
+const inspectSource = (lookup: 'getConnectedAncestor' | 'getValueNode' | 'getRouteSource' | 'getMessagingSource' | 'getLifecycleHookSource' | 'getServiceSource' | 'getResourceSource' | 'getSlotNode' | 'getTimelineTarget' | 'getLeakSource' | 'getMemberSource' | 'getWatchSource' | 'i18nElement' | 'validationElement', ...args: unknown[]) =>
   `(() => { try { const h = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${args.map((arg) => String(JSON.stringify(arg))).join(', ')}); if (!n) return false; if (typeof n !== 'function' && !n.nodeType) return n.url ? { site: { url: String(n.url), line: Number(n.line), column: Number(n.column) } } : n.error ? { error: String(n.error) } : false; inspect(n); return true; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
 // Same lookups as Open in Sources, but the page returns the function's text (or a known site) instead of calling inspect()
@@ -1538,6 +1539,19 @@ export class SidebarDebugHost {
 
   i18nSetLocale(locale: string): Promise<boolean | HookCallError> {
     return this.evalPlugin<boolean>('i18nSetLocale', locale);
+  }
+
+  validationSnapshot(): Promise<ValidationSnapshot | HookCallError> {
+    return this.evalPlugin<ValidationSnapshot>('validationSnapshot');
+  }
+
+  validationRun(id: string, action: 'validate' | 'reset'): Promise<true | HookCallError> {
+    return this.evalPlugin<true>('validationRun', id, action);
+  }
+
+  /** The script is already in the page: the fields it reveals were read through it */
+  revealValidationElement(n: number): Promise<SourceNavResult> {
+    return this.navigate(inspectSource('validationElement', n));
   }
 
   getPluginPanels(): Promise<PluginResult[] | HookCallError> {
