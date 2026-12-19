@@ -4,22 +4,22 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-4; outcome in the first commit body.
+- [x] 1.1 Design "Verify first" 1-4; outcome in the first commit body.
 
 ## 2. Fixture page
 
-- [ ] 2.1 D4: `hydrate.html`, `src/hydrate.ts`, the `vite.config.ts` input; build the fixture (`bun run build` in the fixture, and `build:prod`) and check by hand in the build output that the page has both entries. QA rebuilds before e2e.
+- [x] 2.1 D4: `hydrate.html`, `src/hydrate.ts`, the `vite.config.ts` input; build the fixture (`bun run build` in the fixture, and `build:prod`) and check by hand in the build output that the page has both entries. QA rebuilds before e2e.
 
 ## 3. App list and flag
 
-- [ ] 3.1 Unit first ("Root without start", "Child controllers are not apps"), then D1 in `apps.ts`.
-- [ ] 3.2 Unit first ("Hydrated card"), then `AppSummary.hydrated`, D2 and D3.
-- [ ] 3.3 Record `build/hook.js` bytes (Verify first 5) in the commit body.
-- [ ] 3.4 e2e `e2e/tests/hydrated-app-devtools.spec.ts` (written, not run): "hydrated app shows in Components and edits" and "hydrated app reads Hydrated in the Overview", against `http://localhost:4192/hydrate.html`.
+- [x] 3.1 Unit first ("Root without start", "Child controllers are not apps"), then D1 in `apps.ts`.
+- [x] 3.2 Unit first ("Hydrated card"), then `AppSummary.hydrated`, D2 and D3.
+- [x] 3.3 Record `build/hook.js` bytes (Verify first 5) in the commit body.
+- [x] 3.4 e2e `e2e/tests/hydrated-app-devtools.spec.ts` (written, not run): "hydrated app shows in Components and edits" and "hydrated app reads Hydrated in the Overview", against `http://localhost:4192/hydrate.html`.
 
 ## 4. Docs
 
-- [ ] 4.1 `docs/user-guide.md` (Overview: "Hydrated"; a short "Server-rendered apps" note: apps from `Aurelia.hydrate()` show when no app called `start()` on the page; Aurelia 1 has no hydrate), Antora `overview`, `docs/team/aurelia-capabilities.md` (hydrate sets no `$aurelia` and fires no `au-started`; the root controller keeps `ssrScope`).
+- [x] 4.1 `docs/user-guide.md` (Overview: "Hydrated"; a short "Server-rendered apps" note: apps from `Aurelia.hydrate()` show when no app called `start()` on the page; Aurelia 1 has no hydrate), Antora `overview`, `docs/team/aurelia-capabilities.md` (hydrate sets no `$aurelia` and fires no `au-started`; the root controller keeps `ssrScope`).
 
 ## 5. QA
 
