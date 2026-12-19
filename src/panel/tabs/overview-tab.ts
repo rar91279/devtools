@@ -54,7 +54,7 @@ export interface PluginLink {
   title: string;
 }
 
-const PLUGIN_TABS: Record<string, { id: string; label: string }> = { i18n: { id: 'i18n', label: 'i18n' }, Validation: { id: 'validation', label: 'Validation' } };
+const PLUGIN_TABS: Record<string, string> = { i18n: 'i18n', Validation: 'validation' };
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -205,8 +205,7 @@ export class OverviewTab {
     const links: Record<string, PluginLink> = {};
     for (const name of this.cards.flatMap((card) => card.plugins)) {
       const own = PLUGIN_TABS[name];
-      const target = own && shown.has(own.id) ? own : { id: 'plugins', label: 'Plugins' };
-      links[name] = { tab: target.id, title: `Show ${name} in the ${target.label} tab` };
+      links[name] = own && shown.has(own) ? { tab: own, title: `Show ${name} in the ${name} tab` } : { tab: 'plugins', title: `Show ${name} in the Plugins tab` };
     }
     return links;
   }
