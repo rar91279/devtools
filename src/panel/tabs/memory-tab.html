@@ -26,7 +26,7 @@
 
       <div if.bind="snapshots.length" class="memory-results ${tableColumns.hiddenClass}" style.bind="tableColumns.style">
         <p if.bind="summary" class="memory-summary">${summary}</p>
-        <table class="memory-table">
+        <table class="memory-table" aria-label="Memory counts">
           <caption class="memory-caption"><span class="sr-only">Memory counts</span><column-menu columns.bind="tableColumns" component.ref="memoryMenu"></column-menu></caption>
           <thead contextmenu.trigger="memoryMenu.openAt($event)">
             <tr>

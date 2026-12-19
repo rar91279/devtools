@@ -1091,7 +1091,7 @@ export class MessagingTab {
     }
     this.listenerError = null;
     this.listeners = result;
-    this.subscriberColumns.columns[2].label = this.ownerHeader;
+    this.subscriberColumns.columns.find((column) => column.id === 'owner')!.label = this.ownerHeader;
     if (this.rowIndex !== null && this.rowIndex >= result.rows.length) this.rowIndex = null;
     if (this.rowIndex === null && result.rows.length) this.rowIndex = 0;
   }
