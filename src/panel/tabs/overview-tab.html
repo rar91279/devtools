@@ -35,7 +35,7 @@
         </dd>
         <template if.bind="card.plugins.length">
           <dt>Plugins</dt>
-          <dd><button repeat.for="plugin of card.plugins" type="button" class="text-btn" data-icon="go-to" title="Show ${plugin} in the Plugins tab" click.trigger="showTab('plugins')">${plugin}</button></dd>
+          <dd><button repeat.for="plugin of card.plugins" type="button" class="text-btn" data-icon="go-to" title.bind="pluginLinks[plugin].title" click.trigger="showTab(pluginLinks[plugin].tab)">${plugin}</button></dd>
         </template>
       </dl>
       <p if.bind="card.bare" class="overview-bare">No router, no store</p>
@@ -47,7 +47,7 @@
         <li repeat.for="item of pageItems">
           <span class="overview-dot overview-dot-${item.dot}" aria-hidden="true"></span>
           <span>${item.text}</span>
-          <button if.bind="item.tab" type="button" class="text-btn" data-icon="go-to" title="Show the ${item.link} tab" click.trigger="showTab(item.tab)">${item.link}</button>
+          <button if.bind="item.tab" type="button" class="text-btn" data-icon="go-to" title="Show the ${item.link} tab" click.trigger="openPageItem(item)">${item.link}</button>
         </li>
       </ul>
     </section>

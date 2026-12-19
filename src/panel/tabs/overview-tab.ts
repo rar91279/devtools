@@ -10,6 +10,7 @@ export interface OverviewShell {
   settingsOpen?: boolean;
   overviewTab?: OverviewTab | null;
   tabs?: { id: string; recording?: boolean }[];
+  barTabs?: { id: string }[];
   frames?: InspectedFrame[];
   selectedFrame?: string | null;
   onTreeChanged(listener: () => void): () => void;
@@ -45,7 +46,15 @@ export interface PageItem {
   dot: 'danger' | 'accent' | 'ok' | 'faint';
   tab?: string;
   link?: string;
+  errors?: boolean;
 }
+
+export interface PluginLink {
+  tab: string;
+  title: string;
+}
+
+const PLUGIN_TABS: Record<string, { id: string; label: string }> = { i18n: { id: 'i18n', label: 'i18n' }, Validation: { id: 'validation', label: 'Validation' } };
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -93,7 +102,7 @@ export function pageStatus(errors: number, tabs: { id: string; recording?: boole
   const recording = (id: string) => !!tabs.find((tab) => tab.id === id)?.recording;
   const iframes = frames.filter((frame) => frame.url !== null && frame.apps > 0).map((frame) => `${plural(frame.apps, 'app')} in ${frame.label}`);
   const items: PageItem[] = [];
-  if (errors) items.push({ text: plural(errors, 'lifecycle error'), dot: 'danger', tab: 'components', link: 'Components' });
+  if (errors) items.push({ text: plural(errors, 'lifecycle error'), dot: 'danger', tab: 'components', link: 'Components', errors: true });
   if (recording('timeline')) items.push({ text: 'Timeline is recording', dot: 'accent', tab: 'timeline', link: 'Timeline' });
   if (recording('profiler')) items.push({ text: 'Profiler is recording', dot: 'accent', tab: 'profiler', link: 'Profiler' });
   if (iframes.length) items.push({ text: iframes.join(', '), dot: 'faint' });
@@ -188,6 +197,23 @@ export class OverviewTab {
   get pageItems(): PageItem[] {
     const shell = this.shell;
     return pageStatus(this.errorTotal, shell?.tabs ?? [], shell?.frames ?? []);
+  }
+
+  /** Per plugin name: i18n and Validation open their own tab when the bar shows it, the rest Plugins */
+  get pluginLinks(): Record<string, PluginLink> {
+    const shown = new Set((this.shell?.barTabs ?? []).map((tab) => tab.id));
+    const links: Record<string, PluginLink> = {};
+    for (const name of this.cards.flatMap((card) => card.plugins)) {
+      const own = PLUGIN_TABS[name];
+      const target = own && shown.has(own.id) ? own : { id: 'plugins', label: 'Plugins' };
+      links[name] = { tab: target.id, title: `Show ${name} in the ${target.label} tab` };
+    }
+    return links;
+  }
+
+  openPageItem(item: PageItem): void {
+    if (item.errors) this.showErrors();
+    else if (item.tab) this.showTab(item.tab);
   }
 
   showRoot(card: AppCard): void {

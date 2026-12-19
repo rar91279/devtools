@@ -45,6 +45,7 @@ async function render(host = makeHost(), active = true) {
     activeTab: active ? 'overview' : 'components',
     overviewTab: null as OverviewTab | null,
     tabs: [{ id: 'timeline', recording: false }, { id: 'profiler', recording: false }],
+    barTabs: [{ id: 'plugins' }] as { id: string }[],
     frames: [] as InspectedFrame[],
     selectedFrame: null,
     onTreeChanged: (fn: () => void) => ((treeListener = fn), () => {}),
@@ -172,6 +173,31 @@ describe('OverviewTab', () => {
     expect(shell.showTab.mock.calls.map(([id]) => id)).toEqual(['router', 'store', 'plugins']);
     expect(shell.searchComponents).toHaveBeenCalledWith('has:errors');
     expect(text(cards(appHost)[1])).not.toContain('error');
+    await stop(true);
+  });
+
+  it('links i18n and Validation to their own tabs when shown, other plugins to Plugins', async () => {
+    const host = makeHost([{ ...APPS[0], plugins: ['i18n', 'Validation', 'Cart'] }]);
+    const { appHost, shell, stop } = await render(host);
+    const card = cards(appHost)[0];
+    expect(button(card, 'i18n').title).toBe('Show i18n in the Plugins tab');
+    shell.barTabs = [{ id: 'plugins' }, { id: 'i18n' }, { id: 'validation' }];
+    await settle();
+    expect(['i18n', 'Validation', 'Cart'].map((name) => button(card, name).title)).toEqual(['Show i18n in the i18n tab', 'Show Validation in the Validation tab', 'Show Cart in the Plugins tab']);
+    for (const name of ['i18n', 'Validation', 'Cart']) button(card, name).click();
+    expect(shell.showTab.mock.calls.map(([id]) => id)).toEqual(['i18n', 'validation', 'plugins']);
+    await stop(true);
+  });
+
+  it('opens Components filtered to has:errors from the page status errors item', async () => {
+    const host = makeHost();
+    host.getErrorCounts.mockImplementation(async () => ({ 'aui-2': 2 }));
+    const { appHost, shell, stop } = await render(host);
+    const page = appHost.querySelector('[aria-label="This page"]')!;
+    expect(text(page)).toContain('2 lifecycle errors');
+    button(page, 'Components').click();
+    expect(shell.searchComponents).toHaveBeenCalledWith('has:errors');
+    expect(shell.showTab).not.toHaveBeenCalled();
     await stop(true);
   });
 
