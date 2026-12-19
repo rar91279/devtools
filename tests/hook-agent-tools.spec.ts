@@ -23,7 +23,7 @@ describe('agent tools', () => {
     const { respondWith, group } = discover({});
     expect(respondWith).toHaveBeenCalledTimes(1);
     expect(group.name).toBe('Aurelia DevTools');
-    expect(group.tools.map((t: any) => t.name)).toEqual(['aurelia_component_tree', 'aurelia_component_state', 'aurelia_timeline_rows', 'aurelia_set_property', 'aurelia_read']);
+    expect(group.tools.map((t: any) => t.name)).toEqual(['aurelia_component_tree', 'aurelia_component_state', 'aurelia_timeline_rows', 'aurelia_set_property', 'aurelia_read', 'aurelia_profiler']);
     for (const tool of group.tools) {
       expect(tool.inputSchema.$schema).toBe('http://json-schema.org/draft-07/schema#');
       expect(tool.inputSchema.type).toBe('object');
@@ -237,5 +237,48 @@ describe('aurelia_read', () => {
 
   it('names the areas for an unknown one', () => {
     expect(read({}, { area: 'cookies' })).toEqual({ error: 'Unknown area cookies. Areas: errors, warnings, router, store, services, resources, apps, activations.' });
+  });
+});
+
+describe('aurelia_profiler', () => {
+  function profiler() {
+    const state = { recording: false };
+    const status = () => ({ recording: state.recording, activities: 1, spans: 2, truncated: false });
+    const hooks = {
+      getHostElement: () => null,
+      startProfiling: mock(() => ((state.recording = true), status())),
+      stopProfiling: mock(() => {
+        state.recording = false;
+        return { version: 3, truncated: false, activities: [{ index: 0, start: 10, end: 13.5, trigger: { kind: 'event', text: 'click token=abc' }, spans: [{}, {}] }], otherRequests: [] };
+      }),
+      getProfilingStatus: status,
+    };
+    const { run } = discover({ hooks });
+    return { state, hooks, run: (action: string) => run('aurelia_profiler', { action }) };
+  }
+
+  it('starts, then stops with the activities as trigger, ms and span count, and leaves the Profiler idle', () => {
+    const { state, run } = profiler();
+    expect(run('start')).toEqual({ recording: true, activities: 1, spans: 2, truncated: false });
+    expect(run('status').recording).toBe(true);
+    expect(run('stop')).toEqual({ truncated: false, activities: [{ trigger: { kind: 'event', text: 'click token=abc' }, ms: 3.5, spans: 2 }] });
+    expect(state.recording).toBe(false);
+    expect(run('stop').error).toContain('Aurelia panel');
+  });
+
+  it('leaves a panel recording alone', () => {
+    const { state, hooks, run } = profiler();
+    state.recording = true;
+    expect(run('start')).toEqual({ recording: true, activities: 1, spans: 2, truncated: false, note: 'Already recording' });
+    expect(run('stop')).toEqual({ error: 'An agent did not start this recording. Stop it in the Aurelia panel.' });
+    expect(hooks.startProfiling).not.toHaveBeenCalled();
+    expect(hooks.stopProfiling).not.toHaveBeenCalled();
+    expect(state.recording).toBe(true);
+  });
+
+  it('takes the action as a scalar enum and names the Profiler in the group', () => {
+    const { group } = discover({});
+    expect(group.tools.find((t: any) => t.name === 'aurelia_profiler').inputSchema).toMatchObject({ properties: { action: { enum: ['start', 'stop', 'status'] } }, required: ['action'] });
+    expect(group.description).toContain('Profiler');
   });
 });

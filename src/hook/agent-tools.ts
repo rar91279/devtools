@@ -1,7 +1,7 @@
 import { DEFAULT_HIDE_KEYS, HIDDEN, hideInJson, secretPattern, stringifyHidden } from '../shared/hide-secrets';
 import { toJson } from '../shared/value-preview';
 import { listen } from './listen';
-import type { ComponentNode, ComponentTreeSnapshot, HookCallError, PropertySnapshot, SetPropertyResult, TimelineSnapshot } from '../shared/types';
+import type { Activity, ComponentNode, ComponentTreeSnapshot, HookCallError, PropertySnapshot, SetPropertyResult, TimelineSnapshot } from '../shared/types';
 import { errorText } from './error-text';
 
 export interface AgentToolDeps {
@@ -94,12 +94,28 @@ function read(deps: AgentToolDeps, area: string, id: string | undefined, secret:
   return value?.error === 'unsupported' ? { error: 'Aurelia 1 has no pending activations.' } : mask(value, secret);
 }
 
+function profile(deps: AgentToolDeps, action: string, secret: RegExp | null, own: { on?: boolean }) {
+  const { startProfiling, stopProfiling, getProfilingStatus } = deps.hooks;
+  if (action === 'start') {
+    const status = getProfilingStatus();
+    if (status.recording) return { ...status, note: 'Already recording' };
+    own.on = true;
+    return startProfiling();
+  }
+  if (action !== 'stop') return getProfilingStatus();
+  if (!own.on) return { error: 'An agent did not start this recording. Stop it in the Aurelia panel.' };
+  own.on = false;
+  const profile = stopProfiling();
+  return profile.error ? profile : mask({ truncated: profile.truncated, activities: profile.activities.map((a: Activity) => ({ trigger: a.trigger, ms: a.end - a.start, spans: a.spans.length })) }, secret);
+}
+
 /** Answers Chrome DevTools for agents' tool discovery with Aurelia tools that read and set one property; nothing runs until an agent asks. */
 export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
   let secret: RegExp | null = new RegExp(DEFAULT_HIDE_KEYS, 'i');
+  const own = {};
   const group = {
     name: 'Aurelia DevTools',
-    description: 'Read the Aurelia app on this page and set one property. Keys matching the Hide values setting show [hidden].',
+    description: 'Read the Aurelia app on this page, set one property and record the Profiler. Keys matching the Hide values setting show [hidden].',
     tools: [
       {
         name: 'aurelia_component_tree',
@@ -130,6 +146,12 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
         description: `One area: ${AREAS}. id picks a component (errors, activations), store or container.`,
         inputSchema: schema({ area: { enum: AREAS.split(', ') }, id: { type: 'string' } }, ['area']),
         execute: (args: { area?: unknown; id?: unknown }) => safely(() => read(deps, String(args?.area), args?.id as string | undefined, secret)),
+      },
+      {
+        name: 'aurelia_profiler',
+        description: 'Start, stop or check an Aurelia Profiler recording; stop ends only a recording the agent started.',
+        inputSchema: schema({ action: { enum: ['start', 'stop', 'status'] } }, ['action']),
+        execute: (args: { action?: unknown }) => safely(() => profile(deps, String(args?.action), secret, own)),
       },
     ],
   };
