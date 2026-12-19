@@ -4,7 +4,7 @@
 The Services tab shows the app's dependency injection containers (Aurelia 1 and 2).
 
 .The root container with a resolved `AuthService` singleton
-image::services.png[Services tab: container tree with Root container, service-scope and di-modes; the line "1 service registered in more than one container" above the list; registrations with lifetimes singleton, transient, instance, callback, array (2) and alias; the State of AuthService]
+image::services.png[Services tab: container tree with Root container, service-scope and di-modes; registrations with lifetimes singleton, transient, instance, callback, array (2) and alias; AuthService selected, its header reading singleton · created · class · in Root container, then Used by and its State]
 
 == Containers and registrations
 

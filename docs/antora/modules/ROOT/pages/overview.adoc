@@ -5,7 +5,7 @@ The Overview tab answers "which app, where is it now, is anything wrong" for the
 Each app has its own section, in the order the apps started, headed by its root component's name (with its host tag when it differs, `app <div>`), and "Aurelia 1" or "Aurelia 2" only when the page's apps differ in version or the app is in an iframe.
 
 .Two apps in one document
-image::overview.png[Overview tab: the app section with route /, 5 routes, the store default and 20 components · 27 attributes; the second-app section with 2 components and No router, no store; then This page with No lifecycle errors, Timeline is not recording, Profiler idle and 2 apps in the top frame]
+image::overview.png[Overview tab: the app section with route /, 5 routes, Store 1 store · default and 20 components · 27 attributes, the facts inset like the section title; the second-app section with 2 components and No router, no store; then This page with No errors, nothing recording]
 
 [#app-switcher]
 == App switcher
