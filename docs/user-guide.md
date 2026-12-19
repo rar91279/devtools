@@ -1624,7 +1624,7 @@ named after it ("click → increment()"), one a binding update started
   **Open in Sources** opens the longest script. The list needs Chrome's Event
   Timing; the longest script needs Long Animation Frames. Chrome often does
   not say which file an event handler came from; the line then names the
-  handler, such as "BUTTON.onclick", and Open in sources is not offered.
+  handler, such as "BUTTON.onclick", and Open in Sources is not offered.
   This is always the case for handlers Aurelia binds, such as
   `click.trigger`. At most 100 interactions are kept, the longest. Saved
   profiles keep them.
