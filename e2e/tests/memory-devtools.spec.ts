@@ -54,9 +54,8 @@ test.describe('Memory tab in real DevTools', () => {
     expect((await row(panel, 'Window and document listeners'))![2]).toBe('+1');
     expect(await panel.eval<string>(`document.querySelector('#panel-memory .memory-summary').textContent.trim()`)).toMatch(/^Since snapshot 1: \+1 component \(user-card \+1\)/);
     expect((await row(panel, 'DOM nodes'))![0]).toMatch(/^[\d,]+$/);
-    expect(await row(panel, 'Page memory')).toEqual(['–', '–', '–']);
-    expect(await panel.eval<string>(`[...document.querySelectorAll('#panel-memory tbody th')].find((th) => th.textContent.trim() === 'Page memory').title`)).toMatch(/^Page memory is only reported on cross-origin isolated pages/);
-    expect(await panel.eval<boolean>(`!!document.querySelector('#panel-memory .memory-results .memory-note')`)).toBe(false);
+    expect(await row(panel, 'Page memory')).toBeNull();
+    expect(await panel.eval<string>(`document.querySelector('#panel-memory .memory-not-isolated').textContent.trim()`)).toMatch(/^Page memory is only reported on cross-origin isolated pages/);
     panel.close();
   });
 

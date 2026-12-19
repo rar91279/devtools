@@ -1789,7 +1789,7 @@ example "Since snapshot 1: +1 component (user-card +1), +12 bindings.", or
 | Signal subscribers | Bindings listening to a `& signal` |
 | DOM nodes | Elements under the app hosts, shadow roots included |
 | Window and document listeners | Event listeners on `window` and `document`, without the extension's own |
-| Page memory | On cross-origin isolated pages: the page's memory as Chrome measured it; elsewhere `–` |
+| Page memory | Only on cross-origin isolated pages: the page's memory as Chrome measured it |
 
 The counts are exact: the tab walks the component tree once and reads the
 event aggregator and signaler the app already created. Counting creates
@@ -1808,8 +1808,8 @@ measures at its next garbage collection, which can take up to 20 s; the tab
 shows "Measuring…" and runs one garbage collection to speed it up. Every
 snapshot still measuring gets the same answer, since Chrome measures the whole
 page. **Clear** waits until the snapshot being taken is done. On other
-pages the row shows `–` and its tooltip says why; use Chrome's **Memory** panel for heap
-size. The tab never shows `performance.memory`, which is rounded and updated
+pages there is no such row; a line under the table says why and points to Chrome's
+**Memory** panel for heap size. The tab never shows `performance.memory`, which is rounded and updated
 too rarely to compare.
 
 On Aurelia 1 the tab shows the same rows: it walks the bound controllers

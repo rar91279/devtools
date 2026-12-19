@@ -157,6 +157,7 @@ export class MemoryTab {
   readonly emptyText = EMPTY_TEXT;
   readonly creationsNote = CREATIONS_NOTE;
   readonly cappedNote = CAPPED_NOTE;
+  readonly notIsolated = NOT_ISOLATED;
   readonly openSite = async (site: SourceSite): Promise<void> => this.announcer.announce((await this.debugHost.openSourceSite(site)).message);
   readonly openSiteInEditor = async (site: SourceSite): Promise<void> => void (await this.editor.open({ kind: 'site', site }));
 
@@ -311,6 +312,14 @@ export class MemoryTab {
     return this.snapshots.map((snapshot, i) => ({ n: snapshot.n, older: i < count - 2 }));
   }
 
+  get pageMemoryShown(): boolean {
+    return this.snapshots.some((snapshot) => snapshot.counts && snapshot.counts.pageMemory.state !== 'not-isolated');
+  }
+
+  get showNotIsolated(): boolean {
+    return !this.pageMemoryShown && this.snapshots.some((snapshot) => snapshot.counts);
+  }
+
   get rows(): MemoryRow[] {
     const count = this.snapshots.length;
     const [before, after] = count > 1 ? [this.snapshots[count - 2].counts, this.snapshots[count - 1].counts] : [null, null];
@@ -322,10 +331,10 @@ export class MemoryTab {
       }),
       change: changeText(before?.[key], after?.[key]),
     }));
+    if (!this.pageMemoryShown) return rows;
     const isolated = (memory: PageMemory | undefined) => memory?.state !== 'not-isolated';
     rows.push({
       label: 'Page memory',
-      ...(isolated(this.latest?.pageMemory) ? {} : { title: NOT_ISOLATED }),
       cells: this.snapshots.map((snapshot, i) => ({ text: snapshot.counts ? pageMemoryText(snapshot.counts.pageMemory) : 'Counting…', older: i < count - 2, ...(isolated(snapshot.counts?.pageMemory) ? {} : { title: NOT_ISOLATED }) })),
       change: changeText(measuredBytes(before?.pageMemory), measuredBytes(after?.pageMemory), (bytes) => `${mb(bytes)} MB`),
     });

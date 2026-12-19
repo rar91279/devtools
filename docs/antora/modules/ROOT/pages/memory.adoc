@@ -46,7 +46,7 @@ After the next one it says what changed and which components came or went, for e
 |Event listeners on `window` and `document`, without the extension's own.
 
 |Page memory
-|On cross-origin isolated pages: the page's memory as Chrome measured it; elsewhere `–`.
+|Only on cross-origin isolated pages: the page's memory as Chrome measured it.
 |===
 
 The counts are exact: the tab walks the component tree once and reads the event aggregator and signaler the app already created.
@@ -62,7 +62,7 @@ It may print an empty list in the Console: that is the DevTools command (`queryO
 Page memory is only reported on cross-origin isolated pages, where Chrome can measure it (`performance.measureUserAgentSpecificMemory`).
 Chrome measures at its next garbage collection, which can take up to 20 s: the cell says "Measuring…" and the tab runs one garbage collection to speed it up.
 Every snapshot still measuring gets the same answer, since Chrome measures the whole page.
-On other pages the row shows `–` and its tooltip says why; use Chrome's *Memory* panel for heap size.
+On other pages there is no such row; a line under the table says why and points to Chrome's *Memory* panel for heap size.
 The tab never shows `performance.memory`, which is rounded and updated too rarely to compare.
 
 .The Memory tab in the dark theme

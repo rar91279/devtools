@@ -136,15 +136,11 @@ describe('MemoryTab', () => {
     expect(t.olderHeaders()).toEqual(['Snapshot 1']);
   });
 
-  it('says why Page memory is not measured in the row and cell titles, with no note below the table', async () => {
+  it('leaves out the Page memory row on a page that is not cross-origin isolated and says why under the table', async () => {
     const t = await render(makeHost([counts()]));
     await t.take();
-    expect(t.row('Page memory')).toEqual(['–', '–']);
-    expect([...t.el.querySelectorAll('tbody th')].map((th) => th.textContent!.trim())).toEqual(['Components', 'Views', 'Bindings', 'Message subscribers', 'Signal subscribers', 'DOM nodes', 'Window and document listeners', 'Page memory']);
-    const tr = [...t.el.querySelectorAll('tbody tr')].find((r) => r.querySelector('th')!.textContent!.trim() === 'Page memory')!;
-    expect([tr.querySelector('th')!.getAttribute('title'), tr.querySelector('td')!.getAttribute('title')]).toEqual([NOT_ISOLATED, NOT_ISOLATED]);
-    expect(t.el.querySelector('.memory-not-isolated')).toBeNull();
-    expect(t.el.querySelector('.memory-results .memory-note')).toBeNull();
+    expect([...t.el.querySelectorAll('tbody th')].map((th) => th.textContent!.trim())).toEqual(['Components', 'Views', 'Bindings', 'Message subscribers', 'Signal subscribers', 'DOM nodes', 'Window and document listeners']);
+    expect(t.text('.memory-results .memory-not-isolated')).toBe(NOT_ISOLATED);
   });
 
   it('shows measured page memory on an isolated page, polling while Chrome measures', async () => {
