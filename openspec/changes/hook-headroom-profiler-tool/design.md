@@ -60,6 +60,8 @@ The prototype alias is named `getProto`, not `protoOf`: `di.ts` already exports 
 
 Total freed: 1,538 bytes (target 1,100); 1,840 left under the bar. With the profiler tool at about 777 bytes `hook.js` lands near 248,737, under the 249,550 stop line, so D4 builds it. Under D3 the remaining cuts (`keysOf`, `defineProp`, `entriesOf`, D2 CSS) were not made: they would not change the D4 decision and stay available for a later round (estimated ~840 bytes).
 
+Profiler tool (D4): built in `dd27e34f`; `hook.js` 247,960 -> 248,701 (+741), 1,099 under the bar and 849 under the 249,550 stop line, so it stays. `hook-plugins.js` 14,632 and the pre-hook 3,714 unchanged. Ownership clears only on an agent `stop`: if the panel stops an agent recording and starts its own, a later agent `stop` ends the panel one (a generation id from the profiler would close this; not worth the bytes now).
+
 ## Risks
 
 - A page that replaces `Array.isArray` or `Object.keys` after the hook installed: the hook keeps the originals. None known; the hook already captures natives elsewhere (`console-formatter`, the native `WeakMap.set`).

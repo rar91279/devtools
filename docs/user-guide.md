@@ -2626,8 +2626,9 @@ is no custom rendering and all plugins share the one Plugins layer.
 
 AI agents that drive Chrome through Chrome DevTools for agents
 (chrome-devtools-mcp 0.25.0 or later, checked with 1.17.0, started with
-`--categoryExperimentalThirdParty=true`) can read the Aurelia app and set one
-component property with five tools in an "Aurelia DevTools" group:
+`--categoryExperimentalThirdParty=true`) can read the Aurelia app, set one
+component property and record the Profiler with six tools in an "Aurelia DevTools"
+group:
 
 - `aurelia_component_tree`: the id (`aui-N`), name, kind and children of each
   component, on Aurelia 1 and 2. At most 2000 components; past that the result
@@ -2655,11 +2656,17 @@ component property with five tools in an "Aurelia DevTools" group:
   `aurelia_component_state` lists for that component, so it cannot add fields
   or replace methods. It refuses a key matching Hide values and a property whose
   value holds such a key at any depth.
+- `aurelia_profiler` with an `action`, on Aurelia 1 and 2: `start` starts a
+  [Profiler](#profiler-tab) recording; when one already runs it starts nothing
+  and answers the status with the note "Already recording". `stop` ends only a
+  recording an agent started and returns `truncated` and, per activity, its
+  `trigger`, `ms` and `spans` (the span count); a recording started in the
+  panel returns an error saying to stop it in the Aurelia panel. `status`
+  returns whether the Profiler records and its activity and span counts.
 
 The tools exist only on pages where the extension's page hook is installed,
 which happens when you open DevTools with the extension on the tab; they stay
-until the page reloads. There is no Profiler tool yet: start and stop
-recordings in the [Profiler](#profiler-tab) tab. Values under keys matching your
+until the page reloads. Values under keys matching your
 [Hide values of keys matching](#settings) setting show `[hidden]`; by default
 `password`, `token`, `secret`, `cookie`, `session` and similar. A property
 whose value holds such a key at any depth shows `[hidden]` as a whole. An empty setting
