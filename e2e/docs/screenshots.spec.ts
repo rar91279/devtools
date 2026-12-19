@@ -580,7 +580,7 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await tab(panel, 'timeline').locator('.record-btn').click();
     await clickInPage(app, '.warn-btn');
     const warning = tab(panel, 'timeline').locator('.timeline-row.layer-warnings');
-    await expect(warning.locator('.timeline-title')).toHaveText('Fixture warning: check (2×)');
+    await expect(warning.locator('.timeline-title')).toHaveText('Fixture warning: check (2 times)');
     await warning.click();
     await panel.waitForTimeout(500);
     await shot(panel, 'timeline-warnings');

@@ -191,7 +191,7 @@ function toItem(row: TimelineRow): TimelineItem {
   const isError = row.detail?.error != null;
   const isChange = row.detail?.change === 'watched';
   const durationText = row.duration === undefined ? '' : `${row.duration.toFixed(1)} ms`;
-  const title = isChange ? `${row.title}: ${row.detail!.from} → ${row.detail!.to}` : (row.count ?? 0) > 1 ? `${row.title} (${row.count}×)` : isNavigationStart(row) ? `${row.title}…` : row.title;
+  const title = isChange ? `${row.title}: ${row.detail!.from} → ${row.detail!.to}` : (row.count ?? 0) > 1 ? `${row.title} (${row.count} times)` : isNavigationStart(row) ? `${row.title}…` : row.title;
   return {
     row,
     domId: `timeline-row-${row.id}`,

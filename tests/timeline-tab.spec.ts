@@ -1065,6 +1065,20 @@ describe('timeline-tab errors layer', () => {
     await stop(true);
   });
 
+  it('starts the detail with the full title, then its time and type', async () => {
+    const title = 'AUR0000: fixture failure with a long message that the Event column cuts';
+    const { appHost, shell, stop } = await render();
+    shell.push(errorRow({ title, detail: { error: title, source: 'lifecycle' } }));
+    await settle();
+    options(appHost)[0].click();
+    await settle();
+    const detail = q(appHost, '[aria-label="Event detail"]')!;
+    const head = detail.firstElementChild!;
+    expect(head.querySelector('.timeline-detail-title')!.textContent!.trim()).toBe(title);
+    expect(head.querySelector('.timeline-detail-meta')!.textContent!.trim()).toBe(`${options(appHost)[0].querySelector('.timeline-time-full')!.textContent!.trim()} · Error`);
+    await stop(true);
+  });
+
   it('shows the stack and opens the top app frame in Sources', async () => {
     const host = Object.assign(makeHost(), { openSourceSite: mock(async () => ({ ok: true, message: 'Opened src/broken-widget.ts:5 in Sources' })) });
     const { appHost, shell, announcer, stop } = await render({ host });
@@ -1215,7 +1229,7 @@ describe('timeline-tab warnings layer', () => {
     shell.push(warningRow({ count: 2 }));
     await settle();
     expect(options(appHost)).toHaveLength(1);
-    expect(options(appHost)[0].querySelector('.timeline-title')!.textContent).toBe('Fixture warning: check (2×)');
+    expect(options(appHost)[0].querySelector('.timeline-title')!.textContent).toBe('Fixture warning: check (2 times)');
     expect(options(appHost)[0].getAttribute('aria-selected')).toBe('true');
     expect(q(appHost, '.timeline-printed')!.textContent!.trim()).toBe('Printed 2 times');
     expect(q(appHost, 'ol.stack-trace')!.textContent).toContain('App.warnTwice');
@@ -1228,7 +1242,7 @@ describe('timeline-tab warnings layer', () => {
     const repeated = warningRow({ count: 2 });
     shell.push(repeated, repeated);
     await settle();
-    expect(options(appHost).map((o) => o.querySelector('.timeline-title')!.textContent)).toEqual(['Fixture warning: check (2×)']);
+    expect(options(appHost).map((o) => o.querySelector('.timeline-title')!.textContent)).toEqual(['Fixture warning: check (2 times)']);
     await stop(true);
   });
 

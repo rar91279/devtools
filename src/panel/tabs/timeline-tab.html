@@ -133,6 +133,10 @@
         <p if.bind="selectedDropped" class="empty">This event was dropped from the buffer.</p>
         <p if.bind="!selected" class="empty">Select an event to see its details.</p>
         <template if.bind="showDetail">
+          <header class="timeline-detail-head">
+            <h3 class="timeline-detail-title">${selected.title}</h3>
+            <p class="timeline-detail-meta">${selected.time} · ${selected.tag}</p>
+          </header>
           <div if.bind="hasDetailLinks" class="pane-toolbar toolbar-wrap timeline-actions">
             <a if.bind="docsUrl" class="text-btn timeline-docs" data-icon="go-to" href.bind="docsUrl" target="_blank" rel="noopener noreferrer">${docsLabel}</a>
             <button if.bind="isBusRow" type="button" class="text-btn timeline-show-listeners" data-icon="go-to" aria-label="Show subscribers of ${busChannel} in Messaging" click.trigger="showListeners()">Show subscribers</button>

@@ -577,7 +577,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording)).toBe(true);
     await app.locator('button.warn-btn').click();
     const warningTitles = () => panel.eval<string[]>(`[...document.querySelectorAll('#panel-timeline .timeline-row.layer-warnings .timeline-title')].map((t) => t.textContent.trim())`);
-    await expect.poll(warningTitles).toEqual(['WARN [fixture] Fixture warning (2×)']);
+    await expect.poll(warningTitles).toEqual(['WARN [fixture] Fixture warning (2 times)']);
     expect(await panel.eval<string>(`document.querySelector('#panel-timeline .timeline-row.layer-warnings .timeline-component').textContent.trim()`)).toBe('app');
     await panel.eval(`(document.querySelector('#panel-timeline .timeline-row.layer-warnings').click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-timeline [aria-label="Event detail"] .timeline-component-link')?.textContent.trim() ?? ''`)).toBe('Select in Components');
