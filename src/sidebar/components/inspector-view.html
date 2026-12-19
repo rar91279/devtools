@@ -306,6 +306,7 @@
                           edit-value.bind="(editId, value) => editPluginValue(plugin.id, editId, value)"
                           editable.bind="canEdit"
                           refresh.bind="() => loadPluginSections([plugin.id])"></plugin-content>
+          <p if.bind="plugin.id === 'au:validation' && canShowValidation" class="plugin-show-tab"><button type="button" class="text-btn validation-show" data-icon="go-to" aria-label="Show ${component.name} in Validation" click.trigger="showInValidation()">Show in Validation</button></p>
         </div>
       </section>
 

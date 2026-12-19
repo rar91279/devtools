@@ -2913,9 +2913,9 @@ describe('InspectorView links to other tabs (rendered)', () => {
   };
   const slots = { slots: [{ name: 'default', hasContent: true, nodeCount: 1 }, { name: 'footer', hasContent: false, nodeCount: 0 }], hasDefaultSlot: true };
 
-  async function render(options: { selectComponent?: (id: string) => void; showInRouter?: (id: string) => void; overrides?: Record<string, any>; component?: Partial<IControllerInfo>; surface?: string } = {}) {
+  async function render(options: { selectComponent?: (id: string) => void; showInRouter?: (id: string) => void; showValidation?: (id: string) => void; overrides?: Record<string, any>; component?: Partial<IControllerInfo>; surface?: string } = {}) {
     localStorage.clear();
-    localStorage.setItem('au-devtools.sections', JSON.stringify({ internals: true, dependencies: true, route: true, slots: true }));
+    localStorage.setItem('au-devtools.sections', JSON.stringify({ internals: true, dependencies: true, route: true, slots: true, 'plugin:au:validation': true }));
     const announcer = new Announcer();
     const host = stubDebugHost({
       getEnhancedDISnapshot: mock().mockResolvedValue(di),
@@ -2928,10 +2928,11 @@ describe('InspectorView links to other tabs (rendered)', () => {
       component: IControllerInfo | null = { ...ci('user-card', 'aui-4'), instanceId: 'aui-4', ...options.component };
       selectComponent = options.selectComponent ?? null;
       showInRouter = options.showInRouter ?? null;
+      showValidation = options.showValidation ?? null;
       surface = options.surface ?? 'panel';
     };
     const fixture = createFixture(
-      '<inspector-view component.bind="component" aurelia-version.bind="2" select-component.bind="selectComponent" show-in-router.bind="showInRouter" surface.bind="surface"></inspector-view>',
+      '<inspector-view component.bind="component" aurelia-version.bind="2" select-component.bind="selectComponent" show-in-router.bind="showInRouter" show-validation.bind="showValidation" surface.bind="surface"></inspector-view>',
       App,
       [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, announcer)]
     );
@@ -3107,6 +3108,24 @@ describe('InspectorView links to other tabs (rendered)', () => {
     await panel.stop(true);
     const pane = await render();
     expect(pane.button('Show users/2 in Router')).toBeNull();
+    await pane.stop(true);
+  });
+
+  it('shows the component in the Validation tab only in the panel', async () => {
+    const validation = () => ({
+      getPlugins: mock().mockResolvedValue([{ id: 'au:validation', label: 'Validation', order: 102, builtIn: true, hasPanel: false, hasInspector: true }]),
+      getPluginSections: mock().mockResolvedValue([{ id: 'au:validation', label: 'Validation', order: 102, builtIn: true, content: { sections: [] } }]),
+    });
+    const showValidation = mock();
+    const panel = await render({ showValidation, overrides: validation() });
+    const show = panel.button('Show user-card in Validation')!;
+    expect(show.textContent!.trim()).toBe('Show in Validation');
+    show.click();
+    expect(showValidation.mock.calls).toEqual([['aui-4']]);
+    await panel.stop(true);
+    const pane = await render({ overrides: validation() });
+    expect(pane.appHost.querySelector('[data-section="plugin:au:validation"]')).not.toBeNull();
+    expect(pane.button('Show user-card in Validation')).toBeNull();
     await pane.stop(true);
   });
 

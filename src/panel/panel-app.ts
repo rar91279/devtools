@@ -89,6 +89,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   messagingTab: MessagingTab | null = null;
   pluginsTab: PluginsTab | null = null;
   i18nTab: I18nTab | null = null;
+  validationTab: ValidationTab | null = null;
   storeTab: StoreTab | null = null;
   pendingContainer: PendingContainer | null = null;
   timelineBufferSize = readPref(PREF_TIMELINE_BUFFER, parseBufferSize, DEFAULT_TIMELINE_BUFFER);
@@ -394,6 +395,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.timelineTab?.onTabActive(shown && this.activeTab === 'timeline');
     this.storeTab?.onTabActive(shown && this.activeTab === 'store');
     this.i18nTab?.onTabActive(shown && this.activeTab === 'i18n');
+    this.validationTab?.onTabActive(shown && this.activeTab === 'validation');
     void this.compareCollections();
   }
 
@@ -509,6 +511,12 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   readonly showRoute = (componentId: string): void => {
     this.activeTab = 'router';
     void this.routerTab?.showComponentRoute(componentId);
+  };
+
+  /** Cross-tab entry point from the inspector: shows the Validation tab with the component's first controller selected. */
+  readonly showValidation = (componentId: string): void => {
+    this.activeTab = 'validation';
+    void this.validationTab?.showController(componentId);
   };
 
   /** Cross-tab entry point from the Timeline: shows the Router tab with a recorded navigation. */

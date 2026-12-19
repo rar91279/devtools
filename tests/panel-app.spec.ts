@@ -374,6 +374,14 @@ describe('PanelApp', () => {
     expect(tab.showComponentRoute.mock.calls).toEqual([['aui-7']]);
   });
 
+  it('shows a component in the Validation tab', () => {
+    const tab = { showController: mock(), onTabActive: mock() };
+    app.validationTab = tab as any;
+    app.showValidation('aui-7');
+    expect(app.activeTab).toBe('validation');
+    expect(tab.showController.mock.calls).toEqual([['aui-7']]);
+  });
+
   it('shows a Timeline navigation in the Router tab', () => {
     const tab = { showNavigation: mock() };
     app.routerTab = tab as any;

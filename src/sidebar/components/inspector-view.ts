@@ -434,6 +434,8 @@ export class InspectorView {
   @bindable selectParent: ((componentId: string) => boolean | Promise<boolean>) | null = null;
   /** Panel only: shows the component's route in the Router tab */
   @bindable showInRouter: ((componentId: string) => void) | null = null;
+  /** Panel only: shows the component's first validation controller in the Validation tab */
+  @bindable showValidation: ((componentId: string) => void) | null = null;
   /** Panel only: shows the Timeline row that caused an update, or the moment t when the row is gone */
   @bindable showTimelineRow: ((rowId: string, t: number) => void) | null = null;
   @bindable updateHighlight = false;
@@ -1299,6 +1301,16 @@ export class InspectorView {
 
   get canShowInRouter(): boolean {
     return !!this.showInRouter && !!this.componentKey && !this.readonly;
+  }
+
+  /** The built-in Validation section found a controller on this component */
+  get canShowValidation(): boolean {
+    return !!this.showValidation && !!this.componentKey && !this.readonly && !!this.pluginResults['au:validation']?.content;
+  }
+
+  showInValidation(): void {
+    const id = this.componentKey;
+    if (id && this.canShowValidation) this.showValidation!(id);
   }
 
   showRouteInRouter(): void {
