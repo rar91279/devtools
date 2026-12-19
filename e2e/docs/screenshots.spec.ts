@@ -600,6 +600,11 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
   extensionTest('app switcher', async ({ context, extensionId }) => {
     const { panel } = await open(context, extensionId, 'components', '/?twoApps');
     const switcher = panel.locator('.panel-bar .app-switcher-btn');
+    // the bridge sets the detected state directly, so it reads the app list the way detection does
+    await expect.poll(async () => {
+      await panel.evaluate(() => (window as any).__vm.refreshOptionalTabs());
+      return switcher.count();
+    }, { timeout: 15000 }).toBe(1);
     await expect(switcher).toHaveAttribute('aria-label', 'App: All apps', { timeout: 15000 });
     await switcher.click();
     await expect(panel.locator('.app-menu [role="menuitemradio"]')).toHaveCount(3);
