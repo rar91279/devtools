@@ -626,12 +626,13 @@ describe('ServicesTab rendering', () => {
     await stop(true);
   });
 
-  it('orders the toolbar as filter, regex, category chips, Refresh in one row', async () => {
-    const { root, stop } = await render();
+  it('orders the toolbar as filter, regex, category chips in one row and gives the bar Refresh services', async () => {
+    const { root, shell, stop } = await render();
     expect(root.querySelectorAll('.services-start > .pane-toolbar')).toHaveLength(1);
     expect(controlNames(root, '.services-start > .pane-toolbar')).toEqual([
-      'Filter services', 'Use regular expression', 'Framework', 'Refresh services',
+      'Filter services', 'Use regular expression', 'Framework',
     ]);
+    expect((shell as any).servicesTab.statusRefresh.things).toBe('services');
     expect([...root.querySelectorAll('.filter-regex')].map((b) => b.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['.* Regex']);
     await stop(true);
   });

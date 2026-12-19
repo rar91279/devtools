@@ -110,7 +110,7 @@ async function render(host = makeHost(), shell = makeShell()) {
   const highlight = { enter: mock(), leave: mock(), focus: mock(), blur: mock(), register: mock(), unregister: mock(), release: mock() };
   const announcer = new Announcer();
   const fixture = createFixture(
-    '<div hidden.bind="hidden"><au-compose component.bind="tab" model.bind="shell"></au-compose></div>',
+    '<div hidden.bind="hidden"><au-compose component.bind="tab" model.bind="shell"></au-compose></div><footer aria-label="Status"><refresh-button if.bind="shell.messagingTab.statusRefresh" things.bind="shell.messagingTab.statusRefresh.things" refresh.bind="shell.messagingTab.statusRefresh.run"></refresh-button></footer>',
     class {
       tab = TabElement;
       shell = shell;
@@ -152,13 +152,15 @@ describe('MessagingTab rendered: tree and states', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => mock.restore());
 
-  it('orders both toolbars as Pause, Clear, filter and filter, Refresh, with one Aurelia\'s own chip by the views', async () => {
-    const { root, stop } = await render();
+  it('orders both toolbars as Pause, Clear, filter and filter, with one Aurelia\'s own chip by the views and Refresh in the bar on Subscribers only', async () => {
+    const { root, subTab, click, stop } = await render();
+    const barRefresh = () => [...root.querySelectorAll('footer refresh-button button')].map((b) => b.getAttribute('aria-label'));
+    expect(barRefresh()).toEqual([]);
     expect(controlNames(root, '.messaging-log-toolbar')).toEqual([
       'Pause', 'Clear the message log', 'Preserve log', 'Filter messages', 'Use regular expression',
     ]);
     expect(controlNames(root, '#panel-subscribers > .pane-toolbar')).toEqual([
-      'Filter channels and signals', 'Use regular expression', 'Refresh channels and signals',
+      'Filter channels and signals', 'Use regular expression',
     ]);
     const own = [...root.querySelectorAll('[aria-label="Include Aurelia\'s own messages"]')];
     expect(own.map((b) => [b.tagName, b.className, b.textContent!.trim(), b.getAttribute('title')])).toEqual([['BUTTON', 'layer-chip', "Aurelia's own", "Include Aurelia's own messages"]]);
@@ -166,7 +168,10 @@ describe('MessagingTab rendered: tree and states', () => {
     const clear = root.querySelector('button[aria-label="Clear the message log"]')!;
     expect([clear.textContent!.trim(), clear.className, clear.getAttribute('data-icon')]).toEqual(['Clear', 'text-btn', 'clear']);
     expect([...root.querySelectorAll('.filter-regex')].map((b) => b.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['.* Regex', '.* Regex']);
-    expect([...root.querySelectorAll('button[aria-label="Refresh channels and signals"]')].map((b) => b.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['Refresh']);
+    await click(subTab('subscribers'));
+    expect(barRefresh()).toEqual(['Refresh channels and signals']);
+    await click(subTab('messages'));
+    expect(barRefresh()).toEqual([]);
     await stop(true);
   });
 

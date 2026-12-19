@@ -137,6 +137,8 @@ export class I18nTab implements StatusSource {
     return this.missing?.moreCapped ? `and at least ${more} more` : `and ${more} more`;
   }
 
+  readonly statusRefresh = { things: 'i18n data', run: this.refresh };
+
   get statusItems(): StatusItem[] {
     if (this.view === 'missing') {
       if (!this.missing) return [];

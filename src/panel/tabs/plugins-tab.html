@@ -22,7 +22,6 @@
       <div au-slot="end" class="plugins-detail">
         <div class="pane-toolbar">
           <span class="plugins-title">${selected.label}</span>
-          <refresh-button things="plugin data" refresh.bind="refresh"></refresh-button>
         </div>
         <div if.bind="selected.tab" class="plugins-own-tab">
           <p>${selected.label} has its own tab.</p>

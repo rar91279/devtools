@@ -21,8 +21,6 @@
                   aria-pressed="${framework}"
                   title="Show Aurelia's own resources (if, repeat, au-compose, ...)"
                   click.trigger="toggleFramework()">Framework</button>
-          <span class="toolbar-spacer"></span>
-          <refresh-button things="resources" refresh.bind="() => refresh()"></refresh-button>
         </div>
         <div if.bind="loadingShown" class="empty" aria-live="polite">Loading resources…</div>
         <div class="resources-tree ${busy ? 'resources-busy' : ''} ${columns.hiddenClass}" style.bind="columns.style">

@@ -235,7 +235,8 @@ describe('OverviewTab', () => {
     shell.selectedFrame = 'http://x/child.html';
     expect(tab.statusItems).toEqual(['2 apps', '3 in other frames']);
     shell.selectedFrame = null;
-    await tab.statusRefresh();
+    expect(tab.statusRefresh.things).toBe('apps');
+    await tab.statusRefresh.run();
     expect(host.getApps).toHaveBeenCalledTimes(2);
     await stop(true);
   });

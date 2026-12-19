@@ -38,7 +38,6 @@
                 aria-label="Show only components that are still activating"
                 title="Show only components that are still activating"
                 click.trigger="togglePendingOnly()">${activatingToggleText}</button>
-        <refresh-button things="components" refresh.bind="() => loadComponentTree()"></refresh-button>
       </div>
       <div if.bind="error" class="notice notice-error" role="alert">
         <p class="notice-title">Couldn't read the component tree.</p>

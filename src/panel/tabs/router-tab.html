@@ -61,8 +61,6 @@
                     click.trigger="clearHistory()">
               <span class="btn-text">Clear</span>
             </button>
-            <span class="toolbar-spacer"></span>
-            <refresh-button if.bind="!historyShown" things="routes" refresh.bind="() => refreshRoutes()"></refresh-button>
           </div>
           <div class="pane-toolbar router-search" hidden.bind="subTab === 'history'">
             <input type="search"

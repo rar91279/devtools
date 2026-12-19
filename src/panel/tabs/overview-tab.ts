@@ -126,7 +126,7 @@ export class OverviewTab {
   private readonly debugHost = resolve(IDebugHost);
 
   readonly refresh = (): Promise<void> => this.load();
-  readonly statusRefresh = this.refresh;
+  readonly statusRefresh = { things: 'apps', run: this.refresh };
 
   get statusItems(): string[] {
     const selected = this.shell?.selectedFrame ?? null;

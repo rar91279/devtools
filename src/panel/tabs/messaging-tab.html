@@ -115,7 +115,6 @@
                      keydown.trigger="onFilterKeydown($event)">
               <button type="button" class="filter-regex" aria-pressed="${regex}" aria-label="Use regular expression" title="Use regular expression" click.trigger="toggleRegex()">.* <span class="filter-regex-word">Regex</span></button>
             </span>
-            <refresh-button things="channels and signals" refresh.bind="() => refresh()"></refresh-button>
           </div>
           <div if.bind="busy" class="messaging-progress" aria-hidden="true"></div>
           <div class="messaging-tree">

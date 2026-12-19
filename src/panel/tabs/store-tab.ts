@@ -402,6 +402,8 @@ export class StoreTab {
     return count;
   }
 
+  readonly statusRefresh = { things: 'store state', run: () => this.refresh() };
+
   get statusMatch(): string {
     if (!this.filterText.trim() || this.matcher.invalid) return '';
     let matches = 0;

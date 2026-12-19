@@ -1,6 +1,7 @@
 import { resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { focusSelected, listboxMove } from '../listbox';
+import { count } from '../status';
 import { isHookCallError, type PluginActionResult, type PluginResult } from '../../shared/types';
 
 export interface PluginsShell {
@@ -57,6 +58,12 @@ export class PluginsTab {
 
   onTabActive(): void {
     if (this.isActive) void this.load();
+  }
+
+  readonly statusRefresh = { things: 'plugin data', run: this.refresh };
+
+  get statusItems(): string[] {
+    return [count(this.rows.length, 'panel')];
   }
 
   private get isActive(): boolean {

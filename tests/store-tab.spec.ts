@@ -1352,7 +1352,7 @@ describe('StoreTab rendered', () => {
     const { root, stop } = await render(host);
     expect(root.querySelectorAll('.store-pane')[0].querySelectorAll(':scope > .pane-toolbar')).toHaveLength(1);
     expect(controlNames(root, '.store-pane > .toolbar-wrap')).toEqual([
-      'select', 'Dispatch an action', 'Pause', 'Clear action log', 'Preserve log', 'Filter actions', 'Use regular expression', 'Refresh store state',
+      'select', 'Dispatch an action', 'Pause', 'Clear action log', 'Preserve log', 'Filter actions', 'Use regular expression',
     ]);
     const clear = root.querySelector<HTMLButtonElement>('button[aria-label="Clear action log"]')!;
     expect(clear.querySelector('.btn-text')!.textContent).toBe('Clear');
@@ -1435,10 +1435,12 @@ describe('StoreTab rendered', () => {
     const host = makeHost();
     host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [...snapshot().actions, rec(3, 'increment', { count: 3, todos: [] })], currentIndex: 3 }));
     const announce = spyOn(Announcer.prototype, 'announce');
-    const { root, stop } = await render(host);
+    const { shell, stop } = await render(host);
     host.getStoreSnapshot.mockClear();
     announce.mockClear();
-    root.querySelector<HTMLButtonElement>('button[aria-label="Refresh store state"]')!.click();
+    const refresh = (shell as any).storeTab.statusRefresh;
+    expect(refresh.things).toBe('store state');
+    refresh.run();
     await settle();
     expect(host.getStoreSnapshot).toHaveBeenCalledTimes(1);
     expect(announce.mock.calls).toEqual([['3 actions']]);

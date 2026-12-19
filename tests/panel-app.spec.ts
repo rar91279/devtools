@@ -9,6 +9,8 @@ import { chromeMajorVersion, isPerformanceTrackSupported } from '@/sidebar/devto
 import { ComponentsTab } from '@/panel/tabs/components-tab';
 import { OverviewTab } from '@/panel/tabs/overview-tab';
 import { StoreTab } from '@/panel/tabs/store-tab';
+import { PluginsTab } from '@/panel/tabs/plugins-tab';
+import { PluginContent } from '@/sidebar/components/plugin-content';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { StateNotice } from '@/sidebar/components/state-notice';
 import { RefreshButton } from '@/sidebar/components/refresh-button';
@@ -776,11 +778,11 @@ describe('PanelApp (rendered)', () => {
     expect(panels()).toHaveLength(13);
     expect(panels().filter((panel) => !panel.hidden).map((panel) => panel.id)).toEqual(['panel-components']);
     const tree = appHost.querySelector('components-tab');
-    expect(controlNames(appHost, 'components-tab .tree-pane > .pane-toolbar')).toEqual(['Find component', 'Components only', 'Collapse all', 'Refresh components']);
+    expect(controlNames(appHost, 'components-tab .tree-pane > .pane-toolbar')).toEqual(['Find component', 'Components only', 'Collapse all']);
     vm.status.version = 1;
     vm.updateHighlight = true;
     await tasksSettled();
-    expect(controlNames(appHost, 'components-tab .tree-pane > .pane-toolbar')).toEqual(['Find component', 'Components only', 'Collapse all', 'Clear counts', 'Refresh components']);
+    expect(controlNames(appHost, 'components-tab .tree-pane > .pane-toolbar')).toEqual(['Find component', 'Components only', 'Collapse all', 'Clear counts']);
     vm.updateHighlight = false;
     vm.status.version = 2;
     await tasksSettled();
@@ -1731,6 +1733,9 @@ describe('PanelApp status bar and logo tab (rendered)', () => {
   const mount = async (detected = true) => {
     const elements = await Promise.all([
       defineElement('panel-app', PanelApp, 'src/panel/panel-app.html'),
+      defineElement('timeline-tab', TimelineTab, 'src/panel/tabs/timeline-tab.html'),
+      defineElement('plugins-tab', PluginsTab, 'src/panel/tabs/plugins-tab.html'),
+      defineElement('plugin-content', PluginContent, 'src/sidebar/components/plugin-content.html'),
       defineElement('components-tab', ComponentsTab, 'src/panel/tabs/components-tab.html'),
       defineElement('overview-tab', OverviewTab, 'src/panel/tabs/overview-tab.html'),
       defineElement('store-tab', StoreTab, 'src/panel/tabs/store-tab.html'),
@@ -1760,8 +1765,30 @@ describe('PanelApp status bar and logo tab (rendered)', () => {
   };
   const bar = (root: Element) => root.querySelector<HTMLElement>('footer[aria-label="Status"]');
   const items = (root: Element) => [...root.querySelectorAll('footer[aria-label="Status"] .status-item')].map((item) => item.textContent!.trim());
+  const barRefresh = (root: Element) => bar(root)?.querySelector('refresh-button button')?.getAttribute('aria-label') ?? null;
 
-  it("shows the active tab's totals, none for a tab without stats or while Settings is open, and is not live", async () => {
+  it("ends the bar with the active tab's Refresh, none in its toolbar and none on a recorder", async () => {
+    const { appHost, vm, stop } = await mount();
+    expect(barRefresh(appHost)).toBe('Refresh components');
+    expect(appHost.querySelectorAll('components-tab refresh-button')).toHaveLength(0);
+    const loads = vm.debugHost.getComponentTreeV2.mock.calls.length;
+    bar(appHost)!.querySelector<HTMLButtonElement>('refresh-button button')!.click();
+    await tasksSettled();
+    expect(vm.debugHost.getComponentTreeV2.mock.calls.length).toBe(loads + 1);
+
+    vm.activeTab = 'store';
+    await tasksSettled();
+    expect(barRefresh(appHost)).toBe('Refresh store state');
+    expect(appHost.querySelectorAll('store-tab refresh-button')).toHaveLength(0);
+
+    vm.activeTab = 'timeline';
+    await tasksSettled();
+    expect(bar(appHost)).not.toBeNull();
+    expect(barRefresh(appHost)).toBeNull();
+    await stop(true);
+  });
+
+  it("shows the active tab's totals, none while Settings is open, and is not live", async () => {
     const { appHost, vm, stop } = await mount();
     expect(bar(appHost)!.className).toContain('status-bar');
     expect(items(appHost)).toEqual(['0 components']);
@@ -1781,7 +1808,9 @@ describe('PanelApp status bar and logo tab (rendered)', () => {
 
     vm.activeTab = 'plugins';
     await tasksSettled();
-    expect(bar(appHost)).toBeNull();
+    await tasksSettled();
+    expect(items(appHost)).toEqual(['0 panels']);
+    expect(barRefresh(appHost)).toBe('Refresh plugin data');
 
     vm.activeTab = 'components';
     vm.toggleSettings();

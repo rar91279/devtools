@@ -527,7 +527,7 @@ async function render(host = makeHost()) {
   const shell = makeShell();
   const highlight = { enter: mock(), leave: mock(), focus: mock(), blur: mock(), register: mock(), unregister: mock(), release: mock() };
   const fixture = createFixture(
-    '<au-compose component.bind="tab" model.bind="shell"></au-compose>',
+    '<au-compose component.bind="tab" model.bind="shell"></au-compose><footer aria-label="Status"><refresh-button if.bind="shell.routerTab.statusRefresh" things.bind="shell.routerTab.statusRefresh.things" refresh.bind="shell.routerTab.statusRefresh.run"></refresh-button></footer>',
     class {
       tab = TabElement;
       shell = shell;
@@ -549,11 +549,15 @@ describe('RouterTab rendered', () => {
   afterEach(() => {
     mock.restore();
   });
-  it('ends the view row with Refresh routes on Routes and with Clear history on History', async () => {
+  const barRefresh = (root: Element) => root.querySelector('footer refresh-button button')?.getAttribute('aria-label') ?? null;
+
+  it('gives the status bar Refresh routes on Routes only and ends the History row with Clear history', async () => {
     const { root, shell, stop } = await render();
-    expect(controlNames(root, '.router-subtabs')).toEqual(['Routes', 'History 0', 'Refresh routes']);
+    expect(controlNames(root, '.router-subtabs')).toEqual(['Routes', 'History 0']);
+    expect(barRefresh(root)).toBe('Refresh routes');
     (root.querySelector('#tab-history') as HTMLElement).click();
     await settle();
+    expect(barRefresh(root)).toBeNull();
     const clear = () => root.querySelector<HTMLButtonElement>('button[aria-label="Clear history"]')!;
     expect(clear().disabled).toBe(true);
     expect(clear().querySelector('.btn-text')!.textContent).toBe('Clear');
@@ -572,7 +576,7 @@ describe('RouterTab rendered', () => {
     await settle();
     host.getRouterSnapshot.mockClear();
     announce.mockClear();
-    root.querySelector<HTMLButtonElement>('button[aria-label="Refresh routes"]')!.click();
+    root.querySelector<HTMLButtonElement>('footer button[aria-label="Refresh routes"]')!.click();
     await settle();
     expect(host.getRouterSnapshot).toHaveBeenCalledTimes(1);
     expect(announce.mock.calls).toEqual([['Routes reloaded']]);

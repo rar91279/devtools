@@ -104,6 +104,8 @@ export class ValidationTab implements StatusSource {
     return `${count(n, 'field')} ${n === 1 ? 'has' : 'have'} & validate but no controller`;
   }
 
+  readonly statusRefresh = { things: 'validation data', run: this.refresh };
+
   get statusItems(): StatusItem[] {
     const snapshot = this.snapshot;
     if (!snapshot) return [];

@@ -22,8 +22,6 @@
                   aria-pressed="${filters.framework}"
                   title="Show registrations made by Aurelia"
                   click.trigger="toggleFilter('framework')">Framework</button>
-          <span class="toolbar-spacer"></span>
-          <refresh-button things="services" refresh.bind="() => refresh()"></refresh-button>
         </div>
         <div if.bind="loadingShown" class="empty" aria-live="polite">Loading services…</div>
 

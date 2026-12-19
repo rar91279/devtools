@@ -13,7 +13,7 @@ import { formatTimestamp, toProperties } from '../../sidebar/format';
 import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
 import type { TabDefinition } from '../../sidebar/components/tab-bar';
 import { VIRTUAL_MIN_ROWS, scrollRowIntoView, sliceWindow, type RowWindow } from '../../sidebar/virtual-window';
-import { matchesText } from '../status';
+import { matchesText, type StatusRefresh } from '../status';
 import {
   type ExcludeRule,
   ConsoleLogTarget,
@@ -537,6 +537,12 @@ export class MessagingTab {
     if (event.target !== event.currentTarget) return;
     this.selectedMessageKey ??= this.messageTabStop;
     this.focusMessage();
+  }
+
+  private readonly subscribersRefresh = { things: 'channels and signals', run: () => this.refresh() };
+
+  get statusRefresh(): StatusRefresh | null {
+    return this.subTab === 'subscribers' ? this.subscribersRefresh : null;
   }
 
   @computed({ deps: ['subTab', 'messageRows', 'messageOptionCount', 'messageFilter', 'filter', 'regex', 'entries', 'showFramework'], flush: 'sync' })

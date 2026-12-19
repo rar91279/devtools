@@ -117,7 +117,7 @@
     <span if.bind="statusSource.statusMatch" id="status-match" class="status-item" title.bind="statusSource.statusMatch">${statusSource.statusMatch}</span>
     <span repeat.for="entry of statusEntries" class="status-item" title.bind="entry.title">${entry.text}</span>
     <span class="status-spacer"></span>
-    <refresh-button if.bind="statusSource.statusRefresh" things="apps" refresh.bind="statusSource.statusRefresh"></refresh-button>
+    <refresh-button if.bind="statusSource.statusRefresh" things.bind="statusSource.statusRefresh.things" refresh.bind="statusSource.statusRefresh.run"></refresh-button>
   </footer>
   <command-palette if.bind="paletteEntries" entries.bind="paletteEntries" close.bind="closePalette"></command-palette>
 </template>

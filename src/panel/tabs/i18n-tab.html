@@ -9,7 +9,6 @@
           <option repeat.for="name of locales" value.bind="name" selected.bind="name === locale">${name}</option>
         </select>
       </label>
-      <refresh-button things="i18n data" refresh.bind="refresh"></refresh-button>
     </div>
     <state-notice if.bind="error" state="error" message.bind="error" retry-label="i18n data" retry.bind="refresh"></state-notice>
     <state-notice if.bind="loading" state="loading"></state-notice>

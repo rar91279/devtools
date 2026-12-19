@@ -7,7 +7,7 @@ import { isFindShortcut } from '../../shared/shortcuts';
 import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
 import { nextMatch } from '../../sidebar/components/tree-search';
 import { TableColumns } from '../table-columns';
-import { count, matchesText } from '../status';
+import { count, matchesText, type StatusRefresh } from '../status';
 import { Fact, facts } from '../facts';
 import { triggerWords } from '../../shared/trigger-words';
 import type { TabDefinition } from '../../sidebar/components/tab-bar';
@@ -546,6 +546,12 @@ export class RouterTab {
 
   get matchPosition(): number {
     return this.matchId ? this.searchMatches.indexOf(this.matchId) + 1 : 0;
+  }
+
+  private readonly routesRefresh = { things: 'routes', run: () => this.refreshRoutes() };
+
+  get statusRefresh(): StatusRefresh | null {
+    return this.historyShown ? null : this.routesRefresh;
   }
 
   /** "N matches" until the user steps, then "k of N"; History has no search */

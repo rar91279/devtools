@@ -189,6 +189,8 @@ export class ResourcesTab {
     return this.listedRows.filter((r) => matcher.test(r.name));
   }
 
+  readonly statusRefresh = { things: 'resources', run: () => this.refresh() };
+
   get statusMatch(): string {
     return this.query ? matchesText(this.matchedRows.length) : '';
   }

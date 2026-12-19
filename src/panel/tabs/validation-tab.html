@@ -1,9 +1,5 @@
 <template>
   <div class="validation-tab">
-    <div class="pane-toolbar toolbar-wrap validation-toolbar">
-      <span class="toolbar-spacer"></span>
-      <refresh-button things="validation data" refresh.bind="refresh"></refresh-button>
-    </div>
     <state-notice if.bind="error" state="error" message.bind="error" retry-label="validation data" retry.bind="refresh"></state-notice>
     <state-notice if.bind="loading" state="loading"></state-notice>
 

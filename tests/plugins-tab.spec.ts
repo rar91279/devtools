@@ -91,13 +91,12 @@ describe('PluginsTab', () => {
     await stop(true);
   });
 
-  it('ends the toolbar with the shared Refresh button and pulls again on click', async () => {
-    const { appHost, host, stop } = await render();
-    const buttons = [...appHost.querySelectorAll<HTMLButtonElement>('.plugins-detail > .pane-toolbar button')];
-    const refresh = buttons.at(-1)!;
-    expect(refresh.getAttribute('aria-label')).toBe('Refresh plugin data');
-    expect(refresh.getAttribute('title')).toBe('Read plugin data again from the page');
-    refresh.click();
+  it('counts its panels for the status bar, whose Refresh pulls again, and keeps none in the toolbar', async () => {
+    const { appHost, host, shell, stop } = await render();
+    expect(appHost.querySelectorAll('.plugins-detail > .pane-toolbar button')).toHaveLength(0);
+    expect(shell.pluginsTab!.statusItems).toEqual(['2 panels']);
+    expect(shell.pluginsTab!.statusRefresh.things).toBe('plugin data');
+    void shell.pluginsTab!.statusRefresh.run();
     await settle();
     expect(host.getPluginPanels).toHaveBeenCalledTimes(2);
     await stop(true);
