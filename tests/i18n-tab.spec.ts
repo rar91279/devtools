@@ -137,6 +137,26 @@ describe('i18n tab Missing view', () => {
     await stop(true);
   });
 
+  it('does not start reading again when an answer arrives after the tab is removed', async () => {
+    const { host, tab, stop } = await render(makeHost(answer(true)));
+    const view = tab();
+    let release = () => {};
+    host.i18nMissing.mockImplementation(() => new Promise((done) => (release = () => done(answer(true)))));
+    void view.load();
+    for (let i = 0; i < 6; i++) await Promise.resolve();
+    await stop(true);
+    const calls = host.i18nMissing.mock.calls.length;
+    jest.useFakeTimers();
+    try {
+      release();
+      for (let i = 0; i < 6; i++) await Promise.resolve();
+      jest.advanceTimersByTime(POLL_MS * 3);
+      expect(host.i18nMissing).toHaveBeenCalledTimes(calls);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('shows the error with Retry', async () => {
     const host = makeHost();
     host.i18nLocales.mockImplementation(async () => ({ error: 'Could not load the page script for this tab' }) as any);

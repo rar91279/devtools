@@ -42,6 +42,7 @@ export class I18nTab implements StatusSource {
 
   detaching(): void {
     this.stopNavigation?.();
+    this.active = false;
     this.poll(false);
     if (this.shell?.i18nTab === this) this.shell.i18nTab = null;
   }
