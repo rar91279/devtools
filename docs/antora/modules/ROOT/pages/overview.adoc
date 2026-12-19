@@ -4,6 +4,11 @@
 The Overview tab answers "which app, where is it now, is anything wrong" for the page (or the selected frame), Aurelia 1 and 2.
 Each app has its own section, in the order the apps started, headed by its root component's name (with its host tag when it differs, `app <div>`), and "Aurelia 1" or "Aurelia 2" only when the page's apps differ in version or the app is in an iframe.
 
+Until you first use them, a line above the apps names the two shortcuts: "Alt+P picks a component. Ctrl+K finds any tab or component." (Cmd+K on macOS).
+It goes for good once the panel's picker starts (the button, Alt+P or the command palette), the command palette opens, or you press *Dismiss*.
+There is no setting for it; clearing the extension's storage shows it again.
+The screenshot below shows a panel that has been used, so it has no hint.
+
 .Two apps in one document
 image::overview.png[Overview tab: the app section with route /, 5 routes, Store 1 store · default and 20 components · 27 attributes, the facts inset like the section title; the second-app section with 2 components and No router, no store; then This page with No errors, nothing recording]
 

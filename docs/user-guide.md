@@ -236,6 +236,12 @@ section, in the order the apps started, headed by its root component's name
 "Aurelia 2" only when the page's apps differ in version or the app is in an
 iframe. Under the header only the facts that exist:
 
+Until you first use them, a line above the apps names the two shortcuts:
+"Alt+P picks a component. Ctrl+K finds any tab or component." (Cmd+K on
+macOS). It goes for good once the panel's picker starts (the button, Alt+P or
+the command palette), the command palette opens, or you press **Dismiss**.
+There is no setting for it; clearing the extension's storage shows it again.
+
 | Row | What it says |
 | --- | --- |
 | Route | The current path and the route count, a link to the Router tab |

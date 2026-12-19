@@ -4,16 +4,16 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-2; outcome in the commit body.
+- [x] 1.1 Design "Verify first" 1-2; outcome in the commit body.
 
 ## 2. Hint
 
-- [ ] 2.1 Unit first ("First open", "Picker used", "Palette used", "Dismiss"), then D1-D3 in `preferences.ts`, `panel-app.ts` and `overview-tab.ts|html|css`.
+- [x] 2.1 Unit first ("First open", "Picker used", "Palette used", "Dismiss"), then D1-D3 in `preferences.ts`, `panel-app.ts` and `overview-tab.ts|html|css`.
 
 ## 3. e2e and docs
 
-- [ ] 3.1 e2e "Real panel" (written, not run); `e2e/docs/screenshots.spec.ts` sets the preference to `false` before the shots; specs that assert Overview content set it too where needed.
-- [ ] 3.2 `docs/user-guide.md` Overview section and Antora `overview`: the hint, what hides it, no setting.
+- [x] 3.1 e2e "Real panel" (written, not run); `e2e/docs/screenshots.spec.ts` sets the preference to `false` before the shots; specs that assert Overview content set it too where needed.
+- [x] 3.2 `docs/user-guide.md` Overview section and Antora `overview`: the hint, what hides it, no setting.
 
 ## 4. QA
 
