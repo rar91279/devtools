@@ -10,6 +10,8 @@ export interface AgentToolDeps {
   timeline: () => TimelineSnapshot | HookCallError;
   set: (id: string, name: string, value: unknown) => SetPropertyResult;
   raw: (id: string, name: string) => unknown;
+  nearest: (node: Node) => { controller: unknown; id: string } | null;
+  name: (controller: unknown) => string;
   /** the page hook's own calls (getErrors, getRouterSnapshot, startProfiling, …) */
   hooks: Record<string, (...args: any[]) => any>;
 }
@@ -99,6 +101,13 @@ function read(deps: AgentToolDeps, area: string, id: string | undefined, secret:
   return value?.error === 'unsupported' ? { error: 'Aurelia 1 has no pending activations.' } : mask(value, secret);
 }
 
+// shortcut: an element from a same-origin iframe fails instanceof here; agents address frames separately
+function owner(deps: AgentToolDeps, element: unknown) {
+  if (!(element instanceof Element)) return { error: 'element must be a page element.' };
+  const found = deps.nearest(element);
+  return found ? { id: found.id, name: deps.name(found.controller) } : { error: 'No Aurelia component owns this element.' };
+}
+
 function profile(deps: AgentToolDeps, action: string, secret: RegExp | null, own: { on?: boolean }) {
   const { startProfiling, stopProfiling, getProfilingStatus } = deps.hooks;
   if (action === 'start') {
@@ -158,6 +167,12 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
         description: 'Start, stop or check an Aurelia Profiler recording; stop ends only a recording the agent started.',
         inputSchema: schema({ action: { enum: ['start', 'stop', 'status'] } }, ['action']),
         execute: (args: { action?: unknown }) => safely(() => profile(deps, String(args?.action), secret, own)),
+      },
+      {
+        name: 'aurelia_component_for_element',
+        description: 'The Aurelia component that owns a page element: id and name for aurelia_component_state.',
+        inputSchema: schema({ element: { type: 'object', 'x-mcp-type': 'HTMLElement' } }, ['element']),
+        execute: (args: { element?: unknown }) => safely(() => owner(deps, args?.element)),
       },
     ],
   };

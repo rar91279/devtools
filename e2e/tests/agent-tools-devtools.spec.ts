@@ -132,6 +132,28 @@ test.describe('Agent tools in real DevTools', () => {
       expect(await runTool(app, 'aurelia_set_property', { id: counter.id, name: 'increment', value: 1 })).toEqual({ error: `No property increment on ${counter.id}. See aurelia_component_state.` });
     });
 
+    test(`agent tools find the component of an element on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      await showPanel(port, 'Aurelia', '/panel.html');
+      await expect.poll(async () => (await runTool(app, 'aurelia_component_tree')).components?.length ?? 0, { timeout: 10000 }).toBeGreaterThan(0);
+
+      const owner = await app.evaluate(() => {
+        let group: any;
+        window.dispatchEvent(Object.assign(new Event('devtoolstooldiscovery'), { respondWith: (g: unknown) => (group = g) }));
+        const tool = group.tools.find((t: any) => t.name === 'aurelia_component_for_element');
+        return { found: tool.execute({ element: document.querySelector('counter .increment') }), text: tool.execute({ element: 'button' }), outside: tool.execute({ element: document.documentElement }) };
+      });
+      expect(owner.found.name).toBe('counter');
+      const ids = flatten((await runTool(app, 'aurelia_component_tree')).components).map((node) => node.id);
+      expect(ids).toContain(owner.found.id);
+      const state = await runTool(app, 'aurelia_component_state', { id: owner.found.id });
+      expect([...state.bindables, ...state.properties].some((row: { name: string }) => row.name === 'value')).toBe(true);
+      expect(owner.text).toEqual({ error: 'element must be a page element.' });
+      expect(owner.outside).toEqual({ error: 'No Aurelia component owns this element.' });
+    });
+
     test(`agent tools record the Profiler on Aurelia ${version}`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url);

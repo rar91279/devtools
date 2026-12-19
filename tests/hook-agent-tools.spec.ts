@@ -23,13 +23,37 @@ describe('agent tools', () => {
     const { respondWith, group } = discover({});
     expect(respondWith).toHaveBeenCalledTimes(1);
     expect(group.name).toBe('Aurelia DevTools');
-    expect(group.tools.map((t: any) => t.name)).toEqual(['aurelia_component_tree', 'aurelia_component_state', 'aurelia_timeline_rows', 'aurelia_set_property', 'aurelia_read', 'aurelia_profiler']);
+    expect(group.tools.map((t: any) => t.name)).toEqual(['aurelia_component_tree', 'aurelia_component_state', 'aurelia_timeline_rows', 'aurelia_set_property', 'aurelia_read', 'aurelia_profiler', 'aurelia_component_for_element']);
     for (const tool of group.tools) {
       expect(tool.inputSchema.$schema).toBe('http://json-schema.org/draft-07/schema#');
       expect(tool.inputSchema.type).toBe('object');
       expect(typeof tool.description).toBe('string');
       expect(Object.values(tool.inputSchema.properties).some((p: any) => p.type === 'array')).toBe(false);
     }
+  });
+
+  it('takes a required page element for aurelia_component_for_element', () => {
+    const tool = discover({}).group.tools.find((t: any) => t.name === 'aurelia_component_for_element');
+    expect(tool.inputSchema.properties).toEqual({ element: { type: 'object', 'x-mcp-type': 'HTMLElement' } });
+    expect(tool.inputSchema.required).toEqual(['element']);
+  });
+
+  it('returns the id and name of the component that owns an element', () => {
+    const button = document.createElement('button');
+    const controller = { name: 'counter' };
+    const nearest = mock((n: Node) => (n === button ? { controller, id: 'aui-4' } : null));
+    const { run } = discover({ nearest, name: (c: any) => c.name });
+    expect(run('aurelia_component_for_element', { element: button })).toEqual({ id: 'aui-4', name: 'counter' });
+  });
+
+  it('rejects an element input that is not a page element', () => {
+    const { run } = discover({ nearest: () => null, name: () => '' });
+    for (const args of [{ element: 'button' }, {}, undefined]) expect(run('aurelia_component_for_element', args as any)).toEqual({ error: 'element must be a page element.' });
+  });
+
+  it('says when no Aurelia component owns the element', () => {
+    const { run } = discover({ nearest: () => null, name: () => '' });
+    expect(run('aurelia_component_for_element', { element: document.createElement('div') })).toEqual({ error: 'No Aurelia component owns this element.' });
   });
 
   it('finds components by name, case-insensitive, as a flat list', () => {
@@ -82,6 +106,7 @@ describe('agent tools', () => {
     const appId = hooks.getComponentTreeV2().apps[0].componentId;
 
     expect(run('aurelia_component_tree').components[0].id).toBe(appId);
+    expect(run('aurelia_component_for_element', { element: fixture.appHost.querySelector('span') })).toEqual({ id: appId, name: hooks.getComponentTreeV2().apps[0].name });
     const state = run('aurelia_component_state', { id: appId });
     expect(state.properties.find((p: any) => p.name === 'password').value).toBe('[hidden]');
     expect(state.properties.find((p: any) => p.name === 'label').value).toBe('x');
