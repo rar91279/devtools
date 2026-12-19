@@ -1,6 +1,57 @@
 <template>
-  <div class="pane-toolbar">
-    <refresh-button things="i18n data" refresh.bind="refresh"></refresh-button>
+  <div class="i18n-tab">
+    <div class="pane-toolbar toolbar-wrap i18n-toolbar">
+      <button type="button"
+              class="text-btn record-btn ${recording ? 'recording' : ''}"
+              data-icon.bind="recording ? 'stop' : 'record'"
+              aria-pressed="${recording}"
+              title.bind="recordTitle"
+              disabled.bind="!missing"
+              click.trigger="toggleRecord()"><span class="btn-text">${recording ? 'Stop' : 'Record'}</span></button>
+      <button type="button"
+              class="text-btn i18n-retranslate"
+              data-icon="run"
+              title="Translate the page again with the current locale, so the recording sees text that was already on the page"
+              disabled.bind="!recording"
+              click.trigger="retranslate()">Re-translate page</button>
+      <button type="button"
+              class="text-btn i18n-clear"
+              data-icon="clear"
+              aria-label="Clear the recorded keys"
+              title="Clear the recorded keys"
+              disabled.bind="!hasRows"
+              click.trigger="clear()"><span class="btn-text">Clear</span></button>
+      <span class="toolbar-spacer"></span>
+      <label if.bind="locales.length" class="i18n-locale">
+        <span>Locale</span>
+        <select change.trigger="setLocale($event.target.value)">
+          <option repeat.for="name of locales" value.bind="name" selected.bind="name === locale">${name}</option>
+        </select>
+      </label>
+      <refresh-button things="i18n data" refresh.bind="refresh"></refresh-button>
+    </div>
+    <div class="i18n-body">
+      <state-notice if.bind="error" state="error" message.bind="error" retry-label="i18n data" retry.bind="refresh"></state-notice>
+      <state-notice if.bind="loading" state="loading"></state-notice>
+      <p if.bind="showEmpty" class="empty i18n-missing-empty">${emptyText}</p>
+      <template if.bind="showRows">
+        <table class="plugin-table i18n-missing-table">
+          <caption class="sr-only">Missing and fallen-back translation keys</caption>
+          <thead>
+            <tr><th scope="col">Key</th><th scope="col">Namespace</th><th scope="col">Locale</th><th scope="col">Kind</th><th scope="col">Count</th></tr>
+          </thead>
+          <tbody>
+            <tr repeat.for="row of missing.rows">
+              <td>${row.key}</td>
+              <td>${row.ns}</td>
+              <td>${row.locale}</td>
+              <td class="${row.kind === 'missing' ? 'i18n-kind-missing' : ''}">${row.kind}</td>
+              <td>${row.count}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p if.bind="moreText" class="empty small i18n-more">${moreText}</p>
+      </template>
+    </div>
   </div>
-  <state-notice state="loading"></state-notice>
 </template>

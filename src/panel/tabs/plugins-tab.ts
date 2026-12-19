@@ -71,8 +71,7 @@ export class PluginsTab {
 
   get rows(): PluginRow[] {
     const shell = this.shell;
-    // shortcut: the hook's i18n panel wins until plugin-tabs item 2 drops it from the hook, then i18n becomes a link row
-    const links = OWN_TABS.filter((own) => shell?.[own.flag] && !this.panels.some((panel) => panel.id === own.id));
+    const links = OWN_TABS.filter((own) => shell?.[own.flag]);
     return [...this.panels, ...links.map(({ id, tab, label }): PluginRow => ({ id, tab, label, order: 0, builtIn: true }))];
   }
 

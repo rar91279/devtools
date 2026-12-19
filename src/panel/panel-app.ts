@@ -88,6 +88,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   routerTab: RouterTab | null = null;
   messagingTab: MessagingTab | null = null;
   pluginsTab: PluginsTab | null = null;
+  i18nTab: I18nTab | null = null;
   storeTab: StoreTab | null = null;
   pendingContainer: PendingContainer | null = null;
   timelineBufferSize = readPref(PREF_TIMELINE_BUFFER, parseBufferSize, DEFAULT_TIMELINE_BUFFER);
@@ -392,6 +393,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.componentsTab?.onTabActive(shown && this.activeTab === 'components');
     this.timelineTab?.onTabActive(shown && this.activeTab === 'timeline');
     this.storeTab?.onTabActive(shown && this.activeTab === 'store');
+    this.i18nTab?.onTabActive(shown && this.activeTab === 'i18n');
     void this.compareCollections();
   }
 

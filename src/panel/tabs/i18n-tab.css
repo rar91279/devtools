@@ -1,0 +1,32 @@
+i18n-tab {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+
+.i18n-tab {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.i18n-toolbar {
+  gap: var(--space-2);
+}
+
+.i18n-locale {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.i18n-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.i18n-kind-missing {
+  color: var(--danger);
+}

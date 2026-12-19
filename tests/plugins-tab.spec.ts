@@ -157,16 +157,6 @@ describe('PluginsTab rows for plugins with their own tab', () => {
     await stop(true);
   });
 
-  it('keeps a hook i18n panel instead of the link while the hook still sends one', async () => {
-    const host = makeHost([panel('cart', 'Cart'), panel('au:i18n', 'i18n', 100)]);
-    const { appHost, stop } = await render(host, true, { hasI18n: true, hasValidation: true });
-    expect(options(appHost).map(text)).toEqual(['Cart', 'i18n built-in', 'Validation built-in']);
-    options(appHost)[1].click();
-    await settle();
-    expect(appHost.querySelector('.plugins-detail plugin-content')).not.toBeNull();
-    await stop(true);
-  });
-
   it('Link to the i18n tab: says it has its own tab and opens it', async () => {
     const host = makeHost([panel('cart', 'Cart')]);
     const { appHost, shell, stop } = await render(host, true, { hasI18n: true });
