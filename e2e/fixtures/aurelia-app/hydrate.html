@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Aurelia 2 hydrate fixture</title>
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <!-- Markup rendered once by ssr-app with ISSRContext preserveMarkers; src/hydrate.ts adopts it -->
+  <ssr-app><p class="ssr-count">Count: <!--au-->3</p><!--au--><button class="ssr-add">Add</button><!--au--><ssr-child><em class="ssr-label"><!--au-->Server child</em></ssr-child></ssr-app>
+  <script type="module" src="/src/hydrate.ts"></script>
+</body>
+</html>
