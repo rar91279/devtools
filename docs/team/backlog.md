@@ -906,3 +906,9 @@ Not offered in a round plan unless the user asks for it again.
 1. **Copy as Markdown** [round 15 draft item 6 `network-and-markdown`, round-16 candidate 1]. "Copy as Markdown" for the inspector, a Profiler activity (slow interactions included) and a Timeline row. S. Deferred "for a long time" by the user on 2026-12-07. "Show in Network" was dropped earlier: `chrome.devtools.panels.openResource` opens Sources only and `chrome.devtools.network` cannot reveal a request (checked 2026-12-06). The parity research of 2026-12-17 listed it again as "copy context for AI"; still deferred, not offered.
 2. **Reactivity graph view** (parity research 2026-12-17, gap 10; earlier #84). A visual graph of bindings and dependencies. L. The user closed #84 as superseded on 2026-12-14 (Data flow hops already cross components); offered only if the user asks for a new graph.
 3. **Firefox build, standalone or remote mode** (parity research 2026-12-17, gap 13). L. Ruled out earlier (`deferred-analysis.md`, `tool-critique-round-17.md`); the transport is `inspectedWindow.eval` only and a WebSocket bridge breaks "local only".
+
+## User decisions 2026-12-19
+
+- D4 "Used by" (DI as a first-level citizen, row 2): WAIT. Not built; the hook keeps its headroom.
+- Open on Overview: YES. With no remembered tab the panel opens on Overview instead of Components (S, 0 hook bytes).
+- Q7 (tab review finding 3.81): STAY. The command palette keeps tabs and toggles only; no tab actions.
