@@ -13,7 +13,6 @@ export const HIDE_KEYS_FIELD_ID = 'hide-keys';
 export const HIDE_KEYS_HINT = 'Values of these keys are replaced with [hidden] in exported files, copied JSON and agent tools. Leave empty to keep every value.';
 export const INVALID_HIDE_KEYS = 'Not a valid pattern; still using the last one.';
 export const PERFORMANCE_TRACK_HELP = 'Adds an Aurelia track to Performance recordings. Turn on "Show custom tracks" in the Performance capture settings.';
-export const PERFORMANCE_TRACK_UNSUPPORTED = 'Needs Chrome 128 or later.';
 export const UPDATE_HIGHLIGHT_HELP = 'Counts updates in the tree and lists them under Updates. (Alt+U)';
 
 export const TEMPLATE_FIELD_ID = 'editor-template';
@@ -47,7 +46,6 @@ export class SettingsPage {
   @bindable updateHighlightError: string | null = null;
   @bindable onUpdateHighlightRetry: (() => void) | null = null;
   @bindable performanceTrack = false;
-  @bindable performanceTrackSupported = true;
   @bindable performanceTrackError: string | null = null;
   /** Record where actions and messages come from; shown only where bound (the panel, which has Store and Messaging) */
   @bindable recordOrigins: boolean | null = null;
@@ -220,20 +218,7 @@ export class SettingsPage {
     return !!this.performanceTrackError;
   }
 
-  get performanceTrackHelp(): string {
-    if (!this.performanceTrackSupported) return PERFORMANCE_TRACK_UNSUPPORTED;
-    return PERFORMANCE_TRACK_HELP;
-  }
-
-  get performanceTrackAriaDisabled(): 'true' | null {
-    return this.performanceTrackSupported ? null : 'true';
-  }
-
-  guardPerformanceTrack(event: Event): boolean {
-    if (this.performanceTrackSupported) return true;
-    event.preventDefault();
-    return false;
-  }
+  readonly performanceTrackHelp = PERFORMANCE_TRACK_HELP;
 
   readonly updateHighlightHelp = UPDATE_HIGHLIGHT_HELP;
 

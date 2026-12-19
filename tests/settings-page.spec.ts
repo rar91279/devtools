@@ -451,19 +451,18 @@ describe('settings-page timeline buffer size', () => {
 });
 
 describe('settings-page performance track row', () => {
-  async function renderTrack(state: { supported?: boolean; error?: string | null; version?: number | null } = {}) {
+  async function renderTrack(state: { error?: string | null; version?: number | null } = {}) {
     const onChange = mock();
     const onClose = mock();
     const App = class {
       performanceTrack = false;
-      supported = state.supported ?? true;
       error = state.error ?? null;
       version = state.version ?? 2;
       onChange = onChange;
       onClose = onClose;
     };
     const fixture = createFixture(
-      '<settings-page performance-track.bind="performanceTrack" performance-track-supported.bind="supported" performance-track-error.bind="error" aurelia-version.bind="version" on-change.bind="onChange" on-close.bind="onClose"></settings-page>',
+      '<settings-page performance-track.bind="performanceTrack" performance-track-error.bind="error" aurelia-version.bind="version" on-change.bind="onChange" on-close.bind="onClose"></settings-page>',
       App,
       [PageElement, Registration.instance(IPlatform, PLATFORM)]
     );
@@ -501,20 +500,6 @@ describe('settings-page performance track row', () => {
     const { appHost, onChange, stop } = await renderTrack();
     checkbox(appHost).click();
     expect(onChange).toHaveBeenCalledWith('performanceTrack', true);
-    await stop(true);
-  });
-
-  it('stays focusable but ignores activation in Chrome older than 128', async () => {
-    const { appHost, onChange, stop } = await renderTrack({ supported: false });
-    const input = checkbox(appHost);
-    expect(input.getAttribute('aria-disabled')).toBe('true');
-    expect(input.disabled).toBe(false);
-    expect(input.tabIndex).not.toBe(-1);
-    input.click();
-    await tasksSettled();
-    expect(input.checked).toBe(false);
-    expect(onChange).not.toHaveBeenCalled();
-    expect(description(appHost)).toBe('Needs Chrome 128 or later.');
     await stop(true);
   });
 

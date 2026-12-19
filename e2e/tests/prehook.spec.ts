@@ -29,7 +29,7 @@ test.describe('Main-world pre-hook', () => {
     const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'dist', 'manifest.json'), 'utf8'));
     const entry = manifest.content_scripts.find((s: any) => s.js.includes('build/prehook.js'));
     expect(entry).toMatchObject({ world: 'MAIN', run_at: 'document_start', all_frames: true, matches: ['<all_urls>'] });
-    expect(manifest.minimum_chrome_version).toBe('111');
+    expect(manifest.minimum_chrome_version).toBe('151');
     expect(fs.statSync(path.join(__dirname, '..', '..', 'dist', 'build', 'prehook.js')).size).toBeLessThanOrEqual(3840);
   });
 

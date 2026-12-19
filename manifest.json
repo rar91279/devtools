@@ -5,7 +5,7 @@
   "version_name": "2.0.0-rc.2",
   "description": "Chrome DevTools extension for inspecting Aurelia v1 and v2 applications.",
   "author": "Aurelia Team",
-  "minimum_chrome_version": "111",
+  "minimum_chrome_version": "151",
   "devtools_page": "devtools/devtools.html",
   "icons": {
     "16": "images/16.png",

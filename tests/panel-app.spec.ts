@@ -5,7 +5,6 @@ import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { CustomElement, DI, IPlatform, PLATFORM, Registration } from 'aurelia';
 import { PanelApp, PANEL_TABS, MATCH_ANNOUNCE_MS } from '@/panel/panel-app';
-import { chromeMajorVersion, isPerformanceTrackSupported } from '@/sidebar/devtools-shell';
 import { ComponentsTab } from '@/panel/tabs/components-tab';
 import { OverviewTab } from '@/panel/tabs/overview-tab';
 import { StoreTab } from '@/panel/tabs/store-tab';
@@ -1144,24 +1143,6 @@ describe('PanelApp timeline hooks', () => {
   });
 });
 
-describe('chromeMajorVersion', () => {
-  it('reads the Chrome brand first', () => {
-    expect(chromeMajorVersion({ userAgentData: { brands: [{ brand: 'Not)A;Brand', version: '99' }, { brand: 'Google Chrome', version: '127' }] }, userAgent: 'Chrome/140.0' })).toBe(127);
-    expect(chromeMajorVersion({ userAgentData: { brands: [{ brand: 'Chromium', version: '131' }] } })).toBe(131);
-  });
-
-  it('falls back to the Chrome/NNN token, then null', () => {
-    expect(chromeMajorVersion({ userAgent: 'Mozilla/5.0 AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36' })).toBe(126);
-    expect(chromeMajorVersion({ userAgent: 'Mozilla/5.0 Firefox/130.0' })).toBeNull();
-    expect(chromeMajorVersion(undefined)).toBeNull();
-  });
-
-  it('supports 128 and later and an unknown version', () => {
-    expect(isPerformanceTrackSupported(127)).toBe(false);
-    expect(isPerformanceTrackSupported(128)).toBe(true);
-    expect(isPerformanceTrackSupported(null)).toBe(true);
-  });
-});
 
 describe('PanelApp performance track setting', () => {
   let app: any;

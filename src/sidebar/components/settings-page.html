@@ -90,9 +90,7 @@
         <label class="setting">
           <input type="checkbox"
                  checked.bind="performanceTrack"
-                 aria-disabled.bind="performanceTrackAriaDisabled"
                  aria-describedby="performance-track-help"
-                 click.trigger="guardPerformanceTrack($event)"
                  change.trigger="emit('performanceTrack', performanceTrack)">
           Show Aurelia in the Performance panel
         </label>

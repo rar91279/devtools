@@ -52,25 +52,10 @@ export interface PickedElementInfo extends AureliaInfo {
 const DETECTION_POLL_MS = 2000;
 const PROPERTY_POLL_MS = 500;
 const COLLECTION_POLL_MS = 1000;
-const PERFORMANCE_TRACK_MIN_CHROME = 128;
 const ORIGIN_RETRIES = 10;
 const ORIGIN_RETRY_MS = 200;
 
-interface NavigatorLike {
-  userAgent?: string;
-  userAgentData?: { brands?: { brand: string; version: string }[] };
-}
-
-export function chromeMajorVersion(nav: NavigatorLike | undefined): number | null {
-  const brand = nav?.userAgentData?.brands?.find((b) => b.brand === 'Google Chrome' || b.brand === 'Chromium');
-  const fromBrand = brand ? parseInt(brand.version, 10) : NaN;
-  if (Number.isFinite(fromBrand)) return fromBrand;
-  const token = /Chrome\/(\d+)/.exec(nav?.userAgent ?? '');
-  return token ? Number(token[1]) : null;
-}
-
 export const COMPONENT_GONE = 'This component is no longer on the page. Select it again.';
-export const isPerformanceTrackSupported = (version: number | null): boolean => version === null || version >= PERFORMANCE_TRACK_MIN_CHROME;
 
 /** State and wiring shared by the Elements sidebar and the Aurelia panel: detection, selection, theme and the live region. */
 export abstract class DevtoolsShell implements DebugHostConsumer {
@@ -104,7 +89,6 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   updateOutline = false;
   recordOrigins = false;
   updateHighlightError: string | null = null;
-  readonly performanceTrackSupported = isPerformanceTrackSupported(chromeMajorVersion(typeof navigator === 'undefined' ? undefined : navigator as NavigatorLike));
   extensionVersion = '';
   treeHide: TreeHide = SHOW_ALL_ROWS;
   treeCached = false;
