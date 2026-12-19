@@ -1333,8 +1333,9 @@ Each row's **Type** column uses the chip's name in the singular:
   `fetch` or an `await`, and work the browser runs
   before that timer ends the cause (a due interval or an animation frame) can
   be counted too. Messages in the Messaging tab and store actions in the
-  Store tab keep the cause too and show the same "Caused by" line. Aurelia 1
-  and 2.
+  Store tab keep the cause too and show the same "Caused by" line, and so do
+  Profiler activities (above the waterfall) and the Components entries of the
+  Performance panel track (a `cause` property). Aurelia 1 and 2.
 - A Message row's Event section has a **Show subscribers** link that opens
   the [Messaging tab](#messaging-tab) filtered to that channel.
 - A DOM event row's Event section has **Reveal in Elements**, which selects
@@ -1575,6 +1576,9 @@ named after it ("click → increment()"), one a binding update started
   9.0 ms". An activity starts with the first thing recorded and ends when
   nothing has waited and nothing new happened for 100 ms; one open for 30 s
   is cut ("cut at 30 s"). After Stop the longest activity is selected.
+  An activity that started while the Timeline recorded shows "Caused by
+  click button.save" above the waterfall; the label shows that row in the
+  Timeline (plain text in a loaded profile).
   Requests no hook started are listed last as "Other requests (3)", and
   slow clicks, key presses and taps as "Slow interactions (2)". Up/Down,
   Home and End move. Drag the divider between the Activities and the
@@ -2257,7 +2261,14 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
 - Selecting a message shows its payload (objects in the same property list as
   the Components tab) and **Received by**: each subscriber's name, where it
   subscribed (`file:line`) and whether it was a `subscribeOnce` or a bound
-  function. **Log payload** (Alt+L) logs the payload to the console and
+  function. A subscriber that subscribed while a custom element's lifecycle
+  hook or recorded event handler ran gets **Select <name> in Components**
+  (titled "Subscribed while <name>'s lifecycle ran"); one made in a
+  constructor, a timer or after an `await` has no owner, and one made in a
+  constructor of a child created during its parent's activation names the
+  parent. Owners are kept only for subscriptions made while DevTools was
+  open. A subscriber with a known subscribe line also gets **Sources**, which
+  opens that line. Aurelia 1 and 2. **Log payload** (Alt+L) logs the payload to the console and
   **Copy as JSON** copies it as JSON, secret keys hidden as in Store Export. The log holds object payloads weakly, so
   once the app drops a payload both say it is no longer in memory; the
   payload shown in the tab stays.
@@ -2801,6 +2812,8 @@ so you can see what your app did and what it cost.
 | Requests | `GET /users/1.json` (method and path) | A recorded request, to the end of its download or body read. Properties: method, status, started by and read time. |
 
 Hook, router-hook and request entries appear while the Profiler records.
+While the Timeline records, a Components entry also has a `cause` property
+with the event that caused it, for example `click button.save`.
 
 Select an entry to see its properties (component, id, handler, path, store,
 subscriber count) in the Summary pane. Entries carry names, ids, paths and

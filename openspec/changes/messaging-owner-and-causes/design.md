@@ -32,4 +32,29 @@ New `types.ts`: `MessagingListener.src?: SourceSite`; `Activity.cause?: UpdateCa
 
 ## Results
 
-(filled in by the Developer)
+**Verify first 1 (settled by reading code, not a run; QA's e2e confirms).** Fixture subscriptions and the owner the `current` rule gives:
+
+| Fixture | Subscriber | Where | Owner |
+| --- | --- | --- | --- |
+| v2 | `app` `CounterChanged`, `wizard:step` | constructor (root, before any activate) | none |
+| v2 | `about-page` `counter:changed`, `about:ready` | `attached` | `about-page` when its `attached` runs inside its own activate call; none if a child's async activation finishes it in a later microtask (QA's e2e names which) |
+| v2 | `leaky-panel` `leaky:ping`, `service-scope` `scope:ping` | `binding` | the element itself |
+| v2 | `second-app` `second:ping` | `binding` | `second-app` |
+| v1 | `app` `CounterChanged`, `wizard:step` | constructor | none |
+| v1 | `message-log` `counter:changed`, `about:ready` | `attached` (the v1 patch swaps around `attached` itself) | `message-log` |
+| v1 | `leaky-panel`, `service-scope`, `second-app` | `bind` | the element itself |
+| v1 | `leaky-page` `leaky:ping` | router `activate` (not a controller hook) | none, or the routed parent's element if it runs inside one |
+
+Constructor subscriptions of a child created inside its parent's activation: 0 on both fixtures. The rule is stated in the link's title and the guide.
+
+Owners exist only for subscriptions made while the hook is attached: before that the pre-hook records the site but no owner.
+
+**Verify first 2 (settled by reading code).** The timeline's event wrapper called `profiler.event` before `recordEvent` set the cause, so the activity a click opened had no cause. The call now comes after `recordEvent` (0 bytes); the unit test "Click starts an activity" covers it. Aurelia 1 activities open through `enter`/`begin` inside the handler, after the cause is set.
+
+**Deviation D1.** `recordSubscriptions` is unchanged: the pre-hook patches `subscribe` first and `wrapOnce` never replaces that patch, so a fourth argument would never reach a page with the pre-hook. The message log instead wraps `set` on the shared subscription map (both recorders write through it) and adds `componentId`/`componentName` from `timeline.owner()` (which returns `componentOf(current)`); `describe` maps them to `ownerId`/`ownerName` and sets `src` beside `site`. 0 pre-hook bytes.
+
+**Deviation D2.** A gone owner gets the Components tab's own notice ("This component is no longer on the page."), as every other Select-in-Components link does, not a second check in Messaging. The Sources control is the shared `nav-action` (compact).
+
+**D5.** The line sits above the waterfall (there is no activity header); the link passes `timeOrigin + start` so the Timeline's moment fallback lands on the activity when the buffer dropped the row.
+
+**Bytes.** `build/hook.js` 248,096 → 248,316 after D1 + D4 (+220, stop line 360), → 248,381 after D3 (+65, stop line 240). Total +285; 1,419 bytes left under 249,800. Pre-hook 3,714 and hook-plugins.js 14,661 unchanged.

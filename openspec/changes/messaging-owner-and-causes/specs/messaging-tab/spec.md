@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Received by owner
-Each Received by row with an owner SHALL offer "Select <owner> in Components" (title "Subscribed while <owner>'s lifecycle ran"), and each row with a subscribe site SHALL offer Open in Sources for that site. A detached owner SHALL announce "Component was detached". Aurelia 1 and Aurelia 2.
+Each Received by row with an owner SHALL offer "Select <owner> in Components" (title "Subscribed while <owner>'s lifecycle ran"), and each row with a subscribe site SHALL offer Open in Sources for that site. A detached owner SHALL get the Components tab's own notice for a component that is gone ("This component is no longer on the page."). Aurelia 1 and Aurelia 2.
 
 #### Scenario: Owner link [unit]
 - **WHEN** a selected message's Received by row has `ownerId` `aui-7` and `ownerName` `counter`

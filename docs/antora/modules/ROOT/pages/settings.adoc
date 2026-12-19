@@ -176,6 +176,7 @@ Expand the *Aurelia* group.
 |===
 
 Hook, router-hook and request entries appear while the Profiler records.
+While the Timeline records, a Components entry also has a `cause` property with the event that caused it, for example `click button.save`.
 
 Select an entry to see its properties (component, id, handler, path, store, subscriber count) in the Summary pane.
 Entries carry names, ids, paths and counts only, never values or payloads.

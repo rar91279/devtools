@@ -49,6 +49,7 @@ It is named after what started it: "Navigation to /users/1", "click → incremen
 
 The *Activities* list shows them in time order with their time.
 After Stop the longest activity is selected.
+An activity that started while the Timeline recorded shows "Caused by click button.save" above the waterfall; the label shows that row in the Timeline, see xref:timeline.adoc#caused-by[Caused by] (plain text in a loaded profile).
 Requests that no hook started are listed last as "Other requests (3)", and slow clicks, key presses and taps as "Slow interactions (2)".
 kbd:[↑], kbd:[↓], kbd:[Home] and kbd:[End] move.
 Drag the divider between the Activities and the waterfall to resize the list; the width is remembered.

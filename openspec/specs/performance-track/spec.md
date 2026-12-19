@@ -248,3 +248,10 @@ While the setting is on and the Profiler records, each hook span SHALL also prod
 #### Scenario: User detail in Chrome [e2e]
 - **WHEN** the setting is on and the Profiler records the User 1 link on each fixture (`GET /users/1.json` on Aurelia 2, `GET /api/users/1` on Aurelia 1)
 - **THEN** the observer sees `user-detail loading` (v1 `user-detail activate`) on Router and the user request on Requests with method, status 200, started by that hook and read time; after Stop the same navigation writes neither
+
+### Requirement: Components entry cause
+While the Timeline holds a cause, a Components track entry SHALL carry a `cause` property with the cause label, in addition to component, hook, id and parent; otherwise it SHALL carry none.
+
+#### Scenario: Navigation cause [unit]
+- **WHEN** the Timeline records and a recorded router link click activates `about-page` with the performance track on
+- **THEN** the `about-page activate` entry's properties include `cause` with the click label

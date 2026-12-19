@@ -25,7 +25,11 @@ Aurelia's own `au:` (router) and `i18n:` messages are hidden until you press the
 When only such messages arrived, the log says "Only Aurelia's own messages so far." with a *Show Aurelia's own* button.
 When the filter hides every message, the log says `No messages match "zzz".` with a *Clear filter* button.
 * A long log (more than 300 messages) puts only the rows in view on the page, so DevTools' own Find (kbd:[Ctrl+F]) finds only those; use the *Filter* field to find any message.
-* Selecting a message shows its payload (objects in the same property list as the Components tab) and *Received by*: each subscriber's name, where it subscribed (`file:line`) and whether it was a `subscribeOnce` or a bound function. A payload is a copy of at most 2000 objects; past that each object reads `[Too large]`, and symbols and BigInts read as text (`Symbol(id)`, `10n`).
+* Selecting a message shows its payload (objects in the same property list as the Components tab) and *Received by*: each subscriber's name, where it subscribed (`file:line`) and whether it was a `subscribeOnce` or a bound function.
+A subscriber that subscribed while a custom element's lifecycle hook or recorded event handler ran gets *Select <name> in Components* (titled "Subscribed while <name>'s lifecycle ran"); one made in a constructor, a timer or after an `await` has no owner, and one made in a constructor of a child created during its parent's activation names the parent.
+Owners are kept only for subscriptions made while DevTools was open.
+A subscriber with a known subscribe line also gets *Sources*, which opens that line.
+Aurelia 1 and 2. A payload is a copy of at most 2000 objects; past that each object reads `[Too large]`, and symbols and BigInts read as text (`Symbol(id)`, `10n`).
 * *Log payload* (kbd:[Alt+L]) logs the payload to the console and *Copy as JSON* copies it as JSON, with secret keys hidden (see xref:settings.adoc#hide[Hide values of keys matching]).
 The log holds object payloads weakly, so once the app drops a payload both say it is no longer in memory; the payload shown in the tab stays.
 * *Published from* (after Payload) lists the code that published the message: each frame has a Sources link and an *Editor* button.
