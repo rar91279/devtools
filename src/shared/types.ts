@@ -692,6 +692,8 @@ export interface ServiceRegistration {
   noClass?: true;
 }
 export interface ContainerLookup { containerId: string; own: boolean; fromRoot?: boolean }
+/** A component that declares a registration's key or holds its instance in an own field */
+export interface RegistrationConsumer { componentId: string; name: string; how: 'declared' | 'field'; field?: string }
 
 // resources-tab
 export type ResourceKind = 'element' | 'attribute' | 'value-converter' | 'binding-behavior';

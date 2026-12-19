@@ -55,6 +55,7 @@ import {
   ResourceUsage,
   ServiceRegistration,
   ContainerLookup,
+  RegistrationConsumer,
   StoreCommandResult,
   StoreSnapshot,
   PropertyWatchState,
@@ -1624,6 +1625,10 @@ export class SidebarDebugHost {
 
   setServiceProperty(containerId: string, name: string, property: string, value: unknown): Promise<SetPropertyResult> {
     return this.evalHook<SetPropertyResult>('setServiceProperty', containerId, name, property, value).then(orUnavailable);
+  }
+
+  getRegistrationConsumers(containerId: string, name: string): Promise<RegistrationConsumer[] | HookCallError> {
+    return this.evalHook<RegistrationConsumer[]>('getRegistrationConsumers', containerId, name).then(orUnavailable);
   }
 
   findContainerId(componentId: string): Promise<ContainerLookup | HookCallError> {

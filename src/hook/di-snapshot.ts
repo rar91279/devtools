@@ -1,4 +1,4 @@
-import { resolverMap, resolverInstance, existingInstance, isInstanceProvider, strategyOf } from './di';
+import { resolverMap, resolverInstance, existingInstance, isInstanceProvider, strategyOf, skippedFields, v2InjectKeys } from './di';
 import { componentName, v1ComponentType, v1InjectKeys, v1Resolvers, v1ResolverKey } from './v1';
 import type { createOverlay } from './overlay';
 import { keyName, lifetimeOf, type createServices } from './services';
@@ -317,7 +317,7 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
       }
     }
     const vm = controller.viewModel ?? {};
-    const skip = ['$controller', ...Object.keys(controller.definition?.bindables ?? {}), ...(controller.behavior?.properties ?? []).map((p) => p.name)];
+    const skip = skippedFields(controller);
     return Object.keys(vm).flatMap((field) => {
       const value = vm[field];
       const entry = value && typeof value === 'object' && !skip.includes(field) && index.get(Array.isArray(value) && value.every((item) => index.has(item)) ? value[0] : value);
@@ -344,11 +344,6 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
       held: heldFields(controller, ownerOf),
       availableServices: services.availableServices(container)
     };
-  }
-
-  // Aurelia caches what it injected (static inject, @inject, design:paramtypes, inherited) on the class's own metadata when it first constructs it
-  function v2InjectKeys(Type) {
-    return [].concat(Type[(Symbol as any).metadata]?.['au:annotation:di:dependencies'] ?? Type.inject ?? []);
   }
 
   function v2OwnerOf(controller) {

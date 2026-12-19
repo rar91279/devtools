@@ -3,6 +3,7 @@ import type {
   ContainerLookup,
   HookCallError,
   Property,
+  RegistrationConsumer,
   ServiceContainerInfo,
   ServiceKeyKind,
   ServiceLifetime,
@@ -13,8 +14,8 @@ import type {
 import type { AppRecord } from './apps';
 import { walkV1Controllers, type WalkedController } from './tree';
 import { FRAMEWORK_NAMES } from './framework-names';
-import { isInstanceProvider, isResolver, isV1Resolver, isV2Resolver, providedInstance, strategyOf } from './di';
-import { isV1ResourceName, V1_FRAMEWORK_NAMES } from './v1';
+import { isInstanceProvider, isResolver, isV1Resolver, isV2Resolver, providedInstance, skippedFields, strategyOf, v2InjectKeys } from './di';
+import { componentName, isV1ResourceName, v1ComponentType, v1InjectKeys, v1ResolverKey, V1_FRAMEWORK_NAMES } from './v1';
 import { errorText } from './error-text';
 
 type Controller = any;
@@ -266,20 +267,23 @@ export function createServices(deps: ServicesDeps) {
     }
   }
 
-  function resolveContainer(containerId: string): unknown {
+  // root:<index> names an app record, any other id a component controller; both carry the container
+  function containerOwner(containerId: string): any {
     const root = /^root:(\d+)$/.exec(containerId);
-    if (root) {
-      return deps.getAppRecords()[Number(root[1])]?.container ?? null;
-    }
-    return deps.getControllerByInstanceId(containerId)?.container ?? null;
+    return root ? deps.getAppRecords()[Number(root[1])] : deps.getControllerByInstanceId(containerId);
+  }
+
+  const resolveContainer = (containerId: string): unknown => containerOwner(containerId)?.container ?? null;
+
+  function lookup(containerId: string, name: string): DescribedRegistration | HookCallError {
+    const container = resolveContainer(containerId);
+    if (!container) return { error: 'container-not-found' };
+    return api.describeContainer(container).find((entry) => entry.row.name === name) ?? { error: 'service-not-found' };
   }
 
   function findRegistration(containerId: string, name: string): DescribedRegistration | HookCallError {
-    const container = resolveContainer(containerId);
-    if (!container) return { error: 'container-not-found' };
-    const found = api.describeContainer(container).find((entry) => entry.row.name === name);
-    if (!found) return { error: 'service-not-found' };
-    return found.row.instantiated === true ? found : { error: 'not-instantiated' };
+    const found = lookup(containerId, name);
+    return 'error' in found || found.row.instantiated === true ? found : { error: 'not-instantiated' };
   }
 
   const api = {
@@ -351,10 +355,8 @@ export function createServices(deps: ServicesDeps) {
     /** The class or factory a registration builds from, or the class of its instance; never constructs */
     getServiceSource(containerId: string, name: string): Function | HookCallError {
       try {
-        const container = resolveContainer(containerId);
-        if (!container) return { error: 'container-not-found' };
-        const found = api.describeContainer(container).find((entry) => entry.row.name === name);
-        if (!found) return { error: 'service-not-found' };
+        const found = lookup(containerId, name);
+        if ('error' in found) return found;
         const state = isInstanceProvider(found.resolver) ? providedInstance(found.resolver) : stateOf(found.resolver);
         const source = typeof state === 'function' ? state : typeof state === 'object' && state ? state.constructor : undefined;
         return typeof source === 'function' && !(source as any).$isInterface && source !== Object && source !== Array ? source : { error: 'no-class' };
@@ -372,6 +374,35 @@ export function createServices(deps: ServicesDeps) {
         if (observer && typeof observer.setValue === 'function') observer.setValue(value);
         else instance[property] = value;
         return { ok: true };
+      } catch (error) {
+        return { error: errorText(error) };
+      }
+    },
+
+    /** Components under the container that declare the key or hold its existing instance in an own field; nothing is resolved */
+    getRegistrationConsumers(containerId: string, name: string): RegistrationConsumer[] | HookCallError {
+      try {
+        const found = lookup(containerId, name);
+        if ('error' in found) return found;
+        const owner = containerOwner(containerId);
+        const held = deps.di.resolverInstance(found.resolver);
+        // A singleton nobody created holds its class, not an object; a fresh object matches no field
+        const instance = held && typeof held === 'object' ? held : {};
+        // An Aurelia 2 app root holds its controller, an Aurelia 1 app root is the controller
+        const root = owner.aurelia?.root;
+        const top = root?.controller ?? root ?? owner;
+        const consumers: RegistrationConsumer[] = [];
+        for (const { controller } of top.behavior ? walkV1Controllers([top]) : deps.walkControllers([top])) {
+          const vm = controller.viewModel;
+          if (!vm) continue;
+          const skip = skippedFields(controller);
+          const field = Object.keys(vm).find((f) => !skip.includes(f) && [].concat(vm[f]).includes(instance as never));
+          const keys = controller.behavior ? v1InjectKeys(v1ComponentType(controller)) : v2InjectKeys(controller.definition?.Type ?? {});
+          if (field || keys.some((key) => key === found.key || v1ResolverKey(key)?.inner === found.key)) {
+            consumers.push({ componentId: deps.getInstanceId(controller), name: componentName(controller), how: field ? 'field' : 'declared', field });
+          }
+        }
+        return consumers;
       } catch (error) {
         return { error: errorText(error) };
       }

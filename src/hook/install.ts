@@ -662,6 +662,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getServiceSource: services.getServiceSource,
     setServiceProperty: services.setServiceProperty,
     findContainerId: services.findContainerId,
+    getRegistrationConsumers: services.getRegistrationConsumers,
     listResources: resources.listResources,
     getResourceSource: resources.getResourceSource,
     getResourceUsage: resources.getResourceUsage,

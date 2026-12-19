@@ -704,3 +704,67 @@ describe('services: framework-only containers', () => {
     expect((services.listContainers() as any[]).map((c) => c.label)).toEqual(['Root container', 'ea-feature']);
   });
 });
+
+describe('services: registration consumers', () => {
+  class UserService {}
+  const withVm = (c: any, Type: any, viewModel: object, bindables?: object) => Object.assign(c, { viewModel, definition: { ...c.definition, Type, bindables } });
+
+  function app() {
+    let built = 0;
+    const ea = { publish() {} };
+    const root = container([
+      [IEventAggregator, resolver(0, ea, { f: { construct() {} } })],
+      [UserService, resolver(1, UserService, { f: { construct: () => (built++, new UserService()) } })],
+    ]);
+    const counter = withVm(element('counter', container([])), class Counter {}, { ea, value: 1 });
+    const profile = withVm(element('profile-card', container([])), class Profile { static inject = [UserService]; }, { count: 0 });
+    const bound = withVm(element('bound-ea', container([])), class Bound {}, { ea, $controller: ea }, { ea: {} });
+    const listing = withVm(element('listing', container([])), class Listing { static inject = [IEventAggregator]; }, { all: [ea] });
+    const top = withVm(element('app', container([]), [counter, profile, bound, listing]), class App {}, {});
+    return { root, ea, counter, profile, listing, top, built: () => built };
+  }
+
+  it('lists components that hold the instance in an own field or declare the key, and creates nothing', () => {
+    const a = app();
+    const other = withVm(element('second-app', container([])), class Second {}, { ea: a.ea });
+    const { services, getInstanceId } = setup(() => [record(a.root, a.top), record(container([]), other)]);
+    expect(services.getRegistrationConsumers('root:0', 'IEventAggregator')).toEqual([
+      { componentId: getInstanceId(a.counter), name: 'counter', how: 'field', field: 'ea' },
+      { componentId: getInstanceId(a.listing), name: 'listing', how: 'field', field: 'all' },
+    ]);
+    expect(services.getRegistrationConsumers('root:0', 'UserService')).toEqual([{ componentId: getInstanceId(a.profile), name: 'profile-card', how: 'declared' }]);
+    expect(a.built()).toBe(0);
+  });
+
+  it('walks only the subtree of a component container and answers errors', () => {
+    const a = app();
+    const { services, getInstanceId } = setup(() => [record(a.root, a.top)]);
+    expect(services.getRegistrationConsumers(getInstanceId(a.listing), 'IContainer')).toEqual([]);
+    expect(services.getRegistrationConsumers('root:0', 'Nope')).toEqual({ error: 'service-not-found' });
+    expect(services.getRegistrationConsumers('aui-999', 'IEventAggregator')).toEqual({ error: 'container-not-found' });
+  });
+
+  it('lists an Aurelia 1 component that declares and holds the key once, as a field', () => {
+    class EventAggregator {}
+    class Lazy {
+      constructor(public key: unknown) {}
+      get() {}
+    }
+    const ea = new EventAggregator();
+    const root = { _resolvers: new Map<unknown, unknown>([[EventAggregator, { strategy: 0, state: ea, get() {} }]]), parent: null };
+    class Counter {
+      static inject = [EventAggregator];
+    }
+    const counter = { behavior: { elementName: 'counter', target: Counter, properties: [] }, viewModel: { ea }, container: { _resolvers: new Map(), parent: root }, view: { controllers: [] } };
+    class Later {
+      static inject = [new Lazy(EventAggregator)];
+    }
+    const later = { behavior: { elementName: 'later', target: Later, properties: [] }, viewModel: {}, container: { _resolvers: new Map(), parent: root }, view: { controllers: [] } };
+    const top = { behavior: { elementName: 'app', properties: [] }, viewModel: {}, container: { _resolvers: new Map(), parent: root }, view: { controllers: [counter, later] } };
+    const { services, getInstanceId } = setup(() => [{ aurelia: { root: top }, container: root, host: null, version: 1 } as AppRecord]);
+    expect(services.getRegistrationConsumers('root:0', 'EventAggregator')).toEqual([
+      { componentId: getInstanceId(counter), name: 'counter', how: 'field', field: 'ea' },
+      { componentId: getInstanceId(later), name: 'later', how: 'declared' },
+    ]);
+  });
+});

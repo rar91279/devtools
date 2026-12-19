@@ -42,6 +42,12 @@ export function resolverInstance(resolver: any): unknown {
   return resolver && '_state' in resolver ? resolver._state : resolver?.strategy === 0 ? resolver.state : undefined;
 }
 
+// Aurelia caches what it injected (static inject, @inject, design:paramtypes, inherited) on the class's own metadata when it first constructs it
+export const v2InjectKeys = (Type: any): any[] => [].concat(Type[(Symbol as any).metadata]?.['au:annotation:di:dependencies'] ?? Type.inject ?? []);
+
+/** View-model fields that are not the component's own holdings: bindables and the controller link */
+export const skippedFields = (controller: any): string[] => ['$controller', ...Object.keys(controller.definition?.bindables ?? {}), ...(controller.behavior?.properties ?? []).map((p: any) => p.name)];
+
 export function protoOf(obj: any, ctorName: string): any {
   for (let p = obj && Object.getPrototypeOf(obj); p; p = Object.getPrototypeOf(p)) {
     if (p.constructor?.name === ctorName) return p;
