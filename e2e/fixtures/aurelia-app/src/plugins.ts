@@ -4,7 +4,7 @@ import { DialogConfigurationStandard } from '@aurelia/dialog';
 import { FixtureDialog } from './components/fixture-dialog';
 
 const resources = {
-  en: { translation: { forms: { title: 'Forms', name: 'Name' } } },
+  en: { translation: { forms: { title: 'Forms', name: 'Name', subtitle: 'Fill it in' } } },
   de: { translation: { forms: { title: 'Formulare', name: 'Name' } } },
 };
 
