@@ -16,13 +16,17 @@ const appError = (message: string) => {
 };
 
 describe('error log', () => {
-  it('keeps the messages of linked causes, up to five', () => {
+  it('keeps the messages of linked causes, up to five, without a null cause or the error itself', () => {
     const { log } = setup();
     expect(log.record(new Error('save failed', { cause: new Error('network down') }), 'error')!.causes).toEqual(['network down']);
     expect(log.record(new Error('plain'), 'error')!.causes).toBeUndefined();
     const loop: Error & { cause?: unknown } = new Error('loop');
     loop.cause = loop;
-    expect(log.record(loop, 'error')!.causes).toEqual(['loop', 'loop', 'loop', 'loop', 'loop']);
+    expect(log.record(loop, 'error')!.causes).toBeUndefined();
+    expect(log.record(new Error('nulled', { cause: null }), 'error')!.causes).toBeUndefined();
+    const a: Error & { cause?: unknown } = new Error('a');
+    a.cause = new Error('b', { cause: a });
+    expect(log.record(a, 'error')!.causes).toEqual(['b']);
   });
 
   it('keeps the message, the AUR code, the stack, the first app frame and the component', () => {

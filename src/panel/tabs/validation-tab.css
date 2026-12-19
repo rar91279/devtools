@@ -22,7 +22,8 @@ validation-tab {
   overflow: auto;
 }
 
-.validation-list {
+/* Beats the shared .plugin-table margin, which made the list 16 px wider than its pane */
+.validation-list.plugin-table {
   width: 100%;
   margin: 0;
 }

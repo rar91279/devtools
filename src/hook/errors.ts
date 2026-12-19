@@ -45,7 +45,7 @@ export function createErrorLog(deps: ErrorLogDeps) {
       if (docsUrl) entry.docsUrl = docsUrl;
       if (stack) entry.stack = stack;
       const causes: string[] = [];
-      for (let c = (error as any)?.cause; c !== undefined && causes.length < 5; c = c?.cause) causes.push(messageOf(c));
+      for (let c = (error as any)?.cause; c != null && c !== error && causes.length < 5; c = c.cause) causes.push(messageOf(c));
       if (causes.length) entry.causes = causes;
       const site = siteFromStack(stack);
       if (site) entry.site = site;
