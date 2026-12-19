@@ -73,7 +73,7 @@ The History sub tab SHALL list one row per navigation id in start order, updated
 - **THEN** the row for id 4 reads "Navigating…" in Details, and after the `end` event the same row shows the duration
 
 ### Requirement: Route detail
-Selecting a route SHALL show its details in read-only facts lists (see `devtools-panel` "Detail facts"): Route (path; finalPath only when it differs from path; component; title only when it differs from the header name; each only when set), Params, Query params and Data, each section only when it has entries, values without quotes. With no manual selection, the deepest active route SHALL be selected automatically after each navigation.
+Selecting a route SHALL show its details in read-only facts lists (see `devtools-panel` "Detail facts"): Route (path only when it differs from the header name; finalPath only when it differs from path; component; title only when it differs from the header name; each only when set), Params, Query params and Data, each section only when it has entries, values without quotes. With no manual selection, the deepest active route SHALL be selected automatically after each navigation.
 
 #### Scenario: Params of the selected route
 - **WHEN** the page is on `/users/2` and the user selects the `users/:id` treeitem
@@ -92,8 +92,8 @@ Selecting a route SHALL show its details in read-only facts lists (see `devtools
 - **THEN** the detail keeps the last values, shows "Route is no longer active" and a "Select current route" button that selects `about`
 
 #### Scenario: No repeated route facts [unit]
-- **WHEN** a route with path `about`, finalPath `about` and title equal to its header name is selected
-- **THEN** the Route facts have no finalPath and no title row
+- **WHEN** a route with path `about`, finalPath `about` and title equal to its header name `about` is selected
+- **THEN** the Route facts have no path, no finalPath and no title row
 
 ### Requirement: Select in Components
 The detail toolbar SHALL have a "Select in Components" button. For an active route, it SHALL switch to the Components tab and select the route's component by its component id. For an inactive route, it SHALL be `aria-disabled="true"` with the reason in its title.

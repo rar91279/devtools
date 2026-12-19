@@ -236,14 +236,14 @@ iframe. Under the header only the facts that exist:
 | Route | The current path and the route count, a link to the Router tab |
 | Store | The store names, a link to the Store tab; an Aurelia 1 store is `default` |
 | Components | "20 components · 27 attributes", counted the way the Components status bar counts them (template controllers such as `if` and `repeat` are attributes). The counts are a button that selects the app's root component in Components. "N errors" opens Components with the search set to `has:errors` when the app's components have lifecycle errors |
-| Plugins | i18n, Dialogs and Validation as the Plugins tab finds them, only when there are some; each name opens the Plugins tab |
+| Plugins | i18n, Dialogs and Validation as the Plugins tab finds them, only when there are some; "i18n" and "Validation" open their own tabs when the bar shows them, every other name opens the Plugins tab |
 
 An app with neither router nor store says "No router, no store". The route
 belongs to the first app with a router; another app with its own router shows
 a "Routes" link instead.
 
 After the apps, **This page** lists only what is going on: the lifecycle
-errors (with a link to Components), "Timeline is recording" and "Profiler is
+errors (with a link that opens Components with the search `has:errors`), "Timeline is recording" and "Profiler is
 recording" (with a link), and the apps in iframes. On a quiet page it says
 "No errors, nothing recording." The coloured dots only repeat what the text
 says. Without a started app the tab says "No Aurelia app has started yet.
@@ -1315,6 +1315,8 @@ Each row's **Type** column uses the chip's name in the singular:
 - A long list (more than 300 rows) puts only the rows in view on the page, so
   DevTools' own Find (Ctrl+F) finds only those; use **Filter** to find any row.
 - Select a row to see its **Event**, **Payload** and **Component** sections.
+  The detail starts with the row's full title, wrapped, so a title the Event
+  column cuts can be read, and a muted line with its time and type.
   The Event section adds to the row instead of repeating it: no type, title,
   time or component, and no value equal to the title (a message's channel).
   It starts, on Message rows, with **Subscribers** with how many subscribers
@@ -1506,7 +1508,7 @@ border: `[DEV:aurelia] …` and `AURnnnn` messages on Aurelia 2, and
 aurelia-logging's `WARN [logger]` messages on Aurelia 1.
 
 The same text printed again does not add a row: its row moves to the top
-and ends with the count, such as "Fixture warning: check (2×)". The Event
+and ends with the count, such as "Fixture warning: check (2 times)". The Event
 section shows the full message, "Printed once" or "Printed 3 times",
 **Open in Sources** and **Open in editor** for the first app frame of the
 stack, and the stack. A warning printed while a component's lifecycle
@@ -1986,8 +1988,8 @@ that has a router.
 - **Refresh routes** (the last button of the Routes row; not on History) re-reads
   the route tree and the current route and says "Routes reloaded". History
   keeps its rows.
-- The detail shows the **Route** (path, final path only when it differs from
-  the path, component, title only when it differs from the header),
+- The detail shows the **Route** (path only when it differs from the
+  header, final path only when it differs from the path, component, title only when it differs from the header),
   **Config** (`viewport`, `transitionPlan`, `caseSensitive`, `nav`, and
   `id`, `redirectTo` and `fallback` when set), **Hooks**, and the route's
   params, query params and data, each only when it has entries and all

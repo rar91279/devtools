@@ -37,7 +37,7 @@ The setting is remembered.
 
 The detail shows:
 
-* *Route*: path, final path (only when it differs from the path), component, title (only when it differs from the header)
+* *Route*: path (only when it differs from the header), final path (only when it differs from the path), component, title (only when it differs from the header)
 * *Config*: `viewport`, `transitionPlan`, `caseSensitive`, `nav`, and `id`, `redirectTo` and `fallback` when set
 * *Hooks*: the router hooks that run for the route (`canLoad`, `loading`, `loaded`, `canUnload`, `unloading`), from the component and from `@lifecycleHooks` classes, which are marked `(lifecycle)`.
 Hooks of a lazy route are known only after it loads.

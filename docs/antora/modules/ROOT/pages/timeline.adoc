@@ -79,6 +79,7 @@ A token that is not a number, such as `>x`, is plain text.
 * The newest row is on top; older rows move down as new ones arrive.
 * A long list (more than 300 rows) puts only the rows in view on the page, so DevTools' own Find (Ctrl+F) finds only those; use *Filter* to find any row.
 * Select a row to see its *Event*, *Payload* and *Component* sections.
+The detail starts with the row's full title, wrapped, so a title the Event column cuts can be read, and a muted line with its time and type.
 The Event section adds to the row instead of repeating it: no type, title, time or component, and no value equal to the title (a message's channel). On Message rows it starts with *Subscribers*, how many subscribers received it (also 0), then facts such as *Target* and *Handler*. A payload is a copy of at most 2000 objects; past that each object reads `[Too large]`, and symbols and BigInts read as text (`Symbol(id)`, `10n`).
 The component link (or kbd:[Alt+Enter] on a row, or a double-click) selects the component in the xref:components.adoc[Components tab].
 Hovering a row highlights its component.
@@ -200,7 +201,7 @@ image::timeline-errors.png[Timeline with two red Error rows; the detail shows th
 Development builds of Aurelia print warnings to the Console, where they scroll away.
 While DevTools is open and the Timeline records the *Warnings* layer, each Aurelia warning is also a Warning row with an amber border: `[DEV:aurelia] …` and `AURnnnn` messages on Aurelia 2, and aurelia-logging's `WARN [logger]` messages on Aurelia 1.
 
-The same text printed again does not add a row: its row moves to the top and ends with the count, such as "Fixture warning: check (2×)".
+The same text printed again does not add a row: its row moves to the top and ends with the count, such as "Fixture warning: check (2 times)".
 The Event section shows the full message, "Printed once" or "Printed 3 times", *Open in Sources* and *Open in editor* for the first app frame of the stack, and the stack.
 A warning printed while a component's lifecycle hook or one of its event handlers runs names that component in the Component column and offers *Select in Components* and *Exclude* for it; a warning printed later, after an `await` or a timer, names none.
 A repeated warning keeps the component of its first print.
@@ -214,7 +215,7 @@ While the Warnings layer records, the Console's source link of an Aurelia warnin
 Production builds print no warnings, so the layer stays empty there.
 
 .A warning printed twice in the Warnings layer
-image::timeline-warnings.png[Timeline with one Warning row "Fixture warning: check (2×)"; naming app; the detail shows the message, Printed 2 times, Open in Sources, the stack and the app component]
+image::timeline-warnings.png[Timeline with one Warning row "Fixture warning: check (2 times)"; naming app; the detail shows the message, Printed 2 times, Open in Sources, the stack and the app component]
 
 == Performance panel track
 

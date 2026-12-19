@@ -8,10 +8,10 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 2. Timeline, Overview and Router (build item 2)
 
-- [ ] 2.1 Unit first ("Event detail header", "Row and detail"), then D1.
-- [ ] 2.2 Unit first ("Page status errors link", "Plugin links to their tabs"), then D2.
-- [ ] 2.3 Unit first ("No repeated route facts"), then D3.
-- [ ] 2.4 Update e2e assertions on "(2×)" (written, not run); guide and Antora (Timeline detail, Overview links, Router facts).
+- [x] 2.1 Unit first ("Event detail header", "Row and detail"), then D1.
+- [x] 2.2 Unit first ("Page status errors link", "Plugin links to their tabs"), then D2.
+- [x] 2.3 Unit first ("No repeated route facts"), then D3.
+- [x] 2.4 Update e2e assertions on "(2×)" (written, not run); guide and Antora (Timeline detail, Overview links, Router facts).
 
 ## 3. i18n and Validation (build item 3)
 

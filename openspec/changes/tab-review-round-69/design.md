@@ -41,4 +41,10 @@ No hook bytes. No new component; no new `types.ts`.
 
 ## Results
 
-(Filled by the Developer.)
+Item 2 (Timeline, Overview, Router):
+
+- Verify first 1, the "(2×)" part: the assertions were in `tests/timeline-tab.spec.ts`, `e2e/tests/timeline.spec.ts`, `e2e/tests/aurelia1-devtools.spec.ts` and `e2e/docs/screenshots.spec.ts`; all now expect "(2 times)" (e2e written, not run). No e2e reads the detail's first child or an `h3` in the Timeline.
+- D1: the header is an `h3.timeline-detail-title` with `selected.title` (the list title, so merged and change rows read as in the list) and `p.timeline-detail-meta` "<time> · <tag>"; it sits above the action row.
+- D2: the panel shell's `barTabs` decides "when shown"; `pluginLinks` is a getter keyed by plugin name. The page status item carries `errors: true` and the template calls `openPageItem(item)`.
+- D3: with `path` left out when it equals the header, `users/:id` now shows finalPath, component and title only; the e2e "Params of the selected route" still finds `users/2` through finalPath.
+- Verify first 2 and 3 belong to item 3.
