@@ -232,6 +232,19 @@
             <property-list properties.bind="payloadProperties" owner.bind="null" editable.bind="false" copyable.bind="true"></property-list>
           </div>
         </section>
+        <section if.bind="showOrigin" class="section" role="region" aria-label="Dispatched from">
+          <div class="section-header-row origin-note">
+            <button type="button" class="section-header" aria-expanded="${originExpanded}" click.trigger="toggleOrigin()">
+              <span class="${origin.stack ? 'disclosure' : 'disclosure-spacer'} ${originExpanded ? 'open' : ''}"></span>
+              <span class="section-title">${origin.header}</span>
+            </button>
+            <button if.bind="origin.offerRecord" type="button" class="text-btn" data-icon="record" title="Record where actions and messages come from. Makes dispatch and publish slightly slower." click.trigger="recordOrigins()">Record origins</button>
+          </div>
+          <div if.bind="originExpanded" class="section-body">
+            <stack-trace stack.bind="origin.stack" open.bind="(site) => openSite(site)" open-in-editor.bind="(site) => openSiteInEditor(site)"></stack-trace>
+          </div>
+        </section>
+        <p if.bind="selected.cause" class="store-cause">Caused by <button type="button" class="link-btn" title="Show this event in the Timeline" click.trigger="showCause()">${selected.cause.label}</button>${causeParentText}</p>
         <div if.bind="showFind" class="store-find">
           <span class="filter-field store-find-field">
             <input type="search"
@@ -246,19 +259,6 @@
         </div>
         <p if.bind="stateNotKept" class="empty small store-state-not-kept">${stateNotKeptText}</p>
         <property-list else properties.bind="stateProperties" owner.bind="null" editable.bind="stateEditable" set-path.bind="editState" mark.bind="findQuery" read-only-title.bind="stateReadOnlyTitle" copyable.bind="true" loggable.bind="true" log-target.bind="stateLogTarget" log-label.bind="stateLogLabel" pin.bind="pinRow"></property-list>
-        <section if.bind="showOrigin" class="section" role="region" aria-label="Dispatched from">
-          <div class="section-header-row origin-note">
-            <button type="button" class="section-header" aria-expanded="${originExpanded}" click.trigger="toggleOrigin()">
-              <span class="${origin.stack ? 'disclosure' : 'disclosure-spacer'} ${originExpanded ? 'open' : ''}"></span>
-              <span class="section-title">${origin.header}</span>
-            </button>
-            <button if.bind="origin.offerRecord" type="button" class="text-btn" data-icon="record" title="Record where actions and messages come from. Makes dispatch and publish slightly slower." click.trigger="recordOrigins()">Record origins</button>
-          </div>
-          <div if.bind="originExpanded" class="section-body">
-            <stack-trace stack.bind="origin.stack" open.bind="(site) => openSite(site)" open-in-editor.bind="(site) => openSiteInEditor(site)"></stack-trace>
-          </div>
-        </section>
-        <p if.bind="selected.cause" class="store-cause">Caused by <button type="button" class="link-btn" title="Show this event in the Timeline" click.trigger="showCause()">${selected.cause.label}</button>${causeParentText}</p>
       </div>
     </split-pane>
   </div>

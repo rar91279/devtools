@@ -1642,6 +1642,13 @@ describe('StoreTab Dispatched from', () => {
     await stop(true);
   });
 
+  it('Origin before the state tree: the origin section precedes Find in state', async () => {
+    const { root, stop } = await renderWith({});
+    const find = root.querySelector('.store-find')!;
+    expect(region(root)!.compareDocumentPosition(find) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await stop(true);
+  });
+
   it('says the Store tab dispatched its own actions', async () => {
     const { root, stop } = await renderWith({ origin: 'store-tab' });
     expect(note(root)).toBe('Dispatched from the Store tab');

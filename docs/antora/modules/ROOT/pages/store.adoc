@@ -11,7 +11,7 @@ After a reload or navigation it stays on the store you chose when the new page h
 With one store there is nothing to pick and no store name is shown.
 * The action log lists every action dispatched since DevTools attached, with its index and time with milliseconds (`23:59:52.734`, like the Timeline).
 The newest action is on top and the initial state (`@init`) at the bottom; kbd:[↓] moves to older rows, kbd:[Home] selects the newest.
-* The right pane shows the selected action in this order: Changes, the action's payload (open), the state after it and Dispatched from.
+* The right pane shows the selected action in this order: Changes, the action's payload (open), Dispatched from and the state after it.
 The current row holds the page's current state; after a jump it is marked *current*.
 With only `@init` the log says "Only the initial state so far. Actions the app dispatches appear here."
 * The log has a header with *#*, *Action*, *Changes* and *Time*; #, Changes and Time can be resized and hidden, see xref:timeline.adoc#columns[Columns].
@@ -50,7 +50,7 @@ Editing needs time travel, and a state over 1 MB is not editable.
 * *Show in Timeline* opens the xref:timeline.adoc[Timeline tab] at the row nearest to the selected action's time, usually the click that dispatched it.
 The Timeline must have been recording: with no row within one second it says "The Timeline has no events from this moment. Record in the Timeline, then dispatch again."
 `@init` has no moment, so it has no such button.
-* *Dispatched from* (after the state) lists the code that dispatched the selected action, with the first app frame on top.
+* *Dispatched from* (above Find in state) lists the code that dispatched the selected action, with the first app frame on top.
 Each frame has a Sources link and an *Editor* button.
 It needs xref:settings.adoc#origins[Record where actions and messages come from]; without a stack the section stays collapsed with one line in its header: "Origin not recorded" with *Record origins* while the setting is off (it turns the setting on in place: "Origin not recorded · Dispatch again to record it"), "Origin not recorded · recorded before the setting was on" for older actions, and "Dispatched from the Store tab" for the tab's own *Dispatch…*.
 Actions from the tab's own *Dispatch…* read "Dispatched from the Store tab."

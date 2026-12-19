@@ -2065,8 +2065,8 @@ store (Aurelia 1).
 - The action log lists every action dispatched since DevTools attached, with
   its index and time with milliseconds (`23:59:52.734`, like the Timeline). The newest action is on top and the initial state
   (`@init`) at the bottom; Down moves to older rows, Home selects the newest. The right pane shows the state after the selected
-  action, in this order: Changes, the action's payload (open), the state and
-  Dispatched from. The current row holds the page's current state; after a
+  action, in this order: Changes, the action's payload (open), Dispatched
+  from and the state. The current row holds the page's current state; after a
   jump it is marked **current**. With only `@init` the log says "Only the initial state
   so far. Actions the app dispatches appear here."
 - The log has a header with **#**, **Action**, **Changes** and **Time**; #,
@@ -2122,7 +2122,7 @@ store (Aurelia 1).
   must have been recording: with no row within one second it says "The
   Timeline has no events from this moment. Record in the Timeline, then
   dispatch again." `@init` has no moment, so it has no such button.
-- **Dispatched from** (after the state) lists the code that dispatched
+- **Dispatched from** (above Find in state) lists the code that dispatched
   the selected action, with the first app frame on top. Each frame has a
   Sources link and an **Editor** button. It needs
   [Record where actions and messages come from](#record-where-actions-and-messages-come-from)
