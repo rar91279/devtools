@@ -105,7 +105,7 @@ export const missingAnswer = (): I18nMissingAnswer => ({ recording: !!wrapped, r
 
 export function i18nTools({ appRecords }: { appRecords: () => AppRecord[] }) {
   const find = () => i18nService(appRecords());
-  let used: Element[] = [];
+  let used: WeakRef<Element>[] = [];
 
   function snapshot(query: I18nQuery = {}): I18nSnapshot | null {
     const service = find();
@@ -225,7 +225,7 @@ export function i18nTools({ appRecords }: { appRecords: () => AppRecord[] }) {
         }
       }
       if (!hit || used.length >= MAX_USES) return;
-      used.push(el);
+      used.push(new WeakRef(el));
       labels.push(`${elementLabel(el)}${attrs.size ? ` [${[...attrs].join(',')}]` : ''}${expression ? ' (expression)' : ''}`);
     });
     return labels.map((label, n) => ({ n, label }));
@@ -240,7 +240,7 @@ export function i18nTools({ appRecords }: { appRecords: () => AppRecord[] }) {
   return {
     i18nSnapshot: snapshot,
     i18nUses: uses,
-    i18nElement: (n: number): Element | null => used[n] ?? null,
+    i18nElement: (n: number): Element | null => used[n]?.deref() ?? null,
     i18nRecord: (on: boolean): I18nMissingAnswer => {
       recordI18n(on ? find() : null);
       return missingAnswer();

@@ -152,6 +152,17 @@ describe('i18n tab Missing view', () => {
     await stop(true);
   });
 
+  it('keeps the chosen locale while the page still loads it', async () => {
+    const host = makeHost();
+    host.i18nSetLocale.mockImplementation(async () => true);
+    const { tab, stop } = await render(host, 'i18n', 'keys');
+    await tab().setLocale('de');
+    await settle();
+    expect(host.i18nSnapshot.mock.calls.length).toBeGreaterThan(1);
+    expect(tab().locale).toBe('de');
+    await stop(true);
+  });
+
   it('reads the page again while recording, and stops reading when the tab is hidden', async () => {
     const { host, tab, stop } = await render(makeHost(answer(true)));
     jest.useFakeTimers();

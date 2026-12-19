@@ -231,8 +231,8 @@ export class I18nTab implements StatusSource {
 
   async setLocale(locale: string): Promise<void> {
     if (this.failed(await this.debugHost.i18nSetLocale(locale))) return;
-    this.locale = locale;
     await this.loadKeys();
+    this.locale = locale;
   }
 
   private failed<T>(result: T | HookCallError): result is HookCallError {
