@@ -29,5 +29,5 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 7. QA
 
-- [ ] 7.1 QA: unit, lint, build; Memory creations, table columns, Router, Messaging and Validation e2e on both fixtures; screenshot run (`memory*.png`, `router-history.png`, `messaging-subscribers.png`, `validation.png`).
+- [x] 7.1 QA: unit, lint, build; Memory creations, table columns, Router, Messaging and Validation e2e on both fixtures; screenshot run (`memory*.png`, `router-history.png`, `messaging-subscribers.png`, `validation.png`).
 - [ ] 7.2 The user's manual check: Memory section header and Columns button in light and dark; a long History Details on hover; Messaging Subscribers header on a name with and without owners; Validation "Validated".
