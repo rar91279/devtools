@@ -2650,8 +2650,15 @@ group:
   component's with an id), `warnings` (the Timeline's warning rows; it says
   when the Timeline does not record), `router`, `store` (the store named by
   the id, else the store named default, or the first), `services` (the DI containers, or one container's
-  registrations with its id), `resources`, `apps` and `activations` (one
-  component's pending activation, id required; Aurelia 1 has none and says so).
+  registrations with its id), `resources`, `apps`, `activations` (one
+  component's pending activation; Aurelia 1 has none and says so),
+  `dependencies` (what one component injects and the container that answered
+  each, as the inspector's Dependency injection section shows it) and `definition` (the
+  definition facts, plus `declaredIn` when another component's template
+  declared it into a slot; Aurelia 2 only). `activations`, `dependencies` and
+  `definition` need an id; an unknown id returns an error that names it. Page
+  code cannot read the file and line a class is defined in, so `definition`
+  has no source location: use the inspector's Sources and Editor buttons.
   An unknown area returns an error that lists the areas.
 - `aurelia_timeline_rows` with an optional `limit` (1 to 500, default 100): the
   last Timeline rows. When the Timeline does not record, the result says so;

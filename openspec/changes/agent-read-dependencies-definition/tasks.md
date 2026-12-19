@@ -4,17 +4,17 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-2; outcome in the commit body.
+- [x] 1.1 Design "Verify first" 1-2; outcome in the commit body.
 
 ## 2. Areas
 
-- [ ] 2.1 Unit first ("Dependencies", "Declared in", "Unknown id", "Id required", "Unknown area" with ten areas, "Dependency preview masked"), then D1-D5 in `src/hook/agent-tools.ts`.
-- [ ] 2.2 Measure `build/hook.js` (Verify first 3, stop at 249,400); record the size in the commit body.
-- [ ] 2.3 e2e "Dependencies and definition in Chrome" on both fixtures (written, not run).
+- [x] 2.1 Unit first ("Dependencies", "Declared in", "Unknown id", "Id required", "Unknown area" with ten areas, "Dependency preview masked"), then D1-D5 in `src/hook/agent-tools.ts`.
+- [x] 2.2 Measure `build/hook.js` (Verify first 3, stop at 249,400); record the size in the commit body.
+- [x] 2.3 e2e "Dependencies and definition in Chrome" on both fixtures (written, not run).
 
 ## 3. Docs
 
-- [ ] 3.1 `docs/user-guide.md` agent section and `docs/antora/modules/ROOT/pages/agent-tools.adoc`: the two areas, the id rule, no source file and line (Sources and Editor buttons).
+- [x] 3.1 `docs/user-guide.md` agent section and `docs/antora/modules/ROOT/pages/agent-tools.adoc`: the two areas, the id rule, no source file and line (Sources and Editor buttons).
 
 ## 4. QA
 
