@@ -49,7 +49,16 @@ Shape, as round 69's D5 built it: `{ action: 'start' | 'stop' | 'status' }` (sca
 
 ## Results
 
-(filled in by the Developer: bytes before and after each cut, the profiler decision)
+Verify first: only `Object.keys` (`value-preview.spec.ts`, a `src/shared` module) and `JSON.*` are spied, neither aliased. The pre-hook bundles `subscribe-recorder.ts` and its import `patch.ts`, so both keep the statics; the pre-hook stayed at 3,714 after every cut. Starting bytes: `hook.js` 249,498, `hook-plugins.js` 14,661.
+
+| Cut | Commit | `hook.js` | `hook-plugins.js` | Saved |
+| --- | --- | --- | --- | --- |
+| `isArray` (hook modules and plugins) | `20a8289a` | 248,734 | 14,632 | 764 |
+| `getProto`, `ownDesc` | `97d9cbfe` | 247,960 | 14,632 | 774 |
+
+The prototype alias is named `getProto`, not `protoOf`: `di.ts` already exports a `protoOf`.
+
+Total freed: 1,538 bytes (target 1,100); 1,840 left under the bar. With the profiler tool at about 777 bytes `hook.js` lands near 248,737, under the 249,550 stop line, so D4 builds it. Under D3 the remaining cuts (`keysOf`, `defineProp`, `entriesOf`, D2 CSS) were not made: they would not change the D4 decision and stay available for a later round (estimated ~840 bytes).
 
 ## Risks
 

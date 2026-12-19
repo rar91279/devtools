@@ -4,15 +4,15 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-3; outcome and the starting bytes in Results.
+- [x] 1.1 Design "Verify first" 1-3; outcome and the starting bytes in Results.
 
 ## 2. Hook headroom (no behaviour change)
 
-- [ ] 2.1 D1 `src/hook/natives.ts` with `isArray`; replace `Array.isArray` in hook modules (not `subscribe-recorder.ts`); hook unit tests green; measure and commit with the bytes.
-- [ ] 2.2 D1 `protoOf` and `ownDesc`; same checks; commit with the bytes.
-- [ ] 2.3 D1 `keysOf`, then `defineProp` and `entriesOf` while they pay; commit each with the bytes.
-- [ ] 2.4 D2 compact overlay and update-flash CSS; commit with the bytes.
-- [ ] 2.5 Results: bytes before and after each cut, total freed (target at least 1,100), pre-hook and `hook-plugins.js` unchanged or smaller.
+- [x] 2.1 D1 `src/hook/natives.ts` with `isArray`; replace `Array.isArray` in hook modules (not `subscribe-recorder.ts`); hook unit tests green; measure and commit with the bytes.
+- [x] 2.2 D1 `protoOf` and `ownDesc`; same checks; commit with the bytes.
+- [x] 2.3 D1 `keysOf`, then `defineProp` and `entriesOf` while they pay; commit each with the bytes. Skipped under D3: the profiler already fits.
+- [x] 2.4 D2 compact overlay and update-flash CSS; commit with the bytes. Skipped under D3: the profiler already fits.
+- [x] 2.5 Results: bytes before and after each cut, total freed (target at least 1,100), pre-hook and `hook-plugins.js` unchanged or smaller.
 
 ## 3. Profiler tool (only under the D4 stop rule)
 
