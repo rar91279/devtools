@@ -211,6 +211,7 @@ test.describe('Profiler tab in real DevTools', () => {
       await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getProfilingStatus().activities as number)).toBeGreaterThan(0);
     });
     await expect.poll(() => panel.eval<boolean>(`!!${RULER} && ${button('Fit')}?.disabled === true`), { timeout: 10000 }).toBe(true);
+    await expect.poll(() => panel.eval<boolean>(`(() => { const s = document.querySelector('#panel-profiler .profiler-main .split'); return !!s && s.classList.contains(s.parentElement.getBoundingClientRect().width < 720 ? 'horizontal' : 'vertical'); })()`)).toBe(true);
     return panel;
   }
 

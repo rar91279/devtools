@@ -251,6 +251,7 @@ test.describe('Table columns in real DevTools', () => {
     const nameHandle = HANDLE('#panel-profiler .wf-ruler', 'Name');
     await expect.poll(() => panel.eval<boolean>(`!!${nameHandle}`), { timeout: 10000 }).toBe(true);
     const wfName = `document.querySelector('#panel-profiler .wf-row .wf-name')`;
+    await expect.poll(() => panel.eval<boolean>(`(() => { const s = document.querySelector('#panel-profiler .profiler-main .split'); return !!s && s.classList.contains(s.parentElement.getBoundingClientRect().width < 720 ? 'horizontal' : 'vertical'); })()`)).toBe(true);
     const wfBefore = await width(panel, wfName);
     await drag(panel, nameHandle, 50);
     await expect.poll(() => width(panel, wfName)).toBe(wfBefore + 50);
