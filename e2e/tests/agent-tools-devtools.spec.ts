@@ -11,7 +11,8 @@ const runTool = (app: Page, name: string, args: Record<string, unknown> = {}) =>
   app.evaluate(({ name, args }) => {
     let group: any;
     window.dispatchEvent(Object.assign(new Event('devtoolstooldiscovery'), { respondWith: (g: unknown) => (group = g) }));
-    return group.tools.find((tool: any) => tool.name === name).execute(args);
+    const result = group.tools.find((tool: any) => tool.name === name).execute(args);
+    return result && 'host' in result ? { ...result, host: result.host?.localName ?? null } : result;
   }, { name, args });
 const INSPECTOR = '#panel-components inspector-view';
 const ROW = (name: string) => `[...document.querySelectorAll('[role=treeitem]')].find((r) => r.querySelector('.node-name').textContent.trim() === '${name}')`;
@@ -51,6 +52,7 @@ test.describe('Agent tools in real DevTools', () => {
       expect(counter.id).toMatch(/^aui-\d+$/);
 
       const state = await runTool(app, 'aurelia_component_state', { id: counter.id });
+      expect(state.host).toBe('counter');
       expect(state.bindables.find((row: { name: string }) => row.name === 'label').value).toBe('Main Counter');
       expect(await runTool(app, 'aurelia_component_state', { id: 'aui-999999' })).toEqual({ error: 'No component with id aui-999999. Call aurelia_component_tree for ids.' });
 
@@ -68,6 +70,29 @@ test.describe('Agent tools in real DevTools', () => {
       await expect.poll(label).toBe('[hidden]');
       await panel.eval(`(() => { const field = document.getElementById('hide-keys'); field.value = ''; field.dispatchEvent(new Event('change')); return true; })()`);
       await expect.poll(label).toBe('Main Counter');
+    });
+
+    test(`agent tools find by name and read router, services and apps on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await panel.eval(`(${VM}.activeTab = 'components', true)`);
+      await expect.poll(() => panel.eval<number>(`${PANEL_IDS}.length`), { timeout: 10000 }).toBeGreaterThan(0);
+
+      const nodes = flatten((await runTool(app, 'aurelia_component_tree')).components);
+      const found = await runTool(app, 'aurelia_component_tree', { name: 'COUNTER' });
+      expect(found.components).toBeUndefined();
+      expect(found.matches.map((m: { id: string }) => m.id)).toEqual(nodes.filter((node) => node.name.includes('counter')).map((node) => node.id));
+
+      for (const area of ['router', 'services', 'apps']) {
+        const result = await runTool(app, 'aurelia_read', { area });
+        expect(result).toBeTruthy();
+        expect(result.error).toBeUndefined();
+      }
+      const apps = await runTool(app, 'aurelia_read', { area: 'apps' });
+      expect(apps.some((entry: { rootId?: string }) => nodes.some((node) => node.id === entry.rootId))).toBe(true);
+      expect(await runTool(app, 'aurelia_read', { area: 'cookies' })).toEqual({ error: 'Unknown area cookies. Areas: errors, warnings, router, store, services, resources, apps, activations.' });
     });
 
     test(`agent tools set a counter value the inspector shows on Aurelia ${version}`, async () => {

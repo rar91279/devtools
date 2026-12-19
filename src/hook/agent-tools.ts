@@ -10,7 +10,12 @@ export interface AgentToolDeps {
   timeline: () => TimelineSnapshot | HookCallError;
   set: (id: string, name: string, value: unknown) => SetPropertyResult;
   raw: (id: string, name: string) => unknown;
+  /** the page hook's own calls (getErrors, getRouterSnapshot, startProfiling, …) */
+  hooks: Record<string, (...args: any[]) => any>;
 }
+
+const AREAS = 'errors, warnings, router, store, services, resources, apps, activations';
+const CALLS: Record<string, string> = { errors: 'getErrors', router: 'getRouterSnapshot', store: 'getStoreSnapshot', services: 'listContainers', resources: 'listResources', apps: 'getApps', activations: 'getPendingActivation' };
 
 interface AgentNode { id: string; name: string; kind: string; children: AgentNode[] }
 
@@ -29,9 +34,11 @@ function safely<T>(read: () => T) {
   }
 }
 
-function componentTree(deps: AgentToolDeps) {
+function componentTree(deps: AgentToolDeps, name: unknown) {
   const tree = deps.tree();
   if ('error' in tree) return tree;
+  const find = name ? String(name).toLowerCase() : '';
+  const matches: Omit<AgentNode, 'children'>[] = [];
   let count = 0;
   let truncated = false;
   const trim = (nodes: ComponentNode[]): AgentNode[] => {
@@ -42,20 +49,22 @@ function componentTree(deps: AgentToolDeps) {
         break;
       }
       count++;
+      if (find && node.name.toLowerCase().includes(find)) matches.push({ id: node.componentId, name: node.name, kind: node.kind });
       out.push({ id: node.componentId, name: node.name, kind: node.kind, children: [] });
       out[out.length - 1].children = trim(node.children);
     }
     return out;
   };
   const components = trim(tree.apps);
-  return truncated ? { version: tree.version, components, truncated: true } : { version: tree.version, components };
+  const result = find ? { version: tree.version, matches } : { version: tree.version, components };
+  return truncated ? { ...result, truncated } : result;
 }
 
 function componentState(deps: AgentToolDeps, id: string, secret: RegExp | null) {
   const snapshot = deps.state(String(id));
   if (!snapshot) return { error: `No component with id ${id}. Call aurelia_component_tree for ids.` };
   const raw = (name: string) => deps.raw(String(id), name);
-  return { id: String(id), bindables: rows(snapshot.bindables, secret, raw), properties: rows(snapshot.properties, secret, raw) };
+  return { id: String(id), host: deps.hooks.getHostElement(String(id)), bindables: rows(snapshot.bindables, secret, raw), properties: rows(snapshot.properties, secret, raw) };
 }
 
 function setProperty(deps: AgentToolDeps, id: string, name: string, value: unknown, secret: RegExp | null) {
@@ -67,13 +76,22 @@ function setProperty(deps: AgentToolDeps, id: string, name: string, value: unkno
   return deps.set(id, name, value);
 }
 
-function timelineRows(deps: AgentToolDeps, limit: unknown, secret: RegExp | null) {
+function timelineRows(deps: AgentToolDeps, limit: unknown, secret: RegExp | null, layer?: string) {
   const snapshot = deps.timeline();
   if ('error' in snapshot) return snapshot;
   const count = Math.min(500, Math.max(1, Math.floor(Number(limit) || 100)));
-  const picked = snapshot.rows.slice(-count).map(({ id, t, layer, title, componentName, duration, payload, cause }) => mask({ id, t, layer, title, componentName, duration, payload, cause }, secret));
+  const picked = snapshot.rows.filter((row) => !layer || row.layer === layer).slice(-count).map(({ id, t, layer, title, componentName, duration, payload, cause }) => mask({ id, t, layer, title, componentName, duration, payload, cause }, secret));
   const recording = snapshot.config.recording;
   return recording ? { recording, rows: picked } : { recording, rows: picked, note: 'The Timeline is not recording. Start it in the Aurelia panel.' };
+}
+
+function read(deps: AgentToolDeps, area: string, id: string | undefined, secret: RegExp | null) {
+  if (area === 'warnings') return timelineRows(deps, 500, secret, area);
+  const call = area === 'services' && id ? 'listRegistrations' : CALLS[area];
+  if (!call) return { error: `Unknown area ${area}. Areas: ${AREAS}.` };
+  if (area === 'activations' && !id) return { error: 'activations needs an id.' };
+  const value = deps.hooks[call](id);
+  return value?.error === 'unsupported' ? { error: 'Aurelia 1 has no pending activations.' } : mask(value, secret);
 }
 
 /** Answers Chrome DevTools for agents' tool discovery with Aurelia tools that read and set one property; nothing runs until an agent asks. */
@@ -81,23 +99,23 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
   let secret: RegExp | null = new RegExp(DEFAULT_HIDE_KEYS, 'i');
   const group = {
     name: 'Aurelia DevTools',
-    description: 'Read the Aurelia app on this page (component tree, one component\'s state, the Timeline) and set one property.',
+    description: 'Read the Aurelia app on this page and set one property. Keys matching the Hide values setting show [hidden].',
     tools: [
       {
         name: 'aurelia_component_tree',
-        description: 'The Aurelia component tree: id, name, kind and children of each component (at most 2000).',
-        inputSchema: schema(),
-        execute: () => safely(() => componentTree(deps)),
+        description: 'Aurelia components (id, name, kind, children; at most 2000); name lists the matches flat.',
+        inputSchema: schema({ name: { type: 'string' } }),
+        execute: (args: { name?: unknown }) => safely(() => componentTree(deps, args?.name)),
       },
       {
         name: 'aurelia_component_state',
-        description: 'Bindables and properties of one component, by an id from aurelia_component_tree. Keys matching the Hide values setting show [hidden].',
+        description: 'Host, bindables and properties of one component, by an id from aurelia_component_tree.',
         inputSchema: schema({ id: { type: 'string', description: 'Component id, for example aui-3' } }, ['id']),
         execute: (args: { id?: unknown }) => safely(() => componentState(deps, String(args?.id), secret)),
       },
       {
         name: 'aurelia_timeline_rows',
-        description: 'The last rows of the Aurelia Timeline (lifecycle, bindings, store, router, events). Keys matching the Hide values setting show [hidden].',
+        description: 'The last Aurelia Timeline rows.',
         inputSchema: schema({ limit: { type: 'integer', minimum: 1, maximum: 500, default: 100 } }),
         execute: (args: { limit?: unknown }) => safely(() => timelineRows(deps, args?.limit, secret)),
       },
@@ -106,6 +124,12 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
         description: 'Set a component property by id, as the inspector\'s edit does. Hide values keys cannot be set.',
         inputSchema: schema({ id: { type: 'string' }, name: { type: 'string' }, value: {} }, ['id', 'name', 'value']),
         execute: (args: { id?: unknown; name?: unknown; value?: unknown }) => safely(() => setProperty(deps, String(args?.id), String(args?.name), args?.value, secret)),
+      },
+      {
+        name: 'aurelia_read',
+        description: `One area: ${AREAS}. id picks a component (errors, activations), store or container.`,
+        inputSchema: schema({ area: { enum: AREAS.split(', ') }, id: { type: 'string' } }, ['area']),
+        execute: (args: { area?: unknown; id?: unknown }) => safely(() => read(deps, String(args?.area), args?.id as string | undefined, secret)),
       },
     ],
   };

@@ -9,7 +9,7 @@ const node = (componentId: string, name: string, children: any[] = []) => ({ com
 
 function discover(deps: Partial<AgentToolDeps>) {
   const target = new EventTarget();
-  const { setHideKeys } = installAgentTools(target, { tree: () => ({ version: 2, apps: [], generatedAt: 0 }), state: () => null, timeline: () => ({ error: 'none' }), set: () => ({ ok: true }), raw: () => undefined, ...deps } as AgentToolDeps);
+  const { setHideKeys } = installAgentTools(target, { tree: () => ({ version: 2, apps: [], generatedAt: 0 }), state: () => null, timeline: () => ({ error: 'none' }), set: () => ({ ok: true }), raw: () => undefined, hooks: { getHostElement: () => null }, ...deps } as AgentToolDeps);
   const respondWith = mock((_group: any) => {});
   const event = Object.assign(new Event('devtoolstooldiscovery'), { respondWith });
   target.dispatchEvent(event);
@@ -19,16 +19,34 @@ function discover(deps: Partial<AgentToolDeps>) {
 }
 
 describe('agent tools', () => {
-  it('answers discovery with one Aurelia DevTools group of four draft-07 tools', () => {
+  it('answers discovery with one Aurelia DevTools group of draft-07 tools with scalar parameters', () => {
     const { respondWith, group } = discover({});
     expect(respondWith).toHaveBeenCalledTimes(1);
     expect(group.name).toBe('Aurelia DevTools');
-    expect(group.tools.map((t: any) => t.name)).toEqual(['aurelia_component_tree', 'aurelia_component_state', 'aurelia_timeline_rows', 'aurelia_set_property']);
+    expect(group.tools.map((t: any) => t.name)).toEqual(['aurelia_component_tree', 'aurelia_component_state', 'aurelia_timeline_rows', 'aurelia_set_property', 'aurelia_read']);
     for (const tool of group.tools) {
       expect(tool.inputSchema.$schema).toBe('http://json-schema.org/draft-07/schema#');
       expect(tool.inputSchema.type).toBe('object');
       expect(typeof tool.description).toBe('string');
+      expect(Object.values(tool.inputSchema.properties).some((p: any) => p.type === 'array')).toBe(false);
     }
+  });
+
+  it('finds components by name, case-insensitive, as a flat list', () => {
+    const tree = () => ({ version: 2, apps: [node('aui-1', 'app', [node('aui-2', 'counter', [node('aui-3', 'counter-badge')])])], generatedAt: 0 }) as any;
+    const { run } = discover({ tree });
+    expect(run('aurelia_component_tree', { name: 'COUNTER' })).toEqual({
+      version: 2,
+      matches: [{ id: 'aui-2', name: 'counter', kind: 'custom-element' }, { id: 'aui-3', name: 'counter-badge', kind: 'custom-element' }],
+    });
+    expect(run('aurelia_component_tree', { name: '' }).components).toHaveLength(1);
+  });
+
+  it('adds the host element to the component state', () => {
+    const element = document.createElement('counter');
+    const state = () => ({ componentKey: 'aui-3', bindables: [], properties: [], timestamp: 0 }) as any;
+    const result = discover({ state, hooks: { getHostElement: (id: string) => (id === 'aui-3' ? element : null) } }).run('aurelia_component_state', { id: 'aui-3' });
+    expect(result.host === element).toBe(true);
   });
 
   it('returns the tree trimmed to ids, names, kinds and children for both versions', () => {
@@ -98,6 +116,7 @@ describe('agent tools', () => {
     const { run } = discover({ state: state as any, raw: (_id, name) => (name === 'user' ? { name: 'A', token: 't' } : undefined) });
     expect(run('aurelia_component_state', { id: 'aui-3' })).toEqual({
       id: 'aui-3',
+      host: null,
       bindables: [{ name: 'label', value: 'Hi' }],
       properties: [{ name: 'password', value: '[hidden]' }, { name: 'user', value: '[hidden]' }],
     });
@@ -176,5 +195,47 @@ describe('agent tools', () => {
       expect(run('aurelia_set_property', { id: 'aui-3', name: 'user', value: {} })).toEqual({ ok: true });
       expect(set).toHaveBeenCalledTimes(2);
     });
+  });
+});
+
+describe('aurelia_read', () => {
+  const read = (hooks: AgentToolDeps['hooks'], args: Record<string, unknown>, deps: Partial<AgentToolDeps> = {}) => discover({ hooks, ...deps }).run('aurelia_read', args);
+
+  it('returns the errors of one component', () => {
+    const getErrors = mock((id?: string) => [{ id: 1, t: 1, message: 'boom', source: 'lifecycle', componentId: id, componentName: 'counter' }]);
+    expect(read({ getErrors }, { area: 'errors', id: 'aui-3' })).toEqual([{ id: 1, t: 1, message: 'boom', source: 'lifecycle', componentId: 'aui-3', componentName: 'counter' }]);
+    expect(getErrors).toHaveBeenCalledWith('aui-3');
+  });
+
+  it('masks the store state with Hide values', () => {
+    const getStoreSnapshot = mock(() => ({ status: 'ok', stores: [], state: { account: { token: 'x', user: 'a' } }, actions: [] }));
+    expect(read({ getStoreSnapshot }, { area: 'store', id: 'main' }).state.account).toEqual({ token: '[hidden]', user: 'a' });
+    expect(getStoreSnapshot).toHaveBeenCalledWith('main');
+  });
+
+  it('reads the router, resources, apps and services by container', () => {
+    const hooks = { getRouterSnapshot: () => ({ status: 'ok' }), listResources: () => ({ groups: [] }), getApps: () => [{ rootId: 'aui-1' }], listContainers: () => [{ id: 'c1' }], listRegistrations: (id: string) => [{ key: id }] };
+    expect(read(hooks, { area: 'router' })).toEqual({ status: 'ok' });
+    expect(read(hooks, { area: 'resources' })).toEqual({ groups: [] });
+    expect(read(hooks, { area: 'apps' })).toEqual([{ rootId: 'aui-1' }]);
+    expect(read(hooks, { area: 'services' })).toEqual([{ id: 'c1' }]);
+    expect(read(hooks, { area: 'services', id: 'c1' })).toEqual([{ key: 'c1' }]);
+  });
+
+  it('returns the recorded warning rows only', () => {
+    const rows = [{ id: 'r1', t: 1, layer: 'warnings', title: 'AUR0001' }, { id: 'r2', t: 2, layer: 'events', title: 'click' }];
+    const result = read({}, { area: 'warnings' }, { timeline: () => ({ rows, dropped: 0, config: { recording: false }, timeOrigin: 0 }) as any });
+    expect(result.rows.map((r: any) => r.id)).toEqual(['r1']);
+    expect(result.note).toBe('The Timeline is not recording. Start it in the Aurelia panel.');
+  });
+
+  it('needs an id for activations and says Aurelia 1 has none', () => {
+    expect(read({}, { area: 'activations' })).toEqual({ error: 'activations needs an id.' });
+    expect(read({ getPendingActivation: () => ({ error: 'unsupported' }) }, { area: 'activations', id: 'aui-1' })).toEqual({ error: 'Aurelia 1 has no pending activations.' });
+    expect(read({ getPendingActivation: () => false }, { area: 'activations', id: 'aui-1' })).toBe(false);
+  });
+
+  it('names the areas for an unknown one', () => {
+    expect(read({}, { area: 'cookies' })).toEqual({ error: 'Unknown area cookies. Areas: errors, warnings, router, store, services, resources, apps, activations.' });
   });
 });
