@@ -375,12 +375,12 @@ export class RouterTab {
     if (!node) return [];
     const component = isUnloaded(node) && node.lazy ? '(lazy, not loaded)' : node.component;
     const route: Record<string, unknown> = {
-      path: node.path && node.path !== this.selectedLabel ? node.path : undefined,
-      finalPath: node.finalPath && node.finalPath !== node.path ? node.finalPath : undefined,
-      component: component || undefined,
-      title: node.title && node.title !== this.selectedLabel ? node.title : undefined,
+      Path: node.path && node.path !== this.selectedLabel ? node.path : undefined,
+      'Final path': node.finalPath && node.finalPath !== node.path ? node.finalPath : undefined,
+      Component: component || undefined,
+      Title: node.title && node.title !== this.selectedLabel ? node.title : undefined,
     };
-    if (isRedirect(node)) delete route.component;
+    if (isRedirect(node)) delete route.Component;
     return facts(route);
   }
 

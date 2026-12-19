@@ -155,12 +155,12 @@ describe('RouterTab view model', () => {
     host.getRouterSnapshot.mockResolvedValue({ ...snapshot('none'), tree: { ...snapshot('none').tree!, children: [about] } });
     await start();
     tab.select('//about');
-    expect(tab.routeFacts.map((f) => f.term)).toEqual(['component']);
+    expect(tab.routeFacts.map((f) => f.term)).toEqual(['Component']);
     tab.select('//users/:id');
     host.getRouterSnapshot.mockResolvedValue(snapshot('users'));
     await tab.refresh();
     tab.select('//users/:id');
-    expect(tab.routeFacts.map((f) => f.term)).toEqual(['finalPath', 'component', 'title']);
+    expect(tab.routeFacts.map((f) => f.term)).toEqual(['Final path', 'Component', 'Title']);
   });
 
   it('selects the deepest active route and maps the tree', async () => {
@@ -1073,7 +1073,7 @@ describe('RouterTab Config and Hooks', () => {
     await settle();
     expect(propertyNames(region('Config'))).toContain('redirectTo');
     expect(region('Config').textContent).toContain('users/1');
-    expect(propertyNames(region('Route'))).not.toContain('component');
+    expect(propertyNames(region('Route'))).not.toContain('Component');
     expect(region('Hooks').textContent).toContain('Redirect routes have no component');
     await stop(true);
   });

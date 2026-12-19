@@ -370,7 +370,7 @@ test.describe('Router tab', () => {
     await route(panel, 'old-users').click();
     await expect(region('Config')).toContainText('redirectTo');
     await expect(region('Config')).toContainText('users/1');
-    await expect(region('Route').locator('.property-name', { hasText: 'component' })).toHaveCount(0);
+    await expect(region('Route').locator('.property-name', { hasText: 'Component' })).toHaveCount(0);
     await expect(region('Hooks')).toContainText('Redirect routes have no component');
     await panel.evaluate(() => {
       (window as any).__opened = 0;
