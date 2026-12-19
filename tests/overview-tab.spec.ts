@@ -145,6 +145,13 @@ describe('OverviewTab', () => {
     await stop(true);
   });
 
+  it('reads Hydrated in the header of a hydrated app only', async () => {
+    const { appHost, stop } = await render(makeHost([{ ...APPS[0], hydrated: true }, APPS[1]]));
+    const headers = cards(appHost).map((card) => text(card.querySelector('.overview-header')!));
+    expect(headers).toEqual(['app Hydrated', 'second-app']);
+    await stop(true);
+  });
+
   it('keeps the newest read when an older one answers last', async () => {
     const host = makeHost();
     const { appHost, component, stop } = await render(host);

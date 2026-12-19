@@ -11,6 +11,7 @@
         <h2 class="overview-title">${card.name}</h2>
         <span if.bind="card.hostTag" class="overview-muted">${card.hostTag}</span>
         <span if.bind="card.notStarted" class="overview-muted">Not started</span>
+        <span if.bind="card.hydrated" class="overview-muted">Hydrated</span>
         <span if.bind="card.version" class="overview-muted">${card.version}</span>
       </div>
       <dl class="facts">

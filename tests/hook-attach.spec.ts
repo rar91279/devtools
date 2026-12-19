@@ -201,6 +201,44 @@ describe('getAppRecords', () => {
     expect(getAppRecords(window, undefined)).toEqual([{ aurelia: host.$aurelia, container: { id: 'scanned' }, host, version: 2 }]);
   });
 
+  it('takes a root controller without start as a version 2 app', () => {
+    const host = document.createElement('ssr-app') as any;
+    const container = { id: 'hydrated' };
+    const controller = { parent: null, host, container };
+    host.$au = { 'au:resource:custom-element': controller };
+    document.body.appendChild(host);
+    const records = getAppRecords(window, prehook({ version: 2 }));
+    expect(records.length).toBe(1);
+    expect(records[0].host === host).toBe(true);
+    expect(records[0].version).toBe(2);
+    expect(records[0].container === container).toBe(true);
+    expect(records[0].aurelia.root.controller === controller).toBe(true);
+    expect(records[0].aurelia.root.host === host).toBe(true);
+    expect(records[0].aurelia.container === container).toBe(true);
+  });
+
+  it('takes no child controllers of a root without start as apps', () => {
+    const host = document.createElement('ssr-app') as any;
+    const root = { parent: null, host, container: {} };
+    host.$au = { 'au:resource:custom-element': root };
+    const child = document.createElement('ssr-child') as any;
+    child.$au = { 'au:resource:custom-element': { parent: root, host: child, container: {} } };
+    const moved = document.createElement('div') as any;
+    moved.$au = { 'au:resource:custom-element': { parent: null, host: document.createElement('div'), container: {} } };
+    host.append(child, moved);
+    document.body.appendChild(host);
+    expect(getAppRecords(window, undefined).map((r) => r.host?.tagName)).toEqual(['SSR-APP']);
+  });
+
+  it('takes no root controller without start when an app started', () => {
+    const host = document.createElement('ssr-app') as any;
+    host.$au = { 'au:resource:custom-element': { parent: null, host, container: {} } };
+    document.body.appendChild(host);
+    const pre = prehook({ apps: [{ aurelia: { container: {} }, host: null, startedAt: 1 }], version: 2 });
+    expect(getAppRecords(window, pre).length).toBe(1);
+    expect(getAppRecords(window, pre)[0].host).toBeNull();
+  });
+
   it('returns a v1 record from a host aurelia property', () => {
     const host = document.createElement('div') as any;
     host.aurelia = { root: {}, container: { id: 'v1' } };
@@ -248,6 +286,21 @@ describe('getApps', () => {
     const [first, second] = w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getApps();
     expect(first.rootId).toBeUndefined();
     expect(second.rootId).toMatch(/^aui-\d+$/);
+  });
+
+  it('marks an app whose root controller has an SSR manifest as hydrated on the installed hook', async () => {
+    const host = document.createElement('ssr-app') as any;
+    host.$au = { 'au:resource:custom-element': { parent: null, host, container: {}, definition: { name: 'ssr-app' }, ssrScope: { name: 'ssr-app', children: [] } } };
+    const plain = document.createElement('my-app') as any;
+    plain.$aurelia = { container: {}, root: { controller: { definition: { name: 'my-app' } } } };
+    document.body.append(host);
+    await importFresh('@/hook/index.ts');
+    const [app] = w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getApps();
+    expect(app.hydrated).toBe(true);
+    expect(app.rootId).toMatch(/^aui-\d+$/);
+    host.remove();
+    document.body.append(plain);
+    expect(w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getApps()[0].hydrated).toBeUndefined();
   });
 
   it('maps the bare v1 record to an empty host', () => {

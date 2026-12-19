@@ -26,6 +26,7 @@ export interface AppCard {
   name: string;
   hostTag: string | null;
   notStarted: boolean;
+  hydrated: boolean;
   label: string;
   version: string;
   rootId: string | null;
@@ -92,6 +93,7 @@ export function appCards(apps: AppSummary[], roots: ComponentNode[], router: Rou
       name,
       hostTag: root && app.host && app.host !== root.name ? `<${app.host}>` : null,
       notStarted: !root,
+      hydrated: !!app.hydrated,
       label: `${name} app`,
       version: showVersion ? `Aurelia ${app.version}` : '',
       rootId: root?.componentId ?? null,
