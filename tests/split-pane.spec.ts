@@ -109,6 +109,15 @@ describe('split-pane view model', () => {
     expect(pane.valueNow).toBe(35);
   });
 
+  it('Stacked start before measure: uses the stacked start, not the minimum, until the first resize', () => {
+    const pane = DI.createContainer().register(Registration.instance(INode, document.createElement('div'))).get(SplitPane) as any;
+    pane.storageKey = 'profiler';
+    pane.minStart = 160;
+    pane.stackedStart = '60';
+    pane.binding();
+    expect(pane.splitStyle).toBe('--split-start: 60px');
+  });
+
   it('ignores invalid stored ratios', () => {
     localStorage.setItem('au-devtools.split.components.v', 'wide');
     expect(createPane().valueNow).toBe(35);

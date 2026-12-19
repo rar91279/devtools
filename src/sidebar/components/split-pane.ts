@@ -76,6 +76,7 @@ export class SplitPane {
   }
 
   get startSize(): number {
+    if (!this.width) return Number(this.stackedStart) || this.minStart;
     const ratio = this.ratios[this.orientation];
     return this.clamp(ratio === undefined ? Number(this.stackedStart) : Math.round(ratio * this.size));
   }
