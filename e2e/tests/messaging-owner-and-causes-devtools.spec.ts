@@ -1,0 +1,89 @@
+import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { SELECTED_PANEL, SOURCES_SELECTION, frontend, launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+
+// Round 68 messaging-owner-and-causes: a Received by row names the component that subscribed and opens the
+// subscribe line; a Profiler activity started by a recorded click says what caused it
+
+const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
+const ROW = `document.querySelector('#panel-messaging .messaging-delivered-row')`;
+const MESSAGE = `[...document.querySelectorAll('#panel-messaging .messaging-log [role="option"]')].find((el) => el.querySelector('.messaging-message-name').textContent === 'counter:changed')`;
+
+const FIXTURES = [
+  { label: 'Aurelia 2', url: 'http://localhost:4192/', owner: 'about-page', file: /about-page\.ts/ },
+  { label: 'Aurelia 1', url: 'http://localhost:4175/', owner: 'message-log', file: /message-log\.js/ },
+] as const;
+
+async function openApp(context: BrowserContext, url: string): Promise<Page> {
+  const app = context.pages()[0] ?? (await context.newPage());
+  await app.goto(url);
+  await expect(app.locator('counter').first()).toBeVisible();
+  return app;
+}
+
+const clickIncrement = (app: Page) => app.evaluate(() => (document.querySelector('counter .increment') as HTMLElement).click());
+
+test.describe('Messaging owner and causes in real DevTools', () => {
+  let context: BrowserContext;
+  let port: string;
+
+  test.beforeEach(async () => {
+    ({ context, port } = await launchWithDevTools());
+  });
+
+  test.afterEach(async () => {
+    await context.close();
+  });
+
+  for (const { label, url, owner, file } of FIXTURES) {
+    test(`Received by owner in Chrome on ${label}: the row selects ${owner} and opens the subscribe line`, async () => {
+      const app = await openApp(context, url);
+      const panel: Cdp = await showPanel(port, 'Aurelia', '/panel.html');
+      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+      // subscribed in attached after the hook is on the page, so the lifecycle owner is known
+      await app.locator('a.nav-about').click();
+      await expect(app.locator('p.about-page')).toBeVisible();
+      await panel.eval(`(${VM}.activeTab = 'messaging', ${VM}.messagingTab.subTab = 'messages', true)`);
+      await clickIncrement(app);
+      await expect.poll(() => panel.eval<boolean>(`!!${MESSAGE}`), { timeout: 10000 }).toBe(true);
+      await panel.eval(`(${MESSAGE}.click(), true)`);
+      await expect.poll(() => panel.eval<string>(`${ROW}?.textContent ?? ''`), { timeout: 10000 }).toContain('onCounterChanged');
+
+      const link = `${ROW}.querySelector('button.link-btn')`;
+      expect(await panel.eval<string>(`${link}.textContent.trim()`)).toBe(`Select ${owner} in Components`);
+      expect(await panel.eval<string>(`${link}.title`)).toBe(`Subscribed while ${owner}'s lifecycle ran`);
+      await panel.eval(`(${link}.click(), true)`);
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#tab-components').getAttribute('aria-selected')`)).toBe('true');
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components [role="treeitem"][aria-selected="true"]')?.getAttribute('aria-label') ?? ''`), { timeout: 10000 }).toMatch(new RegExp(`^${owner}`));
+
+      await panel.eval(`(${VM}.activeTab = 'messaging', true)`);
+      await expect.poll(() => panel.eval<boolean>(`!!${ROW}?.querySelector('button.nav-sources')`)).toBe(true);
+      await panel.eval(`(${ROW}.querySelector('button.nav-sources').click(), true)`);
+      const devtools = await frontend(port);
+      await expect.poll(() => devtools.eval<string>(SELECTED_PANEL)).toBe('sources');
+      await expect.poll(() => devtools.eval<string>(SOURCES_SELECTION), { timeout: 10000 }).toMatch(file);
+      devtools.close();
+      panel.close();
+    });
+
+    test(`Activity cause in Chrome on ${label}: the increment click's activity says Caused by click and links to its Timeline row`, async () => {
+      const app = await openApp(context, url);
+      const panel: Cdp = await showPanel(port, 'Aurelia', '/panel.html');
+      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+      await panel.eval(`(${VM}.activeTab = 'timeline', document.querySelector('#panel-timeline .record-btn').click(), true)`);
+      await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording)).toBe(true);
+      await panel.eval(`(${VM}.activeTab = 'profiler', document.querySelector('#panel-profiler .record-btn').click(), true)`);
+      await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getProfilingStatus().recording)).toBe(true);
+      await clickIncrement(app);
+      await app.waitForTimeout(300);
+      await panel.eval(`(document.querySelector('#panel-profiler .record-btn').click(), true)`);
+      await expect.poll(() => panel.eval<number>(`document.querySelectorAll('#panel-profiler [aria-label="Activities"] [role="option"]').length`), { timeout: 10000 }).toBeGreaterThan(0);
+      await panel.eval(`(document.querySelector('#panel-profiler [aria-label="Activities"] [role="option"]').click(), true)`);
+      const cause = `document.querySelector('#panel-profiler .profiler-cause')`;
+      await expect.poll(() => panel.eval<string>(`${cause}?.textContent.replace(/\\s+/g, ' ').trim() ?? ''`), { timeout: 10000 }).toMatch(/^Caused by click button\.increment/);
+      await panel.eval(`(${cause}.querySelector('button.link-btn').click(), true)`);
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#tab-timeline').getAttribute('aria-selected')`)).toBe('true');
+      await expect.poll(() => panel.eval<string>(`${VM}.timelineTab.selected?.row.title ?? ''`), { timeout: 10000 }).toBe('click');
+      panel.close();
+    });
+  }
+});
