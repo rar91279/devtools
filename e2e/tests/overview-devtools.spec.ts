@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
-import { launchWithDevTools, showPanel } from '../helpers/devtools-cdp';
+import { launchWithDevTools, realKey, showPanel } from '../helpers/devtools-cdp';
 
 const FIXTURES = [['Aurelia 2', 'http://localhost:4192/'], ['Aurelia 1', 'http://localhost:4175/']] as const;
 const APPS = `[...document.querySelectorAll('#panel-overview .overview-app')].map((c) => c.textContent)`;
@@ -59,6 +59,22 @@ test.describe('Overview tab in real DevTools', () => {
       panel.close();
     });
   }
+
+  test('Real panel: the first-run hint shows on a fresh profile and Ctrl+K hides it for good', async () => {
+    const { panel } = await openOverview('http://localhost:4192/');
+    const HINT = `document.querySelector('#panel-overview .overview-hint')?.textContent.replace(/\\s+/g, ' ').trim() ?? ''`;
+    await expect.poll(() => panel.eval<string>(HINT), { timeout: 15000 }).toBe('Alt+P picks a component. Ctrl+K finds any tab or component. Dismiss');
+    expect(await panel.eval<string>(`document.querySelector('#panel-overview .overview-hint').getAttribute('role')`)).toBe('note');
+    await expect.poll(() => panel.eval<boolean>(`(() => { const tab = document.querySelector('#tab-overview'); tab.focus(); return document.activeElement === tab; })()`)).toBe(true);
+    await realKey(panel, 'KeyK', 'k', 2);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('command-palette [role=combobox]')`)).toBe(true);
+    await realKey(panel, 'Escape', 'Escape', 0);
+    await expect.poll(() => panel.eval<string>(HINT)).toBe('');
+    await panel.eval(`(location.reload(), true)`);
+    await expect.poll(() => panel.eval<number>(`document.querySelectorAll('#panel-overview .overview-app').length`), { timeout: 15000 }).toBeGreaterThan(0);
+    expect(await panel.eval<string>(HINT)).toBe('');
+    panel.close();
+  });
 
   test('Overview (Aurelia 2): the facts start at the section title inset', async () => {
     const { panel } = await openOverview('http://localhost:4192/');

@@ -12,6 +12,10 @@ import { type Cdp, connect, connectSidebar, frontend, inspectInElements, launchW
 const IMAGES = path.join(__dirname, '..', '..', 'docs', 'antora', 'modules', 'ROOT', 'images');
 // STORE=1 writes only the Chrome Web Store images (docs/store) instead of the guide images
 const STORE = !!process.env.STORE;
+// The shots show a panel that has been used: no first-run hint on Overview
+const hideFirstRunHint = () => {
+  if (location.pathname === '/panel.html') localStorage.setItem('au-devtools.panel.first-run-hint', 'false');
+};
 const STORE_DIR = path.join(__dirname, '..', '..', 'docs', 'store');
 const shot = (panel: Page, name: string) => panel.screenshot({ path: path.join(IMAGES, `${name}.png`) });
 const tab = (panel: Page, id: string) => panel.locator(`#panel-${id}`);
@@ -135,6 +139,7 @@ async function elementsPaneScene(port: string) {
 
 extensionTest.describe('docs screenshots (Aurelia panel)', () => {
   extensionTest.skip(STORE, 'STORE=1 writes only the store images');
+  extensionTest.beforeEach(({ context }) => context.addInitScript(hideFirstRunHint));
 
   extensionTest('components, light and dark', async ({ context, extensionId }) => {
     const panel = await componentsScene(context, extensionId);
@@ -886,6 +891,7 @@ async function storeShot(panel: Page, name: string) {
 
 extensionTest.describe('store images (Aurelia panel)', () => {
   extensionTest.skip(!STORE, 'only with STORE=1');
+  extensionTest.beforeEach(({ context }) => context.addInitScript(hideFirstRunHint));
 
   extensionTest('1 components', async ({ context, extensionId }) => {
     await storeShot(await componentsScene(context, extensionId), '1-components');
