@@ -475,19 +475,34 @@ The keyboard shortcut list and the Antora shortcuts page SHALL list "Ctrl+K / Cm
 - **THEN** it has the row "Ctrl+K / Cmd+K" for "Panel" after the Alt+[ / Alt+] row
 
 ### Requirement: Status bar
-The panel SHALL show one status bar (`<footer>` named "Status") under the tab panels, fed by the active tab: the tab's match item first while its search or filter has text, then its totals, items separated by a 1 px divider line, in muted text, ellipsized with the full text in the title. The bar SHALL NOT be an `aria-live` region. It SHALL NOT be rendered while Settings is open, while there is no tab bar, or for a tab without stats (Plugins); a tab with stats SHALL render it also at zero.
+The panel SHALL show one status bar (`<footer>` named "Status") under the tab panels, fed by the active tab: its match item first while its search or filter has text, then its totals, separated by a 1 px divider, in muted text, ellipsized with the full text in the title. It SHALL NOT be an `aria-live` region and SHALL NOT be rendered while Settings is open or without a tab bar; every tab SHALL render it, also at zero.
 
 #### Scenario: Totals of the active tab [unit]
 - **WHEN** the Timeline tab is active with 12 events kept and no filter
 - **THEN** the status bar reads "12 events" and switching to Components shows that tab's component count instead
 
+#### Scenario: Plugins bar [unit]
+- **WHEN** the Plugins tab is active with 3 panels
+- **THEN** the status bar reads "3 panels" and holds "Refresh plugin data"
+
 #### Scenario: No bar without stats [unit]
-- **WHEN** the Plugins tab is active, or Settings is open
+- **WHEN** Settings is open
 - **THEN** no element named "Status" is rendered
 
 #### Scenario: Not a live region [unit]
 - **WHEN** the status bar is rendered
 - **THEN** neither it nor any ancestor below the panel root has `aria-live`
+
+### Requirement: Refresh in the status bar
+The status bar SHALL end with the active tab's Refresh (the shared `refresh-button`) when the tab reads data from the page, and that tab's toolbar SHALL hold none. Timeline, Profiler and Memory SHALL have no Refresh.
+
+#### Scenario: Refresh of the active tab [unit]
+- **WHEN** the Services tab is active, then the Store tab
+- **THEN** the status bar's last button is "Refresh services", then "Refresh store state", and neither tab's toolbar holds a Refresh button
+
+#### Scenario: No Refresh on recorders [unit]
+- **WHEN** the Timeline, Profiler or Memory tab is active
+- **THEN** the status bar holds no Refresh button
 
 ### Requirement: Match counts in the status bar
 While a tab's search or filter has text, the status bar's first item (id `status-match`) SHALL read "N matches", or "k of N" once the user has stepped in a step-through search (Components, Router routes). Previous and next buttons SHALL stay by the search box. The input SHALL have `aria-describedby="status-match"`, and the tab SHALL announce "N matches" (throttled) once the filter settles and "Match k of N: <name>" on each step.
@@ -501,11 +516,11 @@ While a tab's search or filter has text, the status bar's first item (id `status
 - **THEN** the filter input's `aria-describedby` is `status-match` and that element's text is the match count
 
 ### Requirement: Status bar at narrow width
-Below a 360 px panel width (container query) the status bar SHALL show only its first item and the Overview Refresh; the hidden items' text SHALL be in the bar's title. The panel SHALL have no horizontal scroll.
+Below a 360 px panel width (container query) the status bar SHALL show only its first item and the active tab's Refresh; the hidden items' text SHALL be in the bar's title. The panel SHALL have no horizontal scroll.
 
 #### Scenario: Narrow dock [e2e]
 - **WHEN** the panel is 340 px wide with a Components search that matches
-- **THEN** only the match item is visible in the status bar and `scrollWidth <= clientWidth`
+- **THEN** only the match item and "Refresh components" are visible in the status bar and `scrollWidth <= clientWidth`
 
 ### Requirement: Aurelia logo is the Overview tab
 The Overview tab SHALL show the 16 px Aurelia logo (`alt=""`) instead of a visible label, with "Overview" as screen-reader-only text inside the tab and in its title; its accessible name SHALL be "Overview" and the "More tabs" menu SHALL show the word. A separate decorative logo SHALL show left of the bar only while no Overview tab is in it (not detected, Settings open, a file-only profile).

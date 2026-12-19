@@ -362,7 +362,7 @@ The Router tab SHALL expose `showNavigation({ id?, path? })`: with an `id` that 
 - **THEN** the current route is selected and the sentence is announced
 
 ### Requirement: Refresh routes
-The Router's view row SHALL end with the shared Refresh button ("Refresh routes", "Read routes again from the page") on the Routes view only, after a spacer; History ends with Clear history. It SHALL reload the route tree and the current route and announce "Routes reloaded"; History SHALL not be cleared or reloaded.
+On the Routes view the status bar SHALL hold the shared Refresh button ("Refresh routes", "Read routes again from the page"); on History it SHALL hold none, and History ends its row with Clear history. Refresh routes SHALL reload the route tree and the current route and announce "Routes reloaded"; History SHALL not be cleared or reloaded.
 
 #### Scenario: Refresh [unit]
 - **WHEN** the user activates "Refresh routes"
@@ -484,11 +484,11 @@ The Router tab SHALL drop a navigation's start time when its end or error event 
 - **THEN** no start time is kept and each end row shows its duration
 
 ### Requirement: Router counts in the status bar
-The status bar SHALL show "N routes" on the Routes sub tab and "N navigations" on the History sub tab, and the route search match item ("N matches", then "k of N" after a step) while Find route has text. The Router toolbar's Refresh SHALL show only on the Routes sub tab.
+The status bar SHALL show "N routes" on the Routes sub tab and "N navigations" on the History sub tab, and the route search match item ("N matches", then "k of N" after a step) while Find route has text. The status bar's Refresh SHALL show only on the Routes sub tab.
 
 #### Scenario: Routes [unit]
 - **WHEN** the Routes sub tab shows a tree of 6 routes
-- **THEN** the status bar reads "6 routes" and Refresh is shown; on History it is not
+- **THEN** the status bar reads "6 routes" and holds "Refresh routes"; on History it holds no Refresh
 
 ### Requirement: Quiet hook rows
 The Hooks section count stays in the faint section-count colour. The compact Sources button of a hook row SHALL be visible only while the row is hovered or has focus inside, staying in the tab order (opacity, not display). The Check match failure SHALL read "Could not check".

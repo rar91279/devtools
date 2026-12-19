@@ -296,7 +296,7 @@ The selected action SHALL have a button "Show in Timeline" (`aria-label` "Show <
 - **THEN** there is no "Show in Timeline" button
 
 ### Requirement: Refresh store state
-The Store toolbar SHALL end with the shared Refresh button ("Refresh store state", "Read store state again from the page"). It SHALL pull the store snapshot once and announce "<n> actions", on Aurelia 1 (aurelia-store) and Aurelia 2 (@aurelia/state).
+The status bar SHALL hold the shared Refresh button ("Refresh store state", "Read store state again from the page") while the Store tab is active; the Store toolbar SHALL hold none. It SHALL pull the store snapshot once and announce "<n> actions", on Aurelia 1 (aurelia-store) and Aurelia 2 (@aurelia/state).
 
 #### Scenario: Refresh [unit]
 - **WHEN** the user activates "Refresh store state" with 3 actions logged

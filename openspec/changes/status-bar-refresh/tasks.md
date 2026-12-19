@@ -4,18 +4,18 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-3; outcome in the commit body (no Refresh shortcut and no busy binding expected).
+- [x] 1.1 Design "Verify first" 1-3; outcome in the commit body (no Refresh shortcut and no busy binding expected).
 
 ## 2. Status bar Refresh
 
-- [ ] 2.1 Unit first ("Refresh of the active tab", "No Refresh on recorders", "Plugins bar", "No bar in Settings", Router "Routes", Messaging Subscribers only, Store order without Refresh), then D1 in `status.ts`, `panel-app.html` and Overview.
-- [ ] 2.2 D1/D2 in Components, Services, Resources, Messaging, Router, Store, i18n, Validation and Plugins (view-model object, template without `<refresh-button>`); D3 Plugins `statusItems`.
-- [ ] 2.3 Update the unit specs that click a toolbar Refresh (`panel-app`, `refresh-button`, `messaging-tab`, `plugins-tab`, `router-tab`, `services-tab`, `store-tab`).
+- [x] 2.1 Unit first ("Refresh of the active tab", "No Refresh on recorders", "Plugins bar", "No bar in Settings", Router "Routes", Messaging Subscribers only, Store order without Refresh), then D1 in `status.ts`, `panel-app.html` and Overview.
+- [x] 2.2 D1/D2 in Components, Services, Resources, Messaging, Router, Store, i18n, Validation and Plugins (view-model object, template without `<refresh-button>`); D3 Plugins `statusItems`.
+- [x] 2.3 Update the unit specs that click a toolbar Refresh (`panel-app`, `refresh-button`, `messaging-tab`, `plugins-tab`, `router-tab`, `services-tab`, `store-tab`).
 
 ## 3. e2e and docs
 
-- [ ] 3.1 e2e (written, not run): `toolbar-consistency-devtools` "Every reloading tab" against the status bar, "Narrow Store", "Narrow dock"; every other spec from Verify first 3 points at the footer button.
-- [ ] 3.2 `docs/user-guide.md` (toolbar order, status bar, Router, Store, Services, Plugins, i18n, Validation) and Antora `index`, `router`, `store`, `services`, `plugins`, `i18n`, `validation`; any alt text that names a toolbar Refresh.
+- [x] 3.1 e2e (written, not run): `toolbar-consistency-devtools` "Every reloading tab" against the status bar, "Narrow Store", "Narrow dock"; every other spec from Verify first 3 points at the footer button.
+- [x] 3.2 `docs/user-guide.md` (toolbar order, status bar, Router, Store, Services, Plugins, i18n, Validation) and Antora `index`, `router`, `store`, `services`, `plugins`, `i18n`, `validation`; any alt text that names a toolbar Refresh.
 
 ## 4. QA
 
