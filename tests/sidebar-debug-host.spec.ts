@@ -2200,6 +2200,18 @@ describe('SidebarDebugHost', () => {
       delete w.inspect;
     });
 
+    it('revealI18nElement selects the element the i18n key use names', async () => {
+      const input = document.createElement('input');
+      const inspected: unknown[] = [];
+      w.inspect = (value: unknown) => inspected.push(value);
+      w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { i18nElement: (n: number) => (n === 0 ? input : null) };
+      evaluateInPage();
+      expect(await host.revealI18nElement(0)).toBe(true);
+      expect(inspected[0] === input).toBe(true);
+      expect(await host.revealI18nElement(3)).toBe(false);
+      delete w.inspect;
+    });
+
     it('keeps null as no data', async () => {
       w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { getSlotInfo: () => null };
       evaluateInPage();

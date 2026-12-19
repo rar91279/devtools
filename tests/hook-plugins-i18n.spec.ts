@@ -1,5 +1,5 @@
 import { describe, it, expect, mock, afterEach } from 'bun:test';
-import { i18nTools, recordI18n, missingAnswer, MAX_MISSING, MAX_MORE } from '@/hook-plugins/i18n';
+import { i18nTools, recordI18n, missingAnswer, MAX_MISSING, MAX_MORE, MAX_KEYS, MAX_VALUE } from '@/hook-plugins/i18n';
 import { installPlugins } from '@/hook-plugins/index';
 import type { AppRecord } from '@/hook/apps';
 
@@ -100,8 +100,8 @@ describe('i18n Missing recording', () => {
 describe('i18n hook methods', () => {
   it('reads the locale and locales, re-translates with the current locale and sets a locale', () => {
     const i18n = new Service();
-    const tools = i18nTools(() => [v2Record(i18n)]);
-    expect(tools.i18nSnapshot()).toEqual({ locale: 'de', locales: ['en', 'de'] });
+    const tools = i18nTools({ appRecords: () => [v2Record(i18n)] } as any);
+    expect(tools.i18nSnapshot()).toMatchObject({ locale: 'de', locales: ['en', 'de'] });
     expect(tools.i18nRetranslate()).toBe(true);
     expect(i18n.setLocale).toHaveBeenLastCalledWith('de');
     expect(tools.i18nSetLocale('en')).toBe(true);
@@ -113,10 +113,116 @@ describe('i18n hook methods', () => {
   });
 
   it('answers null and false without an i18n service', () => {
-    const tools = i18nTools(() => []);
+    const tools = i18nTools({ appRecords: () => [] } as any);
     expect(tools.i18nSnapshot()).toBeNull();
     expect(tools.i18nRetranslate()).toBe(false);
     expect(tools.i18nRecord(true)).toMatchObject({ recording: false });
+  });
+});
+
+describe('i18n catalog', () => {
+  const CATALOG = {
+    en: { translation: { forms: { title: 'Forms', name: 'Name', subtitle: 'Fill it in', long: 'x'.repeat(300) } } },
+    de: { translation: { forms: { title: 'Formulare', name: 'Name', long: 'y' } } },
+  };
+  const catalogService = (locale = 'de', data: any = CATALOG) => ({
+    getLocale: () => locale,
+    setLocale: async () => {},
+    options: { skipTranslationOnMissingKey: true },
+    i18next: { language: locale, languages: [locale, 'en'], options: { supportedLngs: ['en', 'de'], fallbackLng: ['en'], defaultNS: 'translation', keySeparator: '.', nsSeparator: ':', saveMissing: false }, store: { data } },
+  });
+  const tools = (service: object) => i18nTools({ appRecords: () => [v2Record(service)] } as any);
+
+  it('lists one row per key with a value per locale, cut at 120 characters, and counts what the active locale lacks', () => {
+    const snapshot = tools(catalogService()).i18nSnapshot()!;
+    expect(snapshot).toMatchObject({ locale: 'de', loaded: ['en', 'de'], chain: ['de', 'en'], namespaces: ['translation'], total: 4, matched: 4, untranslated: 1 });
+    expect(snapshot.keys.map((row) => row.key)).toEqual(['forms.title', 'forms.name', 'forms.subtitle', 'forms.long']);
+    expect(snapshot.keys[2]).toEqual({ key: 'forms.subtitle', ns: 'translation', values: { en: 'Fill it in' } });
+    expect(snapshot.keys[3].values.en.length).toBe(MAX_VALUE);
+  });
+
+  it('filters by key text, namespace and untranslated in the active locale', () => {
+    const tool = tools(catalogService());
+    expect(tool.i18nSnapshot({ filter: 'NAME' })!).toMatchObject({ matched: 1, total: 4, keys: [{ key: 'forms.name' }] });
+    expect(tool.i18nSnapshot({ untranslated: true })!.keys.map((row) => row.key)).toEqual(['forms.subtitle']);
+    expect(tool.i18nSnapshot({ ns: 'other' })!.matched).toBe(0);
+  });
+
+  it('adds a row with no values for a literal key the page uses that no locale has', () => {
+    const service = catalogService();
+    const input = document.createElement('input');
+    const binding = (value: string) => ({ isBound: true, i18n: service, target: input, ast: { $kind: 'Custom', value } });
+    const controller = { vmKind: 'customElement', bindings: [binding('[title]forms.nameHint'), binding('forms.title'), binding('shop:cart.total')] };
+    const record = { version: 2, aurelia: { root: { controller }, container: v2Record(service).aurelia.container } } as any;
+    const snapshot = i18nTools({ appRecords: () => [record] } as any).i18nSnapshot()!;
+    expect(snapshot).toMatchObject({ total: 6, untranslated: 1, missing: 2 });
+    expect(snapshot.keys.slice(4)).toEqual([{ key: 'forms.nameHint', ns: 'translation', values: {} }, { key: 'cart.total', ns: 'shop', values: {} }]);
+    expect(snapshot.namespaces).toEqual(['translation', 'shop']);
+  });
+
+  it('lists the config with "not set" for an absent option', () => {
+    const config = tools(catalogService()).i18nSnapshot()!.config;
+    const value = (label: string) => config.find((row) => row.label === label)?.value;
+    expect(value('Language')).toBe('de');
+    expect(value('Resolved chain')).toBe('de → en');
+    expect(value('Supported locales')).toBe('en, de');
+    expect(value('Namespaces')).toBe('not set');
+    expect(value('Skip missing keys')).toBe('true');
+    expect(value('Loaded')).toBe('en: translation; de: translation');
+  });
+
+  it(`lists at most ${MAX_KEYS} keys and reads a ${MAX_KEYS}-key catalog in under 50 ms`, () => {
+    const big: Record<string, string> = {};
+    for (let i = 0; i < MAX_KEYS + 10; i++) big[`key${i}`] = `value ${i}`;
+    const tool = tools(catalogService('en', { en: { translation: big }, de: { translation: {} } }));
+    tool.i18nSnapshot();
+    const start = performance.now();
+    const snapshot = tool.i18nSnapshot()!;
+    const ms = performance.now() - start;
+    expect(snapshot.keys.length).toBe(MAX_KEYS);
+    expect(snapshot.matched).toBe(MAX_KEYS + 10);
+    if (process.env.HOOK_MEASURE) console.info(`i18nSnapshot of ${MAX_KEYS + 10} keys: ${ms.toFixed(1)} ms`);
+    expect(ms).toBeLessThan(50);
+  });
+});
+
+describe('i18n key uses', () => {
+  const service = { getLocale: () => 'en', setLocale: async () => {}, i18next: { language: 'en', options: { defaultNS: 'translation', nsSeparator: ':', attributes: ['t', 'i18n'] }, store: { data: {} } }, tr: () => '' };
+  const element = (html: string) => {
+    document.body.innerHTML = html;
+    return document.body.firstElementChild!;
+  };
+
+  it('lists v2 literal keys with their attribute, expressions whose key matches, and reveals the element', () => {
+    const input = element('<input class="forms-name">');
+    const span = document.createElement('span');
+    const translation = (target: Element, ast: object, extra: object = {}) => ({ isBound: true, i18n: service, target, ast, ...extra });
+    const controller = {
+      vmKind: 'customElement',
+      bindings: [
+        translation(input, { $kind: 'Custom', value: '[title]forms.nameHint;forms.other' }),
+        translation(span, { $kind: 'AccessScope', name: 'key' }, { V: 'forms.nameHint' }),
+        translation(span, { $kind: 'Custom', value: 'forms.title' }),
+        { target: input, ast: { $kind: 'Custom', value: 'forms.nameHint' } },
+      ],
+    };
+    const root = { controller };
+    const record = { version: 2, host: document.body, aurelia: { root, container: v2Record(service).aurelia.container } } as any;
+    const tool = i18nTools({ appRecords: () => [record] } as any);
+    expect(tool.i18nUses('forms.nameHint', 'translation')).toEqual([
+      { n: 0, label: 'input.forms-name [title]' },
+      { n: 1, label: 'span (expression)' },
+    ]);
+    expect(tool.i18nElement(0) === input).toBe(true);
+    expect(tool.i18nElement(5)).toBeNull();
+  });
+
+  it('lists v1 elements whose t or i18n attribute names the key', () => {
+    const container = { _resolvers: new Map([['I18N', { strategy: 0, state: service }]]) };
+    element('<div><p class="greeting" t="greeting"></p><b i18n="[title]greeting"></b><i t="other"></i></div>');
+    const record = { version: 1, aurelia: { root: { behavior: {} }, container }, container, host: document.body } as any;
+    const tool = i18nTools({ appRecords: () => [record] } as any);
+    expect(tool.i18nUses('greeting', 'translation').map((use) => use.label)).toEqual(['p.greeting', 'b [title]']);
   });
 });
 

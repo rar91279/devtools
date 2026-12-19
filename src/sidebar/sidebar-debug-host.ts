@@ -3,7 +3,9 @@ import {
   AureliaInfo,
   PluginActionResult,
   PluginInfo,
-  I18nLocales,
+  I18nQuery,
+  I18nSnapshot,
+  I18nUse,
   I18nMissingAnswer,
   PluginResult,
   ComponentTreeSnapshot,
@@ -172,7 +174,7 @@ const inspectVia = (lookup: 'getComponentHost' | 'getHostElement' | 'getComponen
   `(() => { try { const h = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${JSON.stringify(id)}); if (!n) return false; inspect(n); return true; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
 // The page resolves the function; the eval only carries the arguments as JSON
-const inspectSource = (lookup: 'getConnectedAncestor' | 'getValueNode' | 'getRouteSource' | 'getMessagingSource' | 'getLifecycleHookSource' | 'getServiceSource' | 'getResourceSource' | 'getSlotNode' | 'getTimelineTarget' | 'getLeakSource' | 'getMemberSource' | 'getWatchSource', ...args: unknown[]) =>
+const inspectSource = (lookup: 'getConnectedAncestor' | 'getValueNode' | 'getRouteSource' | 'getMessagingSource' | 'getLifecycleHookSource' | 'getServiceSource' | 'getResourceSource' | 'getSlotNode' | 'getTimelineTarget' | 'getLeakSource' | 'getMemberSource' | 'getWatchSource' | 'i18nElement', ...args: unknown[]) =>
   `(() => { try { const h = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${args.map((arg) => String(JSON.stringify(arg))).join(', ')}); if (!n) return false; if (typeof n !== 'function' && !n.nodeType) return n.url ? { site: { url: String(n.url), line: Number(n.line), column: Number(n.column) } } : n.error ? { error: String(n.error) } : false; inspect(n); return true; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
 // Same lookups as Open in Sources, but the page returns the function's text (or a known site) instead of calling inspect()
@@ -1505,8 +1507,17 @@ export class SidebarDebugHost {
     return this.evalHookAt<T>(frame, method, ...args).then(orUnavailable);
   }
 
-  i18nLocales(): Promise<I18nLocales | HookCallError> {
-    return this.evalPlugin<I18nLocales>('i18nSnapshot');
+  i18nSnapshot(query: I18nQuery = {}): Promise<I18nSnapshot | HookCallError> {
+    return this.evalPlugin<I18nSnapshot>('i18nSnapshot', query);
+  }
+
+  i18nUses(key: string, ns: string): Promise<I18nUse[] | HookCallError> {
+    return this.evalPlugin<I18nUse[]>('i18nUses', key, ns);
+  }
+
+  /** The script is already in the page: the uses it reveals were read through it */
+  revealI18nElement(n: number): Promise<SourceNavResult> {
+    return this.navigate(inspectSource('i18nElement', n));
   }
 
   i18nMissing(): Promise<I18nMissingAnswer | HookCallError> {
