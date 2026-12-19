@@ -92,7 +92,7 @@ test.describe('Inspector layout in real DevTools', () => {
       await select(panel, 'user-card');
       await panel.eval(openInternals(PANEL));
       await panel.eval(`(() => { const h = document.querySelector(${js(`${PANEL} [data-section="computed"]`)}); if (h.getAttribute('aria-expanded') !== 'true') h.click(); return true; })()`);
-      const gap = (name: string) => panel.eval<number>(`(() => { const row = [...document.querySelectorAll(${js(`${PANEL} .computed-row`)})].find((r) => [...r.querySelectorAll('.property-name')].some((n) => n.textContent.trim() === ${js(name)})); const kind = row.querySelector('.computed-kind'); return kind.getBoundingClientRect().left - kind.previousElementSibling.getBoundingClientRect().right; })()`);
+      const gap = (name: string) => panel.eval<number>(`(() => { const row = [...document.querySelectorAll(${js(`${PANEL} .computed-row`)})].find((r) => [...r.querySelectorAll('.property-name')].some((n) => n.textContent.trim() === ${js(name)})); const value = [...row.querySelectorAll('.property-value')].pop(); const kind = row.querySelector('.row-tag') ?? row.querySelector('.computed-kind'); return kind.getBoundingClientRect().left - value.getBoundingClientRect().right; })()`);
       await expect.poll(() => panel.eval<number>(`document.querySelectorAll(${js(`${PANEL} .computed-row .computed-kind`)}).length`)).toBeGreaterThan(1);
       for (const name of ['initials', 'displayName']) {
         const px = await gap(name);

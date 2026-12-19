@@ -53,6 +53,10 @@
   padding-right: 0;
 }
 
+.computed-row.setter .property-value {
+  flex: 0 1 auto;
+}
+
 .computed-read {
   padding: 0 var(--space-1);
   border: 1px solid transparent;

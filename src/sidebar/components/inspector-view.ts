@@ -232,6 +232,12 @@ const KEY_KINDS: Record<EnhancedDependencyInfo['type'], string> = { interface: '
 const ownerLabel = (owner: DependencyOwner) => owner.ownerName ?? 'a parent container';
 
 // One line: kind, lifetime (Aurelia 1 NewInstance.of keys make a new instance whatever the registration says) and owner, or the head of the resolver text when no container answers; the rest goes to the title
+/** A setter row shows "get set" as its property list tag, so it sits right after the value instead of after the hidden row actions */
+function kindTagged(computed: ComputedPropertyInfo): ComputedPropertyInfo {
+  if (computed.row) computed.row.tag = { text: 'get set', title: 'Getter and setter' };
+  return computed;
+}
+
 function describeInjected(row: InjectedService): InjectedService {
   const by = row.answeredBy;
   const lifetime = by && by.lifetime !== 'unknown' ? by.lifetime : '';
@@ -770,7 +776,7 @@ export class InspectorView {
       this.memberErrors = { computed: `Could not read ${computed.name}${isHookCallError(result) ? `: ${result.error}` : ''}` };
       return;
     }
-    this.computedProperties = this.computedProperties.map((row) => (row === computed ? result : row));
+    this.computedProperties = this.computedProperties.map((row) => (row === computed ? kindTagged(result) : row));
   }
 
   private apply(section: LoadedSection, result: unknown): void {
@@ -782,7 +788,7 @@ export class InspectorView {
         this.lifecycleHooks = data as LifecycleHooksSnapshot | null;
         break;
       case 'computed':
-        this.computedProperties = (data as ComputedPropertyInfo[] | null) ?? [];
+        this.computedProperties = ((data as ComputedPropertyInfo[] | null) ?? []).map(kindTagged);
         break;
       case 'dependencies':
         this.applyDI(data as EnhancedDISnapshot | DISnapshot | null);

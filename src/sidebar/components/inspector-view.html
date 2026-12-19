@@ -374,7 +374,7 @@
             <div repeat.for="computed of filtered.computed.rows" class="computed-row ${computed.row ? 'setter' : ''}">
               <property-list if.bind="computed.row" properties.bind="[computed.row]" owner.bind="component" editable.bind="canEdit" set-value.bind="writeComputed"></property-list>
               <template else><span class="disclosure-spacer"></span><span class="property-name">${computed.name}</span><template if.bind="computed.pending && !readonly"><span class="property-colon">:</span><button type="button" class="computed-read" aria-label="Read ${computed.name}" title="Read ${computed.name} (runs its getter)" disabled.bind="computed.reading" click.trigger="readComputed(computed)">(…)</button></template><template if.bind="computed.type"><span class="property-colon">:</span> <span class="property-value ${typeClass(computed.type)}">${computed.value}</span></template></template>
-              <span class="computed-kind">${computed.hasGetter ? 'get' : ''}${computed.hasSetter ? ' set' : ''}</span>
+              <span class="computed-kind"><template if.bind="!computed.row">${computed.hasGetter ? 'get' : ''}${computed.hasSetter ? ' set' : ''}</template></span>
               <span if.bind="computedWatchBadge(computed.watch, readonly)" class="watch-badge">${computedWatchBadge(computed.watch, readonly)}</span>
               <template if.bind="computed.watchable && !readonly">
                 <button type="button" class="row-action watch-action" aria-label="Log changes of ${computed.name} to console" title="Log changes of ${computed.name} to the console" aria-pressed="${computed.watch.log ? 'true' : 'false'}" click.trigger="toggleComputedWatch(computed, 'log')">

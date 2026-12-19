@@ -205,7 +205,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     const cards = appCards(this.apps, roots, null, {});
     this.appMenu = [
       { index: null, name: 'All apps', facts: '' },
-      ...cards.map((card, index) => ({ index, name: card.name, facts: [card.counts, ...(card.router ? ['router'] : []), ...(card.stores ? [`store ${card.stores}`] : [])].join(' · ') })),
+      ...cards.map((card, index) => ({ index, name: card.name, facts: [card.counts, ...(card.router ? ['router'] : []), ...(card.stores ? [card.stores] : [])].join(' · ') })),
     ];
     queueTask(() => document.querySelector<HTMLElement>('.app-menu [aria-checked="true"]')?.focus());
   }

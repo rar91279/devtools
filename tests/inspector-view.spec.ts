@@ -2725,6 +2725,15 @@ describe('InspectorView watch and break (rendered)', () => {
       await stop(true);
     });
 
+    it('puts "get set" right after the setter row value, before its row actions; a getter-only row keeps its own kind', async () => {
+      const { appHost, stop } = await render([setter('Ann Lee'), getterOnly]);
+      const row = computedRow(appHost, 'displayName');
+      expect(row.querySelector('.property-value')!.nextElementSibling!.textContent!.trim()).toBe('get set');
+      expect(row.querySelector('.computed-kind')!.textContent!.trim()).toBe('');
+      expect(computedRow(appHost, 'initials').querySelector('.computed-kind')!.textContent!.trim()).toBe('get');
+      await stop(true);
+    });
+
     it('starts a getter-only name after a disclosure spacer, like the setter row next to it', async () => {
       const { appHost, stop } = await render([setter('Ann Lee'), getterOnly]);
       const first = (name: string) => computedRow(appHost, name).querySelector('.disclosure-spacer, .property-name')!.className;

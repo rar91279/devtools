@@ -1906,7 +1906,7 @@ describe('PanelApp app switcher', () => {
     expect(items.map((item) => [text(item.querySelector('.app-menu-name')), text(item.querySelector('.app-menu-facts')) ?? null, item.getAttribute('aria-checked')])).toEqual([
       ['All apps', null, 'true'],
       ['app', '1 component · router', 'false'],
-      ['second-app', '1 component · store cart', 'false'],
+      ['second-app', '1 component · 1 store · cart', 'false'],
     ]);
     expect(text(appHost.querySelector('.app-menu-note'))).toBe('Scopes Components, Services and Messaging.');
     expect(button()!.getAttribute('aria-expanded')).toBe('true');
