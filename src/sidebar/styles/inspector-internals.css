@@ -67,7 +67,12 @@
   border-color: var(--divider);
 }
 
+.computed-row > .property-value {
+  flex: 0 1 auto;
+}
+
 .computed-kind {
+  margin-right: auto;
   color: var(--text-faint);
   font-size: var(--size-small);
 }
