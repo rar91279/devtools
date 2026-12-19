@@ -34,4 +34,11 @@ No `types.ts` change. Contracts (architecture.md section 4): pull only, through 
 
 ## Results
 
-(filled in by the Developer)
+Built on HEAD `5b50d7e3`, 0 hook bytes (no `src/hook` change).
+
+- Verify first 1, by reading the code (the Developer runs no Playwright this round): `getApps()` (`src/hook/apps.ts`), the Services root containers (`services.ts` `collect`, `root:<index>`) and Messaging (`messaging.ts`, `appIndex`) all number the apps by the same `getAppRecords()` list, so one index serves all three. `rootId` is `getInstanceId` of the root controller, the id the Components tree gives its top-level node; the panel keys it with `frameKey(rootId, selectedFrame)`. The scope is carried as the index plus that root id; no design change. QA's `?twoApps` run of `app-switcher-devtools.spec.ts` proves it in Chrome.
+- Verify first 2 is QA's: "Tab bar room at <width>px" in `app-switcher-devtools.spec.ts` prints the bar at 420, 554 and 760 px with one and two apps (standalone panel, fake app list) and fails when two apps cost more than one tab.
+- D3 deviation: the switcher is one button in `.panel-bar` just before the version label; below 720 px its text hides and its icon shows, sized like a `tool-btn`. The version label hides there too, so the icon sits right before the frame label and the panel actions. One button instead of two keeps one menu, one focus return and one accessible name; the tab bar loses the same width as D3 planned.
+- D4: Components filters in `scopedItems` (its root row, or the frame row that holds it with only that child), and `shownItems`, `paletteRows` and `componentCountText` read it. `PanelApp.selectComponent` and `onElementPicked` widen the scope first when `componentsTab.rootOf(key)` is another root; an id the tree does not list yet does not widen. Services filters root containers to `root:<appScope>`; `selectContainer` of another app widens (covers Show in Services links); picking an app moves a selection of another app to the picked root container. Messaging filters the tree groups, messages and both status counts by `appIndex` (`shell.appScope` added to the explicit computed deps).
+- D5: reset on `onInspectedPageNavigated`, in `followFrame`, and in `refreshOptionalTabs` when the picked index no longer has the same `rootId` ("The picked app is gone. Components, Services and Messaging show every app."). A second app that starts later is seen because `app-started` already re-reads the app list (`onPluginsChanged`).
+- Fact line: "<n> components[ · <n> attributes][ · router][ · store <names>]".

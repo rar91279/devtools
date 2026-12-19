@@ -121,6 +121,21 @@ Overview tab; screen readers hear "Overview"), the detected version (for example
 `Aurelia 2`; nothing until the version is known), and the **Panel actions** toolbar: the picker and the
 Settings gear. **Highlight on hover** is in [Settings](#settings) and on Alt+H.
 
+When the inspected frame runs two or more Aurelia apps, an **app switcher**
+sits before the version: **All apps ▾**, or the picked app's root name with
+its place, such as **second-app ▾ 2 of 2**. Its menu lists **All apps** and
+each app by its root name with one line of facts (components, router, store
+names), read when the menu opens, and ends with "Scopes Components, Services
+and Messaging." Picking an app narrows only those three tabs: Components shows
+only that app's root and its components (search, the counts and the command
+palette follow), Services only that app's containers, and Messaging only its
+group under Subscribers and its messages. Every other tab still shows the
+whole page. Selecting a component of another app (a link, the picker, the
+Elements panel) or a container of another app goes back to all apps first and
+says so. The choice is not saved: a reload or navigation, a frame change or
+the picked app going away resets it to All apps. Below 720 px the switcher is
+one icon button. A page with one app shows only the version.
+
 The tab list holds only the tabs the page can use: Overview, Components,
 Services, Resources, Timeline, Messaging, Profiler, Memory, Router (when an app of the
 inspected frame has a router), Store (when one has a store), i18n (when the

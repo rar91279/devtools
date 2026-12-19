@@ -67,6 +67,11 @@ It shows the Aurelia component of the selected element.
 Both surfaces use the same inspector and the same xref:settings.adoc[settings].
 
 The panel header holds the tab list, whose first tab is the Aurelia logo (the Overview tab; screen readers hear "Overview"), the detected version (for example `Aurelia 2`; nothing until the version is known), and the *Panel actions* toolbar: the picker and the Settings gear.
+
+When the inspected frame runs two or more apps, an *app switcher* sits before the version: *All apps ▾*, or the picked app's root name with its place, such as *second-app ▾ 2 of 2*.
+Picking an app narrows Components, Services and Messaging to it; every other tab still shows the whole page.
+Below 720 px it is one icon button; a page with one app shows only the version.
+See xref:overview.adoc#app-switcher[App switcher].
 *Highlight on hover* is in xref:settings.adoc[Settings] and on kbd:[Alt+H].
 
 The tab list holds only the tabs the page can use: xref:overview.adoc[Overview], Components, Services, Resources, Timeline, Messaging, Profiler, Memory, Router (when an app of the inspected frame has a router), Store (when one has a store), i18n (when the page registers `@aurelia/i18n` or `aurelia-i18n`), Validation (when it registers `@aurelia/validation` or `aurelia-validation`), and Plugins once a plugin has registered a panel or the page has i18n or validation.

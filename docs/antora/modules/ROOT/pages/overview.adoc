@@ -7,6 +7,34 @@ Each app has its own section, in the order the apps started, headed by its root 
 .Two apps in one document
 image::overview.png[Overview tab: the app section with route /, 5 routes, the store default and 20 components · 27 attributes; the second-app section with 2 components and No router, no store; then This page with No lifecycle errors, Timeline is not recording, Profiler idle and 2 apps in the top frame]
 
+[#app-switcher]
+== App switcher
+
+With two or more apps in the inspected frame, the panel toolbar shows an app switcher before the version: *All apps ▾* by default, and the picked app's root name with its place, such as *second-app ▾ 2 of 2*, once one is picked.
+Its menu lists *All apps* and each app by its root name with one line of facts (components, router, store names), read when the menu opens, and ends with "Scopes Components, Services and Messaging."
+
+[cols="1,4"]
+|===
+|Tab |With an app picked
+
+|Components
+|Only that app's root and its components; search, the counts and the command palette follow
+
+|Services
+|Only that app's containers
+
+|Messaging
+|Only that app's group under Subscribers and its messages under Messages
+
+|Every other tab
+|The whole page, as before
+|===
+
+Selecting a component or container of another app (a link, the picker, the Elements panel) goes back to all apps first and says so.
+The choice is not saved: a reload or navigation, a frame change or the picked app going away resets it to All apps.
+Below 720 px the switcher is one icon button, so it takes the room of one tool button and only on pages with two or more apps.
+Aurelia 1 pages work the same way.
+
 == Facts per app
 
 Only the facts that exist are shown.
