@@ -269,6 +269,71 @@ describe('SidebarDebugHost', () => {
     });
   });
 
+  describe('on-demand plugin script', () => {
+    function page() {
+      const state = { loaded: false, evaluated: 0, calls: [] as string[] };
+      ChromeTest.setEvalImplementation(((expression: string, options?: any, callback?: Function) => {
+        const reply = typeof options === 'function' ? options : callback;
+        if (typeof reply !== 'function') return;
+        if (expression === 'PLUGINS();') {
+          state.evaluated++;
+          state.loaded = true;
+          reply(undefined);
+        } else if (expression.includes('__au_plugins__')) reply(state.loaded);
+        else {
+          state.calls.push(expression.match(/hook\.(\w+)\(/)?.[1] ?? '');
+          reply({ recording: true, rows: [], more: 0, moreCapped: false });
+        }
+      }) as any);
+      return state;
+    }
+
+    async function withFetch(run: (fetchMock: ReturnType<typeof mock>) => Promise<void>) {
+      (global as any).chrome.runtime.getURL = (path: string) => `ext://${path}`;
+      const fetchMock = mock((_url: string) => Promise.resolve({ ok: true, text: () => Promise.resolve('PLUGINS();') }));
+      const realFetch = globalThis.fetch;
+      (globalThis as any).fetch = fetchMock;
+      try {
+        await run(fetchMock);
+      } finally {
+        (globalThis as any).fetch = realFetch;
+      }
+    }
+
+    it('fetches the script once per panel and evaluates it once per document before an i18n call', async () => {
+      jest.useRealTimers();
+      await withFetch(async (fetchMock) => {
+        const state = page();
+        await expect(host.i18nRecord(true)).resolves.toMatchObject({ recording: true });
+        await host.i18nMissing();
+        expect(fetchMock.mock.calls.map((call) => call[0])).toEqual(['ext://build/hook-plugins.js']);
+        expect(state.evaluated).toBe(1);
+        expect(state.calls).toEqual(['i18nRecord', 'i18nMissing']);
+        state.loaded = false;
+        await host.i18nMissing();
+        expect(state.evaluated).toBe(2);
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    it('answers an error when the script cannot be read, and reads it again next time', async () => {
+      jest.useRealTimers();
+      (global as any).chrome.runtime.getURL = (path: string) => `ext://${path}`;
+      const realFetch = globalThis.fetch;
+      (globalThis as any).fetch = () => Promise.reject(new Error('offline'));
+      try {
+        page();
+        await expect(host.i18nMissing()).resolves.toEqual({ error: 'Could not load the page script for this tab' });
+      } finally {
+        (globalThis as any).fetch = realFetch;
+      }
+      await withFetch(async () => {
+        page();
+        await expect(host.i18nMissing()).resolves.toMatchObject({ recording: true });
+      });
+    });
+  });
+
   describe('picker and highlight', () => {
     const evalMock = () => (global as any).chrome.devtools.inspectedWindow.eval;
     const codes = () => evalMock().mock.calls.map((call: any[]) => String(call[0]));

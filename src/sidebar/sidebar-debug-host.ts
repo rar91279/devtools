@@ -3,6 +3,8 @@ import {
   AureliaInfo,
   PluginActionResult,
   PluginInfo,
+  I18nLocales,
+  I18nMissingAnswer,
   PluginResult,
   ComponentTreeSnapshot,
   ComputedPropertyInfo,
@@ -146,6 +148,8 @@ const exceptionMessage = ({ value, description, details }: chrome.devtools.inspe
 const orUnavailable = <T>(result: T | HookCallError | null): T | HookCallError => result ?? { error: 'DevTools hook not available' };
 
 const STORE_CALL_TIMEOUT_MS = 2000;
+
+const PLUGIN_SCRIPT_PRESENT = '!!globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__?.__au_plugins__';
 
 export const withinTimeout = <T>(call: Promise<T>): Promise<T | HookCallError> =>
   new Promise((resolve) => {
@@ -1485,6 +1489,44 @@ export class SidebarDebugHost {
 
   getPlugins(): Promise<PluginInfo[] | HookCallError> {
     return this.evalHook<PluginInfo[]>('getPlugins').then(orUnavailable);
+  }
+
+  /** build/hook-plugins.js is read once per panel and evaluated in a document only when it lacks it */
+  private pluginSource: Promise<string> | null = null;
+
+  private async evalPlugin<T>(method: string, ...args: unknown[]): Promise<T | HookCallError> {
+    const frame = this.selectedFrame;
+    if ((await this.evalCode<boolean>(PLUGIN_SCRIPT_PRESENT, frame)) !== true) {
+      this.pluginSource ??= fetch(chrome.runtime.getURL('build/hook-plugins.js')).then((response) => response.text());
+      const source = await this.pluginSource.catch(() => (this.pluginSource = null));
+      if (source === null) return { error: 'Could not load the page script for this tab' };
+      await this.evalCode(source, frame);
+    }
+    return this.evalHookAt<T>(frame, method, ...args).then(orUnavailable);
+  }
+
+  i18nLocales(): Promise<I18nLocales | HookCallError> {
+    return this.evalPlugin<I18nLocales>('i18nSnapshot');
+  }
+
+  i18nMissing(): Promise<I18nMissingAnswer | HookCallError> {
+    return this.evalPlugin<I18nMissingAnswer>('i18nMissing');
+  }
+
+  i18nRecord(on: boolean): Promise<I18nMissingAnswer | HookCallError> {
+    return this.evalPlugin<I18nMissingAnswer>('i18nRecord', on);
+  }
+
+  i18nClear(): Promise<I18nMissingAnswer | HookCallError> {
+    return this.evalPlugin<I18nMissingAnswer>('i18nClear');
+  }
+
+  i18nRetranslate(): Promise<boolean | HookCallError> {
+    return this.evalPlugin<boolean>('i18nRetranslate');
+  }
+
+  i18nSetLocale(locale: string): Promise<boolean | HookCallError> {
+    return this.evalPlugin<boolean>('i18nSetLocale', locale);
   }
 
   getPluginPanels(): Promise<PluginResult[] | HookCallError> {
