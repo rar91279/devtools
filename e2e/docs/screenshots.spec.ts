@@ -519,6 +519,18 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await shot(panel, 'overview');
   });
 
+  extensionTest('command palette', async ({ context, extensionId }) => {
+    const { panel } = await open(context, extensionId, 'components');
+    await expect(panel.locator('#panel-components [role="treeitem"][aria-label^="user-card"]').first()).toBeVisible();
+    await panel.keyboard.press('Control+k');
+    const field = panel.locator('command-palette [role="combobox"]');
+    await expect(field).toBeFocused();
+    await field.pressSequentially('user');
+    await expect(panel.locator('command-palette .palette-label', { hasText: 'user-card' }).first()).toBeVisible();
+    await panel.waitForTimeout(300);
+    await shot(panel, 'command-palette');
+  });
+
   extensionTest('plugins', async ({ context, extensionId }) => {
     const { panel } = await openBridgedPanel(context, extensionId, { url: '/?plugins', tab: 'plugins' });
     await panel.evaluate(() => (window as any).__vm.refreshOptionalTabs());

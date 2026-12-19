@@ -107,6 +107,8 @@ kbd:[ArrowUp] and kbd:[ArrowDown] move, kbd:[Enter] or a click runs the row, kbd
 The list shows 50 rows and says how many more match.
 See xref:shortcuts.adoc[] for all keys.
 
+image::command-palette.png[Run a command open over the Components tab with "user" typed: the list shows only the rows that match, such as the user-card components with their group at the left]
+
 == Detection notices
 
 Until an app is found, both surfaces show one notice instead of the tabs.

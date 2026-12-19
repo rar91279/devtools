@@ -918,9 +918,10 @@ each time the page pauses. So while the page is paused at a breakpoint, it
 shows the values at the pause, for example the count before `counter++` runs.
 Live updates wait until you resume.
 
-The tab does not edit or force values: its toolbar says "Read only" on the same
-line as **Refresh** (hover it: "Edit values in the Aurelia panel or the
-Elements pane."), so
+The tab does not edit or force values: its toolbar starts with **Refresh**, the
+icon with the word (hover it: "Read values again from the page"), then says
+"Read only" on the same line (hover it: "Edit values in the Aurelia panel or
+the Elements pane."), so
 the short Sources sidebar keeps its room for the Bindables rows. Reveal in
 Elements, Open in editor and the watches work as in the other two places; there
 is no Open in Sources for the component, because you are already in the Sources panel.

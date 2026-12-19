@@ -4,20 +4,20 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-3; outcome in the commit body. PL2 is done at HEAD (round 72); nothing to build.
+- [x] 1.1 Design "Verify first" 1-3; outcome in the commit body. PL2 is done at HEAD (round 72); nothing to build.
 
 ## 2. Sources pane Refresh (E1)
 
-- [ ] 2.1 Unit first ("Refresh button", "No selection"), then D1 in `sources-app.html` and `src/sources/main.ts`.
-- [ ] 2.2 e2e `sources-pane-devtools.spec.ts` clicks "Refresh values" (written, not run).
+- [x] 2.1 Unit first ("Refresh button", "No selection"), then D1 in `sources-app.html` and `src/sources/main.ts`.
+- [x] 2.2 e2e `sources-pane-devtools.spec.ts` clicks "Refresh values" (written, not run).
 
 ## 3. Palette screenshot (T3)
 
-- [ ] 3.1 D2: the `command-palette` case in `e2e/docs/screenshots.spec.ts` (written, not run) and the image reference with alt text in Antora `index.adoc`.
+- [x] 3.1 D2: the `command-palette` case in `e2e/docs/screenshots.spec.ts` (written, not run) and the image reference with alt text in Antora `index.adoc`.
 
 ## 4. Docs
 
-- [ ] 4.1 `docs/user-guide.md` and Antora `components` (Sources pane: "Refresh" then "Read only"; alt text of `sources-pane.png` if it names the icon).
+- [x] 4.1 `docs/user-guide.md` and Antora `components` (Sources pane: "Refresh" then "Read only"; alt text of `sources-pane.png` if it names the icon).
 
 ## 5. QA
 
