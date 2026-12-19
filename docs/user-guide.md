@@ -1637,7 +1637,10 @@ named after it ("click → increment()"), one a binding update started
 - The bar above the waterfall turns each row type on or off
   (Navigation, Components, Hooks, Router hooks, Requests, Templates,
   Updates); it lists only the types the selected activity has, and the
-  "Waiting" key only when a row waited. The rows under a hidden one move up. **Zoom in**, **Zoom out**
+  "Waiting" key only when a row waited. A type that is on is underlined in
+  its colour, as on the Timeline. The keys ("Waiting", "Reading the body")
+  sit after a divider and are not buttons; below 420 px they are hidden and
+  the bar parts say the same on hover. The rows under a hidden one move up. **Zoom in**, **Zoom out**
   and **Fit** (or +, - and 0 in the waterfall) zoom the time axis around the
   selected row. Ctrl+wheel (Cmd+wheel on macOS) or a trackpad pinch zooms
   around the mouse pointer; the wheel alone scrolls. Drag across the ruler
@@ -1768,7 +1771,7 @@ after its response for that entry. When the app reads the
 response body (`json()`, `text()`, `arrayBuffer()`, `blob()` or
 `formData()` on a recorded `fetch` or `HttpClient` response), the request
 ends at the end of that read: its bar gets a lighter **Reading the body**
-part at the end (with a key next to Waiting), and the activity stays open
+part at the end (with a key after the row types, next to Waiting), and the activity stays open
 until the read is done, up to the 30 s cut. A read that ends after its
 activity closed is not added. `XMLHttpRequest` bodies and `response.body`
 stream readers are not timed. Requests no hook started

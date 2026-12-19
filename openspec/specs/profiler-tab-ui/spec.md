@@ -46,7 +46,7 @@ The waterfall SHALL have one tab stop. Up and Down SHALL move between visible ro
 - **THEN** the row has `aria-expanded="true"` and its children are shown
 
 ### Requirement: Legend and zoom above the waterfall
-Above the waterfall one bar SHALL hold the `toolbar` "Row types" (`layer-chip` buttons with `aria-pressed`, a colour swatch and the type word, on by default, no check glyph, only for types the profile has, not rendered below 2 types; plus a non-interactive "Waiting" key) and the buttons "Zoom in", "Zoom out" and "Fit". Turning a type off SHALL hide those rows and show their children under the nearest shown ancestor.
+Above the waterfall one bar SHALL hold the `toolbar` "Row types" (`layer-chip` buttons with `aria-pressed` and the type word, on by default, no check glyph, only for types the profile has, not rendered below 2 types; plus the non-interactive keys) and the buttons "Zoom in", "Zoom out" and "Fit". Turning a type off SHALL hide those rows and show their children under the nearest shown ancestor.
 
 #### Scenario: Order [unit]
 - **WHEN** a profile with component and request rows is shown in the Waterfall view
@@ -422,7 +422,7 @@ Ranked and the span details SHALL count update time that ran inside a component'
 - **THEN** the activation has `ownUpdates` above 0, Ranked's own time for that component plus its `ownUpdates` equals its activation time plus its template rows before the activation within 1 ms, and the span detail shows "updates inside"
 
 ### Requirement: Body read segment
-A request bar with `read` SHALL end in a lighter "Reading the body" segment as long as the read (call to settle), ending at the read end, the waterfall SHALL show a "Reading the body" key while a row has one, and the request row label and detail SHALL add "read <ms> ms".
+A request bar with `read` SHALL end in a lighter "Reading the body" segment as long as the read (call to settle), ending at the read end, the waterfall SHALL show a "Reading the body" key while a row has one (at 420 px tab width and wider), and the request row label and detail SHALL add "read <ms> ms".
 
 #### Scenario: Read segment [unit]
 - **WHEN** a request span with `read` is rendered
@@ -619,3 +619,18 @@ The activity view SHALL show, above the waterfall, "Caused by <label>" (with " â
 #### Scenario: Activity cause in Chrome [e2e]
 - **WHEN** the Timeline and the Profiler record on the v2 and v1 fixtures and the user clicks the counter's increment button
 - **THEN** the activity detail shows "Caused by click" with the button and the link shows that Timeline row
+
+### Requirement: Legend chip look and keys
+A pressed "Row types" chip SHALL show its type colour as its bottom border, the same look as the Timeline layer chips, and no chip SHALL hold a swatch. The keys "Waiting" and "Reading the body" SHALL follow the chips after a divider, without a chip border. Below 420 px tab width the keys SHALL NOT be shown; the bar's waiting and read segments SHALL carry the titles "Waiting" and "Reading the body".
+
+#### Scenario: Chips without swatch [unit]
+- **WHEN** a profile with component and request rows is shown
+- **THEN** each "Row types" chip has its type class (`wf-component`, `wf-request`) and no `.wf-swatch`
+
+#### Scenario: Keys after a divider [unit]
+- **WHEN** a profile has a waiting row and a read request
+- **THEN** the "Waiting" and "Reading the body" keys come after the last chip, are not buttons, and the bar's waiting segment has the title "Waiting"
+
+#### Scenario: Chip underline and narrow keys in Chrome [e2e]
+- **WHEN** the Profiler shows a recorded navigation on the v2 fixture at 760 px and at 400 px tab width
+- **THEN** at 760 px a pressed chip's bottom border colour equals its type colour and the keys are visible after a divider; at 400 px no key is visible
