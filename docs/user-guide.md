@@ -131,7 +131,7 @@ until the panel has read the app list; a frame change reads it again. Thin lines
 Overview; Components, Services and Resources (what the app is made of);
 Timeline, Messaging, Profiler and Memory (recording and measuring); Router, Store,
 i18n and Validation (the app's state); Plugins. The **»** menu shows the same lines. The panel opens on the tab you
-had open last, or on Components the first time. When the open tab is left out,
+had open last, or on Overview the first time. When the open tab is left out,
 the panel switches to Components and says why: "Plugins tab closed: no plugin
 panels on this page", "Router tab closed: no router on this page", "Store
 tab closed: no store on this page", "i18n tab closed: no i18n on this page"
@@ -160,7 +160,8 @@ and Plugins); its name says what it reloads ("Refresh routes") and its tooltip
 says "Read routes again from the page". A toolbar that does not fit wraps onto a
 second line instead of scrolling.
 
-The panel remembers the last tab you used. Alt+[ and Alt+] switch to the
+The panel remembers the last tab you used and opens on Overview the first
+time. Alt+[ and Alt+] switch to the
 previous and next tab from anywhere in the panel except text fields. They are
 matched by the physical key, so on a German keyboard they are Alt+Ü and Alt++.
 Ctrl+[ and Ctrl+] are left to DevTools, which uses them to switch DevTools
@@ -1372,8 +1373,8 @@ rows that matter out of the buffer (Aurelia 1 and 2):
 
 The Timeline, Services, the Profiler's Ranked list and Differences table,
 the Memory table, the Store action log, the Messaging message and subscriber
-lists, the Router history and the Resources tree let you change their columns
-(Aurelia 1 and 2):
+lists, the Router history, the Resources tree and the i18n Keys and Missing
+tables let you change their columns (Aurelia 1 and 2):
 
 - Drag a column's edge in the header to make it wider or narrower; the rows
   follow at once. With the edge focused (Tab), Left and Right arrows step it
@@ -1383,7 +1384,7 @@ lists, the Router history and the Resources tree let you change their columns
 - The **Columns** button at the right end of the header, or a right-click on
   the header, opens a menu with a check box per column and **Reset columns**.
   The main column (Event, Service, Component, Measure, Action, Message,
-  Subscriber, Path, Name) is always shown.
+  Subscriber, Path, Name, Key) is always shown.
   **Reset columns** puts back the first widths and shows every column.
 - Widths and hidden columns are remembered per table, also after you close
   DevTools. A narrow panel can still hide more columns, as before.
@@ -1391,6 +1392,10 @@ lists, the Router history and the Resources tree let you change their columns
   table resizes **Measure** and can hide **Change**; its snapshot columns go
   away with Clear snapshots, and a Memory column gets no narrower than its
   widest text.
+- The i18n Keys table has one column per loaded locale, so its Columns menu
+  lists Key, Namespace, each locale and Untranslated in; a hidden locale leaves
+  the header and every row. The list follows the loaded locales: a locale
+  that is no longer loaded drops its saved width and hidden flag.
 
 ### Save and load
 
@@ -2356,6 +2361,10 @@ ones) and switches the app to the one you pick.
   attributes (or the configured ones).
 - Below about 520 px the table keeps Key and the active locale and adds
   "Untranslated in", and the detail moves under the list.
+- Drag a header edge to resize a column, or hide one (a locale too) from the
+  **Columns** menu or a right-click on the header; see
+  [Columns](#columns). Widths and hidden columns are kept after you close
+  DevTools.
 
 ### Missing
 
@@ -2364,6 +2373,7 @@ ones) and switches the app to the one you pick.
   ("fell back to en"). Each key, namespace and locale is listed once in a table
   (Key, Namespace, Locale, Kind, Count), up to 200, then "and N more" ("and at
   least 1000 more" past that). The table updates every second while recording.
+  Its columns resize and hide like the Keys table's.
 - Text already on the page was translated before you pressed Record:
   **Re-translate page** sets the current locale again, so every translation on
   the page runs once more and is seen.

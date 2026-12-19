@@ -73,7 +73,7 @@ The tab list holds only the tabs the page can use: xref:overview.adoc[Overview],
 Router and Store are listed until the panel has read the app list; a frame change reads it again.
 When the open tab is left out, the panel switches to Components and says why, for example "Store tab closed: no store on this page".
 Thin lines group the tabs: Overview; Components, Services and Resources (what the app is made of); Timeline, Messaging, Profiler and Memory (recording and measuring); Router, Store, i18n and Validation (the app's state); Plugins. The *»* menu shows the same lines.
-The panel opens on the tab you had open last, or on Components the first time.
+The panel opens on the tab you had open last, or on Overview the first time.
 Tabs that do not fit the width move, from the end, into the *»* button (*More tabs*); the open tab always stays in the bar.
 
 A *status bar* under the tabs, like the one under Chrome's Network panel, shows the open tab's totals: "20 components · 27 attributes", "11 services" and "174 hidden", "40 events" and "6 shown", "3 activities", "2 snapshots", "5 routes" or "3 navigations", "4 actions", "12 messages" or "8 channels", "2 apps".
@@ -86,7 +86,7 @@ Every tab toolbar uses the same order, leaving out what a tab does not have: the
 Refresh is the same circular-arrow button with the word "Refresh" in every tab that reads data from the page (Overview, Components, Services, Resources, Messaging subscribers, Router, Store and Plugins); its name says what it reloads ("Refresh routes") and its tooltip says "Read routes again from the page".
 A toolbar that does not fit wraps onto a second line instead of scrolling.
 
-The panel remembers the last tab you used.
+The panel remembers the last tab you used and opens on Overview the first time.
 kbd:[Alt+[] and kbd:[Alt+\]] switch to the previous and next tab from anywhere in the panel except text fields.
 They are matched by the physical key, so on a German keyboard they are kbd:[Alt+Ü] and kbd:[Alt+{plus}].
 kbd:[Ctrl+[] and kbd:[Ctrl+\]] are left to DevTools, which uses them to switch DevTools panels.

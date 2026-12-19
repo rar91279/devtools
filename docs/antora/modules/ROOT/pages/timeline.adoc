@@ -131,7 +131,7 @@ A loaded Timeline file is not filtered.
 
 == Columns
 
-The Timeline, Services, the Profiler's Ranked list and Differences table, the Memory table, the Store action log, the Messaging message and subscriber lists, the Router history and the Resources tree let you change their columns, on Aurelia 1 and 2.
+The Timeline, Services, the Profiler's Ranked list and Differences table, the Memory table, the Store action log, the Messaging message and subscriber lists, the Router history, the Resources tree and the i18n Keys and Missing tables let you change their columns, on Aurelia 1 and 2.
 
 image::timeline-columns.png[Timeline with a wider Type column and the Columns menu open: Time, Type, Event (always shown), Duration, Component and Reset columns]
 
@@ -139,12 +139,14 @@ image::timeline-columns.png[Timeline with a wider Type column and the Columns me
 * With the edge focused (kbd:[Tab]), kbd:[←] and kbd:[→] step it by 8px (32px with kbd:[Shift]), and kbd:[Home] or a double click puts it back to its first width.
 Screen readers announce each edge as "Type column width" with its width in pixels.
 * The *Columns* button at the right end of the header, or a right-click on the header, opens a menu with a check box per column and *Reset columns*.
-The main column (Event, Service, Component, Measure, Action, Message, Subscriber, Path, Name) is always shown.
+The main column (Event, Service, Component, Measure, Action, Message, Subscriber, Path, Name, Key) is always shown.
 *Reset columns* puts back the first widths and shows every column.
 * Widths and hidden columns are remembered per table, also after you close DevTools.
 A narrow panel can still hide more columns, as before.
 * The Profiler waterfall has an edge for its name column only.
 The Memory table resizes *Measure* and can hide *Change*; its snapshot columns go away with Clear snapshots, and a Memory column gets no narrower than its widest text.
+* The i18n Keys table has one column per loaded locale, so its Columns menu lists Key, Namespace, each locale and Untranslated in; a hidden locale leaves the header and every row.
+A locale that is no longer loaded drops its saved width and hidden flag.
 
 [#save-load]
 == Save and load

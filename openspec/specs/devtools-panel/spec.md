@@ -76,7 +76,7 @@ Switching tabs SHALL hide inactive tab panels with the `hidden` attribute instea
 - **THEN** no interval or timeout callback of the panel shell fires until it is shown again
 
 ### Requirement: Last active tab is remembered
-The panel SHALL persist the active tab id and restore it on the next load, falling back to Components for missing or unknown values.
+The panel SHALL persist the active tab id and restore it on the next load, falling back to Overview for missing or unknown values.
 
 #### Scenario: Restore the last tab
 - **WHEN** the user selects Router and reloads `panel.html`
@@ -84,7 +84,15 @@ The panel SHALL persist the active tab id and restore it on the next load, falli
 
 #### Scenario: Invalid stored value
 - **WHEN** the stored tab value is "bogus"
-- **THEN** Components is selected and no error is thrown
+- **THEN** Overview is selected and no error is thrown
+
+#### Scenario: No stored tab [unit]
+- **WHEN** the panel loads with no stored tab on a detected page
+- **THEN** Overview is selected
+
+#### Scenario: Fresh panel in Chrome [e2e]
+- **WHEN** DevTools opens the Aurelia panel for the first time on the v2 and v1 fixtures
+- **THEN** the Overview tab is selected and its app section is shown
 
 ### Requirement: Placeholder feature tabs
 Until their own changes ship, the Timeline, Router, Services and Store tabs SHALL render the shared split layout with an empty-state notice "Coming in a later version." for both Aurelia 1 and Aurelia 2 apps.

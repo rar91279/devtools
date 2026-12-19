@@ -48,4 +48,4 @@ Without a started app the tab says "No Aurelia app has started yet. Apps appear 
 
 The tab has no toolbar: the status bar says "2 apps" (and "1 in iframes" when there are some, or "1 in other frames" while an iframe is selected) and holds *Refresh apps*.
 The tab reads the page when you open it and when the component tree changes; *Refresh apps* reads it again.
-The panel still opens on the tab you had open last, or on Components the first time.
+The panel opens on Overview the first time, and after that on the tab you had open last.

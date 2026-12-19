@@ -29,4 +29,7 @@ No `types.ts` change. Contracts (architecture.md section 4): none touched; panel
 
 ## Results
 
-(filled in by the Developer)
+- Verify first 1: 102 e2e spec files open `panel.html` (7 by `goto`, the rest through `showPanel` in real DevTools or `openBridgedPanel`), far over five, so D2 applies. The seed lives in one place per path: `extension-fixture.ts` adds a context init script that sets `au-devtools.panel.tab` to `components` on `/panel.html` only when the key is empty (covers `goto` and `openBridgedPanel`; a spec that wants a fresh panel removes the key in its own init script), and `showPanel(port, …, '/panel.html', { tab })` seeds through the extension's devtools page (`seedPanelTab`, skipped for `{ tab: null }`). `editor-root-per-origin` opens panels with its own code and calls `seedPanelTab`. Unit tests in `panel-app.spec.ts` seed Components in the five setups that expect it.
+- Verify first 2: not run in a browser by the Developer. `TableColumns.style` writes `--col-lng-<code>` the same way as `--col-key`, which the unit test reads back in happy-dom; locale codes are letters, digits and hyphens, all valid in a custom property name. Chrome is QA's e2e run.
+- happy-dom does not parse a `<template repeat.for>` inside a `<tr>` in a component template (the whole view stays raw), so each locale cell carries `repeat.for` and `if.bind` on the `<td>` itself.
+- Hook bytes: 0 (panel only).

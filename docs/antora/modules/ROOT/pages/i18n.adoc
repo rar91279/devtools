@@ -25,12 +25,15 @@ The footer reads "4 keys · 2 locales · 1 untranslated in de · 1 missing every
 On Aurelia 2 the panel reads literal keys (`t="key"`); a key bound through an expression shows "(expression)" when its current value names the key.
 On Aurelia 1 it reads the `t` and `i18n` attributes (or the configured ones).
 * Below about 520 px the table keeps Key and the active locale and adds "Untranslated in", and the detail moves under the list.
+* Drag a header edge to resize a column, or hide one (a locale too) from the *Columns* menu or a right-click on the header; see xref:timeline.adoc#columns[Columns].
+Widths and hidden columns are kept after you close DevTools.
 
 == Missing keys
 
 * *Record* starts recording the keys the app asks for that are missing ("missing": no locale in the chain has them) or answered by another locale ("fell back to en").
 Each key, namespace and locale is listed once in a table (Key, Namespace, Locale, Kind, Count), up to 200, then "and N more" ("and at least 1000 more" past that).
 The table updates every second while recording.
+Its columns resize and hide like the Keys table's.
 * Text already on the page was translated before you pressed Record: *Re-translate page* sets the current locale again, so every translation on the page runs once more and is seen.
 * *Stop* ends the recording and keeps the table; *Clear* empties it.
 Stop, a reload and closing DevTools leave the app's `tr` exactly as it was; only while recording does each translation cost one extra lookup.
