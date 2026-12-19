@@ -90,6 +90,25 @@ describe('split-pane view model', () => {
     expect(restored.valueNow).toBe(20);
   });
 
+  it('Stacked start size: starts stacked at the given px until resized, and Enter restores it', () => {
+    const pane = DI.createContainer().register(Registration.instance(INode, document.createElement('div'))).get(SplitPane) as any;
+    pane.storageKey = 'components';
+    pane.stackedStart = '60';
+    pane.binding();
+    pane.resize(640, 600);
+    expect(pane.splitStyle).toBe('--split-start: 60px');
+    expect(pane.valueNow).toBe(10);
+    pane.onKeydown(key('ArrowDown'));
+    expect(pane.startSize).toBe(76);
+    expect(localStorage.getItem('au-devtools.split.components.h')).toBe(String(76 / 600));
+    pane.onKeydown(key('Enter'));
+    expect(pane.startSize).toBe(60);
+    pane.onKeydown(key('ArrowUp'));
+    expect(pane.startSize).toBe(60);
+    pane.resize(1000, 600);
+    expect(pane.valueNow).toBe(35);
+  });
+
   it('ignores invalid stored ratios', () => {
     localStorage.setItem('au-devtools.split.components.v', 'wide');
     expect(createPane().valueNow).toBe(35);

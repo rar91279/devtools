@@ -101,7 +101,7 @@
     <p if.bind="truncatedText" class="empty small profiler-truncated">${truncatedText}</p>
 
     <div if.bind="hasResults" class="profiler-results">
-      <split-pane class="profiler-main" storage-key="profiler-activities" default-ratio="0.28" min-start="160" label="Resize activity list">
+      <split-pane class="profiler-main" storage-key="profiler-activities" default-ratio="0.28" min-start="160" stacked-start="60" label="Resize activity list">
         <div au-slot="start" class="profiler-activities" role="listbox" aria-label="Activities" keydown.trigger="onActivityKey($event)">
           <div repeat.for="item of activityItems"
                role="option"

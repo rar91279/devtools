@@ -25,11 +25,12 @@ export class SplitPane {
   @bindable minStart = 200;
   @bindable minEnd = 240;
   @bindable label = 'Resize panes';
+  @bindable stackedStart?: number | string;
 
   readonly startId = `split-start-${++nextId}`;
   width = 0;
   height = 0;
-  ratios: Record<SplitOrientation, number> = { vertical: 0.35, horizontal: DEFAULT_STACKED_RATIO };
+  ratios: Record<SplitOrientation, number | undefined> = { vertical: 0.35, horizontal: DEFAULT_STACKED_RATIO };
   isDragging = false;
 
   private readonly host = resolve(INode) as HTMLElement;
@@ -38,7 +39,7 @@ export class SplitPane {
   binding(): void {
     this.ratios = {
       vertical: readPref(splitPrefKey(this.storageKey, 'v'), parseRatio, this.defaultRatio),
-      horizontal: readPref(splitPrefKey(this.storageKey, 'h'), parseRatio, DEFAULT_STACKED_RATIO),
+      horizontal: readPref(splitPrefKey(this.storageKey, 'h'), parseRatio, this.stackedStart ? undefined : DEFAULT_STACKED_RATIO),
     };
   }
 
@@ -66,12 +67,17 @@ export class SplitPane {
     return this.orientation === 'vertical' ? this.width : this.height;
   }
 
+  get minNow(): number {
+    return this.orientation === 'horizontal' && this.stackedStart ? Math.min(this.minStart, Number(this.stackedStart)) : this.minStart;
+  }
+
   get maxStart(): number {
-    return Math.max(this.minStart, this.size - this.minEnd);
+    return Math.max(this.minNow, this.size - this.minEnd);
   }
 
   get startSize(): number {
-    return this.clamp(Math.round(this.ratios[this.orientation] * this.size));
+    const ratio = this.ratios[this.orientation];
+    return this.clamp(ratio === undefined ? Number(this.stackedStart) : Math.round(ratio * this.size));
   }
 
   get valueNow(): number {
@@ -79,7 +85,7 @@ export class SplitPane {
   }
 
   get valueMin(): number {
-    return this.percent(this.minStart);
+    return this.percent(this.minNow);
   }
 
   get valueMax(): number {
@@ -93,7 +99,7 @@ export class SplitPane {
   onKeydown(event: KeyboardEvent): void {
     const direction = KEYS[this.orientation][event.key];
     if (direction) this.setStart(this.startSize + direction * (event.shiftKey ? SHIFT_STEP_PX : STEP_PX));
-    else if (event.key === 'Home') this.setStart(this.minStart);
+    else if (event.key === 'Home') this.setStart(this.minNow);
     else if (event.key === 'End') this.setStart(this.maxStart);
     else if (event.key === 'Enter') this.reset();
     else return;
@@ -101,7 +107,7 @@ export class SplitPane {
   }
 
   reset(): void {
-    this.store(this.orientation === 'vertical' ? this.defaultRatio : DEFAULT_STACKED_RATIO);
+    this.store(this.orientation === 'vertical' ? this.defaultRatio : this.stackedStart ? undefined : DEFAULT_STACKED_RATIO);
   }
 
   onPointerDown(event: PointerEvent): void {
@@ -124,13 +130,13 @@ export class SplitPane {
     if (this.size > 0) this.store(this.clamp(px) / this.size);
   }
 
-  private store(ratio: number): void {
+  private store(ratio: number | undefined): void {
     this.ratios[this.orientation] = ratio;
-    writePref(splitPrefKey(this.storageKey, this.orientation === 'vertical' ? 'v' : 'h'), String(ratio));
+    writePref(splitPrefKey(this.storageKey, this.orientation === 'vertical' ? 'v' : 'h'), String(ratio ?? ''));
   }
 
   private clamp(px: number): number {
-    return Math.min(Math.max(px, this.minStart), this.maxStart);
+    return Math.min(Math.max(px, this.minNow), this.maxStart);
   }
 
   private percent(px: number): number {
