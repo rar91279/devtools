@@ -149,7 +149,7 @@ Overview; Components, Services and Resources (what the app is made of);
 Timeline, Messaging, Profiler and Memory (recording and measuring); Router, Store,
 i18n and Validation (the app's state); Plugins. The **»** menu shows the same lines. The panel opens on the tab you
 had open last, or on Overview the first time. When the open tab is left out,
-the panel switches to Components and says why: "Plugins tab closed: no plugin
+the panel switches to Overview and says why: "Plugins tab closed: no plugin
 panels on this page", "Router tab closed: no router on this page", "Store
 tab closed: no store on this page", "i18n tab closed: no i18n on this page"
 or "Validation tab closed: no validation on this page". Tabs that do not fit the width move,
@@ -2488,7 +2488,9 @@ has no toolbar; **Refresh validation data** is in the status bar.
   bindings fall back to (`focusout` unless the app configures another); on
   Aurelia 1 the controller's `validateTrigger` by name (`blur` by default).
   **Renderers**: the subscribers that are not fields on Aurelia 2 (such as
-  `validation-container`), the controller's `renderers` on Aurelia 1.
+  `validation-container`), the controller's `renderers` on Aurelia 1. An
+  Aurelia 1 controller without a renderer reads "none: errors are not shown on
+  the page" in the warning colour; on Aurelia 2 "none" is a plain fact.
 - **Fields**: Property, Element (such as `input.forms-name`), Trigger, Rules
   and Ran (whether the field has validated once; a `blur` or `focusout` field
   validates only after the first blur), with **Reveal in Elements**. On

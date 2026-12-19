@@ -4,20 +4,20 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-2; outcome in the commit body.
+- [x] 1.1 Design "Verify first" 1-2; outcome in the commit body.
 
 ## 2. Fallback to Overview (U2)
 
-- [ ] 2.1 Unit first (the four "Fallback when a tab is left out" scenarios expect Overview), then D1 in `panel-app.ts`.
+- [x] 2.1 Unit first (the four "Fallback when a tab is left out" scenarios expect Overview), then D1 in `panel-app.ts`.
 
 ## 3. Aurelia 1 Renderers warning (U4)
 
-- [ ] 3.1 Unit first ("Aurelia 1 without renderers", "Aurelia 2 without renderers"), then D2 in `validation-tab.ts|html|css`.
-- [ ] 3.2 e2e "Aurelia 1 fixture" (written, not run), in the "v1 fixture plugins" test of `aurelia1-devtools.spec.ts`.
+- [x] 3.1 Unit first ("Aurelia 1 without renderers", "Aurelia 2 without renderers"), then D2 in `validation-tab.ts|html|css`.
+- [x] 3.2 e2e "Aurelia 1 fixture" (written, not run), in the "v1 fixture plugins" test of `aurelia1-devtools.spec.ts`.
 
 ## 4. Docs
 
-- [ ] 4.1 `docs/user-guide.md` (tab fallback, Validation Renderers) and Antora `index`, `plugins`, `validation` (fallback sentence, Renderers fact; alt text if it names Renderers).
+- [x] 4.1 `docs/user-guide.md` (tab fallback, Validation Renderers) and Antora `index`, `plugins`, `validation` (fallback sentence, Renderers fact; alt text if it names Renderers).
 
 ## 5. QA
 

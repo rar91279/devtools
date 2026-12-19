@@ -19,7 +19,7 @@ A panel with no content says "Cart has nothing to show yet." with *Refresh*.
 * i18n and Validation have their own tabs (xref:i18n.adoc[i18n], xref:validation.adoc[Validation]) and stay listed here: their detail reads "Validation has its own tab." with *Open Validation tab*.
 Only these two well-known plugins get a tab of their own.
 * A page without plugin panels has no Plugins tab; register a plugin as shown in <<_plugin_api_experimental>> to add one.
-When the Plugins tab is open and the last panel goes, the panel switches to Components and says "Plugins tab closed: no plugin panels on this page" (the Router and Store tabs do the same).
+When the Plugins tab is open and the last panel goes, the panel switches to Overview and says "Plugins tab closed: no plugin panels on this page" (the Router, Store, i18n and Validation tabs do the same).
 After a reload the tab follows the new page.
 * To try the tab on the test fixtures, use the *Plugins* card at the top of their home page.
 On the Aurelia 2 fixture, *Turn on plugins (i18n, validation, dialog and the Cart page-API plugin)* reloads the page with Cart and Dialogs panels and the i18n tab, and *Forms* shows the Validation section (select `forms-page`).
