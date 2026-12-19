@@ -2653,7 +2653,8 @@ group:
   registrations with its id), `resources`, `apps`, `activations` (one
   component's pending activation; Aurelia 1 has none and says so),
   `dependencies` (what one component injects and the container that answered
-  each, as the inspector's Dependency injection section shows it) and `definition` (the
+  each, as the inspector's Dependency injection section shows it, without the
+  container's full service list, which `services` with the container's id gives) and `definition` (the
   definition facts, plus `declaredIn` when another component's template
   declared it into a slot; Aurelia 2 only). `activations`, `dependencies` and
   `definition` need an id; an unknown id returns an error that names it. Page

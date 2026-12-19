@@ -107,6 +107,7 @@ test.describe('Agent tools in real DevTools', () => {
       expect(dependencies.error).toBeUndefined();
       expect(Array.isArray(dependencies.dependencies)).toBe(true);
       expect(JSON.stringify(dependencies).length).toBeLessThan(50_000);
+      expect(dependencies.availableServices).toBeUndefined();
       const definition = await runTool(app, 'aurelia_read', { area: 'definition', id: root.id });
       expect(definition.error).toBeUndefined();
       expect(definition.name).toBe(root.name);

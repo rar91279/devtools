@@ -94,6 +94,7 @@ function read(deps: AgentToolDeps, area: string, id: string | undefined, secret:
   if (byId && !id) return { error: `${area} needs an id.` };
   let value = deps.hooks[call](id);
   if (byId && value === null) return noComponent(id);
+  if (area === 'dependencies') value = { ...value, availableServices: undefined };
   if (area === 'definition') value = { ...value, declaredIn: deps.hooks.getComponentByKey(id)?.declaredIn };
   return value?.error === 'unsupported' ? { error: 'Aurelia 1 has no pending activations.' } : mask(value, secret);
 }
