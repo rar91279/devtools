@@ -53,7 +53,7 @@ async function settle() {
 }
 
 async function render(host = makeHost(), activeTab = 'validation') {
-  const shell = { activeTab, settingsOpen: false, validationTab: null as ValidationTab | null, onPageNavigated: () => () => {} };
+  const shell = { activeTab, settingsOpen: false, validationTab: null as ValidationTab | null, onPageNavigated: () => () => {}, selectComponent: mock((_id: string) => {}) };
   const fixture = createFixture(
     '<au-compose component.bind="tab" model.bind="shell"></au-compose>',
     class { tab = TabElement; shell = shell; },
@@ -83,6 +83,9 @@ describe('Validation tab', () => {
     expect(tab().selectedId).toBe('aui-3:validation');
     expect([...appHost.querySelectorAll('.validation-detail .facts > *')].map((el) => el.textContent!.trim())).toEqual(['Default trigger', 'focusout', 'Renderers', 'validation-container']);
     expect(rows(appHost, '.validation-fields')).toEqual([['name', 'input.forms-name', 'focusout', 'required', 'no', '']]);
+    expect(appHost.querySelector('.validation-rules')).toBeNull();
+    (appHost.querySelector('.section[aria-label="Rules"] .section-header') as HTMLButtonElement).click();
+    await settle();
     expect(rows(appHost, '.validation-rules')).toEqual([['name', '1. required', '', '']]);
     expect(appHost.querySelector('.validation-objects')).toBeNull();
     expect(appHost.querySelector('.validation-no-errors')!.textContent!.trim()).toBe('No errors.');
@@ -97,11 +100,51 @@ describe('Validation tab', () => {
     button(appHost, 'Validate')!.click();
     await settle();
     expect(host.validationRun).toHaveBeenCalledWith('aui-3:validation', 'validate');
-    expect(rows(appHost, '.validation-errors')).toEqual([['name', 'Name is required.', 'required']]);
+    expect(rows(appHost, '.validation-errors')).toEqual([['name', 'Name is required.', 'required', '']]);
     expect(rows(appHost, '.validation-list')).toEqual([['forms-page › validation', '1', '1']]);
     button(appHost, 'Reset')!.click();
     await settle();
     expect(host.validationRun).toHaveBeenCalledWith('aui-3:validation', 'reset');
+    await stop(true);
+  });
+
+  it('is a listbox: one Tab stop, Down selects and shows the next controller', async () => {
+    const { appHost, tab, stop } = await render(makeHost(snapshotOf([FORMS, controller('aui-7', 'sign-up', 'rules')])));
+    const list = appHost.querySelector('.validation-list tbody')!;
+    expect(list.getAttribute('role')).toBe('listbox');
+    const options = () => [...list.querySelectorAll('[role="option"]')];
+    expect(options().map((o) => o.getAttribute('tabindex'))).toEqual(['0', '-1']);
+    options()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    await settle();
+    expect(tab().selectedId).toBe('aui-7:rules');
+    expect(options().map((o) => o.getAttribute('tabindex'))).toEqual(['-1', '0']);
+    expect(appHost.querySelector('.validation-title')!.textContent).toBe('sign-up › rules');
+    await stop(true);
+  });
+
+  it('leads the detail with a way back to the component in Components', async () => {
+    const { appHost, shell, stop } = await render();
+    const head = appHost.querySelector('.validation-detail-head')!;
+    expect([...head.querySelectorAll('button')].map((b) => b.textContent!.trim())).toEqual(['Select forms-page in Components', 'Validate', 'Reset']);
+    button(head, 'Select forms-page in Components')!.click();
+    expect(shell.selectComponent).toHaveBeenCalledWith('aui-3');
+    await stop(true);
+  });
+
+  it('puts Errors first and open in collapsible sections, Rules closed, and reveals an error field', async () => {
+    const host = makeHost(snapshotOf([controller('aui-3', 'forms-page', 'validation', { errors: [{ property: 'name', message: 'Name is required.', rule: 'required' }, { property: 'other', message: 'Bad.', rule: 'x' }] })]));
+    const { appHost, stop } = await render(host);
+    const detail = appHost.querySelector('.validation-detail')!;
+    expect(detail.querySelector('h3')).toBeNull();
+    const headers = [...detail.querySelectorAll('.section-header')];
+    expect(headers.map((h) => [h.querySelector('.section-title')!.textContent, h.querySelector('.section-count')?.textContent ?? '', h.getAttribute('aria-expanded')])).toEqual([
+      ['Errors', '2', 'true'], ['Fields', '1', 'true'], ['Rules', '1', 'false'],
+    ]);
+    const reveals = [...detail.querySelectorAll('.validation-errors tbody tr')].map((tr) => !!tr.querySelector('.nav-elements'));
+    expect(reveals).toEqual([true, false]);
+    (detail.querySelector('.validation-errors .nav-elements') as HTMLButtonElement).click();
+    await settle();
+    expect(host.revealValidationElement).toHaveBeenCalledWith(0);
     await stop(true);
   });
 

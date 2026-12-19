@@ -20,14 +20,18 @@
 
     <split-pane if.bind="showList" storage-key="validation-controllers" min-start="220" label="Resize controller list">
       <div au-slot="start" class="validation-body">
-        <table class="plugin-table validation-list">
-          <caption class="sr-only">Validation controllers</caption>
+        <table class="plugin-table validation-list" role="presentation">
           <thead>
             <tr><th scope="col">Controller</th><th scope="col">Fields</th><th scope="col">Errors</th></tr>
           </thead>
-          <tbody>
-            <tr repeat.for="row of controllers" class="${row.id === selectedId ? 'selected' : ''}" click.trigger="select(row)">
-              <td><button type="button" class="link-btn validation-name" aria-pressed="${row.id === selectedId}">${row.component} › ${row.property}</button></td>
+          <tbody role="listbox" aria-label="Validation controllers" ref="list" keydown.trigger="onListKeydown($event)">
+            <tr repeat.for="row of controllers; key: id"
+                role="option"
+                class="${row.id === selectedId ? 'selected' : ''}"
+                aria-selected="${row.id === selectedId}"
+                tabindex="${row.id === selectedId ? 0 : -1}"
+                click.trigger="select(row)">
+              <td class="validation-name">${row.component} › ${row.property}</td>
               <td>${row.fieldCount}</td>
               <td class="${row.errors.length ? 'validation-has-errors' : ''}">${row.errors.length}</td>
             </tr>
@@ -38,7 +42,8 @@
         <p if.bind="!selected" class="empty">Select a controller to see its fields, rules and errors.</p>
         <template else>
           <div class="validation-detail-head">
-            <h3 class="validation-title">${selected.component} › ${selected.property}</h3>
+            <span class="validation-title">${selected.component} › ${selected.property}</span>
+            <button type="button" class="text-btn" data-icon="select" title="Select ${selected.component} in the Components tab" click.trigger="selectComponent()">Select ${selected.component} in Components</button>
             <button type="button" class="text-btn" data-icon="run" title="Validate every field and object of this controller" click.trigger="run('validate')">Validate</button>
             <button type="button" class="text-btn" data-icon="clear" title="Clear this controller's results" click.trigger="run('reset')">Reset</button>
           </div>
@@ -47,61 +52,93 @@
             <dt>Renderers</dt><dd>${renderers}</dd>
           </dl>
 
-          <h3 class="validation-section-title">Fields</h3>
-          <p if.bind="!selected.fields.length" class="empty small">No field is registered with this controller.</p>
-          <table else class="plugin-table validation-fields">
-            <caption class="sr-only">Fields</caption>
-            <thead>
-              <tr><th scope="col">Property</th><th scope="col">Element</th><th scope="col">Trigger</th><th scope="col">Rules</th><th scope="col" title="Whether the field has validated once">Ran</th><th scope="col"><span class="sr-only">Reveal</span></th></tr>
-            </thead>
-            <tbody>
-              <tr repeat.for="field of selected.fields">
-                <td>${field.property}</td>
-                <td><code>${field.element}</code></td>
-                <td>${field.trigger}</td>
-                <td>${field.rules}</td>
-                <td>${field.ran ? 'yes' : 'no'}</td>
-                <td><nav-action if.bind="field.n >= 0" kind="elements" compact.bind="true" subject.bind="field.element" action.bind="() => revealField(field)"></nav-action></td>
-              </tr>
-            </tbody>
-          </table>
+          <section class="section" role="region" aria-label="Errors">
+            <button type="button" class="section-header" aria-expanded="${open.errors}" click.trigger="toggle('errors')">
+              <span class="disclosure ${open.errors ? 'open' : ''}"></span>
+              <span class="section-title">Errors</span>
+              <span class="section-count">${selected.errors.length}</span>
+            </button>
+            <div if.bind="open.errors" class="section-body">
+              <p if.bind="!selected.errors.length" class="empty small validation-no-errors">No errors.</p>
+              <table else class="plugin-table validation-errors">
+                <caption class="sr-only">Errors</caption>
+                <thead><tr><th scope="col">Property</th><th scope="col">Message</th><th scope="col">Rule</th><th scope="col"><span class="sr-only">Reveal</span></th></tr></thead>
+                <tbody>
+                  <tr repeat.for="error of errorRows">
+                    <td>${error.property}</td>
+                    <td>${error.message}</td>
+                    <td>${error.rule}</td>
+                    <td><nav-action if.bind="error.field" kind="elements" compact.bind="true" subject.bind="error.field.element" action.bind="() => revealField(error.field)"></nav-action></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <section class="section" role="region" aria-label="Fields">
+            <button type="button" class="section-header" aria-expanded="${open.fields}" click.trigger="toggle('fields')">
+              <span class="disclosure ${open.fields ? 'open' : ''}"></span>
+              <span class="section-title">Fields</span>
+              <span class="section-count">${selected.fieldCount}</span>
+            </button>
+            <div if.bind="open.fields" class="section-body">
+              <p if.bind="!selected.fields.length" class="empty small">No field is registered with this controller.</p>
+              <table else class="plugin-table validation-fields">
+                <caption class="sr-only">Fields</caption>
+                <thead>
+                  <tr><th scope="col">Property</th><th scope="col">Element</th><th scope="col">Trigger</th><th scope="col">Rules</th><th scope="col" title="Whether the field has validated once">Ran</th><th scope="col"><span class="sr-only">Reveal</span></th></tr>
+                </thead>
+                <tbody>
+                  <tr repeat.for="field of selected.fields">
+                    <td>${field.property}</td>
+                    <td><code>${field.element}</code></td>
+                    <td>${field.trigger}</td>
+                    <td>${field.rules}</td>
+                    <td>${field.ran ? 'yes' : 'no'}</td>
+                    <td><nav-action if.bind="field.n >= 0" kind="elements" compact.bind="true" subject.bind="field.element" action.bind="() => revealField(field)"></nav-action></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
           <p if.bind="revealNote" class="empty small" role="status">${revealNote}</p>
-
-          <template if.bind="selected.objects.length">
-            <h3 class="validation-section-title">Objects</h3>
-            <table class="plugin-table validation-objects">
-              <caption class="sr-only">Objects added with addObject</caption>
-              <thead><tr><th scope="col">Object</th><th scope="col">Rules</th></tr></thead>
-              <tbody>
-                <tr repeat.for="object of selected.objects"><td>${object.name}</td><td>${object.rules}</td></tr>
-              </tbody>
-            </table>
-          </template>
-
-          <h3 class="validation-section-title">Rules</h3>
-          <p if.bind="!selected.rules.length" class="empty small">No rules found on the validated objects.</p>
-          <table else class="plugin-table validation-rules">
-            <caption class="sr-only">Rules per property</caption>
-            <thead><tr><th scope="col">Property</th><th scope="col">Rule</th><th scope="col">Tag</th><th scope="col">When</th></tr></thead>
-            <tbody>
-              <tr repeat.for="rule of selected.rules">
-                <td>${rule.property}</td>
-                <td>${rule.sequence}. ${rule.rule}</td>
-                <td>${rule.tag}</td>
-                <td>${rule.when ? 'when' : ''}</td>
-              </tr>
-            </tbody>
-          </table>
-
-          <h3 class="validation-section-title">Errors</h3>
-          <p if.bind="!selected.errors.length" class="empty small validation-no-errors">No errors.</p>
-          <table else class="plugin-table validation-errors">
-            <caption class="sr-only">Errors</caption>
-            <thead><tr><th scope="col">Property</th><th scope="col">Message</th><th scope="col">Rule</th></tr></thead>
-            <tbody>
-              <tr repeat.for="error of selected.errors"><td>${error.property}</td><td>${error.message}</td><td>${error.rule}</td></tr>
-            </tbody>
-          </table>
+          <section if.bind="selected.objects.length" class="section" role="region" aria-label="Objects">
+            <button type="button" class="section-header" aria-expanded="${open.objects}" click.trigger="toggle('objects')">
+              <span class="disclosure ${open.objects ? 'open' : ''}"></span>
+              <span class="section-title">Objects</span>
+              <span class="section-count">${selected.objects.length}</span>
+            </button>
+            <div if.bind="open.objects" class="section-body">
+              <table class="plugin-table validation-objects">
+                <caption class="sr-only">Objects added with addObject</caption>
+                <thead><tr><th scope="col">Object</th><th scope="col">Rules</th></tr></thead>
+                <tbody>
+                  <tr repeat.for="object of selected.objects"><td>${object.name}</td><td>${object.rules}</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <section class="section" role="region" aria-label="Rules">
+            <button type="button" class="section-header" aria-expanded="${open.rules}" click.trigger="toggle('rules')">
+              <span class="disclosure ${open.rules ? 'open' : ''}"></span>
+              <span class="section-title">Rules</span>
+              <span class="section-count">${selected.rules.length}</span>
+            </button>
+            <div if.bind="open.rules" class="section-body">
+              <p if.bind="!selected.rules.length" class="empty small">No rules found on the validated objects.</p>
+              <table else class="plugin-table validation-rules">
+                <caption class="sr-only">Rules per property</caption>
+                <thead><tr><th scope="col">Property</th><th scope="col">Rule</th><th scope="col">Tag</th><th scope="col">When</th></tr></thead>
+                <tbody>
+                  <tr repeat.for="rule of selected.rules">
+                    <td>${rule.property}</td>
+                    <td>${rule.sequence}. ${rule.rule}</td>
+                    <td>${rule.tag}</td>
+                    <td>${rule.when ? 'when' : ''}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
         </template>
       </div>
     </split-pane>

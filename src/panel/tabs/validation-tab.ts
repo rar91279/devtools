@@ -1,14 +1,18 @@
 import { resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { count, type StatusItem, type StatusSource } from '../status';
-import { isHookCallError, type HookCallError, type ValidationControllerRow, type ValidationFieldRow, type ValidationSnapshot } from '../../shared/types';
+import { focusSelected, listboxMove } from '../listbox';
+import { isHookCallError, type HookCallError, type ValidationControllerRow, type ValidationErrorRow, type ValidationFieldRow, type ValidationSnapshot } from '../../shared/types';
 
 export interface ValidationShell {
   activeTab: string;
   settingsOpen?: boolean;
   validationTab: ValidationTab | null;
   onPageNavigated(listener: () => void): () => void;
+  selectComponent(componentId: string): void;
 }
+
+type Section = 'errors' | 'fields' | 'objects' | 'rules';
 
 const V2_WAY = 'newInstanceForScope(IValidationController)';
 const V1_WAY = 'NewInstance.of(ValidationController)';
@@ -19,6 +23,8 @@ export class ValidationTab implements StatusSource {
   error: string | null = null;
   selectedId: string | null = null;
   revealNote = '';
+  list: HTMLElement | null = null;
+  readonly open: Record<Section, boolean> = { errors: true, fields: true, objects: true, rules: false };
 
   private shell: ValidationShell | null = null;
   private active = false;
@@ -87,6 +93,12 @@ export class ValidationTab implements StatusSource {
     return this.selected?.renderers.join(', ') || 'none';
   }
 
+  /** The selected controller's errors, each with the Fields row that has its element, if any */
+  get errorRows(): Array<ValidationErrorRow & { field: ValidationFieldRow | undefined }> {
+    const row = this.selected;
+    return row?.errors.map((error) => ({ ...error, field: row.fields.find((field) => field.property === error.property && field.n >= 0) })) ?? [];
+  }
+
   get orphanTitle(): string {
     const n = this.snapshot?.orphans.length ?? 0;
     return `${count(n, 'field')} ${n === 1 ? 'has' : 'have'} & validate but no controller`;
@@ -119,6 +131,22 @@ export class ValidationTab implements StatusSource {
   async showController(componentId: string): Promise<void> {
     this.wanted = componentId;
     await this.load();
+  }
+
+  onListKeydown(event: KeyboardEvent): boolean {
+    const id = listboxMove(event.key, this.controllers.map((row) => row.id), this.selectedId);
+    if (id === null) return true;
+    this.select(this.controllers.find((row) => row.id === id)!);
+    focusSelected(this.list);
+    return false;
+  }
+
+  toggle(section: Section): void {
+    this.open[section] = !this.open[section];
+  }
+
+  selectComponent(): void {
+    if (this.selected) this.shell?.selectComponent(this.selected.componentId);
   }
 
   select(row: ValidationControllerRow): void {

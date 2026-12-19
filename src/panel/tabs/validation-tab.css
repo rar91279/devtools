@@ -22,6 +22,15 @@ validation-tab {
   overflow: auto;
 }
 
+.validation-list {
+  width: 100%;
+  margin: 0;
+}
+
+.validation-list :is(th, td):first-child {
+  padding-left: var(--space-3);
+}
+
 .validation-list tbody tr {
   cursor: pointer;
 }
@@ -32,11 +41,6 @@ validation-tab {
 
 .validation-list tbody tr.selected {
   background: var(--bg-selected);
-}
-
-.validation-name {
-  font: inherit;
-  text-align: left;
 }
 
 .validation-has-errors {
@@ -56,15 +60,7 @@ validation-tab {
 }
 
 .validation-title {
-  margin: 0;
   margin-right: auto;
-  font-size: var(--size-ui);
-  font-weight: 600;
-}
-
-.validation-section-title {
-  margin: var(--space-3) 0 var(--space-2);
-  font-size: var(--size-ui);
   font-weight: 600;
 }
 

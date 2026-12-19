@@ -1040,12 +1040,13 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => validationRows('.validation-list')).toEqual([['plugin-demo › controller', '1', '1']]);
     expect((await validationRows('.validation-fields')).map((row) => row.slice(0, 4))).toEqual([['name', 'input.name-input', 'blur', 'required']]);
     expect(await panel.eval<string>(`[...document.querySelectorAll('#panel-validation .validation-detail .facts dt')].find((dt) => dt.textContent === 'Default trigger')?.nextElementSibling.textContent.trim()`)).toBe('blur');
-    expect(await validationRows('.validation-rules')).toEqual([['name', '1. required', '', '']]);
+    await panel.eval(`(document.querySelector('#panel-validation .section[aria-label="Rules"] .section-header').click(), true)`);
+    await expect.poll(() => validationRows('.validation-rules')).toEqual([['name', '1. required', '', '']]);
     expect(await panel.eval<boolean>(`!!document.querySelector('#panel-validation .validation-orphans')`)).toBe(false);
     await validationButton('Reset');
     await expect.poll(() => validationRows('.validation-list')).toEqual([['plugin-demo › controller', '1', '0']]);
     await validationButton('Validate');
-    await expect.poll(() => validationRows('.validation-errors')).toEqual([['name', expect.any(String), 'required']]);
+    await expect.poll(() => validationRows('.validation-errors')).toEqual([['name', expect.any(String), 'required', '']]);
     await expect.poll(() => validationRows('.validation-list')).toEqual([['plugin-demo › controller', '1', '1']]);
     panel.close();
   });
