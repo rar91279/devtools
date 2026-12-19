@@ -141,6 +141,12 @@ DevTools conventions: view switch as the `tab-bar` sub-tab strip (like Network's
 - V6 The "no controller" case: a throwaway fixture page with `resolve(IValidationController)` (not scoped) shows the binding with no controller. Not committed.
 - V7 Real `build/hook.js` size after removing the i18n panel; record the number here.
 
+Read 2026-12-19 from the production builds the fixtures install (task 2.1; paths under `e2e/fixtures/aurelia-app/node_modules/@aurelia/`), all unmangled:
+
+- V2: `i18n/dist/esm/index.mjs:399` `class TranslationBinding`; `:415` `l.ast = n || c`; `:433` `this.target = r`; `:434` `this.i18n = n.get(O)`; `:417` `B()` finds it in `e.bindings` and `e.addBinding(s)`. The service: `:163-165` `tr(t, n)`, `:167` `getLocale()`, `:170-178` `setLocale(t)` calls `handleLocaleChange` on every subscriber (`:177`), so `setLocale(getLocale())` re-runs every bound `tr`. The evaluated key `this.V` (`:447`) stays mangled, as planned. v1: `aurelia1-app/node_modules/aurelia-i18n/dist/es2015/aurelia-i18n.js:85-97` `setLocale` publishes the locale event even for the same locale, `:125` `tr(key, options)`.
+- V4: `validation-html/dist/esm/index.mjs:563-575` `class ValidationConnector` sets `isChangeTrigger`, `isDirty`, `validatedOnce`, `triggerEvent`, `propertyBinding`, `target`, `defaultTrigger`; `:691` `this.trigger = i`. `ValidationController` `:161-168`: `bindings`, `subscribers`, `results`, `validating`, `objects`.
+- V5: `validation/dist/esm/index.mjs:371-385` rules stored under `w('validation-rules', '__default')`; `kernel/dist/esm/index.mjs:355-362` builds it as `au:annotation:validation-rules:__default`; `metadata/dist/esm/index.mjs:2` `Symbol.metadata ??= Symbol.for("Symbol.metadata")`, `:7` read from `t[Symbol.metadata]`. `messageKey` getters `validation/dist/esm/index.mjs:67`, `:190`.
+
 ## Risks / Trade-offs
 
 - Tabs that appear and disappear move the tabs after them; they are last in their group so only Plugins shifts.
