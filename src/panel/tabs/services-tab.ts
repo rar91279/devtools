@@ -486,7 +486,8 @@ export class ServicesTab {
   }
 
   get keyKindOnly(): boolean {
-    return this.registrationFacts.length === 1 && !this.registeredIn;
+    const selected = this.selected;
+    return this.registrationFacts.length === 1 && !(selected && this.holdersOf(selected));
   }
 
   get registrationFacts(): Fact[] {

@@ -1117,6 +1117,15 @@ describe('ServicesTab names in more than one container', () => {
     expect(host.listRegistrations.mock.calls.map((c) => c[0])).toEqual(['root:0', 'aui-1']);
   });
 
+  it('Section while loading: keeps the Registration section and no key kind in the header while Registered in loads', async () => {
+    host.listRegistrations.mockImplementation((id: string) => (id === 'aui-1' ? new Promise(() => {}) : Promise.resolve(ROWS[id])));
+    tab.selectService('uo');
+    await flush();
+    expect(tab.registeredIn).toBeNull();
+    expect(tab.keyKindOnly).toBe(false);
+    expect(tab.selectedLifetime).not.toContain('class');
+  });
+
   it('says how many instances exist when each container created one', async () => {
     tab.selectService('Cfg');
     await flush();

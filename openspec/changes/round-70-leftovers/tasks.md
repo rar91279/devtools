@@ -4,12 +4,12 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-2; outcome in the commit body.
+- [x] 1.1 Design "Verify first" 1-2; outcome in the commit body.
 
 ## 2. Leftovers
 
-- [ ] 2.1 Unit first ("Stacked start before measure"), then D1 in `split-pane.ts`.
-- [ ] 2.2 Unit first ("Section while loading"), then D2 in `services-tab.ts`.
+- [x] 2.1 Unit first ("Stacked start before measure"), then D1 in `split-pane.ts`.
+- [x] 2.2 Unit first ("Section while loading"), then D2 in `services-tab.ts`.
 
 ## 3. QA
 
