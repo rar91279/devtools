@@ -4,6 +4,8 @@ export interface SubscriptionRecord {
   callback: unknown;
   stack?: string;
   once?: true;
+  componentId?: string;
+  componentName?: string;
 }
 
 export type Subscriptions = WeakMap<Function, SubscriptionRecord>;

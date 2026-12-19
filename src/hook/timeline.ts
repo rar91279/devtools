@@ -68,6 +68,8 @@ export interface Timeline {
   onController(controller: Controller): void;
   /** The recorded event, publish or navigation whose task is running, while the Timeline records */
   cause(): UpdateCause | undefined;
+  /** The element whose lifecycle or recorded handler runs now, as id and name; empty outside one */
+  owner(): { componentId?: string; componentName?: string };
 }
 
 export type PublishTap = (ea: any, channel: unknown, message: unknown) => void;
@@ -413,11 +415,12 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       const start = tracking ? track.now() : 0;
       const outer = enterHandler();
       try {
-        if (profiler?.on) profiler.event(eventType(this, event), handlerOf(this) ?? '?');
         // Pushed before the handler runs, so rows it causes (a publish) come after it
         const who = rec.events || rec.warnings ? owner(this) : undefined;
         if (who) current = who;
         if (rec.events) row = recordEvent(this, event, who);
+        // after the row, so an activity it opens takes the row as its cause
+        if (profiler?.on) profiler.event(eventType(this, event), handlerOf(this) ?? '?');
       } catch {}
       // an unrecorded handler is no cause level, so a publish inside it keeps its cause for the writes after it
       if (row?.id) depth++;
@@ -518,6 +521,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     const name = componentName(controller);
     const end = track.now();
     const properties: Record<string, string> = { component: name, hook, id: deps.getInstanceId(controller) };
+    if (cause) properties.cause = cause.label;
     const parent = parentName(controller);
     if (parent) properties.parent = parent;
     track.span('Components', componentLabel(name, hook), start, end, {
@@ -584,6 +588,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
 
   return {
     cause: () => cause,
+    owner: () => componentOf(current!),
     configure(cfg) {
       try {
         const version = versionOf();

@@ -779,6 +779,8 @@ export interface MessagingListener {
   ownerName?: string;
   /** Where it subscribed, as file:line; only for subscriptions made while the hook was attached. */
   site?: string;
+  /** The subscribe site itself, for Open in Sources */
+  src?: SourceSite;
   once?: true;
   /** Why Open in Sources cannot show this subscriber. */
   sourceless?: string;
@@ -817,7 +819,7 @@ export interface RequestTiming { connect: number; waitingForServer: number; down
 /** One binding of an update span: its expression text, its target when known, how often and how long it updated. */
 export interface BindingStat { expression: string; target?: string; count: number; time: number }
 export interface WaterfallSpan { id: number; parent: number | null; kind: WaterfallKind; label: string; componentId?: string; name?: string; start: number; end: number; waiting?: number; count?: number; request?: RequestInfo; error?: string; /** Update time of the component's own bindings that ran inside this span */ ownUpdates?: number; /** Update spans: the longest bindings first, at most 10 */ bindings?: BindingStat[]; /** Update spans: bindings left out of `bindings` */ moreBindings?: number }
-export interface Activity { index: number; start: number; end: number; trigger: { kind: 'navigation' | 'event' | 'activation' | 'updates'; text: string }; spans: WaterfallSpan[]; cut?: true; frames?: LongFrame[] }
+export interface Activity { index: number; start: number; end: number; trigger: { kind: 'navigation' | 'event' | 'activation' | 'updates'; text: string }; spans: WaterfallSpan[]; cut?: true; frames?: LongFrame[]; cause?: UpdateCause }
 export interface ProfileSnapshotV3 { version: 3; timeOrigin: number; startedAt: number; stoppedAt: number; truncated: false | 'activities' | 'spans'; activities: Activity[]; otherRequests: WaterfallSpan[]; interactions?: SlowInteraction[] }
 /** The longest script of the animation frame that handled a slow interaction; `charPosition` is an offset into the script at `url`. */
 export interface InteractionScript { name: string; url: string; charPosition: number; duration: number }

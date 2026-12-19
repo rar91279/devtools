@@ -1,4 +1,4 @@
-import type { Activity, HookCallError, LongFrame, ProfileSnapshotV3, ProfilingStatus, RequestInfo, SlowInteraction, WaterfallKind, WaterfallSpan } from '../shared/types';
+import type { Activity, HookCallError, LongFrame, ProfileSnapshotV3, ProfilingStatus, RequestInfo, SlowInteraction, UpdateCause, WaterfallKind, WaterfallSpan } from '../shared/types';
 import { registeredInstance } from './di';
 import { methodOwner } from './patch';
 import { componentLabel, eventLabel, type PerformanceTrack } from './performance-track';
@@ -33,6 +33,8 @@ export interface ProfilerDeps {
   describeBinding?: (binding: object) => { expression: string; target?: string };
   /** The Performance track: while it is on, closed hook, router-hook and request spans are also written there. */
   track?: PerformanceTrack;
+  /** The Timeline's cause, read when an activity opens */
+  cause?: () => UpdateCause | undefined;
 }
 
 export type Profiler = ReturnType<typeof createProfiler>;
@@ -56,6 +58,7 @@ interface OpenActivity {
   updates: Map<object, UpdateStat>;
   waiting: number;
   cut?: true;
+  cause?: UpdateCause;
 }
 
 export interface Span extends WaterfallSpan {
@@ -150,7 +153,7 @@ export function createProfiler(deps: ProfilerDeps) {
       halt('activities');
       return null;
     }
-    const act: OpenActivity = { start: t, last: t, end: null, trigger: trigger(), spans: [], updates: new Map(), waiting: 0 };
+    const act: OpenActivity = { start: t, last: t, end: null, trigger: trigger(), spans: [], updates: new Map(), waiting: 0, cause: deps.cause?.() };
     activities.push((current = act));
     deps.setTimeout(() => check(act), QUIET_MS);
     return act;
@@ -507,6 +510,7 @@ export function createProfiler(deps: ProfilerDeps) {
     for (const span of all) if (span.kind === 'update') span.id = ++ids;
     const activity: Activity = { index, start: act.start, end: act.end ?? act.last, trigger: act.trigger, spans: all };
     if (act.cut) activity.cut = true;
+    if (act.cause) activity.cause = act.cause;
     const overlapping = frames.filter((f) => f.start <= activity.end && f.start + f.duration >= activity.start).slice(0, MAX_FRAMES_PER_ACTIVITY);
     if (overlapping.length) activity.frames = overlapping;
     return activity;

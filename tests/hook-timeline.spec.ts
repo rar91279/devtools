@@ -1059,6 +1059,17 @@ describe('performance track: components', () => {
     expect(parent.end - parent.start).toBe(7);
   });
 
+  it('Navigation cause: an entry activated by a recorded click carries the cause label, none without a cause', () => {
+    const s = setup();
+    s.record();
+    s.timeline.configurePerformanceTrack({ enabled: true });
+    s.counter.activate();
+    s.binding.handler = () => s.counter.activate();
+    s.binding.handleEvent(click(s.button));
+    const entries = s.measures().filter((m) => m.name === 'counter activate').map((m) => m.properties.find(([k]: string[]) => k === 'cause')?.[1] ?? null);
+    expect(entries).toEqual([null, 'click button.increment']);
+  });
+
   it('skips synthetic and custom-attribute controllers', () => {
     const s = setup();
     s.timeline.configurePerformanceTrack({ enabled: true });
@@ -1585,14 +1596,17 @@ describe('timeline recorder: profiler spans', () => {
   function withProfiler() {
     let clock = 0;
     const now = mock(() => clock);
+    let timeline: { cause(): any } | undefined;
     const profiler = createProfiler({
       now,
       setTimeout: () => 0,
       isV1: () => false,
       getInstanceId: (c: any) => (c.definition.name === 'app' ? 'aui-1' : 'aui-2'),
       componentOf: () => null,
+      cause: () => timeline?.cause(),
     });
     const s = setup({ profiler });
+    timeline = s.timeline;
     return { ...s, profiler, now, advance: (ms: number) => (clock += ms) };
   }
 
@@ -1654,6 +1668,26 @@ describe('timeline recorder: profiler spans', () => {
     expect(activity.trigger).toEqual({ kind: 'event', text: 'click → increment($event)' });
     expect(activity.spans.map((span) => [span.kind, span.label])).toEqual([['navigation', '/users/1'], ['activate', 'activate']]);
     expect(s.rows()).toHaveLength(0);
+  });
+
+  it('Click starts an activity: the activity keeps the click as its cause while the Timeline records', () => {
+    const s = withProfiler();
+    s.profiler.start();
+    s.record();
+    s.binding.handler = () => s.counter.activate();
+    s.binding.handleEvent(click(s.button));
+    const [activity] = (s.profiler.stop() as ProfileSnapshotV3).activities;
+    expect(activity.cause).toEqual({ rowId: s.rows()[0].id, label: 'click button.increment' });
+  });
+
+  it('Timeline off: no activity has a cause', () => {
+    const s = withProfiler();
+    s.profiler.start();
+    s.timeline.onTreeChanged();
+    s.binding.handler = () => s.counter.activate();
+    s.binding.handleEvent(click(s.button));
+    const [activity] = (s.profiler.stop() as ProfileSnapshotV3).activities;
+    expect(activity.cause).toBeUndefined();
   });
 });
 
@@ -2085,6 +2119,16 @@ describe('timeline recorder: warning owners', () => {
     warnIn(s.root, '[DEV:aurelia] y', () => s.counter.activate())(s);
     s.root.activate();
     expect(owners(s)).toEqual([['x', 'counter', 'aui-2', 1], ['y', 'app', 'aui-1', 1]]);
+  });
+
+  it('owner(): the element whose lifecycle runs, nothing outside one', () => {
+    const s = setup({ onError: () => undefined });
+    s.timeline.onTreeChanged();
+    let seen: unknown;
+    Object.defineProperty(s.counter, 'result', { configurable: true, get: () => (seen = s.timeline.owner()) });
+    s.counter.activate();
+    expect(seen).toEqual({ componentId: 'aui-2', componentName: 'counter' });
+    expect(s.timeline.owner()).toEqual({});
   });
 
   it('Counts per component: sums repeats of a component and leaves out warnings with no component', () => {

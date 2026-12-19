@@ -62,7 +62,7 @@ function classes(version: 1 | 2 = 2) {
 
 const APP_STACK = 'Error\n    at Ea.subscribe (eval at x (http://localhost:4173/hook.js:1:1), <anonymous>:1:1)\n    at http://localhost:4173/node_modules/.vite/deps/aurelia.js:10:2\n    at AboutPage.attached (http://localhost:4173/src/pages/about-page.ts?t=12:10:23)\n    at http://localhost:4173/src/main.ts:3:1';
 
-function setup(stack = APP_STACK, version: 1 | 2 = 2, subscriptions?: Subscriptions, origins?: OriginCapture, exclude?: MessageLogDeps['exclude']) {
+function setup(stack = APP_STACK, version: 1 | 2 = 2, subscriptions?: Subscriptions, origins?: OriginCapture, exclude?: MessageLogDeps['exclude'], owner?: MessageLogDeps['owner']) {
   const { Ea } = classes(version);
   const ea = new Ea();
   const c: any = { parent: null };
@@ -89,6 +89,7 @@ function setup(stack = APP_STACK, version: 1 | 2 = 2, subscriptions?: Subscripti
     subscriptions,
     origins,
     exclude,
+    owner,
     tapPublish: mock((listener) => {
       tap = listener;
       return true;
@@ -100,6 +101,8 @@ function setup(stack = APP_STACK, version: 1 | 2 = 2, subscriptions?: Subscripti
   const entries = () => (log.get() as MessageLogSnapshot).entries;
   return { ea, log, deps, records, messagingDeps, entries };
 }
+
+const SRC = { url: 'http://localhost:4173/src/pages/about-page.ts?t=12', line: 10, column: 23 };
 
 class CounterChanged {
   constructor(public value: number) {}
@@ -127,9 +130,9 @@ describe('subscriber names', () => {
     expect(readMessagingListeners(records, messagingDeps, 0, 'channel', 'a')).toEqual({
       opaque: false,
       rows: [
-        { label: 'onCounterChanged', site: 'about-page.ts:10' },
-        { label: 'about-page.ts:10', site: 'about-page.ts:10' },
-        { label: 'onCounterChanged', bound: true, site: 'about-page.ts:10' },
+        { label: 'onCounterChanged', site: 'about-page.ts:10', src: SRC },
+        { label: 'about-page.ts:10', site: 'about-page.ts:10', src: SRC },
+        { label: 'onCounterChanged', bound: true, site: 'about-page.ts:10', src: SRC },
       ],
     });
   });
@@ -137,7 +140,7 @@ describe('subscriber names', () => {
   it('unwraps subscribeOnce to the real callback and marks it once', () => {
     const { ea, records, messagingDeps } = setup();
     ea.subscribeOnce('wizard:step', onCounterChanged);
-    expect(readMessagingListeners(records, messagingDeps, 0, 'channel', 'wizard:step')).toEqual({ opaque: false, rows: [{ label: 'onCounterChanged', once: true, site: 'about-page.ts:10' }] });
+    expect(readMessagingListeners(records, messagingDeps, 0, 'channel', 'wizard:step')).toEqual({ opaque: false, rows: [{ label: 'onCounterChanged', once: true, site: 'about-page.ts:10', src: SRC }] });
     expect(messagingSource(records, messagingDeps, 0, 'channel', 'wizard:step', 0)).toBe(onCounterChanged);
   });
 
@@ -149,7 +152,7 @@ describe('subscriber names', () => {
     const subscriptions: Subscriptions = new WeakMap([[wrapper, { callback: onCounterChanged, stack: APP_STACK, once: true as const }]]);
     const { ea, records, messagingDeps } = setup(APP_STACK, 2, subscriptions);
     ea.eventLookup['wizard:step'] = early.eventLookup['wizard:step'];
-    expect(readMessagingListeners(records, messagingDeps, 0, 'channel', 'wizard:step')).toEqual({ opaque: false, rows: [{ label: 'onCounterChanged', once: true, site: 'about-page.ts:10' }] });
+    expect(readMessagingListeners(records, messagingDeps, 0, 'channel', 'wizard:step')).toEqual({ opaque: false, rows: [{ label: 'onCounterChanged', once: true, site: 'about-page.ts:10', src: SRC }] });
     expect(messagingSource(records, messagingDeps, 0, 'channel', 'wizard:step', 0)).toBe(onCounterChanged);
   });
 
@@ -237,8 +240,22 @@ describe('message log', () => {
         framework: false,
         preview: '{label: "A", value: 5}',
         payload: { label: 'A', value: 5 },
-        delivered: [{ label: 'onCounterChanged', site: 'about-page.ts:10' }, { label: 'about-page.ts:10', site: 'about-page.ts:10', once: true }],
+        delivered: [{ label: 'onCounterChanged', site: 'about-page.ts:10', src: SRC }, { label: 'about-page.ts:10', site: 'about-page.ts:10', src: SRC, once: true }],
       },
+    ]);
+  });
+
+  it('Subscribe in attached: the Received by row names the owner and keeps the full subscribe site', () => {
+    let owner: object = { componentId: 'aui-7', componentName: 'user-card' };
+    const { ea, log, entries } = setup(APP_STACK, 2, undefined, undefined, undefined, () => owner);
+    ea.subscribe('user:saved', onCounterChanged);
+    owner = {};
+    ea.subscribe('user:saved', () => undefined);
+    log.configure({ recording: true });
+    ea.publish('user:saved', 1);
+    expect(entries()[0].delivered).toEqual([
+      { label: 'onCounterChanged', site: 'about-page.ts:10', src: SRC, ownerId: 'aui-7', ownerName: 'user-card' },
+      { label: 'about-page.ts:10', site: 'about-page.ts:10', src: SRC },
     ]);
   });
 
@@ -368,11 +385,11 @@ describe('message log subscriber rows', () => {
     expect(rows.length).toBe(100);
     expect(rows[99]).toEqual(rows[0]);
     expect(rows[0]).toEqual([
-      { label: 'onCounterChanged', site: 'about-page.ts:10' },
-      { label: 'about-page.ts:10', site: 'about-page.ts:10' },
-      { label: 'about-page.ts:10', site: 'about-page.ts:10' },
-      { label: 'onCounterChanged', bound: true, site: 'about-page.ts:10' },
-      { label: 'about-page.ts:10', site: 'about-page.ts:10' },
+      { label: 'onCounterChanged', site: 'about-page.ts:10', src: SRC },
+      { label: 'about-page.ts:10', site: 'about-page.ts:10', src: SRC },
+      { label: 'about-page.ts:10', site: 'about-page.ts:10', src: SRC },
+      { label: 'onCounterChanged', bound: true, site: 'about-page.ts:10', src: SRC },
+      { label: 'about-page.ts:10', site: 'about-page.ts:10', src: SRC },
     ]);
     expect(rows[1][0] === rows[0][0]).toBe(false);
   });
@@ -391,7 +408,7 @@ describe('message log on Aurelia 1', () => {
       ['counter:changed', 'channel', ['onCounterChanged']],
       ['CounterChanged', 'type', ['onCounterChanged']],
     ]);
-    expect(readMessagingListeners(records, messagingDeps, 0, 'channel', 'about:ready')).toEqual({ opaque: false, rows: [{ label: 'onCounterChanged', once: true, site: 'about-page.ts:10' }] });
+    expect(readMessagingListeners(records, messagingDeps, 0, 'channel', 'about:ready')).toEqual({ opaque: false, rows: [{ label: 'onCounterChanged', once: true, site: 'about-page.ts:10', src: SRC }] });
   });
 });
 

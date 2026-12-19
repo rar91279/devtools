@@ -180,6 +180,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     componentOf: (binding) => updates.ownerComponent(binding),
     describeBinding: (binding) => updates.describeBinding(binding),
     track,
+    cause: () => timeline.cause(),
     onChange: (on) => {
       updates.profile(on ? profiler : null);
       if (on) timeline.onTreeChanged();
@@ -335,6 +336,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     childAggregators: () => services.ownInstances(isEventAggregator),
     exclude,
     cause: () => timeline.cause(),
+    owner: timeline.owner,
   });
   const messagingDeps: messaging.MessagingDeps = {
     log: messageLog,

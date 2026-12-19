@@ -32,6 +32,8 @@ export interface MessageLogDeps {
   childAggregators?: () => OwnInstance[];
   exclude?: Pick<ExcludeRules, 'message'>;
   cause?: () => UpdateCause | undefined;
+  /** The element whose lifecycle runs at subscribe time */
+  owner?: () => { componentId?: string; componentName?: string };
 }
 
 interface Place { appIndex: number; containerId?: string; owner?: string }
@@ -72,6 +74,12 @@ export function createMessageLog(deps: MessageLogDeps) {
   // When the hook itself was loaded from a URL (a script tag), its own frames must not count as the subscribe site
   const ownUrl = parseStack(new Error().stack)[0]?.site?.url;
   const subscriptions: Subscriptions = deps.subscriptions ?? new WeakMap();
+  // The pre-hook's subscribe patch comes first and is never replaced, so the owner joins at the map both recorders write
+  const owner = deps.owner;
+  if (owner) {
+    const set = subscriptions.set;
+    subscriptions.set = (fn, info) => set.call(subscriptions, fn, Object.assign(info, owner()));
+  }
   const places = new WeakMap<object, Place>();
   // Aggregators outside every app and container, looked up again at most once per log read or app start: a router publishes before its app has a record
   let misses = new WeakSet<object>();
@@ -104,7 +112,8 @@ export function createMessageLog(deps: MessageLogDeps) {
     const early = !info && typeof fn === 'function' && isOnceWrapper(fn);
     const row: MessagingListener = { label: name || site || (early ? PRE_ATTACH_ONCE : 'anonymous function') };
     if (bound) row.bound = true;
-    if (site) row.site = site;
+    if (site) row.site = site, row.src = at;
+    if (info?.componentId) row.ownerId = info.componentId, row.ownerName = info.componentName;
     if (info?.once) row.once = true;
     if (early) row.sourceless = PRE_ATTACH_REASON;
     else if (bound && !site) row.sourceless = BOUND_REASON;
