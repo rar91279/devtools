@@ -273,7 +273,10 @@ Badges after a name say what is special about it in words: `attribute`
 Template controllers such as `if` and `repeat` need no badge: their name says
 it. Hover a badge for its explanation. A red `2 errors` after a name means the
 component has two recorded errors (see [Errors](#errors)); it shows even when
-the Timeline is not recording.
+the Timeline is not recording. An amber `2 warnings` after it means the
+Timeline recorded two Aurelia warnings while that component ran (see
+[Warnings](#warnings)); warnings are recorded only while the Timeline records
+the Warnings layer, and Timeline **Clear** removes these badges.
 
 **Names**: a row shows the tag the template wrote. When a component is used
 under another name (Aurelia 1 `<require from="./user-card" as="person-card">`,
@@ -1509,6 +1512,10 @@ Component column and offers **Select in Components** and **Exclude** for it; a
 warning printed later, after an `await` or a timer, names none. A repeated
 warning keeps the component of its first print. Up to 200 different warnings
 are kept per page; **Clear** starts counting again.
+
+A warning that names a component also gives its Components tree row an amber
+`N warnings` badge, the sum of its rows' counts. The badge stays when
+recording stops and goes on Timeline **Clear** or when the page navigates.
 
 The Console still shows every warning as before. While the Warnings layer
 records, the Console's source link of an Aurelia warning points at an

@@ -16,6 +16,7 @@ Badges after a name say what is special about it in words: `attribute` (custom a
 Template controllers such as `if` and `repeat` need no badge: their name says it.
 Hover a badge for its explanation.
 A red `2 errors` after a name means the component has two recorded errors (see xref:timeline.adoc#errors[Errors]); it shows even when the Timeline is not recording.
+An amber `2 warnings` after it means the Timeline recorded two Aurelia warnings while that component ran (see xref:timeline.adoc#warnings[Warnings]); warnings are recorded only while the Timeline records the Warnings layer, and Timeline *Clear* removes these badges.
 
 A row shows the tag the template wrote.
 When a component is used under another name (Aurelia 1 `<require from="./user-card" as="person-card">`, Aurelia 2 `<import from="./user-card" as="person-card">` or an alias), the row and the inspector header read `person-card (user-card)`: the written tag first, the registered name muted after it.

@@ -27,4 +27,7 @@ New `types.ts`: none (`Record<string, number>` as for errors). Contracts (archit
 
 ## Results
 
-(filled in by the Developer)
+- Verify first 1 and 2: settled by reading code, not by a run (Developers do not run e2e this round). The fixtures' Warning row names `app` on both (round 61 e2e, `timeline.spec.ts` and `aurelia1-devtools.spec.ts`). `DevtoolsShell.onHookEvents` hands every pushed `timeline` row to `timelineListeners` whatever tab is shown, and the Components tab subscribes while attached; QA's "Warning badge in Chrome" run (`warning-badges-devtools.spec.ts`) confirms both.
+- D1: `warningCounts()` in `timeline.ts`, `getWarningCounts: timeline.warningCounts` in `install.ts`. build/hook.js 247,953 to 248,096 (+143, under the 250 stop line; 1,704 left under the 249,800 bar). Prehook and hook-plugins.js unchanged.
+- D2 and D3 as designed: `warningBadge` after `errorBadge`; the tab keeps `pulledWarnings` and `warningRows` and shows per key the larger of the pulled count and the sum of pushed rows. Timeline Clear calls `shell.onTimelineCleared()`, which the panel forwards to the Components tab. Badge colour from `--warn` in `component-tree.css`.
+- Known limit: a warning row the Timeline buffer drops keeps its pushed count in an open Components tab until Clear or navigation; a reattached tab pulls the hook's smaller answer.

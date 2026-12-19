@@ -204,6 +204,9 @@ A warning printed while a component's lifecycle hook or one of its event handler
 A repeated warning keeps the component of its first print.
 Up to 200 different warnings are kept per page; *Clear* starts counting again.
 
+A warning that names a component also gives its Components tree row an amber `N warnings` badge, the sum of its rows' counts.
+The badge stays when recording stops and goes on Timeline *Clear* or when the page navigates.
+
 The Console still shows every warning as before.
 While the Warnings layer records, the Console's source link of an Aurelia warning points at an extension VM script and the app's line is next in the stack; when the layer is off, the extension leaves `console.warn` alone and the link points at the app.
 Production builds print no warnings, so the layer stays empty there.
