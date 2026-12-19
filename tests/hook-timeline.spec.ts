@@ -2087,6 +2087,25 @@ describe('timeline recorder: warning owners', () => {
     expect(owners(s)).toEqual([['x', 'counter', 'aui-2', 1], ['y', 'app', 'aui-1', 1]]);
   });
 
+  it('Counts per component: sums repeats of a component and leaves out warnings with no component', () => {
+    const s = setup();
+    s.record(['warnings']);
+    warnIn(s.counter)(s);
+    s.counter.activate();
+    s.counter.activate();
+    s.timeline.recordWarning('stray', () => '');
+    expect(s.timeline.warningCounts()).toEqual({ 'aui-2': 2 });
+  });
+
+  it('Cleared with the Timeline: answers no counts', () => {
+    const s = setup();
+    s.record(['warnings']);
+    warnIn(s.counter)(s);
+    s.counter.activate();
+    s.timeline.clear();
+    expect(s.timeline.warningCounts()).toEqual({});
+  });
+
   it('Warning after an awaited hook: has no component', async () => {
     const s = setup();
     s.record(['warnings']);

@@ -1579,6 +1579,10 @@ export class SidebarDebugHost {
     return this.evalHook<Record<string, number>>('getErrorCounts').then(orUnavailable);
   }
 
+  getWarningCounts(): Promise<Record<string, number> | HookCallError> {
+    return this.evalHook<Record<string, number>>('getWarningCounts').then(orUnavailable);
+  }
+
   clearErrors(componentId?: string): Promise<true | HookCallError> {
     return this.evalHook<true>('clearErrors', componentId).then(orUnavailable);
   }

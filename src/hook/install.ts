@@ -645,6 +645,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     logLeak: leakCheck.log,
     getErrors: errors.list,
     getErrorCounts: errors.counts,
+    getWarningCounts: timeline.warningCounts,
     clearErrors: errors.clear,
     getRouterSnapshot: () => router.getRouterSnapshot(appRecords(), routerDeps),
     getRouteSource: (routeId: string, target?: RouteSourceTarget) => {

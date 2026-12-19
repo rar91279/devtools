@@ -54,6 +54,8 @@ export interface Timeline {
   recordChange(controller: Controller, prop: string, oldValue: unknown, newValue: unknown): void;
   /** An Aurelia warning printed to the Console; the stack is read only for a new text. */
   recordWarning(text: string, stack: () => string): void;
+  /** Recorded warnings per component id, repeats included */
+  warningCounts(): Record<string, number>;
   readonly recording: boolean;
   /** Whether a warning would be recorded now, so the caller can skip building its text. */
   readonly recordsWarnings: boolean;
@@ -696,6 +698,11 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       if (site) row.site = site;
       const full = push(row);
       if (full.id) warnings.set(text, full);
+    },
+    warningCounts() {
+      const counts: Record<string, number> = {};
+      for (const { componentId: id, count } of warnings.values()) if (id) counts[id] = (counts[id] ?? 0) + (count ?? 1);
+      return counts;
     },
     get recordsPlugins() {
       return rec.plugins;
