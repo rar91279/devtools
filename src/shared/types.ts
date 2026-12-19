@@ -91,6 +91,12 @@ export interface PluginAction { id: string; label: string; choices?: string[]; v
 export interface PluginContent { summary?: string; sections: PluginSection[]; actions?: PluginAction[]; truncated?: true }
 /** A registry entry, listed without calling the plugin */
 export interface PluginInfo { id: string; label: string; order: number; builtIn: boolean; hasPanel: boolean; hasInspector: boolean; hasTimeline: boolean }
+
+/** i18n tab, from the on-demand build/hook-plugins.js */
+export interface I18nLocales { locale: string; locales: string[] }
+/** kind: "missing" or "fell back to <locale>" */
+export interface I18nMissingRow { key: string; ns: string; locale: string; kind: string; count: number }
+export interface I18nMissingAnswer { recording: boolean; rows: I18nMissingRow[]; more: number; moreCapped: boolean }
 export interface PluginResult { id: string; label: string; order: number; builtIn: boolean; content?: PluginContent | null; error?: string; slowMs?: number }
 export type PluginActionResult = { ok: true } | { error: string };
 export interface PropertyChangeRecord {

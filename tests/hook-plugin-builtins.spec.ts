@@ -1,5 +1,5 @@
 import { describe, it, expect, mock } from 'bun:test';
-import { i18nPlugin, restoreI18nWatch } from '@/hook/plugins/i18n';
+import { i18nPlugin } from '@/hook/plugins/i18n';
 import { dialogPlugin } from '@/hook/plugins/dialog';
 import { validationPlugin, findValidationController } from '@/hook/plugins/validation';
 import { registeredInstance } from '@/hook/di';
@@ -18,143 +18,14 @@ function fakeI18n(locale = 'en') {
 }
 
 describe('i18n built-in', () => {
-  it('shows locale rows and a Change locale action', () => {
+  it('is listed without a panel, so the i18n tab and the Plugins link show it', () => {
     const plugin = i18nPlugin(fakeI18n())!;
-    expect(plugin).toMatchObject({ id: 'au:i18n', label: 'i18n', api: 2 });
-    expect(plugin.panel!()).toEqual({
-      sections: [{
-        title: 'Locale',
-        rows: [
-          { label: 'Current locale', value: 'en' },
-          { label: 'Available locales', value: 'en, de' },
-          { label: 'Fallback', value: 'en' },
-          { label: 'Namespaces', value: 'translation' },
-        ],
-      }],
-      actions: [{ id: 'locale', label: 'Change locale', choices: ['en', 'de'], value: 'en' }, { id: 'watch', label: 'Watch missing keys' }],
-    });
-  });
-
-  it('falls back to the loaded resources for the locales', () => {
-    const i18n = fakeI18n();
-    (i18n.i18next.options as any).supportedLngs = false;
-    expect(i18nPlugin(i18n)!.panel!()!.actions![0].choices).toEqual(['en', 'de', 'fr']);
-  });
-
-  it('lists a namespace once when i18next repeats it', () => {
-    const i18n = fakeI18n();
-    i18n.i18next.options.ns = ['translation', 'translation'];
-    expect(i18nPlugin(i18n)!.panel!()!.sections![0].rows![3]).toEqual({ label: 'Namespaces', value: 'translation' });
-  });
-
-  it('changes the locale', () => {
-    const i18n = fakeI18n();
-    i18nPlugin(i18n)!.onAction!('locale', 'de', null);
-    expect(i18n.setLocale).toHaveBeenCalledWith('de');
-    expect(() => i18nPlugin(i18n)!.onAction!('locale', undefined, null)).toThrow('Pick a locale');
+    expect(plugin).toEqual({ id: 'au:i18n', label: 'i18n', api: 2, order: 100 });
   });
 
   it('is skipped when the service does not have the expected shape', () => {
     expect(i18nPlugin(undefined)).toBeNull();
     expect(i18nPlugin({ getLocale: () => 'en' })).toBeNull();
-  });
-});
-
-describe('i18n missing keys watch', () => {
-  const resources: Record<string, Record<string, string>> = { en: { hello: 'Hello', onlyEn: 'Only English' }, de: { hello: 'Hallo' } };
-  class Service {
-    locale = 'de';
-    getLocale() { return this.locale; }
-    setLocale() { return Promise.resolve(); }
-    i18next = {
-      language: 'de',
-      options: { fallbackLng: ['en'], ns: ['translation'], defaultNS: 'translation' },
-      store: { data: {} },
-      exists: (key: string, options?: any) => {
-        const lng = options?.lng ?? this.i18next.language;
-        return [lng, 'en'].some((l) => key in (resources[l] ?? {}));
-      },
-    };
-    tr(key: string) { return resources[this.i18next.language]?.[key] ?? resources.en[key] ?? key; }
-  }
-  const missingSection = (i18n: any) => i18nPlugin(i18n)!.panel!()!.sections!.find((section) => section.title === 'Missing keys');
-  const watchAction = (i18n: any) => i18nPlugin(i18n)!.panel!()!.actions!.find((action) => action.id === 'watch');
-
-  it('offers Watch missing keys, then Stop watching while it runs', () => {
-    const i18n = new Service();
-    expect(watchAction(i18n)).toEqual({ id: 'watch', label: 'Watch missing keys' });
-    expect(missingSection(i18n)).toBeUndefined();
-    i18nPlugin(i18n)!.onAction!('watch', undefined, null);
-    expect(watchAction(i18n)).toEqual({ id: 'watch', label: 'Stop watching' });
-    expect(missingSection(i18n)).toEqual({ title: 'Missing keys', rows: [{ label: 'No missing keys yet', value: '' }] });
-    i18nPlugin(i18n)!.onAction!('watch', undefined, null);
-    expect(watchAction(i18n)).toEqual({ id: 'watch', label: 'Watch missing keys' });
-  });
-
-  it('records a missing key once, ignores present and fallback-only keys, and keeps the translation', () => {
-    const i18n = new Service();
-    i18nPlugin(i18n)!.onAction!('watch', undefined, null);
-    expect(i18n.tr('hello')).toBe('Hallo');
-    expect(i18n.tr('onlyEn')).toBe('Only English');
-    expect(i18n.tr('gone')).toBe('gone');
-    i18n.tr('gone');
-    i18n.tr('shop:cart');
-    expect(missingSection(i18n)).toEqual({
-      title: 'Missing keys',
-      table: { columns: ['Key', 'Namespace', 'Locale'], rows: [['gone', 'translation', 'de'], ['cart', 'shop', 'de']] },
-    });
-    restoreI18nWatch();
-  });
-
-  it('keeps at most 200 keys and counts the rest', () => {
-    const i18n = new Service();
-    i18nPlugin(i18n)!.onAction!('watch', undefined, null);
-    for (let i = 0; i < 205; i++) i18n.tr(`missing${i}`);
-    i18n.tr('missing204');
-    const sections = i18nPlugin(i18n)!.panel!()!.sections!;
-    expect(missingSection(i18n)!.table!.rows.length).toBe(200);
-    expect(sections.at(-1)).toEqual({ title: '', rows: [{ label: 'and 5 more', value: '' }] });
-    restoreI18nWatch();
-  });
-
-  it('stops remembering keys past 1000 more so page memory stays bounded', () => {
-    const i18n = new Service();
-    i18nPlugin(i18n)!.onAction!('watch', undefined, null);
-    for (let i = 0; i < 1500; i++) i18n.tr(`missing${i}`);
-    expect(i18nPlugin(i18n)!.panel!()!.sections!.at(-1)).toEqual({ title: '', rows: [{ label: 'and at least 1000 more', value: '' }] });
-    restoreI18nWatch();
-  });
-
-  it('keeps one watch per page and shows it only on the app it watches', () => {
-    const a = new Service();
-    const b = new Service();
-    i18nPlugin(a)!.onAction!('watch', undefined, null);
-    a.tr('gone');
-    expect(watchAction(b)!.label).toBe('Watch missing keys');
-    expect(missingSection(b)).toBeUndefined();
-    i18nPlugin(b)!.onAction!('watch', undefined, null);
-    expect(Object.hasOwn(a, 'tr')).toBe(false);
-    expect(Object.hasOwn(b, 'tr')).toBe(true);
-    expect(watchAction(a)!.label).toBe('Watch missing keys');
-    expect(watchAction(b)!.label).toBe('Stop watching');
-    restoreI18nWatch();
-  });
-
-  it('leaves the exact original tr on Stop and on restoreI18nWatch', () => {
-    const i18n = new Service();
-    i18nPlugin(i18n)!.onAction!('watch', undefined, null);
-    expect(Object.hasOwn(i18n, 'tr')).toBe(true);
-    i18nPlugin(i18n)!.onAction!('watch', undefined, null);
-    expect(Object.hasOwn(i18n, 'tr')).toBe(false);
-
-    const own = function tr() { return 'own'; };
-    const withOwn: any = new Service();
-    withOwn.tr = own;
-    i18nPlugin(withOwn)!.onAction!('watch', undefined, null);
-    expect(withOwn.tr === own).toBe(false);
-    restoreI18nWatch();
-    expect(withOwn.tr === own).toBe(true);
-    expect(watchAction(withOwn)!.label).toBe('Watch missing keys');
   });
 });
 
@@ -307,10 +178,7 @@ describe('Aurelia 1 built-ins', () => {
     const container = v1Container([{ other: true }, i18n()]);
     const plugins = builtInPlugins([v1Record(container)]);
     expect(labels(plugins)).toEqual(['i18n']);
-    expect(plugins[0].panel!()!.sections![0].rows!.slice(0, 2)).toEqual([
-      { label: 'Current locale', value: 'en' },
-      { label: 'Available locales', value: 'en, de' },
-    ]);
+    expect(plugins[0].panel).toBeUndefined();
     expect(container.get).not.toHaveBeenCalled();
   });
 
@@ -384,19 +252,5 @@ describe('Aurelia 1 built-ins', () => {
     expect(labels(plugins)).toEqual(['i18n', 'Dialogs', 'Validation']);
     expect(plugins[1].panel!()).toEqual({ sections: [{ title: 'Open dialogs', rows: [{ label: 'No open dialogs', value: '' }] }] });
     expect(container.get).not.toHaveBeenCalled();
-  });
-});
-
-describe('i18n watch through the hook', () => {
-  it('restores tr when DevTools closes', async () => {
-    await import('./setup');
-    const { install } = await import('@/hook/install');
-    install({});
-    const tr = function tr(key: string) { return key; };
-    const service = { getLocale: () => 'en', setLocale: () => Promise.resolve(), i18next: { language: 'en', options: {}, exists: () => false }, tr };
-    i18nPlugin(service)!.onAction!('watch', undefined, null);
-    expect(service.tr === tr).toBe(false);
-    window.dispatchEvent(new MessageEvent('message', { data: { source: 'aurelia-devtools-content', type: 'devtools-closed' }, source: window }));
-    expect(service.tr === tr).toBe(true);
   });
 });

@@ -5,7 +5,6 @@ import { listen } from './listen';
 import { listRegistrations, getByName, protoOf, resolverInstance } from './di';
 import { createPlugins } from './plugins';
 import { builtInPlugins } from './plugins/builtins';
-import { restoreI18nWatch } from './plugins/i18n';
 import { componentName, isEventAggregator, v1Roots, v1TemplateController, v1ViewHolding } from './v1';
 import { getAppRecords, getApps } from './apps';
 import { adaptV1Tree, buildTree, buildV1Tree, collectIds, createTreeObserver, inactiveIds, innermostViewHolding, markForced, walkControllers } from './tree';
@@ -509,7 +508,6 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       () => leakCheck.cancel(),
       () => creations.stop(),
       () => forceBranches.restoreAll(),
-      () => restoreI18nWatch(),
       () => configureTimeline({ recording: false }),
       () => watcher.unwatchAll(),
       () => propertyWatch.clearAll(),
@@ -589,6 +587,8 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     scrollComponentIntoView: overlay.scrollIntoView,
     getComponentType: overlay.getComponentType,
     getPlugins: plugins.list,
+    // read-only page access for the on-demand build/hook-plugins.js, so it shares the tree's component ids
+    pluginKit: () => ({ appRecords, walkControllers, getInstanceId, getController: getControllerByInstanceId, sanitize: sanitizeForTransport, unparse: unparseExpression, listen }),
     getPluginPanels: plugins.panels,
     getPluginSections: plugins.sections,
     runPluginAction: plugins.runAction,

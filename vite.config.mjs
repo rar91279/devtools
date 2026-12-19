@@ -7,7 +7,7 @@ import copy from 'rollup-plugin-copy';
 
 // Stamp of the hook's sources: the hook carries it and the panel compares it, so an open page with an older hook is told to reload
 function hookBuildStamp() {
-  const hookFiles = readdirSync('src/hook', { recursive: true }).map((f) => join('src/hook', f)).filter((f) => f.endsWith('.ts'));
+  const hookFiles = ['src/hook', 'src/hook-plugins'].flatMap((dir) => readdirSync(dir, { recursive: true }).map((f) => join(dir, f))).filter((f) => f.endsWith('.ts'));
   const shared = new Set();
   for (const f of hookFiles) for (const m of readFileSync(f, 'utf8').matchAll(/from '(?:\.\.\/)+shared\/([\w-]+)'/g)) shared.add(m[1]);
   for (const name of [...shared]) for (const m of readFileSync(`src/shared/${name}.ts`, 'utf8').matchAll(/from '\.\/([\w-]+)'/g)) shared.add(m[1]);
@@ -59,12 +59,14 @@ export default defineConfig(({ mode }) => {
   const production = mode === 'production';
   const define = mode === 'prehook' ? {} : { __HOOK_BUILD__: JSON.stringify(hookBuildStamp()) };
 
-  if (mode === 'hook') {
+  if (mode === 'hook' || mode === 'hook-plugins') {
     // Page-side hook: a self-contained IIFE evaluated inside the inspected
     // page, so it must not emit import statements or top-level declarations
     // Minified for the release, readable under `bun run start`
+    // hook-plugins.js is the plugin tabs' page code, evaluated only when such a tab first needs it
+    const plugins = mode === 'hook-plugins';
     return {
-      plugins: [wrapHook(), sizeBar('hook.js', 249800)],
+      plugins: [wrapHook(), plugins ? sizeBar('hook-plugins.js', 16000) : sizeBar('hook.js', 249800)],
       define,
       build: {
         emptyOutDir: false,
@@ -73,10 +75,10 @@ export default defineConfig(({ mode }) => {
         minify: process.argv.includes('--watch') ? false : 'esbuild',
         outDir: 'dist/build',
         lib: {
-          entry: resolve(__dirname, 'src/hook/index.ts'),
+          entry: resolve(__dirname, plugins ? 'src/hook-plugins/index.ts' : 'src/hook/index.ts'),
           formats: ['iife'],
-          name: 'AureliaDevtoolsHook',
-          fileName: () => 'hook.js'
+          name: plugins ? 'AureliaDevtoolsHookPlugins' : 'AureliaDevtoolsHook',
+          fileName: () => (plugins ? 'hook-plugins.js' : 'hook.js')
         }
       }
     };

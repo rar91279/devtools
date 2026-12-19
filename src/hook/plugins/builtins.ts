@@ -1,8 +1,8 @@
 import type { AppRecord } from '../apps';
 import type { PluginRegistration } from '../plugins';
 import { findResolver, registeredInstance } from '../di';
-import { isV1DialogService, isV1I18n, isV1Validator, v1Instance, v1Records } from '../v1';
-import { i18nPlugin } from './i18n';
+import { isV1DialogService, isV1Validator, v1Instance, v1Records } from '../v1';
+import { i18nPlugin, i18nService } from './i18n';
 import { dialogPlugin } from './dialog';
 import { validationPlugin } from './validation';
 
@@ -14,7 +14,7 @@ export function builtInPlugins(records: AppRecord[]): PluginRegistration[] {
   const v2Dialog = instance('IDialogService');
   const v2DialogRegistered = v2.some((container) => findResolver(container, 'IDialogService'));
   return [
-    i18nPlugin(instance('I18N') ?? v1Find(isV1I18n)),
+    i18nPlugin(i18nService(records)),
     v2Dialog || v2DialogRegistered ? dialogPlugin(v2Dialog, v2DialogRegistered) : dialogPlugin(v1Find(isV1DialogService), false, 1),
     v2.some((container) => findResolver(container, 'IValidator')) || v1Find(isV1Validator) ? validationPlugin() : null,
   ].filter((plugin) => plugin !== null);
