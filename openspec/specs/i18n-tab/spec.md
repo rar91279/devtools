@@ -1,0 +1,106 @@
+# i18n-tab Specification
+
+## Purpose
+
+The Aurelia panel's i18n tab on Aurelia 1 (aurelia-i18n) and Aurelia 2 (@aurelia/i18n): the message catalog per locale with untranslated and missing keys, where the page uses a key, the on-demand Missing recording with Re-translate page, the i18n configuration, and the on-demand page script that serves it.
+
+## Requirements
+
+### Requirement: i18n tab views
+The i18n tab SHALL have a toolbar with the views Keys (default), Missing and Config, a "Locale" picker whose choices are the available locales (`supportedLngs` without `cimode`, else the loaded languages) and which calls the service's `setLocale`, and Refresh. Totals and filter match counts SHALL appear only in a footer status bar. The tab SHALL read the i18n service by shape from existing instances, never through `container.get`, on Aurelia 1 (aurelia-i18n) and Aurelia 2 (`@aurelia/i18n`).
+
+#### Scenario: Change locale [e2e]
+- **WHEN** the user picks `de` in "Locale" on the v2 `/forms?plugins` page and on the v1 `/plugin-demo?plugin` page
+- **THEN** the page shows its German text and the Config view's Language reads `de`
+
+#### Scenario: Footer totals [unit]
+- **WHEN** the catalog has 4 keys in `en` and `de` and one key lacks `de`
+- **THEN** the footer reads "4 keys · 2 locales · 1 untranslated in de" and the toolbar shows no count; a key missing in every locale adds "N missing everywhere"
+
+### Requirement: Keys view
+The Keys view SHALL list one row per key found in any loaded locale and namespace (`i18next.store.data`), plus one row per literal key the page uses (as in "Key usages") that no locale has, with the columns Key, Namespace and one column per loaded locale holding the value (cut at 120 characters), and a cell "untranslated" where that locale lacks the key and another has it, "missing" where no locale has it. Both cells SHALL use the danger text colour.
+
+#### Scenario: Missing everywhere [unit]
+- **WHEN** the page uses `[title]forms.nameHint` and no locale has `forms.nameHint`
+- **THEN** the Keys view has a `forms.nameHint` row whose locale cells read "missing" and the footer adds "1 missing everywhere"
+
+#### Scenario: Untranslated cell [unit]
+- **WHEN** `en.translation` has `forms.subtitle` and `de.translation` does not
+- **THEN** the `forms.subtitle` row's `de` cell reads "untranslated" in the danger text colour
+
+#### Scenario: Filter [unit]
+- **WHEN** the user types `title` in the key filter
+- **THEN** only keys containing `title` are listed and the footer reads "1 of 4 keys match"
+
+### Requirement: Keys view filters
+The Keys view SHALL offer a key filter, a Namespace picker and the toggle "Untranslated only" (rows untranslated in the active locale). At most 5,000 keys SHALL be listed, then "and N more" in the footer. Below about 520 px of tab width the table SHALL keep Key and the active locale and add "Untranslated in".
+
+#### Scenario: Untranslated only [unit]
+- **WHEN** the active locale is `de` and "Untranslated only" is on
+- **THEN** only keys that `de` lacks and another locale has are listed
+
+### Requirement: Key detail
+Selecting a key SHALL show its namespace, its value per loaded locale, which locale answers for the active locale (the active one, a fallback named by the resolved chain, or "shows the key"), and "Used on page" with each element that uses the key and a "Reveal in Elements" button.
+
+#### Scenario: Fallback answers [unit]
+- **WHEN** the active locale is `de`, the chain is `de, en` and only `en` has the key
+- **THEN** the detail reads "Active de: answered by en"
+
+### Requirement: Key usages
+On Aurelia 2 "Used on page" SHALL come from `TranslationBinding` instances in the component tree whose expression is a literal key, an attribute prefix such as `[title]` named after the element; expressions SHALL show "(expression)". On Aurelia 1 it SHALL come from elements whose `t` or `i18n` attribute, or a configured alias, names the key.
+
+#### Scenario: Used on page v2 [e2e]
+- **WHEN** the user selects `forms.nameHint` on the v2 `/forms?plugins` page
+- **THEN** "Used on page" lists `input.forms-name [title]` and "Reveal in Elements" selects that input in the Elements panel
+
+#### Scenario: Used on page v1 [e2e]
+- **WHEN** the user selects `greeting` on the v1 `/plugin-demo?plugin` page
+- **THEN** "Used on page" lists `p.greeting`
+
+### Requirement: Missing view records only on demand
+The Missing view SHALL offer Record and, while recording, Stop, plus "Re-translate page" and Clear. Only while recording SHALL the service's `tr` be wrapped; each call SHALL record once per key, namespace and locale either "missing" (no locale in the chain has the key) or "fell back to <locale>" (the active locale lacks it and a later one answers). Stop, a page reload and DevTools closing SHALL leave `tr` exactly as before. "Re-translate page" SHALL call `setLocale` with the current locale.
+
+#### Scenario: Missing key recorded [e2e]
+- **WHEN** the user presses Record and then "Re-translate page" on the v2 `/forms?plugins` page and on the v1 `/plugin-demo?plugin` page
+- **THEN** the Missing table lists `forms.nameHint` (v2) or `demo.nameHint` (v1) as "missing" with namespace `translation` and locale `en`
+
+#### Scenario: Fallback recorded [unit]
+- **WHEN** the active locale is `de`, recording runs and `tr('forms.subtitle')` is answered by `en`
+- **THEN** the table has one row `forms.subtitle` with "fell back to en"
+
+#### Scenario: No overhead when not recording [unit]
+- **WHEN** the tab has never recorded, or recording was stopped
+- **THEN** the service has no own `tr` other than the one it had before
+
+### Requirement: Missing view limits
+The Missing view SHALL keep at most 200 rows, then show "and N more" up to 1000 more keys, then "and at least 1000 more". One recording SHALL run per page: starting it for another app stops the first and restores that app's `tr`.
+
+#### Scenario: Overflow capped [unit]
+- **WHEN** more than 200 missing keys are recorded
+- **THEN** the view shows "and N more" below the table, and past 1000 more "and at least 1000 more"
+
+#### Scenario: Recording moves to another app [unit]
+- **WHEN** app A records and the user starts recording for app B
+- **THEN** app A's `tr` is the original again and only app B is recorded
+
+#### Scenario: Empty states [unit]
+- **WHEN** the view is not recording and has no rows
+- **THEN** it reads "Not recording. Record, then use the page or Re-translate page."
+
+### Requirement: Config view
+The Config view SHALL list Language, Resolved chain (`i18next.languages`), Fallback, Supported locales, Namespaces, Default namespace, Key separator, Namespace separator, Save missing, Skip missing keys (`skipTranslationOnMissingKey`) and Loaded (languages and namespaces present in the store), each as a property row, with "not set" for an absent option.
+
+#### Scenario: Config on the fixture [e2e]
+- **WHEN** the Config view is shown on the v2 `/forms?plugins` page
+- **THEN** Language reads `en`, Resolved chain `en`, Supported locales `en, de` and Loaded names `en` and `de`
+
+### Requirement: i18n tab costs nothing until opened
+The page code of the i18n tab SHALL live in the on-demand script `build/hook-plugins.js`, evaluated into the selected frame only when the i18n or Validation tab is first shown in that document, and SHALL NOT add to `build/hook.js`. The panel SHALL fetch it from the extension package as it fetches `build/hook.js`, with no manifest entry, permission or `web_accessible_resources`. Evaluating it twice SHALL change nothing.
+
+#### Scenario: Not loaded without the tab [e2e]
+- **WHEN** the panel is used on the `?plugins` page without showing the i18n or Validation tab
+- **THEN** the hook has no `i18nSnapshot` method
+
+#### Scenario: Loaded once [unit]
+- **WHEN** the script is evaluated twice in one document
+- **THEN** a running recording keeps running and `tr` is wrapped once

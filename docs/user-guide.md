@@ -2330,9 +2330,34 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
 The **i18n** tab appears when the page registers `@aurelia/i18n` (Aurelia 2)
 or `aurelia-i18n` (Aurelia 1). Its page code is loaded into the page only the
 first time you open the tab, so a page where you never open it pays nothing.
+The tab has three views, **Keys** (shown first), **Missing** and **Config**.
+**Locale** in the toolbar lists the locales (`supportedLngs`, else the loaded
+ones) and switches the app to the one you pick.
 
-- **Locale** in the toolbar lists the locales (`supportedLngs`, else the
-  loaded ones) and switches the app to the one you pick.
+### Keys
+
+- One row per key in the loaded locales, with Key, Namespace and one column
+  per locale. A cell reads "untranslated" where that locale lacks a key another
+  locale has, and "missing" in every locale for a key the page uses that no
+  locale has; both are red. Values are cut at 120 characters.
+- **Filter keys**, **Namespace** (shown with more than one namespace) and
+  **Untranslated only** (keys the active locale lacks) narrow the list. The
+  page does the filtering, so it also finds keys past the first 5,000.
+- At most 5,000 keys are listed; the footer then adds "and N more". The footer
+  reads "4 keys · 2 locales · 1 untranslated in de · 1 missing everywhere",
+  and while a filter is on "1 of 4 keys match".
+- Select a key to see its value per locale, which locale answers for the
+  active one ("Active de: answered by en", or "shows the key") and **Used on
+  page**: each element that uses the key, such as `input.forms-name [title]`,
+  with **Reveal in Elements**. On Aurelia 2 the panel reads literal keys
+  (`t="key"`); a key bound through an expression shows "(expression)" when
+  its current value names the key. On Aurelia 1 it reads the `t` and `i18n`
+  attributes (or the configured ones).
+- Below about 520 px the table keeps Key and the active locale and adds
+  "Untranslated in", and the detail moves under the list.
+
+### Missing
+
 - **Record** starts recording the keys the app asks for that are missing
   ("missing": no locale in the chain has them) or answered by another locale
   ("fell back to en"). Each key, namespace and locale is listed once in a table
@@ -2347,6 +2372,13 @@ first time you open the tab, so a page where you never open it pays nothing.
   runs per page.
 - The footer reads "2 keys recorded · not recording". Calls to `i18next.t`
   that bypass the Aurelia i18n service are not seen.
+
+### Config
+
+Language, Resolved chain, Fallback, Supported locales, Namespaces, Default
+namespace, Key separator, Namespace separator, Save missing, Skip missing keys
+and Loaded (the locales and namespaces in the store), with "not set" for an
+option the app leaves out.
 
 ## Plugins
 

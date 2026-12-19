@@ -9,10 +9,14 @@ The i18n tab SHALL have a toolbar with the views Keys (default), Missing and Con
 
 #### Scenario: Footer totals [unit]
 - **WHEN** the catalog has 4 keys in `en` and `de` and one key lacks `de`
-- **THEN** the footer reads "4 keys · 2 locales · 1 untranslated in de" and the toolbar shows no count
+- **THEN** the footer reads "4 keys · 2 locales · 1 untranslated in de" and the toolbar shows no count; a key missing in every locale adds "N missing everywhere"
 
 ### Requirement: Keys view
-The Keys view SHALL list one row per key found in any loaded locale and namespace (`i18next.store.data`), with the columns Key, Namespace and one column per loaded locale holding the value (cut at 120 characters), and a cell "untranslated" where that locale lacks the key and another has it, "missing" where no locale has it. 
+The Keys view SHALL list one row per key found in any loaded locale and namespace (`i18next.store.data`), plus one row per literal key the page uses (as in "Key usages") that no locale has, with the columns Key, Namespace and one column per loaded locale holding the value (cut at 120 characters), and a cell "untranslated" where that locale lacks the key and another has it, "missing" where no locale has it. Both cells SHALL use the danger text colour.
+
+#### Scenario: Missing everywhere [unit]
+- **WHEN** the page uses `[title]forms.nameHint` and no locale has `forms.nameHint`
+- **THEN** the Keys view has a `forms.nameHint` row whose locale cells read "missing" and the footer adds "1 missing everywhere"
 
 #### Scenario: Untranslated cell [unit]
 - **WHEN** `en.translation` has `forms.subtitle` and `de.translation` does not
