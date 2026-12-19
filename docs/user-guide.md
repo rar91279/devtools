@@ -2652,7 +2652,7 @@ is no custom rendering and all plugins share the one Plugins layer.
 AI agents that drive Chrome through Chrome DevTools for agents
 (chrome-devtools-mcp 0.25.0 or later, checked with 1.17.0, started with
 `--categoryExperimentalThirdParty=true`) can read the Aurelia app, set one
-component property and record the Profiler with six tools in an "Aurelia DevTools"
+component property and record the Profiler with seven tools in an "Aurelia DevTools"
 group:
 
 - `aurelia_component_tree`: the id (`aui-N`), name, kind and children of each
@@ -2696,6 +2696,11 @@ group:
   `trigger`, `ms` and `spans` (the span count); a recording started in the
   panel returns an error saying to stop it in the Aurelia panel. `status`
   returns whether the Profiler records and its activity and span counts.
+- `aurelia_component_for_element` with an `element` from the agent's page
+  snapshot, on Aurelia 1 and 2: the `id` and `name` of the component that owns
+  it, the same one Inspect selects (inside an `if` or `repeat` view, that
+  template controller). Use the id with `aurelia_component_state`. Anything
+  but a page element, and an element no component owns, return an error.
 
 The tools exist only on pages where the extension's page hook is installed,
 which happens when you open DevTools with the extension on the tab; they stay

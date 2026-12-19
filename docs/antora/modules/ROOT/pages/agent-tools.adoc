@@ -1,7 +1,7 @@
 = Agent tools (experimental)
 :description: Aurelia tools for AI agents through Chrome DevTools for agents.
 
-AI agents that drive Chrome through Chrome DevTools for agents (chrome-devtools-mcp 0.25.0 or later, checked with 1.17.0, started with `--categoryExperimentalThirdParty=true`) can read the Aurelia app, set one component property and record the Profiler with six tools in an "Aurelia DevTools" group.
+AI agents that drive Chrome through Chrome DevTools for agents (chrome-devtools-mcp 0.25.0 or later, checked with 1.17.0, started with `--categoryExperimentalThirdParty=true`) can read the Aurelia app, set one component property and record the Profiler with seven tools in an "Aurelia DevTools" group.
 
 == Tools
 
@@ -35,6 +35,11 @@ Takes an `action`, on Aurelia 1 and 2.
 `start` starts a xref:profiler.adoc[Profiler] recording; when one already runs it starts nothing and answers the status with the note "Already recording".
 `stop` ends only a recording an agent started and returns `truncated` and, per activity, its `trigger`, `ms` and `spans` (the span count); a recording started in the panel returns an error saying to stop it in the Aurelia panel.
 `status` returns whether the Profiler records and its activity and span counts.
+
+`aurelia_component_for_element`::
+Takes an `element` from the agent's page snapshot, on Aurelia 1 and 2, and returns the `id` and `name` of the component that owns it, the same one Inspect selects (inside an `if` or `repeat` view, that template controller).
+Use the id with `aurelia_component_state`.
+Anything but a page element, and an element no component owns, return an error.
 
 == Where they work
 

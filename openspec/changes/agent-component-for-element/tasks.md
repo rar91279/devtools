@@ -4,17 +4,17 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-3; outcome in the first commit body.
+- [x] 1.1 Design "Verify first" 1-3; outcome in the first commit body.
 
 ## 2. Tool
 
-- [ ] 2.1 Unit first ("Element input schema", "Owner of a child element", "Not an element", "No owner", the discovery scenario still green), then D1 and D2 in `agent-tools.ts` and `install.ts`.
-- [ ] 2.2 Record `build/hook.js` bytes (Verify first 4) in the commit body.
-- [ ] 2.3 e2e "agent tools find the component of an element on Aurelia 1 and 2" in `e2e/tests/agent-tools-devtools.spec.ts` (written, not run): `runTool` with `{ element: <a button inside a counter component> }` passed inside `app.evaluate`.
+- [x] 2.1 Unit first ("Element input schema", "Owner of a child element", "Not an element", "No owner", the discovery scenario still green), then D1 and D2 in `agent-tools.ts` and `install.ts`.
+- [x] 2.2 Record `build/hook.js` bytes (Verify first 4) in the commit body.
+- [x] 2.3 e2e "agent tools find the component of an element on Aurelia 1 and 2" in `e2e/tests/agent-tools-devtools.spec.ts` (written, not run): `runTool` with `{ element: <a button inside a counter component> }` passed inside `app.evaluate`.
 
 ## 3. Docs
 
-- [ ] 3.1 `docs/user-guide.md` "Agent tools": seven tools, the new bullet; Antora `agent-tools` the same.
+- [x] 3.1 `docs/user-guide.md` "Agent tools": seven tools, the new bullet; Antora `agent-tools` the same.
 
 ## 4. QA
 

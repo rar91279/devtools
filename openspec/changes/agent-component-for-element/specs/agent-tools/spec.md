@@ -30,4 +30,4 @@ The installed page hook SHALL listen for the `devtoolstooldiscovery` event on `w
 
 #### Scenario: Both versions in Chrome [e2e]
 - **WHEN** an agent executes the tool with a button inside a counter component of the Aurelia 2 and the Aurelia 1 fixture
-- **THEN** the id is in the `aurelia_component_tree` result and `aurelia_component_state` with it lists the owner.s properties
+- **THEN** the id is in the `aurelia_component_tree` result and `aurelia_component_state` with it lists the owner's properties
