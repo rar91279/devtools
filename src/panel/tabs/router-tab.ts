@@ -375,7 +375,7 @@ export class RouterTab {
     if (!node) return [];
     const component = isUnloaded(node) && node.lazy ? '(lazy, not loaded)' : node.component;
     const route: Record<string, unknown> = {
-      path: node.path || undefined,
+      path: node.path && node.path !== this.selectedLabel ? node.path : undefined,
       finalPath: node.finalPath && node.finalPath !== node.path ? node.finalPath : undefined,
       component: component || undefined,
       title: node.title && node.title !== this.selectedLabel ? node.title : undefined,
