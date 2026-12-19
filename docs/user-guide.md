@@ -2624,7 +2624,7 @@ component property with five tools in an "Aurelia DevTools" group:
   as the panel tab reads it. `errors` (all recorded errors, or one
   component's with an id), `warnings` (the Timeline's warning rows; it says
   when the Timeline does not record), `router`, `store` (the store named by
-  the id, else the first), `services` (the DI containers, or one container's
+  the id, else the store named default, or the first), `services` (the DI containers, or one container's
   registrations with its id), `resources`, `apps` and `activations` (one
   component's pending activation, id required; Aurelia 1 has none and says so).
   An unknown area returns an error that lists the areas.

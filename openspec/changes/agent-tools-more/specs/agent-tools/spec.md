@@ -35,7 +35,7 @@ Only `aurelia_set_property` SHALL write app state, and only one component proper
 - **THEN** the result's `host` is that element
 
 ### Requirement: Read tool
-`aurelia_read` SHALL take an `area` and an optional `id`, and SHALL return what the matching existing hook call returns: `errors` (of one component with an id), `warnings` (recorded warning rows), `router`, `store` (the named store with an id), `services` (containers, or one container's registrations with an id), `resources`, `apps`, or `activations` (one component's pending activation; id required; Aurelia 2 only).
+`aurelia_read` SHALL take an `area` and an optional `id`, and SHALL return what the matching existing hook call returns: `errors` (of one component with an id), `warnings` (recorded warning rows), `router`, `store` (the named store with an id, else the store named `default`, or the first), `services` (containers, or one container's registrations with an id), `resources`, `apps`, or `activations` (one component's pending activation; id required; Aurelia 2 only).
 
 #### Scenario: Errors [unit]
 - **WHEN** one error is recorded for `aui-3` and an agent reads `errors` with id `aui-3`
