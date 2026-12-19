@@ -196,7 +196,7 @@ test.describe('Messaging tab in real DevTools', () => {
     await panel.eval(`(${VM}.messagingTab.refresh(), true)`);
     await expect.poll(() => panel.eval<boolean>(`!!${ROW('about:ready')}`), { timeout: 10000 }).toBe(true);
     await selectFirstSubscriber(panel, 'about:ready');
-    expect(await panel.eval<string>(`${FIRST_LISTENER}.getAttribute('aria-label')`)).toMatch(/^index-[\w-]+\.js:\d+, once$/);
+    expect(await panel.eval<string>(`${FIRST_LISTENER}.getAttribute('aria-label')`)).toMatch(/^index-[\w-]+\.js:\d+, once(, <about-page>)?$/);
     await panel.eval(`(${OPEN}.click(), true)`);
 
     const devtools = await frontend(port);

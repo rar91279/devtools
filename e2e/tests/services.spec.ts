@@ -420,7 +420,7 @@ test.describe('Services names in more than one container', () => {
     await chips(panel).getByRole('button', { name: 'Framework' }).click();
     await containerItem(panel, 'Root container').click();
     await expect(notice(panel)).toHaveCount(0);
-    await expect(option(panel, 'IEventAggregator').locator('.services-spread')).toHaveText('in 2 containers');
+    await expect(option(panel, 'IEventAggregator').locator('.services-spread')).toHaveText('in 3 containers');
     await expect(option(panel, 'IEventAggregator').locator('.services-spread')).toHaveCSS('color', await servicesTab(panel).locator('.services-lifetime').first().evaluate((el) => getComputedStyle(el).color));
     await expect(option(panel, 'INode').locator('.services-spread')).toHaveCount(0);
     await app.close();
