@@ -27,4 +27,7 @@ Code read on HEAD `3aed3495`.
 
 ## Results
 
-(Filled by the Developer.)
+- Verify first 1: `.notice` has `padding: var(--space-5) var(--space-4)` for page-level notices; inside `.section-body` (12 px inset) its own 12 px put the text at disclosure + 16 px instead of + 12 px (`.empty.small` uses 8 px). Fix: one shared rule `.section-body > state-notice > .notice { padding: var(--space-3); }` in `sections.css`; it also aligns the Services containers, registrations and state notices and the Router and Messaging body notices. The inspector places its notices directly in `.section`, so it is unchanged.
+- Verify first 3: the picker (`onComponentPicked` → `selectPicked` → `selectComponent`) and every in-panel link (`selectComponent`) call `widenScopeFor` whatever the panel visibility; only `onElementPicked` (the Elements selection) checks `!this.visible`. D3 holds; the specs now say 900 px and the selection rule.
+- Verify first 2: `ownNames.framework` is the right test. "framework only" needs count 0, an empty applied query and the Framework chip off, so app names are absent; a filter text or Framework on keeps "<n> services" (unit test "Framework only").
+- D4 and D5 are written, not run (QA).

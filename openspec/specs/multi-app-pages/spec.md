@@ -56,3 +56,14 @@ Picking an app in the app switcher SHALL show only that app in Components (its r
 #### Scenario: Scoped tabs in Chrome [e2e]
 - **WHEN** the user picks the second app on the v2 and v1 fixtures with `?twoApps`
 - **THEN** Components, Services and Messaging show only the second app, and Timeline is unchanged
+
+### Requirement: Which selections widen the scope
+A selection of another app's component from the picker or an in-panel link, or from the Elements panel while the Aurelia panel is hidden, SHALL widen the app scope to All apps; a selection DevTools makes itself while the Aurelia panel is shown SHALL keep the scope.
+
+#### Scenario: DevTools selection keeps the scope [unit]
+- **WHEN** the scope is `second-app`, the Aurelia panel is shown and DevTools selects `<body>`, which hosts `app` on Aurelia 1
+- **THEN** the scope stays `second-app`
+
+#### Scenario: Pick kept on Aurelia 1 [e2e]
+- **WHEN** the user picks `second-app` on the v1 fixture with `?twoApps`, waits 2 s and opens Messaging
+- **THEN** Subscribers shows only "App 2"

@@ -219,11 +219,15 @@ The registration list SHALL have a header row "Service", "Lifetime", "Created", 
 - **THEN** its Created cell reads "no" in the muted colour
 
 ### Requirement: Counts with units
-Container tree rows SHALL show their count as "<n> services". The status bar SHALL show "<n> services" for the selected container and, while the Framework chip hides some, "<m> hidden"; the list SHALL have no header row.
+Container tree rows SHALL show their count as "<n> services", except a container whose own registrations are all framework ones, which SHALL read "framework only" while the Framework chip is off and the filter is empty. The status bar SHALL show "<n> services" for the selected container and, while the Framework chip hides some, "<m> hidden"; the list SHALL have no header row.
 
 #### Scenario: Filtered root [unit]
 - **WHEN** the root container has 185 registrations, 11 of them app ones, and Framework is off
 - **THEN** the status bar items are "11 services" and "174 hidden", and no `.services-header` exists
+
+#### Scenario: Framework only [unit]
+- **WHEN** a component container holds only a framework event aggregator, Framework is off and the filter is empty
+- **THEN** its tree row reads "framework only", and with Framework on it reads "1 service"
 
 ### Requirement: Created wording
 A singleton's state SHALL be named "created" or "not created yet" everywhere the Services tab names it: the option's accessible name ("<name>, singleton, <origin>, created" or "…, not created yet"), the marker title ("Created" or "Not created yet"), the detail text "Not created yet. It is created the first time something resolves it." and the announcement "<name> created". The words "instantiated" and "not instantiated" SHALL not appear in the tab.
@@ -377,7 +381,7 @@ The registration detail header SHALL show the lifetime and, for a singleton, its
 - **THEN** the header text "singleton · created" is rendered and has no border
 
 ### Requirement: Used by
-The registration detail SHALL show a "Used by" section after "Registered in", read once when the registration is selected, listing the consumers the hook answers, each a link "Select <name> in Components" followed by "declared" or "field <name>". With none it SHALL say "No component uses it." Aurelia 1 and Aurelia 2.
+The registration detail SHALL show a "Used by" section after "Registered in", read once when the registration is selected, listing the consumers the hook answers, each a link "Select <name> in Components" followed by "declared" or "field <name>". With none it SHALL say "No component uses it." A read error SHALL show as an error notice with Retry, aligned under the section header like every section body. Aurelia 1 and Aurelia 2.
 
 #### Scenario: Used by in Chrome [e2e]
 - **WHEN** `IEventAggregator` in the v2 root container is selected, and the same on the v1 fixture
@@ -390,3 +394,7 @@ The registration detail SHALL show a "Used by" section after "Registered in", re
 #### Scenario: Read once [unit]
 - **WHEN** a registration is selected and the Services list refreshes twice
 - **THEN** the consumers are read once
+
+#### Scenario: Error notice under the header [e2e]
+- **WHEN** the Used by read fails and the section shows its error notice
+- **THEN** the services section-indent check finds the notice's left edge at the section body's inset, not 16 px further

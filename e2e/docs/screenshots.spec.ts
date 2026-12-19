@@ -586,6 +586,27 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await shot(panel, 'timeline-warnings');
   });
 
+  extensionTest('warning badge', async ({ context, extensionId }) => {
+    const { app, panel } = await open(context, extensionId, 'timeline');
+    await tab(panel, 'timeline').locator('.record-btn').click();
+    await clickInPage(app, '.warn-btn');
+    await expect(tab(panel, 'timeline').locator('.timeline-row.layer-warnings')).toHaveCount(1);
+    await panel.locator('#tab-components').click();
+    await expect(tab(panel, 'components').locator('.node-kind.warnings').first()).toHaveText('2 warnings');
+    await panel.waitForTimeout(300);
+    await shot(panel, 'warning-badge');
+  });
+
+  extensionTest('app switcher', async ({ context, extensionId }) => {
+    const { panel } = await open(context, extensionId, 'components', '/?twoApps');
+    const switcher = panel.locator('.panel-bar .app-switcher-btn');
+    await expect(switcher).toHaveAttribute('aria-label', 'App: All apps', { timeout: 15000 });
+    await switcher.click();
+    await expect(panel.locator('.app-menu [role="menuitemradio"]')).toHaveCount(3);
+    await panel.waitForTimeout(300);
+    await shot(panel, 'app-switcher');
+  });
+
   extensionTest('router routes and history', async ({ context, extensionId }) => {
     const { app, panel } = await open(context, extensionId, 'router');
     await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad('/old-users'));

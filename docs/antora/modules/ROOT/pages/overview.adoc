@@ -30,9 +30,12 @@ Its menu lists *All apps* and each app by its root name with one line of facts (
 |The whole page, as before
 |===
 
-Selecting a component or container of another app (a link, the picker, the Elements panel) goes back to all apps first and says so.
+image::app-switcher.png[The app switcher menu open on a page with two apps: All apps checked, then app and second-app, each with its facts, and the note Scopes Components, Services and Messaging]
+
+Selecting a component or container of another app (a link, the picker, or the Elements panel while the Aurelia panel is hidden) goes back to all apps first and says so.
+A selection DevTools makes itself while the panel is shown (on Aurelia 1 it selects `<body>`, which hosts an app) keeps the pick.
 The choice is not saved: a reload or navigation, a frame change or the picked app going away resets it to All apps.
-Below 720 px the switcher is one icon button, so it takes the room of one tool button and only on pages with two or more apps.
+Below 900 px the switcher is one icon button, so it takes the room of one tool button and only on pages with two or more apps.
 Aurelia 1 pages work the same way.
 
 == Facts per app

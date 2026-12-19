@@ -130,11 +130,13 @@ and Messaging." Picking an app narrows only those three tabs: Components shows
 only that app's root and its components (search, the counts and the command
 palette follow), Services only that app's containers, and Messaging only its
 group under Subscribers and its messages. Every other tab still shows the
-whole page. Selecting a component of another app (a link, the picker, the
-Elements panel) or a container of another app goes back to all apps first and
-says so. The choice is not saved: a reload or navigation, a frame change or
-the picked app going away resets it to All apps. Below 720 px the switcher is
-one icon button. A page with one app shows only the version.
+whole page. Selecting a component of another app (a link, the picker, or the
+Elements panel while the Aurelia panel is hidden) or a container of another
+app goes back to all apps first and says so; a selection DevTools makes itself
+while the panel is shown (on Aurelia 1 it selects `<body>`, which hosts an
+app) keeps the pick. The choice is not saved: a reload or navigation, a frame
+change or the picked app going away resets it to All apps. Below 900 px the
+switcher is one icon button. A page with one app shows only the version.
 
 The tab list holds only the tabs the page can use: Overview, Components,
 Services, Resources, Timeline, Messaging, Profiler, Memory, Router (when an app of the
@@ -1106,7 +1108,9 @@ and 2).
   never creates one. The
   container tree shows counts such as "11 services" on every container; they
   follow the chips and the filter, so a filter that matches nothing reads
-  "0 services" everywhere. The status bar says how many services the chips show
+  "0 services" everywhere. A container whose own registrations are all
+  framework ones reads "framework only" while Framework is off and the filter
+  is empty. The status bar says how many services the chips show
   and how many Framework hides ("11 services", "174 hidden"), and while the
   filter has text how many match.
 - Lifetime, Origin and Created can be resized and hidden from the

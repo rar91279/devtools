@@ -598,7 +598,7 @@ When the selected frame runs two or more Aurelia apps, the toolbar SHALL show an
 - **THEN** the switcher is shown with `?twoApps` and absent without it
 
 ### Requirement: Narrow app switcher
-Below 720 px of panel width the app switcher SHALL be one icon button among the panel actions, with the same accessible name and menu, so the tab bar loses at most that button's width and only on pages with two or more apps.
+Below 900 px of panel width the app switcher SHALL be one icon button among the panel actions, with the same accessible name and menu, so the tab bar loses at most that button's width and only on pages with two or more apps.
 
 #### Scenario: Narrow switcher [unit]
 - **WHEN** the panel is 554 px wide on a two-app page
