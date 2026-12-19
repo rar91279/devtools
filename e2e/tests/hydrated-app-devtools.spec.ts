@@ -55,7 +55,8 @@ test.describe('Hydrated app in real DevTools', () => {
     panel.close();
 
     const started = await open('http://localhost:4192/', 'overview');
-    await expect.poll(() => started.panel.eval<number>(`document.querySelectorAll('#panel-overview .overview-app').length`), { timeout: 15000 }).toBeGreaterThan(0);
+    // The same tab navigates, so the hydrate page card shows until the new page is read
+    await expect.poll(() => started.panel.eval<string[]>(HEADERS), { timeout: 15000 }).toEqual([expect.not.stringContaining('ssr-app')]);
     expect((await started.panel.eval<string[]>(HEADERS)).join(' ')).not.toContain('Hydrated');
     started.panel.close();
   });

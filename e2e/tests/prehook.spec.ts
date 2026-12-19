@@ -8,7 +8,7 @@ import type { Page } from '@playwright/test';
 // Runs the real DevTools detection reply against the page, with inspectedWindow.eval bridged to page.evaluate.
 async function detectionReply(page: Page) {
   (globalThis as any).chrome = {
-    devtools: { inspectedWindow: { eval: (expr: string, cb: (r: unknown) => void) => { page.evaluate(expr).then(cb); } } },
+    devtools: { inspectedWindow: { eval: (expr: string) => page.evaluate(expr) } },
   };
   try {
     return await new SidebarDebugHost().getDetectionState();
