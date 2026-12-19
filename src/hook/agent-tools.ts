@@ -14,12 +14,13 @@ export interface AgentToolDeps {
   hooks: Record<string, (...args: any[]) => any>;
 }
 
-const AREAS = 'errors, warnings, router, store, services, resources, apps, activations';
-const CALLS: Record<string, string> = { errors: 'getErrors', router: 'getRouterSnapshot', store: 'getStoreSnapshot', services: 'listContainers', resources: 'listResources', apps: 'getApps', activations: 'getPendingActivation' };
+const AREAS = 'errors, warnings, router, store, services, resources, apps, activations, dependencies, definition';
+const CALLS: Record<string, string> = { errors: 'getErrors', router: 'getRouterSnapshot', store: 'getStoreSnapshot', services: 'listContainers', resources: 'listResources', apps: 'getApps', activations: 'getPendingActivation', dependencies: 'getEnhancedDISnapshot', definition: 'getDefinition' };
 
 interface AgentNode { id: string; name: string; kind: string; children: AgentNode[] }
 
 const MAX_NODES = 2000;
+const noComponent = (id: unknown) => ({ error: `No component with id ${id}. Call aurelia_component_tree for ids.` });
 const schema = (properties: Record<string, unknown> = {}, required: string[] = []) => ({ $schema: 'http://json-schema.org/draft-07/schema#', type: 'object', properties, required, additionalProperties: false });
 const mask = (value: unknown, secret: RegExp | null) => (value === undefined ? undefined : JSON.parse(stringifyHidden(value, secret, 0)));
 // object rows are preview text, so the live value decides whether a hidden key sits inside
@@ -62,7 +63,7 @@ function componentTree(deps: AgentToolDeps, name: unknown) {
 
 function componentState(deps: AgentToolDeps, id: string, secret: RegExp | null) {
   const snapshot = deps.state(String(id));
-  if (!snapshot) return { error: `No component with id ${id}. Call aurelia_component_tree for ids.` };
+  if (!snapshot) return noComponent(id);
   const raw = (name: string) => deps.raw(String(id), name);
   return { id: String(id), host: deps.hooks.getHostElement(String(id)), bindables: rows(snapshot.bindables, secret, raw), properties: rows(snapshot.properties, secret, raw) };
 }
@@ -89,8 +90,11 @@ function read(deps: AgentToolDeps, area: string, id: string | undefined, secret:
   if (area === 'warnings') return timelineRows(deps, 500, secret, area);
   const call = area === 'services' && id ? 'listRegistrations' : CALLS[area];
   if (!call) return { error: `Unknown area ${area}. Areas: ${AREAS}.` };
-  if (area === 'activations' && !id) return { error: 'activations needs an id.' };
-  const value = deps.hooks[call](id);
+  const byId = 'activations dependencies definition'.includes(area);
+  if (byId && !id) return { error: `${area} needs an id.` };
+  let value = deps.hooks[call](id);
+  if (byId && value === null) return noComponent(id);
+  if (area === 'definition') value = { ...value, declaredIn: deps.hooks.getComponentByKey(id)?.declaredIn };
   return value?.error === 'unsupported' ? { error: 'Aurelia 1 has no pending activations.' } : mask(value, secret);
 }
 
@@ -144,7 +148,7 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
       },
       {
         name: 'aurelia_read',
-        description: `One area: ${AREAS}. id picks a component (errors, activations), store or container.`,
+        description: `One area: ${AREAS}. id picks a component, store or container.`,
         inputSchema: schema({ area: { enum: AREAS.split(', ') }, id: { type: 'string' } }, ['area']),
         execute: (args: { area?: unknown; id?: unknown }) => safely(() => read(deps, String(args?.area), args?.id as string | undefined, secret)),
       },

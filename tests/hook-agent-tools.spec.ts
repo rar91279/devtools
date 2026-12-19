@@ -235,8 +235,34 @@ describe('aurelia_read', () => {
     expect(read({ getPendingActivation: () => false }, { area: 'activations', id: 'aui-1' })).toBe(false);
   });
 
+  it('needs an id for dependencies and definition', () => {
+    expect(read({}, { area: 'dependencies' })).toEqual({ error: 'dependencies needs an id.' });
+    expect(read({}, { area: 'definition' })).toEqual({ error: 'definition needs an id.' });
+  });
+
+  it('lists the dependencies of one component with the container that answered', () => {
+    const getEnhancedDISnapshot = mock(() => ({ version: 2, dependencies: [{ name: 'AuthService', answeredBy: { ownerName: 'Root', isRoot: true }, instancePreview: { token: 'x', user: 'a' } }] }));
+    const result = read({ getEnhancedDISnapshot }, { area: 'dependencies', id: 'aui-3' });
+    expect(getEnhancedDISnapshot).toHaveBeenCalledWith('aui-3');
+    expect(result.dependencies[0].name).toBe('AuthService');
+    expect(result.dependencies[0].answeredBy).toEqual({ ownerName: 'Root', isRoot: true });
+    expect(result.dependencies[0].instancePreview).toEqual({ token: '[hidden]', user: 'a' });
+  });
+
+  it('adds where a projected component was declared to its definition', () => {
+    const hooks = { getDefinition: () => ({ name: 'card-body', hasType: true }), getComponentByKey: () => ({ declaredIn: { componentId: 'aui-1', name: 'app' } }) };
+    expect(read(hooks, { area: 'definition', id: 'aui-5' })).toEqual({ name: 'card-body', hasType: true, declaredIn: { componentId: 'aui-1', name: 'app' } });
+    expect(read({ ...hooks, getComponentByKey: () => ({}) }, { area: 'definition', id: 'aui-5' })).toEqual({ name: 'card-body', hasType: true });
+  });
+
+  it('names an unknown id for dependencies and definition', () => {
+    const error = { error: 'No component with id aui-999. Call aurelia_component_tree for ids.' };
+    expect(read({ getEnhancedDISnapshot: () => null }, { area: 'dependencies', id: 'aui-999' })).toEqual(error);
+    expect(read({ getDefinition: () => null, getComponentByKey: () => null }, { area: 'definition', id: 'aui-999' })).toEqual(error);
+  });
+
   it('names the areas for an unknown one', () => {
-    expect(read({}, { area: 'cookies' })).toEqual({ error: 'Unknown area cookies. Areas: errors, warnings, router, store, services, resources, apps, activations.' });
+    expect(read({}, { area: 'cookies' })).toEqual({ error: 'Unknown area cookies. Areas: errors, warnings, router, store, services, resources, apps, activations, dependencies, definition.' });
   });
 });
 
