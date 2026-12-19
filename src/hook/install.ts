@@ -77,11 +77,9 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   const instanceRegistry = new Map();
   // Aurelia 2 clears controller.parent on unbind; Select parent needs it after the component is gone
   const knownParents = new WeakMap();
-  const released = typeof FinalizationRegistry === 'function'
-    ? new FinalizationRegistry<string>((id) => {
-      if (!instanceRegistry.get(id)?.deref()) instanceRegistry.delete(id);
-    })
-    : null;
+  const released = new FinalizationRegistry<string>((id) => {
+    if (!instanceRegistry.get(id)?.deref()) instanceRegistry.delete(id);
+  });
 
   function getInstanceId(controller) {
     let id = controllerToInstanceId.get(controller);
@@ -90,11 +88,8 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       id = `aui-${++nextInstanceId}`;
       controllerToInstanceId.set(controller, id);
       if (controller.viewModel && typeof controller.viewModel === 'object') viewModelToInstanceId.set(controller.viewModel, id);
-      instanceRegistry.set(
-        id,
-        typeof WeakRef === 'function' ? new WeakRef(controller) : { deref: () => controller }
-      );
-      released?.register(controller, id);
+      instanceRegistry.set(id, new WeakRef(controller));
+      released.register(controller, id);
     }
     return id;
   }

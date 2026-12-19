@@ -129,7 +129,7 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
   const boxes = new Map<string, Box>();
   const recent = new Map<string, Array<{ t: number; ref: { deref(): any }; cause?: UpdateCause; value: Held; previous: Held }>>();
   let lastValues = new WeakMap<object, Held>();
-  const refOf = (binding: object) => (typeof WeakRef === 'function' ? new WeakRef(binding) : { deref: () => binding });
+  const refOf = (binding: object) => new WeakRef(binding);
   const liveOf = (id: string) => (recent.get(id) ?? []).flatMap(({ t, ref, cause, value, previous }) => {
     const binding = ref.deref();
     return binding ? [{ t, binding, cause, value, previous }] : [];
