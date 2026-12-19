@@ -516,6 +516,7 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
 
   extensionTest('plugins', async ({ context, extensionId }) => {
     const { panel } = await openBridgedPanel(context, extensionId, { url: '/?plugins', tab: 'plugins' });
+    await panel.evaluate(() => (window as any).__vm.refreshOptionalTabs());
     const plugins = tab(panel, 'plugins');
     await plugins.getByRole('option', { name: /^Cart/ }).click();
     await expect(plugins.getByRole('button', { name: 'Add item' })).toBeVisible();
@@ -525,6 +526,7 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
 
   extensionTest('i18n', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/forms?plugins', tab: 'i18n' });
+    await panel.evaluate(() => (window as any).__vm.refreshOptionalTabs());
     await expect(app.locator('.forms-page')).toBeVisible();
     const i18n = tab(panel, 'i18n');
     await i18n.locator('.i18n-key', { hasText: /^forms\.subtitle$/ }).click();
@@ -535,6 +537,7 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
 
   extensionTest('validation', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/forms?plugins', tab: 'validation' });
+    await panel.evaluate(() => (window as any).__vm.refreshOptionalTabs());
     await expect(app.locator('.forms-page')).toBeVisible();
     const validation = tab(panel, 'validation');
     await validation.getByRole('button', { name: 'Validate', exact: true }).click();
@@ -545,6 +548,7 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
 
   extensionTest('plugins dialogs', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/forms?plugins', tab: 'plugins' });
+    await panel.evaluate(() => (window as any).__vm.refreshOptionalTabs());
     await expect(app.locator('.forms-page')).toBeVisible();
     const plugins = tab(panel, 'plugins');
     await plugins.getByRole('option', { name: /^Dialogs/ }).click();
