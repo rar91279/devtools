@@ -179,6 +179,7 @@
             </div>
           </div>
 
+          <p if.bind="activityCause" class="profiler-cause">Caused by <button if.bind="!loaded" type="button" class="link-btn" title="Show this event in the Timeline" click.trigger="showCause()">${activityCause.label}</button><template else>${activityCause.label}</template>${causeParentText}</p>
           <profiler-waterfall if.bind="showWaterfall"
                               spans.bind="currentSpans"
                               filter.bind="spanFilter"

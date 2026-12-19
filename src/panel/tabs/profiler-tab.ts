@@ -12,6 +12,7 @@ import { TableColumns } from '../table-columns';
 import { RankedComponent, activityAt, aureliaTime, childrenOf, spanAt, duration, formatMs, groupRanked, isActivation, isHookRow, longestActivity, ownTime, rankActivity, rowName, spansMatching, waitedFor, waterfallRows } from '../../shared/profile';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { matchesText } from '../status';
+import { causeParent } from './origin-note';
 
 export const STATUS_POLL_MS = 1000;
 export const RELOAD_WAIT_MS = 5000;
@@ -37,6 +38,7 @@ export interface ProfilerShell {
   selectComponent(componentId: string): void;
   showTab?(id: string): void;
   showTimelineAt?(t: number): void;
+  showTimelineRow?(rowId: string, t: number): void;
   setRecording?(tabId: string, recording: boolean): void;
 }
 
@@ -315,6 +317,19 @@ export class ProfilerTab {
 
   get currentActivity(): Activity | null {
     return this.profile?.activities[this.selectedActivity] ?? null;
+  }
+
+  get activityCause() {
+    return this.currentActivity?.cause ?? null;
+  }
+
+  get causeParentText(): string {
+    return causeParent(this.currentActivity?.cause);
+  }
+
+  showCause(): void {
+    const activity = this.currentActivity;
+    if (activity?.cause && this.profile) this.shell?.showTimelineRow?.(activity.cause.rowId, this.profile.timeOrigin + activity.start);
   }
 
   get currentSpans(): WaterfallSpan[] {
