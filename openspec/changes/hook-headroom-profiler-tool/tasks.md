@@ -24,5 +24,5 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 ## 4. Check
 
 - [x] 4.1 `bun run lint`, `bun x openspec validate hook-headroom-profiler-tool --strict`, `bun run build`; record the three byte sizes. `hook.js` 248,701, `hook-plugins.js` 14,632, pre-hook 3,714.
-- [ ] 4.2 QA: e2e on both fixtures (agent tools and hook-size included), HOOK_MEASURE against round 69 within noise.
+- [x] 4.2 QA: e2e on both fixtures (agent tools and hook-size included), HOOK_MEASURE against round 69 within noise.
 - [ ] 4.3 The user's manual check with chrome-devtools-mcp: profiler start, stop, and stop leaving a panel recording alone.

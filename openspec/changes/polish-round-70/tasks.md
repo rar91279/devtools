@@ -26,4 +26,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 ## 5. Check
 
 - [x] 5.1 `bun run lint`, `bun x openspec validate polish-round-70 --strict`, `bun run build`.
-- [ ] 5.2 QA: e2e on both fixtures and the screenshots (Overview, computed, Services, Resources, Router, Profiler narrow).
+- [x] 5.2 QA: e2e on both fixtures and the screenshots (Overview, computed, Services, Resources, Router, Profiler narrow).
