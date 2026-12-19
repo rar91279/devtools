@@ -399,6 +399,11 @@ describe('profiler-tab waterfall', () => {
     expect(legend.querySelector('.chip-check')).toBeNull();
     expect(text(legend)).toContain('Waiting');
     expect(button(f.appHost, 'Waiting')).toBeUndefined();
+    expect([...legend.querySelectorAll('button')].filter((b) => b.querySelector('.wf-swatch'))).toHaveLength(0);
+    expect(button(f.appHost, 'Components').classList.contains('wf-component')).toBe(true);
+    expect(button(f.appHost, 'Requests').classList.contains('wf-request')).toBe(true);
+    expect([...legend.children].map((c) => c.tagName === 'BUTTON' ? 'chip' : c.className)).toEqual(['chip', 'chip', 'chip', 'chip', 'chip', 'chip', 'wf-key']);
+    expect(row(f.appHost, 'loading()').querySelector('.wf-wait')!.getAttribute('title')).toBe('Waiting');
     button(f.appHost, 'Requests').click();
     await settle();
     expect(button(f.appHost, 'Requests').getAttribute('aria-pressed')).toBe('false');
@@ -624,6 +629,7 @@ describe('profiler-tab detail', () => {
     expect(row(f.appHost, 'GET /big.json').getAttribute('aria-label')).toBe('GET /big.json, 40 ms, read 10 ms');
     expect(row(f.appHost, 'loading()').querySelectorAll('.wf-read')).toHaveLength(0);
     expect(text(f.appHost.querySelector('.wf-legend')!)).toContain('Reading the body');
+    expect(f.appHost.querySelector('.wf-legend')!.lastElementChild!.textContent).toBe('Reading the body');
     await click(row(f.appHost, 'GET /big.json'));
     expect(detail(f.appHost)[0]).toBe('GET /big.json · 200 · 40 ms · started in user-detail loading() · read 10 ms');
     await f.stop(true);

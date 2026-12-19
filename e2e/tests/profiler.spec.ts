@@ -240,6 +240,41 @@ test.describe('Profiler tab', () => {
     await panel.close();
   });
 
+  test('Chip underline and narrow keys in Chrome: a pressed chip is underlined in its type colour and the keys hide below 420 px', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'profiler', width: 760 });
+    const tab = profilerTab(panel);
+    const record = tab.locator('button.record-btn');
+    await record.click();
+    await expect(record).toHaveAttribute('aria-pressed', 'true');
+    await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad('users/1'));
+    await expect(app.locator('p.user-name')).not.toBeEmpty();
+    await activityRecorded(app);
+    await record.click();
+
+    const legend = tab.getByRole('toolbar', { name: 'Row types' });
+    const chip = legend.getByRole('button', { name: 'Requests' });
+    await expect(chip).toHaveAttribute('aria-pressed', 'true');
+    await expect(chip.locator('.wf-swatch')).toHaveCount(0);
+    const colours = await chip.evaluate((el) => {
+      const style = getComputedStyle(el);
+      const probe = document.createElement('span');
+      probe.style.color = style.getPropertyValue('--wf-color');
+      el.append(probe);
+      const type = getComputedStyle(probe).color;
+      probe.remove();
+      return { underline: style.borderBottomColor, type };
+    });
+    expect(colours.underline).toBe(colours.type);
+    const key = legend.locator('.wf-key').first();
+    await expect(key).toBeVisible();
+    expect(await key.evaluate((el) => getComputedStyle(el).borderLeftStyle)).toBe('solid');
+
+    await panel.setViewportSize({ width: 400, height: 720 });
+    await expect(legend.locator('.wf-key:visible')).toHaveCount(0);
+    await app.close();
+    await panel.close();
+  });
+
   test('draws the time a hook waited as a hatched part', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'profiler', url: '/?slow' });
     const tab = profilerTab(panel);

@@ -152,10 +152,8 @@ profiler-waterfall {
   margin-left: auto;
 }
 
-.wf-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
+.layer-chip.wf-chip[aria-pressed="true"] {
+  border-bottom-color: var(--wf-color);
 }
 
 .wf-swatch {
@@ -165,10 +163,6 @@ profiler-waterfall {
   background: var(--wf-color);
 }
 
-.wf-chip[aria-pressed="false"] .wf-swatch {
-  opacity: 0.35;
-}
-
 .wf-key {
   display: inline-flex;
   align-items: center;
@@ -176,6 +170,15 @@ profiler-waterfall {
   margin-left: var(--space-2);
   color: var(--text-muted);
   --wf-color: var(--text-muted);
+}
+
+.wf-legend > .wf-key:first-of-type {
+  padding-left: var(--space-2);
+  border-left: 1px solid var(--divider);
+}
+
+@container (max-width: 419.98px) {
+  .wf-legend > .wf-key { display: none; }
 }
 
 @media (forced-colors: active) {
