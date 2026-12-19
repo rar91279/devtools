@@ -6,29 +6,61 @@ import { IPlatform, PLATFORM, Registration } from 'aurelia';
 import { I18nTab, POLL_MS } from '@/panel/tabs/i18n-tab';
 import { StateNotice } from '@/sidebar/components/state-notice';
 import { RefreshButton } from '@/sidebar/components/refresh-button';
+import { TabBar } from '@/sidebar/components/tab-bar';
+import { SplitPane } from '@/sidebar/components/split-pane';
+import { NavAction } from '@/sidebar/components/nav-action';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
-import type { I18nMissingAnswer, I18nMissingRow } from '@/shared/types';
+import type { I18nKeyRow, I18nMissingAnswer, I18nMissingRow, I18nSnapshot } from '@/shared/types';
 import { defineElement } from './helpers';
 
 const TabElement = await defineElement('i18n-tab', I18nTab, 'src/panel/tabs/i18n-tab.html');
 const deps = [
   await defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
   await defineElement('refresh-button', RefreshButton, 'src/sidebar/components/refresh-button.html'),
+  await defineElement('tab-bar', TabBar, 'src/sidebar/components/tab-bar.html'),
+  await defineElement('split-pane', SplitPane, 'src/sidebar/components/split-pane.html'),
+  await defineElement('nav-action', NavAction, 'src/sidebar/components/nav-action.html'),
 ];
 
 const row = (key: string, kind = 'missing'): I18nMissingRow => ({ key, ns: 'translation', locale: 'en', kind, count: 1 });
 const answer = (recording: boolean, rows: I18nMissingRow[] = [], more = 0, moreCapped = false): I18nMissingAnswer => ({ recording, rows, more, moreCapped });
 
-function makeHost(missing = answer(false)) {
-  const state = { missing };
+const KEYS: I18nKeyRow[] = [
+  { key: 'forms.title', ns: 'translation', values: { en: 'Forms', de: 'Formulare' } },
+  { key: 'forms.name', ns: 'translation', values: { en: 'Name', de: 'Name' } },
+  { key: 'forms.subtitle', ns: 'translation', values: { en: 'Fill it in' } },
+  { key: 'forms.hint', ns: 'translation', values: { en: 'Hint', de: 'Hinweis' } },
+];
+const snapshotOf = (locale = 'en', keys = KEYS, extra: Partial<I18nSnapshot> = {}): I18nSnapshot => ({
+  locale,
+  locales: ['en', 'de'],
+  loaded: ['en', 'de'],
+  chain: locale === 'de' ? ['de', 'en'] : ['en'],
+  namespaces: ['translation'],
+  keys,
+  total: KEYS.length,
+  matched: keys.length,
+  untranslated: locale === 'de' ? 1 : 0,
+  missing: 0,
+  config: [{ label: 'Language', value: locale }, { label: 'Namespaces', value: 'not set' }],
+  ...extra,
+});
+
+function makeHost(missing = answer(false), snapshot = snapshotOf()) {
+  const state = { missing, snapshot };
   return {
     state,
-    i18nLocales: mock(async () => ({ locale: 'en', locales: ['en', 'de'] })),
+    i18nSnapshot: mock(async (_query?: object) => state.snapshot),
+    i18nUses: mock(async (_key: string, _ns: string) => [{ n: 0, label: 'input.forms-name [title]' }]),
+    revealI18nElement: mock(async (_n: number) => true as const),
     i18nMissing: mock(async () => state.missing),
     i18nRecord: mock(async (on: boolean) => (state.missing = { ...state.missing, recording: on })),
     i18nClear: mock(async () => (state.missing = { ...state.missing, rows: [], more: 0 })),
     i18nRetranslate: mock(async () => true),
-    i18nSetLocale: mock(async (_locale: string) => true),
+    i18nSetLocale: mock(async (locale: string) => {
+      state.snapshot = snapshotOf(locale);
+      return true;
+    }),
   };
 }
 
@@ -37,7 +69,7 @@ async function settle() {
   await tasksSettled();
 }
 
-async function render(host = makeHost(), activeTab = 'i18n') {
+async function render(host = makeHost(), activeTab = 'i18n', view = 'missing') {
   const shell = { activeTab, settingsOpen: false, i18nTab: null as I18nTab | null, onPageNavigated: () => () => {} };
   const fixture = createFixture(
     '<au-compose component.bind="tab" model.bind="shell"></au-compose>',
@@ -45,6 +77,8 @@ async function render(host = makeHost(), activeTab = 'i18n') {
     [TabElement, ...deps, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host)]
   );
   await fixture.startPromise;
+  await settle();
+  if (shell.i18nTab) shell.i18nTab.view = view as never;
   await settle();
   return Object.assign(fixture, { host, shell, tab: () => shell.i18nTab! });
 }
@@ -55,7 +89,7 @@ const cells = (root: Element) => [...root.querySelectorAll('.i18n-missing-table 
 describe('i18n tab Missing view', () => {
   it('reads nothing from the page until the tab is shown', async () => {
     const { host, tab, appHost, stop } = await render(makeHost(), 'components');
-    expect(host.i18nLocales).not.toHaveBeenCalled();
+    expect(host.i18nSnapshot).not.toHaveBeenCalled();
     expect(host.i18nMissing).not.toHaveBeenCalled();
     tab().onTabActive(true);
     await settle();
@@ -159,10 +193,111 @@ describe('i18n tab Missing view', () => {
 
   it('shows the error with Retry', async () => {
     const host = makeHost();
-    host.i18nLocales.mockImplementation(async () => ({ error: 'Could not load the page script for this tab' }) as any);
+    host.i18nSnapshot.mockImplementation(async () => ({ error: 'Could not load the page script for this tab' }) as any);
     const { appHost, stop } = await render(host);
     expect(appHost.querySelector('.notice-title, .notice')!.textContent).toContain('Could not load the page script for this tab');
     expect(button(appHost, 'Retry')).toBeDefined();
+    await stop(true);
+  });
+});
+
+const keyCells = (root: Element) => [...root.querySelectorAll('.i18n-keys-table tbody tr')].map((tr) => [...tr.children].map((td) => td.textContent!.trim()));
+
+describe('i18n tab Keys and Config views', () => {
+  it('opens on Keys with one column per locale and an untranslated cell', async () => {
+    const { appHost, tab, stop } = await render(makeHost(answer(false), snapshotOf('de')), 'i18n', 'keys');
+    expect(tab().view).toBe('keys');
+    expect([...appHost.querySelectorAll('.i18n-keys-table thead th')].map((th) => th.textContent!.trim())).toEqual(['Key', 'Namespace', 'en', 'de', 'Untranslated in']);
+    expect(keyCells(appHost)[2]).toEqual(['forms.subtitle', 'translation', 'Fill it in', 'untranslated', 'de']);
+    const untranslated = appHost.querySelectorAll('.i18n-keys-table tbody tr')[2].querySelector('.i18n-untranslated')!;
+    expect(untranslated.textContent).toBe('untranslated');
+    await stop(true);
+  });
+
+  it('says "missing" in every locale for a key the page uses that no locale has', async () => {
+    const nameHint: I18nKeyRow = { key: 'forms.nameHint', ns: 'translation', values: {} };
+    const { appHost, tab, stop } = await render(makeHost(answer(false), snapshotOf('de', [...KEYS, nameHint], { total: 5, missing: 1 })), 'i18n', 'keys');
+    expect(keyCells(appHost)[4]).toEqual(['forms.nameHint', 'translation', 'missing', 'missing', 'en, de']);
+    expect(tab().statusItems).toEqual(['5 keys', '2 locales', '1 untranslated in de', '1 missing everywhere']);
+    (appHost.querySelectorAll('.i18n-key')[4] as HTMLButtonElement).click();
+    await settle();
+    expect(appHost.querySelector('.i18n-answered')!.textContent).toBe('Active de: shows the key');
+    await stop(true);
+  });
+
+  it('puts the totals in the footer only', async () => {
+    const { appHost, tab, stop } = await render(makeHost(answer(false), snapshotOf('de')), 'i18n', 'keys');
+    expect(tab().statusItems).toEqual(['4 keys', '2 locales', '1 untranslated in de']);
+    expect(tab().statusMatch).toBe('');
+    expect(appHost.querySelector('.i18n-toolbar')!.textContent).not.toContain('4 keys');
+    await stop(true);
+  });
+
+  it('filters on the page and shows the match count in the footer', async () => {
+    const host = makeHost();
+    const { appHost, tab, stop } = await render(host, 'i18n', 'keys');
+    host.state.snapshot = snapshotOf('en', [KEYS[0]]);
+    tab().filter = 'title';
+    await settle();
+    expect(host.i18nSnapshot).toHaveBeenLastCalledWith({ filter: 'title', ns: '', untranslated: false });
+    expect(keyCells(appHost).map((cells) => cells[0])).toEqual(['forms.title']);
+    expect(tab().statusMatch).toBe('1 of 4 keys match');
+    host.state.snapshot = snapshotOf('en', []);
+    tab().filter = 'nope';
+    await settle();
+    expect(appHost.querySelector('.i18n-keys-empty')!.textContent).toBe('No keys match "nope".');
+    expect(tab().statusMatch).toBe('0 of 4 keys match');
+    await stop(true);
+  });
+
+  it('asks only for keys the active locale lacks with Untranslated only', async () => {
+    const host = makeHost(answer(false), snapshotOf('de'));
+    const { appHost, stop } = await render(host, 'i18n', 'keys');
+    host.state.snapshot = snapshotOf('de', [KEYS[2]]);
+    const toggle = appHost.querySelector('.i18n-keys .toolbar-check input') as HTMLInputElement;
+    toggle.checked = true;
+    toggle.dispatchEvent(new Event('change'));
+    await settle();
+    expect(host.i18nSnapshot).toHaveBeenLastCalledWith({ filter: '', ns: '', untranslated: true });
+    expect(keyCells(appHost).map((cells) => cells[0])).toEqual(['forms.subtitle']);
+    await stop(true);
+  });
+
+  it('says how many more keys there are past the cap', async () => {
+    const { tab, stop } = await render(makeHost(answer(false), snapshotOf('en', KEYS, { total: 5004, matched: 5004 })), 'i18n', 'keys');
+    expect(tab().statusItems).toContain('and 5000 more');
+    await stop(true);
+  });
+
+  it('says when no translations are loaded', async () => {
+    const { appHost, stop } = await render(makeHost(answer(false), snapshotOf('en', [], { total: 0 })), 'i18n', 'keys');
+    expect(appHost.querySelector('.i18n-keys-empty')!.textContent).toBe('No translations loaded yet.');
+    await stop(true);
+  });
+
+  it('shows the selected key with the locale that answers, where it is used and Reveal in Elements', async () => {
+    const host = makeHost(answer(false), snapshotOf('de'));
+    const { appHost, stop } = await render(host, 'i18n', 'keys');
+    (appHost.querySelectorAll('.i18n-key')[2] as HTMLButtonElement).click();
+    await settle();
+    expect(host.i18nUses).toHaveBeenCalledWith('forms.subtitle', 'translation');
+    expect(appHost.querySelector('.i18n-answered')!.textContent).toBe('Active de: answered by en');
+    expect(appHost.querySelector('.i18n-uses-title')!.textContent).toBe('Used on page (1)');
+    expect(appHost.querySelector('.i18n-use')!.textContent).toBe('input.forms-name [title]');
+    const reveal = appHost.querySelector('.i18n-uses .nav-elements') as HTMLButtonElement;
+    expect(reveal.getAttribute('aria-label')).toBe('Reveal input.forms-name [title] in Elements');
+    reveal.click();
+    await settle();
+    expect(host.revealI18nElement).toHaveBeenCalledWith(0);
+    (appHost.querySelectorAll('.i18n-key')[0] as HTMLButtonElement).click();
+    await settle();
+    expect(appHost.querySelector('.i18n-answered')!.textContent).toBe('Active de: answered by de');
+    await stop(true);
+  });
+
+  it('lists the config as a facts list', async () => {
+    const { appHost, stop } = await render(makeHost(), 'i18n', 'config');
+    expect([...appHost.querySelectorAll('.i18n-config dt, .i18n-config dd')].map((el) => el.textContent)).toEqual(['Language', 'en', 'Namespaces', 'not set']);
     await stop(true);
   });
 });

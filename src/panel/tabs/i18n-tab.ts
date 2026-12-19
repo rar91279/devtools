@@ -1,7 +1,8 @@
-import { resolve } from 'aurelia';
+import { observable, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { count, type StatusItem, type StatusSource } from '../status';
-import { isHookCallError, type HookCallError, type I18nMissingAnswer } from '../../shared/types';
+import type { TabDefinition } from '../../sidebar/components/tab-bar';
+import { isHookCallError, type HookCallError, type I18nMissingAnswer, type I18nSnapshot, type I18nUse } from '../../shared/types';
 
 /** While recording and shown, the Missing view reads the page this often */
 export const POLL_MS = 1000;
@@ -13,12 +14,36 @@ export interface I18nShell {
   onPageNavigated(listener: () => void): () => void;
 }
 
-/** The i18n tab's Missing view; its page code is the on-demand build/hook-plugins.js */
+export type I18nView = 'keys' | 'missing' | 'config';
+
+export interface I18nCell { lng: string; text: string; untranslated: boolean; active: boolean }
+export interface I18nRow { id: string; key: string; ns: string; cells: I18nCell[]; untranslatedIn: string }
+
+const VIEWS: TabDefinition[] = [
+  { id: 'keys', label: 'Keys', title: 'Every key in the loaded locales, with its value per locale' },
+  { id: 'missing', label: 'Missing', title: 'Keys the page asks for that are missing or answered by a fallback locale, while recording' },
+  { id: 'config', label: 'Config', title: 'The i18n options the page runs with' },
+];
+
+/** The i18n tab: Keys, Missing and Config; its page code is the on-demand build/hook-plugins.js */
 export class I18nTab implements StatusSource {
   locale = '';
   locales: string[] = [];
   missing: I18nMissingAnswer | null = null;
   error: string | null = null;
+  readonly views = VIEWS;
+  view: I18nView = 'keys';
+  snapshot: I18nSnapshot | null = null;
+  rows: I18nRow[] = [];
+  @observable filter = '';
+  @observable ns = '';
+  @observable untranslatedOnly = false;
+  selectedId: string | null = null;
+  uses: I18nUse[] | null = null;
+  revealNote = '';
+
+  private keysRead = 0;
+  private usesRead = 0;
 
   private shell: I18nShell | null = null;
   private active = false;
@@ -89,17 +114,107 @@ export class I18nTab implements StatusSource {
   }
 
   get statusItems(): StatusItem[] {
-    if (!this.missing) return [];
-    const recorded = this.missing.rows.length + this.missing.more;
-    return [`${count(recorded, 'key')} recorded`, this.recording ? 'recording' : 'not recording'];
+    if (this.view === 'missing') {
+      if (!this.missing) return [];
+      const recorded = this.missing.rows.length + this.missing.more;
+      return [`${count(recorded, 'key')} recorded`, this.recording ? 'recording' : 'not recording'];
+    }
+    const snapshot = this.snapshot;
+    if (!snapshot) return [];
+    const items: StatusItem[] = [count(snapshot.total, 'key'), count(snapshot.loaded.length, 'locale'), `${snapshot.untranslated} untranslated in ${snapshot.locale}`];
+    if (snapshot.missing) items.push(`${snapshot.missing} missing everywhere`);
+    if (this.view === 'keys' && snapshot.matched > snapshot.keys.length) items.push(`and ${snapshot.matched - snapshot.keys.length} more`);
+    return items;
+  }
+
+  get statusMatch(): string {
+    const snapshot = this.snapshot;
+    if (this.view !== 'keys' || !snapshot || !this.filtered) return '';
+    return `${snapshot.matched} of ${count(snapshot.total, 'key')} match`;
+  }
+
+  get filtered(): boolean {
+    return !!this.filter.trim() || !!this.ns || this.untranslatedOnly;
+  }
+
+  get showKeys(): boolean {
+    return !this.error && !!this.rows.length;
+  }
+
+  get keysEmptyText(): string {
+    const snapshot = this.snapshot;
+    if (this.error || !snapshot || this.rows.length) return '';
+    if (!snapshot.total) return 'No translations loaded yet.';
+    return this.filter.trim() ? `No keys match "${this.filter.trim()}".` : 'No keys match the filters.';
+  }
+
+  get selected(): I18nRow | null {
+    return this.rows.find((row) => row.id === this.selectedId) ?? null;
+  }
+
+  /** Which locale answers the selected key for the active locale, following the resolved chain */
+  get answeredBy(): string {
+    const row = this.selected;
+    const snapshot = this.snapshot;
+    if (!row || !snapshot) return '';
+    const chain = snapshot.chain.length ? snapshot.chain : [snapshot.locale];
+    const by = chain.find((lng) => row.cells.some((cell) => cell.lng === lng && !cell.untranslated));
+    return `Active ${snapshot.locale}: ${by ? `answered by ${by}` : 'shows the key'}`;
+  }
+
+  get usesTitle(): string {
+    return this.uses ? `Used on page (${this.uses.length})` : 'Used on page';
   }
 
   async load(): Promise<void> {
-    const locales = await this.debugHost.i18nLocales();
-    if (this.failed(locales)) return;
-    this.locale = locales.locale;
-    this.locales = locales.locales;
+    if (!(await this.loadKeys())) return;
     this.apply(await this.debugHost.i18nMissing());
+  }
+
+  /** Reads the catalog with the current filters; an older answer that arrives late is dropped */
+  async loadKeys(): Promise<boolean> {
+    const read = ++this.keysRead;
+    const snapshot = await this.debugHost.i18nSnapshot({ filter: this.filter.trim(), ns: this.ns, untranslated: this.untranslatedOnly });
+    if (read !== this.keysRead) return false;
+    if (this.failed(snapshot)) return false;
+    this.snapshot = snapshot;
+    this.locale = snapshot.locale;
+    this.locales = snapshot.locales;
+    this.rows = snapshot.keys.map((key) => {
+      const absent = Object.keys(key.values).length ? 'untranslated' : 'missing';
+      const cells = snapshot.loaded.map((lng) => ({ lng, text: key.values[lng] ?? absent, untranslated: !(lng in key.values), active: lng === snapshot.locale }));
+      return { id: `${key.ns}\u0000${key.key}`, key: key.key, ns: key.ns, cells, untranslatedIn: cells.filter((cell) => cell.untranslated).map((cell) => cell.lng).join(', ') };
+    });
+    if (this.selectedId && !this.selected) this.select(null);
+    return true;
+  }
+
+  filterChanged(): void {
+    if (this.snapshot) void this.loadKeys();
+  }
+
+  nsChanged(): void {
+    this.filterChanged();
+  }
+
+  untranslatedOnlyChanged(): void {
+    this.filterChanged();
+  }
+
+  async select(row: I18nRow | null): Promise<void> {
+    this.selectedId = row?.id ?? null;
+    this.uses = null;
+    this.revealNote = '';
+    const read = ++this.usesRead;
+    if (!row) return;
+    const uses = await this.debugHost.i18nUses(row.key, row.ns);
+    if (read !== this.usesRead) return;
+    this.uses = isHookCallError(uses) ? [] : uses;
+  }
+
+  async reveal(use: I18nUse): Promise<void> {
+    const result = await this.debugHost.revealI18nElement(use.n);
+    this.revealNote = result === true ? '' : 'This element is no longer on the page. Refresh to read the uses again.';
   }
 
   async toggleRecord(): Promise<void> {
@@ -117,6 +232,7 @@ export class I18nTab implements StatusSource {
   async setLocale(locale: string): Promise<void> {
     if (this.failed(await this.debugHost.i18nSetLocale(locale))) return;
     this.locale = locale;
+    await this.loadKeys();
   }
 
   private failed<T>(result: T | HookCallError): result is HookCallError {

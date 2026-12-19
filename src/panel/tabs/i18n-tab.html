@@ -1,26 +1,7 @@
 <template>
   <div class="i18n-tab">
     <div class="pane-toolbar toolbar-wrap i18n-toolbar">
-      <button type="button"
-              class="text-btn record-btn ${recording ? 'recording' : ''}"
-              data-icon.bind="recording ? 'stop' : 'record'"
-              aria-pressed="${recording}"
-              title.bind="recordTitle"
-              disabled.bind="!missing"
-              click.trigger="toggleRecord()"><span class="btn-text">${recording ? 'Stop' : 'Record'}</span></button>
-      <button type="button"
-              class="text-btn i18n-retranslate"
-              data-icon="run"
-              title="Translate the page again with the current locale, so the recording sees text that was already on the page"
-              disabled.bind="!recording"
-              click.trigger="retranslate()">Re-translate page</button>
-      <button type="button"
-              class="text-btn i18n-clear"
-              data-icon="clear"
-              aria-label="Clear the recorded keys"
-              title="Clear the recorded keys"
-              disabled.bind="!hasRows"
-              click.trigger="clear()"><span class="btn-text">Clear</span></button>
+      <tab-bar tabs.bind="views" active.two-way="view" label="i18n views"></tab-bar>
       <span class="toolbar-spacer"></span>
       <label if.bind="locales.length" class="i18n-locale">
         <span>Locale</span>
@@ -30,28 +11,127 @@
       </label>
       <refresh-button things="i18n data" refresh.bind="refresh"></refresh-button>
     </div>
-    <div class="i18n-body">
-      <state-notice if.bind="error" state="error" message.bind="error" retry-label="i18n data" retry.bind="refresh"></state-notice>
-      <state-notice if.bind="loading" state="loading"></state-notice>
-      <p if.bind="showEmpty" class="empty i18n-missing-empty">${emptyText}</p>
-      <template if.bind="showRows">
-        <table class="plugin-table i18n-missing-table">
-          <caption class="sr-only">Missing and fallen-back translation keys</caption>
-          <thead>
-            <tr><th scope="col">Key</th><th scope="col">Namespace</th><th scope="col">Locale</th><th scope="col">Kind</th><th scope="col">Count</th></tr>
-          </thead>
-          <tbody>
-            <tr repeat.for="row of missing.rows">
-              <td>${row.key}</td>
-              <td>${row.ns}</td>
-              <td>${row.locale}</td>
-              <td class="${row.kind === 'missing' ? 'i18n-kind-missing' : ''}">${row.kind}</td>
-              <td>${row.count}</td>
-            </tr>
-          </tbody>
-        </table>
-        <p if.bind="moreText" class="empty small i18n-more">${moreText}</p>
-      </template>
+    <state-notice if.bind="error" state="error" message.bind="error" retry-label="i18n data" retry.bind="refresh"></state-notice>
+    <state-notice if.bind="loading" state="loading"></state-notice>
+
+    <div id="panel-keys" role="tabpanel" aria-labelledby="tab-keys" class="i18n-view i18n-keys" hidden.bind="view !== 'keys'">
+      <div class="pane-toolbar toolbar-wrap i18n-toolbar">
+        <span class="filter-field i18n-filter">
+          <input type="search"
+                 class="search-input filter-input"
+                 placeholder="Filter keys"
+                 aria-label="Filter keys"
+                 aria-describedby="status-match"
+                 value.bind="filter & debounce:150">
+        </span>
+        <label if.bind="snapshot.namespaces.length > 1" class="i18n-locale i18n-ns-picker">
+          <span>Namespace</span>
+          <select value.bind="ns">
+            <option value="">all</option>
+            <option repeat.for="name of snapshot.namespaces" value.bind="name">${name}</option>
+          </select>
+        </label>
+        <label class="toolbar-check" title="List only the keys the active locale lacks">
+          <input type="checkbox" checked.bind="untranslatedOnly">
+          Untranslated only
+        </label>
+      </div>
+      <split-pane storage-key="i18n-keys" min-start="220" label="Resize key list">
+        <div au-slot="start" class="i18n-body">
+          <p if.bind="keysEmptyText" class="empty i18n-keys-empty">${keysEmptyText}</p>
+          <table if.bind="showKeys" class="plugin-table i18n-keys-table">
+            <caption class="sr-only">Translation keys per locale</caption>
+            <thead>
+              <tr>
+                <th scope="col">Key</th>
+                <th scope="col" class="i18n-ns-cell">Namespace</th>
+                <th repeat.for="lng of snapshot.loaded" scope="col" class="i18n-locale-cell ${lng === snapshot.locale ? 'i18n-active-cell' : ''}">${lng}</th>
+                <th scope="col" class="i18n-untranslated-in">Untranslated in</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr repeat.for="row of rows" class="${row.id === selectedId ? 'selected' : ''}" click.trigger="select(row)">
+                <td><button type="button" class="link-btn i18n-key" aria-pressed="${row.id === selectedId}">${row.key}</button></td>
+                <td class="i18n-ns-cell">${row.ns}</td>
+                <td repeat.for="cell of row.cells" class="i18n-locale-cell ${cell.active ? 'i18n-active-cell' : ''} ${cell.untranslated ? 'i18n-untranslated' : ''}">${cell.text}</td>
+                <td class="i18n-untranslated-in">${row.untranslatedIn}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div au-slot="end" class="i18n-body i18n-detail" role="region" aria-label="Key detail">
+          <p if.bind="!selected" class="empty">Select a key to see its values and where the page uses it.</p>
+          <template else>
+            <dl class="facts">
+              <dt>Key</dt><dd>${selected.key}</dd>
+              <dt>Namespace</dt><dd>${selected.ns}</dd>
+              <template repeat.for="cell of selected.cells"><dt>${cell.lng}</dt><dd class="${cell.untranslated ? 'i18n-untranslated' : ''}">${cell.text}</dd></template>
+            </dl>
+            <p class="i18n-answered">${answeredBy}</p>
+            <h3 class="i18n-uses-title">${usesTitle}</h3>
+            <p if.bind="uses && !uses.length" class="empty small">No element on the page uses this key with a key the panel can read.</p>
+            <ul if.bind="uses.length" class="i18n-uses">
+              <li repeat.for="use of uses">
+                <span class="i18n-use">${use.label}</span>
+                <nav-action kind="elements" compact.bind="true" subject.bind="use.label" action.bind="() => reveal(use)"></nav-action>
+              </li>
+            </ul>
+            <p if.bind="revealNote" class="empty small" role="status">${revealNote}</p>
+          </template>
+        </div>
+      </split-pane>
+    </div>
+
+    <div id="panel-missing" role="tabpanel" aria-labelledby="tab-missing" class="i18n-view" hidden.bind="view !== 'missing'">
+      <div class="pane-toolbar toolbar-wrap i18n-toolbar">
+        <button type="button"
+                class="text-btn record-btn ${recording ? 'recording' : ''}"
+                data-icon.bind="recording ? 'stop' : 'record'"
+                aria-pressed="${recording}"
+                title.bind="recordTitle"
+                disabled.bind="!missing"
+                click.trigger="toggleRecord()"><span class="btn-text">${recording ? 'Stop' : 'Record'}</span></button>
+        <button type="button"
+                class="text-btn i18n-retranslate"
+                data-icon="run"
+                title="Translate the page again with the current locale, so the recording sees text that was already on the page"
+                disabled.bind="!recording"
+                click.trigger="retranslate()">Re-translate page</button>
+        <button type="button"
+                class="text-btn i18n-clear"
+                data-icon="clear"
+                aria-label="Clear the recorded keys"
+                title="Clear the recorded keys"
+                disabled.bind="!hasRows"
+                click.trigger="clear()"><span class="btn-text">Clear</span></button>
+      </div>
+      <div class="i18n-body">
+        <p if.bind="showEmpty" class="empty i18n-missing-empty">${emptyText}</p>
+        <template if.bind="showRows">
+          <table class="plugin-table i18n-missing-table">
+            <caption class="sr-only">Missing and fallen-back translation keys</caption>
+            <thead>
+              <tr><th scope="col">Key</th><th scope="col">Namespace</th><th scope="col">Locale</th><th scope="col">Kind</th><th scope="col">Count</th></tr>
+            </thead>
+            <tbody>
+              <tr repeat.for="row of missing.rows">
+                <td>${row.key}</td>
+                <td>${row.ns}</td>
+                <td>${row.locale}</td>
+                <td class="${row.kind === 'missing' ? 'i18n-kind-missing' : ''}">${row.kind}</td>
+                <td>${row.count}</td>
+              </tr>
+            </tbody>
+          </table>
+          <p if.bind="moreText" class="empty small i18n-more">${moreText}</p>
+        </template>
+      </div>
+    </div>
+
+    <div id="panel-config" role="tabpanel" aria-labelledby="tab-config" class="i18n-view i18n-body" hidden.bind="view !== 'config'">
+      <dl if.bind="snapshot" class="facts i18n-config">
+        <template repeat.for="row of snapshot.config"><dt>${row.label}</dt><dd>${row.value}</dd></template>
+      </dl>
     </div>
   </div>
 </template>
