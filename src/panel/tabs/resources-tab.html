@@ -51,6 +51,7 @@
         <template else>
           <div class="pane-toolbar toolbar-wrap resources-detail-toolbar">
             <span class="resources-detail-name" title.bind="selected.name">${selected.name}</span>
+            <span class="resources-summary" title.bind="summary">${summary}</span>
             <span class="open-actions">
               <nav-action kind="sources" subject.bind="selected.name" tip="Open the ${selected.name} class in Sources" action.bind="() => openSource()"></nav-action>
             </span>

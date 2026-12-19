@@ -222,6 +222,13 @@ export class ResourcesTab {
     return !!this.emptyMessage && this.hiddenFrameworkMatches > 0;
   }
 
+  get summary(): string {
+    const r = this.selected;
+    if (!r) return '';
+    const kind = REGISTRATION_KINDS[r.kind].replace('-', ' ');
+    return isRendered(r.kind) && r.rendered !== undefined ? `${kind} · ${countWord(r)}` : kind;
+  }
+
   get selected(): ResourceRow | null {
     return this.rows.find((r) => r.key === this.selectedKey) ?? null;
   }

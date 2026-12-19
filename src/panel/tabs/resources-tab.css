@@ -91,6 +91,15 @@ resources-tab {
   font-family: var(--font-code);
 }
 
+.resources-summary {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+
 .resources-services-link {
   font-family: var(--font-ui);
 }

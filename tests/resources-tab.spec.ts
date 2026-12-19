@@ -192,6 +192,16 @@ describe('ResourcesTab', () => {
     expect(tab.selectedKey).toBe('element:user-card@root:0');
   });
 
+  it('sums up the kind and the rendered count in the detail header', async () => {
+    await start();
+    tab.select('element:user-card@root:0');
+    expect(tab.summary).toBe('custom element · 2 rendered');
+    tab.select('attribute:highlight@root:0');
+    expect(tab.summary).toBe('custom attribute · 1 rendered');
+    tab.select('value-converter:money@root:0');
+    expect(tab.summary).toBe('value converter');
+  });
+
   it('says why Open in Sources failed', async () => {
     host.openResourceSource.mockResolvedValue({ error: 'no-class' });
     await start();
@@ -434,6 +444,7 @@ describe('ResourcesTab rendering', () => {
       ['link-btn resources-used-link', false, 'user-card', 'Select user-card in Components'],
     ]);
     expect([...root.querySelectorAll('.resources-used-list li')].map((li) => li.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['app · 2 rendered', 'user-card · 1 rendered']);
+    expect([...root.querySelectorAll('.resources-detail-toolbar > span:not(.open-actions)')].map((e) => e.textContent!.trim())).toEqual(['user-card', 'custom element · 2 rendered']);
     const container = root.querySelector<HTMLButtonElement>('.facts .resources-services-link')!;
     expect([container.className, container.textContent!.trim(), container.title]).toEqual(['link-btn resources-services-link', 'Root container', 'Show Root container in Services']);
     expect([...root.querySelectorAll('.resources-detail button')].some((b) => b.textContent!.trim() === 'Show in Services')).toBe(false);
