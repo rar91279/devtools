@@ -32,6 +32,7 @@ for the few things that differ.
 - [Router tab](#router-tab)
 - [Store tab](#store-tab)
 - [Messaging tab](#messaging-tab)
+- [i18n tab](#i18n-tab)
 - [Plugins](#plugins)
 - [Agent tools (experimental)](#agent-tools-experimental)
 - [Elements pane](#elements-pane)
@@ -2324,6 +2325,29 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   subscribers** link that opens Subscribers filtered to that channel and
   selects it.
 
+## i18n tab
+
+The **i18n** tab appears when the page registers `@aurelia/i18n` (Aurelia 2)
+or `aurelia-i18n` (Aurelia 1). Its page code is loaded into the page only the
+first time you open the tab, so a page where you never open it pays nothing.
+
+- **Locale** in the toolbar lists the locales (`supportedLngs`, else the
+  loaded ones) and switches the app to the one you pick.
+- **Record** starts recording the keys the app asks for that are missing
+  ("missing": no locale in the chain has them) or answered by another locale
+  ("fell back to en"). Each key, namespace and locale is listed once in a table
+  (Key, Namespace, Locale, Kind, Count), up to 200, then "and N more" ("and at
+  least 1000 more" past that). The table updates every second while recording.
+- Text already on the page was translated before you pressed Record:
+  **Re-translate page** sets the current locale again, so every translation on
+  the page runs once more and is seen.
+- **Stop** ends the recording and keeps the table; **Clear** empties it. Stop,
+  a reload and closing DevTools leave the app's `tr` exactly as it was; only
+  while recording does each translation cost one extra lookup. One recording
+  runs per page.
+- The footer reads "2 keys recorded · not recording". Calls to `i18next.t`
+  that bypass the Aurelia i18n service are not seen.
+
 ## Plugins
 
 Aurelia plugins and the app itself can add their own state to the
@@ -2357,25 +2381,17 @@ action.
 - To try the tab on the test fixtures, use the **Plugins** card at the top of
   their home page. On the Aurelia 2 fixture, **Turn on plugins (i18n,
   validation, dialog and the Cart page-API plugin)** reloads the page with
-  Cart, i18n and Dialogs panels, and **Forms** shows the Validation section
+  Cart and Dialogs panels and the i18n tab, and **Forms** shows the Validation section
   (select `forms-page`). On the Aurelia 1 fixture, **Turn on plugins (i18n, validation,
-  dialog and the V1 Cart page-API plugin)** adds V1 Cart and i18n panels, and
+  dialog and the V1 Cart page-API plugin)** adds the V1 Cart panel and the i18n tab, and
   `/plugin-demo` adds Dialogs and the Validation section (select
   `plugin-demo`). **Turn off plugins** goes back.
 
 Built in, on apps that register the plugin (Aurelia 2 package, Aurelia 1
 package in brackets):
 
-- **i18n** (`@aurelia/i18n`; `aurelia-i18n`): Current locale, Available locales, Fallback and
-  Namespaces, **Change locale** with a list of the locales, and **Watch missing
-  keys**. While the watch runs (the button then says **Stop watching**), each
-  key the app translates that is missing in the current locale and its
-  fallback is listed once in the "Missing keys" table (Key, Namespace,
-  Locale), up to 200, then "and N more" ("and at least 1000 more" past
-  that). One watch runs per page: watching the i18n of another app on the
-  page stops the first watch. Press Refresh to see new ones. Stop,
-  a reload and closing DevTools end the watch and leave the app's `tr` as it
-  was.
+- **i18n** (`@aurelia/i18n`; `aurelia-i18n`): listed with a link to the
+  [i18n tab](#i18n-tab).
 - **Dialogs** (`@aurelia/dialog`; `aurelia-dialog`): the "Open dialogs" table
   with Component, Modal, Lock and Order, or "No open dialogs" (also before the
   app opens its first dialog). On Aurelia 1 the table has Component, Lock and

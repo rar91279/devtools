@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The page-side plugin registry: window events through which Aurelia plugins and apps register panels, inspector sections and actions, the calls the extension makes on pull, their limits, the legacy panel events and the built-in i18n, Dialogs and Validation providers.
+The page-side plugin registry: window events through which Aurelia plugins and apps register panels, inspector sections and actions, the calls the extension makes on pull, their limits, the legacy panel events, the built-in Dialogs and Validation providers, i18n detection and the entry point for the on-demand plugin script.
 
 ## Requirements
 
@@ -53,12 +53,19 @@ The hook SHALL call a plugin's `panel()` only from `getPluginPanels()` and its `
 - **WHEN** the page dispatches `aurelia-devtools-panel-data` with `{ id: 'cart', label: 'Cart', rows: [{ label: 'Items', value: 2 }] }`
 - **THEN** `getPluginPanels()` includes `Cart` with a section containing the row `Items` = 2
 
-### Requirement: Built-in i18n panel
-On Aurelia 2 apps that register `@aurelia/i18n`, the hook SHALL provide the panel "i18n" with rows Current locale, Available locales, Fallback and Namespaces, and the action "Change locale" whose choices are the available locales and which calls `setLocale`. The service SHALL be read through the registered instance, never through `container.get`.
+### Requirement: Built-in i18n detection
+On both versions, when an existing instance has the shape of the i18n service (`getLocale`, `setLocale`, `i18next`), `getPlugins()` SHALL list `au:i18n` labelled "i18n" without a panel, so the panel can show the i18n tab, the Plugins tab can list it with a link to that tab, and the Overview can name the plugin. The hook SHALL NOT create the service.
 
-#### Scenario: Change locale
-- **WHEN** the user picks `de` in "Change locale" in the Plugins tab on the fixture's `/forms?plugins` page
-- **THEN** the page shows its German text and the panel's Current locale reads `de`
+#### Scenario: Listed without a panel [unit]
+- **WHEN** a v2 container holds an `I18N` instance, or a v1 root container an `I18N`-shaped instance
+- **THEN** `getPlugins()` lists `au:i18n` with `hasPanel` false and `getPluginPanels()` returns no "i18n" panel
+
+### Requirement: Page access for the on-demand plugin script
+The hook SHALL offer the on-demand script `build/hook-plugins.js` one read-only entry point with the app records, the controller walk, the component id of a controller, the controller of a component id, the transport sanitizer and the expression unparser, so the script shares the hook's component ids and never bundles its own id registry. The entry point SHALL add no global other than the existing hook object.
+
+#### Scenario: Same ids as the tree [unit]
+- **WHEN** the on-demand script asks the entry point for the id of a controller that the component tree lists as `aui-3`
+- **THEN** it gets `aui-3`
 
 ### Requirement: Built-in dialog panel
 On Aurelia 2 apps that register `@aurelia/dialog`, the hook SHALL provide the panel "Dialogs" with the table "Open dialogs" (Component, Modal, Lock, Order) from `IDialogService.controllers`, read through the registered instance behind the `IDialogService` alias, or the row "No open dialogs". While `IDialogService` is registered but its instance is not created yet, the panel SHALL be listed with "No open dialogs" and the hook SHALL NOT create the instance.
@@ -77,13 +84,6 @@ On Aurelia 2 apps with an `IValidator` registration, for a component whose view-
 #### Scenario: Errors after validate
 - **WHEN** the fixture form is selected, its "Validation" section is expanded and the user presses "Validate now" with the name field empty
 - **THEN** the section shows Errors 1 and a row labelled "name"
-
-### Requirement: Aurelia 1 built-in i18n panel
-On Aurelia 1 apps that configure aurelia-i18n, the hook SHALL provide the panel "i18n" with the same rows and "Change locale" action as on Aurelia 2, reading the existing `I18N` instance by shape, never through `container.get`.
-
-#### Scenario: v1 locale [unit]
-- **WHEN** a v1 root container holds an `I18N`-shaped instance with locale `en` and resources `en`, `de`
-- **THEN** `getPlugins()` lists "i18n" and its panel shows Current locale `en` and Available locales `en, de`
 
 ### Requirement: Aurelia 1 built-in dialog panel
 On Aurelia 1 apps with an existing aurelia-dialog `DialogService`, the hook SHALL provide the panel "Dialogs" with the table "Open dialogs" (Component, Lock, Order) or the row "No open dialogs"; without a service instance the panel SHALL NOT be listed and the hook SHALL NOT create one.
@@ -117,32 +117,6 @@ On both versions, while at least one dialog is open, the Dialogs panel SHALL off
 #### Scenario: No dialog open [unit]
 - **WHEN** no dialog is open
 - **THEN** the panel offers no "Close dialog" action
-
-### Requirement: Watch missing translation keys
-On both versions the i18n panel SHALL offer "Watch missing keys" and, while watching, "Stop watching". While watching, each `tr` call whose key is missing in the current locale and its fallback SHALL be recorded once with key, namespace and locale, at most 200, then "and N more", and the panel SHALL show them in a "Missing keys" table. Stop, a page reload and DevTools closing SHALL leave the service's `tr` exactly as before the watch.
-
-#### Scenario: Missing key shown [e2e]
-- **WHEN** the user starts the watch and the page translates a key its resources lack, on the v2 `?plugins` page and on the v1 fixture
-- **THEN** the "Missing keys" table lists that key with its namespace and locale
-
-#### Scenario: Overflow capped [unit]
-- **WHEN** more than 200 missing keys are recorded
-- **THEN** the panel shows "and N more" below the table, remembering at most 1000 more keys, and past that shows "and at least 1000 more"
-
-#### Scenario: Present key ignored [unit]
-- **WHEN** the page translates a key present in the current locale or only in the fallback
-- **THEN** nothing is recorded
-
-#### Scenario: Restored [unit]
-- **WHEN** the user stops the watch, or DevTools closes while it runs
-- **THEN** the service's `tr` is the original again
-
-### Requirement: One missing keys watch per page
-One missing keys watch SHALL run per page: the panel of another app on the page SHALL offer "Watch missing keys", and pressing it SHALL stop the first watch and leave the first app's `tr` exactly as before its watch.
-
-#### Scenario: Watch moves to another app [unit]
-- **WHEN** app A's watch runs and the user presses "Watch missing keys" in app B's panel
-- **THEN** app A's `tr` is the original again, app B is watched, and only app B's panel shows "Stop watching" and the "Missing keys" table
 
 ### Requirement: Plugin value editing
 A plugin row MAY carry `edit` (a string). For a plugin with `onEdit`, the hook SHALL keep `edit` on its rows and `editPluginValue(pluginId, editId, value, componentId?)` SHALL call `onEdit(editId, value, context)` (context `null` for panel rows) and return `{ ok: true }`; for a plugin without `onEdit` the hook SHALL remove `edit` from its rows. Only text, numbers, `true`/`false` and `null` SHALL be passed; other values, an unknown plugin and a throwing `onEdit` SHALL return `{ error }`.
