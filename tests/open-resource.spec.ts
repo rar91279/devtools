@@ -33,9 +33,9 @@ describe('open-resource', () => {
   it('pageScripts lists scripts and documents, or nothing without the API', async () => {
     delete devtools().inspectedWindow.getResources;
     expect(await pageScripts()).toEqual([]);
-    devtools().inspectedWindow.getResources = (cb: (resources: unknown[]) => void) => cb([
-      { url: 'http://x/', type: 'document', getContent: (done: (c: string) => void) => done('<html>') },
-      { url: 'http://x/a.js', type: 'script', getContent: (done: (c: string | null) => void) => done(null) },
+    devtools().inspectedWindow.getResources = async () => ([
+      { url: 'http://x/', type: 'document', getContent: async () => ({ content: '<html>', encoding: '' }) },
+      { url: 'http://x/a.js', type: 'script', getContent: async () => ({ content: null, encoding: '' }) },
       { url: 'http://x/a.css', type: 'stylesheet', getContent: () => undefined },
     ]);
     const scripts = await pageScripts();
@@ -63,7 +63,7 @@ describe('open-resource', () => {
     delete devtools().inspectedWindow.getResources;
     expect(await mappedOriginals()).toEqual([]);
     const resource = (url: string, type: string) => ({ url, type, getContent: () => undefined });
-    devtools().inspectedWindow.getResources = (cb: (resources: unknown[]) => void) => cb([
+    devtools().inspectedWindow.getResources = async () => ([
       resource('http://x/src/app.ts', 'sm-script'),
       resource('http://x/src/a.ts', 'sm-script'),
       resource('http://x/src/a.ts', 'script'),

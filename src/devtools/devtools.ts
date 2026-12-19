@@ -52,9 +52,13 @@ function activeFrames(): Frame[] {
   return shown.length ? [...new Set(shown.flatMap((surface) => surfaceFrames[surface]))] : [null];
 }
 
-function evalIn<T>(frame: Frame, expression: string, callback: (result: T) => void = () => {}) {
-  if (frame) chrome.devtools.inspectedWindow.eval<T>(expression, { frameURL: frame }, callback);
-  else chrome.devtools.inspectedWindow.eval<T>(expression, callback);
+type EvalException = chrome.devtools.inspectedWindow.EvaluationExceptionInfo;
+// The promise form rejects only when the extension context is gone
+const EVAL_FAILED = { isError: true, code: 'E_FAILED' } as EvalException;
+
+function evalIn<T>(frame: Frame, expression: string, callback: (result: T, exception?: EvalException) => void = () => {}) {
+  void (frame ? chrome.devtools.inspectedWindow.eval<T>(expression, { frameURL: frame }) : chrome.devtools.inspectedWindow.eval<T>(expression))
+    .then(({ result, exceptionInfo }) => callback(result, exceptionInfo), () => callback(undefined as T, EVAL_FAILED));
 }
 
 const hookCall = (method: string, args: unknown[]) => `(function() {
@@ -214,7 +218,7 @@ chrome.runtime.onMessage.addListener((message: Partial<FrameSelectMessage>, _sen
 
 // Set initial detection state
 function initializeDetectionState() {
-  chrome.devtools.inspectedWindow.eval(`
+  evalIn(null, `
     if (!(${optOutCheckExpression})) {
       globalThis.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'checking';
     }
@@ -252,7 +256,7 @@ function createElementsSidebar() {
 
 // Update detection state when version is detected
 function updateDetectionState(version) {
-  chrome.devtools.inspectedWindow.eval(`
+  evalIn(null, `
     globalThis.__AURELIA_DEVTOOLS_DETECTED_VERSION__ = ${version === 1 || version === 2 ? version : 'null'};
     globalThis.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'detected';
   `);
@@ -262,7 +266,7 @@ function updateDetectionState(version) {
 chrome.runtime.onMessage.addListener((req, sender) => {
   // Iframes report their own apps; the panel finds those through its Frame select
   if (sender.tab?.id === chrome.devtools.inspectedWindow.tabId && sender.frameId === 0 && req.aureliaDetected && req.version) {
-    chrome.devtools.inspectedWindow.eval(optOutCheckExpression, (disabled, isException) => {
+    evalIn<boolean>(null, optOutCheckExpression, (disabled, isException) => {
       if (isException || disabled) return;
       updateDetectionState(req.version);
     });
@@ -326,14 +330,14 @@ const DETECTION_EXPRESSION = `
 `;
 
 function runDetection() {
-  chrome.devtools.inspectedWindow.eval(DETECTION_EXPRESSION, (result: any, isException) => {
+  evalIn<any>(null, DETECTION_EXPRESSION, (result, isException) => {
     if (isException || !result || result.status === 'disabled') {
       return;
     }
     if (result.status === 'detected' && result.version) {
       updateDetectionState(result.version);
     } else if (sidebarCreated && result.status === 'not-found') {
-      chrome.devtools.inspectedWindow.eval(`
+      evalIn(null, `
         globalThis.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'not-found';
       `);
     }
@@ -350,7 +354,7 @@ function detectAfterLoad() {
   const current = ++navigation;
   let polls = 0;
   const detect = () => setTimeout(() => current === navigation && runDetection(), AFTER_LOAD_MS);
-  const poll = () => chrome.devtools.inspectedWindow.eval<string>('document.readyState', (state) => {
+  const poll = () => evalIn<string>(null, 'document.readyState', (state) => {
     if (current !== navigation) return;
     if (state === 'complete' || ++polls >= READY_POLL_LIMIT) detect();
     else setTimeout(poll, READY_POLL_MS);
@@ -365,7 +369,7 @@ chrome.runtime.onConnect.addListener((port) => {
 
 // Chrome 158 fires onNavigated for router pushState too; only a new document (new timeOrigin) loses the hook
 let timeOrigin: number | null = null;
-const readTimeOrigin = (done: (changed: boolean) => void) => chrome.devtools.inspectedWindow.eval<unknown>('performance.timeOrigin', (origin) => {
+const readTimeOrigin = (done: (changed: boolean) => void) => evalIn<unknown>(null, 'performance.timeOrigin', (origin) => {
   const known = typeof origin === 'number' ? origin : null;
   const changed = known === null || known !== timeOrigin;
   timeOrigin = known;
@@ -390,7 +394,7 @@ const locator = new SourceLocator({ scripts: pageScripts, originals: mappedOrigi
 const workspaceRoots = createWorkspaceRoots();
 
 const inspectedOrigin = () => new Promise<string | null>((resolve) =>
-  chrome.devtools.inspectedWindow.eval<string>('location.origin', (origin) => resolve(typeof origin === 'string' ? origin : null)));
+  evalIn<string>(null, 'location.origin', (origin) => resolve(typeof origin === 'string' ? origin : null)));
 
 // DevTools calls this for its own source links once the user picks AureliaDevTools under Link handling;
 // custom-scheme links go through the inspected tab, which needs no user gesture and leaves no blank tab

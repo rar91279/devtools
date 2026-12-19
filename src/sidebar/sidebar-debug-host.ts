@@ -85,7 +85,7 @@ import { splitFrameKey } from '../shared/frame-key';
 import { noServiceClass, openEditorAt, openLocated, type EditorFileChoice, type EditorOpenResult, type EditorTarget } from './editor-open';
 import { MAP_NOT_LOADED, NOT_FOUND, NO_SOURCE_MAP, SourceLocator, type Located, type LocatedFile } from './source-locator';
 import { siteLabel } from './format';
-import { createWorkspaceRoots, mappedOriginals, openResource, pageScripts, resourceContents } from '../shared/open-resource';
+import { createWorkspaceRoots, mappedOriginals, openResource, pageResources, pageScripts, resourceContents } from '../shared/open-resource';
 
 // The Aurelia build plugins serve a template as a JS module (`export const template = …`), which helps nobody in Sources
 const isCompiledModule = (content: string) => /^\s*(?:import|export)\b/.test(content) || content.includes('CustomElement.define');
@@ -253,12 +253,12 @@ function frameLabel(url: string): string {
   }
 }
 
-function pageDocuments(): Promise<string[]> {
-  return new Promise((resolve) => {
-    const getResources = chrome?.devtools?.inspectedWindow?.getResources;
-    if (typeof getResources !== 'function') return resolve([]);
-    getResources((resources: PageResource[]) => resolve([...new Set(resources.filter((resource) => resource.type === 'document').map((resource) => resource.url))]));
-  });
+// The promise form of eval rejects only when the extension context is gone; callers read that as a DevTools error
+const EVAL_FAILED = { isError: true, code: 'E_FAILED', description: 'DevTools could not evaluate the expression', details: [] } as unknown as chrome.devtools.inspectedWindow.EvaluationExceptionInfo;
+
+async function pageDocuments(): Promise<string[]> {
+  const resources = await pageResources();
+  return [...new Set(resources.filter((resource) => resource.type === 'document').map((resource) => resource.url))];
 }
 
 const FRAME_DISCOVERY_DEBOUNCE_MS = 300;
@@ -550,14 +550,15 @@ export class SidebarDebugHost {
 
   /** A probe's failure only says the frame cannot be inspected; any other eval's E_NOTFOUND means the frame is gone */
   private evalAt<T>(frameURL: string | null, expression: string, callback: EvalCallback<T>, probe = false): void {
-    if (!frameURL) return chrome.devtools.inspectedWindow.eval<T>(expression, callback);
-    chrome.devtools.inspectedWindow.eval<T>(expression, { frameURL }, (result, exception) => {
-      if (exception?.code === 'E_NOTFOUND') {
+    const answer = ({ result, exceptionInfo: exception }: { result: T; exceptionInfo?: chrome.devtools.inspectedWindow.EvaluationExceptionInfo }) => {
+      if (frameURL && exception?.code === 'E_NOTFOUND') {
         if (!probe) this.goneFrames.add(frameURL);
       }
-      else if (!exception) this.goneFrames.delete(frameURL);
+      else if (frameURL && !exception) this.goneFrames.delete(frameURL);
       callback(result, exception);
-    });
+    };
+    void (frameURL ? chrome.devtools.inspectedWindow.eval<T>(expression, { frameURL }) : chrome.devtools.inspectedWindow.eval<T>(expression))
+      .then(answer, () => answer({ result: undefined as T, exceptionInfo: EVAL_FAILED }));
   }
 
   private evalIn<T>(expression: string, callback: EvalCallback<T> = () => {}, frame = this.selectedFrame): void {

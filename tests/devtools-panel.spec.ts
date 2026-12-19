@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, mock, spyOn, jest } from 'bun:test';
-import './setup';
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import { answerBothForms } from './setup';
 import { importFresh } from './helpers';
 import { LAST_SELECTION_EVENT, LAST_SELECTION_KEY, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, SELECTION_REPORT_EVENT } from '@/shared/types';
 
@@ -17,7 +19,7 @@ function installChrome(panelOverrides: Record<string, unknown> = {}) {
   const chrome = {
     runtime: { id: 'test', onMessage, onConnect: event(), getURL: (path: string) => path },
     devtools: {
-      inspectedWindow: { tabId: 7, eval: mock() },
+      inspectedWindow: { tabId: 7, eval: mock(answerBothForms(() => {})) },
       panels: {
         create: mock((_title: string, _icon: string, _page: string, callback: (p: unknown) => void) => callback(panel)),
         elements: { onSelectionChanged: event(), createSidebarPane: mock((_title: string, callback: (p: unknown) => void) => callback(pane)) },
@@ -39,6 +41,19 @@ function installChrome(panelOverrides: Record<string, unknown> = {}) {
 }
 
 type Send = ReturnType<typeof installChrome>['send'];
+
+// eval answers through a promise, so its callbacks run a few microtasks later
+const settle = async () => {
+  for (let i = 0; i < 10; i++) await Promise.resolve();
+};
+// fake time that lets each eval answer before the next timer
+const advance = async (ms: number) => {
+  for (let i = 0; i < ms; i++) {
+    await settle();
+    jest.advanceTimersByTime(1);
+  }
+  await settle();
+};
 
 // the page script never tears down; drop the window listeners each import adds, or later spec files' storage events reach a gone chrome mock
 const pageListeners: Array<Parameters<Window['addEventListener']>> = [];
@@ -223,10 +238,10 @@ describe('devtools page: streaming follows visibility', () => {
     const { chrome, panel } = installChrome();
     globalThis.fetch = mock(async () => ({ text: async () => 'HOOK_SOURCE' })) as any;
     let installed = true;
-    chrome.devtools.inspectedWindow.eval.mockImplementation((expression: string, callback?: (r: unknown) => void) => {
+    chrome.devtools.inspectedWindow.eval.mockImplementation(answerBothForms((expression: string, callback?: (r: unknown) => void) => {
       if (expression.includes('__au_devtools_installed__')) callback?.(installed);
       else callback?.(undefined);
-    });
+    }));
     await importFresh('@/devtools/devtools');
     panel.onShown.fire(window);
     chrome.devtools.inspectedWindow.eval.mockClear();
@@ -245,11 +260,11 @@ describe('devtools page: streaming follows visibility', () => {
     const { chrome, panel } = installChrome();
     globalThis.fetch = mock(async () => ({ text: async () => 'HOOK_SOURCE' })) as any;
     let origin = 1733480000000.5;
-    chrome.devtools.inspectedWindow.eval.mockImplementation((expression: string, callback?: (r: unknown) => void) => {
+    chrome.devtools.inspectedWindow.eval.mockImplementation(answerBothForms((expression: string, callback?: (r: unknown) => void) => {
       if (expression === 'performance.timeOrigin') callback?.(origin);
       else if (expression.includes('__au_devtools_installed__')) callback?.(false);
       else callback?.(undefined);
-    });
+    }));
     await importFresh('@/devtools/devtools');
     panel.onShown.fire(window);
     await new Promise((r) => setTimeout(r, 0));
@@ -292,13 +307,13 @@ describe('devtools page: preferences applied to the hook', () => {
   function withHookInstall(chrome: any, evalResult: (expression: string) => [unknown, unknown?] = () => [undefined]) {
     globalThis.fetch = mock(async () => ({ text: async () => 'HOOK_SOURCE' })) as any;
     const state = { installed: false };
-    chrome.devtools.inspectedWindow.eval.mockImplementation((expression: string, callback?: (r: unknown, e?: unknown) => void) => {
+    chrome.devtools.inspectedWindow.eval.mockImplementation(answerBothForms((expression: string, callback?: (r: unknown, e?: unknown) => void) => {
       if (expression.includes('__au_devtools_installed__')) callback?.(state.installed);
       else if (expression === 'HOOK_SOURCE') {
         state.installed = true;
         callback?.(undefined);
       } else callback?.(...evalResult(expression));
-    });
+    }));
     return state;
   }
 
@@ -523,7 +538,7 @@ describe('devtools page: frames', () => {
     globalThis.fetch = mock(async () => ({ text: async () => 'HOOK_SOURCE' })) as any;
     const installed: Record<string, boolean> = { '': true };
     const calls: Array<[string, string | null]> = [];
-    chrome.devtools.inspectedWindow.eval.mockImplementation((expression: string, a?: unknown, b?: unknown) => {
+    chrome.devtools.inspectedWindow.eval.mockImplementation(answerBothForms((expression: string, a?: unknown, b?: unknown) => {
       const callback = (typeof a === 'function' ? a : b) as ((r: unknown) => void) | undefined;
       const frame = a && typeof a === 'object' ? (a as { frameURL: string }).frameURL : '';
       calls.push([expression, frame || null]);
@@ -532,7 +547,7 @@ describe('devtools page: frames', () => {
         installed[frame] = true;
         callback?.(undefined);
       } else callback?.(undefined);
-    });
+    }));
     return { installed, calls };
   }
 
@@ -649,6 +664,7 @@ describe('devtools page: frames', () => {
     await importFresh('@/devtools/devtools');
     calls.length = 0;
     (chrome.runtime.onMessage as any).fire({ aureliaDetected: true, version: '2;alert(1)' }, { tab: { id: 7 }, frameId: 0 });
+    await settle();
     const marks = calls.map(([expression]) => expression).filter((expression) => expression.includes("__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'detected'"));
     expect(marks.length).toBe(1);
     expect(marks[0]).toContain('__AURELIA_DEVTOOLS_DETECTED_VERSION__ = null;');
@@ -676,11 +692,11 @@ describe('devtools page: DevTools link handler', () => {
     const setOpenResourceHandler = mock();
     const openResource = mock((_url: string, _line: number, _column: number, callback?: (status: unknown) => void) => callback?.({}));
     Object.assign(chrome.devtools.panels, { setOpenResourceHandler, openResource });
-    chrome.devtools.inspectedWindow.getResources = (callback: (resources: unknown[]) => void) => callback([]);
-    chrome.devtools.inspectedWindow.eval.mockImplementation((expression: string, callback?: (result: unknown) => void) => {
+    chrome.devtools.inspectedWindow.getResources = async () => [];
+    chrome.devtools.inspectedWindow.eval.mockImplementation(answerBothForms((expression: string, callback?: (result: unknown) => void) => {
       if (expression === 'location.origin') callback?.('http://localhost:4173');
       if (expression === 'performance.timeOrigin') callback?.(undefined);
-    });
+    }));
     const requests: string[] = [];
     globalThis.fetch = mock(async (url: string) => {
       requests.push(String(url));
@@ -772,7 +788,7 @@ describe('devtools page: detection after navigation', () => {
   async function navigateWith(readyStates: () => string) {
     const { chrome } = installChrome();
     const calls = { readyState: 0, detection: 0 };
-    chrome.devtools.inspectedWindow.eval.mockImplementation((expression: string, callback?: (r: unknown) => void) => {
+    chrome.devtools.inspectedWindow.eval.mockImplementation(answerBothForms((expression: string, callback?: (r: unknown) => void) => {
       if (expression === 'document.readyState') {
         calls.readyState++;
         callback?.(readyStates());
@@ -780,7 +796,7 @@ describe('devtools page: detection after navigation', () => {
         calls.detection++;
         callback?.({ status: 'not-found', version: null });
       } else callback?.(undefined);
-    });
+    }));
     await importFresh('@/devtools/devtools');
     calls.detection = 0;
     return { chrome, calls, navigate: () => chrome.devtools.network.onNavigated.fire('http://x/') };
@@ -790,27 +806,27 @@ describe('devtools page: detection after navigation', () => {
     let polls = 0;
     const { calls, navigate } = await navigateWith(() => (++polls < 3 ? 'loading' : 'complete'));
     navigate();
-    jest.advanceTimersByTime(500);
+    await advance(500);
     expect(calls.readyState).toBe(3);
-    jest.advanceTimersByTime(999);
+    await advance(999);
     expect(calls.detection).toBe(0);
-    jest.advanceTimersByTime(1);
+    await advance(1);
     expect(calls.detection).toBe(1);
   });
 
   it('lets a newer navigation cancel the pending check', async () => {
     const { calls, navigate } = await navigateWith(() => 'complete');
     navigate();
-    jest.advanceTimersByTime(500);
+    await advance(500);
     navigate();
-    jest.advanceTimersByTime(5000);
+    await advance(5000);
     expect(calls.detection).toBe(1);
   });
 
   it('polls for at most 10 s and then checks anyway', async () => {
     const { calls, navigate } = await navigateWith(() => 'loading');
     navigate();
-    jest.advanceTimersByTime(30000);
+    await advance(30000);
     expect(calls.readyState).toBeLessThanOrEqual(41);
     expect(calls.detection).toBe(1);
   });
@@ -893,7 +909,7 @@ describe('devtools page: Sources pane', () => {
   it('forgets the selection when the page navigates', async () => {
     const { chrome, panel, sourcesPane } = installChrome();
     let origin = 1;
-    chrome.devtools.inspectedWindow.eval.mockImplementation((expression: string, callback?: (r: unknown) => void) => callback?.(expression === 'performance.timeOrigin' ? origin : undefined));
+    chrome.devtools.inspectedWindow.eval.mockImplementation(answerBothForms((expression: string, callback?: (r: unknown) => void) => callback?.(expression === 'performance.timeOrigin' ? origin : undefined)));
     await importFresh('@/devtools/devtools');
     const panelWindow = surfaceWindow();
     panel.onShown.fire(panelWindow);
@@ -904,5 +920,13 @@ describe('devtools page: Sources pane', () => {
     const sourcesWindow = surfaceWindow();
     sourcesPane.onShown.fire(sourcesWindow);
     expect(sourcesWindow[LAST_SELECTION_KEY]).toBeUndefined();
+  });
+});
+
+describe('devtools page: eval', () => {
+  it('calls inspectedWindow.eval in its promise form, in evalIn only', () => {
+    const source = readFileSync(join(import.meta.dir, '..', 'src', 'devtools', 'devtools.ts'), 'utf8');
+    expect(source.match(/inspectedWindow\.eval<T>\(expression(, \{ frameURL: frame \})?\)/g)?.length).toBe(2);
+    expect(source.match(/inspectedWindow\.eval\b(?!<T>\(expression)/g)).toBeNull();
   });
 });
