@@ -14,6 +14,7 @@ import { siteFromStack } from './message-log';
 import { previewValue } from '../shared/value-preview';
 import type { ExcludeRules } from './exclude-rules';
 import { errorText } from './error-text';
+import { isArray } from './natives';
 
 type Controller = any;
 
@@ -116,7 +117,7 @@ function describeTarget(el: any): string | undefined {
 const isEventBinding = (b: any): boolean => typeof b?.handleEvent === 'function' && 'ast' in b;
 function subscribersOf(ea: any, channel: any): number {
   if (typeof channel === 'string') return ea.eventLookup?.[channel]?.length ?? 0;
-  const handlers: any[] = Array.isArray(ea.messageHandlers) ? ea.messageHandlers : [];
+  const handlers: any[] = isArray(ea.messageHandlers) ? ea.messageHandlers : [];
   return handlers.filter((h) => typeof handlerType(h) === 'function' && channel instanceof (handlerType(h) as Function)).length;
 }
 
@@ -597,7 +598,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         if (next.recording && !config.recording) v1.startRecording();
         if (!next.recording) cause = undefined;
         if (cfg?.bufferSize !== undefined) next.bufferSize = clampBuffer(cfg.bufferSize, config.bufferSize);
-        if (Array.isArray(cfg?.layers)) next.layers = TIMELINE_LAYERS.filter((layer) => cfg.layers!.includes(layer));
+        if (isArray(cfg?.layers)) next.layers = TIMELINE_LAYERS.filter((layer) => cfg.layers!.includes(layer));
         const flags = flagsFor(next);
         ensurePatches(gateFor(flags, track.on), version);
         config = next;

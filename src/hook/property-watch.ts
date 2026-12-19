@@ -2,6 +2,7 @@ import type { Property, PropertyWatchState, SetPropertyWatchResult } from '../sh
 import type { PageLog } from './page-console';
 import { componentName, listen, observersOn } from './v1';
 import { errorText } from './error-text';
+import { isArray } from './natives';
 
 export interface PropertyWatchOptions {
   getController: (instanceId: string) => any;
@@ -32,7 +33,7 @@ const subscribable = (observer: any) => (typeof observer?.subscribe === 'functio
 const notObserved = (name: string) => `${name} is not observed yet. Watch works once a binding reads it or it is @observable.`;
 
 const isPlainHolder = (value: unknown): value is Record<string, any> =>
-  !!value && typeof value === 'object' && !Array.isArray(value) && !(value instanceof Map) && !(value instanceof Set);
+  !!value && typeof value === 'object' && !isArray(value) && !(value instanceof Map) && !(value instanceof Set);
 
 export function createPropertyWatch({ getController, isSelfWrite, pageLog, pause = debuggerPause, onChange, onStop }: PropertyWatchOptions) {
   const components = new Map<string, Map<string, WatchEntry>>();

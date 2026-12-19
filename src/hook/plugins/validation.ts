@@ -1,7 +1,8 @@
 import type { PluginContext, PluginRegistration } from '../plugins';
+import { isArray } from '../natives';
 
 export const isValidationController = (value: any): boolean =>
-  !!value && typeof value === 'object' && typeof value.validate === 'function' && typeof value.addObject === 'function' && Array.isArray(value.results);
+  !!value && typeof value === 'object' && typeof value.validate === 'function' && typeof value.addObject === 'function' && isArray(value.results);
 
 export function findValidationController(viewModel: object): any {
   for (const key of Object.keys(viewModel)) {
@@ -11,7 +12,7 @@ export function findValidationController(viewModel: object): any {
   return undefined;
 }
 
-const sizeOf = (objects: any): number => (objects instanceof Map ? objects.size : Array.isArray(objects) ? objects.length : 0);
+const sizeOf = (objects: any): number => (objects instanceof Map ? objects.size : isArray(objects) ? objects.length : 0);
 
 export function validationPlugin(): PluginRegistration {
   return {

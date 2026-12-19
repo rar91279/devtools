@@ -2,6 +2,7 @@ import { resolverMap, resolverInstance, existingInstance, isInstanceProvider, st
 import { componentName, v1ComponentType, v1InjectKeys, v1Resolvers, v1ResolverKey } from './v1';
 import type { createOverlay } from './overlay';
 import { keyName, lifetimeOf, type createServices } from './services';
+import { isArray } from './natives';
 
 interface DISnapshotDeps {
   detectControllerVersion: (controller: any) => number;
@@ -65,7 +66,7 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
       if (version === 2) {
         const Type = controller.definition?.Type;
         if (Type && Type.inject) {
-          const injectKeys = Array.isArray(Type.inject) ? Type.inject : [Type.inject];
+          const injectKeys = isArray(Type.inject) ? Type.inject : [Type.inject];
           injectKeys.forEach(key => {
             deps.push({
               name: extractKeyName(key) || 'unknown',
@@ -79,7 +80,7 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
       if (version === 1) {
         const Type = controller.behavior?.target;
         if (Type && Type.inject) {
-          const injectKeys = Array.isArray(Type.inject) ? Type.inject : [Type.inject];
+          const injectKeys = isArray(Type.inject) ? Type.inject : [Type.inject];
           injectKeys.forEach(key => {
             deps.push({
               name: extractKeyName(key) || 'unknown',
@@ -177,7 +178,7 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
   function getValueType(value) {
     if (value === null) return 'null';
     if (value === undefined) return 'undefined';
-    if (Array.isArray(value)) return 'Array';
+    if (isArray(value)) return 'Array';
     const type = typeof value;
     if (type === 'object' && value.constructor && value.constructor.name !== 'Object') {
       return value.constructor.name;
@@ -206,7 +207,7 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
         if (type === 'string' || type === 'number' || type === 'boolean' || val === null) {
           preview[key] = val;
           count++;
-        } else if (Array.isArray(val)) {
+        } else if (isArray(val)) {
           preview[key] = '[Array(' + val.length + ')]';
           count++;
         } else if (type === 'object') {
@@ -320,7 +321,7 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
     const skip = skippedFields(controller);
     return Object.keys(vm).flatMap((field) => {
       const value = vm[field];
-      const entry = value && typeof value === 'object' && !skip.includes(field) && index.get(Array.isArray(value) && value.every((item) => index.has(item)) ? value[0] : value);
+      const entry = value && typeof value === 'object' && !skip.includes(field) && index.get(isArray(value) && value.every((item) => index.has(item)) ? value[0] : value);
       return entry ? [{ field, keys: entry.keys, ...ownerOf(entry.c), lifetime: entry.lifetime }] : [];
     });
   }

@@ -1,5 +1,6 @@
 import { componentName, v1ComponentType } from './v1';
 import type { RouteConfigInfo, RouteHookInfo, RouteHookName, RouteNodeInfo, RouterNavigationEvent, RouterSnapshot } from '../shared/types';
+import { isArray } from './natives';
 
 // aurelia-router's public AppRouter members: routes, navigate, currentInstruction, viewPorts, isNavigating, title
 type Router = any;
@@ -30,7 +31,7 @@ function viewModelSlots(viewModel: any, owner: string): HookSlot[] {
 }
 
 export const isV1Router = (value: any): boolean =>
-  Array.isArray(value?.routes) && typeof value.navigate === 'function' && 'currentInstruction' in value && !!value.viewPorts;
+  isArray(value?.routes) && typeof value.navigate === 'function' && 'currentInstruction' in value && !!value.viewPorts;
 
 const trimSlash = (value: unknown): string => String(value ?? '').replace(/^\/+/, '');
 const queryOf = (instruction: any): string => (instruction?.queryString ? `?${instruction.queryString}` : '');

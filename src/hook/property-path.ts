@@ -1,6 +1,7 @@
 import { builtinKind } from '../shared/value-preview';
 import type { ConsolePathSegment, EntrySegment, SetPropertyResult } from '../shared/types';
 import { errorText } from './error-text';
+import { isArray } from './natives';
 
 export interface PropertyPathDeps {
   getController: (componentId: string) => any;
@@ -88,7 +89,7 @@ export function createPropertyPaths({ getController, setPropertyById, resolveEnt
       }
       if (isCollection(parent)) return REFUSED;
       if (typeof key === 'object' || !(key in parent)) return missing(path);
-      if (Array.isArray(parent)) parent.splice(Number(key), 1, value);
+      if (isArray(parent)) parent.splice(Number(key), 1, value);
       else if (descriptorOf(parent, key)?.get && !descriptorOf(parent, key)?.set) return REFUSED;
       else parent[key] = value;
       return OK;
@@ -100,7 +101,7 @@ export function createPropertyPaths({ getController, setPropertyById, resolveEnt
       if (target instanceof Map) target.set(key, value);
       else if (target instanceof Set) target.add(value);
       else if (target instanceof MapEntry) return REFUSED;
-      else if (Array.isArray(target)) target.push(value);
+      else if (isArray(target)) target.push(value);
       else if (!key) return { error: 'Enter a property name' };
       else if (String(key) in target) return { error: `A property named ${String(key)} already exists` };
       else target[String(key)] = value;
@@ -121,7 +122,7 @@ export function createPropertyPaths({ getController, setPropertyById, resolveEnt
       }
       if (parent instanceof MapEntry) return REFUSED;
       if (typeof key === 'object' || !(key in parent)) return missing(path);
-      if (Array.isArray(parent)) parent.splice(Number(key), 1);
+      if (isArray(parent)) parent.splice(Number(key), 1);
       else delete parent[key];
       return OK;
     });

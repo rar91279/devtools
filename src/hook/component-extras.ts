@@ -5,6 +5,7 @@ import { V1_LIFECYCLE_HOOKS, V2_LIFECYCLE_HOOKS } from './lifecycle';
 import * as router from './router';
 import { observableNames, observersOn } from './v1';
 import { ROUTER_HOOKS, V1_ROUTER_HOOKS } from './vm-hooks';
+import { isArray } from './natives';
 
 interface ComponentExtrasDeps {
   detectControllerVersion: (controller: any) => number;
@@ -89,7 +90,7 @@ export function createComponentExtras({ detectControllerVersion, formatPreview, 
     let value, type = 'unknown', row;
     try {
       value = viewModel[name];
-      type = value === null ? 'null' : value === undefined ? 'undefined' : Array.isArray(value) ? 'array' : typeof value;
+      type = value === null ? 'null' : value === undefined ? 'undefined' : isArray(value) ? 'array' : typeof value;
       if (desc.set) row = setValueOnDebugInfo({ name }, value, viewModel);
       value = formatPreview(value);
     } catch {

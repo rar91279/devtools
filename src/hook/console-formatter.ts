@@ -1,6 +1,7 @@
 import { bindablesOf } from './reactivity';
 import { observersOn } from './v1';
 import { errorText } from './error-text';
+import { isArray } from './natives';
 
 export interface ConsoleFormatterDeps {
   win: any;
@@ -81,7 +82,7 @@ export function createConsoleFormatter({ win, idOf, controllerOf }: ConsoleForma
       const existing = win.devtoolsFormatters;
       if (existing === undefined) {
         Object.defineProperty(win, 'devtoolsFormatters', { value: [entry], configurable: true, writable: true, enumerable: false });
-      } else if (Array.isArray(existing) && !existing.some((item: any) => item?.[MARKER])) {
+      } else if (isArray(existing) && !existing.some((item: any) => item?.[MARKER])) {
         existing.push(entry);
       }
     },

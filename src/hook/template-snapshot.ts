@@ -2,6 +2,7 @@ import { bindingAst, bindingTarget, calledMember, classifyBinding, modeName, tem
 import { astKind, extractReferencedNames, unparseExpression } from './expression';
 import { scopeOf, whereIs } from './scope-chain';
 import { definitionInfo } from './definition';
+import { isArray } from './natives';
 
 interface TemplateSnapshotDeps {
   detectControllerVersion: (controller: any) => number;
@@ -79,7 +80,7 @@ export function createTemplateSnapshots({ detectControllerVersion, formatPreview
             if (hit && hit.context != null) value = hit.context[propName];
           }
           valueType = value === null ? 'null' : value === undefined ? 'undefined' :
-                     Array.isArray(value) ? 'array' : typeof value;
+                     isArray(value) ? 'array' : typeof value;
           if (valueType === 'object' || valueType === 'array') {
             value = formatPreview(value);
           }
@@ -151,7 +152,7 @@ export function createTemplateSnapshots({ detectControllerVersion, formatPreview
             const maxItems = 10;
             items = [];
             const source = repeatVm?.items;
-            const normalizedItems = Array.isArray(source) ? source : source instanceof Map || source instanceof Set ? [...source] : typeof source === 'number' ? Array.from({ length: Math.min(source, maxItems + 1) }, (_, i) => i) : [];
+            const normalizedItems = isArray(source) ? source : source instanceof Map || source instanceof Set ? [...source] : typeof source === 'number' ? Array.from({ length: Math.min(source, maxItems + 1) }, (_, i) => i) : [];
             const total = typeof source === 'number' ? source : normalizedItems.length;
             itemCount = total;
             const count = Math.min(normalizedItems.length, maxItems);
@@ -207,8 +208,8 @@ export function createTemplateSnapshots({ detectControllerVersion, formatPreview
 
   function getControllerBindings(controller) {
     try {
-      const bindings = controller?.definition && Array.isArray(controller.bindings) ? controller.bindings : viewOf(controller)?.bindings;
-      return Array.isArray(bindings) && bindings.length ? bindings : null;
+      const bindings = controller?.definition && isArray(controller.bindings) ? controller.bindings : viewOf(controller)?.bindings;
+      return isArray(bindings) && bindings.length ? bindings : null;
     } catch {
       return null;
     }
@@ -258,8 +259,8 @@ export function createTemplateSnapshots({ detectControllerVersion, formatPreview
   function getControllerInstructions(controller) {
     try {
       const view = viewOf(controller);
-      const instructions = view && Array.isArray(view.instructions) ? view.instructions : null;
-      if (instructions && instructions.length && Array.isArray(instructions[0])) {
+      const instructions = view && isArray(view.instructions) ? view.instructions : null;
+      if (instructions && instructions.length && isArray(instructions[0])) {
         // Flatten instruction rows if needed
         return instructions.flat().filter((x) => x);
       }

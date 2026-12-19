@@ -54,6 +54,7 @@ import { createComponentInfo, detectControllerVersion } from './component-info';
 import { createScopeChain, scopeOf } from './scope-chain';
 import { installAgentTools } from './agent-tools';
 import { errorText } from './error-text';
+import { isArray } from './natives';
 
 export function install(debugValueLookup: Record<number, any>, pre?: any) {
   const denyListProps = [
@@ -618,7 +619,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getUpdateFlashes: updates.flashes,
     getRecentUpdates: (componentId: string) => {
       const recent = updates.recent(componentId);
-      return Array.isArray(recent) ? { updates: recent, recording: timeline.recording } : recent;
+      return isArray(recent) ? { updates: recent, recording: timeline.recording } : recent;
     },
     setOriginCapture: origins.set,
     getPendingActivation: (componentId: string) => {
@@ -933,7 +934,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
           resultType = 'function';
         } else if (typeof result === 'object') {
           serializedValue = sanitizeForTransport(result);
-          resultType = Array.isArray(result) ? 'array' : 'object';
+          resultType = isArray(result) ? 'array' : 'object';
         } else {
           serializedValue = notByValue(result) ? previewValue(result) : result;
         }

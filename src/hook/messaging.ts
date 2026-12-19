@@ -6,6 +6,7 @@ import type { OriginCapture } from './origins';
 import type { OwnInstance } from './services';
 import { componentName, eventAggregatorOf as findEventAggregator, handlerCallback, handlerType, signalerOf as findSignaler, v1BindingOwners, v1SignalKind } from './v1';
 import { errorText } from './error-text';
+import { isArray } from './natives';
 
 export interface MessagingDeps {
   getByName: (container: any, name: string) => any;
@@ -68,7 +69,7 @@ function aggregatorParts(ea: Obj | undefined, eaError: HookCallError | undefined
     }),
     types: eaPart((instance) => {
       const handlers = instance.messageHandlers;
-      if (!Array.isArray(handlers)) return 'unavailable';
+      if (!isArray(handlers)) return 'unavailable';
       const counts = new Map<string, number>();
       for (const handler of handlers) counts.set(typeName(handlerType(handler)), (counts.get(typeName(handlerType(handler))) ?? 0) + 1);
       const types = [...counts].map(([name, count]): MessagingName => ({ name, count }));
@@ -140,7 +141,7 @@ export function messagingList(records: AppRecord[], deps: MessagingDeps, appInde
     }
     // A publish-only channel has no lookup entry: that is no listeners, not an error
     const list = ea?.eventLookup?.[name];
-    if (!Array.isArray(list)) return { root: [], opaque: false };
+    if (!isArray(list)) return { root: [], opaque: false };
     return isOpaque(name) ? { root: [], opaque: true } : { root: [...list], opaque: false };
   } catch (error) {
     return errorOf(error);

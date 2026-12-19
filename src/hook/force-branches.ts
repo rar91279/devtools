@@ -1,4 +1,5 @@
 import type { ForceInfo, ForceResult } from '../shared/types';
+import { isArray } from './natives';
 
 type Obj = any;
 
@@ -57,7 +58,7 @@ export function createForceBranches({ getController, getStoredController, bindin
     if (!target) return null;
     if (target.definition.name === 'default-case') return { value: {} };
     const value = target.viewModel.value;
-    return { value: Array.isArray(value) ? value[0] : value };
+    return { value: isArray(value) ? value[0] : value };
   }
 
   function info(controller: Obj): ForceInfo | undefined {

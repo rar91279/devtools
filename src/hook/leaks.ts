@@ -7,6 +7,7 @@ import { v1Views, viewsOf } from './tree';
 import { componentName, eventAggregatorOf, signalerOf, v1Records, v1Roots, wrapV1RouteViewModels } from './v1';
 import { createPatches, V1_CONTROLLER_HOOKS, V1_ROUTER_HOOKS, type Around } from './vm-hooks';
 import { componentNotFound, errorText } from './error-text';
+import { isArray } from './natives';
 
 type Controller = any;
 type Ref<T> = { deref(): T | undefined };
@@ -78,7 +79,7 @@ function childrenOf(value: any): Array<[string, unknown]> {
     if (ArrayBuffer.isView(value)) return [];
     if (value instanceof Map) return [...value].slice(0, MAX_CHILDREN).map(([key, child]) => [`.get(${mapKey(key)})`, child]);
     if (value instanceof Set) return [...value].slice(0, MAX_CHILDREN).map((child, i) => [` (Set item ${i})`, child]);
-    if (Array.isArray(value)) return value.slice(0, MAX_CHILDREN).map((child, i) => [`[${i}]`, child]);
+    if (isArray(value)) return value.slice(0, MAX_CHILDREN).map((child, i) => [`[${i}]`, child]);
     const out: Array<[string, unknown]> = [];
     for (const key of Object.keys(value).slice(0, MAX_CHILDREN)) {
       const descriptor = Object.getOwnPropertyDescriptor(value, key);
@@ -351,7 +352,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
       // a bound if keeps its hidden view while cache is on
       const cached = controller.isBound && controller.behavior.liftsContent ? controller.viewModel?.view : null;
       for (const view of [...v1Views(controller), cached]) {
-        if (!Array.isArray(view?.controllers)) continue;
+        if (!isArray(view?.controllers)) continue;
         for (const child of view.controller && view.controller !== controller ? [view.controller] : view.controllers) visitV1(child);
       }
     };
@@ -361,7 +362,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
 
   // aurelia-templating-resources' BindingSignaler keeps signalled bindings in plain arrays
   const signalLists = (): Array<[string, unknown[]]> =>
-    withRoot().flatMap((record) => Object.entries<any>(signalerOf(record, registeredInstance)?.signals ?? {}).filter((entry): entry is [string, unknown[]] => Array.isArray(entry[1])));
+    withRoot().flatMap((record) => Object.entries<any>(signalerOf(record, registeredInstance)?.signals ?? {}).filter((entry): entry is [string, unknown[]] => isArray(entry[1])));
 
   const reasonsOf = (record: Tracked, controller: Controller | null, selected: unknown, signals: () => Array<[string, unknown[]]>): LeakReason[] => {
     const reasons = [...items].filter((item) => item.componentId === record.componentId).map((item) => item.reason);

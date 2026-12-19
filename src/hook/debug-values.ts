@@ -2,6 +2,7 @@ import { builtinKind, functionText, previewValue, typedArrayTag, unlistedNote } 
 import { groupName, valueGroups } from '../shared/value-groups';
 import { getBindingDetails, isBindingLike } from './expression';
 import { errorText } from './error-text';
+import { isArray } from './natives';
 
 type GroupOf = 'array' | 'map' | 'set';
 
@@ -267,7 +268,7 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
       return { properties: rangeRows(value.source, value.groupOf, value.start, Math.min(value.end, size)) };
     }
 
-    if (Array.isArray(value) || typedArrayTag(value)) {
+    if (isArray(value) || typedArrayTag(value)) {
       return { properties: rangeRows(value, "array", 0, value.length) };
     }
 
@@ -317,10 +318,10 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
         debugInfo.type = "node";
         debugInfo.value = value.constructor.name;
         expandableValue = value;
-      } else if (Array.isArray(value) || typedArrayTag(value)) {
+      } else if (isArray(value) || typedArrayTag(value)) {
         debugInfo.canExpand = true;
         debugInfo.type = "array";
-        if (!Array.isArray(value)) debugInfo.fixedSize = true;
+        if (!isArray(value)) debugInfo.fixedSize = true;
         debugInfo.value = previewValue(value);
         expandableValue = value;
       } else if (isMapLike(value)) {

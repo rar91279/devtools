@@ -1,5 +1,6 @@
 import type { DefinitionInfo, WatchInfo } from '../shared/types';
 import { v1Aliases, v1ComponentType } from './v1';
+import { isArray } from './natives';
 
 type Controller = any;
 
@@ -66,13 +67,13 @@ export function definitionInfo(controller: Controller): DefinitionInfo | null {
   const isElement = controller.vmKind === 'customElement';
   return {
     name: String(definition.name ?? ''),
-    aliases: Array.isArray(definition.aliases) ? definition.aliases.map(String) : null,
+    aliases: isArray(definition.aliases) ? definition.aliases.map(String) : null,
     containerless: isElement ? !!definition.containerless : null,
     shadow: isElement ? shadowMode(!!definition.shadowOptions, definition.shadowOptions) : null,
     hasSlots: isElement ? !!definition.hasSlots : null,
     capture: isElement ? !!definition.capture : null,
-    dependencies: Array.isArray(definition.dependencies) ? definition.dependencies.map(resourceName) : null,
-    watches: Array.isArray(definition.watches) ? definition.watches.map(watchInfo) : null,
+    dependencies: isArray(definition.dependencies) ? definition.dependencies.map(resourceName) : null,
+    watches: isArray(definition.watches) ? definition.watches.map(watchInfo) : null,
     hasType: typeof definition.Type === 'function',
   };
 }

@@ -5,6 +5,7 @@ import { viewsOf } from './tree';
 import { v1Declaration, v1TemplateController } from './v1';
 import { componentNotFound, errorText } from './error-text';
 import { astKind } from './expression';
+import { isArray } from './natives';
 
 type Obj = Record<string, any>;
 
@@ -69,7 +70,7 @@ export const bindablesOf = (controller: Obj): string[] =>
 const kindOf = (node: Obj): string | undefined => node.$kind ?? node.kind ?? node.type ?? node.constructor?.name;
 const kebab = (name: string) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 const isPath = (ast: Obj | undefined): ast is Obj => !!ast && kindOf(ast) === 'AccessScope' && !ast.ancestor;
-const readAst = (binding: Obj): unknown => bindingAst(binding) ?? (Array.isArray(binding.parts) ? binding.parts : undefined);
+const readAst = (binding: Obj): unknown => bindingAst(binding) ?? (isArray(binding.parts) ? binding.parts : undefined);
 const unwrap = (ast: Obj | undefined): Obj | undefined => (ast && kindOf(ast) === 'BindingBehavior' ? unwrap(ast.expression) : ast);
 
 /** Root names of `AccessScope` nodes at ancestor 0 */
@@ -139,8 +140,8 @@ function reactsOf(controller: Obj, key: string, obj: unknown = controller.viewMo
       for (const [name, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(owner))) {
         const declared = (descriptor.get as Obj | undefined)?.dependencies;
         // aurelia-binding swaps the @computedFrom list for a parsed ComputedExpression once the getter is observed
-        const deps = Array.isArray(declared) ? declared : declared?.dependencies;
-        if (Array.isArray(deps) && deps.some((d) => (typeof d === 'string' ? d.split('.')[0] === key : rootsOf(d).has(key)))) out.push({ kind: 'getter', label: `get ${name}`, member: name });
+        const deps = isArray(declared) ? declared : declared?.dependencies;
+        if (isArray(deps) && deps.some((d) => (typeof d === 'string' ? d.split('.')[0] === key : rootsOf(d).has(key)))) out.push({ kind: 'getter', label: `get ${name}`, member: name });
       }
     }
   }

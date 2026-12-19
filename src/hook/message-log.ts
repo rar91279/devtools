@@ -10,6 +10,7 @@ import type { OwnInstance } from './services';
 import type { ExcludeRules } from './exclude-rules';
 import { eventAggregatorOf, handlerCallback, handlerType } from './v1';
 import { errorText } from './error-text';
+import { isArray } from './natives';
 
 export interface MessageLogDeps {
   getAppRecords: () => AppRecord[];
@@ -167,7 +168,7 @@ export function createMessageLog(deps: MessageLogDeps) {
     if (deps.exclude?.message(name)) return;
     const handlers: unknown[] = isString
       ? (ea.eventLookup?.[channel] ?? []).slice()
-      : (Array.isArray(ea.messageHandlers) ? ea.messageHandlers : []).filter((h: any) => typeof handlerType(h) === 'function' && channel instanceof (handlerType(h) as Function)).map(handlerCallback);
+      : (isArray(ea.messageHandlers) ? ea.messageHandlers : []).filter((h: any) => typeof handlerType(h) === 'function' && channel instanceof (handlerType(h) as Function)).map(handlerCallback);
     const payload = isString ? message : channel;
     const place = placeOf(ea);
     const appIndex = place?.appIndex ?? 0;

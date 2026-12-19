@@ -17,6 +17,7 @@ import { FRAMEWORK_NAMES } from './framework-names';
 import { isInstanceProvider, isResolver, isV1Resolver, isV2Resolver, providedInstance, skippedFields, strategyOf, v2InjectKeys } from './di';
 import { componentName, isV1ResourceName, v1ComponentType, v1InjectKeys, v1ResolverKey, V1_FRAMEWORK_NAMES } from './v1';
 import { errorText } from './error-text';
+import { isArray } from './natives';
 
 type Controller = any;
 
@@ -134,7 +135,7 @@ export function lifetimeOf(resolver: any, key?: unknown): Pick<ServiceRegistrati
     case 'singleton':
       return { lifetime, instantiated: false };
     case 'array':
-      return { lifetime, instantiated: null, count: Array.isArray(stateOf(resolver)) ? (stateOf(resolver) as unknown[]).length : 0 };
+      return { lifetime, instantiated: null, count: isArray(stateOf(resolver)) ? (stateOf(resolver) as unknown[]).length : 0 };
     case 'alias':
       return { lifetime, instantiated: null, aliasOf: aliasName(keyName(stateOf(resolver))) };
     default:
@@ -176,7 +177,7 @@ function inheritOrigins(described: DescribedRegistration[]): void {
     claim(resolver, row.origin);
     // an array registration (IAttributePattern, IRenderer, ...) holds one resolver per item
     const items = stateOf(resolver);
-    if (Array.isArray(items)) for (const item of items) if (isResolver(item)) claim(item, row.origin);
+    if (isArray(items)) for (const item of items) if (isResolver(item)) claim(item, row.origin);
   }
   for (const { row, key, resolver } of described) {
     if (row.origin !== 'app') continue;

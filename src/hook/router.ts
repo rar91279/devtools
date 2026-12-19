@@ -5,6 +5,7 @@ import { buildV1Snapshot, installV1RouterTap, isV1Router } from './router-v1';
 import { eventAggregatorOf, v1Instance, v1Roots } from './v1';
 import { originalOf } from './vm-hooks';
 import { errorText } from './error-text';
+import { isArray } from './natives';
 
 // Public @aurelia/router members only: routeTree, isNavigating, currentTr, load, options, RouteNode fields, routeConfigContext.childRoutes/config, Controller.lifecycleHooks
 type Router = any;
@@ -72,7 +73,7 @@ const withoutResidue = (path: unknown): string => String(path ?? '').replace(/\/
 function isActiveEntry(entry: any, children: any[]): boolean {
   const component = attempt(() => entry.component, undefined);
   const paths = attempt(() => entry.path, null);
-  return children.some((child) => (component && child.component?.Type === component) || (Array.isArray(paths) && paths.includes(withoutResidue(child.path))));
+  return children.some((child) => (component && child.component?.Type === component) || (isArray(paths) && paths.includes(withoutResidue(child.path))));
 }
 
 const HOOK_NAMES: RouteHookName[] = ['canLoad', 'loading', 'loaded', 'canUnload', 'unloading'];
@@ -93,10 +94,10 @@ interface DetailSource {
 
 const isPromise = (value: any): boolean => typeof value?.then === 'function';
 const fnLabel = (fn: Function): string => (fn.name ? `ƒ ${fn.name}` : 'ƒ');
-const pathsOf = (entry: any): string[] => (Array.isArray(entry?.path) ? entry.path : typeof entry?.path === 'string' ? [entry.path] : []);
+const pathsOf = (entry: any): string[] => (isArray(entry?.path) ? entry.path : typeof entry?.path === 'string' ? [entry.path] : []);
 const typeOf = (component: any): Function | null => (typeof component === 'function' ? component : (component?.Type ?? null));
 // LazyRoute (unreleased after rc.2) has a path but no component member until its factory resolves
-const isUnloaded = (entry: any): boolean => !!entry && !isPromise(entry) && !('component' in entry) && Array.isArray(entry.path);
+const isUnloaded = (entry: any): boolean => !!entry && !isPromise(entry) && !('component' in entry) && isArray(entry.path);
 
 // config.routes keeps the entries as written, so the lazy fact survives the router replacing a LazyRoute
 function rawEntry(raws: any[], path: string): any {
@@ -426,7 +427,7 @@ export function load(router: Router, path: unknown): boolean | HookCallError {
 function testV2(node: any, path: string, query: Record<string, string>): RouteTestResult {
   const context = node.context.routeConfigContext ?? node.context;
   const result = context.recognize(path);
-  const recognized = Array.isArray(result) ? result[0] : result;
+  const recognized = isArray(result) ? result[0] : result;
   const endpoint = recognized?.route?.endpoint?.route;
   const route = withoutResidue(endpoint?.path).replace(/^\/+/, '');
   if (!endpoint || (route === '' && endpoint.path !== '')) {

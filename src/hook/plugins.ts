@@ -1,6 +1,7 @@
 import { listen } from './listen';
 import type { HookCallError, PluginAction, PluginActionResult, PluginContent, PluginInfo, PluginResult, PluginRow, PluginSection, PluginTable } from '../shared/types';
 import { errorText } from './error-text';
+import { isArray } from './natives';
 
 export const MAX_SECTIONS = 20;
 export const MAX_ROWS = 200;
@@ -48,7 +49,7 @@ export function createPlugins(deps: PluginDeps) {
   const head = (p: Entry) => ({ id: p.id, label: p.label, order: p.order ?? 0, builtIn: p.builtIn });
 
   function rows(raw: unknown, editable: boolean): PluginRow[] {
-    if (!Array.isArray(raw)) return [];
+    if (!isArray(raw)) return [];
     return raw.filter(isObject).filter((row) => typeof row.label === 'string').slice(0, MAX_ROWS + 1).map((row) => {
       const out: PluginRow = { label: row.label, value: deps.sanitize(row.value) };
       if (typeof row.hint === 'string') out.hint = row.hint;
@@ -58,8 +59,8 @@ export function createPlugins(deps: PluginDeps) {
   }
 
   function table(raw: unknown): PluginTable | undefined {
-    if (!isObject(raw) || !Array.isArray(raw.columns)) return undefined;
-    return { columns: raw.columns.map(String), rows: Array.isArray(raw.rows) ? raw.rows.filter(Array.isArray).slice(0, MAX_ROWS + 1).map((r: unknown[]) => r.map((c) => deps.sanitize(c))) : [] };
+    if (!isObject(raw) || !isArray(raw.columns)) return undefined;
+    return { columns: raw.columns.map(String), rows: isArray(raw.rows) ? raw.rows.filter(isArray).slice(0, MAX_ROWS + 1).map((r: unknown[]) => r.map((c) => deps.sanitize(c))) : [] };
   }
 
   function normalize(raw: unknown, editable: boolean): PluginContent | null {
@@ -69,7 +70,7 @@ export function createPlugins(deps: PluginDeps) {
       if (list.length > max) truncated = true;
       return list.slice(0, max);
     };
-    const sections = cap((Array.isArray(raw.sections) ? raw.sections : []).filter(isObject), MAX_SECTIONS).map((s): PluginSection => {
+    const sections = cap((isArray(raw.sections) ? raw.sections : []).filter(isObject), MAX_SECTIONS).map((s): PluginSection => {
       const section: PluginSection = { title: String(s.title ?? '') };
       const r = rows(s.rows, editable);
       if (r.length) section.rows = cap(r, MAX_ROWS);
@@ -79,11 +80,11 @@ export function createPlugins(deps: PluginDeps) {
     });
     const content: PluginContent = { sections };
     if (typeof raw.summary === 'string') content.summary = raw.summary;
-    const actions = (Array.isArray(raw.actions) ? raw.actions : [])
+    const actions = (isArray(raw.actions) ? raw.actions : [])
       .filter((a: any) => isObject(a) && typeof a.id === 'string' && typeof a.label === 'string')
       .map((a: any): PluginAction => {
         const action: PluginAction = { id: a.id, label: a.label };
-        if (Array.isArray(a.choices)) action.choices = a.choices.map(String);
+        if (isArray(a.choices)) action.choices = a.choices.map(String);
         if (typeof a.value === 'string') action.value = a.value;
         return action;
       });
@@ -115,11 +116,11 @@ export function createPlugins(deps: PluginDeps) {
 
   function legacyContent(detail: Record<string, any>, label: string): PluginContent {
     const legacyRows = (raw: unknown) =>
-      (Array.isArray(raw) ? raw : []).filter((r) => r != null).map((r) =>
+      (isArray(raw) ? raw : []).filter((r) => r != null).map((r) =>
         isObject(r) ? { label: text(r.label) ?? text(r.name) ?? '', value: r.value ?? r.text ?? r.details, hint: r.hint } : { label: '', value: r }
       );
     const groups = detail.sections ?? detail.blocks ?? detail.groups;
-    const sections: unknown[] = Array.isArray(groups)
+    const sections: unknown[] = isArray(groups)
       ? groups.filter(isObject).map((g) => ({ title: g.title ?? '', rows: legacyRows(g.rows ?? g.entries ?? g.items), table: g.table }))
       : [{ title: label, rows: legacyRows(detail.rows ?? detail.entries ?? detail.items) }];
     if (detail.table) sections.push({ title: label, table: detail.table });

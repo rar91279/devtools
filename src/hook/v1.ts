@@ -3,6 +3,7 @@ import { forEachResourceUse } from './expression';
 import { methodOwner } from './patch';
 import { v1Views, walkV1Controllers } from './tree';
 import type { Patches } from './vm-hooks';
+import { isArray } from './natives';
 
 type Obj = Record<string, any>;
 
@@ -23,7 +24,7 @@ export function v1Instance(container: any, test: (value: any) => boolean): any {
 }
 
 export const isEventAggregator = (value: any): boolean =>
-  typeof value.publish === 'function' && typeof value.subscribe === 'function' && !!value.eventLookup && Array.isArray(value.messageHandlers);
+  typeof value.publish === 'function' && typeof value.subscribe === 'function' && !!value.eventLookup && isArray(value.messageHandlers);
 const isSignaler = (value: any): boolean => typeof value.signal === 'function' && !!value.signals && typeof value.signals === 'object';
 
 type GetByName = (container: any, name: string) => any;
@@ -50,7 +51,7 @@ TemplatingEngine ViewCompiler ViewEngine ViewLocator ViewResources aurelia-dom-b
 // HtmlBehaviorResource.prototype.aliases is a method that throws; only an own array holds aliases
 export const v1Aliases = (behavior: any): string[] => {
   const value = behavior ? Object.getOwnPropertyDescriptor(behavior, 'aliases')?.value : undefined;
-  return Array.isArray(value) ? value.map(String) : [];
+  return isArray(value) ? value.map(String) : [];
 };
 
 export const isV1ResourceName = (name: string): boolean => /(?:BindingBehavior|ValueConverter)$/.test(name);
@@ -125,7 +126,7 @@ export function v1InjectKeys(Type: unknown): unknown[] {
   if (typeof Type === 'function' && (Type as any).inject === undefined) {
     try {
       const meta = typeof (Reflect as any).getOwnMetadata === 'function' ? (Reflect as any).getOwnMetadata('design:paramtypes', Type) : undefined;
-      return Array.isArray(meta) ? meta.slice() : [];
+      return isArray(meta) ? meta.slice() : [];
     } catch {
       return [];
     }
@@ -135,7 +136,7 @@ export function v1InjectKeys(Type: unknown): unknown[] {
     if (!Object.hasOwn(ctor, 'inject')) continue;
     try {
       const own = typeof ctor.inject === 'function' ? ctor.inject() : ctor.inject;
-      if (Array.isArray(own)) keys.push(...own);
+      if (isArray(own)) keys.push(...own);
     } catch {
       // a throwing inject() lists nothing, as Aurelia would fail to create the component
     }
@@ -154,7 +155,7 @@ export function v1ResolverKey(key: any): { kind: string; inner: unknown } | null
 export const isV1I18n = (value: any): boolean =>
   typeof value?.getLocale === 'function' && typeof value.setLocale === 'function' && !!value.i18next && typeof value.i18next === 'object';
 export const isV1DialogService = (value: any): boolean =>
-  Array.isArray(value?.controllers) && typeof value.open === 'function' && typeof value.hasOpenDialog === 'boolean';
+  isArray(value?.controllers) && typeof value.open === 'function' && typeof value.hasOpenDialog === 'boolean';
 export const isV1Validator = (value: any): boolean => typeof value?.validateProperty === 'function' && typeof value.validateObject === 'function';
 
 const isCompositionEngine = (value: any): boolean => typeof value.ensureViewModel === 'function' && typeof value.createController === 'function';

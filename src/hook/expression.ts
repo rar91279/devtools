@@ -1,4 +1,5 @@
 import { scopeOf, whereIs } from './scope-chain';
+import { isArray } from './natives';
 
 export const astKind = (ast: any): string | undefined => ast.$kind || ast.kind || ast.type || (ast.constructor && ast.constructor.name);
 
@@ -295,7 +296,7 @@ const AST_CHILDREN: Record<string, string[]> = {
 /** Calls add for every value converter and binding behavior an expression uses, nested ones included */
 export function forEachResourceUse(ast: any, add: (kind: 'value-converter' | 'binding-behavior', name: string) => void): void {
   if (!ast || typeof ast !== 'object') return;
-  if (Array.isArray(ast)) {
+  if (isArray(ast)) {
     for (const node of ast) forEachResourceUse(node, add);
     return;
   }
@@ -308,7 +309,7 @@ export function forEachResourceUse(ast: any, add: (kind: 'value-converter' | 'bi
     return;
   }
   // Minified Aurelia 1 bundles rename the node classes: aurelia-binding's ValueConverter and BindingBehavior are the only nodes with expression, name and args, and only BindingBehavior has bind
-  if ('expression' in ast && typeof ast.name === 'string' && Array.isArray(ast.args)) {
+  if ('expression' in ast && typeof ast.name === 'string' && isArray(ast.args)) {
     add(typeof ast.bind === 'function' ? 'binding-behavior' : 'value-converter', ast.name);
     forEachResourceUse(ast.expression, add);
     forEachResourceUse(ast.args, add);

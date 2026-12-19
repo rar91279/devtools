@@ -6,6 +6,7 @@ import { FRAMEWORK_NAMES, FRAMEWORK_RESOURCES } from './framework-names';
 import { viewsOf, walkRendered } from './tree';
 import { componentName, v1Aliases, walkV1Owned } from './v1';
 import { errorText } from './error-text';
+import { isArray } from './natives';
 
 type Controller = any;
 /** Who uses a resource: the component whose template holds the use, with a count; keyed by class (elements, attributes) or kind:name */
@@ -150,7 +151,7 @@ export function createResources(deps: ResourcesDeps) {
           key: `${kind}:${name}@${containerId}`,
           kind,
           name,
-          aliases: Array.isArray(definition?.aliases) ? definition.aliases.map(String) : [],
+          aliases: isArray(definition?.aliases) ? definition.aliases.map(String) : [],
           ...(definition?.isTemplateController && { templateController: true as const }),
           framework: isV2Framework(Type, kindWord, name),
           className: classNameOf(Type),

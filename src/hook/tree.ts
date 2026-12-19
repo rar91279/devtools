@@ -1,6 +1,7 @@
 import type { AureliaComponentTreeNode, ComponentNode, ComponentTreeSnapshot, HookCallError, TreeChangedPayload } from '../shared/types';
 import { componentName, v1HostTag, v2HostTag } from './v1';
 import { errorText } from './error-text';
+import { isArray } from './natives';
 
 // Public Aurelia 2 controller API only (architecture §1.4): children, viewModel, definition, vmKind, host, location, isActive, parent
 type Controller = any;
@@ -26,7 +27,7 @@ export function viewsOf(controller: Controller): Controller[] {
     const value = vm[key];
     if (value === controller || value === controller.parent) continue;
     if (isControllerLike(value)) views.push(value);
-    else if (Array.isArray(value)) views.push(...value.filter(isControllerLike));
+    else if (isArray(value)) views.push(...value.filter(isControllerLike));
   }
   return views;
 }
@@ -233,13 +234,13 @@ export function buildTree(roots: Controller[], getId: (c: Controller) => string,
 }
 
 // aurelia-templating: a controller's own view plus the views in the ViewSlot of its element container (if, repeat, router-view, compose)
-export const v1Views = (c: Controller): any[] => [c.view, ...(c.container?.viewSlot?.children ?? [])].filter((view) => Array.isArray(view?.controllers));
+export const v1Views = (c: Controller): any[] => [c.view, ...(c.container?.viewSlot?.children ?? [])].filter((view) => isArray(view?.controllers));
 
 // A containerless element is replaced by a comment anchor, which its element container keeps
 export const isV1Containerless = (c: Controller): boolean => !!c.behavior?.elementName && c.container?.element?.nodeType === 8;
 
 // aurelia-templating-resources IfCore: a bound if keeps its hidden view while cache is on
-const v1CachedView = (c: Controller): any => (c.isBound && c.behavior.liftsContent && c.viewModel?.showing === false && Array.isArray(c.viewModel.view?.controllers) ? c.viewModel.view : null);
+const v1CachedView = (c: Controller): any => (c.isBound && c.behavior.liftsContent && c.viewModel?.showing === false && isArray(c.viewModel.view?.controllers) ? c.viewModel.view : null);
 
 function* walkV1(controller: Controller, parent: Controller | null, appIndex: number, seen: Set<Controller>, cached = false, inactive = false): Generator<WalkedController> {
   if (!controller?.behavior || seen.has(controller)) return;

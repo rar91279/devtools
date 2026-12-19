@@ -1,4 +1,5 @@
 import { builtinKind, builtinText, functionText, typedArrayTag, unlistedNote } from '../shared/value-preview';
+import { isArray } from './natives';
 
 const MAX_DEPTH = 5;
 const MAX_KEYS = 30;
@@ -74,7 +75,7 @@ function copy(value: any, state: CopyState, depth: number) {
 
   state.ancestors.add(value);
   try {
-    if (Array.isArray(value) || typedArrayTag(value)) return copyList(value, value.length, state, depth);
+    if (isArray(value) || typedArrayTag(value)) return copyList(value, value.length, state, depth);
     if (value instanceof Set) return copyList(firstValues(value), value.size, state, depth);
     if (value instanceof Map) return copyEntries(value.keys(), value.size, (key) => value.get(key), false, state, depth);
     const keys = Object.keys(value);
@@ -97,7 +98,7 @@ const holds = (has: (key: unknown) => boolean, value: object) => {
 export function rowType(value: unknown): string {
   if (value === null || value === undefined) return String(value);
   if (typeof value !== 'object') return typeof value;
-  if (Array.isArray(value) || typedArrayTag(value)) return 'array';
+  if (isArray(value) || typedArrayTag(value)) return 'array';
   if (holds(Map.prototype.has, value)) return 'map';
   if (holds(Set.prototype.has, value)) return 'set';
   return builtinKind(value) === 'Date' ? 'date' : 'object';

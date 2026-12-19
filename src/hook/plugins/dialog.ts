@@ -1,5 +1,6 @@
 import type { PluginRegistration } from '../plugins';
 import { componentName as controllerName } from '../v1';
+import { isArray } from '../natives';
 
 // v2 settings keep `component`; aurelia-dialog 2 keeps `viewModel`, a class or a module id
 function componentName(dialog: any): string {
@@ -12,7 +13,7 @@ function componentName(dialog: any): string {
 // registered: IDialogService is registered but its singleton is not created yet, so no dialog can be open
 export function dialogPlugin(found: any, registered = false, version: 1 | 2 = 2): PluginRegistration | null {
   const service = found ?? (registered ? { controllers: [] } : undefined);
-  if (!service || !Array.isArray(service.controllers)) return null;
+  if (!service || !isArray(service.controllers)) return null;
   const choices = (): string[] => service.controllers.map((dialog: any, order: number) => `${order}. ${componentName(dialog)}`);
   const closeAction = () => { const picks = choices(); return [{ id: 'close', label: 'Close dialog', choices: picks, value: picks.at(-1) }]; };
   return {
