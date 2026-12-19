@@ -923,3 +923,61 @@ Picked by the user on 2026-12-19 (rows 1-8 of the round 68 authorization), plann
 ASK USER:
 
 1. Warnings are captured only while the Timeline records with the Warnings layer on, so the new warning badge counts only those. Capturing them always means wrapping the page's `console.warn` for as long as DevTools is open, and Chrome would then show every Aurelia warning in the Console as coming from the extension's hook instead of the app's line. Keep capture tied to recording (default, as built), or capture always and accept that?
+
+## Round 69
+
+Planned on 2026-12-19 by the Project Owner with the Architect, the UX expert and the DevEx expert, on HEAD `3aed3495`, from the user's "take Agent tools into next, meanwhile repeat research and comparison with others as well as review by ux-devex experts" (2026-12-19) and two read-only reports of the same day: the competitive and parity research (agent tools gaps, competitor news) and the UX/DevEx review (top 10 and per-tab items). The round 68 changes were archived in `10af8e4c` (plain move; the main specs already held their requirements, and the archive's stale rewrite of `service-registry-inspection` was dropped). OpenSpec changes (validated strict, `83b651ff`): `agent-tools-more`, `tab-review-round-69`, `round-68-leftovers`.
+
+Hook at HEAD: `build/hook.js` 248,386 of 249,800 (1,414 left; group A may use about 1,150 so 250 stay free), `hook-plugins.js` 14,661 of 16,000, pre-hook 3,714 of 3,840.
+
+### Group A: agent tools (picked, `agent-tools-more`)
+
+Checked on HEAD: `src/hook/agent-tools.ts` has four tools (tree, state, Timeline rows, set one property), discovery through `devtoolstooldiscovery` from the installed hook. Estimates from reading it and the hook calls it would reuse (`install.ts` 550-680), in build order by value per byte:
+
+| Order | Research gap | What | Est. bytes | Reuses |
+|---|---|---|---|---|
+| 1 | 5 | Error `cause`: `sanitizeForTransport` keeps it; error entries get `causes` (up to 5 messages); inspector Errors and Timeline error detail show "Cause: …" | ~120 (the research said 40-80 for sanitize alone; entries add ~70) | `sanitize.ts:71`, `errors.ts` `record()` |
+| 2 | 2 | `name` filter on `aurelia_component_tree` → flat `matches` | ~100 | the existing `trim()` walk |
+| 3 | 3 | `host` element in `aurelia_component_state`; `aurelia_component_for_element` only if the element input schema is verified | ~200 (host ~40) | `getHostElement`, `getCustomElementInfo` |
+| 4 | 1 | `aurelia_read { area, id? }` over errors, warnings, router, store, services, resources, apps, activations; all masked | ~450 | `getErrors`, Timeline rows, `getRouterSnapshot`, `getStoreSnapshot`, `listContainers`/`listRegistrations`, `listResources`, `getApps`, `getPendingActivation` |
+| 5 | 4 | `aurelia_profiler { action: start/stop/status }`; stops only its own recording | ~300 | `profiler.start/stop/status` |
+| 6 | 8 | Guide agent section | 0 | |
+
+Total about 1,170 against about 1,150: the profiler tool is the expected budget stop. PO judgement on A2: Profiler start/stop is a recording toggle, not an app write (no app state changes), so it stays in, with one guard found while checking the code: `profiler.stop()` returns and then resets the profile, so an agent stopping a panel recording would take the user's profile; the tool stops only what it started. Gap 8 shrank: the guide already names the four tools and the flag; it gains the new tools and "tools exist only after DevTools opened the tab".
+
+Not picked from the research: gap 6 (a component's dependencies tool, ~150-250) and gap 7 (owner and definition source tool, ~150), no bytes left after 1-5; gap 9 blocked (no track-click API); gap 10 deferred long-term (#84); gap 11 needs an SSR fixture; gap 12 = A1; gap 13 = A2; gap 14 cleanup only.
+
+### Group B: UX/DevEx review (picked, `tab-review-round-69`, 0 hook bytes)
+
+Every row checked on HEAD `3aed3495`:
+- Top 1 Timeline detail header: open (`timeline-tab.ts:139` drops the title, no header). Picked.
+- Top 2 i18n and Validation listboxes: open (`<tr click>` rows). Picked.
+- Top 3 i18n count announced: open (`i18n-tab.ts:154` "N of M keys match"; `panel-app.ts:575` skips " of "). Picked (shared `matchesText`).
+- Top 4 Overview "This page" errors link: open (`overview-tab.ts:98` `tab: 'components'`). Picked.
+- Top 5 Overview plugin links: open (`overview-tab.html:38`). Picked.
+- Top 6 Validation way back: open (no Select in Components). Picked.
+- Top 7 first-run hint: U3, not built.
+- Top 8 Refresh placement: U1, not built; the guide's Refresh list (near line 172) is fixed instead.
+- Top 9 i18n noise: open (footer, Namespace column, detail repeats, checkbox). Picked, plus N1 (locale title) in the same file.
+- Top 10 bare h3 sections: open. Picked.
+- Smaller, picked: TL2 "(3×)" → "(3 times)" (`timeline-tab.ts:194`, also in the Warnings spec); RT1 Router path equal to the header (`router-tab.ts:377`); M1 "Page memory – – –" (`memory-tab.ts:327`; the existing spec already says no row when not isolated, so this is a code-to-spec fix); ST1 Store origin after the state tree (`store-tab.html:250`); PL1 Plugins title twice (`plugin-content.html:9`); P1 Profiler list too tall when narrow (the narrow half only: at most 3 rows below 480 px).
+- Dropped as done: the guide's "opens on Components the first time" (already Overview at `user-guide.md:149` and 178); T2 narrow switcher (round 68, icon below 900 px since `3aed3495`).
+- Not picked this round (small, recorded for later): O2 Overview fact inset, O3 "Store default" wording, I1 computed "get"/"get set" place, I2 star toggle look, S1/S2 Services header summary and container name, R1 Resources header summary, RT2 Router lowercase fact labels, RT3 History details cut, P2 legend chips vs keys, P3 Profiler vs Timeline chip look, M2 Memory uppercase heading, M3 Memory column menu place, MS1 Subscribers "Owner" column after round 68 (check in QA), V1 "Ran" → "Validated", PL2 Plugins status bar, E1 Sources pane Refresh icon, T3 palette screenshot.
+
+### Group C: round 68 leftovers (picked, `round-68-leftovers`, 0 hook bytes)
+
+- Services Used by error notice 16 px off its header: fix the shared rule found by measuring first.
+- QA question, PO decision: a container listed only for framework registrations reads "framework only" in the tree while the Framework chip is off and the filter is empty, instead of "0 services".
+- Specs follow `3aed3495` (narrow switcher at 900 px; a DevTools selection while the panel shows keeps the scope); found while checking: the archived specs still said 720 px and "any selection widens".
+- e2e: Aurelia 1 `?twoApps`, pick `second-app`, wait 2 s, Messaging keeps only App 2.
+- Docs screenshot spec: the app switcher (menu open) and the warning badge.
+
+ASK USER (open; the defaults are what round 69 builds):
+
+- A1. Agent tools without opening DevTools? It needs `build/hook.js` in `web_accessible_resources` (any site can then read the file) or pre-hook bytes (3,714 of 3,840, no room). Default NO: tools exist only after DevTools installed the hook.
+- A2. Agent tools that write beyond one property (call a method, dispatch a store action, navigate)? Default NO. The PO counted Profiler start/stop as a recording toggle, not a write (built with "stops only its own recording").
+- U1. Refresh in the status bar (bottom right) on every tab, as Overview has it? Default NO (Refresh stays in each toolbar).
+- U2. When an open optional tab (Router, Store, i18n, Validation, Plugins) disappears, fall back to Overview instead of Components? Default: Components.
+- U3. A one-line first-run hint on Overview ("Alt+P picks a component. Ctrl+K finds any tab or component") until the picker or palette is first used? Default: no hint.
+- U4. Validation "Renderers: none" as a warning on Aurelia 1 only ("errors are not shown on the page")? Default: a plain fact on both.
+- Round 68 question 1 (still open): capture Aurelia warnings always, or only while the Timeline records with the Warnings layer? Default: only while recording.
