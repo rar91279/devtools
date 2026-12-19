@@ -188,6 +188,23 @@ test.describe('Plugins tab in real DevTools', () => {
     panel.close();
   });
 
+  test('Reveal in Elements on the Validation tab field selects the forms-page input', async () => {
+    const app = await turnOn(context);
+    await app.locator('.nav-forms').click();
+    await expect(app.locator('.forms-page')).toBeVisible();
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<string>(`${TABS}.at(-1)`), { timeout: 15000 }).toBe('Plugins');
+    await showTab(panel, 'Validation');
+    const REVEAL = `document.querySelector('#panel-validation .validation-fields .nav-elements')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${REVEAL}`)).toBe(true);
+    await panel.eval(`(${REVEAL}.click(), true)`);
+    const devtools = await frontend(port);
+    await expect.poll(() => devtools.eval<string>(SELECTED_PANEL), { timeout: 10000 }).toBe('elements');
+    await expect.poll(() => devtools.eval<string>(SELECTED_NODE)).toBe('input.forms-name');
+    devtools.close();
+    panel.close();
+  });
+
   test('Cart: Items is editable, a refused value says why, and Add item records a Plugins row only while the chip is on', async () => {
     await turnOn(context);
     const panel = await showPanel(port, 'Aurelia', '/panel.html');

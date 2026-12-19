@@ -145,6 +145,31 @@ test.describe('Plugin inspector sections', () => {
     await section.getByRole('button', { name: 'Validate now' }).click();
     await expect(rowValue(section, 'Errors')).toHaveText('1');
     await expect(section.locator('.property-name', { hasText: /^name$/ })).toBeVisible();
+    await section.getByRole('button', { name: 'Show forms-page in Validation' }).click();
+    await expect(panel.getByRole('tablist', { name: 'Aurelia panel' }).getByRole('tab', { selected: true })).toHaveText('Validation');
+    await expect(panel.locator('#panel-validation .validation-list tr.selected .validation-name')).toHaveText('forms-page › validation');
+    await app.close();
+    await panel.close();
+  });
+});
+
+test.describe('Validation tab', () => {
+  test('lists the forms-page controller with its field and rules, and Validate shows the error', async ({ context, extensionId }) => {
+    const { app, panel } = await openForms(context, extensionId);
+    await panel.getByRole('tablist', { name: 'Aurelia panel' }).getByRole('tab', { name: 'Validation' }).click();
+    const validation = panel.locator('#panel-validation');
+    const cells = (table: string) => validation.locator(`${table} tbody tr`).first().locator('td');
+    await expect(cells('.validation-list')).toHaveText(['forms-page › validation', '1', '0']);
+    await expect(validation.locator('.validation-list tr.selected .validation-name')).toHaveText('forms-page › validation');
+    await expect(cells('.validation-fields')).toHaveText(['name', 'input.forms-name', 'focusout', 'required', /^(yes|no)$/, '']);
+    await expect(cells('.validation-rules')).toHaveText(['name', '1. required', '', '']);
+    await expect(validation.locator('.validation-orphans')).toHaveCount(0);
+    await expect(panel.locator('.status-bar')).toContainText('1 controller');
+    await validation.getByRole('button', { name: 'Validate', exact: true }).click();
+    await expect(cells('.validation-errors')).toHaveText(['name', /\S/, 'required']);
+    await expect(cells('.validation-list')).toHaveText(['forms-page › validation', '1', '1']);
+    await validation.getByRole('button', { name: 'Reset', exact: true }).click();
+    await expect(cells('.validation-list')).toHaveText(['forms-page › validation', '1', '0']);
     await app.close();
     await panel.close();
   });
@@ -170,6 +195,10 @@ test.describe('Plugin built-ins on the production build', () => {
     await hook('i18nRetranslate');
     await expect.poll(async () => ((await hook('i18nMissing')) as any).rows.map((row: any) => [row.key, row.kind])).toContainEqual(['forms.nameHint', 'missing']);
     await hook('i18nRecord', false);
+    const validation = (await hook('validationSnapshot')) as any;
+    expect(validation).toMatchObject({ version: 2, orphans: [], controllers: [{ component: 'forms-page', property: 'validation', trigger: 'focusout', fieldCount: 1 }] });
+    expect(validation.controllers[0].fields).toEqual([expect.objectContaining({ property: 'name', element: 'input.forms-name', trigger: 'focusout', rules: 'required' })]);
+    expect(validation.controllers[0].rules).toEqual([{ property: 'name', rule: 'required', sequence: 1, tag: '', when: false }]);
     await app.close();
   });
 });
