@@ -4,28 +4,28 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-3; outcome in the commit body.
+- [x] 1.1 Design "Verify first" 1-3; outcome in the commit body.
 
 ## 2. Memory (M2, M3)
 
-- [ ] 2.1 Unit first ("Header", "Collapse and record"), then D1 in `memory-tab.ts|html|css`; update `tests/memory-tab.spec.ts:287`.
-- [ ] 2.2 D2 per Verify-first 1 in `memory-tab.html|css`; e2e "Place" (written, not run) in `memory-creations-devtools` or the Memory devtools spec.
+- [x] 2.1 Unit first ("Header", "Collapse and record"), then D1 in `memory-tab.ts|html|css`; update `tests/memory-tab.spec.ts:287`.
+- [x] 2.2 D2 per Verify-first 1 in `memory-tab.html|css`; e2e "Place" (written, not run) in `memory-creations-devtools` or the Memory devtools spec.
 
 ## 3. Router History (RT3)
 
-- [ ] 3.1 Unit first ("Title"), then D3 in `router-tab.html`.
+- [x] 3.1 Unit first ("Title"), then D3 in `router-tab.html`.
 
 ## 4. Messaging Subscribers (MS1)
 
-- [ ] 4.1 Unit first ("No owner known", "Owner known"; update "gives the subscriber list a header and hides Owner"), then D4 in `messaging-tab.ts|html`; adjust `table-columns-devtools` (written, not run) to the header the fixture shows.
+- [x] 4.1 Unit first ("No owner known", "Owner known"; update "gives the subscriber list a header and hides Owner"), then D4 in `messaging-tab.ts|html`; adjust `table-columns-devtools` (written, not run) to the header the fixture shows.
 
 ## 5. Validation (V1)
 
-- [ ] 5.1 Unit first ("Validated header"), then D5 in `validation-tab.html`.
+- [x] 5.1 Unit first ("Validated header"), then D5 in `validation-tab.html`.
 
 ## 6. Docs
 
-- [ ] 6.1 `docs/user-guide.md` and Antora `memory` ("Where objects are created" section, Columns button), `router` (History Details title), `messaging` (Owner or Subscribed at), `validation` (Validated); alt text that names "Ran" or the uppercase heading.
+- [x] 6.1 `docs/user-guide.md` and Antora `memory` ("Where objects are created" section, Columns button), `router` (History Details title), `messaging` (Owner or Subscribed at), `validation` (Validated); alt text that names "Ran" or the uppercase heading.
 
 ## 7. QA
 

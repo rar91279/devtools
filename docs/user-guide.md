@@ -1817,7 +1817,7 @@ The counts are exact: the tab walks the component tree once and reads the
 event aggregator and signaler the app already created. Counting creates
 nothing and changes nothing. Listener counts need real DevTools
 (`getEventListeners`); elsewhere they show `–`. **Measure** can be made
-wider and **Change** hidden from the **Columns** button next to Measure (see
+wider and **Change** hidden from the **Columns** button at the right end of the header row (see
 [Columns](#columns)).
 
 **Collect garbage** runs a full garbage collection, so that what the app
@@ -1916,6 +1916,7 @@ the table back.
 so many components, views, bindings and subscriptions. Press it, use the app,
 then press **Stop** (the same button, as in Timeline and Profiler). Until
 the first recording the tab explains what it does in place of the graph.
+The section folds away from its header; **Record creations** opens it again.
 
 While it records, the status bar counts every creation per kind ("Recording…
 3 components, 3 views, 24 bindings and 39 subscriptions created."). The hook keeps the JavaScript stack of every
@@ -2039,7 +2040,7 @@ that has a router.
   where it went and, in Details, the duration, "redirected from /old-users"
   when a redirect route moved it, and what started it: "8 ms · redirected
   from /old-users · by link or code" ("by back or forward" for Back or
-  Forward). A cancelled navigation says "cancelled", a failed one
+  Forward); hover a cut-off Details to read all of it. A cancelled navigation says "cancelled", a failed one
   "failed: <message>". The clear button empties
   the list. A Timeline navigation row's **Show in Router** opens History with
   the same navigation marked and focused; if History no longer has it, Routes
@@ -2357,7 +2358,9 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   Alt+Enter on a name also moves focus to its first subscriber. In the
   subscriber list, the arrow keys, Home and End move between rows. Its header
   names **Subscriber**, **Kind** (`bound`, a signal binding's kind) and
-  **Owner**; Kind and Owner can be resized and hidden (see [Columns](#columns)).
+  **Owner** (`<user-list>`), or **Subscribed at** when no subscriber of the name
+  has a known owner and the column shows subscribe sites; Kind and that column
+  can be resized and hidden (see [Columns](#columns)).
   Kind is left out when no row has one. The first subscriber is selected when
   a name's subscribers load.
 - Subscribers are named by their function name; an arrow function by where it
@@ -2502,7 +2505,7 @@ has no toolbar; **Refresh validation data** is in the status bar.
   Aurelia 1 controller without a renderer reads "none: errors are not shown on
   the page" in the warning colour; on Aurelia 2 "none" is a plain fact.
 - **Fields**: Property, Element (such as `input.forms-name`), Trigger, Rules
-  and Ran (whether the field has validated once; a `blur` or `focusout` field
+  and Validated (whether the field has validated once; a `blur` or `focusout` field
   validates only after the first blur), with **Reveal in Elements**. On
   Aurelia 1 the Trigger comes from the binding behavior (`& validateOnChange`
   reads `change`).

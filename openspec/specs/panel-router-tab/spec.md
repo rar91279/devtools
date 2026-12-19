@@ -503,3 +503,10 @@ The Route facts SHALL use sentence-case labels "Path", "Final path", "Component"
 #### Scenario: Sentence case [unit]
 - **WHEN** a route with path `users/:id`, component `user-detail` and title `User` is selected under the header name `users`
 - **THEN** the Route facts read "Path users/:id", "Component user-detail" and "Title User"
+
+### Requirement: History Details full text
+Each History row's Details cell SHALL carry its full Details text as its title, so a cut-off text can be read on hover.
+
+#### Scenario: Title [unit]
+- **WHEN** a History row's Details read "8 ms · redirected from /old-users · by link or code"
+- **THEN** its Details cell has that text as its title

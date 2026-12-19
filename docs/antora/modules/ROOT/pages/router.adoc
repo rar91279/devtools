@@ -66,6 +66,7 @@ image::router-history.png[History rows: a page load row, then one row per naviga
 Time and Details can be resized and hidden, see xref:timeline.adoc#columns[Columns].
 When the inspected tab goes to a page of another origin (another app), the tab forgets the picked route, the Navigate text, the last result and History, and reads the new app's routes; a reload of the same app keeps them.
 A running navigation reads "Navigating…"; when it ends the same row shows where it went and, in Details, the duration, "redirected from /old-users" when a redirect route moved it (Aurelia 1 and 2), and what started it: "8 ms · redirected from /old-users · by link or code" ("by back or forward" for Back or Forward).
+Hover a cut-off Details to read all of it.
 A cancelled navigation says "cancelled", a failed one "failed: <message>".
 The clear button empties the list.
 
