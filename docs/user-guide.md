@@ -3123,7 +3123,9 @@ When DevTools is docked to the side, the panel adapts:
 
 - below 720px wide, split panes stack vertically
 - tabs that do not fit move into the **»** More tabs menu, at every width
-- below 480px, the Memory table shows only the last two snapshots and Change
+- below 480px, the Memory table shows only the last two snapshots and Change,
+  and the Profiler's Activities list is at most 3 rows high so the waterfall
+  keeps the rest
 - below 400px, some columns (Timeline component, Router component, Services origin) are
   hidden; their data stays in the detail panes
 

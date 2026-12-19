@@ -305,6 +305,25 @@ test.describe('Profiler tab', () => {
     await panel.close();
   });
 
+  test('Narrow list height: at 360 px the Activities list is at most 3 rows high and the waterfall gets the rest', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'profiler', width: 360 });
+    const tab = profilerTab(panel);
+    const record = tab.locator('button.record-btn');
+    await record.click();
+    await expect(record).toHaveAttribute('aria-pressed', 'true');
+    await clickInPage(app, 'counter button.increment');
+    await activityRecorded(app);
+    await record.click();
+    const listbox = tab.getByRole('listbox', { name: 'Activities' });
+    const row = await listbox.getByRole('option').first().boundingBox();
+    const list = await listbox.boundingBox();
+    const tree = await waterfall(panel).boundingBox();
+    expect(list!.height).toBeLessThanOrEqual(row!.height * 3 + 1);
+    expect(tree!.height).toBeGreaterThan(list!.height);
+    await app.close();
+    await panel.close();
+  });
+
   test('wraps the Selected row lines of a request at 360 px instead of cutting them', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'profiler', width: 360 });
     const tab = profilerTab(panel);

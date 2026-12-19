@@ -247,6 +247,7 @@ profiler-tab {
   .ranked-row.ranked-grouped { grid-template-columns: minmax(60px, 1fr) var(--col-count, 4ch) var(--col-own, 8ch) var(--col-waiting, 8ch) var(--col-requests, 4ch); }
   .profiler-detail-text { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; }
   .profiler-frame { flex-wrap: wrap; }
+  .profiler-main .split { grid-template-rows: min(var(--split-start, 40%), calc(var(--row) * 3)) 5px minmax(0, 1fr); }
 }
 
 @media (forced-colors: active) {
