@@ -32,6 +32,7 @@ describe('ComponentsTab while another tab is shown', () => {
       unwatchComponent: mock().mockResolvedValue(true),
       getUpdateCounts: mock().mockResolvedValue({}),
       getErrorCounts: mock().mockResolvedValue({}),
+      getWarningCounts: mock().mockResolvedValue({}),
     };
     announcer = new Announcer();
     announcer.announce = mock();
@@ -45,6 +46,7 @@ describe('ComponentsTab while another tab is shown', () => {
       onUpdateCounts: mock(() => mock()),
       onPageNavigated: mock((fn: any) => ((navigated = fn), mock())),
       onErrors: mock(() => mock()),
+      onTimelineRows: mock(() => mock()),
       onActivations: mock((fn: any) => ((activations = fn), mock())),
     } as any);
     tab.attaching();

@@ -198,6 +198,7 @@ describe('ComponentsTab', () => {
       getComponentTreeV2: mock().mockResolvedValue(fixtureTree()),
       selectComponentByKey: mock(),
       getErrorCounts: mock().mockResolvedValue({}),
+      getWarningCounts: mock().mockResolvedValue({}),
       unwatchComponent: mock().mockResolvedValue(true),
     };
     announcer = new Announcer();
@@ -206,6 +207,7 @@ describe('ComponentsTab', () => {
       refreshConsoleSlots: mock(),
       onUpdateCounts: mock(() => mock()),
       onErrors: mock(() => mock()),
+      onTimelineRows: mock(() => mock()),
       onActivations: mock(() => mock()),
       onPageNavigated: mock(() => mock()),
       onTreeChanged: mock((fn: any) => {

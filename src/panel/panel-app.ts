@@ -388,6 +388,10 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     void this.refreshFrames();
   }
 
+  onTimelineCleared(): void {
+    this.componentsTab?.onTimelineCleared();
+  }
+
   protected override onStarsChanged(): void {
     this.componentsTab?.onStarsChanged();
   }

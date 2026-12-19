@@ -49,6 +49,7 @@ describe('ComponentsTab frame rows', () => {
       selectComponentByKey: mock(),
       revealInElements: mock().mockResolvedValue(true),
       getErrorCounts: mock().mockResolvedValue({}),
+      getWarningCounts: mock().mockResolvedValue({}),
       getUpdateCounts: mock().mockResolvedValue({}),
       unwatchComponent: mock().mockResolvedValue(true),
     };
@@ -64,6 +65,7 @@ describe('ComponentsTab frame rows', () => {
       refreshConsoleSlots: mock(),
       onUpdateCounts: mock(() => mock()),
       onErrors: mock(() => mock()),
+      onTimelineRows: mock(() => mock()),
       onActivations: mock(() => mock()),
       onPageNavigated: mock(() => mock()),
       onTreeChanged: mock(() => mock()),

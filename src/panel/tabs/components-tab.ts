@@ -8,7 +8,7 @@ import { textMatcher } from '../../sidebar/text-match';
 import { valuesText } from '../../sidebar/format';
 import { SHOW_ALL_ROWS, nameRulePattern, starKeyOf, type TreeHide } from '../../sidebar/preferences';
 import { nextMatch } from '../../sidebar/components/tree-search';
-import { ComponentNode, ComponentTreeSnapshot, ErrorEntry, type ActivationSettledPayload, type ActivationsPendingPayload, type InspectedFrame, isHookCallError, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, type UpdateCountsPayload } from '../../shared/types';
+import { ComponentNode, ComponentTreeSnapshot, ErrorEntry, type ActivationSettledPayload, type ActivationsPendingPayload, type InspectedFrame, isHookCallError, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, type TimelineRow, type UpdateCountsPayload } from '../../shared/types';
 import { frameKey, splitFrameKey } from '../../shared/frame-key';
 import { FRAMEWORK_ELEMENTS } from '../../shared/framework-elements';
 import { isFindShortcut } from '../../shared/shortcuts';
@@ -114,6 +114,11 @@ function errorBadge(count: number): TreeBadge {
   return { text: word, word, count: true, className: 'count errors', title: `${word}. Select to see ${count === 1 ? 'it' : 'them'}` };
 }
 
+function warningBadge(count: number): TreeBadge {
+  const word = count === 1 ? '1 warning' : `${count} warnings`;
+  return { text: word, word, count: true, className: 'count warnings', title: `${count} Aurelia warning${count === 1 ? '' : 's'} recorded by the Timeline` };
+}
+
 const STAR_BADGE: TreeBadge = { text: '★', word: 'starred', className: 'starred', title: 'Starred' };
 const CACHED_BADGE: TreeBadge = { text: 'cached', word: 'cached', title: 'Kept by its template controller while hidden' };
 const FORCED_BADGE: TreeBadge = { text: 'forced', word: 'forced', title: 'Branch forced by Aurelia DevTools; Restore in the inspector' };
@@ -129,7 +134,7 @@ const SHOWN_AGAIN_WHEN: Record<string, string> = {
   catch: 'the promise settles that way',
 };
 
-export function badgesOf(node: ComponentNode, updates: UpdateCounts | null = null, errors: Record<string, number> = {}, pending: PendingStarts | null = null, starred?: Set<string>): TreeBadge[] {
+export function badgesOf(node: ComponentNode, updates: UpdateCounts | null = null, errors: Record<string, number> = {}, pending: PendingStarts | null = null, starred?: Set<string>, warnings: Record<string, number> = {}): TreeBadge[] {
   const badges: TreeBadge[] = [];
   if (node.tag) badges.push({ text: `(${node.name})`, word: `registered as ${node.name}`, className: 'registered-name', title: `Registered as ${node.name}, written as ${node.tag}` });
   if (starred?.has(starKeyOf(node))) badges.push(STAR_BADGE);
@@ -144,13 +149,14 @@ export function badgesOf(node: ComponentNode, updates: UpdateCounts | null = nul
   const count = updates?.counts[node.componentId];
   if (count) badges.push(countBadge(count, !!updates!.recent[node.componentId], updates!.last?.[node.componentId]));
   if (errors[node.componentId]) badges.push(errorBadge(errors[node.componentId]));
+  if (warnings[node.componentId]) badges.push(warningBadge(warnings[node.componentId]));
   if (node.inactive) badges.push(CACHED_BADGE);
   return badges;
 }
 
-export function toTreeItems(nodes: ComponentNode[], updates: UpdateCounts | null = null, errors: Record<string, number> = {}, pending: PendingStarts | null = null, starred?: Set<string>): TreeItem[] {
+export function toTreeItems(nodes: ComponentNode[], updates: UpdateCounts | null = null, errors: Record<string, number> = {}, pending: PendingStarts | null = null, starred?: Set<string>, warnings: Record<string, number> = {}): TreeItem[] {
   return nodes.map((node) => {
-    const item: TreeItem = { id: node.componentId, label: node.tag ?? node.name, badges: badgesOf(node, updates, errors, pending, starred), children: toTreeItems(node.children, updates, errors, pending, starred) };
+    const item: TreeItem = { id: node.componentId, label: node.tag ?? node.name, badges: badgesOf(node, updates, errors, pending, starred, warnings), children: toTreeItems(node.children, updates, errors, pending, starred, warnings) };
     if (node.inactive) Object.assign(item, { className: 'inactive', highlightId: null });
     return item;
   });
@@ -348,6 +354,10 @@ export class ComponentsTab {
   /** Its own field so a search that keeps the order does not rebuild the shown rows */
   sortByUpdates = false;
   private errorCounts: Record<string, number> = {};
+  /** Counts the page answered on attach, and the latest count of each pushed warning row, which a repeat replaces */
+  private pulledWarnings: Record<string, number> = {};
+  private warningRows: Record<string, { key: string; count: number }> = {};
+  private warningCounts: Record<string, number> = {};
   private recentIds: Record<string, true> = {};
   private lastUpdates: LastUpdates = {};
   private pendingCounts: Record<string, number> | null = null;
@@ -391,6 +401,7 @@ export class ComponentsTab {
           this.frameOwners = {};
           this.onUpdateCounts({}, true);
           this.errorCounts = {};
+          this.onTimelineCleared();
           this.setPendingStarts({});
           this.previousTree = true;
           this.startRestore();
@@ -399,6 +410,7 @@ export class ComponentsTab {
           this.scheduleReload(NAVIGATION_RETRY_MS);
         }),
         this.shell.onErrors((entries) => this.onErrors(entries)),
+        this.shell.onTimelineRows((rows) => this.onWarningRows(rows)),
         this.shell.onActivations((pending, settled) => this.onActivations(pending, settled)),
       );
     }
@@ -406,6 +418,7 @@ export class ComponentsTab {
     window.addEventListener(PROPERTY_WRITTEN_EVENT, this.onPropertyWritten);
     void this.pullUpdateCounts();
     void this.pullErrorCounts();
+    void this.pullWarningCounts();
     this.lookingTimer = setTimeout(() => (this.looking = !this.snapshot && !this.error), LOOKING_DELAY_MS);
     // The hook's first collect emits no tree-changed, so a first read that came too early is never followed up otherwise
     this.navigationRetries = NAVIGATION_RETRIES;
@@ -640,7 +653,7 @@ export class ComponentsTab {
   private rebuildItems(): void {
     const updates = this.tracking ? { counts: this.updateCounts, recent: this.recentIds, last: this.lastUpdates } : null;
     const stars = this.shell?.stars;
-    const build = (apps: ComponentNode[]) => toTreeItems(apps, updates, this.errorCounts, { starts: this.pendingStarts, now: Date.now() }, stars?.length ? new Set(stars) : undefined);
+    const build = (apps: ComponentNode[]) => toTreeItems(apps, updates, this.errorCounts, { starts: this.pendingStarts, now: Date.now() }, stars?.length ? new Set(stars) : undefined, this.warningCounts);
     const items = build(this.snapshot ? this.topApps : []);
     if (this.shell?.selectedFrame) highlightInTop(items);
     this.items = this.withFrameRows(items, build);
@@ -740,6 +753,37 @@ export class ComponentsTab {
     const pulled = { ...keyedBy(counts, this.shell?.selectedFrame ?? null) };
     for (const [key, n] of Object.entries(this.errorCounts)) pulled[key] = Math.max(pulled[key] ?? 0, n);
     this.errorCounts = pulled;
+    this.rebuildItems();
+  }
+
+  private onWarningRows(rows: TimelineRow[]): void {
+    const frame = this.shell?.selectedFrame ?? null;
+    const warnings = rows.filter((row) => row.layer === 'warnings' && row.componentId);
+    if (!warnings.length) return;
+    for (const row of warnings) this.warningRows[row.id] = { key: frameKey(row.componentId!, frame), count: row.count ?? 1 };
+    this.sumWarnings();
+  }
+
+  onTimelineCleared(): void {
+    this.pulledWarnings = {};
+    this.warningRows = {};
+    this.sumWarnings();
+  }
+
+  private async pullWarningCounts(): Promise<void> {
+    const counts = await this.debugHost.getWarningCounts();
+    if (isHookCallError(counts) || !counts) return;
+    this.pulledWarnings = keyedBy(counts, this.shell?.selectedFrame ?? null);
+    this.sumWarnings();
+  }
+
+  // A row pushed while the pull was in flight may be missing from the page's older answer, or already in it
+  private sumWarnings(): void {
+    const pushed: Record<string, number> = {};
+    for (const { key, count } of Object.values(this.warningRows)) pushed[key] = (pushed[key] ?? 0) + count;
+    const counts = { ...this.pulledWarnings };
+    for (const [key, n] of Object.entries(pushed)) counts[key] = Math.max(counts[key] ?? 0, n);
+    this.warningCounts = counts;
     this.rebuildItems();
   }
 

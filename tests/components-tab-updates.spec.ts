@@ -70,6 +70,7 @@ describe('ComponentsTab update counts', () => {
   let treeChanged: () => void;
   let navigated: () => void;
   let pushErrors: (entries: any[]) => void;
+  let pushRows: (rows: any[]) => void;
 
   const counter = () => find(tab.items, 'a2')!.badges!.find((b) => b.count);
 
@@ -82,6 +83,7 @@ describe('ComponentsTab update counts', () => {
       getUpdateCounts: mock().mockResolvedValue({}),
       clearUpdateCounts: mock().mockResolvedValue(true),
       getErrorCounts: mock().mockResolvedValue({}),
+      getWarningCounts: mock().mockResolvedValue({}),
     };
     announcer = new Announcer();
     announcer.announce = mock();
@@ -94,6 +96,7 @@ describe('ComponentsTab update counts', () => {
       onUpdateCounts: mock((fn: any) => ((push = fn), mock())),
       onPageNavigated: mock((fn: any) => ((navigated = fn), mock())),
       onErrors: mock((fn: any) => ((pushErrors = fn), mock())),
+      onTimelineRows: mock((fn: any) => ((pushRows = fn), mock())),
       onActivations: mock(() => mock()),
     };
     tab = DI.createContainer()
@@ -258,6 +261,45 @@ describe('ComponentsTab update counts', () => {
     answer({ a2: 2 });
     await flush();
     expect(errorBadge()?.text).toBe('2 errors');
+  });
+
+  const warningBadge = (id = 'a2') => find(tab.items, id)!.badges!.find((b) => b.className?.includes('warnings'));
+  const warningRow = (count: number, id = 'w1') => ({ id, seq: count, t: 0, layer: 'warnings', title: 'x', count, componentId: 'a2', componentName: 'counter' });
+
+  it('Two warnings: shows a warning badge after the error badge, in the row words', () => {
+    pushErrors([{ id: 1, t: 0, message: 'x', source: 'lifecycle', componentId: 'a2', componentName: 'counter' }]);
+    pushRows([warningRow(2), { id: 'e1', seq: 3, t: 0, layer: 'events', title: 'click', componentId: 'a2' }]);
+    expect(warningBadge()).toMatchObject({ text: '2 warnings', word: '2 warnings', count: true, title: '2 Aurelia warnings recorded by the Timeline' });
+    const classes = find(tab.items, 'a2')!.badges!.map((b) => b.className);
+    expect(classes.indexOf('count warnings')).toBe(classes.indexOf('count errors') + 1);
+    pushRows([warningRow(1, 'w2')]);
+    expect(warningBadge()?.text).toBe('3 warnings');
+  });
+
+  it('Repeat raises the count instead of adding it, and one warning reads singular', () => {
+    pushRows([warningRow(1)]);
+    expect(warningBadge()).toMatchObject({ text: '1 warning', title: '1 Aurelia warning recorded by the Timeline' });
+    pushRows([warningRow(3)]);
+    expect(warningBadge()?.text).toBe('3 warnings');
+  });
+
+  it('pulls warning counts when attached and keeps a larger pushed count', async () => {
+    debugHost.getWarningCounts.mockResolvedValue({ a2: 2 });
+    tab.detaching();
+    tab.attaching();
+    await flush();
+    expect(warningBadge()?.text).toBe('2 warnings');
+    pushRows([warningRow(4)]);
+    expect(warningBadge()?.text).toBe('4 warnings');
+  });
+
+  it('Timeline Clear and navigation drop the warning badges', () => {
+    pushRows([warningRow(2)]);
+    tab.onTimelineCleared();
+    expect(warningBadge()).toBeUndefined();
+    pushRows([warningRow(2)]);
+    navigated();
+    expect(warningBadge()).toBeUndefined();
   });
 
   it('drops error counts on navigation', () => {

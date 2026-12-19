@@ -137,6 +137,11 @@
   font-weight: 600;
 }
 
+.node-kind.warnings,
+.tree-node.selected .node-kind.warnings {
+  color: var(--warn);
+}
+
 .text-btn.clear-counts,
 .text-btn.tree-expand {
   flex: none;

@@ -72,6 +72,7 @@ function makeShell(overrides: Record<string, unknown> = {}) {
     selectComponent: mock(),
     openSettings: mock(),
     setRecording: mock(),
+    onTimelineCleared: mock(),
     ...overrides,
   };
 }
@@ -182,6 +183,7 @@ describe('timeline-tab controls', () => {
     byLabel(appHost, 'Clear timeline').click();
     await settle();
     expect(host.clearTimeline).toHaveBeenCalled();
+    expect(shell.onTimelineCleared).toHaveBeenCalledTimes(1);
     expect(options(appHost)).toHaveLength(0);
     expect(appHost.textContent).not.toContain('Older ones were dropped');
     expect(appHost.textContent).toContain('Select an event to see its details.');

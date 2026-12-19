@@ -31,6 +31,7 @@ describe('ComponentsTab first tree read on open', () => {
       onUpdateCounts: mock(() => mock()),
       onPageNavigated: mock(() => mock()),
       onErrors: mock(() => mock()),
+      onTimelineRows: mock(() => mock()),
       onActivations: mock(() => mock()),
     } as any);
     tab.attaching();
@@ -47,6 +48,7 @@ describe('ComponentsTab first tree read on open', () => {
       getComponentTreeV2: mock(),
       getUpdateCounts: mock().mockResolvedValue({}),
       getErrorCounts: mock().mockResolvedValue({}),
+      getWarningCounts: mock().mockResolvedValue({}),
     };
     announcer = new Announcer();
     announcer.announce = mock();

@@ -89,6 +89,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     enableUpdateHighlight: mock().mockResolvedValue({ enabled: true, status: 'ok' }),
     getUpdateCounts: mock().mockResolvedValue({}),
     getErrorCounts: mock().mockResolvedValue({}),
+    getWarningCounts: mock().mockResolvedValue({}),
     clearUpdateCounts: mock().mockResolvedValue(true),
     configureMessageLog: mock().mockResolvedValue({ recording: true }),
     getMessageLog: mock().mockResolvedValue({ entries: [], recording: true, dropped: 0 }),

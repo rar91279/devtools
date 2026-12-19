@@ -31,6 +31,7 @@ describe('ComponentsTab keeps the selection on reload', () => {
       onUpdateCounts: mock(() => mock()),
       onPageNavigated: mock((fn: any) => ((navigated = fn), mock())),
       onErrors: mock(() => mock()),
+      onTimelineRows: mock(() => mock()),
       onActivations: mock(() => mock()),
     } as any);
     tab.attaching();
@@ -51,6 +52,7 @@ describe('ComponentsTab keeps the selection on reload', () => {
       unwatchComponent: mock().mockResolvedValue(true),
       getUpdateCounts: mock().mockResolvedValue({}),
       getErrorCounts: mock().mockResolvedValue({}),
+      getWarningCounts: mock().mockResolvedValue({}),
       getFrameHosts: mock().mockResolvedValue([]),
       readFrames: mock().mockResolvedValue(undefined),
     };

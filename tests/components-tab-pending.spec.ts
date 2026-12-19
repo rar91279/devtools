@@ -72,6 +72,7 @@ describe('ComponentsTab pending activations', () => {
       unwatchComponent: mock().mockResolvedValue(true),
       getUpdateCounts: mock().mockResolvedValue({}),
       getErrorCounts: mock().mockResolvedValue({}),
+      getWarningCounts: mock().mockResolvedValue({}),
     };
     announcer = new Announcer();
     announcer.announce = mock();
@@ -83,6 +84,7 @@ describe('ComponentsTab pending activations', () => {
       onUpdateCounts: mock(() => mock()),
       onPageNavigated: mock(() => mock()),
       onErrors: mock((fn: any) => ((errors = fn), mock())),
+      onTimelineRows: mock(() => mock()),
       onActivations: mock((fn: any) => ((activations = fn), mock())),
     };
     tab = DI.createContainer()

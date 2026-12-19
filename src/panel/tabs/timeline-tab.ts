@@ -87,6 +87,8 @@ export interface TimelineShell {
   selectComponent(componentId: string): void;
   openSettings(fieldId: string): void;
   setRecording(tabId: string, recording: boolean): void;
+  /** The recorded warnings are gone, so the Components warning badges go too */
+  onTimelineCleared?(): void;
   showMessagingChannel?(name: string): void;
   showNavigation?(target: NavigationTarget): void;
   profilerTab?: { profile: ProfileSnapshotV3 | null } | null;
@@ -836,6 +838,7 @@ export class TimelineTab {
     const result = await this.debugHost.clearTimeline();
     if (!this.ok(result, 'Could not clear the timeline', () => void this.clear())) return;
     this.resetList();
+    this.shell?.onTimelineCleared?.();
     this.announcer.announce('Timeline cleared');
   }
 
