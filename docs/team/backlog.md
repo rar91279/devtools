@@ -988,3 +988,53 @@ ASK USER (open; the defaults are what round 69 builds):
 - U3. A one-line first-run hint on Overview ("Alt+P picks a component. Ctrl+K finds any tab or component") until the picker or palette is first used? Default: no hint.
 - U4. Validation "Renderers: none" as a warning on Aurelia 1 only ("errors are not shown on the page")? Default: a plain fact on both.
 - Round 68 question 1 (still open): capture Aurelia warnings always, or only while the Timeline records with the Warnings layer? Default: only while recording.
+
+## Round 70
+
+Planned on 2026-12-19 by the Project Owner with the Architect and the UX expert, on HEAD `b7e3be11`, from the user's standing round loop and the round 70 authorization (three groups from "Round 69"). Round 69's three changes were archived in `b7e3be11` (plain move; the main specs already held their requirements; open only QA and the user's manual check, agent-tools task 7.3). OpenSpec changes (validated strict, `95108e7f`): `hook-headroom-profiler-tool`, `polish-round-70`.
+
+Hook at HEAD: `build/hook.js` 249,498 of 249,800 (302 left), `hook-plugins.js` 14,661 of 16,000, pre-hook 3,714 of 3,840.
+
+### Group A: hook headroom, then the Profiler agent tool (picked, `hook-headroom-profiler-tool`)
+
+Checked on HEAD by reading `dist/build/hook.js` and `src/hook/`: no behaviour-free cut is left in dead code (Rollup drops unused exports; round 60's leads are done), but the minified hook spells out long built-in statics each time, and two style sheets keep their source spacing. Cuts in build order, estimates from source occurrences × saved bytes (a call through a two-letter alias costs 3 bytes):
+
+| Order | Cut | Occurrences in `src/hook` | Est. bytes |
+|---|---|---|---|
+| 1 | `Array.isArray` alias | 70 | ~750 |
+| 2 | `Object.getPrototypeOf` alias | 23 (+1 in `subscribe-recorder.ts`, kept) | ~400 |
+| 3 | `Object.getOwnPropertyDescriptor` alias | 15 (+1 kept) | ~390 |
+| 4 | `Object.keys` alias | 44 | ~370 |
+| 5 | `Object.defineProperty` alias | 12 (+2 kept) | ~200 |
+| 6 | `Object.entries` alias | 12 | ~120 |
+| 7 | Compact overlay and update-flash CSS (`overlay.ts:36`, `updates.ts:66`) | 2 | ~150 |
+
+Total about 2,380; the target is at least 1,100. Not aliased: `JSON.stringify`/`JSON.parse` (unit tests spy on them, an alias would bypass the spy), anything in `src/shared` (panel code) and `subscribe-recorder.ts`/`devtools-optout.ts` (bundled into the pre-hook). Then `aurelia_profiler { action: start | stop | status }` (777 bytes measured in round 69) only if `build/hook.js` stays at or under 249,550; else it is removed and the measured numbers are recorded here.
+
+### Group B: small UX items (picked, `polish-round-70`, 0 hook bytes)
+
+Every row checked on HEAD `b7e3be11`:
+- O2 Overview fact inset: open (`.facts` padding `--space-3` in `panel-app.css:391`; the header and lines use `--space-4`). Picked.
+- O3 "Store default": open (`overview-tab.ts:91` names only). Picked: "1 store · default".
+- I1 computed "get"/"get set" place: open (`computed.png`; `inspector-view.html:377`). Picked.
+- I2 star toggle look: dropped as done. The shared `star-btn` (`inspector-view.ts:611`) renders ☆ unstarred and ★ starred on both surfaces; `elements-pane.png` and `more-actions.png` both show ☆.
+- S1/S2 Services header summary and container name: open (`services-tab.html:89` lifetime · state only). Picked: "singleton · created · in Root container", key kind in the header and no Registration section when the key kind is its only fact and there is no Registered in list.
+- R1 Resources header summary: open (`resources-tab.html:53` name only). Picked: "custom element · 2 rendered".
+- RT2 Router lowercase fact labels: open (`router-tab.ts:377-382`). Picked: "Path", "Final path", "Component", "Title".
+
+### Group C: round 69 QA ponytail leftovers (picked, `polish-round-70`, 0 hook bytes)
+
+- `PLUGIN_TABS` (`overview-tab.ts:57`) stores labels equal to their keys: picked, name to tab id only.
+- Profiler narrow-list known limit (`profiler-tab.css:250` CSS cap against the inline `--split-start`): picked as `split-pane` `stackedStart` (px default for the stacked layout while no size is stored), the CSS cap removed. Accepted side effect: the Profiler's stacked default is 3 rows at every stacked width (below 720 px), not only below 480 px. Stop rule: more than about 25 changed lines in `split-pane.ts`, or another tab's split changes, means revert and keep the limit recorded.
+
+Not picked this round (still recorded under "Round 69"): RT3, P2, P3, M2, M3, MS1, V1, PL2, E1, T3; research gaps 6 and 7; `aurelia_component_for_element`.
+
+ASK USER (open; the defaults are what round 70 builds, nothing in round 70 depends on them):
+
+- A1. Agent tools without opening DevTools? Default NO: tools exist only after DevTools installed the hook.
+- A2. Agent tools that write beyond one property (call a method, dispatch a store action, navigate)? Default NO. Profiler start/stop counts as a recording toggle, not a write.
+- U1. Refresh in the status bar on every tab? Default NO.
+- U2. Fall back to Overview instead of Components when an open optional tab disappears? Default: Components.
+- U3. A one-line first-run hint on Overview? Default: no hint.
+- U4. Validation "Renderers: none" as a warning on Aurelia 1 only? Default: a plain fact on both.
+- Round 68 question 1: capture Aurelia warnings always, or only while the Timeline records with the Warnings layer? Default: only while recording.
