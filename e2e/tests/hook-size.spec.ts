@@ -5,12 +5,14 @@ import { test, expect } from '../helpers/extension-fixture';
 import { waitForAureliaDetection } from '../helpers/extension-utils';
 import { launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
-// HOOK_MEASURE=1 prints hook.js bytes, install time, page heap, Data flow time, recording cost (Track updates with the outline on and off, Record creations) and Reload and profile time on both fixtures; HOOK_FILE measures another hook.js build.
+// HOOK_MEASURE=1 prints hook.js and hook-plugins.js bytes, install time, page heap, Data flow time, recording cost (Track updates with the outline on and off, Record creations) and Reload and profile time on both fixtures; HOOK_FILE measures another hook.js build.
 // RELOAD_REPEAT=n runs only Aurelia 1 and repeats its Reload and profile step n times, logging the panel state on every poll.
 // PROFILE_REPEAT=n runs the click loops and Reload and profile n times per fixture, logging the panel state after every step.
 
 const HOOK_PATH = process.env.HOOK_FILE ?? path.join(__dirname, '..', '..', 'dist', 'build', 'hook.js');
 const HOOK_BYTE_BAR = 249800;
+const PLUGINS_PATH = path.join(path.dirname(HOOK_PATH), 'hook-plugins.js');
+const PLUGINS_BYTE_BAR = 16000;
 
 const FIXTURES = [
   { name: 'Aurelia 2', url: 'http://localhost:4192/', version: 2 },
@@ -36,11 +38,29 @@ test.describe('Built page hook', () => {
     await page.close();
   });
 
+  test('the on-demand plugin script is under its byte bar, adds no global and installs once', async ({ context }) => {
+    expect(fs.statSync(PLUGINS_PATH).size).toBeLessThanOrEqual(PLUGINS_BYTE_BAR);
+    const page = await context.newPage();
+    await page.setContent('<!DOCTYPE html><title>blank</title>');
+    await page.addScriptTag({ path: HOOK_PATH });
+    const before = await page.evaluate(() => Object.keys(window));
+    await page.addScriptTag({ path: PLUGINS_PATH });
+    expect(await page.evaluate(() => Object.keys(window))).toEqual(before);
+    const installed = await page.evaluate(() => {
+      const hook = (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+      return hook.__au_plugins__ === hook.__au_devtools_installed__ && typeof hook.i18nMissing === 'function';
+    });
+    expect(installed).toBe(true);
+    await page.addScriptTag({ path: PLUGINS_PATH });
+    expect(await page.evaluate(() => Object.keys(window))).toEqual(before);
+    await page.close();
+  });
+
   test('measure install time and page heap', async ({ context }) => {
     test.skip(!process.env.HOOK_MEASURE, 'measurement only');
     test.setTimeout(300000);
     const source = fs.readFileSync(HOOK_PATH, 'utf8');
-    console.log(`hook.js ${source.length} bytes`);
+    console.log(`hook.js ${source.length} bytes, hook-plugins.js ${fs.statSync(PLUGINS_PATH).size} bytes`);
     for (const fixture of FIXTURES) {
       const installs: number[] = [];
       const heaps: number[] = [];
@@ -94,10 +114,11 @@ test.describe('Built page hook', () => {
   });
 });
 
-test('measure tr cost with the missing keys watch off and on', async ({ context }) => {
+test('measure tr cost with the i18n Missing recording off and on', async ({ context }) => {
   test.skip(!process.env.HOOK_MEASURE, 'measurement only');
   test.setTimeout(120000);
-  const source = fs.readFileSync(HOOK_PATH, 'utf8');
+  const source = `${fs.readFileSync(HOOK_PATH, 'utf8')}
+${fs.readFileSync(PLUGINS_PATH, 'utf8')}`;
   const pages = [
     { name: 'Aurelia 2', url: 'http://localhost:4192/?plugins', version: 2, key: 'forms.title' },
     { name: 'Aurelia 1', url: 'http://localhost:4175/plugin-demo?plugin', version: 1, key: 'greeting' },
@@ -119,14 +140,14 @@ test('measure tr cost with the missing keys watch off and on', async ({ context 
       const off: number[] = [];
       const on: number[] = [];
       for (let i = 0; i < 7; i++) off.push(run());
-      hook.runPluginAction('au:i18n', 'watch');
+      hook.i18nRecord(true);
       const watching = Object.hasOwn(i18n, 'tr');
       for (let i = 0; i < 7; i++) on.push(run());
-      hook.runPluginAction('au:i18n', 'watch');
+      hook.i18nRecord(false);
       return { off, on, watching };
     }, { src: source, key: fixture.key });
     expect(times.watching).toBe(true);
-    console.log(`${fixture.name} 1000 tr calls: watch off median ${median(times.off).toFixed(2)} ms ${round(times.off)}, on median ${median(times.on).toFixed(2)} ms ${round(times.on)}`);
+    console.log(`${fixture.name} 1000 tr calls: recording off median ${median(times.off).toFixed(2)} ms ${round(times.off)}, on median ${median(times.on).toFixed(2)} ms ${round(times.on)}`);
     await page.close();
   }
 });

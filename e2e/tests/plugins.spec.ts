@@ -1,3 +1,4 @@
+import path from 'path';
 import type { BrowserContext, Page } from '@playwright/test';
 import { test, expect } from '../helpers/extension-fixture';
 import { injectHook, waitForAureliaDetection } from '../helpers/extension-utils';
@@ -36,7 +37,7 @@ test.describe('Plugins tab', () => {
   test('lists the page plugin and the built-ins, last in the tab list', async ({ context, extensionId }) => {
     const { app, panel } = await openForms(context, extensionId);
     await expect(panel.getByRole('tab').last()).toHaveText('Plugins');
-    await expect(pluginsTab(panel).getByRole('listbox', { name: 'Plugin panels' }).getByRole('option')).toHaveText([/^\s*Cart\s*$/, /^\s*i18n\s*built-in\s*$/, /^\s*Dialogs\s*built-in\s*$/, /^\s*Validation\s*built-in\s*$/]);
+    await expect(pluginsTab(panel).getByRole('listbox', { name: 'Plugin panels' }).getByRole('option')).toHaveText([/^\s*Cart\s*$/, /^\s*Dialogs\s*built-in\s*$/, /^\s*i18n\s*built-in\s*$/, /^\s*Validation\s*built-in\s*$/]);
     await expect(pluginsTab(panel).getByRole('button', { name: 'Refresh plugin data' })).toHaveAttribute('title', 'Read plugin data again from the page');
     await expect(rowValue(pluginsTab(panel), 'Items')).toHaveText('2');
     await pluginsTab(panel).getByRole('button', { name: 'Add item' }).click();
@@ -57,17 +58,23 @@ test.describe('Plugins tab', () => {
     await panel.close();
   });
 
-  test('changes the locale from the i18n panel', async ({ context, extensionId }) => {
+  test('records a missing key in the i18n tab and changes the locale there', async ({ context, extensionId }) => {
     const { app, panel } = await openForms(context, extensionId);
+    const hasScript = () => app.evaluate(() => typeof (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.i18nSnapshot === 'function');
+    expect(await hasScript()).toBe(false);
     await panelOption(panel, 'i18n').click();
-    await expect(rowValue(pluginsTab(panel), 'Current locale')).toHaveText('"en"');
-    await pluginsTab(panel).getByRole('combobox', { name: 'Change locale' }).selectOption('de');
-    await pluginsTab(panel).getByRole('button', { name: 'Change locale' }).click();
+    await expect(pluginsTab(panel).locator('.plugins-own-tab p')).toHaveText('i18n has its own tab.');
+    await pluginsTab(panel).getByRole('button', { name: 'Open i18n tab' }).click();
+    const i18n = panel.locator('#panel-i18n');
+    await expect(i18n.locator('.i18n-missing-empty')).toHaveText('Not recording. Record, then use the page or Re-translate page.');
+    expect(await hasScript()).toBe(true);
+    await i18n.getByRole('button', { name: 'Record' }).click();
+    await i18n.getByRole('button', { name: 'Re-translate page' }).click();
+    await expect(i18n.locator('.i18n-missing-table tbody tr', { hasText: 'forms.nameHint' }).locator('td')).toHaveText(['forms.nameHint', 'translation', 'en', 'missing', /\d+/]);
+    await i18n.getByRole('combobox', { name: 'Locale' }).selectOption('de');
     await expect(app.locator('.forms-title')).toHaveText('Formulare');
-    await expect(async () => {
-      await pluginsTab(panel).getByRole('button', { name: 'Refresh plugin data' }).click();
-      await expect(rowValue(pluginsTab(panel), 'Current locale')).toHaveText('"de"', { timeout: 500 });
-    }).toPass();
+    await i18n.getByRole('button', { name: 'Stop' }).click();
+    await expect(i18n.getByRole('button', { name: 'Record' })).toBeVisible();
     await app.close();
     await panel.close();
   });
@@ -127,7 +134,13 @@ test.describe('Plugin built-ins on the production build', () => {
     const ids = ((await hook('getPlugins')) as Array<{ id: string }>).map((plugin) => plugin.id);
     expect(ids).toEqual(expect.arrayContaining(['au:i18n', 'au:dialog', 'au:validation']));
     const panels = (await hook('getPluginPanels')) as any[];
-    expect(panels.find((p) => p.id === 'au:i18n').content.sections[0].rows[0]).toEqual({ label: 'Current locale', value: 'en' });
+    expect(panels.some((p) => p.id === 'au:i18n')).toBe(false);
+    await app.addScriptTag({ path: path.join(__dirname, '..', '..', 'dist', 'build', 'hook-plugins.js') });
+    expect(await hook('i18nSnapshot')).toEqual({ locale: 'en', locales: ['en', 'de'] });
+    await hook('i18nRecord', true);
+    await hook('i18nRetranslate');
+    await expect.poll(async () => ((await hook('i18nMissing')) as any).rows.map((row: any) => [row.key, row.kind])).toContainEqual(['forms.nameHint', 'missing']);
+    await hook('i18nRecord', false);
     await app.close();
   });
 });

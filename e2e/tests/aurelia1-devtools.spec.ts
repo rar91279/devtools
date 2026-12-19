@@ -984,7 +984,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     await expect.poll(() => panel.eval<boolean>(`!!${ROW('plugin-demo')}`), { timeout: 15000 }).toBe(true);
     await showTab(panel, 'Plugins');
-    await expect.poll(() => panel.eval<string[]>(PLUGIN_OPTIONS)).toEqual(['V1 Cart', 'i18n', 'Dialogs', 'Validation']);
+    await expect.poll(() => panel.eval<string[]>(PLUGIN_OPTIONS)).toEqual(['V1 Cart', 'Dialogs', 'i18n', 'Validation']);
     expect((await panel.eval<string[]>(`[...document.querySelectorAll('.panel-bar [role=tab]')].map((t) => t.textContent.trim())`)).slice(-3)).toEqual(['i18n', 'Validation', 'Plugins']);
     await choosePlugin(panel, 'Validation');
     await panel.eval(`([...document.querySelectorAll('#panel-plugins button')].find((b) => b.textContent.trim() === 'Open Validation tab').click(), true)`);
@@ -992,10 +992,11 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await showTab(panel, 'Plugins');
 
     await choosePlugin(panel, 'i18n');
-    await expect.poll(() => propertyValue(panel, '#panel-plugins', 'Current locale')).toBe('"en"');
-    await panel.eval(`(() => { const s = document.querySelector('#panel-plugins select[aria-label="Change locale"]'); s.selectedIndex = [...s.options].findIndex((o) => o.textContent.trim() === 'de'); s.dispatchEvent(new Event('change')); return true; })()`);
-    await panel.eval(`([...document.querySelectorAll('#panel-plugins button')].find((b) => b.textContent.trim() === 'Change locale').click(), true)`);
+    await panel.eval(`([...document.querySelectorAll('#panel-plugins button')].find((b) => b.textContent.trim() === 'Open i18n tab').click(), true)`);
+    await expect.poll(() => panel.eval<string[]>(`[...document.querySelectorAll('#panel-i18n .i18n-locale option')].map((o) => o.value)`)).toEqual(['en', 'de']);
+    await panel.eval(`(() => { const s = document.querySelector('#panel-i18n .i18n-locale select'); s.value = 'de'; s.dispatchEvent(new Event('change')); return true; })()`);
     await expect(app.locator('.greeting')).toHaveText('Hallo');
+    await showTab(panel, 'Plugins');
 
     await choosePlugin(panel, 'Dialogs');
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-plugins .property-name')?.textContent.trim()`)).toBe('No open dialogs');
@@ -1024,33 +1025,27 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
-  test('v1 fixture plugins: Close dialog and Watch missing keys, restored on Stop and when DevTools closes', async () => {
+  test('v1 fixture plugins: Close dialog and Record in the i18n tab, restored on Stop and when DevTools closes', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${V1_URL}plugin-demo?plugin`);
     await expect(app.locator('.greeting')).toHaveText('Hello');
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     await expect.poll(() => panel.eval<boolean>(`!!${ROW('plugin-demo')}`), { timeout: 15000 }).toBe(true);
     await showTab(panel, 'Plugins');
-    await expect.poll(() => panel.eval<string[]>(PLUGIN_OPTIONS)).toEqual(['V1 Cart', 'i18n', 'Dialogs', 'Validation']);
-    const buttons = () => panel.eval<string[]>(`[...document.querySelectorAll('#panel-plugins .plugin-actions button')].map((b) => b.textContent.trim())`);
-    const click = (label: string) => panel.eval(`([...document.querySelectorAll('#panel-plugins button')].find((b) => b.textContent.trim() === ${js(label)}).click(), true)`);
+    await expect.poll(() => panel.eval<string[]>(PLUGIN_OPTIONS)).toEqual(['V1 Cart', 'Dialogs', 'i18n', 'Validation']);
+    const click = (label: string, tab = 'plugins') => panel.eval(`([...document.querySelectorAll('#panel-${tab} button')].find((b) => b.textContent.trim() === ${js(label)}).click(), true)`);
     const refresh = () => panel.eval(`(document.querySelector('#panel-plugins button[aria-label="Refresh plugin data"]').click(), true)`);
     const ownTr = () => app.evaluate(() => Object.hasOwn((window as any).__fixtureI18n, 'tr'));
 
-    await choosePlugin(panel, 'i18n');
-    await expect.poll(buttons).toEqual(['Change locale', 'Watch missing keys']);
-    await click('Watch missing keys');
-    await expect.poll(buttons).toEqual(['Change locale', 'Stop watching']);
-    await panel.eval(`(() => { const s = document.querySelector('#panel-plugins select[aria-label="Change locale"]'); s.selectedIndex = [...s.options].findIndex((o) => o.textContent.trim() === 'de'); s.dispatchEvent(new Event('change')); return true; })()`);
-    await click('Change locale');
-    await expect(app.locator('.greeting')).toHaveText('Hallo');
-    await expect.poll(async () => {
-      await refresh();
-      return panel.eval<string[]>(`[...document.querySelectorAll('#panel-plugins table.plugin-table tbody td')].map((td) => td.textContent.trim())`);
-    }).toEqual(['demo.nameHint', 'translation', 'de']);
-    await click('Stop watching');
-    await expect.poll(buttons).toEqual(['Change locale', 'Watch missing keys']);
-    expect(await ownTr()).toBe(false);
+    await showTab(panel, 'i18n');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-i18n .i18n-missing-empty')?.textContent.trim()`)).toBe('Not recording. Record, then use the page or Re-translate page.');
+    await click('Record', 'i18n');
+    await expect.poll(ownTr).toBe(true);
+    await click('Re-translate page', 'i18n');
+    await expect.poll(() => panel.eval<string[]>(`[...document.querySelectorAll('#panel-i18n .i18n-missing-table tbody tr')].map((tr) => [...tr.children].slice(0, 4).map((td) => td.textContent.trim()).join(' | '))`)).toContain('demo.nameHint | translation | en | missing');
+    await click('Stop', 'i18n');
+    await expect.poll(ownTr).toBe(false);
+    await showTab(panel, 'Plugins');
 
     await choosePlugin(panel, 'Dialogs');
     await app.getByRole('button', { name: 'Open dialog' }).click();
@@ -1067,8 +1062,8 @@ test.describe('Aurelia 1 in real DevTools', () => {
       return panel.eval<string>(`document.querySelector('#panel-plugins .property-name')?.textContent.trim()`);
     }).toBe('No open dialogs');
 
-    await choosePlugin(panel, 'i18n');
-    await click('Watch missing keys');
+    await showTab(panel, 'i18n');
+    await click('Record', 'i18n');
     await expect.poll(ownTr).toBe(true);
     const devtools = (await targets(port)).find((t) => t.url.startsWith('devtools://')) as unknown as { id: string };
     await fetch(`http://127.0.0.1:${port}/json/close/${devtools.id}`);
