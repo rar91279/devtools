@@ -94,11 +94,15 @@ test.describe('Plugins tab', () => {
     await expect(panel.locator('.status-bar')).toContainText('1 missing everywhere');
     await i18n.getByRole('searchbox', { name: 'Filter keys' }).fill('subtitle');
     await expect(i18n.locator('.i18n-keys-table tbody tr')).toHaveCount(1);
-    await expect(panel.locator('#status-match')).toHaveText(/^1 of \d+ keys match$/);
+    await expect(panel.locator('#status-match')).toHaveText('1 match');
     await i18n.getByRole('searchbox', { name: 'Filter keys' }).fill('');
     await keyRow('forms.nameHint').locator('.i18n-key').click();
-    await expect(i18n.locator('.i18n-answered')).toHaveText('Active en: shows the key');
+    await expect(i18n.locator('.i18n-answered')).toHaveText('en shows the key');
     await expect(i18n.locator('.i18n-use')).toHaveText(['input.forms-name [title]']);
+    const keys = i18n.getByRole('listbox', { name: 'Translation keys' });
+    await keys.getByRole('option', { selected: true }).press('Home');
+    await expect(keys.getByRole('option').first()).toHaveAttribute('aria-selected', 'true');
+    await expect(keys.getByRole('option').first()).toBeFocused();
     await i18n.getByRole('tab', { name: 'Config' }).click();
     const fact = (label: string) => i18n.locator('.i18n-config dt', { hasText: new RegExp(`^${label}$`) }).locator('xpath=following-sibling::dd[1]');
     await expect(fact('Language')).toHaveText('en');

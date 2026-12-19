@@ -1,6 +1,7 @@
 import { observable, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
-import { count, type StatusItem, type StatusSource } from '../status';
+import { count, matchesText, type StatusItem, type StatusSource } from '../status';
+import { focusSelected, listboxMove } from '../listbox';
 import { TableColumns } from '../table-columns';
 import type { TabDefinition } from '../../sidebar/components/tab-bar';
 import { isHookCallError, type HookCallError, type I18nMissingAnswer, type I18nSnapshot, type I18nUse } from '../../shared/types';
@@ -22,9 +23,9 @@ export interface I18nRow { id: string; key: string; ns: string; cells: I18nCell[
 
 // locale ids are prefixed so a locale named "key" or "ns" cannot clash with the fixed columns
 const localeColumn = (lng: string): string => `lng-${lng}`;
-const keysColumnsFor = (loaded: string[]): TableColumns => new TableColumns('i18n-keys', 'key', [
+const keysColumnsFor = (loaded: string[], showNs: boolean): TableColumns => new TableColumns('i18n-keys', 'key', [
   { id: 'key', label: 'Key' },
-  { id: 'ns', label: 'Namespace' },
+  ...(showNs ? [{ id: 'ns', label: 'Namespace' }] : []),
   ...loaded.map((lng) => ({ id: localeColumn(lng), label: lng })),
   { id: 'untranslated', label: 'Untranslated in' },
 ]);
@@ -51,6 +52,7 @@ export class I18nTab implements StatusSource {
   selectedId: string | null = null;
   uses: I18nUse[] | null = null;
   revealNote = '';
+  usesOpen = true;
   readonly missingColumns = new TableColumns('i18n-missing', 'key', [
     { id: 'key', label: 'Key' },
     { id: 'ns', label: 'Namespace' },
@@ -58,7 +60,8 @@ export class I18nTab implements StatusSource {
     { id: 'kind', label: 'Kind' },
     { id: 'count', label: 'Count' },
   ]);
-  keysColumns = keysColumnsFor([]);
+  keysColumns = keysColumnsFor([], false);
+  keysList: HTMLElement | null = null;
 
   private keysLocales = '';
   private keysRead = 0;
@@ -142,7 +145,8 @@ export class I18nTab implements StatusSource {
     }
     const snapshot = this.snapshot;
     if (!snapshot) return [];
-    const items: StatusItem[] = [count(snapshot.total, 'key'), count(snapshot.loaded.length, 'locale'), `${snapshot.untranslated} untranslated in ${snapshot.locale}`];
+    const items: StatusItem[] = [count(snapshot.total, 'key'), count(snapshot.loaded.length, 'locale')];
+    if (snapshot.untranslated) items.push(`${snapshot.untranslated} untranslated in ${snapshot.locale}`);
     if (snapshot.missing) items.push(`${snapshot.missing} missing everywhere`);
     if (this.view === 'keys' && snapshot.matched > snapshot.keys.length) items.push(`and ${snapshot.matched - snapshot.keys.length} more`);
     return items;
@@ -151,7 +155,16 @@ export class I18nTab implements StatusSource {
   get statusMatch(): string {
     const snapshot = this.snapshot;
     if (this.view !== 'keys' || !snapshot || !this.filtered) return '';
-    return `${snapshot.matched} of ${count(snapshot.total, 'key')} match`;
+    return matchesText(snapshot.matched);
+  }
+
+  get showNs(): boolean {
+    return (this.snapshot?.namespaces.length ?? 0) > 1;
+  }
+
+  /** The row that takes Tab: the selected one, else the first */
+  get tabStopId(): string | null {
+    return this.selected?.id ?? this.rows[0]?.id ?? null;
   }
 
   get filtered(): boolean {
@@ -186,11 +199,12 @@ export class I18nTab implements StatusSource {
     if (!row || !snapshot) return '';
     const chain = snapshot.chain.length ? snapshot.chain : [snapshot.locale];
     const by = chain.find((lng) => row.cells.some((cell) => cell.lng === lng && !cell.untranslated));
-    return `Active ${snapshot.locale}: ${by ? `answered by ${by}` : 'shows the key'}`;
+    if (!by) return `${snapshot.locale} shows the key`;
+    return by === snapshot.locale ? `${by} has its own text` : `${snapshot.locale} falls back to ${by}`;
   }
 
-  get usesTitle(): string {
-    return this.uses ? `Used on page (${this.uses.length})` : 'Used on page';
+  get firstUse(): I18nUse | null {
+    return this.uses?.[0] ?? null;
   }
 
   async load(): Promise<void> {
@@ -205,10 +219,10 @@ export class I18nTab implements StatusSource {
     if (read !== this.keysRead) return false;
     if (this.failed(snapshot)) return false;
     this.snapshot = snapshot;
-    const locales = snapshot.loaded.join(' ');
+    const locales = `${snapshot.loaded.join(' ')}|${this.showNs}`;
     if (locales !== this.keysLocales) {
       this.keysLocales = locales;
-      this.keysColumns = keysColumnsFor(snapshot.loaded);
+      this.keysColumns = keysColumnsFor(snapshot.loaded, this.showNs);
     }
     this.locale = snapshot.locale;
     this.locales = snapshot.locales;
@@ -231,6 +245,18 @@ export class I18nTab implements StatusSource {
 
   untranslatedOnlyChanged(): void {
     this.filterChanged();
+  }
+
+  toggleUntranslated(): void {
+    this.untranslatedOnly = !this.untranslatedOnly;
+  }
+
+  onKeysKeydown(event: KeyboardEvent): boolean {
+    const id = listboxMove(event.key, this.rows.map((row) => row.id), this.tabStopId);
+    if (id === null) return true;
+    void this.select(this.rows.find((row) => row.id === id)!);
+    focusSelected(this.keysList);
+    return false;
   }
 
   async select(row: I18nRow | null): Promise<void> {

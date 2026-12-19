@@ -240,8 +240,8 @@ describe('i18n tab Keys and Config views', () => {
   it('opens on Keys with one column per locale and an untranslated cell', async () => {
     const { appHost, tab, stop } = await render(makeHost(answer(false), snapshotOf('de')), 'i18n', 'keys');
     expect(tab().view).toBe('keys');
-    expect([...appHost.querySelectorAll('.i18n-keys-table thead th')].map((th) => th.textContent!.trim())).toEqual(['Key', 'Namespace', 'en', 'de', 'Untranslated in']);
-    expect(keyCells(appHost)[2]).toEqual(['forms.subtitle', 'translation', 'Fill it in', 'untranslated', 'de']);
+    expect([...appHost.querySelectorAll('.i18n-keys-table thead th')].map((th) => th.textContent!.trim())).toEqual(['Key', 'en', 'de', 'Untranslated in']);
+    expect(keyCells(appHost)[2]).toEqual(['forms.subtitle', 'Fill it in', 'untranslated', 'de']);
     const untranslated = appHost.querySelectorAll('.i18n-keys-table tbody tr')[2].querySelector('.i18n-untranslated')!;
     expect(untranslated.textContent).toBe('untranslated');
     await stop(true);
@@ -250,11 +250,11 @@ describe('i18n tab Keys and Config views', () => {
   it('says "missing" in every locale for a key the page uses that no locale has', async () => {
     const nameHint: I18nKeyRow = { key: 'forms.nameHint', ns: 'translation', values: {} };
     const { appHost, tab, stop } = await render(makeHost(answer(false), snapshotOf('de', [...KEYS, nameHint], { total: 5, missing: 1 })), 'i18n', 'keys');
-    expect(keyCells(appHost)[4]).toEqual(['forms.nameHint', 'translation', 'missing', 'missing', 'en, de']);
+    expect(keyCells(appHost)[4]).toEqual(['forms.nameHint', 'missing', 'missing', 'en, de']);
     expect(tab().statusItems).toEqual(['5 keys', '2 locales', '1 untranslated in de', '1 missing everywhere']);
     (appHost.querySelectorAll('.i18n-key')[4] as HTMLButtonElement).click();
     await settle();
-    expect(appHost.querySelector('.i18n-answered')!.textContent).toBe('Active de: shows the key');
+    expect(appHost.querySelector('.i18n-answered')!.textContent).toBe('de shows the key');
     await stop(true);
   });
 
@@ -266,6 +266,38 @@ describe('i18n tab Keys and Config views', () => {
     await stop(true);
   });
 
+  it('leaves out "untranslated" when the active locale has every key, and titles the Locale picker', async () => {
+    const { appHost, tab, stop } = await render(makeHost(), 'i18n', 'keys');
+    expect(tab().statusItems).toEqual(['4 keys', '2 locales']);
+    expect(appHost.querySelector('.i18n-locale select')!.getAttribute('title')).toBe('Switch the app to this locale');
+    await stop(true);
+  });
+
+  it('shows the Namespace column only with two or more namespaces', async () => {
+    const { appHost, tab, stop } = await render(makeHost(answer(false), snapshotOf('en', KEYS, { namespaces: ['translation', 'forms'] })), 'i18n', 'keys');
+    expect([...appHost.querySelectorAll('.i18n-keys-table thead th')].map((th) => th.textContent!.trim())).toEqual(['Key', 'Namespace', 'en', 'de', 'Untranslated in']);
+    expect(keyCells(appHost)[0]).toEqual(['forms.title', 'translation', 'Forms', 'Formulare', '']);
+    expect(tab().keysColumns.columns.map((c) => c.id)).toEqual(['key', 'ns', 'lng-en', 'lng-de', 'untranslated']);
+    await stop(true);
+  });
+
+  it('is a listbox: one Tab stop, Down and End move the selection', async () => {
+    const { appHost, tab, stop } = await render(makeHost(), 'i18n', 'keys');
+    const list = appHost.querySelector('.i18n-keys-table tbody')!;
+    expect(list.getAttribute('role')).toBe('listbox');
+    const options = () => [...list.querySelectorAll('[role="option"]')];
+    expect(options().map((o) => o.getAttribute('tabindex'))).toEqual(['0', '-1', '-1', '-1']);
+    options()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    await settle();
+    expect(tab().selected!.key).toBe('forms.name');
+    expect(options()[1].getAttribute('aria-selected')).toBe('true');
+    options()[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+    await settle();
+    expect(tab().selected!.key).toBe('forms.hint');
+    expect(options().map((o) => o.getAttribute('tabindex'))).toEqual(['-1', '-1', '-1', '0']);
+    await stop(true);
+  });
+
   it('filters on the page and shows the match count in the footer', async () => {
     const host = makeHost();
     const { appHost, tab, stop } = await render(host, 'i18n', 'keys');
@@ -274,12 +306,12 @@ describe('i18n tab Keys and Config views', () => {
     await settle();
     expect(host.i18nSnapshot).toHaveBeenLastCalledWith({ filter: 'title', ns: '', untranslated: false });
     expect(keyCells(appHost).map((cells) => cells[0])).toEqual(['forms.title']);
-    expect(tab().statusMatch).toBe('1 of 4 keys match');
+    expect(tab().statusMatch).toBe('1 match');
     host.state.snapshot = snapshotOf('en', []);
     tab().filter = 'nope';
     await settle();
     expect(appHost.querySelector('.i18n-keys-empty')!.textContent).toBe('No keys match "nope".');
-    expect(tab().statusMatch).toBe('0 of 4 keys match');
+    expect(tab().statusMatch).toBe('No matches');
     await stop(true);
   });
 
@@ -287,11 +319,12 @@ describe('i18n tab Keys and Config views', () => {
     const host = makeHost(answer(false), snapshotOf('de'));
     const { appHost, stop } = await render(host, 'i18n', 'keys');
     host.state.snapshot = snapshotOf('de', [KEYS[2]]);
-    const toggle = appHost.querySelector('.i18n-keys .toolbar-check input') as HTMLInputElement;
-    toggle.checked = true;
-    toggle.dispatchEvent(new Event('change'));
+    const chip = appHost.querySelector('.i18n-keys .layer-chip') as HTMLButtonElement;
+    expect(chip.textContent!.trim()).toBe('Untranslated only');
+    chip.click();
     await settle();
     expect(host.i18nSnapshot).toHaveBeenLastCalledWith({ filter: '', ns: '', untranslated: true });
+    expect(chip.getAttribute('aria-pressed')).toBe('true');
     expect(keyCells(appHost).map((cells) => cells[0])).toEqual(['forms.subtitle']);
     await stop(true);
   });
@@ -314,9 +347,16 @@ describe('i18n tab Keys and Config views', () => {
     (appHost.querySelectorAll('.i18n-key')[2] as HTMLButtonElement).click();
     await settle();
     expect(host.i18nUses).toHaveBeenCalledWith('forms.subtitle', 'translation');
-    expect(appHost.querySelector('.i18n-answered')!.textContent).toBe('Active de: answered by en');
-    expect(appHost.querySelector('.i18n-uses-title')!.textContent).toBe('Used on page (1)');
+    expect(appHost.querySelector('.i18n-answered')!.textContent).toBe('de falls back to en');
+    expect(appHost.querySelector('.i18n-detail-key')!.textContent).toBe('forms.subtitle');
+    expect([...appHost.querySelectorAll('.i18n-detail .facts dt')].map((dt) => dt.textContent)).toEqual(['en', 'de']);
+    expect(appHost.querySelector('.i18n-detail h3')).toBeNull();
+    const usesHeader = appHost.querySelector('.i18n-detail .section-header')!;
+    expect(usesHeader.querySelector('.section-title')!.textContent).toBe('Used on page');
+    expect(usesHeader.querySelector('.section-count')!.textContent).toBe('1');
+    expect(usesHeader.getAttribute('aria-expanded')).toBe('true');
     expect(appHost.querySelector('.i18n-use')!.textContent).toBe('input.forms-name [title]');
+    expect(appHost.querySelector('.i18n-detail-head .nav-elements')!.getAttribute('aria-label')).toBe('Reveal input.forms-name [title] in Elements');
     const reveal = appHost.querySelector('.i18n-uses .nav-elements') as HTMLButtonElement;
     expect(reveal.getAttribute('aria-label')).toBe('Reveal input.forms-name [title] in Elements');
     reveal.click();
@@ -324,7 +364,7 @@ describe('i18n tab Keys and Config views', () => {
     expect(host.revealI18nElement).toHaveBeenCalledWith(0);
     (appHost.querySelectorAll('.i18n-key')[0] as HTMLButtonElement).click();
     await settle();
-    expect(appHost.querySelector('.i18n-answered')!.textContent).toBe('Active de: answered by de');
+    expect(appHost.querySelector('.i18n-answered')!.textContent).toBe('de has its own text');
     await stop(true);
   });
 
@@ -360,21 +400,21 @@ describe('i18n tab columns', () => {
     await stop(true);
   });
 
-  it('Keys locale columns: the menu lists Key, Namespace, each loaded locale and Untranslated in', async () => {
+  it('Keys locale columns: the menu lists Key, each loaded locale and Untranslated in (one namespace)', async () => {
     const { appHost, stop } = await render(makeHost(), 'i18n', 'keys');
     const head = appHost.querySelector('.i18n-keys-table thead')!;
-    expect(handles(head)).toEqual(['Key column width', 'Namespace column width', 'en column width', 'de column width', 'Untranslated in column width']);
-    expect(itemStates(await openMenu(appHost, head))).toEqual([['Key', 'true'], ['Namespace', 'false'], ['en', 'false'], ['de', 'false'], ['Untranslated in', 'false'], ['Reset columns', null]]);
+    expect(handles(head)).toEqual(['Key column width', 'en column width', 'de column width', 'Untranslated in column width']);
+    expect(itemStates(await openMenu(appHost, head))).toEqual([['Key', 'true'], ['en', 'false'], ['de', 'false'], ['Untranslated in', 'false'], ['Reset columns', null]]);
     await stop(true);
   });
 
   it('Hide a locale: no de header or cell is left and the en cells are unchanged', async () => {
     const { appHost, stop } = await render(makeHost(), 'i18n', 'keys');
     const items = await openMenu(appHost, appHost.querySelector('.i18n-keys-table thead')!);
-    items[3].click();
+    items[2].click();
     await settle();
-    expect([...appHost.querySelectorAll('.i18n-keys-table thead th')].map((th) => th.textContent!.trim())).toEqual(['Key', 'Namespace', 'en', 'Untranslated in']);
-    expect(keyCells(appHost)[0]).toEqual(['forms.title', 'translation', 'Forms', '']);
+    expect([...appHost.querySelectorAll('.i18n-keys-table thead th')].map((th) => th.textContent!.trim())).toEqual(['Key', 'en', 'Untranslated in']);
+    expect(keyCells(appHost)[0]).toEqual(['forms.title', 'Forms', '']);
     expect(JSON.parse(localStorage.getItem('au-devtools.columns.i18n-keys')!).h).toEqual(['lng-de']);
     await stop(true);
   });
@@ -393,7 +433,7 @@ describe('i18n tab columns', () => {
     await tab().loadKeys();
     await settle();
     expect(tab().keysColumns === before).toBe(false);
-    expect(tab().keysColumns.columns.map((c) => c.id)).toEqual(['key', 'ns', 'lng-en', 'lng-de', 'lng-fr', 'untranslated']);
+    expect(tab().keysColumns.columns.map((c) => c.id)).toEqual(['key', 'lng-en', 'lng-de', 'lng-fr', 'untranslated']);
     expect(tab().keysColumns.widths.key).toBeGreaterThan(0);
     await stop(true);
   });

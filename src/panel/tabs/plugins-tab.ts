@@ -1,5 +1,6 @@
-import { queueTask, resolve } from 'aurelia';
+import { resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
+import { focusSelected, listboxMove } from '../listbox';
 import { isHookCallError, type PluginActionResult, type PluginResult } from '../../shared/types';
 
 export interface PluginsShell {
@@ -11,13 +12,6 @@ export interface PluginsShell {
   showTab(id: string): void;
   onPluginsChanged(listener: () => void): () => void;
 }
-
-const MOVES: Record<string, (at: number, last: number) => number> = {
-  ArrowDown: (at, last) => Math.min(last, at + 1),
-  ArrowUp: (at) => Math.max(0, at - 1),
-  Home: () => 0,
-  End: (_at, last) => last,
-};
 
 /** A plugin with its own panel tab: listed here as a link, never as a hook panel */
 export type PluginRow = PluginResult & { tab?: string };
@@ -104,12 +98,10 @@ export class PluginsTab {
   }
 
   onListKeydown(event: KeyboardEvent): boolean {
-    const move = MOVES[event.key];
-    const rows = this.rows;
-    if (!move || !rows.length) return true;
-    const at = rows.findIndex((row) => row.id === this.selectedId);
-    this.selectedId = rows[move(at, rows.length - 1)].id;
-    queueTask(() => this.list?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus());
+    const id = listboxMove(event.key, this.rows.map((row) => row.id), this.selectedId);
+    if (id === null) return true;
+    this.selectedId = id;
+    focusSelected(this.list);
     return false;
   }
 }

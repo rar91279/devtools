@@ -335,10 +335,10 @@ test.describe('Table columns in real DevTools', () => {
       await drag(panel, HANDLE('#panel-i18n .i18n-keys-table', 'Key'), 40);
       await expect.poll(() => width(panel, keyCell)).toBeGreaterThanOrEqual(keyBefore + 39);
       const keyWidth = await panel.eval<string>(`${HANDLE('#panel-i18n .i18n-keys-table', 'Key')}.getAttribute('aria-valuenow')`);
-      expect(await panel.eval<string[]>(KEYS_HEADERS)).toEqual(['Key', 'Namespace', 'en', 'de', 'Untranslated in']);
+      expect(await panel.eval<string[]>(KEYS_HEADERS)).toEqual(['Key', 'en', 'de', 'Untranslated in']);
       await rightClick(panel, keyCell);
       await pick(panel, 'de');
-      await expect.poll(() => panel.eval<string[]>(KEYS_HEADERS)).toEqual(['Key', 'Namespace', 'en', 'Untranslated in']);
+      await expect.poll(() => panel.eval<string[]>(KEYS_HEADERS)).toEqual(['Key', 'en', 'Untranslated in']);
 
       await i18nView(panel, 'missing');
       await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-i18n .i18n-missing-empty')`), { timeout: 10000 }).toBe(true);
@@ -358,7 +358,7 @@ test.describe('Table columns in real DevTools', () => {
       const second = await context.newPage();
       await first.close();
       panel = await openI18n(second, port, url);
-      await expect.poll(() => panel.eval<string[]>(KEYS_HEADERS)).toEqual(['Key', 'Namespace', 'en', 'Untranslated in']);
+      await expect.poll(() => panel.eval<string[]>(KEYS_HEADERS)).toEqual(['Key', 'en', 'Untranslated in']);
       expect(await panel.eval<string>(`document.querySelector('#panel-i18n .i18n-keys-body').getAttribute('style')`)).toContain(`--col-key: ${keyWidth}px`);
       const missingBody = `document.querySelector('#panel-i18n .i18n-missing-body')`;
       expect(await panel.eval<string>(`${missingBody}.getAttribute('style')`)).toContain(`--col-key: ${missingWidth}px`);
@@ -366,7 +366,7 @@ test.describe('Table columns in real DevTools', () => {
 
       await panel.eval(`(${I18N_KEYS}.querySelector('.column-menu-btn').click(), true)`);
       await pick(panel, 'Reset columns');
-      await expect.poll(() => panel.eval<string[]>(KEYS_HEADERS)).toEqual(['Key', 'Namespace', 'en', 'de', 'Untranslated in']);
+      await expect.poll(() => panel.eval<string[]>(KEYS_HEADERS)).toEqual(['Key', 'en', 'de', 'Untranslated in']);
       expect(await panel.eval<string>(`document.querySelector('#panel-i18n .i18n-keys-body').getAttribute('style') ?? ''`)).not.toContain('--col-key');
       panel.close();
     });

@@ -49,6 +49,15 @@ i18n-tab {
   min-height: 0;
 }
 
+.i18n-keys-table {
+  width: 100%;
+  margin: 0;
+}
+
+.i18n-keys-table :is(th, td):first-child {
+  padding-left: var(--space-3);
+}
+
 .i18n-keys-table tbody tr {
   cursor: pointer;
 }
@@ -59,11 +68,6 @@ i18n-tab {
 
 .i18n-keys-table tbody tr.selected {
   background: var(--bg-selected);
-}
-
-.i18n-key {
-  font: inherit;
-  text-align: left;
 }
 
 .i18n-untranslated {
@@ -113,10 +117,16 @@ i18n-tab {
   margin: var(--space-3) 0;
 }
 
-.i18n-uses-title {
-  margin: var(--space-3) 0 var(--space-2);
-  font-size: var(--size-ui);
+.i18n-detail-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.i18n-detail-key {
+  font-family: var(--font-code);
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .i18n-uses {

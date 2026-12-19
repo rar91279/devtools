@@ -1002,7 +1002,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => cellsOf('demo.nameHint')).toEqual(['missing', 'missing']);
     await panel.eval(`(${KEY}.click(), true)`);
     await expect.poll(() => panel.eval<string[]>(`[...document.querySelectorAll('#panel-i18n .i18n-use')].map((u) => u.textContent.trim())`)).toEqual(['p.greeting']);
-    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-i18n .i18n-answered')?.textContent.trim()`)).toBe('Active de: answered by de');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-i18n .i18n-answered')?.textContent.trim()`)).toBe('de has its own text');
     await panel.eval(`(document.querySelector('#panel-i18n #tab-config').click(), true)`);
     await expect.poll(() => panel.eval<string>(`[...document.querySelectorAll('#panel-i18n .i18n-config dt')].find((dt) => dt.textContent === 'Language')?.nextElementSibling.textContent`)).toBe('de');
     await showTab(panel, 'Plugins');
