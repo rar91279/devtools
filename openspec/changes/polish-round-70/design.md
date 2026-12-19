@@ -47,6 +47,12 @@ Stop rule for D8: if it needs more than about 25 changed lines in `split-pane.ts
 
 (filled in by the Developer: Verify first outcomes, D8 kept or reverted)
 
+Group B (task 2, round 70 item 3):
+- Verify 1: one star control, `star-btn` with ☆/★ in `inspector-view`, shared by both surfaces. I2 stays dropped.
+- Verify 2: on the v2 fixture every app registration held by one container (`AuthService`, `ApiClient`, `IAppConfig`) has only the Key kind fact, so it loses its Registration section; framework rows (Origin), aliases, counted rows and `ScopedCounter` (Registered in) keep it. Rule kept as asked.
+- D1-D6 built as designed; no hook bytes. The getter-only row's value no longer grows (`.computed-row > .property-value { flex: 0 1 auto }`), and the kind carries `margin-right: auto`.
+- The deltas for overview-tab, component-inspector, services-tab, resources-tab and panel-router-tab are synced into `openspec/specs`; profiler-tab-ui and split-pane wait for task 3.2.
+
 ## Risks
 
 - e2e selectors that read the Router `path` label, the Overview Store text or the Services header text break: update them (written, not run).

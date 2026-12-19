@@ -52,11 +52,15 @@ The Overview tab SHALL read the apps through the existing `getApps` hook call, r
 - **THEN** the first summary has `router: true` and `stores: ['default']`, the second `router: false` and `stores: []`
 
 ### Requirement: Facts per app
-Each app section SHALL list Route (the current path and the route count, for the app whose router the panel reads), Store (the store names), Components (components and attributes counted as the Components toolbar counts them, plus the app's lifecycle error count when above zero) and Plugins (only when some are detected). An app with neither router nor store SHALL show the single line "No router, no store".
+Each app section SHALL list Route (the current path and the route count, for the app whose router the panel reads), Store (the store count and names, "1 store · default"), Components (components and attributes counted as the Components toolbar counts them, plus the app's lifecycle error count when above zero) and Plugins (only when some are detected). An app with neither router nor store SHALL show the single line "No router, no store".
 
 #### Scenario: Bare app [unit]
 - **WHEN** an app has no router, no store and no plugins
 - **THEN** its section shows Components and "No router, no store" and no Route, Store or Plugins row
+
+#### Scenario: Store count and names [unit]
+- **WHEN** an app has the stores `default` and `cart`
+- **THEN** its Store fact reads "2 stores · default, cart", and with only `default` it reads "1 store · default"
 
 ### Requirement: Page status in the overview
 After the app sections the Overview tab SHALL show a "This page" list of only the states that are active: the lifecycle error total when above zero, "Timeline is recording" (with a link to the Timeline), "Profiler is recording", and the apps in iframes (with the iframe labels). When none is active it SHALL show the single muted line "No errors, nothing recording." Each item SHALL carry its meaning in text; a coloured dot SHALL be decoration only.
@@ -97,3 +101,10 @@ The "This page" lifecycle error item SHALL open Components with the search set t
 #### Scenario: Page status errors link [unit]
 - **WHEN** the user presses the Components link of the "2 lifecycle errors" item under "This page"
 - **THEN** the Components tab is shown with the search text `has:errors`
+
+### Requirement: Overview facts inset
+The Overview facts SHALL start at the same left inset as the section header and the "No router, no store" and "This page" lines.
+
+#### Scenario: One inset [e2e]
+- **WHEN** the Overview shows the v2 fixture app
+- **THEN** the left edge of the first fact label equals the left edge of the section title text

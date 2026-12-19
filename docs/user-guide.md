@@ -235,7 +235,7 @@ iframe. Under the header only the facts that exist:
 | Row | What it says |
 | --- | --- |
 | Route | The current path and the route count, a link to the Router tab |
-| Store | The store names, a link to the Store tab; an Aurelia 1 store is `default` |
+| Store | The store count and names ("1 store · default"), a link to the Store tab; an Aurelia 1 store is `default` |
 | Components | "20 components · 27 attributes", counted the way the Components status bar counts them (template controllers such as `if` and `repeat` are attributes). The counts are a button that selects the app's root component in Components. "N errors" opens Components with the search set to `has:errors` when the app's components have lifecycle errors |
 | Plugins | i18n, Dialogs and Validation as the Plugins tab finds them, only when there are some; "i18n" and "Validation" open their own tabs when the bar shows them, every other name opens the Plugins tab |
 
@@ -554,7 +554,7 @@ another component. When nothing matches, `No properties match "foo".` and a
 | Updates | Collapsed by default. While [Track updates](#track-updates) is off it says "Track updates is off." with **Turn on** on the same line, which turns it on (Alt+U toggles it) and shows the updates or "No updates yet." in its place; this works in the Sources pane too. Why the component re-rendered: its last 20 updates, newest first, as `HH:MM:SS.mmm target ← expression`, for example `text ← value` for `${value}` in text, `input.value ← user.name` for an element property and `user-card.user ← selected` for a child's bindable. After the expression comes what the binding wrote: `3 → 4` with the value it wrote before, or `4` alone for its first write since tracking started. Values are short previews (objects show their first entries, "(gone)" once the page dropped the object) and are not masked by Hide values. A binding that writes without passing a value (an attribute interpolation on Aurelia 2, or `let`) shows no value. Refreshed when the component's count changes. While the Timeline records, an update ends with "after click button.save", the event that caused it; see [Causes](#track-updates). |
 | Internals › Controller | Controller details, including its `bindings` (and `instructions` on Aurelia 1). |
 | Internals › Lifecycle hooks | The lifecycle hooks the view-model implements, with their count, and which are async. Router hooks the view-model implements follow, marked "(router)": `canLoad`, `loading`, `loaded`, `canUnload` and `unloading` on Aurelia 2, `canActivate`, `activate`, `canDeactivate` and `deactivate` on Aurelia 1 (where `activate` also runs for a `compose` view-model). "This component implements no lifecycle hooks." when there are none. Each hook has **Open in Sources** and **Open in editor** at the right end of its row; a hook inherited from a base class opens in the base class. On Aurelia 2, each hook also lists, one step in, the `@lifecycleHooks` classes that run it for this component ("also runs AuditHooks.loading()", or "runs AuditHooks.loading()" when the component has no such method itself, which then lists the hook too), each with its own **Open in Sources** and **Open in editor**. A class's router hooks are listed only on a component a route renders, since the router calls them on no other. Aurelia 1 and 2. |
-| Internals › Computed | Getters and setters, marked `get` and `set`. Bindables are not listed here (they are under Bindables), also on Aurelia 1, where they are accessors on the class. An `@observable` is not listed here either; it is under Properties. A getter with a setter shows its value when Aurelia already runs that getter (`@computedFrom`, or used by the template or a watch). Any other one shows `(…)`, and its getter runs only when you click it (*Read <name>*), so selecting a component never runs app code. You edit the value like a property (click the value): the new value goes through the setter, and the row then shows what the getter returns. An object or array value is not editable there but expands like a property, and a setter that throws shows its message under the row. A getter without a setter follows the same rule: its value when Aurelia already runs it, otherwise `(…)`. Each row has **Open in Sources** and **Open in editor**, which open the getter (the setter when there is no getter). Aurelia 1 and 2. |
+| Internals › Computed | Getters and setters, marked `get` and `set` right after the name or value. Bindables are not listed here (they are under Bindables), also on Aurelia 1, where they are accessors on the class. An `@observable` is not listed here either; it is under Properties. A getter with a setter shows its value when Aurelia already runs that getter (`@computedFrom`, or used by the template or a watch). Any other one shows `(…)`, and its getter runs only when you click it (*Read <name>*), so selecting a component never runs app code. You edit the value like a property (click the value): the new value goes through the setter, and the row then shows what the getter returns. An object or array value is not editable there but expands like a property, and a setter that throws shows its message under the row. A getter without a setter follows the same rule: its value when Aurelia already runs it, otherwise `(…)`. Each row has **Open in Sources** and **Open in editor**, which open the getter (the setter when there is no getter). Aurelia 1 and 2. |
 | Internals › Reactivity | Where each property's value comes from, what reacts to it and where it goes: see [Reactivity](#reactivity) below. Loaded only while the section is open. |
 | Internals › Scope chain | The scopes that bindings on the element look up names in, nearest first: see [Scope chain](#scope-chain) below. Shown only when there is more than the component's own view-model. |
 | Internals › Definition | Collapsed by default. The public definition fields: Name, Aliases, Containerless, Shadow DOM (`open`, `closed` or `none`), Native &lt;slot&gt; (shadow DOM `<slot>` elements only; `<au-slot>` projections are listed under Slots), Capture, Registered resources (the count of the template resources, not the injected services; hover for the names) and Watches (the count; on Aurelia 2 click it to list each `@watch`: its expression, or "function" for a getter function, and its callback with **Open in Sources** and **Open in editor**). When the template file is found (see Open template in More actions), a **Template** row names it, for example `user-card.html`, with **Open in Sources** and **Open in editor**. On Aurelia 1, Native &lt;slot&gt; is Yes when the element's compiled template keeps a real `<slot>` (a shadow DOM element; Aurelia 1 replaces the `<slot>`s of a light DOM element with its own anchors) and Registered resources are the resources its template `<require>`s (0 when it uses only global ones, an aliased resource counted once, a `<require as>` named as the view uses it with the registered name after it, for example `person-card (user-card)`); Aliases lists a custom attribute's aliases and shows "–" for an element; Capture and Watches show "–". Anything the definition does not have shows "–". |
@@ -1126,13 +1126,16 @@ and 2).
   created yet. It is created the first time something resolves it.": the tool
   never resolves or creates a service. When the page creates it, the list
   says so ("AuthService created").
-- The detail header names the service and its lifetime and state as muted
-  text, such as "singleton · created", at every width.
+- The detail header names the service and, as one muted text, its lifetime,
+  state and container, such as "singleton · created · in Root container", at
+  every width.
 - **Registration** is a plain list without quotes of what the header and the
   tree do not show: Origin ("Aurelia" for framework rows, no row for app
   rows), Key kind (interface, class or string, with "minified" when the
   bundler shortened the name), and Alias of or Count only when the
-  registration has one.
+  registration has one. When the key kind would be its only fact and there is
+  no Registered in list, the section is left out and the header names the key
+  kind instead ("singleton · not created yet · class · in Root container").
 - The **Registration** and **State** sections collapse from their headers
   (click, Enter or Space). Both start expanded and stay as you left them when
   you select another service, until the panel is closed.
@@ -1228,6 +1231,9 @@ converters** and **Binding behaviors**, each with its count.
   filter and puts the cursor back in it. When only Aurelia's own resources match
   while Framework is off, it says `No app resources match "repeat". Aurelia has 1.`
   with **Show framework resources**.
+- The detail header names the resource and sums it up in muted text: the
+  kind and, for elements and attributes, how many are rendered ("custom
+  element · 2 rendered", "value converter").
 - Select a resource to see its **Class**, where it is **Registered in** (the
   root container or a component) and its **Aliases** (only when it has
   some). On Aurelia 2 the container name under Registered in is a link
@@ -1991,8 +1997,8 @@ that has a router.
 - **Refresh routes** (the last button of the Routes row; not on History) re-reads
   the route tree and the current route and says "Routes reloaded". History
   keeps its rows.
-- The detail shows the **Route** (path only when it differs from the
-  header, final path only when it differs from the path, component, title only when it differs from the header),
+- The detail shows the **Route** (Path only when it differs from the
+  header, Final path only when it differs from the path, Component, Title only when it differs from the header),
   **Config** (`viewport`, `transitionPlan`, `caseSensitive`, `nav`, and
   `id`, `redirectTo` and `fallback` when set), **Hooks**, and the route's
   params, query params and data, each only when it has entries and all

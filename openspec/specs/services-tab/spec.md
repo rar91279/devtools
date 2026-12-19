@@ -245,7 +245,7 @@ The Services detail toolbar SHALL show, from the left, the service name and the 
 
 #### Scenario: Created singleton [e2e]
 - **WHEN** the user selects a singleton that was created
-- **THEN** the header text reads "singleton · created" without a border and the open actions end at the toolbar's right edge
+- **THEN** the header text reads "singleton · created · class · in Root container" without a border and the open actions end at the toolbar's right edge
 
 ### Requirement: State list stays put across reads
 The Services State list SHALL keep its row objects across the 2 s poll, the re-read after a write and the re-read after a tree change when the service's property names and their order are unchanged, updating values and types in place. A field opened in the list SHALL stay open and focused, and an open More actions menu SHALL stay open, across those reads. A changed name list SHALL replace the rows. Aurelia 1 and Aurelia 2.
@@ -374,11 +374,11 @@ When every name the notice for names in more than one container would list is a 
 - **THEN** no notice is rendered
 
 ### Requirement: Detail header state text
-The registration detail header SHALL show the lifetime and, for a singleton, its state as one muted text without a border ("singleton · created", "singleton · not created yet"), at every panel width, ellipsized when narrow.
+The registration detail header SHALL show the lifetime, for a singleton its state, the key kind when the Registration section is not shown, and "in <container>" as one muted text without a border joined with " · " ("singleton · created · in Root container"), at every panel width, ellipsized when narrow with the full text as its title.
 
 #### Scenario: Narrow panel [unit]
 - **WHEN** a created singleton is selected and the tab is narrower than the narrow breakpoint
-- **THEN** the header text "singleton · created" is rendered and has no border
+- **THEN** the header text starts with "singleton · created", ends with "in Root container" and has no border
 
 ### Requirement: Used by
 The registration detail SHALL show a "Used by" section after "Registered in", read once when the registration is selected, listing the consumers the hook answers, each a link "Select <name> in Components" followed by "declared" or "field <name>". With none it SHALL say "No component uses it." A read error SHALL show as an error notice with Retry, aligned under the section header like every section body. Aurelia 1 and Aurelia 2.
@@ -398,3 +398,14 @@ The registration detail SHALL show a "Used by" section after "Registered in", re
 #### Scenario: Error notice under the header [e2e]
 - **WHEN** the Used by read fails and the section shows its error notice
 - **THEN** the services section-indent check finds the notice's left edge at the section body's inset, not 16 px further
+
+### Requirement: No Registration section for the key kind alone
+When the key kind would be the only Registration fact and there is no "Registered in" list, the Registration section SHALL NOT show and the key kind SHALL be in the header text instead.
+
+#### Scenario: Key kind only [unit]
+- **WHEN** an app singleton `AuthService` with a class key, registered in one container, is selected
+- **THEN** there is no Registration region and the header text contains "class · in Root container"
+
+#### Scenario: More facts [unit]
+- **WHEN** a framework `IEventAggregator` singleton is selected
+- **THEN** the Registration region shows Origin "Aurelia" and Key kind, and the header text has no key kind

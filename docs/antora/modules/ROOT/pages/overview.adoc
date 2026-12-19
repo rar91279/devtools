@@ -50,7 +50,7 @@ Only the facts that exist are shown.
 |The current path and the route count, a link to the xref:router.adoc[Router] tab
 
 |Store
-|The store names, a link to the xref:store.adoc[Store] tab; an Aurelia 1 store is `default`
+|The store count and names ("1 store · default"), a link to the xref:store.adoc[Store] tab; an Aurelia 1 store is `default`
 
 |Components
 |"20 components · 27 attributes", counted the way the Components status bar counts them (template controllers such as `if` and `repeat` are attributes).

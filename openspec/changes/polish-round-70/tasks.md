@@ -8,11 +8,11 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 2. Small UX items (group B)
 
-- [ ] 2.1 Unit first ("Store count and names"), then D1 and D2 (Overview); e2e "One inset" (written, not run).
-- [ ] 2.2 D3 Computed kind place; e2e "Getter and setter rows align" (written, not run).
-- [ ] 2.3 Unit first ("Narrow panel", "Key kind only", "More facts"), then D4 (Services header).
-- [ ] 2.4 Unit first ("Rendered element", "Converter"), then D5 (Resources header).
-- [ ] 2.5 Unit first ("Sentence case"), then D6 (Router labels); update e2e selectors that read the old labels (written, not run).
+- [x] 2.1 Unit first ("Store count and names"), then D1 and D2 (Overview); e2e "One inset" (written, not run).
+- [x] 2.2 D3 Computed kind place; e2e "Getter and setter rows align" (written, not run).
+- [x] 2.3 Unit first ("Narrow panel", "Key kind only", "More facts"), then D4 (Services header).
+- [x] 2.4 Unit first ("Rendered element", "Converter"), then D5 (Resources header).
+- [x] 2.5 Unit first ("Sentence case"), then D6 (Router labels); update e2e selectors that read the old labels (written, not run).
 
 ## 3. Ponytail leftovers (group C)
 

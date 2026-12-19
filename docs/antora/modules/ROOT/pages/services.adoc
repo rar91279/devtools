@@ -47,8 +47,9 @@ A value field or a row's More actions menu you have open stays open through thes
 Values can be edited like in the xref:components.adoc#_live_values_and_editing[inspector].
 * A singleton nobody used yet says "Not created yet. It is created the first time something resolves it.": the tool never resolves or creates a service.
 When the page creates it, the list says so ("AuthService created").
-* The detail header names the service and its lifetime and state as muted text, such as "singleton · created", at every width.
+* The detail header names the service and, as one muted text, its lifetime, state and container, such as "singleton · created · in Root container", at every width.
 * *Registration* is a plain list without quotes of what the header and the tree do not show: Origin ("Aurelia" for framework rows, no row for app rows), Key kind (interface, class or string, with "minified" when the bundler shortened the name), and Alias of or Count only when the registration has one.
+When the key kind would be its only fact and there is no Registered in list, the section is left out and the header names the key kind instead ("singleton · not created yet · class · in Root container").
 * The *Registration* and *State* sections collapse from their headers (click, kbd:[Enter] or kbd:[Space]).
 Both start expanded and stay as you left them when you select another service, until the panel is closed.
 * *Show in Services* (kbd:[Alt+S], in the Components inspector's More actions menu) jumps to the component's nearest container.
