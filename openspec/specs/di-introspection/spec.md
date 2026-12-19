@@ -258,3 +258,18 @@ On Aurelia 2 the hook SHALL take container owners only from the inspected contro
 #### Scenario: Cached child of an if [unit]
 - **WHEN** the DI data is read for a cached component whose controller has no parent, below a container that registers `team-chip` locally
 - **THEN** the hierarchy names the component's own container after it, names no owner for the two containers above it, and the root reads "Root" with no owner id
+
+### Requirement: Consumers of a registration
+The hook SHALL answer, for one registration (container id and name), the components under that container (the whole app for a root container, the component's subtree for a component container) that declare its key or hold its existing instance in an own view-model field, each with its component id, name and how ("declared", or "field" with the field name), reading the component tree once and creating nothing. Aurelia 1 and Aurelia 2.
+
+#### Scenario: Held event aggregator [e2e]
+- **WHEN** consumers of `IEventAggregator` in the v2 fixture's root container are read with `?twoApps`
+- **THEN** they include `counter` with field `ea` and not `second-app`
+
+#### Scenario: Declared only [unit]
+- **WHEN** a component declares `inject = [UserService]` and the `UserService` singleton was never created
+- **THEN** the answer lists that component with how "declared" and the singleton is still not created
+
+#### Scenario: Aurelia 1 [unit]
+- **WHEN** an Aurelia 1 component has `static inject = [EventAggregator]` and keeps it in `this.ea`
+- **THEN** the answer lists it once, with how "field" and field `ea`

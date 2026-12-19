@@ -10,6 +10,8 @@ image::services.png[Services tab: container tree with Root container, service-sc
 
 * The container tree lists each app's root container, then the containers of components that have their own registrations (for example through `dependencies`), nested by component ancestry.
 With several apps in one page, the second app's root is "Root container (app 2)", and so on.
+A component that registers only a framework service of its own, such as its own event aggregator, is listed too; turn *Framework* on to see that row.
+The providers Aurelia puts into every component container (`INode`, `IController`, the router's route context, …) do not list a component.
 * The list shows the selected container's *own* registrations, with lifetime (`singleton`, `transient`, `instance`, `callback`, `alias → Target`, `array (n)`) and origin.
 A key registered twice shows as one `array (2)` row.
 * Names come from the interface name, the class name or a Symbol's description.
@@ -53,6 +55,17 @@ Both start expanded and stay as you left them when you select another service, u
 * The detail header has *Open in Sources* and *Open in editor* for the selected registration's class (or the factory function of a callback registration).
 For a registration of a plain value, such as `IAppConfig`, both buttons are disabled and their tooltip says there is no class to open.
 
+== Used by
+
+*Used by*, after Registration, lists the components under the selected container that use the selected service:
+
+* "counter field ea": the component holds the instance in a field.
+* "profile-card declared": the component only declares the key in `inject` (Aurelia 1 and 2).
+
+Each name selects the component in Components.
+The section is read once when you select the service and says "No component uses it." when none does.
+A service injected through `resolve()` counts only once it is created and held in a field; nothing is created to answer.
+
 == Services in more than one container
 
 * A row whose name another container of the same app also registers shows "in 2 containers" after its name in muted text; its tooltip and accessible name add "also registered in service-scope".
@@ -77,7 +90,7 @@ A long lifetime such as `alias → IAppConfig` is cut with an ellipsis; its tool
 
 == Aurelia 1
 
-The tree lists the root container and the containers of custom elements that hold app registrations (for example through `NewInstance.of`), including routed and containerless components, nested like the component tree.
+The tree lists the root container and the containers of custom elements that hold app registrations (for example through `NewInstance.of`) or their own framework singleton (such as `container.registerSingleton(EventAggregator)`), including routed and containerless components, nested like the component tree.
 Aurelia 1 turns a singleton into an instance once it is resolved, so an instance of its own class key shows as a resolved singleton.
 A row named after what it holds, such as `instance of PipelineSlot`, takes the origin of that class.
 *Show in Services* works on Aurelia 1 too: it selects the component's own container or the nearest one above it in the component tree.

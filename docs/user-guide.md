@@ -1074,7 +1074,11 @@ and 2).
 - The container tree lists each app's root container, then the containers of
   components that have their own registrations (for example through
   `dependencies`), nested by component ancestry. With several apps in one page, the second
-  app's root is "Root container (app 2)", and so on.
+  app's root is "Root container (app 2)", and so on. A component that
+  registers only a framework service of its own, such as its own event
+  aggregator, is listed too; turn **Framework** on to see that row. The
+  providers Aurelia puts into every component container (`INode`,
+  `IController`, the router's route context, …) do not list a component.
 - The list shows the selected container's **own** registrations, with lifetime
   (singleton, transient, instance, callback, `alias → Target`, `array (n)`)
   and origin. A key registered twice shows as one `array (2)` row.
@@ -1161,6 +1165,15 @@ and 2).
   holds it ("singleton · Root", "in 2 containers") and its tooltip lists the
   nearer one as "also registered in service-scope (not used)".
 
+- **Used by**, after Registration, lists the components under the selected
+  container that use the selected service: "counter field ea" when a
+  component holds the instance in a field, "profile-card declared" when it
+  only declares the key in `inject` (Aurelia 1 and 2). Each name selects the
+  component in Components. It is read once when you select the service, and
+  says "No component uses it." when none does. A service injected through
+  `resolve()` counts only once it is created and held in a field; nothing is
+  created to answer.
+
 **Is a service created twice?** Open Services and read the line under the
 list header. Select the name: **Registered in** lists every container with
 its state, and the sentence says how many instances exist.
@@ -1175,7 +1188,8 @@ or fewer, and interface keys keep their friendly name. A long lifetime such as
 
 On Aurelia 1, the tree lists the root container and the containers of custom
 elements that hold app registrations (for example through
-`NewInstance.of`), including routed and containerless components, nested like
+`NewInstance.of`) or their own framework singleton (such as
+`container.registerSingleton(EventAggregator)`), including routed and containerless components, nested like
 the component tree. Aurelia 1 turns a singleton
 into an instance once it is resolved, so an instance of its own class key
 shows as a resolved singleton. A row named after what it holds, such as

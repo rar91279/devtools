@@ -7,7 +7,7 @@ Lets the page-side hook describe Aurelia 2 DI containers and their registrations
 ## Requirements
 
 ### Requirement: Container list
-The hook SHALL expose `listContainers()` returning, per Aurelia 2 app, one root entry with id `root:<appIndex>` and one entry per custom-element component whose own container holds at least one `app` registration, with id equal to the component's `aui-N` id. A container holding only framework or resource registrations SHALL NOT be listed (Services hides resource rows); `findContainerId` for such a component returns its nearest listed ancestor with `own: false`.
+The hook SHALL expose `listContainers()` returning, per Aurelia 2 app, one root entry with id `root:<appIndex>` and one entry per custom-element component whose own container holds an `app` registration or a `framework` one made with a real resolver that is not an instance, with id equal to the component's `aui-N` id. Other component containers SHALL NOT be listed (Services hides resource rows); `findContainerId` for such a component returns its nearest listed ancestor with `own: false`.
 
 #### Scenario: Root and component container
 - **WHEN** an app's root container holds app registrations and one custom element registers a dependency on its own container
@@ -16,6 +16,22 @@ The hook SHALL expose `listContainers()` returning, per Aurelia 2 app, one root 
 #### Scenario: Components with only framework registrations are not listed
 - **WHEN** a component's own container holds only framework keys such as `IController` and `INode`
 - **THEN** that component has no entry
+
+#### Scenario: Framework-only feature container [unit]
+- **WHEN** a component's own container holds only `Registration.singleton(IEventAggregator, EventAggregator)`
+- **THEN** that component has an entry whose `ownNames.framework` lists `IEventAggregator` and whose `ownNames.app` is empty
+
+#### Scenario: Aurelia 1 framework-only container [unit]
+- **WHEN** an Aurelia 1 component's own child container registers only its own `EventAggregator` as a singleton
+- **THEN** that component has an entry
+
+#### Scenario: Framework instances stay out [unit]
+- **WHEN** a component's own container holds only a framework instance registration, such as the router's `IRouteContext` or Aurelia 1's `aurelia-dom-boundary`
+- **THEN** that component has no entry
+
+#### Scenario: Feature container in Chrome [e2e]
+- **WHEN** the Services tab is shown on the v2 and v1 fixtures and the Framework chip is on
+- **THEN** `static-badge`, which registers only its own event aggregator, is in the Containers tree and lists `IEventAggregator` (`EventAggregator` on Aurelia 1)
 
 #### Scenario: Components with only resource registrations are not listed
 - **WHEN** a component's own container holds only resources from its `dependencies`
@@ -221,7 +237,7 @@ On Aurelia 1, `findContainerId(componentId)` SHALL go from the component up thro
 - **THEN** it answers `service-scope`'s instance id with `own: false`
 
 ### Requirement: Aurelia 1 container tree
-On Aurelia 1 the tree SHALL list the root container and the own containers of the custom elements the v1 component tree walk reaches from the app root (including routed and containerless components, which have no `el.au.controller` host) that hold app registrations, each nested under its nearest listed ancestor in that walk, else under the root. A v1 record without a container SHALL list nothing.
+On Aurelia 1 the tree SHALL list the root container and the own containers of the custom elements the v1 component tree walk reaches from the app root (including routed and containerless components, which have no `el.au.controller` host) that hold app registrations or a framework one made with a real resolver that is not an instance, each nested under its nearest listed ancestor in that walk, else under the root. A v1 record without a container SHALL list nothing.
 
 #### Scenario: Routed component with registrations [unit]
 - **WHEN** a v1 app root's `router-view` view slot holds a routed `report-page` controller with no host element whose own container holds an app registration

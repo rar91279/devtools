@@ -27,4 +27,18 @@ New `types.ts`: `export interface RegistrationConsumer { componentId: string; na
 
 ## Results
 
-(filled in by the Developer)
+Built on `951a7176`; commits `134dc3d2` (D1), `8bf5c905` (D2), `9a9ed7c2` (D3), `37160a54` (e2e), plus the docs commit.
+
+**Verify first 1**, settled by reading the fixtures' framework code (developers do not run Playwright):
+- Aurelia 2 `createElementContainer` registers only `InstanceProvider`, `ViewFactoryProvider` and `RenderLocationProvider` rows, as expected.
+- But the router's `RouteContext.setRoot` registers `Registration.instance(IRouteContext, …)` (a real `Resolver`, framework) in the app root component's own container, and Aurelia 1 registers `aurelia-dom-boundary` with `registerInstance` in every shadow DOM component's container (`shadow-card`) and `DOM.Element` in composed ones. D1 as written would have listed the routed v2 app root and the v1 `shadow-card`.
+- So D1 also needs the row not to be an instance: `origin === 'framework' && isResolver(resolver) && lifetime !== 'instance'`. A resolved singleton still reads as `singleton` (cached factory on v2, instance of its key on v1), so a feature's own event aggregator counts before and after it is created. A feature that registers its aggregator with `Registration.instance` is not listed; that is the price of keeping the route context and boundary out.
+- No fixture component registered only an event aggregator (`service-scope` also registers `ScopedCounter`). `static-badge` on both fixtures now registers only its own event aggregator and never resolves it, so the component tree and Messaging do not change; Services gains a `static-badge` container. Both fixtures were rebuilt (v2 dev and prod, v1). `services.spec.ts` expects it in the v2 container list. Container counts in Chrome are QA's to confirm.
+
+**Verify first 2:** `resolverInstance` of a never-created singleton is its class on Aurelia 2 and `undefined` on Aurelia 1; only an object can match a field, so such a registration finds only "declared" consumers. The unit test checks the factory is never called.
+
+**Bytes** (`build/hook.js`): start 247,301; D1 247,368 (+67). D2 first measured +913, over the 700 stop line. Cuts without behaviour change: one registration lookup shared by `getServiceSource`, `findRegistration` and the new call; one container-owner lookup shared with `resolveContainer`; the field test as `[].concat(value).includes(instance)`; the object test instead of the instantiated check. D2 is now +585; the hook is 247,953 (1,847 left).
+
+**Deviations:**
+- D2 walks the component's subtree for a component container (only its descendants can resolve from it) and the whole app for a root container; it lists custom attributes too, since the walk yields them and they inject like elements. Errors are `container-not-found` and `service-not-found`.
+- D3 is its own collapsible section "Used by" (`data-section="usedBy"`) right after the Registration section, whose last part is Registered in. A failed read shows the section's state notice with Retry.

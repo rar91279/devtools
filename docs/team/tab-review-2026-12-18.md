@@ -152,7 +152,7 @@ Services
 3.26 Origin "fw" becomes "Aurelia"; app rows stay blank.
 3.27 Created column: show a muted "no" for singletons that are not created yet.
 3.28 Show "singleton · created" as muted text with no border, at every width.
-3.29 Add "Injected by" only if the hook already has the data. Effort L, low priority.
+3.29 Add "Injected by" only if the hook already has the data. Effort L, low priority. Closed by round 68: Services "Used by" (`services-used-by`).
 
 Resources
 3.30 Move the permanent "Counts cover…" footnote into titles.

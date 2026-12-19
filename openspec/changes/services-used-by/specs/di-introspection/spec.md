@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Consumers of a registration
-The hook SHALL answer, for one registration (container id and name), the components of that container's app that declare its key or hold its existing instance in an own view-model field, each with its component id, name and how ("declared", or "field" with the field name), reading the component tree once and creating nothing. Aurelia 1 and Aurelia 2.
+The hook SHALL answer, for one registration (container id and name), the components under that container (the whole app for a root container, the component's subtree for a component container) that declare its key or hold its existing instance in an own view-model field, each with its component id, name and how ("declared", or "field" with the field name), reading the component tree once and creating nothing. Aurelia 1 and Aurelia 2.
 
 #### Scenario: Held event aggregator [e2e]
 - **WHEN** consumers of `IEventAggregator` in the v2 fixture's root container are read with `?twoApps`
