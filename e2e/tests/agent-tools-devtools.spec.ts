@@ -112,5 +112,26 @@ test.describe('Agent tools in real DevTools', () => {
       await expect.poll(() => panel.eval<string>(VALUE('value')), { timeout: 3000 }).toBe('42');
       expect(await runTool(app, 'aurelia_set_property', { id: counter.id, name: 'increment', value: 1 })).toEqual({ error: `No property increment on ${counter.id}. See aurelia_component_state.` });
     });
+
+    test(`agent tools record the Profiler on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await panel.eval(`(${VM}.activeTab = 'profiler', true)`);
+
+      expect((await runTool(app, 'aurelia_profiler', { action: 'start' })).recording).toBe(true);
+      expect((await runTool(app, 'aurelia_profiler', { action: 'start' })).note).toBe('Already recording');
+      const increment = app.locator('counter .increment').first();
+      await increment.scrollIntoViewIfNeeded();
+      await increment.click();
+      await app.waitForTimeout(250);
+      const profile = await runTool(app, 'aurelia_profiler', { action: 'stop' });
+      expect(profile.activities.length).toBeGreaterThan(0);
+      expect(Object.keys(profile.activities[0]).sort()).toEqual(['ms', 'spans', 'trigger']);
+      expect((await runTool(app, 'aurelia_profiler', { action: 'status' })).recording).toBe(false);
+      expect(await panel.eval<string | null>(`document.querySelector('#tab-profiler .recording-dot')?.title ?? null`)).toBeNull();
+      expect((await runTool(app, 'aurelia_profiler', { action: 'stop' })).error).toBe('An agent did not start this recording. Stop it in the Aurelia panel.');
+    });
   }
 });
