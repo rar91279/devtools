@@ -2,6 +2,7 @@ import { describe, it, expect, mock, afterEach } from 'bun:test';
 import { i18nTools, recordI18n, missingAnswer, MAX_MISSING, MAX_MORE, MAX_KEYS, MAX_VALUE } from '@/hook-plugins/i18n';
 import { installPlugins } from '@/hook-plugins/index';
 import type { AppRecord } from '@/hook/apps';
+import { importFresh } from './helpers';
 
 const RESOURCES: Record<string, Record<string, string>> = { en: { hello: 'Hello', onlyEn: 'Only English' }, de: { hello: 'Hallo' } };
 
@@ -61,6 +62,16 @@ describe('i18n Missing recording', () => {
     expect(withOwn.tr === own).toBe(false);
     recordI18n(null);
     expect(withOwn.tr === own).toBe(true);
+  });
+
+  it('leaves the original tr when a newer build records over a recording an older build left behind', async () => {
+    const older = await importFresh<typeof import('@/hook-plugins/i18n')>('@/hook-plugins/i18n');
+    const i18n = new Service();
+    older.recordI18n(i18n);
+    recordI18n(i18n);
+    older.recordI18n(null);
+    recordI18n(null);
+    expect(Object.hasOwn(i18n, 'tr')).toBe(false);
   });
 
   it('keeps 200 rows, then counts up to 1000 more', () => {

@@ -48,6 +48,7 @@ export class I18nTab implements StatusSource {
   private shell: I18nShell | null = null;
   private active = false;
   private timer: ReturnType<typeof setInterval> | null = null;
+  private localeTimer: ReturnType<typeof setTimeout> | null = null;
   private stopNavigation: (() => void) | null = null;
   private readonly debugHost = resolve(IDebugHost);
 
@@ -69,6 +70,7 @@ export class I18nTab implements StatusSource {
     this.stopNavigation?.();
     this.active = false;
     this.poll(false);
+    if (this.localeTimer) clearTimeout(this.localeTimer);
     if (this.shell?.i18nTab === this) this.shell.i18nTab = null;
   }
 
@@ -231,8 +233,16 @@ export class I18nTab implements StatusSource {
 
   async setLocale(locale: string): Promise<void> {
     if (this.failed(await this.debugHost.i18nSetLocale(locale))) return;
+    await this.readUntil(locale, 5);
+  }
+
+  /** A lazily loading backend switches the language later, so the Keys view reads again until the page reports the chosen locale */
+  private async readUntil(locale: string, retries: number): Promise<void> {
+    if (this.localeTimer) clearTimeout(this.localeTimer);
+    this.localeTimer = null;
     await this.loadKeys();
     this.locale = locale;
+    if (this.snapshot && this.snapshot.locale !== locale && retries > 0) this.localeTimer = setTimeout(() => void this.readUntil(locale, retries - 1), POLL_MS);
   }
 
   private failed<T>(result: T | HookCallError): result is HookCallError {

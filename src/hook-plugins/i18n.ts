@@ -51,7 +51,7 @@ const namedKeys = (value: string): Array<{ attr: string; key: string }> =>
   value.split(';').map((part) => /^\s*(?:\[([^\]]*)\])?\s*(.*?)\s*$/.exec(part)!).map((m) => ({ attr: m[1] ?? '', key: m[2] }));
 
 /** One recording per page; the rows outlive Stop until Clear */
-let wrapped: { service: any; own: boolean; original: unknown } | null = null;
+let wrapped: { service: any } | null = null;
 const rows = new Map<string, I18nMissingRow>();
 const more = new Set<string>();
 
@@ -78,27 +78,34 @@ function note(i18next: any, key: unknown, options: any): void {
   else if (more.size < MAX_MORE) more.add(id);
 }
 
+/** The wrapper carries what it replaced, so a script from a newer build unwraps one that an older build left behind */
+function unwrap(service: any): void {
+  const was = service?.tr?.__auWrapped as { own: boolean; original: unknown } | undefined;
+  if (!was) return;
+  if (was.own) service.tr = was.original;
+  else delete service.tr;
+}
+
 /** Wraps this service's tr while recording; null stops and leaves tr exactly as it was. clear also drops the rows */
 export function recordI18n(service: any, clear = false): void {
-  if (wrapped) {
-    if (wrapped.own) wrapped.service.tr = wrapped.original;
-    else delete wrapped.service.tr;
-    wrapped = null;
-  }
+  if (wrapped) unwrap(wrapped.service);
+  wrapped = null;
   if (clear) {
     rows.clear();
     more.clear();
   }
   if (!service) return;
+  unwrap(service);
   const original = service.tr;
-  wrapped = { service, own: Object.hasOwn(service, 'tr'), original };
-  service.tr = function (this: any, key: unknown, options?: unknown) {
+  const own = Object.hasOwn(service, 'tr');
+  wrapped = { service };
+  service.tr = Object.assign(function (this: any, key: unknown, options?: unknown) {
     const result = original.call(this, key, options);
     try {
       note(service.i18next, key, options);
     } catch {}
     return result;
-  };
+  }, { __auWrapped: { own, original } });
 }
 
 export const missingAnswer = (): I18nMissingAnswer => ({ recording: !!wrapped, rows: [...rows.values()].map((row) => ({ ...row })), more: more.size, moreCapped: more.size >= MAX_MORE });
