@@ -198,7 +198,7 @@ test.describe('Aurelia pane in Sources in real DevTools', () => {
     await paused;
 
     const pane = await showSourcesPane(port);
-    await pane.eval(`(document.querySelector('sources-app [aria-label=Refresh]').click(), true)`);
+    await pane.eval(`(document.querySelector('sources-app [aria-label="Refresh values"]').click(), true)`);
     await expect.poll(() => pane.eval<string>(PANE_NAME), { timeout: 10000 }).toBe('user-card');
     await expect.poll(() => pane.eval<string>(paneValue('name')), { timeout: 10000 }).toBeTruthy();
 

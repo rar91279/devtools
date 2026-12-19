@@ -2,8 +2,12 @@ import { describe, it, expect, beforeEach, afterEach, mock, spyOn } from 'bun:te
 import './setup';
 import { readFileSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
-import { DI } from 'aurelia';
+import { DI, IPlatform, PLATFORM, Registration } from 'aurelia';
+import { createFixture } from '@aurelia/testing';
+import { tasksSettled } from '@aurelia/runtime';
 import { SourcesApp } from '@/sources/sources-app';
+import { RefreshButton } from '@/sidebar/components/refresh-button';
+import { defineElement } from './helpers';
 import { LAST_SELECTION_EVENT, LAST_SELECTION_KEY, PANEL_VISIBILITY_EVENT } from '@/shared/types';
 
 function stubDebugHost() {
@@ -176,5 +180,38 @@ describe('SourcesApp', () => {
     expect(app.updateHighlight).toBe(true);
     expect(localStorage.getItem('au-devtools.updateHighlight')).toBe('true');
     expect((debugHost as any).enableUpdateHighlight).toHaveBeenCalledWith(true, false);
+  });
+});
+
+describe('Sources pane toolbar', () => {
+  const toolbarHtml = readFileSync(resolvePath(import.meta.dir, '../src/sources/sources-app.html'), 'utf8').match(/<div class="toolbar"[\s\S]*?<\/div>/)![0];
+
+  async function renderToolbar(selectedElement: unknown) {
+    const refresh = mock();
+    const deps = [await defineElement('refresh-button', RefreshButton, 'src/sidebar/components/refresh-button.html')];
+    const fixture = createFixture(toolbarHtml, class { selectedElement = selectedElement; versionLabel = 'v2'; refresh = refresh; }, [...deps, Registration.instance(IPlatform, PLATFORM)]);
+    await fixture.startPromise;
+    await tasksSettled();
+    return { root: fixture.appHost as HTMLElement, refresh, stop: () => fixture.stop(true) };
+  }
+
+  it('Refresh button: the first button is Refresh values with its word, then Read only', async () => {
+    const { root, refresh, stop } = await renderToolbar({ name: 'user-list' });
+    const button = root.querySelector('.toolbar button') as HTMLButtonElement;
+    expect(button.getAttribute('aria-label')).toBe('Refresh values');
+    expect(button.getAttribute('title')).toBe('Read values again from the page');
+    expect(button.textContent?.trim()).toBe('Refresh');
+    expect(button.disabled).toBe(false);
+    const order = Array.from(root.querySelectorAll('.toolbar .refresh-btn, .toolbar .toolbar-note')).map(el => el.className);
+    expect(order).toEqual(['text-btn refresh-btn', 'toolbar-note']);
+    button.click();
+    expect(refresh).toHaveBeenCalledTimes(1);
+    await stop();
+  });
+
+  it('No selection: the Refresh values button is disabled', async () => {
+    const { root, stop } = await renderToolbar(null);
+    expect((root.querySelector('[aria-label="Refresh values"]') as HTMLButtonElement).disabled).toBe(true);
+    await stop();
   });
 });

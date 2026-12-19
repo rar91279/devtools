@@ -3,16 +3,7 @@
 
   <div class="sidebar">
     <div class="toolbar" role="toolbar" aria-label="Aurelia inspector">
-      <button type="button"
-              class="tool-btn"
-              aria-label="Refresh"
-              title="Read the values again"
-              disabled.bind="!selectedElement"
-              click.trigger="refresh()">
-        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-          <path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </button>
+      <refresh-button things="values" refresh.bind="() => refresh()" disabled.bind="!selectedElement"></refresh-button>
       <span class="toolbar-note" title="Read only. Edit values in the Aurelia panel or the Elements pane.">Read only</span>
       <span if.bind="versionLabel" class="toolbar-version" title="Aurelia version detected on the page">${versionLabel}</span>
     </div>
