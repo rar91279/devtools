@@ -109,6 +109,22 @@
               </div>
             </div>
           </section>
+          <section class="section" role="region" aria-label="Used by">
+            <button type="button" class="section-header" data-section="usedBy" aria-expanded="${expandedSections.usedBy}" click.trigger="toggleSection('usedBy')">
+              <span class="disclosure ${expandedSections.usedBy ? 'open' : ''}"></span>
+              <span class="section-title">Used by</span>
+            </button>
+            <div if.bind="expandedSections.usedBy" class="section-body">
+              <state-notice if.bind="errors.usedBy" state="error" message.bind="errors.usedBy" retry-label="Used by" retry.bind="() => loadUsedBy()"></state-notice>
+              <p if.bind="usedByEmpty" class="empty small">No component uses it.</p>
+              <ul if.bind="usedBy.length" class="services-used-by">
+                <li repeat.for="use of usedBy; key: componentId">
+                  <button type="button" class="link-btn" title="Select ${use.name} in Components" click.trigger="selectComponent(use.componentId)">${use.name}</button>
+                  <span class="services-used-how">${use.text}</span>
+                </li>
+              </ul>
+            </div>
+          </section>
           <section if.bind="showStateSection" class="section" role="region" aria-label="State">
             <button type="button" class="section-header" data-section="state" aria-expanded="${expandedSections.state}" click.trigger="toggleSection('state')">
               <span class="disclosure ${expandedSections.state ? 'open' : ''}"></span>

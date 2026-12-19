@@ -164,6 +164,16 @@ services-tab {
   color: var(--text-muted);
 }
 
+.services-used-by {
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  list-style: none;
+}
+
+.services-used-by > li { padding: var(--space-1) 0; }
+
+.services-used-how { color: var(--text-muted); }
+
 @media (forced-colors: active) {
   .services-row.selected { outline: 1px solid CanvasText; }
 }

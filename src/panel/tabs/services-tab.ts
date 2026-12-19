@@ -17,6 +17,7 @@ import {
   PANEL_VISIBILITY_EVENT,
   PanelVisibilityDetail,
   Property,
+  RegistrationConsumer,
   ServiceContainerInfo,
   ServiceOrigin,
   ServiceRegistration,
@@ -66,6 +67,7 @@ export interface ServicesShell {
   /** The app the toolbar switcher picked, as its index; null or absent shows every app */
   appScope?: number | null;
   showAllApps?(): void;
+  selectComponent?(componentId: string): void;
 }
 
 export interface ServiceRow {
@@ -134,17 +136,18 @@ export class ServicesTab {
   selectedContainerId: string | null = null;
   selectedName: string | null = null;
   stateProperties: Property[] | null = null;
-  errors: Record<'containers' | 'registrations' | 'state', string | null> = { containers: null, registrations: null, state: null };
+  errors: Record<'containers' | 'registrations' | 'state' | 'usedBy', string | null> = { containers: null, registrations: null, state: null, usedBy: null };
   filters: ServiceFilters = readPref(PREF_SERVICES_FILTERS, parseFilters, DEFAULT_FILTERS);
   @observable filterText = '';
   query = '';
   regex = readPref(regexPrefKey('services'), parseBoolean, false);
   loadingShown = false;
   busy = false;
-  expandedSections: Record<'registration' | 'state', boolean> = { registration: true, state: true };
+  expandedSections: Record<'registration' | 'usedBy' | 'state', boolean> = { registration: true, usedBy: true, state: true };
   focusedName: string | null = null;
   pinnedName: string | null = null;
   registeredIn: RegisteredIn[] | null = null;
+  usedBy: Array<RegistrationConsumer & { text: string }> | null = null;
 
   treeView: TreeView | null = null;
   filterInput: HTMLInputElement | null = null;
@@ -523,7 +526,7 @@ export class ServicesTab {
     return `Services › ${this.selectedName ?? ''}`;
   }
 
-  toggleSection(name: 'registration' | 'state'): void {
+  toggleSection(name: 'registration' | 'usedBy' | 'state'): void {
     this.expandedSections[name] = !this.expandedSections[name];
   }
 
@@ -670,7 +673,28 @@ export class ServicesTab {
     this.errors.state = null;
     this.registeredIn = null;
     void this.loadRegisteredIn();
+    void this.loadUsedBy();
     if (this.showStateSection) void this.loadState();
+  }
+
+  get usedByEmpty(): boolean {
+    return this.usedBy?.length === 0;
+  }
+
+  // Read once per selected registration: walking every component on each refresh would cost the page too much
+  async loadUsedBy(): Promise<void> {
+    const id = this.selectedContainerId;
+    const name = this.selectedName;
+    this.usedBy = this.errors.usedBy = null;
+    if (!id || !name) return;
+    const result = await this.debugHost.getRegistrationConsumers(id, name);
+    if (id !== this.selectedContainerId || name !== this.selectedName) return;
+    if (isHookCallError(result)) this.errors.usedBy = result.error;
+    else this.usedBy = result.map((c) => ({ ...c, text: c.field ? `field ${c.field}` : 'declared' }));
+  }
+
+  selectComponent(componentId: string): void {
+    this.shell?.selectComponent?.(componentId);
   }
 
   /** Entry point for "Show container": selects and focuses the container row, keeping the filters. */

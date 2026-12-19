@@ -49,6 +49,7 @@ function makeHost() {
     getServiceState: mock(async (_id: string, _name: string): Promise<unknown> => [{ name: 'loggedIn', type: 'boolean', value: true }]),
     setServiceProperty: mock(async (_id: string, _name: string, _prop: string, _value: unknown): Promise<unknown> => ({ ok: true })),
     findContainerId: mock(async (): Promise<unknown> => ({ containerId: 'aui-3', own: true })),
+    getRegistrationConsumers: mock(async (_id: string, _name: string): Promise<unknown> => []),
     highlight: mock(async () => true),
   };
 }
@@ -1068,6 +1069,14 @@ describe('ServicesTab names in more than one container', () => {
     expect([tab.selectedContainerId, tab.selectedName, tab.filters.app, tab.query]).toEqual(['root:0', 'A', true, '']);
   });
 
+  it('reads Used by once per selected registration, not on refreshes', async () => {
+    tab.selectService('uo');
+    await flush();
+    await tab.loadRegistrations();
+    await tab.loadRegistrations();
+    expect(host.getRegistrationConsumers.mock.calls).toEqual([['root:0', 'uo']]);
+  });
+
   it('lists Registered in with one created and one waiting singleton', async () => {
     tab.selectService('uo');
     await flush();
@@ -1102,6 +1111,46 @@ describe('ServicesTab names in more than one container', () => {
     expect(tab.foundElsewhere.map((c) => c.label)).toEqual(['di-modes']);
     tab.filterText = tab.query = 'uo';
     expect(tab.foundElsewhere).toEqual([]);
+  });
+});
+
+describe('ServicesTab Used by', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('reads the consumers once per selected registration and links each to Components', async () => {
+    const host = makeHost();
+    host.getRegistrationConsumers.mockImplementation(async () => [
+      { componentId: 'aui-7', name: 'counter', how: 'field', field: 'ea' },
+      { componentId: 'aui-8', name: 'profile-card', how: 'declared' },
+    ]);
+    const selectComponent = mock();
+    const { root, stop } = await render(host, makeShell({ selectComponent }));
+    root.querySelector<HTMLElement>('[role="option"][aria-label^="AuthService"]')!.click();
+    await settle();
+    const section = root.querySelector('section[aria-label="Used by"]')!;
+    expect(section.querySelector('.section-header')!.getAttribute('data-section')).toBe('usedBy');
+    const items = [...section.querySelectorAll('li')].map((li) => li.textContent!.replace(/\s+/g, ' ').trim());
+    expect(items).toEqual(['counter field ea', 'profile-card declared']);
+    const link = section.querySelector<HTMLButtonElement>('button.link-btn')!;
+    expect(link.title).toBe('Select counter in Components');
+    link.click();
+    expect(selectComponent.mock.calls).toEqual([['aui-7']]);
+    await stop(true);
+    expect(host.getRegistrationConsumers.mock.calls).toEqual([['root:0', 'AuthService']]);
+  });
+
+  it('says No component uses it. for an empty answer and the error for a failed read', async () => {
+    const host = makeHost();
+    const { root, stop } = await render(host);
+    root.querySelector<HTMLElement>('[role="option"][aria-label^="AuthService"]')!.click();
+    await settle();
+    expect(root.querySelector('section[aria-label="Used by"] .empty')!.textContent!.trim()).toBe('No component uses it.');
+    host.getRegistrationConsumers.mockImplementation(async () => ({ error: 'service-not-found' }));
+    root.querySelector<HTMLElement>('[role="option"][aria-label^="ApiClient"]')!.click();
+    await settle();
+    expect(root.querySelector('section[aria-label="Used by"] state-notice')).not.toBeNull();
+    expect(root.querySelector('section[aria-label="Used by"] .empty')).toBeNull();
+    await stop(true);
   });
 });
 
