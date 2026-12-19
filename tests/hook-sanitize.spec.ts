@@ -15,6 +15,12 @@ describe('sanitizeForTransport', () => {
     expect(sanitizeForTransport(error)).toEqual({ message: 'boom', stack: error.stack, name: 'TypeError' });
   });
 
+  it('keeps the cause of an Error', () => {
+    const copy = sanitizeForTransport(new Error('a', { cause: new Error('b') })) as { message: string; cause: { message: string } };
+    expect(copy.message).toBe('a');
+    expect(copy.cause.message).toBe('b');
+  });
+
   it('keeps an Error from another frame as name, message and stack', () => {
     const error = runInNewContext("new TypeError('boom')");
     expect(sanitizeForTransport(error)).toEqual({ message: 'boom', stack: error.stack, name: 'TypeError' });

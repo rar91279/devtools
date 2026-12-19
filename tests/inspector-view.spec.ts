@@ -828,6 +828,13 @@ describe('InspectorView (rendered)', () => {
       await stop(true);
     });
 
+    it('shows one Cause line per cause under the message', async () => {
+      const host = stubDebugHost({ getErrors: mock().mockResolvedValue([entry(1, 'save failed', { causes: ['network down'] })]) });
+      const { appHost, stop } = await render(host, ci('my-comp', 'key'));
+      expect([...appHost.querySelectorAll('.error-cause')].map((el) => el.textContent)).toEqual(['Cause: network down']);
+      await stop(true);
+    });
+
     it('adds pushed errors of the shown component only', async () => {
       const { appHost, vm, stop } = await render(stubDebugHost(), ci('my-comp', 'key'));
       expect(headers(appHost)).not.toContain('Errors');

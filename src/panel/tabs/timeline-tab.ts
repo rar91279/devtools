@@ -495,6 +495,10 @@ export class TimelineTab {
     return facts({ ...(subscribers === undefined ? {} : { Subscribers: subscribers }), ...own });
   }
 
+  get errorCauses(): string[] {
+    return this.selected?.row.causes ?? [];
+  }
+
   get cause(): UpdateCause | null {
     return this.selected?.row.cause ?? null;
   }

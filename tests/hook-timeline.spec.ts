@@ -1539,6 +1539,13 @@ describe('timeline recorder: Aurelia 1 lifecycle errors', () => {
 describe('timeline recorder: errors layer', () => {
   const entry = { id: 1, t: 5, message: 'AUR0000: boom', source: 'lifecycle' as const, code: 'AUR0000', stack: 'Error: boom', site: { url: 'http://x/a.js', line: 1, column: 2 }, componentId: 'aui-2', componentName: 'counter' };
 
+  it('keeps the causes on the error row', () => {
+    const s = setup();
+    s.record(['errors']);
+    s.timeline.recordError({ ...entry, causes: ['network down'] });
+    expect(s.rows()[0].causes).toEqual(['network down']);
+  });
+
   it('pushes an error row while the errors layer records', () => {
     const s = setup();
     s.timeline.recordError(entry);

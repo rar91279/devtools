@@ -127,12 +127,15 @@
           <span class="section-count">${errorItems.length}</span>
         </button>
         <div if.bind="expandedSections.errors" class="section-body">
-          <div repeat.for="item of errorItems" class="error-entry">
-            <span class="error-time">${item.time}</span>
-            <span class="error-message" title.bind="item.entry.message">${item.entry.message}</span>
-            <nav-action if.bind="item.siteName" kind="sources" subject.bind="item.siteName" action.bind="() => openErrorSite(item.entry)"></nav-action>
-            <nav-action if.bind="item.siteName" kind="editor" subject.bind="item.siteName" tip.bind="errorEditorTitle" action.bind="() => openErrorSiteInEditor(item.entry)"></nav-action>
-          </div>
+          <template repeat.for="item of errorItems">
+            <div class="error-entry">
+              <span class="error-time">${item.time}</span>
+              <span class="error-message" title.bind="item.entry.message">${item.entry.message}</span>
+              <nav-action if.bind="item.siteName" kind="sources" subject.bind="item.siteName" action.bind="() => openErrorSite(item.entry)"></nav-action>
+              <nav-action if.bind="item.siteName" kind="editor" subject.bind="item.siteName" tip.bind="errorEditorTitle" action.bind="() => openErrorSiteInEditor(item.entry)"></nav-action>
+            </div>
+            <p repeat.for="text of item.entry.causes" class="error-cause" title.bind="text">Cause: ${text}</p>
+          </template>
           <button type="button" class="text-btn" data-icon="clear" aria-label="Clear errors" title="Clear the errors of this component" click.trigger="clearErrors()">Clear errors</button>
         </div>
       </section>

@@ -68,7 +68,7 @@ function copy(value: any, state: CopyState, depth: number) {
   if (text) return text.slice(text.indexOf(' ') + 1);
   if (kind === 'ArrayBuffer' || kind === 'SharedArrayBuffer' || kind === 'DataView') return { byteLength: value.byteLength };
   if (unlistedNote(value)) return `[${kind}]`;
-  if (kind === 'Error') return { message: value.message, stack: value.stack, name: value.name };
+  if (kind === 'Error') return { message: value.message, stack: value.stack, name: value.name, ...(value.cause !== undefined && { cause: copy(value.cause, state, depth + 1) }) };
   if (state.ancestors.has(value)) return '[Circular]';
   if (++state.visits > MAX_VISITS) return '[Too large]';
 

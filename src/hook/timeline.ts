@@ -659,6 +659,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       if (entry.componentId) Object.assign(row, { componentId: entry.componentId, componentName: entry.componentName });
       if (entry.stack) row.stack = entry.stack;
       if (entry.site) row.site = entry.site;
+      if (entry.causes) row.causes = entry.causes;
       push(row);
     },
     recordChange(controller, prop, oldValue, newValue) {

@@ -16,6 +16,15 @@ const appError = (message: string) => {
 };
 
 describe('error log', () => {
+  it('keeps the messages of linked causes, up to five', () => {
+    const { log } = setup();
+    expect(log.record(new Error('save failed', { cause: new Error('network down') }), 'error')!.causes).toEqual(['network down']);
+    expect(log.record(new Error('plain'), 'error')!.causes).toBeUndefined();
+    const loop: Error & { cause?: unknown } = new Error('loop');
+    loop.cause = loop;
+    expect(log.record(loop, 'error')!.causes).toEqual(['loop', 'loop', 'loop', 'loop', 'loop']);
+  });
+
   it('keeps the message, the AUR code, the stack, the first app frame and the component', () => {
     const { log, emit } = setup();
     const entry = log.record(appError('AUR0000: fixture failure'), 'lifecycle', { componentId: 'aui-3', componentName: 'widget' });

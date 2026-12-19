@@ -143,6 +143,16 @@
   white-space: nowrap;
 }
 
+.error-cause {
+  margin: 0;
+  padding: 0 var(--space-3);
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--size-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .updates-off {
   display: flex;
   flex-wrap: wrap;

@@ -1084,6 +1084,16 @@ describe('timeline-tab errors layer', () => {
     await stop(true);
   });
 
+  it('shows one Cause line per cause in the Event section', async () => {
+    const { appHost, shell, stop } = await render();
+    shell.push(errorRow({ causes: ['network down', 'socket closed'] }));
+    await settle();
+    options(appHost)[0].click();
+    await settle();
+    expect([...appHost.querySelectorAll('.timeline-error-cause')].map((el) => el.textContent)).toEqual(['Cause: network down', 'Cause: socket closed']);
+    await stop(true);
+  });
+
   it('opens a stack frame in Sources and Shift+click opens it in the editor', async () => {
     localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/app', preset: 'jetbrains', template: '' }));
     const host = Object.assign(makeHost(), {

@@ -603,7 +603,7 @@ export type TimelineLayer = (typeof TIMELINE_LAYERS)[number];
 export interface TimelineRow {
   id: string; layer: TimelineLayer; t: number; duration?: number;
   title: string;
-  componentId?: string; componentName?: string;
+  componentId?: string; componentName?: string; causes?: string[];
   payload?: unknown;
   seq: number;
   detail?: Record<string, string | number | boolean | null>;
@@ -618,7 +618,7 @@ export type ErrorSource = 'error' | 'promise' | 'lifecycle' | 'navigation';
 export interface ErrorEntry {
   id: number; t: number; message: string; source: ErrorSource;
   code?: string; stack?: string; site?: SourceSite; docsUrl?: string;
-  componentId?: string; componentName?: string;
+  componentId?: string; componentName?: string; causes?: string[];
 }
 export interface TimelineConfig { recording: boolean; layers: TimelineLayer[]; bufferSize: number }
 /** Saved rules the hook applies before a Timeline row or a message enters its buffer; exact, case-sensitive */
