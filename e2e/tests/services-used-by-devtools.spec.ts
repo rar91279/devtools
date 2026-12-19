@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { misplaced, sectionIndents, type SectionIndent } from '../helpers/indent';
 
 // Round 68 services-used-by: a container with only its own event aggregator is listed, and Used by names the components holding a service
 
@@ -48,6 +49,23 @@ for (const [label, url, aggregator] of [
         await click(panel, '#panel-services section[aria-label="Used by"] button[title="Select counter in Components"]');
         await expect.poll(() => panel.eval<string>(`document.getElementById('tab-components')?.getAttribute('aria-selected') ?? ''`)).toBe('true');
         await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components [role=treeitem][aria-selected="true"]')?.getAttribute('aria-label') ?? ''`)).toMatch(/^counter/);
+        panel.close();
+      } finally {
+        await context.close();
+      }
+    });
+
+    test('Error notice under the header: a failed Used by read shows its notice at the section body inset', async () => {
+      const { context, port } = await launchWithDevTools();
+      try {
+        const app = context.pages()[0] ?? (await context.newPage());
+        await app.goto(url);
+        const panel = await showPanel(port, 'Aurelia', '/panel.html');
+        await showServicesWithFramework(panel);
+        await app.evaluate(() => { (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getRegistrationConsumers = () => ({ error: 'read failed' }); });
+        await click(panel, `#panel-services [role=option][aria-label^="${aggregator},"]`);
+        await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-services section[aria-label="Used by"] state-notice .notice-error')`), { timeout: 10000 }).toBe(true);
+        expect(misplaced(await panel.eval<SectionIndent[]>(sectionIndents('#panel-services')))).toEqual([]);
         panel.close();
       } finally {
         await context.close();

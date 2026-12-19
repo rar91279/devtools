@@ -45,6 +45,11 @@
   padding: var(--space-2) 0 var(--space-4) var(--space-4);
 }
 
+/* A notice in a body is one row of it, inset like `.empty.small`, not a page-level notice */
+.section-body > state-notice > .notice {
+  padding: var(--space-3);
+}
+
 .internals > .section-header .section-title {
   flex: 0 0 auto;
 }
