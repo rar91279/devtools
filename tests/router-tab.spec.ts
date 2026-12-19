@@ -569,6 +569,15 @@ describe('RouterTab rendered', () => {
     await stop(true);
   });
 
+  it('gives a History row its full Details text as the cell title', async () => {
+    const { root, shell, stop } = await render();
+    shell.push(nav('start', 7, 1000, { instructions: 'old-users' }), nav('end', 7, 1008, { instructions: 'users/1', redirectedFrom: '/old-users' }));
+    (root.querySelector('#tab-history') as HTMLElement).click();
+    await settle();
+    expect(root.querySelector('.router-history-row .history-extra')!.getAttribute('title')).toBe('8 ms · redirected from /old-users · by link or code');
+    await stop(true);
+  });
+
   it('Refresh routes pulls the snapshot once, announces and keeps History', async () => {
     const announce = spyOn(Announcer.prototype, 'announce');
     const { root, host, shell, stop } = await render();

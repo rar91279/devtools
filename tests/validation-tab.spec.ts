@@ -150,6 +150,9 @@ describe('Validation tab', () => {
     const { appHost, stop } = await render(host);
     const detail = appHost.querySelector('.validation-detail')!;
     expect(detail.querySelector('h3')).toBeNull();
+    const fieldHeads = [...detail.querySelectorAll('.validation-fields thead th')].slice(0, 5);
+    expect(fieldHeads.map((th) => th.textContent)).toEqual(['Property', 'Element', 'Trigger', 'Rules', 'Validated']);
+    expect(fieldHeads[4].getAttribute('title')).toBe('Whether the field has validated once');
     const headers = [...detail.querySelectorAll('.section-header')];
     expect(headers.map((h) => [h.querySelector('.section-title')!.textContent, h.querySelector('.section-count')?.textContent ?? '', h.getAttribute('aria-expanded')])).toEqual([
       ['Errors', '2', 'true'], ['Fields', '1', 'true'], ['Rules', '1', 'false'],
