@@ -178,6 +178,11 @@ test.describe('Validation tab', () => {
     await validation.getByRole('button', { name: 'Reset', exact: true }).click();
     await expect(cells('.validation-list')).toHaveText(['forms-page › validation', '1', '0']);
     await expect(validation.getByRole('listbox', { name: 'Validation controllers' }).getByRole('option', { selected: true })).toHaveAttribute('tabindex', '0');
+    // the bridge has no Elements selection, so a selected row reaches the inspector the way a pick does
+    await panel.evaluate(() => {
+      const w = window as any;
+      w.__vm.debugHost.selectComponentByKey = async (key: string) => w.__vm.onElementPicked({ customElementInfo: await w.__hookCall('getComponentByKey', [key]), customAttributesInfo: [] });
+    });
     await validation.getByRole('button', { name: 'Select forms-page in Components' }).click();
     await expect(panel.getByRole('tablist', { name: 'Aurelia panel' }).getByRole('tab', { selected: true })).toHaveText('Components');
     await expect(panel.locator('inspector-view .component-name')).toHaveText('forms-page');

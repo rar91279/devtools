@@ -331,7 +331,9 @@ test.describe('Table columns in real DevTools', () => {
       const first = context.pages()[0] ?? (await context.newPage());
       let panel = await openI18n(first, port, url);
       const keyCell = `${I18N_KEYS}.querySelector('.i18n-key-cell')`;
-      const keyBefore = await width(panel, keyCell);
+      // the locale columns reflow once their texts arrive, so the start width is read once it holds
+      let keyBefore = -1;
+      await expect.poll(async () => keyBefore === (keyBefore = await width(panel, keyCell)), { intervals: [500] }).toBe(true);
       await drag(panel, HANDLE('#panel-i18n .i18n-keys-table', 'Key'), 40);
       await expect.poll(() => width(panel, keyCell)).toBeGreaterThanOrEqual(keyBefore + 39);
       const keyWidth = await panel.eval<string>(`${HANDLE('#panel-i18n .i18n-keys-table', 'Key')}.getAttribute('aria-valuenow')`);

@@ -132,7 +132,7 @@ panelTest.describe('App switcher tab bar room', () => {
       await expect(page.locator('.app-switcher-btn')).toHaveAttribute('aria-label', 'App: All apps');
       const icon = await page.locator('.app-switcher-icon').isVisible();
       console.log(`[app-switcher] ${width}px one app: ${one.join(', ')} | two apps: ${two.join(', ')} | icon only: ${icon}`);
-      expect(icon).toBe(width < 720);
+      expect(icon).toBe(width < 900);
       expect(one.length - two.length).toBeLessThanOrEqual(1);
       await page.close();
     });

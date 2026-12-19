@@ -317,7 +317,7 @@ test.describe('Profiler tab', () => {
     const listbox = tab.getByRole('listbox', { name: 'Activities' });
     const row = await listbox.getByRole('option').first().boundingBox();
     const list = await listbox.boundingBox();
-    const tree = await waterfall(panel).boundingBox();
+    const tree = await tab.locator('.profiler-main .split > .split-end').boundingBox();
     expect(list!.height).toBeLessThanOrEqual(row!.height * 3 + 1);
     expect(tree!.height).toBeGreaterThan(list!.height);
     await app.close();
