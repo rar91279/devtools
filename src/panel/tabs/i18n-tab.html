@@ -37,23 +37,23 @@
         </label>
       </div>
       <split-pane storage-key="i18n-keys" min-start="220" label="Resize key list">
-        <div au-slot="start" class="i18n-body">
+        <div au-slot="start" class="i18n-body i18n-keys-body ${keysColumns.hiddenClass}" style.bind="keysColumns.style">
           <p if.bind="keysEmptyText" class="empty i18n-keys-empty">${keysEmptyText}</p>
           <table if.bind="showKeys" class="plugin-table i18n-keys-table">
             <caption class="sr-only">Translation keys per locale</caption>
-            <thead>
+            <thead contextmenu.trigger="keysMenu.openAt($event)">
               <tr>
-                <th scope="col">Key</th>
-                <th scope="col" class="i18n-ns-cell">Namespace</th>
-                <th repeat.for="lng of snapshot.loaded" scope="col" class="i18n-locale-cell ${lng === snapshot.locale ? 'i18n-active-cell' : ''}">${lng}</th>
-                <th scope="col" class="i18n-untranslated-in">Untranslated in</th>
+                <th scope="col" class="i18n-key-cell">Key<column-menu columns.bind="keysColumns" component.ref="keysMenu"></column-menu><column-handle columns.bind="keysColumns" column="key"></column-handle></th>
+                <th scope="col" class="i18n-ns-cell">Namespace<column-handle columns.bind="keysColumns" column="ns" edge="start"></column-handle></th>
+                <th repeat.for="lng of shownLocales" scope="col" class="i18n-locale-cell ${lng === snapshot.locale ? 'i18n-active-cell' : ''}" style="width: var(--col-lng-${lng}, auto)">${lng}<column-handle columns.bind="keysColumns" column="lng-${lng}" edge="start"></column-handle></th>
+                <th scope="col" class="i18n-untranslated-in">Untranslated in<column-handle columns.bind="keysColumns" column="untranslated" edge="start"></column-handle></th>
               </tr>
             </thead>
             <tbody>
               <tr repeat.for="row of rows" class="${row.id === selectedId ? 'selected' : ''}" click.trigger="select(row)">
                 <td><button type="button" class="link-btn i18n-key" aria-pressed="${row.id === selectedId}">${row.key}</button></td>
                 <td class="i18n-ns-cell">${row.ns}</td>
-                <td repeat.for="cell of row.cells" class="i18n-locale-cell ${cell.active ? 'i18n-active-cell' : ''} ${cell.untranslated ? 'i18n-untranslated' : ''}">${cell.text}</td>
+                <td repeat.for="cell of row.cells" if.bind="!keysColumns.hidden[cell.col]" class="i18n-locale-cell ${cell.active ? 'i18n-active-cell' : ''} ${cell.untranslated ? 'i18n-untranslated' : ''}">${cell.text}</td>
                 <td class="i18n-untranslated-in">${row.untranslatedIn}</td>
               </tr>
             </tbody>
@@ -105,21 +105,27 @@
                 disabled.bind="!hasRows"
                 click.trigger="clear()"><span class="btn-text">Clear</span></button>
       </div>
-      <div class="i18n-body">
+      <div class="i18n-body i18n-missing-body ${missingColumns.hiddenClass}" style.bind="missingColumns.style">
         <p if.bind="showEmpty" class="empty i18n-missing-empty">${emptyText}</p>
         <template if.bind="showRows">
           <table class="plugin-table i18n-missing-table">
             <caption class="sr-only">Missing and fallen-back translation keys</caption>
-            <thead>
-              <tr><th scope="col">Key</th><th scope="col">Namespace</th><th scope="col">Locale</th><th scope="col">Kind</th><th scope="col">Count</th></tr>
+            <thead contextmenu.trigger="missingMenu.openAt($event)">
+              <tr>
+                <th scope="col" class="i18n-key-cell">Key<column-menu columns.bind="missingColumns" component.ref="missingMenu"></column-menu><column-handle columns.bind="missingColumns" column="key"></column-handle></th>
+                <th scope="col" class="i18n-ns-cell">Namespace<column-handle columns.bind="missingColumns" column="ns" edge="start"></column-handle></th>
+                <th scope="col" class="i18n-locale-cell">Locale<column-handle columns.bind="missingColumns" column="locale" edge="start"></column-handle></th>
+                <th scope="col" class="i18n-kind-cell">Kind<column-handle columns.bind="missingColumns" column="kind" edge="start"></column-handle></th>
+                <th scope="col" class="i18n-count-cell">Count<column-handle columns.bind="missingColumns" column="count" edge="start"></column-handle></th>
+              </tr>
             </thead>
             <tbody>
               <tr repeat.for="row of missing.rows">
-                <td>${row.key}</td>
-                <td>${row.ns}</td>
-                <td>${row.locale}</td>
-                <td class="${row.kind === 'missing' ? 'i18n-kind-missing' : ''}">${row.kind}</td>
-                <td>${row.count}</td>
+                <td class="i18n-key-cell">${row.key}</td>
+                <td class="i18n-ns-cell">${row.ns}</td>
+                <td class="i18n-locale-cell">${row.locale}</td>
+                <td class="i18n-kind-cell ${row.kind === 'missing' ? 'i18n-kind-missing' : ''}">${row.kind}</td>
+                <td class="i18n-count-cell">${row.count}</td>
               </tr>
             </tbody>
           </table>

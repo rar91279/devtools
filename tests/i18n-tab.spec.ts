@@ -1,4 +1,4 @@
-import { describe, it, expect, mock, jest } from 'bun:test';
+import { describe, it, expect, mock, jest, beforeEach } from 'bun:test';
 import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
@@ -331,6 +331,70 @@ describe('i18n tab Keys and Config views', () => {
   it('lists the config as a facts list', async () => {
     const { appHost, stop } = await render(makeHost(), 'i18n', 'config');
     expect([...appHost.querySelectorAll('.i18n-config dt, .i18n-config dd')].map((el) => el.textContent)).toEqual(['Language', 'en', 'Namespaces', 'not set']);
+    await stop(true);
+  });
+});
+
+describe('i18n tab columns', () => {
+  beforeEach(() => localStorage.clear());
+
+  const handles = (head: Element) => [...head.querySelectorAll('[role="separator"]')].map((s) => s.getAttribute('aria-label'));
+  const openMenu = async (root: Element, head: Element) => {
+    head.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    await settle();
+    return [...root.querySelectorAll<HTMLElement>('[role="menu"] [role^="menuitem"]')];
+  };
+  const itemStates = (items: HTMLElement[]) => items.map((i) => [i.textContent!.trim(), i.getAttribute('aria-disabled')]);
+
+  it('Missing columns: resize handles, and Kind hidden from the header menu while Key stays', async () => {
+    const { appHost, stop } = await render(makeHost(answer(false, [row('a')])));
+    const head = appHost.querySelector('.i18n-missing-table thead')!;
+    expect(handles(head)).toEqual(['Key column width', 'Namespace column width', 'Locale column width', 'Kind column width', 'Count column width']);
+    const items = await openMenu(appHost, head);
+    expect(itemStates(items)).toEqual([['Key', 'true'], ['Namespace', 'false'], ['Locale', 'false'], ['Kind', 'false'], ['Count', 'false'], ['Reset columns', null]]);
+    items[3].click();
+    await settle();
+    expect(appHost.querySelector('.i18n-missing-body')!.classList.contains('col-hidden-kind')).toBe(true);
+    expect(appHost.querySelectorAll('.i18n-missing-table .i18n-kind-cell').length).toBe(2);
+    expect(JSON.parse(localStorage.getItem('au-devtools.columns.i18n-missing')!).h).toEqual(['kind']);
+    await stop(true);
+  });
+
+  it('Keys locale columns: the menu lists Key, Namespace, each loaded locale and Untranslated in', async () => {
+    const { appHost, stop } = await render(makeHost(), 'i18n', 'keys');
+    const head = appHost.querySelector('.i18n-keys-table thead')!;
+    expect(handles(head)).toEqual(['Key column width', 'Namespace column width', 'en column width', 'de column width', 'Untranslated in column width']);
+    expect(itemStates(await openMenu(appHost, head))).toEqual([['Key', 'true'], ['Namespace', 'false'], ['en', 'false'], ['de', 'false'], ['Untranslated in', 'false'], ['Reset columns', null]]);
+    await stop(true);
+  });
+
+  it('Hide a locale: no de header or cell is left and the en cells are unchanged', async () => {
+    const { appHost, stop } = await render(makeHost(), 'i18n', 'keys');
+    const items = await openMenu(appHost, appHost.querySelector('.i18n-keys-table thead')!);
+    items[3].click();
+    await settle();
+    expect([...appHost.querySelectorAll('.i18n-keys-table thead th')].map((th) => th.textContent!.trim())).toEqual(['Key', 'Namespace', 'en', 'Untranslated in']);
+    expect(keyCells(appHost)[0]).toEqual(['forms.title', 'translation', 'Forms', '']);
+    expect(JSON.parse(localStorage.getItem('au-devtools.columns.i18n-keys')!).h).toEqual(['lng-de']);
+    await stop(true);
+  });
+
+  it('Same locales keep the columns and the Key width; new locales build them again', async () => {
+    const host = makeHost();
+    const { appHost, tab, stop } = await render(host, 'i18n', 'keys');
+    const before = tab().keysColumns;
+    appHost.querySelector('.i18n-keys-table thead [role="separator"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    await settle();
+    await tab().loadKeys();
+    await settle();
+    expect(tab().keysColumns === before).toBe(true);
+    expect(appHost.querySelector<HTMLElement>('.i18n-keys-body')!.style.getPropertyValue('--col-key')).toMatch(/^\d+px$/);
+    host.state.snapshot = snapshotOf('en', KEYS, { loaded: ['en', 'de', 'fr'] });
+    await tab().loadKeys();
+    await settle();
+    expect(tab().keysColumns === before).toBe(false);
+    expect(tab().keysColumns.columns.map((c) => c.id)).toEqual(['key', 'ns', 'lng-en', 'lng-de', 'lng-fr', 'untranslated']);
+    expect(tab().keysColumns.widths.key).toBeGreaterThan(0);
     await stop(true);
   });
 });

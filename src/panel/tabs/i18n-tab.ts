@@ -1,6 +1,7 @@
 import { observable, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { count, type StatusItem, type StatusSource } from '../status';
+import { TableColumns } from '../table-columns';
 import type { TabDefinition } from '../../sidebar/components/tab-bar';
 import { isHookCallError, type HookCallError, type I18nMissingAnswer, type I18nSnapshot, type I18nUse } from '../../shared/types';
 
@@ -16,8 +17,17 @@ export interface I18nShell {
 
 export type I18nView = 'keys' | 'missing' | 'config';
 
-export interface I18nCell { lng: string; text: string; untranslated: boolean; active: boolean }
+export interface I18nCell { lng: string; col: string; text: string; untranslated: boolean; active: boolean }
 export interface I18nRow { id: string; key: string; ns: string; cells: I18nCell[]; untranslatedIn: string }
+
+// locale ids are prefixed so a locale named "key" or "ns" cannot clash with the fixed columns
+const localeColumn = (lng: string): string => `lng-${lng}`;
+const keysColumnsFor = (loaded: string[]): TableColumns => new TableColumns('i18n-keys', 'key', [
+  { id: 'key', label: 'Key' },
+  { id: 'ns', label: 'Namespace' },
+  ...loaded.map((lng) => ({ id: localeColumn(lng), label: lng })),
+  { id: 'untranslated', label: 'Untranslated in' },
+]);
 
 const VIEWS: TabDefinition[] = [
   { id: 'keys', label: 'Keys', title: 'Every key in the loaded locales, with its value per locale' },
@@ -41,7 +51,16 @@ export class I18nTab implements StatusSource {
   selectedId: string | null = null;
   uses: I18nUse[] | null = null;
   revealNote = '';
+  readonly missingColumns = new TableColumns('i18n-missing', 'key', [
+    { id: 'key', label: 'Key' },
+    { id: 'ns', label: 'Namespace' },
+    { id: 'locale', label: 'Locale' },
+    { id: 'kind', label: 'Kind' },
+    { id: 'count', label: 'Count' },
+  ]);
+  keysColumns = keysColumnsFor([]);
 
+  private keysLocales = '';
   private keysRead = 0;
   private usesRead = 0;
 
@@ -150,6 +169,12 @@ export class I18nTab implements StatusSource {
     return this.filter.trim() ? `No keys match "${this.filter.trim()}".` : 'No keys match the filters.';
   }
 
+  /** The loaded locales whose column is not hidden; reads `keysColumns.hidden` itself so the header and cells follow it */
+  get shownLocales(): string[] {
+    const hidden = this.keysColumns.hidden;
+    return this.snapshot?.loaded.filter((lng) => !hidden[localeColumn(lng)]) ?? [];
+  }
+
   get selected(): I18nRow | null {
     return this.rows.find((row) => row.id === this.selectedId) ?? null;
   }
@@ -180,11 +205,16 @@ export class I18nTab implements StatusSource {
     if (read !== this.keysRead) return false;
     if (this.failed(snapshot)) return false;
     this.snapshot = snapshot;
+    const locales = snapshot.loaded.join(' ');
+    if (locales !== this.keysLocales) {
+      this.keysLocales = locales;
+      this.keysColumns = keysColumnsFor(snapshot.loaded);
+    }
     this.locale = snapshot.locale;
     this.locales = snapshot.locales;
     this.rows = snapshot.keys.map((key) => {
       const absent = Object.keys(key.values).length ? 'untranslated' : 'missing';
-      const cells = snapshot.loaded.map((lng) => ({ lng, text: key.values[lng] ?? absent, untranslated: !(lng in key.values), active: lng === snapshot.locale }));
+      const cells = snapshot.loaded.map((lng) => ({ lng, col: localeColumn(lng), text: key.values[lng] ?? absent, untranslated: !(lng in key.values), active: lng === snapshot.locale }));
       return { id: `${key.ns}\u0000${key.key}`, key: key.key, ns: key.ns, cells, untranslatedIn: cells.filter((cell) => cell.untranslated).map((cell) => cell.lng).join(', ') };
     });
     if (this.selectedId && !this.selected) this.select(null);

@@ -302,4 +302,73 @@ test.describe('Table columns in real DevTools', () => {
     await expect.poll(() => shown(panel, `document.querySelector('#panel-memory .memory-table thead .memory-change')`)).toBe(false);
     panel.close();
   });
+
+  const I18N_CASES: Array<[string, string, (app: Page, panel: Cdp) => Promise<void>]> = [
+    ['Aurelia 2', 'http://localhost:4192/?plugins', (app) => app.locator('.nav-forms').click()],
+    ['Aurelia 1', 'http://localhost:4175/plugin-demo?plugin', (_app, panel) => panel.eval(`([...document.querySelectorAll('#panel-i18n button')].find((b) => b.textContent.trim() === 'Re-translate page').click(), true)`)],
+  ];
+  const I18N_KEYS = `document.querySelector('#panel-i18n .i18n-keys-table thead')`;
+  const I18N_MISSING = `document.querySelector('#panel-i18n .i18n-missing-table thead')`;
+  const KEYS_HEADERS = `[...${I18N_KEYS}.querySelectorAll('th')].map((th) => th.textContent.trim())`;
+  const i18nView = (panel: Cdp, view: string) => panel.eval(`(document.querySelector('#panel-i18n #tab-${view}').click(), true)`);
+  const i18nButton = (panel: Cdp, label: string) => panel.eval(`([...document.querySelectorAll('#panel-i18n button')].find((b) => b.textContent.trim() === ${js(label)}).click(), true)`);
+
+  async function openI18n(page: Page, port: string, url: string): Promise<Cdp> {
+    await page.goto(url);
+    await expect(page.locator('.plugins-on')).toBeVisible();
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au && ${VM}.barTabs.some((t) => t.id === 'i18n')`), { timeout: 15000 }).toBe(true);
+    await panel.eval(`(${VM}.activeTab = 'i18n', true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!${I18N_KEYS}`), { timeout: 10000 }).toBe(true);
+    // a lazily loading backend has only the active locale until the page switches, so de is loaded by switching to it
+    await panel.eval(`(() => { const s = document.querySelector('#panel-i18n .i18n-locale select'); s.value = 'de'; s.dispatchEvent(new Event('change')); return true; })()`);
+    await expect.poll(() => panel.eval<boolean>(`!!${VM}.i18nTab?.snapshot?.loaded.includes('de')`), { timeout: 10000 }).toBe(true);
+    return panel;
+  }
+
+  for (const [name, url, produce] of I18N_CASES) {
+    test(`i18n Keys and Missing columns resize, hide, survive reopening and reset on ${name}`, async () => {
+      const first = context.pages()[0] ?? (await context.newPage());
+      let panel = await openI18n(first, port, url);
+      const keyCell = `${I18N_KEYS}.querySelector('.i18n-key-cell')`;
+      const keyBefore = await width(panel, keyCell);
+      await drag(panel, HANDLE('#panel-i18n .i18n-keys-table', 'Key'), 40);
+      await expect.poll(() => width(panel, keyCell)).toBeGreaterThanOrEqual(keyBefore + 39);
+      const keyWidth = await panel.eval<string>(`${HANDLE('#panel-i18n .i18n-keys-table', 'Key')}.getAttribute('aria-valuenow')`);
+      expect(await panel.eval<string[]>(KEYS_HEADERS)).toEqual(['Key', 'Namespace', 'en', 'de', 'Untranslated in']);
+      await rightClick(panel, keyCell);
+      await pick(panel, 'de');
+      await expect.poll(() => panel.eval<string[]>(KEYS_HEADERS)).toEqual(['Key', 'Namespace', 'en', 'Untranslated in']);
+
+      await i18nView(panel, 'missing');
+      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-i18n .i18n-missing-empty')`), { timeout: 10000 }).toBe(true);
+      await i18nButton(panel, 'Record');
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-i18n .record-btn').getAttribute('aria-pressed')`)).toBe('true');
+      await produce(first, panel);
+      await expect.poll(() => panel.eval<boolean>(`!!${I18N_MISSING}`), { timeout: 10000 }).toBe(true);
+      await drag(panel, HANDLE('#panel-i18n .i18n-missing-table', 'Key'), 40);
+      const missingWidth = await panel.eval<string>(`${HANDLE('#panel-i18n .i18n-missing-table', 'Key')}.getAttribute('aria-valuenow')`);
+      await rightClick(panel, `${I18N_MISSING}.querySelector('.i18n-key-cell')`);
+      await pick(panel, 'Kind');
+      await expect.poll(() => panel.eval<number>(`[...document.querySelectorAll('#panel-i18n .i18n-missing-table .i18n-kind-cell')].filter((c) => getComputedStyle(c).display !== 'none').length`)).toBe(0);
+      await i18nButton(panel, 'Stop');
+      panel.close();
+
+      // closing the tab closes its DevTools; the new tab opens a fresh DevTools window
+      const second = await context.newPage();
+      await first.close();
+      panel = await openI18n(second, port, url);
+      await expect.poll(() => panel.eval<string[]>(KEYS_HEADERS)).toEqual(['Key', 'Namespace', 'en', 'Untranslated in']);
+      expect(await panel.eval<string>(`document.querySelector('#panel-i18n .i18n-keys-body').getAttribute('style')`)).toContain(`--col-key: ${keyWidth}px`);
+      const missingBody = `document.querySelector('#panel-i18n .i18n-missing-body')`;
+      expect(await panel.eval<string>(`${missingBody}.getAttribute('style')`)).toContain(`--col-key: ${missingWidth}px`);
+      expect(await panel.eval<boolean>(`${missingBody}.classList.contains('col-hidden-kind')`)).toBe(true);
+
+      await panel.eval(`(${I18N_KEYS}.querySelector('.column-menu-btn').click(), true)`);
+      await pick(panel, 'Reset columns');
+      await expect.poll(() => panel.eval<string[]>(KEYS_HEADERS)).toEqual(['Key', 'Namespace', 'en', 'de', 'Untranslated in']);
+      expect(await panel.eval<string>(`document.querySelector('#panel-i18n .i18n-keys-body').getAttribute('style') ?? ''`)).not.toContain('--col-key');
+      panel.close();
+    });
+  }
 });
