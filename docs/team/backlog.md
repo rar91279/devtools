@@ -1075,3 +1075,42 @@ ASK USER (open; the defaults are what round 71 builds, nothing in round 71 depen
 - U3. A one-line first-run hint on Overview? Default: no hint.
 - U4. Validation "Renderers: none" as a warning on Aurelia 1 only? Default: a plain fact on both.
 - Round 68 question 1: capture Aurelia warnings always, or only while the Timeline records with the Warnings layer? Default: only while recording.
+
+## Round 72
+
+Planned on 2026-12-19 by the Project Owner with the Architect and the UX expert, on HEAD `2b77d099`, from the user's standing round loop and the user's answers of 2026-12-19. Round 71 QA's D1 was fixed in `d9a823ca`; both round 71 changes were archived in `a9591a10` with only QA and the user's manual check open (plain move, specs already in sync). OpenSpec changes (validated strict, `2b77d099`): `status-bar-refresh`, `overview-fallback-renderers-warning`, `overview-first-run-hint`.
+
+Hook at HEAD: `build/hook.js` 249,030 of 249,800 (770 left), `hook-plugins.js` 14,632 of 16,000, pre-hook 3,714 of 3,840. Round 72 is panel code only: 0 hook bytes.
+
+### User answers (2026-12-19), the open questions of rounds 69-71
+
+- A1. Agent tools without opening DevTools: **NO** (answered). Tools exist only after DevTools installed the hook, as today.
+- A2. Agent tools that write beyond one property: **NO** (answered). `set_property` stays the only write; Profiler start/stop stays.
+- U1. Refresh in the status bar on every tab: **YES** (answered). Bottom right on every tab, as Overview has it; one Refresh per tab, none in the toolbar; keep the keyboard shortcut, the accessible name, the busy state and the Components-header button style. Picked: `status-bar-refresh`.
+- U2. Fallback tab when an open optional tab disappears: **Overview** (answered). Picked: `overview-fallback-renderers-warning`.
+- U3. First-run hint on Overview: **YES** (answered). "Alt+P picks a component. Ctrl+K finds any tab or component" with the real shortcut texts, until the picker or the palette is first used; in the existing preferences storage, dismissible, no setting. Picked: `overview-first-run-hint`.
+- U4. Validation "Renderers: none" as a warning on Aurelia 1 only: **YES** (answered). Aurelia 2 keeps the plain fact. Picked: `overview-fallback-renderers-warning`.
+- Not answered, defaults kept: warning capture stays tied to Timeline recording (round 68 question 1); the unpicked "Round 69" review rows (RT3, P2, P3, M2, M3, MS1, V1, PL2, E1, T3) stay unbuilt.
+
+### Checked against HEAD
+
+- U1: `StatusSource.statusRefresh` already exists (`src/panel/status.ts`), but only Overview sets it and the footer hard-codes `things="apps"` (`panel-app.html:120`). Refresh today: Overview (status bar), Components, Services, Resources, Messaging (Subscribers toolbar only), Router (Routes row only, not History), Store, i18n, Validation (its toolbar holds nothing else), Plugins (detail toolbar). Timeline, Profiler and Memory have none and get none (recorders). Plugins has no `statusItems`, so no bar today; it gets "N panels". In-content Retry and empty-state Refresh buttons and the Elements and Sources panes' Refresh stay. **Finding:** the shared `refresh-button` has no keyboard shortcut and no busy state on HEAD (no `aria-keyshortcuts`, no `disabled` binding, no Refresh entry in `SHORTCUTS`); the tabs' busy indicators (Components tree busy, Store dimmed content with progress bar, Messaging progress line) are in content and stay. So "keep" carries over the name, tooltip, word and look; nothing is added (U5 below).
+- U2: `panel-app.ts:446` (`refreshOptionalTabs`) and `:451` (`showAvailableTab`) set `'components'`; both become `'overview'`; the "<Tab> tab closed: no <thing> on this page" announcement stays. Overview is always in the bar on a detected page and is already the first-run default.
+- U3: preferences are `localStorage` via `readPref`/`writePref` (no permission). Every panel picker start goes through `togglePicker` (button, Alt+P, palette action); the palette opens only in `PanelApp.onKeydown`. Shortcut texts come from `SHORTCUTS` ("Alt+P", "Ctrl+K / Cmd+K"; Cmd on macOS with the Profiler's platform test). Hint shows only with at least one app; `overview.png` stays without it (the screenshot spec marks it used).
+- U4: `validation-tab.ts:92` returns `'none'`; `snapshot.version === 1` is known. The Aurelia 1 fixture's `plugin-demo` controller adds no renderer, so the warning is testable there; the Aurelia 2 fixture shows `validation-container`.
+
+### Build order
+
+| Order | Item | Change | Size |
+|---|---|---|---|
+| 1 | U1 Refresh in the status bar on every tab | `status-bar-refresh` | M (nine tabs, footer, e2e selectors, docs) |
+| 2 | U2 Overview fallback and U4 Aurelia 1 Renderers warning | `overview-fallback-renderers-warning` | S |
+| 3 | U3 first-run hint | `overview-first-run-hint` | S |
+
+After round 72 nothing is left buildable without a user answer or a new authorization: the "Round 69" not-picked review rows need the user to authorize them, `aurelia_component_for_element` needs its element input format checked first, and the questions below are open.
+
+ASK USER (open; the defaults are what round 72 builds):
+
+- U5. Refresh has no keyboard shortcut and no busy state today (see "Checked against HEAD"). Add a Refresh shortcut (for example Alt+R; F5 and Ctrl+R belong to DevTools) and a disabled-while-reading state to the status bar button? Default NO: the button moves as it is.
+- Round 68 question 1: capture Aurelia warnings always, or only while the Timeline records with the Warnings layer? Default: only while recording.
+- The unpicked "Round 69" review rows (RT3, P2, P3, M2, M3, MS1, V1, PL2, E1, T3): build them? Default: not built.
