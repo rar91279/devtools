@@ -443,12 +443,12 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     }
     const missing = OPTIONAL_TABS.find((tab) => tab.id === this.activeTab && this[tab.flag] === false);
     if (!missing) return;
-    this.activeTab = 'components';
+    this.activeTab = 'overview';
     this.announcer.announce(`${missing.label} tab closed: no ${missing.thing} on this page`);
   }
 
   private showAvailableTab(): void {
-    if (!this.barTabs.some((tab) => tab.id === this.activeTab)) this.activeTab = 'components';
+    if (!this.barTabs.some((tab) => tab.id === this.activeTab)) this.activeTab = 'overview';
   }
 
   get shell(): PanelApp {

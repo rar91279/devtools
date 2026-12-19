@@ -1382,7 +1382,7 @@ describe('PanelApp plugins tab', () => {
     debugHost.getPlugins.mockResolvedValue([{ ...panel, hasPanel: false }]);
     await app.refreshOptionalTabs();
     expect(ids(app)).not.toContain('plugins');
-    expect(app.activeTab).toBe('components');
+    expect(app.activeTab).toBe('overview');
     expect(app.announcer.message).toBe('Plugins tab closed: no plugin panels on this page');
   });
 
@@ -1392,7 +1392,7 @@ describe('PanelApp plugins tab', () => {
     expect(app.activeTab).toBe('plugins');
     expect(ids(app)).toContain('plugins');
     await app.refreshDetectionState();
-    expect(app.activeTab).toBe('components');
+    expect(app.activeTab).toBe('overview');
   });
 
   it('leaves out Router and Store when no app of the frame has them, and one app with them is enough', async () => {
@@ -1412,7 +1412,7 @@ describe('PanelApp plugins tab', () => {
     debugHost.getApps.mockResolvedValue([{ version: 2, host: 'a', startedAt: 0, router: true, stores: [] }]);
     expect(ids(app)).toContain('store');
     await app.refreshDetectionState();
-    expect(app.activeTab).toBe('components');
+    expect(app.activeTab).toBe('overview');
     expect(app.announcer.message).toBe('Store tab closed: no store on this page');
   });
 
@@ -1485,13 +1485,13 @@ describe('PanelApp plugins tab', () => {
     expect(ids(app)).not.toContain('validation');
   });
 
-  it('i18n goes: a new page without au:i18n selects Components and says why', async () => {
+  it('i18n goes: a new page without au:i18n selects Overview and says why', async () => {
     const { app, debugHost } = create([i18n]);
     await app.refreshDetectionState();
     app.activeTab = 'i18n';
     debugHost.getPlugins.mockResolvedValue([]);
     await app.refreshOptionalTabs();
-    expect(app.activeTab).toBe('components');
+    expect(app.activeTab).toBe('overview');
     expect(app.announcer.message).toBe('i18n tab closed: no i18n on this page');
   });
 
@@ -1500,7 +1500,7 @@ describe('PanelApp plugins tab', () => {
     const { app } = create([i18n]);
     expect(ids(app)).toContain('validation');
     await app.refreshDetectionState();
-    expect(app.activeTab).toBe('components');
+    expect(app.activeTab).toBe('overview');
     expect(app.announcer.message).toBe('Validation tab closed: no validation on this page');
   });
 
@@ -1513,7 +1513,7 @@ describe('PanelApp plugins tab', () => {
     app.activeTab = 'plugins';
     debugHost.getPlugins.mockResolvedValue([]);
     await app.refreshOptionalTabs();
-    expect(app.activeTab).toBe('components');
+    expect(app.activeTab).toBe('overview');
     expect(app.announcer.message).toBe('Plugins tab closed: no plugin panels on this page');
   });
 
