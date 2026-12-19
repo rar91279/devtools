@@ -205,7 +205,7 @@ export class I18nTab implements StatusSource {
     if (read !== this.keysRead) return false;
     if (this.failed(snapshot)) return false;
     this.snapshot = snapshot;
-    const locales = snapshot.loaded.join(' ');
+    const locales = snapshot.loaded.join(' ');
     if (locales !== this.keysLocales) {
       this.keysLocales = locales;
       this.keysColumns = keysColumnsFor(snapshot.loaded);
