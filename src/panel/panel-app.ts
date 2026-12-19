@@ -226,6 +226,10 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.scopeRoot = this.apps[item.index]?.rootId ?? null;
     this.scopeName = item.name;
     this.servicesTab?.onScopeChanged();
+    const key = this.componentsTab?.selectedKey;
+    const root = key && this.componentsTab?.rootOf(key);
+    if (root && root !== this.scopeRootId) this.clearSelection();
+    if (this.messagingTab?.selectedKey && this.messagingTab.selectedKey.appIndex !== item.index) this.messagingTab.selectedKey = null;
     this.announcer.announce(`Components, Services and Messaging now show ${item.name}.`);
   }
 

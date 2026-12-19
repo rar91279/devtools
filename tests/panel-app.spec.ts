@@ -1985,5 +1985,19 @@ describe('PanelApp app switcher', () => {
       app.pickApp(app.appMenu[1]);
       expect(app.servicesTab.onScopeChanged).toHaveBeenCalledTimes(1);
     });
+
+    it('picking an app drops a Components or Messaging selection of another app, keeps one of the picked app', async () => {
+      const clear = (app.clearSelection = mock());
+      app.componentsTab = { selectedKey: 'u1', rootOf: (id: string) => (id === 'u1' ? 'r1' : id === 's1' ? 'r2' : null) };
+      app.messagingTab = { selectedKey: { appIndex: 0, group: 'channel', name: 'a' } };
+      await app.toggleAppMenu();
+      app.pickApp(app.appMenu[2]);
+      expect([clear.mock.calls.length, app.messagingTab.selectedKey]).toEqual([1, null]);
+      app.componentsTab.selectedKey = 's1';
+      app.messagingTab.selectedKey = { appIndex: 1, group: 'channel', name: 'b' };
+      await app.toggleAppMenu();
+      app.pickApp(app.appMenu[2]);
+      expect([clear.mock.calls.length, app.messagingTab.selectedKey?.name]).toEqual([1, 'b']);
+    });
   });
 });

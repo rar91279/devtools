@@ -576,7 +576,8 @@ export class ServicesTab {
     for (let id = previous.find((c) => c.containerId === removed)?.parentId ?? null; id && !fallback; id = previous.find((c) => c.containerId === id)?.parentId ?? null) {
       if (has(id)) fallback = id;
     }
-    this.selectedContainerId = fallback ?? this.containers[0]?.containerId ?? null;
+    const root = this.scopeRoot;
+    this.selectedContainerId = fallback ?? (has(root) ? root : null) ?? this.containers[0]?.containerId ?? null;
     if (removed) {
       this.selectedName = null;
       this.registrations = [];

@@ -1039,6 +1039,15 @@ describe('ServicesTab names in more than one container', () => {
     expect(tab.selectedContainerId).toBe('aui-2');
   });
 
+  it('Services scoped before its first load: the picked app root container is selected', async () => {
+    const scoped = DI.createContainer()
+      .register(Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, announcer))
+      .get(ServicesTab);
+    scoped.activate(Object.assign(makeShell(), { appScope: 1 }));
+    await scoped.loadContainers();
+    expect(scoped.selectedContainerId).toBe('root:1');
+  });
+
   it('shows no notice without names in more than one container', async () => {
     tab.selectContainer('root:1');
     await flush();
