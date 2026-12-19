@@ -12,7 +12,7 @@ image::plugins.png[Plugins tab with the plugin panel list (Cart, Dialogs, i18n a
 
 * The "Plugin panels" list shows the panels; built-in ones say `built-in`.
 * The selected panel shows its rows, tables and actions.
-*Refresh plugin data* (the Refresh button, "Read plugin data again from the page") asks the plugin again.
+*Refresh plugin data* (in the status bar next to "3 panels", "Read plugin data again from the page") asks the plugin again.
 * A plugin that fails shows "Cart failed: <message>" with *Retry*.
 A call over 50 ms shows "Took <n> ms", and content over the limits ends with "Some content was left out (limit reached)."
 A panel with no content says "Cart has nothing to show yet." with *Refresh*.

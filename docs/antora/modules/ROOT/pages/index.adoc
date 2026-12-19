@@ -81,14 +81,16 @@ Thin lines group the tabs: Overview; Components, Services and Resources (what th
 The panel opens on the tab you had open last, or on Overview the first time.
 Tabs that do not fit the width move, from the end, into the *»* button (*More tabs*); the open tab always stays in the bar.
 
-A *status bar* under the tabs, like the one under Chrome's Network panel, shows the open tab's totals: "20 components · 27 attributes", "11 services" and "174 hidden", "40 events" and "6 shown", "3 activities", "2 snapshots", "5 routes" or "3 navigations", "4 actions", "12 messages" or "8 channels", "2 apps".
+A *status bar* under the tabs, like the one under Chrome's Network panel, shows the open tab's totals: "20 components · 27 attributes", "11 services" and "174 hidden", "40 events" and "6 shown", "3 activities", "2 snapshots", "5 routes" or "3 navigations", "4 actions", "12 messages" or "8 channels", "3 panels", "2 apps".
 While a search or filter has text its match count comes first: "2 matches", and "1 of 2" once you step with kbd:[Enter] or the arrows next to the search box.
 The search fields point screen readers at that count, and the panel says the count ("3 matches") once you stop typing.
-Below 360 px only the first item shows; the bar's tooltip lists them all.
-The Plugins tab and Settings have no status bar.
+The bar ends, at the bottom right, with the tab's *Refresh*: the same circular-arrow button with the word "Refresh" in every tab that reads data from the page (Overview, Components, Services, Resources, Messaging Subscribers, Router Routes, Store, i18n, Validation and Plugins); its name says what it reloads ("Refresh routes") and its tooltip says "Read routes again from the page".
+Timeline, Profiler and Memory record instead and have no Refresh.
+Below 360 px only the first item and Refresh show; the bar's tooltip lists every item.
+Settings has no status bar.
 
-Every tab toolbar uses the same order, leaving out what a tab does not have: the view or store picker, the main actions (Record, Pause, Dispatch…), *Clear* (always with the word, and disabled while there is nothing to clear), the filter or search, chips and view options, and last *Refresh*.
-Refresh is the same circular-arrow button with the word "Refresh" in every tab that reads data from the page (Overview, Components, Services, Resources, Messaging subscribers, Router, Store, i18n, Validation and Plugins); its name says what it reloads ("Refresh routes") and its tooltip says "Read routes again from the page".
+Every tab toolbar uses the same order, leaving out what a tab does not have: the view or store picker, the main actions (Record, Pause, Dispatch…), *Clear* (always with the word, and disabled while there is nothing to clear), the filter or search, and chips and view options.
+Refresh is never in a toolbar; it is in the status bar.
 A toolbar that does not fit wraps onto a second line instead of scrolling.
 
 The panel remembers the last tab you used and opens on Overview the first time.

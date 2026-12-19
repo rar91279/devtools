@@ -3,6 +3,7 @@
 
 The *Validation* tab appears when the page registers `@aurelia/validation` (Aurelia 2) or `aurelia-validation` (Aurelia 1).
 Like the i18n tab, its page code is loaded into the page only the first time you open the tab.
+The tab has no toolbar; *Refresh validation data* is in the status bar.
 
 .The forms-page controller after Validate
 image::validation.png[Validation tab: the controller list with forms-page › validation, 1 field and 1 error; the detail with Select forms-page in Components, Validate and Reset, Default trigger focusout, the open Errors section with the required error of name, the Fields section with name, input.forms-name, focusout and required, and the closed Rules section]

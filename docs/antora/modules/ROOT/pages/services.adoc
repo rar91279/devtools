@@ -28,7 +28,7 @@ An interface created without a name (such as Aurelia's own `IModuleLoader`) is n
 kbd:[Ctrl+F] (kbd:[Cmd+F]) or kbd:[/] focuses the filter; kbd:[Esc] empties it and a second kbd:[Esc] moves to the list.
 When the filter hides every service, the line right under the list header says `No services match "zzz".` with a *Clear filter* button.
 * The chip is remembered.
-* The filter, the chip and *Refresh services* share one toolbar row; below 480px the filter takes a line of its own.
+* The filter and the chip share one toolbar row; below 480px the filter takes a line of its own. *Refresh services* is in the status bar.
 
 == State
 

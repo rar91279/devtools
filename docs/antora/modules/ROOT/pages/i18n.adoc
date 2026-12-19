@@ -11,6 +11,7 @@ image::i18n.png[i18n tab, Keys view: the key table with one column per locale, f
 == Locale
 
 *Locale* in the toolbar lists the locales (`supportedLngs`, else the loaded ones) and switches the app to the one you pick ("Switch the app to this locale").
+*Refresh i18n data* is in the status bar.
 
 == Keys
 

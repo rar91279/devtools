@@ -160,20 +160,24 @@ A **status bar** under the tabs, like the one under Chrome's Network panel,
 shows the open tab's totals: "20 components · 27 attributes", "11 services"
 and "174 hidden", "40 events" and "6 shown", "3 activities", "2 snapshots",
 "5 routes" or "3 navigations", "4 actions", "12 messages" or "8 channels",
-"2 apps". While a search or filter has text its match count comes first: "2
+"3 panels", "2 apps". While a search or filter has text its match count comes first: "2
 matches", and "1 of 2" once you step with Enter or the arrows next to the
 search box. The search fields point screen readers at that count, and the
-panel says the count ("3 matches") once you stop typing. Below
-360 px only the first item shows; the bar's tooltip lists them all. The
-Plugins tab and Settings have no status bar.
+panel says the count ("3 matches") once you stop typing. The bar ends, at the
+bottom right, with the tab's **Refresh**: the same circular-arrow button with
+the word "Refresh" in every tab that reads data from the page (Overview,
+Components, Services, Resources, Messaging Subscribers, Router Routes, Store,
+i18n, Validation and Plugins); its name says what it reloads ("Refresh
+routes") and its tooltip says "Read routes again from the page". Timeline,
+Profiler and Memory record instead and have no Refresh. Below 360 px only the
+first item and Refresh show; the bar's tooltip lists every item. Settings has
+no status bar.
 
 Every tab toolbar uses the same order, leaving out what a tab does not have:
 the view or store picker, the main actions (Record, Pause, Dispatch…),
 **Clear** (always with the word, and disabled while there is nothing to
-clear), the filter or search, chips and view options, and last **Refresh**. Refresh is the same circular-arrow button with the word "Refresh" in every tab that reads
-data from the page (Overview, Components, Services, Resources, Messaging subscribers, Router, Store,
-i18n, Validation and Plugins); its name says what it reloads ("Refresh routes") and its tooltip
-says "Read routes again from the page". A toolbar that does not fit wraps onto a
+clear), the filter or search, and chips and view options. Refresh is never in
+a toolbar; it is in the status bar. A toolbar that does not fit wraps onto a
 second line instead of scrolling.
 
 The panel remembers the last tab you used and opens on Overview the first
@@ -1099,9 +1103,8 @@ and 2).
   remembered) adds Aurelia's own, and **Filter** filters services by name (`.*` for a
   regular expression, as in the Timeline). Ctrl/Cmd+F or / focuses
   the filter; Escape empties it, and a second Escape moves to the list. When the filter hides every service, the line right under the
-  list header says `No services match "zzz".` with a **Clear filter** button. The filter, the chip and **Refresh
-  services** share one toolbar row; below 480px the filter takes a line of its
-  own.
+  list header says `No services match "zzz".` with a **Clear filter** button. The filter and the chip share one toolbar row; below 480px the filter takes a
+  line of its own. **Refresh services** is in the status bar.
 - The list has the columns **Service**, **Lifetime** and **Created**, plus
   **Origin** while two or more chips are on. **Created** says "yes" once
   something has resolved a singleton and a muted "no" before that; the tool
@@ -1994,7 +1997,7 @@ that has a router.
   select the next or previous match and wrap at the ends; the count then shows
   "2 of 5", and a screen reader hears "Match 2 of 5: <route>". Escape clears the search, a second Escape moves focus to
   the tree.
-- **Refresh routes** (the last button of the Routes row; not on History) re-reads
+- **Refresh routes** (in the status bar on Routes; not on History) re-reads
   the route tree and the current route and says "Routes reloaded". History
   keeps its rows.
 - The detail shows the **Route** (Path only when it differs from the
@@ -2159,9 +2162,9 @@ store (Aurelia 1).
   [Timeline buffer size](#settings), oldest first, and **Clear** empties
   them too. The checkbox is remembered; the kept rows are only in DevTools' memory
   and are lost when DevTools closes.
-- **Refresh store state** (the last toolbar button) re-reads the store and
+- **Refresh store state** (in the status bar) re-reads the store and
   says how many actions the log has, on `@aurelia/state` and `aurelia-store`.
-  The picker, the actions, the filter and Refresh share one toolbar row; below
+  The picker, the actions and the filter share one toolbar row; below
   480px the filter takes a line of its own.
 - **Filter actions** shows only the rows whose label matches (`.*` for a
   regular expression, as in the Timeline). The filter changes what is shown, not what is recorded; the first
@@ -2399,7 +2402,7 @@ first time you open the tab, so a page where you never open it pays nothing.
 The tab has three views, **Keys** (shown first), **Missing** and **Config**.
 **Locale** in the toolbar lists the locales (`supportedLngs`, else the loaded
 ones) and switches the app to the one you pick ("Switch the app to this
-locale").
+locale"). **Refresh i18n data** is in the status bar.
 
 ### Keys
 
@@ -2461,7 +2464,8 @@ option the app leaves out.
 
 The **Validation** tab appears when the page registers `@aurelia/validation`
 (Aurelia 2) or `aurelia-validation` (Aurelia 1). Like the i18n tab, its page
-code is loaded into the page only the first time you open the tab.
+code is loaded into the page only the first time you open the tab. The tab
+has no toolbar; **Refresh validation data** is in the status bar.
 
 - The list on the left has one row per validation controller held by a
   component view-model, as "<component> › <property>" (for example
@@ -2513,7 +2517,7 @@ inspector and to a **Plugins** tab (Aurelia 1 and 2). The tab appears, last in
 the tab list, once a plugin has registered a panel or the page has i18n or
 validation. Plugin
 functions run only when you look: when the Plugins tab is shown, when you
-press **Refresh plugin data** (the Refresh button), when you expand a
+press **Refresh plugin data** (in the status bar, next to "3 panels"), when you expand a
 plugin section, while an expanded section's component changes and after an
 action.
 

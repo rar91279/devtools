@@ -66,8 +66,8 @@ The checkbox is remembered; the kept rows are only in DevTools' memory and are l
 +
 .Preserve log: the actions from before the reload below the divider
 image::store-keep-on-reload.png[Store tab with Preserve log ticked: increment and @init of the new page on top, the row Page reloaded at a time, then addItem, addItem and @init from before the reload in grey]
-* *Refresh store state* (the last toolbar button) re-reads the store and says how many actions the log has, on `@aurelia/state` and `aurelia-store`.
-The picker, the actions, the filter and Refresh share one toolbar row; below 480px the filter takes a line of its own.
+* *Refresh store state* (in the status bar) re-reads the store and says how many actions the log has, on `@aurelia/state` and `aurelia-store`.
+The picker, the actions and the filter share one toolbar row; below 480px the filter takes a line of its own.
 * *Filter actions* shows only the rows whose label matches (`.*` for a regular expression, as in the Timeline).
 The filter changes what is shown, not what is recorded; the first row always stays.
 When the filter hides every action, `@init` stays and the log says `No actions match "zzz".` with a *Clear filter* button.
