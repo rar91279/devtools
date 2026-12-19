@@ -324,6 +324,28 @@ test.describe('Profiler tab', () => {
     await panel.close();
   });
 
+  test('Narrow list grows: at 360 px ArrowDown on the separator makes the Activities list taller', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'profiler', width: 360 });
+    const tab = profilerTab(panel);
+    const record = tab.locator('button.record-btn');
+    await record.click();
+    await expect(record).toHaveAttribute('aria-pressed', 'true');
+    await clickInPage(app, 'counter button.increment');
+    await activityRecorded(app);
+    await record.click();
+    const listbox = tab.getByRole('listbox', { name: 'Activities' });
+    const separator = tab.getByRole('separator', { name: 'Resize activity list' });
+    const before = (await listbox.boundingBox())!.height;
+    await separator.focus();
+    for (let i = 0; i < 3; i++) await separator.press('ArrowDown');
+    await expect.poll(async () => Math.round((await listbox.boundingBox())!.height - before)).toBe(48);
+    const main = (await tab.locator('.profiler-main .split').boundingBox())!.height;
+    const shown = (await listbox.boundingBox())!.height;
+    expect(Math.abs(Number(await separator.getAttribute('aria-valuenow')) - (shown / main) * 100)).toBeLessThanOrEqual(1);
+    await app.close();
+    await panel.close();
+  });
+
   test('wraps the Selected row lines of a request at 360 px instead of cutting them', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'profiler', width: 360 });
     const tab = profilerTab(panel);
