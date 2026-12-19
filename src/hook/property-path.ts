@@ -1,7 +1,7 @@
 import { builtinKind } from '../shared/value-preview';
 import type { ConsolePathSegment, EntrySegment, SetPropertyResult } from '../shared/types';
 import { errorText } from './error-text';
-import { isArray } from './natives';
+import { getProto, isArray, ownDesc } from './natives';
 
 export interface PropertyPathDeps {
   getController: (componentId: string) => any;
@@ -26,8 +26,8 @@ class MapEntry {
 }
 
 function descriptorOf(target: object, key: PropertyKey): PropertyDescriptor | undefined {
-  for (let o: object | null = target; o; o = Object.getPrototypeOf(o)) {
-    const descriptor = Object.getOwnPropertyDescriptor(o, key);
+  for (let o: object | null = target; o; o = getProto(o)) {
+    const descriptor = ownDesc(o, key);
     if (descriptor) return descriptor;
   }
   return undefined;
@@ -35,10 +35,10 @@ function descriptorOf(target: object, key: PropertyKey): PropertyDescriptor | un
 
 /** A Date for time made by the old value's own realm Date, keeping a subclass prototype without calling its constructor */
 function dateLike(old: object, time: number): Date {
-  let proto: any = Object.getPrototypeOf(old);
-  while (proto && !(Object.hasOwn(proto, 'getTime') && proto.constructor?.name === 'Date')) proto = Object.getPrototypeOf(proto);
+  let proto: any = getProto(old);
+  while (proto && !(Object.hasOwn(proto, 'getTime') && proto.constructor?.name === 'Date')) proto = getProto(proto);
   const created: Date = proto ? new proto.constructor(time) : new Date(time);
-  const own = Object.getPrototypeOf(old);
+  const own = getProto(old);
   if (proto && own !== proto) Object.setPrototypeOf(created, own);
   return created;
 }

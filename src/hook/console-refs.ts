@@ -2,6 +2,7 @@ import type { ConsoleLogResult, ConsoleLogTarget, ConsolePathSegment, ConsoleSlo
 import type { PageLog } from './page-console';
 import { componentName } from './v1';
 import { errorText } from './error-text';
+import { ownDesc } from './natives';
 
 export interface ConsoleRefsDeps {
   win: any;
@@ -60,7 +61,7 @@ export function createConsoleRefs({ win, getController, resolveRoot, pageLog, ne
 
   for (let n = 0; n < capacity; n++) {
     const name = `$au${n}`;
-    const existing = Object.getOwnPropertyDescriptor(win, name);
+    const existing = ownDesc(win, name);
     owned[n] = isOurs(existing);
     if (!owned[n]) continue;
     const get = () => getController(ids[n])?.viewModel;
@@ -82,7 +83,7 @@ export function createConsoleRefs({ win, getController, resolveRoot, pageLog, ne
     return `Selecting ${componentName(found.controller) || 'the component'} in the Aurelia panel.`;
   };
   Object.defineProperty(inspectAurelia, OWN_GETTER, { value: true });
-  if (isOurs(Object.getOwnPropertyDescriptor(win, 'inspectAurelia'))) {
+  if (isOurs(ownDesc(win, 'inspectAurelia'))) {
     Object.defineProperty(win, 'inspectAurelia', { value: inspectAurelia, configurable: true, writable: true, enumerable: false });
   }
 

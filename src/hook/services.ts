@@ -17,7 +17,7 @@ import { FRAMEWORK_NAMES } from './framework-names';
 import { isInstanceProvider, isResolver, isV1Resolver, isV2Resolver, providedInstance, skippedFields, strategyOf, v2InjectKeys } from './di';
 import { componentName, isV1ResourceName, v1ComponentType, v1InjectKeys, v1ResolverKey, V1_FRAMEWORK_NAMES } from './v1';
 import { errorText } from './error-text';
-import { isArray } from './natives';
+import { getProto, isArray } from './natives';
 
 type Controller = any;
 
@@ -122,7 +122,7 @@ const hasCachedFactory = (resolver: any): boolean =>
 const isV1Singleton = (resolver: any, key: unknown): boolean => isV1Resolver(resolver) && typeof key === 'function' && resolver.state instanceof key;
 
 // Same rule as getServiceSource: a literal object, array or primitive has no class to open
-const isPlainValue = (value: any): boolean => typeof value !== 'function' && (value == null || typeof value !== 'object' || value.constructor === Object || value.constructor === Array || Object.getPrototypeOf(value) === null);
+const isPlainValue = (value: any): boolean => typeof value !== 'function' && (value == null || typeof value !== 'object' || value.constructor === Object || value.constructor === Array || getProto(value) === null);
 
 export function lifetimeOf(resolver: any, key?: unknown): Pick<ServiceRegistration, 'lifetime' | 'instantiated' | 'aliasOf' | 'count' | 'noClass'> {
   if (isInstanceProvider(resolver)) return { lifetime: 'instance', instantiated: providedInstance(resolver) != null };

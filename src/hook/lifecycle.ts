@@ -1,6 +1,7 @@
 import type { HookCallError } from '../shared/types';
 import { componentNotFound } from './error-text';
 import { originalOf, ROUTER_HOOKS, V1_ROUTER_HOOKS } from './vm-hooks';
+import { getProto, ownDesc } from './natives';
 
 type Controller = any;
 
@@ -18,8 +19,8 @@ export function lifecycleHookSource(controller: Controller, hook: string, classI
     return typeof fn === 'function' ? originalOf(fn) : { error: 'Hook class not found' };
   }
   const viewModel = controller.viewModel;
-  for (let owner = viewModel; owner && owner !== Object.prototype; owner = Object.getPrototypeOf(owner)) {
-    const fn = Object.getOwnPropertyDescriptor(owner, hook)?.value;
+  for (let owner = viewModel; owner && owner !== Object.prototype; owner = getProto(owner)) {
+    const fn = ownDesc(owner, hook)?.value;
     if (typeof fn === 'function') return originalOf(fn);
   }
   return { error: 'Hook not implemented' };

@@ -5,7 +5,7 @@ import { V1_LIFECYCLE_HOOKS, V2_LIFECYCLE_HOOKS } from './lifecycle';
 import * as router from './router';
 import { observableNames, observersOn } from './v1';
 import { ROUTER_HOOKS, V1_ROUTER_HOOKS } from './vm-hooks';
-import { isArray } from './natives';
+import { getProto, isArray } from './natives';
 
 interface ComponentExtrasDeps {
   detectControllerVersion: (controller: any) => number;
@@ -75,7 +75,7 @@ export function createComponentExtras({ detectControllerVersion, formatPreview, 
   function computedAccessors(controller, viewModel) {
     const accessors: Array<[string, PropertyDescriptor]> = [];
     const bindables = new Set([...Object.keys(controller.definition?.bindables ?? {}), ...(controller.behavior?.properties ?? []).map((p) => p.name), ...observableNames(controller, viewModel)]);
-    for (let proto = Object.getPrototypeOf(viewModel); proto && proto !== Object.prototype; proto = Object.getPrototypeOf(proto)) {
+    for (let proto = getProto(viewModel); proto && proto !== Object.prototype; proto = getProto(proto)) {
       for (const [name, desc] of Object.entries(Object.getOwnPropertyDescriptors(proto))) {
         if (name === 'constructor' || name.startsWith('_') || name.startsWith('$')) continue;
         if (typeof desc.get !== 'function' || bindables.has(name)) continue;

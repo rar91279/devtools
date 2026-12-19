@@ -1,10 +1,11 @@
+import { ownDesc } from './natives';
 const CE = 'au:resource:custom-element';
 const KEYS = ['$au', '$aurelia'];
 
 // Aurelia 2 sets node.$au when it creates a controller and host.$aurelia in start(), both before the first activate
 export function trapFirstController(win: any, found: (controller: any) => void): () => void {
   const proto = win.Node.prototype;
-  if (KEYS.some((key) => Object.getOwnPropertyDescriptor(proto, key))) return () => {};
+  if (KEYS.some((key) => ownDesc(proto, key))) return () => {};
   const refs: any[] = [];
   let trapped = true;
   const untrap = () => {
@@ -32,7 +33,7 @@ export function trapFirstController(win: any, found: (controller: any) => void):
 // aurelia-framework's setRoot sets host.aurelia before it composes the root
 export function trapV1Aurelia(win: any, found: (aurelia: any) => void): () => void {
   const proto = win.Node.prototype;
-  if (Object.getOwnPropertyDescriptor(proto, 'aurelia')) return () => {};
+  if (ownDesc(proto, 'aurelia')) return () => {};
   let trapped = true;
   const untrap = () => {
     if (!trapped) return;

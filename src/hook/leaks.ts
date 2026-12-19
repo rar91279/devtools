@@ -7,7 +7,7 @@ import { v1Views, viewsOf } from './tree';
 import { componentName, eventAggregatorOf, signalerOf, v1Records, v1Roots, wrapV1RouteViewModels } from './v1';
 import { createPatches, V1_CONTROLLER_HOOKS, V1_ROUTER_HOOKS, type Around } from './vm-hooks';
 import { componentNotFound, errorText } from './error-text';
-import { isArray } from './natives';
+import { isArray, ownDesc } from './natives';
 
 type Controller = any;
 type Ref<T> = { deref(): T | undefined };
@@ -82,7 +82,7 @@ function childrenOf(value: any): Array<[string, unknown]> {
     if (isArray(value)) return value.slice(0, MAX_CHILDREN).map((child, i) => [`[${i}]`, child]);
     const out: Array<[string, unknown]> = [];
     for (const key of Object.keys(value).slice(0, MAX_CHILDREN)) {
-      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      const descriptor = ownDesc(value, key);
       if (descriptor && 'value' in descriptor) out.push([keyStep(key), descriptor.value]);
     }
     return out;
@@ -398,7 +398,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
     const roots: Array<[string, unknown]> = [];
     for (const key of Object.keys(deps.win)) {
       if (OWN_GLOBAL.test(key)) continue;
-      const descriptor = Object.getOwnPropertyDescriptor(deps.win, key);
+      const descriptor = ownDesc(deps.win, key);
       if (descriptor && 'value' in descriptor) roots.push([`window${keyStep(key)}`, descriptor.value]);
     }
     for (const record of withRoot()) {

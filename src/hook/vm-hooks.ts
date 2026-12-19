@@ -1,3 +1,4 @@
+import { getProto } from './natives';
 export const VM_HOOKS = ['binding', 'bound', 'attaching', 'attached', 'detaching', 'unbinding'];
 export const ROUTER_HOOKS = ['canLoad', 'loading', 'loaded', 'canUnload', 'unloading'];
 const ALL_HOOKS = [...VM_HOOKS, ...ROUTER_HOOKS];
@@ -17,7 +18,7 @@ export function originalOf<T>(fn: T): T {
 }
 
 const ownerOf = (obj: any, key: string): any => {
-  for (let p = obj && Object.getPrototypeOf(obj); p && p !== Object.prototype; p = Object.getPrototypeOf(p)) {
+  for (let p = obj && getProto(obj); p && p !== Object.prototype; p = getProto(p)) {
     if (Object.hasOwn(p, key)) return p;
   }
   return undefined;

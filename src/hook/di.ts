@@ -1,4 +1,5 @@
 import { v1Resolvers } from './v1';
+import { getProto } from './natives';
 
 const has = (obj: object, prop: string) => Object.hasOwn(obj, prop);
 
@@ -49,7 +50,7 @@ export const v2InjectKeys = (Type: any): any[] => [].concat(Type[(Symbol as any)
 export const skippedFields = (controller: any): string[] => ['$controller', ...Object.keys(controller.definition?.bindables ?? {}), ...(controller.behavior?.properties ?? []).map((p: any) => p.name)];
 
 export function protoOf(obj: any, ctorName: string): any {
-  for (let p = obj && Object.getPrototypeOf(obj); p; p = Object.getPrototypeOf(p)) {
+  for (let p = obj && getProto(obj); p; p = getProto(p)) {
     if (p.constructor?.name === ctorName) return p;
   }
   return undefined;

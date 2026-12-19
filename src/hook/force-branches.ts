@@ -1,5 +1,5 @@
 import type { ForceInfo, ForceResult } from '../shared/types';
-import { isArray } from './natives';
+import { isArray, ownDesc } from './natives';
 
 type Obj = any;
 
@@ -78,7 +78,7 @@ export function createForceBranches({ getController, getStoredController, bindin
     const next = valueFor(controller, kind, Number(choice));
     if (!next) return { error: `No choice ${choice} for ${kind}.` };
     if (!binding[FORCED]) {
-      binding[FORCED] = { own: Object.getOwnPropertyDescriptor(binding, 'updateTarget'), choice } satisfies Saved;
+      binding[FORCED] = { own: ownDesc(binding, 'updateTarget'), choice } satisfies Saved;
       // The app's own writes wait until Restore
       binding.updateTarget = () => {};
     }

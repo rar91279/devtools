@@ -54,7 +54,7 @@ import { createComponentInfo, detectControllerVersion } from './component-info';
 import { createScopeChain, scopeOf } from './scope-chain';
 import { installAgentTools } from './agent-tools';
 import { errorText } from './error-text';
-import { isArray } from './natives';
+import { getProto, isArray, ownDesc } from './natives';
 
 export function install(debugValueLookup: Record<number, any>, pre?: any) {
   const denyListProps = [
@@ -891,10 +891,10 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         return [];
       }
       const members = new Map<string, boolean>();
-      for (let target = value == null ? null : Object(value); target && target !== Object.prototype; target = Object.getPrototypeOf(target)) {
+      for (let target = value == null ? null : Object(value); target && target !== Object.prototype; target = getProto(target)) {
         for (const name of Object.getOwnPropertyNames(target)) {
           if (name === 'constructor' || /^\d+$/.test(name) || members.has(name)) continue;
-          const descriptor = Object.getOwnPropertyDescriptor(target, name)!;
+          const descriptor = ownDesc(target, name)!;
           members.set(name, typeof descriptor.value === 'function');
         }
       }

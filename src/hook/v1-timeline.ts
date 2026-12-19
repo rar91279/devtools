@@ -8,6 +8,7 @@ import { v1Roots } from './v1';
 import { createV1BindingOwners } from './v1-bindings';
 import { V1_CONTROLLER_HOOKS } from './vm-hooks';
 import type { TimelineDeps } from './timeline';
+import { getProto } from './natives';
 
 type Controller = any;
 type Row = Omit<TimelineRow, 'id' | 'seq'>;
@@ -41,7 +42,7 @@ export interface V1Timeline {
 const hasOwn = (obj: object, key: string): boolean => Object.hasOwn(obj, key);
 // aurelia-binding Listener (trigger, delegate, capture); a .call binding has callSource but no targetEvent
 const isV1Listener = (b: any): boolean => {
-  const proto = Object.getPrototypeOf(b);
+  const proto = getProto(b);
   return hasOwn(b, 'targetEvent') && hasOwn(b, 'delegationStrategy') && !!proto && hasOwn(proto, 'handleEvent') && hasOwn(proto, 'callSource');
 };
 const ROUTER_PREFIX = 'au:router:';
@@ -105,7 +106,7 @@ export function createV1Timeline(ctx: V1TimelineContext): V1Timeline {
   const patchEvents = (): boolean => {
     const listener = index().find(isV1Listener);
     if (!listener) return false;
-    wrapOnce(Object.getPrototypeOf(listener), 'handleEvent', ctx.eventWrapper(ownerOf));
+    wrapOnce(getProto(listener), 'handleEvent', ctx.eventWrapper(ownerOf));
     return true;
   };
 

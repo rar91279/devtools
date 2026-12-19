@@ -7,7 +7,7 @@ import { diffStates, statePath } from '../shared/state-diff';
 import { previewValue } from '../shared/value-preview';
 import type { OriginCapture, OriginFields } from './origins';
 import { errorText } from './error-text';
-import { isArray } from './natives';
+import { isArray, ownDesc } from './natives';
 
 // Public members only: @aurelia/state registerMiddleware, connectDevTools, getState, IStoreRegistry.getStore; aurelia-store registerMiddleware, state, initialState
 type Store = any;
@@ -85,7 +85,7 @@ function pinnedPreview(state: unknown, path: ReadonlyArray<string | number>): st
   try {
     let value = state;
     for (const key of path) {
-      const own = typeof value === 'object' && value !== null ? Object.getOwnPropertyDescriptor(value, key) : undefined;
+      const own = typeof value === 'object' && value !== null ? ownDesc(value, key) : undefined;
       if (!own || !('value' in own)) return MISSING;
       value = own.value;
     }

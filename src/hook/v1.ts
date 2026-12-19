@@ -3,7 +3,7 @@ import { forEachResourceUse } from './expression';
 import { methodOwner } from './patch';
 import { v1Views, walkV1Controllers } from './tree';
 import type { Patches } from './vm-hooks';
-import { isArray } from './natives';
+import { getProto, isArray, ownDesc } from './natives';
 
 type Obj = Record<string, any>;
 
@@ -50,7 +50,7 @@ TemplatingEngine ViewCompiler ViewEngine ViewLocator ViewResources aurelia-dom-b
 `.trim().split(/\s+/));
 // HtmlBehaviorResource.prototype.aliases is a method that throws; only an own array holds aliases
 export const v1Aliases = (behavior: any): string[] => {
-  const value = behavior ? Object.getOwnPropertyDescriptor(behavior, 'aliases')?.value : undefined;
+  const value = behavior ? ownDesc(behavior, 'aliases')?.value : undefined;
   return isArray(value) ? value.map(String) : [];
 };
 
@@ -69,13 +69,13 @@ export function observableNames(controller: any, viewModel: any): string[] {
   const v1 = !!controller?.behavior;
   const bindables = new Set([...Object.keys(controller?.definition?.bindables ?? {}), ...(controller?.behavior?.properties ?? []).map((p: any) => p.name)]);
   const names: string[] = [];
-  for (let proto = viewModel && Object.getPrototypeOf(viewModel); proto && proto !== Object.prototype; proto = Object.getPrototypeOf(proto)) {
+  for (let proto = viewModel && getProto(viewModel); proto && proto !== Object.prototype; proto = getProto(proto)) {
     for (const [name, desc] of Object.entries(Object.getOwnPropertyDescriptors(proto))) {
       if (name === 'constructor' || name[0] === '_' || name[0] === '$' || bindables.has(name) || names.includes(name)) continue;
       const get: any = desc.get;
       if (typeof get !== 'function' || typeof desc.set !== 'function') continue;
       // shortcut: a hand-written @computedFrom('_x') getter and setter with a non-enumerable _x on the prototype also counts, upgrade on a user report
-      const twin = v1 && Object.getOwnPropertyDescriptor(proto, `_${name}`);
+      const twin = v1 && ownDesc(proto, `_${name}`);
       if (v1 ? !!get.dependencies && !!twin && 'value' in twin && !twin.enumerable : typeof get.getObserver === 'function') names.push(name);
     }
   }
@@ -132,7 +132,7 @@ export function v1InjectKeys(Type: unknown): unknown[] {
     }
   }
   const keys: unknown[] = [];
-  for (let ctor: any = Type; typeof ctor === 'function'; ctor = Object.getPrototypeOf(ctor)) {
+  for (let ctor: any = Type; typeof ctor === 'function'; ctor = getProto(ctor)) {
     if (!Object.hasOwn(ctor, 'inject')) continue;
     try {
       const own = typeof ctor.inject === 'function' ? ctor.inject() : ctor.inject;

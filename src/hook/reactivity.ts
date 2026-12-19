@@ -5,7 +5,7 @@ import { viewsOf } from './tree';
 import { v1Declaration, v1TemplateController } from './v1';
 import { componentNotFound, errorText } from './error-text';
 import { astKind } from './expression';
-import { isArray } from './natives';
+import { getProto, isArray, ownDesc } from './natives';
 
 type Obj = Record<string, any>;
 
@@ -99,8 +99,8 @@ function keyOf(obj: Obj, observer: Obj): string | null {
 const observes = (observers: Obj[], obj: unknown, key: string) => observers.some((o) => objOf(o) === obj && keyOf(objOf(o) as Obj, o) === key);
 
 function descriptorOf(vm: Obj, key: string): PropertyDescriptor | undefined {
-  for (let owner = vm; owner && owner !== Object.prototype; owner = Object.getPrototypeOf(owner)) {
-    const descriptor = Object.getOwnPropertyDescriptor(owner, key);
+  for (let owner = vm; owner && owner !== Object.prototype; owner = getProto(owner)) {
+    const descriptor = ownDesc(owner, key);
     if (descriptor) return descriptor;
   }
   return undefined;
@@ -136,7 +136,7 @@ function reactsOf(controller: Obj, key: string, obj: unknown = controller.viewMo
     if (isGetterObserver(observers[name]) && observes(readsOf(observers[name]), obj, key)) out.push({ kind: 'getter', label: `get ${name}`, member: name });
   }
   if (own && versionOf(controller) === 1) {
-    for (let owner = Object.getPrototypeOf(vm); owner && owner !== Object.prototype; owner = Object.getPrototypeOf(owner)) {
+    for (let owner = getProto(vm); owner && owner !== Object.prototype; owner = getProto(owner)) {
       for (const [name, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(owner))) {
         const declared = (descriptor.get as Obj | undefined)?.dependencies;
         // aurelia-binding swaps the @computedFrom list for a parsed ComputedExpression once the getter is observed

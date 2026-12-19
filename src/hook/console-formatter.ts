@@ -1,7 +1,7 @@
 import { bindablesOf } from './reactivity';
 import { observersOn } from './v1';
 import { errorText } from './error-text';
-import { isArray } from './natives';
+import { isArray, ownDesc } from './natives';
 
 export interface ConsoleFormatterDeps {
   win: any;
@@ -53,7 +53,7 @@ export function createConsoleFormatter({ win, idOf, controllerOf }: ConsoleForma
     const fields = Object.keys(obj).filter((key) => !listed.has(key) && !key.startsWith('$') && key !== '__observers__');
     const keys = [...bindables, ...fields];
     const rows = keys.slice(0, MAX_ROWS).map((key) => {
-      const descriptor = listed.has(key) ? undefined : Object.getOwnPropertyDescriptor(obj, key);
+      const descriptor = listed.has(key) ? undefined : ownDesc(obj, key);
       const read = !descriptor || 'value' in descriptor || !!observers?.[key];
       return row(key, valueOf(obj, key, read));
     });
