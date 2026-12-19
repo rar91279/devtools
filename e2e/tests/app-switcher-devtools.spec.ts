@@ -89,6 +89,18 @@ test.describe('App switcher in real DevTools', () => {
       panel.close();
     });
   }
+
+  test('Pick kept on Aurelia 1: DevTools selecting <body>, which hosts app, does not drop the pick', async () => {
+    await openApp(context, 'http://localhost:4175/', '?twoApps');
+    const panel = await openPanel(port);
+    await expect.poll(() => panel.eval<string[]>(TOP('components')), { timeout: 15000 }).toEqual(['1 app', '1 second-app']);
+    await pickApp(panel, 'second-app');
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    await panel.eval(`(${VM}.activeTab = 'messaging', ${VM}.messagingTab.subTab = 'subscribers', true)`);
+    await expect.poll(() => panel.eval<string[]>(TOP('messaging')), { timeout: 15000 }).toEqual(['1 App 2']);
+    expect(await panel.eval<number | null>(`${VM}.appScope`)).toBe(1);
+    panel.close();
+  });
 });
 
 // Design "Verify first" 2: the tab bar at 420, 554 and 760 px with one and two apps, printed for QA
