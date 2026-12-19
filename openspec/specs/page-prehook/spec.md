@@ -7,12 +7,12 @@ Provides a small page-world hook that the browser installs before any page scrip
 ## Requirements
 
 ### Requirement: Pre-hook is declared as a MAIN-world document_start content script
-The extension manifest SHALL declare a content script that runs in the page's MAIN world at `document_start` in all frames on all URLs. The manifest SHALL declare a minimum Chrome version of 111.
+The extension manifest SHALL declare a content script that runs in the page's MAIN world at `document_start` in all frames on all URLs. The manifest SHALL declare a minimum Chrome version of 151.
 
 #### Scenario: Manifest declares the pre-hook
 - **WHEN** the built `dist/manifest.json` is read
 - **THEN** one `content_scripts` entry has `"world": "MAIN"`, `"run_at": "document_start"`, `"all_frames": true` and `"matches": ["<all_urls>"]`, and lists the pre-hook script
-- **AND** `minimum_chrome_version` is `"111"`
+- **AND** `minimum_chrome_version` is `"151"`
 
 ### Requirement: Hook global exists before DevTools is opened
 On every page that has not opted out, `window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__` SHALL exist and be marked as the pre-hook before any page script runs, without DevTools being open.

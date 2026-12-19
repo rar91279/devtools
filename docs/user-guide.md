@@ -53,7 +53,7 @@ for the few things that differ.
 ## Install
 
 The extension is not on the Chrome Web Store yet. Build it and load it
-unpacked. You need Chrome 111 or newer, [Bun](https://bun.sh) 1.4 or newer and
+unpacked. You need Chrome 151 or newer, [Bun](https://bun.sh) 1.4 or newer and
 Node.js 22.12 or newer.
 
 ```bash
@@ -1620,12 +1620,12 @@ named after it ("click → increment()"), one a binding update started
   ("Updated: app, counter ×2"). **Show activity** selects that activity,
   **Select in Components** the component the clicked element is in, and
   **Open in Sources** opens the longest script. The list needs Chrome's Event
-  Timing; the longest script needs Long Animation Frames (Chrome 123 or
-  later). Chrome often does not say which file an event handler came from;
-  the line then names the handler, such as "BUTTON.onclick", and Open in
-  sources is not offered. This is always the case for handlers Aurelia binds,
-  such as `click.trigger`. At most 100 interactions are kept, the longest.
-  Saved profiles keep them.
+  Timing; the longest script needs Long Animation Frames. Chrome often does
+  not say which file an event handler came from; the line then names the
+  handler, such as "BUTTON.onclick", and Open in sources is not offered.
+  This is always the case for handlers Aurelia binds, such as
+  `click.trigger`. At most 100 interactions are kept, the longest. Saved
+  profiles keep them.
 - **Waterfall** shows the selected activity as a tree on one time axis: the
   navigation, each component's activate or deactivate, its hooks
   (`binding()`), router hooks (`loading()`), requests (`GET /users/1.json`),
@@ -1675,8 +1675,7 @@ named after it ("click → increment()"), one a binding update started
   at the right end. A frame Chrome names no script for says "no script
   attribution"; a script without a file (a handler Aurelia binds, such as
   `click.trigger`) has no Open buttons. The recording keeps the 200 longest
-  frames, and saved profiles keep them too. It needs Long Animation Frames
-  (Chrome 123 or later).
+  frames, and saved profiles keep them too. It needs Long Animation Frames.
 - **Show in Timeline** in the detail opens the Timeline at the row nearest to
   the selected navigation row, or else to the start of the selected
   activity. The Timeline must have been recording at that time.
@@ -2896,8 +2895,6 @@ clean.
 
 Notes:
 
-- Needs Chrome 128 or later. Older Chrome shows the setting disabled with
-  "Needs Chrome 128 or later."
 - The setting is applied again after the page reloads or navigates, and it is
   switched off in the page while DevTools is closed; the stored setting stays
   on.

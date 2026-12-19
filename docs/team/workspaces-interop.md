@@ -15,7 +15,7 @@ Sources checked: Chrome extension reference for `chrome.devtools.panels` and `ch
 
 ### 2.1 `chrome.devtools.panels.openResource(url, line, column?, callback?)`
 
-- Line and column are 0-based (column since Chrome 114; the manifest minimum is 111, older builds ignore it). A Promise form exists since Chrome 152; we keep the callback.
+- Line and column are 0-based (column since Chrome 114; the manifest minimum is 151). A Promise form exists since Chrome 152; we keep the callback.
 - Server side (`ExtensionServer.onOpenResource`):
   1. `WorkspaceImpl.uiSourceCodeForURL(url)`. If found and the extension may see it, `Revealer.reveal(uiSourceCode.uiLocation(line, column))`.
   2. Otherwise `resourceForURL(url)`, then `NetworkLog.requestForURL(url)` (opens the Network request).

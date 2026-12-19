@@ -41,17 +41,6 @@ When the page call fails (no hook, or the hook returns `{ error }`), the checkbo
 - **WHEN** the error line is shown and the user presses Escape
 - **THEN** reopening the dialog shows the help line and no alert ([unit])
 
-### Requirement: Unsupported Chrome
-When the DevTools page runs in Chrome older than 128, the checkbox SHALL carry `aria-disabled="true"`, stay focusable, ignore activation, and show "Needs Chrome 128 or later." as its description. An unknown version SHALL count as supported.
-
-#### Scenario: Chrome 127
-- **WHEN** the user agent reports Chrome 127 and the user clicks the checkbox
-- **THEN** it stays unchecked, has `aria-disabled="true"`, is in the tab order, and is described by "Needs Chrome 128 or later." ([unit])
-
-#### Scenario: Unknown browser version
-- **WHEN** neither `navigator.userAgentData` nor a `Chrome/NNN` token is present
-- **THEN** the checkbox is enabled ([unit])
-
 ### Requirement: Setting syncs between surfaces
 A change of `au-devtools.performanceTrack` in one surface SHALL update the checkbox in the other surface live, through the `storage` event, without sending the flag again.
 

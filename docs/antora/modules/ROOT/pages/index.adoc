@@ -17,7 +17,7 @@ See xref:aurelia-1.adoc[] for what works on Aurelia 1 pages.
 
 The extension is not on the Chrome Web Store yet.
 Build it and load it unpacked.
-You need Chrome 111 or newer, https://bun.sh[Bun] 1.4 or newer and Node.js 22.12 or newer.
+You need Chrome 151 or newer, https://bun.sh[Bun] 1.4 or newer and Node.js 22.12 or newer.
 
 [source,bash]
 ----

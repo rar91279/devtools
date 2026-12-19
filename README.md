@@ -29,7 +29,7 @@ The **Aurelia panel** has these tabs, in this order:
 Also:
 
 - **Elements pane**: the same inspector for the element selected in Elements, with follow-selection and an "Open in Aurelia panel" link
-- **Performance panel track**: an Aurelia track group (events, components, router, store, messages) in Chrome Performance recordings (Chrome 128+)
+- **Performance panel track**: an Aurelia track group (events, components, router, store, messages) in Chrome Performance recordings
 - **Console references**: the last five selected components as `$au0`..`$au4`, Log to console (Alt+L) and `inspectAurelia($0)`
 - **Aurelia 1 and 2**: every tab works on both; see [Aurelia 1 differences](docs/user-guide.md#aurelia-1-differences)
 
@@ -64,7 +64,7 @@ The extension's page hook starts at `document_start`, before your markup is pars
 Not yet: the release candidate is installed from a local build.
 
 ### Manual Installation (Development)
-Requires Chrome 111 or newer (the page hook runs as a main-world content script).
+Requires Chrome 151 or newer.
 
 1. Clone this repository: `git clone https://github.com/aurelia/devtools.git`
 2. Run `bun install` to install dependencies
