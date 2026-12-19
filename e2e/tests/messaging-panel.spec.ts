@@ -88,7 +88,7 @@ test.describe('Messaging tab (panel bridge)', () => {
     const { app, panel } = await openSubscribers(context, extensionId);
     await row(panel, 'refresh').click();
     await expect(listeners(panel).first()).toBeVisible();
-    await tab(panel).getByRole('button', { name: 'Refresh channels and signals' }).click();
+    await panel.locator('footer[aria-label="Status"]').getByRole('button', { name: 'Refresh channels and signals' }).click();
     await expect(row(panel, 'refresh')).toHaveAttribute('aria-selected', 'true');
     await expect(listeners(panel).first()).toBeVisible();
     await app.close();
@@ -229,7 +229,7 @@ test.describe('Messaging tab (panel bridge)', () => {
     const { app, panel } = await openSubscribers(context, extensionId);
     await clickInPage(app, '.nav-about');
     await expect(app.locator('.about-page')).toBeVisible();
-    await tab(panel).getByRole('button', { name: 'Refresh channels and signals' }).click();
+    await panel.locator('footer[aria-label="Status"]').getByRole('button', { name: 'Refresh channels and signals' }).click();
     await row(panel, 'counter:changed').click();
     await tab(panel).getByRole('button', { name: 'Publish a message on counter:changed' }).click();
     const payload = tab(panel).getByRole('textbox', { name: 'Payload (JSON)' });

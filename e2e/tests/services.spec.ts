@@ -281,7 +281,7 @@ test.describe('Services tab acceptance details', () => {
     await containerItem(panel, 'service-scope').click();
     await expect(list(panel)).toHaveAttribute('aria-label', 'Registrations in service-scope');
     await expect(option(panel, names.ScopedCounter)).toHaveAttribute('aria-label', new RegExp(`^${ariaName(names.ScopedCounter)}, singleton, app`));
-    await servicesTab(panel).getByRole('button', { name: 'Refresh services' }).click();
+    await panel.locator('footer[aria-label="Status"]').getByRole('button', { name: 'Refresh services' }).click();
     await expect(containerItem(panel, 'service-scope')).toHaveAttribute('aria-selected', 'true');
     await app.close();
     await panel.close();

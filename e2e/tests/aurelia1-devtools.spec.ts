@@ -506,7 +506,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await panel.eval(`([...document.querySelectorAll('#panel-store [role=option]')].at(-1).click(), true)`);
     await panel.eval(`(document.querySelector('#panel-store .store-jump').click(), true)`);
     await expect(app.locator('.store-state')).toHaveText('0 todos, filter all');
-    await panel.eval(`(document.querySelector('#panel-store button[aria-label="Refresh store state"]').click(), true)`);
+    await panel.eval(`(document.querySelector('footer[aria-label="Status"] button[aria-label="Refresh store state"]').click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('panel-app [role=status]').textContent`)).toContain('2 actions');
     expect(await storeLabels()).toEqual(['addTodo', 'addTodo', '@init']);
     expect(await panel.eval<boolean>(`!!document.querySelector('#panel-store .notice-error')`)).toBe(false);
@@ -1014,7 +1014,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const headers = `[...document.querySelectorAll('#panel-plugins table.plugin-table th')].map((th) => th.textContent.trim())`;
     // aurelia-dialog lists the dialog only after its open transition ends
     await expect.poll(async () => {
-      await panel.eval(`(document.querySelector('#panel-plugins button[aria-label="Refresh plugin data"]').click(), true)`);
+      await panel.eval(`(document.querySelector('footer[aria-label="Status"] button[aria-label="Refresh plugin data"]').click(), true)`);
       return panel.eval<string[]>(headers);
     }).toEqual(['Component', 'Lock', 'Order']);
     expect(await panel.eval<number>(`document.querySelectorAll('#panel-plugins table.plugin-table tbody tr').length`)).toBe(1);
@@ -1060,7 +1060,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await showTab(panel, 'Plugins');
     await expect.poll(() => panel.eval<string[]>(PLUGIN_OPTIONS)).toEqual(['V1 Cart', 'Dialogs', 'i18n', 'Validation']);
     const click = (label: string, tab = 'plugins') => panel.eval(`([...document.querySelectorAll('#panel-${tab} button')].find((b) => b.textContent.trim() === ${js(label)}).click(), true)`);
-    const refresh = () => panel.eval(`(document.querySelector('#panel-plugins button[aria-label="Refresh plugin data"]').click(), true)`);
+    const refresh = () => panel.eval(`(document.querySelector('footer[aria-label="Status"] button[aria-label="Refresh plugin data"]').click(), true)`);
     const ownTr = () => app.evaluate(() => Object.hasOwn((window as any).__fixtureI18n, 'tr'));
 
     await showTab(panel, 'i18n');

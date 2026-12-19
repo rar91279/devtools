@@ -259,7 +259,7 @@ test.describe('Store tab in real DevTools', () => {
       await pageEvalsDone(panel);
       await app.locator(button).click();
       await expect.poll(() => labels(panel)).toEqual([action, '@init']);
-      await panel.eval(`(document.querySelector('#panel-store button[aria-label="Refresh store state"]').click(), true)`);
+      await panel.eval(`(document.querySelector('footer[aria-label="Status"] button[aria-label="Refresh store state"]').click(), true)`);
       expect(await stable(() => labels(panel))).toEqual([action, '@init']);
       panel.close();
     });

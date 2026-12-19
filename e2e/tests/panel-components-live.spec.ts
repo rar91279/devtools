@@ -162,13 +162,14 @@ test.describe('Panel Components tab on the real fixture hook', () => {
     await expect(searchBox).toBeFocused();
   });
 
-  test('Narrow dock: at 340 px the status bar shows only the match count and nothing scrolls sideways', async ({ context, extensionId }) => {
+  test('Narrow dock: at 340 px the status bar shows only the match count and Refresh, and nothing scrolls sideways', async ({ context, extensionId }) => {
     const { panel } = await openBridgedPanel(context, extensionId);
     await panel.setViewportSize({ width: 340, height: 720 });
     await panel.getByRole('searchbox', { name: 'Find component' }).fill('card');
     const items = panel.locator('footer[aria-label="Status"] .status-item');
     await expect(panel.locator('#status-match')).toHaveText(/^[2-9] matches$/);
     await expect(items.nth(1)).toBeHidden();
+    await expect(panel.locator('footer[aria-label="Status"]').getByRole('button', { name: 'Refresh components' })).toBeVisible();
     await expect(panel.locator('footer[aria-label="Status"]')).toHaveAttribute('title', /^[2-9] matches · \d+ components/);
     const sizes = await panel.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
     expect(sizes[0]).toBeLessThanOrEqual(sizes[1]);

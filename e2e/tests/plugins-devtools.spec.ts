@@ -13,7 +13,7 @@ const rowValue = (panel: Cdp, scope: string, name: string) =>
 const clickButton = (panel: Cdp, scope: string, label: string) =>
   panel.eval(`([...document.querySelectorAll(${js(`${scope} button`)})].find((b) => b.textContent.trim() === ${js(label)}).click(), true)`);
 const showTab = (panel: Cdp, tab: string) => panel.eval(`([...document.querySelectorAll('.panel-bar [role=tab]')].find((t) => t.textContent.trim() === ${js(tab)}).click(), true)`);
-const refreshPlugin = (panel: Cdp) => panel.eval(`(document.querySelector('#panel-plugins button[aria-label="Refresh plugin data"]').click(), true)`);
+const refreshPlugin = (panel: Cdp) => panel.eval(`(document.querySelector('footer[aria-label="Status"] button[aria-label="Refresh plugin data"]').click(), true)`);
 const LOCALES = `[...document.querySelectorAll('#panel-i18n .i18n-locale option')].map((o) => o.value)`;
 const setLocale = (panel: Cdp, locale: string) =>
   panel.eval(`(() => { const s = document.querySelector('#panel-i18n .i18n-locale select'); s.value = ${js(locale)}; s.dispatchEvent(new Event('change')); return true; })()`);
@@ -92,7 +92,7 @@ test.describe('Plugins tab in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-plugins .property-name')?.textContent.trim()`)).toBe('No open dialogs');
     await app.locator('.open-dialog').click();
     await expect(app.locator('.fixture-dialog')).toBeVisible();
-    await panel.eval(`(document.querySelector('#panel-plugins button[aria-label="Refresh plugin data"]').click(), true)`);
+    await panel.eval(`(document.querySelector('footer[aria-label="Status"] button[aria-label="Refresh plugin data"]').click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-plugins table.plugin-table tbody td')?.textContent.trim()`)).toBe('fixture-dialog');
     panel.close();
   });
