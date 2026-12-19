@@ -11,6 +11,7 @@
 ** xref:router.adoc[Router]
 ** xref:store.adoc[Store]
 ** xref:i18n.adoc[i18n]
+** xref:validation.adoc[Validation]
 ** xref:plugins.adoc[Plugins]
 * xref:agent-tools.adoc[Agent tools (experimental)]
 * xref:elements-pane.adoc[Elements pane]

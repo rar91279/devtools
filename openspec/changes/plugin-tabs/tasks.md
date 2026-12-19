@@ -24,10 +24,10 @@ TDD: the failing test first. Developers run only the touched unit spec files, `b
 
 ## 4. Validation tab, Show in Validation, docs
 
-- [ ] 4.1 `src/hook-plugins/validation.ts`: `validationSnapshot` (200 controllers, 500 fields), `validationRun`, `validationElement`. Unit tests: v2 controller with connector subscribers and a renderer, rules from `Symbol.metadata`, orphan `& validate` binding; v1 controller with `__rules__`, behavior names and `validateTrigger`.
-- [ ] 4.2 Validation tab: list, detail (trigger, renderers, Fields, Objects, Rules, Errors), Validate, Reset, Reveal, the "no controller" notice, footer status, empty state. `tests/validation-tab.spec.ts`. e2e specs for the `[e2e]` scenarios on both fixtures (written, not run).
-- [ ] 4.3 D5: "Show in Validation" in the inspector's Validation section, panel only (`showValidation` bindable from `components-tab.html`); unit tests "From the forms page" and "Not in the Elements pane"; e2e "Both fixtures" written.
-- [ ] 4.4 Docs text last: `docs/user-guide.md`, new `docs/antora/modules/ROOT/pages/i18n.adoc` and `validation.adoc`, `plugins.adoc` (i18n moved, the two link rows), `index.adoc` tab-groups sentence (Messaging in Performance; i18n and Validation in App state), nav in tab order, `docs/team/architecture.md` row for `build/hook-plugins.js`. Image references for `i18n.png` and `validation.png` and the shot entries in `e2e/docs/screenshots.spec.ts`; QA generates the images.
+- [x] 4.1 `src/hook-plugins/validation.ts`: `validationSnapshot` (200 controllers, 500 fields), `validationRun`, `validationElement`. Unit tests: v2 controller with connector subscribers and a renderer, rules from `Symbol.metadata`, orphan `& validate` binding; v1 controller with `__rules__`, behavior names and `validateTrigger`.
+- [x] 4.2 Validation tab: list, detail (trigger, renderers, Fields, Objects, Rules, Errors), Validate, Reset, Reveal, the "no controller" notice, footer status, empty state. `tests/validation-tab.spec.ts`. e2e specs for the `[e2e]` scenarios on both fixtures (written, not run).
+- [x] 4.3 D5: "Show in Validation" in the inspector's Validation section, panel only (`showValidation` bindable from `components-tab.html`); unit tests "From the forms page" and "Not in the Elements pane"; e2e "Both fixtures" written.
+- [x] 4.4 Docs text last: `docs/user-guide.md`, new `docs/antora/modules/ROOT/pages/i18n.adoc` and `validation.adoc`, `plugins.adoc` (i18n moved, the two link rows), `index.adoc` tab-groups sentence (Messaging in Performance; i18n and Validation in App state), nav in tab order, `docs/team/architecture.md` row for `build/hook-plugins.js`. Image references for `i18n.png` and `validation.png` and the shot entries in `e2e/docs/screenshots.spec.ts`; QA generates the images.
 
 ## 5. QA and the user
 

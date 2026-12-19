@@ -33,6 +33,7 @@ for the few things that differ.
 - [Store tab](#store-tab)
 - [Messaging tab](#messaging-tab)
 - [i18n tab](#i18n-tab)
+- [Validation tab](#validation-tab)
 - [Plugins](#plugins)
 - [Agent tools (experimental)](#agent-tools-experimental)
 - [Elements pane](#elements-pane)
@@ -2380,6 +2381,49 @@ namespace, Key separator, Namespace separator, Save missing, Skip missing keys
 and Loaded (the locales and namespaces in the store), with "not set" for an
 option the app leaves out.
 
+## Validation tab
+
+The **Validation** tab appears when the page registers `@aurelia/validation`
+(Aurelia 2) or `aurelia-validation` (Aurelia 1). Like the i18n tab, its page
+code is loaded into the page only the first time you open the tab.
+
+- The list on the left has one row per validation controller held by a
+  component view-model, as "<component> › <property>" (for example
+  `forms-page › validation`), with its Fields and Errors counts. The first
+  controller is selected. The footer reads "1 controller · 1 field · 1 error".
+  A read lists at most 200 controllers and 500 fields; the footer then adds
+  "and N more".
+- With no controller the tab reads "No validation controller on this page."
+  and names how a component creates one:
+  `newInstanceForScope(IValidationController)` on Aurelia 2,
+  `NewInstance.of(ValidationController)` on Aurelia 1.
+- **Validate** and **Reset** call the selected controller's `validate()` and
+  `reset()`, then read the page again.
+- **Default trigger**: on Aurelia 2 the trigger the fields' `& validate`
+  bindings fall back to (`focusout` unless the app configures another); on
+  Aurelia 1 the controller's `validateTrigger` by name (`blur` by default).
+  **Renderers**: the subscribers that are not fields on Aurelia 2 (such as
+  `validation-container`), the controller's `renderers` on Aurelia 1.
+- **Fields**: Property, Element (such as `input.forms-name`), Trigger, Rules
+  and Ran (whether the field has validated once; a `blur` or `focusout` field
+  validates only after the first blur), with **Reveal in Elements**. On
+  Aurelia 1 the Trigger comes from the binding behavior (`& validateOnChange`
+  reads `change`).
+- **Objects**: the objects added with `addObject`, with their rule count.
+- **Rules**: per property, each rule by its message key with its sequence
+  ("1. required"), its tag and "when" for a rule with a condition.
+- **Errors**: Property, Message and Rule for each failed result.
+- On Aurelia 2 a `& validate` binding finds a controller only in its own
+  component's container. When a view-model resolves `IValidationController`
+  instead of `newInstanceForScope(IValidationController)`, the tab shows
+  "1 field has & validate but no controller" above the list, naming each
+  field's element and component, with **Show** (selects the first in Elements).
+  Aurelia 1 throws "A ValidationController has not been registered" instead,
+  so it has no notice.
+- In the panel's Components inspector, **Show in Validation** in a component's
+  Validation section opens this tab with that component's first controller
+  selected.
+
 ## Plugins
 
 Aurelia plugins and the app itself can add their own state to the
@@ -2434,7 +2478,10 @@ package in brackets):
   "That dialog is already closed".
 - **Validation** (`@aurelia/validation-html`; `aurelia-validation`): an inspector section for a
   component whose view-model holds a validation controller, with Errors, one
-  row per error (`name: Name is required.`), Objects and **Validate now**.
+  row per error (`name: Name is required.`), Objects and **Validate now**. In
+  the panel it also has **Show in Validation**, which opens the
+  [Validation tab](#validation-tab) with that component's first controller
+  selected; the Elements and Sources panes do not have it.
 
 ### Plugin API (experimental)
 

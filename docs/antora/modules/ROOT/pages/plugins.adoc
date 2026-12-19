@@ -16,7 +16,7 @@ image::plugins.png[Plugins tab with the plugin panel list (Cart, Dialogs, i18n a
 * A plugin that fails shows "Cart failed: <message>" with *Retry*.
 A call over 50 ms shows "Took <n> ms", and content over the limits ends with "Some content was left out (limit reached)."
 A panel with no content says "Cart has nothing to show yet." with *Refresh*.
-* i18n and Validation have their own tabs and stay listed here: their detail reads "Validation has its own tab." with *Open Validation tab*.
+* i18n and Validation have their own tabs (xref:i18n.adoc[i18n], xref:validation.adoc[Validation]) and stay listed here: their detail reads "Validation has its own tab." with *Open Validation tab*.
 Only these two well-known plugins get a tab of their own.
 * A page without plugin panels has no Plugins tab; register a plugin as shown in <<_plugin_api_experimental>> to add one.
 When the Plugins tab is open and the last panel goes, the panel switches to Components and says "Plugins tab closed: no plugin panels on this page" (the Router and Store tabs do the same).
@@ -49,6 +49,7 @@ A dialog that closed meanwhile says "That dialog is already closed".
 image::plugins-dialogs.png[Dialogs panel with the Open dialogs table listing fixture-dialog and the Close dialog list and button]
 Validation (`@aurelia/validation-html`, `aurelia-validation`)::
 An inspector section for a component whose view-model holds a validation controller: Errors, one row per error, Objects and *Validate now*.
+In the panel it also has *Show in Validation*, which opens the xref:validation.adoc[Validation] tab with that component's first controller selected.
 
 == Plugin API (experimental)
 

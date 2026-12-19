@@ -1,0 +1,75 @@
+# validation-tab Specification
+
+## Purpose
+
+The Aurelia panel's Validation tab on Aurelia 1 (aurelia-validation) and Aurelia 2 (@aurelia/validation-html): every validation controller on the page with its trigger, renderers, fields, objects, rules and errors, Validate and Reset, fields with & validate that no controller sees, and Show in Validation from the panel inspector.
+
+## Requirements
+
+### Requirement: Validation controllers list
+The Validation tab SHALL list every validation controller held by an own property of a component view-model on the page, as "<component> › <property>" with its field count and error count, on Aurelia 1 (aurelia-validation `ValidationController`) and Aurelia 2 (`@aurelia/validation-html` `ValidationController`). Totals SHALL appear only in a footer status bar ("N controllers · N fields · N errors").
+
+#### Scenario: Forms page [e2e]
+- **WHEN** the Validation tab is shown on the v2 `/forms?plugins` page and on the v1 `/plugin-demo?plugin` page
+- **THEN** the list has one controller, `forms-page › validation` (v2) or `plugin-demo › controller` (v1), with 1 field
+
+#### Scenario: Empty [unit]
+- **WHEN** no view-model holds a controller
+- **THEN** the tab reads "No validation controller on this page." and the footer reads "0 controllers"
+
+### Requirement: Empty validation tab
+With no controller the tab SHALL read "No validation controller on this page." and name how a component creates one on that version.
+
+#### Scenario: Names the v2 way [unit]
+- **WHEN** a v2 page has no controller
+- **THEN** the empty state names `newInstanceForScope(IValidationController)`
+
+### Requirement: Controller detail
+Selecting a controller SHALL show its default trigger (Aurelia 2: the connectors' `defaultTrigger`; Aurelia 1: `validateTrigger` by name) and its renderers (Aurelia 2: the subscribers that are not binding connectors; Aurelia 1: `renderers`).
+
+#### Scenario: Aurelia 1 trigger [unit]
+- **WHEN** a v1 controller has `validateTrigger` 1 and its field uses `& validateOnChange`
+- **THEN** the detail reads Default trigger `blur` and the field's Trigger `change`
+
+### Requirement: Controller tables
+The controller detail SHALL show a Fields table (Property, Element, Trigger, Rules, Ran: whether the field has validated once), an Objects table for objects added with `addObject`, a Rules table per property (rule by `messageKey`, sequence, tag, "when" when the rule has a condition), and an Errors table (Property, Message, Rule) from `results`.
+
+#### Scenario: Required rule [e2e]
+- **WHEN** the user selects the forms-page controller on the v2 fixture
+- **THEN** Fields has `name` with Element `input.forms-name`, Trigger `focusout`, Rules `required`, and Rules lists `name` `1. required`
+
+### Requirement: Controller actions
+The controller detail SHALL offer Validate and Reset, which call the controller's `validate()` and `reset()`, and Reveal in Elements per field.
+
+#### Scenario: Validate shows the error [e2e]
+- **WHEN** the user presses Validate with the Name field empty, on both fixtures
+- **THEN** Errors has one row for `name` with the rule `required`, and the list's error count is 1
+
+### Requirement: Fields no controller sees
+On Aurelia 2 the tab SHALL find property bindings in the component tree whose expression uses the `validate` binding behavior and that no listed controller has registered, and show the notice "N fields have & validate but no controller" above the list, naming each field's element and component, with "Show" revealing the first in Elements and a hint to use `newInstanceForScope(IValidationController)`. Aurelia 1 shows no notice (aurelia-validation throws).
+
+#### Scenario: Unscoped controller [unit]
+- **WHEN** a view-model holds a controller from `resolve(IValidationController)` and its template binds `value.bind="email & validate"`
+- **THEN** the notice names that input and its component
+
+### Requirement: Validation tab reads on demand
+The Validation tab's page code SHALL live in `build/hook-plugins.js` (see the i18n tab) and SHALL read only public or unmangled framework fields: controller `bindings`, `subscribers`, `results`, `objects`, `renderers`, `validateTrigger`; connector `trigger`, `defaultTrigger`, `validatedOnce`, `propertyBinding`; rules from `Symbol.metadata` (Aurelia 2) or `__rules__` (Aurelia 1). A read SHALL be capped at 200 controllers and 500 fields.
+
+#### Scenario: Production build [e2e]
+- **WHEN** the tab reads the production-built v2 fixture
+- **THEN** the trigger and rules shown match the unminified values
+
+### Requirement: Show in Validation from the inspector
+In the panel's Components inspector, the "Validation" section of a component that holds a validation controller SHALL offer a "Show in Validation" button in the Components-header button style (`text-btn`, `data-icon="go-to"`, like "Show in Router"). It SHALL select the Validation tab and that component's first controller there. The Elements pane and the Sources pane SHALL NOT offer it.
+
+#### Scenario: From the forms page [unit]
+- **WHEN** the forms page component is selected in the panel, its Validation section is expanded and the user presses "Show in Validation"
+- **THEN** the Validation tab is active and `forms-page › validation` is selected
+
+#### Scenario: Not in the Elements pane [unit]
+- **WHEN** the same section is shown in the Elements pane
+- **THEN** there is no "Show in Validation" button
+
+#### Scenario: Both fixtures [e2e]
+- **WHEN** the user presses "Show in Validation" for `forms-page` on the v2 `/forms?plugins` page and for `plugin-demo` on the v1 `/plugin-demo?plugin` page
+- **THEN** the Validation tab shows that component's controller selected

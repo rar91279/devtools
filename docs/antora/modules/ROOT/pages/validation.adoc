@@ -1,0 +1,40 @@
+= Validation
+:description: Every validation controller on the page with its fields, triggers, rules and errors, for @aurelia/validation-html and aurelia-validation.
+
+The *Validation* tab appears when the page registers `@aurelia/validation` (Aurelia 2) or `aurelia-validation` (Aurelia 1).
+Like the i18n tab, its page code is loaded into the page only the first time you open the tab.
+
+.The forms-page controller after Validate
+image::validation.png[Validation tab: the controller list with forms-page › validation, 1 field and 1 error; the detail with Validate and Reset, Default trigger focusout, the Fields table with name, input.forms-name, focusout and required, the Rules table with name 1. required, and the Errors table with the required error of name]
+
+== Controllers
+
+* The list on the left has one row per validation controller held by a component view-model, as "<component> › <property>" (for example `forms-page › validation`), with its Fields and Errors counts.
+The first controller is selected.
+* The footer reads "1 controller · 1 field · 1 error".
+A read lists at most 200 controllers and 500 fields; the footer then adds "and N more".
+* With no controller the tab reads "No validation controller on this page." and names how a component creates one: `newInstanceForScope(IValidationController)` on Aurelia 2, `NewInstance.of(ValidationController)` on Aurelia 1.
+
+== Controller detail
+
+* *Validate* and *Reset* call the controller's `validate()` and `reset()`, then read the page again.
+* *Default trigger*: on Aurelia 2 the trigger the fields' `& validate` bindings fall back to (`focusout` unless the app configures another); on Aurelia 1 the controller's `validateTrigger` by name (`blur` by default).
+*Renderers*: the controller's subscribers that are not fields on Aurelia 2 (such as `validation-container`), its `renderers` on Aurelia 1.
+* *Fields*: Property, Element (such as `input.forms-name`), Trigger, Rules and Ran (whether the field has validated once; a `blur` or `focusout` field validates only after the first blur), with *Reveal in Elements*.
+On Aurelia 1 the Trigger comes from the binding behavior (`& validateOnChange` reads `change`).
+* *Objects*: the objects added with `addObject`, with their rule count.
+* *Rules*: per property, each rule by its message key with its sequence ("1. required"), its tag and "when" for a rule with a condition (a `when` that returns false skips the rule silently).
+* *Errors*: Property, Message and Rule for each failed result.
+
+== Fields no controller sees
+
+On Aurelia 2 a `& validate` binding finds a controller only in its own component's container.
+A view-model that resolves `IValidationController` instead of `newInstanceForScope(IValidationController)` gets a controller the binding never sees, and the field never validates.
+The tab then shows "1 field has & validate but no controller" above the list, naming each field's element and component, with *Show* (selects the first in Elements) and the hint to use `newInstanceForScope(IValidationController)`.
+Aurelia 1 throws "A ValidationController has not been registered" in that case, so it has no notice.
+
+== From the inspector
+
+In the panel's Components inspector, the *Validation* section of a component that holds a controller has *Show in Validation*.
+It opens this tab with that component's first controller selected.
+The Elements and Sources panes do not have the button.

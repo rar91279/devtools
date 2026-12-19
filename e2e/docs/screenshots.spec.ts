@@ -523,6 +523,26 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await shot(panel, 'plugins');
   });
 
+  extensionTest('i18n', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/forms?plugins', tab: 'i18n' });
+    await expect(app.locator('.forms-page')).toBeVisible();
+    const i18n = tab(panel, 'i18n');
+    await i18n.locator('.i18n-key', { hasText: /^forms\.subtitle$/ }).click();
+    await expect(i18n.locator('.i18n-answered')).toBeVisible();
+    await panel.waitForTimeout(500);
+    await shot(panel, 'i18n');
+  });
+
+  extensionTest('validation', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/forms?plugins', tab: 'validation' });
+    await expect(app.locator('.forms-page')).toBeVisible();
+    const validation = tab(panel, 'validation');
+    await validation.getByRole('button', { name: 'Validate', exact: true }).click();
+    await expect(validation.locator('.validation-errors tbody tr')).toHaveCount(1);
+    await panel.waitForTimeout(500);
+    await shot(panel, 'validation');
+  });
+
   extensionTest('plugins dialogs', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/forms?plugins', tab: 'plugins' });
     await expect(app.locator('.forms-page')).toBeVisible();
