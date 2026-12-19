@@ -160,11 +160,11 @@ The section SHALL say "Where Aurelia creates components, views, bindings and sub
 - **THEN** it contains the scope note text
 
 ### Requirement: Memory notes only where they apply
-The creations explanation SHALL show only as the creations empty state; the "Page memory is only reported on cross-origin isolated pages…" text SHALL be the title of the Page memory row, not a paragraph. While the leak check is open the Memory toolbar SHALL NOT be rendered.
+The creations explanation SHALL show only as the creations empty state; on a page that is not cross-origin isolated the "Page memory is only reported on cross-origin isolated pages…" text SHALL be the one line under the table, in place of the Page memory row. While the leak check is open the Memory toolbar SHALL NOT be rendered.
 
 #### Scenario: Visit after recording [unit]
 - **WHEN** the Memory tab shows recorded creations on a page that is not cross-origin isolated
-- **THEN** neither explanation paragraph is rendered and the Page memory row carries the isolation text as its title
+- **THEN** the creations explanation is not rendered, there is no Page memory row and the isolation text is the line under the table
 
 ### Requirement: Creation flame labels
 The creation flame SHALL leave out the creator line when the creator is the selected frame, and SHALL render no label in a cell too narrow for it (the title keeps the name).

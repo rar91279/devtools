@@ -164,3 +164,10 @@ The Plugins tab SHALL also list a detected plugin that has its own tab (`au:i18n
 #### Scenario: Link to the i18n tab [unit]
 - **WHEN** the user selects "i18n" in the listbox and presses "Open i18n tab"
 - **THEN** the i18n tab is selected and `getPluginPanels` is not asked for an i18n panel
+
+### Requirement: No repeated plugin title
+`<plugin-content>` SHALL NOT show a section title equal to its result's label, since the panel already names it.
+
+#### Scenario: No repeated plugin title [unit]
+- **WHEN** the Cart panel's first section is titled "Cart"
+- **THEN** that section shows no title, and a section titled "Items" keeps its title

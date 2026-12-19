@@ -23,13 +23,13 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 4. Smaller items and the guide (build item 4)
 
-- [ ] 4.1 Unit first ("Not isolated" already exists; make it pass), then the Memory row.
-- [ ] 4.2 Unit first ("Origin before the state tree"), then the Store move.
-- [ ] 4.3 Unit first ("No repeated plugin title"), then the Plugins title.
-- [ ] 4.4 Profiler narrow list height; e2e "Narrow list height" (written, not run).
-- [ ] 4.5 Guide Refresh paragraph and the matching Antora text.
+- [x] 4.1 Unit first ("Not isolated" already exists; make it pass), then the Memory row.
+- [x] 4.2 Unit first ("Origin before the state tree"), then the Store move.
+- [x] 4.3 Unit first ("No repeated plugin title"), then the Plugins title.
+- [x] 4.4 Profiler narrow list height; e2e "Narrow list height" (written, not run).
+- [x] 4.5 Guide Refresh paragraph and the matching Antora text.
 
 ## 5. Check
 
-- [ ] 5.1 `bun run lint`, `bun x openspec validate tab-review-round-69 --strict`, `bun run build`.
+- [x] 5.1 `bun run lint`, `bun x openspec validate tab-review-round-69 --strict`, `bun run build`.
 - [ ] 5.2 QA: e2e on both fixtures and the screenshots (Timeline detail, i18n, Validation, Store, Profiler narrow).

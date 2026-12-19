@@ -58,3 +58,11 @@ Item 3 (i18n and Validation):
 - D5: the detail header's reveal is the first use's Reveal in Elements, shown once the uses are read; each use keeps its own reveal. The column list is built again when the namespace count crosses 2, so the Columns menu has no Namespace item with one namespace.
 - D6: the button reads "Select <component> in Components" with `data-icon="select"`, like the Timeline's and Router's Select in Components, and calls the shell's `selectComponent`.
 - D7: Errors is always the first section (open, "No errors." when empty), then Fields, Objects (only with objects) and Rules (closed). The section counts are the error, field (`fieldCount`), object and rule counts.
+
+Item 4 (smaller items):
+
+- Memory: the Page memory row is built only when a counted snapshot is isolated; otherwise one line under the table (`.memory-not-isolated`) gives the reason. The later requirement "Memory notes only where they apply" said the text was the row's title, which contradicted "Page memory row", so the change gained a `memory-tab` delta that modifies it.
+- Store: Dispatched from moved after Action payload, before Find in state, as in Messaging. "Caused by" moved with it so it still follows Dispatched from. "Action payload under Changes" gained a MODIFIED delta, because its order put the state before Dispatched from.
+- Plugins: the `sections` getter blanks a title equal to `result.label`.
+- Profiler: below 480 px, `.profiler-main .split` caps the stacked start row at `min(var(--split-start), calc(var(--row) * 3))`. The separator can still make the list smaller, but not taller than 3 rows.
+- Guide: the Refresh paragraph names i18n and Validation, and the toolbar order no longer lists the count (user-guide and `index.adoc`).
