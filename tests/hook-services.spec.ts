@@ -675,3 +675,32 @@ describe('services: own instances (child event aggregators)', () => {
     expect(found[0].instance === child).toBe(true);
   });
 });
+
+describe('services: framework-only containers', () => {
+  it('lists a feature container whose only registration is its own event aggregator singleton', () => {
+    const feature = element('ea-feature', container([[INode, new InstanceProvider()], [IController, new InstanceProvider()], [IEventAggregator, resolver(1, class EventAggregator {})]]));
+    const { services, getInstanceId } = setup(() => [record(container([]), element('app', container([]), [feature]))]);
+    const list = services.listContainers() as any[];
+    expect(list.map((c) => c.label)).toEqual(['Root container', 'ea-feature']);
+    expect(list[1]).toMatchObject({ containerId: getInstanceId(feature), ownNames: { app: [], framework: ['IContainer', 'INode', 'IController', 'IEventAggregator'] } });
+  });
+
+  it('keeps per-component providers and framework instances such as the route context out', () => {
+    const IRouteContext = iface('IRouteContext');
+    const routed = element('app', container([[INode, new InstanceProvider()], [IRouteContext, resolver(0, {})]]));
+    const { services } = setup(() => [record(container([]), routed)]);
+    expect((services.listContainers() as any[]).map((c) => c.label)).toEqual(['Root container']);
+  });
+
+  it('lists an Aurelia 1 child container with its own EventAggregator singleton but not a shadow DOM boundary', () => {
+    class EventAggregator {}
+    const v1 = (strategy: number, state: unknown) => ({ strategy, state, get() {} });
+    const v1Container = (entries: Array<[unknown, unknown]>, parent: any = null) => ({ _resolvers: new Map(entries), parent });
+    const root = v1Container([]);
+    const feature = { behavior: { elementName: 'ea-feature' }, container: v1Container([[EventAggregator, v1(0, new EventAggregator())]], root), view: { controllers: [] } };
+    const shadow = { behavior: { elementName: 'shadow-card' }, container: v1Container([['aurelia-dom-boundary', v1(0, document.createElement('div'))]], root), view: { controllers: [] } };
+    const app = { behavior: { elementName: 'app' }, container: v1Container([], root), view: { controllers: [feature, shadow] } };
+    const { services } = setup(() => [{ aurelia: { root: app }, container: root, host: null, version: 1 } as AppRecord]);
+    expect((services.listContainers() as any[]).map((c) => c.label)).toEqual(['Root container', 'ea-feature']);
+  });
+});

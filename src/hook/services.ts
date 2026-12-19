@@ -190,8 +190,10 @@ export function createServices(deps: ServicesDeps) {
     return names;
   }
 
-  // Services hides resource rows, so a container holding only resources (its own key, local dependencies) is not listed: Resources shows those
-  const ownsRegistrations = (described: DescribedRegistration[]): boolean => described.some(({ row }) => row.origin === 'app');
+  // Services hides resource rows, so a container holding only resources (its own key, local dependencies) is not listed: Resources shows those.
+  // A framework row counts when the app registered it (a feature's own event aggregator); per-component providers and instances (route context, shadow boundary) do not
+  const ownsRegistrations = (described: DescribedRegistration[]): boolean =>
+    described.some(({ row, resolver }) => row.origin === 'app' || (row.origin === 'framework' && isResolver(resolver) && row.lifetime !== 'instance'));
 
   // Aurelia 1 controllers have no parent link: the component tree walk reaches routed and containerless ones, which have no host element
   function collectV1(record: AppRecord, rootId: string, listed: ListedContainer[], nearest: Map<Controller, string>): void {
