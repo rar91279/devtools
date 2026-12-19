@@ -541,6 +541,20 @@ describe('ServicesTab view model', () => {
     expect([tab.treeItems[0].badges[0].text, tab.treeItems[0].children[0].badges[0].text]).toEqual(['0 services', '0 services']);
   });
 
+  it('Framework only: a container with only framework registrations says so while Framework is off and the filter is empty', async () => {
+    host.listContainers.mockResolvedValue([CONTAINERS[0], { ...CONTAINERS[1], ownNames: { app: [], framework: ['IEventAggregator'] } }]);
+    await start();
+    const badge = () => tab.treeItems[0].children[0].badges[0];
+    expect(badge()).toEqual({ text: 'framework only', word: 'framework only' });
+    tab.filterText = 'zzz';
+    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+    expect(badge().text).toBe('0 services');
+    tab.filterText = '';
+    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+    tab.toggleFilter('framework');
+    expect(badge().text).toBe('1 service');
+  });
+
   it('applies a pending Show in Services once it becomes visible', async () => {
     create({ activeTab: 'components' });
     await start();

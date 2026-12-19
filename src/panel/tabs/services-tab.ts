@@ -276,10 +276,11 @@ export class ServicesTab {
   get treeItems(): TreeItem[] {
     const toItem = (container: ServiceContainerInfo): TreeItem => {
       const count = this.countFor(container);
+      const word = count === 0 && !this.query && !this.filters.framework && container.ownNames.framework.length ? 'framework only' : servicesWord(count);
       return {
         id: container.containerId,
         label: container.label,
-        badges: [{ text: servicesWord(count), word: servicesWord(count) }],
+        badges: [{ text: word, word }],
         children: this.containers.filter((c) => c.parentId === container.containerId).map(toItem),
         highlightId: container.componentId,
       };
