@@ -912,3 +912,12 @@ Not offered in a round plan unless the user asks for it again.
 - D4 "Used by" (DI as a first-level citizen, row 2): WAIT. Not built; the hook keeps its headroom.
 - Open on Overview: YES. With no remembered tab the panel opens on Overview instead of Components (S, 0 hook bytes).
 - Q7 (tab review finding 3.81): STAY. The command palette keeps tabs and toggles only; no tab actions.
+- D4 "Used by", later the same day: PICKED for round 68 ("start round 68 with 1, 2, 3, 4, 5, 6, 7, 8"), replacing the WAIT above.
+
+## Round 68
+
+Picked by the user on 2026-12-19 (rows 1-8 of the round 68 authorization), planned in the roadmap "Next: round 68" on HEAD `d22b03f7` (`plugin-tabs` archived there). Five OpenSpec changes, validated strict, in build order: `overview-first-and-i18n-columns` (Open on Overview; "plugin tabs" row 5), `app-switcher` ("Overview review" row 2), `services-used-by` ("Services review" row 2; "DI as a first-level citizen" row 2 and tab review 3.29), `component-warning-badges` (parity gap 8, the badge), `messaging-owner-and-causes` (round 66 "Received by names the owner"; "Update causes, part 2", Profiler activities and Components track entries). Hook estimate about 810 of the 2,499 bytes left; each hook design has a stop line.
+
+ASK USER:
+
+1. Warnings are captured only while the Timeline records with the Warnings layer on, so the new warning badge counts only those. Capturing them always means wrapping the page's `console.warn` for as long as DevTools is open, and Chrome would then show every Aurelia warning in the Console as coming from the extension's hook instead of the app's line. Keep capture tied to recording (default, as built), or capture always and accept that?
