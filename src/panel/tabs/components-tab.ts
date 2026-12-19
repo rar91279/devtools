@@ -355,8 +355,6 @@ export class ComponentsTab {
   sortByUpdates = false;
   private errorCounts: Record<string, number> = {};
   /** Counts the page answered on attach, and the latest count of each pushed warning row, which a repeat replaces */
-  private pulledWarnings: Record<string, number> = {};
-  private warningRows: Record<string, { key: string; count: number }> = {};
   private warningCounts: Record<string, number> = {};
   private recentIds: Record<string, true> = {};
   private lastUpdates: LastUpdates = {};
@@ -756,34 +754,20 @@ export class ComponentsTab {
     this.rebuildItems();
   }
 
+  // The hook's warnings map already handles repeats, trims and Clear, so a pushed warning re-reads it
   private onWarningRows(rows: TimelineRow[]): void {
-    const frame = this.shell?.selectedFrame ?? null;
-    const warnings = rows.filter((row) => row.layer === 'warnings' && row.componentId);
-    if (!warnings.length) return;
-    for (const row of warnings) this.warningRows[row.id] = { key: frameKey(row.componentId!, frame), count: row.count ?? 1 };
-    this.sumWarnings();
+    if (rows.some((row) => row.layer === 'warnings')) void this.pullWarningCounts();
   }
 
   onTimelineCleared(): void {
-    this.pulledWarnings = {};
-    this.warningRows = {};
-    this.sumWarnings();
+    this.warningCounts = {};
+    this.rebuildItems();
   }
 
   private async pullWarningCounts(): Promise<void> {
     const counts = await this.debugHost.getWarningCounts();
     if (isHookCallError(counts) || !counts) return;
-    this.pulledWarnings = keyedBy(counts, this.shell?.selectedFrame ?? null);
-    this.sumWarnings();
-  }
-
-  // A row pushed while the pull was in flight may be missing from the page's older answer, or already in it
-  private sumWarnings(): void {
-    const pushed: Record<string, number> = {};
-    for (const { key, count } of Object.values(this.warningRows)) pushed[key] = (pushed[key] ?? 0) + count;
-    const counts = { ...this.pulledWarnings };
-    for (const [key, n] of Object.entries(pushed)) counts[key] = Math.max(counts[key] ?? 0, n);
-    this.warningCounts = counts;
+    this.warningCounts = keyedBy(counts, this.shell?.selectedFrame ?? null);
     this.rebuildItems();
   }
 
