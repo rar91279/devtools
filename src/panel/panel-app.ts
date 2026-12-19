@@ -78,7 +78,7 @@ const isPaletteKey = (event: KeyboardEvent) => (event.ctrlKey || event.metaKey) 
 
 export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   tabs: PanelTab[] = PANEL_TABS.map((tab) => ({ ...tab }));
-  @observable activeTab = readPref(PREF_PANEL_TAB, parseTab, 'components');
+  @observable activeTab = readPref(PREF_PANEL_TAB, parseTab, 'overview');
   componentsTab: ComponentsTab | null = null;
   overviewTab: OverviewTab | null = null;
   pendingComponentId: string | null = null;

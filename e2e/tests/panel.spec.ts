@@ -344,7 +344,7 @@ test.describe('Aurelia panel shell acceptance', () => {
     await page.close();
   });
 
-  test('falls back to Components when the stored tab is invalid', async ({ context, extensionId }) => {
+  test('falls back to Overview when the stored tab is invalid', async ({ context, extensionId }) => {
     const page = await context.newPage();
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
@@ -352,7 +352,7 @@ test.describe('Aurelia panel shell acceptance', () => {
     await openPanel(page, extensionId);
     await detect(page);
 
-    await expect(page.getByRole('tab', { selected: true })).toHaveText('Components');
+    await expect(page.getByRole('tab', { selected: true })).toHaveText('Overview');
     expect(errors).toEqual([]);
     await page.close();
   });

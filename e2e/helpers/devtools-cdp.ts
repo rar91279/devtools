@@ -150,8 +150,17 @@ export async function blockIdePorts(cdp: Cdp): Promise<Cdp> {
   return cdp;
 }
 
-/** Shows the DevTools panel whose tab id ends with `suffix` and connects to its extension page (e.g. '/panel.html'). */
-export async function showPanel(port: string, suffix: string, page: string): Promise<Cdp> {
+/** A fresh panel opens on Overview; most specs start on Components, so an empty start tab is seeded (all DevTools share the extension's storage) */
+export async function seedPanelTab(port: string, tab: string | null = 'components'): Promise<void> {
+  if (tab === null) return;
+  const page = await devtoolsPage(port);
+  await page.eval(`localStorage.getItem('au-devtools.panel.tab') ?? localStorage.setItem('au-devtools.panel.tab', ${JSON.stringify(tab)})`);
+  page.close();
+}
+
+/** Shows the DevTools panel whose tab id ends with `suffix` and connects to its extension page (e.g. '/panel.html'); `{ tab: null }` opens a fresh panel on its own start tab. */
+export async function showPanel(port: string, suffix: string, page: string, options: { tab?: string | null } = {}): Promise<Cdp> {
+  if (page === '/panel.html') await seedPanelTab(port, options.tab);
   const devtools = await frontend(port);
   await expect.poll(() => devtools.eval<boolean>(`(async () => {
     const UI = await import('./ui/legacy/legacy.js');

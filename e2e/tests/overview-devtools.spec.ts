@@ -31,6 +31,15 @@ test.describe('Overview tab in real DevTools', () => {
   }
 
   for (const [label, base] of FIXTURES) {
+    test(`a fresh panel (${label}) opens on Overview with its app section`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(base);
+      const panel = await showPanel(port, 'Aurelia', '/panel.html', { tab: null });
+      await expect.poll(() => panel.eval<string | null>(`document.querySelector('[role="tab"][aria-selected="true"]')?.id ?? null`), { timeout: 15000 }).toBe('tab-overview');
+      await expect.poll(() => panel.eval<string[]>(APPS), { timeout: 15000 }).toHaveLength(1);
+      panel.close();
+    });
+
     test(`Overview (${label}): one section per app named by its root, the counts text selects the second root`, async () => {
       const { app, panel } = await openOverview(`${base}?twoApps`);
       await expect(app.locator('.second-note')).toBeVisible();

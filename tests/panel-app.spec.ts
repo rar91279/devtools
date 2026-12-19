@@ -109,6 +109,7 @@ describe('PanelApp', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     localStorage.clear();
+    localStorage.setItem('au-devtools.panel.tab', 'components');
     handlers = {};
     debugHost = stubDebugHost({
       onRuntimeMessage: mock().mockImplementation((type: string, handler: any) => {
@@ -147,10 +148,16 @@ describe('PanelApp', () => {
     expect(readFileSync('src/panel/panel-app.html', 'utf8')).toContain('hint="Previous / next tab: Alt+[ / Alt+]. Commands: Ctrl+K"');
   });
 
-  it('falls back to Components for an invalid stored tab', () => {
+  it('opens on Overview with no stored tab', () => {
+    localStorage.removeItem('au-devtools.panel.tab');
+    const fresh = DI.createContainer().register(Registration.instance(SidebarDebugHost, debugHost)).get(PanelApp) as any;
+    expect(fresh.activeTab).toBe('overview');
+  });
+
+  it('falls back to Overview for an invalid stored tab', () => {
     localStorage.setItem('au-devtools.panel.tab', 'bogus');
     const fresh = DI.createContainer().register(Registration.instance(SidebarDebugHost, debugHost)).get(PanelApp) as any;
-    expect(fresh.activeTab).toBe('components');
+    expect(fresh.activeTab).toBe('overview');
     localStorage.setItem('au-devtools.panel.tab', 'router');
     const restored = DI.createContainer().register(Registration.instance(SidebarDebugHost, debugHost)).get(PanelApp) as any;
     expect(restored.activeTab).toBe('router');
@@ -752,6 +759,7 @@ describe('PanelApp (rendered)', () => {
       defineElement('timeline-tab', TimelineTab, 'src/panel/tabs/timeline-tab.html'),
     ]);
     localStorage.clear();
+    localStorage.setItem('au-devtools.panel.tab', 'components');
     const host = stubDebugHost();
     const { appHost, startPromise, stop } = createFixture('<panel-app></panel-app>', class {}, [
       ...elements,
@@ -1355,6 +1363,7 @@ describe('PanelApp plugins tab', () => {
 
   it('lists the tabs of an Aurelia 2 page without plugin panels, Components selected', async () => {
     localStorage.clear();
+    localStorage.setItem('au-devtools.panel.tab', 'components');
     const { app } = create();
     await app.refreshDetectionState();
     expect(app.barTabs.map((tab: any) => tab.label)).toEqual(['Overview', 'Components', 'Services', 'Resources', 'Timeline', 'Messaging', 'Profiler', 'Memory', 'Router', 'Store']);
@@ -1528,6 +1537,7 @@ describe('PanelApp frames', () => {
 
   beforeEach(async () => {
     localStorage.clear();
+    localStorage.setItem('au-devtools.panel.tab', 'components');
     frameURL = null;
     debugHost = stubDebugHost({
       listFrames: mock().mockResolvedValue([{ ...TOP, label: 'Top frame', apps: 1 }, IFRAME, CROSS]),
@@ -1733,6 +1743,7 @@ describe('PanelApp status bar and logo tab (rendered)', () => {
       defineElement('settings-page', SettingsPage, 'src/sidebar/components/settings-page.html'),
     ]);
     localStorage.clear();
+    localStorage.setItem('au-devtools.panel.tab', 'components');
     const notFound = { state: 'not-found', version: null, hasPreHook: true, earlyEvents: { count: 0, dropped: 0 } };
     const host = stubDebugHost({
       getApps: mock().mockResolvedValue([{ index: 0, version: 2, rootId: null, host: 'my-app', router: false, stores: ['default'] }]),

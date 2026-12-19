@@ -29,6 +29,10 @@ export const test = base.extend<ExtensionFixtures>({
       args,
     });
 
+    // A fresh panel opens on Overview; most specs start on Components (a spec that wants a fresh panel removes the key in its own init script)
+    await context.addInitScript(() => {
+      if (location.pathname === '/panel.html' && !localStorage.getItem('au-devtools.panel.tab')) localStorage.setItem('au-devtools.panel.tab', 'components');
+    });
     // Settings scans the JetBrains ports 63342-63352; never reach a real IDE on this machine
     await context.route(/^https?:\/\/(localhost|127\.0\.0\.1):633[45]\d\//, (route) => route.abort('connectionrefused'));
     await use(context);

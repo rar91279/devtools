@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { blockIdePorts, connect, launchWithDevTools, targets, type Cdp } from '../helpers/devtools-cdp';
+import { blockIdePorts, connect, launchWithDevTools, seedPanelTab, targets, type Cdp } from '../helpers/devtools-cdp';
 import { countTreeChanges, waitForRow } from '../helpers/row-wait';
 
 // Two apps in two tabs, each with its own DevTools: Open in editor sends the root saved for that tab's origin.
@@ -35,6 +35,7 @@ test.afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())
 /** Shows the Aurelia panel in every open DevTools and returns its page per inspected origin */
 async function panelsByOrigin(port: string, count: number): Promise<Map<string, Cdp>> {
   await expect.poll(async () => (await targets(port)).filter((t) => t.url.startsWith('devtools://')).length, { timeout: 15000 }).toBe(count);
+  await seedPanelTab(port);
   for (const target of (await targets(port)).filter((t) => t.url.startsWith('devtools://'))) {
     const devtools = await connect(target.webSocketDebuggerUrl);
     await expect.poll(() => devtools.eval<boolean>(`(async () => {
