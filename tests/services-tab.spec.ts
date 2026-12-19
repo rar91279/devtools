@@ -1024,6 +1024,21 @@ describe('ServicesTab names in more than one container', () => {
     ]);
   });
 
+  it('Services scoped: lists only the picked app containers, moves the selection there and widens for a container of another app', async () => {
+    const shell = tab.shell as any;
+    shell.showAllApps = mock(() => { shell.appScope = null; });
+    shell.appScope = 1;
+    expect(tab.treeItems.map((item) => item.label)).toEqual(['Root container (app 2)']);
+    expect(tab.selectedContainerId).toBe('root:0');
+    tab.onScopeChanged();
+    expect(tab.selectedContainerId).toBe('root:1');
+    tab.selectContainer('aui-2');
+    expect(shell.showAllApps).toHaveBeenCalledTimes(1);
+    expect(tab.treeItems.map((item) => item.label)).toEqual(['Root container', 'Root container (app 2)']);
+    tab.onScopeChanged();
+    expect(tab.selectedContainerId).toBe('aui-2');
+  });
+
   it('shows no notice without names in more than one container', async () => {
     tab.selectContainer('root:1');
     await flush();

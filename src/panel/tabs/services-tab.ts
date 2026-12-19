@@ -63,6 +63,9 @@ export interface ServicesShell {
   onTreeChanged(listener: () => void): () => void;
   servicesTab?: ServicesTab | null;
   pendingContainer?: PendingContainer | null;
+  /** The app the toolbar switcher picked, as its index; null or absent shows every app */
+  appScope?: number | null;
+  showAllApps?(): void;
 }
 
 export interface ServiceRow {
@@ -278,7 +281,19 @@ export class ServicesTab {
         highlightId: container.componentId,
       };
     };
-    return this.containers.filter((c) => c.parentId === null).map(toItem);
+    const root = this.scopeRoot;
+    return this.containers.filter((c) => c.parentId === null && (root === null || c.containerId === root)).map(toItem);
+  }
+
+  private get scopeRoot(): string | null {
+    const scope = this.shell?.appScope;
+    return scope === null || scope === undefined ? null : `root:${scope}`;
+  }
+
+  /** The switcher picked an app: a selected container of another app gives way to that app's root container */
+  onScopeChanged(): void {
+    const root = this.scopeRoot;
+    if (root && this.appOf(this.selectedContainerId) !== root && this.containers.some((c) => c.containerId === root)) this.selectContainer(root);
   }
 
   private appOf(id: string | null): string | null {
@@ -634,6 +649,8 @@ export class ServicesTab {
   // Selection
 
   selectContainer(id: string): void {
+    const root = this.scopeRoot;
+    if (root && this.appOf(id) !== root) this.shell?.showAllApps?.();
     if (id === this.selectedContainerId) return;
     this.selectedContainerId = id;
     this.pinnedName = null;

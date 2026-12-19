@@ -57,6 +57,8 @@ const ROOT_AGGREGATOR = 'Root event aggregator';
 const UNREGISTERED = 'an unregistered event aggregator';
 
 export interface MessagingShell {
+  /** The app the toolbar switcher picked, as its index; null or absent shows every app */
+  appScope?: number | null;
   status: { version: number | null };
   activeTab?: string;
   settingsOpen?: boolean;
@@ -422,13 +424,18 @@ export class MessagingTab {
   }
 
   // Explicit deps: the rows are built from the raw list, so no message or row object gets an observer
-  @computed({ deps: ['messages', 'messageFilter', 'regex', 'showFramework'], flush: 'sync' })
+  private inScope(appIndex: number): boolean {
+    const scope = this.shell?.appScope;
+    return scope === null || scope === undefined || scope === appIndex;
+  }
+
+  @computed({ deps: ['messages', 'messageFilter', 'regex', 'showFramework', 'shell.appScope'], flush: 'sync' })
   get messageRows(): MessageRow[] {
     const matcher = this.messageMatcher;
     const rows: MessageRow[] = [];
     let position = 0;
     for (const m of this.messages) {
-      if (!(this.showFramework || !m.framework) || !(matcher.test(m.name) || matcher.test(m.preview))) continue;
+      if (!(this.showFramework || !m.framework) || !this.inScope(m.appIndex) || !(matcher.test(m.name) || matcher.test(m.preview))) continue;
       const left = this.pagesLeft.get(m.page);
       const last = rows.at(-1);
       if (left !== undefined && last && !last.divider && !last.key.startsWith(`${m.page}-`)) {
@@ -538,14 +545,14 @@ export class MessagingTab {
   }
 
   /** Messages kept (Aurelia's own only while included), or the channels the Subscribers view lists */
-  @computed({ deps: ['subTab', 'messages', 'messages.length', 'entries', 'showFramework'], flush: 'sync' })
+  @computed({ deps: ['subTab', 'messages', 'messages.length', 'entries', 'showFramework', 'shell.appScope'], flush: 'sync' })
   get statusItems(): string[] {
-    if (this.subTab === 'messages') return [plural(this.showFramework ? this.messages.length : this.messages.filter((m) => !m.framework).length, 'message')];
+    if (this.subTab === 'messages') return [plural(this.messages.filter((m) => (this.showFramework || !m.framework) && this.inScope(m.appIndex)).length, 'message')];
     return [plural(this.shownEntries.filter((entry) => entry.group === 'channel').length, 'channel')];
   }
 
   private get shownEntries(): NameEntry[] {
-    return [...this.entries.values()].filter((entry) => this.showFramework || !this.isFrameworkEntry(entry));
+    return [...this.entries.values()].filter((entry) => (this.showFramework || !this.isFrameworkEntry(entry)) && this.inScope(entry.appIndex));
   }
 
   get noMessages(): boolean {
@@ -772,7 +779,7 @@ export class MessagingTab {
     return entries;
   }
 
-  @computed({ deps: ['snapshot', 'growth', 'showFramework'], flush: 'sync' })
+  @computed({ deps: ['snapshot', 'growth', 'showFramework', 'shell.appScope'], flush: 'sync' })
   get treeItems(): TreeItem[] {
     const growth = this.growth;
     const nameItem = (appIndex: number, group: MessagingGroup, item: MessagingName, containerId?: string): TreeItem => {
@@ -816,7 +823,7 @@ export class MessagingTab {
     };
     const apps = this.apps;
     if (apps.length === 1) return groupsOf(apps[0]);
-    return apps.map((app, i) => group(`app:${app.appIndex}`, `App ${i + 1}`, groupsOf(app)));
+    return apps.flatMap((app, i) => (this.inScope(app.appIndex) ? [group(`app:${app.appIndex}`, `App ${i + 1}`, groupsOf(app))] : []));
   }
 
   get emptyMessages(): string[] {

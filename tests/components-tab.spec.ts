@@ -304,6 +304,22 @@ describe('ComponentsTab', () => {
     expect(tab.shownItems.map((i) => i.id)).toEqual(['app']);
   });
 
+  it('Components scoped: the picked app root is the only top-level row, and counts and palette rows follow it', async () => {
+    debugHost.getComponentTreeV2.mockResolvedValue(snapshot(...fixtureTree().apps, node('second', 'second-app', [node('s1', 'user-card')], { appIndex: 1 })));
+    tab.attaching();
+    await flush();
+    expect(tab.shownItems.map((i) => i.id)).toEqual(['app', 'second']);
+    expect(tab.rootOf('u1')).toBe('app');
+    expect(tab.rootOf('s1')).toBe('second');
+    expect(tab.rootOf('nope')).toBeNull();
+    shell.scopeRootId = 'second';
+    expect(tab.shownItems.map((i) => i.id)).toEqual(['second']);
+    expect(tab.componentCountText).toBe('2 components');
+    expect(tab.paletteRows().map((row) => row.id)).toEqual(['second', 's1']);
+    shell.scopeRootId = null;
+    expect(tab.componentCountText).toBe('6 components · 2 attributes');
+  });
+
   describe('in-place tree switches', () => {
     const all = { templateControllers: true, attributes: true, framework: true, names: '', namesOn: false };
     const none = { templateControllers: false, attributes: false, framework: false, names: '', namesOn: false };

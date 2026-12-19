@@ -13,9 +13,10 @@ import {
 import { SHORTCUTS_FOCUS, type SettingKey, type SettingValue } from '../sidebar/components/settings-page';
 import { SHORTCUTS } from '../shared/shortcuts';
 import type { PaletteEntry } from './command-palette';
-import { ContainerLookup, InspectedFrame, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, ProfileSnapshotV3, isHookCallError } from '../shared/types';
+import { type AppSummary, ContainerLookup, InspectedFrame, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, ProfileSnapshotV3, isHookCallError } from '../shared/types';
 import { ComponentsTab } from './tabs/components-tab';
-import { OverviewTab } from './tabs/overview-tab';
+import { OverviewTab, appCards } from './tabs/overview-tab';
+import { focusLeavesMenu, menuKeydown } from '../sidebar/components/property-list';
 import { frameKey } from '../shared/frame-key';
 import { TimelineTab } from './tabs/timeline-tab';
 import { ProfilerTab, type OpenedProfile } from './tabs/profiler-tab';
@@ -69,6 +70,14 @@ const OPTIONAL_TABS: Array<{ id: string; label: string; thing: string; flag: 'ha
   { id: 'i18n', label: 'i18n', thing: 'i18n', flag: 'hasI18n', whileUnknown: false },
   { id: 'validation', label: 'Validation', thing: 'validation', flag: 'hasValidation', whileUnknown: false },
 ];
+
+export interface AppMenuItem {
+  index: number | null;
+  name: string;
+  facts: string;
+}
+
+const ALL_APPS = 'Components, Services and Messaging show every app.';
 
 const parseTab = (raw: string): string | undefined => (PANEL_TABS.some((tab) => tab.id === raw) ? raw : undefined);
 // Physical keys, so de-DE (Ü and +) works; Ctrl+[ / Ctrl+] stay with DevTools panel switching
@@ -153,6 +162,89 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
       action('Keyboard shortcuts', () => this.openSettings(SHORTCUTS_FOCUS), keys('Show the keyboard shortcuts (not while typing in a text field)')),
       ...(this.componentsTab?.paletteRows() ?? []).map(({ id, name, detail }): PaletteEntry => ({ group: 'Components', label: name, detail, run: () => this.selectComponent(id) })),
     ];
+  }
+
+  /** The apps of the selected frame, from the last app list read */
+  apps: AppSummary[] = [];
+  /** The app the switcher picked, as its index in `apps`; null shows every app. Not saved. */
+  appScope: number | null = null;
+  private scopeRoot: string | null = null;
+  private scopeName = '';
+  /** The open switcher menu's items, read when it opens; null while closed */
+  appMenu: AppMenuItem[] | null = null;
+  appSwitcherButton: HTMLButtonElement | null = null;
+
+  get appSwitcherShown(): boolean {
+    return this.status.isDetected && !this.settingsOpen && this.apps.length >= 2;
+  }
+
+  get appSwitcherText(): string {
+    return this.appScope === null ? 'All apps' : this.scopeName;
+  }
+
+  get appSwitcherOf(): string {
+    return this.appScope === null ? '' : `${this.appScope + 1} of ${this.apps.length}`;
+  }
+
+  get appSwitcherLabel(): string {
+    return `App: ${this.appSwitcherText}${this.appScope === null ? '' : `, ${this.appSwitcherOf}`}`;
+  }
+
+  /** The Components root row of the picked app; null shows every app */
+  get scopeRootId(): string | null {
+    return this.appScope === null || this.scopeRoot === null ? null : frameKey(this.scopeRoot, this.selectedFrame);
+  }
+
+  async toggleAppMenu(): Promise<void> {
+    if (this.appMenu) {
+      this.appMenu = null;
+      return;
+    }
+    const tree = await this.debugHost.getComponentTreeV2();
+    const roots = tree && !isHookCallError(tree) ? tree.apps : [];
+    const cards = appCards(this.apps, roots, null, {});
+    this.appMenu = [
+      { index: null, name: 'All apps', facts: '' },
+      ...cards.map((card, index) => ({ index, name: card.name, facts: [card.counts, ...(card.router ? ['router'] : []), ...(card.stores ? [`store ${card.stores}`] : [])].join(' · ') })),
+    ];
+    queueTask(() => document.querySelector<HTMLElement>('.app-menu [aria-checked="true"]')?.focus());
+  }
+
+  onAppMenuKeydown(event: KeyboardEvent): boolean {
+    return menuKeydown(event, () => (this.appMenu = null));
+  }
+
+  onAppMenuFocusout(event: FocusEvent): void {
+    if (focusLeavesMenu(event)) this.appMenu = null;
+  }
+
+  pickApp(item: AppMenuItem): void {
+    this.appMenu = null;
+    this.appSwitcherButton?.focus();
+    if (item.index === null) return this.showAllApps();
+    this.appScope = item.index;
+    this.scopeRoot = this.apps[item.index]?.rootId ?? null;
+    this.scopeName = item.name;
+    this.servicesTab?.onScopeChanged();
+    this.announcer.announce(`Components, Services and Messaging now show ${item.name}.`);
+  }
+
+  /** Back to every app, announced; a no-op while no app is picked */
+  readonly showAllApps = (note = ''): void => {
+    if (this.appScope === null) return;
+    this.resetScope();
+    this.announcer.announce(note + ALL_APPS);
+  };
+
+  private resetScope(): void {
+    this.appScope = this.scopeRoot = null;
+    this.appMenu = null;
+  }
+
+  /** A selection outside the picked app widens the scope first, so it is never hidden */
+  private widenScopeFor(key: string): void {
+    const root = this.scopeRootId && this.componentsTab?.rootOf(key);
+    if (root && root !== this.scopeRootId) this.showAllApps();
   }
 
   /** "App in <frame>" while the other tabs read an iframe */
@@ -244,6 +336,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   async followFrame(url: string | null, announce = true): Promise<void> {
     if (url === this.selectedFrame && url === (this.debugHost.frameURL ?? null)) return;
     this.selectedFrame = url;
+    this.resetScope();
     this.clearSelection();
     await this.debugHost.selectFrame(url, 'panel');
     this.tabs = this.tabs.map((tab) => (tab.id === 'components' ? tab : { ...tab }));
@@ -278,11 +371,14 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
 
   override onElementPicked(info: PickedElementInfo | null): void {
     super.onElementPicked(info);
+    const key = this.selectedComponentKey;
+    if (key) this.widenScopeFor(frameKey(key, this.selectedFrame));
     this.componentsTab?.followShell();
   }
 
   override onInspectedPageNavigated(): void {
     super.onInspectedPageNavigated();
+    this.resetScope();
     this.clearSelection();
     this.selectedFrame = null;
     void this.refreshFrames();
@@ -333,6 +429,8 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     if (!isHookCallError(apps)) {
       this.hasRouter = apps.some((app) => app.router);
       this.hasStore = apps.some((app) => !!app.stores?.length);
+      this.apps = apps;
+      if (this.appScope !== null && apps[this.appScope]?.rootId !== this.scopeRoot) this.showAllApps('The picked app is gone. ');
     }
     const missing = OPTIONAL_TABS.find((tab) => tab.id === this.activeTab && this[tab.flag] === false);
     if (!missing) return;
@@ -496,6 +594,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   /** Cross-tab entry point: shows the Components tab and selects, reveals and focuses the row; an unknown id waits for one more tree read. */
   readonly selectComponent = (componentId: string): void => {
     this.activeTab = 'components';
+    this.widenScopeFor(componentId);
     if (this.componentsTab) this.componentsTab.selectComponent(componentId);
     else this.pendingComponentId = componentId;
   };

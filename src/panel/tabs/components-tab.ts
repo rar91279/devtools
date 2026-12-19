@@ -76,6 +76,8 @@ export type ComponentsShell = DevtoolsShell & {
   selectedFrame?: string | null;
   followFrame?(frame: string | null): Promise<void>;
   refreshFrames?(): Promise<void>;
+  /** The root row of the app the toolbar switcher picked; null shows every app */
+  scopeRootId?: string | null;
 };
 
 const BADGE_WORDS: Record<string, TreeBadge> = {
@@ -910,8 +912,35 @@ export class ComponentsTab {
   }
 
   get componentCountText(): string {
-    const { elements, attributes } = this.kindCounts;
+    const { elements, attributes } = this.scopedCounts;
     return attributes ? `${plural(elements, 'component')} · ${plural(attributes, 'attribute')}` : plural(elements, 'component');
+  }
+
+  private get scopedCounts(): KindCounts {
+    const root = this.shell?.scopeRootId;
+    const node = root && this.snapshot ? findNode(ProxyObservable.unwrap(this.snapshot.apps), root) : null;
+    if (!node) return this.kindCounts;
+    const counts = { elements: 0, attributes: 0 };
+    indexParents([node], null, new Map(), counts);
+    return counts;
+  }
+
+  /** The top-level row of a tree row, or null when the tree does not list it */
+  rootOf(id: string): string | null {
+    let root: string | null = null;
+    for (let at: string | null = id; at !== null && this.parents.has(at); at = this.parents.get(at) ?? null) root = at;
+    return root;
+  }
+
+  /** The rows of the app the toolbar switcher picked (inside its frame row for an iframe app), or every row */
+  private get scopedItems(): TreeItem[] {
+    const items = ProxyObservable.unwrap(this.items);
+    const root = this.shell?.scopeRootId;
+    if (!root) return items;
+    return items.flatMap((item) => {
+      if (item.id === root) return [item];
+      return isFrameRow(item.id) && item.children.some((child) => child.id === root) ? [{ ...item, children: item.children.filter((child) => child.id === root) }] : [];
+    });
   }
 
   private get hiddenIds(): Set<string> {
@@ -922,7 +951,7 @@ export class ComponentsTab {
   paletteRows(): { id: string; name: string; detail?: string }[] {
     const hidden = this.hiddenIds;
     const rows: { id: string; name: string; detail?: string }[] = [];
-    const stack: [TreeItem, string | undefined][] = ProxyObservable.unwrap(this.items).map((item): [TreeItem, string | undefined] => [item, undefined]).reverse();
+    const stack: [TreeItem, string | undefined][] = this.scopedItems.map((item): [TreeItem, string | undefined] => [item, undefined]).reverse();
     while (stack.length) {
       const [item, frame] = stack.pop()!;
       const frameRow = item.id.startsWith(FRAME_ROW);
@@ -935,7 +964,7 @@ export class ComponentsTab {
 
   // items and counts are replaced whole, never mutated: walking them raw skips the observation proxy (13 ms on 2,000 rows)
   get shownItems(): TreeItem[] {
-    const items = withoutRows(ProxyObservable.unwrap(this.items), this.hiddenIds);
+    const items = withoutRows(this.scopedItems, this.hiddenIds);
     const shown = this.pendingOnly ? onlyPending(items, this.pendingStarts) : items;
     return this.sortByUpdates ? mostUpdated(shown, this.tracking ? ProxyObservable.unwrap(this.updateCounts) : {}) : shown;
   }

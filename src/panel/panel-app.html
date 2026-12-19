@@ -5,6 +5,35 @@
     <img if.bind="logoShown" class="panel-logo" src="images/16.png" srcset="images/16.png 1x, images/48.png 2x" width="16" height="16" alt="">
     <tab-bar if.bind="hasTabs" hidden.bind="settingsOpen" tabs.bind="barTabs" active.two-way="activeTab" keyshortcuts.bind="cycleShortcuts" hint="Previous / next tab: Alt+[ / Alt+]. Commands: Ctrl+K"></tab-bar>
     <span class="panel-spacer"></span>
+    <div if.bind="appSwitcherShown" class="more-actions app-switcher">
+      <button type="button"
+              class="app-switcher-btn"
+              ref="appSwitcherButton"
+              aria-haspopup="menu"
+              aria-expanded="${!!appMenu}"
+              aria-label.bind="appSwitcherLabel"
+              title.bind="appSwitcherLabel"
+              click.trigger="toggleAppMenu()">
+        <svg class="app-switcher-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <rect x="2.5" y="2.5" width="11" height="4.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/>
+          <rect x="2.5" y="9" width="11" height="4.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        </svg>
+        <span class="app-switcher-label">${appSwitcherText} ▾</span>
+        <span if.bind="appSwitcherOf" class="app-switcher-label app-switcher-of">${appSwitcherOf}</span>
+      </button>
+      <div if.bind="appMenu" class="more-menu app-menu" role="menu" aria-label="Apps" aria-describedby="app-menu-note" keydown.trigger="onAppMenuKeydown($event)" focusout.trigger="onAppMenuFocusout($event)">
+        <button repeat.for="item of appMenu"
+                type="button"
+                role="menuitemradio"
+                class="more-item app-menu-item"
+                aria-checked="${item.index === appScope}"
+                click.trigger="pickApp(item)">
+          <span class="app-menu-name">${item.name}</span>
+          <span if.bind="item.facts" class="app-menu-facts">${item.facts}</span>
+        </button>
+        <p id="app-menu-note" class="app-menu-note">Scopes Components, Services and Messaging.</p>
+      </div>
+    </div>
     <span if.bind="status.isDetected && versionLabel" class="toolbar-version" title="Aurelia version detected on the page">${versionLabel}</span>
     <span if.bind="frameLabel" class="toolbar-frame" title.bind="frameTitle">App in ${frameLabel}</span>
     <div class="panel-actions" role="toolbar" aria-label="Panel actions">

@@ -936,6 +936,23 @@ describe('MessagingTab messages', () => {
     await stop(true);
   });
 
+  it('Messaging scoped: shows only the picked app group and its messages, with counts that follow', async () => {
+    const host = withLog([entry(1, 'a'), entry(2, 'b', { appIndex: 1 }), entry(3, 'c')], makeHost(snap(app(), app({}, 1))));
+    const shell = Object.assign(makeShell(), { appScope: null as number | null });
+    const { vm, messages, stop } = await render(host, shell);
+    expect(messages().map(nameOf)).toEqual(['c', 'b', 'a']);
+    shell.appScope = 1;
+    await settle();
+    expect(messages().map(nameOf)).toEqual(['b']);
+    expect(vm.treeItems.map((item) => item.label)).toEqual(['App 2']);
+    expect(vm.statusItems).toEqual(['1 message']);
+    shell.appScope = null;
+    await settle();
+    expect(messages().map(nameOf)).toEqual(['c', 'b', 'a']);
+    expect(vm.treeItems.map((item) => item.label)).toEqual(['App 1', 'App 2']);
+    await stop(true);
+  });
+
   it('says no subscribers received a message nobody was subscribed to', async () => {
     const { root, messages, click, stop } = await render(withLog([entry(1, 'user:saved')]));
     await click(messages()[0]);

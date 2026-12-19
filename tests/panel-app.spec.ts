@@ -1845,3 +1845,145 @@ describe('PanelApp status bar and logo tab (rendered)', () => {
     expect(css).toMatch(/@container \(max-width: 359\.98px\) \{\s*\.status-item:not\(:first-child\) \{\s*display: none;/);
   });
 });
+
+describe('PanelApp app switcher', () => {
+  const TWO_APPS = [
+    { version: 2, host: 'app', startedAt: 0, rootId: 'r1', router: true, stores: [] },
+    { version: 2, host: 'second-app', startedAt: 0, rootId: 'r2', router: false, stores: ['cart'] },
+  ];
+  const TREE = { version: 2, generatedAt: 0, apps: [
+    { componentId: 'r1', name: 'app', kind: 'custom-element', containerless: false, inShadowRoot: false, appIndex: 0, children: [] },
+    { componentId: 'r2', name: 'second-app', kind: 'custom-element', containerless: false, inShadowRoot: false, appIndex: 1, children: [] },
+  ] };
+
+  const mount = async (apps: any[]) => {
+    const elements = await Promise.all([
+      defineElement('panel-app', PanelApp, 'src/panel/panel-app.html'),
+      defineElement('components-tab', ComponentsTab, 'src/panel/tabs/components-tab.html'),
+      defineElement('overview-tab', OverviewTab, 'src/panel/tabs/overview-tab.html'),
+      defineElement('store-tab', StoreTab, 'src/panel/tabs/store-tab.html'),
+      defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+      defineElement('refresh-button', RefreshButton, 'src/sidebar/components/refresh-button.html'),
+      defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
+      defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
+      defineElement('tree-view', TreeView, 'src/sidebar/components/tree-view.html'),
+      defineElement('tab-bar', TabBar, 'src/sidebar/components/tab-bar.html'),
+      defineElement('split-pane', SplitPane, 'src/sidebar/components/split-pane.html'),
+      defineElement('settings-page', SettingsPage, 'src/sidebar/components/settings-page.html'),
+    ]);
+    localStorage.clear();
+    localStorage.setItem('au-devtools.panel.tab', 'store');
+    const host = stubDebugHost({ getApps: mock().mockResolvedValue(apps), getComponentTreeV2: mock().mockResolvedValue(TREE) });
+    const fixture = createFixture('<panel-app></panel-app>', class {}, [...elements, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host)]);
+    await fixture.startPromise;
+    const vm = CustomElement.for(fixture.appHost.querySelector('panel-app')!).viewModel as any;
+    vm.status.state = 'detected';
+    vm.status.version = 2;
+    await vm.refreshOptionalTabs();
+    await tasksSettled();
+    const button = () => fixture.appHost.querySelector<HTMLButtonElement>('.panel-bar .app-switcher-btn');
+    const text = (el: Element | null) => el?.textContent!.replace(/\s+/g, ' ').trim();
+    return { ...fixture, vm, host, button, text };
+  };
+
+  it('One app shows the version: no switcher and the label reads Aurelia 2', async () => {
+    const { appHost, button, text, stop } = await mount([TWO_APPS[0]]);
+    expect(button()).toBeNull();
+    expect(text(appHost.querySelector('.panel-bar .toolbar-version'))).toBe('Aurelia 2');
+    await stop(true);
+  });
+
+  it('Two apps show the switcher before the version, and its menu lists the apps with a fact line each', async () => {
+    const { appHost, button, text, stop } = await mount(TWO_APPS);
+    expect(text(button())).toBe('All apps ▾');
+    expect([button()!.getAttribute('aria-haspopup'), button()!.getAttribute('aria-expanded')]).toEqual(['menu', 'false']);
+    expect(button()!.closest('.app-switcher')!.nextElementSibling!.className).toContain('toolbar-version');
+    button()!.click();
+    for (let i = 0; i < 4; i++) await Promise.resolve();
+    await tasksSettled();
+    const items = [...appHost.querySelectorAll('.app-menu [role="menuitemradio"]')];
+    expect(items.map((item) => [text(item.querySelector('.app-menu-name')), text(item.querySelector('.app-menu-facts')) ?? null, item.getAttribute('aria-checked')])).toEqual([
+      ['All apps', null, 'true'],
+      ['app', '1 component · router', 'false'],
+      ['second-app', '1 component · store cart', 'false'],
+    ]);
+    expect(text(appHost.querySelector('.app-menu-note'))).toBe('Scopes Components, Services and Messaging.');
+    expect(button()!.getAttribute('aria-expanded')).toBe('true');
+    await stop(true);
+  });
+
+  it('Narrow switcher: one icon button with the accessible name; below 720 px only the icon shows', async () => {
+    const { button, stop } = await mount(TWO_APPS);
+    expect(button()!.getAttribute('aria-label')).toBe('App: All apps');
+    expect(button()!.querySelectorAll('svg.app-switcher-icon')).toHaveLength(1);
+    const css = await Bun.file('src/panel/panel-app.css').text();
+    const narrow = css.split('@container (max-width: 719.98px) {')[1].split(/\r?\n\}/)[0];
+    expect(narrow).toContain('.app-switcher-label { display: none; }');
+    expect(narrow).toContain('.app-switcher-icon { display: block; }');
+    await stop(true);
+  });
+
+  it('picking an app scopes the tabs, names it with its place and announces it; All apps widens again', async () => {
+    const { button, text, vm, stop } = await mount(TWO_APPS);
+    await vm.toggleAppMenu();
+    vm.pickApp(vm.appMenu[2]);
+    await tasksSettled();
+    expect([vm.appScope, vm.scopeRootId, vm.appMenu]).toEqual([1, 'r2', null]);
+    expect(text(button())).toBe('second-app ▾ 2 of 2');
+    expect(button()!.getAttribute('aria-label')).toBe('App: second-app, 2 of 2');
+    expect(vm.announcer.message).toBe('Components, Services and Messaging now show second-app.');
+    await vm.toggleAppMenu();
+    vm.pickApp(vm.appMenu[0]);
+    expect([vm.appScope, vm.scopeRootId]).toEqual([null, null]);
+    expect(vm.announcer.message).toBe('Components, Services and Messaging show every app.');
+    await stop(true);
+  });
+
+  describe('scope state', () => {
+    let app: any;
+    let debugHost: ReturnType<typeof stubDebugHost>;
+
+    beforeEach(async () => {
+      localStorage.clear();
+      debugHost = stubDebugHost({ getApps: mock().mockResolvedValue(TWO_APPS), getComponentTreeV2: mock().mockResolvedValue(TREE) });
+      app = DI.createContainer().register(Registration.instance(SidebarDebugHost, debugHost)).get(PanelApp);
+      await app.refreshOptionalTabs();
+      await app.toggleAppMenu();
+      app.pickApp(app.appMenu[2]);
+    });
+
+    it('Reset on navigation: the switcher reads All apps again', () => {
+      app.onInspectedPageNavigated();
+      expect([app.appScope, app.appSwitcherText]).toEqual([null, 'All apps']);
+    });
+
+    it('resets on a frame change', async () => {
+      await app.followFrame('http://localhost/frame.html', false);
+      expect(app.appScope).toBeNull();
+    });
+
+    it('Reset when the app goes: an app list without the picked root widens and says so', async () => {
+      debugHost.getApps.mockResolvedValue([TWO_APPS[0], { ...TWO_APPS[1], rootId: 'r9' }]);
+      await app.refreshOptionalTabs();
+      expect(app.appScope).toBeNull();
+      expect(app.announcer.message).toBe('The picked app is gone. Components, Services and Messaging show every app.');
+    });
+
+    it('Selection from elsewhere widens the scope: a component of another app is selected with every app shown', () => {
+      app.componentsTab = { rootOf: (id: string) => (id === 'u1' ? 'r1' : id === 's1' ? 'r2' : null), selectComponent: mock(), onTabActive: mock() };
+      app.selectComponent('s1');
+      expect(app.appScope).toBe(1);
+      app.selectComponent('u1');
+      expect(app.appScope).toBeNull();
+      expect(app.announcer.message).toBe('Components, Services and Messaging show every app.');
+      expect(app.componentsTab.selectComponent.mock.calls).toEqual([['s1'], ['u1']]);
+    });
+
+    it('tells Services when the scope changes', async () => {
+      app.servicesTab = { onScopeChanged: mock() };
+      await app.toggleAppMenu();
+      app.pickApp(app.appMenu[1]);
+      expect(app.servicesTab.onScopeChanged).toHaveBeenCalledTimes(1);
+    });
+  });
+});
