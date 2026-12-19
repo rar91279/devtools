@@ -66,6 +66,7 @@ test.describe('Plugins tab', () => {
     await expect(pluginsTab(panel).locator('.plugins-own-tab p')).toHaveText('i18n has its own tab.');
     await pluginsTab(panel).getByRole('button', { name: 'Open i18n tab' }).click();
     const i18n = panel.locator('#panel-i18n');
+    await i18n.getByRole('tab', { name: 'Missing' }).click();
     await expect(i18n.locator('.i18n-missing-empty')).toHaveText('Not recording. Record, then use the page or Re-translate page.');
     expect(await hasScript()).toBe(true);
     await i18n.getByRole('button', { name: 'Record' }).click();
@@ -75,6 +76,33 @@ test.describe('Plugins tab', () => {
     await expect(app.locator('.forms-title')).toHaveText('Formulare');
     await i18n.getByRole('button', { name: 'Stop' }).click();
     await expect(i18n.getByRole('button', { name: 'Record' })).toBeVisible();
+    await app.close();
+    await panel.close();
+  });
+
+  test('lists the keys per locale, where a key is used and the config in the i18n tab', async ({ context, extensionId }) => {
+    const { app, panel } = await openForms(context, extensionId);
+    await panelOption(panel, 'i18n').click();
+    await pluginsTab(panel).getByRole('button', { name: 'Open i18n tab' }).click();
+    const i18n = panel.locator('#panel-i18n');
+    await expect(i18n.getByRole('tab', { name: 'Keys' })).toHaveAttribute('aria-selected', 'true');
+    const keyRow = (key: string) => i18n.locator('.i18n-keys-table tbody tr', { has: panel.locator('.i18n-key', { hasText: new RegExp(`^${key.replace('.', '\\.')}$`) }) });
+    await expect(keyRow('forms.subtitle').locator('.i18n-locale-cell')).toHaveText(['Fill it in', 'untranslated']);
+    await expect(keyRow('forms.nameHint').locator('.i18n-locale-cell')).toHaveText(['missing', 'missing']);
+    await expect(panel.locator('.status-bar')).toContainText('1 missing everywhere');
+    await i18n.getByRole('searchbox', { name: 'Filter keys' }).fill('subtitle');
+    await expect(i18n.locator('.i18n-keys-table tbody tr')).toHaveCount(1);
+    await expect(panel.locator('#status-match')).toHaveText(/^1 of \d+ keys match$/);
+    await i18n.getByRole('searchbox', { name: 'Filter keys' }).fill('');
+    await keyRow('forms.nameHint').locator('.i18n-key').click();
+    await expect(i18n.locator('.i18n-answered')).toHaveText('Active en: shows the key');
+    await expect(i18n.locator('.i18n-use')).toHaveText(['input.forms-name [title]']);
+    await i18n.getByRole('tab', { name: 'Config' }).click();
+    const fact = (label: string) => i18n.locator('.i18n-config dt', { hasText: new RegExp(`^${label}$`) }).locator('xpath=following-sibling::dd[1]');
+    await expect(fact('Language')).toHaveText('en');
+    await expect(fact('Resolved chain')).toHaveText('en');
+    await expect(fact('Supported locales')).toHaveText('en, de');
+    await expect(fact('Loaded')).toHaveText('en: translation; de: translation');
     await app.close();
     await panel.close();
   });
@@ -136,7 +164,8 @@ test.describe('Plugin built-ins on the production build', () => {
     const panels = (await hook('getPluginPanels')) as any[];
     expect(panels.some((p) => p.id === 'au:i18n')).toBe(false);
     await app.addScriptTag({ path: path.join(__dirname, '..', '..', 'dist', 'build', 'hook-plugins.js') });
-    expect(await hook('i18nSnapshot')).toEqual({ locale: 'en', locales: ['en', 'de'] });
+    expect(await hook('i18nSnapshot')).toMatchObject({ locale: 'en', locales: ['en', 'de'], loaded: ['en', 'de'], untranslated: 0, missing: 1 });
+    expect(await hook('i18nUses', 'forms.nameHint', 'translation')).toEqual([{ n: 0, label: 'input.forms-name [title]' }]);
     await hook('i18nRecord', true);
     await hook('i18nRetranslate');
     await expect.poll(async () => ((await hook('i18nMissing')) as any).rows.map((row: any) => [row.key, row.kind])).toContainEqual(['forms.nameHint', 'missing']);

@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
-import { launchWithDevTools, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
+import { SELECTED_PANEL, frontend, launchWithDevTools, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
 
 // The v2 fixture's Plugins card in the real DevTools panel: turned on from the home page, every plugin shows real content, and turning off hides the tab.
 
@@ -18,6 +18,13 @@ const LOCALES = `[...document.querySelectorAll('#panel-i18n .i18n-locale option'
 const setLocale = (panel: Cdp, locale: string) =>
   panel.eval(`(() => { const s = document.querySelector('#panel-i18n .i18n-locale select'); s.value = ${js(locale)}; s.dispatchEvent(new Event('change')); return true; })()`);
 const i18nCells = (panel: Cdp) => panel.eval<string[]>(`[...document.querySelectorAll('#panel-i18n .i18n-missing-table tbody tr')].map((tr) => [...tr.children].slice(0, 4).map((td) => td.textContent.trim()).join(' | '))`);
+const showView = (panel: Cdp, view: string) => panel.eval(`(document.querySelector('#panel-i18n #tab-${view}').click(), true)`);
+const SELECTED_NODE = `(async () => {
+  const UI = await import('./ui/legacy/legacy.js');
+  const SDK = await import('./core/sdk/sdk.js');
+  const node = UI.Context.Context.instance().flavor(SDK.DOMModel.DOMNode);
+  return node ? node.localName() + '.' + node.getAttribute('class').split(' ')[0] : null;
+})()`;
 const ownTr = (app: Page) => app.evaluate(() => Object.hasOwn((window as any).__fixtureI18n, 'tr'));
 const choose = (panel: Cdp, label: string) =>
   panel.eval(`([...document.querySelectorAll('#panel-plugins [role=option]')].find((o) => o.querySelector('.timeline-title').textContent.trim() === ${js(label)}).click(), true)`);
@@ -128,6 +135,7 @@ test.describe('Plugins tab in real DevTools', () => {
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     await expect.poll(() => panel.eval<string>(`${TABS}.at(-1)`), { timeout: 15000 }).toBe('Plugins');
     await showTab(panel, 'i18n');
+    await showView(panel, 'missing');
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-i18n .i18n-missing-empty')?.textContent.trim()`)).toBe('Not recording. Record, then use the page or Re-translate page.');
     await clickButton(panel, '#panel-i18n', 'Record');
     await expect.poll(() => ownTr(app)).toBe(true);
@@ -153,11 +161,31 @@ test.describe('Plugins tab in real DevTools', () => {
     }).toBe('No open dialogs');
 
     await showTab(panel, 'i18n');
+    await showView(panel, 'missing');
     await clickButton(panel, '#panel-i18n', 'Record');
     await expect.poll(() => ownTr(app)).toBe(true);
     const devtools = (await targets(port)).find((t) => t.url.startsWith('devtools://')) as unknown as { id: string };
     await fetch(`http://127.0.0.1:${port}/json/close/${devtools.id}`);
     await expect.poll(() => ownTr(app), { timeout: 10000 }).toBe(false);
+  });
+
+  test('lists where forms.nameHint is used on the forms page and Reveal in Elements selects the input', async () => {
+    const app = await turnOn(context);
+    await app.locator('.nav-forms').click();
+    await expect(app.locator('.forms-page')).toBeVisible();
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<string>(`${TABS}.at(-1)`), { timeout: 15000 }).toBe('Plugins');
+    await showTab(panel, 'i18n');
+    const KEY = `[...document.querySelectorAll('#panel-i18n .i18n-key')].find((b) => b.textContent.trim() === 'forms.nameHint')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${KEY}`)).toBe(true);
+    await panel.eval(`(${KEY}.click(), true)`);
+    await expect.poll(() => panel.eval<string[]>(`[...document.querySelectorAll('#panel-i18n .i18n-use')].map((u) => u.textContent.trim())`)).toEqual(['input.forms-name [title]']);
+    await panel.eval(`(document.querySelector('#panel-i18n .i18n-uses .nav-elements').click(), true)`);
+    const devtools = await frontend(port);
+    await expect.poll(() => devtools.eval<string>(SELECTED_PANEL), { timeout: 10000 }).toBe('elements');
+    await expect.poll(() => devtools.eval<string>(SELECTED_NODE)).toBe('input.forms-name');
+    devtools.close();
+    panel.close();
   });
 
   test('Cart: Items is editable, a refused value says why, and Add item records a Plugins row only while the chip is on', async () => {
