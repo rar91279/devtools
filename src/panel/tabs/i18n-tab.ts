@@ -252,7 +252,7 @@ export class I18nTab implements StatusSource {
   }
 
   onKeysKeydown(event: KeyboardEvent): boolean {
-    const id = listboxMove(event.key, this.rows.map((row) => row.id), this.tabStopId);
+    const id = listboxMove(event.key, this.rows.map((row) => row.id), this.selected?.id ?? null);
     if (id === null) return true;
     void this.select(this.rows.find((row) => row.id === id)!);
     focusSelected(this.keysList);

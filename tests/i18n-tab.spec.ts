@@ -289,8 +289,11 @@ describe('i18n tab Keys and Config views', () => {
     expect(options().map((o) => o.getAttribute('tabindex'))).toEqual(['0', '-1', '-1', '-1']);
     options()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     await settle();
+    expect(tab().selected!.key).toBe('forms.title');
+    expect(options()[0].getAttribute('aria-selected')).toBe('true');
+    options()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    await settle();
     expect(tab().selected!.key).toBe('forms.name');
-    expect(options()[1].getAttribute('aria-selected')).toBe('true');
     options()[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
     await settle();
     expect(tab().selected!.key).toBe('forms.hint');
