@@ -45,7 +45,7 @@ test.describe('Overview tab in real DevTools', () => {
       await expect(app.locator('.second-note')).toBeVisible();
       await expect.poll(() => panel.eval<string[]>(APPS), { timeout: 15000 }).toHaveLength(2);
       const [first, second] = await apps(panel);
-      expect(first).toMatch(/^app( <[a-z-]+>)? Route \/\S* \d+ routes? Store default Components \d+ components? · \d+ attributes?/);
+      expect(first).toMatch(/^app( <[a-z-]+>)? Route \/\S* \d+ routes? Store 1 store · default Components \d+ components? · \d+ attributes?/);
       expect(second).toMatch(/^second-app( <[a-z-]+>)? Components [1-9]\d* components?.* No router, no store$/);
       expect(`${first} ${second}`).not.toMatch(/App 1|None|Version|Show root|Aurelia [12]/);
       await expect.poll(() => page(panel)).toBe('This page No errors, nothing recording.');
@@ -59,6 +59,14 @@ test.describe('Overview tab in real DevTools', () => {
       panel.close();
     });
   }
+
+  test('Overview (Aurelia 2): the facts start at the section title inset', async () => {
+    const { panel } = await openOverview('http://localhost:4192/');
+    await expect.poll(() => panel.eval<number>(`document.querySelectorAll('#panel-overview .overview-app dt').length`), { timeout: 15000 }).toBeGreaterThan(0);
+    const left = (selector: string) => `document.querySelector('#panel-overview .overview-app ${selector}').getBoundingClientRect().left`;
+    expect(await panel.eval<number>(left('dt'))).toBe(await panel.eval<number>(left('.overview-title')));
+    panel.close();
+  });
 
   test('Overview (Aurelia 2): the errors link opens Components with the has:errors search', async () => {
     const { app, panel } = await openOverview('http://localhost:4192/');

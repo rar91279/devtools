@@ -82,8 +82,12 @@ describe('appCards', () => {
 
   it('names each section by its root and leaves out facts that do not exist', () => {
     const [first, second] = appCards(APPS, ROOTS, ROUTER, {});
-    expect([first.name, first.hostTag, first.version, first.path, first.routes, first.stores, first.plugins, first.label]).toEqual(['app', null, '', '/users', '3 routes', 'default', ['i18n'], 'app app']);
+    expect([first.name, first.hostTag, first.version, first.path, first.routes, first.stores, first.plugins, first.label]).toEqual(['app', null, '', '/users', '3 routes', '1 store · default', ['i18n'], 'app app']);
     expect([second.name, second.path, second.router, second.stores, second.plugins, second.bare]).toEqual(['second-app', null, false, '', [], true]);
+  });
+
+  it('counts and names the stores', () => {
+    expect(appCards([{ ...APPS[0], stores: ['default', 'cart'] }], ROOTS, null, {})[0].stores).toBe('2 stores · default, cart');
   });
 
   it('shows the version only when the apps differ or the app is in an iframe', () => {
@@ -167,7 +171,7 @@ describe('OverviewTab', () => {
     host.getErrorCounts.mockImplementation(async () => ({ 'aui-2': 2 }));
     const { appHost, shell, stop } = await render(host);
     button(cards(appHost)[0], '3 routes').click();
-    button(cards(appHost)[0], 'default').click();
+    button(cards(appHost)[0], '1 store · default').click();
     button(cards(appHost)[0], 'i18n').click();
     button(cards(appHost)[0], '2 errors').click();
     expect(shell.showTab.mock.calls.map(([id]) => id)).toEqual(['router', 'store', 'plugins']);

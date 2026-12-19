@@ -88,7 +88,7 @@ export function appCards(apps: AppSummary[], roots: ComponentNode[], router: Rou
       path: facts ? `/${facts.path}` : null,
       routes: facts ? plural(facts.routes, 'route') : null,
       router: !!app.router,
-      stores: stores.join(', '),
+      stores: stores.length ? `${plural(stores.length, 'store')} · ${stores.join(', ')}` : '',
       plugins: app.plugins ?? [],
       bare: !app.router && !stores.length,
       counts: sum.attributes ? `${plural(sum.elements, 'component')} · ${plural(sum.attributes, 'attribute')}` : plural(sum.elements, 'component'),

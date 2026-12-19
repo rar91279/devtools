@@ -70,3 +70,7 @@
 .overview-dot-ok {
   background: var(--ok);
 }
+
+.overview-tab .facts {
+  padding-inline: var(--space-4);
+}
