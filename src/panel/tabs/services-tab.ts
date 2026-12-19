@@ -480,7 +480,13 @@ export class ServicesTab {
 
   get selectedLifetime(): string {
     const selected = this.selected;
-    return selected ? [lifetimeLabel(selected), stateWord(selected)].filter(Boolean).join(' · ') : '';
+    if (!selected) return '';
+    const keyKind = this.keyKindOnly ? this.registrationFacts[0].value : null;
+    return [lifetimeLabel(selected), stateWord(selected), keyKind, this.containerLabel && `in ${this.containerLabel}`].filter(Boolean).join(' · ');
+  }
+
+  get keyKindOnly(): boolean {
+    return this.registrationFacts.length === 1 && !this.registeredIn;
   }
 
   get registrationFacts(): Fact[] {

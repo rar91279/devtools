@@ -93,7 +93,7 @@
               <nav-action kind="editor" subject.bind="selected.name" tip.bind="editorTitle" disabled.bind="selected.noClass" action.bind="() => openInEditor()"></nav-action>
             </span>
           </div>
-          <section class="section" role="region" aria-label="Registration">
+          <section if.bind="!keyKindOnly" class="section" role="region" aria-label="Registration">
             <button type="button" class="section-header" data-section="registration" aria-expanded="${expandedSections.registration}" click.trigger="toggleSection('registration')">
               <span class="disclosure ${expandedSections.registration ? 'open' : ''}"></span>
               <span class="section-title">Registration</span>

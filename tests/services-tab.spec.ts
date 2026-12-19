@@ -637,7 +637,9 @@ describe('ServicesTab rendering', () => {
   });
 
   it('collapses detail sections from their headers and keeps them collapsed across selections', async () => {
-    const { root, stop } = await render();
+    const host = makeHost();
+    host.listRegistrations = mock(async (): Promise<unknown> => ROOT_ROWS().map((r) => ({ ...r, count: 2 })));
+    const { root, stop } = await render(host);
     const option = (name: string) => root.querySelector<HTMLElement>(`[role="option"][aria-label^="${name}"]`)!;
     const header = (section: string) => root.querySelector<HTMLButtonElement>(`button.section-header[data-section="${section}"]`)!;
     option('IAppConfig').click();
@@ -649,7 +651,7 @@ describe('ServicesTab rendering', () => {
     await settle();
     expect(header('registration').getAttribute('aria-expanded')).toBe('false');
     expect(root.querySelector('section[aria-label="Registration"] property-list')).toBeNull();
-    option('AuthService').click();
+    option('ApiClient').click();
     await settle();
     expect(header('registration').getAttribute('aria-expanded')).toBe('false');
     expect(root.querySelector('section[aria-label="Registration"] property-list')).toBeNull();
@@ -943,13 +945,26 @@ describe('ServicesTab columns', () => {
     expect(css).toMatch(/\.col-hidden-origin \.services-origin/);
   });
 
+  it('keeps the Registration section and leaves the key kind out of the header when there are more facts', async () => {
+    const { root, stop } = await render();
+    root.querySelector<HTMLElement>('.layer-chip')!.click();
+    await settle();
+    root.querySelector<HTMLElement>('[role="option"][aria-label^="IEventAggregator"]')!.click();
+    await settle();
+    expect(root.querySelector('.services-detail-toolbar .services-lifetime-state')!.textContent!.trim()).toBe('singleton · created · in Root container');
+    const facts = [...root.querySelectorAll('section[aria-label="Registration"] dt, section[aria-label="Registration"] dd')].map((e) => e.textContent!.trim());
+    expect(facts).toEqual(['Origin', 'Aurelia', 'Key kind', 'interface']);
+    await stop(true);
+  });
+
   it('shows the lifetime and state as one muted text without a border at every width', async () => {
     const host = makeHost();
     host.listRegistrations = mock(async (): Promise<unknown> => ROOT_ROWS(true));
     const { root, stop } = await render(host);
     root.querySelector<HTMLElement>('[role="option"][aria-label^="AuthService"]')!.click();
     await settle();
-    expect(root.querySelector('.services-detail-toolbar .services-lifetime-state')!.textContent!.trim()).toBe('singleton · created');
+    expect(root.querySelector('.services-detail-toolbar .services-lifetime-state')!.textContent!.trim()).toBe('singleton · created · class · in Root container');
+    expect(root.querySelector('section[aria-label="Registration"]')).toBeNull();
     const css = readFileSync(resolvePath('src/panel/tabs/services-tab.css'), 'utf8');
     const rule = css.match(/\.services-lifetime-state \{[^}]*\}/)![0];
     expect(rule).toContain('color: var(--text-muted)');

@@ -185,7 +185,8 @@ test.describe('Services tab', () => {
     await expect(state).toContainText('true');
     expect(misplaced(await panel.evaluate(sectionIndents('#panel-services')))).toEqual([]);
     const toolbar = servicesTab(panel).locator('.services-detail-toolbar');
-    await expect(toolbar.locator('.services-lifetime-state')).toHaveText('singleton · created');
+    await expect(toolbar.locator('.services-lifetime-state')).toHaveText(/^singleton · created · class(, minified)? · in Root container$/);
+    await expect(servicesTab(panel).getByRole('region', { name: 'Registration', exact: true })).toHaveCount(0);
     await expect(toolbar.locator('.services-lifetime-state')).toHaveCSS('border-top-width', '0px');
     const edges = await toolbar.evaluate((bar) => {
       const style = getComputedStyle(bar);
