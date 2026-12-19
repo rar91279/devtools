@@ -511,6 +511,39 @@ describe('PanelApp', () => {
     expect(app.activeTab).toBe('components');
   });
 
+  describe('first-run hint', () => {
+    const fresh = () => DI.createContainer().register(Registration.instance(SidebarDebugHost, debugHost)).get(PanelApp) as any;
+
+    beforeEach(() => {
+      app.attaching();
+      app.status.state = 'detected';
+    });
+
+    it('First open: shows it with no preference stored', () => {
+      expect(app.firstRunHint).toBe(true);
+    });
+
+    it('Picker used: starting the picker hides it for good', async () => {
+      await app.togglePicker();
+      expect(app.firstRunHint).toBe(false);
+      expect(localStorage.getItem('au-devtools.panel.first-run-hint')).toBe('false');
+      expect(fresh().firstRunHint).toBe(false);
+    });
+
+    it('Palette used: Ctrl+K hides it for good', () => {
+      pressOn(document.body, { key: 'k', code: 'KeyK', ctrlKey: true });
+      expect(app.paletteEntries).not.toBeNull();
+      expect(app.firstRunHint).toBe(false);
+      expect(fresh().firstRunHint).toBe(false);
+    });
+
+    it('Dismiss hides it for good', () => {
+      app.hideFirstRunHint();
+      expect(app.firstRunHint).toBe(false);
+      expect(fresh().firstRunHint).toBe(false);
+    });
+  });
+
   describe('command palette', () => {
     const ctrlK = (target: EventTarget = document.body, init: KeyboardEventInit = {}) => pressOn(target, { key: 'k', code: 'KeyK', ctrlKey: true, ...init });
     const labels = () => (app.paletteEntries as { group: string; label: string }[]).map((entry) => `${entry.group}: ${entry.label}`);

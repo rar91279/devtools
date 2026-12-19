@@ -3,7 +3,7 @@ import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
-import { OverviewTab, TREE_COALESCE_MS, appCards, pageStatus } from '@/panel/tabs/overview-tab';
+import { OverviewTab, TREE_COALESCE_MS, appCards, firstRunHint, pageStatus } from '@/panel/tabs/overview-tab';
 import { StateNotice } from '@/sidebar/components/state-notice';
 import { RefreshButton } from '@/sidebar/components/refresh-button';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
@@ -52,6 +52,8 @@ async function render(host = makeHost(), active = true) {
     selectComponent: mock((_id: string) => {}),
     showTab: mock((_id: string) => {}),
     searchComponents: mock((_text: string) => {}),
+    firstRunHint: false,
+    hideFirstRunHint: mock(() => {}),
   };
   const fixture = createFixture(
     '<au-compose component.bind="tab" model.bind="shell"></au-compose>',
@@ -215,6 +217,35 @@ describe('OverviewTab', () => {
     button(appHost.querySelector('[aria-label="This page"]')!, 'Timeline').click();
     expect(shell.showTab).toHaveBeenCalledWith('timeline');
     await stop(true);
+  });
+
+  it('First open: shows the first-run hint above the apps with Dismiss', async () => {
+    const { appHost, shell, stop } = await render();
+    expect(appHost.querySelector('.overview-hint')).toBeNull();
+    shell.firstRunHint = true;
+    await settle();
+    const hint = appHost.querySelector('.overview-hint')!;
+    expect(hint.getAttribute('role')).toBe('note');
+    expect(hint.nextElementSibling!.classList.contains('overview-app')).toBe(true);
+    expect(text(hint)).toBe('Alt+P picks a component. Ctrl+K finds any tab or component. Dismiss');
+    const dismiss = hint.querySelector('button')!;
+    expect(dismiss.getAttribute('aria-label')).toBe('Dismiss the hint');
+    dismiss.click();
+    expect(shell.hideFirstRunHint).toHaveBeenCalledTimes(1);
+    await stop(true);
+  });
+
+  it('shows no first-run hint without an app', async () => {
+    const { appHost, shell, stop } = await render(makeHost([]));
+    shell.firstRunHint = true;
+    await settle();
+    expect(appHost.querySelector('.overview-hint')).toBeNull();
+    await stop(true);
+  });
+
+  it('names Cmd+K in the first-run hint on macOS', () => {
+    expect(firstRunHint(true)).toBe('Alt+P picks a component. Cmd+K finds any tab or component.');
+    expect(firstRunHint(false)).toBe('Alt+P picks a component. Ctrl+K finds any tab or component.');
   });
 
   it('shows the empty state without an app', async () => {

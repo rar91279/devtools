@@ -11,6 +11,7 @@ export const PREF_UPDATE_OUTLINE = 'au-devtools.updateOutline';
 export const PREF_RECORD_ORIGINS = 'au-devtools.recordOrigins';
 export const PREF_SECTIONS = 'au-devtools.sections';
 export const PREF_PANEL_TAB = 'au-devtools.panel.tab';
+export const PREF_FIRST_RUN_HINT = 'au-devtools.panel.first-run-hint';
 export const PREF_PROFILER_GROUP = 'au-devtools.profiler.group';
 export const PREF_STORE_KEEP_ON_RELOAD = 'au-devtools.store-keep-on-reload';
 

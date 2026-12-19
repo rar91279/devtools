@@ -2,6 +2,10 @@
   <div class="overview-tab">
     <state-notice if.bind="error" state="error" message.bind="error" retry-label="apps" retry.bind="refresh"></state-notice>
     <div if.bind="empty" class="empty">No Aurelia app has started yet. Apps appear here when they start.</div>
+    <p if.bind="showHint" class="overview-hint" role="note">
+      <span class="overview-hint-text" title.bind="hintText">${hintText}</span>
+      <button type="button" class="text-btn" data-icon="close" aria-label="Dismiss the hint" click.trigger="dismissHint()">Dismiss</button>
+    </p>
     <section repeat.for="card of cards" class="overview-section overview-app" aria-label="${card.label}">
       <div class="overview-header">
         <h2 class="overview-title">${card.name}</h2>

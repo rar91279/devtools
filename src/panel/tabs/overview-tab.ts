@@ -1,6 +1,7 @@
 import { resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { frameKey } from '../../shared/frame-key';
+import { SHORTCUTS } from '../../shared/shortcuts';
 import { isHookCallError, type AppSummary, type ComponentNode, type InspectedFrame, type RouteNodeInfo } from '../../shared/types';
 
 export const TREE_COALESCE_MS = 250;
@@ -17,6 +18,8 @@ export interface OverviewShell {
   selectComponent(componentId: string): void;
   showTab(id: string): void;
   searchComponents(text: string): void;
+  firstRunHint?: boolean;
+  hideFirstRunHint?(): void;
 }
 
 export interface AppCard {
@@ -55,6 +58,13 @@ export interface PluginLink {
 }
 
 const PLUGIN_TABS: Record<string, string> = { i18n: 'i18n', Validation: 'validation' };
+
+const shortcutKeys = (action: string) => SHORTCUTS.find((shortcut) => shortcut.action.startsWith(action))!.keys;
+
+export function firstRunHint(mac = /Mac|iPhone|iPad/.test(navigator.platform)): string {
+  const palette = shortcutKeys('Run a command').split(' / ')[mac ? 1 : 0];
+  return `${shortcutKeys('Start or stop the picker')} picks a component. ${palette} finds any tab or component.`;
+}
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -127,6 +137,15 @@ export class OverviewTab {
 
   readonly refresh = (): Promise<void> => this.load();
   readonly statusRefresh = { things: 'apps', run: this.refresh };
+  readonly hintText = firstRunHint();
+
+  get showHint(): boolean {
+    return !!this.shell?.firstRunHint && this.cards.length > 0;
+  }
+
+  dismissHint(): void {
+    this.shell?.hideFirstRunHint?.();
+  }
 
   get statusItems(): string[] {
     const selected = this.shell?.selectedFrame ?? null;

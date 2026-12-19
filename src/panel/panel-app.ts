@@ -3,9 +3,11 @@ import type { StatusItem, StatusSource } from './status';
 import { DevtoolsShell, type PickedElementInfo } from '../sidebar/devtools-shell';
 import {
   DEFAULT_TIMELINE_BUFFER,
+  PREF_FIRST_RUN_HINT,
   PREF_PANEL_TAB,
   PREF_TIMELINE_BUFFER,
   clampBufferSize,
+  parseBoolean,
   parseBufferSize,
   readPref,
   writePref,
@@ -101,6 +103,8 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   validationTab: ValidationTab | null = null;
   storeTab: StoreTab | null = null;
   pendingContainer: PendingContainer | null = null;
+  /** The Overview's one-line hint until the picker or the palette is first used, or it is dismissed */
+  firstRunHint = readPref(PREF_FIRST_RUN_HINT, parseBoolean, true);
   timelineBufferSize = readPref(PREF_TIMELINE_BUFFER, parseBufferSize, DEFAULT_TIMELINE_BUFFER);
   timelineTab: { onBufferSizeChanged(size: number): void; showMoment(t: number): void; showRow(id: string): boolean; onTabActive(active: boolean): void } | null = null;
   profilerTab: { profile: ProfileSnapshotV3 | null; showMoment(t: number, navigation: boolean): void } | null = null;
@@ -133,7 +137,10 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
       event.preventDefault();
       event.stopPropagation();
       if (this.paletteEntries) this.closePalette();
-      else this.paletteEntries = this.buildPaletteEntries();
+      else {
+        this.hideFirstRunHint();
+        this.paletteEntries = this.buildPaletteEntries();
+      }
       return;
     }
     if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || this.settingsOpen || isTextField(event.target)) return;
@@ -371,6 +378,17 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     }
     await this.followFrame(url, false);
     return true;
+  }
+
+  override togglePicker(): Promise<void> {
+    this.hideFirstRunHint();
+    return super.togglePicker();
+  }
+
+  hideFirstRunHint(): void {
+    if (!this.firstRunHint) return;
+    this.firstRunHint = false;
+    writePref(PREF_FIRST_RUN_HINT, 'false');
   }
 
   override onElementPicked(info: PickedElementInfo | null): void {
