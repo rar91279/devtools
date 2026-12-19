@@ -106,3 +106,10 @@ From the other frames the panel reads (the top frame while an iframe is selected
 #### Scenario: Tree changes of the other read frames [unit]
 - **WHEN** the panel has selected `http://localhost:4173/`, reads `http://localhost:4174/`, and batches with a `tree-changed` event arrive from `http://localhost:4174/#/x` and from `frameId: 0`
 - **THEN** `onFrameTreeChanged` is called with `http://localhost:4174/` and with `null`, and `onHookEvents` is not called for them
+
+### Requirement: Error values keep their cause
+`sanitizeForTransport` SHALL copy an Error with its `cause`, when it has one, copied like any nested value (depth cap, `[Circular]`).
+
+#### Scenario: Error value keeps its cause [unit]
+- **WHEN** `sanitizeForTransport(new Error('a', { cause: new Error('b') }))` runs
+- **THEN** the copy has `message` "a" and `cause.message` "b"

@@ -40,4 +40,12 @@ New `types.ts`: `ErrorEntry.causes?: string[]`. Contracts: no new debug-host met
 
 ## Results
 
-(Filled by the Developer: Verify first outcomes, bytes after each item.)
+Verify first:
+1. Element input: not verified. The devtools-mcp third-party tools guide types `inputSchema` as plain `JSONSchema7` and says only that DOM elements are handled through snapshot UIDs; it names no schema form for an element input and not what `execute` receives. `aurelia_component_for_element` is dropped (backlog "Round 69"); `host` (an element output) is built.
+2. Store and router shapes: every `aurelia_read` area calls a hook function the panel already reads through the JSON eval transport, so the results are plain data `mask()` can stringify; unit tests cover the store masking.
+3. Profiler ownership: moot, the profiler tool was dropped at the budget stop.
+
+Bytes (`build/hook.js`, start 248,386):
+- D1 causes: +178 (248,564), after a cut of 41 (the Error copy spreads `cause` instead of a second object literal).
+- D2 + D3 host + D4 read: +931 (249,495), after shortening the tree and Timeline tool descriptions and moving the Hide values sentence to the group description. Group A total 1,109 of 1,150; 305 free.
+- D5 profiler: built, then removed: it measured 777 bytes on top, over the budget. Recorded in the backlog.

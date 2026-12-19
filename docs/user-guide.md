@@ -542,7 +542,7 @@ another component. When nothing matches, `No properties match "foo".` and a
 
 | Section | Contents |
 | --- | --- |
-| Errors | The component's recorded errors, the newest 200, newest first, with time, message, **Open in Sources** and **Open in editor** for the first app frame of the stack. **Clear errors** removes them. Shown only when there are errors, always first. |
+| Errors | The component's recorded errors, the newest 200, newest first, with time, message, **Open in Sources** and **Open in editor** for the first app frame of the stack, and one muted "Cause: <message>" line per linked `cause` (up to five) under the message. **Clear errors** removes them. Shown only when there are errors, always first. |
 | Bindables | The component's bindable properties. A bindable set by a binding in the parent shows its mode after the name (`fromView`, `twoWay` or `oneTime`); `toView`, the default, is not shown, and hovering the name says it. |
 | Properties | Other view-model properties. The template's bindings are not listed here (on Aurelia 1 and 2); they are under Internals › Controller and Internals › Template. An `@observable` field is listed here too, as a normal editable row, on Aurelia 1 and 2: an edit goes through its setter, so its `Changed` handler (for example `stepChanged`) runs. |
 | Dependency injection | The services the component injects, under **Injected services**, and the container hierarchy. The list has one row per service: what the class declares (see below) and what its fields hold. A field that holds an instance a container of the component already holds (a created singleton, an instance registration or one of the instances Aurelia provides, such as `INode`) is listed with the field name first, for example **ea IEventAggregator**; this is how services injected with `resolve()` show, since `resolve()` leaves no other trace. A declared service whose instance a field holds is one row with that field name. Bindables and `$controller` are never listed; a field that got a singleton some other way (assigned from another service, for example) is listed too, because only the instance is compared. Transients and resolver results (`lazy`, `factory`, `newInstanceOf`) are never matched in fields; they show only when declared. When nothing is injected the header says **none**, the section starts collapsed, and opened it says **Injects no services.** with no container hierarchy. In the panel, the dependency's name is a link to Services (**Show <name> in Services**): it selects that registration in the Services tab (in the container the row names, or else the component's container or the nearest parent container that has it). In the Elements pane the name is plain text. Each service is one line: the field, the key, the kind (interface, class or token, hidden below 320 px), the lifetime and the container that answers it, for example **route ICurrentRoute interface · singleton · Root**. The owner is the component whose container has the nearest registration, as a link that selects it (in the Elements and Sources panes it shows it in the pane) (**Root** for the root container). An Aurelia 1 `NewInstance.of(...)` row says **new instance** in place of the lifetime. When a farther container registers the same key too, the line ends with **in 2 containers** in the warning colour (**×2** below 320 px). When no container answers, the line says why in short: **not registered**, **this component's container** or, for an Aurelia 2 resolver such as `lazy(...)` (its key stays hidden), **a resolver**. Hover a row for the details: **from <owner> · <lifetime>**, **also registered in Root (not used)**, and the full resolver text (Aurelia 1, for example **a new instance for this component** for `NewInstance.of(...)`; a class nobody registers adds **Aurelia registers a class in the root container on first use**). The instance itself is under Properties, in the field that holds it. This reads the registrations only and creates nothing. The container hierarchy is one line from the root to the component's container, such as **Root › app › service-scope**, the component's own container in the accent colour; a parent container whose owner component is known shows the owner's name as a link (**Root** for the root container, which belongs to the app root): it selects that component in Components, or, in the Elements and Sources panes, shows it in the pane. Every service of a container is listed in the Services tab. On Aurelia 2 the declared list comes from what Aurelia records on the class when it first creates it (static `inject`, `@inject(...)`, `design:paramtypes` and a base class's injects), falling back to static `inject`. On Aurelia 1 the dependencies come from the class's `inject` (an array or a static `inject()`), which `@autoinject` and parameter decorators such as `@lazy(ApiClient)` also fill, or, for a class with no `inject` (for example one with only `@customElement`), from its `design:paramtypes` metadata. The list is what Aurelia will inject, so a build that emits no decorator metadata shows none for `@autoinject`; a resolver such as `NewInstance.of(ScopedCounter)` is listed under that name, and its name link selects `ScopedCounter`. The container hierarchy follows the page structure. |
@@ -1469,7 +1469,9 @@ each one is also a red Error row. Its Event section shows the message, the
 source (`error`, `promise`, `lifecycle` or `navigation`), the `AURnnnn` code
 when the message has one, **Open in Sources** and **Open in editor** for the
 first app frame of the stack, a docs link first in the action row, such as **AUR0507 docs** (**Docs** without a code), only when the message itself contains an Aurelia docs link (`docs.aurelia.io` for Aurelia 2, `aurelia.io/docs` for Aurelia 1; any other link in the message gives none), and the
-stack.
+stack. An error thrown with a `cause` (`new Error('save failed', { cause })`)
+shows one muted "Cause: <message>" line per linked cause after the facts, up to
+five, in order.
 
 The stack is a list of frames: each shows its function name and, for a frame
 with a file, a link such as `broken-widget.ts:12` and an **Editor** button.
@@ -2605,16 +2607,27 @@ is no custom rendering and all plugins share the one Plugins layer.
 ## Agent tools (experimental)
 
 AI agents that drive Chrome through Chrome DevTools for agents
-(chrome-devtools-mcp 0.25.0 or later, started with
+(chrome-devtools-mcp 0.25.0 or later, checked with 1.17.0, started with
 `--categoryExperimentalThirdParty=true`) can read the Aurelia app and set one
-component property with four tools in an "Aurelia DevTools" group:
+component property with five tools in an "Aurelia DevTools" group:
 
 - `aurelia_component_tree`: the id (`aui-N`), name, kind and children of each
   component, on Aurelia 1 and 2. At most 2000 components; past that the result
-  says `truncated: true`.
+  says `truncated: true`. With a `name`, it returns `matches` instead: a flat
+  list of the id, name and kind of each component whose name contains it,
+  ignoring case.
 - `aurelia_component_state` with an `id` from the tree: the component's
-  bindables and properties, as the inspector shows them. An unknown id returns
-  an error that names the id.
+  `host` element (DevTools gives the agent its snapshot uid; `null` for a
+  containerless component), bindables and properties, as the inspector shows
+  them. An unknown id returns an error that names the id.
+- `aurelia_read` with an `area` and an optional `id`: one part of the app,
+  as the panel tab reads it. `errors` (all recorded errors, or one
+  component's with an id), `warnings` (the Timeline's warning rows; it says
+  when the Timeline does not record), `router`, `store` (the store named by
+  the id, else the first), `services` (the DI containers, or one container's
+  registrations with its id), `resources`, `apps` and `activations` (one
+  component's pending activation, id required; Aurelia 1 has none and says so).
+  An unknown area returns an error that lists the areas.
 - `aurelia_timeline_rows` with an optional `limit` (1 to 500, default 100): the
   last Timeline rows. When the Timeline does not record, the result says so;
   start it in the Aurelia panel.
@@ -2627,7 +2640,8 @@ component property with four tools in an "Aurelia DevTools" group:
 
 The tools exist only on pages where the extension's page hook is installed,
 which happens when you open DevTools with the extension on the tab; they stay
-until the page reloads. Values under keys matching your
+until the page reloads. There is no Profiler tool yet: start and stop
+recordings in the [Profiler](#profiler-tab) tab. Values under keys matching your
 [Hide values of keys matching](#settings) setting show `[hidden]`; by default
 `password`, `token`, `secret`, `cookie`, `session` and similar. A property
 whose value holds such a key at any depth shows `[hidden]` as a whole. An empty setting

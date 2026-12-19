@@ -1422,3 +1422,10 @@ A bound bindable whose binding uses `toView`, the default mode of a bindable, SH
 #### Scenario: Default toView [unit]
 - **WHEN** a bindable with default mode toView is bound with `value.bind`
 - **THEN** the row shows no "toView" label and its title contains "toView"
+
+### Requirement: Causes in the Errors section
+Each error in the inspector's Errors section that has `causes` SHALL show one muted line "Cause: <message>" per cause, in order, under its message.
+
+#### Scenario: Causes in the Errors section [unit]
+- **WHEN** the selected component has an error with `causes: ['network down']`
+- **THEN** the error shows the line "Cause: network down" under its message

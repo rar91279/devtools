@@ -945,6 +945,12 @@ Checked on HEAD: `src/hook/agent-tools.ts` has four tools (tree, state, Timeline
 
 Total about 1,170 against about 1,150: the profiler tool is the expected budget stop. PO judgement on A2: Profiler start/stop is a recording toggle, not an app write (no app state changes), so it stays in, with one guard found while checking the code: `profiler.stop()` returns and then resets the profile, so an agent stopping a panel recording would take the user's profile; the tool stops only what it started. Gap 8 shrank: the guide already names the four tools and the flag; it gains the new tools and "tools exist only after DevTools opened the tab".
 
+Built 2026-12-19 (item 1): causes 178 bytes (`91e56971`); name filter, `host` and `aurelia_read` together 931 bytes (`3122b2a7`, with shorter tool descriptions and the Hide values sentence moved to the group description). `build/hook.js` 249,495 of 249,800: group A 1,109 of the 1,150 allowed, 305 bytes free. The estimates were about half the real cost.
+
+Dropped at the budget stop, open for a later round:
+- `aurelia_profiler { action: start | stop | status }` (gap 4): measured 777 bytes as built and unit-tested (stops only a recording it started, `{ trigger, ms, spans }` per activity, "Already recording" note). It does not fit in the 305 bytes left. Needs a byte cut elsewhere in the hook or a raised bar (the user's call).
+- `aurelia_component_for_element { element }` (gap 3, ~160 est.): not built. The devtools-mcp third-party tools guide does not say how an `inputSchema` declares an element input or what `execute` receives for it (only "DOM elements are handled via special UIDs"); the source was not checked. `host` in `aurelia_component_state` (element output) is built.
+
 Not picked from the research: gap 6 (a component's dependencies tool, ~150-250) and gap 7 (owner and definition source tool, ~150), no bytes left after 1-5; gap 9 blocked (no track-click API); gap 10 deferred long-term (#84); gap 11 needs an SSR fixture; gap 12 = A1; gap 13 = A2; gap 14 cleanup only.
 
 ### Group B: UX/DevEx review (picked, `tab-review-round-69`, 0 hook bytes)

@@ -685,3 +685,10 @@ The Timeline tab SHALL fold a navigation's start row into its end, cancel or err
 #### Scenario: Real DevTools [e2e]
 - **WHEN** the user records on either fixture and clicks About
 - **THEN** the list has one "Navigated to /about" row and no "Navigating to /about" row
+
+### Requirement: Causes in the error row detail
+An error row whose error has `causes` SHALL show one "Cause: <message>" line per cause, in order, after the message in the Event section.
+
+#### Scenario: Causes in the error row detail [unit]
+- **WHEN** an error row with `causes: ['network down', 'socket closed']` is selected
+- **THEN** the detail shows "Cause: network down" and then "Cause: socket closed"
