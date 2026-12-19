@@ -112,7 +112,8 @@ function profile(deps: AgentToolDeps, action: string, secret: RegExp | null, own
 /** Answers Chrome DevTools for agents' tool discovery with Aurelia tools that read and set one property; nothing runs until an agent asks. */
 export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
   let secret: RegExp | null = new RegExp(DEFAULT_HIDE_KEYS, 'i');
-  const own = {};
+  const own: { on?: boolean } = {};
+  const stop = deps.hooks.stopProfiling;
   const group = {
     name: 'Aurelia DevTools',
     description: 'Read the Aurelia app on this page, set one property and record the Profiler. Keys matching the Hide values setting show [hidden].',
@@ -157,6 +158,8 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
   };
   listen(target, 'devtoolstooldiscovery', (event: Event) => (event as Event & { respondWith?: (g: typeof group) => void }).respondWith?.(group));
   return {
+    // the panel stops through this hook too, so any stop ends the agent's claim
+    stopProfiling: () => ((own.on = false), stop()),
     setHideKeys(text: string) {
       const pattern = secretPattern(String(text));
       if (pattern !== 'invalid') secret = pattern;

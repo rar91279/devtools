@@ -9,13 +9,13 @@ const node = (componentId: string, name: string, children: any[] = []) => ({ com
 
 function discover(deps: Partial<AgentToolDeps>) {
   const target = new EventTarget();
-  const { setHideKeys } = installAgentTools(target, { tree: () => ({ version: 2, apps: [], generatedAt: 0 }), state: () => null, timeline: () => ({ error: 'none' }), set: () => ({ ok: true }), raw: () => undefined, hooks: { getHostElement: () => null }, ...deps } as AgentToolDeps);
+  const api = installAgentTools(target, { tree: () => ({ version: 2, apps: [], generatedAt: 0 }), state: () => null, timeline: () => ({ error: 'none' }), set: () => ({ ok: true }), raw: () => undefined, hooks: { getHostElement: () => null }, ...deps } as AgentToolDeps);
   const respondWith = mock((_group: any) => {});
   const event = Object.assign(new Event('devtoolstooldiscovery'), { respondWith });
   target.dispatchEvent(event);
   const group = respondWith.mock.calls[0]?.[0];
   const run = (name: string, args: Record<string, unknown> = {}) => group.tools.find((t: any) => t.name === name).execute(args);
-  return { respondWith, group, run, setHideKeys };
+  return { respondWith, group, run, setHideKeys: api.setHideKeys, api };
 }
 
 describe('agent tools', () => {
@@ -253,8 +253,10 @@ describe('aurelia_profiler', () => {
       }),
       getProfilingStatus: status,
     };
-    const { run } = discover({ hooks });
-    return { state, hooks, run: (action: string) => run('aurelia_profiler', { action }) };
+    const { run, api } = discover({ hooks });
+    const stopped = hooks.stopProfiling;
+    Object.assign(hooks, api);
+    return { state, hooks, stopped, run: (action: string) => run('aurelia_profiler', { action }) };
   }
 
   it('starts, then stops with the activities as trigger, ms and span count, and leaves the Profiler idle', () => {
@@ -267,12 +269,21 @@ describe('aurelia_profiler', () => {
   });
 
   it('leaves a panel recording alone', () => {
-    const { state, hooks, run } = profiler();
+    const { state, hooks, stopped, run } = profiler();
     state.recording = true;
     expect(run('start')).toEqual({ recording: true, activities: 1, spans: 2, truncated: false, note: 'Already recording' });
     expect(run('stop')).toEqual({ error: 'An agent did not start this recording. Stop it in the Aurelia panel.' });
     expect(hooks.startProfiling).not.toHaveBeenCalled();
-    expect(hooks.stopProfiling).not.toHaveBeenCalled();
+    expect(stopped).not.toHaveBeenCalled();
+    expect(state.recording).toBe(true);
+  });
+
+  it('stops only its own recording after the panel stopped it and started another', () => {
+    const { state, hooks, run } = profiler();
+    run('start');
+    hooks.stopProfiling();
+    state.recording = true;
+    expect(run('stop')).toEqual({ error: 'An agent did not start this recording. Stop it in the Aurelia panel.' });
     expect(state.recording).toBe(true);
   });
 
