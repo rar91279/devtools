@@ -89,8 +89,13 @@ export class ValidationTab implements StatusSource {
     return this.controllers.find((row) => row.id === this.selectedId) ?? null;
   }
 
+  /** Aurelia 1 shows no error on the page without a renderer; Aurelia 2 bindings still get their errors */
+  get renderersWarning(): boolean {
+    return this.snapshot?.version === 1 && this.selected?.renderers.length === 0;
+  }
+
   get renderers(): string {
-    return this.selected?.renderers.join(', ') || 'none';
+    return this.selected?.renderers.join(', ') || (this.renderersWarning ? 'none: errors are not shown on the page' : 'none');
   }
 
   /** The selected controller's errors, each with the Fields row that has its element, if any */

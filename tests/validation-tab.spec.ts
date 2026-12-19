@@ -93,6 +93,20 @@ describe('Validation tab', () => {
     await stop(true);
   });
 
+  it('warns on Aurelia 1 when the selected controller has no renderer', async () => {
+    const { appHost, stop } = await render(makeHost(snapshotOf([controller('aui-3', 'plugin-demo', 'controller', { renderers: [] })], { version: 1 })));
+    const dd = appHost.querySelector('.validation-detail .facts dd:last-child')!;
+    expect([dd.textContent!.trim(), dd.classList.contains('validation-warn')]).toEqual(['none: errors are not shown on the page', true]);
+    await stop(true);
+  });
+
+  it('keeps the plain fact on Aurelia 2 when the selected controller has no renderer', async () => {
+    const { appHost, stop } = await render(makeHost(snapshotOf([controller('aui-3', 'forms-page', 'validation', { renderers: [] })])));
+    const dd = appHost.querySelector('.validation-detail .facts dd:last-child')!;
+    expect([dd.textContent!.trim(), dd.classList.contains('validation-warn')]).toEqual(['none', false]);
+    await stop(true);
+  });
+
   it('validates and resets the selected controller, then reads the page again', async () => {
     const host = makeHost();
     const { appHost, stop } = await render(host);

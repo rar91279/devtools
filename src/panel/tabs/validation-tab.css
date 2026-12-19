@@ -73,3 +73,5 @@ validation-tab {
   margin: var(--space-1) 0;
   padding-left: var(--space-4);
 }
+
+.validation-warn { color: var(--warn); }
