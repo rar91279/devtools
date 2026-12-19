@@ -4,7 +4,7 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-3; outcome in Results.
+- [x] 1.1 Design "Verify first" 1-3; outcome in Results.
 
 ## 2. Timeline, Overview and Router (build item 2)
 
@@ -15,11 +15,11 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. i18n and Validation (build item 3)
 
-- [ ] 3.1 Unit first ("i18n list keyboard", "Validation list keyboard"), then D4; update the e2e row selectors (written, not run).
-- [ ] 3.2 Unit first (the i18n scenarios), then D5.
-- [ ] 3.3 Unit first ("Way back to the component"), then D6.
-- [ ] 3.4 Unit first ("i18n detail sections", "Validation detail sections"), then D7.
-- [ ] 3.5 Guide and Antora (`i18n.adoc`, `validation.adoc` or the pages that hold them).
+- [x] 3.1 Unit first ("i18n list keyboard", "Validation list keyboard"), then D4; update the e2e row selectors (written, not run).
+- [x] 3.2 Unit first (the i18n scenarios), then D5.
+- [x] 3.3 Unit first ("Way back to the component"), then D6.
+- [x] 3.4 Unit first ("i18n detail sections", "Validation detail sections"), then D7.
+- [x] 3.5 Guide and Antora (`i18n.adoc`, `validation.adoc` or the pages that hold them).
 
 ## 4. Smaller items and the guide (build item 4)
 

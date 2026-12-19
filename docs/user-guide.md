@@ -2389,24 +2389,30 @@ or `aurelia-i18n` (Aurelia 1). Its page code is loaded into the page only the
 first time you open the tab, so a page where you never open it pays nothing.
 The tab has three views, **Keys** (shown first), **Missing** and **Config**.
 **Locale** in the toolbar lists the locales (`supportedLngs`, else the loaded
-ones) and switches the app to the one you pick.
+ones) and switches the app to the one you pick ("Switch the app to this
+locale").
 
 ### Keys
 
-- One row per key in the loaded locales, with Key, Namespace and one column
-  per locale. A cell reads "untranslated" where that locale lacks a key another
+- One row per key in the loaded locales, with Key, Namespace (only with two
+  or more namespaces) and one column per locale. A cell reads "untranslated" where that locale lacks a key another
   locale has, and "missing" in every locale for a key the page uses that no
   locale has; both are red. Values are cut at 120 characters.
 - **Filter keys**, **Namespace** (shown with more than one namespace) and
-  **Untranslated only** (keys the active locale lacks) narrow the list. The
-  page does the filtering, so it also finds keys past the first 5,000.
+  the **Untranslated only** chip (keys the active locale lacks) narrow the
+  list. The page does the filtering, so it also finds keys past the first
+  5,000.
+- The list is one Tab stop: Up and Down, Home and End move the selection.
 - At most 5,000 keys are listed; the footer then adds "and N more". The footer
-  reads "4 keys · 2 locales · 1 untranslated in de · 1 missing everywhere",
-  and while a filter is on "1 of 4 keys match".
-- Select a key to see its value per locale, which locale answers for the
-  active one ("Active de: answered by en", or "shows the key") and **Used on
-  page**: each element that uses the key, such as `input.forms-name [title]`,
-  with **Reveal in Elements**. On Aurelia 2 the panel reads literal keys
+  reads "4 keys · 2 locales · 1 untranslated in de · 1 missing everywhere"
+  (the untranslated item only when there are some), and while a filter is on
+  the match count, such as "1 match", which screen readers announce.
+- Select a key to see it as the detail's header, with **Reveal in Elements**
+  for its first use, its value per locale, which locale answers for the
+  active one ("de has its own text", "de falls back to en" or "de shows the
+  key") and the collapsible **Used on page** section with its count: each
+  element that uses the key, such as `input.forms-name [title]`, with
+  **Reveal in Elements**. On Aurelia 2 the panel reads literal keys
   (`t="key"`); a key bound through an expression shows "(expression)" when
   its current value names the key. On Aurelia 1 it reads the `t` and `i18n`
   attributes (or the configured ones).
@@ -2451,15 +2457,20 @@ code is loaded into the page only the first time you open the tab.
 - The list on the left has one row per validation controller held by a
   component view-model, as "<component> › <property>" (for example
   `forms-page › validation`), with its Fields and Errors counts. The first
-  controller is selected. The footer reads "1 controller · 1 field · 1 error".
+  controller is selected. The list is one Tab stop: Up and Down, Home and End
+  move the selection. The footer reads "1 controller · 1 field · 1 error".
   A read lists at most 200 controllers and 500 fields; the footer then adds
   "and N more".
 - With no controller the tab reads "No validation controller on this page."
   and names how a component creates one:
   `newInstanceForScope(IValidationController)` on Aurelia 2,
   `NewInstance.of(ValidationController)` on Aurelia 1.
-- **Validate** and **Reset** call the selected controller's `validate()` and
-  `reset()`, then read the page again.
+- The detail starts with **Select <component> in Components**, which selects
+  the controller's component in the Components tab. **Validate** and **Reset**
+  call the selected controller's `validate()` and `reset()`, then read the
+  page again.
+- Errors, Fields, Objects and Rules are collapsible sections with their count
+  in the header. Errors comes first and is open; Rules starts closed.
 - **Default trigger**: on Aurelia 2 the trigger the fields' `& validate`
   bindings fall back to (`focusout` unless the app configures another); on
   Aurelia 1 the controller's `validateTrigger` by name (`blur` by default).
@@ -2473,7 +2484,8 @@ code is loaded into the page only the first time you open the tab.
 - **Objects**: the objects added with `addObject`, with their rule count.
 - **Rules**: per property, each rule by its message key with its sequence
   ("1. required"), its tag and "when" for a rule with a condition.
-- **Errors**: Property, Message and Rule for each failed result.
+- **Errors**: Property, Message and Rule for each failed result, with
+  **Reveal in Elements** when the property's field has an element.
 - On Aurelia 2 a `& validate` binding finds a controller only in its own
   component's container. When a view-model resolves `IValidationController`
   instead of `newInstanceForScope(IValidationController)`, the tab shows

@@ -5,26 +5,30 @@ The *Validation* tab appears when the page registers `@aurelia/validation` (Aure
 Like the i18n tab, its page code is loaded into the page only the first time you open the tab.
 
 .The forms-page controller after Validate
-image::validation.png[Validation tab: the controller list with forms-page › validation, 1 field and 1 error; the detail with Validate and Reset, Default trigger focusout, the Fields table with name, input.forms-name, focusout and required, the Rules table with name 1. required, and the Errors table with the required error of name]
+image::validation.png[Validation tab: the controller list with forms-page › validation, 1 field and 1 error; the detail with Select forms-page in Components, Validate and Reset, Default trigger focusout, the open Errors section with the required error of name, the Fields section with name, input.forms-name, focusout and required, and the closed Rules section]
 
 == Controllers
 
 * The list on the left has one row per validation controller held by a component view-model, as "<component> › <property>" (for example `forms-page › validation`), with its Fields and Errors counts.
 The first controller is selected.
+* The list is one Tab stop: kbd:[↑] and kbd:[↓], kbd:[Home] and kbd:[End] move the selection.
 * The footer reads "1 controller · 1 field · 1 error".
 A read lists at most 200 controllers and 500 fields; the footer then adds "and N more".
 * With no controller the tab reads "No validation controller on this page." and names how a component creates one: `newInstanceForScope(IValidationController)` on Aurelia 2, `NewInstance.of(ValidationController)` on Aurelia 1.
 
 == Controller detail
 
+* The detail starts with *Select <component> in Components*, which selects the controller's component in the Components tab.
 * *Validate* and *Reset* call the controller's `validate()` and `reset()`, then read the page again.
+* Errors, Fields, Objects and Rules are collapsible sections with their count in the header.
+Errors comes first and is open; Rules starts closed.
 * *Default trigger*: on Aurelia 2 the trigger the fields' `& validate` bindings fall back to (`focusout` unless the app configures another); on Aurelia 1 the controller's `validateTrigger` by name (`blur` by default).
 *Renderers*: the controller's subscribers that are not fields on Aurelia 2 (such as `validation-container`), its `renderers` on Aurelia 1.
 * *Fields*: Property, Element (such as `input.forms-name`), Trigger, Rules and Ran (whether the field has validated once; a `blur` or `focusout` field validates only after the first blur), with *Reveal in Elements*.
 On Aurelia 1 the Trigger comes from the binding behavior (`& validateOnChange` reads `change`).
 * *Objects*: the objects added with `addObject`, with their rule count.
 * *Rules*: per property, each rule by its message key with its sequence ("1. required"), its tag and "when" for a rule with a condition (a `when` that returns false skips the rule silently).
-* *Errors*: Property, Message and Rule for each failed result.
+* *Errors*: Property, Message and Rule for each failed result, with *Reveal in Elements* when the property's field has an element.
 
 == Fields no controller sees
 

@@ -88,7 +88,7 @@ The i18n Missing table SHALL have resize handles and the Columns menu per the ex
 - **THEN** the Kind header and cells are hidden and the saved value for `i18n-missing` hides `kind`, and Key is checked and disabled
 
 ### Requirement: i18n Keys columns
-The i18n Keys table SHALL have resize handles and the Columns menu, with Key as the main column and Namespace, one column per loaded locale and Untranslated in as the others, saved as `i18n-keys`. The column list SHALL come from the snapshot's loaded locales and SHALL be built again only when that list changes. A hidden locale column SHALL leave the header and every row.
+The i18n Keys table SHALL have resize handles and the Columns menu, with Key as the main column and Namespace (only with two or more namespaces), one column per loaded locale and Untranslated in as the others, saved as `i18n-keys`. The column list SHALL come from the snapshot's loaded locales and SHALL be built again only when that list changes. A hidden locale column SHALL leave the header and every row.
 
 #### Scenario: Keys locale columns [unit]
 - **WHEN** the snapshot's loaded locales are `en` and `de`

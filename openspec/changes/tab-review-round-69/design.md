@@ -48,3 +48,13 @@ Item 2 (Timeline, Overview, Router):
 - D2: the panel shell's `barTabs` decides "when shown"; `pluginLinks` is a getter keyed by plugin name. The page status item carries `errors: true` and the template calls `openPageItem(item)`.
 - D3: with `path` left out when it equals the header, `users/:id` now shows finalPath, component and title only; the e2e "Params of the selected route" still finds `users/2` through finalPath.
 - Verify first 2 and 3 belong to item 3.
+
+Item 3 (i18n and Validation):
+
+- Verify first 1, the i18n and Validation part: the e2e specs found rows by `tr` and `.i18n-key` / `.validation-name`, never by `link-btn` or `h3`. Both classes stay, now on the row's first cell, so those selectors hold. Updated (written, not run): the match text ("1 match"), the answered lines, the Keys headers without Namespace in `table-columns-devtools.spec.ts`, the Errors rows' fourth (reveal) cell, and the Rules rows, which are read after opening the closed Rules section (`plugins.spec.ts`, `aurelia1-devtools.spec.ts`). New e2e steps: Home on the Keys listbox, and Select forms-page in Components from the Validation detail.
+- Verify first 2: an error carries only `property`; the Fields row with the same `property` and `n >= 0` gives the element, so Errors rows get Reveal in Elements through that field (`errorRows` getter). An error on a property with no field element has no reveal.
+- Verify first 3: `MOVES` was a module constant used by one method, so it moved unchanged into `src/panel/listbox.ts` (`listboxMove`, `focusSelected`); Plugins, i18n and Validation use it.
+- D4: the tables stay tables for their column headers, handles and menu, with `role="presentation"` on the table, `role="listbox"` on `tbody` and `role="option"` rows; the link buttons in the rows are gone. With no selection the i18n tab stop is the first row, and the keys move from there. Both tables fill the width.
+- D5: the detail header's reveal is the first use's Reveal in Elements, shown once the uses are read; each use keeps its own reveal. The column list is built again when the namespace count crosses 2, so the Columns menu has no Namespace item with one namespace.
+- D6: the button reads "Select <component> in Components" with `data-icon="select"`, like the Timeline's and Router's Select in Components, and calls the shell's `selectComponent`.
+- D7: Errors is always the first section (open, "No errors." when empty), then Fields, Objects (only with objects) and Rules (closed). The section counts are the error, field (`fieldCount`), object and rule counts.
