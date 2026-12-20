@@ -811,7 +811,10 @@ export class TimelineTab {
     if (on === this.pluginRows) return;
     this.pluginRows = on;
     void this.debugHost.pluginTimeline(on).then((hooked) => {
-      if (on && hooked !== true && this.pluginRows) this.pluginRows = false;
+      if (!on) return;
+      if (hooked !== true && this.pluginRows) this.pluginRows = false;
+      // the off call may have reached the page before hook-plugins.js loaded and done nothing
+      else if (hooked === true && !this.pluginRows) void this.debugHost.pluginTimeline(false);
     });
   }
 

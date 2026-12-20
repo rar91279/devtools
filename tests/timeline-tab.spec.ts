@@ -314,6 +314,20 @@ describe('timeline-tab page reload', () => {
     await stop(true);
   });
 
+  it('turns the built-in plugin rows off again when Stop overtakes a slow first on', async () => {
+    let resolveOn: (hooked: boolean) => void = () => {};
+    const host = Object.assign(makeHost(), {
+      pluginTimeline: mock((on: boolean) => on ? new Promise<boolean>((resolve) => { resolveOn = resolve; }) : Promise.resolve(false)),
+    });
+    const { tab, stop } = await render({ host, shell: makeShell({ hasTimelinePlugins: true, hasI18n: true }) });
+    await tab.setRecording(true);
+    await tab.setRecording(false);
+    resolveOn(true);
+    await settle();
+    expect(host.pluginTimeline.mock.calls.map(([on]) => on)).toEqual([true, false, false]);
+    await stop(true);
+  });
+
   it('keeps the built-in plugin rows off without i18n or Validation', async () => {
     const host = Object.assign(makeHost(), { pluginTimeline: mock(async (_on: boolean) => true) });
     const { tab, stop } = await render({ host, shell: makeShell({ hasTimelinePlugins: true }) });
