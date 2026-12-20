@@ -21,10 +21,12 @@ export function getAppRecords(w: any, pre?: Partial<PreHook> | null): AppRecord[
   const elements = Array.from(w.document.querySelectorAll('*')) as any[];
   if (!live.length) {
     // shortcut: a root from hydrate() or enhance() (no $aurelia, no au-started) shows only when no app started, upgrade when a page mixes both
+    // (an open dialog is a parentless root too, so a started app rules them all out)
+    const started = elements.some((el) => el.$aurelia);
     for (const el of elements) {
       let c;
       if (el.$aurelia) records.push({ aurelia: el.$aurelia, container: el.$aurelia.container ?? null, host: el, version: 2 });
-      else if ((c = el.$au?.['au:resource:custom-element']) && !c.parent && c.host === el) records.push({ aurelia: { root: { controller: c, host: el }, container: c.container }, container: c.container, host: el, version: 2 });
+      else if (!started && (c = el.$au?.['au:resource:custom-element']) && !c.parent && c.host === el) records.push({ aurelia: { root: { controller: c, host: el }, container: c.container }, container: c.container, host: el, version: 2 });
     }
   }
   const v1Hosts = elements.filter((el) => el.aurelia?.root);

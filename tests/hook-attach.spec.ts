@@ -217,6 +217,15 @@ describe('getAppRecords', () => {
     expect(records[0].aurelia.container === container).toBe(true);
   });
 
+  it('takes no parentless root (an open dialog) as an app when the scan found a started app', () => {
+    const app = document.createElement('my-app') as any;
+    app.$aurelia = { container: { id: 'scanned' } };
+    const dialog = document.createElement('my-dialog') as any;
+    dialog.$au = { 'au:resource:custom-element': { parent: null, host: dialog, container: {} } };
+    document.body.append(app, dialog);
+    expect(getAppRecords(window, undefined).map((record) => record.host)).toEqual([app]);
+  });
+
   it('takes no child controllers of a root without start as apps', () => {
     const host = document.createElement('ssr-app') as any;
     const root = { parent: null, host, container: {} };
