@@ -39,6 +39,7 @@ On apps that register the plugin, Aurelia 2 or Aurelia 1:
 
 i18n (`@aurelia/i18n`, `aurelia-i18n`)::
 Listed with a link to its own tab, see xref:i18n.adoc[i18n].
+While the Timeline records, each locale change is a Plugins row tagged "i18n".
 Dialogs (`@aurelia/dialog`, `aurelia-dialog`)::
 The "Open dialogs" table with Component, Modal, Lock and Order, or "No open dialogs" (also before the app opens its first dialog).
 On Aurelia 1 the table has Component, Lock and Order, and the panel appears once the app has created its `DialogService`.

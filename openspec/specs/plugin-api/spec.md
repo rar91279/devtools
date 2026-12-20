@@ -61,11 +61,34 @@ On both versions, when an existing instance has the shape of the i18n service (`
 - **THEN** `getPlugins()` lists `au:i18n` with `hasPanel` false and `getPluginPanels()` returns no "i18n" panel
 
 ### Requirement: Page access for the on-demand plugin script
-The hook SHALL offer the on-demand script `build/hook-plugins.js` one read-only entry point with the app records, the controller walk, the component id of a controller, the controller of a component id, the transport sanitizer and the expression unparser, so the script shares the hook's component ids and never bundles its own id registry. The entry point SHALL add no global other than the existing hook object.
+The hook SHALL offer `build/hook-plugins.js` one read-only entry point with the app records, the controller walk, a controller's component id and back, the transport sanitizer, the expression unparser and the plugin Timeline row function (kept only while the Timeline records with the Plugins layer on), so the script shares the hook's ids and Timeline. It SHALL add no global other than the hook object.
 
 #### Scenario: Same ids as the tree [unit]
 - **WHEN** the on-demand script asks the entry point for the id of a controller that the component tree lists as `aui-3`
 - **THEN** it gets `aui-3`
+
+#### Scenario: Row function [unit]
+- **WHEN** the Timeline records with the Plugins layer on and the script records `{ title: 'Locale en → de' }` with label "i18n" through the entry point, then recording stops and it records again
+- **THEN** the Timeline has one `plugins` row "Locale en → de" with `Plugin: i18n` in its detail
+
+### Requirement: Built-in i18n Timeline rows
+While the Timeline records with the Plugins layer on, each locale change of the page's i18n service SHALL add one Plugins row tagged "i18n" titled "Locale <old> → <new>" with `Old` and `New` in its detail, on Aurelia 1 and 2. The rows SHALL come from an i18next `languageChanged` listener that exists only while that recording runs; Stop, the layer going off and DevTools closing SHALL remove it.
+
+#### Scenario: Locale change [unit]
+- **WHEN** built-in Timeline rows are on, the locale is `en` and the service switches to `de`
+- **THEN** one row "Locale en → de" is recorded with label "i18n" and detail `Old: en`, `New: de`
+
+#### Scenario: Off removes the listener [unit]
+- **WHEN** built-in Timeline rows are turned on and then off, and the locale changes
+- **THEN** no row is recorded and i18next has no listener left from the hook
+
+#### Scenario: Locale rows on Aurelia 2 [e2e]
+- **WHEN** on the v2 fixture with `?plugins` the user records in the Timeline and switches the locale to `de`
+- **THEN** the Timeline shows the Plugins chip and a row "Locale en → de" tagged "i18n"
+
+#### Scenario: Locale rows on Aurelia 1 [e2e]
+- **WHEN** on the v1 fixture with `?plugin` the user records in the Timeline and the locale changes to `de`
+- **THEN** the Timeline shows a row "Locale en → de" tagged "i18n"
 
 ### Requirement: Built-in dialog panel
 On Aurelia 2 apps that register `@aurelia/dialog`, the hook SHALL provide the panel "Dialogs" with the table "Open dialogs" (Component, Modal, Lock, Order) from `IDialogService.controllers`, read through the registered instance behind the `IDialogService` alias, or the row "No open dialogs". While `IDialogService` is registered but its instance is not created yet, the panel SHALL be listed with "No open dialogs" and the hook SHALL NOT create the instance.

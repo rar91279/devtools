@@ -103,15 +103,19 @@ The Config view SHALL list Language, Resolved chain (`i18next.languages`), Fallb
 - **THEN** Language reads `en`, Resolved chain `en`, Supported locales `en, de` and Loaded names `en` and `de`
 
 ### Requirement: i18n tab costs nothing until opened
-The page code of the i18n tab SHALL live in the on-demand script `build/hook-plugins.js`, evaluated into the selected frame only when the i18n or Validation tab is first shown in that document, and SHALL NOT add to `build/hook.js`. The panel SHALL fetch it from the extension package as it fetches `build/hook.js`, with no manifest entry, permission or `web_accessible_resources`. Evaluating it twice SHALL change nothing.
+The i18n tab's page code SHALL live in the on-demand `build/hook-plugins.js`, not in `build/hook.js`, evaluated into the selected frame only when the i18n or Validation tab is first shown there or the Timeline starts recording with the Plugins layer on a page listing the built-in i18n or Validation plugin. The panel SHALL fetch it from the extension package with no manifest entry, permission or `web_accessible_resources`. Evaluating it twice SHALL change nothing.
 
 #### Scenario: Not loaded without the tab [e2e]
-- **WHEN** the panel is used on the `?plugins` page without showing the i18n or Validation tab
+- **WHEN** the panel is used on the `?plugins` page without showing the i18n or Validation tab and without recording the Timeline
 - **THEN** the hook has no `i18nSnapshot` method
 
 #### Scenario: Loaded once [unit]
 - **WHEN** the script is evaluated twice in one document
 - **THEN** a running recording keeps running and `tr` is wrapped once
+
+#### Scenario: Loaded for Timeline rows [unit]
+- **WHEN** the Timeline starts recording with the Plugins layer on and the shell lists the built-in i18n plugin
+- **THEN** the host loads the script and turns its Timeline rows on; when recording stops it turns them off without loading the script again
 
 ### Requirement: i18n list keyboard
 The Keys list SHALL be a keyboard listbox like the Plugins list: one Tab stop, Up and Down, Home and End move the selection, and it fills the pane width.

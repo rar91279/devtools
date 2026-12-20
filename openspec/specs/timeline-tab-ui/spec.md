@@ -525,11 +525,15 @@ An error row's Docs link SHALL be set only from an `https://` URL on an Aurelia 
 - **THEN** the row has no `detail.docs` and the Event section shows no Docs link
 
 ### Requirement: Plugins chip
-The Layers toolbar SHALL show a sixth chip "Plugins" (hint "Rows added by Aurelia plugins", key 6) only when a registered plugin has `timeline` (`getPlugins()` lists `hasTimeline`). It SHALL be on by default and persist like the other chips; while it is shown, "All layers are off." needs all six chips off and Show all turns all six on. Plugin rows SHALL show the plugin label as their tag.
+The Layers toolbar SHALL show a sixth chip "Plugins" (hint "Rows added by Aurelia plugins", key 6) only when a registered plugin has `timeline` (`getPlugins()` lists `hasTimeline`) or the page lists the built-in i18n or Validation plugin. It SHALL be on by default and persist like the other chips; while it is shown, "All layers are off." needs all six chips off and Show all turns all six on. Plugin rows SHALL show the plugin label as their tag.
 
 #### Scenario: No timeline plugin [unit]
-- **WHEN** no plugin has `timeline`
+- **WHEN** no plugin has `timeline` and the page has neither the built-in i18n nor the Validation plugin
 - **THEN** the toolbar has the five chips Events, Messages, Navigation, Errors and Warnings
+
+#### Scenario: Built-in plugins [unit]
+- **WHEN** `getPlugins()` lists only `au:i18n` with `hasTimeline` false
+- **THEN** the toolbar shows the Plugins chip
 
 #### Scenario: Plugin rows on Aurelia 1 [e2e]
 - **WHEN** on the v1 fixture with `?plugin` the user records and presses Add item in the Plugins tab

@@ -1305,7 +1305,8 @@ The Timeline tab records app-wide events. Nothing is recorded until you press
   focus, and 6 toggles Plugins when it is shown. The layers you turn off are
   remembered, so a layer added in a later version starts on. Aurelia 1 has the
   same chips. The sixth chip, **Plugins**, is shown only while a plugin on the
-  page adds Timeline rows (see [Plugin API](#plugin-api-experimental)).
+  page adds Timeline rows (see [Plugin API](#plugin-api-experimental)) or the
+  page has the built-in i18n or Validation plugin.
 - With no rows, the list says "Press Record, use the app, then press Stop.
   Events, messages and navigations show up here."
 
@@ -1318,7 +1319,7 @@ Each row's **Type** column uses the chip's name in the singular:
 | Navigation | Navigation | Router events: `au:router:*` on Aurelia 2, `router:navigation:*` on Aurelia 1. On Aurelia 1 also `pushState`, `replaceState` and `popstate` rows, but only for a history change the router did not make (app code); a router link or Back gives no such row. On both, one `page load` row for a full page load, such as a typed URL: `page load /users/1`, or `page load /old-users → /users/1` when a redirect route moved it. Each in-app navigation is one row: "Navigating to /users/1…" while it runs, then "Navigated to /users/1" (or "Navigation to /x cancelled", "Navigation to /x failed: &lt;error&gt;") at the time it started, with its duration; the "Navigated to" row names the routed component, and its Event section lists Path, Trigger ("link or code", "back or forward"), Components (`app > user-detail`), Redirected from and Error. A redirect ends with "Navigated to /users/1 (redirected from /old-users)". A router link click is not a page change: rows, Messaging and Store stay, each row once. |
 | Errors | Error | Uncaught errors, failed lifecycle hooks and navigations: see [Errors](#errors). |
 | Warnings | Warning | Aurelia warnings printed to the Console by development builds: see [Warnings](#warnings). |
-| Plugins | the plugin's name | A row a plugin recorded, such as "Item added" tagged "Cart". Detail names the plugin and lists what it passed. |
+| Plugins | the plugin's name | A row a plugin recorded, such as "Item added" tagged "Cart". Detail names the plugin and lists what it passed. The built-in i18n plugin adds "Locale en → de" tagged "i18n" for each locale change, with Old and New in its detail (Aurelia 1 and 2). Its page code is loaded and listens only while the Timeline records with Plugins on; Stop removes the listener. |
 
 - **Filter** filters events by title, component, target and channel. It only
   changes what is shown, not what is recorded. The `.*` **Regex** button inside the
@@ -2468,6 +2469,9 @@ locale"). **Refresh i18n data** is in the status bar.
   runs per page.
 - The footer reads "2 keys recorded · not recording". Calls to `i18next.t`
   that bypass the Aurelia i18n service are not seen.
+- Locale changes are not listed here: while the Timeline records with its
+  **Plugins** chip on, each one is a "Locale en → de" row there (see
+  [Timeline tab](#timeline-tab)).
 
 ### Config
 
@@ -2571,7 +2575,8 @@ Built in, on apps that register the plugin (Aurelia 2 package, Aurelia 1
 package in brackets):
 
 - **i18n** (`@aurelia/i18n`; `aurelia-i18n`): listed with a link to the
-  [i18n tab](#i18n-tab).
+  [i18n tab](#i18n-tab). While the Timeline records, each locale change is a
+  Plugins row tagged "i18n".
 - **Dialogs** (`@aurelia/dialog`; `aurelia-dialog`): the "Open dialogs" table
   with Component, Modal, Lock and Order, or "No open dialogs" (also before the
   app opens its first dialog). On Aurelia 1 the table has Component, Lock and

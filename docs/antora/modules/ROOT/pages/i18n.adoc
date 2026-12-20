@@ -42,6 +42,7 @@ Stop, a reload and closing DevTools leave the app's `tr` exactly as it was; only
 One recording runs per page.
 * The footer reads "2 keys recorded · not recording".
 Calls to `i18next.t` that bypass the Aurelia i18n service are not seen.
+* Locale changes are not listed here: while the Timeline records with its *Plugins* chip on, each one is a "Locale en → de" row there (see xref:timeline.adoc[Timeline]).
 
 == Config
 

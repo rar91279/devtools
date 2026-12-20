@@ -4,15 +4,15 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-4; outcome in the commit body of 2.1.
+- [x] 1.1 Design "Verify first" 1-4; outcome in the commit body of 2.1.
 
 ## 2. Item 2: i18n Timeline rows (and the shared frame)
 
-- [ ] 2.1 Unit first ("Row function"), then D1: `pluginKit()` adds `record: timeline.recordPlugin` in `src/hook/install.ts`; measure `build/hook.js`.
-- [ ] 2.2 Unit first ("Locale change", "Off removes the listener"), then D2 frame and the i18n half of D2/D3 in `src/hook-plugins/` (`pluginTimeline(on)`, the `devtools-closed` off, the `__auWrapped` unwrap of an older build).
-- [ ] 2.3 Unit first ("Loaded for Timeline rows", "Built-in plugins"), then D4: `SidebarDebugHost.pluginTimeline(on)` sharing the loader with `evalPlugin`, `TimelineTab` after each configure and after a reload, `panel-app.ts` `hasTimelinePlugins`.
-- [ ] 2.4 e2e "Locale rows on Aurelia 2" in `e2e/tests/plugins-devtools.spec.ts` and "Locale rows on Aurelia 1" in `e2e/tests/aurelia1-devtools.spec.ts` (written, not run); adjust "Not loaded without the tab" if it records the Timeline.
-- [ ] 2.5 Docs: `docs/user-guide.md` Timeline (the Plugins chip shows for the built-in i18n and Validation plugins; what their rows say; Aurelia 1 too) and i18n; Antora `timeline`, `i18n`, `plugins`.
+- [x] 2.1 Unit first ("Row function"), then D1: `pluginKit()` adds `record: timeline.recordPlugin` in `src/hook/install.ts`; measure `build/hook.js`.
+- [x] 2.2 Unit first ("Locale change", "Off removes the listener"), then D2 frame and the i18n half of D2/D3 in `src/hook-plugins/` (`pluginTimeline(on)`, the `devtools-closed` off, the `__auWrapped` unwrap of an older build).
+- [x] 2.3 Unit first ("Loaded for Timeline rows", "Built-in plugins"), then D4: `SidebarDebugHost.pluginTimeline(on)` sharing the loader with `evalPlugin`, `TimelineTab` after each configure and after a reload, `panel-app.ts` `hasTimelinePlugins`.
+- [x] 2.4 e2e "Locale rows on Aurelia 2" in `e2e/tests/plugins-devtools.spec.ts` and "Locale rows on Aurelia 1" in `e2e/tests/aurelia1-devtools.spec.ts` (written, not run); adjust "Not loaded without the tab" if it records the Timeline.
+- [x] 2.5 Docs: `docs/user-guide.md` Timeline (the Plugins chip shows for the built-in i18n and Validation plugins; what their rows say; Aurelia 1 too) and i18n; Antora `timeline`, `i18n`, `plugins`.
 
 ## 3. Item 3: Validation Timeline rows
 
