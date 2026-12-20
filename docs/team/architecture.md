@@ -21,7 +21,7 @@ Rule: lazy and incremental. Reuse the existing modules, add small sibling module
 |---|---|---|---|
 | Pre-hook (MAIN, `document_start`, all frames) | none | + `src/prehook/prehook.ts` -> `build/prehook.js` | Own Vite mode `prehook` (IIFE lib build, like `hook`). Must not go through the main multi-entry build: Rollup would split `devtools-optout` into a shared chunk with `import`, which a content script cannot load. |
 | Full hook (MAIN, injected on DevTools open) | `src/hook/index.ts`, `install.ts` (3.9k lines) | `index.ts` attaches to the pre-hook object. New logic goes in + `src/hook/di.ts`, + `tree.ts`, + `overlay.ts`, + `timeline.ts`, + `router.ts`, + `store.ts`, + `stream.ts`, imported by `install.ts` | Still `build/hook.js`, still evaluated by `devtools.ts`. `install.ts` only gets call-site swaps (for example `_resolvers` -> `di.ts`). |
-| Plugin tab script (MAIN, evaluated on demand) | none | + `src/hook-plugins/index.ts` (`i18n.ts`, `validation.ts`) -> `build/hook-plugins.js` | Own Vite mode `hook-plugins` (IIFE, 16,000-byte bar). The debug host fetches it with `chrome.runtime.getURL` and evaluates it in the selected frame the first time the i18n or Validation tab calls the page; it adds methods to the hook through `pluginKit()`. No manifest or `web_accessible_resources` entry. |
+| Plugin tab script (MAIN, evaluated on demand) | none | + `src/hook-plugins/index.ts` (`i18n.ts`, `validation.ts`) -> `build/hook-plugins.js` | Own Vite mode `hook-plugins` (IIFE, 20,000-byte bar (user, 2026-12-20; was 16,000)). The debug host fetches it with `chrome.runtime.getURL` and evaluates it in the selected frame the first time the i18n or Validation tab calls the page; it adds methods to the hook through `pluginKit()`. No manifest or `web_accessible_resources` entry. |
 | Content scripts (ISOLATED) | `detector.ts`, `contentscript.ts` | Same files. `contentscript.ts` gains one `message` listener that forwards hook batches. `detector.ts` drops `[au-started]` and listens to the pre-hook's `detected` message. | The `window.getAurelia*` helpers in `contentscript.ts` run in the isolated world and are unused by the UI. Leave them alone in this iteration. |
 | Background (SW) | `background.ts` icon/popup | Unchanged | It is not a relay. Content-script messages reach devtools pages directly. |
 | DevTools page | `devtools.ts`: sidebar + hook eval | + `panels.create('Aurelia', 'images/16.png', 'panel.html')`, keeps the panel handle, listens for `au-devtools:open-panel` and calls `panel.show()` (Chrome 140+) | Hook injection stays here (lazy). |
@@ -266,7 +266,7 @@ Page-bound direction (DevTools lifetime): `devtools.ts` holds `chrome.runtime.co
 
 | Item | Budget | Check |
 |---|---|---|
-| Pre-hook size / startup | ≤ 3840 bytes built (round 16; 3940 is the hard rule); < 0.5 ms; 0 patches | Build size assert in `e2e/tests/prehook.spec.ts` on `dist/build/prehook.js`; e2e timing via `performance.now()` around the script is optional |
+| Pre-hook size / startup | ≤ 4096 bytes built (user, 2026-12-20; was 3840 from round 16); < 0.5 ms; 0 patches | Build size assert in `e2e/tests/prehook.spec.ts` on `dist/build/prehook.js`; e2e timing via `performance.now()` around the script is optional |
 | Hook with DevTools closed | Not installed | e2e: `__au_devtools_installed__` is undefined before the hook is injected |
 | Patched functions when not recording | One boolean check, no allocation | Unit: call the patched fn N times with recording off and assert the buffer is empty and the original was called once per call |
 | Tree snapshot | ≤ 50 ms page time for 1,000 controllers; payload ≤ 1 MB | Unit perf smoke on a synthetic tree (loose bound, ≤ 200 ms in CI) |
@@ -1093,7 +1093,7 @@ Owner: Architect with the Project Owner and the UX designer. Binding for the fou
 
 | Item | Budget |
 |---|---|
-| Pre-hook | ≤ 3840 bytes built (was ≤ 3940) |
+| Pre-hook | ≤ 4096 bytes built (user, 2026-12-20; was ≤ 3840, before that ≤ 3940) |
 | Test suite | round 16 full e2e run not slower than round 15's; the four e2e files of `deterministic-timers` pass `--repeat-each=5` |
 
 ### 22.2 Drift checklist additions (§10)

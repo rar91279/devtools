@@ -89,8 +89,8 @@ The production build SHALL minify `build/hook.js` without keeping function and c
 The production build SHALL fail when `build/hook.js` is larger than 260,000 bytes, `build/hook-plugins.js` is larger than 20,000 bytes or `build/prehook.js` is larger than 4,096 bytes, with a message naming the file, its size and the bar. Watch builds SHALL not check the bars.
 
 #### Scenario: Hook over the bar [build]
-- **WHEN** the hook bundle comes out at 249,801 bytes or more in a production build
-- **THEN** the build stops with "hook.js is <n> bytes, over the 249800-byte bar"
+- **WHEN** the hook bundle comes out at 260,001 bytes or more in a production build
+- **THEN** the build stops with "hook.js is <n> bytes, over the 260000-byte bar"
 
 #### Scenario: Within the bars [build]
 - **WHEN** `bun run build` runs on the round 60 tree
