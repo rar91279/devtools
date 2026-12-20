@@ -67,7 +67,7 @@ export default defineConfig(({ command }) => ({
   build: {
     sourcemap: true,
     rollupOptions: {
-      input: { main: fileURLToPath(new URL('index.html', import.meta.url)), hydrate: fileURLToPath(new URL('hydrate.html', import.meta.url)) },
+      input: { index: fileURLToPath(new URL('index.html', import.meta.url)), hydrate: fileURLToPath(new URL('hydrate.html', import.meta.url)) },
     },
   },
   // the site-access e2e reaches the preview as aurelia.test, a host that is not always allowed
