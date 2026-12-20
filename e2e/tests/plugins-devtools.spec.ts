@@ -278,7 +278,7 @@ test.describe('Plugins tab in real DevTools', () => {
     await app.locator('.forms-validate').click();
     await expect.poll(() => panel.eval<string[]>(PLUGIN_ROWS)).toEqual(['Validated forms-page.validation | Validation']);
     await panel.eval(`(document.querySelector('#panel-timeline [role=option].layer-plugins').click(), true)`);
-    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-timeline .timeline-detail')?.innerText ?? ''`)).toMatch(/Rules[sS]*1[sS]*Errors[sS]*1/);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-timeline .timeline-detail')?.innerText ?? ''`)).toMatch(/Rules\s*1\b[\s\S]*Errors\s*1\b/);
     await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Stop recording"]').click(), true)`);
     await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline button[aria-label="Start recording"]')`)).toBe(true);
     await app.locator('.forms-validate').click();
