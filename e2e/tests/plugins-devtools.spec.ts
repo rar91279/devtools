@@ -286,4 +286,25 @@ test.describe('Plugins tab in real DevTools', () => {
     expect(await panel.eval<string[]>(PLUGIN_ROWS)).toEqual(['Validated forms-page.validation | Validation']);
     panel.close();
   });
+
+  test('Failed run on Aurelia 2: a validation run that rejects adds one Validation failed row', async () => {
+    const app = await turnOn(context);
+    await app.locator('.plugins-forms').click();
+    await expect(app.locator('.forms-page')).toBeVisible();
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<string>(`${TABS}.at(-1)`), { timeout: 15000 }).toBe('Plugins');
+    await showTab(panel, 'Timeline');
+    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline button[aria-label="Stop recording"]')`)).toBe(true);
+    await expect.poll(() => app.evaluate(() => typeof (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.pluginTimeline === 'function')).toBe(true);
+    // the panel turns the rows on right after it evaluates the script
+    await app.waitForTimeout(300);
+    await app.evaluate(() => {
+      (document.querySelector('forms-page') as any).$au['au:resource:custom-element'].viewModel.validation.validator.validate = () => Promise.reject(new Error('rule crashed'));
+    });
+    await app.locator('.forms-validate').click();
+    await expect.poll(() => panel.eval<string[]>(PLUGIN_ROWS)).toEqual(['Validation failed: rule crashed | Validation']);
+    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Stop recording"]').click(), true)`);
+    panel.close();
+  });
 });
