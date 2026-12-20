@@ -106,7 +106,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   /** The Overview's one-line hint until the picker or the palette is first used, or it is dismissed */
   firstRunHint = readPref(PREF_FIRST_RUN_HINT, parseBoolean, true);
   timelineBufferSize = readPref(PREF_TIMELINE_BUFFER, parseBufferSize, DEFAULT_TIMELINE_BUFFER);
-  timelineTab: { onBufferSizeChanged(size: number): void; showMoment(t: number): void; showRow(id: string): boolean; onTabActive(active: boolean): void } | null = null;
+  timelineTab: { onBufferSizeChanged(size: number): void; showMoment(t: number): void; showRow(id: string): boolean; onTabActive(active: boolean): void; syncPluginRows(): void } | null = null;
   profilerTab: { profile: ProfileSnapshotV3 | null; showMoment(t: number, navigation: boolean): void } | null = null;
   frames: InspectedFrame[] = [];
   /** The frame of the selected component, where every tab but Components reads; null for the top frame */
@@ -451,7 +451,8 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
       this.hasI18n = plugins.some((plugin) => plugin.id === 'au:i18n');
       this.hasValidation = plugins.some((plugin) => plugin.id === 'au:validation');
       this.hasPluginPanels = this.hasI18n || this.hasValidation || plugins.some((plugin) => plugin.hasPanel);
-      this.hasTimelinePlugins = plugins.some((plugin) => plugin.hasTimeline);
+      this.hasTimelinePlugins = this.hasI18n || this.hasValidation || plugins.some((plugin) => plugin.hasTimeline);
+      this.timelineTab?.syncPluginRows();
     }
     if (!isHookCallError(apps)) {
       this.hasRouter = apps.some((app) => app.router);

@@ -327,6 +327,22 @@ describe('SidebarDebugHost', () => {
       });
     });
 
+    it('Loaded for Timeline rows: on loads the script, off never does', async () => {
+      jest.useRealTimers();
+      await withFetch(async (fetchMock) => {
+        const state = page();
+        await host.pluginTimeline(false);
+        expect(state.evaluated).toBe(0);
+        await host.pluginTimeline(true);
+        expect(state.evaluated).toBe(1);
+        state.loaded = false;
+        await host.pluginTimeline(false);
+        expect(state.evaluated).toBe(1);
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(state.calls).toEqual(['pluginTimeline', 'pluginTimeline', 'pluginTimeline']);
+      });
+    });
+
     it('answers an error when the script cannot be read, and reads it again next time', async () => {
       jest.useRealTimers();
       (global as any).chrome.runtime.getURL = (path: string) => `ext://${path}`;

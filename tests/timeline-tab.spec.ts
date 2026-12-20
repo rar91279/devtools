@@ -298,6 +298,30 @@ describe('timeline-tab controls', () => {
 });
 
 describe('timeline-tab page reload', () => {
+  it('turns the built-in plugin rows on while recording with the Plugins layer, and again after a reload', async () => {
+    const host = Object.assign(makeHost(), { pluginTimeline: mock(async (_on: boolean) => true) });
+    const { shell, tab, stop } = await render({ host, shell: makeShell({ hasTimelinePlugins: true, hasI18n: true }) });
+    await tab.setRecording(true);
+    await tab.setRecording(true);
+    shell.navigate();
+    await settle();
+    tab.toggleLayer('plugins');
+    await settle();
+    await tab.setRecording(false);
+    tab.toggleLayer('plugins');
+    await settle();
+    expect(host.pluginTimeline.mock.calls.map(([on]) => on)).toEqual([true, true, false]);
+    await stop(true);
+  });
+
+  it('keeps the built-in plugin rows off without i18n or Validation', async () => {
+    const host = Object.assign(makeHost(), { pluginTimeline: mock(async (_on: boolean) => true) });
+    const { tab, stop } = await render({ host, shell: makeShell({ hasTimelinePlugins: true }) });
+    await tab.setRecording(true);
+    expect(host.pluginTimeline).not.toHaveBeenCalled();
+    await stop(true);
+  });
+
   it('resumes recording on the reloaded page and keeps rows whose seq starts again', async () => {
     const { host, shell, tab, stop } = await render();
     await tab.setRecording(true);

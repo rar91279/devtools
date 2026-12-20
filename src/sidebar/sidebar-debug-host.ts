@@ -1510,6 +1510,11 @@ export class SidebarDebugHost {
     return this.evalHookAt<T>(frame, method, ...args).then(orUnavailable);
   }
 
+  /** The built-in i18n and Validation Timeline rows; off never loads the script */
+  pluginTimeline(on: boolean): Promise<boolean | HookCallError> {
+    return on ? this.evalPlugin<boolean>('pluginTimeline', true) : this.evalHook<boolean>('pluginTimeline', false).then((result) => result ?? false);
+  }
+
   i18nSnapshot(query: I18nQuery = {}): Promise<I18nSnapshot | HookCallError> {
     return this.evalPlugin<I18nSnapshot>('i18nSnapshot', query);
   }

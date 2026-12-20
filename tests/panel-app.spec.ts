@@ -1466,6 +1466,18 @@ describe('PanelApp plugins tab', () => {
     expect(app.hasTimelinePlugins).toBe(false);
   });
 
+  it('Built-in plugins: i18n or Validation alone shows the Plugins chip and syncs the Timeline rows', async () => {
+    const { app, debugHost } = create([{ id: 'au:i18n', label: 'i18n', api: 2, order: 100 } as any]);
+    const syncPluginRows = mock(() => {});
+    app.timelineTab = { syncPluginRows } as any;
+    await app.refreshDetectionState();
+    expect(app.hasTimelinePlugins).toBe(true);
+    expect(syncPluginRows).toHaveBeenCalled();
+    debugHost.getPlugins.mockResolvedValue([{ id: 'au:validation', label: 'Validation', api: 2, order: 100 } as any]);
+    await app.refreshOptionalTabs();
+    expect(app.hasTimelinePlugins).toBe(true);
+  });
+
   it('reads the plugin list again when plugins change', async () => {
     const { app, debugHost } = create();
     app.attaching();

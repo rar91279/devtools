@@ -95,6 +95,9 @@ export interface TimelineShell {
   showProfilerAt?(t: number, navigation: boolean): void;
   /** A registered plugin adds Timeline rows: the Plugins chip is shown */
   hasTimelinePlugins?: boolean;
+  /** The built-in plugins whose Timeline rows the page script adds while recording */
+  hasI18n?: boolean | null;
+  hasValidation?: boolean | null;
   excludeRules?: ExcludeRule[];
   addExcludeRule?(rule: ExcludeRule): void;
   removeExcludeRule?(rule: ExcludeRule): void;
@@ -725,6 +728,7 @@ export class TimelineTab {
     const synced = await this.debugHost.configureTimeline({ layers: this.activeLayers, bufferSize: this.bufferSize });
     if (isHookCallError(synced)) this.fail(`Could not read the timeline: ${synced.error}`, () => void this.syncAndCatchUp());
     await this.catchUp();
+    this.syncPluginRows();
   }
 
   // A reload brings a new hook that numbers rows from 1 and does not record until told to
@@ -733,6 +737,7 @@ export class TimelineTab {
     this.folded.clear();
     for (const item of this.items) this.earlierPage.add(item);
     this.timeOrigin = undefined;
+    this.pluginRows = false;
     if (this.resumeTimer) clearTimeout(this.resumeTimer);
     if (this.recording) void this.resumeRecording(NAVIGATION_RETRIES);
   }
@@ -740,8 +745,12 @@ export class TimelineTab {
   private async resumeRecording(retries: number): Promise<void> {
     this.resumeTimer = null;
     const result = await this.debugHost.configureTimeline({ recording: true, layers: this.activeLayers, bufferSize: this.bufferSize });
-    if (!isHookCallError(result)) await this.readAfterReload(retries);
-    else if (retries > 0) this.resumeTimer = setTimeout(() => void this.resumeRecording(retries - 1), NAVIGATION_RETRY_MS);
+    if (isHookCallError(result)) {
+      if (retries > 0) this.resumeTimer = setTimeout(() => void this.resumeRecording(retries - 1), NAVIGATION_RETRY_MS);
+      return;
+    }
+    this.syncPluginRows();
+    await this.readAfterReload(retries);
   }
 
   // The reloaded page can record its first rows after this read and before its row stream reaches the panel
@@ -794,6 +803,18 @@ export class TimelineTab {
     for (const layer of ALL_LAYERS) this.layerOn[layer] = config.layers.includes(layer);
   }
 
+  /** Whether the page script adds the built-in i18n and Validation rows; a reloaded page starts without it */
+  private pluginRows = false;
+
+  syncPluginRows(): void {
+    const on = this.recording && this.layerOn.plugins && !!(this.shell?.hasI18n || this.shell?.hasValidation);
+    if (on === this.pluginRows) return;
+    this.pluginRows = on;
+    void this.debugHost.pluginTimeline(on).then((hooked) => {
+      if (on && hooked !== true && this.pluginRows) this.pluginRows = false;
+    });
+  }
+
   private fail(message: string, retry: () => void): void {
     this.error = message;
     this.retryAction = retry;
@@ -818,6 +839,7 @@ export class TimelineTab {
     if (!this.ok(result, `Could not ${on ? 'start' : 'stop'} recording`, () => void this.setRecording(on))) return;
     this.recording = result.recording;
     this.shell?.setRecording('timeline', result.recording);
+    this.syncPluginRows();
     this.announcer.announce(result.recording ? 'Recording started' : 'Recording stopped');
   }
 
@@ -915,7 +937,7 @@ export class TimelineTab {
   private async sendLayers(): Promise<void> {
     writePref(PREF_TIMELINE_LAYERS_OFF, JSON.stringify(ALL_LAYERS.filter((layer) => !this.layerOn[layer])));
     const result = await this.debugHost.configureTimeline({ layers: this.activeLayers });
-    this.ok(result, 'Could not change the layers', () => void this.sendLayers());
+    if (this.ok(result, 'Could not change the layers', () => void this.sendLayers())) this.syncPluginRows();
   }
 
   toggleLayer(layer: TimelineLayer): void {
