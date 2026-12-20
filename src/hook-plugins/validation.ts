@@ -170,6 +170,7 @@ export function validationTools({ appRecords, getInstanceId }: { appRecords: () 
 
   return {
     validationSnapshot: snapshot,
+    validationControllers: () => find().found,
     validationRun: run,
     validationElement: (n: number): Element | null => revealed[n]?.deref() ?? null,
   };

@@ -74,3 +74,67 @@ describe('built-in plugin Timeline rows', () => {
     expect(i18next.listeners).toBe(0);
   });
 });
+
+class Controller {
+  constructor(public results: Array<{ valid: boolean }>) {}
+  async validate(instruction?: { object?: object; propertyName?: string }) {
+    return { valid: this.results.every((r) => r.valid), results: this.results, instruction };
+  }
+}
+const original = Controller.prototype.validate;
+
+describe('built-in validation Timeline rows', () => {
+  const setup = (results: Array<{ valid: boolean }>) => {
+    const controller = new Controller(results);
+    const record = mock((_label: string, _row: unknown) => {});
+    const tools = timelineTools({ appRecords: () => [], record, controllers: () => [{ controller, component: 'form', property: 'validation' }] });
+    return { controller, record, tools };
+  };
+
+  it('Run counted: one Validation row with rules, errors and a duration', async () => {
+    const { controller, record, tools } = setup([{ valid: true }, { valid: false }, { valid: true }]);
+    expect(tools.pluginTimeline(true)).toBe(true);
+    const result = await controller.validate();
+    expect(result.results.length).toBe(3);
+    await Promise.resolve();
+    expect(record.mock.calls.length).toBe(1);
+    const [label, row] = record.mock.calls[0] as [string, any];
+    expect(label).toBe('Validation');
+    expect(row.title).toBe('Validated form.validation');
+    expect(row.detail).toEqual({ Object: 'all', Property: 'all', Rules: 3, Errors: 1 });
+    expect(typeof row.duration).toBe('number');
+    tools.pluginTimeline(false);
+  });
+
+  it('names the object and property of a single run', async () => {
+    const { controller, record, tools } = setup([{ valid: false }]);
+    tools.pluginTimeline(true);
+    class Person {}
+    await controller.validate({ object: new Person(), propertyName: 'name' });
+    await Promise.resolve();
+    expect((record.mock.calls[0][1] as any).detail).toEqual({ Object: 'Person', Property: 'name', Rules: 1, Errors: 1 });
+    tools.pluginTimeline(false);
+  });
+
+  it('records nothing for a rejected run', async () => {
+    const { controller, record, tools } = setup([]);
+    tools.pluginTimeline(true);
+    controller.results = null as any;
+    await controller.validate().catch(() => {});
+    await Promise.resolve();
+    expect(record).not.toHaveBeenCalled();
+    tools.pluginTimeline(false);
+  });
+
+  it('Restored on off: the original validate is back and a run records nothing', async () => {
+    const { controller, record, tools } = setup([{ valid: true }]);
+    tools.pluginTimeline(true);
+    tools.pluginTimeline(true);
+    expect(Controller.prototype.validate).not.toBe(original);
+    expect(tools.pluginTimeline(false)).toBe(false);
+    expect(Controller.prototype.validate).toBe(original);
+    await controller.validate();
+    await Promise.resolve();
+    expect(record).not.toHaveBeenCalled();
+  });
+});
