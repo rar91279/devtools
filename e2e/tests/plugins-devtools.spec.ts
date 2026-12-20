@@ -242,4 +242,24 @@ test.describe('Plugins tab in real DevTools', () => {
     await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Stop recording"]').click(), true)`);
     panel.close();
   });
+  test('Locale rows on Aurelia 2: a locale change while recording adds one i18n row, none after Stop', async () => {
+    const app = await turnOn(context);
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<string>(`${TABS}.at(-1)`), { timeout: 15000 }).toBe('Plugins');
+    await showTab(panel, 'Timeline');
+    await expect.poll(() => panel.eval<string[]>(CHIPS)).toEqual(['Events', 'Messages', 'Navigation', 'Errors', 'Warnings', 'Plugins']);
+    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline button[aria-label="Stop recording"]')`)).toBe(true);
+    await expect.poll(() => app.evaluate(() => typeof (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.pluginTimeline === 'function')).toBe(true);
+    // the panel turns the rows on right after it evaluates the script
+    await app.waitForTimeout(300);
+    await app.evaluate(() => (window as any).__fixtureI18n.setLocale('de'));
+    await expect.poll(() => panel.eval<string[]>(PLUGIN_ROWS)).toEqual(['Locale en → de | i18n']);
+    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Stop recording"]').click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline button[aria-label="Start recording"]')`)).toBe(true);
+    await app.evaluate(() => (window as any).__fixtureI18n.setLocale('en'));
+    await app.waitForTimeout(300);
+    expect(await panel.eval<string[]>(PLUGIN_ROWS)).toEqual(['Locale en → de | i18n']);
+    panel.close();
+  });
 });
