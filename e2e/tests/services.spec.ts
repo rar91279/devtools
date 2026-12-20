@@ -235,7 +235,7 @@ test.describe('Services tab', () => {
     // Minified two-letter class names can also match other rows, so only the AuthService row is asserted
     await expect(option(panel, names.AuthService)).toHaveCount(1);
     // wait for the debounced filter; a minified name such as "In" also matches BuildInfo, which sorts first
-    await expect.poll(() => servicesTab(panel).getByRole('option').evaluateAll((rows, name) => rows.every((row) => row.title.toLowerCase().includes(name.toLowerCase())), names.AuthService)).toBe(true);
+    await expect.poll(() => servicesTab(panel).getByRole('option').evaluateAll((rows, name) => rows.every((row) => (row.getAttribute('title') ?? '').toLowerCase().includes(name.toLowerCase())), names.AuthService)).toBe(true);
     await option(panel, names.AuthService).focus();
     await panel.keyboard.press('Enter');
     await expect(servicesTab(panel).getByRole('region', { name: 'State', exact: true })).toBeVisible();
