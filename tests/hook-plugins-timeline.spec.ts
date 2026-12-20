@@ -42,6 +42,8 @@ describe('built-in plugin Timeline rows', () => {
     expect(record.mock.calls).toEqual([['i18n', { title: 'Locale en → de', detail: { Old: 'en', New: 'de' } }]]);
     i18next.changeLanguage('fr');
     expect(record.mock.calls[1][1]).toEqual({ title: 'Locale de → fr', detail: { Old: 'de', New: 'fr' } });
+    i18next.changeLanguage('fr');
+    expect(record).toHaveBeenCalledTimes(2);
     tools.pluginTimeline(false);
   });
 
@@ -72,6 +74,14 @@ describe('built-in plugin Timeline rows', () => {
     expect(i18next.listeners).toBe(1);
     listeners[0]({ source: win, data: { source: 'aurelia-devtools-content', type: 'devtools-closed' } });
     expect(i18next.listeners).toBe(0);
+  });
+
+  it('a newer build keeps the rows on when the older one recorded', () => {
+    const { i18next, kit } = pageWith();
+    const win: any = { __AURELIA_DEVTOOLS_GLOBAL_HOOK__: { __au_plugins__: 'older', pluginTimeline: () => false, pluginRowsOn: () => true, pluginKit: () => ({ ...kit, listen: () => {} }) } };
+    installPlugins(win);
+    expect(i18next.listeners).toBe(1);
+    expect(win.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.pluginRowsOn()).toBe(true);
   });
 });
 

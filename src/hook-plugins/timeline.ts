@@ -6,16 +6,19 @@ type Controllers = () => Array<{ controller: any; component: string; property: s
 /** The built-in plugins' Timeline rows; the hook drops them unless it records with the Plugins layer, so they only cost a listener and a wrapper while on */
 export function timelineTools({ appRecords, record, controllers }: { appRecords: () => AppRecord[]; record: (label: string, row: unknown) => void; controllers?: Controllers }) {
   let off: Array<() => void> = [];
+  let rows = false;
   return {
+    pluginRowsOn: () => rows,
     pluginTimeline(on: boolean): boolean {
       for (const stop of off) stop();
       off = [];
-      if (!on) return false;
+      if (!(rows = on)) return false;
       const i18next = i18nService(appRecords())?.i18next;
       if (typeof i18next?.on === 'function') {
         let prev = String(i18next.language);
         const changed = (lng: unknown) => {
           const now = String(lng);
+          if (now === prev) return;
           record('i18n', { title: `Locale ${prev} → ${now}`, detail: { Old: prev, New: now } });
           prev = now;
         };
