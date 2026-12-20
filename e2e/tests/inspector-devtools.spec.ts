@@ -191,7 +191,8 @@ test.describe('Components inspector in real DevTools', () => {
     const SIDEBAR = 'sidebar-app inspector-view';
     await expect.poll(() => sidebar.eval<string>(`document.querySelector('${SIDEBAR} .component-name')?.textContent.trim()`), { timeout: 10000 }).toBe('user-detail');
     await sidebar.eval(openInternals(SIDEBAR));
-    await sidebar.eval(`(document.querySelector(${js(`${SIDEBAR} .section-header[data-section="lifecycle"]`)}).click(), true)`);
+    const lifecycle = `(() => { const h = document.querySelector(${js(`${SIDEBAR} .section-header[data-section="lifecycle"]`)}); if (h && h.getAttribute('aria-expanded') !== 'true') h.click(); return h?.getAttribute('aria-expanded') ?? ''; })()`;
+    await expect.poll(() => sidebar.eval<string>(lifecycle)).toBe('true');
     const classRow = `(() => { const r = document.querySelector(${js(`${SIDEBAR} .hook-class-row`)}); if (!r) return null; const actions = r.querySelector('.open-actions'); return { text: r.textContent.replace(/\\s+/g, ' ').trim(), sources: !!actions?.querySelector('button[aria-label="Open AuditHooks.loading() in Sources"]'), atEnd: actions === r.lastElementChild }; })()`;
     await expect.poll(() => sidebar.eval(classRow)).toEqual({ text: 'also runs AuditHooks.loading()', sources: true, atEnd: true });
 
