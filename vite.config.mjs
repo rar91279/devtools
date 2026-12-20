@@ -42,7 +42,7 @@ function wrapHook() {
   };
 }
 
-// The bars are the user's numbers; watch builds are unminified and skip them. HOOK_SIZES=1 lists the largest modules
+// The bars (user, 2026-12-20: hook.js 260,000, hook-plugins.js 20,000); watch builds are unminified and skip them. HOOK_SIZES=1 lists the largest modules
 function sizeBar(file, max) {
   return {
     name: 'aurelia-devtools:size-bar',
@@ -66,7 +66,7 @@ export default defineConfig(({ mode }) => {
     // hook-plugins.js is the plugin tabs' page code, evaluated only when such a tab first needs it
     const plugins = mode === 'hook-plugins';
     return {
-      plugins: [wrapHook(), plugins ? sizeBar('hook-plugins.js', 16000) : sizeBar('hook.js', 249800)],
+      plugins: [wrapHook(), plugins ? sizeBar('hook-plugins.js', 20000) : sizeBar('hook.js', 260000)],
       define,
       build: {
         emptyOutDir: false,

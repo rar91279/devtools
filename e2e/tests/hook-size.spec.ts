@@ -10,9 +10,9 @@ import { launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp
 // PROFILE_REPEAT=n runs the click loops and Reload and profile n times per fixture, logging the panel state after every step.
 
 const HOOK_PATH = process.env.HOOK_FILE ?? path.join(__dirname, '..', '..', 'dist', 'build', 'hook.js');
-const HOOK_BYTE_BAR = 249800;
+const HOOK_BYTE_BAR = 260000;
 const PLUGINS_PATH = path.join(path.dirname(HOOK_PATH), 'hook-plugins.js');
-const PLUGINS_BYTE_BAR = 16000;
+const PLUGINS_BYTE_BAR = 20000;
 
 const FIXTURES = [
   { name: 'Aurelia 2', url: 'http://localhost:4192/', version: 2 },
