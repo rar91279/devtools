@@ -18,5 +18,5 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 4. QA
 
-- [ ] 4.1 QA: unit, lint, build; `agent-tools-devtools` on both fixtures; hook bytes recorded; no screenshot change.
+- [x] 4.1 QA: unit, lint, build; `agent-tools-devtools` on both fixtures; hook bytes recorded; no screenshot change.
 - [ ] 4.2 The user's manual check: with chrome-devtools-mcp and `--categoryExperimentalThirdParty=true`, ask an agent which component owns a snapshot element; the answer's id opens in `aurelia_component_state`.

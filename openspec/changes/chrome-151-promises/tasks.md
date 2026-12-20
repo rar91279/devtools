@@ -29,5 +29,5 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 6. QA
 
-- [ ] 6.1 QA: unit, lint, build; the full e2e suite on both fixtures (every panel read goes through the new eval path), `sources-pane-devtools` three times on Aurelia 1, `EDGE=1` with the Edge version recorded; no screenshot change expected.
+- [x] 6.1 QA: unit, lint, build; the full e2e suite on both fixtures (every panel read goes through the new eval path), `sources-pane-devtools` three times on Aurelia 1, `EDGE=1` with the Edge version recorded; no screenshot change expected.
 - [ ] 6.2 The user's manual check: load `dist/` in Chrome 151 or later; panel, Elements pane and Sources pane read as before; Settings shows the Performance track checkbox enabled.
