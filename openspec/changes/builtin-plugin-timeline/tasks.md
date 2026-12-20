@@ -22,5 +22,5 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 4. QA
 
-- [ ] 4.1 QA: unit, lint, build; `plugins-devtools`, `aurelia1-devtools`, `timeline` specs on both fixtures; `HOOK_MEASURE` Timeline A/B (the patches exist only while recording); record all three byte sizes; screenshots in QA's one run.
+- [x] 4.1 QA: unit, lint, build; `plugins-devtools`, `aurelia1-devtools`, `timeline` specs on both fixtures; `HOOK_MEASURE` Timeline A/B (the patches exist only while recording); record all three byte sizes; screenshots in QA's one run.
 - [ ] 4.2 The user's manual check: on a page with i18n and validation, record in the Timeline, switch the locale and submit a form: one "Locale" row and one "Validated" row per run under the Plugins chip; Stop, then switch again: no row.
