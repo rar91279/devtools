@@ -1,3 +1,5 @@
+> Outcome (round 74 QA): the Promise conversion was reverted in `e912b41e`. In Chromium 151 the Promise form of `inspectedWindow.eval` resolves the bare value and rejects a DevTools error without its `E_NOTFOUND` code, so the callback forms stay (spec requirement "Callback form of the DevTools APIs"). The minimum Chrome 151 and the removed Chrome 128 gate stay.
+
 ## Why
 
 User decision of 2026-12-19 (round 74, item 4 of the user's list, built first): use the Promise forms that Chrome 151 gives `chrome.devtools.*` and raise `minimum_chrome_version` from 111 to 151 (the user chose "Raise to 151"). No behaviour change for anyone on Chrome 151 or later. This is the one approved manifest change of the round; no new permission.

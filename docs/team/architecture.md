@@ -30,7 +30,7 @@ Rule: lazy and incremental. Reuse the existing modules, add small sibling module
 | Sidebar UI | `sidebar-app` with tree, inspector, timeline | `sidebar-app` keeps toolbar, search dropdown and `<inspector-view>`, and gets an "Open in Aurelia panel" link. Tree and timeline blocks are removed from its template. | |
 | Types | `src/shared/types.ts` | Additions in §4. No renames of existing types. | |
 
-Manifest additions: the MAIN-world content script (§3.1). The manifest has no `web_accessible_resources` (round 37, audit 7, removal approved by the user): the devtools page, `panel.html`, `sidebar.html` and `sources.html` are opened by DevTools as extension pages and the page hook is fetched by the devtools page, so no web page needs to load an extension file. `"world": "MAIN"` in `content_scripts` needs Chrome 111+; `"minimum_chrome_version"` is `"151"` (round 74) for the Promise forms of `inspectedWindow.eval`, `getResources` and `Resource.getContent`.
+Manifest additions: the MAIN-world content script (§3.1). The manifest has no `web_accessible_resources` (round 37, audit 7, removal approved by the user): the devtools page, `panel.html`, `sidebar.html` and `sources.html` are opened by DevTools as extension pages and the page hook is fetched by the devtools page, so no web page needs to load an extension file. `"world": "MAIN"` in `content_scripts` needs Chrome 111+; `"minimum_chrome_version"` is `"151"` (round 74, user decision); `inspectedWindow.eval`, `getResources` and `Resource.getContent` stay in their callback form, because in Chromium 151 the Promise form of `eval` resolves the bare value and drops the `E_NOTFOUND` code (`e912b41e`).
 
 ## 3. Page side
 
