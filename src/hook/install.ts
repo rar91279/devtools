@@ -586,7 +586,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getComponentType: overlay.getComponentType,
     getPlugins: plugins.list,
     // read-only page access for the on-demand build/hook-plugins.js, so it shares the tree's component ids
-    pluginKit: () => ({ appRecords, getInstanceId, listen }),
+    pluginKit: () => ({ appRecords, getInstanceId, listen, record: timeline.recordPlugin }),
     getPluginPanels: plugins.panels,
     getPluginSections: plugins.sections,
     runPluginAction: plugins.runAction,

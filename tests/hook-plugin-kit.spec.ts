@@ -21,4 +21,16 @@ describe('pluginKit', () => {
     expect(typeof kit.listen).toBe('function');
     await fixture.stop(true);
   });
+
+  it('Row function: records plugins rows unbound only while recording', () => {
+    spyOn(console, 'log').mockImplementation(() => {});
+    const hooks: any = install({}).hooks;
+    const { record } = hooks.pluginKit();
+    hooks.configureTimeline({ recording: true, layers: ['plugins'], bufferSize: 500 });
+    record('i18n', { title: 'Locale en → de' });
+    hooks.configureTimeline({ recording: false });
+    record('i18n', { title: 'Locale de → en' });
+    const rows = hooks.getTimeline().rows.map((r: any) => [r.layer, r.title, r.detail?.Plugin]);
+    expect(rows).toEqual([['plugins', 'Locale en → de', 'i18n']]);
+  });
 });
