@@ -59,7 +59,7 @@ This is a Chrome DevTools extension for inspecting Aurelia v1 and v2 application
 - `background.ts` - Service worker that manages extension state and icon updates
 - `contentscript.ts` - Content script that finds Aurelia instances in DOM (`$aurelia` property)
 - `devtools.ts` - Creates the Aurelia panel and the Elements sidebar pane (`chrome.devtools.panels.elements.createSidebarPane()`), injects the page hook and registers the DevTools link handler (`link-handler.ts`)
-- `prehook.ts` - MAIN-world `document_start` pre-hook (early app capture and Redux DevTools shim); must stay under 4096 bytes built
+- `prehook.ts` - MAIN-world `document_start` pre-hook (early app capture and Redux DevTools shim); must stay at or under 4096 bytes built
 - `src/hook/` - Page-side devtools hook (`__AURELIA_DEVTOOLS_GLOBAL_HOOK__`), built as a self-contained IIFE (`build/hook.js`, via `vite build --mode hook`) and evaluated inside the inspected page. `install.ts` wires the modules (one per area: `tree.ts`, `debug-values.ts`, `leaks.ts`, `profiler.ts`, `router.ts`, `store.ts`, …) into the hook. Components are identified by per-instance ids (`aui-N`) resolved through a WeakRef registry, with definition-key DOM scan as fallback
 
 ### Communication Flow

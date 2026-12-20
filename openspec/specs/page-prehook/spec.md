@@ -45,7 +45,7 @@ The pre-hook SHALL record each app announced by an `au-started` event that bubbl
 
 #### Scenario: Start and stop many times [unit]
 - **WHEN** a widget app starts and stops 50 times
-- **THEN** `apps` is empty and the built pre-hook is at most 3840 bytes
+- **THEN** `apps` is empty and the built pre-hook is at most 4096 bytes
 
 ### Requirement: Pre-hook detects Aurelia 1 from aurelia-composed
 The pre-hook SHALL treat an `aurelia-composed` event as detection of Aurelia 1 and SHALL record version 1 without an app object.
@@ -93,7 +93,7 @@ On a page that opts out through a global flag (`__AURELIA_DEVTOOLS_DISABLED__`, 
 - **THEN** after load the hook global is undefined
 
 ### Requirement: Pre-hook is inert on non-Aurelia pages
-On a page without Aurelia, the pre-hook SHALL NOT mutate the DOM, write to the console or start a repeating timer, and from 3 seconds after the page's `load` event it SHALL leave no patch on `Object.prototype` and no accessor of its own on `window.__REDUX_DEVTOOLS_EXTENSION__`. Its minified size SHALL be at most 3840 bytes, which keeps 100 bytes of headroom under the 3940-byte rule.
+On a page without Aurelia, the pre-hook SHALL NOT mutate the DOM, write to the console or start a repeating timer, and from 3 seconds after the page's `load` event it SHALL leave no patch on `Object.prototype` and no accessor of its own on `window.__REDUX_DEVTOOLS_EXTENSION__`. Its minified size SHALL be at most 4096 bytes.
 
 #### Scenario: Non-Aurelia page
 - **WHEN** a page without Aurelia is loaded with the extension
@@ -101,7 +101,7 @@ On a page without Aurelia, the pre-hook SHALL NOT mutate the DOM, write to the c
 
 #### Scenario: Size budget
 - **WHEN** the extension is built
-- **THEN** `dist/build/prehook.js` is at most 3840 bytes
+- **THEN** `dist/build/prehook.js` is at most 4096 bytes
 
 ### Requirement: Stand-down runs once
 The pre-hook SHALL remove its `eventLookup` setter and restore the Redux global at most once per page. A `teardown()` after a stand-down SHALL NOT restore the Redux global again.

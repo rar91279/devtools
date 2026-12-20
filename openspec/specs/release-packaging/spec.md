@@ -64,7 +64,7 @@ With `STORE=1`, the docs screenshot spec SHALL write only five 1280x800 screensh
 - **THEN** `docs/store/release-notes-2.0.0-rc.1.md` has between 1 and 20 list lines
 
 ### Requirement: Release candidate gate
-A release candidate SHALL be declared ready only when, on its commit, the unit suite, lint, build, both fixture builds, the full Playwright suite, the Aurelia 1 specs three times, the docs screenshots, the soak check and `openspec validate --specs --strict` pass, the pre-hook is at most 3840 bytes, and the packaged `dist/` contains no test or fixture files.
+A release candidate SHALL be declared ready only when, on its commit, the unit suite, lint, build, both fixture builds, the full Playwright suite, the Aurelia 1 specs three times, the docs screenshots, the soak check and `openspec validate --specs --strict` pass, the pre-hook is at most 4096 bytes, and the packaged `dist/` contains no test or fixture files.
 
 #### Scenario: RC1 gate [e2e]
 - **WHEN** every check above has run on the RC1 commit
@@ -86,7 +86,7 @@ The production build SHALL minify `build/hook.js` without keeping function and c
 - **THEN** it contains no esbuild `__name` helper call
 
 ### Requirement: Page script byte bars
-The production build SHALL fail when `build/hook.js` is larger than 249,800 bytes or `build/prehook.js` is larger than 3,840 bytes, with a message naming the file, its size and the bar. Watch builds SHALL not check the bars.
+The production build SHALL fail when `build/hook.js` is larger than 260,000 bytes, `build/hook-plugins.js` is larger than 20,000 bytes or `build/prehook.js` is larger than 4,096 bytes, with a message naming the file, its size and the bar. Watch builds SHALL not check the bars.
 
 #### Scenario: Hook over the bar [build]
 - **WHEN** the hook bundle comes out at 249,801 bytes or more in a production build

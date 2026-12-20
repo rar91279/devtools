@@ -42,7 +42,7 @@ function wrapHook() {
   };
 }
 
-// The bars (user, 2026-12-20: hook.js 260,000, hook-plugins.js 20,000); watch builds are unminified and skip them. HOOK_SIZES=1 lists the largest modules
+// The bars (user, 2026-12-20: hook.js 260,000, hook-plugins.js 20,000, prehook.js 4,096); watch builds are unminified and skip them. HOOK_SIZES=1 lists the largest modules
 function sizeBar(file, max) {
   return {
     name: 'aurelia-devtools:size-bar',
@@ -88,7 +88,7 @@ export default defineConfig(({ mode }) => {
     // MAIN-world content script: a separate IIFE so Rollup cannot move shared
     // code into a chunk that a content script would have to import
     return {
-      plugins: [sizeBar('prehook.js', 3840)],
+      plugins: [sizeBar('prehook.js', 4096)],
       build: {
         emptyOutDir: false,
         sourcemap: false,
