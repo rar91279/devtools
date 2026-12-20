@@ -403,6 +403,19 @@ describe('i18n tab columns', () => {
     await stop(true);
   });
 
+  it('Not in the Key cell: each table has one Columns button, in its caption', async () => {
+    const keys = await render(makeHost(), 'i18n', 'keys');
+    expect(keys.appHost.querySelectorAll('.i18n-keys-table .i18n-key-cell column-menu').length).toBe(0);
+    expect(keys.appHost.querySelectorAll('.i18n-keys-table column-menu').length).toBe(1);
+    expect(keys.appHost.querySelectorAll('.i18n-keys-table caption column-menu').length).toBe(1);
+    await keys.stop(true);
+    const missing = await render(makeHost(answer(false, [row('a')])));
+    expect(missing.appHost.querySelectorAll('.i18n-missing-table .i18n-key-cell column-menu').length).toBe(0);
+    expect(missing.appHost.querySelectorAll('.i18n-missing-table column-menu').length).toBe(1);
+    expect(missing.appHost.querySelectorAll('.i18n-missing-table caption column-menu').length).toBe(1);
+    await missing.stop(true);
+  });
+
   it('Keys locale columns: the menu lists Key, each loaded locale and Untranslated in (one namespace)', async () => {
     const { appHost, stop } = await render(makeHost(), 'i18n', 'keys');
     const head = appHost.querySelector('.i18n-keys-table thead')!;

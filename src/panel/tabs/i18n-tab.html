@@ -40,9 +40,10 @@
         <div au-slot="start" class="i18n-body i18n-keys-body ${keysColumns.hiddenClass}" style.bind="keysColumns.style">
           <p if.bind="keysEmptyText" class="empty i18n-keys-empty">${keysEmptyText}</p>
           <table if.bind="showKeys" class="plugin-table i18n-keys-table" role="presentation">
+            <caption class="i18n-caption"><column-menu columns.bind="keysColumns" component.ref="keysMenu"></column-menu></caption>
             <thead contextmenu.trigger="keysMenu.openAt($event)">
               <tr>
-                <th scope="col" class="i18n-key-cell">Key<column-menu columns.bind="keysColumns" component.ref="keysMenu"></column-menu><column-handle columns.bind="keysColumns" column="key"></column-handle></th>
+                <th scope="col" class="i18n-key-cell">Key<column-handle columns.bind="keysColumns" column="key"></column-handle></th>
                 <th if.bind="showNs" scope="col" class="i18n-ns-cell">Namespace<column-handle columns.bind="keysColumns" column="ns" edge="start"></column-handle></th>
                 <th repeat.for="lng of shownLocales" scope="col" class="i18n-locale-cell ${lng === snapshot.locale ? 'i18n-active-cell' : ''}" style="width: var(--col-lng-${lng}, auto)">${lng}<column-handle columns.bind="keysColumns" column="lng-${lng}" edge="start"></column-handle></th>
                 <th scope="col" class="i18n-untranslated-in">Untranslated in<column-handle columns.bind="keysColumns" column="untranslated" edge="start"></column-handle></th>
@@ -123,10 +124,10 @@
         <p if.bind="showEmpty" class="empty i18n-missing-empty">${emptyText}</p>
         <template if.bind="showRows">
           <table class="plugin-table i18n-missing-table">
-            <caption class="sr-only">Missing and fallen-back translation keys</caption>
+            <caption class="i18n-caption"><span class="sr-only">Missing and fallen-back translation keys</span><column-menu columns.bind="missingColumns" component.ref="missingMenu"></column-menu></caption>
             <thead contextmenu.trigger="missingMenu.openAt($event)">
               <tr>
-                <th scope="col" class="i18n-key-cell">Key<column-menu columns.bind="missingColumns" component.ref="missingMenu"></column-menu><column-handle columns.bind="missingColumns" column="key"></column-handle></th>
+                <th scope="col" class="i18n-key-cell">Key<column-handle columns.bind="missingColumns" column="key"></column-handle></th>
                 <th scope="col" class="i18n-ns-cell">Namespace<column-handle columns.bind="missingColumns" column="ns" edge="start"></column-handle></th>
                 <th scope="col" class="i18n-locale-cell">Locale<column-handle columns.bind="missingColumns" column="locale" edge="start"></column-handle></th>
                 <th scope="col" class="i18n-kind-cell">Kind<column-handle columns.bind="missingColumns" column="kind" edge="start"></column-handle></th>

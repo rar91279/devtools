@@ -373,10 +373,62 @@ test.describe('Table columns in real DevTools', () => {
       expect(await panel.eval<string>(`${missingBody}.getAttribute('style')`)).toContain(`--col-key: ${missingWidth}px`);
       expect(await panel.eval<boolean>(`${missingBody}.classList.contains('col-hidden-kind')`)).toBe(true);
 
-      await panel.eval(`(${I18N_KEYS}.querySelector('.column-menu-btn').click(), true)`);
+      await panel.eval(`(document.querySelector('#panel-i18n .i18n-keys-table caption .column-menu-btn').click(), true)`);
       await pick(panel, 'Reset columns');
       await expect.poll(() => panel.eval<string[]>(KEYS_HEADERS)).toEqual(['Key', 'en', 'de', 'Untranslated in']);
       expect(await panel.eval<string>(`document.querySelector('#panel-i18n .i18n-keys-body').getAttribute('style') ?? ''`)).not.toContain('--col-key');
+      panel.close();
+    });
+  }
+
+  // the button's right edge, the header row and the right edge of the last shown header text
+  const i18nPlace = (panel: Cdp, table: string) => panel.eval<{ rowRight: number; buttonRight: number; buttonLeft: number; textRight: number; overlapsRow: boolean }>(`(() => {
+    const t = document.querySelector('#panel-i18n ${table}');
+    const row = t.querySelector('thead tr').getBoundingClientRect();
+    const button = t.querySelector('caption .column-menu-btn').getBoundingClientRect();
+    const texts = [...t.querySelectorAll('thead th')].filter((th) => getComputedStyle(th).display !== 'none').map((th) => {
+      const range = document.createRange();
+      range.selectNodeContents(th.firstChild);
+      return range.getBoundingClientRect().right;
+    });
+    return { rowRight: row.right, buttonRight: button.right, buttonLeft: button.left, textRight: Math.max(...texts), overlapsRow: button.top < row.bottom && button.bottom > row.top };
+  })()`);
+  async function expectPlace(panel: Cdp, table: string): Promise<void> {
+    const place = await i18nPlace(panel, table);
+    expect(Math.abs(place.rowRight - place.buttonRight)).toBeLessThanOrEqual(8);
+    expect(place.overlapsRow).toBe(true);
+    expect(place.buttonLeft).toBeGreaterThan(place.textRight);
+  }
+
+  for (const [name, url, produce] of I18N_CASES) {
+    test(`i18n Place: the Keys and Missing Columns buttons sit at the right end of the header row, also with columns hidden, on ${name}`, async () => {
+      const page = context.pages()[0] ?? (await context.newPage());
+      const panel = await openI18n(page, port, url);
+      await expect.poll(() => panel.eval<string[]>(KEYS_HEADERS)).toEqual(['Key', 'en', 'de', 'Untranslated in']);
+      await expectPlace(panel, '.i18n-keys-table');
+      await rightClick(panel, `${I18N_KEYS}.querySelector('.i18n-key-cell')`);
+      await pick(panel, 'de');
+      await expect.poll(() => panel.eval<string[]>(KEYS_HEADERS)).toEqual(['Key', 'en', 'Untranslated in']);
+      await expectPlace(panel, '.i18n-keys-table');
+
+      await i18nView(panel, 'missing');
+      await i18nButton(panel, 'Record');
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-i18n .record-btn').getAttribute('aria-pressed')`)).toBe('true');
+      await produce(page, panel);
+      await expect.poll(() => panel.eval<boolean>(`!!${I18N_MISSING}`), { timeout: 10000 }).toBe(true);
+      await expectPlace(panel, '.i18n-missing-table');
+      await rightClick(panel, `${I18N_MISSING}.querySelector('.i18n-key-cell')`);
+      await pick(panel, 'Count');
+      await expect.poll(() => shown(panel, `${I18N_MISSING}.querySelector('.i18n-count-cell')`)).toBe(false);
+      await expectPlace(panel, '.i18n-missing-table');
+      await i18nButton(panel, 'Stop');
+
+      await panel.eval(`(document.querySelector('#panel-i18n .i18n-missing-table caption .column-menu-btn').click(), true)`);
+      await pick(panel, 'Reset columns');
+      await i18nView(panel, 'keys');
+      await panel.eval(`(document.querySelector('#panel-i18n .i18n-keys-table caption .column-menu-btn').click(), true)`);
+      await pick(panel, 'Reset columns');
+      await expect.poll(() => panel.eval<string[]>(KEYS_HEADERS)).toEqual(['Key', 'en', 'de', 'Untranslated in']);
       panel.close();
     });
   }

@@ -4,16 +4,16 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-4; outcome in the commit body.
+- [x] 1.1 Design "Verify first" 1-4; outcome in the commit body.
 
 ## 2. Columns button place (U6)
 
-- [ ] 2.1 Unit first ("Not in the Key cell") in `tests/i18n-tab.spec.ts`, then D1 in `i18n-tab.html|css`; fix any test that finds the button in the Key cell.
-- [ ] 2.2 e2e "Place" (written, not run) in `e2e/tests/table-columns-devtools.spec.ts` next to the i18n block, modelled on the Memory place check.
+- [x] 2.1 Unit first ("Not in the Key cell") in `tests/i18n-tab.spec.ts`, then D1 in `i18n-tab.html|css`; fix any test that finds the button in the Key cell.
+- [x] 2.2 e2e "Place" (written, not run) in `e2e/tests/table-columns-devtools.spec.ts` next to the i18n block, modelled on the Memory place check.
 
 ## 3. Docs
 
-- [ ] 3.1 D2: the sentence in `docs/user-guide.md` "Agent tools (experimental)" and Antora `agent-tools`; the Columns button place in the guide's i18n section and Antora `i18n` if they name it.
+- [x] 3.1 D2: the sentence in `docs/user-guide.md` "Agent tools (experimental)" and Antora `agent-tools`; the Columns button place in the guide's i18n section and Antora `i18n` if they name it.
 
 ## 4. QA
 
