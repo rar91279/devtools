@@ -27,7 +27,7 @@ The footer reads "4 keys · 2 locales · 1 untranslated in de · 1 missing every
 On Aurelia 2 the panel reads literal keys (`t="key"`); a key bound through an expression shows "(expression)" when its current value names the key.
 On Aurelia 1 it reads the `t` and `i18n` attributes (or the configured ones).
 * Below about 520 px the table keeps Key and the active locale and adds "Untranslated in", and the detail moves under the list.
-* Drag a header edge to resize a column, or hide one (a locale too) from the *Columns* menu or a right-click on the header; see xref:timeline.adoc#columns[Columns].
+* Drag a header edge to resize a column, or hide one (a locale too) from the *Columns* button at the right end of the header row or a right-click on the header; see xref:timeline.adoc#columns[Columns].
 Widths and hidden columns are kept after you close DevTools.
 
 == Missing keys

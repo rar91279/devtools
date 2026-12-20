@@ -2446,7 +2446,8 @@ locale"). **Refresh i18n data** is in the status bar.
 - Below about 520 px the table keeps Key and the active locale and adds
   "Untranslated in", and the detail moves under the list.
 - Drag a header edge to resize a column, or hide one (a locale too) from the
-  **Columns** menu or a right-click on the header; see
+  **Columns** button at the right end of the header row or a right-click on
+  the header; see
   [Columns](#columns). Widths and hidden columns are kept after you close
   DevTools.
 
@@ -2703,6 +2704,12 @@ group:
   it, the same one Inspect selects (inside an `if` or `repeat` view, that
   template controller). Use the id with `aurelia_component_state`. Anything
   but a page element, and an element no component owns, return an error.
+
+With [Show Aurelia in the Performance panel](#show-aurelia-in-the-performance-panel)
+on, an agent can also read the Aurelia track: record a trace with
+`performance_start_trace` and `performance_stop_trace`, then call
+`performance_analyze_custom_track` with `trackGroup` "Aurelia" and a
+`trackName` such as "Components".
 
 The tools exist only on pages where the extension's page hook is installed,
 which happens when you open DevTools with the extension on the tab; they stay

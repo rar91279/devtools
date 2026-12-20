@@ -41,6 +41,8 @@ Takes an `element` from the agent's page snapshot, on Aurelia 1 and 2, and retur
 Use the id with `aurelia_component_state`.
 Anything but a page element, and an element no component owns, return an error.
 
+With xref:settings.adoc#performance[Show Aurelia in the Performance panel] on, an agent can also read the Aurelia track: record a trace with `performance_start_trace` and `performance_stop_trace`, then call `performance_analyze_custom_track` with `trackGroup` "Aurelia" and a `trackName` such as "Components".
+
 == Where they work
 
 * The tools exist only on pages where the extension's page hook is installed, which happens when you open DevTools with the extension on the tab.
