@@ -26,14 +26,19 @@ export function timelineTools({ appRecords, record, controllers }: { appRecords:
         i18next.on('languageChanged', changed);
         off.push(() => i18next.off('languageChanged', changed));
       }
-      // shortcut: only controllers on the page at Record are wrapped, so a form opened later adds rows only after the Timeline restarts; upgrade by watching new controllers if users ask
       const labels = new WeakMap<object, string>();
       const wrapped = new Set<object>();
-      for (const { controller, component, property } of controllers?.() ?? []) {
-        labels.set(controller, `${component}.${property}`);
-        let proto = Object.getPrototypeOf(controller);
+      const label = (controller: any) => {
+        let name = labels.get(controller);
+        if (name === undefined) {
+          const found = controllers?.().find((entry) => entry.controller === controller);
+          labels.set(controller, (name = found ? `${found.component}.${found.property}` : controller?.constructor?.name || 'controller'));
+        }
+        return name;
+      };
+      const wrap = (proto: any) => {
         while (proto && !Object.hasOwn(proto, 'validate')) proto = Object.getPrototypeOf(proto);
-        if (!proto || wrapped.has(proto)) continue;
+        if (!proto || wrapped.has(proto)) return;
         wrapped.add(proto);
         const original = proto.validate.__auWrapped ?? proto.validate;
         const wrapper = function (this: any, instruction?: any) {
@@ -44,13 +49,35 @@ export function timelineTools({ appRecords, record, controllers }: { appRecords:
             record('Validation', { title, duration: performance.now() - start, detail: { Object: object ?? 'all', Property: instruction?.propertyName ?? 'all', ...more } });
           Promise.resolve(run).then((result: any) => {
             const results: any[] = result?.results ?? [];
-            row(`Validated ${labels.get(this) ?? object ?? 'controller'}`, { Rules: results.length, Errors: results.filter((r) => r?.valid === false).length });
+            row(`Validated ${label(this)}`, { Rules: results.length, Errors: results.filter((r) => r?.valid === false).length });
           }, (error) => row(`Validation failed: ${errorText(error)}`));
           return run;
         };
         wrapper.__auWrapped = original;
         proto.validate = wrapper;
         off.push(() => (proto.validate = original));
+      };
+      for (const { controller } of controllers?.() ?? []) wrap(Object.getPrototypeOf(controller));
+      for (const app of appRecords()) {
+        // Aurelia 1: the global validation-errors attribute injects Lazy.of(ValidationController)
+        wrap(app.aurelia?.resources?.getAttribute?.('validation-errors')?.target?.inject?.()?.[1]?._key?.prototype);
+        // Aurelia 2: the factory map every child container shares holds the IValidationController factory
+        for (const map of Object.values(app.container ?? {})) {
+          if (!(map instanceof Map)) continue;
+          for (const [key, factory] of map) {
+            if (key?.friendlyName !== 'IValidationController' || typeof factory?.construct !== 'function' || wrapped.has(factory)) continue;
+            wrapped.add(factory);
+            const construct = factory.construct.__auWrapped ?? factory.construct;
+            const wrapper = function (this: any) {
+              const controller = construct.apply(this, arguments);
+              wrap(Object.getPrototypeOf(controller));
+              return controller;
+            };
+            wrapper.__auWrapped = construct;
+            factory.construct = wrapper;
+            off.push(() => (factory.construct = construct));
+          }
+        }
       }
       return off.length > 0;
     },

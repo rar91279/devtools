@@ -142,15 +142,61 @@ describe('built-in validation Timeline rows', () => {
     tools.pluginTimeline(false);
   });
 
-  it('Restored on off: the original validate is back and a run records nothing', async () => {
-    const { controller, record, tools } = setup([{ valid: true }]);
+  it('Restored on off: the original validate and construct are back and a run records nothing', async () => {
+    const controller = new Controller([{ valid: true }]);
+    const factory = { construct: () => new Controller([]) };
+    const construct = factory.construct;
+    const record = mock((_label: string, _row: unknown) => {});
+    const app = { version: 2, aurelia: {}, container: { R: new Map([[{ friendlyName: 'IValidationController' }, factory]]) } } as unknown as AppRecord;
+    const tools = timelineTools({ appRecords: () => [app], record, controllers: () => [{ controller, component: 'form', property: 'validation' }] });
     tools.pluginTimeline(true);
     tools.pluginTimeline(true);
     expect(Controller.prototype.validate).not.toBe(original);
+    expect(factory.construct).not.toBe(construct);
     expect(tools.pluginTimeline(false)).toBe(false);
     expect(Controller.prototype.validate).toBe(original);
+    expect(factory.construct).toBe(construct);
     await controller.validate();
+    await factory.construct().validate();
     await Promise.resolve();
     expect(record).not.toHaveBeenCalled();
+  });
+
+  it('Controller created after Record on Aurelia 2: the factory wraps its class on first construct', async () => {
+    class ValidationController extends Controller {}
+    const made: Controller[] = [];
+    const factory = { construct: () => made[made.push(new ValidationController([{ valid: true }])) - 1] };
+    const record = mock((_label: string, _row: unknown) => {});
+    const app = { version: 2, aurelia: {}, container: { R: new Map<object, unknown>([[{ friendlyName: 'IContainer' }, {}], [{ friendlyName: 'IValidationController' }, factory]]) } } as unknown as AppRecord;
+    const controllers = mock(() => made.map((controller) => ({ controller, component: 'form', property: 'validation' })));
+    const tools = timelineTools({ appRecords: () => [app], record, controllers });
+    expect(tools.pluginTimeline(true)).toBe(true);
+    const controller = factory.construct();
+    await controller.validate();
+    await controller.validate();
+    await Promise.resolve();
+    expect(record.mock.calls.map(([, row]) => (row as any).title)).toEqual(['Validated form.validation', 'Validated form.validation']);
+    expect(controllers).toHaveBeenCalledTimes(2);
+    tools.pluginTimeline(false);
+    expect(Controller.prototype.validate).toBe(original);
+  });
+
+  it('Controller created after Record on Aurelia 1: the validation-errors attribute names the class', async () => {
+    class ValidationController {
+      async validate() {
+        return { valid: true, results: [] };
+      }
+    }
+    const v1Original = ValidationController.prototype.validate;
+    const attribute = { target: { inject: () => [Object, { _key: ValidationController }] } };
+    const app = { version: 1, aurelia: { resources: { getAttribute: (name: string) => (name === 'validation-errors' ? attribute : null) } }, container: null } as unknown as AppRecord;
+    const record = mock((_label: string, _row: unknown) => {});
+    const tools = timelineTools({ appRecords: () => [app], record, controllers: () => [] });
+    expect(tools.pluginTimeline(true)).toBe(true);
+    await new ValidationController().validate();
+    await Promise.resolve();
+    expect((record.mock.calls[0][1] as any).title).toBe('Validated ValidationController');
+    tools.pluginTimeline(false);
+    expect(ValidationController.prototype.validate).toBe(v1Original);
   });
 });
