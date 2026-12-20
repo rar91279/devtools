@@ -1,5 +1,6 @@
 import type { AppRecord } from '../hook/apps';
 import { i18nService } from '../hook/plugins/i18n';
+import { errorText } from '../hook/error-text';
 
 type Controllers = () => Array<{ controller: any; component: string; property: string }>;
 
@@ -38,15 +39,13 @@ export function timelineTools({ appRecords, record, controllers }: { appRecords:
         const wrapper = function (this: any, instruction?: any) {
           const start = performance.now();
           const run = original.apply(this, arguments);
+          const object = instruction?.object?.constructor?.name;
+          const row = (title: string, more?: object) =>
+            record('Validation', { title, duration: performance.now() - start, detail: { Object: object ?? 'all', Property: instruction?.propertyName ?? 'all', ...more } });
           Promise.resolve(run).then((result: any) => {
             const results: any[] = result?.results ?? [];
-            const object = instruction?.object?.constructor?.name;
-            record('Validation', {
-              title: `Validated ${labels.get(this) ?? object ?? 'controller'}`,
-              duration: performance.now() - start,
-              detail: { Object: object ?? 'all', Property: instruction?.propertyName ?? 'all', Rules: results.length, Errors: results.filter((r) => r?.valid === false).length },
-            });
-          }, () => {});
+            row(`Validated ${labels.get(this) ?? object ?? 'controller'}`, { Rules: results.length, Errors: results.filter((r) => r?.valid === false).length });
+          }, (error) => row(`Validation failed: ${errorText(error)}`));
           return run;
         };
         wrapper.__auWrapped = original;

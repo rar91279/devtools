@@ -126,13 +126,19 @@ describe('built-in validation Timeline rows', () => {
     tools.pluginTimeline(false);
   });
 
-  it('records nothing for a rejected run', async () => {
+  it('Failed run: one Validation failed row and the caller still sees the rejection', async () => {
     const { controller, record, tools } = setup([]);
     tools.pluginTimeline(true);
-    controller.results = null as any;
-    await controller.validate().catch(() => {});
+    Object.defineProperty(controller, 'results', { get: () => { throw new Error('rule crashed'); } });
+    const error = await controller.validate().catch((e: Error) => e);
+    expect((error as Error).message).toBe('rule crashed');
     await Promise.resolve();
-    expect(record).not.toHaveBeenCalled();
+    expect(record.mock.calls.length).toBe(1);
+    const [label, row] = record.mock.calls[0] as [string, any];
+    expect(label).toBe('Validation');
+    expect(row.title).toBe('Validation failed: rule crashed');
+    expect(row.detail).toEqual({ Object: 'all', Property: 'all' });
+    expect(typeof row.duration).toBe('number');
     tools.pluginTimeline(false);
   });
 
