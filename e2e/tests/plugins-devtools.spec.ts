@@ -262,4 +262,28 @@ test.describe('Plugins tab in real DevTools', () => {
     expect(await panel.eval<string[]>(PLUGIN_ROWS)).toEqual(['Locale en → de | i18n']);
     panel.close();
   });
+
+  test('Validation rows on Aurelia 2: a validation run while recording adds one Validation row, none after Stop', async () => {
+    const app = await turnOn(context);
+    await app.locator('.plugins-forms').click();
+    await expect(app.locator('.forms-page')).toBeVisible();
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<string>(`${TABS}.at(-1)`), { timeout: 15000 }).toBe('Plugins');
+    await showTab(panel, 'Timeline');
+    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline button[aria-label="Stop recording"]')`)).toBe(true);
+    await expect.poll(() => app.evaluate(() => typeof (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.pluginTimeline === 'function')).toBe(true);
+    // the panel turns the rows on right after it evaluates the script
+    await app.waitForTimeout(300);
+    await app.locator('.forms-validate').click();
+    await expect.poll(() => panel.eval<string[]>(PLUGIN_ROWS)).toEqual(['Validated forms-page.validation | Validation']);
+    await panel.eval(`(document.querySelector('#panel-timeline [role=option].layer-plugins').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-timeline .timeline-detail')?.innerText ?? ''`)).toMatch(/Rules[sS]*1[sS]*Errors[sS]*1/);
+    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Stop recording"]').click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline button[aria-label="Start recording"]')`)).toBe(true);
+    await app.locator('.forms-validate').click();
+    await app.waitForTimeout(300);
+    expect(await panel.eval<string[]>(PLUGIN_ROWS)).toEqual(['Validated forms-page.validation | Validation']);
+    panel.close();
+  });
 });

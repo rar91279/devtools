@@ -996,6 +996,26 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
+  test('Validation rows on Aurelia 1: a validation run while recording adds one Validation row', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(`${V1_URL}plugin-demo?plugin`);
+    await expect(app.locator('.greeting')).toBeVisible();
+    const panel = await openPanel(port);
+    await expect.poll(() => panel.eval<string>(`[...document.querySelectorAll('.panel-bar [role=tab]')].at(-1)?.textContent.trim()`), { timeout: 15000 }).toBe('Plugins');
+    await showTab(panel, 'Timeline');
+    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline button[aria-label="Stop recording"]')`)).toBe(true);
+    await expect.poll(() => app.evaluate(() => typeof (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.pluginTimeline === 'function')).toBe(true);
+    // the panel turns the rows on right after it evaluates the script
+    await app.waitForTimeout(300);
+    await app.locator('.name-input').focus();
+    await app.locator('.name-input').blur();
+    const pluginRows = `[...document.querySelectorAll('#panel-timeline [role=option].layer-plugins')].map((o) => o.querySelector('.timeline-title').textContent.trim() + ' | ' + o.querySelector('.timeline-tag').textContent.trim())`;
+    await expect.poll(() => panel.eval<string[]>(pluginRows)).toEqual(['Validated plugin-demo.controller | Validation']);
+    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Stop recording"]').click(), true)`);
+    panel.close();
+  });
+
   test('v1 fixture plugins: i18n, Dialogs and Validation work on Aurelia 1', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${V1_URL}plugin-demo?plugin`);
