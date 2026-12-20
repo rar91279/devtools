@@ -67,6 +67,7 @@ export function timelineTools({ appRecords, record, controllers }: { appRecords:
           for (const [key, factory] of map) {
             if (key?.friendlyName !== 'IValidationController' || typeof factory?.construct !== 'function' || wrapped.has(factory)) continue;
             wrapped.add(factory);
+            const own = Object.hasOwn(factory, 'construct');
             const construct = factory.construct.__auWrapped ?? factory.construct;
             const wrapper = function (this: any) {
               const controller = construct.apply(this, arguments);
@@ -75,7 +76,7 @@ export function timelineTools({ appRecords, record, controllers }: { appRecords:
             };
             wrapper.__auWrapped = construct;
             factory.construct = wrapper;
-            off.push(() => (factory.construct = construct));
+            off.push(() => (own ? (factory.construct = construct) : delete factory.construct));
           }
         }
       }

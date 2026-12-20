@@ -162,6 +162,17 @@ describe('built-in validation Timeline rows', () => {
     expect(record).not.toHaveBeenCalled();
   });
 
+  it('Restored on off: a construct from the factory class leaves no own property', () => {
+    class Factory { construct() { return new Controller([]); } }
+    const factory = new Factory();
+    const app = { version: 2, aurelia: {}, container: { R: new Map([[{ friendlyName: 'IValidationController' }, factory]]) } } as unknown as AppRecord;
+    const tools = timelineTools({ appRecords: () => [app], record: () => {}, controllers: () => [] });
+    tools.pluginTimeline(true);
+    expect(Object.hasOwn(factory, 'construct')).toBe(true);
+    tools.pluginTimeline(false);
+    expect(Object.hasOwn(factory, 'construct')).toBe(false);
+  });
+
   it('Controller created after Record on Aurelia 2: the factory wraps its class on first construct', async () => {
     class ValidationController extends Controller {}
     const made: Controller[] = [];
