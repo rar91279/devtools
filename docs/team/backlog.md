@@ -1184,3 +1184,34 @@ ASK USER (new; the defaults are what round 74 builds):
 - A1. Chrome 152 would also give Promise forms to `panels.create`, `createSidebarPane` and `openResource`, but the e2e's Playwright Chromium is 151, so the e2e could not load the extension. Default: stay at 151, those three keep callbacks.
 - A2. `aurelia_component_for_element` follows your research note; no chrome-devtools-mcp source was on this machine to confirm the element input. Please try one call with chrome-devtools-mcp (manual check). Default: built to the note.
 - A3. Plugin value editing (`onEdit`) and plugin Timeline layers (`timeline(record)`) were built in round 42 and closed in round 43. Did you mean something more, for example the built-in i18n and Validation plugins recording Timeline rows (locale changes, validation runs)? Default: nothing built.
+
+## Round 75
+
+Planned on 2026-12-20 by the Project Owner with the Architect and the UX expert, on HEAD `0120499b` (round 74 archived in `903e25a3` with only the user's manual check open, plain move), from the user's decisions of 2026-12-20: A3 yes, U6 yes, the guide sentence yes, U5 no. A2 (`aurelia_component_for_element` through a real chrome-devtools-mcp) is the lead's own check; the lead's `0120499b` already found the Aurelia 1 root for view elements with chrome-devtools-mcp 1.17.0. OpenSpec changes (validated strict, `ef971f9b`): `i18n-columns-place`, `builtin-plugin-timeline`.
+
+Hook at HEAD: `build/hook.js` 249,689 of 249,800 (111 free), `hook-plugins.js` 14,632 of 16,000, pre-hook 3,714 of 3,840. Prototypes built on HEAD and reverted measured each item's bytes.
+
+### Checked against HEAD
+
+| Item | State at HEAD | Hook bytes (measured) | Pick |
+|---|---|---|---|
+| U6 i18n Columns button place | Keys and Missing put `column-menu` inside the Key `th` (`i18n-tab.html:45,129`, `i18n-tab.css:106-111` inline override); Memory moved its own to a zero-height caption in round 73 (`memory-tab.html:30`, `memory-tab.css:43-50`) | 0 | built, `i18n-columns-place` |
+| Guide sentence on `performance_analyze_custom_track` | Tool checked in chrome-devtools-mcp `docs/tool-reference.md` (`main`, 2026-12-20): one of four performance tools, parameters `pageId`, `trackName`, optional `trackGroup`, `min`, `max`, `pageIdx`, `pageSize`; works on the trace summary's custom tracks; no category flag. The hook's track group is "Aurelia" (`performance-track.ts:37`). Neither the guide nor Antora names it | 0 | built, `i18n-columns-place` (docs) |
+| A3 i18n Timeline rows | Built-ins have no `timeline`; `syncTimeline` serves registered plugins only and returns early when nothing changes, so a late `hook-plugins.js` gets no `record`. i18next `languageChanged` fires for `setLocale` on both versions (Aurelia 2 `i18n.ts:157-164`, aurelia-i18n `changeLanguage`); `on`/`off` need no patch | `hook.js` +22 (`pluginKit` `record`), `hook-plugins.js` part of +971 | built, `builtin-plugin-timeline` |
+| A3 Validation Timeline rows | `ValidationController.validate` resolves to `{ valid, results, instruction }` on both versions and `validateBinding` goes through it (Aurelia 2 `validation-controller.ts:367-451`, aurelia-validation `:839-1019`); the class is reachable only through an instance (DI factory) | `hook-plugins.js` part of +971 | built, `builtin-plugin-timeline` |
+| U5 Refresh shortcut and busy state | Declined by the user | 0 | not built |
+
+Not picked: handing `timeline(record)` to the built-ins through `syncTimeline`, measured +108 without and +161 with a hand-off for a late script (over the bar). Total after the round: `hook.js` about 249,711, `hook-plugins.js` about 15,600; no headroom cut needed.
+
+### Build order
+
+| Order | Item | Change | Size |
+|---|---|---|---|
+| 1 | i18n Columns button place, guide sentence | `i18n-columns-place` | S |
+| 2 | i18n Timeline rows and the shared frame (kit row function, host loader, Plugins chip) | `builtin-plugin-timeline` | M |
+| 3 | Validation Timeline rows | `builtin-plugin-timeline` | S |
+
+ASK USER (new; the defaults are what round 75 builds):
+
+- A4. Validation controllers are found when recording starts, so a form that opens later (no controller on the page at Record) adds no validation rows until the Timeline restarts. Finding them later costs a tree walk per run. Default: keep the limit, say it in the guide.
+- A5. A validation run that throws (a failing custom rule) adds no Timeline row; its error shows in the Errors layer only if the app does not catch it. Default: no row.
