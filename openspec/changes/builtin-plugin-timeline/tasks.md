@@ -16,9 +16,9 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. Item 3: Validation Timeline rows
 
-- [ ] 3.1 Unit first ("Run counted", "Restored on off"), then the validation half of D2/D3 with the D5 `shortcut:` comment; measure `build/hook-plugins.js`.
-- [ ] 3.2 e2e "Validation rows on Aurelia 2" and "Validation rows on Aurelia 1" (written, not run).
-- [ ] 3.3 Docs: `docs/user-guide.md` Timeline and Validation; Antora `timeline`, `validation`; the D5 limit in one sentence.
+- [x] 3.1 Unit first ("Run counted", "Restored on off"), then the validation half of D2/D3 with the D5 `shortcut:` comment; measure `build/hook-plugins.js`.
+- [x] 3.2 e2e "Validation rows on Aurelia 2" and "Validation rows on Aurelia 1" (written, not run).
+- [x] 3.3 Docs: `docs/user-guide.md` Timeline and Validation; Antora `timeline`, `validation`; the D5 limit in one sentence.
 
 ## 4. QA
 

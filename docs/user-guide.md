@@ -1319,7 +1319,7 @@ Each row's **Type** column uses the chip's name in the singular:
 | Navigation | Navigation | Router events: `au:router:*` on Aurelia 2, `router:navigation:*` on Aurelia 1. On Aurelia 1 also `pushState`, `replaceState` and `popstate` rows, but only for a history change the router did not make (app code); a router link or Back gives no such row. On both, one `page load` row for a full page load, such as a typed URL: `page load /users/1`, or `page load /old-users → /users/1` when a redirect route moved it. Each in-app navigation is one row: "Navigating to /users/1…" while it runs, then "Navigated to /users/1" (or "Navigation to /x cancelled", "Navigation to /x failed: &lt;error&gt;") at the time it started, with its duration; the "Navigated to" row names the routed component, and its Event section lists Path, Trigger ("link or code", "back or forward"), Components (`app > user-detail`), Redirected from and Error. A redirect ends with "Navigated to /users/1 (redirected from /old-users)". A router link click is not a page change: rows, Messaging and Store stay, each row once. |
 | Errors | Error | Uncaught errors, failed lifecycle hooks and navigations: see [Errors](#errors). |
 | Warnings | Warning | Aurelia warnings printed to the Console by development builds: see [Warnings](#warnings). |
-| Plugins | the plugin's name | A row a plugin recorded, such as "Item added" tagged "Cart". Detail names the plugin and lists what it passed. The built-in i18n plugin adds "Locale en → de" tagged "i18n" for each locale change, with Old and New in its detail (Aurelia 1 and 2). Its page code is loaded and listens only while the Timeline records with Plugins on; Stop removes the listener. |
+| Plugins | the plugin's name | A row a plugin recorded, such as "Item added" tagged "Cart". Detail names the plugin and lists what it passed. The built-in i18n plugin adds "Locale en → de" tagged "i18n" for each locale change, with Old and New in its detail (Aurelia 1 and 2). The built-in Validation plugin adds "Validated forms-page.validation" tagged "Validation" for each validation run, with its duration and Object, Property ("all" for a whole run), Rules and Errors in its detail (Aurelia 1 and 2). Their page code is loaded and listens only while the Timeline records with Plugins on; Stop removes the listener and puts `validate` back. Only controllers on the page when recording starts are watched: a form that opens later adds rows after you stop and record again. A run that fails with an error adds no row. |
 
 - **Filter** filters events by title, component, target and channel. It only
   changes what is shown, not what is recorded. The `.*` **Regex** button inside the
@@ -2528,6 +2528,9 @@ has no toolbar; **Refresh validation data** is in the status bar.
   field's element and component, with **Show** (selects the first in Elements).
   Aurelia 1 throws "A ValidationController has not been registered" instead,
   so it has no notice.
+- Validation runs are not listed here: while the Timeline records with its
+  **Plugins** chip on, each one is a "Validated forms-page.validation" row
+  there with its Rules and Errors counts (see [Timeline tab](#timeline-tab)).
 - In the panel's Components inspector, **Show in Validation** in a component's
   Validation section opens this tab with that component's first controller
   selected.

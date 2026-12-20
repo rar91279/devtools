@@ -38,6 +38,10 @@ A view-model that resolves `IValidationController` instead of `newInstanceForSco
 The tab then shows "1 field has & validate but no controller" above the list, naming each field's element and component, with *Show* (selects the first in Elements) and the hint to use `newInstanceForScope(IValidationController)`.
 Aurelia 1 throws "A ValidationController has not been registered" in that case, so it has no notice.
 
+== In the Timeline
+
+Validation runs are not listed here: while the Timeline records with its *Plugins* chip on, each one is a "Validated forms-page.validation" row there with its Rules and Errors counts (see xref:timeline.adoc[Timeline]).
+
 == From the inspector
 
 In the panel's Components inspector, the *Validation* section of a component that holds a controller has *Show in Validation*.

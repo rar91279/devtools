@@ -90,6 +90,25 @@ While the Timeline records with the Plugins layer on, each locale change of the 
 - **WHEN** on the v1 fixture with `?plugin` the user records in the Timeline and the locale changes to `de`
 - **THEN** the Timeline shows a row "Locale en → de" tagged "i18n"
 
+### Requirement: Built-in validation Timeline rows
+While the Timeline records with the Plugins layer on, each fulfilled run of a validation controller's `validate` SHALL add one Plugins row tagged "Validation" titled "Validated <component>.<property>" (else the object's class name) with its duration and `Object`, `Property`, `Rules` and `Errors` in its detail, on Aurelia 1 and 2. It SHALL wrap `validate` on the prototypes of the controllers found when recording starts and put every original back on Stop, layer off or DevTools closing.
+
+#### Scenario: Run counted [unit]
+- **WHEN** built-in Timeline rows are on and the `form.validation` controller's `validate()` resolves with three results, one invalid
+- **THEN** one row "Validated form.validation" is recorded with label "Validation", detail `Property: all`, `Rules: 3`, `Errors: 1`, and a duration
+
+#### Scenario: Restored on off [unit]
+- **WHEN** built-in Timeline rows are turned on and then off
+- **THEN** the controller class's `validate` is the original function again and a later run records nothing
+
+#### Scenario: Validation rows on Aurelia 2 [e2e]
+- **WHEN** on the v2 fixture with `?plugins` the user opens the forms page, records in the Timeline and runs validation
+- **THEN** the Timeline shows a row starting "Validated" tagged "Validation" whose detail has `Rules` and `Errors`
+
+#### Scenario: Validation rows on Aurelia 1 [e2e]
+- **WHEN** on the v1 fixture with `?plugin` the user opens the plugin demo, records in the Timeline and runs validation
+- **THEN** the Timeline shows a row starting "Validated" tagged "Validation"
+
 ### Requirement: Built-in dialog panel
 On Aurelia 2 apps that register `@aurelia/dialog`, the hook SHALL provide the panel "Dialogs" with the table "Open dialogs" (Component, Modal, Lock, Order) from `IDialogService.controllers`, read through the registered instance behind the `IDialogService` alias, or the row "No open dialogs". While `IDialogService` is registered but its instance is not created yet, the panel SHALL be listed with "No open dialogs" and the hook SHALL NOT create the instance.
 

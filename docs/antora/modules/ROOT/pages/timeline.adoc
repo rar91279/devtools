@@ -65,7 +65,10 @@ A router link click changes only the address, not the page: the list, Messaging 
 |the plugin's name
 |A row a plugin recorded, such as "Item added" tagged "Cart". Detail names the plugin and lists what it passed.
 The built-in i18n plugin adds "Locale en → de" tagged "i18n" for each locale change, with Old and New in its detail (Aurelia 1 and 2).
-Its page code is loaded and listens only while the Timeline records with Plugins on; Stop removes the listener.
+The built-in Validation plugin adds "Validated forms-page.validation" tagged "Validation" for each validation run, with its duration and Object, Property ("all" for a whole run), Rules and Errors in its detail (Aurelia 1 and 2).
+Their page code is loaded and listens only while the Timeline records with Plugins on; Stop removes the listener and puts `validate` back.
+Only controllers on the page when recording starts are watched: a form that opens later adds rows after you stop and record again.
+A run that fails with an error adds no row.
 |===
 
 == Working with rows
