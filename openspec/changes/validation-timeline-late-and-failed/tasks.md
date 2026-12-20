@@ -8,9 +8,9 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 2. Item 1: failed-run rows (A5)
 
-- [ ] 2.1 Unit first ("Failed run") in `tests/hook-plugins-timeline.spec.ts`, then D1 in `src/hook-plugins/timeline.ts`; measure `build/hook-plugins.js` (about 16,054).
-- [ ] 2.2 e2e "Failed run on Aurelia 2" in `e2e/tests/plugins-devtools.spec.ts` and "Failed run on Aurelia 1" in `e2e/tests/aurelia1-devtools.spec.ts` (written, not run; validator stub per Verify first 3).
-- [ ] 2.3 Docs: `docs/user-guide.md` Timeline Plugins row (drop "A run that fails with an error adds no row.", name the failed row), Antora `timeline` and `validation`.
+- [x] 2.1 Unit first ("Failed run") in `tests/hook-plugins-timeline.spec.ts`, then D1 in `src/hook-plugins/timeline.ts`; measure `build/hook-plugins.js` (about 16,054).
+- [x] 2.2 e2e "Failed run on Aurelia 2" in `e2e/tests/plugins-devtools.spec.ts` and "Failed run on Aurelia 1" in `e2e/tests/aurelia1-devtools.spec.ts` (written, not run; validator stub per Verify first 3).
+- [x] 2.3 Docs: `docs/user-guide.md` Timeline Plugins row (drop "A run that fails with an error adds no row.", name the failed row), Antora `timeline` and `validation`.
 
 ## 3. Item 2: controllers created after Record (A4)
 

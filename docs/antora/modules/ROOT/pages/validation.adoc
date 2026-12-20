@@ -40,7 +40,7 @@ Aurelia 1 throws "A ValidationController has not been registered" in that case, 
 
 == In the Timeline
 
-Validation runs are not listed here: while the Timeline records with its *Plugins* chip on, each one is a "Validated forms-page.validation" row there with its Rules and Errors counts (see xref:timeline.adoc[Timeline]).
+Validation runs are not listed here: while the Timeline records with its *Plugins* chip on, each one is a "Validated forms-page.validation" row there with its Rules and Errors counts, and a run that fails is a "Validation failed: <message>" row (see xref:timeline.adoc[Timeline]).
 
 == From the inspector
 

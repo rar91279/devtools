@@ -109,6 +109,21 @@ While the Timeline records with the Plugins layer on, each fulfilled run of a va
 - **WHEN** on the v1 fixture with `?plugin` the user opens the plugin demo, records in the Timeline and runs validation
 - **THEN** the Timeline shows a row starting "Validated" tagged "Validation"
 
+### Requirement: Built-in validation failed-run rows
+While the Timeline records with the Plugins layer on, each rejected run of a validation controller's `validate` SHALL add one Plugins row tagged "Validation" titled "Validation failed: <message>" with its duration and `Object` and `Property` in its detail, on Aurelia 1 and 2. The wrapper SHALL return the original promise unchanged.
+
+#### Scenario: Failed run [unit]
+- **WHEN** built-in Timeline rows are on and the `form.validation` controller's `validate()` rejects with `Error('rule crashed')`
+- **THEN** one row "Validation failed: rule crashed" is recorded with label "Validation", detail `Object: all`, `Property: all`, and a duration, and the caller still sees the rejection
+
+#### Scenario: Failed run on Aurelia 2 [e2e]
+- **WHEN** on the v2 fixture's forms page, while recording, the controller's validator is replaced by one that rejects with "rule crashed" and the user runs validation
+- **THEN** the Timeline shows "Validation failed: rule crashed" tagged "Validation"
+
+#### Scenario: Failed run on Aurelia 1 [e2e]
+- **WHEN** on the v1 fixture's plugin demo, while recording, the controller's validator rejects with "rule crashed" and the user runs validation
+- **THEN** the Timeline shows "Validation failed: rule crashed" tagged "Validation"
+
 ### Requirement: Built-in dialog panel
 On Aurelia 2 apps that register `@aurelia/dialog`, the hook SHALL provide the panel "Dialogs" with the table "Open dialogs" (Component, Modal, Lock, Order) from `IDialogService.controllers`, read through the registered instance behind the `IDialogService` alias, or the row "No open dialogs". While `IDialogService` is registered but its instance is not created yet, the panel SHALL be listed with "No open dialogs" and the hook SHALL NOT create the instance.
 
