@@ -1215,3 +1215,27 @@ ASK USER (new; the defaults are what round 75 builds):
 
 - A4. Validation controllers are found when recording starts, so a form that opens later (no controller on the page at Record) adds no validation rows until the Timeline restarts. Finding them later costs a tree walk per run. Default: keep the limit, say it in the guide.
 - A5. A validation run that throws (a failing custom rule) adds no Timeline row; its error shows in the Errors layer only if the app does not catch it. Default: no row.
+
+## Round 76
+
+Planned on 2026-12-20 by the Project Owner with the Architect and the UX expert, on HEAD `66d7eb78` (round 75 archived in `c82b63c6` with only the user's manual check open, plain move), from the user's decisions of 2026-12-20: A5 yes, A4 yes; byte bars set by the user (`hook.js` 260,000, `hook-plugins.js` 20,000, pre-hook 4,096; the earlier 249,800, 16,000 and 3,840 were set by agents). OpenSpec change (validated strict, `048097fd`): `validation-timeline-late-and-failed`.
+
+Bytes at HEAD: `build/hook.js` 249,711 of 260,000, `hook-plugins.js` 15,959 of 20,000, pre-hook 3,714 of 4,096. A prototype on HEAD, reverted, measured each item.
+
+### Checked against HEAD
+
+| Item | State at HEAD | Bytes (measured) | Pick |
+|---|---|---|---|
+| A5 failed-run rows | `src/hook-plugins/timeline.ts` drops a rejected `validate` (`() => {}`). Both versions reject through the promise chain (Aurelia 2 `async`, aurelia-validation `finishValidating.then(execute)`), never synchronously. The Errors layer titles rows with the raw message (`errorText`); Hide values masks Timeline rows on Save and for agents, not in the hook | `hook-plugins.js` +95 (16,054) | built, item 1 |
+| A4 controllers created after Record | Only prototypes of controllers found at Record are wrapped (`shortcut:` comment). Aurelia 2: `registerFactory(IValidationController, new ValidationControllerFactory())` in the root container's factory map, which every child shares; `newInstanceForScope` reaches `getFactory(key).construct`; the class itself is not reachable, so the factory's `construct` is wrapped. Aurelia 1: `ValidationErrorsCustomAttribute.inject()` returns `Lazy.of(ValidationController)` and the plugin registers it globally, so `aurelia.resources.getAttribute('validation-errors').target.inject()[1].key` is the class. No aurelia-core checkout on this machine; read in the fixtures' `node_modules` (2.0.0-rc.2, aurelia-validation 2.0.0) | `hook-plugins.js` +602 (16,656) | built, item 2 |
+
+Not picked: wrapping `Container.prototype.invoke` on Aurelia 1 (a check on every DI call while recording; the attribute's `Lazy` key reaches the class without it); a hook-side mask of the failed message (no other error text is masked in the hook). `build/hook.js` does not change.
+
+### Build order
+
+| Order | Item | Change | Size |
+|---|---|---|---|
+| 1 | A5 failed-run rows | `validation-timeline-late-and-failed` | S |
+| 2 | A4 controllers created after Record | `validation-timeline-late-and-failed` | S-M |
+
+ASK USER: none new. Defaults the round builds: the failed row's title is "Validation failed: <message>" with `Object` and `Property` detail and no `Rules` or `Errors`; the message is masked like the Errors layer's rows (on Save and for agents by Hide values, raw in the panel).
