@@ -1008,7 +1008,8 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => app.evaluate(() => typeof (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.pluginTimeline === 'function')).toBe(true);
     // the panel turns the rows on right after it evaluates the script
     await app.waitForTimeout(300);
-    await app.locator('.name-input').focus();
+    // the Aurelia 1 blur trigger validates only a binding the user changed
+    await app.locator('.name-input').fill('Ann');
     await app.locator('.name-input').blur();
     const pluginRows = `[...document.querySelectorAll('#panel-timeline [role=option].layer-plugins')].map((o) => o.querySelector('.timeline-title').textContent.trim() + ' | ' + o.querySelector('.timeline-tag').textContent.trim())`;
     await expect.poll(() => panel.eval<string[]>(pluginRows)).toEqual(['Validated plugin-demo.controller | Validation']);
