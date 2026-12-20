@@ -292,6 +292,16 @@ describe('hook overlay', () => {
       ]);
     });
 
+    it('finds the v1 app root for an element of its view, whose host has no au', () => {
+      const host = document.createElement('main');
+      const heading = document.createElement('h1');
+      host.appendChild(heading);
+      document.body.appendChild(host);
+      const root = { behavior: {}, viewModel: {}, view: {} };
+      (host as any).aurelia = { root };
+      expect(overlay.nearest(heading)).toEqual({ controller: root, id: getInstanceId(root) });
+    });
+
     it('returns the class of a v1 component', () => {
       class Counter {}
       const { el, controller } = v1('v1-counter');

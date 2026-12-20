@@ -309,7 +309,9 @@ export function createOverlay({ getController, getStoredController = getControll
           return { controller: inner, id: getInstanceId(inner) };
         }
       }
-      if (node.au?.controller) return { controller: node.au.controller, id: v1Id(node) };
+      // a v1 app root has no `au` on its host, only host.aurelia.root
+      const v1 = node.au?.controller ?? (node.aurelia?.root?.behavior && node.aurelia.root);
+      if (v1) return { controller: v1, id: v1Id(node, v1) };
     }
     return null;
   }
