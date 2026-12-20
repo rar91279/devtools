@@ -623,16 +623,12 @@ Below 900 px of panel width the app switcher SHALL be one icon button among the 
 - **WHEN** the panel is 420, 554 and 760 px wide on the v2 fixture with and without `?twoApps`
 - **THEN** with `?twoApps` the bar shows the same tabs as without it, or at most one tab fewer
 
-### Requirement: Promise forms of the DevTools APIs
-The DevTools page, the panel host and the resource reader SHALL call `chrome.devtools.inspectedWindow.eval`, `getResources` and `Resource.getContent` in their Promise form (Chrome 151), and SHALL keep the callback form only for APIs whose Promise form needs a later Chrome (`panels.create`, `createSidebarPane`, `panels.openResource`). A page exception or a missing frame SHALL reach the caller as it did with the callback form.
-
-#### Scenario: Eval answers through the promise [unit]
-- **WHEN** the host reads a hook method and the mocked `eval`, called without a callback, resolves `{ result: 1, exceptionInfo: undefined }`
-- **THEN** the read resolves with 1
+### Requirement: Callback form of the DevTools APIs
+The DevTools page, the panel host and the resource reader SHALL call `chrome.devtools.inspectedWindow.eval`, `getResources` and `Resource.getContent` in their callback form. In Chromium 151 the Promise form of `eval` resolves the bare value and drops the code of a DevTools error (`E_NOTFOUND`). A page exception or a missing frame SHALL reach the caller with its `exceptionInfo`.
 
 #### Scenario: Missing frame [unit]
-- **WHEN** an eval in a frame resolves `{ result: undefined, exceptionInfo: { isError: true, code: 'E_NOTFOUND' } }`
-- **THEN** the frame is marked gone, as with the callback form
+- **WHEN** an eval in a frame answers its callback with `undefined` and `{ isError: true, code: 'E_NOTFOUND' }`
+- **THEN** the frame is marked gone
 
 #### Scenario: Panel works on Chrome 151 [e2e]
 - **WHEN** the full e2e suite runs on Chromium 151

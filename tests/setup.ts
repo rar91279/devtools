@@ -44,19 +44,7 @@ const onSelectionChanged = mkEvent();
 const onNavigated = mkEvent();
 const onConnect = mkEvent();
 
-type EvalImpl = (expression: string, a?: any, b?: any) => unknown;
-
-/** Chrome 151 eval answers a callback, or without one a promise of { result, exceptionInfo }; spec implementations stay callback-shaped */
-export const answerBothForms = (impl: EvalImpl): EvalImpl => (expression, a, b) => {
-  if (typeof a === 'function' || typeof b === 'function') return impl(expression, a, b);
-  return new Promise((resolve) => {
-    const done = (result: unknown, exceptionInfo?: unknown) => resolve({ result, exceptionInfo });
-    if (a === undefined) impl(expression, done);
-    else impl(expression, a, done);
-  });
-};
-
-const inspectedWindowEval = mock(answerBothForms(() => {}));
+const inspectedWindowEval = mock();
 
 const createChromeMock = () => ({
   runtime: {
@@ -106,7 +94,7 @@ export const ChromeTest = {
   mkEvent,
   setEvalImplementation: (impl: (expression: string, callback: (result: any, exception?: any) => void) => void) => {
     if ((global as any).chrome?.devtools?.inspectedWindow?.eval) {
-      (global as any).chrome.devtools.inspectedWindow.eval.mockImplementation(answerBothForms(impl));
+      (global as any).chrome.devtools.inspectedWindow.eval.mockImplementation(impl);
     }
   },
   setEvalToReturn: (values: { result?: any; exception?: any }[]) => {
@@ -114,13 +102,13 @@ export const ChromeTest = {
       return;
     }
     const queue = values.slice();
-    (global as any).chrome.devtools.inspectedWindow.eval.mockImplementation(answerBothForms((_expr: string, a?: unknown, b?: unknown) => {
+    (global as any).chrome.devtools.inspectedWindow.eval.mockImplementation((_expr: string, a?: unknown, b?: unknown) => {
       const cb = typeof a === 'function' ? a : b;
       const next = queue.length ? queue.shift()! : { result: undefined, exception: undefined };
       if (typeof cb === 'function') {
         cb(next.result, next.exception);
       }
-    }));
+    });
   },
   reset: () => {
     jest.clearAllMocks();
@@ -130,7 +118,6 @@ export const ChromeTest = {
     onConnect._clear();
     if ((global as any).chrome?.devtools?.inspectedWindow?.eval?.mockReset) {
       (global as any).chrome.devtools.inspectedWindow.eval.mockReset();
-      (global as any).chrome.devtools.inspectedWindow.eval.mockImplementation(answerBothForms(() => {}));
     }
   },
   removeChrome: () => {

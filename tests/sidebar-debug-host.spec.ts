@@ -3,12 +3,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { importFresh } from './helpers';
 import './setup';
-import { ChromeTest, answerBothForms } from './setup';
-
-// eval answers through a promise, so its callbacks run a few microtasks later
-const settle = async () => {
-  for (let i = 0; i < 10; i++) await Promise.resolve();
-};
+import { ChromeTest } from './setup';
 
 let SidebarDebugHostClass: any;
 
@@ -415,11 +410,10 @@ describe('SidebarDebugHost', () => {
       expect(codes().some((c: string) => c.includes('hook.stopPicker()'))).toBe(true);
     });
 
-    it('navigation is passed to the consumer without a picker', async () => {
+    it('navigation is passed to the consumer without a picker', () => {
       replyStart({ started: true, streaming: false });
       consumer.onInspectedPageNavigated = mock();
       ChromeTest.triggerNavigated();
-      await flush();
       expect(consumer.onInspectedPageNavigated).toHaveBeenCalledTimes(1);
     });
 
@@ -443,27 +437,24 @@ describe('SidebarDebugHost', () => {
       it('an unchanged timeOrigin is a URL change only and the pick continues', async () => {
         await host.startPicker();
         ChromeTest.triggerNavigated();
-        await flush();
         expect(consumer.onInspectedPageNavigated).not.toHaveBeenCalled();
         expect(consumer.onInspectedUrlChanged).toHaveBeenCalledTimes(1);
         expect(consumer.onPickerInterrupted).not.toHaveBeenCalled();
         expect(host.picking).toBe(true);
       });
 
-      it('a changed timeOrigin is a page change', async () => {
+      it('a changed timeOrigin is a page change', () => {
         origin = 1733480099999.25;
         ChromeTest.triggerNavigated();
         ChromeTest.triggerNavigated();
-        await flush();
         expect(consumer.onInspectedPageNavigated).toHaveBeenCalledTimes(1);
         expect(consumer.onInspectedUrlChanged).toHaveBeenCalledTimes(1);
       });
 
-      it('an unreadable timeOrigin is a page change', async () => {
+      it('an unreadable timeOrigin is a page change', () => {
         origin = undefined;
         ChromeTest.triggerNavigated();
         ChromeTest.triggerNavigated();
-        await flush();
         expect(consumer.onInspectedPageNavigated).toHaveBeenCalledTimes(2);
         expect(consumer.onInspectedUrlChanged).not.toHaveBeenCalled();
       });
@@ -474,7 +465,6 @@ describe('SidebarDebugHost', () => {
       replyStart({ started: true, streaming: false });
       await host.startPicker();
       ChromeTest.triggerNavigated();
-      await flush();
       jest.advanceTimersByTime(1000);
       await flush();
       expect(pulls()).toBe(0);
@@ -705,7 +695,7 @@ describe('SidebarDebugHost', () => {
       expect(code).toContain('my-key');
     });
 
-    it('notifies consumer when component found', async () => {
+    it('notifies consumer when component found', () => {
       const componentInfo = {
         customElementInfo: { name: 'test', key: 'test-key' },
         customAttributesInfo: []
@@ -713,24 +703,22 @@ describe('SidebarDebugHost', () => {
       ChromeTest.setEvalToReturn([{ result: componentInfo }]);
 
       host.selectComponentByKey('test-key');
-      await settle();
 
       expect(consumer.onElementPicked).toHaveBeenCalledWith(componentInfo);
     });
 
-    it('drops the answer of an earlier choice that arrives after a later one', async () => {
+    it('drops the answer of an earlier choice that arrives after a later one', () => {
       const callbacks: Array<(result: unknown) => void> = [];
       ChromeTest.setEvalImplementation((_expression, callback) => callbacks.push(callback));
       host.selectComponentByKey('aui-1');
       host.selectComponentByKey('aui-2');
       callbacks[1]({ customElementInfo: { name: 'second', key: 'aui-2' }, customAttributesInfo: [] });
       callbacks[0]({ customElementInfo: { name: 'first', key: 'aui-1' }, customAttributesInfo: [] });
-      await settle();
       expect(consumer.onElementPicked).toHaveBeenCalledTimes(1);
       expect(consumer.onElementPicked.mock.calls[0][0].customElementInfo.key).toBe('aui-2');
     });
 
-    it('records the console reference in the page for every choice, even one the inspector drops', async () => {
+    it('records the console reference in the page for every choice, even one the inspector drops', () => {
       const w = window as any;
       const recorded: string[] = [];
       w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = {
@@ -748,7 +736,6 @@ describe('SidebarDebugHost', () => {
         host.selectComponentByKey('aui-2');
         pending[1]();
         pending[0]();
-        await settle();
         expect(recorded).toEqual(['aui-1', 'aui-2']);
         expect(consumer.onElementPicked).toHaveBeenCalledTimes(1);
         expect(consumer.onElementPicked.mock.calls[0][0].customElementInfo.instanceId).toBe('aui-2');
@@ -768,7 +755,7 @@ describe('SidebarDebugHost', () => {
       expect(evalMock.mock.calls.length).toBe(before);
     });
 
-    it('includes the custom attributes on the selected element host', async () => {
+    it('includes the custom attributes on the selected element host', () => {
       const w = window as any;
       const card = { name: 'counter-card', instanceId: 'aui-1' };
       const highlight = { name: 'highlight', instanceId: 'aui-2' };
@@ -782,7 +769,6 @@ describe('SidebarDebugHost', () => {
 
       try {
         host.selectComponentByKey('aui-1');
-        await settle();
         expect(consumer.onElementPicked).toHaveBeenCalledWith({ customElementInfo: card, customAttributesInfo: [highlight] });
       } finally {
         delete w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
@@ -913,9 +899,9 @@ describe('SidebarDebugHost', () => {
     const realOpen = window.open;
 
     beforeEach(() => {
-      devtools().inspectedWindow.getResources = mock(async () => ([
-        { url: 'http://app.test/', type: 'document', getContent: mock(async () => ({ content: '<html><script>var inline;</script></html>', encoding: '' })) },
-        { url: B, type: 'script', getContent: mock(async () => ({ content: BUNDLE, encoding: '' })) },
+      devtools().inspectedWindow.getResources = mock((cb: (resources: unknown[]) => void) => cb([
+        { url: 'http://app.test/', type: 'document', getContent: mock((done: (content: string) => void) => done('<html><script>var inline;</script></html>')) },
+        { url: B, type: 'script', getContent: mock((done: (content: string) => void) => done(BUNDLE)) },
       ]));
       fetchMock = mock(async (url: string) => new Response(url === `${B}.map` ? MAP : ''));
       globalThis.fetch = fetchMock as any;
@@ -954,10 +940,10 @@ describe('SidebarDebugHost', () => {
     const withTemplateResource = (content: string | null, served: string | null = null) => {
       const withTemplate = JSON.stringify({ version: 3, sources: ['../src/components/user-card.ts', '../src/components/user-card.html'], mappings: 'AAAA;EAWE' });
       fetchMock.mockImplementation(async (url: string) => new Response(url === `${B}.map` ? withTemplate : ''));
-      devtools().inspectedWindow.getResources = mock(async () => ([
-        { url: B, type: 'script', getContent: mock(async () => ({ content: BUNDLE, encoding: '' })) },
-        ...(served === null ? [] : [{ url: TEMPLATE_URL, type: 'script', getContent: mock(async () => ({ content: served, encoding: '' })) }]),
-        ...(content === null ? [] : [{ url: TEMPLATE_URL, type: 'sm-script', getContent: mock(async () => ({ content, encoding: '' })) }]),
+      devtools().inspectedWindow.getResources = mock((cb: (resources: unknown[]) => void) => cb([
+        { url: B, type: 'script', getContent: mock((done: (content: string) => void) => done(BUNDLE)) },
+        ...(served === null ? [] : [{ url: TEMPLATE_URL, type: 'script', getContent: mock((done: (content: string) => void) => done(served)) }]),
+        ...(content === null ? [] : [{ url: TEMPLATE_URL, type: 'sm-script', getContent: mock((done: (content: string) => void) => done(content)) }]),
       ]));
       ChromeTest.setEvalToReturn([{ result: { text: 'class UserCard { x = 1 }' } }]);
     };
@@ -1200,7 +1186,6 @@ describe('SidebarDebugHost', () => {
       expect(mapFetches()).toBe(1);
       ChromeTest.setEvalToReturn([]);
       ChromeTest.triggerNavigated();
-      await settle();
       await host.openInEditor(SITE, JETBRAINS);
       expect(mapFetches()).toBe(2);
     });
@@ -1221,7 +1206,6 @@ describe('SidebarDebugHost', () => {
         expect(await host.detectWorkspaceRoot('http://localhost:4173')).toBe('/home/me/app');
         expect(jsonFetches()).toEqual([JSON_URL]);
         ChromeTest.triggerNavigated();
-        await settle();
         await host.detectWorkspaceRoot('http://localhost:4173');
         expect(jsonFetches()).toEqual([JSON_URL, JSON_URL]);
       });
@@ -1242,7 +1226,7 @@ describe('SidebarDebugHost', () => {
 
   describe('evaluate and expand run the page code', () => {
     const w = globalThis as any;
-    const runInPage = () => w.chrome.devtools.inspectedWindow.eval.mockImplementation(answerBothForms((expr: string, a?: unknown, b?: unknown) => {
+    const runInPage = () => w.chrome.devtools.inspectedWindow.eval.mockImplementation((expr: string, a?: unknown, b?: unknown) => {
       const cb = (typeof a === 'function' ? a : b) as (result: unknown, exception?: unknown) => void;
       let result: unknown;
       try {
@@ -1251,7 +1235,7 @@ describe('SidebarDebugHost', () => {
         return cb(undefined, { isException: true, value: String(e) });
       }
       cb(result);
-    }));
+    });
 
     beforeEach(runInPage);
     afterEach(() => { delete w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; });
@@ -1920,7 +1904,7 @@ describe('SidebarDebugHost', () => {
     });
 
     it.each(['getStoreSnapshot', 'getStoreState', 'storeJumpTo', 'storeReset'])('%s returns { error } after 2 s without an answer', async (method) => {
-      (global as any).chrome.devtools.inspectedWindow.eval.mockImplementation(answerBothForms(() => undefined));
+      (global as any).chrome.devtools.inspectedWindow.eval.mockImplementation(() => undefined);
       const pending = host[method]('default', 1);
       jest.advanceTimersByTime(2000);
       expect(await pending).toEqual({ error: 'The page did not answer in time' });
@@ -2069,7 +2053,8 @@ describe('SidebarDebugHost', () => {
 
       host.checkForPropertyChanges();
       callbacks[0](null);
-      await settle();
+      await Promise.resolve();
+      await Promise.resolve();
       host.checkForPropertyChanges();
 
       expect(callbacks.length).toBe(2);
@@ -2482,21 +2467,21 @@ describe('SidebarDebugHost', () => {
 
     // frame key: '' for the top frame; an Error answers like a frame DevTools cannot find
     function frameEval(answer: (expression: string, frame: string) => unknown) {
-      evalMock().mockImplementation(answerBothForms((expression: string, a?: unknown, b?: unknown) => {
+      evalMock().mockImplementation((expression: string, a?: unknown, b?: unknown) => {
         const cb = (typeof a === 'function' ? a : b) as ((r: unknown, e?: unknown) => void) | undefined;
         const frame = typeof a === 'object' && a ? String((a as { frameURL: string }).frameURL) : '';
         const value = answer(expression, frame);
         if (value instanceof Error) cb?.(undefined, { isError: true, code: 'E_NOTFOUND', description: 'Object not found: %s', details: [frame] });
         else cb?.(value);
-      }));
+      });
     }
 
     beforeEach(() => {
       chromeMock().devtools.inspectedWindow.tabId = 42;
       docs = [IFRAME, CROSS, TOP];
       probes = { '': { href: TOP, apps: 0, version: null }, [IFRAME]: { href: IFRAME, apps: 1, version: 2 }, [CROSS]: new Error('gone') };
-      chromeMock().devtools.inspectedWindow.getResources = mock(async () =>
-        ([...docs.map((url) => ({ url, type: 'document' })), { url: 'http://localhost:4173/app.js', type: 'script' }]));
+      chromeMock().devtools.inspectedWindow.getResources = mock((cb: (resources: unknown[]) => void) =>
+        cb([...docs.map((url) => ({ url, type: 'document' })), { url: 'http://localhost:4173/app.js', type: 'script' }]));
       frameEval((expression, frame) => (expression.includes('__au_frame_probe__') ? probes[frame] : null));
       chromeMock().runtime.sendMessage.mockImplementation((_m: unknown, cb: Function) => cb({ installed: true }));
     });
@@ -2570,34 +2555,6 @@ describe('SidebarDebugHost', () => {
       expect(source.match(/inspectedWindow\.eval\(/g)).toBeNull();
     });
 
-    describe('promise form of eval', () => {
-      const GONE = { isError: true, code: 'E_NOTFOUND', description: 'Object not found: %s', details: [CROSS] };
-      const promiseOnly = (answer: (expression: string, frame: string) => unknown) =>
-        evalMock().mockImplementation((expression: string, options?: { frameURL?: string }) => {
-          if (typeof options === 'function') throw new Error('callback form');
-          return Promise.resolve(answer(expression, options?.frameURL ?? ''));
-        });
-
-      it('eval answers through the promise', async () => {
-        promiseOnly(() => ({ result: true, exceptionInfo: undefined }));
-        expect(await host.revealInElements('aui-1')).toBe(true);
-        expect(evalMock().mock.calls[0].some((arg: unknown) => typeof arg === 'function')).toBe(false);
-      });
-
-      it('missing frame', async () => {
-        promiseOnly((expression, frame) => expression.includes('__au_frame_probe__')
-          ? { result: frame === CROSS ? undefined : probes[frame], exceptionInfo: frame === CROSS ? GONE : undefined }
-          : { result: frame === CROSS ? undefined : null, exceptionInfo: frame === CROSS ? GONE : undefined });
-        await host.getComponentTreeV2({ cached: false }, CROSS);
-        expect((await host.listFrames()).map((frame: { url: string | null }) => frame.url)).toEqual([null, IFRAME]);
-      });
-
-      it('answers a rejected eval as a DevTools error', async () => {
-        evalMock().mockImplementation(() => Promise.reject(new Error('Extension context invalidated.')));
-        expect(await host.revealInElements('aui-1')).toEqual({ error: expect.any(String) });
-      });
-    });
-
     it('falls back to the top frame and tells the consumer when the selected frame is gone', async () => {
       consumer.onFrameGone = mock();
       host.attach(consumer);
@@ -2612,7 +2569,6 @@ describe('SidebarDebugHost', () => {
       host.attach(consumer);
       await host.selectFrame(IFRAME, 'panel');
       ChromeTest.triggerNavigated();
-      await flush();
       expect(host.frameURL).toBeNull();
     });
 
