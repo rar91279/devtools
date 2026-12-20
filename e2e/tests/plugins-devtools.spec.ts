@@ -287,6 +287,28 @@ test.describe('Plugins tab in real DevTools', () => {
     panel.close();
   });
 
+  test('Form opened after Record on Aurelia 2: a controller created while recording adds its Validation row', async () => {
+    const app = await turnOn(context);
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<string>(`${TABS}.at(-1)`), { timeout: 15000 }).toBe('Plugins');
+    await showTab(panel, 'Timeline');
+    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline button[aria-label="Stop recording"]')`)).toBe(true);
+    await expect.poll(() => app.evaluate(() => typeof (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.pluginTimeline === 'function')).toBe(true);
+    // the panel turns the rows on right after it evaluates the script
+    await app.waitForTimeout(300);
+    // an in-app navigation, so the forms page and its controller are created while recording
+    await app.evaluate(() => {
+      history.pushState(null, '', '/forms?plugins');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    await expect(app.locator('.forms-page')).toBeVisible();
+    await app.locator('.forms-validate').click();
+    await expect.poll(() => panel.eval<string[]>(PLUGIN_ROWS)).toEqual(['Validated forms-page.validation | Validation']);
+    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Stop recording"]').click(), true)`);
+    panel.close();
+  });
+
   test('Failed run on Aurelia 2: a validation run that rejects adds one Validation failed row', async () => {
     const app = await turnOn(context);
     await app.locator('.plugins-forms').click();
