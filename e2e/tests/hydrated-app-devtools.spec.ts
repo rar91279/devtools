@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
-import { launchWithDevTools, showPanel } from '../helpers/devtools-cdp';
+import { launchWithDevTools, openInternals, showPanel } from '../helpers/devtools-cdp';
 
 // An app made by Aurelia.hydrate() (no start(), no $aurelia, no au-started) on the Aurelia 2 fixture's hydrate.html; Aurelia 1 has no hydrate.
 
@@ -46,6 +46,19 @@ test.describe('Hydrated app in real DevTools', () => {
     await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('${INSPECTOR} .property-editor')`)).toBe(true);
     await panel.eval(`(() => { const input = document.querySelector('${INSPECTOR} .property-editor'); input.value = '42'; input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return true; })()`);
     await expect(app.locator('ssr-app .ssr-count')).toHaveText('Count: 42');
+    panel.close();
+  });
+
+  test('Hydrated child in Chrome reads Server HTML: Adopted in Definition', async () => {
+    const { panel } = await open(HYDRATE_URL);
+    await expect.poll(() => panel.eval<string[]>(NAMES), { timeout: 15000 }).toEqual(expect.arrayContaining(['ssr-child']));
+    const id = await panel.eval<string>(COMPONENT_ID('ssr-child'));
+    await panel.eval(`(document.getElementById(${js(`tree-${id}`)}).querySelector('.node-name').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR} .component-name')?.textContent.trim()`)).toBe('ssr-child');
+    await panel.eval(openInternals(INSPECTOR));
+    await panel.eval(`(() => { const h = document.querySelector(${js(`${INSPECTOR} [data-section="definition"]`)}); if (h.getAttribute('aria-expanded') !== 'true') h.click(); return true; })()`);
+    const rows = `[...document.querySelectorAll(${js(`${INSPECTOR} .definition-row`)})].map((r) => r.textContent.replace(/\\s+/g, ' ').trim())`;
+    await expect.poll(() => panel.eval<string[]>(rows)).toEqual(expect.arrayContaining(['Shadow DOM: none', 'Server HTML: Adopted']));
     panel.close();
   });
 
