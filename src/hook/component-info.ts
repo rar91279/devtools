@@ -287,6 +287,20 @@ export function createComponentInfo({ convertObjectToDebugInfo, dataFlowDeps, de
     return keys.concat(observableNames(controller, viewModel).filter((name) => !keys.includes(name)));
   };
 
+  function valueRow(row, viewModel, interpolationMap) {
+    const debugInfo = setValueOnDebugInfo(row, viewModel[row.name], viewModel);
+    const expressions = interpolationMap[row.name];
+    if (expressions && expressions.length) debugInfo.expression = expressions.join(' | ');
+    return debugInfo;
+  }
+
+  function addInstructionsRow(controller, properties) {
+    const instructions = getControllerInstructions(controller);
+    if (instructions && instructions.length) {
+      properties.unshift(setValueOnDebugInfo({ name: 'instructions', canEdit: false }, instructions, controller, { canEdit: false }));
+    }
+  }
+
   function extractControllerInfoCore(controller) {
     if (!controller) return null;
 
@@ -299,42 +313,11 @@ export function createComponentInfo({ convertObjectToDebugInfo, dataFlowDeps, de
         const properties = ownAndObservableKeys(controller, controller.viewModel)
           .filter((x) => !bindableKeys.some((y) => y === x))
           .filter((x) => !x.startsWith("$"))
-          .map((y) => {
-            const debugInfo = setValueOnDebugInfo(
-              { name: y },
-              controller.viewModel[y],
-              controller.viewModel,
-            );
-            if (interpolationMap[y] && interpolationMap[y].length) {
-              debugInfo.expression = interpolationMap[y].join(' | ');
-            }
-            return debugInfo;
-          });
-
-        const instructions = getControllerInstructions(controller);
-        if (instructions && instructions.length) {
-          properties.unshift(
-            setValueOnDebugInfo(
-              { name: 'instructions', canEdit: false },
-              instructions,
-              controller,
-              { canEdit: false }
-            )
-          );
-        }
+          .map((y) => valueRow({ name: y }, controller.viewModel, interpolationMap));
+        addInstructionsRow(controller, properties);
 
         return {
-          bindables: bindableKeys.map((y) => {
-            const debugInfo = setValueOnDebugInfo(
-              { name: y },
-              controller.viewModel[y],
-              controller.viewModel,
-            );
-            if (interpolationMap[y] && interpolationMap[y].length) {
-              debugInfo.expression = interpolationMap[y].join(' | ');
-            }
-            return debugInfo;
-          }),
+          bindables: bindableKeys.map((y) => valueRow({ name: y }, controller.viewModel, interpolationMap)),
           properties,
           name: controller.definition.name,
           aliases: controller.definition.aliases || [],
@@ -355,43 +338,11 @@ export function createComponentInfo({ convertObjectToDebugInfo, dataFlowDeps, de
         const properties = ownAndObservableKeys(controller, viewModel)
           .filter((x) => !bindableKeys.some((y) => y === x))
           .filter((x) => !x.startsWith("$") && !denyListProps.includes(x))
-          .map((y) => {
-            const debugInfo = setValueOnDebugInfo(
-              { name: y },
-              viewModel[y],
-              viewModel,
-            );
-            if (interpolationMap[y] && interpolationMap[y].length) {
-              debugInfo.expression = interpolationMap[y].join(' | ');
-            }
-            return debugInfo;
-          });
-
-
-        const instructions = getControllerInstructions(controller);
-        if (instructions && instructions.length) {
-          properties.unshift(
-            setValueOnDebugInfo(
-              { name: 'instructions', canEdit: false },
-              instructions,
-              controller,
-              { canEdit: false }
-            )
-          );
-        }
+          .map((y) => valueRow({ name: y }, viewModel, interpolationMap));
+        addInstructionsRow(controller, properties);
 
         return {
-          bindables: bindableProperties.map((prop) => {
-            const debugInfo = setValueOnDebugInfo(
-              { name: prop.name, attribute: prop.attribute },
-              viewModel[prop.name],
-              viewModel,
-            );
-            if (interpolationMap[prop.name] && interpolationMap[prop.name].length) {
-              debugInfo.expression = interpolationMap[prop.name].join(' | ');
-            }
-            return debugInfo;
-          }),
+          bindables: bindableProperties.map((prop) => valueRow({ name: prop.name, attribute: prop.attribute }, viewModel, interpolationMap)),
           properties,
           name: behavior.elementName || behavior.attributeName,
           aliases: [],
@@ -414,19 +365,7 @@ export function createComponentInfo({ convertObjectToDebugInfo, dataFlowDeps, de
               viewModel,
             );
           });
-
-
-        const instructions = getControllerInstructions(controller);
-        if (instructions && instructions.length) {
-          properties.unshift(
-            setValueOnDebugInfo(
-              { name: 'instructions', canEdit: false },
-              instructions,
-              controller,
-              { canEdit: false }
-            )
-          );
-        }
+        addInstructionsRow(controller, properties);
 
         return {
           bindables: [],
