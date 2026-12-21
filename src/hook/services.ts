@@ -386,7 +386,17 @@ export function createServices(deps: ServicesDeps) {
         const found = lookup(containerId, name);
         if ('error' in found) return found;
         const owner = containerOwner(containerId);
-        const held = deps.di.resolverInstance(found.resolver);
+        // An alias holds only its target key; the target's registration has the instance
+        const target = found.row.lifetime === 'alias' ? stateOf(found.resolver) : found.key;
+        let resolver = found.resolver;
+        for (let c = owner?.container; target !== found.key && c; c = c.parent) {
+          const hit = deps.di.listRegistrations(c).find((entry) => entry.key === target);
+          if (hit) {
+            resolver = hit.resolver;
+            break;
+          }
+        }
+        const held = deps.di.resolverInstance(resolver);
         // A singleton nobody created holds its class, not an object; a fresh object matches no field
         const instance = held && typeof held === 'object' ? held : {};
         // An Aurelia 2 app root holds its controller, an Aurelia 1 app root is the controller
@@ -399,7 +409,7 @@ export function createServices(deps: ServicesDeps) {
           const skip = skippedFields(controller);
           const field = Object.keys(vm).find((f) => !skip.includes(f) && [].concat(vm[f]).includes(instance as never));
           const keys = controller.behavior ? v1InjectKeys(v1ComponentType(controller)) : v2InjectKeys(controller.definition?.Type ?? {});
-          if (field || keys.some((key) => key === found.key || v1ResolverKey(key)?.inner === found.key)) {
+          if (field || keys.some((key) => [found.key, target].some((k) => key === k || v1ResolverKey(key)?.inner === k))) {
             consumers.push({ componentId: deps.getInstanceId(controller), name: componentName(controller), how: field ? 'field' : 'declared', field });
           }
         }

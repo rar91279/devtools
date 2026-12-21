@@ -767,4 +767,23 @@ describe('services: registration consumers', () => {
       { componentId: getInstanceId(later), name: 'later', how: 'declared' },
     ]);
   });
+
+  it('follows an alias to its target for the instance and the declared keys', () => {
+    class HttpClient {}
+    const IHttpClient = { friendlyName: 'IHttpClient' };
+    const http = new HttpClient();
+    const root = { _resolvers: new Map<unknown, unknown>([[IHttpClient, { strategy: 5, state: HttpClient, get() {} }], [HttpClient, { strategy: 0, state: http, get() {} }]]), parent: null };
+    class Users {}
+    const users = { behavior: { elementName: 'users', target: Users, properties: [] }, viewModel: { http }, container: { _resolvers: new Map(), parent: root }, view: { controllers: [] } };
+    class Orders {
+      static inject = [HttpClient];
+    }
+    const orders = { behavior: { elementName: 'orders', target: Orders, properties: [] }, viewModel: {}, container: { _resolvers: new Map(), parent: root }, view: { controllers: [] } };
+    const top = { behavior: { elementName: 'app', properties: [] }, viewModel: {}, container: { _resolvers: new Map(), parent: root }, view: { controllers: [users, orders] } };
+    const { services, getInstanceId } = setup(() => [{ aurelia: { root: top }, container: root, host: null, version: 1 } as AppRecord]);
+    expect(services.getRegistrationConsumers('root:0', 'IHttpClient')).toEqual([
+      { componentId: getInstanceId(users), name: 'users', how: 'field', field: 'http' },
+      { componentId: getInstanceId(orders), name: 'orders', how: 'declared' },
+    ]);
+  });
 });
