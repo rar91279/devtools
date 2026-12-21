@@ -83,4 +83,8 @@ describe('docs structure', () => {
     expect(readme).toContain('docs/user-guide.md#5-minute-introduction');
     expect(readme).toContain(`Release candidate: ${version}.`);
   });
+  it('keeps maintainer checklists out of the user guide', () => {
+    expect(guide).not.toContain('for maintainers');
+    expect(read('docs/team/release-checks.md')).toContain('Manual checks, once per release');
+  });
 });

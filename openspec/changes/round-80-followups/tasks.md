@@ -4,12 +4,12 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-2; outcome in the commit body.
+- [x] 1.1 Design "Verify first" 1-2; outcome in the commit body.
 
 ## 2. Build
 
-- [ ] 2.1 `shortcut:` comment on `deadMembers` in `tests/lean-source.spec.ts` (D1); run that spec.
-- [ ] 2.2 Move the maintainer checklist from `docs/user-guide.md` to `docs/team/release-checks.md` (D2); run `tests/docs-structure.spec.ts`.
+- [x] 2.1 `shortcut:` comment on `deadMembers` in `tests/lean-source.spec.ts` (D1); run that spec.
+- [x] 2.2 Move the maintainer checklist from `docs/user-guide.md` to `docs/team/release-checks.md` (D2); run `tests/docs-structure.spec.ts`.
 
 ## 3. QA
 

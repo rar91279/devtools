@@ -1035,17 +1035,6 @@ While the page is paused, DevTools shows Sources. The Aurelia panel keeps its
 content without an error, and after you resume it shows the values written
 during the pause within a few seconds.
 
-Manual checks, once per release in real Chrome (for maintainers):
-
-- [ ] Pause when `counter.value` changes, click +, press Shift+F11: the paused frame is
-  the fixture code that assigned `value`.
-- [ ] W and B switch on AZERTY and QWERTZ layouts (the printed letter counts).
-- [ ] A screen reader reads "logs changes, pauses on change" for a row with both on.
-- [ ] Forced colours: active toggles use ButtonText, inactive ones GrayText,
-  and filled and outline shapes stay distinguishable.
-- [ ] Light and dark themes: the active toggle colour (`--accent`) is readable
-  on a plain and on a selected row.
-
 ## Services tab
 
 The Services tab shows the app's dependency injection containers (Aurelia 1

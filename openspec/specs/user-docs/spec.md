@@ -45,3 +45,10 @@ The Antora site SHALL have a "5-minute introduction" page first in its nav, and 
 #### Scenario: Link and version [unit]
 - **WHEN** the docs structure check reads `README.md` and `package.json`
 - **THEN** README links `#5-minute-introduction` and its release line names the `package.json` version
+
+### Requirement: No maintainer text in the user guide
+`docs/user-guide.md` and the Antora pages SHALL hold only text for extension users. Release and maintainer checklists SHALL live under `docs/team/` (the manual release checks in `docs/team/release-checks.md`).
+
+#### Scenario: Release checks moved [unit]
+- **WHEN** the docs are read
+- **THEN** `docs/user-guide.md` does not contain "for maintainers" and `docs/team/release-checks.md` contains "Manual checks, once per release"
