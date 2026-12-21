@@ -63,11 +63,15 @@ Each app section SHALL list Route (the current path and the route count, for the
 - **THEN** its Store fact reads "2 stores · default, cart", and with only `default` it reads "1 store · default"
 
 ### Requirement: Page status in the overview
-After the app sections the Overview tab SHALL show a "This page" list of only the states that are active: the lifecycle error total when above zero, "Timeline is recording" (with a link to the Timeline), "Profiler is recording", and the apps in iframes (with the iframe labels). When none is active the "This page" section SHALL NOT be rendered. Each item SHALL carry its meaning in text; a coloured dot SHALL be decoration only.
+After the app sections the Overview tab SHALL show a "This page" list of only the states that are active: "Timeline is recording" (with a link to the Timeline), "Profiler is recording", and the apps in iframes (with the iframe labels). Lifecycle errors SHALL be shown only on the app sections. When none is active the "This page" section SHALL NOT be rendered. Each item SHALL carry its meaning in text; a coloured dot SHALL be decoration only.
 
 #### Scenario: Quiet page [unit]
 - **WHEN** no component has errors, neither tab records and the only frame is the top frame with 2 apps
 - **THEN** no "This page" section and no "nothing recording" text is rendered
+
+#### Scenario: Errors only on the app [unit]
+- **WHEN** 2 components of the app have lifecycle errors and neither tab records
+- **THEN** the app section shows "2 errors" and no "This page" section is rendered
 
 #### Scenario: Recording [unit]
 - **WHEN** the Timeline tab's recording flag turns on while the Overview is shown
@@ -94,13 +98,6 @@ When the page has no started app, the Overview SHALL say "No Aurelia app has sta
 #### Scenario: No app yet [unit]
 - **WHEN** `getApps()` returns no app
 - **THEN** that text is shown
-
-### Requirement: Page status errors link
-The "This page" lifecycle error item SHALL open Components with the search set to `has:errors`, as the per-app error count does.
-
-#### Scenario: Page status errors link [unit]
-- **WHEN** the user presses the Components link of the "2 lifecycle errors" item under "This page"
-- **THEN** the Components tab is shown with the search text `has:errors`
 
 ### Requirement: Overview facts inset
 The Overview facts SHALL start at the same left inset as the section header and the "This page" list.

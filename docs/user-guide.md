@@ -381,10 +381,9 @@ a "Routes" link instead.
 
 **Server-rendered apps.** An Aurelia 2 app that `Aurelia.hydrate()` brings to life on server-rendered markup never calls `start()`, so the page has no `$aurelia` and fires no `au-started`. The panel still finds it when no app on the page called `start()`, and its header says "Hydrated". A page that starts one app and hydrates another shows only the started one. In Components, the Definition section of each element says whether it adopted the server HTML (Server HTML row). Hydration mismatches (AUR0822-0824: the server HTML does not match the manifest) show in the Errors list with their docs link. Aurelia 1 has no `hydrate()`.
 
-After the apps, **This page** lists only what is going on: the lifecycle
-errors (with a link that opens Components with the search `has:errors`), "Timeline is recording" and "Profiler is
-recording" (with a link), and the apps in iframes. On a quiet page it is not
-shown. The coloured dots only repeat what the text
+After the apps, **This page** lists only what is going on: "Timeline is recording" and "Profiler is
+recording" (with a link), and the apps in iframes. Lifecycle errors show only on their app (the "N errors"
+button above). On a quiet page it is not shown. The coloured dots only repeat what the text
 says. Without a started app the tab says "No Aurelia app has started yet.
 Apps appear here when they start."
 

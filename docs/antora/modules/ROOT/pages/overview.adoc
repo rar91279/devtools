@@ -82,12 +82,12 @@ Aurelia 1 has no `hydrate()`.
 
 After the apps, *This page* lists only what is going on:
 
-* the lifecycle errors, with a link that opens Components with the search `has:errors`
 * "Timeline is recording", with a link to the xref:timeline.adoc[Timeline]
 * "Profiler is recording", with a link to the xref:profiler.adoc[Profiler]
 * the apps in iframes, with the frame names
 
 On a quiet page it is not shown.
+Lifecycle errors show only on their app, as the "N errors" button.
 The coloured dots only repeat what the text says.
 Without a started app the tab says "No Aurelia app has started yet. Apps appear here when they start."
 

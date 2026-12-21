@@ -4,12 +4,12 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-3; outcome in the first commit body.
+- [x] 1.1 Design "Verify first" 1-3; outcome in the first commit body.
 
 ## 2. Build (unit first, then code)
 
-- [ ] 2.1 D1 no lifecycle error item under "This page" (2.10); dead fields removed.
-- [ ] 2.2 e2e texts updated (written, not run); `docs/user-guide.md` and the Antora Overview page.
+- [x] 2.1 D1 no lifecycle error item under "This page" (2.10); dead fields removed.
+- [x] 2.2 e2e texts updated (written, not run); `docs/user-guide.md` and the Antora Overview page.
 
 ## 3. QA
 
