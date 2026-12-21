@@ -4,13 +4,13 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-2; outcome in the commit body.
+- [x] 1.1 Design "Verify first" 1-2; outcome in the commit body.
 
 ## 2. Build
 
-- [ ] 2.1 Guard first: `tests/lean-source.spec.ts` (D3); it fails at HEAD and names the eight members.
-- [ ] 2.2 Delete the eight members and their own unit cases (D1); the guard passes. Delete `.preview-val`.
-- [ ] 2.3 `InspectorView` load starter (D2); `tests/inspector-view.spec.ts` stays green.
+- [x] 2.1 Guard first: `tests/lean-source.spec.ts` (D3); it fails at HEAD and names the eight members.
+- [x] 2.2 Delete the eight members and their own unit cases (D1); the guard passes. Delete `.preview-val`.
+- [x] 2.3 `InspectorView` load starter (D2); `tests/inspector-view.spec.ts` stays green.
 
 ## 3. QA
 
