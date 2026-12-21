@@ -12,6 +12,13 @@ A Bindables, Properties or Computed row whose property Aurelia does not observe 
 - **WHEN** a property has an observer with a subscriber
 - **THEN** its row has no `observe` field and no mark
 
+### Requirement: Mark scope and description
+Names that start with `$` or `_` and rows inside an expanded value SHALL NOT be marked. A marked row SHALL carry its title as the row's accessible description.
+
+#### Scenario: Internal names and description [unit]
+- **WHEN** rows `_cache` and `$controller` have no observer, and `note` has none
+- **THEN** only `note` has `observe: 'none'`, and its rendered row has the title as `aria-description`
+
 ### Requirement: Dirty-checked mark
 A getter that Aurelia polls SHALL show the same mark with a dirty-check title: on Aurelia 1 "Dirty-checked: Aurelia re-reads <name> every 120 ms. Add @computedFrom('a', 'b') so it updates only when they change."; on Aurelia 2 "Dirty-checked: Aurelia cannot observe <name> (its getter is not configurable) and re-reads it on a timer.".
 
@@ -26,8 +33,8 @@ A getter that Aurelia polls SHALL show the same mark with a dirty-check title: o
 - **THEN** the row has `observe: 'dirty'` and the v2 dirty-check title
 
 #### Scenario: Marks in Chrome [e2e]
-- **WHEN** the v1 fixture's `user-card` and the v2 fixture's component with a non-configurable getter are selected
-- **THEN** the dirty-checked getter's name has the mark and its title on each, and `counter`'s `value` row has none
+- **WHEN** `flow-card` (`?flow`) is selected on each fixture, whose `state` getter the template reads (no `@computedFrom` on Aurelia 1, not configurable on Aurelia 2)
+- **THEN** the Computed `state` name has the mark and the version's dirty-check title, and `counter`'s `value` row has none
 
 ### Requirement: Marks never create observers
 The hook SHALL decide both marks from the observers and the dirty checker's tracked list that already exist. It SHALL NOT create an observer, run a getter or register a service to find out.
