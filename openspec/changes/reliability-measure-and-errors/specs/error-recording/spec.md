@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Navigation errors name the route
-An error recorded from a router navigation error SHALL carry `route`, the path the router was navigating to, on Aurelia 1 and Aurelia 2, including a failed lazy module import during that navigation. The Timeline error detail SHALL read "Raised in navigation to <route>" and the Overview error row SHALL name the route where it names the source; without a route both SHALL read as before.
+An error recorded from a router navigation error SHALL carry `route`, the path the router was navigating to, on Aurelia 1 and Aurelia 2, including a failed lazy module import during that navigation. The Timeline error detail SHALL read "Raised in navigation to <route>"; without a route it SHALL read as before. Agents SHALL get `route` as a field of the error entry.
 
 #### Scenario: Failed lazy import [unit]
 - **GIVEN** the v2 router publishes a navigation error for `/users/1` whose error is "Failed to fetch dynamically imported module: …"

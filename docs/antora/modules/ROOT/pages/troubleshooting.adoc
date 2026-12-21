@@ -107,6 +107,13 @@ Keep the DevTools setting "JavaScript source maps" on (Settings > Preferences > 
 To edit the files on disk from Sources, also set up https://developer.chrome.com/docs/devtools/automatic-workspaces[Automatic Workspace Folders] (localhost only, Chrome 135 or later) or add the folder in Sources > Workspace.
 Minified production builds without maps cannot be traced back to the original class.
 
+It broke after a Chrome update.::
+A bug in Chrome's DevTools can look like an extension bug.
+In Chrome 140 to 142, for example, an Aurelia 1 app stopped updating its views while DevTools was open, with or without the extension (https://discourse.aurelia.io/t/6542[Discourse 6542]; fixed in Chrome 143).
+Turn the extension off in `chrome://extensions` and check whether the problem stays.
+Update Chrome, then reload the extension in `chrome://extensions` and reopen DevTools.
+If the problem is still there, report it with your Chrome version (`chrome://version`).
+
 Something else is wrong::
 Right-click inside the panel or pane, choose *Inspect*, and check the console of that DevTools window for errors.
 

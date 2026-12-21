@@ -1543,7 +1543,8 @@ The app still gets the same error; the extension only looks at it.
 
 The last 200 errors are kept. While the Timeline records the **Errors** layer,
 each one is also a red Error row. Its Details section says where it was raised ("Raised in" "uncaught error",
-"unhandled promise rejection", "lifecycle hook" or "navigation"), **Open in Sources** and **Open in editor** for the
+"unhandled promise rejection", "lifecycle hook" or "navigation"; a failed navigation, including a lazy route module
+that fails to load, names its path: "navigation to /users/1"), **Open in Sources** and **Open in editor** for the
 first app frame of the stack, a docs link first in the action row, such as **AUR0507 docs** (**Docs** without a code), only when the message itself contains an Aurelia docs link (`docs.aurelia.io` for Aurelia 2, `aurelia.io/docs` for Aurelia 1; any other link in the message gives none), and the
 stack. An error thrown with a `cause` (`new Error('save failed', { cause })`)
 shows one muted "Cause: <message>" line per linked cause after the facts, up to
@@ -3713,6 +3714,15 @@ root**, or let your dev server serve
 `/.well-known/appspecific/com.chrome.devtools.json` (Vite with
 `vite-plugin-devtools-json`, Angular CLI 19 or later); the extension reads it
 on `localhost`, `*.localhost`, `127.0.0.1` and `[::1]`.
+
+**It broke after a Chrome update.** A bug in Chrome's DevTools can look like
+an extension bug. In Chrome 140 to 142, for example, an Aurelia 1 app stopped
+updating its views while DevTools was open, with or without the extension
+([Discourse 6542](https://discourse.aurelia.io/t/6542); fixed in Chrome 143).
+Turn the extension off in `chrome://extensions` and check whether the problem
+stays. Update Chrome, then reload the extension in `chrome://extensions` and
+reopen DevTools. If the problem is still there, report it with your Chrome
+version (`chrome://version`).
 
 **Something else is wrong.** Right-click inside the panel or pane, choose
 **Inspect**, and check the console of that DevTools window for errors.

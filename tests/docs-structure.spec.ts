@@ -35,6 +35,11 @@ const ghSlug = (heading: string) =>
     .replace(/\s/g, '-');
 
 describe('docs structure', () => {
+  it('has the Chrome update note in the guide and the Antora troubleshooting page', () => {
+    expect(guide).toContain('**It broke after a Chrome update.**');
+    expect(read(`${ROOT}/pages/troubleshooting.adoc`)).toContain('It broke after a Chrome update.::');
+  });
+
   it('lists the panel tabs in the nav in the order of the panel', () => {
     expect(navTitles.filter((t) => panelTabs.includes(t))).toEqual(panelTabs);
   });

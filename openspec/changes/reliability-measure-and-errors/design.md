@@ -18,7 +18,7 @@ At HEAD:
 
 **D1** `ErrorEntry.route?: string`; `record(error, 'navigation', {}, route)` from both taps with the attempted path. The same error object seen again later keeps the first entry (existing `seen` rule), so the route is set on the first record.
 
-**D2** Timeline detail: "Raised in navigation to /users/1" when `route` is set, "Raised in navigation" otherwise. Overview: the route joins the existing source text. Agents get `route` through `aurelia_read errors` unchanged code (it is a field of the entry).
+**D2** Timeline detail: "Raised in navigation to /users/1" when `route` is set, "Raised in navigation" otherwise. Overview: nothing changes; it shows per-component error counts only, and a navigation error has no component (Verify first 3). Agents get `route` through `aurelia_read errors` unchanged code (it is a field of the entry).
 
 **D3** Measurement spec `e2e/tests/reliability-measure-devtools.spec.ts`, skipped unless `RELIABILITY_MEASURE=1`, prints one line per measure and asserts nothing beyond the bars:
 - Detection: `?delayStart=5000`, DevTools open on the Aurelia panel; time from the page's `au-started` (read on the page) to the first tree row in the panel. Bar: at most 1,000 ms.

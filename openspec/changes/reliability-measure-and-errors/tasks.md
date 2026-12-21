@@ -4,14 +4,14 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-4; outcome in the first commit body.
+- [x] 1.1 Design "Verify first" 1-4; outcome in the first commit body.
 
 ## 2. Build (unit first, then code)
 
-- [ ] 2.1 D1 `route` on navigation errors, v2 and v1 (unit: a failed lazy import during navigation to `/users/1` records `route: '/users/1'`).
-- [ ] 2.2 D2 Timeline and Overview words (unit).
-- [ ] 2.3 D3 opt-in measurement spec (and the v1 fixture's `delayStart` if Verify first 1 says so; rebuild the fixture is QA's step before e2e).
-- [ ] 2.4 D4 Troubleshooting note in the user guide and `troubleshooting.adoc`.
+- [x] 2.1 D1 `route` on navigation errors, v2 and v1 (unit: a failed lazy import during navigation to `/users/1` records `route: '/users/1'`).
+- [x] 2.2 D2 Timeline and Overview words (unit).
+- [x] 2.3 D3 opt-in measurement spec (and the v1 fixture's `delayStart` if Verify first 1 says so; rebuild the fixture is QA's step before e2e).
+- [x] 2.4 D4 Troubleshooting note in the user guide and `troubleshooting.adoc`.
 
 ## 3. QA
 
