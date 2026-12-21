@@ -1353,3 +1353,83 @@ nav.pagination .next::before {
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17 17 7M8 7h9v9'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17 17 7M8 7h9v9'/%3E%3C/svg%3E") center / contain no-repeat;
 }
+
+.doc > h1.page {
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 45px;
+  letter-spacing: -0.9px;
+}
+
+.doc .sect1 + .sect1,
+#preamble + .sect1 {
+  margin-top: 0;
+}
+
+.doc .sect1 > h2,
+.doc .sect2 > h3,
+.doc .sect3 > h4 {
+  position: relative;
+  font-weight: 600;
+}
+
+.doc .sect1 > h2 {
+  margin-top: 50px;
+  padding: 0;
+  font-size: 30px;
+  line-height: 36px;
+  letter-spacing: -0.375px;
+}
+
+.doc .sect2 > h3 {
+  margin-top: 38px;
+  font-size: 24px;
+  line-height: 32px;
+  letter-spacing: -0.3px;
+}
+
+.doc .sect3 > h4 {
+  margin-top: 32px;
+  font-size: 20px;
+  line-height: 28px;
+  letter-spacing: -0.25px;
+}
+
+.doc h2 .anchor,
+.doc h3 .anchor,
+.doc h4 .anchor {
+  left: -24px;
+  width: 16px;
+  height: 1lh;
+  margin: 0;
+  padding: 0;
+  background: #646268;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7'/%3E%3Cpath d='M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7'/%3E%3C/svg%3E") center / 16px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7'/%3E%3Cpath d='M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7'/%3E%3C/svg%3E") center / 16px no-repeat;
+}
+
+.doc h2 .anchor::before,
+.doc h3 .anchor::before,
+.doc h4 .anchor::before {
+  content: none;
+}
+
+.doc h2 .anchor:hover,
+.doc h3 .anchor:hover,
+.doc h4 .anchor:hover {
+  background: #6d50a2;
+}
+
+@media (prefers-color-scheme: dark) {
+  .doc h2 .anchor,
+  .doc h3 .anchor,
+  .doc h4 .anchor {
+    background: #c0bfc3;
+  }
+
+  .doc h2 .anchor:hover,
+  .doc h3 .anchor:hover,
+  .doc h4 .anchor:hover {
+    background: #9a7ed4;
+  }
+}
