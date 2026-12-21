@@ -14,8 +14,8 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. Review findings
 
-- [ ] 3.1 Unit first: "Snapshot read overtaken" expects one more read and the second answer (fails at HEAD); then D2.
-- [ ] 3.2 D3: `selectComponentByKey` without the map copy and the public `retried`; the existing "Selection read overtaken" and "Other component" units stay green.
+- [x] 3.1 Unit first: "Snapshot read overtaken" expects one more read and the second answer (fails at HEAD); then D2.
+- [x] 3.2 D3: `selectComponentByKey` without the map copy and the public `retried`; the existing "Selection read overtaken" and "Other component" units stay green.
 - [ ] 3.3 Unit first: `componentIdOf` on Aurelia 2 does not read the tree on a miss; then D4; measure `build/hook.js`.
 
 ## 4. QA

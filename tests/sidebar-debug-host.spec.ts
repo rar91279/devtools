@@ -871,11 +871,16 @@ describe('SidebarDebugHost', () => {
       expect(consumer.onElementPicked.mock.calls.map(([picked]: any) => picked.customElementInfo.properties[0].value)).toEqual([1]);
     });
 
-    it('Snapshot read overtaken: drops the answer', async () => {
+    it('Snapshot read overtaken: reads once more and resolves with the second answer', async () => {
       const read = host.getPropertySnapshot('aui-1');
       push('aui-1');
       callbacks[0]({ componentKey: 'aui-1', bindables: [], properties: [{ name: 'counter', value: 0 }], timestamp: 1 });
-      expect(await read).toBeNull();
+      for (let tick = 0; tick < 5; tick++) await Promise.resolve();
+      expect(callbacks).toHaveLength(2);
+      push('aui-1');
+      callbacks[1]({ componentKey: 'aui-1', bindables: [], properties: [{ name: 'counter', value: 1 }], timestamp: 2 });
+      expect((await read)?.properties[0].value).toBe(1);
+      expect(callbacks).toHaveLength(2);
     });
 
     it('Other component: a push of aui-2 leaves the read of aui-1 alone', async () => {

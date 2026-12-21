@@ -296,8 +296,9 @@ export class SidebarDebugHost {
   private selectionListener: (() => void) | null = null;
   private initialSelectionTimer: ReturnType<typeof setTimeout> | null = null;
   private selectSeq = 0;
-  // Property pushes per component: a read answer that a push overtook must not roll the value back
+  // Sequence number of the last property push per component: a read answer that a push overtook must not roll the value back
   private readonly pushes = new Map<string, number>();
+  private pushSeq = 0;
   private propertyPollMs = 500;
   private pausedPolls: { picker: boolean; properties: boolean } | null = null;
   private stopHookEvents: (() => void) | null = null;
@@ -635,7 +636,7 @@ export class SidebarDebugHost {
     if (!Array.isArray(batch?.events)) return;
     for (const event of batch.events) {
       const id = event.kind === 'property-changed' && (event.payload as PropertyChangedPayload | undefined)?.componentId;
-      if (id) this.pushes.set(id, (this.pushes.get(id) ?? 0) + 1);
+      if (id) this.pushes.set(id, ++this.pushSeq);
     }
     this.consumer?.onHookEvents?.(batch.events, batch.dropped ?? 0);
     if (this.picking && batch.events.some((event) => event.kind === 'picker-cancelled')) {
@@ -1064,8 +1065,10 @@ export class SidebarDebugHost {
   }
 
   getPropertySnapshot(componentKey: string): Promise<PropertySnapshot | null> {
-    const pushed = this.pushes.get(componentKey);
-    return this.evalHook<PropertySnapshot>('getPropertySnapshot', componentKey).then((r) => (r && !isHookCallError(r) && this.pushes.get(componentKey) === pushed ? r : null));
+    const since = this.pushSeq;
+    const read = (mayReadAgain: boolean): Promise<PropertySnapshot | null> => this.evalHook<PropertySnapshot>('getPropertySnapshot', componentKey)
+      .then((r) => (!r || isHookCallError(r) ? null : mayReadAgain && (this.pushes.get(componentKey) ?? 0) > since ? read(false) : r));
+    return read(true);
   }
 
   // Search
@@ -1116,10 +1119,10 @@ export class SidebarDebugHost {
   }
 
   /** Resolves false when no component has that key any more; paused reads the paused frame's this when it is a component (answer marked paused) */
-  selectComponentByKey(key: string, options?: { paused?: boolean }, retried = false): Promise<boolean> {
+  selectComponentByKey(key: string, options?: { paused?: boolean }): Promise<boolean> {
     if (!chrome?.devtools) return Promise.resolve(false);
     const seq = ++this.selectSeq;
-    const pushed = new Map(this.pushes);
+    const since = this.pushSeq;
     if (this.initialSelectionTimer) {
       clearTimeout(this.initialSelectionTimer);
       this.initialSelectionTimer = null;
@@ -1152,17 +1155,17 @@ export class SidebarDebugHost {
       })(this);
     `;
 
-    return new Promise((resolve) => this.evalIn(expr, (info: AureliaInfo) => {
-      const id = info?.customElementInfo?.instanceId ?? key;
-      if (info && !retried && seq === this.selectSeq && this.pushes.get(id) !== pushed.get(id)) {
-        resolve(this.selectComponentByKey(key, options, true));
-        return;
-      }
-      if (info && this.consumer && seq === this.selectSeq) {
-        this.consumer.onElementPicked(info);
-      }
-      resolve(!!info);
-    }));
+    return new Promise((resolve) => {
+      const answer = (mayReadAgain: boolean) => (info: AureliaInfo) => {
+        if (info && mayReadAgain && seq === this.selectSeq && (this.pushes.get(info.customElementInfo?.instanceId ?? key) ?? 0) > since) {
+          this.evalIn(expr, answer(false));
+          return;
+        }
+        if (info && this.consumer && seq === this.selectSeq) this.consumer.onElementPicked(info);
+        resolve(!!info);
+      };
+      this.evalIn(expr, answer(true));
+    });
   }
 
   // Source navigation: id-only evals (design D5)
