@@ -671,7 +671,7 @@ describe('hook leak check on Aurelia 1', () => {
       return new WeakRef(viewModel);
     })();
     // Linux JSC scans the stack conservatively: a stale pointer can keep it alive until the stack is left
-    for (let i = 0; i < 5 && ref.deref(); i++) {
+    for (let i = 0; i < 20 && ref.deref(); i++) {
       Bun.gc(true);
       await new Promise((r) => setTimeout(r, 0));
     }
