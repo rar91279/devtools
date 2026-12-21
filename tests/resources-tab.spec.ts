@@ -49,6 +49,7 @@ function makeHost() {
     listResources: mock(async (): Promise<unknown> => ({ rows: ROWS, version: 2 })),
     openResourceSource: mock(async (_key: string): Promise<unknown> => true),
     getResourceUsage: mock(async (key: string): Promise<unknown> => ({ key, components: [{ componentId: 'aui-1', name: 'app', count: 2 }, { componentId: 'aui-7', name: 'user-card', count: 1 }], total: 3, more: 0 })),
+    getConverterCalls: mock(async (_name: string): Promise<unknown> => ({ recording: false, calls: [], more: 0 })),
   };
 }
 
@@ -328,6 +329,58 @@ describe('ResourcesTab', () => {
     expect(host.getResourceUsage).toHaveBeenCalledTimes(3);
   });
 
+  it('has no Calls while recording section when the converter has no counted calls', async () => {
+    await start();
+    tab.select('value-converter:money@root:0');
+    await flush();
+    expect(host.getConverterCalls.mock.calls).toEqual([['money']]);
+    expect(tab.callsShown).toBe(false);
+    tab.select('element:user-card@root:0');
+    await flush();
+    expect(host.getConverterCalls).toHaveBeenCalledTimes(1);
+  });
+
+  it('lists the bindings that called a converter while recording, with the target, direction and count', async () => {
+    host.getConverterCalls.mockResolvedValue({
+      recording: false,
+      calls: [
+        { componentId: 'aui-7', componentName: 'user-card', expression: 'born | money', target: 'text', mode: 'toView', count: 4 },
+        { componentId: 'aui-1', componentName: 'app', expression: 'price | money', target: 'value', mode: 'fromView', count: 1 },
+      ],
+      more: 2,
+    });
+    await start();
+    tab.select('value-converter:money@root:0');
+    await flush();
+    expect(tab.callsShown).toBe(true);
+    expect(tab.callsCount).toBe('4');
+    expect(tab.callItems.map((c) => [c.componentId, c.componentName, c.text])).toEqual([
+      ['aui-7', 'user-card', '· born | money → text · ×4'],
+      ['aui-1', 'app', '· price | money → value · from view ×1'],
+    ]);
+    expect(tab.callsTitle).toBe('Bindings that called money while the Timeline recorded.');
+  });
+
+  it('says on Aurelia 1 that the target is not known', async () => {
+    host.listResources.mockResolvedValue({ rows: ROWS, version: 1 });
+    host.getConverterCalls.mockResolvedValue({ recording: false, calls: [{ componentId: 'aui-2', componentName: 'home-page', expression: 'msg | money', mode: 'toView', count: 1 }], more: 0 });
+    await start();
+    tab.select('value-converter:money@root:0');
+    await flush();
+    expect(tab.callItems[0].text).toBe('· msg | money · ×1');
+    expect(tab.callsTitle).toEndWith('so the target is not known.');
+    expect(tab.callsTitle).toBe('Bindings that called money while the Timeline recorded. Aurelia 1 does not pass the binding to a converter, so the target is not known.');
+  });
+
+  it('reads the converter calls again when the tab is shown', async () => {
+    await start();
+    tab.select('value-converter:money@root:0');
+    await flush();
+    tab.onTabActive();
+    await flush();
+    expect(host.getConverterCalls).toHaveBeenCalledTimes(2);
+  });
+
   it('says when the hook could not read where a resource is used', async () => {
     host.getResourceUsage.mockResolvedValue({ error: 'boom' });
     await start();
@@ -440,7 +493,7 @@ describe('ResourcesTab rendering', () => {
     await fixture.stop(true);
   });
 
-  async function renderTab() {
+  async function renderTab(host = makeHost()) {
     const shell = makeShell();
     const fixture = createFixture(
       '<au-compose component.bind="tab" model.bind="shell"></au-compose>',
@@ -448,7 +501,7 @@ describe('ResourcesTab rendering', () => {
         tab = TabElement;
         shell = shell;
       },
-      [TabElement, ...elements, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, makeHost()), Registration.instance(IAnnouncer, new Announcer())]
+      [TabElement, ...elements, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, new Announcer())]
     );
     await fixture.startPromise;
     await settle();
@@ -456,6 +509,27 @@ describe('ResourcesTab rendering', () => {
     document.body.appendChild(root);
     return { fixture, root, view: shell.resourcesTab! };
   }
+
+  it('shows Calls while recording after Used in, with links to the calling components', async () => {
+    const host = makeHost();
+    host.getConverterCalls.mockResolvedValue({ recording: false, calls: [{ componentId: 'aui-7', componentName: 'user-card', expression: 'born | money', target: 'text', mode: 'toView', count: 2 }], more: 0 });
+    const { fixture, root, view } = await renderTab(host);
+    view.select('value-converter:money@root:0');
+    await settle();
+    await settle();
+    expect([...root.querySelectorAll('.resources-detail .section')].map((s) => s.getAttribute('aria-label'))).toEqual(['Used in', 'Calls while recording']);
+    const header = root.querySelector<HTMLButtonElement>('.resources-calls .section-header')!;
+    expect([header.textContent!.replace(/\s+/g, ' ').trim(), header.title]).toEqual(['Calls while recording 1', 'Bindings that called money while the Timeline recorded.']);
+    expect([...root.querySelectorAll('.resources-calls li')].map((li) => li.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['user-card · born | money → text · ×2']);
+    root.querySelector<HTMLButtonElement>('.resources-calls .resources-used-link')!.click();
+    expect((view.shell as any).selectComponent.mock.calls).toEqual([['aui-7']]);
+    host.getConverterCalls.mockResolvedValue({ recording: true, calls: [], more: 0 });
+    view.select('value-converter:once@root:0');
+    await settle();
+    await settle();
+    expect(root.querySelector('.resources-calls')).toBeNull();
+    await fixture.stop(true);
+  });
 
   it('says which query matches nothing and clears it with focus back in the filter', async () => {
     const { fixture, root, view } = await renderTab();

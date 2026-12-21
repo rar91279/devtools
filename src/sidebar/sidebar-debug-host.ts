@@ -54,6 +54,7 @@ import {
   ServiceContainerInfo,
   ResourceList,
   ResourceUsage,
+  ConverterCalls,
   ServiceRegistration,
   ContainerLookup,
   RegistrationConsumer,
@@ -1654,6 +1655,11 @@ export class SidebarDebugHost {
 
   getResourceUsage(key: string): Promise<ResourceUsage | HookCallError> {
     return this.evalHook<ResourceUsage>('getResourceUsage', key).then(orUnavailable);
+  }
+
+  /** The bindings that called a value converter while the Timeline recorded */
+  getConverterCalls(name: string): Promise<ConverterCalls | HookCallError> {
+    return this.evalHook<ConverterCalls>('getConverterCalls', name).then(orUnavailable);
   }
 
   listContainers(): Promise<ServiceContainerInfo[] | HookCallError> {

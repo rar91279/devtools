@@ -80,6 +80,22 @@
               </ul>
             </div>
           </section>
+          <section if.bind="callsShown" class="section resources-calls" role="region" aria-label="Calls while recording">
+            <button type="button" class="section-header" aria-expanded="${callsExpanded}" title.bind="callsTitle" click.trigger="callsExpanded = !callsExpanded">
+              <span class="disclosure ${callsExpanded ? 'open' : ''}"></span>
+              <span class="section-title">Calls while recording</span>
+              <span class="section-count">${callsCount}</span>
+            </button>
+            <div if.bind="callsExpanded" class="section-body">
+              <ul class="resources-used-list">
+                <li repeat.for="call of callItems">
+                  <button if.bind="call.componentId" type="button" class="link-btn resources-used-link" title="Select ${call.componentName} in Components" click.trigger="showComponent(call.componentId)">${call.componentName}</button>
+                  <span class="resources-used-count">${call.text}</span>
+                </li>
+                <li if.bind="calls.more" class="resources-used-more">and ${calls.more} more</li>
+              </ul>
+            </div>
+          </section>
         </template>
       </div>
     </split-pane>

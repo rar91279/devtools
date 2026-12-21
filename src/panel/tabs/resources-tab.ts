@@ -6,7 +6,7 @@ import { noResourceClass } from '../../sidebar/editor-open';
 import { parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
-import { ContainerLookup, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, ResourceKind, ResourceRow, ResourceUsage, isHookCallError } from '../../shared/types';
+import { ContainerLookup, ConverterCalls, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, ResourceKind, ResourceRow, ResourceUsage, isHookCallError } from '../../shared/types';
 import { isFindShortcut } from '../../shared/shortcuts';
 import { TableColumns } from '../table-columns';
 import { count, matchesText } from '../status';
@@ -70,6 +70,8 @@ export class ResourcesTab {
   usage: ResourceUsage | null = null;
   usageError: string | null = null;
   usedInExpanded = true;
+  calls: ConverterCalls | null = null;
+  callsExpanded = true;
   filterInput: HTMLInputElement | null = null;
   treeView: TreeView | null = null;
   detail: HTMLElement | null = null;
@@ -117,7 +119,9 @@ export class ResourcesTab {
 
   /** Called by the panel when the active tab changes: reads only when shown and something changed since the last read */
   onTabActive(): void {
-    if (this.isVisible && this.stale) void this.refresh();
+    if (!this.isVisible) return;
+    if (this.stale) void this.refresh();
+    else if (this.selectedKey) void this.loadCalls(this.selectedKey);
   }
 
   private onTreeChanged(): void {
@@ -147,7 +151,42 @@ export class ResourcesTab {
     this.rows = result.rows;
     this.version = result.version;
     if (this.selectedKey && !this.selected) this.selectedKey = null;
-    if (this.selectedKey) void this.loadUsage(this.selectedKey);
+    if (this.selectedKey) {
+      void this.loadUsage(this.selectedKey);
+      void this.loadCalls(this.selectedKey);
+    }
+  }
+
+  // Counted only while the Timeline records, so it is read on demand: on select, refresh and when the tab is shown
+  private async loadCalls(key: string): Promise<void> {
+    const row = this.rows.find((r) => r.key === key);
+    if (row?.kind !== 'value-converter') {
+      this.calls = null;
+      return;
+    }
+    const result = await this.debugHost.getConverterCalls(row.name);
+    if (this.selectedKey === key) this.calls = isHookCallError(result) ? null : result;
+  }
+
+  get callsShown(): boolean {
+    return !!this.calls?.calls.length;
+  }
+
+  get callsCount(): string {
+    return this.calls ? String(this.calls.calls.length + this.calls.more) : '';
+  }
+
+  get callItems(): Array<{ componentId?: string; componentName?: string; text: string }> {
+    return (this.calls?.calls ?? []).map(({ componentId, componentName, expression, target, mode, count }) => ({
+      componentId,
+      componentName,
+      text: `· ${expression}${target ? ` → ${target}` : ''} · ${mode === 'fromView' ? 'from view ' : ''}×${count}`,
+    }));
+  }
+
+  get callsTitle(): string {
+    const title = `Bindings that called ${this.selected?.name} while the Timeline recorded.`;
+    return this.version === 1 ? `${title} Aurelia 1 does not pass the binding to a converter, so the target is not known.` : title;
   }
 
   private async loadUsage(key: string): Promise<void> {
@@ -281,8 +320,9 @@ export class ResourcesTab {
   select(id: string): void {
     if (id.startsWith('group:') || id === this.selectedKey) return;
     this.selectedKey = id;
-    this.usage = this.usageError = null;
+    this.usage = this.usageError = this.calls = null;
     void this.loadUsage(id);
+    void this.loadCalls(id);
   }
 
   toggleFramework(): void {
