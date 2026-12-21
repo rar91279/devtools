@@ -1374,7 +1374,7 @@ nav.pagination .next::before {
 }
 
 .doc .sect1 > h2 {
-  margin-top: 50px;
+  margin: 50px 0 0;
   padding: 0;
   font-size: 30px;
   line-height: 36px;
@@ -1468,5 +1468,50 @@ nav.pagination .next::before {
   .doc .ulist li::marker,
   .doc .olist li::marker {
     color: #c0bfc3;
+  }
+}
+
+.doc .quoteblock,
+.doc .verseblock {
+  margin-top: 20px;
+  padding: 12px 0 12px 24px;
+  background: none;
+  border-left: 2px solid #d9d8dd;
+  color: #646268;
+}
+
+.doc .quoteblock blockquote {
+  margin: 0;
+}
+
+.doc .quoteblock .paragraph {
+  margin-top: 0;
+  font-style: normal;
+}
+
+.doc .quoteblock .paragraph + .paragraph {
+  margin-top: 12px;
+}
+
+.doc .quoteblock .attribution {
+  margin-top: 8px;
+  color: #646268;
+  font-size: 14px;
+}
+
+.doc .quoteblock blockquote::before {
+  content: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  .doc .quoteblock,
+  .doc .verseblock {
+    background: none;
+    border-left-color: #3a393b;
+    color: #c0bfc3;
+  }
+
+  .doc .quoteblock .attribution {
+    color: #a5a3ab;
   }
 }
