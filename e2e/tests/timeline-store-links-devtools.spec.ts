@@ -9,7 +9,7 @@ const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'
 const OPTION = (pattern: string) =>
   `[...document.querySelectorAll('#panel-timeline [role=option]')].find((o) => new RegExp(${js(pattern)}).test(o.querySelector('.timeline-title').textContent.trim()))`;
 const DETAIL_BUTTON = (text: string) => `[...document.querySelectorAll('#panel-timeline .timeline-detail button')].find((b) => b.textContent.trim() === ${js(text)})`;
-const CURRENT_PATHS = `[...document.querySelectorAll('#panel-history [role=listitem][aria-current="true"] .router-path')].map((el) => el.textContent.trim())`;
+const CURRENT_PATHS = `[...document.querySelectorAll('#panel-history [role=option][aria-selected="true"] .router-path')].map((el) => el.textContent.trim())`;
 const SELECTED_NODE = `(async () => {
   const UI = await import('./ui/legacy/legacy.js');
   const SDK = await import('./core/sdk/sdk.js');

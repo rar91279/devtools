@@ -1378,7 +1378,7 @@ describe('RouterTab showNavigation', () => {
     localStorage.clear();
   });
 
-  const historyRows = (root: Element) => [...root.querySelectorAll<HTMLElement>('[role="list"][aria-label="Navigation history"] [role="listitem"]')];
+  const historyRows = (root: Element) => [...root.querySelectorAll<HTMLElement>('[role="listbox"][aria-label="Navigation history"] [role="option"]')];
 
   it('selects and focuses the History item with the navigation id', async () => {
     const { root, shell, stop } = await renderDetail();
@@ -1388,9 +1388,8 @@ describe('RouterTab showNavigation', () => {
     await settle();
     await settle();
     expect((shell as any).routerTab.subTab).toBe('history');
-    const current = historyRows(root).filter((row) => row.getAttribute('aria-current') === 'true');
-    expect(current.map((row) => historyRows(root).indexOf(row))).toEqual([1]);
-    expect(document.activeElement?.getAttribute('aria-current')).toBe('true');
+    expect(historyRows(root).map((row) => row.getAttribute('aria-selected'))).toEqual(['false', 'true', 'false']);
+    expect(document.activeElement?.getAttribute('aria-selected')).toBe('true');
     await stop(true);
   });
 

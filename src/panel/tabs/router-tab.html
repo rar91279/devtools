@@ -96,11 +96,11 @@
               <span class="history-extra"><column-handle columns.bind="historyColumns" column="extra" edge="start"></column-handle><span aria-hidden="true">Details</span></span>
               <column-menu columns.bind="historyColumns" component.ref="historyColumnMenu"></column-menu>
             </div>
-            <div role="list" aria-label="Navigation history" ref="historyList" keydown.trigger="onHistoryKeydown($event)">
+            <div role="listbox" aria-label="Navigation history" ref="historyList" keydown.trigger="onHistoryKeydown($event)">
               <div repeat.for="item of history"
-                   role="listitem"
+                   role="option"
                    class="timeline-row layer-navigation router-history-row ${item.key === historyKey ? 'selected' : ''}"
-                   aria-current="${item.key === historyKey}"
+                   aria-selected="${item.key === historyKey}"
                    tabindex="${$index === historyFocus ? 0 : -1}"
                    title.bind="item.channel"
                    click.trigger="selectHistory(item)">

@@ -681,7 +681,7 @@ export class RouterTab {
     this.subTab = 'history';
     this.historyFocus = index;
     this.selectHistory(item);
-    setTimeout(() => this.historyList?.querySelectorAll<HTMLElement>('[role="listitem"]')[index]?.focus());
+    setTimeout(() => this.historyList?.querySelectorAll<HTMLElement>('[role="option"]')[index]?.focus());
   }
 
   private async routeForPath(path: string): Promise<RouteNodeInfo | null> {
@@ -882,7 +882,7 @@ export class RouterTab {
     const moves: Record<string, number> = { ArrowDown: this.historyFocus + 1, ArrowUp: this.historyFocus - 1, Home: 0, End: last };
     if (event.key in moves && last >= 0) {
       this.historyFocus = Math.max(0, Math.min(last, moves[event.key]));
-      queueMicrotask(() => this.historyList?.querySelectorAll<HTMLElement>('[role="listitem"]')[this.historyFocus]?.focus());
+      queueMicrotask(() => this.historyList?.querySelectorAll<HTMLElement>('[role="option"]')[this.historyFocus]?.focus());
     } else if (event.key === 'Enter' && this.history[this.historyFocus]) {
       this.selectHistory(this.history[this.historyFocus]);
     } else return true;

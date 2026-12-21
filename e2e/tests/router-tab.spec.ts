@@ -7,7 +7,7 @@ const routerTab = (panel: Page) => panel.locator('#panel-router');
 const tree = (panel: Page) => routerTab(panel).getByRole('tree', { name: 'Routes' });
 const route = (panel: Page, path: string) => tree(panel).locator(`[role="treeitem"][aria-label^="${path},"], [role="treeitem"][aria-label="${path}"]`);
 const header = (panel: Page) => routerTab(panel).locator('.router-header');
-const historyRows = (panel: Page) => routerTab(panel).getByRole('listitem');
+const historyRows = (panel: Page) => routerTab(panel).getByRole('listbox', { name: 'Navigation history' }).getByRole('option');
 
 test.describe('Router tab', () => {
   test('1: shows the route tree with the active route and the header', async ({ context, extensionId }) => {

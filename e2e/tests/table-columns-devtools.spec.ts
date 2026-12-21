@@ -189,7 +189,7 @@ test.describe('Table columns in real DevTools', () => {
       await panel.eval(`(${VM}.activeTab = 'router', true)`);
       await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#tab-history')`)).toBe(true);
       await panel.eval(`(document.querySelector('#tab-history').click(), true)`);
-      const navigation = `document.querySelector('#panel-history [role=listitem]')`;
+      const navigation = `document.querySelector('#panel-history [role=option]')`;
       await expect.poll(() => panel.eval<boolean>(`!!${navigation}`), { timeout: 10000 }).toBe(true);
       await resizeAndHide(panel, { scope: '#panel-history', header: '.router-history-columns', cell: '.timeline-time', row: navigation, handle: 'Time', dx: 30, hide: 'Details', hidden: '.history-extra' });
       panel.close();
