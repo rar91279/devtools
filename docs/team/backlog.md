@@ -1323,3 +1323,44 @@ Item 3 bytes (developer, 2026-12-21): item 2 ended at 252,455; `aurelia_timeline
 Item 4 bytes (developer, 2026-12-21): the guiding descriptions took `hook.js` from 253,440 to 253,792 (+352, within the change's +700, 292 over the round's 253,500 budget; 6,208 stay under the 260,000 bar). `aurelia_read` no longer lists its areas in the description (its enum has them), which paid for most of the new guidance. Setup flags checked against the chrome-devtools-mcp configuration page (main branch), not a 1.17.0 run: `--browserUrl`, `--autoConnect` (Chrome 144+, remote debugging on at chrome://inspect/#remote-debugging), `--categoryExperimentalThirdParty`.
 
 ASK USER (none blocking; the default is built): (1) Sources pane: the "Read only" word and the version label leave the toolbar and "Read only" moves into the note's title (default). Alternative: keep "Read only" and make Refresh icon-only below 240 px. (2) Agent writes beyond one property (G9: dispatch, edit store state, navigate) behind an opt-in Settings toggle? Default: not built. (3) Should an agent's `aurelia_timeline start` also choose layers? Default: no, it uses the layers the panel holds.
+
+## Round 79
+
+Planned on 2026-12-21 by the Project Owner with the Architect and the UX expert, on HEAD `bd8eff84` (round 78 QA passed with one small open defect; round 78 changes archived in this commit, plain move, their requirements were already in `openspec/specs`). User authorization 2026-12-21: "Close remaining gaps to competitors" (G1, G11, G8, G7, G13, G12; not G6, G9, G10). OpenSpec changes (validated strict): `round-78-followups`, `updates-on-performance-track`, `large-tree-spike`, `file-query-word`, `restore-watched-value`, `hydration-per-component`.
+
+Bytes at HEAD (built): `build/hook.js` 253,792 of 260,000, `hook-plugins.js` 16,707 of 20,000, pre-hook 3,714 (project limit 3,840, bar 4,096). Prototype of G1 and G11 on HEAD (one Updates span per changed component per frame plus the outline time, without masking and the cap; reverted): `hook.js` 254,432 (+640). Round 79 budget: `hook.js` at most 254,800 after item 5; `hook-plugins.js` and the pre-hook unchanged.
+
+### Checked against HEAD
+
+| Item | State at HEAD | Bytes | Pick |
+|---|---|---|---|
+| 0 D1 Sources note title (round 78 QA) | Requirement "Read-only Sources pane" wants every title to end "Read only: edit values in the Aurelia panel or the Elements pane."; `noteTitle` "Last selected" ends "Read only: edit values there.", which the requirement's own Titles scenario expects | 0 | built, item 0 (spec sentence changes, code stays) |
+| 0 Review 1 Profiler claim after a DevTools close | The devtools-closed step `() => profiler.drop()` bypasses `own.stop`, so `own.on` stays true; a panel start does not end the claim either | about +30 | built, item 0 (any other start or stop ends the claim) |
+| 0 Review 2 Timeline tab after an agent stop | `followRecording()` runs on rows while idle and on tab show only; Record stays pressed while the tab is shown | 0 | built, item 0 (re-read 2 s after the last rows while shown and recording) |
+| 0 Review 3 issues copies the Timeline buffer | Agent-only, at most 500 rows | 0 | not built (a layer filter costs hook bytes on every page) |
+| 0 Review 4 `hideText` limit | Only `key: value` / `key=value` masked | 0 | built, item 0 (`shortcut:` comment) |
+| G1 changed values on Performance track entries | `TrackName` has no Updates; entries carry component, hook, id, cause, parent; the update highlighter holds old and new previews per write (`recent`, 60-character previews) but only while Track updates is on | +640 prototype, about +700 with masking and the cap | built, item 1 (`updates-on-performance-track`, Updates track while the Performance setting and Track updates are on) |
+| G11 duration on update outlines | `drawBox` shows name and `×N`; `wrapUpdateTarget` already times each write while the Profiler records (`profiling.begin` / `update`) | in item 1's prototype | built, item 1 (` · n.n ms` while the Profiler records; measures the binding writes only) |
+| G7 large trees | `tree.ts` reads the whole tree in one eval; `?many=<n>` exists on both fixtures; HOOK_MEASURE times reads at 1,000 only, no size, no recorded numbers | 0 | built, item 2 (`large-tree-spike`: bench and Chrome measure at 5,000, fixed bounds; progressive loading only if slow, then as its own change next round) |
+| G8 file: query word | Components search words: is:starred, is:activating, is:cached, has:errors, is:updated, sort:updates, -word; the panel's `SourceLocator` caches every source map and matches map file names to component names (`byName`) | 0 | built, item 3 (`file-query-word`: by name through the cached maps; exact per-definition location rejected as too slow) |
+| G12 component-state time travel | Store time travel only; watched-change rows already hold a typed `payload { oldValue, newValue }` in the capped buffer, only while recording | 0 | built, item 4 (`restore-watched-value`: one row, one property, primitives only; whole-component rewind and per-change memory for every property rejected, reasons in the design) |
+| G13 hydration per node | Overview "Hydrated" (round 74); Aurelia 2 keeps `ssrScope` on custom element controllers that adopted server HTML, template controllers clear theirs either way; AUR0822-0824 mismatch errors already in Errors | about +60 (on demand) | built, item 5 (`hydration-per-component`: Definition section row, hydrated apps only) |
+| G6 warnings always | User: warnings only while recording (Q7) | – | not built |
+| G9 agent writes, G10 tools with DevTools closed | User decisions (ASK USER, A1 no) | – | not built |
+
+Parity matrix, other partial areas: state editing (Angular and Ember are behind us), plugin API (experimental by design; no competitor asks this round), standalone and remote mode (ruled out, deferred long-term 3), store (complete), DI (ahead). None is worth a round 79 item; the update highlighting and search rows close with items 1 and 3.
+
+UX noise check (UX expert, 2026-12-21) for every new or changed UI: item 1 adds no control (the track shows only with both switches on, the outline time only while the Profiler records); item 3 adds a word to the existing box and hints, no column; item 4 is one item in the Event detail's existing more menu, shown only where it works; item 5 is one row in the collapsed Definition section, hydrated apps only; items 0 and 2 change nothing visible except Record releasing on time.
+
+### Build order
+
+| Order | Item | Change | Size |
+|---|---|---|---|
+| 0 | Round 78 carry-over: D1 spec sentence, Profiler claim, Timeline tab follows a stop, `hideText` comment | `round-78-followups` | S |
+| 1 | G1 Updates track with masked old → new; G11 write time on outlines while profiling | `updates-on-performance-track` | M |
+| 2 | G7 large-tree spike at 5,000 components, fixed bounds | `large-tree-spike` | S |
+| 3 | G8 `file:` search word | `file-query-word` | S-M |
+| 4 | G12 Restore old value on watched-change rows | `restore-watched-value` | S |
+| 5 | G13 Server HTML row on hydrated apps | `hydration-per-component` | S |
+
+ASK USER (none blocking; the default is built): (1) G1: should the Performance setting alone record Updates entries (patches every binding write while DevTools is open, without Track updates)? Default: no, Track updates must be on. (2) G12: is one property per row enough, or should "rewind this component to here" write back every later watched change? Default: one property (rewind replays side effects in an order the app never had). (3) G8: by-name file match (fast; misses `@customElement('x') class Y` in `y.ts`) or exact file per definition (seconds on large pages)? Default: by name. (4) D1: fix the spec sentence (default) or make both titles repeat "in the Aurelia panel or the Elements pane"?
