@@ -166,7 +166,7 @@ test.describe('Reload and record in real DevTools', () => {
     await panel.eval(`(${first}.click(), true)`);
     const rows = () => panel.eval<string[]>(`[...document.querySelectorAll('#panel-profiler [role=tree] [role=treeitem]')].map((r) => r.getAttribute('aria-label'))`);
     await expect.poll(async () => (await rows()).join('\n')).toMatch(/^app attach, /m);
-    expect((await rows()).join('\n')).toMatch(/^canActivate\(\), /m);
+    expect((await rows()).join('\n')).toMatch(/^home-page canActivate\(\), /m);
     panel.close();
   });
 

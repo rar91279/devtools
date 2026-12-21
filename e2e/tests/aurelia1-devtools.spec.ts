@@ -49,10 +49,10 @@ async function recordProfile(panel: Cdp, app: Page, act: () => Promise<void>) {
   await expect.poll(() => panel.eval<string>(`${record}.getAttribute('aria-pressed')`)).toBe('false');
 }
 
-async function profilerRowDetail(panel: Cdp, rowName: string): Promise<string> {
+async function profilerRowDetail(panel: Cdp, rowName: string, shown = rowName): Promise<string> {
   await panel.eval(`([...document.querySelectorAll('#panel-profiler [role="tree"] [role="treeitem"]')].find((el) => el.getAttribute('aria-label').startsWith(${js(`${rowName}, `)})).click(), true)`);
   const detail = `[...document.querySelectorAll('#panel-profiler .profiler-detail-heading, #panel-profiler .profiler-detail-meta')].map((e) => e.textContent.trim()).join(' · ')`;
-  await expect.poll(() => panel.eval<string>(detail)).toContain(rowName);
+  await expect.poll(() => panel.eval<string>(detail)).toContain(shown);
   return panel.eval<string>(detail);
 }
 
@@ -891,10 +891,10 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const selectedActivity = `document.querySelector('#panel-profiler [role="listbox"][aria-label="Activities"] [aria-selected="true"]')?.getAttribute('aria-label') ?? ''`;
     await expect.poll(() => panel.eval<string>(selectedActivity), { timeout: 10000 }).toMatch(/^Navigation to \/users\/1, [\d.]+ ms$/);
     const rows = await panel.eval<string[]>(`[...document.querySelectorAll('#panel-profiler [role="tree"] [role="treeitem"]')].map((el) => el.getAttribute('aria-label'))`);
-    for (const name of ['user-detail attach', 'activate()', 'user-detail rendered', 'GET /api/users/1']) expect(rows.some((label) => label.startsWith(`${name}, `))).toBe(true);
+    for (const name of ['user-detail attach', 'user-detail activate()', 'user-detail rendered', 'GET /api/users/1']) expect(rows.some((label) => label.startsWith(`${name}, `))).toBe(true);
     expect(await panel.eval<string[]>(PROFILER_LEGEND)).toContain('Templates');
     expect(await profilerRowDetail(panel, 'user-detail rendered')).toMatch(/^user-detail rendered · [\d.]+ ms$/);
-    expect(await profilerRowDetail(panel, 'activate()')).toMatch(/^user-detail · activate\(\) · /);
+    expect(await profilerRowDetail(panel, 'user-detail activate()', 'activate()')).toMatch(/^user-detail · activate\(\) · /);
 
     const row = `[...document.querySelectorAll('#panel-profiler [role="tree"] [role="treeitem"]')].find((el) => el.getAttribute('aria-label').startsWith('user-detail attach, '))`;
     await panel.eval(`(${row}.click(), true)`);
