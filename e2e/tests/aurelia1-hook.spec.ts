@@ -32,7 +32,7 @@ test.describe('Aurelia 1 hook', () => {
   test('popup copy names Aurelia 1 and points to the Aurelia panel', async ({ context, extensionId }) => {
     const popup = await getExtensionPopup(context, extensionId, 'popups/enabled-v1.html');
     await expect(popup.locator('h3')).toHaveText('Aurelia 1 detected on this page.');
-    await expect(popup.locator('p')).toHaveText('Open DevTools (F12) and select the Aurelia panel. The Elements panel also has an Aurelia pane.');
+    await expect(popup.locator('p')).toHaveText('Open DevTools (F12, or Cmd+Option+I on macOS) and select the Aurelia panel. The Elements panel also has an Aurelia pane.');
   });
 
   test('the tree walks the view controllers: containerless plain-note gets the badge, template controllers are rows', async ({ context }) => {

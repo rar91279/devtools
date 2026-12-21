@@ -51,4 +51,20 @@ describe('detected popups', () => {
     expect(html).toContain('Aurelia panel');
     expect(html).toContain('Elements');
   });
+
+  for (const name of ['enabled-v1', 'enabled-v2', 'missing']) {
+    it(`${name} declares its language and colour scheme`, async () => {
+      const html = await Bun.file(`${import.meta.dir}/../src/popups/${name}.html`).text();
+      expect(html).toContain('<html lang="en">');
+      expect(html).toContain('<meta name="color-scheme" content="light dark">');
+      if (name !== 'missing') expect(html).toContain('Open DevTools (F12, or Cmd+Option+I on macOS) and select the Aurelia panel.');
+    });
+  }
+
+  it('missing lists the two next steps under its heading', async () => {
+    const html = await Bun.file(`${import.meta.dir}/../src/popups/missing.html`).text();
+    expect(html).toContain('Aurelia not detected');
+    expect(html).toContain('Opened the page before installing the extension? Reload the page.');
+    expect(html).toContain('Production build? Some builds remove what DevTools needs to find the app.');
+  });
 });
