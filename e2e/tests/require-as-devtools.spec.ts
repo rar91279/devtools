@@ -43,14 +43,14 @@ test.describe('Components under another name in real DevTools', () => {
     await context.close();
   });
 
-  test('Aurelia 1 row, Search selects it, Header and Registered resources: a require as reads person-card (user-card)', async () => {
+  test('Aurelia 1 row, Search selects it, Header and Registered resources: a require as reads person-card as user-card', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4175/');
     await expect(app.locator('counter').first()).toBeVisible();
     await app.locator('a.nav-about').click();
     await expect(app.locator('person-card')).toBeVisible();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
-    await expect.poll(() => panel.eval(rowText('person-card')), { timeout: 15000 }).toEqual(['person-card', '(user-card)', 'person-card, registered as user-card']);
+    await expect.poll(() => panel.eval(rowText('person-card')), { timeout: 15000 }).toEqual(['person-card', 'as user-card', 'person-card, registered as user-card']);
 
     for (const text of ['person-card', 'user-card']) {
       await search(panel, text);
@@ -58,7 +58,7 @@ test.describe('Components under another name in real DevTools', () => {
     }
     await search(panel, 'person-card');
     await select(panel, 'person-card');
-    await expect.poll(() => panel.eval(HEADER)).toEqual(['person-card', '(user-card)']);
+    await expect.poll(() => panel.eval(HEADER)).toEqual(['person-card', 'as user-card']);
 
     await search(panel, '');
     await select(panel, 'about-page');
@@ -85,7 +85,7 @@ test.describe('Components under another name in real DevTools', () => {
 
     await search(panel, '');
     await select(panel, 'person-card');
-    await expect.poll(() => panel.eval(HEADER)).toEqual(['person-card', '(user-card)']);
+    await expect.poll(() => panel.eval(HEADER)).toEqual(['person-card', 'as user-card']);
     const STAR = `document.querySelector('${INSPECTOR} .component-header .star-btn')`;
     await panel.eval(`(${STAR}.click(), true)`);
     await expect.poll(() => panel.eval<string>(`${STAR}.getAttribute('aria-pressed')`)).toBe('true');
@@ -101,12 +101,12 @@ test.describe('Components under another name in real DevTools', () => {
     panel.close();
   });
 
-  test('Aurelia 2 row: an element imported as another name reads team-chip (role-chip)', async () => {
+  test('Aurelia 2 row: an element imported as another name reads team-chip as role-chip', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4192/?branches');
     await expect(app.locator('team-chip')).toBeVisible();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
-    await expect.poll(() => panel.eval(rowText('team-chip')), { timeout: 15000 }).toEqual(['team-chip', '(role-chip)', 'team-chip, registered as role-chip']);
+    await expect.poll(() => panel.eval(rowText('team-chip')), { timeout: 15000 }).toEqual(['team-chip', 'as role-chip', 'team-chip, registered as role-chip']);
     expect(await panel.eval(rowText('role-chip'))).toEqual(['role-chip', null, 'role-chip']);
     panel.close();
   });

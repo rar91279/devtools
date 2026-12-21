@@ -79,6 +79,13 @@ test.describe('Components tree settings in real DevTools', () => {
       await panel.eval(`(${button('Expand all')}.click(), true)`);
       await expect.poll(async () => (await panel.eval<[number, string][]>(expanded)).every(([, state]) => state === 'true')).toBe(true);
       await expect.poll(() => panel.eval<[string, number][]>(ROWS)).toContainEqual(['user-card', expect.any(Number)]);
+
+      const typeSearch = (text: string) => panel.eval(`(() => { const s = document.querySelector('#panel-components .tree-search'); s.value = ${js(text)}; s.dispatchEvent(new Event('input')); return true; })()`);
+      const toggles = `document.querySelectorAll('.components-toolbar .tree-expand').length`;
+      await typeSearch('sort:updates');
+      await expect.poll(() => panel.eval<number>(toggles)).toBe(0);
+      await typeSearch('');
+      await expect.poll(() => panel.eval<number>(toggles)).toBe(1);
       panel.close();
     });
   }

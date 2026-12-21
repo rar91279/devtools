@@ -136,7 +136,7 @@ const SHOWN_AGAIN_WHEN: Record<string, string> = {
 
 export function badgesOf(node: ComponentNode, updates: UpdateCounts | null = null, errors: Record<string, number> = {}, pending: PendingStarts | null = null, starred?: Set<string>, warnings: Record<string, number> = {}): TreeBadge[] {
   const badges: TreeBadge[] = [];
-  if (node.tag) badges.push({ text: `(${node.name})`, word: `registered as ${node.name}`, className: 'registered-name', title: `Registered as ${node.name}, written as ${node.tag}` });
+  if (node.tag) badges.push({ text: `as ${node.name}`, word: `registered as ${node.name}`, className: 'registered-name', title: `Registered as ${node.name}, written as ${node.tag}` });
   if (starred?.has(starKeyOf(node))) badges.push(STAR_BADGE);
   if (node.kind === 'custom-attribute') badges.push(BADGE_WORDS.attr);
   if (node.containerless) badges.push(BADGE_WORDS.containerless);
@@ -164,11 +164,14 @@ export function toTreeItems(nodes: ComponentNode[], updates: UpdateCounts | null
 
 const QUALIFIERS = {
   'is:starred': (b: TreeBadge) => b === STAR_BADGE,
-  'is:cached': (b: TreeBadge) => b === CACHED_BADGE,
   'is:activating': (b: TreeBadge) => b.className === 'pending',
+  'is:cached': (b: TreeBadge) => b === CACHED_BADGE,
   'has:errors': (b: TreeBadge) => b.className === 'count errors',
+  'has:warnings': (b: TreeBadge) => b.className === 'count warnings',
   'is:updated': (b: TreeBadge) => !!b.count && b.word.startsWith('updated'),
 };
+
+const SEARCH_WORDS = [...Object.keys(QUALIFIERS), 'sort:updates', 'file:<path>'].join(', ') + ' or -word';
 
 export type TreeQualifier = keyof typeof QUALIFIERS;
 
@@ -1105,13 +1108,16 @@ export class ComponentsTab {
 
   get unknownFilterText(): string | null {
     const { unknown } = this.query;
-    return unknown.length ? `Unknown filter ${unknown.join(', ')}. Use is:starred, is:activating, is:cached, has:errors, is:updated, sort:updates, file:<path> or -word.` : null;
+    return unknown.length ? `Unknown filter ${unknown.join(', ')}. Use ${SEARCH_WORDS}.` : null;
   }
 
   get noMatchText(): string {
     if (this.query.files && this.fileNames === null) return 'file: needs source maps; none were found on this page.';
-    return `No components match "${this.filter}". Try is:starred, is:activating, is:cached, has:errors, is:updated, file:<path> or -word.`;
+    const warnings = this.query.include.includes('has:warnings') ? ' Warnings are counted only while the Timeline records them.' : '';
+    return `No components match "${this.filter}". Try ${SEARCH_WORDS}.${warnings}`;
   }
+
+  readonly searchTitle = `Find by name or badge. Also: ${SEARCH_WORDS}`;
 
   get treeBusy(): boolean {
     return this.busy || this.fileSearching;
@@ -1123,7 +1129,7 @@ export class ComponentsTab {
     visit(this.items);
     const path: Array<{ id: string; name: string }> = [];
     for (let id = this.selectedKey; id && names.has(id); id = this.parents.get(id) ?? null) path.unshift({ id, name: names.get(id)! });
-    return path;
+    return path.slice(0, -1);
   }
 
   /** Every shell pick, from Elements or the shell following a tree row, ends the tree choice */

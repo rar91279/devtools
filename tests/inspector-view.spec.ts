@@ -736,7 +736,7 @@ describe('InspectorView (rendered)', () => {
 
   it('Header: a written tag comes first with the registered name muted after it', async () => {
     const { appHost, stop } = await render(stubDebugHost(), { ...ci('user-card'), tag: 'person-card' });
-    expect([appHost.querySelector('.component-name')!.textContent!.trim(), appHost.querySelector('.registered-name')?.textContent!.trim()]).toEqual(['person-card', '(user-card)']);
+    expect([appHost.querySelector('.component-name')!.textContent!.trim(), appHost.querySelector('.registered-name')?.textContent!.trim()]).toEqual(['person-card', 'as user-card']);
     await stop(true);
   });
 

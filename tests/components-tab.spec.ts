@@ -60,7 +60,7 @@ describe('written tag', () => {
   it('Label parts: the row shows the written tag with the registered name after it', () => {
     const [item] = toTreeItems([node('p', 'user-card', [], { tag: 'person-card' })]);
     expect(item.label).toBe('person-card');
-    expect(item.badges!.map((b) => [b.text, b.word, b.className])).toEqual([['(user-card)', 'registered as user-card', 'registered-name']]);
+    expect(item.badges!.map((b) => [b.text, b.word, b.className])).toEqual([['as user-card', 'registered as user-card', 'registered-name']]);
     expect(toTreeItems([node('q', 'user-card')])[0].badges).toEqual([]);
   });
 
@@ -96,6 +96,13 @@ describe('cached rows', () => {
 });
 
 describe('search qualifiers', () => {
+  it('Warnings: has:warnings matches only rows with the warnings badge', () => {
+    expect(parseTreeQuery('has:warnings').include).toEqual(['has:warnings']);
+    const [warned, plain] = toTreeItems([node('w', 'user-card'), node('p', 'counter')], null, {}, null, undefined, { w: 2 });
+    const test = rowFilterOf(parseTreeQuery('has:warnings'))!;
+    expect([test(warned), test(plain)]).toEqual([true, false]);
+  });
+
   it('Parser: reads qualifiers, exclusions and text as separate words', () => {
     expect(parseTreeQuery('is:starred -compose user')).toEqual({ text: 'user', include: ['is:starred'], exclude: ['compose'], unknown: [] });
     expect(parseTreeQuery('HAS:Errors is:activating is:updated user card')).toEqual({ text: 'user card', include: ['has:errors', 'is:activating', 'is:updated'], exclude: [], unknown: [] });
@@ -563,7 +570,7 @@ describe('ComponentsTab', () => {
     shell.selectedComponentKey = 'panel';
     shell.selectedComponentKey = 'u2';
     expect(tab.selectedKey).toBe('u2');
-    expect(tab.breadcrumb.map((step) => step.id)).toEqual(['app', 'repeat', 'u2']);
+    expect(tab.breadcrumb.map((step) => step.id)).toEqual(['app', 'repeat']);
     expect(tab.selectParent()).toBe(true);
     expect(tab.selectedKey).toBe('repeat');
   });
@@ -659,9 +666,26 @@ describe('ComponentsTab', () => {
     jest.advanceTimersByTime(1);
     expect(tab.filter).toBe('zzz');
     expect(tab.noMatches).toBe(true);
-    expect(tab.noMatchText).toBe('No components match "zzz". Try is:starred, is:activating, is:cached, has:errors, is:updated, file:<path> or -word.');
+    expect(tab.noMatchText).toBe('No components match "zzz". Try is:starred, is:activating, is:cached, has:errors, has:warnings, is:updated, sort:updates, file:<path> or -word.');
     tab.clearSearch();
     expect(tab.filter).toBe('');
+  });
+
+  it('No warnings recorded: the has:warnings no-match line says warnings are counted only while the Timeline records', () => {
+    tab.filter = 'has:warnings';
+    expect(tab.noMatchText).toBe('No components match "has:warnings". Try is:starred, is:activating, is:cached, has:errors, has:warnings, is:updated, sort:updates, file:<path> or -word. Warnings are counted only while the Timeline records them.');
+    tab.filter = 'zzz';
+    expect(tab.noMatchText).not.toContain('Timeline');
+  });
+
+  it('One hint list: the search title lists the same words as the hint lines', () => {
+    expect(tab.searchTitle).toBe('Find by name or badge. Also: is:starred, is:activating, is:cached, has:errors, has:warnings, is:updated, sort:updates, file:<path> or -word');
+  });
+
+  it('Sorted by updates: the template renders no Expand toggle while sort:updates is on', async () => {
+    const template = await Bun.file('src/panel/tabs/components-tab.html').text();
+    const toggle = template.split('\n').find((line) => line.includes('tree-expand'));
+    expect(toggle).toContain('if.bind="!sortByUpdates"');
   });
 
   it('file: shows the busy state while the maps load, then filters by the files found', async () => {
@@ -737,7 +761,7 @@ describe('ComponentsTab', () => {
 
   it('Unknown qualifier: says so instead of no matches and passes only the known parts to the tree', () => {
     tab.filter = 'is:foo user';
-    expect(tab.unknownFilterText).toBe('Unknown filter is:foo. Use is:starred, is:activating, is:cached, has:errors, is:updated, sort:updates, file:<path> or -word.');
+    expect(tab.unknownFilterText).toBe('Unknown filter is:foo. Use is:starred, is:activating, is:cached, has:errors, has:warnings, is:updated, sort:updates, file:<path> or -word.');
     expect(tab.query.text).toBe('user');
     tab.treeView = { matchIds: [], matchCount: 0 } as any;
     expect(tab.noMatches).toBe(false);

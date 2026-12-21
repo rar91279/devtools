@@ -373,8 +373,9 @@ test.describe('Aurelia panel shell acceptance', () => {
     await expect(row).toHaveAttribute('aria-selected', 'true');
     await expect(page.locator('inspector-view .component-name')).toHaveText('user-card');
     const crumbs = page.getByRole('navigation', { name: 'Component path' }).locator('.crumb');
-    await expect(crumbs).toHaveText(['my-app', 'user-card']);
-    await expect(crumbs.last()).toHaveAttribute('aria-current', 'true');
+    await expect(crumbs).toHaveText(['my-app']);
+    await expect(page.getByRole('navigation', { name: 'Component path' })).toHaveText(/^s*my-apps*›s*$/);
+    await expect(page.locator('nav.breadcrumb [aria-current]')).toHaveCount(0);
     await page.close();
   });
 

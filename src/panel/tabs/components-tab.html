@@ -6,7 +6,7 @@
                class="search-input filter-input tree-search"
                placeholder="Find component"
                aria-label="Find component"
-               title="Find by name or badge. Also: is:starred, is:activating, is:cached, has:errors, is:updated, sort:updates for most updated first, and -word to leave rows out"
+               title.bind="searchTitle"
                aria-controls="component-tree"
                aria-describedby="status-match"
                ref="searchInput"
@@ -23,7 +23,7 @@
                 aria-pressed="${componentsOnly}"
                 title="Hide template controllers, custom attributes and framework elements"
                 click.trigger="setComponentsOnly(!componentsOnly)">Components only</button>
-        <button type="button" class="text-btn tree-expand" data-icon.bind="expanding ? 'expand' : 'collapse'" title.bind="expandTitle" click.trigger="toggleExpand()">${expandLabel}</button>
+        <button if.bind="!sortByUpdates" type="button" class="text-btn tree-expand" data-icon.bind="expanding ? 'expand' : 'collapse'" title.bind="expandTitle" click.trigger="toggleExpand()">${expandLabel}</button>
         <button if.bind="clearCountsShown"
                 type="button"
                 class="text-btn clear-counts"
@@ -76,9 +76,8 @@
     <div au-slot="end" class="inspector-pane" errors-cleared.trigger="onErrorsCleared($event.detail)">
       <nav if.bind="breadcrumb.length" class="breadcrumb" aria-label="Component path">
         <template repeat.for="node of breadcrumb">
-          <button if.bind="!$last" type="button" class="crumb" highlight-source.bind="node.id" click.trigger="selectComponent(node.id)">${node.name}</button>
-          <span else class="crumb" aria-current="true" highlight-source.bind="node.id">${node.name}</span>
-          <span if.bind="!$last" class="crumb-separator" aria-hidden="true">›</span>
+          <button type="button" class="crumb" highlight-source.bind="node.id" click.trigger="selectComponent(node.id)">${node.name}</button>
+          <span class="crumb-separator" aria-hidden="true">›</span>
         </template>
       </nav>
       <div if.bind="isStale" class="notice stale-header">

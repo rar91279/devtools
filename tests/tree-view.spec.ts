@@ -453,7 +453,7 @@ describe('tree-view', () => {
     const card = { componentId: 'pc', name: 'user-card', tag: 'person-card', kind: 'custom-element' as const, containerless: false, inShadowRoot: false, appIndex: 0, children: [] };
     const { app, appHost, stop } = await render(toTreeItems([card]));
     const el = row(appHost, 'pc');
-    expect([el.querySelector('.node-name')!.textContent!.trim(), el.querySelector('.registered-name')!.textContent!.trim()]).toEqual(['person-card', '(user-card)']);
+    expect([el.querySelector('.node-name')!.textContent!.trim(), el.querySelector('.registered-name')!.textContent!.trim()]).toEqual(['person-card', 'as user-card']);
     expect(el.getAttribute('aria-label')).toBe('person-card, registered as user-card');
     const tree = app.tree as TreeView;
     for (const filter of ['person-card', 'user-card']) {
@@ -473,7 +473,7 @@ describe('tree-view', () => {
     expect((app.tree as TreeView).matchIds).toEqual(['pc']);
     expect(el.querySelectorAll('.node-name mark').length).toBe(0);
     expect([...el.querySelectorAll('.registered-name mark')].map((m) => m.textContent)).toEqual(['user-card']);
-    expect(el.querySelector('.registered-name')!.textContent).toBe('(user-card)');
+    expect(el.querySelector('.registered-name')!.textContent).toBe('as user-card');
     app.filter = 'person';
     await tasksSettled();
     expect(el.querySelectorAll('.registered-name mark').length).toBe(0);

@@ -6,7 +6,7 @@
       <div class="component-identity">
         <div class="component-title">
           <span class="component-name" title="${headerName}">${headerName}</span>
-          <span if.bind="component.tag" class="component-kind registered-name" title="Registered as ${component.name}">(${component.name})</span>
+          <span if.bind="component.tag" class="component-kind registered-name" title="Registered as ${component.name}">as ${component.name}</span>
           <span class="component-kind">${kindLabel}</span>
           <button if.bind="toggleStar"
                   type="button"

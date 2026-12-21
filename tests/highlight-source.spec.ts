@@ -189,6 +189,9 @@ describe('highlight sources on every surface', () => {
     const enter = spyOn(service, 'enter');
     appHost.querySelectorAll('.crumb').forEach((crumb) => fire(crumb, 'mouseenter'));
     expect(enter.mock.calls).toEqual([['aui-1'], ['aui-2']]);
+    expect([...appHost.querySelectorAll('.crumb')].map((c) => c.tagName)).toEqual(['BUTTON', 'BUTTON']);
+    expect(appHost.querySelector('[aria-current]')).toBeNull();
+    expect(appHost.querySelector('nav')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('app › counter ›');
     await stop(true);
   });
 

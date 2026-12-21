@@ -216,7 +216,7 @@ test.describe('Panel highlight clearing and picker cancel on the real fixture ho
 
     await panel.locator('input.tree-search').fill('');
     await panel.locator(`#tree-${ids.counter[0]}`).click();
-    await expect(panel.locator('nav.breadcrumb .crumb[aria-current="true"]')).toHaveText('counter');
+    await expect(panel.locator('inspector-view .component-name')).toHaveText('counter');
     const parent = panel.locator('nav.breadcrumb button.crumb').last();
     const parentName = (await parent.textContent())!.trim();
     await parent.hover();
