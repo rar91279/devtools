@@ -510,7 +510,7 @@ When the Components tab's first tree read after it opens gets no answer (no hook
 - **THEN** every panel shows the `counter` row within 3 s of the hook answering
 
 ### Requirement: Starred components
-The inspector header SHALL offer a Star toggle (`aria-pressed`, "Star <name>" / "Unstar <name>") in the panel and the Elements pane; stars SHALL be kept per inspected origin and component name in the extension's local storage, at most 200; every tree row of a starred component SHALL carry a ★ badge with the word "starred".
+The inspector header SHALL offer a Star toggle (`aria-pressed`, accessible name "Star <name>", title "Star every <name> on this site" / "Unstar every <name> on this site") in the panel and the Elements pane; stars SHALL be kept per inspected origin and component name in the extension's local storage, at most 200; every tree row of a starred component SHALL carry a ★ badge with the word "starred".
 
 #### Scenario: Toggle and badge [unit]
 - **WHEN** the user presses Star on `user-card`
@@ -940,3 +940,10 @@ The source maps SHALL be read on the first `file:` word and kept until the page 
 #### Scenario: No maps [unit]
 - **WHEN** no source map loads and the search is `file:users`
 - **THEN** "file: needs source maps; none were found on this page." is shown
+
+### Requirement: Star title says its scope
+The Star toggle's title SHALL read "Star every <name> on this site" or "Unstar every <name> on this site"; its accessible name SHALL stay "Star <name>".
+
+#### Scenario: Title [unit]
+- **WHEN** `user-card` is selected and not starred
+- **THEN** the Star title reads "Star every user-card on this site" and the accessible name "Star user-card"
