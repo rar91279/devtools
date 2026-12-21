@@ -3,6 +3,7 @@ import { test, expect } from '../helpers/extension-fixture';
 
 // panel.html alone has no page, so no plugin panel and no Plugins tab
 const TABS = ['Overview', 'Components', 'Services', 'Resources', 'Timeline', 'Messaging', 'Profiler', 'Memory', 'Router', 'Store'];
+const TAB_GROUPS: Record<string, string> = { Overview: 'overview', Components: 'inspect', Services: 'inspect', Resources: 'inspect', Timeline: 'performance', Messaging: 'performance', Profiler: 'performance', Memory: 'performance', Router: 'app', Store: 'app' };
 
 const component = {
   name: 'user-card',
@@ -159,8 +160,11 @@ test.describe('Aurelia panel', () => {
         expect(await tablist.locator('.group-start').evaluateAll((tabs) => tabs.map((tab) => tab.id))).toEqual(['tab-components', 'tab-timeline', 'tab-router']);
       }
       if (width === 554) {
-        expect(shown).toEqual(TABS.slice(0, 7));
-        expect(await page.getByRole('menu').locator('> *').evaluateAll((items) => items.map((item) => (item.getAttribute('role') === 'separator' ? '|' : item.textContent!.trim())))).toEqual(['Memory', '|', 'Router', 'Store']);
+        // how many tabs fit depends on the system UI font, which differs between Windows and Linux
+        expect(shown.length).toBeGreaterThanOrEqual(6);
+        expect(hidden).toEqual(expect.arrayContaining(['Memory', 'Router', 'Store']));
+        const menu = hidden.flatMap((label, i) => (i > 0 && TAB_GROUPS[label] !== TAB_GROUPS[hidden[i - 1]] ? ['|', label] : [label]));
+        expect(await page.getByRole('menu').locator('> *').evaluateAll((items) => items.map((item) => (item.getAttribute('role') === 'separator' ? '|' : item.textContent!.trim())))).toEqual(menu);
         await expect(page.locator('#tab-overview img')).toHaveAttribute('alt', '');
         await expect(page.getByRole('tab', { name: 'Overview' })).toHaveCount(1);
         await expect(page.locator('.panel-logo')).toHaveCount(0);
