@@ -246,4 +246,30 @@ class B { ${hook} }` });
       expect(fetchScript).not.toHaveBeenCalled();
     });
   });
+
+  describe('sourcesMatching', () => {
+    const withSources = (sources: string[]) => locator({ [`${B}.map`]: JSON.stringify({ version: 3, sources, mappings: 'AAAA' }) });
+
+    it('Folder: names the script files under the path, folded like the name search', async () => {
+      const { locator: l } = withSources(['../src/users/user-card.ts', '../src/users/UserList.ts', '../src/users/user-card.html', '../src/app.ts']);
+      expect([...(await l.sourcesMatching('users/'))!]).toEqual(['usercard', 'userlist']);
+    });
+
+    it('Path text: ignores case and reads backslashes as slashes', async () => {
+      const { locator: l } = withSources(['../src/Users/UserCard.ts', '../src/app.ts']);
+      expect([...(await l.sourcesMatching('src\\users'))!]).toEqual(['usercard']);
+    });
+
+    it('Read once: a second search reuses the loaded maps', async () => {
+      const { locator: l, fetchText } = withSources(['../src/users/user-card.ts']);
+      await l.sourcesMatching('a');
+      await l.sourcesMatching('ab');
+      expect(fetchText).toHaveBeenCalledTimes(1);
+    });
+
+    it('No maps: null when no source map loads', async () => {
+      const { locator: l } = locator({ [B]: 'var a=1;' });
+      expect(await l.sourcesMatching('users')).toBeNull();
+    });
+  });
 });

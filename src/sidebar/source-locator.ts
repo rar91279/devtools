@@ -158,6 +158,24 @@ export class SourceLocator {
     return [...found.values()];
   }
 
+  /** The script files under a path, as component names folded like the name search (`UserCard.ts` → `usercard`); null when no map loads. */
+  // shortcut: by file name only, so `@customElement('x') class Y` in y.ts is found only when the file is x.ts; per-definition files cost a scan of every script
+  async sourcesMatching(text: string): Promise<Set<string> | null> {
+    const maps = await this.allMaps();
+    if (!maps.length) return null;
+    const needle = text.replace(/\\/g, '/').toLowerCase();
+    const names = new Set<string>();
+    for (const loaded of maps) {
+      for (const source of loaded.map.sources) {
+        if (typeof source !== 'string') continue;
+        const path = pathKey(sourcePath(source, loaded.map.sourceRoot, loaded.base)).toLowerCase();
+        const stem = /([^/]+)\.[cm]?[jt]sx?$/.exec(path)?.[1];
+        if (stem && path.includes(needle)) names.add(stem.replace(/-/g, ''));
+      }
+    }
+    return names;
+  }
+
   /** The component's template among the map sources: the class file's `.html` sibling, else the one `<name>.html`; null rather than a guess. */
   async templateFor(classFile: SourcePath | null, name: string): Promise<LocatedFile | null> {
     const sibling = classFile && pathKey(classFile).replace(/\.[cm]?[jt]sx?$/, '');
