@@ -425,6 +425,14 @@ describe('profiler-tab waterfall', () => {
     await f.stop(true);
   });
 
+  it('reads a span measured as 0 as "<0.1 ms", not "0 ms"', async () => {
+    const f = await shown(snapshot([activity(0, 0, 100, 'click', [span(1, 'router-hook', 10, 10, null, { ...UD, label: 'loading' })])]));
+    const r = row(f.appHost, 'user-detail loading()');
+    expect(r.getAttribute('aria-label')).toContain('<0.1 ms');
+    expect(r.getAttribute('aria-label')).not.toContain(' 0 ms');
+    await f.stop(true);
+  });
+
   it('zooms by two with the buttons and the + - 0 keys, and Fit shows the whole activity', async () => {
     const f = await shown();
     expect(ticks(f.appHost)).toBe(5);

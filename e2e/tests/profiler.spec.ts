@@ -440,6 +440,8 @@ test.describe('Profiler tab', () => {
     await expect(tab.getByRole('button', { name: 'Zoom in' })).toHaveAttribute('title', 'Zoom in (+, or Ctrl+wheel)');
 
     const ticks = tab.locator('.wf-tick');
+    await expect(ticks.first()).toHaveText('0 ms');
+    expect(await tab.locator('.wf-ms').allTextContents()).not.toContain('0 ms');
     const before = await ticks.count();
     const track = tab.locator('.wf-ruler .wf-track');
     const box = (await waterfall(panel).boundingBox())!;

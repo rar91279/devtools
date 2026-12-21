@@ -4,12 +4,12 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-3; outcome in the first commit body.
+- [x] 1.1 Design "Verify first" 1-3; outcome in the first commit body.
 
 ## 2. Build (unit first, then code)
 
-- [ ] 2.1 D1 a 0 ms duration reads "<0.1 ms" (unit: `formatMs(0)`, a Waterfall row of 0 ms and its accessible name).
-- [ ] 2.2 D2 the ruler's first tick stays "0 ms" (unit); D3 for any other zero found.
+- [x] 2.1 D1 a 0 ms duration reads "<0.1 ms" (unit: `formatMs(0)`, a Waterfall row of 0 ms and its accessible name).
+- [x] 2.2 D2 the ruler's first tick stays "0 ms" (unit); D3 for any other zero found.
 
 ## 3. QA
 

@@ -145,7 +145,7 @@ export class ProfilerWaterfall {
 
   get ticks(): Array<{ left: string; text: string }> {
     const range = this.range;
-    return rulerTicks(range, this.zoom).map((t) => ({ left: pct(range ? (t / range) * 100 : 0), text: `${formatMs(t)} ms` }));
+    return rulerTicks(range, this.zoom).map((t) => ({ left: pct(range ? (t / range) * 100 : 0), text: t === 0 ? '0 ms' : `${formatMs(t)} ms` }));
   }
 
   get tabStop(): number | null {

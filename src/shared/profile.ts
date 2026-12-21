@@ -49,7 +49,7 @@ export interface RankedComponent {
 
 /** One decimal under 10 ms, whole milliseconds above; "0.0" would read as "took nothing", so tiny times read "<0.1". */
 export const formatMs = (ms: number): string => (ms >= 10 ? String(Math.round(ms)) : tinyOr(ms, ms.toFixed(1)));
-export const tinyOr = (ms: number, text: string): string => (ms === 0 ? '0' : ms < 0.05 ? '<0.1' : text);
+export const tinyOr = (ms: number, text: string): string => (ms < 0.05 ? '<0.1' : text);
 
 export const isActivation = (span: WaterfallSpan): boolean => span.kind === 'activate' || span.kind === 'deactivate';
 export const isHookRow = (span: WaterfallSpan): boolean => span.kind === 'hook' || span.kind === 'router-hook';
