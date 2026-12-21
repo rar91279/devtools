@@ -713,7 +713,7 @@ describe('timeline-tab buffer and catch-up', () => {
 describe('timeline-tab stream gaps', () => {
   const deferred = () => {
     let resolve!: (rows: TimelineRow[]) => void;
-    const promise = new Promise<{ rows: TimelineRow[]; dropped: number; config: TimelineConfig }>((r) => (resolve = (rows) => r({ rows, dropped: 0, config: config() })));
+    const promise = new Promise<{ rows: TimelineRow[]; dropped: number; config: TimelineConfig }>((r) => (resolve = (rows) => r({ rows, dropped: 0, config: config({ recording: true }) })));
     return { promise, resolve };
   };
 
@@ -1033,6 +1033,26 @@ describe('timeline-tab keyboard', () => {
     await settle();
     expect(scroll.writes).toBe(1);
     expect(options(appHost)[0].getAttribute('aria-label')).toContain('newest');
+    await stop(true);
+  });
+
+  it('follows a recording started from the page when its rows arrive', async () => {
+    const { appHost, host, shell, stop } = await render();
+    host.getTimeline.mockImplementation(async () => ({ rows: [], dropped: 0, config: config({ recording: true }) }));
+    shell.push(row());
+    await settle();
+    expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('true');
+    expect(shell.setRecording).toHaveBeenLastCalledWith('timeline', true);
+    await stop(true);
+  });
+
+  it('reads whether the page records when shown again', async () => {
+    const { appHost, host, tab, stop } = await render();
+    tab.onTabActive(false);
+    host.getTimeline.mockImplementation(async () => ({ rows: [], dropped: 0, config: config({ recording: true }) }));
+    tab.onTabActive(true);
+    await settle();
+    expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('true');
     await stop(true);
   });
 

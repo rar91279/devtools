@@ -837,7 +837,25 @@ export class TimelineTab {
     this.retryAction?.();
   }
 
+  /** Counts the tab's own record and stop calls, so a read sent before one does not undo it */
+  private recordCalls = 0;
+  private following = false;
+
+  // an agent can start or stop a recording from the page: rows while idle and showing the tab read whether it records
+  private async followRecording(): Promise<void> {
+    if (this.following) return;
+    this.following = true;
+    const calls = this.recordCalls;
+    const snapshot = await this.debugHost.getTimeline(Number.MAX_SAFE_INTEGER);
+    this.following = false;
+    if (isHookCallError(snapshot) || calls !== this.recordCalls || snapshot.config.recording === this.recording) return;
+    this.recording = snapshot.config.recording;
+    this.shell?.setRecording('timeline', this.recording);
+    this.syncPluginRows();
+  }
+
   async setRecording(on: boolean): Promise<void> {
+    this.recordCalls++;
     const result = await this.debugHost.configureTimeline({ recording: on, layers: this.activeLayers, bufferSize: this.bufferSize });
     if (!this.ok(result, `Could not ${on ? 'start' : 'stop'} recording`, () => void this.setRecording(on))) return;
     this.recording = result.recording;
@@ -852,6 +870,7 @@ export class TimelineTab {
 
   async reloadAndRecord(): Promise<void> {
     if (this.loaded) return;
+    this.recordCalls++;
     const reloaded = await this.debugHost.reloadAndRecord({ layers: this.activeLayers, bufferSize: this.bufferSize });
     if (!reloaded) return this.fail('Could not reload the page', () => void this.reloadAndRecord());
     this.error = null;
@@ -968,8 +987,9 @@ export class TimelineTab {
   // The hook numbers recorded rows without gaps, so a gap means the stream dropped rows: read them from the hook's buffer
   private onRows(rows: TimelineRow[], dropped = 0): void {
     const next = rows.find((row) => row.seq > this.lastSeq);
-    if (dropped > 0 || (next && next.seq > this.lastSeq + 1)) void this.catchUp();
-    else this.append(rows);
+    if (dropped > 0 || (next && next.seq > this.lastSeq + 1)) return void this.catchUp();
+    this.append(rows);
+    if (!this.recording) void this.followRecording();
   }
 
   private append(rows: TimelineRow[]): void {
@@ -1009,6 +1029,7 @@ export class TimelineTab {
   onTabActive(active: boolean): void {
     if (active === this.active) return;
     this.active = active;
+    if (active) void this.followRecording();
     if (!active) {
       this.hiddenAtTop = this.atTop;
       this.hiddenRows = 0;
