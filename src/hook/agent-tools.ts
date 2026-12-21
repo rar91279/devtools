@@ -284,5 +284,6 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
       const pattern = secretPattern(String(text));
       if (pattern !== 'invalid') secret = pattern;
     },
+    hideKeys: () => secret,
   };
 }

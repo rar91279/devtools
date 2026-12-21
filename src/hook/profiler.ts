@@ -526,8 +526,9 @@ export function createProfiler(deps: ProfilerDeps) {
       return t;
     },
 
-    update(binding: object, start: number): void {
-      if (!profiler.on || !current) return;
+    /** Returns the write's time, 0 while idle */
+    update(binding: object, start: number): number {
+      if (!profiler.on || !current) return 0;
       const time = deps.now() - start;
       const stat = current.updates.get(binding);
       if (stat) {
@@ -540,6 +541,7 @@ export function createProfiler(deps: ProfilerDeps) {
         updated.set(binding, (updated.get(binding) ?? 0) + time);
       }
       current.last = Math.max(current.last, start + time);
+      return time;
     },
 
     /** A DOM event handler is about to run: an activity it opens is named after it. */

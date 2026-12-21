@@ -79,7 +79,7 @@ function clock() {
 
 const RECT = { x: 10, y: 20, width: 200, height: 50, left: 10, top: 20, right: 210, bottom: 70 } as DOMRect;
 
-function setup(opts: { noBindings?: boolean; rectOf?: (c: any) => DOMRect | null; live?: (id: string) => boolean; cause?: () => UpdateCause | undefined } = {}) {
+function setup(opts: { noBindings?: boolean; rectOf?: (c: any) => DOMRect | null; live?: (id: string) => boolean; cause?: () => UpdateCause | undefined; track?: { on: boolean; now(): number; span: (...args: any[]) => void }; secret?: () => RegExp | null } = {}) {
   const { C, Base, B } = classes();
   const app = new C('customElement', 'app');
   const ifAttr = new C('customAttribute', 'if', app, true);
@@ -119,6 +119,8 @@ function setup(opts: { noBindings?: boolean; rectOf?: (c: any) => DOMRect | null
     unparse: (ast: any) => ast?.text,
     isLive: opts.live,
     cause: opts.cause,
+    track: opts.track,
+    secret: opts.secret,
   });
   return { C, Base, B, app, view, counter, counterBinding, viewBinding, getInstanceId, ownerOf, index, c, emit, rectOf, hl };
 }
@@ -626,5 +628,88 @@ describe('update timing for the profiler', () => {
     for (let i = 0; i < 1000; i++) s.counterBinding.updateTarget(i);
     expect(begin).not.toHaveBeenCalled();
     expect(s.c.raf).not.toHaveBeenCalled();
+  });
+});
+
+describe('updates on the Performance track', () => {
+  const trackSpy = (on = true) => ({ on, now: () => 7, span: mock((..._args: any[]) => {}) });
+  const entries = (track: ReturnType<typeof trackSpy>) => track.span.mock.calls.filter((c) => c[0] === 'Updates').map((c) => ({ name: c[1], start: c[2], end: c[3], ...c[4] }));
+
+  it('emits one entry per updated component with old and new values', () => {
+    const track = trackSpy();
+    const s = setup({ track, cause: () => ({ rowId: 'tl-1', label: 'click button.increment' }) });
+    (s.counterBinding as any).ast = { text: 'count' };
+    s.hl.enable(true);
+    s.counterBinding.updateTarget(1);
+    s.c.frame();
+    s.counterBinding.updateTarget(2);
+    s.c.frame();
+    const last = entries(track).at(-1)!;
+    expect(last.name).toBe('counter ×1');
+    expect([last.start, last.end]).toEqual([7, 7]);
+    expect(last.tooltip).toBe('counter ×1');
+    expect(last.properties).toEqual({ component: 'counter', id: s.getInstanceId(s.counter), cause: 'click button.increment', '1. count → ?': '1 → 2' });
+  });
+
+  it('emits nothing while the Performance setting is off or Track updates is off', () => {
+    const track = trackSpy(false);
+    const s = setup({ track });
+    s.hl.enable(true);
+    s.counterBinding.updateTarget(1);
+    s.c.frame();
+    track.on = true;
+    s.hl.enable(false);
+    s.counterBinding.updateTarget(2);
+    s.c.frame();
+    expect(track.span).not.toHaveBeenCalled();
+  });
+
+  it('lists the last 10 writes of the frame, numbered, newest last', () => {
+    const track = trackSpy();
+    const s = setup({ track });
+    s.hl.enable(true);
+    for (let i = 1; i <= 15; i++) s.counterBinding.updateTarget(i);
+    s.c.frame();
+    const [entry] = entries(track);
+    expect(entry.name).toBe('counter ×15');
+    expect(Object.keys(entry.properties).slice(2)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `${n}. ? → ?`));
+    expect(Object.values(entry.properties).slice(2)).toEqual([5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map((n) => `${n} → ${n + 1}`));
+  });
+
+  it('hides the values of a write whose expression or target names a Hide values key', () => {
+    const track = trackSpy();
+    const s = setup({ track, secret: () => /password/i });
+    (s.counterBinding as any).ast = { text: 'user.password' };
+    s.hl.enable(true);
+    s.counterBinding.updateTarget('abc');
+    s.c.frame();
+    const [entry] = entries(track);
+    expect(entry.properties['1. user.password → ?']).toBe('[hidden]');
+    expect(JSON.stringify(entry)).not.toContain('abc');
+  });
+});
+
+describe('write time on outlines', () => {
+  function timed(record: boolean) {
+    const s = setup();
+    const profiler = createProfiler({ now: s.c.now, setTimeout: () => 0, isV1: () => false, getInstanceId: s.getInstanceId, componentOf: s.hl.ownerComponent, onChange: (on) => s.hl.profile(on ? profiler : null) });
+    const took = [0.3, 0.2];
+    (s.counterBinding as any).writes = { push: () => s.c.advance(took.shift() ?? 0) };
+    s.hl.enable(true);
+    if (record) profiler.start();
+    s.counterBinding.updateTarget(1);
+    s.counterBinding.updateTarget(2);
+    s.c.frame();
+    const labels = Array.from(s.hl.root()!.querySelectorAll('.label')).map((l) => l.textContent);
+    profiler.stop();
+    return labels;
+  }
+
+  it('adds the summed write time while the Profiler records', () => {
+    expect(timed(true)).toEqual(['counter ×2 · 0.5 ms']);
+  });
+
+  it('keeps the label without a recording', () => {
+    expect(timed(false)).toEqual(['counter ×2']);
   });
 });

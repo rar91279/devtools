@@ -257,6 +257,8 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     unparse: (ast) => unparseExpression(ast),
     isLive: (id) => !!getControllerByInstanceId(id),
     isV1: isV1Page,
+    track,
+    secret: () => agent.hideKeys(),
     ...timers,
   });
   const treeObserver = createTreeObserver({
@@ -1147,7 +1149,8 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     },
   };
 
-  Object.assign(hooks, installAgentTools(window, { tree: () => hooks.getComponentTreeV2(), state: hooks.getPropertySnapshot, timeline: () => timeline.get(), set: hooks.setPropertyById, raw: (id, name) => getControllerByInstanceId(id)?.viewModel?.[name], nearest: overlay.nearest, name: componentName, hooks }));
+  const agent = installAgentTools(window, { tree: () => hooks.getComponentTreeV2(), state: hooks.getPropertySnapshot, timeline: () => timeline.get(), set: hooks.setPropertyById, raw: (id, name) => getControllerByInstanceId(id)?.viewModel?.[name], nearest: overlay.nearest, name: componentName, hooks });
+  Object.assign(hooks, agent);
 
   return { hooks, debugValueLookup };
 }

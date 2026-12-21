@@ -4,6 +4,8 @@ import { ACCENT, LABEL_BG, LABEL_NAME, LABEL_TEXT, controllerRect } from './over
 import { methodOwner, wrapOnce } from './patch';
 import { bindingHosts } from './tree';
 import type { Profiler } from './profiler';
+import type { PerformanceTrack } from './performance-track';
+import { HIDDEN } from '../shared/hide-secrets';
 import { componentName } from './v1';
 import { previewValue } from '../shared/value-preview';
 import { createV1BindingOwners } from './v1-bindings';
@@ -32,6 +34,9 @@ export interface UpdateHighlighterDeps {
   unparse?: (ast: unknown) => string | undefined;
   isLive?: (componentId: string) => boolean;
   doc?: Document;
+  track?: Pick<PerformanceTrack, 'on' | 'now' | 'span'>;
+  /** The Hide values pattern */
+  secret?: () => RegExp | null;
 }
 
 const LIFETIME = 600;
@@ -46,6 +51,7 @@ const RECENT_MAX = 20;
 const EXPRESSION_MAX = 120;
 const HELD_STRING_MAX = 200;
 const VALUE_MAX = 60;
+const TRACK_WRITES = 10;
 // no value: a write without an argument (Aurelia 2 attribute interpolation, let), or no earlier write of the binding
 const NONE = Symbol();
 // primitives as they are, objects and functions weakly, so a write copies nothing
@@ -93,15 +99,18 @@ const feedsTemplateController = (binding: any): boolean => {
 };
 
 // The one gate every patched updateTarget checks; null while no highlighter is enabled
-let record: ((binding: object, value: unknown) => void) | null = null;
+let record: ((binding: object, value: unknown) => string | undefined) | null = null;
 // Second gate: set only while the profiler records
 let profiling: Pick<Profiler, 'begin' | 'update'> | null = null;
+// write time per component in the frame, summed while both run
+const spent = new Map<string, number>();
 
 const wrapUpdateTarget = (orig: (...args: any[]) => any) =>
   function (this: object) {
+    let id: string | undefined;
     if (record) {
       try {
-        record(this, arguments.length ? arguments[0] : NONE);
+        id = record(this, arguments.length ? arguments[0] : NONE);
       } catch {
         // a devtools failure must never break the page's DOM write
       }
@@ -113,7 +122,8 @@ const wrapUpdateTarget = (orig: (...args: any[]) => any) =>
       return orig.apply(this, arguments as any);
     } finally {
       try {
-        p.update(this, start);
+        const ms = p.update(this, start);
+        if (id) spent.set(id, (spent.get(id) ?? 0) + ms);
       } catch {}
     }
   };
@@ -172,7 +182,7 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
     return holder;
   }
 
-  function onUpdate(binding: object, written: unknown): void {
+  function onUpdate(binding: object, written: unknown): string | undefined {
     const component = componentToCount(binding);
     if (!component) return;
     const id = getInstanceId(component);
@@ -192,6 +202,7 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
     dirty.set(id, component);
     fresh.set(id, (fresh.get(id) ?? 0) + 1);
     if (!frame) frame = deps.raf(draw);
+    return id;
   }
 
   // ownerOf finds an unindexed binding's owner by itself, so added controllers skip the index
@@ -254,7 +265,8 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
       const nameEl = doc().createElement('span');
       nameEl.className = 'name';
       nameEl.textContent = name;
-      label.append(nameEl, ` ×${count}`);
+      const ms = spent.get(id);
+      label.append(nameEl, ` ×${count}${ms === undefined ? '' : ` · ${ms.toFixed(1)} ms`}`);
       el.append(label);
     }
     live?.el.remove();
@@ -283,7 +295,29 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
       }
       scheduleSweep();
     }
+    if (deps.track?.on) trackUpdates(deps.track, changed);
     fresh.clear();
+    spent.clear();
+  }
+
+  function trackUpdates(track: NonNullable<UpdateHighlighterDeps['track']>, changed: [string, Controller][]): void {
+    const t = track.now();
+    const secret = deps.secret?.();
+    for (const [id, component] of changed) {
+      const n = fresh.get(id)!;
+      const name = componentName(component);
+      const writes = liveOf(id).slice(-n).slice(-TRACK_WRITES);
+      const properties: Record<string, string> = { component: name, id };
+      const cause = writes.at(-1)?.cause;
+      if (cause) properties.cause = cause.label;
+      // numbered, so a binding that wrote twice keeps both rows; valuesOf gives value first, previous second
+      writes.forEach(({ binding, value, previous }, i) => {
+        const { expression, target } = describe(binding);
+        properties[`${i + 1}. ${expression} → ${target}`] = secret && `${expression} ${target}`.match(/[\w$-]+/g)?.some((word) => secret.test(word)) ? HIDDEN : Object.values(valuesOf(value, previous)).reverse().join(' → ');
+      });
+      const label = `${name} ×${n}`;
+      track.span('Updates', label, t, t, { color: 'tertiary', tooltip: label, properties });
+    }
   }
 
   function describeTarget(binding: any): string {
@@ -340,6 +374,7 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
   function disable(): void {
     enabled = false;
     if (record === onUpdate) record = null;
+    spent.clear();
     if (frame) deps.cancelRaf(frame);
     frame = 0;
     removeBoxes();

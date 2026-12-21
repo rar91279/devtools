@@ -1,4 +1,4 @@
-export type TrackName = 'Events' | 'Components' | 'Router' | 'Store' | 'Messages' | 'Requests';
+export type TrackName = 'Events' | 'Components' | 'Router' | 'Store' | 'Messages' | 'Requests' | 'Updates';
 
 export interface SpanExtra {
   color: string;
