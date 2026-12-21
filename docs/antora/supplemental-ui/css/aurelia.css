@@ -1251,3 +1251,64 @@ nav.pagination .next::before {
     color: #e8e7ea;
   }
 }
+
+.doc table.tableblock {
+  --table-line: #e6e5e9;
+  --table-head: #f7f7f9;
+  border: none;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.doc table.tableblock > * > tr > * {
+  padding: 8px 12px;
+  border: 0 solid var(--table-line);
+}
+
+.doc table.tableblock p.tableblock {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.doc table.tableblock > thead th {
+  background: var(--table-head);
+  border-width: 1px 0;
+  font-weight: 500;
+  text-align: left;
+}
+
+.doc table.tableblock > thead th:first-child {
+  border-left-width: 1px;
+  border-radius: 8px 0 0 8px;
+}
+
+.doc table.tableblock > thead th:last-child {
+  border-right-width: 1px;
+  border-radius: 0 8px 8px 0;
+}
+
+.doc table.tableblock > tbody > tr > * {
+  border-top-width: 1px;
+}
+
+.doc table.tableblock > tbody > tr > :not(:last-child) {
+  border-right-width: 1px;
+}
+
+.doc table.tableblock > thead + tbody > tr:first-child > *,
+.doc table.tableblock > colgroup + tbody > tr:first-child > * {
+  border-top-width: 0;
+}
+
+.doc table.tableblock > thead + tbody > tr:first-child > * {
+  padding-top: 12px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .doc table.tableblock {
+    --table-line: #3a393b;
+    --table-head: #262627;
+  }
+}
