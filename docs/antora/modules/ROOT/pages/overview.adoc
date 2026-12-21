@@ -74,6 +74,8 @@ The route belongs to the first app with a router; another app with its own route
 An Aurelia 2 app that `Aurelia.hydrate()` brings to life on server-rendered markup never calls `start()`, so the page has no `$aurelia` and fires no `au-started`.
 The panel still finds it when no app on the page called `start()`, and its header says "Hydrated".
 A page that starts one app and hydrates another shows only the started one.
+In Components, the Definition section of each element says whether it adopted the server HTML (Server HTML row).
+Hydration mismatches (AUR0822-0824: the server HTML does not match the manifest) show in the Errors list with their docs link.
 Aurelia 1 has no `hydrate()`.
 
 == This page
