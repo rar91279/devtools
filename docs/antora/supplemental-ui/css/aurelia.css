@@ -1953,3 +1953,70 @@ footer.footer {
   object-fit: cover;
   object-position: top;
 }
+
+.doc .olist.steps > ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.doc .olist.steps > ol > li {
+  position: relative;
+  margin: 0;
+  padding: 0 0 24px 61px;
+  counter-increment: step;
+}
+
+.doc .olist.steps > ol > li::before {
+  content: counter(step);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  background: #6d50a2;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 29px;
+  text-align: center;
+}
+
+.doc .olist.steps > ol > li::after {
+  content: "";
+  position: absolute;
+  top: 37px;
+  bottom: 8px;
+  left: 14px;
+  width: 1px;
+  background: #d9cff0;
+}
+
+.doc .olist.steps > ol > li::marker {
+  content: none;
+}
+
+.doc .olist.steps > ol > li > p {
+  margin: 0 0 16px;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 29px;
+  letter-spacing: -0.2px;
+}
+
+.doc .olist.steps > ol > li > :last-child {
+  margin-bottom: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  .doc .olist.steps > ol > li::before {
+    background: #9a7ed4;
+    color: #1d1d1d;
+  }
+
+  .doc .olist.steps > ol > li::after {
+    background: #4a3f63;
+  }
+}
