@@ -198,7 +198,7 @@ The hook SHALL expose `testRoute(path)`, which strips the query and hash, parses
 - **THEN** `getRouterSnapshot()` returns `{ error }` with the exception message
 
 ### Requirement: Route config in the snapshot
-Every `RouteNodeInfo` SHALL carry `config` with the effective `viewport` (`"default"` when not set), `transitionPlan` (the route's own, `"replace"` when the route sets none, even when the router options set one; a string, or `"ƒ"` for a function), `caseSensitive` and `nav`. It SHALL carry `id` only when it differs from the path, and `redirectTo` and `fallback` only when they are set. A function `fallback` SHALL be reported as `"ƒ <name>"`. All values SHALL be JSON-safe and SHALL be read through public `RouteConfig` members only.
+Every `RouteNodeInfo` SHALL carry `config` with the effective `viewport` (`"default"` when not set), `transitionPlan` (a string, or `"ƒ"` for a function), `caseSensitive` and `nav`. It SHALL carry `id` only when it differs from the path, and `redirectTo` and `fallback` only when they are set. A function `fallback` SHALL be reported as `"ƒ <name>"`. All values SHALL be JSON-safe and SHALL be read through public `RouteConfig` members only.
 
 #### Scenario: Config of an active route
 - **WHEN** the fixture is on `/users/2` and `getRouterSnapshot()` is called
@@ -211,6 +211,13 @@ Every `RouteNodeInfo` SHALL carry `config` with the effective `viewport` (`"defa
 #### Scenario: Function fallback and transition plan (unit test)
 - **WHEN** a fake route config has a named function `fallback` and a function `transitionPlan`
 - **THEN** the node has `config.fallback` starting with `"ƒ "` and `config.transitionPlan` equal to `"ƒ"`, and `JSON.stringify` of the snapshot round-trips
+
+### Requirement: Route's own transition plan
+`config.transitionPlan` SHALL be the route's own plan, and `"replace"` when the route sets none, even when the router options set an app-wide plan.
+
+#### Scenario: App-wide plan (unit test)
+- **WHEN** the router options set `transitionPlan: 'invoke-lifecycles'` and a route sets none
+- **THEN** that route's node has `config.transitionPlan` equal to `"replace"`
 
 ### Requirement: Lazy flag
 Every `RouteNodeInfo` SHALL carry `lazy: true` when its configured component is a factory function that is not a custom element type, or a promise. Otherwise it SHALL carry `lazy: false`. The flag SHALL describe the configuration and SHALL stay `true` after the route has loaded.
