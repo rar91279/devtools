@@ -46,6 +46,27 @@ export function textMatcher(query: string, regex = false): TextMatcher {
   };
 }
 
+/** The component-name matcher: ignores case and hyphens, so `UserCard` finds `user-card`; regex mode is not folded. */
+export function nameMatcher(query: string, regex = false): TextMatcher {
+  if (regex) return textMatcher(query, true);
+  const folded = query.trim().toLowerCase().replace(/-/g, '');
+  if (!folded) return everything;
+  const find = (value: string): TextMatch | null => {
+    const positions: number[] = [];
+    let text = '';
+    for (let i = 0; i < value.length; i++) {
+      if (value[i] === '-') continue;
+      positions.push(i);
+      text += value[i];
+    }
+    const at = text.toLowerCase().indexOf(folded);
+    if (at < 0) return null;
+    const start = positions[at];
+    return { at: start, length: positions[at + folded.length - 1] + 1 - start };
+  };
+  return { invalid: false, find, test: (value) => value.toLowerCase().replace(/-/g, '').includes(folded) };
+}
+
 const DURATION_TOKEN = /(^|\s)>=?\s*(\d+(?:\.\d+)?)(?:ms)?(?=\s|$)/i;
 
 /** Splits one duration threshold (`>5`, `>=5`, `> 5`, `>5ms`) off a filter; `min` is null when the text has none. */

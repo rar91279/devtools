@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { parseDurationFilter, regexPrefKey, textMatcher } from '../src/sidebar/text-match';
+import { nameMatcher, parseDurationFilter, regexPrefKey, textMatcher } from '../src/sidebar/text-match';
 
 describe('textMatcher', () => {
   it('matches a plain substring case-insensitively and treats regex characters literally', () => {
@@ -37,6 +37,26 @@ describe('textMatcher', () => {
 
   it('names the per-tab preference key', () => {
     expect(regexPrefKey('timeline')).toBe('au-devtools.filter-regex.timeline');
+  });
+});
+
+describe('nameMatcher', () => {
+  it('Class name finds the element: case and hyphens are ignored', () => {
+    for (const q of ['UserCard', 'userCard', 'usercard', 'user-card', 'rCa']) expect(nameMatcher(q).test('user-card')).toBe(true);
+    expect(nameMatcher('UserCard').test('user-list')).toBe(false);
+  });
+
+  it('marks the original characters, the hyphen inside the match included', () => {
+    expect(nameMatcher('UserCard').find('my user-card')).toEqual({ at: 3, length: 9 });
+    expect(nameMatcher('rc').find('user-card')).toEqual({ at: 3, length: 3 });
+    expect(nameMatcher('card').find('user-card')).toEqual({ at: 5, length: 4 });
+    expect(nameMatcher('x').find('user-card')).toBeNull();
+  });
+
+  it('only hyphens match everything, and regex is not folded', () => {
+    expect(nameMatcher('--').test('counter')).toBe(true);
+    expect(nameMatcher('UserCard', true).test('user-card')).toBe(false);
+    expect(nameMatcher('user-c', true).test('user-card')).toBe(true);
   });
 });
 
