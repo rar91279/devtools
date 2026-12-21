@@ -453,7 +453,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     expect(chips).toEqual(['DOM events', 'Messages', 'Navigation', 'Errors', 'Warnings']);
     const timelineText = await visiblePanelText(panel, 'panel-timeline');
     expect(timelineText).not.toContain('Aurelia 1:');
-    expect(timelineText).toContain('Press Record, use the app, then press Stop. Events, messages and navigations show up here.');
+    expect(timelineText).toContain('Press Record, use the app, then press Stop. DOM events, messages and navigations show up here.');
 
     await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
     await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording)).toBe(true);
@@ -1341,7 +1341,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect(app).toHaveURL(/\/about$/);
     await expect.poll(() => measures(app)).toEqual(expect.arrayContaining([{ name: 'user-detail deactivate', track: 'Components' }]));
     const all = await stable(() => measures(app));
-    expect(new Set(all.map((e) => e.track))).toEqual(new Set(['DOM events', 'Messages', 'Components', 'Router']));
+    expect(new Set(all.map((e) => e.track))).toEqual(new Set(['Events', 'Messages', 'Components', 'Router']));
     expect(all.map((e) => e.name)).toEqual(expect.arrayContaining(['/users/1', '/about']));
     expect(all.filter((e) => e.track === 'Messages' && e.name.startsWith('router:navigation:'))).toEqual([]);
     expect((await durations(app, 'Router'))['/users/1']).toBeGreaterThan(0);
