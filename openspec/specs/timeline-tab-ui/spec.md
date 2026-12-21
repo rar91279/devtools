@@ -589,7 +589,7 @@ When the selected Timeline row has a cause, the Event section SHALL show one lin
 - **THEN** "Caused by click …" shows and activating it selects the click row
 
 ### Requirement: Save the Timeline
-The Timeline toolbar SHALL offer "Save", which writes the panel's Timeline rows to a JSON file with the format tag `aurelia-devtools-timeline`, version 1, the save time, the page URL and Aurelia version, the dropped count and the rows with their causes. Values under keys that match the hide-secrets setting SHALL be written as `[hidden]`. Save SHALL be disabled while there are no rows. Aurelia 1 and Aurelia 2.
+The Timeline toolbar SHALL offer "Save", which writes the panel's Timeline rows to a JSON file with the format tag `aurelia-devtools-timeline`, version 1, the save time, the page URL and Aurelia version, the dropped count and the rows with their causes. Values under keys that match the hide-secrets setting SHALL be written as `[hidden]`. Save SHALL be hidden while there are no rows; Load stays. Aurelia 1 and Aurelia 2.
 
 #### Scenario: File content [unit]
 - **WHEN** the rows hold an event-bus row whose payload has a `password` field and a row with a cause, and the user saves
@@ -597,7 +597,7 @@ The Timeline toolbar SHALL offer "Save", which writes the panel's Timeline rows 
 
 #### Scenario: Nothing to save [unit]
 - **WHEN** the Timeline has no rows
-- **THEN** Save is disabled
+- **THEN** no Save button is rendered and Load is
 
 ### Requirement: Load a saved Timeline
 The Timeline toolbar SHALL offer "Load", which opens a saved Timeline file into a read-only view with the usual filters, layers and Event detail. While a file is loaded, recording, Reload and record, Clear and Save SHALL NOT be offered, and a line SHALL say "Loaded from <file>, saved <date> from <url>" with a "Back to live" button that shows the live rows again. A file that is not a Timeline file, is newer or is larger than 20 MB SHALL show a message and leave the view as it was.

@@ -127,12 +127,12 @@ describe('timeline-tab controls', () => {
   it('orders the toolbar as primary actions, Clear, filter, layer chips', async () => {
     const { appHost, stop } = await render();
     expect(controlNames(appHost, '.timeline-toolbar, .timeline-layers')).toEqual([
-      'Start recording', 'Reload and record', 'Clear timeline', 'Filter events', 'Use regular expression', 'Save', 'Load',
+      'Start recording', 'Reload and record', 'Clear timeline', 'Filter events', 'Use regular expression', 'Load',
       'Events', 'Messages', 'Navigation', 'Errors', 'Warnings',
     ]);
     const toolbar = appHost.querySelector('.timeline-toolbar')!;
     expect(toolbar.classList.contains('toolbar-wrap')).toBe(true);
-    expect([...toolbar.querySelectorAll('.btn-text')].map((b) => b.textContent!.trim())).toEqual(['Record', 'Reload and record', 'Clear', 'Save', 'Load']);
+    expect([...toolbar.querySelectorAll('.btn-text')].map((b) => b.textContent!.trim())).toEqual(['Record', 'Reload and record', 'Clear', 'Load']);
     expect(toolbar.querySelectorAll('.icon-only')).toHaveLength(0);
     await stop(true);
   });
@@ -2183,9 +2183,9 @@ describe('timeline-tab save and load', () => {
   const toolbarButton = (root: Element, text: string) => [...root.querySelectorAll('.timeline-toolbar button')].find((b) => b.textContent!.trim() === text) as HTMLButtonElement | undefined;
   const loadedHost = () => Object.assign(makeHost(), { getPageUrl: mock(async () => PAGE_URL) });
 
-  it('disables Save while there are no rows', async () => {
+  it('Timeline without rows: hides Save while there are no rows and keeps Load', async () => {
     const { appHost, shell, stop } = await render();
-    expect(toolbarButton(appHost, 'Save')!.disabled).toBe(true);
+    expect([toolbarButton(appHost, 'Save'), !!toolbarButton(appHost, 'Load')]).toEqual([undefined, true]);
     shell.push(row());
     await settle();
     expect(toolbarButton(appHost, 'Save')!.disabled).toBe(false);

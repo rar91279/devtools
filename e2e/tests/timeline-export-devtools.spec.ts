@@ -52,7 +52,7 @@ test.describe('Timeline save and load in real DevTools', () => {
       const panel = await showPanel(port, 'Aurelia', '/panel.html');
 
       await panel.eval(`(${VM}.activeTab = 'timeline', true)`);
-      await expect.poll(() => panel.eval<boolean>(`${TOOLBAR_BUTTON('Save')}.disabled`)).toBe(true);
+      await expect.poll(() => panel.eval<boolean>(`!${TOOLBAR_BUTTON('Save')}`)).toBe(true);
       await panel.eval(`(document.querySelector('#panel-timeline .record-btn').click(), true)`);
       await expect.poll(() => isRecording(app)).toBe(true);
       await app.locator('counter .increment').first().click();

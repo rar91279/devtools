@@ -174,7 +174,7 @@ A locale that is no longer loaded drops its saved width and hidden flag.
 
 *Save* at the end of the Timeline toolbar writes the panel's rows to a JSON file named like `aurelia-timeline-localhost-2026-12-18-1412.json`, with the page URL, the Aurelia version, the save time and each row's cause, on Aurelia 1 and 2.
 Values under keys that match xref:settings.adoc#hide[Hide values of keys matching] are written as `"[hidden]"`, in the payload and the Event details; other values, component names and event targets are in the file as recorded.
-Save is off while the list is empty.
+Save is hidden while the list is empty.
 
 *Load* opens such a file read-only: the list, filters, layers, Event detail and Caused by work on the file's rows, and a line says "Loaded from <file>, saved <date> from <url>."
 

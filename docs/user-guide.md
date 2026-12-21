@@ -1437,7 +1437,7 @@ page URL, the Aurelia version, the save time and each row's cause (Aurelia 1
 and 2). Values under keys that match
 [Hide values of keys matching](#settings) are written as `"[hidden]"`, in the
 payload and the Event details; other values, component names and event
-targets are in the file as recorded. Save is off while the list is empty.
+targets are in the file as recorded. Save is hidden while the list is empty.
 
 **Load** opens such a file read-only: the list, filters, layers, Event detail
 and Caused by work on the file's rows, and a line says "Loaded from

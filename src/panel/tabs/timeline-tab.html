@@ -46,7 +46,7 @@
                    value.bind="filterText">
             <button type="button" class="filter-regex" aria-pressed="${regex}" aria-label="Use regular expression" title="Use regular expression" click.trigger="toggleRegex()">.* <span class="filter-regex-word">Regex</span></button>
           </span>
-          <button if.bind="!loaded" type="button" class="text-btn" data-icon="export" title.bind="saveTitle" disabled.bind="!items.length" click.trigger="save()">
+          <button if.bind="!loaded && items.length" type="button" class="text-btn" data-icon="export" title.bind="saveTitle" click.trigger="save()">
             <span class="btn-text">Save</span>
           </button>
           <button type="button" class="text-btn" data-icon="import" title="Load a Timeline saved with Save" click.trigger="openLoad()">
