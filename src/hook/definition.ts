@@ -68,6 +68,8 @@ export function definitionInfo(controller: Controller): DefinitionInfo | null {
   const definition = controller?.definition;
   if (!definition) return null;
   const isElement = controller.vmKind === 'customElement';
+  let root = controller;
+  while (root.parent) root = root.parent;
   return {
     name: String(definition.name ?? ''),
     aliases: isArray(definition.aliases) ? definition.aliases.map(String) : null,
@@ -79,5 +81,7 @@ export function definitionInfo(controller: Controller): DefinitionInfo | null {
     watches: isArray(definition.watches) ? definition.watches.map(watchInfo) : null,
     hasType: typeof definition.Type === 'function',
     className: classNameOf(definition.Type),
+    // Aurelia.hydrate() keeps ssrScope on the root and on every element that adopted server HTML
+    ...(isElement && root.ssrScope && { ssr: controller.ssrScope ? 'adopted' : 'client' }),
   };
 }

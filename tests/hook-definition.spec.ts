@@ -1,4 +1,7 @@
 import { describe, it, expect } from 'bun:test';
+import { Aurelia, CustomElement, customElement, StandardConfiguration, IPlatform } from '@aurelia/runtime-html';
+import { BrowserPlatform } from '@aurelia/platform-browser';
+import { Registration } from '@aurelia/kernel';
 import { definitionInfo } from '@/hook/definition';
 
 describe('definitionInfo', () => {
@@ -125,5 +128,34 @@ describe('definitionInfo', () => {
   it('returns null without a definition', () => {
     expect(definitionInfo(null)).toBeNull();
     expect(definitionInfo({})).toBeNull();
+  });
+});
+
+describe('server HTML on hydrated apps', () => {
+  const element = (ssrScope: unknown, parent: unknown) => ({ vmKind: 'customElement', definition: { name: 'ssr-child' }, ssrScope, parent });
+  const hydratedRoot = { parent: null, ssrScope: { name: 'ssr-app', children: [] } };
+
+  it('Adopted child: a hydrated app element that took over server HTML reads adopted', async () => {
+    @customElement({ name: 'ssr-child', template: '<em class="ssr-label">${label}</em>' })
+    class SsrChild { label = 'Server child'; }
+    @customElement({ name: 'ssr-app', template: '<p class="ssr-count">Count: ${count}</p><button class="ssr-add" click.trigger="count++">Add</button><ssr-child></ssr-child>', dependencies: [SsrChild] })
+    class SsrApp { count = 3; }
+    document.body.innerHTML = '<ssr-app><p class="ssr-count">Count: <!--au-->3</p><!--au--><button class="ssr-add">Add</button><!--au--><ssr-child><em class="ssr-label"><!--au-->Server child</em></ssr-child></ssr-app>';
+    const host = document.querySelector<HTMLElement>('ssr-app')!;
+    const au = new Aurelia().register(StandardConfiguration, Registration.instance(IPlatform, new BrowserPlatform(window as unknown as Window & typeof globalThis)));
+    await au.hydrate({ host, component: SsrApp, ssrScope: { name: 'ssr-app', children: [{ name: 'ssr-child', children: [] }] } as never });
+    expect(definitionInfo(CustomElement.for(host.querySelector<HTMLElement>('ssr-child')!))?.ssr).toBe('adopted');
+    expect(definitionInfo(CustomElement.for(host))?.ssr).toBe('adopted');
+    await au.stop(true);
+    document.body.innerHTML = '';
+  });
+
+  it('Client element: an element without its own manifest scope in a hydrated app reads client', () => {
+    expect(definitionInfo(element(undefined, { parent: hydratedRoot }))?.ssr).toBe('client');
+  });
+
+  it('Not hydrated: an app started with start() has no ssr field, nor does an attribute', () => {
+    expect(definitionInfo(element(undefined, { parent: null }))).not.toHaveProperty('ssr');
+    expect(definitionInfo({ vmKind: 'customAttribute', definition: { name: 'if' }, parent: hydratedRoot })?.ssr).toBeUndefined();
   });
 });

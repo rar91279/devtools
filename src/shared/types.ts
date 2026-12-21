@@ -295,6 +295,8 @@ export interface DefinitionInfo {
   hasType: boolean;
   /** The view-model class name as the page has it (minified in minified builds) */
   className: string | null;
+  /** Aurelia.hydrate() apps only: the element took over the server HTML, or was created in the browser after hydration */
+  ssr?: 'adopted' | 'client';
 }
 
 export interface SlotSnapshot {

@@ -51,6 +51,13 @@ describe('error log', () => {
     expect(entry!.docsUrl).toBe('https://docs.aurelia.io/errors/0101');
   });
 
+  it('keeps a hydration mismatch with its code and docs link', () => {
+    const { log } = setup();
+    const link = 'https://docs.aurelia.io/developer-guides/error-messages/runtime-html/aur0822';
+    const entry = log.record(new Error(`AUR0822: SSR hydration error: manifest declares 3 targets but collected 2 from DOM.\n\nFor more information, see: ${link}`), 'error');
+    expect(entry).toMatchObject({ code: 'AUR0822', docsUrl: link });
+  });
+
   it('keeps the Aurelia 2 and Aurelia 1 docs links as the frameworks print them', () => {
     const { log } = setup();
     const v2 = 'https://docs.aurelia.io/developer-guides/error-messages/0001-to-0023/aur0001';
