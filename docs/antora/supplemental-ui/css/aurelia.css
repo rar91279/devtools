@@ -841,3 +841,65 @@ nav.pagination .next::before {
     border-left-color: #3a393b;
   }
 }
+
+.breadcrumbs {
+  font-size: 12px;
+  color: #646268;
+}
+
+.breadcrumbs a {
+  color: #6d50a2;
+}
+
+.breadcrumbs a:hover {
+  color: #665d7d;
+  text-decoration: underline;
+}
+
+.breadcrumbs li::after {
+  content: "›";
+  padding: 0 6px;
+  color: #a5a3ab;
+}
+
+.breadcrumbs li:last-of-type,
+.breadcrumbs li:nth-last-of-type(2)::after {
+  display: none;
+}
+
+@media screen and (min-width: 1024px) {
+  .toolbar {
+    position: static;
+    height: auto;
+    padding-top: 32px;
+    background: transparent;
+  }
+
+  .breadcrumbs {
+    padding: 0 0 0 calc(2rem + 1rem);
+  }
+
+  .doc > h1.page:first-child {
+    margin-top: 12px;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .breadcrumbs a {
+    color: #9a7ed4;
+  }
+
+  .breadcrumbs a:hover {
+    color: #c4bade;
+  }
+
+  .breadcrumbs li::after {
+    color: #85838c;
+  }
+}
+
+@media screen and (min-width: 1024px) and (prefers-color-scheme: dark) {
+  .toolbar {
+    background: transparent;
+  }
+}
