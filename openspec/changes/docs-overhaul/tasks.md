@@ -15,4 +15,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. QA
 
-- [ ] 3.1 QA: unit, lint, build; the docs screenshot run once (images keep their names); read the nav in the Antora preview if `antora-tools` is available, else check the xref test result.
+- [x] 3.1 QA: unit, lint, build; the docs screenshot run once (images keep their names); read the nav in the Antora preview if `antora-tools` is available, else check the xref test result.

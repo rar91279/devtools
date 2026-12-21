@@ -14,4 +14,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. QA
 
-- [ ] 3.1 QA: unit, lint, build; the full Playwright suite (nothing visible changes); the ponytail review of the round's commits.
+- [x] 3.1 QA: unit, lint, build; the full Playwright suite (nothing visible changes); the ponytail review of the round's commits.

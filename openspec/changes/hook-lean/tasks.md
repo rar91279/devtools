@@ -17,4 +17,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. QA
 
-- [ ] 3.1 QA: unit, lint, build; full Playwright suite; HOOK_MEASURE on both fixtures, interleaved against `2f81fe22`'s `dist/` (install, heap, tree reads, 500 clicks, many=5000); the three byte sizes.
+- [x] 3.1 QA: unit, lint, build; full Playwright suite; HOOK_MEASURE on both fixtures, interleaved against `2f81fe22`'s `dist/` (install, heap, tree reads, 500 clicks, many=5000); the three byte sizes.

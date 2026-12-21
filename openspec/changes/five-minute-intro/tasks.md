@@ -14,4 +14,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. QA
 
-- [ ] 3.1 QA: unit, lint, build; follow the six steps once in headless Chrome on the Aurelia 2 fixture with the docs screenshot run; add a screenshot for a step without one if the run can take it; read the page in light and dark.
+- [x] 3.1 QA: unit, lint, build; follow the six steps once in headless Chrome on the Aurelia 2 fixture with the docs screenshot run; add a screenshot for a step without one if the run can take it; read the page in light and dark.
