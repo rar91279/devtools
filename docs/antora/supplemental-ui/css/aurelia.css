@@ -136,13 +136,13 @@ pre {
 .doc a {
   color: #6d50a2;
   text-decoration: underline;
-  text-decoration-color: #d0c7e7;
+  text-decoration-color: rgb(109 80 162 / 40%);
+  text-decoration-thickness: 1px;
   text-underline-offset: 2px;
 }
 
 .doc a:hover {
-  color: #8367bb;
-  text-decoration-color: currentcolor;
+  color: #1e1c22;
 }
 
 .doc .listingblock pre:not(.highlight),
@@ -226,11 +226,11 @@ pre {
   }
 
   .doc a {
-    text-decoration-color: rgb(196 186 222 / 40%);
+    text-decoration-color: rgb(154 126 212 / 40%);
   }
 
   .doc a:hover {
-    color: #c4bade;
+    color: #fff;
   }
 
   .toolbar,
@@ -1341,4 +1341,15 @@ nav.pagination .next::before {
   .doc .imageblock .title {
     color: #c0bfc3;
   }
+}
+
+.doc a[href^="http"]:not(.image):not([role="menuitem"])::after {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-left: 2px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17 17 7M8 7h9v9'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17 17 7M8 7h9v9'/%3E%3C/svg%3E") center / contain no-repeat;
 }
