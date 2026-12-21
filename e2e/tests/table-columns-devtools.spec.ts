@@ -66,6 +66,8 @@ async function resizeAndHide(panel: Cdp, c: ListCase): Promise<void> {
   await expect.poll(() => panel.eval<boolean>(`!!${header}`), { timeout: 10000 }).toBe(true);
   const rowCell = `(${c.row}).querySelector(${js(c.rowCell ?? c.cell)})`;
   const before = await width(panel, rowCell);
+  // the drag starts from the header cell, so a default width that differs from the row's would move the row by more or less than dx
+  expect(await width(panel, `${header}.querySelector(${js(c.cell)})`)).toBe(before);
   await drag(panel, HANDLE(`${c.scope} ${c.header}`, c.handle), c.dx);
   // fractional ch widths round either way by one pixel
   await expect.poll(async () => Math.abs((await width(panel, rowCell)) - before - Math.abs(c.dx)) <= 1).toBe(true);

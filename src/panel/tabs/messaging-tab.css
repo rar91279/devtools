@@ -230,6 +230,11 @@ messaging-tab {
   font-size: inherit;
 }
 
+/* a header cell sized in ch takes the font of its row cells, so both resolve the same width; the label keeps the header font */
+.messaging-message-columns > .timeline-time { font-family: var(--font-code); font-size: var(--size-code); }
+.messaging-message-columns > .messaging-delivered { font-size: var(--size-small); }
+.messaging-columns > span > [aria-hidden="true"] { font-family: var(--font-ui); font-size: var(--size-ui); }
+
 .col-hidden-time .messaging-message-columns .timeline-time,
 .col-hidden-time .messaging-message .timeline-time,
 .col-hidden-preview .messaging-preview,
