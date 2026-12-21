@@ -156,6 +156,16 @@ describe('agent tools', () => {
     });
   });
 
+  it('adds the owners root first to the state, and set_property does not read the tree', () => {
+    const state = () => ({ componentKey: 'aui-4', bindables: [], properties: [{ name: 'count', value: 1, type: 'number' }], timestamp: 0 }) as any;
+    const tree = mock(() => ({ version: 2, apps: [node('aui-1', 'app', [node('aui-9', 'nav-bar'), node('aui-4', 'counter')])], generatedAt: 0 }) as any);
+    const { run } = discover({ state, tree });
+    expect(run('aurelia_component_state', { id: 'aui-4' }).owners).toEqual([{ id: 'aui-1', name: 'app' }]);
+    tree.mockClear();
+    expect(run('aurelia_set_property', { id: 'aui-4', name: 'count', value: 2 })).toEqual({ ok: true });
+    expect(tree).not.toHaveBeenCalled();
+  });
+
   it('names the id and the tree tool for an unknown id', () => {
     expect(discover({}).run('aurelia_component_state', { id: 'aui-9' })).toEqual({ error: 'No component with id aui-9. Call aurelia_component_tree for ids.' });
   });
@@ -331,7 +341,7 @@ describe('aurelia_profiler', () => {
       startProfiling: mock(() => ((state.recording = true), status())),
       stopProfiling: mock(() => {
         state.recording = false;
-        return { version: 3, truncated: false, activities: [{ index: 0, start: 10, end: 13.5, trigger: { kind: 'event', text: 'click token=abc' }, spans: [{ kind: 'binding', label: 'a', start: 10, end: 15 }, { kind: 'attach', label: 'b', name: 'counter', componentId: 'aui-3', start: 11, end: 51 }] }], otherRequests: [], interactions: state.interactions };
+        return { version: 3, truncated: false, activities: [{ index: 0, start: 10, end: 13.5, trigger: { kind: 'event', text: 'click token=abc' }, spans: [{ id: 1, parent: null, kind: 'binding', label: 'a', start: 10, end: 15 }, { id: 2, parent: null, kind: 'attach', label: 'b', name: 'counter', componentId: 'aui-3', start: 11, end: 51 }] }], otherRequests: [], interactions: state.interactions };
       }),
       getProfilingStatus: status,
     };
@@ -346,7 +356,7 @@ describe('aurelia_profiler', () => {
     const { state, run } = profiler();
     expect(run('start')).toEqual({ recording: true, activities: 1, spans: 2, truncated: false });
     expect(run('status').recording).toBe(true);
-    expect(run('stop')).toEqual({ truncated: false, activities: [{ trigger: { kind: 'event', text: 'click token=abc' }, ms: 3.5, spans: 2, slowest: { kind: 'attach', label: 'b', name: 'counter', componentId: 'aui-3', ms: 40 } }] });
+    expect(run('stop')).toEqual({ truncated: false, activities: [{ trigger: { kind: 'event', text: 'click token=abc' }, ms: 3.5, spans: 2, slowest: { kind: 'attach', label: 'b', name: 'counter', componentId: 'aui-3', ms: 40 }, components: [{ componentId: 'aui-3', name: 'counter', ms: 40 }] }] });
     expect(state.recording).toBe(false);
     expect(run('stop').error).toContain('Aurelia panel');
   });
@@ -356,6 +366,32 @@ describe('aurelia_profiler', () => {
     state.interactions = [{ type: 'click', target: 'button', componentName: 'counter', start: 1, duration: 250, inputDelay: 0, processing: 0, presentation: 0 }];
     run('start');
     expect(run('stop').interactions).toEqual([{ type: 'click', target: 'button', componentName: 'counter', ms: 250 }]);
+    state.interactions = [{ type: 'click', target: 'button', componentId: 'aui-3', componentName: 'counter', start: 1, duration: 250, inputDelay: 0, processing: 0, presentation: 0 }];
+    run('start');
+    expect(run('stop').interactions).toEqual([{ type: 'click', target: 'button', componentId: 'aui-3', componentName: 'counter', ms: 250 }]);
+  });
+
+  it('reports per activity its cause, the components by own time and the slowest bindings, masked', () => {
+    const spans = [
+      { id: 1, parent: null, kind: 'activate', label: 'a', componentId: 'aui-1', name: 'app', start: 0, end: 10, ownUpdates: 1.5 },
+      { id: 2, parent: 1, kind: 'activate', label: 'b', componentId: 'aui-2', name: 'list', start: 2, end: 6 },
+      { id: 3, parent: 1, kind: 'request', label: '/api', start: 1, end: 9 },
+      { id: 4, parent: null, kind: 'update', label: 'updates', componentId: 'aui-3', name: 'counter', start: 10, end: 12.04, bindings: [{ expression: 'a', target: 'span.textContent', count: 1, time: 0.5 }, { expression: 'b', count: 2, time: 1 }] },
+      { id: 5, parent: null, kind: 'update', label: 'updates', componentId: 'aui-2', name: 'list', start: 12, end: 13, bindings: [{ expression: 'a', target: 'span.textContent', count: 3, time: 0.75 }, { expression: 'token', count: 1, time: 0.1 }, { expression: 'c', count: 1, time: 0.2 }] },
+    ];
+    const hooks = {
+      getHostElement: () => null,
+      startProfiling: () => ({ recording: true }),
+      getProfilingStatus: () => ({ recording: false }),
+      stopProfiling: () => ({ version: 3, truncated: false, activities: [{ index: 0, start: 0, end: 13, trigger: { kind: 'event', text: 'click' }, cause: { rowId: 'r1', label: 'click button.add token=x' }, spans }], otherRequests: [] }),
+    };
+    const { run, api } = discover({ hooks });
+    Object.assign(hooks, api);
+    run('aurelia_profiler', { action: 'start' });
+    const [activity] = run('aurelia_profiler', { action: 'stop' }).activities;
+    expect(activity.cause).toBe('click button.add token=[hidden]');
+    expect(activity.components).toEqual([{ componentId: 'aui-2', name: 'list', ms: 5 }, { componentId: 'aui-1', name: 'app', ms: 4.5 }, { componentId: 'aui-3', name: 'counter', ms: 2 }]);
+    expect(activity.bindings).toEqual([{ expression: 'a', target: 'span.textContent', ms: 1.3, count: 4 }, { expression: 'b', ms: 1, count: 2 }, { expression: 'c', ms: 0.2, count: 1 }]);
   });
 
   it('leaves a panel recording alone', () => {

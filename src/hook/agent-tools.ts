@@ -114,6 +114,29 @@ function componentTree(deps: AgentToolDeps, name: unknown) {
   return truncated ? { ...result, truncated } : result;
 }
 
+// own time as the Profiler ranks it: an update span whole, any other span without its waiting, its own updates and its children but requests
+function report(a: Activity, secret: RegExp | null) {
+  const kids = new Map<number | null, number>();
+  const comps = new Map<string, { componentId: string; name?: string; ms: number }>();
+  const binds = new Map<string, { expression: string; target?: string; ms: number; count: number }>();
+  for (const s of a.spans) if (s.kind !== 'request') kids.set(s.parent, (kids.get(s.parent) ?? 0) + span(s));
+  for (const s of a.spans) {
+    const id = s.componentId;
+    if (id) {
+      const c = comps.get(id) ?? comps.set(id, { componentId: id, name: s.name, ms: 0 }).get(id)!;
+      c.ms += s.kind === 'update' ? span(s) : Math.max(0, span(s) - (s.waiting ?? 0) - (s.ownUpdates ?? 0) - (kids.get(s.id) ?? 0));
+    }
+    for (const { expression, target, time, count } of s.bindings ?? []) {
+      const key = `${expression}|${target}`;
+      const b = binds.get(key) ?? binds.set(key, { expression, target, ms: 0, count: 0 }).get(key)!;
+      b.ms += time;
+      b.count += count;
+    }
+  }
+  const top = <T extends { ms: number }>(map: Map<string, T>, n: number) => (map.size ? [...map.values()].sort((x, y) => y.ms - x.ms).slice(0, n).map((v) => ({ ...v, ms: Math.round(v.ms * 10) / 10 })) : undefined);
+  return { cause: a.cause && hideText(a.cause.label, secret), components: top(comps, 5), bindings: top(binds, 3) };
+}
+
 function componentState(deps: AgentToolDeps, id: string, secret: RegExp | null) {
   const snapshot = deps.state(String(id));
   if (!snapshot) return noComponent(id);
@@ -175,9 +198,9 @@ function profile(deps: AgentToolDeps, action: string, secret: RegExp | null, own
   if (profile.error) return profile;
   const activities = profile.activities.map((a: Activity) => {
     const s = a.spans.reduce((top, next) => (span(next) > span(top) ? next : top), a.spans[0]);
-    return { trigger: a.trigger, ms: span(a), spans: a.spans.length, slowest: s && { kind: s.kind, label: s.label, name: s.name, componentId: s.componentId, ms: span(s) } };
+    return { trigger: a.trigger, ms: span(a), spans: a.spans.length, slowest: s && { kind: s.kind, label: s.label, name: s.name, componentId: s.componentId, ms: span(s) }, ...report(a, secret) };
   });
-  const interactions = profile.interactions?.length ? profile.interactions.map((i: SlowInteraction) => ({ type: i.type, target: i.target, componentName: i.componentName, ms: i.duration })) : undefined;
+  const interactions = profile.interactions?.length ? profile.interactions.map((i: SlowInteraction) => ({ type: i.type, target: i.target, componentId: i.componentId, componentName: i.componentName, ms: i.duration })) : undefined;
   return mask({ truncated: profile.truncated, activities, interactions }, secret);
 }
 
@@ -226,9 +249,14 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
       },
       {
         name: 'aurelia_component_state',
-        description: 'Host, bindables and properties of one component by id. Call it before aurelia_set_property.',
+        description: 'Host, bindables, properties and owners (root first) of one component by id. Call it before aurelia_set_property.',
         inputSchema: schema({ id: { type: 'string', description: 'Component id, for example aui-3' } }, ['id']),
-        execute: (args: { id?: unknown }) => safely(() => componentState(deps, String(args?.id), secret)),
+        execute: (args: { id?: unknown }) =>
+          safely(() => {
+            const state = componentState(deps, String(args?.id), secret);
+            const tree = 'error' in state ? null : deps.tree();
+            return ok(tree) ? { ...state, owners: ownersOf((tree as ComponentTreeSnapshot).apps, String(args?.id)) } : state;
+          }),
       },
       {
         name: 'aurelia_timeline_rows',
@@ -250,7 +278,7 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
       },
       {
         name: 'aurelia_profiler',
-        description: 'Measure where time goes: start, do the action, stop. Stop gives each activity with its slowest span, and slow interactions; it ends only a recording an agent started.',
+        description: 'Measure where time goes: start, do the action, stop. Stop gives each activity with its cause, slowest components and bindings, and slow interactions; it ends only a recording an agent started.',
         inputSchema: actions,
         execute: (args: { action?: unknown }) => safely(() => profile(deps, String(args?.action), secret, own)),
       },
