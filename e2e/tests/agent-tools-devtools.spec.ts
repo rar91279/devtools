@@ -41,7 +41,7 @@ test.describe('Agent tools in real DevTools', () => {
       await expect(app.locator('counter').first()).toBeVisible();
       await showPanel(port, 'Aurelia', '/panel.html');
       const before = await runTool(app, 'aurelia_issues');
-      expect(before.off).toContain('Unheard publishes: start the Messaging log.');
+      expect(before.off).toContain('Warnings: record the Timeline Warnings layer.');
       await fail(app);
       await expect.poll(async () => (await runTool(app, 'aurelia_issues')).issues[0], { timeout: 10000 }).toMatchObject({ kind: 'error', componentName: failing });
     });
