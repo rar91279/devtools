@@ -20,4 +20,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 4. QA
 
-- [ ] 4.1 QA: unit, lint, build; `sources-pane-devtools` on both fixtures (Aurelia 1 three times), the panel and Elements pane live-value specs; record the three byte sizes; regenerate `sources-pane.png` in QA's one run.
+- [x] 4.1 QA: unit, lint, build; `sources-pane-devtools` on both fixtures (Aurelia 1 three times), the panel and Elements pane live-value specs; record the three byte sizes; regenerate `sources-pane.png` in QA's one run.

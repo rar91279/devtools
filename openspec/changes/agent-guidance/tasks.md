@@ -13,4 +13,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. QA
 
-- [ ] 3.1 QA: unit, lint, build; `agent-tools-devtools` on both fixtures; read the setup steps against chrome-devtools-mcp 1.17.0; record the three byte sizes.
+- [x] 3.1 QA: unit, lint, build; `agent-tools-devtools` on both fixtures; read the setup steps against chrome-devtools-mcp 1.17.0; record the three byte sizes.
