@@ -260,6 +260,12 @@ class B { ${hook} }` });
       expect([...(await l.sourcesMatching('src\\users'))!]).toEqual(['usercard']);
     });
 
+    it('Index file in a component folder: the folder name stands for index', async () => {
+      const { locator: l } = withSources(['../src/components/user-card/index.ts', '../src/app.ts', '../index.ts']);
+      expect([...(await l.sourcesMatching('components/'))!]).toEqual(['usercard']);
+      expect([...(await l.sourcesMatching('index'))!]).toEqual(['usercard']);
+    });
+
     it('Read once: a second search reuses the loaded maps', async () => {
       const { locator: l, fetchText } = withSources(['../src/users/user-card.ts']);
       await l.sourcesMatching('a');

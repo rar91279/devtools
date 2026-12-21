@@ -169,7 +169,8 @@ export class SourceLocator {
       for (const source of loaded.map.sources) {
         if (typeof source !== 'string') continue;
         const path = pathKey(sourcePath(source, loaded.map.sourceRoot, loaded.base)).toLowerCase();
-        const stem = /([^/]+)\.[cm]?[jt]sx?$/.exec(path)?.[1];
+        const [, folder, file] = /(?:([^/]+)\/)?([^/]+)\.[cm]?[jt]sx?$/.exec(path) ?? [];
+        const stem = file === 'index' ? folder : file;
         if (stem && path.includes(needle)) names.add(stem.replace(/-/g, ''));
       }
     }
