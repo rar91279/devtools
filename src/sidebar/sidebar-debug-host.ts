@@ -86,6 +86,7 @@ import { splitFrameKey } from '../shared/frame-key';
 import { noServiceClass, openEditorAt, openLocated, type EditorFileChoice, type EditorOpenResult, type EditorTarget } from './editor-open';
 import { MAP_NOT_LOADED, NOT_FOUND, NO_SOURCE_MAP, SourceLocator, type Located, type LocatedFile } from './source-locator';
 import { siteLabel } from './format';
+import { nameMatcher } from './text-match';
 import { createWorkspaceRoots, mappedOriginals, openResource, pageScripts, resourceContents } from '../shared/open-resource';
 
 // The Aurelia build plugins serve a template as a JS module (`export const template = …`), which helps nobody in Sources
@@ -119,6 +120,7 @@ export interface SearchResult {
   type: 'custom-element' | 'custom-attribute';
   containerless?: boolean;
   inShadowRoot?: boolean;
+  tag?: string;
 }
 
 export interface DetectionSnapshot {
@@ -1081,15 +1083,15 @@ export class SidebarDebugHost {
             if (!hook) return [];
 
             const results = [];
-            const query = ${JSON.stringify(query.toLowerCase())};
 
             const tree = hook.getComponentTreeV2 && hook.getComponentTreeV2();
             const walk = (nodes) => {
               for (const node of nodes) {
-                if (node.kind !== 'synthetic' && node.name.toLowerCase().includes(query)) {
+                if (node.kind !== 'synthetic') {
                   results.push({
                     key: node.componentId,
                     name: node.name,
+                    tag: node.tag,
                     type: node.kind === 'custom-element' ? 'custom-element' : 'custom-attribute',
                     containerless: node.containerless,
                     inShadowRoot: node.inShadowRoot
@@ -1101,13 +1103,14 @@ export class SidebarDebugHost {
 
             if (tree && Array.isArray(tree.apps)) walk(tree.apps);
 
-            return results.slice(0, 20);
+            return results;
           } catch { return []; }
         })();
       `;
 
-      this.evalIn(expr, (results: SearchResult[]) => {
-        resolve(Array.isArray(results) ? results : []);
+      const matcher = nameMatcher(query);
+      this.evalIn(expr, (rows: SearchResult[]) => {
+        resolve(Array.isArray(rows) ? rows.filter((row) => (!!row.tag && matcher.test(row.tag)) || matcher.test(row.name)).slice(0, 20) : []);
       });
     });
   }

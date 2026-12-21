@@ -25,7 +25,7 @@ describe('ComponentSearch', () => {
     type('My');
     await sleep(SEARCH_PAUSE_MS);
 
-    expect(debugHost.searchComponents).toHaveBeenCalledWith('my');
+    expect(debugHost.searchComponents).toHaveBeenCalledWith('My');
     expect(app.isSearchOpen).toBe(true);
     expect(app.activeSearchIndex).toBe(0);
     expect(app.isActiveSearchResult(0)).toBe(true);

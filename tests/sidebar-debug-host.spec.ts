@@ -712,6 +712,24 @@ describe('SidebarDebugHost', () => {
         expect((await host.searchComponents('if'))[0].type).toBe('custom-attribute');
       });
 
+      it('Elements pane uses the same matcher: class names and the written tag, first 20 in tree order', async () => {
+        const many = Array.from({ length: 25 }, (_, i) => node(`aui-m${i}`, 'user-card'));
+        w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = {
+          getComponentTreeV2: () => ({
+            version: 2,
+            generatedAt: 0,
+            apps: [node('aui-1', 'app', {}, [node('aui-2', 'user-card', { tag: 'person-card' }), node('aui-3', 'counter-badge'), ...many])],
+          }),
+          getComponentTree: () => [],
+        };
+        ChromeTest.setEvalImplementation((expression, callback) => callback((0, eval)(expression)));
+
+        expect((await host.searchComponents('PersonCard')).map((r) => r.key)).toEqual(['aui-2']);
+        expect((await host.searchComponents('counterBadge')).map((r) => r.key)).toEqual(['aui-3']);
+        const users = await host.searchComponents('UserCard');
+        expect(users.map((r) => r.key)).toEqual(['aui-2', ...many.slice(0, 19).map((n) => n.componentId)]);
+      });
+
       it('searches an Aurelia 1 page from the same tree read, without a full extraction', async () => {
         const getComponentTree = mock(() => []);
         w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = {

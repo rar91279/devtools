@@ -28,7 +28,7 @@ export class ComponentSearch {
   }
 
   async runSearch(): Promise<void> {
-    const query = this.searchQuery.trim().toLowerCase();
+    const query = this.searchQuery.trim();
     const sequence = ++this.searchSequence;
 
     if (!query) {
@@ -85,11 +85,11 @@ export class ComponentSearch {
   }
 
   private async selectActiveResult(): Promise<void> {
-    const query = this.searchQuery.trim().toLowerCase();
+    const query = this.searchQuery.trim();
     if (query !== this.resultsQuery) {
       clearTimeout(this.searchTimer);
       await this.runSearch();
-      if (query !== this.resultsQuery || query !== this.searchQuery.trim().toLowerCase()) return;
+      if (query !== this.resultsQuery || query !== this.searchQuery.trim()) return;
     }
     const result = this.searchResults[this.activeSearchIndex] ?? this.searchResults[0];
     if (result) this.selectSearchResult(result);
