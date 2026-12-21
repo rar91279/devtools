@@ -242,7 +242,7 @@ Every `aurelia_read` result SHALL be masked by the Hide values pattern as `aurel
 - **THEN** the rows hold the click with a `componentId`, and the panel's Timeline shows no recording after the stop
 
 ### Requirement: Profiler stop details
-`aurelia_profiler` `stop` SHALL add per activity its `slowest` span (`kind`, `label`, `name`, `componentId`, `ms`) and, when there are any, the recording's slow interactions (`type`, `target`, `componentName`, `ms`), masked like the other tools.
+`aurelia_profiler` `stop` SHALL add per activity its `slowest` span (`kind`, `label`, `name`, `componentId`, `ms`) and, when there are any, the recording's slow interactions (`type`, `target`, `componentId`, `componentName`, `ms`), masked like the other tools.
 
 #### Scenario: Slowest span [unit]
 - **WHEN** an agent stops a recording whose activity holds a 5 ms and a 40 ms span
@@ -261,3 +261,18 @@ The agent's claim on a Profiler recording SHALL end when a recording stops for a
 #### Scenario: DevTools closed and reopened [unit]
 - **WHEN** an agent executes `aurelia_profiler` `start`, DevTools closes (the hook's devtools-closed steps run), the panel starts a Profiler recording and the agent executes `stop`
 - **THEN** `stop` returns the not-own `error` and the panel's recording still runs
+
+### Requirement: Owners in the state tool
+`aurelia_component_state` SHALL add `owners`, the component's ancestors in the component tree, root first, each with `id` and `name`, as the `definition` area gives them. `aurelia_set_property` SHALL NOT read the component tree.
+
+#### Scenario: Owners of counter [unit]
+- **WHEN** an agent executes `aurelia_component_state` for a `counter` inside `app`
+- **THEN** the answer has `owners` `[{ id: <app id>, name: 'app' }]` next to its bindables and properties
+
+### Requirement: Profiler stop report per activity
+`aurelia_profiler` `stop` SHALL add per activity, when the Profiler has them, `cause` (the cause label of an update activity), `components` (at most 5 components by their own time in the activity, each `componentId`, `name`, `ms`) and `bindings` (at most 3 slowest bindings of its update spans, each `expression`, `target`, `ms`, `count`), and each slow interaction SHALL add `componentId`. Everything SHALL be masked like the other tools. Tool descriptions SHALL stay at most 200 characters.
+
+#### Scenario: Activity report [unit]
+- **GIVEN** an agent's recording with one update activity caused by a click, with spans of three components and update spans listing four bindings
+- **WHEN** the agent executes `stop`
+- **THEN** that activity has `cause` with the click's label, `components` with the three components by own time, and `bindings` with the three slowest bindings

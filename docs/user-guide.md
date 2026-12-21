@@ -3378,7 +3378,8 @@ The tools:
 - `aurelia_component_state` with an `id` from the tree: the component's
   `host` element (DevTools gives the agent its snapshot uid; `null` for a
   containerless component), bindables and properties, as the inspector shows
-  them. An unknown id returns an error that names the id.
+  them, and `owners`, its parents from the app root down as `{ id, name }`.
+  An unknown id returns an error that names the id.
 - `aurelia_read` with an `area` and an optional `id`: one part of the app,
   as the panel tab reads it. `errors` (all recorded errors, or one
   component's with an id), `warnings` (the Timeline's warning rows; it says
@@ -3431,9 +3432,14 @@ The tools:
   and answers the status with the note "Already recording". `stop` ends only a
   recording an agent started and returns `truncated` and, per activity, its
   `trigger`, `ms`, `spans` (the span count) and `slowest`, its longest span
-  as `{ kind, label, name, componentId, ms }`; when interactions of 200 ms or
-  more happened, also `interactions` with each one's `type`, `target`,
-  `componentName` and `ms`. A recording started in the panel returns an
+  as `{ kind, label, name, componentId, ms }`. When the Profiler has them,
+  an activity also has `cause` (what started an update, for example
+  `click button.increment`, when the Timeline recorded it), `components`
+  (at most 5, by their own time as the Profiler tab ranks them:
+  `{ componentId, name, ms }`) and `bindings` (the 3 slowest bindings of
+  its updates: `{ expression, target, ms, count }`). When interactions of
+  200 ms or more happened, it also returns `interactions` with each one's
+  `type`, `target`, `componentId`, `componentName` and `ms`. A recording started in the panel returns an
   error saying to stop it in the Aurelia panel. `status` returns whether the
   Profiler records and its activity and span counts.
 - `aurelia_component_for_element` with an `element` from the agent's page

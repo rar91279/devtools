@@ -34,7 +34,7 @@ At most 2000 components; past that the result says `truncated: true`.
 With a `name`, it returns `matches` instead: a flat list of the id, name and kind of each component whose name contains it, ignoring case.
 
 `aurelia_component_state`::
-Takes an `id` from the tree and returns the component's `host` element (DevTools gives the agent its snapshot uid; `null` for a containerless component), bindables and properties, as the inspector shows them.
+Takes an `id` from the tree and returns the component's `host` element (DevTools gives the agent its snapshot uid; `null` for a containerless component), bindables and properties, as the inspector shows them, and `owners`, its parents from the app root down as `{ id, name }`.
 An unknown id returns an error that names the id.
 
 `aurelia_read`::
@@ -65,7 +65,9 @@ It refuses a key matching Hide values and a property whose value holds such a ke
 `aurelia_profiler`::
 Takes an `action`, on Aurelia 1 and 2.
 `start` starts a xref:profiler.adoc[Profiler] recording; when one already runs it starts nothing and answers the status with the note "Already recording".
-`stop` ends only a recording an agent started and returns `truncated` and, per activity, its `trigger`, `ms`, `spans` (the span count) and `slowest`, its longest span as `{ kind, label, name, componentId, ms }`; when interactions of 200 ms or more happened, also `interactions` with each one's `type`, `target`, `componentName` and `ms`.
+`stop` ends only a recording an agent started and returns `truncated` and, per activity, its `trigger`, `ms`, `spans` (the span count) and `slowest`, its longest span as `{ kind, label, name, componentId, ms }`.
+When the Profiler has them, an activity also has `cause` (what started an update, for example `click button.increment`, when the Timeline recorded it), `components` (at most 5, by their own time as the Profiler tab ranks them: `{ componentId, name, ms }`) and `bindings` (the 3 slowest bindings of its updates: `{ expression, target, ms, count }`).
+When interactions of 200 ms or more happened, it also returns `interactions` with each one's `type`, `target`, `componentId`, `componentName` and `ms`.
 A recording started in the panel returns an error saying to stop it in the Aurelia panel.
 `status` returns whether the Profiler records and its activity and span counts.
 
@@ -90,9 +92,9 @@ A Break on change watch does not pause on its writes, as for inspector edits.
 == Recipes
 
 Before and after a change::
-. `aurelia_profiler` `start`, do the slow action with the page tools, `aurelia_profiler` `stop`; keep the activities' `ms` and `slowest`.
+. `aurelia_profiler` `start`, do the slow action with the page tools, `aurelia_profiler` `stop`; keep the activities' `ms`, `components` and `bindings`.
 . Change the code, reload the page.
-. Repeat step 1 with the same action and compare `ms` per activity; `slowest.componentId` goes to `aurelia_read` `definition` for the `className` to search.
+. Repeat step 1 with the same action and compare `ms` per activity; a `components` entry's `componentId` goes to `aurelia_read` `definition` for the `className` to search.
 
 Follow a flow::
 . `aurelia_timeline` `start`, do the flow, `aurelia_timeline` `stop`.

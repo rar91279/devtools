@@ -65,6 +65,7 @@ test.describe('Agent tools in real DevTools', () => {
       const state = await runTool(app, 'aurelia_component_state', { id: counter.id });
       expect(state.host).toBe('counter');
       expect(state.bindables.find((row: { name: string }) => row.name === 'label').value).toBe('Main Counter');
+      expect(tree.components.map((root: { id: string }) => root.id)).toContain(state.owners[0].id);
       expect(await runTool(app, 'aurelia_component_state', { id: 'aui-999999' })).toEqual({ error: 'No component with id aui-999999. Call aurelia_component_tree for ids.' });
 
       expect((await runTool(app, 'aurelia_timeline_rows')).recording).toBe(false);
@@ -190,6 +191,7 @@ test.describe('Agent tools in real DevTools', () => {
       expect(profile.activities.length).toBeGreaterThan(0);
       expect(Object.keys(profile.activities[0])).toEqual(expect.arrayContaining(['ms', 'spans', 'trigger']));
       expect(profile.activities.some((activity: { slowest?: { kind: string; ms: number } }) => !!activity.slowest?.kind && activity.slowest.ms >= 0)).toBe(true);
+      expect(profile.activities.some((activity: { components?: Array<{ name: string; ms: number }> }) => activity.components?.some((c) => c.name === 'counter' && c.ms >= 0))).toBe(true);
       expect((await runTool(app, 'aurelia_profiler', { action: 'status' })).recording).toBe(false);
       // a tab that mounted after the agent's start shows the recording until its next status poll
       await expect.poll(() => panel.eval<string | null>(`document.querySelector('#tab-profiler .recording-dot')?.title ?? null`), { timeout: 5000 }).toBeNull();
