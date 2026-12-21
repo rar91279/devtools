@@ -49,8 +49,9 @@ test.describe('Messaging owner and causes in real DevTools', () => {
       await expect.poll(() => panel.eval<string>(`${ROW}?.textContent ?? ''`), { timeout: 10000 }).toContain('onCounterChanged');
 
       const link = `${ROW}.querySelector('button.link-btn')`;
-      expect(await panel.eval<string>(`${link}.textContent.trim()`)).toBe(`Select ${owner} in Components`);
-      expect(await panel.eval<string>(`${link}.title`)).toBe(`Subscribed while ${owner}'s lifecycle ran`);
+      expect(await panel.eval<string>(`${link}.textContent.trim()`)).toBe('Select in Components');
+      expect(await panel.eval<string>(`${link}.getAttribute('aria-label')`)).toBe(`Select ${owner} in Components`);
+      expect(await panel.eval<string>(`${link}.title`)).toBe(`Select ${owner} in Components. Subscribed while ${owner}'s lifecycle ran.`);
       await panel.eval(`(${link}.click(), true)`);
       await expect.poll(() => panel.eval<string>(`document.querySelector('#tab-components').getAttribute('aria-selected')`)).toBe('true');
       await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components [role="treeitem"][aria-selected="true"]')?.getAttribute('aria-label') ?? ''`), { timeout: 10000 }).toMatch(new RegExp(`^${owner}`));

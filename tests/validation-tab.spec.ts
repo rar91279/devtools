@@ -139,8 +139,10 @@ describe('Validation tab', () => {
   it('leads the detail with a way back to the component in Components', async () => {
     const { appHost, shell, stop } = await render();
     const head = appHost.querySelector('.validation-detail-head')!;
-    expect([...head.querySelectorAll('button')].map((b) => b.textContent!.trim())).toEqual(['Select forms-page in Components', 'Validate', 'Reset']);
-    button(head, 'Select forms-page in Components')!.click();
+    expect([...head.querySelectorAll('button')].map((b) => b.textContent!.trim())).toEqual(['Select in Components', 'Validate', 'Reset']);
+    const select = button(head, 'Select in Components')!;
+    expect([select.getAttribute('aria-label'), select.title]).toEqual(['Select forms-page in Components', 'Select forms-page in Components']);
+    select.click();
     expect(shell.selectComponent).toHaveBeenCalledWith('aui-3');
     await stop(true);
   });

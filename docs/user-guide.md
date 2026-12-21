@@ -1571,8 +1571,8 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   the Components tab) and **Received by**: each subscriber's name, where it
   subscribed (`file:line`) and whether it was a `subscribeOnce` or a bound
   function. A subscriber that subscribed while a custom element's lifecycle
-  hook or recorded event handler ran gets **Select <name> in Components**
-  (titled "Subscribed while <name>'s lifecycle ran"); one made in a
+  hook or recorded event handler ran gets **Select in Components** (titled
+  "Select <name> in Components. Subscribed while <name>'s lifecycle ran."); one made in a
   constructor, a timer or after an `await` has no owner, and one made in a
   constructor of a child created during its parent's activation names the
   parent. Owners are kept only for subscriptions made while DevTools was
@@ -2474,7 +2474,8 @@ has no toolbar; **Refresh validation data** is in the status bar.
   and names how a component creates one:
   `newInstanceForScope(IValidationController)` on Aurelia 2,
   `NewInstance.of(ValidationController)` on Aurelia 1.
-- The detail starts with **Select <component> in Components**, which selects
+- The detail starts with **Select in Components** (hover it for the component's
+  name), which selects
   the controller's component in the Components tab. **Validate** and **Reset**
   call the selected controller's `validate()` and `reset()`, then read the
   page again.

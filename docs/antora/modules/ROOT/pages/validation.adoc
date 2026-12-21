@@ -6,7 +6,7 @@ Like the i18n tab, its page code is loaded into the page only the first time you
 The tab has no toolbar; *Refresh validation data* is in the status bar.
 
 .The forms-page controller after Validate
-image::validation.png[Validation tab: the controller list with forms-page › validation, 1 field and 1 error; the detail with Select forms-page in Components, Validate and Reset, Default trigger focusout, the open Errors section with the required error of name, the Fields section with name, input.forms-name, focusout and required, and the closed Rules section]
+image::validation.png[Validation tab: the controller list with forms-page › validation, 1 field and 1 error; the detail with Select in Components, Validate and Reset, Default trigger focusout, the open Errors section with the required error of name, the Fields section with name, input.forms-name, focusout and required, and the closed Rules section]
 
 == Controllers
 
@@ -19,7 +19,7 @@ A read lists at most 200 controllers and 500 fields; the footer then adds "and N
 
 == Controller detail
 
-* The detail starts with *Select <component> in Components*, which selects the controller's component in the Components tab.
+* The detail starts with *Select in Components* (hover it for the component's name), which selects the controller's component in the Components tab.
 * *Validate* and *Reset* call the controller's `validate()` and `reset()`, then read the page again.
 * Errors, Fields, Objects and Rules are collapsible sections with their count in the header.
 Errors comes first and is open; Rules starts closed.

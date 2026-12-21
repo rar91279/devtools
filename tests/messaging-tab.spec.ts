@@ -1609,8 +1609,7 @@ describe('MessagingTab Received by owner', () => {
     await click(messages()[0]);
     const [owned, stray] = [...root.querySelectorAll('.messaging-delivered-row')];
     const link = owned.querySelector<HTMLButtonElement>('button.link-btn')!;
-    expect(link.textContent!.trim()).toBe('Select counter in Components');
-    expect(link.title).toBe("Subscribed while counter's lifecycle ran");
+    expect([link.textContent!.trim(), link.getAttribute('aria-label'), link.title]).toEqual(['Select in Components', 'Select counter in Components', "Select counter in Components. Subscribed while counter's lifecycle ran."]);
     await click(link);
     expect(shell.selectComponent.mock.calls).toEqual([['aui-7']]);
     await click(owned.querySelector<HTMLButtonElement>('button.nav-sources')!);
