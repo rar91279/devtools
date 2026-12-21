@@ -48,16 +48,8 @@
   background: var(--text-faint);
 }
 
-.overview-dot-danger {
-  background: var(--danger);
-}
-
 .overview-dot-accent {
   background: var(--accent);
-}
-
-.overview-dot-ok {
-  background: var(--ok);
 }
 
 .overview-tab .facts {

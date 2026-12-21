@@ -50,7 +50,7 @@
         <li repeat.for="item of pageItems">
           <span class="overview-dot overview-dot-${item.dot}" aria-hidden="true"></span>
           <span>${item.text}</span>
-          <button if.bind="item.tab" type="button" class="text-btn" data-icon="go-to" title="Show the ${item.link} tab" click.trigger="openPageItem(item)">${item.link}</button>
+          <button if.bind="item.tab" type="button" class="text-btn" data-icon="go-to" title="Show the ${item.link} tab" click.trigger="showTab(item.tab)">${item.link}</button>
         </li>
       </ul>
     </section>

@@ -46,10 +46,9 @@ export interface RouterFacts {
 
 export interface PageItem {
   text: string;
-  dot: 'danger' | 'accent' | 'ok' | 'faint';
+  dot: 'accent' | 'faint';
   tab?: string;
   link?: string;
-  errors?: boolean;
 }
 
 export interface PluginLink {
@@ -107,12 +106,11 @@ export function appCards(apps: AppSummary[], roots: ComponentNode[], router: Rou
   });
 }
 
-/** Only what is going on: lifecycle errors, recording tabs and apps in iframes; empty on a quiet page */
-export function pageStatus(errors: number, tabs: { id: string; recording?: boolean }[], frames: InspectedFrame[]): PageItem[] {
+/** Only what is going on: recording tabs and apps in iframes; empty on a quiet page */
+export function pageStatus(tabs: { id: string; recording?: boolean }[], frames: InspectedFrame[]): PageItem[] {
   const recording = (id: string) => !!tabs.find((tab) => tab.id === id)?.recording;
   const iframes = frames.filter((frame) => frame.url !== null && frame.apps > 0).map((frame) => `${plural(frame.apps, 'app')} in ${frame.label}`);
   const items: PageItem[] = [];
-  if (errors) items.push({ text: plural(errors, 'lifecycle error'), dot: 'danger', tab: 'components', link: 'Components', errors: true });
   if (recording('timeline')) items.push({ text: 'Timeline is recording', dot: 'accent', tab: 'timeline', link: 'Timeline' });
   if (recording('profiler')) items.push({ text: 'Profiler is recording', dot: 'accent', tab: 'profiler', link: 'Profiler' });
   if (iframes.length) items.push({ text: iframes.join(', '), dot: 'faint' });
@@ -124,7 +122,6 @@ const otherFrameApps = (frames: InspectedFrame[], selected: string | null): numb
 /** One section per app on the page and the page status; read while the tab is shown and when the tree changes */
 export class OverviewTab {
   cards: AppCard[] = [];
-  errorTotal = 0;
   error: string | null = null;
   loaded = false;
 
@@ -209,13 +206,12 @@ export class OverviewTab {
     const errors = counts && !isHookCallError(counts) ? counts : {};
     this.error = null;
     this.cards = appCards(apps, roots, router, errors, (this.shell?.selectedFrame ?? null) !== null);
-    this.errorTotal = roots.reduce((n, root) => n + tally(root, errors).errors, 0);
     this.loaded = true;
   }
 
   get pageItems(): PageItem[] {
     const shell = this.shell;
-    return pageStatus(this.errorTotal, shell?.tabs ?? [], shell?.frames ?? []);
+    return pageStatus(shell?.tabs ?? [], shell?.frames ?? []);
   }
 
   /** Per plugin name: i18n and Validation open their own tab when the bar shows it, the rest Plugins */
@@ -227,11 +223,6 @@ export class OverviewTab {
       links[name] = own && shown.has(own) ? { tab: own, title: `Show ${name} in the ${name} tab` } : { tab: 'plugins', title: `Show ${name} in the Plugins tab` };
     }
     return links;
-  }
-
-  openPageItem(item: PageItem): void {
-    if (item.errors) this.showErrors();
-    else if (item.tab) this.showTab(item.tab);
   }
 
   showRoot(card: AppCard): void {

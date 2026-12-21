@@ -117,12 +117,12 @@ describe('appCards', () => {
 
 describe('pageStatus', () => {
   it('says a quiet page is quiet', () => {
-    expect(pageStatus(0, [], [])).toEqual([]);
+    expect(pageStatus([], [])).toEqual([]);
   });
 
-  it('links errors and recording tabs', () => {
-    const items = pageStatus(3, [{ id: 'timeline', recording: true }, { id: 'profiler', recording: true }], []);
-    expect(items.map((item) => [item.text, item.tab])).toEqual([['3 lifecycle errors', 'components'], ['Timeline is recording', 'timeline'], ['Profiler is recording', 'profiler']]);
+  it('links recording tabs', () => {
+    const items = pageStatus([{ id: 'timeline', recording: true }, { id: 'profiler', recording: true }], []);
+    expect(items.map((item) => [item.text, item.tab])).toEqual([['Timeline is recording', 'timeline'], ['Profiler is recording', 'profiler']]);
   });
 
   it('names the iframe apps', () => {
@@ -131,7 +131,7 @@ describe('pageStatus', () => {
       { url: 'http://x/child.html', label: 'child.html', title: '', apps: 1, version: 2, inspectable: true },
       { url: 'http://y/', label: 'y (cannot inspect)', title: '', apps: 0, version: null, inspectable: false },
     ];
-    expect(pageStatus(0, [], frames).map((item) => item.text)).toEqual(['1 app in child.html']);
+    expect(pageStatus([], frames).map((item) => item.text)).toEqual(['1 app in child.html']);
   });
 });
 
@@ -203,15 +203,14 @@ describe('OverviewTab', () => {
     await stop(true);
   });
 
-  it('opens Components filtered to has:errors from the page status errors item', async () => {
+  it('shows lifecycle errors only on the app section, not under This page', async () => {
     const host = makeHost();
     host.getErrorCounts.mockImplementation(async () => ({ 'aui-2': 2 }));
     const { appHost, shell, stop } = await render(host);
-    const page = appHost.querySelector('[aria-label="This page"]')!;
-    expect(text(page)).toContain('2 lifecycle errors');
-    button(page, 'Components').click();
+    expect(appHost.querySelector('[aria-label="This page"]')).toBeNull();
+    expect(text(appHost)).not.toContain('lifecycle error');
+    button(cards(appHost)[0], '2 errors').click();
     expect(shell.searchComponents).toHaveBeenCalledWith('has:errors');
-    expect(shell.showTab).not.toHaveBeenCalled();
     await stop(true);
   });
 
