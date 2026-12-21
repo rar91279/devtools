@@ -510,7 +510,7 @@ export class StoreTab {
   }
 
   get showPayload(): boolean {
-    return this.showOrigin || this.selectedLabel.startsWith('@edit ');
+    return (this.showOrigin || this.selectedLabel.startsWith('@edit ')) && this.payloadProperties.length > 0;
   }
 
   get showOrigin(): boolean {
@@ -542,7 +542,9 @@ export class StoreTab {
   }
 
   get payloadProperties(): Property[] {
-    return toProperties(this.selected?.action);
+    const action = this.selected?.action as Record<string, unknown> | null | undefined;
+    const labelKey = ['type', 'name'].find((key) => action?.[key] === this.selectedLabel);
+    return toProperties(action).filter((p) => p.name !== labelKey);
   }
 
   get origin(): OriginView {

@@ -142,7 +142,8 @@ test.describe('Store tab', () => {
     await expect(log(panel).getByRole('option')).toHaveCount(3);
     await expect(log(panel).locator('.store-marker')).toHaveCount(0);
     await log(panel).getByRole('option').nth(1).click();
-    await expect(storeTab(panel).locator('[aria-label="Action payload"] .section-header')).toHaveAttribute('aria-expanded', 'true');
+    await expect(storeTab(panel).getByRole('button', { name: 'Jump to state' })).toBeVisible();
+    await expect(storeTab(panel).locator('[aria-label="Action payload"]')).toHaveCount(0);
     await storeTab(panel).getByRole('button', { name: 'Jump to state' }).click();
     await expect(app.locator('.store-count')).toHaveText('1');
     await expect(app.locator('.store-items li')).toHaveCount(0);

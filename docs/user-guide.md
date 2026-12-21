@@ -2227,7 +2227,8 @@ store (Aurelia 1).
   its index and time with milliseconds (`23:59:52.734`, like the Timeline). The newest action is on top and the initial state
   (`@init`) at the bottom; Down moves to older rows, Home selects the newest. The right pane shows the state after the selected
   action, in this order: Changes, the action's payload (open), Dispatched
-  from and the state. The current row holds the page's current state; after a
+  from and the state. The payload leaves out the `type` (or name) the row
+  already shows, and is not shown when nothing else is left. The current row holds the page's current state; after a
   jump it is marked **current**. With only `@init` the log says "Only the initial state
   so far. Actions the app dispatches appear here."
 - The log has a header with **#**, **Action**, **Changes** and **Time**; #,

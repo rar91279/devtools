@@ -521,9 +521,21 @@ describe('StoreTab view model', () => {
       await start();
       expect(tab.showPayload).toBe(true);
       expect(tab.payloadOpen).toBe(true);
-      expect(tab.payloadProperties.map((p) => p.name)).toEqual(['type', 'value']);
+      expect(tab.payloadProperties.map((p) => p.name)).toEqual(['value']);
       tab.select(0);
       expect(tab.showPayload).toBe(false);
+    });
+
+    it('leaves out the type or name the row label already shows and hides a payload with nothing else', async () => {
+      host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', {}), { ...rec(1, 'x', {}), action: { type: 'increment' } }, { ...rec(2, 'x', {}), action: { name: 'add', params: [1] } }, { ...rec(3, 'x', {}), action: { type: 'set', name: 'count' } }], currentIndex: 3 }));
+      await start();
+      tab.select(1);
+      expect(tab.showPayload).toBe(false);
+      tab.select(2);
+      expect(tab.payloadProperties.map((p) => p.name)).toEqual(['params']);
+      tab.select(3);
+      expect(tab.payloadProperties.map((p) => p.name)).toEqual(['name']);
+      expect(tab.showOrigin).toBe(true);
     });
 
     it('fetches an omitted state exactly once', async () => {
@@ -1324,7 +1336,7 @@ describe('StoreTab rendered', () => {
     host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { a: 1 }), rec(1, 'big', undefined, { prev: 0, stateOmitted: true })], currentIndex: 1 }));
     const { root, stop } = await render(host);
     await settle();
-    expect([...root.querySelectorAll('.property-name')].map((n) => n.textContent)).toEqual(['type', 'value', 'big']);
+    expect([...root.querySelectorAll('.property-name')].map((n) => n.textContent)).toEqual(['value', 'big']);
 
     expect(root.querySelectorAll('input[aria-label="Find in state"]')).toHaveLength(1);
     await stop(true);
