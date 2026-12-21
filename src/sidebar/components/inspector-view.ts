@@ -370,17 +370,26 @@ export interface FlowHopView {
 export interface FlowRowView {
   property: string;
   bindable: boolean;
-  kind: 'bindable' | 'property';
+  kind: 'bindable' | 'property' | 'getter';
   /** Why the view does not follow the property; null when Aurelia observes it */
   observeTitle: string | null;
   mode: string | null;
   modeTitle: string;
   summary: string;
   showFrom: boolean;
+  notBound: boolean;
   from: FlowHopView[];
+  /** A getter's reads; linked when the section has that row */
+  reads: Array<{ name: string; linked: boolean }>;
   more: string | null;
-  reacts: DataFlowListener[];
+  reacts: FlowListenerView[];
   to: FlowHopView[];
+}
+
+export interface FlowListenerView extends DataFlowListener {
+  /** A getter with its own row: the button goes to that row instead of Sources */
+  toRow: boolean;
+  title: string;
 }
 
 const count = (n: number) => (n ? String(n) : 'none');
@@ -406,22 +415,29 @@ function hopView(hop: DataFlowHop, index: number, downstream: boolean, rowMode: 
 }
 
 function flowRows(snapshot: DataFlowSnapshot | null): FlowRowView[] {
-  return (snapshot?.chains ?? []).map((chain) => {
+  const chains = snapshot?.chains ?? [];
+  const rows = new Set(chains.map((chain) => chain.property));
+  return chains.map((chain) => {
     const from = chain.from.map((hop, i) => hopView(hop, i, false, chain.mode));
     const parts = [`Reacts here: ${count(chain.reacts.length)}`, `Goes to: ${count(chain.to.filter((hop) => !hop.controller && !hop.more).length)}`];
     if (chain.bindable) parts.unshift(from.length ? `Comes from ${from[0].text}` : 'not bound');
     return {
       property: chain.property,
       bindable: chain.bindable,
-      kind: chain.bindable ? 'bindable' : 'property',
+      kind: chain.bindable ? 'bindable' : chain.getter ? 'getter' : 'property',
       observeTitle: observeTitle(chain.property, chain.observe, snapshot?.v1Note ? 1 : 2),
       mode: chain.mode,
       modeTitle: modeTitle(chain.mode),
       summary: parts.join('; '),
-      showFrom: chain.bindable || from.length > 0,
+      showFrom: chain.bindable || from.length > 0 || !!chain.reads?.length,
+      notBound: chain.bindable && !from.length,
       from,
+      reads: (chain.reads ?? []).map((name) => ({ name, linked: rows.has(name) })),
       more: chain.more ? `and ${chain.more} more` : null,
-      reacts: chain.reacts,
+      reacts: chain.reacts.map((listener) => {
+        const toRow = listener.kind === 'getter' && rows.has(listener.member);
+        return { ...listener, toRow, title: toRow ? `Show the ${listener.member} row` : `Open ${listener.member} in Sources` };
+      }),
       to: chain.to.map((hop, i) => hopView(hop, i, true, chain.mode)),
     };
   });
@@ -1109,13 +1125,17 @@ export class InspectorView {
     if (!pending || pending.componentId !== this.componentKey) return;
     this.pendingFlowFocus = null;
     if (!chains.some((chain) => chain.property === pending.property)) return;
-    this.flowExpanded[pending.property] = true;
-    const name = this.component?.name ?? 'the component';
+    this.showFlowRow(pending.property, `Showing ${pending.property} of ${this.component?.name ?? 'the component'}`);
+  }
+
+  /** Opens and focuses a row of this section */
+  showFlowRow(property: string, message = `Showing ${property}`): void {
+    this.flowExpanded[property] = true;
     queueTask(() => {
-      const head = this.host.querySelector<HTMLElement>(`[data-flow-property="${CSS.escape(pending.property)}"] .flow-head`);
+      const head = this.host.querySelector<HTMLElement>(`[data-flow-property="${CSS.escape(property)}"] .flow-head`);
       head?.scrollIntoView?.({ block: 'nearest' });
       head?.focus();
-      this.announcer.announce(`Showing ${pending.property} of ${name}`);
+      this.announcer.announce(message);
     });
   }
 
@@ -1124,6 +1144,11 @@ export class InspectorView {
     if (!hop.componentId || this.readonly) return;
     this.pendingFlowFocus = this.selectComponent && hop.property ? { componentId: hop.componentId, property: hop.property } : null;
     this.selectComponent?.(hop.componentId);
+  }
+
+  activateListener(listener: FlowListenerView): void {
+    if (listener.toRow) this.showFlowRow(listener.member);
+    else void this.openListener(listener);
   }
 
   async openListener(listener: DataFlowListener): Promise<void> {

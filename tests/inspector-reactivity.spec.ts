@@ -347,6 +347,55 @@ describe('Reactivity section (rendered)', () => {
     await stop(true);
   });
 
+  it('shows a getter row with reads hops that walk to the property row and back from Reacts here', async () => {
+    const flow = counterFlow();
+    flow.chains.push({ property: 'doubled', bindable: false, getter: true, reads: ['value', 'gone'], mode: null, expression: null, from: [], reacts: [], to: [] });
+    flow.chains.push({ property: 'state', bindable: false, getter: true, reads: [], mode: null, expression: null, from: [], reacts: [], to: [] });
+    const host = stubDebugHost({ getDataFlow: mock().mockResolvedValue(flow) });
+    const { appHost, announcer, stop } = await render({ expanded: true, host });
+    expect(text(head(appHost, 'doubled').querySelector('.flow-kind'))).toBe('getter');
+    expect(lines(group(appHost, 'doubled', 'Comes from'))).toEqual(['reads value', 'reads gone']);
+    expect(group(appHost, 'doubled', 'Comes from')!.querySelectorAll('button')).toHaveLength(1);
+    expect(group(appHost, 'state', 'Comes from')).toBeNull();
+    expect(text(head(appHost, 'state').querySelector('.flow-kind'))).toBe('getter');
+
+    head(appHost, 'value').click();
+    await settle();
+    expect(head(appHost, 'value').getAttribute('aria-expanded')).toBe('false');
+    head(appHost, 'value').click();
+    await settle();
+    const getter = [...group(appHost, 'value', 'Reacts here')!.querySelectorAll('button')][2];
+    expect(getter.getAttribute('aria-label')).toBe('Show the doubled row');
+    expect(getter.getAttribute('title')).toBe('Show the doubled row');
+    head(appHost, 'doubled').click();
+    await settle();
+    expect(head(appHost, 'doubled').getAttribute('aria-expanded')).toBe('false');
+    getter.click();
+    await settle();
+    expect(head(appHost, 'doubled').getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement === head(appHost, 'doubled')).toBe(true);
+    expect(announcer.message).toBe('Showing doubled');
+
+    head(appHost, 'value').click();
+    await settle();
+    group(appHost, 'doubled', 'Comes from')!.querySelector('button')!.click();
+    await settle();
+    expect(head(appHost, 'value').getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement === head(appHost, 'value')).toBe(true);
+    expect(announcer.message).toBe('Showing value');
+    await stop(true);
+  });
+
+  it('opens a getter without a row in Sources from Reacts here', async () => {
+    const { appHost, host, stop } = await render({ expanded: true });
+    const getter = [...group(appHost, 'value', 'Reacts here')!.querySelectorAll('button')][2];
+    expect(getter.getAttribute('aria-label')).toBe('Open doubled in Sources');
+    getter.click();
+    await settle();
+    expect(host.openMemberSource.mock.calls).toEqual([['aui-4', 'doubled']]);
+    await stop(true);
+  });
+
   it('opens a callback, watcher or getter in Sources', async () => {
     const { appHost, host, announcer, stop } = await render({ expanded: true });
     const watch = [...group(appHost, 'value', 'Reacts here')!.querySelectorAll('button')][1];

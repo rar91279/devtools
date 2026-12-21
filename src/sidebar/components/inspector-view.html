@@ -426,7 +426,7 @@
                 <dl if.bind="flowExpanded[row.property]" class="flow-groups">
                   <div if.bind="row.showFrom" class="flow-group flow-from">
                     <dt>Comes from</dt>
-                    <dd if.bind="!row.from.length" class="flow-none">not bound (default value or a plain attribute)</dd>
+                    <dd if.bind="row.notBound" class="flow-none">not bound (default value or a plain attribute)</dd>
                     <dd repeat.for="hop of row.from" class="flow-hop" title.bind="hop.title">
                       <button if.bind="hop.componentId" type="button" class="link-btn flow-link" click.trigger="goToHop(hop)">${hop.text}</button>
                       <span else class="flow-target">${hop.text}</span>
@@ -434,12 +434,16 @@
                       <span if.bind="hop.mode" class="binding-mode" title.bind="hop.modeTitle">${hop.mode}</span>
                       <span if.bind="hop.note" class="flow-note-item">${hop.note}</span>
                     </dd>
+                    <dd repeat.for="read of row.reads" class="flow-hop">
+                      <button if.bind="read.linked" type="button" class="link-btn flow-link" click.trigger="showFlowRow(read.name)">reads ${read.name}</button>
+                      <span else class="flow-target">reads ${read.name}</span>
+                    </dd>
                     <dd if.bind="row.more" class="flow-none">${row.more}</dd>
                   </div>
                   <div if.bind="row.reacts.length" class="flow-group flow-reacts">
                     <dt>Reacts here</dt>
                     <dd class="flow-hop">
-                      <button repeat.for="listener of row.reacts" type="button" class="link-btn flow-listener" aria-label="Open ${listener.member} in Sources" title="Open ${listener.member} in Sources" click.trigger="openListener(listener)">${listener.label}</button>
+                      <button repeat.for="listener of row.reacts" type="button" class="link-btn flow-listener" aria-label.bind="listener.title" title.bind="listener.title" click.trigger="activateListener(listener)">${listener.label}</button>
                     </dd>
                   </div>
                   <div if.bind="row.to.length" class="flow-group flow-to">

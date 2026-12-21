@@ -222,6 +222,35 @@ describe('buildDataFlow listeners and downstream', () => {
     expect(build(card).chains.map((r) => r.property)).toEqual(['value', 'label', 'alpha', 'zeta', 'Gr.count']);
   });
 
+  it('gives an observed getter a getter chain after the plain properties, with the keys it reads, without running it', () => {
+    let runs = 0;
+    const vm: any = { value: 1, zeta: 2 };
+    const counter = ce('counter', vm);
+    const value = setter(vm, 'value');
+    const doubledObserver = getterObserver(vm, [value]);
+    Object.defineProperty(vm, 'doubled', { get: Object.assign(() => ++runs, { getObserver: () => doubledObserver }), set: () => {}, enumerable: true, configurable: true });
+    const quad = getterObserver(vm, [doubledObserver]);
+    Object.defineProperty(vm, 'quad', { get: Object.assign(() => ++runs, { getObserver: () => quad }), set: () => {}, enumerable: true, configurable: true });
+    observe(vm, { value, doubled: doubledObserver, quad });
+    counter.bindings.push({ ast: scope('quad'), target: document.createTextNode('') });
+    counter.bindings.push({ ast: scope('zeta'), target: document.createTextNode('') });
+    const before = Object.keys(vm.$observers);
+    const rows = build(counter).chains;
+    expect(rows.map((r) => [r.property, r.getter, r.reads])).toEqual([['value', undefined, undefined], ['zeta', undefined, undefined], ['doubled', true, ['value']], ['quad', true, ['doubled']]]);
+    expect(rows.find((r) => r.property === 'quad')!.to.map((h) => h.componentName)).toEqual(['element']);
+    expect(runs).toBe(0);
+    expect(Object.keys(vm.$observers)).toEqual(before);
+  });
+
+  it('gives a dirty-checked Aurelia 2 getter a getter chain that reads nothing', () => {
+    const vm: any = {};
+    Object.defineProperty(vm, 'state', { get: () => 'open', configurable: false, enumerable: true });
+    const card = ce('card', vm);
+    observe(vm, { state: { obj: vm, key: 'state', isDirty: () => false, subs: { count: 1 } } });
+    card.bindings.push({ ast: scope('state'), target: document.createTextNode('') });
+    expect(build(card).chains.map((r) => [r.property, r.getter, r.reads, r.observe])).toEqual([['state', true, [], 'dirty']]);
+  });
+
   it('returns no chains for a component with nothing bound or observed, an error when reading throws, and JSON-safe data', () => {
     expect(build(ce('empty', {}))).toEqual({ chains: [] });
     const broken = ce('broken', {});
@@ -245,6 +274,21 @@ describe('buildDataFlow on Aurelia 1', () => {
 
   beforeEach(() => {
     document.body.innerHTML = '';
+  });
+
+  it('gives a getter a binding reads a getter chain: @computedFrom roots as reads, none without it', () => {
+    const el = document.body.appendChild(document.createElement('user-card'));
+    let runs = 0;
+    class CardVm {
+      name = 'Ann';
+      get initials() { runs++; return this.name[0]; }
+      get label() { runs++; return this.name; }
+    }
+    (Object.getOwnPropertyDescriptor(CardVm.prototype, 'initials')!.get as any).dependencies = ['name.first', 'name'];
+    const card = v1('user-card', new CardVm(), [], el);
+    for (const name of ['initials', 'label', 'name']) card.view.bindings.push({ sourceExpression: new AccessScope(name), target: el.appendChild(document.createTextNode('')), targetProperty: 'textContent', mode: 1 });
+    expect(build(card).chains.map((r) => [r.property, r.getter, r.reads])).toEqual([['name', undefined, undefined], ['initials', true, ['name']], ['label', true, []]]);
+    expect(runs).toBe(0);
   });
 
   it('shows modes, Comes from, Goes to, callbacks and @computedFrom getters, with the note', () => {

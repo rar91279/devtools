@@ -118,6 +118,13 @@ const watchReads = (controller: Obj, watch: Obj, key: string): boolean => {
   return String(expression) === key;
 };
 
+/** Root names of an Aurelia 1 getter's @computedFrom; aurelia-binding swaps the list for a parsed ComputedExpression once the getter is observed */
+const computedFromRoots = (get: Obj | undefined): string[] | undefined => {
+  const declared = get?.dependencies;
+  const deps = isArray(declared) ? declared : declared?.dependencies;
+  return isArray(deps) ? deps.flatMap((d) => (typeof d === 'string' ? [d.split('.')[0]] : [...rootsOf(d)])) : undefined;
+};
+
 /** What runs in the component when `key` changes: callbacks, then watchers, then getters */
 function reactsOf(controller: Obj, key: string, obj: unknown = controller.viewModel): DataFlowListener[] {
   const vm = controller.viewModel;
@@ -138,10 +145,7 @@ function reactsOf(controller: Obj, key: string, obj: unknown = controller.viewMo
   if (own && versionOf(controller) === 1) {
     for (let owner = getProto(vm); owner && owner !== Object.prototype; owner = getProto(owner)) {
       for (const [name, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(owner))) {
-        const declared = (descriptor.get as Obj | undefined)?.dependencies;
-        // aurelia-binding swaps the @computedFrom list for a parsed ComputedExpression once the getter is observed
-        const deps = isArray(declared) ? declared : declared?.dependencies;
-        if (isArray(deps) && deps.some((d) => (typeof d === 'string' ? d.split('.')[0] === key : rootsOf(d).has(key)))) out.push({ kind: 'getter', label: `get ${name}`, member: name });
+        if (computedFromRoots(descriptor.get)?.includes(key)) out.push({ kind: 'getter', label: `get ${name}`, member: name });
       }
     }
   }
@@ -598,9 +602,26 @@ export function buildDataFlow(controller: Obj, deps: DataFlowDeps): DataFlowSnap
     }
     let children: Obj[] | undefined;
     const v1List = () => (children ??= collectV1Children(controller, deps));
-    const ownKeys = [...own].filter((key) => !bindables.includes(key) && isPlainProperty(vm, key)).sort();
+    // A getter: an Aurelia 2 getter observer (reads: the view-model keys it observes) or a dirty-checked one, an Aurelia 1 get-only accessor (reads: its @computedFrom roots)
+    const getterReads = (key: string): string[] | null => {
+      const o = observers[key];
+      if (isGetterObserver(o)) return readsOf(o).filter((r) => objOf(r) === vm).map((r) => keyOf(vm, r)!);
+      const d = descriptorOf(vm, key);
+      if (!d?.get || d.set) return null;
+      if (version === 2) return o?.isDirty ? [] : null;
+      return computedFromRoots(d.get) ?? [];
+    };
+    const getters = new Map<string, string[]>();
+    const ownKeys = [...own]
+      .filter((key) => {
+        if (bindables.includes(key)) return false;
+        const reads = getterReads(key);
+        if (reads) getters.set(key, [...new Set(reads)].filter(Boolean));
+        return !reads && isPlainProperty(vm, key);
+      })
+      .sort();
 
-    const chains: DataFlowChain[] = [...bindables, ...ownKeys].map((property) => {
+    const chains: DataFlowChain[] = [...bindables, ...ownKeys, ...[...getters.keys()].sort()].map((property) => {
       const { from, more } = upstream(controller, property, deps);
       const reads: Reads = (binding, frames) => (frames ? readsThrough(binding, frames, vm, property) : rootsOf(readAst(binding)).has(property));
       const chain: DataFlowChain = {
@@ -613,6 +634,7 @@ export function buildDataFlow(controller: Obj, deps: DataFlowDeps): DataFlowSnap
         to: downstream(controller, reads, deps, v1List),
       };
       if (more) chain.more = more;
+      if (getters.has(property)) Object.assign(chain, { getter: true, reads: getters.get(property) });
       const observe = !property.startsWith('_') && observeState(observersOn(controller, vm)?.[property]);
       if (observe) chain.observe = observe;
       return chain;

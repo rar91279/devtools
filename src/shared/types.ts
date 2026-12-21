@@ -365,6 +365,9 @@ export interface DataFlowChain {
   to: DataFlowHop[];
   /** Upstream hops beyond the first 8 */
   more?: number;
+  /** A getter of the component; reads: the own properties it reads (empty when Aurelia polls it) */
+  getter?: true;
+  reads?: string[];
   /** As on property rows: no subscriber, or a polled getter */
   observe?: 'none' | 'dirty';
 }
