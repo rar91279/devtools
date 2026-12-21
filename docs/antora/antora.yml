@@ -8,5 +8,6 @@ asciidoc:
     backtick: '&#96;'
     page-toctitle: On this page
     figure-caption: false
+    stem: latexmath
 nav:
   - modules/ROOT/nav.adoc

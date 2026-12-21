@@ -95,6 +95,12 @@
     return text.indexOf('`') < 0 ? '`' + text + '`' : '`` ' + text + ' ``'
   }
 
+  function tex(n) {
+    var src = n.querySelector('annotation[encoding="application/x-tex"]')
+    src = src ? src.textContent.trim() : n.textContent
+    return n.classList.contains('katex-display') ? '$$\n' + src + '\n$$' : '$' + src + '$'
+  }
+
   function inline(node) {
     var out = ''
     node.childNodes.forEach(function (n) {
@@ -102,6 +108,7 @@
       if (n.nodeType !== 1) return
       var tag = n.tagName
       if (n.classList.contains('anchor')) return
+      if (n.classList.contains('katex-display') || n.classList.contains('katex')) { out += tex(n); return }
       if (tag === 'STRONG' || tag === 'B') out += '**' + inline(n).trim() + '**'
       else if (tag === 'EM' || tag === 'I') out += '_' + inline(n).trim() + '_'
       else if (tag === 'CODE' || tag === 'KBD') out += code(n.textContent)

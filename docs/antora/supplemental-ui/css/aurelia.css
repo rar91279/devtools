@@ -2107,3 +2107,22 @@ footer.footer {
   visibility: hidden;
   min-height: 120px;
 }
+
+.doc .stemblock {
+  margin: 20px 0 0;
+}
+
+.doc .stemblock .content {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 8px 0;
+  text-align: center;
+}
+
+.doc .katex {
+  font-size: 1.1em;
+}
+
+.doc .katex-display {
+  margin: 0;
+}

@@ -2,3 +2,4 @@
 /.cache/
 /node_modules/
 /supplemental-ui/js/mermaid.min.js
+/supplemental-ui/katex/
