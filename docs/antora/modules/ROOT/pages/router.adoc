@@ -7,7 +7,7 @@ With several apps in one page it shows the first app that has a router.
 .Routes with the active `about` route selected
 image::router.png[Router tab: current path /about, the route tree with old-users marked as redirect to users/1 and reports as lazy, and the about route's Route, Config and Hooks]
 
-* The header shows the current path and title, and "navigating" while a navigation runs. The URL appears only when it differs from the path, for example with a query. Click the path to select the current route in the tree.
+* The Navigate row starts with the current path, followed by "navigating" while a navigation runs. Hover the path to read the URL (only when it differs from the path, for example with a query) and the title; click it to select the current route in the tree.
 * *Navigate*: type a path (for example `/users/2`) and press kbd:[Enter] or *Go*.
 A cancelled or failed navigation shows a message under the field; if the page lost its router meanwhile, it says "This page has no router.".
 * *Check match* (or kbd:[Shift+Enter] in the field) shows which route the path matches, without navigating: "Matches users/:id · id = 2 · query tab = info", "Redirects to /users/1" or "No route matches /foo"; when the page cannot answer it says "Could not check …".
@@ -37,7 +37,7 @@ The setting is remembered.
 
 The detail shows:
 
-* *Route*: Path (only when it differs from the header), Final path (only when it differs from the path), Component, Title (only when it differs from the header)
+* *Route*: Path (only when it differs from the detail's name), Final path (only when it differs from the path), Component, Title (only when it differs from the name)
 * *Config*: `viewport`, `transitionPlan`, `caseSensitive`, `nav`, and `id`, `redirectTo` and `fallback` when set
 * *Hooks*: the router hooks that run for the route (`canLoad`, `loading`, `loaded`, `canUnload`, `unloading`), from the component and from `@lifecycleHooks` classes, which are marked `(lifecycle)`.
 Hooks of a lazy route are known only after it loads.
@@ -69,6 +69,7 @@ A running navigation reads "Navigating…"; when it ends the same row shows wher
 Hover a cut-off Details to read all of it.
 A cancelled navigation says "cancelled", a failed one "failed: <message>".
 The clear button empties the list.
+Selecting a row shows the route that navigation went to: the active route, or for an older navigation the route its path matches now (no navigation happens); with no match a screen reader hears "No route matches this navigation now.".
 
 A Timeline navigation row's *Show in Router* opens History with the same navigation marked and focused.
 If History no longer has it, the Routes view selects the route its path matches, or the current route with "This navigation is no longer in the Router history. Showing the current route."

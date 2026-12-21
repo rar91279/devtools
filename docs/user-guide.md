@@ -2125,9 +2125,10 @@ The Router tab shows `@aurelia/router` state (Aurelia 2) and `aurelia-router`
 state (Aurelia 1). With several apps in one page it shows the first app
 that has a router.
 
-- The header shows the current path and title, and "navigating" while a
-  navigation runs. The URL appears only when it differs from the path, for
-  example with a query.
+- The Navigate row starts with the current path, followed by "navigating"
+  while a navigation runs. Hover the path to read the URL (only when it
+  differs from the path, for example with a query) and the title; click it to
+  select the current route in the tree.
 - **Navigate**: type a path (for example `/users/2`) and press Enter or
   **Go**. A cancelled or failed navigation shows a message under the field;
   if the page lost its router meanwhile, it says "This page has no router.".
@@ -2165,7 +2166,7 @@ that has a router.
   the route tree and the current route and says "Routes reloaded". History
   keeps its rows.
 - The detail shows the **Route** (Path only when it differs from the
-  header, Final path only when it differs from the path, Component, Title only when it differs from the header),
+  detail's name, Final path only when it differs from the path, Component, Title only when it differs from the name),
   **Config** (`viewport`, `transitionPlan`, `caseSensitive`, `nav`, and
   `id`, `redirectTo` and `fallback` when set), **Hooks**, and the route's
   params, query params and data, each only when it has entries and all
@@ -2195,7 +2196,10 @@ that has a router.
   from /old-users · by link or code" ("by back or forward" for Back or
   Forward); hover a cut-off Details to read all of it. A cancelled navigation says "cancelled", a failed one
   "failed: <message>". The clear button empties
-  the list. A Timeline navigation row's **Show in Router** opens History with
+  the list. Selecting a row shows the route that navigation went to: the
+  active route, or for an older navigation the route its path matches now
+  (no navigation happens); with no match a screen reader hears "No route
+  matches this navigation now.". A Timeline navigation row's **Show in Router** opens History with
   the same navigation marked and focused; if History no longer has it, Routes
   selects the route its path matches, or the current route with "This
   navigation is no longer in the Router history. Showing the current route." A
