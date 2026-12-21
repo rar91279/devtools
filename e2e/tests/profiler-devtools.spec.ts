@@ -110,7 +110,7 @@ test.describe('Profiler tab in real DevTools', () => {
         await app.waitForTimeout(250);
       });
       await expect.poll(() => panel.eval<string | null>(dot)).toBeNull();
-      const row = `[...document.querySelectorAll('#panel-profiler [role=tree][aria-label=Waterfall] [role=treeitem]')].find((r) => r.getAttribute('aria-label').startsWith('counter updates'))`;
+      const row = `[...document.querySelectorAll('#panel-profiler [role=tree][aria-label=Waterfall] [role=treeitem]')].find((r) => r.getAttribute('aria-label').startsWith('counter: '))`;
       await expect.poll(() => panel.eval<boolean>(`!!${row}`), { timeout: 10000 }).toBe(true);
       await panel.eval(`(${row}.click(), true)`);
       await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler .profiler-detail').innerText`)).toMatch(/^value → text · 1 time · \d+\.\d ms$/m);
@@ -145,7 +145,7 @@ test.describe('Profiler tab in real DevTools', () => {
       );
       expect(span.end).toBeGreaterThanOrEqual(span.read.end);
       await panel.eval(`(${row}.click(), true)`);
-      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler .profiler-detail').innerText`)).toMatch(new RegExp(`^GET ${path} · 200 · .+ · read \\d+(\\.\\d)? ms`, 'm'));
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler .profiler-detail').innerText`)).toMatch(new RegExp(`^GET ${path}\\n200 · .+ · read \\d+(\\.\\d)? ms`, 'm'));
       panel.close();
     });
   }

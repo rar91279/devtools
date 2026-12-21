@@ -101,7 +101,7 @@ test.describe('Timeline and Store links in real DevTools', () => {
 
     await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('router');
     await expect.poll(() => panel.eval<string[]>(CURRENT_PATHS), { timeout: 10000 }).toEqual([expect.stringMatching(/about$/)]);
-    await expect.poll(() => panel.eval<string>(`document.activeElement?.getAttribute('aria-current')`)).toBe('true');
+    await expect.poll(() => panel.eval<string>(`document.activeElement?.getAttribute('aria-selected')`)).toBe('true');
     panel.close();
   });
 

@@ -252,7 +252,7 @@ test.describe('Timeline tab', () => {
     await tab.getByRole('button', { name: 'Start recording' }).click();
     await clickIncrement(app, 3);
     await expect(tab.getByRole('option', { name: /DOM events, click, counter/ })).toHaveCount(3);
-    const eventsChip = layers.getByRole('button', { name: /^Events/ });
+    const eventsChip = layers.getByRole('button', { name: /^DOM events/ });
     await expect(layers.getByRole('button', { name: /^Messages/ })).toHaveText(/^Messages [1-9]/);
 
     await tab.getByRole('searchbox', { name: 'Filter events' }).fill('click');

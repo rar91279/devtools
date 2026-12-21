@@ -133,10 +133,10 @@ test.describe('Reload and record in real DevTools', () => {
     // the router composes the start page before the root binds, so the activity takes the start page's name
     const label = await panel.eval<string>(`${first}.getAttribute('aria-label')`);
     test.info().annotations.push({ type: 'app start activity', description: label });
-    expect(label).toMatch(/^home-page activate, [\d.]+ ms/);
+    expect(label).toMatch(/^home-page attach, [\d.]+ ms/);
     await panel.eval(`(${first}.click(), true)`);
     const rows = () => panel.eval<string[]>(`[...document.querySelectorAll('#panel-profiler [role=tree] [role=treeitem]')].map((r) => r.getAttribute('aria-label'))`);
-    await expect.poll(async () => (await rows()).join('\n')).toMatch(/^app activate, /m);
+    await expect.poll(async () => (await rows()).join('\n')).toMatch(/^app attach, /m);
     const compiles = (await rows()).filter((row) => row.includes('template compiled, ')).length;
     const detail = `[...document.querySelectorAll('#panel-profiler .profiler-detail-heading, #panel-profiler .profiler-detail-meta')].map((e) => e.textContent.trim()).join(' · ')`;
     const details: string[] = [];
@@ -165,7 +165,7 @@ test.describe('Reload and record in real DevTools', () => {
     await expect.poll(() => panel.eval<string | null>(`${first}?.getAttribute('aria-label') ?? null`), { timeout: 10000 }).toBeTruthy();
     await panel.eval(`(${first}.click(), true)`);
     const rows = () => panel.eval<string[]>(`[...document.querySelectorAll('#panel-profiler [role=tree] [role=treeitem]')].map((r) => r.getAttribute('aria-label'))`);
-    await expect.poll(async () => (await rows()).join('\n')).toMatch(/^app activate, /m);
+    await expect.poll(async () => (await rows()).join('\n')).toMatch(/^app attach, /m);
     expect((await rows()).join('\n')).toMatch(/^canActivate\(\), /m);
     panel.close();
   });

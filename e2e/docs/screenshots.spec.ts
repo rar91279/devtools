@@ -381,7 +381,7 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await app.waitForTimeout(300);
     await panel.bringToFront();
     await record.click();
-    await profiler.getByRole('tree', { name: 'Waterfall' }).getByRole('treeitem', { name: /^counter updates/ }).click();
+    await profiler.getByRole('tree', { name: 'Waterfall' }).getByRole('treeitem', { name: /^counter: / }).click();
     await expect(profiler.locator('.profiler-detail-text').first()).toContainText(' → ');
     await panel.waitForTimeout(500);
     await shot(panel, 'profiler-bindings');
