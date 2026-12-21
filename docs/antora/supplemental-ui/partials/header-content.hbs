@@ -2,6 +2,15 @@
   <nav class="navbar">
     <div class="navbar-brand">
       <a class="navbar-item brand" href="{{{or site.url siteRootPath}}}"><img src="{{{uiRootPath}}}/img/logo.png" alt="" width="28" height="28">{{site.title}}</a>
+      {{#if env.SITE_SEARCH_PROVIDER}}
+      <div class="navbar-item search hide-for-print">
+        <div id="search-field" class="field">
+          <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="search-input" type="text" placeholder="Search…" aria-label="Search the docs" aria-keyshortcuts="Control+K">
+          <span class="search-keys" aria-hidden="true"><kbd>Ctrl</kbd><kbd>K</kbd></span>
+        </div>
+      </div>
+      {{/if}}
       <button class="navbar-burger" aria-controls="topbar-nav" aria-expanded="false" aria-label="Toggle main menu">
         <span></span>
         <span></span>
@@ -16,3 +25,13 @@
     </div>
   </nav>
 </header>
+{{#if env.SITE_SEARCH_PROVIDER}}
+<script>
+document.addEventListener('keydown', function (e) {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault()
+    document.getElementById('search-input').focus()
+  }
+})
+</script>
+{{/if}}

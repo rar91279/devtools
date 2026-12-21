@@ -30,7 +30,10 @@ jobs:
           node-version: '22'
 
       - name: Build Antora site
-        run: npx -y antora@3 docs/antora/antora-playbook.yml
+        working-directory: docs/antora
+        run: |
+          npm ci
+          npm run build
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

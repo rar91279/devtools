@@ -12,6 +12,9 @@ ui:
   bundle:
     url: https://gitlab.com/antora/antora-ui-default/-/jobs/artifacts/HEAD/raw/build/ui-bundle.zip?job=bundle-stable
     snapshot: true
+antora:
+  extensions:
+    - require: "@antora/lunr-extension"
 asciidoc:
   attributes:
     page-pagination: true

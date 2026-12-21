@@ -173,3 +173,380 @@ pre {
 .doc .admonitionblock td.icon i.icon-note {
   background-color: #6d50a2;
 }
+
+:root {
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  body,
+  .doc,
+  .nav,
+  .nav-panel-explore,
+  .toolbar {
+    background: #1d1d1d;
+    color: #fdfdfd;
+  }
+
+  .navbar {
+    background: rgb(29 29 29 / 88%);
+    border-bottom-color: #3a393b;
+  }
+
+  .navbar-brand .navbar-item,
+  .nav-link,
+  .nav-menu h3.title,
+  .doc h1,
+  .doc h2,
+  .doc h3,
+  .doc h4,
+  .doc h5,
+  .doc h6 {
+    color: #fff;
+  }
+
+  .navbar-menu.is-active {
+    background-color: #1d1d1d;
+  }
+
+  .navbar-burger span {
+    background-color: #fff;
+  }
+
+  .navbar-menu .navbar-end > a.navbar-item {
+    color: #c0bfc3;
+  }
+
+  .navbar-menu .navbar-end > a.navbar-item:hover {
+    color: #c4bade;
+  }
+
+  .nav-link:hover,
+  .is-current-page > .nav-link,
+  .doc a,
+  .toc .toc-menu a:hover,
+  .toc .toc-menu a.is-active {
+    color: #9a7ed4;
+  }
+
+  .doc a {
+    text-decoration-color: rgb(196 186 222 / 40%);
+  }
+
+  .doc a:hover {
+    color: #c4bade;
+  }
+
+  .toolbar,
+  .toc-menu,
+  .toc .toc-menu h3,
+  .nav-panel-explore .context,
+  .doc .quoteblock,
+  .doc .verseblock,
+  footer.footer {
+    color: #c0bfc3;
+  }
+
+  .toolbar .edit-this-page a,
+  nav.pagination span::before,
+  nav.pagination a::before,
+  nav.pagination a::after {
+    color: #85838c;
+  }
+
+  .nav-panel-explore .context,
+  .nav-panel-explore .components {
+    box-shadow: 0 -1px 0 #3a393b;
+  }
+
+  .nav-panel-explore .components,
+  footer.footer {
+    background: #222223;
+  }
+
+  .toc .toc-menu a,
+  nav.pagination,
+  .doc hr,
+  .doc table.tableblock,
+  .doc table.tableblock > * > tr > * {
+    border-color: #3a393b;
+  }
+
+  .nav-item-toggle,
+  .nav-toggle,
+  .nav-panel-explore .context .version::after,
+  .page-versions .version-menu-toggle {
+    filter: invert(1);
+  }
+
+  .doc .listingblock pre:not(.highlight),
+  .doc .literalblock pre,
+  .doc pre.highlight > code,
+  .doc .admonitionblock td.content,
+  .doc .quoteblock,
+  .doc .verseblock,
+  .doc .sidebarblock,
+  .doc .exampleblock > .content,
+  .doc table.tableblock > tfoot,
+  .doc table.stripes-all > tbody > tr,
+  .doc table.stripes-even > tbody > tr:nth-of-type(2n),
+  .doc table.stripes-hover > tbody > tr:hover,
+  .doc table.stripes-odd > tbody > tr:nth-of-type(odd) {
+    background: #222223;
+    border-color: #3a393b;
+  }
+
+  .doc :not(pre) > code,
+  .doc p code,
+  .doc thead code,
+  .doc .colist > table code {
+    background: #2c2c2c;
+    color: #fdfdfd;
+  }
+
+  .doc kbd {
+    background: #2c2c2c;
+    border-color: #444345;
+    box-shadow: 0 1px 0 #444345;
+  }
+
+  .hljs-keyword,
+  .hljs-selector-tag,
+  .hljs-subst {
+    color: #f0f0f0;
+  }
+
+  .hljs-literal,
+  .hljs-number,
+  .hljs-tag .hljs-attr,
+  .hljs-template-variable,
+  .hljs-variable {
+    color: #5fd7c5;
+  }
+
+  .hljs-doctag,
+  .hljs-string {
+    color: #ff8f8f;
+  }
+
+  .hljs-section,
+  .hljs-selector-id,
+  .hljs-title {
+    color: #ff9e9e;
+  }
+
+  .hljs-class .hljs-title,
+  .hljs-type {
+    color: #a5b4fc;
+  }
+
+  .hljs-attribute,
+  .hljs-name,
+  .hljs-tag {
+    color: #8fb8ff;
+  }
+
+  .hljs-link,
+  .hljs-regexp {
+    color: #6ee7a0;
+  }
+
+  .hljs-bullet,
+  .hljs-symbol {
+    color: #f0a0d0;
+  }
+
+  .hljs-built_in,
+  .hljs-builtin-name {
+    color: #67d4f5;
+  }
+
+  .hljs-comment,
+  .hljs-quote,
+  .hljs-meta {
+    color: #85838c;
+  }
+}
+
+@media screen and (min-width: 1024px) {
+  .body {
+    max-width: 82rem;
+    margin: 0 auto;
+  }
+
+  .navbar {
+    padding-inline: max(0px, (100% - 82rem) / 2);
+  }
+}
+
+.navbar .navbar-item.search {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  padding: 0 0.5rem;
+}
+
+.navbar #search-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 13rem;
+  padding: 0.4rem 0.7rem;
+  background: #fff;
+  border: 1px solid #d9d8dd;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgb(205 203 210 / 40%);
+  font-size: 0.82rem;
+  cursor: text;
+}
+
+.navbar #search-field:focus-within {
+  border-color: #6d50a2;
+}
+
+.navbar #search-field .search-icon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: #646268;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.navbar #search-field #search-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #1d1d1e;
+  font: inherit;
+}
+
+.navbar #search-field #search-input::placeholder {
+  color: #868293;
+}
+
+.navbar #search-field .search-keys {
+  display: flex;
+  gap: 0.2rem;
+}
+
+.navbar #search-field kbd {
+  padding: 0 4px;
+  background: #fff;
+  border: 1px solid #e6e5e9;
+  border-radius: 6px;
+  color: #646268;
+  font: 0.7rem/1.6 "IBM Plex Mono", monospace;
+}
+
+.navbar .search-result-dataset {
+  border-color: #e6e5e9;
+  border-radius: 12px;
+}
+
+.navbar .search-result-dropdown-menu {
+  border-radius: 12px;
+}
+
+.navbar .search-result-document-hit .search-result-highlight {
+  color: #6d50a2;
+  background: #efeafd;
+}
+
+.navbar .search-result-document-hit > a:hover {
+  background-color: #faf9fe;
+}
+
+@media screen and (max-width: 1023.5px) {
+  .navbar #search-field {
+    width: 10rem;
+  }
+
+  .navbar #search-field .search-keys {
+    display: none;
+  }
+}
+
+@media screen and (min-width: 1024px) {
+  .navbar {
+    display: flex;
+  }
+
+  .navbar-brand {
+    display: contents;
+  }
+
+  .navbar-brand .brand {
+    margin-right: auto;
+    padding-left: 1rem;
+  }
+
+  .navbar-menu {
+    flex: none;
+  }
+
+  .navbar .navbar-item.search {
+    order: 1;
+    flex: none;
+    margin-left: 0;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .navbar #search-field {
+    background: #222223;
+    border-color: #444345;
+    box-shadow: none;
+  }
+
+  .navbar #search-field:focus-within {
+    border-color: #9a7ed4;
+  }
+
+  .navbar #search-field .search-icon {
+    stroke: #c0bfc3;
+  }
+
+  .navbar #search-field #search-input {
+    color: #fdfdfd;
+  }
+
+  .navbar #search-field #search-input::placeholder {
+    color: #85838c;
+  }
+
+  .navbar #search-field kbd {
+    background: #2c2c2c;
+    border-color: #444345;
+    color: #c0bfc3;
+  }
+
+  .navbar .search-result-dataset {
+    background: #222223;
+    border-color: #3a393b;
+  }
+
+  .navbar .search-result-component-header,
+  .navbar .search-result-document-title,
+  .navbar .search-result-document-hit .search-result-section-title {
+    color: #fdfdfd;
+    border-color: #3a393b;
+  }
+
+  .navbar .search-result-document-hit {
+    color: #c0bfc3;
+  }
+
+  .navbar .search-result-document-hit .search-result-highlight {
+    color: #c4bade;
+    background: rgb(109 80 162 / 35%);
+  }
+
+  .navbar .search-result-document-hit > a:hover {
+    background-color: #2c2c2c;
+  }
+}
