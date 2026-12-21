@@ -142,21 +142,17 @@
                 </dl>
               </div>
             </section>
-            <section class="section" role="region" aria-label="Config">
+            <section if.bind="configShown" class="section" role="region" aria-label="Config">
               <button type="button" class="section-header" aria-expanded="${expanded.config}" click.trigger="toggleSection('config')">
                 <span class="disclosure ${expanded.config ? 'open' : ''}"></span>
                 <span class="section-title">Config</span>
               </button>
               <div if.bind="expanded.config" class="section-body">
                 <state-notice if.bind="configError" state="error" message.bind="configError" retry-label="config" retry.bind="() => refresh()"></state-notice>
-                <property-list properties.bind="configProperties" owner.bind="null" editable.bind="false" copyable.bind="true"></property-list>
-                <div if.bind="fallbackIsFunction" class="property-row">
-                  <span class="disclosure-spacer"></span>
-                  <span class="property-name">fallback</span>
-                  <span class="property-colon">:</span>
-                  <span class="property-value">${fallbackText}</span>
-                  <nav-action kind="sources" subject="fallback" tip="Open the fallback function in Sources" action.bind="() => openSource('fallback')"></nav-action>
-                </div>
+                <dl if.bind="configFacts.length || fallbackIsFunction" class="facts">
+                  <template repeat.for="fact of configFacts"><dt>${fact.term}</dt><dd>${fact.value}</dd></template>
+                  <template if.bind="fallbackIsFunction"><dt>fallback</dt><dd>${fallbackText} <nav-action kind="sources" subject="fallback" tip="Open the fallback function in Sources" action.bind="() => openSource('fallback')"></nav-action></dd></template>
+                </dl>
               </div>
             </section>
             <section class="section" role="region" aria-label="Hooks">

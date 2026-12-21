@@ -360,12 +360,8 @@ test.describe('Router tab', () => {
     const region = (name: string) => routerTab(panel).locator('.router-detail').getByRole('region', { name, exact: true });
     await expect(route(panel, 'old-users')).toHaveAttribute('aria-label', /redirects to users\/1/);
     await route(panel, 'users/:id').click();
-    await expect(region('Config')).toContainText('viewport');
-    await expect(region('Config')).toContainText('"default"');
-    await expect(region('Config')).toContainText('transitionPlan');
-    await expect(region('Config')).toContainText('caseSensitive');
-    await expect(region('Config')).toContainText('nav');
-    await expect(region('Config')).not.toContainText('redirectTo');
+    await expect(region('Hooks')).toBeVisible();
+    await expect(region('Config')).toHaveCount(0);
     await expect(region('Hooks').locator('.route-hook').filter({ hasText: 'canLoad' })).toContainText('user-detail');
     await expect(region('Hooks').locator('.route-hook').filter({ hasText: '(lifecycle)' })).toHaveCount(1);
     expect(misplaced(await panel.evaluate(sectionIndents('#panel-router')))).toEqual([]);
@@ -373,6 +369,7 @@ test.describe('Router tab', () => {
     await route(panel, 'old-users').click();
     await expect(region('Config')).toContainText('redirectTo');
     await expect(region('Config')).toContainText('users/1');
+    await expect(region('Config')).not.toContainText('viewport');
     await expect(region('Route').locator('.property-name', { hasText: 'Component' })).toHaveCount(0);
     await expect(region('Hooks')).toContainText('Redirect routes have no component');
     await panel.evaluate(() => {

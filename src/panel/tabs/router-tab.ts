@@ -2,7 +2,7 @@ import { observable, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
-import { formatTimestamp, toProperties } from '../../sidebar/format';
+import { formatTimestamp } from '../../sidebar/format';
 import { isFindShortcut } from '../../shared/shortcuts';
 import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
 import { nextMatch } from '../../sidebar/components/tree-search';
@@ -15,7 +15,6 @@ import {
   HookEvent,
   PANEL_VISIBILITY_EVENT,
   PanelVisibilityDetail,
-  Property,
   RouteNodeInfo,
   RouteSourceTarget,
   RouterNavigationEvent,
@@ -167,6 +166,11 @@ function fullLabel(path: string, parentPath: string, isRoot: boolean): string {
   if (path === '') return parentPath ? `${parentPath} (default)` : '(default)';
   return parentPath ? `${parentPath}/${path}` : path;
 }
+
+const CONFIG_DEFAULTS = {
+  1: { viewport: 'default', transitionPlan: 'no-change', caseSensitive: false, nav: false },
+  2: { viewport: 'default', transitionPlan: 'replace', caseSensitive: false, nav: true },
+};
 
 const isRedirect = (node: RouteNodeInfo | null | undefined): boolean => node?.config?.redirectTo != null;
 const isUnloaded = (node: RouteNodeInfo | null | undefined): boolean => !!node && node.hooks === null;
@@ -389,12 +393,17 @@ export class RouterTab {
     return !!this.selected?.config?.fallback?.startsWith('ƒ');
   }
 
-  get configProperties(): Property[] {
+  get configFacts(): Fact[] {
     const config = this.selected?.config;
     if (!config) return [];
+    const defaults: Record<string, unknown> = CONFIG_DEFAULTS[this.isV1Router ? 1 : 2];
     // Observation defines read-but-missing keys as undefined, so optional keys are kept only when set
-    const shown = Object.entries(config).filter(([key, value]) => value !== undefined && !(key === 'fallback' && this.fallbackIsFunction));
-    return toProperties(Object.fromEntries(shown));
+    const shown = Object.entries(config).filter(([key, value]) => value !== undefined && value !== defaults[key] && !(key === 'fallback' && this.fallbackIsFunction));
+    return facts(Object.fromEntries(shown));
+  }
+
+  get configShown(): boolean {
+    return this.configFacts.length > 0 || this.fallbackIsFunction || !!this.configError;
   }
 
   get fallbackText(): string {

@@ -898,6 +898,7 @@ const windowKey = (init: KeyboardEventInit) => {
 };
 
 const propertyNames = (region: Element) => [...region.querySelectorAll('.property-name')].map((n) => n.textContent);
+const factTerms = (region: Element) => [...region.querySelectorAll('dt')].map((n) => n.textContent);
 
 describe('RouterTab route search', () => {
   afterEach(() => {
@@ -1125,10 +1126,27 @@ describe('RouterTab Config and Hooks', () => {
     localStorage.clear();
   });
 
-  it('shows the always-present config keys and only the set optional ones', async () => {
+  it('hides Config when every setting is the Aurelia 2 default', async () => {
     const { region, stop } = await renderDetail();
-    expect(propertyNames(region('Config'))).toEqual(['viewport', 'transitionPlan', 'caseSensitive', 'nav']);
-    expect(region('Config').textContent).toContain('"default"');
+    expect(region('Config') === null).toBe(true);
+    await stop(true);
+  });
+
+  it('lists only an Aurelia 2 transition plan that differs, as plain text', async () => {
+    const snap = detailSnapshot();
+    snap.tree!.children[0].config = { ...DEFAULT_CONFIG, transitionPlan: 'invoke-lifecycles' };
+    const { region, stop } = await renderDetail(routeHost({ getRouterSnapshot: mock(async () => snap) }));
+    expect(factTerms(region('Config'))).toEqual(['transitionPlan']);
+    expect(region('Config').querySelector('dd')!.textContent).toBe('invoke-lifecycles');
+    await stop(true);
+  });
+
+  it('lists only nav on an Aurelia 1 route with nav: true', async () => {
+    const v1 = { ...detailSnapshot(), version: 1 as const };
+    v1.tree!.children[0].config = { viewport: 'default', transitionPlan: 'no-change', caseSensitive: false, nav: true };
+    const { region, stop } = await renderDetail(routeHost({ getRouterSnapshot: mock(async () => v1) }));
+    expect(factTerms(region('Config'))).toEqual(['nav']);
+    expect(region('Config').querySelector('dd')!.textContent).toBe('true');
     await stop(true);
   });
 
@@ -1136,7 +1154,7 @@ describe('RouterTab Config and Hooks', () => {
     const { item, region, stop } = await renderDetail();
     item('old-users').click();
     await settle();
-    expect(propertyNames(region('Config'))).toContain('redirectTo');
+    expect(factTerms(region('Config'))).toEqual(['redirectTo']);
     expect(region('Config').textContent).toContain('users/1');
     expect(propertyNames(region('Route'))).not.toContain('Component');
     expect(region('Hooks').textContent).toContain('Redirect routes have no component');
@@ -1317,12 +1335,12 @@ describe('RouterTab Config and Hooks', () => {
 
   it('shows a hooks error with Retry while Config still renders', async () => {
     const broken = detailSnapshot();
-    Object.assign(broken.tree!.children[0], { hooks: [], hooksError: 'bad getter' });
+    Object.assign(broken.tree!.children[0], { hooks: [], hooksError: 'bad getter', config: { ...DEFAULT_CONFIG, nav: false } });
     const host = routeHost({ getRouterSnapshot: mock(async () => broken) });
     const { region, stop } = await renderDetail(host);
     const hooks = region('Hooks');
     expect(hooks.querySelector('[role="alert"]')!.textContent).toContain('bad getter');
-    expect(propertyNames(region('Config'))).toContain('viewport');
+    expect(factTerms(region('Config'))).toEqual(['nav']);
     const calls = host.getRouterSnapshot.mock.calls.length;
     [...hooks.querySelectorAll('button')].find((b) => /retry/i.test(b.textContent ?? ''))!.click();
     await settle();
@@ -1330,14 +1348,14 @@ describe('RouterTab Config and Hooks', () => {
     await stop(true);
   });
 
-  it('renders Config and Hooks empty without an error for an old hook', async () => {
+  it('hides Config and renders Hooks empty without an error for an old hook', async () => {
     const old = detailSnapshot();
     const users = old.tree!.children[0] as any;
     delete users.config;
     delete users.hooks;
     delete users.lazy;
     const { region, root, stop } = await renderDetail(routeHost({ getRouterSnapshot: mock(async () => old) }));
-    expect(region('Config')).not.toBeNull();
+    expect(region('Config') === null).toBe(true);
     expect(region('Hooks')).not.toBeNull();
     expect(root.querySelector('.router-detail [role="alert"]')).toBeNull();
     await stop(true);
@@ -1438,7 +1456,7 @@ describe('RouterTab showNavigation', () => {
     await settle();
     await (shell as any).routerTab.showNavigation({ id: 4, path: 'users' });
     await settle();
-    await settle();
+    await wait(0);
     expect((shell as any).routerTab.subTab).toBe('history');
     expect(historyRows(root).map((row) => row.getAttribute('aria-selected'))).toEqual(['false', 'true', 'false']);
     expect(document.activeElement?.getAttribute('aria-selected')).toBe('true');
