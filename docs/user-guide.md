@@ -2557,12 +2557,13 @@ inspector and to a **Plugins** tab (Aurelia 1 and 2). The tab appears, last in
 the tab list, once a plugin has registered a panel or the page has i18n or
 validation. Plugin
 functions run only when you look: when the Plugins tab is shown, when you
-press **Refresh plugin data** (in the status bar, next to "3 panels"), when you expand a
+press **Refresh plugin data** (in the status bar, next to "2 panels"), when you expand a
 plugin section, while an expanded section's component changes and after an
 action.
 
 - The **Plugins** tab lists the panels in the "Plugin panels" list (built-in
-  ones say `built-in`) and shows the selected panel: rows, tables and the
+  ones say `built-in`, i18n and Validation say `own tab` and are not counted
+  in "N panels") and shows the selected panel: rows, tables and the
   plugin's actions. A plugin that fails shows "Cart failed: <message>" with
   **Retry**; a call over 50 ms shows "Took <n> ms"; content over the limits
   ends with "Some content was left out (limit reached)." A panel with no
@@ -2596,12 +2597,13 @@ package in brackets):
   [i18n tab](#i18n-tab). While the Timeline records, each locale change is a
   Plugins row tagged "i18n".
 - **Dialogs** (`@aurelia/dialog`; `aurelia-dialog`): the "Open dialogs" table
-  with Component, Modal, Lock and Order, or "No open dialogs" (also before the
-  app opens its first dialog). On Aurelia 1 the table has Component, Lock and
-  Order, and the panel appears once the app has created its `DialogService`.
-  While a dialog is open, **Close dialog** closes the dialog picked in its list
-  (`<order>. <Component>`, the topmost first) the way its own cancel button
-  would, so the app's cancel code runs. A dialog that closed meanwhile says
+  with Component and State ("modal", "locked", both or empty), or "No dialog is
+  open." (also before the app opens its first dialog). On Aurelia 1 State reads
+  only "locked", and the panel appears once the app has created its
+  `DialogService`. While a dialog is open, **Close dialog** closes it the way
+  its own cancel button would, so the app's cancel code runs; with two or more
+  open, it closes the one picked in its list (`<order>. <Component>`, the
+  topmost first). A dialog that closed meanwhile says
   "That dialog is already closed".
 - **Validation** (`@aurelia/validation-html`; `aurelia-validation`): an inspector section for a
   component whose view-model holds a validation controller, with Errors, one
@@ -2670,6 +2672,9 @@ window.addEventListener('aurelia-devtools-ready', register);
 - Values are copied like other inspector values and shown as text. Limits per
   pull: 20 sections, 200 rows or table rows per section and 64 KB per plugin.
 - `aurelia-devtools-plugin-unregister` with `{ id }` removes the plugin.
+- A registration without `api: 2`, an `id` or a `label` is ignored and logs
+  one console warning "[Aurelia DevTools] plugin ignored, it needs api: 2, id
+  and label" with what was sent.
 - The older `aurelia-devtools-panel-data` events (with `rows`, `sections` or
   `table`) still work and show as static panels; `aurelia-devtools-panel-remove`
   and `aurelia-devtools-panel-clear` remove them.
@@ -3436,7 +3441,7 @@ They differ from Aurelia 2 only here:
   section says "@watch and getter dependencies need Aurelia 2."
 - **Router**: `/` shows the component that configured the router (`app`) and lists the
   app router's pipeline steps under Hooks.
-- **Dialogs**: the "Open dialogs" table has Component, Lock and Order (Aurelia 1
+- **Dialogs**: the "Open dialogs" State column reads only "locked" (Aurelia 1
   dialogs have no modal setting). The panel appears once the app has created
   its `DialogService`, usually when the first component injects it.
 - **Profiler**: the templates of global resources compile while the app is

@@ -151,8 +151,9 @@ describe('PluginsTab with no plugin panels', () => {
 describe('PluginsTab rows for plugins with their own tab', () => {
   it('lists i18n and Validation after the panels', async () => {
     const host = makeHost([panel('cart', 'Cart'), panel('au:dialog', 'Dialogs', 200)]);
-    const { appHost, stop } = await render(host, true, { hasI18n: true, hasValidation: true });
-    expect(options(appHost).map(text)).toEqual(['Cart', 'Dialogs built-in', 'i18n built-in', 'Validation built-in']);
+    const { appHost, shell, stop } = await render(host, true, { hasI18n: true, hasValidation: true });
+    expect(options(appHost).map(text)).toEqual(['Cart', 'Dialogs built-in', 'i18n own tab', 'Validation own tab']);
+    expect(shell.pluginsTab!.statusItems).toEqual(['2 panels']);
     await stop(true);
   });
 
@@ -172,8 +173,9 @@ describe('PluginsTab rows for plugins with their own tab', () => {
   });
 
   it('Only i18n: the listbox holds only i18n, selected', async () => {
-    const { appHost, stop } = await render(makeHost([]), true, { hasI18n: true });
-    expect(options(appHost).map(text)).toEqual(['i18n built-in']);
+    const { appHost, shell, stop } = await render(makeHost([]), true, { hasI18n: true });
+    expect(options(appHost).map(text)).toEqual(['i18n own tab']);
+    expect(shell.pluginsTab!.statusItems).toEqual([]);
     expect(options(appHost)[0].getAttribute('aria-selected')).toBe('true');
     await stop(true);
   });

@@ -16,6 +16,7 @@
                click.trigger="select(panel.id)">
             <span class="timeline-title">${panel.label}</span>
             <span if.bind="panel.builtIn" class="section-count">built-in</span>
+            <span if.bind="panel.tab" class="section-count">own tab</span>
           </div>
         </div>
       </div>

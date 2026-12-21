@@ -10,9 +10,9 @@ image::plugins.png[Plugins tab with the plugin panel list (Cart, Dialogs, i18n a
 
 == Plugins tab
 
-* The "Plugin panels" list shows the panels; built-in ones say `built-in`.
+* The "Plugin panels" list shows the panels; built-in ones say `built-in`, and i18n and Validation say `own tab` and are not counted in "N panels".
 * The selected panel shows its rows, tables and actions.
-*Refresh plugin data* (in the status bar next to "3 panels", "Read plugin data again from the page") asks the plugin again.
+*Refresh plugin data* (in the status bar next to "2 panels", "Read plugin data again from the page") asks the plugin again.
 * A plugin that fails shows "Cart failed: <message>" with *Retry*.
 A call over 50 ms shows "Took <n> ms", and content over the limits ends with "Some content was left out (limit reached)."
 A panel with no content says "Cart has nothing to show yet." with *Refresh*.
@@ -41,13 +41,13 @@ i18n (`@aurelia/i18n`, `aurelia-i18n`)::
 Listed with a link to its own tab, see xref:i18n.adoc[i18n].
 While the Timeline records, each locale change is a Plugins row tagged "i18n".
 Dialogs (`@aurelia/dialog`, `aurelia-dialog`)::
-The "Open dialogs" table with Component, Modal, Lock and Order, or "No open dialogs" (also before the app opens its first dialog).
-On Aurelia 1 the table has Component, Lock and Order, and the panel appears once the app has created its `DialogService`.
-While a dialog is open, *Close dialog* closes the dialog picked in its list (`<order>. <Component>`, the topmost first) the way its own cancel button would, so the app's cancel code runs.
+The "Open dialogs" table with Component and State ("modal", "locked", both or empty), or "No dialog is open." (also before the app opens its first dialog).
+On Aurelia 1 State reads only "locked", and the panel appears once the app has created its `DialogService`.
+While a dialog is open, *Close dialog* closes it the way its own cancel button would, so the app's cancel code runs; with two or more open, it closes the one picked in its list (`<order>. <Component>`, the topmost first).
 A dialog that closed meanwhile says "That dialog is already closed".
 +
 .The Dialogs panel with a dialog open
-image::plugins-dialogs.png[Dialogs panel with the Open dialogs table listing fixture-dialog and the Close dialog list and button]
+image::plugins-dialogs.png[Dialogs panel with the Open dialogs table listing fixture-dialog and the Close dialog button]
 Validation (`@aurelia/validation-html`, `aurelia-validation`)::
 An inspector section for a component whose view-model holds a validation controller: Errors, one row per error, Objects and *Validate now*.
 In the panel it also has *Show in Validation*, which opens the xref:validation.adoc[Validation] tab with that component's first controller selected.
@@ -101,6 +101,7 @@ A `record` kept after it ended does nothing, and while the Timeline does not rec
 * Values are copied like other inspector values and shown as text.
 Limits per pull: 20 sections, 200 rows or table rows per section and 64 KB per plugin.
 * `aurelia-devtools-plugin-unregister` with `{ id }` removes the plugin.
+* A registration without `api: 2`, an `id` or a `label` is ignored and logs one console warning "[Aurelia DevTools] plugin ignored, it needs api: 2, id and label" with what was sent.
 * The older `aurelia-devtools-panel-data` events (with `rows`, `sections` or `table`) still work and show as static panels; `aurelia-devtools-panel-remove` and `aurelia-devtools-panel-clear` remove them.
 
 The API is experimental and may change.

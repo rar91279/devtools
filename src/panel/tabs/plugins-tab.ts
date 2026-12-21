@@ -63,7 +63,7 @@ export class PluginsTab {
   readonly statusRefresh = { things: 'plugin data', run: this.refresh };
 
   get statusItems(): string[] {
-    return [count(this.rows.length, 'panel')];
+    return this.panels.length ? [count(this.panels.length, 'panel')] : [];
   }
 
   private get isActive(): boolean {
@@ -73,7 +73,7 @@ export class PluginsTab {
   get rows(): PluginRow[] {
     const shell = this.shell;
     const links = OWN_TABS.filter((own) => shell?.[own.flag]);
-    return [...this.panels, ...links.map(({ id, tab, label }): PluginRow => ({ id, tab, label, order: 0, builtIn: true }))];
+    return [...this.panels, ...links.map(({ id, tab, label }): PluginRow => ({ id, tab, label, order: 0, builtIn: false }))];
   }
 
   get selected(): PluginRow | null {

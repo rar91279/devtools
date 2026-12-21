@@ -4,14 +4,14 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-4; outcome and bytes in the first commit body.
+- [x] 1.1 Design "Verify first" 1-4; outcome and bytes in the first commit body.
 
 ## 2. Build (unit first, then code)
 
 - [ ] 2.1 D1 Received by rows (unit), Messaging e2e and docs.
-- [ ] 2.2 D2-D4 Dialogs panel on both versions (hook unit), Plugins e2e and docs.
-- [ ] 2.3 D5 own-tab rows and the panel count (unit).
-- [ ] 2.4 D6 warning on an ignored registration (hook unit), `plugins.adoc` and `docs/user-guide.md` line.
+- [x] 2.2 D2-D4 Dialogs panel on both versions (hook unit), Plugins e2e and docs.
+- [x] 2.3 D5 own-tab rows and the panel count (unit).
+- [x] 2.4 D6 warning on an ignored registration (hook unit), `plugins.adoc` and `docs/user-guide.md` line.
 - [ ] 2.5 Bytes after `bun run build` recorded in the last commit body.
 
 ## 3. QA

@@ -39,7 +39,8 @@ test.describe('Plugins tab', () => {
   test('lists the page plugin and the built-ins, last in the tab list', async ({ context, extensionId }) => {
     const { app, panel } = await openForms(context, extensionId);
     await expect(panel.getByRole('tab').last()).toHaveText('Plugins');
-    await expect(pluginsTab(panel).getByRole('listbox', { name: 'Plugin panels' }).getByRole('option')).toHaveText([/^\s*Cart\s*$/, /^\s*Dialogs\s*built-in\s*$/, /^\s*i18n\s*built-in\s*$/, /^\s*Validation\s*built-in\s*$/]);
+    await expect(pluginsTab(panel).getByRole('listbox', { name: 'Plugin panels' }).getByRole('option')).toHaveText([/^\s*Cart\s*$/, /^\s*Dialogs\s*built-in\s*$/, /^\s*i18n\s*own tab\s*$/, /^\s*Validation\s*own tab\s*$/]);
+    await expect(panel.locator('footer[aria-label="Status"]')).toContainText('2 panels');
     await expect(panel.locator('footer[aria-label="Status"]').getByRole('button', { name: 'Refresh plugin data' })).toHaveAttribute('title', 'Read plugin data again from the page');
     await expect(rowValue(pluginsTab(panel), 'Items')).toHaveText('2');
     await pluginsTab(panel).getByRole('button', { name: 'Add item' }).click();
@@ -116,12 +117,13 @@ test.describe('Plugins tab', () => {
   test('lists an open dialog', async ({ context, extensionId }) => {
     const { app, panel } = await openForms(context, extensionId);
     await panelOption(panel, 'Dialogs').click();
-    await expect(pluginsTab(panel).locator('.property-name')).toHaveText('No open dialogs');
+    await expect(pluginsTab(panel).locator('.plugin-summary')).toHaveText('No dialog is open.');
+    await expect(pluginsTab(panel).getByRole('button', { name: 'Close dialog' })).toHaveCount(0);
     await clickInPage(app, '.open-dialog');
     await expect(app.locator('.fixture-dialog')).toBeVisible();
     await panel.locator('footer[aria-label="Status"]').getByRole('button', { name: 'Refresh plugin data' }).click();
     const table = pluginsTab(panel).locator('table.plugin-table');
-    await expect(table.locator('th')).toHaveText(['Component', 'Modal', 'Lock', 'Order']);
+    await expect(table.locator('th')).toHaveText(['Component', 'State']);
     await expect(table.locator('tbody tr td').first()).toHaveText('fixture-dialog');
     await app.close();
     await panel.close();
