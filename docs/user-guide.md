@@ -920,8 +920,19 @@ each time the page pauses. So while the page is paused at a breakpoint, it
 shows the values at the pause, for example the count before `counter++` runs.
 Live updates wait until you resume.
 
+When the page pauses in a method of a component (the paused code's `this` is
+that component), the tab shows that component instead, and its toolbar says
+"Paused in app" (hover it: "The page is paused in a method of app."). Paused
+anywhere else, it shows the component you last selected and says "Last
+selected". Your selection in the panel and the Elements pane does not change,
+so after you resume the next read shows it again. Chrome tells the tab nothing
+when you resume, so "Paused in" stays until the next read (the next pause, or
+**Refresh**); the values still follow the page. A screen reader hears the note
+when it changes. On Aurelia 2 the tab finds the component through the
+view-model's `$controller`; on Aurelia 1 through the view-model itself.
+
 The tab does not edit or force values: its toolbar starts with **Refresh**, the
-icon with the word (hover it: "Read values again from the page"), then says
+icon with the word (hover it: "Read values again from the page"), then the "Paused in" or "Last selected" note and
 "Read only" on the same line (hover it: "Edit values in the Aurelia panel or
 the Elements pane."), so
 the short Sources sidebar keeps its room for the Bindables rows. Reveal in
