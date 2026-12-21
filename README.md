@@ -6,31 +6,21 @@
 [![TypeScript](https://img.shields.io/badge/typescript-6.0-blue.svg)](https://www.typescriptlang.org/)
 [![Aurelia](https://img.shields.io/badge/aurelia-v1%20%7C%20v2-purple.svg)](https://aurelia.io/)
 
-Release candidate: 2.0.0-rc.1. Not yet on the Chrome Web Store; install it from a local build (see [Installation](#installation)).
+Release candidate: 2.0.0-rc.2. Not yet on the Chrome Web Store; install it from a local build (see [Installation](#installation)).
 
 ----
 
 A browser extension for debugging Aurelia 1 and 2 applications. It adds a top-level **Aurelia** panel to Chrome DevTools and a quick inspector pane in the Elements panel.
 
+New here? Start with the [5-minute introduction](docs/user-guide.md#5-minute-introduction) (with screenshots: [quick-start.adoc](docs/antora/modules/ROOT/pages/quick-start.adoc)).
+
 ## Features
 
-The **Aurelia panel** has these tabs, in this order:
-
-- **Components**: the component tree built from Aurelia controllers (custom attributes, template controllers, containerless and shadow-DOM components included), with search, and the inspector for bindables, properties, lifecycle hooks, computed properties, reactivity, scope chain, DI, route, slots and template bindings, with live values, inline editing, Evaluate, and Open in sources or in your editor
-- **Timeline**: DOM events, event-bus messages, lifecycle activation, navigations, errors and warnings over time
-- **Profiler**: how long components take to activate, deactivate and update while recording, with a waterfall, a ranked list, slow interactions, saved profiles and compare
-- **Memory**: exact counts of components, bindings, DOM nodes and listeners, snapshot by snapshot, and Check for leaks
-- **Router**: current route, route tree with search, config and hooks, navigation history and a Navigate field
-- **Services**: DI containers and their registrations, with service state
-- **Store**: action log, state diff and time travel for `@aurelia/state` and `aurelia-store`
-- **Messaging**: event aggregator messages and who listens on each channel, message type and binding signal
-- **Plugins**: panels added by Aurelia plugins (i18n, dialog, validation) and by the app, shown once a plugin registers one
-
-Also:
-
-- **Elements pane**: the same inspector for the element selected in Elements, with follow-selection and an "Open in Aurelia panel" link
-- **Performance panel track**: an Aurelia track group (events, components, router, store, messages) in Chrome Performance recordings
-- **Console references**: the last five selected components as `$au0`..`$au4`, Log to console (Alt+L) and `inspectAurelia($0)`
+- **Aurelia panel**: Overview, Components, Services, Resources, Timeline, Messaging, Profiler, Memory, Router, Store, i18n, Validation and Plugins (the last five only when the page uses them); the [user guide](docs/user-guide.md) describes each tab
+- **Elements pane**: the same inspector for the element selected in Elements
+- **Sources pane**: the last selected component at each pause in the debugger
+- **Performance panel track**: an Aurelia track group in Chrome Performance recordings
+- **Console references**: `$au0`..`$au4`, Log to console (Alt+L) and `inspectAurelia($0)`
 - **Aurelia 1 and 2**: every tab works on both; see [Aurelia 1 differences](docs/user-guide.md#aurelia-1-differences)
 
 The extension follows the DevTools light or dark theme.

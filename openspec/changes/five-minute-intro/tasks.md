@@ -4,13 +4,13 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-2; the label list in the commit body.
+- [x] 1.1 Design "Verify first" 1-2; the label list in the commit body.
 
 ## 2. Build
 
-- [ ] 2.1 Checks first in `tests/docs-structure.spec.ts`: "First in the nav", "Link and version"; they fail.
-- [ ] 2.2 `quick-start.adoc` and the nav entry; the guide section (D1, D2).
-- [ ] 2.3 README (D3).
+- [x] 2.1 Checks first in `tests/docs-structure.spec.ts`: "First in the nav", "Link and version"; they fail.
+- [x] 2.2 `quick-start.adoc` and the nav entry; the guide section (D1, D2).
+- [x] 2.3 README (D3).
 
 ## 3. QA
 
