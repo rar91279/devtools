@@ -11,9 +11,30 @@ Selecting a History item SHALL select the active route whose final path equals t
 - **WHEN** the selected item's path matches no route now
 - **THEN** "No route matches this navigation now." is announced and the selection stays
 
-### Requirement: Current route in the Navigate row
-The Router tab SHALL show the current path as the first control of the Navigate row, a button that selects the current route; its title SHALL hold the URL (when it adds a query or fragment) and the route title without quotes. There SHALL be no separate path header row.
+#### Scenario: Late answer [unit]
+- **WHEN** the match for one item arrives after another item was selected
+- **THEN** the later item's route stays selected
+
+## MODIFIED Requirements
+
+### Requirement: Current-route header
+The Router tab SHALL show the current path as the first control of the Navigate row, a button that selects the current route; its title SHALL read "Select the current route", then "URL <url>" when the url adds a query or fragment, then "Title <title>" without quotes, each on its own line. There SHALL be no separate path header row. While the router is navigating, the "navigating" text indicator SHALL follow the path button.
+
+#### Scenario: Header after navigation
+- **WHEN** the page is on `/users/1` and the Router tab is shown
+- **THEN** the Navigate row text contains `/users/1`
 
 #### Scenario: One row [unit]
-- **WHEN** the current route is `users/2` with the title `User 2`
-- **THEN** the Navigate row starts with a button "/users/2" whose title contains "Title User 2", and no element has the class `router-header`
+- **WHEN** the current route is `users/2` with the title `User 2` and the url `/users/2?tab=posts`
+- **THEN** the Navigate row starts with a button "/users/2" whose title reads "Select the current route", "URL /users/2?tab=posts" and "Title User 2", and no element has the class `router-header`
+
+#### Scenario: Navigating indicator
+- **WHEN** the snapshot has `isNavigating: true`
+- **THEN** the Navigate row shows the text "navigating", and the dot next to it is `aria-hidden`
+
+### Requirement: Plain route values
+Route detail values SHALL not show internal component ids (" (aui-N)"); the current path button's title SHALL label "URL" and "Title"; on Aurelia 1 the root's right column SHALL be empty instead of "(not loaded)".
+
+#### Scenario: Component value [unit]
+- **WHEN** the detail shows a route whose component is `home-page` with id `aui-32`
+- **THEN** the value reads `home-page`

@@ -6,7 +6,7 @@ import { misplaced, sectionIndents } from '../helpers/indent';
 const routerTab = (panel: Page) => panel.locator('#panel-router');
 const tree = (panel: Page) => routerTab(panel).getByRole('tree', { name: 'Routes' });
 const route = (panel: Page, path: string) => tree(panel).locator(`[role="treeitem"][aria-label^="${path},"], [role="treeitem"][aria-label="${path}"]`);
-const header = (panel: Page) => routerTab(panel).locator('.router-header');
+const header = (panel: Page) => routerTab(panel).locator('.navigate-bar');
 const historyRows = (panel: Page) => routerTab(panel).getByRole('listbox', { name: 'Navigation history' }).getByRole('option');
 
 test.describe('Router tab', () => {
@@ -34,6 +34,9 @@ test.describe('Router tab', () => {
     await expect(historyRows(panel).filter({ hasText: 'about' })).toHaveCount(1);
     await expect(historyRows(panel).filter({ hasText: 'about' })).toContainText(/\d+ ms · by link or code/);
     await expect(routerTab(panel).locator('.router-history-columns')).not.toContainText(/Kind|Id/);
+    await expect(routerTab(panel).locator('.router-header')).toHaveCount(0);
+    await historyRows(panel).filter({ hasText: 'page load' }).click();
+    await expect(routerTab(panel).locator('.router-detail-toolbar .router-path')).toHaveText('users/:id');
 
     await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad('/users/fail'));
     const error = historyRows(panel).filter({ hasText: 'failed:' });

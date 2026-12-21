@@ -506,6 +506,44 @@ describe('RouterTab view model', () => {
     tab.selectHistory(tab.history[0]);
     expect(tab.selectedId).toBe('//users/:id');
   });
+
+  it('selects the route an older history row matches now, without query or hash', async () => {
+    const testRoute = mock(async (_path: string): Promise<unknown> => ({ route: 'about', params: {}, query: {} }));
+    Object.assign(host, { testRoute });
+    await start();
+    shell.push(nav('end', 1, 0, { instructions: 'about?x=1' }), nav('end', 2, 1, { instructions: 'users/2' }));
+    await tab.selectHistory(tab.history.find((item) => item.instructions === 'about?x=1')!);
+    expect(testRoute.mock.calls).toEqual([['about']]);
+    expect(tab.selectedId).toBe('//about');
+  });
+
+  it('keeps the detail and says so when an older history row matches no route', async () => {
+    Object.assign(host, { testRoute: mock(async () => ({ route: null, params: {}, query: {} })) });
+    await start();
+    tab.select('//about');
+    shell.push(nav('end', 1, 0, { instructions: 'gone' }));
+    await tab.selectHistory(tab.history[0]);
+    expect(tab.selectedId).toBe('//about');
+    expect(announcer.message).toBe('No route matches this navigation now.');
+  });
+
+  it('ignores a late match after another history row was selected', async () => {
+    let answer!: (value: unknown) => void;
+    Object.assign(host, { testRoute: mock(() => new Promise((resolve) => (answer = resolve))) });
+    await start();
+    shell.push(nav('end', 1, 0, { instructions: 'about' }), nav('end', 2, 1, { instructions: 'users/2' }));
+    const older = tab.selectHistory(tab.history.find((item) => item.instructions === 'about')!);
+    await tab.selectHistory(tab.history.find((item) => item.instructions === 'users/2')!);
+    answer({ route: 'about', params: {}, query: {} });
+    await older;
+    expect(tab.selectedId).toBe('//users/:id');
+  });
+
+  it('titles the current path button with the url and the title without quotes', async () => {
+    host.getRouterSnapshot.mockResolvedValue({ ...snapshot(), current: { path: 'users/2', url: '/users/2?tab=posts', title: 'User 2' } });
+    await start();
+    expect(tab.currentPathTitle).toBe('Select the current route\nURL /users/2?tab=posts\nTitle User 2');
+  });
 });
 
 const TabElement = await defineElement('router-tab', RouterTab, 'src/panel/tabs/router-tab.html');
@@ -606,7 +644,10 @@ describe('RouterTab rendered', () => {
     expect(items.map((i) => i.getAttribute('aria-describedby'))).toEqual(['route-active-desc', 'route-active-desc', null, null]);
     expect(root.querySelector('#route-active-desc')!.textContent).toBe('active');
     expect(root.querySelectorAll('[role="treeitem"][tabindex="0"]')).toHaveLength(1);
-    expect(root.querySelector('.router-header')!.textContent).toContain('/users/2');
+    const bar = root.querySelector('.navigate-bar')!;
+    expect(bar.firstElementChild!.className).toContain('router-current');
+    expect(bar.firstElementChild!.textContent).toBe('/users/2');
+    expect(root.querySelector('.router-header')).toBeNull();
     await stop(true);
   });
 
@@ -1016,7 +1057,7 @@ describe('RouterTab full path and badges', () => {
 
   it('hides the url when it equals the path and selects the current route from the Current path', async () => {
     const { root, item, selected, stop } = await renderDetail();
-    expect(root.querySelector('.router-url')).toBeNull();
+    expect(root.querySelector('button.router-current')!.getAttribute('title')).toBe('Select the current route\nTitle Fixture');
     item('about').click();
     await settle();
     expect(selected()).toBe('about');
@@ -1028,7 +1069,7 @@ describe('RouterTab full path and badges', () => {
     const withQuery = detailSnapshot();
     withQuery.current = { ...withQuery.current!, url: '/users/2?tab=posts' };
     const query = await renderDetail(routeHost({ getRouterSnapshot: mock(async () => withQuery) }));
-    expect(query.root.querySelector('.router-url')!.textContent).toBe('URL /users/2?tab=posts');
+    expect(query.root.querySelector('button.router-current')!.getAttribute('title')).toBe('Select the current route\nURL /users/2?tab=posts\nTitle Fixture');
     await query.stop(true);
   });
 

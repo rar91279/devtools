@@ -9,16 +9,9 @@
     </div>
 
     <template if.bind="isReady">
-      <div class="router-header" title.bind="currentUrl">
-        <span class="router-label">Path</span>
-        <button type="button" class="router-path router-current" title="Select the current route" click.trigger="selectCurrentRoute()">${currentPath}</button>
-        <span if.bind="showCurrentUrl" class="router-url">URL ${currentUrl}</span>
-        <span if.bind="currentTitle" class="router-title">Title ${currentTitle}</span>
-        <span class="router-spacer"></span>
-        <span if.bind="isNavigating" class="router-navigating"><span class="navigating-dot" aria-hidden="true"></span>navigating</span>
-      </div>
-      <div if.bind="busy" class="router-progress" aria-hidden="true"></div>
       <div class="navigate-bar">
+        <button type="button" class="router-path router-current" title.bind="currentPathTitle" click.trigger="selectCurrentRoute()">${currentPath}</button>
+        <span if.bind="isNavigating" class="router-navigating"><span class="navigating-dot" aria-hidden="true"></span>navigating</span>
         <span class="router-label" aria-hidden="true">Navigate</span>
         <input type="text"
                class="search-input navigate-input"
@@ -45,6 +38,7 @@
                 title.bind="testTitle"
                 click.trigger="test()">Check match</button>
       </div>
+      <div if.bind="busy" class="router-progress" aria-hidden="true"></div>
       <p if.bind="result" id="router-navigate-result" class="navigate-result ${result.kind}" role.attr="resultRole">${result.text}</p>
 
       <split-pane storage-key="router" label="Resize route tree">

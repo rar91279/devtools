@@ -317,8 +317,9 @@ export class RouterTab {
     return !!this.snapshot?.isNavigating;
   }
 
-  get currentTitle(): string {
-    return this.current?.title ? `"${this.current.title}"` : '';
+  get currentPathTitle(): string {
+    const title = this.current?.title;
+    return ['Select the current route', this.showCurrentUrl && `URL ${this.currentUrl}`, title && `Title ${title}`].filter(Boolean).join('\n');
   }
 
   get busy(): boolean {
@@ -680,7 +681,7 @@ export class RouterTab {
     const item = this.history[index];
     this.subTab = 'history';
     this.historyFocus = index;
-    this.selectHistory(item);
+    void this.selectHistory(item);
     setTimeout(() => this.historyList?.querySelectorAll<HTMLElement>('[role="option"]')[index]?.focus());
   }
 
@@ -869,12 +870,14 @@ export class RouterTab {
     this.starts.clear();
   }
 
-  selectHistory(item: HistoryItem): void {
+  async selectHistory(item: HistoryItem): Promise<void> {
     this.historyKey = item.key;
     const match = (node: RouteNodeInfo | null | undefined): RouteNodeInfo | null =>
       !node ? null : node.active && node.finalPath === item.instructions ? node : node.children.map(match).find(Boolean) ?? null;
-    const found = match(this.snapshot?.tree);
+    const found = match(this.snapshot?.tree) ?? (await this.routeForPath(item.instructions));
+    if (this.historyKey !== item.key) return;
     if (found) this.select(found.id);
+    else this.announcer.announce('No route matches this navigation now.');
   }
 
   onHistoryKeydown(event: KeyboardEvent): boolean {
@@ -884,7 +887,7 @@ export class RouterTab {
       this.historyFocus = Math.max(0, Math.min(last, moves[event.key]));
       queueMicrotask(() => this.historyList?.querySelectorAll<HTMLElement>('[role="option"]')[this.historyFocus]?.focus());
     } else if (event.key === 'Enter' && this.history[this.historyFocus]) {
-      this.selectHistory(this.history[this.historyFocus]);
+      void this.selectHistory(this.history[this.historyFocus]);
     } else return true;
     event.preventDefault();
     return false;
