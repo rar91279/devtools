@@ -15,7 +15,6 @@ export function dialogPlugin(found: any, registered = false, version: 1 | 2 = 2)
   const service = found ?? (registered ? { controllers: [] } : undefined);
   if (!service || !isArray(service.controllers)) return null;
   const choices = (): string[] => service.controllers.map((dialog: any, order: number) => `${order}. ${componentName(dialog)}`);
-  const closeAction = () => { const picks = choices(); return [{ id: 'close', label: 'Close dialog', choices: picks, value: picks.at(-1) }]; };
   return {
     id: 'au:dialog',
     label: 'Dialogs',
@@ -23,19 +22,20 @@ export function dialogPlugin(found: any, registered = false, version: 1 | 2 = 2)
     order: 101,
     panel: () => {
       const dialogs: any[] = service.controllers;
-      if (!dialogs.length) return { sections: [{ title: 'Open dialogs', rows: [{ label: 'No open dialogs', value: '' }] }] };
-      if (version === 1) {
-        const rows = dialogs.map((dialog, order) => [componentName(dialog), dialog?.settings?.lock ?? '', order]);
-        return { sections: [{ title: 'Open dialogs', table: { columns: ['Component', 'Lock', 'Order'], rows } }], actions: closeAction() };
-      }
-      const rows = dialogs.map((dialog, order) => {
-        const options = dialog?.settings?.options ?? {};
-        return [componentName(dialog), options.modal ?? '', options.lock ?? '', order];
+      if (!dialogs.length) return { summary: 'No dialog is open.', sections: [] };
+      const picks = choices();
+      // aurelia-dialog 1 keeps lock on settings and has no modal
+      const rows = dialogs.map((dialog) => {
+        const o = version === 1 ? dialog?.settings : dialog?.settings?.options;
+        return [componentName(dialog), [o?.modal && 'modal', o?.lock && 'locked'].filter(Boolean).join(', ')];
       });
-      return { sections: [{ title: 'Open dialogs', table: { columns: ['Component', 'Modal', 'Lock', 'Order'], rows } }], actions: closeAction() };
+      return {
+        sections: [{ title: 'Open dialogs', table: { columns: ['Component', 'State'], rows } }],
+        actions: [{ id: 'close', label: 'Close dialog', ...(picks.length > 1 && { choices: picks, value: picks.at(-1) }) }],
+      };
     },
     onAction: (_actionId, value) => {
-      const dialog = service.controllers[choices().indexOf(value ?? '')];
+      const dialog = value === undefined ? service.controllers.at(-1) : service.controllers[choices().indexOf(value)];
       if (!dialog) throw new Error('That dialog is already closed');
       void dialog.cancel();
     },

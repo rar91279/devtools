@@ -161,7 +161,10 @@ export function createPlugins(deps: PluginDeps) {
     listen(deps.target, name, (event) => handler((event as CustomEvent).detail), true);
 
   on('aurelia-devtools-plugin-register', (detail) => {
-    if (!isObject(detail) || detail.api !== 2 || !text(detail.id) || !text(detail.label)) return;
+    if (!isObject(detail) || detail.api !== 2 || !text(detail.id) || !text(detail.label)) {
+      console.warn('[Aurelia DevTools] plugin ignored, it needs api: 2, id and label:', detail);
+      return;
+    }
     const fn = (f: unknown) => (typeof f === 'function' ? f : undefined) as any;
     const old = registry.get(detail.id);
     const entry: Entry = {

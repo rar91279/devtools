@@ -1,4 +1,4 @@
-import { describe, it, expect, mock } from 'bun:test';
+import { describe, it, expect, mock, spyOn } from 'bun:test';
 import { createPlugins, MAX_BYTES, MAX_ROWS, MAX_SECTIONS, type PluginContext, type PluginRegistration } from '@/hook/plugins';
 
 function setup(opts: { builtIns?: PluginRegistration[]; contexts?: Record<string, PluginContext>; recordTimeline?: (label: string, row: unknown) => void; sanitize?: (value: unknown) => unknown } = {}) {
@@ -45,6 +45,19 @@ describe('plugin registry', () => {
     send('aurelia-devtools-plugin-register', { id: 'x', label: 'x', api: 1 });
     send('aurelia-devtools-plugin-register', null);
     expect(plugins.list()).toEqual([]);
+  });
+
+  it('warns once per ignored registration, naming the id and what it needs', () => {
+    const warn = spyOn(console, 'warn').mockImplementation(() => {});
+    const { plugins, send } = setup();
+    send('aurelia-devtools-plugin-register', { id: 'cart', label: 'Cart' });
+    expect(plugins.list()).toEqual([]);
+    expect(warn).toHaveBeenCalledTimes(1);
+    const [text, given] = warn.mock.calls[0];
+    expect(String(text).startsWith('[Aurelia DevTools]')).toBe(true);
+    expect(String(text)).toContain('api: 2');
+    expect(given).toEqual({ id: 'cart', label: 'Cart' });
+    warn.mockRestore();
   });
 
   it('lists what each plugin provides without calling it, sorted by order then label', () => {

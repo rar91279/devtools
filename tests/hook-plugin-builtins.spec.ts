@@ -33,14 +33,14 @@ describe('dialog built-in', () => {
   it('lists open dialogs', () => {
     const service = {
       controllers: [
-        { controller: { definition: { name: 'confirm-dialog' } }, settings: { options: { modal: true } } },
+        { controller: { definition: { name: 'confirm-dialog' } }, settings: { options: { modal: true, lock: true } } },
         { settings: { component: function EditUser() {}, options: { lock: false } } },
       ],
     };
     expect(dialogPlugin(service)!.panel!()).toEqual({
       sections: [{
         title: 'Open dialogs',
-        table: { columns: ['Component', 'Modal', 'Lock', 'Order'], rows: [['confirm-dialog', true, '', 0], ['EditUser', '', false, 1]] },
+        table: { columns: ['Component', 'State'], rows: [['confirm-dialog', 'modal, locked'], ['EditUser', '']] },
       }],
       actions: [{ id: 'close', label: 'Close dialog', choices: ['0. confirm-dialog', '1. EditUser'], value: '1. EditUser' }],
     });
@@ -53,6 +53,23 @@ describe('dialog built-in', () => {
     plugin.onAction!('close', '0. First', null);
     expect(first.cancel).toHaveBeenCalledTimes(1);
     expect(second.cancel).not.toHaveBeenCalled();
+  });
+
+  it('offers no choices with one dialog open and closes it', () => {
+    const only = { cancel: mock(() => Promise.resolve()), settings: { component: function Only() {}, options: { lock: true } } };
+    const plugin = dialogPlugin({ controllers: [only] })!;
+    expect(plugin.panel!()!.actions).toEqual([{ id: 'close', label: 'Close dialog' }]);
+    expect(plugin.panel!()!.sections![0].table!.rows).toEqual([['Only', 'locked']]);
+    plugin.onAction!('close', undefined, null);
+    expect(only.cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes the topmost dialog when no choice is given', () => {
+    const first = { cancel: mock(() => Promise.resolve()), settings: { component: function First() {} } };
+    const second = { cancel: mock(() => Promise.resolve()), settings: { component: function Second() {} } };
+    dialogPlugin({ controllers: [first, second] })!.onAction!('close', undefined, null);
+    expect(second.cancel).toHaveBeenCalledTimes(1);
+    expect(first.cancel).not.toHaveBeenCalled();
   });
 
   it('answers that a dialog closed meanwhile is already closed', () => {
@@ -71,15 +88,11 @@ describe('dialog built-in', () => {
   });
 
   it('says when no dialog is open', () => {
-    expect(dialogPlugin({ controllers: [] })!.panel!()).toEqual({
-      sections: [{ title: 'Open dialogs', rows: [{ label: 'No open dialogs', value: '' }] }],
-    });
+    expect(dialogPlugin({ controllers: [] })!.panel!()).toEqual({ summary: 'No dialog is open.', sections: [] });
   });
 
   it('says no dialog is open while the registered service is not created yet', () => {
-    expect(dialogPlugin(undefined, true)!.panel!()).toEqual({
-      sections: [{ title: 'Open dialogs', rows: [{ label: 'No open dialogs', value: '' }] }],
-    });
+    expect(dialogPlugin(undefined, true)!.panel!()).toEqual({ summary: 'No dialog is open.', sections: [] });
   });
 
   it('is skipped without a controllers list', () => {
@@ -186,20 +199,20 @@ describe('Aurelia 1 built-ins', () => {
     expect(labels(builtInPlugins([v1Record(v1Container([]))]))).toEqual([]);
   });
 
-  it('lists an open dialog with the columns Component, Lock and Order', () => {
+  it('lists an open dialog with the columns Component and State', () => {
     class FixtureDialog {}
     const service = dialogService([{ settings: { lock: true, viewModel: FixtureDialog } }]);
     const plugins = builtInPlugins([v1Record(v1Container([service]))]);
     expect(labels(plugins)).toEqual(['Dialogs']);
     expect(plugins[0].panel!()).toEqual({
-      sections: [{ title: 'Open dialogs', table: { columns: ['Component', 'Lock', 'Order'], rows: [['FixtureDialog', true, 0]] } }],
-      actions: [{ id: 'close', label: 'Close dialog', choices: ['0. FixtureDialog'], value: '0. FixtureDialog' }],
+      sections: [{ title: 'Open dialogs', table: { columns: ['Component', 'State'], rows: [['FixtureDialog', 'locked']] } }],
+      actions: [{ id: 'close', label: 'Close dialog' }],
     });
   });
 
   it('closes a v1 dialog through its cancel', () => {
     const controller = { cancel: mock(() => Promise.resolve()), settings: { viewModel: 'components/edit-user' } };
-    dialogPlugin(dialogService([controller]), false, 1)!.onAction!('close', '0. components/edit-user', null);
+    dialogPlugin(dialogService([controller]), false, 1)!.onAction!('close', undefined, null);
     expect(controller.cancel).toHaveBeenCalledTimes(1);
   });
 
@@ -210,9 +223,9 @@ describe('Aurelia 1 built-ins', () => {
       { settings: {} },
     ]);
     expect(dialogPlugin(service, false, 1)!.panel!()!.sections![0].table!.rows).toEqual([
-      ['fixture-dialog', false, 0],
-      ['components/edit-user', '', 1],
-      ['anonymous', '', 2],
+      ['fixture-dialog', ''],
+      ['components/edit-user', ''],
+      ['anonymous', ''],
     ]);
   });
 
@@ -250,7 +263,7 @@ describe('Aurelia 1 built-ins', () => {
     const record: AppRecord = { version: 2, aurelia: { container }, container, host: null };
     const plugins = builtInPlugins([record]);
     expect(labels(plugins)).toEqual(['i18n', 'Dialogs', 'Validation']);
-    expect(plugins[1].panel!()).toEqual({ sections: [{ title: 'Open dialogs', rows: [{ label: 'No open dialogs', value: '' }] }] });
+    expect(plugins[1].panel!()).toEqual({ summary: 'No dialog is open.', sections: [] });
     expect(container.get).not.toHaveBeenCalled();
   });
 });

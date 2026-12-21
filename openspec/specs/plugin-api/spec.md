@@ -141,15 +141,15 @@ While the Timeline records with the Plugins layer on, each rejected run of a val
 - **THEN** the Timeline shows "Validation failed: rule crashed" tagged "Validation"
 
 ### Requirement: Built-in dialog panel
-On Aurelia 2 apps that register `@aurelia/dialog`, the hook SHALL provide the panel "Dialogs" with the table "Open dialogs" (Component, Modal, Lock, Order) from `IDialogService.controllers`, read through the registered instance behind the `IDialogService` alias, or the row "No open dialogs". While `IDialogService` is registered but its instance is not created yet, the panel SHALL be listed with "No open dialogs" and the hook SHALL NOT create the instance.
+On Aurelia 2 apps that register `@aurelia/dialog`, the hook SHALL provide the panel "Dialogs" with the table "Open dialogs" (Component, State) from `IDialogService.controllers`, read through the instance behind the `IDialogService` alias; State SHALL read "modal", "locked", both or nothing. With no dialog open, or while the instance is not created yet, the panel SHALL show the summary "No dialog is open." and the hook SHALL NOT create the instance.
 
 #### Scenario: Open dialog listed
 - **WHEN** the user opens the fixture dialog and refreshes the "Dialogs" panel
-- **THEN** the table has one row with the dialog component's name
+- **THEN** the table has one row with the dialog component's name and no Order column
 
 #### Scenario: Registered before first use [unit]
 - **WHEN** `IDialogService` is registered and no component has resolved it yet
-- **THEN** the "Dialogs" panel is listed and shows "No open dialogs"
+- **THEN** the "Dialogs" panel is listed and shows "No dialog is open."
 
 ### Requirement: Built-in validation section
 On Aurelia 2 apps with an `IValidator` registration, for a component whose view-model has an own property with `validate`, `addObject` and a `results` array, the hook SHALL provide the inspector section "Validation" with Errors, one row per invalid result (property: message), Objects and the action "Validate now".
@@ -159,7 +159,7 @@ On Aurelia 2 apps with an `IValidator` registration, for a component whose view-
 - **THEN** the section shows Errors 1 and a row labelled "name"
 
 ### Requirement: Aurelia 1 built-in dialog panel
-On Aurelia 1 apps with an existing aurelia-dialog `DialogService`, the hook SHALL provide the panel "Dialogs" with the table "Open dialogs" (Component, Lock, Order) or the row "No open dialogs"; without a service instance the panel SHALL NOT be listed and the hook SHALL NOT create one.
+On Aurelia 1 apps with an existing aurelia-dialog `DialogService`, the hook SHALL provide the panel "Dialogs" with the table "Open dialogs" (Component, State, State reading "locked" or nothing) or the summary "No dialog is open."; without a service instance the panel SHALL NOT be listed and the hook SHALL NOT create one.
 
 #### Scenario: No service yet [unit]
 - **WHEN** no v1 container holds a `DialogService`-shaped instance
@@ -167,7 +167,7 @@ On Aurelia 1 apps with an existing aurelia-dialog `DialogService`, the hook SHAL
 
 #### Scenario: Open dialog [unit]
 - **WHEN** the v1 service's `controllers` holds one dialog with `settings.lock` true composed from a class `FixtureDialog`
-- **THEN** the table has the columns Component, Lock, Order and one row naming the dialog component with Lock true
+- **THEN** the table has the columns Component and State and one row naming the dialog component with State "locked"
 
 ### Requirement: Aurelia 1 built-in validation section
 On Aurelia 1 apps with an aurelia-validation `Validator` instance, the hook SHALL provide the inspector section "Validation" for a view-model holding a `ValidationController`, as on Aurelia 2.
@@ -177,11 +177,15 @@ On Aurelia 1 apps with an aurelia-validation `Validator` instance, the hook SHAL
 - **THEN** the section shows Errors 1 and a row "name" with the result's message
 
 ### Requirement: Close a dialog from the Dialogs panel
-On both versions, while at least one dialog is open, the Dialogs panel SHALL offer the action "Close dialog" with one choice per open dialog, `<order>. <Component>`, the topmost dialog picked first. Running it SHALL call that dialog controller's `cancel()`, so the app's own cancel paths run. With no dialog open the action SHALL NOT be offered. A dialog that closed meanwhile SHALL answer "That dialog is already closed".
+On both versions, while at least one dialog is open, the Dialogs panel SHALL offer the action "Close dialog", with choices only as "Close dialog choices" says. Running it SHALL call the dialog controller's `cancel()`, so the app's own cancel paths run. With no dialog open the action SHALL NOT be offered. A dialog that closed meanwhile SHALL answer "That dialog is already closed".
 
 #### Scenario: Close the open dialog [e2e]
 - **WHEN** the user opens the fixture dialog and runs "Close dialog" in the Plugins tab, on the v2 `?plugins` page and on the v1 fixture
-- **THEN** the dialog is gone from the page and the panel shows "No open dialogs"
+- **THEN** the dialog is gone from the page and the panel shows "No dialog is open."
+
+#### Scenario: One dialog, no list [unit]
+- **WHEN** one dialog is open
+- **THEN** "Close dialog" has no choices and running it cancels that dialog
 
 #### Scenario: Already closed [unit]
 - **WHEN** the picked dialog is no longer in the service's controllers
@@ -249,3 +253,17 @@ When a plugin's `panel()`, `inspector()`, `onAction()` or `onEdit()` returns a P
 #### Scenario: Rejecting action [unit]
 - **WHEN** `onAction` returns a rejected Promise
 - **THEN** `runAction` returns an error naming `onAction()` and no unhandled rejection is raised
+
+### Requirement: Close dialog choices
+With two or more dialogs open, "Close dialog" SHALL carry one choice per dialog, `<order>. <Component>`, the topmost picked first. With one open it SHALL carry no choices and close that dialog.
+
+#### Scenario: Two dialogs [unit]
+- **WHEN** two dialogs are open
+- **THEN** "Close dialog" has two choices and the topmost is picked
+
+### Requirement: Ignored registrations warn
+When an `aurelia-devtools-plugin-register` event is ignored because it lacks `api: 2`, an `id` or a `label`, the hook SHALL log one `console.warn` that starts with "[Aurelia DevTools]" and names what is missing.
+
+#### Scenario: Missing api [unit]
+- **WHEN** a plugin registers with `{ id: 'cart', label: 'Cart' }` and no `api`
+- **THEN** no plugin is listed and one warning naming `cart` and `api: 2` is logged

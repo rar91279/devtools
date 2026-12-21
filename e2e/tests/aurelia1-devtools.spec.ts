@@ -1097,7 +1097,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await showTab(panel, 'Plugins');
 
     await choosePlugin(panel, 'Dialogs');
-    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-plugins .property-name')?.textContent.trim()`)).toBe('No open dialogs');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-plugins .plugin-summary')?.textContent.trim()`)).toBe('No dialog is open.');
     await app.getByRole('button', { name: 'Open dialog' }).click();
     await expect(app.locator('.fixture-dialog-text')).toHaveText('Fixture dialog');
     const headers = `[...document.querySelectorAll('#panel-plugins table.plugin-table th')].map((th) => th.textContent.trim())`;
@@ -1105,7 +1105,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(async () => {
       await panel.eval(`(document.querySelector('footer[aria-label="Status"] button[aria-label="Refresh plugin data"]').click(), true)`);
       return panel.eval<string[]>(headers);
-    }).toEqual(['Component', 'Lock', 'Order']);
+    }).toEqual(['Component', 'State']);
     expect(await panel.eval<number>(`document.querySelectorAll('#panel-plugins table.plugin-table tbody tr').length`)).toBe(1);
     await app.getByRole('button', { name: 'Close' }).click();
     await expect(app.locator('.fixture-dialog-text')).toHaveCount(0);
@@ -1170,14 +1170,15 @@ test.describe('Aurelia 1 in real DevTools', () => {
     // aurelia-dialog lists the dialog only after its open transition ends
     await expect.poll(async () => {
       await refresh();
-      return panel.eval<string>(`document.querySelector('#panel-plugins select[aria-label="Close dialog"]')?.value`);
-    }).toBe('0. fixture-dialog');
+      return panel.eval<string>(`document.querySelector('#panel-plugins table.plugin-table tbody td')?.textContent.trim()`);
+    }).toBe('fixture-dialog');
+    expect(await panel.eval<boolean>(`!document.querySelector('#panel-plugins select[aria-label="Close dialog"]')`)).toBe(true);
     await click('Close dialog');
     await expect(app.locator('.fixture-dialog-text')).toHaveCount(0);
     await expect.poll(async () => {
       await refresh();
-      return panel.eval<string>(`document.querySelector('#panel-plugins .property-name')?.textContent.trim()`);
-    }).toBe('No open dialogs');
+      return panel.eval<string>(`document.querySelector('#panel-plugins .plugin-summary')?.textContent.trim()`);
+    }).toBe('No dialog is open.');
 
     await showTab(panel, 'i18n');
     await panel.eval(`(document.querySelector('#panel-i18n #tab-missing').click(), true)`);

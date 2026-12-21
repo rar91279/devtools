@@ -89,7 +89,7 @@ test.describe('Plugins tab in real DevTools', () => {
     await app.locator('.nav-forms').click();
     await expect(app.locator('.forms-title')).toHaveText('Formulare');
     await choose(panel, 'Dialogs');
-    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-plugins .property-name')?.textContent.trim()`)).toBe('No open dialogs');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-plugins .plugin-summary')?.textContent.trim()`)).toBe('No dialog is open.');
     await app.locator('.open-dialog').click();
     await expect(app.locator('.fixture-dialog')).toBeVisible();
     await panel.eval(`(document.querySelector('footer[aria-label="Status"] button[aria-label="Refresh plugin data"]').click(), true)`);
@@ -152,14 +152,15 @@ test.describe('Plugins tab in real DevTools', () => {
     await expect(app.locator('.fixture-dialog')).toBeVisible();
     await expect.poll(async () => {
       await refreshPlugin(panel);
-      return panel.eval<string>(`document.querySelector('#panel-plugins select[aria-label="Close dialog"]')?.value`);
-    }).toBe('0. fixture-dialog');
+      return panel.eval<string>(`document.querySelector('#panel-plugins table.plugin-table tbody td')?.textContent.trim()`);
+    }).toBe('fixture-dialog');
+    expect(await panel.eval<boolean>(`!document.querySelector('#panel-plugins select[aria-label="Close dialog"]')`)).toBe(true);
     await clickButton(panel, '#panel-plugins', 'Close dialog');
     await expect(app.locator('.fixture-dialog')).toHaveCount(0);
     await expect.poll(async () => {
       await refreshPlugin(panel);
-      return panel.eval<string>(`document.querySelector('#panel-plugins .property-name')?.textContent.trim()`);
-    }).toBe('No open dialogs');
+      return panel.eval<string>(`document.querySelector('#panel-plugins .plugin-summary')?.textContent.trim()`);
+    }).toBe('No dialog is open.');
 
     await showTab(panel, 'i18n');
     await showView(panel, 'missing');

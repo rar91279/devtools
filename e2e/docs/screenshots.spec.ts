@@ -571,11 +571,11 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await plugins.getByRole('option', { name: /^Dialogs/ }).click();
     await clickInPage(app, '.open-dialog');
     await expect(app.locator('.fixture-dialog')).toBeVisible();
-    const close = plugins.locator('select[aria-label="Close dialog"]');
+    const row = plugins.locator('table.plugin-table tbody td').first();
     await expect.poll(async () => {
       await panel.locator('footer[aria-label="Status"]').getByRole('button', { name: 'Refresh plugin data' }).click();
-      return (await close.count()) ? close.inputValue() : '';
-    }).toBe('0. fixture-dialog');
+      return (await row.count()) ? row.textContent() : '';
+    }).toBe('fixture-dialog');
     await panel.waitForTimeout(500);
     await shot(panel, 'plugins-dialogs');
   });
