@@ -2711,18 +2711,24 @@ group:
 - `aurelia_read` with an `area` and an optional `id`: one part of the app,
   as the panel tab reads it. `errors` (all recorded errors, or one
   component's with an id), `warnings` (the Timeline's warning rows; it says
-  when the Timeline does not record), `router`, `store` (the store named by
+  when the Timeline does not record), `router`, `route` (the id is a path
+  such as `/users/7?tab=a`; it answers what the Router tab's Check match
+  answers: the route, params, query, a redirect, child levels and the rest;
+  nothing navigates), `store` (the store named by
   the id, else the store named default, or the first), `services` (the DI containers, or one container's
   registrations with its id), `resources`, `apps`, `activations` (one
   component's pending activation; Aurelia 1 has none and says so),
   `dependencies` (what one component injects and the container that answered
   each, as the inspector's Dependency injection section shows it, without the
   container's full service list, which `services` with the container's id gives) and `definition` (the
-  definition facts, plus `declaredIn` when another component's template
-  declared it into a slot; Aurelia 2 only). `activations`, `dependencies` and
-  `definition` need an id; an unknown id returns an error that names it. Page
+  definition facts, `owners`, the component's parents from the app root down
+  as `{ id, name }`, `className`, the view-model class name as the page has
+  it, minified in a minified build, plus `declaredIn` when another component's
+  template declared it into a slot; Aurelia 2 only). `route`, `activations`,
+  `dependencies` and `definition` need an id; an unknown id returns an error that names it. Page
   code cannot read the file and line a class is defined in, so `definition`
-  has no source location: use the inspector's Sources and Editor buttons.
+  has no source location: search your sources for `className` or the
+  definition name, or use the inspector's Sources and Editor buttons.
   An unknown area returns an error that lists the areas.
 - `aurelia_timeline_rows` with an optional `limit` (1 to 500, default 100): the
   last Timeline rows. When the Timeline does not record, the result says so;
