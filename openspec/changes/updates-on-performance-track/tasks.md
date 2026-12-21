@@ -17,4 +17,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. QA
 
-- [ ] 3.1 QA: unit, lint, build; performance-track and update-highlighting e2e on both fixtures; `HOOK_MEASURE` A/B (Timeline 500 clicks, Track updates cost) against `bd8eff84`; record the three byte sizes.
+- [x] 3.1 QA: unit, lint, build; performance-track and update-highlighting e2e on both fixtures; `HOOK_MEASURE` A/B (Timeline 500 clicks, Track updates cost) against `bd8eff84`; record the three byte sizes.

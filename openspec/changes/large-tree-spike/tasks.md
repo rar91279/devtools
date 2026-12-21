@@ -13,4 +13,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. QA
 
-- [ ] 3.1 QA: HOOK_MEASURE on both fixtures; record the three numbers per fixture and the D2 verdict in the roadmap status line.
+- [x] 3.1 QA: HOOK_MEASURE on both fixtures; record the three numbers per fixture and the D2 verdict in the roadmap status line.

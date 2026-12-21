@@ -14,4 +14,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. QA
 
-- [ ] 3.1 QA: unit, lint, build; the Timeline Log changes e2e on both fixtures.
+- [x] 3.1 QA: unit, lint, build; the Timeline Log changes e2e on both fixtures.
