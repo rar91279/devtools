@@ -1,6 +1,7 @@
 import {
   AppSummary,
   AureliaInfo,
+  PropertyChangedPayload,
   PluginActionResult,
   PluginInfo,
   I18nQuery,
@@ -293,6 +294,8 @@ export class SidebarDebugHost {
   private selectionListener: (() => void) | null = null;
   private initialSelectionTimer: ReturnType<typeof setTimeout> | null = null;
   private selectSeq = 0;
+  // Property pushes per component: a read answer that a push overtook must not roll the value back
+  private readonly pushes = new Map<string, number>();
   private propertyPollMs = 500;
   private pausedPolls: { picker: boolean; properties: boolean } | null = null;
   private stopHookEvents: (() => void) | null = null;
@@ -628,6 +631,10 @@ export class SidebarDebugHost {
     }
     const batch = message.batch;
     if (!Array.isArray(batch?.events)) return;
+    for (const event of batch.events) {
+      const id = event.kind === 'property-changed' && (event.payload as PropertyChangedPayload | undefined)?.componentId;
+      if (id) this.pushes.set(id, (this.pushes.get(id) ?? 0) + 1);
+    }
     this.consumer?.onHookEvents?.(batch.events, batch.dropped ?? 0);
     if (this.picking && batch.events.some((event) => event.kind === 'picker-cancelled')) {
       this.endPicking();
@@ -938,6 +945,7 @@ export class SidebarDebugHost {
     this.readFrameURLs = [];
     this.highlightFrame = undefined;
     this.goneFrames.clear();
+    this.pushes.clear();
     this.consumer?.onInspectedPageNavigated?.();
     if (!this.picking) return;
     this.endPicking();
@@ -1054,7 +1062,8 @@ export class SidebarDebugHost {
   }
 
   getPropertySnapshot(componentKey: string): Promise<PropertySnapshot | null> {
-    return this.evalHook<PropertySnapshot>('getPropertySnapshot', componentKey).then((r) => (r && !isHookCallError(r) ? r : null));
+    const pushed = this.pushes.get(componentKey);
+    return this.evalHook<PropertySnapshot>('getPropertySnapshot', componentKey).then((r) => (r && !isHookCallError(r) && this.pushes.get(componentKey) === pushed ? r : null));
   }
 
   // Search
@@ -1104,9 +1113,10 @@ export class SidebarDebugHost {
   }
 
   /** Resolves false when no component has that key any more */
-  selectComponentByKey(key: string): Promise<boolean> {
+  selectComponentByKey(key: string, retried = false): Promise<boolean> {
     if (!chrome?.devtools) return Promise.resolve(false);
     const seq = ++this.selectSeq;
+    const pushed = this.pushes.get(key);
     if (this.initialSelectionTimer) {
       clearTimeout(this.initialSelectionTimer);
       this.initialSelectionTimer = null;
@@ -1138,6 +1148,10 @@ export class SidebarDebugHost {
     `;
 
     return new Promise((resolve) => this.evalIn(expr, (info: AureliaInfo) => {
+      if (info && !retried && seq === this.selectSeq && this.pushes.get(key) !== pushed) {
+        resolve(this.selectComponentByKey(key, true));
+        return;
+      }
       if (info && this.consumer && seq === this.selectSeq) {
         this.consumer.onElementPicked(info);
       }

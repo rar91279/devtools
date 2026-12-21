@@ -792,6 +792,55 @@ describe('SidebarDebugHost', () => {
     });
   });
 
+  describe('a late read never rolls back a push', () => {
+    const info = (counter: number) => ({ customElementInfo: { name: 'app', key: 'aui-1', instanceId: 'aui-1', properties: [{ name: 'counter', value: counter }] }, customAttributesInfo: [] });
+    const push = (componentId: string) => ChromeTest.triggerRuntimeMessage({ type: 'au-devtools:events', batch: { source: 'aurelia-devtools-hook', v: 1, events: [{ kind: 'property-changed', seq: 1, t: 0, payload: { componentId, propertyName: 'counter', newValue: 1 } }], dropped: 0 } }, { tab: { id: 42 }, frameId: 0 });
+    let callbacks: Array<(result: unknown) => void>;
+
+    beforeEach(() => {
+      (global as any).chrome.devtools.inspectedWindow.tabId = 42;
+      consumer.onHookEvents = mock();
+      host.attach(consumer);
+      callbacks = [];
+      ChromeTest.setEvalImplementation((_expression, callback) => callbacks.push(callback));
+    });
+
+    afterEach(() => {
+      delete (global as any).chrome.devtools.inspectedWindow.tabId;
+    });
+
+    it('Selection read overtaken: reads once more and shows the second answer', async () => {
+      const found = host.selectComponentByKey('aui-1');
+      push('aui-1');
+      callbacks[0](info(0));
+      expect(callbacks).toHaveLength(2);
+      push('aui-1');
+      callbacks[1](info(1));
+      expect(await found).toBe(true);
+      expect(callbacks).toHaveLength(2);
+      expect(consumer.onElementPicked.mock.calls.map(([picked]: any) => picked.customElementInfo.properties[0].value)).toEqual([1]);
+    });
+
+    it('Snapshot read overtaken: drops the answer', async () => {
+      const read = host.getPropertySnapshot('aui-1');
+      push('aui-1');
+      callbacks[0]({ componentKey: 'aui-1', bindables: [], properties: [{ name: 'counter', value: 0 }], timestamp: 1 });
+      expect(await read).toBeNull();
+    });
+
+    it('Other component: a push of aui-2 leaves the read of aui-1 alone', async () => {
+      const found = host.selectComponentByKey('aui-1');
+      const read = host.getPropertySnapshot('aui-1');
+      push('aui-2');
+      callbacks[0](info(0));
+      callbacks[1]({ componentKey: 'aui-1', bindables: [], properties: [], timestamp: 1 });
+      expect(await found).toBe(true);
+      expect((await read)?.componentKey).toBe('aui-1');
+      expect(callbacks).toHaveLength(2);
+      expect(consumer.onElementPicked).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('selectComponentByKey on a miss', () => {
     beforeEach(() => {
       host.attach(consumer);
