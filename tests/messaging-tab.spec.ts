@@ -490,7 +490,9 @@ describe('MessagingTab rendered: selection and actions', () => {
     expect(host.dispatchSignal.mock.calls).toEqual([[0, 'refresh']]);
     expect(announcer.message).toBe('Dispatched refresh');
     await click(options()[0]);
-    await click(button('Log to console'));
+    const log = button('Log to console');
+    expect(log.getAttribute('aria-label')).toStartWith('Log to console: ');
+    await click(log);
     expect(host.logToConsole.mock.calls[0][0]).toEqual({ kind: 'listener', appIndex: 0, group: 'signal', name: 'refresh', index: 0 });
     await stop(true);
   });

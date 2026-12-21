@@ -1017,7 +1017,7 @@ export class MessagingTab {
   }
 
   get logLabel(): string {
-    return this.selectedRow ? `Log ${this.selectedRow.label} to console` : 'Log to console';
+    return this.selectedRow ? `Log to console: ${this.selectedRow.label}` : 'Log to console';
   }
 
   get dispatchLabel(): string {

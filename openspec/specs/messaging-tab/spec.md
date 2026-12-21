@@ -533,3 +533,10 @@ The Subscribers list's third column SHALL show the owner component as `<name>` w
 #### Scenario: Owner known [unit]
 - **WHEN** one subscriber has the owner `user-list` and another only a site
 - **THEN** the header reads "Owner", the first cell reads `<user-list>` and the second the site
+
+### Requirement: Action names contain the visible words
+Every Messaging action button's accessible name SHALL start with its visible text: Log reads "Log to console: <name>" with a row selected, else "Log to console".
+
+#### Scenario: Log name [unit]
+- **WHEN** the subscriber row `counter` is selected
+- **THEN** the Log button's accessible name is "Log to console: counter" and its visible text is "Log to console"
