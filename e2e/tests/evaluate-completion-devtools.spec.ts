@@ -32,18 +32,18 @@ test.describe('Evaluate completion in real DevTools', () => {
     await panel.eval(`(() => { const h = ${EVALUATE}; if (h.getAttribute('aria-expanded') === 'false') h.click(); return true; })()`);
 
     await panel.eval(type('this.'));
-    await expect.poll(() => panel.eval<string[]>(OPTIONS)).toContain('prop users');
+    await expect.poll(() => panel.eval<string[]>(OPTIONS)).toContain('property users');
     expect(await panel.eval<string>(`${INPUT}.getAttribute('aria-expanded')`)).toBe('true');
 
     await panel.eval(type('this.users.le'));
-    await expect.poll(() => panel.eval<string[]>(OPTIONS)).toEqual(['prop length']);
+    await expect.poll(() => panel.eval<string[]>(OPTIONS)).toEqual(['property length']);
     await panel.eval(key('Tab'));
     expect(await panel.eval<string>(`${INPUT}.value`)).toBe('this.users.length');
     await panel.eval(key('Enter'));
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components .evaluate .result-value')?.textContent.trim()`)).toBe('2');
 
     await panel.eval(type('this.users.ma'));
-    await expect.poll(() => panel.eval<string[]>(OPTIONS)).toContain('fn map');
+    await expect.poll(() => panel.eval<string[]>(OPTIONS)).toContain('method map');
     panel.close();
   });
 });

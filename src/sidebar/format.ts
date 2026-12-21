@@ -169,9 +169,7 @@ export function toProperties(value: unknown): Property[] {
 export const siteLabel = (site: SourceSite): string => `${site.url.split(/[?#]/)[0].split('/').pop()}:${site.line}`;
 
 export const BINDING_TYPE_LABELS: Record<string, string> = {
-  property: 'prop',
-  attribute: 'attr',
-  interpolation: '${}',
+  interpolation: 'text',
   listener: 'event',
   ref: 'ref',
   let: 'let',

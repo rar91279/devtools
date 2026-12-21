@@ -367,8 +367,18 @@ describe('InspectorView', () => {
       expect(view.expandedControllerIds.c1).toBe(true);
     });
 
+    it('names a template controller as one', () => {
+      view.nodeType = 'custom-attribute';
+      view.component = { name: 'if', aliases: [], key: 'k', bindables: [], properties: [] };
+      expect(view.kindLabel).toBe('template controller');
+      view.component = { name: 'tooltip', aliases: [], key: 'k', bindables: [], properties: [] };
+      expect(view.kindLabel).toBe('custom attribute');
+      view.component = { name: 'my-switch', aliases: [], key: 'k', bindables: [], properties: [], force: { kind: 'switch', choices: [], forced: null } };
+      expect(view.kindLabel).toBe('template controller');
+    });
+
     it('labels binding types and modes', () => {
-      expect(view.bindingTypeLabel('property')).toBe('prop');
+      expect(['property', 'attribute', 'interpolation'].map((type) => view.bindingTypeLabel(type))).toEqual(['property', 'attribute', 'text']);
       expect(view.bindingTypeLabel('listener')).toBe('event');
       expect(view.bindingTypeLabel('custom')).toBe('custom');
       expect(['oneTime', 'toView', 'fromView', 'twoWay'].map((m) => view.bindingModeLabel(m))).toEqual(['oneTime', 'toView', 'fromView', 'twoWay']);

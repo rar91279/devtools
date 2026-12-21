@@ -52,6 +52,8 @@ const countWatched = (rows: WatchedRow[] | undefined): number =>
   rows?.reduce((total, row) => total + (row.watch?.log || row.watch?.break ? 1 : 0) + countWatched(row.expandedValue?.properties), 0) ?? 0;
 
 export type SelectedNodeType = 'custom-element' | 'custom-attribute';
+// shortcut: built-in names plus forceable ones, since the selection carries no template-controller flag; upgrade with a flag from the hook if a custom template controller reads "custom attribute"
+const BUILT_IN_TEMPLATE_CONTROLLERS = new Set(['if', 'else', 'repeat', 'with', 'switch', 'case', 'default-case', 'promise', 'pending', 'then', 'catch', 'portal', 'virtual-repeat', 'replaceable']);
 export type SectionId =
   | 'bindables'
   | 'properties'
@@ -678,7 +680,8 @@ export class InspectorView {
   }
 
   get kindLabel(): string {
-    return this.nodeType === 'custom-attribute' ? 'custom attribute' : 'custom element';
+    if (this.nodeType !== 'custom-attribute') return 'custom element';
+    return this.component?.force || BUILT_IN_TEMPLATE_CONTROLLERS.has(this.component?.name ?? '') ? 'template controller' : 'custom attribute';
   }
 
   get busy(): string | null {

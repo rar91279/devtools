@@ -149,7 +149,7 @@ component-search {
 
 .result-kind {
   flex: 0 0 auto;
-  width: 28px;
+  width: 8ch;
   color: var(--text-faint);
   font-size: var(--size-small);
 }

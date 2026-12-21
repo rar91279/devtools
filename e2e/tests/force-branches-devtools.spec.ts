@@ -67,6 +67,7 @@ test.describe('Force a branch in real DevTools', () => {
     const promiseId = (await controllerId(app, 'promise', 'role-chip'))!;
     try {
       await select(panel, promiseId);
+      expect(await panel.eval<string>(`document.querySelector('${I} .component-kind').textContent.trim()`)).toBe('template controller');
       expect(await choices(panel, I)).toEqual(['Pending:false', 'Resolved:false', 'Rejected:false']);
       expect(await restoreDisabled(panel)).toBe(true);
       await press(panel, 'Rejected');

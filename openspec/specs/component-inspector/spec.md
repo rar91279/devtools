@@ -1271,7 +1271,7 @@ When Evaluate fails with "<name> is not defined" and the selected component has 
 - **THEN** the expression history is empty
 
 ### Requirement: Evaluate completes members after this
-Typing `this.` at the end of the Evaluate input, optionally followed by a dotted path such as `this.user.address.`, SHALL list the members of the value at that path, starting from the selected component: own fields, getters and the methods of its prototype chain up to `Object.prototype`, sorted by name, without `constructor` and array indices, marked `prop` or `fn`, filtered by the typed prefix case-insensitively, at most 50.
+Typing `this.` at the end of the Evaluate input, optionally followed by a dotted path such as `this.user.address.`, SHALL list the members of the value at that path, starting from the selected component: own fields, getters and the methods of its prototype chain up to `Object.prototype`, sorted by name, without `constructor` and array indices, marked `property` or `method`, filtered by the typed prefix case-insensitively, at most 50.
 
 #### Scenario: Top level [unit]
 - **WHEN** the input reads `this.RE` on a component with `count`, `reset()` and `user`
@@ -1297,7 +1297,7 @@ The input SHALL be an ARIA combobox with a listbox. Up and Down SHALL move the a
 
 #### Scenario: Real DevTools [e2e]
 - **WHEN** `this.users.le` is typed in the panel's Evaluate on the app component, then Tab and Enter
-- **THEN** the list shows only `prop length`, the input becomes `this.users.length` and the result reads `2`; `this.users.ma` lists `fn map`
+- **THEN** the list shows only `property length`, the input becomes `this.users.length` and the result reads `2`; `this.users.ma` lists `method map`
 
 ### Requirement: Observable fields are properties
 An `@observable` of the view-model SHALL be listed under Properties under its public name, once, as an editable row with its value, after the own fields, on Aurelia 1 and Aurelia 2. An edit SHALL go through the setter, so the `<name>Changed` handler runs.

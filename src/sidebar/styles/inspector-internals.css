@@ -327,7 +327,7 @@ button.container-owner:hover {
 
 .binding-kind {
   flex: 0 0 auto;
-  width: 34px;
+  width: 9ch;
   color: var(--text-faint);
   font-size: var(--size-small);
 }
