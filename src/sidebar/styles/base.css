@@ -384,6 +384,21 @@ p {
   margin-inline-start: auto;
 }
 
+.route-hook .nav-action,
+.hook-row .nav-action,
+.stack-trace li .nav-action {
+  opacity: 0;
+}
+
+.route-hook:hover .nav-action,
+.route-hook:focus-within .nav-action,
+.hook-row:hover .nav-action,
+.hook-row:focus-within .nav-action,
+.stack-trace li:hover .nav-action,
+.stack-trace li:focus-within .nav-action {
+  opacity: 1;
+}
+
 .section-count {
   flex: 0 0 auto;
   color: var(--text-faint);

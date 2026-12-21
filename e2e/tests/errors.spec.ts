@@ -35,6 +35,10 @@ test.describe('Errors', () => {
     await timeline.getByRole('option', { name: /AUR0000: fixture failure/ }).click();
     await expect(timeline.locator('ol.stack-trace')).toContainText('BrokenWidget.binding');
     await expect(timeline.getByRole('button', { name: /^Open index-.+\.js:\d+ in Sources$/ })).toBeVisible();
+    const frame = timeline.locator('ol.stack-trace li').filter({ has: panel.locator('button.nav-action') }).first();
+    await expect(frame.locator('button.nav-action')).toHaveCSS('opacity', '0');
+    await frame.locator('.link-btn').focus();
+    await expect(frame.locator('button.nav-action')).toHaveCSS('opacity', '1');
 
     await panel.evaluate(() => ((window as any).__vm.activeTab = 'components'));
     const row = panel.locator(`#tree-${widgetError.componentId}`);

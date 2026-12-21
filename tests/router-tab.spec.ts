@@ -1141,10 +1141,11 @@ describe('RouterTab Config and Hooks', () => {
       await stop(true);
     });
 
-    it('shows the compact Sources button of a hook row only on hover or focus, keeping it in the tab order', () => {
-      const css = readFileSync('src/panel/tabs/router-tab.css', 'utf8');
-      expect(css).toMatch(/\.route-hook \.nav-action \{\s*opacity: 0;\s*\}/);
-      expect(css).toMatch(/\.route-hook:hover \.nav-action,\s*\.route-hook:focus-within \.nav-action \{\s*opacity: 1;\s*\}/);
+    it('Actions shown on hover: Router hook rows, Inspector lifecycle hook rows and stack frames show their glyphs only on hover or focus, keeping them in the tab order', () => {
+      const css = readFileSync('src/sidebar/styles/base.css', 'utf8');
+      expect(css).toMatch(/\.route-hook \.nav-action,\s*\.hook-row \.nav-action,\s*\.stack-trace li \.nav-action \{\s*opacity: 0;\s*\}/);
+      expect(css).toMatch(/\.route-hook:hover \.nav-action,\s*\.route-hook:focus-within \.nav-action,\s*\.hook-row:hover \.nav-action,\s*\.hook-row:focus-within \.nav-action,\s*\.stack-trace li:hover \.nav-action,\s*\.stack-trace li:focus-within \.nav-action \{\s*opacity: 1;\s*\}/);
+      expect(readFileSync('src/panel/tabs/router-tab.css', 'utf8')).not.toContain('.route-hook .nav-action');
     });
 
     it('explains why the root route cannot open in Sources', async () => {
