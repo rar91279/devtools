@@ -240,8 +240,8 @@ function createElementsSidebar() {
       sidebarVisible = true;
       win.addEventListener(REPORT_EVENT, keepSelection);
       installHooksIfAllowed();
-      dispatchPanelVisibility(win, true);
       syncStreaming();
+      dispatchPanelVisibility(win, true);
     });
     pane.onHidden.addListener(() => {
       sidebarVisible = false;
@@ -430,8 +430,8 @@ function createSourcesPane() {
       if (root) followContentHeight(pane, root);
       sourcesVisible = true;
       installHooksIfAllowed();
-      dispatchPanelVisibility(win, true);
       syncStreaming();
+      dispatchPanelVisibility(win, true);
       if (!lastSelection) return;
       (win as any)[SELECTION_KEY] = lastSelection;
       win.dispatchEvent(new Event(SELECTION_EVENT));
@@ -456,8 +456,8 @@ function createAureliaPanel() {
       pendingOpen = null;
       panelVisible = true;
       installHooksIfAllowed();
-      dispatchPanelVisibility(win, true);
       syncStreaming();
+      dispatchPanelVisibility(win, true);
     });
     panel.onHidden.addListener(() => {
       panelVisible = false;

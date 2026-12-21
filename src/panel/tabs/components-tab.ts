@@ -384,8 +384,11 @@ export class ComponentsTab {
   private unsubscribers: Array<() => void> = [];
   private readonly onVisibility = (event: Event) => {
     this.hidden = (event as CustomEvent<PanelVisibilityDetail>).detail?.visible === false;
-    if (this.hidden) this.cancelCountsFlush();
-    else void this.pullUpdateCounts();
+    if (this.hidden) return this.cancelCountsFlush();
+    // the page streams only while a surface is shown, so what happened before the stream turned on is read again
+    void this.pullUpdateCounts();
+    void this.pullErrorCounts();
+    void this.pullWarningCounts();
   };
 
   get pickerHoverId(): string | null {

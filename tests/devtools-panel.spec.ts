@@ -219,6 +219,17 @@ describe('devtools page: streaming follows visibility', () => {
     expect(streamingCalls(chrome)).toEqual(['true', 'false', 'true']);
   });
 
+  it('turns streaming on before it tells the panel it is shown, so what the panel reads then is followed by pushes', async () => {
+    const { chrome, panel } = installChrome();
+    await importFresh('@/devtools/devtools');
+    let streamingWhenShown: string[] = [];
+    const listener = () => (streamingWhenShown = streamingCalls(chrome));
+    window.addEventListener('au-devtools:visibility', listener);
+    panel.onShown.fire(window);
+    window.removeEventListener('au-devtools:visibility', listener);
+    expect(streamingWhenShown).toEqual(['true']);
+  });
+
   it('turns streaming on again after the hook is reinstalled while a view is visible', async () => {
     const { chrome, panel } = installChrome();
     globalThis.fetch = mock(async () => ({ text: async () => 'HOOK_SOURCE' })) as any;

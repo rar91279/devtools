@@ -246,6 +246,15 @@ describe('ComponentsTab update counts', () => {
     expect(errorBadge()).toBeUndefined();
   });
 
+  it('pulls error counts again when the panel is shown, for errors thrown before the page streamed', async () => {
+    await flush();
+    expect(errorBadge()).toBeUndefined();
+    debugHost.getErrorCounts.mockResolvedValue({ a2: 1 });
+    window.dispatchEvent(new CustomEvent(PANEL_VISIBILITY_EVENT, { detail: { visible: true } }));
+    await flush();
+    expect(errorBadge()?.text).toBe('1 error');
+  });
+
   it('keeps an error pushed while the attach-time pull was in flight, without counting it twice', async () => {
     let answer: (counts: Record<string, number>) => void = () => {};
     debugHost.getErrorCounts.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
