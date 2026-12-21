@@ -1,6 +1,7 @@
 * xref:quick-start.adoc[5-minute introduction]
 * xref:index.adoc[Install and open]
 * Aurelia panel
+** xref:panel-basics.adoc[Panel basics]
 ** xref:overview.adoc[Overview]
 ** xref:components.adoc[Components]
 ** xref:services.adoc[Services]

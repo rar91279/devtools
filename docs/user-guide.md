@@ -3,13 +3,15 @@
 > The illustrated version of this guide is the Antora site in [docs/antora](antora/README.md). Keep both in sync when behaviour changes.
 
 Aurelia DevTools is a Chrome DevTools extension for inspecting Aurelia 2 and
-Aurelia 1 applications. It adds two things to DevTools:
+Aurelia 1 applications. It adds three things to DevTools:
 
 - the **Aurelia panel**, a top-level DevTools tab with the Overview, Components,
   Services, Resources, Timeline, Messaging, Profiler, Memory, Router and Store tabs,
   plus i18n, Validation and Plugins when the page registers those plugins
 - the **Aurelia pane** in the Elements panel, a quick inspector for the element
   selected in Elements (`$0`)
+- the **Aurelia pane** in the Sources panel, which shows the last selected
+  component at each pause
 
 Aurelia 1 pages work too. See [Aurelia 1 differences](#aurelia-1-differences)
 for the few things that differ.
@@ -23,6 +25,7 @@ for the few things that differ.
   - [Detection notices](#detection-notices)
   - [Narrow layouts](#narrow-layouts)
   - [Light and dark theme](#light-and-dark-theme)
+- [Panel basics](#panel-basics)
 - [Overview tab](#overview-tab)
 - [Components tab](#components-tab)
 - [Services tab](#services-tab)
@@ -189,8 +192,94 @@ Aurelia.
 - **Elements pane**: in the **Elements** panel, open the **Aurelia** pane next
   to Styles, Computed and the other side panes. It shows the Aurelia component
   of the selected element.
+- **Sources pane**: in the **Sources** panel, the **Aurelia** pane next to
+  Scope and Watch shows the last selected component while the page is paused.
 
-Both surfaces use the same inspector and the same settings.
+All three use the same inspector and the same settings.
+
+First minute:
+
+1. Open DevTools and the **Aurelia** tab.
+2. Press Alt+P and click an element to inspect its component.
+3. Press Ctrl+K to go to any tab or component.
+4. In Elements, the **Aurelia** pane shows the selected element's component.
+
+[Panel basics](#panel-basics) describes the panel header, the status bar, the
+toolbars, the tab keys and the command palette.
+
+#### Apps in iframes
+
+When an iframe on the page runs an Aurelia 1 or Aurelia 2 app, the
+Components tree shows it as a frame row, "iframe localhost:4173/" for
+example, with a badge for its Aurelia version. Hover the row to see the
+iframe's full URL. The row sits after the children of the component that
+renders the iframe, or at the end of the tree when no component does. Same-origin
+and cross-origin iframes both work. An iframe whose app changed its URL after
+loading (for example a router redirect) is named by where it is now.
+
+Expand a frame row to see that iframe's component tree. Its tree is read only
+while the row is expanded, so iframes you do not look at cost nothing. When
+the page itself has no app, the frame rows start expanded. At most 8 frame
+rows are listed; more iframes show as "<n> more frames not listed" (selecting it shows no component). **Find
+component** and its filters search the rows that are loaded: the top frame
+and the expanded frame rows. A frame that DevTools cannot reach is listed as
+"(cannot inspect)" and does not expand.
+
+Select a component in a frame row to inspect it there: the inspector, editing,
+hover highlight, Reveal in Elements, `$au` console references, live updates
+and **Track updates** all work inside that frame. The other tabs (Timeline,
+Router, Store and so on) show one app at a time: the app of the selected
+component's frame. While that is an iframe, the panel toolbar says "App in
+localhost:4173/" (for example), and screen readers hear "Other tabs now show
+the app in localhost:4173/." when it changes. When the page itself has no
+app, the other tabs show the first iframe app.
+
+If the iframe of the selected component is removed, its row goes, the top
+frame's first component is selected and the panel says "The frame of the
+selected component is gone." Reloading or navigating the page clears every
+frame row.
+
+The [Elements pane](#elements-pane) needs no choice: it always inspects the
+element selected in Elements, in whichever frame that element is.
+
+### Detection notices
+
+Until an app is found, both surfaces show one notice instead of the tabs. The
+settings gear stays available; the picker appears only once an app is found.
+After the tab navigates, detection runs again: a page without Aurelia shows
+"No Aurelia app on this page yet" about a second after it has loaded, and
+going back to an Aurelia page shows the app again.
+
+| Notice | Meaning |
+| --- | --- |
+| Looking for Aurelia… | Detection is still running (shown after 300 ms). |
+| No Aurelia app on this page yet. It is picked up automatically when it starts. | The extension is active but no app has started. An app that starts later appears without a reload. The notice lists two things to check (a production build, a page opened before the extension was installed) and links to [Troubleshooting](#troubleshooting). The Elements pane adds "App in an iframe? Select an element inside it in Elements." when the page has an iframe with an Aurelia app; the panel lists iframe apps itself. |
+| No Aurelia application detected. The extension was not active when this page loaded. Reload the page to attach. | The page was loaded before the extension (for example, right after installing it). Use **Reload page**. |
+| Aurelia DevTools is disabled on this page | The app [opted out](#opting-out). |
+| The page runs an older inspector. Reload the page. | The page stayed open while the extension was updated and still runs the old inspector, so parts of the panel may show nothing. Shown above the tabs and in both panes while the app runs. Use **Reload page**. |
+| Extension was reloaded | The extension was reloaded or updated. Close and reopen DevTools. |
+
+The extension never reloads the page on its own.
+
+### Narrow layouts
+
+When DevTools is docked to the side, the panel adapts:
+
+- below 720px wide, split panes stack vertically
+- tabs that do not fit move into the **»** More tabs menu, at every width
+- below 480px, the Memory table shows only the last two snapshots and Change,
+  and the Profiler's Activities list starts 3 rows high so the waterfall
+  keeps the rest; drag its separator to make it taller (the size is
+  remembered, Enter or a double-click on the separator restores 3 rows)
+- below 400px, some columns (Timeline component, Router component, Services origin) are
+  hidden; their data stays in the detail panes
+
+### Light and dark theme
+
+The extension follows the DevTools theme, also when you change it in DevTools
+**Settings > Appearance** while DevTools is open.
+
+## Panel basics
 
 The panel header holds the tab list, whose first tab is the Aurelia logo (the
 Overview tab; screen readers hear "Overview"), the detected version (for example
@@ -267,7 +356,7 @@ the tabs in the bar; Right on the last one moves to **»**. Each tab's tooltip
 says what the tab shows; the tab list's own tooltip names the keys:
 "Previous / next tab: Alt+[ / Alt+]. Commands: Ctrl+K".
 
-#### Run a command (Ctrl+K)
+### Run a command (Ctrl+K)
 
 Ctrl+K (Cmd+K on macOS) opens **Run a command** at the top of the panel, also
 from a text field, but not while Settings is open. It lists "Go to" for every
@@ -283,78 +372,6 @@ and says how many more match. Closing gives the focus back to where it was; a
 component row opens the Components tab with that component selected, and a
 "Go to" row focuses the tab. The list is built when it opens and does not
 change while you type.
-
-#### Apps in iframes
-
-When an iframe on the page runs an Aurelia 1 or Aurelia 2 app, the
-Components tree shows it as a frame row, "iframe localhost:4173/" for
-example, with a badge for its Aurelia version. Hover the row to see the
-iframe's full URL. The row sits after the children of the component that
-renders the iframe, or at the end of the tree when no component does. Same-origin
-and cross-origin iframes both work. An iframe whose app changed its URL after
-loading (for example a router redirect) is named by where it is now.
-
-Expand a frame row to see that iframe's component tree. Its tree is read only
-while the row is expanded, so iframes you do not look at cost nothing. When
-the page itself has no app, the frame rows start expanded. At most 8 frame
-rows are listed; more iframes show as "<n> more frames not listed" (selecting it shows no component). **Find
-component** and its filters search the rows that are loaded: the top frame
-and the expanded frame rows. A frame that DevTools cannot reach is listed as
-"(cannot inspect)" and does not expand.
-
-Select a component in a frame row to inspect it there: the inspector, editing,
-hover highlight, Reveal in Elements, `$au` console references, live updates
-and **Track updates** all work inside that frame. The other tabs (Timeline,
-Router, Store and so on) show one app at a time: the app of the selected
-component's frame. While that is an iframe, the panel toolbar says "App in
-localhost:4173/" (for example), and screen readers hear "Other tabs now show
-the app in localhost:4173/." when it changes. When the page itself has no
-app, the other tabs show the first iframe app.
-
-If the iframe of the selected component is removed, its row goes, the top
-frame's first component is selected and the panel says "The frame of the
-selected component is gone." Reloading or navigating the page clears every
-frame row.
-
-The [Elements pane](#elements-pane) needs no choice: it always inspects the
-element selected in Elements, in whichever frame that element is.
-
-### Detection notices
-
-Until an app is found, both surfaces show one notice instead of the tabs. The
-settings gear stays available; the picker appears only once an app is found.
-After the tab navigates, detection runs again: a page without Aurelia shows
-"No Aurelia app on this page yet" about a second after it has loaded, and
-going back to an Aurelia page shows the app again.
-
-| Notice | Meaning |
-| --- | --- |
-| Looking for Aurelia… | Detection is still running (shown after 300 ms). |
-| No Aurelia app on this page yet. It is picked up automatically when it starts. | The extension is active but no app has started. An app that starts later appears without a reload. The notice lists two things to check (a production build, a page opened before the extension was installed) and links to [Troubleshooting](#troubleshooting). The Elements pane adds "App in an iframe? Select an element inside it in Elements." when the page has an iframe with an Aurelia app; the panel lists iframe apps itself. |
-| No Aurelia application detected. The extension was not active when this page loaded. Reload the page to attach. | The page was loaded before the extension (for example, right after installing it). Use **Reload page**. |
-| Aurelia DevTools is disabled on this page | The app [opted out](#opting-out). |
-| The page runs an older inspector. Reload the page. | The page stayed open while the extension was updated and still runs the old inspector, so parts of the panel may show nothing. Shown above the tabs and in both panes while the app runs. Use **Reload page**. |
-| Extension was reloaded | The extension was reloaded or updated. Close and reopen DevTools. |
-
-The extension never reloads the page on its own.
-
-### Narrow layouts
-
-When DevTools is docked to the side, the panel adapts:
-
-- below 720px wide, split panes stack vertically
-- tabs that do not fit move into the **»** More tabs menu, at every width
-- below 480px, the Memory table shows only the last two snapshots and Change,
-  and the Profiler's Activities list starts 3 rows high so the waterfall
-  keeps the rest; drag its separator to make it taller (the size is
-  remembered, Enter or a double-click on the separator restores 3 rows)
-- below 400px, some columns (Timeline component, Router component, Services origin) are
-  hidden; their data stays in the detail panes
-
-### Light and dark theme
-
-The extension follows the DevTools theme, also when you change it in DevTools
-**Settings > Appearance** while DevTools is open.
 
 ## Overview tab
 
@@ -803,11 +820,6 @@ opens and focuses its row for the property ("Showing <property> of
 component in the pane. With more than 8 rows, rows start closed and show a
 one-line summary, for example "Comes from app · counter; Reacts here: 3; Goes
 to: 2". A row keeps its open or closed state while the section refreshes.
-
-Try it on the fixture: select Main Counter. Its `value` comes from
-`app · counter` (`twoWay`), reacts with `valueChanged()`, `@watch
-logValue()` and `get doubled`, and goes to `counter-badge · count` (`toView`,
-"reacts: countChanged()").
 
 The section shows the state as of the last change and reloads shortly after a
 property of the selected component changes. A component with nothing bound or
@@ -2578,8 +2590,8 @@ action.
   reads "Validation has its own tab." with **Open Validation tab**. Only these
   two well-known plugins get a tab of their own.
 - Plugins with an inspector part get a section after the built-in ones in
-  the inspector, in the panel and in the Elements pane. It has a `plugin`
-  badge, starts collapsed and remembers whether it is open. An open section
+  the inspector, in the panel and in the Elements pane. It starts collapsed
+  and remembers whether it is open. An open section
   follows the component: when its properties change (for example while you
   type into a validated field), the section reloads, at most twice a second.
   A failed action shows "Action failed: <message>" until another plugin
@@ -2587,14 +2599,6 @@ action.
 - A page without plugin panels has no Plugins tab. To add one, register a
   plugin as shown in the [Plugin API](#plugin-api-experimental) section below.
   After a reload the tab follows the new page.
-- To try the tab on the test fixtures, use the **Plugins** card at the top of
-  their home page. On the Aurelia 2 fixture, **Turn on plugins (i18n,
-  validation, dialog and the Cart page-API plugin)** reloads the page with
-  Cart and Dialogs panels and the i18n tab, and **Forms** shows the Validation section
-  (select `forms-page`). On the Aurelia 1 fixture, **Turn on plugins (i18n, validation,
-  dialog and the V1 Cart page-API plugin)** adds the V1 Cart panel and the i18n tab, and
-  `/plugin-demo` adds Dialogs and the Validation section (select
-  `plugin-demo`). **Turn off plugins** goes back.
 
 Built in, on apps that register the plugin (Aurelia 2 package, Aurelia 1
 package in brackets):
@@ -2646,6 +2650,30 @@ const register = () => window.dispatchEvent(new CustomEvent('aurelia-devtools-pl
 register();
 window.addEventListener('aurelia-devtools-ready', register);
 ```
+
+The shapes, as TypeScript:
+
+```ts
+interface PluginRegistration {
+  id: string;
+  label: string;
+  api: 2;
+  order?: number;
+  panel?: () => PluginContent | null;
+  inspector?: (context: PluginContext) => PluginContent | null;
+  onAction?: (actionId: string, value: string | undefined, context: PluginContext | null) => unknown;
+  onEdit?: (editId: string, value: string | number | boolean | null, context: PluginContext | null) => unknown;
+  timeline?: (record: ((row: { title: string; detail?: unknown; duration?: number }) => void) | null) => unknown;
+}
+interface PluginContext { componentId: string; name: string; viewModel: object; host: Element | null; version: 1 | 2 }
+interface PluginContent { summary?: string; sections: PluginSection[]; actions?: PluginAction[] }
+interface PluginSection { title: string; rows?: PluginRow[]; table?: PluginTable }
+interface PluginRow { label: string; value: unknown; hint?: string; edit?: string }
+interface PluginTable { columns: string[]; rows: unknown[][] }
+interface PluginAction { id: string; label: string; choices?: string[]; value?: string }
+```
+
+Registering the same id again replaces the plugin. Without the extension the event has no listener, so the code is safe to ship.
 
 - `panel()` returns the content of the plugin's panel; `inspector(context)`
   returns a section for the selected component, where `context` has

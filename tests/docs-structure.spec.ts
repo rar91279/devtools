@@ -74,7 +74,7 @@ describe('docs structure', () => {
     expect(navTitles[0]).toBe('5-minute introduction');
     expect(guideHeadings[0]).toBe('5-minute introduction');
     const page = read(`${ROOT}/pages/quick-start.adoc`);
-    for (const next of ['components.adoc', 'timeline.adoc', 'profiler.adoc']) expect(page).toContain(`xref:${next}[`);
+    for (const next of ['components.adoc', 'timeline.adoc', 'profiler.adoc']) expect(page.includes(`xref:${next}[`)).toBe(true);
   });
 
   it('links the introduction from the README and names the package version', () => {
@@ -83,8 +83,37 @@ describe('docs structure', () => {
     expect(readme).toContain('docs/user-guide.md#5-minute-introduction');
     expect(readme).toContain(`Release candidate: ${version}.`);
   });
+  it('starts with a first minute and keeps the panel reference on Panel basics', () => {
+    const index = read(`${ROOT}/pages/index.adoc`);
+    expect(index.includes('First minute')).toBe(true);
+    expect(index.includes('xref:panel-basics.adoc[')).toBe(true);
+    expect(index.includes('xref:sources-pane.adoc[')).toBe(true);
+    expect(index.includes('status bar')).toBe(false);
+    expect(guide.includes('First minute')).toBe(true);
+    expect(guide.includes('## Panel basics')).toBe(true);
+  });
+
+  it('gives the Plugin API types, the replace and the ship sentences, and no badge', () => {
+    const page = read(`${ROOT}/pages/plugins.adoc`);
+    expect(/\[source,ts\]\n----\n[^]*?interface /.test(page)).toBe(true);
+    for (const text of [page, guide]) {
+      expect(text.includes('Registering the same id again replaces the plugin')).toBe(true);
+      expect(text.includes('so the code is safe to ship')).toBe(true);
+      expect(text.includes('badge, starts collapsed')).toBe(false);
+    }
+  });
+
+  it('keeps fixture how-tos out of the user docs', () => {
+    const pages = readdirSync(`${ROOT}/pages`).map((p) => read(`${ROOT}/pages/${p}`));
+    for (const text of [guide, ...pages]) {
+      expect(text.includes('Turn on plugins')).toBe(false);
+      expect(text.includes('Try it on the fixture')).toBe(false);
+    }
+    expect(read('e2e/fixtures/README.md')).toContain('Turn on plugins');
+  });
+
   it('keeps maintainer checklists out of the user guide', () => {
-    expect(guide).not.toContain('for maintainers');
+    expect(guide.includes('for maintainers')).toBe(false);
     expect(read('docs/team/release-checks.md')).toContain('Manual checks, once per release');
   });
 });

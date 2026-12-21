@@ -5,10 +5,11 @@ IMPORTANT: This project is not made by the Aurelia team and is not part of the A
 The Aurelia logo only shows which framework the extension was made for.
 
 Aurelia DevTools is a Chrome DevTools extension for inspecting Aurelia 2 and Aurelia 1 applications.
-It adds two things to DevTools:
+It adds three things to DevTools:
 
 * the *Aurelia panel*, a top-level DevTools tab with the xref:overview.adoc[Overview], xref:components.adoc[Components], xref:services.adoc[Services], xref:resources.adoc[Resources], xref:timeline.adoc[Timeline], xref:messaging.adoc[Messaging], xref:profiler.adoc[Profiler], xref:memory.adoc[Memory], xref:router.adoc[Router] and xref:store.adoc[Store] tabs, plus xref:i18n.adoc[i18n], xref:validation.adoc[Validation] and xref:plugins.adoc[Plugins] when the page registers those plugins
 * the *Aurelia pane* in the Elements panel, a quick inspector for the element selected in Elements (`$0`), see xref:elements-pane.adoc[]
+* the *Aurelia pane* in the Sources panel, which shows the last selected component at each pause, see xref:sources-pane.adoc[]
 
 .The Aurelia panel with the Components tab
 image::components.png["The Aurelia panel: component tree on the left, inspector of the selected user-card on the right"]
@@ -80,50 +81,19 @@ Aurelia panel:: The *Aurelia* tab in the DevTools tab strip (it may be behind th
 Use it for the full component tree and the app-wide tabs.
 Elements pane:: In the *Elements* panel, open the *Aurelia* pane next to Styles, Computed and the other side panes.
 It shows the Aurelia component of the selected element.
+Sources pane:: In the *Sources* panel, the *Aurelia* pane next to Scope and Watch shows the last selected component while the page is paused.
 
-Both surfaces use the same inspector and the same xref:settings.adoc[settings].
+All three use the same inspector and the same xref:settings.adoc[settings].
 
-The panel header holds the tab list, whose first tab is the Aurelia logo (the Overview tab; screen readers hear "Overview"), the detected version (for example `Aurelia 2`; nothing until the version is known), and the *Panel actions* toolbar: the picker and the Settings gear.
+[#first-minute]
+=== First minute
 
-When the inspected frame runs two or more apps, an *app switcher* sits before the version: *All apps ▾*, or the picked app's root name with its place, such as *second-app ▾ 2 of 2*.
-Picking an app narrows Components, Services and Messaging to it; every other tab still shows the whole page.
-A page with one app shows only the version.
-See xref:overview.adoc#app-switcher[App switcher].
-*Highlight on hover* is in xref:settings.adoc[Settings] and on kbd:[Alt+H].
+. Open DevTools and the *Aurelia* tab.
+. Press kbd:[Alt+P] and click an element to inspect its component.
+. Press kbd:[Ctrl+K] to go to any tab or component.
+. In Elements, the *Aurelia* pane shows the selected element's component.
 
-The tab list holds only the tabs the page can use: xref:overview.adoc[Overview], Components, Services, Resources, Timeline, Messaging, Profiler, Memory, Router (when an app of the inspected frame has a router), Store (when one has a store), i18n (when the page registers `@aurelia/i18n` or `aurelia-i18n`), Validation (when it registers `@aurelia/validation` or `aurelia-validation`), and Plugins once a plugin has registered a panel or the page has i18n or validation.
-Router and Store are listed until the panel has read the app list; a frame change reads it again.
-When the open tab is left out, the panel switches to Overview and says why, for example "Store tab closed: no store on this page".
-Thin lines group the tabs: Overview; Components, Services and Resources (what the app is made of); Timeline, Messaging, Profiler and Memory (recording and measuring); Router, Store, i18n and Validation (the app's state); Plugins. The *»* menu shows the same lines.
-The panel opens on the tab you had open last, or on Overview the first time.
-Tabs that do not fit the width move, from the end, into the *»* button (*More tabs*); the open tab always stays in the bar.
-
-A *status bar* under the tabs, like the one under Chrome's Network panel, shows the open tab's totals, one fact per item: "20 components" and "4 attributes", "11 services" and "174 hidden", "40 events" and "6 shown", "3 activities", "2 snapshots", "5 routes" or "3 navigations", "4 actions" and "6 before reload", "12 messages" or "8 channels" and "2 signals", "3 panels", "2 apps". An item that would read 0 is left out.
-While a search or filter has text its match count comes first: "2 matches", and "1 of 2" once you step with kbd:[Enter] or the arrows next to the search box.
-The search fields point screen readers at that count, and the panel says the count ("3 matches") once you stop typing.
-The bar ends, at the bottom right, with the tab's *Refresh*: the same circular-arrow button with the word "Refresh" in every tab that reads data from the page (Overview, Components, Services, Resources, Messaging Subscribers, Router Routes, Store, i18n, Validation and Plugins); its name says what it reloads ("Refresh routes") and its tooltip says "Read routes again from the page".
-Timeline, Profiler and Memory record instead and have no Refresh.
-Below 360 px only the first item and Refresh show; the bar's tooltip lists every item.
-Settings has no status bar.
-
-Every tab toolbar uses the same order, leaving out what a tab does not have: the view or store picker, the main actions (Record, Pause, Dispatch…), *Clear* (always with the word, and disabled while there is nothing to clear), the filter or search, and chips and view options.
-Refresh is never in a toolbar; it is in the status bar.
-A toolbar that does not fit wraps onto a second line instead of scrolling.
-
-kbd:[Alt+[] and kbd:[Alt+\]] switch to the previous and next tab from anywhere in the panel except text fields.
-They are matched by the physical key, so on a German keyboard they are kbd:[Alt+Ü] and kbd:[Alt+{plus}].
-kbd:[Ctrl+[] and kbd:[Ctrl+\]] are left to DevTools, which uses them to switch DevTools panels.
-In the tab list itself, the arrow keys, kbd:[Home] and kbd:[End] move between tabs.
-Each tab's tooltip says what the tab shows; the tab list's own tooltip names the keys: "Previous / next tab: Alt+[ / Alt+]. Commands: Ctrl+K".
-
-kbd:[Ctrl+K] (kbd:[Cmd+K] on macOS) opens *Run a command* at the top of the panel, also from a text field, but not while Settings is open.
-It lists "Go to" for every tab the page can use, the panel actions (start or stop the picker, Highlight on hover, Track updates, Open Settings, Show keyboard shortcuts) named by what they will do now and with their shortcut key at the right end (kbd:[Alt+P], kbd:[Alt+H], kbd:[Alt+U], kbd:[?]), and every component row the Components tree shows; a row inside an iframe names its frame, and a name the tree shows more than once says where each one is and which it is ("in repeat · 2 of 3").
-Type words in any order to narrow the list: "card user" finds `user-card`.
-kbd:[ArrowUp] and kbd:[ArrowDown] move, kbd:[Enter] or a click runs the row, kbd:[Esc] closes and gives the focus back.
-The list shows 50 rows and says how many more match.
-See xref:shortcuts.adoc[] for all keys.
-
-image::command-palette.png["Run a command open over the Components tab with \"user\" typed: the list shows only the rows that match, such as the user-card components with their group at the left"]
+xref:panel-basics.adoc[Panel basics] describes the panel header, the toolbars, the tab keys and the command palette.
 
 === Apps in iframes
 

@@ -21,15 +21,11 @@ Only these two well-known plugins get a tab of their own.
 * A page without plugin panels has no Plugins tab; register a plugin as shown in <<_plugin_api_experimental>> to add one.
 When the Plugins tab is open and the last panel goes, the panel switches to Overview and says "Plugins tab closed: no plugin panels on this page" (the Router, Store, i18n and Validation tabs do the same).
 After a reload the tab follows the new page.
-* To try the tab on the test fixtures, use the *Plugins* card at the top of their home page.
-On the Aurelia 2 fixture, *Turn on plugins (i18n, validation, dialog and the Cart page-API plugin)* reloads the page with Cart and Dialogs panels and the i18n tab, and *Forms* shows the Validation section (select `forms-page`).
-On the Aurelia 1 fixture, *Turn on plugins (i18n, validation, dialog and the V1 Cart page-API plugin)* adds the V1 Cart panel and the i18n tab, and `/plugin-demo` adds Dialogs and the Validation section (select `plugin-demo`).
-*Turn off plugins* goes back.
 
 == Inspector sections
 
 Plugins with an inspector part get a section after the built-in ones, in the panel and in the Elements pane.
-It has a `plugin` badge, starts collapsed and remembers whether it is open.
+It starts collapsed and remembers whether it is open.
 An open section follows the component: when its properties change (for example while you type into a validated field), the section reloads, at most twice a second.
 A failed action shows "Action failed: <message>" until another plugin section is shown.
 
@@ -81,6 +77,32 @@ const register = () => window.dispatchEvent(new CustomEvent('aurelia-devtools-pl
 register();
 window.addEventListener('aurelia-devtools-ready', register);
 ----
+
+The shapes, as TypeScript:
+
+[source,ts]
+----
+interface PluginRegistration {
+  id: string;
+  label: string;
+  api: 2;
+  order?: number;
+  panel?: () => PluginContent | null;
+  inspector?: (context: PluginContext) => PluginContent | null;
+  onAction?: (actionId: string, value: string | undefined, context: PluginContext | null) => unknown;
+  onEdit?: (editId: string, value: string | number | boolean | null, context: PluginContext | null) => unknown;
+  timeline?: (record: ((row: { title: string; detail?: unknown; duration?: number }) => void) | null) => unknown;
+}
+interface PluginContext { componentId: string; name: string; viewModel: object; host: Element | null; version: 1 | 2 }
+interface PluginContent { summary?: string; sections: PluginSection[]; actions?: PluginAction[] }
+interface PluginSection { title: string; rows?: PluginRow[]; table?: PluginTable }
+interface PluginRow { label: string; value: unknown; hint?: string; edit?: string }
+interface PluginTable { columns: string[]; rows: unknown[][] }
+interface PluginAction { id: string; label: string; choices?: string[]; value?: string }
+----
+
+Registering the same id again replaces the plugin.
+Without the extension the event has no listener, so the code is safe to ship.
 
 * `panel()` returns the plugin panel's content.
 `inspector(context)` returns a section for the selected component; `context` has `componentId`, `name`, `viewModel`, `host` and `version` (1 or 2).

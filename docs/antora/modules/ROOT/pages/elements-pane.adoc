@@ -6,6 +6,9 @@ The Aurelia pane in the Elements panel is a quick inspector for the element sele
 .The Aurelia pane next to Styles and Computed, inspecting the selected `<user-card>`
 image::elements-pane.png["Chrome DevTools Elements panel with a user-card element selected and the Aurelia side pane showing the Sources and Editor buttons, its bindables and the Repeat context with the repeat item"]
 
+.The same pane at about 260 px in the dark theme
+image::elements-pane-narrow-dark.png["The Aurelia side pane, about 260 px wide in the dark DevTools theme, inspecting the selected user-card"]
+
 Its toolbar has:
 
 * the *picker* (kbd:[Alt+P]), shown once an app is found

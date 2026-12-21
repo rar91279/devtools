@@ -846,6 +846,29 @@ plainTest.describe('docs screenshots (real DevTools)', () => {
     }
   });
 
+  plainTest('elements pane, narrow and dark', async ({ baseURL }) => {
+    const { context, port } = await launchWithDevTools();
+    try {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(`${baseURL}/`);
+      const devtools = await elementsPaneScene(port);
+      await devtools.eval(`(async () => {
+        const Common = await import('./core/common/common.js');
+        const Elements = await import('./panels/elements/elements.js');
+        Common.Settings.Settings.instance().moduleSetting('ui-theme').set('dark');
+        Elements.ElementsPanel.ElementsPanel.instance().splitWidget.setSidebarSize(260);
+        return true;
+      })()`);
+      const sidebar = await connectSidebar(port);
+      await expect.poll(() => sidebar.eval<string>('document.documentElement.className')).toBe('dark');
+      sidebar.close();
+      await devtoolsShot(devtools, 'elements-pane-narrow-dark');
+      devtools.close();
+    } finally {
+      await context.close();
+    }
+  });
+
   plainTest('sources pane', async ({ baseURL }) => {
     const { context, port } = await launchWithDevTools();
     try {
