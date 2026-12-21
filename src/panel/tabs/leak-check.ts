@@ -20,6 +20,7 @@ export const noReasonText = (className: string): string =>
 
 type Step = 1 | 2 | 3 | 'checking' | 'done';
 
+const instances = (row: { name: string; count: number }): string => (row.count === 1 ? row.name : `${row.name} (${row.count} instances)`);
 const added = (hook: string | undefined, verb = 'added'): string => (hook ? ` (${verb} in ${hook}())` : '');
 
 export function reasonText(reason: LeakReason): string {
@@ -64,6 +65,10 @@ export class LeakCheck {
   readonly noGcText = NO_GC_TEXT;
   readonly checkingText = CHECKING_TEXT;
   readonly keptText = KEPT_TEXT;
+
+  get keptLines(): string[] {
+    return this.report?.kept.map(instances) ?? [];
+  }
   readonly footer = FOOTER;
   readonly logTitle = LOG_TITLE;
 
@@ -108,8 +113,8 @@ export class LeakCheck {
       name: row.name,
       line:
         report.gc === 'full'
-          ? `${row.name} ×${row.count}`
-          : `${row.name} ×${row.count} · still in memory ${row.removedSecondsAgo} s after removal`,
+          ? instances(row)
+          : `${instances(row)} · still in memory ${row.removedSecondsAgo} s after removal`,
       reasons: row.reasons.length ? row.reasons.map(reasonText) : [noReasonText(row.className ?? row.name)],
     }));
   }

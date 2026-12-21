@@ -43,7 +43,7 @@
       <div if.bind="keptOpen" class="leak-kept-body">
         <p>${keptText}</p>
         <ul>
-          <li repeat.for="row of report.kept">${row.name} ×${row.count}</li>
+          <li repeat.for="line of keptLines">${line}</li>
         </ul>
       </div>
     </section>

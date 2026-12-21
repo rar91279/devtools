@@ -109,7 +109,7 @@ describe('MemoryTab', () => {
     const first = counts({ components: 6, bindings: 40, componentNames: { counter: 2, app: 1, 'user-card': 3 } });
     const t = await render(makeHost([first, counts({ components: 7, bindings: 52, componentNames: { counter: 2, app: 1, 'user-card': 4 } })]));
     await t.take();
-    expect(t.text('.memory-summary')).toBe('On the page: 6 components, 40 bindings. Most used: user-card ×3, counter ×2, app ×1.');
+    expect(t.text('.memory-summary')).toBe('On the page: 6 components, 40 bindings. Most used: user-card (3 instances), counter (2 instances), app.');
     await t.take();
     expect(t.text('.memory-summary')).toBe('Since snapshot 1: +1 component (user-card +1), +12 bindings.');
   });

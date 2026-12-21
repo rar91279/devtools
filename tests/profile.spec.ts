@@ -53,7 +53,7 @@ describe('waterfallRows', () => {
       'loading()',
       'GET /users/1.json',
       'user-detail template compiled',
-      'counter updates (3)',
+      'counter: 3 updates',
       'x rendered',
       'canLoad()',
     ]);

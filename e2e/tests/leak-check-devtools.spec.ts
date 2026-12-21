@@ -68,7 +68,7 @@ test.describe('Leak check in real DevTools', () => {
     const devtools = await frontend(port);
     await runCheck(panel, toggleTwice);
     expect(await text(panel, '.leak-result-heading')).toBe('1 removed component is still in memory');
-    expect(await text(panel, '.leak-row-line')).toBe('leaky-panel ×1');
+    expect(await text(panel, '.leak-row-line')).toBe('leaky-panel');
     expect(await texts(panel, '.leak-reasons li')).toEqual([
       'Still listening on window for "resize" (added in attached())',
       'Message subscription to "leaky:ping" was not disposed (added in binding())',
@@ -93,7 +93,7 @@ test.describe('Leak check in real DevTools', () => {
       await expect(app.locator('.leaky-panel')).toBeVisible();
     });
     expect(await text(panel, '.leak-result-heading')).toBe('1 removed component is still in memory');
-    expect(await text(panel, '.leak-row-line')).toBe('leaky-panel ×1');
+    expect(await text(panel, '.leak-row-line')).toBe('leaky-panel');
     expect(await texts(panel, '.leak-reasons li')).toEqual([
       'Still listening on window for "resize" (added in attached())',
       'Message subscription to "leaky:ping" was not disposed (added in bind())',
@@ -112,7 +112,7 @@ test.describe('Leak check in real DevTools', () => {
       await expect(app.locator('.home-page')).toBeVisible();
     });
     expect(await text(panel, '.leak-result-heading')).toBe('1 removed component is still in memory');
-    expect(await text(panel, '.leak-row-line')).toBe('leaky-page ×1');
+    expect(await text(panel, '.leak-row-line')).toBe('leaky-page');
     expect(await texts(panel, '.leak-reasons li')).toEqual(['Message subscription to "leaky:ping" was not disposed (added in activate())']);
     panel.close();
   });
@@ -159,7 +159,7 @@ test.describe('Leak check in real DevTools', () => {
       await expect(app.locator('.home-page')).toBeVisible();
     });
     expect(await text(panel, '.leak-result-heading')).toBe('1 removed component is still in memory');
-    expect(await text(panel, '.leak-row-line')).toBe('about-page ×1');
+    expect(await text(panel, '.leak-row-line')).toBe('about-page');
     expect(await texts(panel, '.leak-reasons li')).toEqual(['Still referenced from window.pageCache.pages[0]']);
     panel.close();
   });

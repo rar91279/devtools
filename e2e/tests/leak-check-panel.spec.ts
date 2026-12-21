@@ -13,7 +13,7 @@ test.describe('Leak check result', () => {
       vm.step = 'done';
     });
     await panel.getByRole('button', { name: 'Kept for reuse by Aurelia (1)' }).click();
-    await expect(panel.locator('.leak-kept-body li')).toHaveText('toggled-panel ×1');
+    await expect(panel.locator('.leak-kept-body li')).toHaveText('toggled-panel');
     expect(misplaced(await panel.evaluate(sectionIndents('#panel-memory')))).toEqual([]);
     await app.close();
     await panel.close();

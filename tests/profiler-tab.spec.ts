@@ -644,7 +644,7 @@ describe('profiler-tab detail', () => {
     const bindings = [{ expression: 'user.name', target: 'textContent', count: 120, time: 4.2 }, { expression: 'count', count: 1, time: 0.1 }];
     f = await shown(snapshot([activity(0, 0, 9, 'click → increment()', [span(30, 'update', 2, 7, null, { componentId: 'aui-4', name: 'counter', count: 121, bindings, moreBindings: 2 })])]));
     await click(rows(f.appHost)[0]);
-    expect(detail(f.appHost)).toEqual(['counter · 121 binding updates · 5.0 ms', 'user.name → textContent · 120× · 4.2 ms', 'count · 1× · 0.1 ms', 'and 2 more']);
+    expect(detail(f.appHost)).toEqual(['counter · 121 binding updates · 5.0 ms', 'user.name → textContent · 120 times · 4.2 ms', 'count · 1 time · 0.1 ms', 'and 2 more']);
     expect(controlNames(f.appHost, '.profiler-detail-actions')).toEqual(['Select in Components', 'Show click → increment() in Timeline']);
     await f.stop(true);
     f = await shown(snapshot([nav('cancelled')]));
@@ -1476,7 +1476,7 @@ describe('profiler-tab slow interactions', () => {
   it('describes the selected interaction exactly', async () => {
     const f = await shown(WITH);
     await click(last(f.appHost));
-    expect(detail(f.appHost)).toEqual(['click on button "Slow click" in app', '312 ms: input delay 4 ms, processing 300 ms, presentation 8 ms', 'Longest script: slowClick in app.ts (298 ms)', 'Updated: app, counter ×2']);
+    expect(detail(f.appHost)).toEqual(['click on button "Slow click" in app', '312 ms: input delay 4 ms, processing 300 ms, presentation 8 ms', 'Longest script: slowClick in app.ts (298 ms)', 'Updated: app, counter (2 times)']);
     key(tree(f.appHost)[0], 'ArrowDown');
     await settle();
     expect(detail(f.appHost)).toEqual(['keydown on input', '208 ms: input delay 0 ms, processing 200 ms, presentation 8 ms']);

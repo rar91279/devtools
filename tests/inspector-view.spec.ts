@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect, beforeEach, afterEach, mock, spyOn, jest } from 'bun:test';
 import './setup';
 import { DI, INode, IPlatform, PLATFORM, Registration, CustomElement } from 'aurelia';
@@ -3099,7 +3100,6 @@ describe('InspectorView links to other tabs (rendered)', () => {
     };
     const lines = (root: Element) => [...root.querySelectorAll('.dep-row')].map((row) => {
       const copy = row.cloneNode(true) as Element;
-      copy.querySelectorAll('.dep-shadow-short').forEach((el) => el.remove());
       return [copy.textContent!.replace(/\s+/g, ' ').trim(), row.getAttribute('title')];
     });
 
@@ -3113,7 +3113,9 @@ describe('InspectorView links to other tabs (rendered)', () => {
       ]);
       const list = appHost.querySelector('.dep-list')!;
       expect([list.getAttribute('role'), [...list.children].map((el) => el.getAttribute('role'))]).toEqual(['list', ['listitem', 'listitem', 'listitem']]);
-      expect(appHost.querySelector('.dep-row .dep-shadow-short')!.textContent!.trim()).toBe('×2');
+      expect(appHost.querySelector('.dep-row .dep-shadow')!.textContent!.trim()).toBe('in 2 containers');
+      expect(appHost.querySelector('.dep-row .dep-shadow-short')).toBeNull();
+      expect(readFileSync('src/sidebar/styles/inspector-internals.css', 'utf8')).toContain('  .dep-shadow { display: none; }');
       expect(appHost.querySelectorAll('.dep-from, .dep-preview')).toHaveLength(0);
       const owner = button('Select service-scope in Components')!;
       expect([owner.textContent!.trim(), owner.classList.contains('container-owner')]).toEqual(['service-scope', true]);

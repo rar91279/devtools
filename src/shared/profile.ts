@@ -69,7 +69,7 @@ export function rowName(span: WaterfallSpan): string {
     case 'render':
       return span.name ? `${span.name} rendered` : 'rendered';
     case 'update':
-      return `${span.name} updates (${span.count ?? 0})`;
+      return `${span.name}: ${span.count ?? 0} ${span.count === 1 ? 'update' : 'updates'}`;
     default:
       return span.label;
   }

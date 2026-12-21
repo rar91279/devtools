@@ -186,7 +186,7 @@
                     <span else class="dep-key">${dep.name}</span>
                   </template>
                   <span class="dep-facts"><template repeat.for="fact of dep.facts"><span class="${fact.cls}">${fact.text}</span><span if.bind="fact.sep" class="dep-sep"> · </span></template><button if.bind="dep.answeredBy.ownerId" type="button" class="link-btn container-owner" aria-label="Select ${dep.owner}${selectSuffix}" title="Select ${dep.owner}${selectSuffix}" click.trigger="selectOwner(dep.answeredBy)">${dep.owner}</button><span else class="dep-owner">${dep.owner}</span></span>
-                  <span if.bind="dep.shadowCount" class="dep-shadow"><span class="dep-shadow-long">in ${dep.shadowCount} containers</span><span class="dep-shadow-short">×${dep.shadowCount}</span></span>
+                  <span if.bind="dep.shadowCount" class="dep-shadow">in ${dep.shadowCount} containers</span>
                 </div>
               </div>
             </div>

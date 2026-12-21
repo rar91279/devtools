@@ -112,7 +112,7 @@ test.describe('Profiler tab in real DevTools', () => {
       const row = `[...document.querySelectorAll('#panel-profiler [role=tree][aria-label=Waterfall] [role=treeitem]')].find((r) => r.getAttribute('aria-label').startsWith('counter updates'))`;
       await expect.poll(() => panel.eval<boolean>(`!!${row}`), { timeout: 10000 }).toBe(true);
       await panel.eval(`(${row}.click(), true)`);
-      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler .profiler-detail').innerText`)).toMatch(/^value → text · 1× · \d+\.\d ms$/m);
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler .profiler-detail').innerText`)).toMatch(/^value → text · 1 time · \d+\.\d ms$/m);
       panel.close();
     });
   }

@@ -86,7 +86,7 @@ test.describe('Update highlighting in real DevTools', () => {
     const header = `document.querySelector('${INSPECTOR} [data-section="updates"]')`;
     await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR} .component-name')?.textContent.trim()`), { timeout: 10000 }).toBe('counter');
     await expect.poll(() => panel.eval<string>(`${header}?.getAttribute('aria-expanded')`), { timeout: 10000 }).toBe('false');
-    expect(await panel.eval<string>(`${header}.textContent.replace(/\s+/g, ' ').trim()`)).toBe('Updates off');
+    expect(await panel.eval<string>(`${header}.textContent.replace(/\\s+/g, ' ').trim()`)).toBe('Updates off');
     await panel.eval(`(${header}.click(), true)`);
     await expect.poll(() => panel.eval<string>(`${UPDATES}?.textContent.replace(/\\s+/g, ' ').trim() ?? ''`)).toBe('Track updates is off. Turn on');
     await panel.eval(`(document.querySelector('${INSPECTOR} .recent-updates button[aria-label="Turn on Track updates"]').click(), true)`);

@@ -77,7 +77,7 @@ test.describe('Profiler tab', () => {
     await timeline.getByRole('button', { name: 'Show click in Profiler' }).click();
     await expect(panel.locator('#tab-profiler')).toHaveAttribute('aria-selected', 'true');
     await expect(activity).toHaveAttribute('aria-label', /^click → increment\(\), /);
-    await expect(waterfall(panel).locator('[aria-selected="true"]')).toHaveAttribute('aria-label', /^(app|counter) updates \(\d+\), /);
+    await expect(waterfall(panel).locator('[aria-selected="true"]')).toHaveAttribute('aria-label', /^(app|counter): \d+ updates?, /);
     await app.close();
     await panel.close();
   });
@@ -101,7 +101,7 @@ test.describe('Profiler tab', () => {
     const activities = tab.getByRole('listbox', { name: 'Activities' }).getByRole('option');
     await expect(activities.first()).toBeVisible();
     await expect(tab.getByRole('listbox', { name: 'Activities' }).locator('[aria-selected="true"]')).toHaveAttribute('aria-label', /^click → increment\(\), [\d.]+ ms$/);
-    const counterRow = waterfall(panel).getByRole('treeitem', { name: /^counter updates \(3\), [\d.]+ ms$/ });
+    const counterRow = waterfall(panel).getByRole('treeitem', { name: /^counter: 3 updates, [\d.]+ ms$/ });
     await expect(counterRow).toBeVisible();
 
     await tab.getByRole('button', { name: 'Ranked' }).click();

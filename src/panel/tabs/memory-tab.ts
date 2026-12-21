@@ -80,7 +80,7 @@ export function summaryText(snapshots: Snapshot[]): string {
     const most = Object.entries(after.componentNames ?? {})
       .sort((a, b) => b[1] - a[1])
       .slice(0, MAX_NAMES)
-      .map(([name, n]) => `${name} ×${number(n)}`);
+      .map(([name, n]) => (n === 1 ? name : `${name} (${number(n)} instances)`));
     return `On the page: ${number(after.components)} ${measure('components', after.components)}, ${number(after.bindings ?? 0)} ${measure('bindings', after.bindings ?? 0)}.${most.length ? ` Most used: ${most.join(', ')}.` : ''}`;
   }
   const before = previous.counts;

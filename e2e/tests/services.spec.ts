@@ -455,14 +455,14 @@ test.describe('Services names in more than one container', () => {
     await openDependencies(components);
     const dep = components.locator('.dep-row').filter({ has: panel.locator(`button[aria-label="Show ${names.ScopedCounter} in Services"]`) });
     await expect(dep.locator('.dep-facts')).toHaveText(/singleton · Root$/);
-    await expect(dep.locator('.dep-shadow-long')).toHaveText('in 2 containers');
+    await expect(dep.locator('.dep-shadow')).toHaveText('in 2 containers');
     await expect(dep).toHaveAttribute('title', 'from Root · singleton; also registered in service-scope (not used)');
     await expect(dep.locator('.dep-from, .dep-preview')).toHaveCount(0);
     await app.close();
     await panel.close();
   });
 
-  test('Narrow pane: at 300 px every Injected services row is one row high, no kind word shows and ScopedCounter ends with ×2', async ({ context, extensionId }) => {
+  test('Narrow pane: at 300 px every Injected services row is one row high, no kind word shows and the ScopedCounter shadow count is hidden', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'components' });
     const names = await fixtureNames(app);
     await bridgeComponentSelection(panel);
@@ -476,9 +476,9 @@ test.describe('Services names in more than one container', () => {
     for (const [height, row] of heights) expect(height).toBeLessThanOrEqual(row + 1);
     await expect(components.locator('.dep-kind:visible')).toHaveCount(0);
     const dep = rows.filter({ has: panel.locator(`button[aria-label="Show ${names.ScopedCounter} in Services"]`) });
-    await expect(dep.locator('.dep-shadow-short')).toBeVisible();
-    await expect(dep.locator('.dep-shadow-short')).toHaveText('×2');
-    await expect(dep.locator('.dep-shadow-long')).toBeHidden();
+    await expect(dep).toBeVisible();
+    await expect(dep.locator('.dep-shadow')).toBeHidden();
+    await expect(dep).toHaveAttribute('title', /also registered in/);
     await app.close();
     await panel.close();
   });

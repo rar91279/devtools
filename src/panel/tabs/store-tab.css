@@ -188,6 +188,8 @@ store-tab {
 }
 
 .store-pin-unpin {
+  display: inline-flex;
+  align-items: center;
   border: 0;
   padding: 0 var(--space-1);
   background: none;

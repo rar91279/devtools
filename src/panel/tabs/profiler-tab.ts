@@ -111,7 +111,7 @@ type View = 'waterfall' | 'ranked';
 
 const plural = (n: number, word: string, many = `${word}s`): string => `${n} ${n === 1 ? word : many}`;
 const ms = (n: number): string => `${formatMs(n)} ms`;
-const bindingLine = (b: BindingStat): string => `${b.target ? `${b.expression} → ${b.target}` : b.expression} · ${b.count}× · ${ms(b.time)}`;
+const bindingLine = (b: BindingStat): string => `${b.target ? `${b.expression} → ${b.target}` : b.expression} · ${plural(b.count, 'time')} · ${ms(b.time)}`;
 const wholeMs = (n: number): string => `${Math.round(n)} ms`;
 const share = (n: number, of: number): string => `${(n / of) * 100}%`;
 const fileOf = (url: string): string => url.replace(/[?#].*$/, '').split('/').pop() || url;
@@ -831,7 +831,7 @@ export class ProfilerTab {
     const activity = activities.findIndex((a) => a.start <= end && a.end >= interaction.start);
     const counts = new Map<string, number>();
     for (const span of activities[activity]?.spans ?? []) if ((span.kind === 'update' || span.kind === 'activate') && span.name) counts.set(span.name, (counts.get(span.name) ?? 0) + 1);
-    const updated = [...counts].map(([name, n]) => (n > 1 ? `${name} ×${n}` : name));
+    const updated = [...counts].map(([name, n]) => (n > 1 ? `${name} (${n} times)` : name));
     const lines = [
       componentName ? `${type} on ${target} in ${componentName}` : `${type} on ${target}`,
       `${wholeMs(interaction.duration)}: input delay ${wholeMs(interaction.inputDelay)}, processing ${wholeMs(interaction.processing)}, presentation ${wholeMs(interaction.presentation)}`,

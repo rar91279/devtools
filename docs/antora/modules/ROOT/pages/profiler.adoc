@@ -106,11 +106,11 @@ For example:
 
 Parts that are 0 are left out.
 
-An update row lists the component's bindings under its summary, longest first, one line each with the expression, its target, how often it updated and how long it took, for example `value → text · 1× · 0.1 ms`: at most ten, then "and 2 more".
+An update row lists the component's bindings under its summary, longest first, one line each with the expression, its target, how often it updated and how long it took, for example `value → text · 1 time · 0.1 ms`: at most ten, then "and 2 more".
 Saved profiles keep these lines; a profile saved before shows the summary only.
 
 .The counter's update row after one click, with its three bindings
-image::profiler-bindings.png[Profiler with counter updates (3) selected: under Selected row the summary counter · 3 binding updates, then one line per binding such as value → text · 1× · 0.0 ms]
+image::profiler-bindings.png[Profiler with counter: 3 updates selected: under Selected row the summary counter · 3 binding updates, then one line per binding such as value → text · 1 time · 0.0 ms]
 
 A hook row also lists each request it started that was still open while it waited, longest first, for example `waits for GET /users/1.json (177 ms)`: at most three, then "and 1 more".
 The time is how long the request was open while the hook waited; it says the request was open then, not that the hook's promise depended on it.
@@ -201,7 +201,7 @@ Each row, for example `click on button "Slow click"` followed by a muted "312 ms
 * processing, solid: the event handlers;
 * presentation, light: the time until the next paint.
 
-Selecting a row shows in *Selected row* what was clicked and in which component, how the time splits ("312 ms: input delay 4 ms, processing 300 ms, presentation 8 ms"), which script ran longest in that frame ("Longest script: onSave in app.ts (298 ms)") and which components the matching activity updated ("Updated: app, counter ×2").
+Selecting a row shows in *Selected row* what was clicked and in which component, how the time splits ("312 ms: input delay 4 ms, processing 300 ms, presentation 8 ms"), which script ran longest in that frame ("Longest script: onSave in app.ts (298 ms)") and which components the matching activity updated ("Updated: app, counter (2 times)").
 *Show activity* selects that activity, *Select in Components* selects the component the clicked element is in, and *Open in Sources* opens the longest script.
 
 The list needs Chrome's Event Timing; the longest script needs Long Animation Frames. Chrome often does not say which file an event handler came from; the line then names the handler, such as "BUTTON.onclick", and Open in Sources is not offered. This is always the case for handlers Aurelia binds, such as `click.trigger`.

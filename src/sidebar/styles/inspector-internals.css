@@ -143,16 +143,11 @@ button.dep-link:hover {
   font-size: var(--size-ui);
 }
 
-.dep-shadow-short {
-  display: none;
-}
-
 @container (max-width: 319.98px) {
   .dep-kind,
   .dep-kind + .dep-sep { display: none; }
   .dep-name, .dep-key, button.dep-link { min-width: 6ch; }
-  .dep-shadow-long { display: none; }
-  .dep-shadow-short { display: inline; }
+  .dep-shadow { display: none; }
 }
 
 .container-tree {

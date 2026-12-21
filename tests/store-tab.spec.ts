@@ -2004,6 +2004,8 @@ describe('StoreTab pinned path', () => {
     expect(root.querySelector('.store-pin-chip .store-pin-path')!.textContent!.trim()).toBe('count');
     const unpin = root.querySelector<HTMLButtonElement>('.store-pin-chip button')!;
     expect(unpin.getAttribute('aria-label')).toBe('Unpin count');
+    expect([unpin.getAttribute('data-icon'), unpin.textContent]).toEqual(['close', '']);
+    expect(root.querySelector('.store-pin-chip')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Pinned count');
     host.getStoreSnapshot.mockResolvedValue(snapshot());
     unpin.click();
     await settle();

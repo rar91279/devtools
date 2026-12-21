@@ -15,7 +15,7 @@ Each snapshot adds a column; the tab keeps the last 10.
 * *Change* compares the last two snapshots: `+1`, `−3`, or `–` when the values are equal or a value is unknown.
 * *Clear* removes all snapshots. It is off while a snapshot is being taken.
 * *Measure* can be made wider and *Change* hidden from the *Columns* button at the right end of the header row; see xref:timeline.adoc#columns[Columns].
-* A line above the table says it in words. After the first snapshot it says what is on the page, for example "On the page: 32 components, 212 bindings. Most used: user-card ×3, counter ×2, …".
+* A line above the table says it in words. After the first snapshot it says what is on the page, for example "On the page: 32 components, 212 bindings. Most used: user-card (3 instances), counter (2 instances), …"; a name used once shows without a count.
 After the next one it says what changed and which components came or went, for example "Since snapshot 1: +1 component (user-card +1), +12 bindings.", or "Nothing changed since snapshot 1."
 
 == What is counted
@@ -97,7 +97,7 @@ Without any reason the row says how to find the holder in Chrome's *Memory* pane
 *Open in Sources* opens the component class; *Log to console* logs a weak reference (`WeakRef`), so logging does not keep the component in memory.
 
 .The leaky panel of the test app, found after two round trips
-image::memory-leak-check.png[Check for leaks result: 1 removed component is still in memory; leaky-panel ×1 still in memory after garbage collection, with a resize listener added in attached() and a message subscription added in binding(); then the counts that grew on the second round trip]
+image::memory-leak-check.png[Check for leaks result: 1 removed component is still in memory; leaky-panel still in memory after garbage collection, with a resize listener added in attached() and a message subscription added in binding(); then the counts that grew on the second round trip]
 
 Under the rows, the counts that grew on the second round trip are listed.
 *Kept for reuse by Aurelia* lists removed components Aurelia still holds on purpose, such as cached `if` views; they are not leaks.

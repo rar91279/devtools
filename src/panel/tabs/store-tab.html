@@ -60,7 +60,7 @@
           <span if.bind="pinText" class="store-pin-chip" title="Pinned in the log: each action shows this value after it">
             <span class="store-pin-label">Pinned</span>
             <span class="store-pin-path">${pinText}</span>
-            <button type="button" class="store-pin-unpin" aria-label="Unpin ${pinText}" title="Unpin" click.trigger="unpin()">×</button>
+            <button type="button" class="store-pin-unpin" data-icon="close" aria-label="Unpin ${pinText}" title="Unpin" click.trigger="unpin()"></button>
           </span>
         </div>
         <div if.bind="dispatchOpen" id="store-dispatch" class="messaging-publish">

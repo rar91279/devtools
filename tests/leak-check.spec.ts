@@ -143,7 +143,7 @@ describe('leak check', () => {
     expect(t.text('.leak-result-heading')).toBe('1 removed component is still in memory');
     expect(t.focusedClass()).toContain('leak-result-heading');
     expect(t.announcer.message).toBe('1 removed component is still in memory');
-    expect(t.text('.leak-row-line')).toBe('leaky-panel ×1');
+    expect(t.text('.leak-row-line')).toBe('leaky-panel');
     expect(t.texts('.leak-reasons li')).toEqual([
       'Still listening on window for "resize" (added in attached())',
       'Message subscription to "leaky:ping" was not disposed (added in binding())',
@@ -158,7 +158,7 @@ describe('leak check', () => {
     await t.press('Kept for reuse by Aurelia (2)');
     expect(kept.getAttribute('aria-expanded')).toBe('true');
     expect(t.text('.leak-kept-body p')).toBe(KEPT_TEXT);
-    expect(t.texts('.leak-kept-body li')).toEqual(['cached-panel ×1', 'user-detail ×1']);
+    expect(t.texts('.leak-kept-body li')).toEqual(['cached-panel', 'user-detail']);
     expect(t.text('.leak-footer')).toBe(FOOTER);
 
     await t.press('Sources');
@@ -201,7 +201,7 @@ describe('leak check', () => {
     await t.press('Next');
     expect(t.text('.leak-no-gc')).toBe(NO_GC_TEXT);
     await t.press('Check');
-    expect(t.text('.leak-row-line')).toBe('leaky-panel ×1 · still in memory 12 s after removal');
+    expect(t.text('.leak-row-line')).toBe('leaky-panel · still in memory 12 s after removal');
   });
 
   it("names the class to look for in Chrome's Memory panel for a leak without reasons", async () => {
