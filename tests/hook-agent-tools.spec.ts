@@ -32,6 +32,15 @@ describe('agent tools', () => {
     }
   });
 
+  it('guides the agent in short descriptions', () => {
+    const { group } = discover({});
+    for (const tool of group.tools) expect(tool.description.length).toBeLessThanOrEqual(200);
+    for (const name of ['aurelia_issues', 'aurelia_component_tree', 'aurelia_component_for_element']) expect(group.description).toContain(name);
+    const read = group.tools.find((t: any) => t.name === 'aurelia_read').description;
+    for (const area of ['route', 'activations', 'dependencies', 'definition']) expect(read).toContain(area);
+    expect(read).toContain('need an id');
+  });
+
   it('takes a required page element for aurelia_component_for_element', () => {
     const tool = discover({}).group.tools.find((t: any) => t.name === 'aurelia_component_for_element');
     expect(tool.inputSchema.properties).toEqual({ element: { type: 'object', 'x-mcp-type': 'HTMLElement' } });
@@ -367,10 +376,9 @@ describe('aurelia_profiler', () => {
     expect(state.recording).toBe(true);
   });
 
-  it('takes the action as a scalar enum and names the Profiler in the group', () => {
+  it('takes the action as a scalar enum', () => {
     const { group } = discover({});
     expect(group.tools.find((t: any) => t.name === 'aurelia_profiler').inputSchema).toMatchObject({ properties: { action: { enum: ['start', 'stop', 'status'] } }, required: ['action'] });
-    expect(group.description).toContain('Profiler');
   });
 });
 

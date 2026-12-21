@@ -210,7 +210,7 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
   };
   const group = {
     name: 'Aurelia DevTools',
-    description: 'Read the Aurelia app on this page, set one property and record the Profiler or Timeline. Keys matching the Hide values setting show [hidden].',
+    description: 'Read and debug the Aurelia app on this page. Start with aurelia_issues. Ids come from aurelia_component_tree or aurelia_component_for_element. Hide values keys show [hidden].',
     tools: [
       {
         name: 'aurelia_issues',
@@ -220,49 +220,49 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
       },
       {
         name: 'aurelia_component_tree',
-        description: 'Aurelia components (id, name, kind, children; at most 2000); name lists the matches flat.',
+        description: 'Components (id, name, kind, children; at most 2000); name lists the matches flat. The ids feed the other tools.',
         inputSchema: schema({ name: { type: 'string' } }),
         execute: (args: { name?: unknown }) => safely(() => componentTree(deps, args?.name)),
       },
       {
         name: 'aurelia_component_state',
-        description: 'Host, bindables and properties of one component, by an id from aurelia_component_tree.',
+        description: 'Host, bindables and properties of one component by id. Call it before aurelia_set_property.',
         inputSchema: schema({ id: { type: 'string', description: 'Component id, for example aui-3' } }, ['id']),
         execute: (args: { id?: unknown }) => safely(() => componentState(deps, String(args?.id), secret)),
       },
       {
         name: 'aurelia_timeline_rows',
-        description: 'The last Aurelia Timeline rows.',
+        description: 'The last Timeline rows, with componentId and detail. Record first with aurelia_timeline.',
         inputSchema: schema({ limit: { type: 'integer', minimum: 1, maximum: 500, default: 100 }, layer: { enum: TIMELINE_LAYERS } }),
         execute: (args: { limit?: unknown; layer?: string }) => safely(() => timelineRows(deps, args?.limit, secret, args?.layer)),
       },
       {
         name: 'aurelia_set_property',
-        description: 'Set a component property by id, as the inspector\'s edit does. Hide values keys cannot be set.',
+        description: 'Set one listed property by id, like an inspector edit; Hide values keys cannot be set. Read it back with aurelia_component_state.',
         inputSchema: schema({ id: { type: 'string' }, name: { type: 'string' }, value: {} }, ['id', 'name', 'value']),
         execute: (args: { id?: unknown; name?: unknown; value?: unknown }) => safely(() => setProperty(deps, String(args?.id), String(args?.name), args?.value, secret)),
       },
       {
         name: 'aurelia_read',
-        description: `One area: ${AREAS}. id picks a component, store or container; for route it is the path to check, nothing navigates.`,
+        description: 'One area of the app. route, activations, dependencies, definition need an id: the path for route (nothing navigates), else a component id. Optional id: store name, container, component for errors.',
         inputSchema: schema({ area: { enum: AREAS.split(', ') }, id: { type: 'string' } }, ['area']),
         execute: (args: { area?: unknown; id?: unknown }) => safely(() => read(deps, String(args?.area), args?.id as string | undefined, secret)),
       },
       {
         name: 'aurelia_profiler',
-        description: 'Start, stop or check an Aurelia Profiler recording; stop ends only a recording the agent started.',
+        description: 'Measure where time goes: start, do the action, stop. Stop gives each activity with its slowest span, and slow interactions; it ends only a recording an agent started.',
         inputSchema: actions,
         execute: (args: { action?: unknown }) => safely(() => profile(deps, String(args?.action), secret, own)),
       },
       {
         name: 'aurelia_timeline',
-        description: 'Start, stop or check an Aurelia Timeline recording (layers as in the panel); stop ends only a recording the agent started.',
+        description: 'Record what happens: start, do the action, stop, then aurelia_timeline_rows. Uses the layers chosen in the panel; stop ends only a recording an agent started.',
         inputSchema: actions,
         execute: (args: { action?: unknown }) => safely(() => record(deps, String(args?.action), own)),
       },
       {
         name: 'aurelia_component_for_element',
-        description: 'The Aurelia component that owns a page element: id and name for aurelia_component_state.',
+        description: 'The component that owns a page element from the snapshot: id and name for aurelia_component_state.',
         inputSchema: schema({ element: { type: 'object', 'x-mcp-type': 'HTMLElement' } }, ['element']),
         execute: (args: { element?: unknown }) => safely(() => owner(deps, args?.element)),
       },
