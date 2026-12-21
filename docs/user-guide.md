@@ -310,7 +310,9 @@ re-reads the tree by hand.
   rows are marked, their ancestors stay visible, other rows are hidden, and the
   status bar shows "5 matches", and "2 of 5" once you step. You can also search by badge words such as
   `no host element`, `shadow DOM` or `attribute` (the older words
-  `containerless` and `pending` still match). Enter (or the ↓ button) selects the next
+  `containerless` and `pending` still match). The search ignores case and
+  hyphens, so a class name such as `UserCard` finds `<user-card>` (not in
+  regex mode). Enter (or the ↓ button) selects the next
   match and wraps around, Shift+Enter (or ↑) the previous one; focus stays in
   the search box. Down moves focus into the tree at the current match, and
   Escape clears the search. Clearing restores the expanded rows you had.
@@ -2754,7 +2756,8 @@ narrow widths (down to 200px). Its toolbar has:
   It searches once you stop typing for a moment. It searches the same tree as
   the panel (Aurelia 1 and 2), so containerless components and components
   inside shadow roots are found too; their results carry the
-  `no host element` and `shadow DOM` badges.
+  `no host element` and `shadow DOM` badges. It matches the registered name and
+  the written tag, ignoring case and hyphens, so `UserCard` finds `<user-card>`.
 - the detected version and the Settings gear
 
 While **Follow Elements selection** is off in Settings, a line under the

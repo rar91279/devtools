@@ -13,6 +13,7 @@ Its toolbar has:
 kbd:[↑] and kbd:[↓] move through results, kbd:[Enter] selects.
 Hovering a result highlights it.
 It searches once you stop typing for a moment.
+It matches the registered name and the written tag, ignoring case and hyphens, so `UserCard` finds `<user-card>`.
 It searches the same tree as the panel (Aurelia 1 and 2), so containerless components and components inside shadow roots are found too; their results carry the `no host element` and `shadow DOM` badges.
 * the detected version and the Settings gear
 
