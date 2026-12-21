@@ -119,6 +119,8 @@ The count badge is not a button: clicking it selects the row.
 * The count badge's tooltip names the last update and its values, for example "Updated 3 times. Last: text ← value (2 → 3)".
 The inspector's *Updates* section lists the last 20 updates of the selected component (target, expression and the old and new value).
 Turning the setting off, Clear counts and removing the component discard them.
+* While the xref:profiler.adoc[Profiler] records, an outline label adds how long the component's binding writes took in that frame, for example `counter ×3 · 0.4 ms`.
+It measures the DOM writes of its bindings only, not change handlers, layout or paint; the Performance panel shows those.
 * While the xref:timeline.adoc[Timeline] records, an update made in the task of a recorded event, publish or navigation ends with "after click button.save", and the badge tooltip adds it: "Last: text ← value after click button.save".
 
 * Tracking keeps working while you are in another DevTools panel, stops when DevTools closes, and is applied again after a reload.
@@ -173,13 +175,17 @@ Expand the *Aurelia* group.
 |Requests
 |`GET /users/1.json` (method and path)
 |A recorded request, to the end of its download or body read. Properties: method, status, started by and read time.
+
+|Updates
+|`counter ×2` (component and its updates in the frame)
+|A zero-width mark per updated component each frame, only while <<flash,Track updates>> is on too. Properties: component, id, cause, and up to 10 writes, newest last, as `1. count → text` with `1 → 2`.
 |===
 
 Hook, router-hook and request entries appear while the Profiler records.
 While the Timeline records, a Components entry also has a `cause` property with the event that caused it, for example `click button.save`.
 
 Select an entry to see its properties (component, id, handler, path, store, subscriber count) in the Summary pane.
-Entries carry names, ids, paths and counts only, never values or payloads.
+Entries carry names, ids, paths and counts only, never values or payloads, except Updates entries: they show short previews of what each binding wrote, and `[hidden]` for a write whose expression or target names a Hide values key.
 The hook clears each entry right after creating it, so the page's own `performance.getEntriesByType('measure')` stays clean.
 
 * The setting is applied again after the page reloads or navigates, and it is switched off in the page while DevTools is closed; the stored setting stays on.

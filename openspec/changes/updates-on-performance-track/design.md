@@ -25,6 +25,12 @@ Read on HEAD `bd8eff84`. `build/hook.js` 253,792 of 260,000.
 
 **D4 Spec text.** "No values in entries" becomes: entries carry no values, except Updates entries, which carry the masked previews the Updates section already shows (at most 60 characters each).
 
+## Departures (developer, 2026-12-21)
+
+- D1 keys are numbered (`1. count → text`) instead of suffixed with ` (2)`, and the tooltip repeats the entry name instead of `<name>: N updates`: both cut bytes (no loop, one string) and numbering also shows the order. `build/hook.js` 253,840 to 254,636 (+796 on the item's start, +844 on `bd8eff84`).
+- D2: `installAgentTools` returns `hideKeys()`; the highlighter takes `secret: () => agent.hideKeys()`. A write is masked when any word of its expression or target matches, so anchored patterns such as `^token$` work too.
+- D3: `profiler.update()` returns the write's time (0 while idle); the summed map is module-level next to the other two gates.
+
 ## Not done
 
 - Updates entries from the Performance setting alone (would patch every binding write while DevTools is open without Track updates): ASK USER, default no.

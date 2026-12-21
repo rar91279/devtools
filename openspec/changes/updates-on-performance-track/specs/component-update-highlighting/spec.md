@@ -13,4 +13,4 @@ While the Profiler records, an outline label SHALL add the summed time of the co
 
 #### Scenario: Time in Chrome [e2e]
 - **WHEN** on both fixtures Track updates is on, the Profiler records and the user clicks increment
-- **THEN** the root's outline label matches `×\d+ · \d+\.\d ms`
+- **THEN** the counter's outline label matches `counter ×\d+ · \d+\.\d ms`

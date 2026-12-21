@@ -2942,6 +2942,11 @@ forced-colours mode it uses the system highlight colour without the fill.
   **Updates** section lists the last 20 updates of the selected component
   (target, expression and the old and new value). Turning the setting off, Clear counts and removing
   the component discard them.
+- **Write time.** While the [Profiler](#profiler-tab) records, an outline
+  label adds how long the component's binding writes took in that frame, for
+  example `counter ×3 · 0.4 ms`. It measures the DOM writes of its bindings
+  only, not change handlers, layout or paint; the Performance panel shows
+  those.
 - **Causes.** While the [Timeline](#timeline-tab) records, an update made in
   the task of a recorded event, publish or navigation ends with "after
   click button.save". In the Aurelia panel the label opens the Timeline with
@@ -2982,6 +2987,7 @@ so you can see what your app did and what it cost.
 | Components | `user-detail binding` (component and hook) | A component hook, until its returned promise settles. |
 | Router | `user-detail loading` (component and router hook) | A router hook, until its returned promise settles. |
 | Requests | `GET /users/1.json` (method and path) | A recorded request, to the end of its download or body read. Properties: method, status, started by and read time. |
+| Updates | `counter ×2` (component and its updates in the frame) | A zero-width mark per updated component each frame, only while [Track updates](#track-updates) is on too. Properties: component, id, cause, and up to 10 writes, newest last, as `1. count → text` with `1 → 2`. |
 
 Hook, router-hook and request entries appear while the Profiler records.
 While the Timeline records, a Components entry also has a `cause` property
@@ -2989,7 +2995,9 @@ with the event that caused it, for example `click button.save`.
 
 Select an entry to see its properties (component, id, handler, path, store,
 subscriber count) in the Summary pane. Entries carry names, ids, paths and
-counts only, never values or payloads. The hook clears each entry right after
+counts only, never values or payloads, except Updates entries: they show
+short previews of what each binding wrote, and `[hidden]` for a write whose
+expression or target names a [Hide values](#settings) key. The hook clears each entry right after
 creating it, so the page's own `performance.getEntriesByType('measure')` stays
 clean.
 
