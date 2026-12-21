@@ -7,7 +7,7 @@ The Store tab of the Aurelia DevTools panel shows `@aurelia/state` stores (Aurel
 ## Requirements
 
 ### Requirement: Store tab placement
-The Store tab SHALL exist only in the Aurelia panel, never in the Elements sidebar, and only while an app of the inspected frame has a store (see `devtools-panel` "Tabs the page can use"). Its layout SHALL use the shared split pane: store picker and action log on the left (top when stacked), state of the selected entry on the right (bottom when stacked). The status bar SHALL show "N actions" for this page's actions and, while Preserve log keeps actions from before a reload, "N before reload" for those.
+The Store tab SHALL exist only in the Aurelia panel, never in the Elements sidebar, and only while an app of the inspected frame has a store (see `devtools-panel` "Tabs the page can use"). Its layout SHALL use the shared split pane: store picker and action log on the left (top when stacked), state of the selected entry on the right (bottom when stacked). The status bar SHALL show "N actions" for this page and "N before reload" for kept earlier actions.
 
 #### Scenario: Tab is in the panel only
 - **WHEN** `panel.html` and `sidebar.html` are loaded with a debug host that reports a store

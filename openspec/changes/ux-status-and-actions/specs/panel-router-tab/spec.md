@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Navigation history
-The History sub tab SHALL list one row per navigation id in start order, updated in place when the navigation ends. Each row SHALL show the time, the path and Details: "Navigating…" while it runs; when it ended the duration, "redirected from <path>" and "by <trigger>" ("link or code", "back or forward"), joined by " · "; "cancelled" or "failed: <message>" otherwise. There SHALL be no Id or Kind column. The sub-tab label SHALL read "History" without a count; the number of rows is in the status bar.
+The History sub tab SHALL list one row per navigation id in start order, updated in place when the navigation ends. Each row SHALL show the time, the path and Details: "Navigating…" while it runs; when it ended the duration, "redirected from <path>" and "by <trigger>" ("link or code", "back or forward"), joined by " · "; "cancelled" or "failed: <message>" otherwise. There SHALL be no Id or Kind column. The sub-tab label SHALL read "History", without a count.
 
 #### Scenario: Start and end rows
 - **WHEN** the page navigates to `/users/2`

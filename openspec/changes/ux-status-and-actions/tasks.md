@@ -4,20 +4,20 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-4; outcome in the first commit body.
+- [x] 1.1 Design "Verify first" 1-4; outcome in the first commit body.
 
 ## 2. Specs
 
-- [ ] 2.1 Add MODIFIED deltas for the requirements that quote the old forms (grep `openspec/specs` for "History ", "Select <", "attributes", "Save is disabled", "channel"): at least `messaging-tab` "Received by owner", `timeline-tab-ui` "Save the Timeline", the Components status requirement in `component-tree-ui`, the Router sub-tab requirement in `panel-router-tab`. `openspec validate ux-status-and-actions --strict`.
+- [x] 2.1 Add MODIFIED deltas for the requirements that quote the old forms (grep `openspec/specs` for "History ", "Select <", "attributes", "Save is disabled", "channel"): at least `messaging-tab` "Received by owner", `timeline-tab-ui` "Save the Timeline", the Components status requirement in `component-tree-ui`, the Router sub-tab requirement in `panel-router-tab`. `openspec validate ux-status-and-actions --strict`.
 
 ## 3. Build (unit first, then code)
 
-- [ ] 3.1 Status bar: Components (two items, custom attributes only), Messaging Subscribers (one item per group), Resources "N hidden", Store "N before reload", Router "History" label; zero items hidden (D1, D2).
-- [ ] 3.2 1.5 hover-only glyphs: Inspector Internals and Timeline stack frames join the Router hooks rule (D3).
-- [ ] 3.3 1.6 Sources and Editor pair: Resources detail and Memory leak row; disabled with the reason without a class; Resources "Class (unknown)" row hidden (D4).
-- [ ] 3.4 1.11 Validation and Messaging "Select in Components" (D5).
-- [ ] 3.5 1.12 Timeline Save hidden while empty.
-- [ ] 3.6 e2e (written, not run) and docs (`docs/user-guide.md`, Antora) for every changed text.
+- [x] 3.1 Status bar: Components (two items, custom attributes only), Messaging Subscribers (one item per group), Resources "N hidden", Store "N before reload", Router "History" label; zero items hidden (D1, D2).
+- [x] 3.2 1.5 hover-only glyphs: Inspector Internals and Timeline stack frames join the Router hooks rule (D3).
+- [x] 3.3 1.6 Sources and Editor pair: Resources detail and Memory leak row; disabled with the reason without a class; Resources "Class (unknown)" row hidden (D4).
+- [x] 3.4 1.11 Validation and Messaging "Select in Components" (D5).
+- [x] 3.5 1.12 Timeline Save hidden while empty.
+- [x] 3.6 e2e (written, not run) and docs (`docs/user-guide.md`, Antora) for every changed text.
 
 ## 4. QA
 
