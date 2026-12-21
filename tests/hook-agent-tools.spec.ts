@@ -23,7 +23,7 @@ describe('agent tools', () => {
     const { respondWith, group } = discover({});
     expect(respondWith).toHaveBeenCalledTimes(1);
     expect(group.name).toBe('Aurelia DevTools');
-    expect(group.tools.map((t: any) => t.name)).toEqual(['aurelia_issues', 'aurelia_component_tree', 'aurelia_component_state', 'aurelia_timeline_rows', 'aurelia_set_property', 'aurelia_read', 'aurelia_profiler', 'aurelia_component_for_element']);
+    expect(group.tools.map((t: any) => t.name)).toEqual(['aurelia_issues', 'aurelia_component_tree', 'aurelia_component_state', 'aurelia_timeline_rows', 'aurelia_set_property', 'aurelia_read', 'aurelia_profiler', 'aurelia_timeline', 'aurelia_component_for_element']);
     for (const tool of group.tools) {
       expect(tool.inputSchema.$schema).toBe('http://json-schema.org/draft-07/schema#');
       expect(tool.inputSchema.type).toBe('object');
@@ -168,7 +168,14 @@ describe('agent tools', () => {
     const result = discover({ timeline: snapshot(false) }).run('aurelia_timeline_rows', {});
     expect(result.recording).toBe(false);
     expect(result.rows.length).toBe(5);
-    expect(result.note).toBe('The Timeline is not recording. Start it in the Aurelia panel.');
+    expect(result.note).toBe('The Timeline is not recording. Start it with aurelia_timeline or in the Aurelia panel.');
+  });
+
+  it('returns the component id and detail of a row and filters by layer', () => {
+    const rows = [{ id: 'r1', seq: 1, t: 1, layer: 'events', title: 'click', componentId: 'aui-3', componentName: 'counter', detail: { target: 'button' } }, { id: 'r2', seq: 2, t: 2, layer: 'warnings', title: 'AUR0001' }];
+    const { run, group } = discover({ timeline: () => ({ rows, dropped: 0, timeOrigin: 0, config: { recording: true, layers: [], bufferSize: 500 } }) as any });
+    expect(run('aurelia_timeline_rows', { layer: 'events' }).rows).toEqual([{ id: 'r1', t: 1, layer: 'events', title: 'click', componentId: 'aui-3', componentName: 'counter', detail: { target: 'button' } }]);
+    expect(group.tools.find((t: any) => t.name === 'aurelia_timeline_rows').inputSchema.properties.layer.enum).toContain('events');
   });
 
   it('masks with the pattern from setHideKeys, masks nothing for an empty one and keeps the last valid one', () => {
@@ -251,7 +258,7 @@ describe('aurelia_read', () => {
     const rows = [{ id: 'r1', t: 1, layer: 'warnings', title: 'AUR0001' }, { id: 'r2', t: 2, layer: 'events', title: 'click' }];
     const result = read({}, { area: 'warnings' }, { timeline: () => ({ rows, dropped: 0, config: { recording: false }, timeOrigin: 0 }) as any });
     expect(result.rows.map((r: any) => r.id)).toEqual(['r1']);
-    expect(result.note).toBe('The Timeline is not recording. Start it in the Aurelia panel.');
+    expect(result.note).toBe('The Timeline is not recording. Start it with aurelia_timeline or in the Aurelia panel.');
   });
 
   it('needs an id for activations and says Aurelia 1 has none', () => {
@@ -308,14 +315,14 @@ describe('aurelia_read', () => {
 
 describe('aurelia_profiler', () => {
   function profiler() {
-    const state = { recording: false };
+    const state: { recording: boolean; interactions?: any[] } = { recording: false };
     const status = () => ({ recording: state.recording, activities: 1, spans: 2, truncated: false });
     const hooks = {
       getHostElement: () => null,
       startProfiling: mock(() => ((state.recording = true), status())),
       stopProfiling: mock(() => {
         state.recording = false;
-        return { version: 3, truncated: false, activities: [{ index: 0, start: 10, end: 13.5, trigger: { kind: 'event', text: 'click token=abc' }, spans: [{}, {}] }], otherRequests: [] };
+        return { version: 3, truncated: false, activities: [{ index: 0, start: 10, end: 13.5, trigger: { kind: 'event', text: 'click token=abc' }, spans: [{ kind: 'binding', label: 'a', start: 10, end: 15 }, { kind: 'attach', label: 'b', name: 'counter', componentId: 'aui-3', start: 11, end: 51 }] }], otherRequests: [], interactions: state.interactions };
       }),
       getProfilingStatus: status,
     };
@@ -329,9 +336,16 @@ describe('aurelia_profiler', () => {
     const { state, run } = profiler();
     expect(run('start')).toEqual({ recording: true, activities: 1, spans: 2, truncated: false });
     expect(run('status').recording).toBe(true);
-    expect(run('stop')).toEqual({ truncated: false, activities: [{ trigger: { kind: 'event', text: 'click token=abc' }, ms: 3.5, spans: 2 }] });
+    expect(run('stop')).toEqual({ truncated: false, activities: [{ trigger: { kind: 'event', text: 'click token=abc' }, ms: 3.5, spans: 2, slowest: { kind: 'attach', label: 'b', name: 'counter', componentId: 'aui-3', ms: 40 } }] });
     expect(state.recording).toBe(false);
     expect(run('stop').error).toContain('Aurelia panel');
+  });
+
+  it('adds the slow interactions when there are any', () => {
+    const { state, run } = profiler();
+    state.interactions = [{ type: 'click', target: 'button', componentName: 'counter', start: 1, duration: 250, inputDelay: 0, processing: 0, presentation: 0 }];
+    run('start');
+    expect(run('stop').interactions).toEqual([{ type: 'click', target: 'button', componentName: 'counter', ms: 250 }]);
   });
 
   it('leaves a panel recording alone', () => {
@@ -357,6 +371,49 @@ describe('aurelia_profiler', () => {
     const { group } = discover({});
     expect(group.tools.find((t: any) => t.name === 'aurelia_profiler').inputSchema).toMatchObject({ properties: { action: { enum: ['start', 'stop', 'status'] } }, required: ['action'] });
     expect(group.description).toContain('Profiler');
+  });
+});
+
+describe('aurelia_timeline', () => {
+  function timeline() {
+    const config = { recording: false, layers: ['events'], bufferSize: 500 };
+    const hooks: Record<string, any> = {
+      getHostElement: () => null,
+      configureTimeline: mock((cfg: any = {}) => (Object.assign(config, cfg), { ...config })),
+      getTimeline: () => ({ rows: [], dropped: 0, config: { ...config }, timeOrigin: 0 }),
+    };
+    const { run, api } = discover({ hooks });
+    const configure = hooks.configureTimeline;
+    Object.assign(hooks, api);
+    return { config, hooks, configure, run: (action: string) => run('aurelia_timeline', { action }) };
+  }
+
+  it('starts with the layers the hook holds, then stops and leaves the Timeline idle', () => {
+    const { config, configure, run } = timeline();
+    expect(run('status')).toEqual({ recording: false, layers: ['events'], bufferSize: 500 });
+    expect(run('start').recording).toBe(true);
+    expect(configure).toHaveBeenCalledWith({ recording: true });
+    expect(run('stop').recording).toBe(false);
+    expect(config.recording).toBe(false);
+    expect(run('stop').error).toContain('Aurelia panel');
+  });
+
+  it('leaves a panel recording alone', () => {
+    const { config, configure, run } = timeline();
+    config.recording = true;
+    expect(run('start')).toEqual({ recording: true, layers: ['events'], bufferSize: 500, note: 'Already recording' });
+    expect(run('stop')).toEqual({ error: 'An agent did not start this recording. Stop it in the Aurelia panel.' });
+    expect(configure).not.toHaveBeenCalled();
+    expect(config.recording).toBe(true);
+  });
+
+  it('ends the claim when the panel stops the recording', () => {
+    const { config, hooks, run } = timeline();
+    run('start');
+    hooks.configureTimeline({ recording: false });
+    hooks.configureTimeline({ recording: true });
+    expect(run('stop').error).toContain('Aurelia panel');
+    expect(config.recording).toBe(true);
   });
 });
 

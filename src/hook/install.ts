@@ -506,7 +506,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       () => leakCheck.cancel(),
       () => creations.stop(),
       () => forceBranches.restoreAll(),
-      () => configureTimeline({ recording: false }),
+      () => hooks.configureTimeline({ recording: false }),
       () => watcher.unwatchAll(),
       () => propertyWatch.clearAll(),
       () => overlay.stopPicker(),
