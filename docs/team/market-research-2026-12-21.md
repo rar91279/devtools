@@ -50,7 +50,9 @@ Common complaints across all stores: the app is not detected, memory and CPU ove
 | iframes | ✓ | ✓ (v9) | ~ | ~ one frame at a time outside Components |
 | Firefox | ✓ | ✓ (lagging) | ✓ | – |
 | Standalone or in-app | ✓ | ✓ (Vite) | – | – |
-| On a public store | ✓ | ✓ | ✓ | – (old 1.2.0 only) |
+| On a public store | ✓ | ✓ | ✓ | old 1.2.0 only (publishing is the upstream maintainer's call) |
+
+Agent tools are built (nine experimental `aurelia_*` tools over chrome-devtools-mcp). Where others go further: React gives agents the owner chain, the source location of a component and a report per render, with a lighter set-up (a library import, no DevTools open); Angular gives agents its signal and DI graphs.
 
 Ahead: breadth in one tool, three surfaces, Aurelia 1 and 2 in one extension, Timeline save and load, the `aurelia_issues` triage tool for agents, and a Performance track that agents can now read.
 
@@ -62,7 +64,7 @@ Open, ranked by demand:
 
 | # | Request | Demand | Status | Feasibility |
 |---|---|---|---|---|
-| R1 | Publish on the Chrome Web Store ([Discourse 4042](https://discourse.aurelia.io/t/aurelia-inspector-for-chrome-has-disappeared/4042), [6364](https://discourse.aurelia.io/t/aurelia-2-devtools-no-longer-available/6364), [devtools #19](https://github.com/aurelia/devtools/issues/19)) | 4,902 views, 67 likes; 519 views | not done (MV3 build exists, `docs/deployment.md`) | no code; a release decision for the user |
+| R1 | Publish on the Chrome Web Store ([Discourse 4042](https://discourse.aurelia.io/t/aurelia-inspector-for-chrome-has-disappeared/4042), [6364](https://discourse.aurelia.io/t/aurelia-2-devtools-no-longer-available/6364), [devtools #19](https://github.com/aurelia/devtools/issues/19)) | 4,902 views, 67 likes; 519 views | not published (MV3 build exists) | not a gap: publishing is the decision of the aurelia/devtools maintainer, who can pull this work and publish it |
 | R2 | Firefox version (aurelia/inspector #12, brandonseydel #3) | 5 thumbs up, asked twice | not built (Edge works) | medium to large: Performance track, `openResource` and the service worker need Firefox fallbacks; a second e2e target |
 | R3 | A plain element's own bindings ([devtools #18](https://github.com/aurelia/devtools/issues/18)) | open, 1 user | partly: the pane shows the containing component; Internals › Template lists all its bindings | hook only: mark the bindings whose target is `$0` |
 | R4 | Which binding called a value converter ([Discourse 6430](https://discourse.aurelia.io/t/debugging-from-a-value-converter/6430), aurelia #2157) | 11 posts, 7 likes | partly: Resources shows where it is used | hook: the v2 caller argument from #2157; v1 partial |
@@ -78,13 +80,12 @@ Pain points nobody files as a request but that recur on Discourse:
 
 ## 5. Recommendations
 
-1. Publish 2.0.0 on the Chrome Web Store (R1). It is the strongest demand, needs no code, and is the user's decision.
-2. "Not observed" and "dirty-checked" marks (R5 and the top pain point): hook code only, small to medium. The answer to the most common question.
-3. The selected element's own bindings in the Elements pane (R3, the only open GitHub request for v1).
-4. Converter caller in the Timeline or Updates (R4), v2 first.
-5. A dependency graph view of the Reactivity data, as Angular and Vue v9 have, if the data allows it; check first.
-6. Reliability before features: detection, overhead and Chrome-update breakage dominate every competitor's reviews.
-7. Firefox (R2) only after the store release; it is expensive to keep current (Vue's Firefox build is 1.5 years behind).
+1. "Not observed" and "dirty-checked" marks (R5 and the top pain point): hook code only, small to medium. The answer to the most common question.
+2. The selected element's own bindings in the Elements pane (R3, the only open GitHub request for v1).
+3. Converter caller in the Timeline or Updates (R4), v2 first.
+4. A dependency graph view of the Reactivity data, as Angular and Vue v9 have, if the data allows it; check first.
+5. Reliability before features: detection, overhead and Chrome-update breakage dominate every competitor's reviews.
+6. Firefox (R2): asked twice, but expensive to keep current (Vue's Firefox build is 1.5 years behind).
 
 Not recommended now: a standalone or Vite-hosted mode (Aurelia apps use Vite, but this is a second product), the context menu (R7, needs a permission and is excluded by the user), and stepping into expressions (R6, needs the framework).
 
