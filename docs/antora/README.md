@@ -2,7 +2,7 @@
 
 Antora component `aurelia-devtools`, version 2.0. Pages are in `modules/ROOT/pages`, the navigation in `modules/ROOT/nav.adoc`, and screenshots in `modules/ROOT/images`.
 
-Preview locally (nothing is published):
+Preview locally. Pushes to `main` that touch `docs/antora/` publish the site to GitHub Pages (`.github/workflows/docs-pages.yml`):
 
 ```bash
 antora-tools watch docs/antora/antora-playbook.yml

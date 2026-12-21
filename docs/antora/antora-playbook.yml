@@ -1,10 +1,10 @@
-# Local preview only, nothing is published: antora-tools watch docs/antora/antora-playbook.yml
+# Preview: antora-tools watch docs/antora/antora-playbook.yml. Published to GitHub Pages by .github/workflows/docs-pages.yml
 site:
   title: Aurelia DevTools
   start_page: aurelia-devtools::index.adoc
 content:
   sources:
-    - url: ../../
+    - url: ./../..
       start_path: docs/antora
       branches: HEAD
 ui:
