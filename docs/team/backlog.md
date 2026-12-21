@@ -1468,3 +1468,70 @@ Findings of later rounds that round 81 builds because a rule covers them (rounds
 | 5 | 1.13 framework words with Q5 (Registration, DOM event, Details) | `ux-framework-words` | S-M |
 
 ASK USER (none blocking; the default is built): (1) One name per injected service: which key when both are interface-style (`IAppConfig` and its alias `ISettings`)? Default: the key whose name matches the field (`settings` -> `ISettings`), else the first `I`-key, else the first key; a per-key alias flag from the hook would be exact but costs hook bytes, which the user ruled out. (2) Timeline title column header, today "Event" over every row kind: default "Name" (Q5 renames the DOM event type; the column holds messages, navigations and errors too). (3) Rule 1.2 word form for repeated names: default "user-card (3 instances)" in Memory and the leak check, "(2 times)" in the Profiler; a count of 1 shows the name only. (4) Still open from earlier rounds: G9 agent writes beyond one property behind an opt-in (default: not built).
+
+## Round 82
+
+Planned on 2026-12-21 by the Project Owner with the Architect and the UX expert, on HEAD `bb7b71d3` (round 81 QA not passed: two open product defects, both small). Round 81 archive: `round-80-followups`, `di-one-name`, `ux-empty-and-counts` and `ux-status-and-actions` moved in the planning commit (plain move, QA tasks ticked, requirements already in `openspec/specs`, only the user's manual check open); `ux-keyboard-and-roles` and `ux-framework-words` stay open with 4.1 until QA reruns their suites after item 0. User decisions 2026-12-21: round 82 is top findings 2.1-2.8 (2.4 done in round 78; 2.7 only "start closed", Q3) plus the Profiler, Router and Inspector small findings; noise pass first; the Services "in N containers" text stays muted grey (true at HEAD, nothing to build). OpenSpec changes (validated strict): `round-81-followups`, `profiler-small-findings`, `router-history-and-header`, `inspector-small-findings`, `plugin-async-result`, `controller-condition`.
+
+Bytes at HEAD (built, `dist/` current, no `src/` change since the round 81 QA): `build/hook.js` 254,206 of 260,000, `hook-plugins.js` 16,707 of 20,000, pre-hook 3,714 (project limit 3,840, bar 4,096). Round 82 budget: `hook.js` at most +320 (`plugin-async-result` +120, `controller-condition` +200), the rest unchanged.
+
+### Noise pass (UX expert, 2026-12-21)
+
+Surfaces the round touches: Profiler (activity list, Waterfall toolbar, detail, Compare), Router (header, Navigate row, History), Inspector (panel, Elements pane, Sources pane: header, Properties, Template bindings and controllers, DI hierarchy), Plugins (error text only). Rule: show what answers the developer's question, empty means hidden, nothing new always visible.
+
+| # | Surface | Noise | Result | Built in |
+|---|---|---|---|---|
+| NP1 | Profiler activity row | 2.6 asks for the longest frame on every row | only when the frame is longer than the activity (otherwise the activity time already says it); warn colour, aria-label | `profiler-small-findings` |
+| NP2 | Profiler Long frames | "frame 302 ms (blocking 252 ms) · longest script BUTTON.onclick 300 ms" | "302 ms frame · Longest script: click → slowClick() (300 ms)"; blocking and file in the title | `profiler-small-findings` |
+| NP3 | Waterfall zoom, narrow | two disabled buttons at 1× | hidden at narrow width until zoomed | `profiler-small-findings` |
+| NR1 | Router header | a whole row for Path, URL, quoted Title | path button leads the Navigate row; URL and title in its title, no quotes | `router-history-and-header` |
+| NI1 | Inspector listener rows | "event … event" | no mode label on listeners | `inspector-small-findings` |
+| NI2 | Binding detail | Type and Mode repeat the row head; "Bound yes" on every binding | Value only; "Bound no" when it is not bound | `inspector-small-findings` |
+| NI3 | Built-in template controller Properties | a wall of framework internals, open | starts closed (Q3) | `inspector-small-findings` |
+| NI4 | 3.9 tree badge | the condition on every tree row, and in every tree read | not built; the inspector row carries it | `controller-condition` (row only) |
+
+Not cut (checked): the hook name prefix (2.1) makes Waterfall rows longer, but the name answers "whose hook"; the Compare number columns keep "–" (`devtools-panel` "Panel words"); the "navigating" dot stays (only while navigating); the Star stays (its title only changes).
+
+### Checked against HEAD
+
+| Item | State at HEAD | Bytes | Pick |
+|---|---|---|---|
+| 0 Defect 1 kind label | `inspector-view.ts:683` returns "custom element" before the force and built-in checks; by-key selection reports custom-element | 0 | built, item 0 |
+| 0 Defect 2 creation kinds | `creation-flame.html:5-12` `text-btn` without `data-icon`; `nav-action-usage` red | 0 | built, item 0 (`segment-btn` exception) |
+| 0 Review 3 stale e2e words | process | 0 | in every round 82 change's tasks |
+| 0 Review 4 Log label | `messaging-tab.ts:1019` "Log counter to console"; Dispatch and Publish already contain their words | 0 | built, item 0 |
+| 2.1 hook rows | `profile.ts:69-71` `${label}()`; span `name` is there | 0 | built, item 1 |
+| 2.2 template controller | built in round 81 for Elements picks; tree and Sources picks are defect 1 | 0 | item 0 |
+| 2.3 History selection | `router-tab.ts:872` matches active nodes only; `routeForPath` exists | 0 | built, item 2 |
+| 2.4 agent rows | built in round 78 | – | skipped |
+| 2.5 async plugins | `plugins.ts:105` `call()` normalizes a Promise to empty; `runAction`/`editValue` return ok | about +100 | built, item 4 |
+| 2.6 longest frame | `activityItems` text and ms only; `Activity.frames` present | 0 | built, item 1 (NP1) |
+| 2.7 built-in Properties | Properties opens from the stored state for every component | 0 | built, item 3 (start closed only, Q3) |
+| 2.8 Used by | round 81 ("none", "No component injects it." with the title); grouping 3.16 is round 84 | – | skipped |
+| 3.7 listener mode | `bindingModeLabel` "event" for listeners | 0 | built, item 3 |
+| 3.8 binding detail | Type, Mode, Value, Bound (first half, buttons, built in round 81) | 0 | built, item 3 |
+| 3.9 condition | `template-snapshot.ts` sets `expression` for `repeat` only | up to +200 | built, item 5 (row only, NI4) |
+| 3.10-3.13 | round 81 | – | skipped |
+| 3.14 container label | `currentContainerLabel` falls back to "current" | 0 | built, item 3 |
+| 3.15 Star title | "Star <key>" | 0 | built, item 3 (title only; accessible name stays) |
+| 3.34, 3.35, 3.37, 3.40 | round 81 | – | skipped |
+| 3.36 narrow zoom | Zoom out and Fit always shown, disabled at 1× | 0 | built, item 1 (NP3) |
+| 3.38 longest script | two formats (`profiler-tab.ts:270`, `:846`), Chrome's `BUTTON.onclick` | 0 | built, item 1 (NP2) |
+| 3.39 Compare dash | `profile-compare.ts:25` `span.name ?? '–'` | 0 | built, item 1 |
+| 3.48, 3.50 | round 81 | – | skipped |
+| 3.49 Router header | `.router-header` row with "Path", "URL", quoted "Title" | 0 | built, item 2 (NR1) |
+
+Aurelia 1 parity: items 0-4 work on both versions (Aurelia 1 has no long frames difference and has `testRoute`); item 5 is Aurelia 2 unless its Verify first finds the Aurelia 1 `If` binding reachable in the same walk.
+
+### Build order
+
+| Order | Item | Change | Size |
+|---|---|---|---|
+| 0 | Round 81 carry-over: kind label from any selection, creation kinds button look, Messaging Log label, e2e word grep | `round-81-followups` | S |
+| 1 | 2.1, 2.6, 3.36, 3.38, 3.39; NP1-NP3 | `profiler-small-findings` | M |
+| 2 | 2.3, 3.49; NR1 | `router-history-and-header` | S |
+| 3 | 2.7, 3.7, 3.8, 3.14, 3.15; NI1-NI3 | `inspector-small-findings` | S-M |
+| 4 | 2.5 async plugin results | `plugin-async-result` | S |
+| 5 | 3.9 condition expressions on controller rows; NI4 | `controller-condition` | S-M |
+
+ASK USER (none blocking; the default is built): (1) 3.9: a muted condition badge in the Components tree costs hook bytes on every tree read and adds text to every controller row; default: inspector rows only. (2) 2.5: an `onAction()` that returns a Promise has already run when DevTools sees it; default: report an error that says it ran but cannot be waited for (instead of "ok" or silently awaiting). (3) 3.36: hide Zoom out and Fit until zoomed at every width, not only narrow? Default: narrow only (no layout jump at full width). (4) Still open: G9 agent writes beyond one property behind an opt-in (default: not built).
