@@ -293,6 +293,8 @@ export interface DefinitionInfo {
   watches: WatchInfo[] | null;
   /** False when the hook cannot reach the component class, so Open in Sources has nothing to open; always false on Aurelia 1 */
   hasType: boolean;
+  /** The view-model class name as the page has it (minified in minified builds) */
+  className: string | null;
 }
 
 export interface SlotSnapshot {

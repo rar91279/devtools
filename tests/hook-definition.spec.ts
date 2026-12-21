@@ -32,13 +32,20 @@ describe('definitionInfo', () => {
         { expression: 'Symbol(key)', callback: null, callbackIsMember: false },
       ],
       hasType: false,
+      className: null,
     });
   });
 
-  it('says whether the definition reports the component class', () => {
+  it('says whether the definition reports the component class and names it', () => {
     class UserCard {}
-    expect(definitionInfo({ vmKind: 'customElement', definition: { name: 'user-card', Type: UserCard } })?.hasType).toBe(true);
-    expect(definitionInfo({ vmKind: 'customElement', definition: { name: 'user-card' } })?.hasType).toBe(false);
+    expect(definitionInfo({ vmKind: 'customElement', definition: { name: 'user-card', Type: UserCard } })).toMatchObject({ hasType: true, className: 'UserCard' });
+    expect(definitionInfo({ vmKind: 'customElement', definition: { name: 'user-card' } })).toMatchObject({ hasType: false, className: null });
+  });
+
+  it('names the Aurelia 1 view-model class', () => {
+    class Counter {}
+    expect(definitionInfo({ behavior: { elementName: 'counter', target: Counter } })).toMatchObject({ hasType: true, className: 'Counter' });
+    expect(definitionInfo({ behavior: { elementName: 'counter' }, viewModel: new Counter() })?.className).toBe('Counter');
   });
 
   it('reports no shadow root as none and leaves element-only fields out for attributes', () => {
@@ -54,6 +61,7 @@ describe('definitionInfo', () => {
       dependencies: [],
       watches: [],
       hasType: false,
+      className: null,
     });
   });
 
@@ -68,6 +76,7 @@ describe('definitionInfo', () => {
       dependencies: null,
       watches: null,
       hasType: false,
+      className: null,
     });
     expect(definitionInfo({ behavior: { elementName: 'plain-note', containerless: true, usesShadowDOM: false } })).toMatchObject({ containerless: true, shadow: 'none' });
     expect(definitionInfo({ behavior: { attributeName: 'highlight' } })).toMatchObject({ name: 'highlight', containerless: null, shadow: null });

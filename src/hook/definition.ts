@@ -1,6 +1,7 @@
 import type { DefinitionInfo, WatchInfo } from '../shared/types';
 import { v1Aliases, v1ComponentType } from './v1';
 import { isArray } from './natives';
+import { classNameOf } from './resources';
 
 type Controller = any;
 
@@ -49,6 +50,7 @@ export function definitionInfo(controller: Controller): DefinitionInfo | null {
   const behavior = controller?.behavior;
   if (behavior) {
     const isElement = !!behavior.elementName;
+    const Type = v1ComponentType(controller);
     return {
       name: String(behavior.elementName ?? behavior.attributeName ?? ''),
       aliases: isElement ? null : v1Aliases(behavior),
@@ -59,7 +61,8 @@ export function definitionInfo(controller: Controller): DefinitionInfo | null {
       capture: null,
       dependencies: isElement ? v1Dependencies(controller) : null,
       watches: null,
-      hasType: v1ComponentType(controller) !== null,
+      hasType: Type !== null,
+      className: classNameOf(Type),
     };
   }
   const definition = controller?.definition;
@@ -75,5 +78,6 @@ export function definitionInfo(controller: Controller): DefinitionInfo | null {
     dependencies: isArray(definition.dependencies) ? definition.dependencies.map(resourceName) : null,
     watches: isArray(definition.watches) ? definition.watches.map(watchInfo) : null,
     hasType: typeof definition.Type === 'function',
+    className: classNameOf(definition.Type),
   };
 }

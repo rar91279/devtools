@@ -35,7 +35,7 @@ if else repeat compose show hide focus with replaceable sanitizeHTML attr oneTim
 debounce self signal updateTrigger router-view route-href view-spy compile-spy au-slot
 `.trim().split(/\s+/));
 
-const classNameOf = (Type: unknown): string | null => (typeof Type === 'function' && Type.name ? Type.name : null);
+export const classNameOf = (Type: unknown): string | null => (typeof Type === 'function' && Type.name ? Type.name : null);
 const byKindThenName = (a: ResourceRow, b: ResourceRow): number =>
   ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
 
