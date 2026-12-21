@@ -801,6 +801,38 @@ plainTest.describe('docs screenshots (real DevTools)', () => {
     }
   });
 
+  plainTest('updates with their cause', async ({ baseURL }) => {
+    const { context, port } = await launchWithDevTools();
+    try {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(`${baseURL}/`);
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      const vm = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
+      const inspector = '#panel-components inspector-view';
+      const row = `[...document.querySelectorAll('#panel-components [role=treeitem]')].find((r) => r.querySelector('.node-name').textContent.trim() === 'counter')`;
+      await expect.poll(() => panel.eval<boolean>(`!!${row}`), { timeout: 15000 }).toBe(true);
+      await panel.eval(`(${row}.querySelector('.node-name').click(), true)`);
+      const header = `document.querySelector('${inspector} [data-section="updates"]')`;
+      await expect.poll(() => panel.eval<boolean>(`!!${header}`), { timeout: 10000 }).toBe(true);
+      if ((await panel.eval<string>(`${header}.getAttribute('aria-expanded')`)) === 'false') await panel.eval(`(${header}.click(), true)`);
+      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('${inspector} .recent-updates button[aria-label="Turn on Track updates"]')`)).toBe(true);
+      await panel.eval(`(document.querySelector('${inspector} .recent-updates button[aria-label="Turn on Track updates"]').click(), true)`);
+      await panel.eval(`(${vm}.activeTab = 'timeline', document.querySelector('#panel-timeline .record-btn').click(), true)`);
+      await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording as boolean)).toBe(true);
+      await panel.eval(`(${vm}.activeTab = 'components', true)`);
+      await app.locator('counter .increment').first().click();
+      await app.locator('counter .increment').first().click();
+      await expect.poll(() => panel.eval<number>(`document.querySelectorAll('${inspector} .recent-update-cause').length`), { timeout: 10000 }).toBeGreaterThan(0);
+      await panel.eval(`(document.querySelector('${inspector} .recent-updates').scrollIntoView({ block: 'center' }), true)`);
+      panel.close();
+      const devtools = await frontend(port);
+      await devtoolsShot(devtools, 'updates');
+      devtools.close();
+    } finally {
+      await context.close();
+    }
+  });
+
   plainTest('elements pane', async ({ baseURL }) => {
     const { context, port } = await launchWithDevTools();
     try {

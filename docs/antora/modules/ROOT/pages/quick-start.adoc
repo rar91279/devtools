@@ -39,6 +39,8 @@ Each event, message and navigation becomes a row; select a row that an event cau
 While the Timeline records, the Updates lines from step 5 end with the event that caused them, such as "after click button.save".
 Press *Stop* when you are done.
 
+image::updates.png[Updates section of the counter: each write with its old and new value, after the click that caused it]
+
 image::timeline.png[Timeline rows for a click, a message and a navigation, with the detail of the selected row]
 
 == Next
