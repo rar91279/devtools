@@ -56,6 +56,8 @@ for (const fixture of FIXTURES) {
       const panel = await openSubscribers(port);
       expect(await panel.eval<boolean>(`!!${ROW('Channels in service-scope')}`)).toBe(true);
       const counterBefore = await label(panel, 'counter:changed');
+      // the published count comes from the message log, which starts recording a moment after the tab shows
+      await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__?.getMessageLog?.(0)?.recording), { timeout: 10000 }).toBe(true);
 
       await app.locator('service-scope .scope-ping').scrollIntoViewIfNeeded();
       await app.locator('service-scope .scope-ping').click();
