@@ -14,4 +14,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. QA
 
-- [ ] 3.1 QA: unit, lint, build; the new e2e on the v2 fixture; Elements pane and Sources pane spot check; manual check: hover an alias row in real Chrome.
+- [x] 3.1 QA: unit, lint, build; the new e2e on the v2 fixture; Elements pane and Sources pane spot check; manual check: hover an alias row in real Chrome.

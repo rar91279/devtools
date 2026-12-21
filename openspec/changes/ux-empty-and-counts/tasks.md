@@ -20,4 +20,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 4. QA
 
-- [ ] 4.1 QA: unit, lint, build; full Playwright suite; screenshots that show the changed sections regenerated in the one docs run.
+- [x] 4.1 QA: unit, lint, build; full Playwright suite; screenshots that show the changed sections regenerated in the one docs run.

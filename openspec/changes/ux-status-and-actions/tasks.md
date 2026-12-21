@@ -21,4 +21,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 4. QA
 
-- [ ] 4.1 QA: unit, lint, build; full Playwright suite; the status bar at narrow width (`Status bar at narrow width`); keyboard focus shows the hover-only glyphs.
+- [x] 4.1 QA: unit, lint, build; full Playwright suite; the status bar at narrow width (`Status bar at narrow width`); keyboard focus shows the hover-only glyphs.
