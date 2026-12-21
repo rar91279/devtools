@@ -6,7 +6,8 @@ import { bindingHosts, viewsOf, type WalkedController } from './tree';
 import { methodOwner, wrapOnce } from './patch';
 import { pageLoadNavigation, redirectOf, rootedPath, routedComponents } from './router';
 import { V1_NAVIGATION_PREFIX } from './router-v1';
-import { componentName, eventAggregatorOf, handlerType } from './v1';
+import { componentName, eventAggregatorOf, handlerType, v1Roots } from './v1';
+import { createConverterCalls, type ConverterCallsRecorder } from './converter-calls';
 import { createV1Timeline } from './v1-timeline';
 import type { Profiler } from './profiler';
 import type { PendingActivations } from './pending';
@@ -71,6 +72,8 @@ export interface Timeline {
   cause(): UpdateCause | undefined;
   /** The element whose lifecycle or recorded handler runs now, as id and name; empty outside one */
   owner(): { componentId?: string; componentName?: string };
+  /** Value converter callers counted while recording: read(name), and paused() for the call running now */
+  readonly converters: Pick<ConverterCallsRecorder, 'read' | 'paused'>;
 }
 
 export type PublishTap = (ea: any, channel: unknown, message: unknown) => void;
@@ -441,14 +444,23 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       }
     };
 
+  const hostsOf = (added?: Controller[]) => (added ? bindingHosts(added) : bindingControllers());
   const patchEvents = (added?: Controller[]) => {
-    for (const c of added ? bindingHosts(added) : bindingControllers()) {
+    for (const c of hostsOf(added)) {
       for (const b of c.bindings ?? []) {
         const proto = deps.protoOf(b, 'ListenerBinding') ?? (isEventBinding(b) ? methodOwner(b, 'handleEvent') : undefined);
         if (proto) wrapOnce(proto, 'handleEvent', eventWrapper(ownerOf));
       }
     }
   };
+
+  const converters = createConverterCalls({
+    hosts: hostsOf,
+    ownerOf,
+    componentOf,
+    unparse: deps.unparse,
+    v1Roots: () => v1Roots(deps.getAppRecords()),
+  });
 
   const patchBusOf = (record: Pick<AppRecord, 'container' | 'version'>): boolean => {
     const ea = eventAggregatorOf(record as AppRecord, deps.getByName);
@@ -590,6 +602,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   return {
     cause: () => cause,
     owner: () => componentOf(current!),
+    converters,
     configure(cfg) {
       try {
         const version = versionOf();
@@ -602,6 +615,8 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         const flags = flagsFor(next);
         ensurePatches(gateFor(flags, track.on), version);
         config = next;
+        converters.set(next.recording);
+        converters.patch(version);
         Object.assign(rec, flags);
         Object.assign(gate, gateFor(rec, track.on));
         pushPageLoad();
@@ -631,7 +646,9 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       misses = new WeakSet();
       try {
         pushPageLoad();
-        ensurePatches(gate, versionOf(), added);
+        const version = versionOf();
+        ensurePatches(gate, version, added);
+        converters.patch(version, added);
       } catch {}
     },
     configurePerformanceTrack(cfg) {

@@ -603,6 +603,8 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       return result;
     },
     getTimelineTarget: timeline.target,
+    getConverterCalls: timeline.converters.read,
+    converterCall: timeline.converters.paused,
     configurePerformanceTrack,
     enableUpdateHighlight: (on: boolean, outline?: boolean) => {
       try {

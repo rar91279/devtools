@@ -294,7 +294,7 @@ const AST_CHILDREN: Record<string, string[]> = {
 };
 
 /** Calls add for every value converter and binding behavior an expression uses, nested ones included */
-export function forEachResourceUse(ast: any, add: (kind: 'value-converter' | 'binding-behavior', name: string) => void): void {
+export function forEachResourceUse(ast: any, add: (kind: 'value-converter' | 'binding-behavior', name: string, node: any) => void): void {
   if (!ast || typeof ast !== 'object') return;
   if (isArray(ast)) {
     for (const node of ast) forEachResourceUse(node, add);
@@ -303,14 +303,14 @@ export function forEachResourceUse(ast: any, add: (kind: 'value-converter' | 'bi
   const kind = astKind(ast);
   const fields = AST_CHILDREN[kind];
   if (fields) {
-    if (kind === 'ValueConverter') add('value-converter', ast.name);
-    else if (kind === 'BindingBehavior') add('binding-behavior', ast.name);
+    if (kind === 'ValueConverter') add('value-converter', ast.name, ast);
+    else if (kind === 'BindingBehavior') add('binding-behavior', ast.name, ast);
     for (const field of fields) forEachResourceUse(ast[field], add);
     return;
   }
   // Minified Aurelia 1 bundles rename the node classes: aurelia-binding's ValueConverter and BindingBehavior are the only nodes with expression, name and args, and only BindingBehavior has bind
   if ('expression' in ast && typeof ast.name === 'string' && isArray(ast.args)) {
-    add(typeof ast.bind === 'function' ? 'binding-behavior' : 'value-converter', ast.name);
+    add(typeof ast.bind === 'function' ? 'binding-behavior' : 'value-converter', ast.name, ast);
     forEachResourceUse(ast.expression, add);
     forEachResourceUse(ast.args, add);
     return;

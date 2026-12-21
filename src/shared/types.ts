@@ -74,6 +74,8 @@ export type ForceResult = { ok: true; force: ForceInfo } | HookCallError;
 export type AureliaInfo = {
   /** The Sources pane read the paused frame's this, not the asked key */
   paused?: boolean;
+  /** Paused inside a value converter call the Timeline recorded: the converter and its caller */
+  converter?: PausedConverter;
   customElementInfo: IControllerInfo | null;
   customAttributesInfo: IControllerInfo[];
 };
@@ -734,6 +736,11 @@ export interface ResourceRow {
 export interface ResourceList { rows: ResourceRow[]; version: 1 | 2 }
 /** The rendered components whose templates use a resource, in tree order, at most 200; more counts the rest */
 export interface ResourceUsage { key: string; components: Array<{ componentId: string; name: string; count: number }>; total: number; more: number }
+/** One binding (Aurelia 2) or component and expression (Aurelia 1, no target) that called a value converter while the Timeline recorded */
+export interface ConverterCall { componentId?: string; componentName?: string; expression: string; target?: string; mode: 'toView' | 'fromView'; count: number }
+export interface ConverterCalls { recording: boolean; calls: ConverterCall[]; more: number }
+/** The value converter call the page is paused in */
+export type PausedConverter = ConverterCall & { name: string };
 
 // state-store-tab
 export interface StoreInfo { name: string; source: 'state' | 'store-v1' | 'redux-shim' }
