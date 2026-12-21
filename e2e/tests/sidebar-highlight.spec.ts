@@ -73,6 +73,23 @@ test.describe('Sidebar highlight and picker on the real fixture hook', () => {
     await expect(overlay(app)).toHaveCSS('display', 'none');
   });
 
+  test('a search with no match says so outside the listbox', async ({ context, extensionId }) => {
+    const { sidebar } = await openBridgedSidebar(context, extensionId);
+    const input = sidebar.getByRole('combobox', { name: 'Find component' });
+    await input.fill('zzz-no-such');
+    await expect(sidebar.locator('component-search [role="status"]')).toHaveText('No component matches "zzz-no-such"');
+    await expect(sidebar.getByRole('option')).toHaveCount(0);
+    await input.press('Escape');
+    await expect(sidebar.locator('component-search [role="status"]')).toHaveText('');
+  });
+
+  test('starting the picker in the pane dismisses the panel first-run hint', async ({ context, extensionId }) => {
+    const { sidebar } = await openBridgedSidebar(context, extensionId);
+    await sidebar.evaluate(() => localStorage.removeItem('au-devtools.panel.first-run-hint'));
+    await sidebar.locator('button[aria-keyshortcuts="Alt+P"]').click();
+    await expect.poll(() => sidebar.evaluate(() => localStorage.getItem('au-devtools.panel.first-run-hint'))).toBe('false');
+  });
+
   test('Escape on the page cancels the picker and clears the strip', async ({ context, extensionId }) => {
     const { app, sidebar } = await openBridgedSidebar(context, extensionId);
     const pick = sidebar.locator('button[aria-keyshortcuts="Alt+P"]');

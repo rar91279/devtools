@@ -143,6 +143,11 @@ component-search {
   cursor: default;
 }
 
+.search-empty {
+  padding: var(--space-2) var(--space-3);
+  color: var(--text-muted);
+}
+
 .search-result.active {
   background: var(--bg-selected);
 }

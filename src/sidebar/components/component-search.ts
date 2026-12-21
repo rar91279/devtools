@@ -111,6 +111,10 @@ export class ComponentSearch {
     return this.isSearchOpen && this.searchResults.length > 0;
   }
 
+  get noMatchText(): string {
+    return this.isSearchOpen && this.resultsQuery && !this.searchResults.length ? `No component matches "${this.resultsQuery}"` : '';
+  }
+
   get activeOptionId(): string | null {
     const result = this.isListboxShown ? this.searchResults[this.activeSearchIndex] : undefined;
     return result ? optionId(result) : null;

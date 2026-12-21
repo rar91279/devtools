@@ -33,7 +33,7 @@ describe('state-notice', () => {
     expect(appHost.querySelector('.notice-title')!.textContent).toBe('No Aurelia app on this page yet');
     expect(text(appHost)).toContain('It is picked up automatically when it starts.');
     expect([...appHost.querySelectorAll('.notice-checks li')].map(text)).toEqual([
-      'App in an iframe? Open the Aurelia panel to pick its frame.',
+      'App in an iframe? Select an element inside it in Elements.',
       'Production build? Some builds remove what DevTools needs to find the app.',
       'Opened the page before installing the extension? Reload the page.',
     ]);
@@ -47,7 +47,7 @@ describe('state-notice', () => {
 
   it('says where to pick a frame as plain text, with no button or link naming the Aurelia panel', async () => {
     const { appHost, stop } = await render('<state-notice state="not-found" iframe-hint.bind="true"></state-notice>', {});
-    expect(text(appHost.querySelector('.notice-checks li')!)).toBe('App in an iframe? Open the Aurelia panel to pick its frame.');
+    expect(text(appHost.querySelector('.notice-checks li')!)).toBe('App in an iframe? Select an element inside it in Elements.');
     expect(appHost.querySelector('button')).toBeNull();
     expect([...appHost.querySelectorAll('a')].map((a) => a.textContent)).toEqual(['Troubleshooting']);
     await stop(true);

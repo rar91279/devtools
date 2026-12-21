@@ -884,6 +884,13 @@ describe('SidebarApp', () => {
       expect(debugHost.stopPicker).toHaveBeenCalled();
     });
 
+    it('starting the picker dismisses the panel first-run hint', async () => {
+      localStorage.removeItem('au-devtools.panel.first-run-hint');
+      app.status.state = 'detected';
+      await app.togglePicker();
+      expect(localStorage.getItem('au-devtools.panel.first-run-hint')).toBe('false');
+    });
+
     it('the follow setting persists and resyncs when enabled', () => {
       app.applySetting('follow', false);
       expect(app.followChromeSelection).toBe(false);

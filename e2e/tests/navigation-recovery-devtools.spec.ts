@@ -83,7 +83,7 @@ test.describe('Navigation recovery in real DevTools', () => {
     const sidebar = await openSidebar(port);
     await inspect(sidebar, 'body');
     const checks = `[...document.querySelectorAll('sidebar-app state-notice .notice-checks li')].map((li) => li.textContent.trim())`;
-    await expect.poll(() => sidebar.eval<string[]>(checks), { timeout: 15000 }).toContain('App in an iframe? Open the Aurelia panel to pick its frame.');
+    await expect.poll(() => sidebar.eval<string[]>(checks), { timeout: 15000 }).toContain('App in an iframe? Select an element inside it in Elements.');
     expect(await sidebar.eval<number>(`document.querySelectorAll('sidebar-app state-notice .notice-checks button').length`)).toBe(0);
     sidebar.close();
   });

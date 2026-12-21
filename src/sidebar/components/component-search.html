@@ -38,5 +38,8 @@
         <span if.bind="result.inShadowRoot" class="node-kind" title="Rendered inside a shadow root">shadow DOM</span>
       </div>
     </div>
+    <div role="status">
+      <div if.bind="noMatchText" class="search-dropdown search-empty">${noMatchText}</div>
+    </div>
   </div>
 </template>

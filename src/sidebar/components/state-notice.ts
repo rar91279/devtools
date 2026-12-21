@@ -12,7 +12,7 @@ export type NoticeState =
   | 'stale-hook';
 
 const NOT_DETECTED = 'No Aurelia application detected';
-const IFRAME_CHECK = 'App in an iframe? Open the Aurelia panel to pick its frame.';
+const IFRAME_CHECK = 'App in an iframe? Select an element inside it in Elements.';
 const NOT_FOUND_CHECKS = [
   IFRAME_CHECK,
   'Production build? Some builds remove what DevTools needs to find the app.',

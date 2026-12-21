@@ -12,6 +12,7 @@ import {
   PREF_TREE_HIDE,
   PREF_TREE_CACHED,
   PREF_EDITOR,
+  PREF_FIRST_RUN_HINT,
   SHOW_ALL_ROWS,
   type TreeHide,
   parseTreeHide,
@@ -301,6 +302,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
       return;
     }
     if (!this.status.isDetected) return;
+    writePref(PREF_FIRST_RUN_HINT, 'false');
     this.pickerError = null;
     this.isElementPickerActive = true;
     this.announcer.announce('Picker on. Click a component, Escape to cancel');

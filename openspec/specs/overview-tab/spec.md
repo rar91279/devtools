@@ -129,6 +129,13 @@ While it shows at least one app, the Overview tab SHALL show one line above the 
 - **WHEN** a fresh profile opens the panel on the v2 fixture and presses Ctrl+K, closes the palette and reopens DevTools
 - **THEN** the hint shows first and is gone after the palette was opened
 
+### Requirement: Elements pane picker dismisses the first-run hint
+Starting the picker in the Elements pane SHALL also store the first-run hint as dismissed, so the panel's Overview does not show it the next time the panel opens.
+
+#### Scenario: Pane picker [unit]
+- **WHEN** the user starts the picker in the Elements pane
+- **THEN** `au-devtools.panel.first-run-hint` is `false`
+
 ### Requirement: Hydrated app
 An app whose root controller has an SSR manifest (`ssrScope`, set by `Aurelia.hydrate()`) SHALL carry `hydrated: true` in `getApps`, and its Overview section header SHALL show the muted word "Hydrated" after the host tag. Other apps SHALL show no such word.
 

@@ -73,7 +73,7 @@
     <p class="notice-title">${pickerError}</p>
   </div>
 
-  <state-notice if.bind="showNotice" state.bind="status.notice" reload.bind="() => reloadPage()" open-profile.bind="openProfile"></state-notice>
+  <state-notice if.bind="showNotice" state.bind="status.notice" iframe-hint.bind="false" reload.bind="() => reloadPage()" open-profile.bind="openProfile"></state-notice>
 
   <state-notice if.bind="status.staleHook" state="stale-hook" reload.bind="() => reloadPage()"></state-notice>
   <div class="panel-content">

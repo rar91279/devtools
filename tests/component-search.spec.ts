@@ -313,4 +313,35 @@ describe('ComponentSearch option badges (rendered)', () => {
     expect(appHost.querySelector('.result-kind')).toBeNull();
     await stop(true);
   });
+
+  it('says when no component matches, in a status region outside the listbox', async () => {
+    const { createFixture } = await import('@aurelia/testing');
+    const { tasksSettled } = await import('@aurelia/runtime');
+    const { IPlatform, PLATFORM } = await import('aurelia');
+    const { defineElement } = await import('./helpers');
+    const element = await defineElement('component-search', ComponentSearch, 'src/sidebar/components/component-search.html');
+    const host = { searchComponents: mock().mockResolvedValue([]), selectComponentByKey: mock(), highlight: mock().mockResolvedValue(true) };
+    const { appHost, startPromise, stop } = createFixture('<component-search></component-search>', class {}, [
+      element,
+      Registration.instance(IPlatform, PLATFORM),
+      Registration.instance(SidebarDebugHost, host),
+    ]);
+    await startPromise;
+    const status = () => appHost.querySelector('[role="status"]')!;
+    expect(status().textContent!.trim()).toBe('');
+    const input = appHost.querySelector('input')!;
+    input.value = 'zzz';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await sleep(SEARCH_PAUSE_MS);
+    await tasksSettled();
+    expect(status().textContent!.trim()).toBe('No component matches "zzz"');
+    expect(status().closest('[role="listbox"]')).toBeNull();
+    expect(appHost.querySelectorAll('[role="option"]')).toHaveLength(0);
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+    input.value = '';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await tasksSettled();
+    expect(status().textContent!.trim()).toBe('');
+    await stop(true);
+  });
 });
