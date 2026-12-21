@@ -25,7 +25,7 @@ async function openApp(context: BrowserContext, url: string, ready: string): Pro
 async function expectConverterUsedIn(panel: Cdp): Promise<void> {
   await panel.eval(`(${ITEM('probeLocale,')}.click(), true)`);
   await expect.poll(() => panel.eval<string[]>(USED_IN)).toEqual(['home-page · used 1 time']);
-  expect(await panel.eval<string>(`document.querySelector('#panel-resources .resources-used-in .resources-section-title').title`)).toBe('Counts cover what is rendered now. Hidden branches (if false, other routes) are not counted.');
+  expect(await panel.eval<string>(`document.querySelector('#panel-resources .resources-used-in .section-header').title`)).toBe('Counts cover what is rendered now. Hidden branches (if false, other routes) are not counted.');
   expect(await panel.eval<boolean>(`!!document.querySelector('#panel-resources .resources-used-note')`)).toBe(false);
   await panel.eval(`(${USED_LINK('home-page')}.click(), true)`);
   await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('components');

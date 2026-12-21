@@ -61,17 +61,22 @@
             <dd><button if.bind="showServicesLink" type="button" class="link-btn resources-services-link" title="Show ${selected.containerLabel} in Services" click.trigger="showInServices()">${selected.containerLabel}</button><template else>${selected.containerLabel}</template></dd>
             <template if.bind="aliasesText"><dt>Aliases</dt><dd>${aliasesText}</dd></template>
           </dl>
-          <section class="resources-used-in" role="region" aria-label="Used in">
-            <h3 class="resources-section-title" title="Counts cover what is rendered now. Hidden branches (if false, other routes) are not counted.">Used in</h3>
-            <p if.bind="usageError" class="empty small">${usageError}</p>
-            <p if.bind="usageEmpty" class="empty small">Not used in what is rendered now.</p>
-            <ul if.bind="usage && !usageEmpty" class="resources-used-list">
-              <li repeat.for="use of usageItems; key: componentId">
-                <button type="button" class="link-btn resources-used-link" title="Select ${use.name} in Components" click.trigger="showComponent(use.componentId)">${use.name}</button>
-                <span class="resources-used-count">· ${use.countText}</span>
-              </li>
-              <li if.bind="usage.more" class="resources-used-more">and ${usage.more} more</li>
-            </ul>
+          <section class="section resources-used-in" role="region" aria-label="Used in">
+            <button type="button" class="section-header" aria-expanded="${usedInOpen}" title="Counts cover what is rendered now. Hidden branches (if false, other routes) are not counted." click.trigger="usedInExpanded = !usedInExpanded">
+              <span class="disclosure ${usedInOpen ? 'open' : ''}"></span>
+              <span class="section-title">Used in</span>
+              <span if.bind="usedInCount" class="section-count">${usedInCount}</span>
+            </button>
+            <div if.bind="usedInOpen" class="section-body">
+              <p if.bind="usageError" class="empty small">${usageError}</p>
+              <ul if.bind="usage && !usageEmpty" class="resources-used-list">
+                <li repeat.for="use of usageItems; key: componentId">
+                  <button type="button" class="link-btn resources-used-link" title="Select ${use.name} in Components" click.trigger="showComponent(use.componentId)">${use.name}</button>
+                  <span class="resources-used-count">· ${use.countText}</span>
+                </li>
+                <li if.bind="usage.more" class="resources-used-more">and ${usage.more} more</li>
+              </ul>
+            </div>
           </section>
         </template>
       </div>

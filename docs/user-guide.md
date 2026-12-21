@@ -1142,8 +1142,9 @@ and 2).
   container that use the selected service: "counter field ea" when a
   component holds the instance in a field, "profile-card declared" when it
   only declares the key in `inject` (Aurelia 1 and 2). Each name selects the
-  component in Components. It is read once when you select the service, and
-  says "No component uses it." when none does. A service injected through
+  component in Components. It is read once when you select the service; its
+  header shows how many components use it, or "none" (closed) when none does,
+  and its tooltip then says that service-to-service injection is not tracked. A service injected through
   `resolve()` counts only once it is created and held in a field; nothing is
   created to answer.
 
@@ -1213,8 +1214,8 @@ converters** and **Binding behaviors**, each with its count.
   each with its count ("user-list · 4 rendered" for an element or attribute,
   "user-list · used 2 times" for a value converter or binding behavior), at
   most 200 and then "and n more".
-  Each component name is a link; picking it selects the component in the Components tab. With no use it reads
-  "Not used in what is rendered now." Hover the **Used in** header for
+  Each component name is a link; picking it selects the component in the Components tab. The header
+  shows how many components use it; with no use it shows "none" and stays closed. Hover the **Used in** header for
   "Counts cover what is rendered now. Hidden branches (if false, other routes)
   are not counted." The list is read again when you select a resource and when the
   tree changes.

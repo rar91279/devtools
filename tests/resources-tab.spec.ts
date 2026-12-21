@@ -280,18 +280,22 @@ describe('ResourcesTab', () => {
     expect(host.getResourceUsage.mock.calls).toEqual([['value-converter:money@root:0']]);
     expect(tab.usage!.components.map((c) => `${c.name} · ${c.count}`)).toEqual(['app · 2', 'user-card · 1']);
     expect(tab.usageEmpty).toBe(false);
+    expect(tab.usedInCount).toBe('2');
     tab.showComponent('aui-7');
     expect(shell.selectComponent.mock.calls).toEqual([['aui-7']]);
   });
 
-  it('says when nothing rendered uses the resource, and never says unused', async () => {
+  it('closes Used in with none when nothing rendered uses the resource, and never says unused', async () => {
     host.getResourceUsage.mockResolvedValue({ key: 'value-converter:spare@root:0', components: [], total: 0, more: 0 });
     await start();
     tab.select('value-converter:spare@root:0');
     await flush();
     expect(tab.usageEmpty).toBe(true);
+    expect(tab.usedInCount).toBe('none');
+    expect(tab.usedInOpen).toBe(false);
     const html = readFileSync('src/panel/tabs/resources-tab.html', 'utf8');
-    expect(html).toContain('Not used in what is rendered now.');
+    expect(html).not.toContain('Not used in what is rendered now.');
+    expect(html).toContain('class="section resources-used-in"');
     expect(html).toContain('title="Counts cover what is rendered now. Hidden branches (if false, other routes) are not counted."');
     expect(html).not.toContain('resources-used-note');
     expect(JSON.stringify(labels(tab)) + html).not.toMatch(/unused/i);

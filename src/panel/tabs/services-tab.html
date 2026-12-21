@@ -108,13 +108,14 @@
             </div>
           </section>
           <section class="section" role="region" aria-label="Used by">
-            <button type="button" class="section-header" data-section="usedBy" aria-expanded="${expandedSections.usedBy}" click.trigger="toggleSection('usedBy')">
-              <span class="disclosure ${expandedSections.usedBy ? 'open' : ''}"></span>
+            <button type="button" class="section-header" data-section="usedBy" aria-expanded="${usedByOpen}" title.bind="usedByTitle" click.trigger="toggleSection('usedBy')">
+              <span class="disclosure ${usedByOpen ? 'open' : ''}"></span>
               <span class="section-title">Used by</span>
+              <span if.bind="usedBy.length" class="section-count">${usedBy.length}</span>
+              <span if.bind="usedByEmpty" class="section-count">none</span>
             </button>
-            <div if.bind="expandedSections.usedBy" class="section-body">
+            <div if.bind="usedByOpen" class="section-body">
               <state-notice if.bind="errors.usedBy" state="error" message.bind="errors.usedBy" retry-label="Used by" retry.bind="() => loadUsedBy()"></state-notice>
-              <p if.bind="usedByEmpty" class="empty small">No component uses it.</p>
               <ul if.bind="usedBy.length" class="services-used-by">
                 <li repeat.for="use of usedBy; key: componentId">
                   <button type="button" class="link-btn" title="Select ${use.name} in Components" click.trigger="selectComponent(use.componentId)">${use.name}</button>

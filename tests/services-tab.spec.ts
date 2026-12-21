@@ -1170,6 +1170,8 @@ describe('ServicesTab Used by', () => {
     expect(section.querySelector('.section-header')!.getAttribute('data-section')).toBe('usedBy');
     const items = [...section.querySelectorAll('li')].map((li) => li.textContent!.replace(/\s+/g, ' ').trim());
     expect(items).toEqual(['counter field ea', 'profile-card declared']);
+    expect(section.querySelector('.section-count')!.textContent!.trim()).toBe('2');
+    expect(section.querySelector<HTMLElement>('.section-header')!.title).toBe('');
     const link = section.querySelector<HTMLButtonElement>('button.link-btn')!;
     expect(link.title).toBe('Select counter in Components');
     link.click();
@@ -1178,12 +1180,15 @@ describe('ServicesTab Used by', () => {
     expect(host.getRegistrationConsumers.mock.calls).toEqual([['root:0', 'AuthService']]);
   });
 
-  it('says No component uses it. for an empty answer and the error for a failed read', async () => {
+  it('closes Used by with none and the reason in the title for an empty answer, and shows the error for a failed read', async () => {
     const host = makeHost();
     const { root, stop } = await render(host);
     root.querySelector<HTMLElement>('[role="option"][aria-label^="AuthService"]')!.click();
     await settle();
-    expect(root.querySelector('section[aria-label="Used by"] .empty')!.textContent!.trim()).toBe('No component uses it.');
+    const header = root.querySelector<HTMLElement>('section[aria-label="Used by"] .section-header')!;
+    expect(header.querySelector('.section-count')!.textContent!.trim()).toBe('none');
+    expect(header.title).toBe('No component injects it. Service-to-service injection is not tracked.');
+    expect(root.querySelector('section[aria-label="Used by"] .section-body')).toBeNull();
     host.getRegistrationConsumers.mockImplementation(async () => ({ error: 'service-not-found' }));
     root.querySelector<HTMLElement>('[role="option"][aria-label^="ApiClient"]')!.click();
     await settle();

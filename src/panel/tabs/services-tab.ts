@@ -691,6 +691,14 @@ export class ServicesTab {
     return this.usedBy?.length === 0;
   }
 
+  get usedByOpen(): boolean {
+    return this.expandedSections.usedBy && !this.usedByEmpty;
+  }
+
+  get usedByTitle(): string {
+    return this.usedByEmpty ? 'No component injects it. Service-to-service injection is not tracked.' : '';
+  }
+
   // Read once per selected registration: walking every component on each refresh would cost the page too much
   async loadUsedBy(): Promise<void> {
     const id = this.selectedContainerId;

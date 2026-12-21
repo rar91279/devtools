@@ -68,6 +68,7 @@ export class ResourcesTab {
   selectedKey: string | null = null;
   usage: ResourceUsage | null = null;
   usageError: string | null = null;
+  usedInExpanded = true;
   filterInput: HTMLInputElement | null = null;
   treeView: TreeView | null = null;
 
@@ -161,6 +162,15 @@ export class ResourcesTab {
 
   get usageEmpty(): boolean {
     return !!this.usage && !this.usage.components.length;
+  }
+
+  get usedInCount(): string {
+    if (!this.usage) return '';
+    return this.usageEmpty ? 'none' : String(this.usage.components.length + this.usage.more);
+  }
+
+  get usedInOpen(): boolean {
+    return this.usedInExpanded && !this.usageEmpty;
   }
 
   showComponent(componentId: string): void {

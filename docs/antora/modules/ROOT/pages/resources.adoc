@@ -37,7 +37,7 @@ For a component that registers only resources, it opens the nearest container wi
 
 *Used in* lists the rendered components whose templates use the selected resource, each with its count ("user-list · 4 rendered" for an element or attribute, "user-list · used 2 times" for a value converter or binding behavior), at most 200 and then "and n more".
 Picking a component selects it in the xref:components.adoc[Components] tab.
-With no use it reads "Not used in what is rendered now."
+The header shows how many components use it; with no use it shows "none" and stays closed.
 
 Hover the *Used in* header for "Counts cover what is rendered now. Hidden branches (if false, other routes) are not counted."
 The list is read again when you select a resource and when the component tree changes.

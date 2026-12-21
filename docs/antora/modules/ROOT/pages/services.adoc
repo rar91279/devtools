@@ -65,7 +65,7 @@ For a registration of a plain value, such as `IAppConfig`, both buttons are disa
 * "profile-card declared": the component only declares the key in `inject` (Aurelia 1 and 2).
 
 Each name selects the component in Components.
-The section is read once when you select the service and says "No component uses it." when none does.
+The section is read once when you select the service. Its header shows how many components use it, or "none" (closed) when none does; its tooltip then says that service-to-service injection is not tracked.
 A service injected through `resolve()` counts only once it is created and held in a field; nothing is created to answer.
 
 == Services in more than one container
