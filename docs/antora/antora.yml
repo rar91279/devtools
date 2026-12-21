@@ -6,5 +6,6 @@ asciidoc:
     icons: font
     experimental: ''
     backtick: '&#96;'
+    page-toctitle: On this page
 nav:
   - modules/ROOT/nav.adoc
