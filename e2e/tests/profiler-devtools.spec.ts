@@ -90,10 +90,11 @@ test.describe('Profiler tab in real DevTools', () => {
       const activity = `${tab}.profile?.activities.findIndex((a) => a.spans.some((s) => s.kind === 'activate' && s.name === 'profile-card')) ?? -1`;
       await expect.poll(() => panel.eval<number>(activity), { timeout: 10000 }).toBeGreaterThanOrEqual(0);
       await panel.eval(`(${tab}.selectActivity(${activity}), true)`);
-      const row = `[...document.querySelectorAll('#panel-profiler [role=tree][aria-label=Waterfall] [role=treeitem]')].find((r) => r.getAttribute('aria-label').startsWith('profile-card activate'))`;
+      const word = name === 'Aurelia 1' ? 'attach' : 'activate';
+      const row = `[...document.querySelectorAll('#panel-profiler [role=tree][aria-label=Waterfall] [role=treeitem]')].find((r) => r.getAttribute('aria-label').startsWith('profile-card ${word}'))`;
       await expect.poll(() => panel.eval<boolean>(`!!${row}`)).toBe(true);
       await panel.eval(`(${row}.click(), true)`);
-      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler .profiler-detail').innerText`)).toMatch(/^profile-card · activate · .+ · updates inside \d+(\.\d)? ms/m);
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler .profiler-detail').innerText`)).toMatch(new RegExp(`^profile-card(?: · |\\n)${word} ·.+ · updates inside \\d+(\\.\\d)? ms`, 'm'));
       panel.close();
     });
   }
@@ -167,7 +168,7 @@ test.describe('Profiler tab in real DevTools', () => {
       await expect.poll(() => panel.eval<boolean>(`!!${row(`${hook}(), `)}`)).toBe(true);
       await panel.eval(`(${row(`${hook}(), `)}.click(), true)`);
       await expect.poll(() => panel.eval<string>(detail)).toMatch(new RegExp(`^waits for GET ${path} \\(\\d+(\\.\\d)? ms\\)$`, 'm'));
-      await panel.eval(`(${row('user-detail activate, ')}.click(), true)`);
+      await panel.eval(`(${row(`user-detail ${name === 'Aurelia 1' ? 'attach' : 'activate'}, `)}.click(), true)`);
       await expect.poll(() => panel.eval<string>(detail)).toMatch(new RegExp(`^${hook}\\(\\) waits for GET ${path}$`, 'm'));
       panel.close();
     });

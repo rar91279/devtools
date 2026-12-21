@@ -54,13 +54,18 @@ export const isActivation = (span: WaterfallSpan): boolean => span.kind === 'act
 export const isHookRow = (span: WaterfallSpan): boolean => span.kind === 'hook' || span.kind === 'router-hook';
 export const duration = (span: { start: number; end: number }): number => span.end - span.start;
 
-export function rowName(span: WaterfallSpan): string {
+const V1_WORDS: Partial<Record<WaterfallKind, string>> = { activate: 'attach', deactivate: 'detach' };
+/** The kind as shown: Aurelia 1 attaches and detaches, so its activations read that way; saved data keeps the kind */
+export const kindWord = (kind: WaterfallKind, v1: boolean): string => (v1 && V1_WORDS[kind]) || kind;
+export const activityText = (activity: Activity, v1: boolean): string => (v1 && activity.trigger.kind === 'activation' ? activity.trigger.text.replace(/ activate$/, ' attach') : activity.trigger.text);
+
+export function rowName(span: WaterfallSpan, v1 = false): string {
   switch (span.kind) {
     case 'navigation':
       return `Navigation to ${span.label}`;
     case 'activate':
     case 'deactivate':
-      return `${span.name} ${span.kind}`;
+      return `${span.name} ${kindWord(span.kind, v1)}`;
     case 'hook':
     case 'router-hook':
       return `${span.label}()`;
@@ -151,13 +156,13 @@ export function waterfallRows(spans: WaterfallSpan[], hidden: Partial<Record<Row
 let lastMatch: { spans: WaterfallSpan[]; test: (text: string) => boolean; result: { kept: WaterfallSpan[]; matches: number } } | null = null;
 
 /** The spans whose row name matches, with their ancestors so each keeps its place in the tree; the last result is reused for the same list and test, so the status line and the Waterfall share one pass */
-export function spansMatching(spans: WaterfallSpan[], test: (text: string) => boolean): { kept: WaterfallSpan[]; matches: number } {
+export function spansMatching(spans: WaterfallSpan[], test: (text: string) => boolean, v1 = false): { kept: WaterfallSpan[]; matches: number } {
   if (lastMatch?.spans === spans && lastMatch.test === test) return lastMatch.result;
   const byId = new Map(spans.map((span) => [span.id, span]));
   const keep = new Set<number>();
   let matches = 0;
   for (const span of spans) {
-    if (!test(rowName(span))) continue;
+    if (!test(rowName(span, v1))) continue;
     matches++;
     for (let s: WaterfallSpan | undefined = span; s && !keep.has(s.id); s = byId.get(s.parent!)) keep.add(s.id);
   }

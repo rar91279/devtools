@@ -1350,6 +1350,18 @@ describe('profiler-tab save and load', () => {
     await f.stop(true);
   });
 
+  it('names Aurelia 1 activations attach and detach, keeping the saved words', async () => {
+    const spans = [span(40, 'activate', 600, 630, null, { componentId: 'aui-3', name: 'user-card' }), span(41, 'deactivate', 605, 610, 40, { componentId: 'aui-5', name: 'old-card' })];
+    const v1 = snapshot([activity(0, 600, 630, 'user-card activate', spans, { trigger: { kind: 'activation', text: 'user-card activate' } })]);
+    const f = await render();
+    await f.tab.loadFile(new File([JSON.stringify({ format: 'aurelia-devtools-profile', version: 1, savedAt: '', page: { url: 'http://localhost:4173/', aureliaVersion: 1 }, profile: v1 })], 'p.json'));
+    await settle();
+    expect(activities(f.appHost)[0].textContent).toContain('user-card attach');
+    expect(rowNames(f.appHost).map((n) => n!.split(',')[0])).toEqual(['user-card attach', 'old-card detach']);
+    expect(f.tab.profile!.activities[0].trigger.text).toBe('user-card activate');
+    await f.stop(true);
+  });
+
   it('clears an earlier file error when it saves', async () => {
     spyOn(URL, 'createObjectURL').mockReturnValue('blob:profile');
     spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});

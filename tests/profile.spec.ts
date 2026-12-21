@@ -47,7 +47,7 @@ describe('waterfallRows', () => {
 
   it('names rows per kind', () => {
     const update = s('update', 0, 1, null, { name: 'counter', count: 3, label: 'updates' });
-    expect([nav, act, hook, req, compile, update, s('render', 0, 1, null, { name: 'x' }), s('router-hook', 0, 1, null, { label: 'canLoad' })].map(rowName)).toEqual([
+    expect([nav, act, hook, req, compile, update, s('render', 0, 1, null, { name: 'x' }), s('router-hook', 0, 1, null, { label: 'canLoad' })].map((span) => rowName(span))).toEqual([
       'Navigation to /users/1',
       'user-detail activate',
       'loading()',
@@ -57,7 +57,8 @@ describe('waterfallRows', () => {
       'x rendered',
       'canLoad()',
     ]);
-    expect([s('compile', 0, 1, null), s('render', 0, 1, null)].map(rowName)).toEqual(['template compiled', 'rendered']);
+    expect([s('compile', 0, 1, null), s('render', 0, 1, null)].map((span) => rowName(span))).toEqual(['template compiled', 'rendered']);
+    expect([act, s('deactivate', 0, 1, null, { name: 'old-card' })].map((span) => rowName(span, true))).toEqual(['user-detail attach', 'old-card detach']);
     expect(rowType('deactivate')).toBe('component');
     expect(rowType('render')).toBe('template');
   });

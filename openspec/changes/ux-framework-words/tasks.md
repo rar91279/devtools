@@ -4,20 +4,20 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-4; outcome in the first commit body.
+- [x] 1.1 Design "Verify first" 1-4; outcome in the first commit body.
 
 ## 2. Specs
 
-- [ ] 2.1 Add MODIFIED deltas for the requirements that quote the old words: `services-tab` registration list header (the "Service", "Lifetime", "Created" requirement) and "Used by"; `table-columns` (Lifetime scenario); `timeline-tab-ui` row type column, "Event detail", "Event section words" and every scenario naming "Event section"; the Inspector kind label requirement in `component-inspector`; the Profiler row name requirement for Aurelia 1. Leave `service-registry-inspection` "Lifetime is read ..." (hook data name, not a shown word). `openspec validate ux-framework-words --strict`.
+- [x] 2.1 Add MODIFIED deltas for the requirements that quote the old words: `services-tab` registration list header (the "Service", "Lifetime", "Created" requirement) and "Used by"; `table-columns` (Lifetime scenario); `timeline-tab-ui` row type column, "Event detail", "Event section words" and every scenario naming "Event section"; the Inspector kind label requirement in `component-inspector`; the Profiler row name requirement for Aurelia 1. Leave `service-registry-inspection` "Lifetime is read ..." (hook data name, not a shown word). `openspec validate ux-framework-words --strict`.
 
 ## 3. Build (unit first, then code)
 
-- [ ] 3.1 Inspector `kindLabel` "template controller".
-- [ ] 3.2 Services "Registration" and "in inject" (D3).
-- [ ] 3.3 Timeline "DOM event(s)", "Details", "Name" (D2).
-- [ ] 3.4 Aurelia 1 "attach" / "detach" (D4).
-- [ ] 3.5 Binding labels in `format.ts` (D5).
-- [ ] 3.6 e2e (written, not run) and docs: every hit from Verify first 2, `docs/user-guide.md` and the Antora pages.
+- [x] 3.1 Inspector `kindLabel` "template controller".
+- [x] 3.2 Services "Registration" and "in inject" (D3).
+- [x] 3.3 Timeline "DOM event(s)", "Details", "Name" (D2).
+- [x] 3.4 Aurelia 1 "attach" / "detach" (D4).
+- [x] 3.5 Binding labels in `format.ts` (D5).
+- [x] 3.6 e2e (written, not run) and docs: every hit from Verify first 2, `docs/user-guide.md` and the Antora pages.
 
 ## 4. QA
 

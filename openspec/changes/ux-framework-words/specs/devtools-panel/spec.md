@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Framework words
-Shown words SHALL name things as the framework does: "template controller", "Registration" for the Services registration kind, "in inject", "DOM event" for handled DOM events, "Details" for the Timeline detail, "attach" and "detach" for Aurelia 1 spans, and "property", "attribute", "text" and "method" for binding kinds. Stored data, ids and file formats SHALL keep their names, so saved files and column settings still load.
+Shown words SHALL name things as the framework does: "template controller", "Registration" for the Services registration kind, "in inject", "DOM event" for handled DOM events, "Details" for the Timeline detail, "Name" for its title column, "attach" and "detach" for Aurelia 1 spans, and "property", "attribute" and "text" for binding kinds and "property" and "method" for Evaluate completions. Stored data, ids and file formats SHALL keep their names, so saved files and column settings still load.
 
 #### Scenario: Template controller [unit]
 - **WHEN** the selected node is an `if` template controller

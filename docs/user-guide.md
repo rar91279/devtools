@@ -3413,7 +3413,11 @@ They differ from Aurelia 2 only here:
   component's element, else its class (`UserDetail` gives `user-detail`).
   With **Reload and profile** the router composes the start page before the
   root binds, so the first activity is named after the start page
-  ("home-page activate"); the `app` activate row is inside it.
+  ("home-page attach"); the `app` attach row is inside it.
+  Component rows and activities say "attach" and "detach" (`user-detail
+  attach`), the Aurelia 1 words; Aurelia 2 profiles say "activate" and
+  "deactivate". A saved profile keeps the data as it is and shows the words
+  of the version it was saved from.
 - **Performance panel track**: Components entries are for custom elements
   only; activate spans `bind` to the end of `attached`, deactivate `detached`
   to the end of `unbind`.

@@ -185,7 +185,7 @@ Two runs of the same click differ by a few ms of noise, so look at the top rows 
 == What is measured
 
 While recording, the Profiler times every custom element `activate` and `deactivate`, its lifecycle hooks (`binding`, `bound`, `attaching`, `attached`, `detaching`, `unbinding`), its router hooks (`canLoad`, `loading`, `loaded`, `canUnload`, `unloading`), template compiles, renders, navigations and binding updates.
-On Aurelia 1 it times every custom element's activate (`bind` to the end of `attached`) and deactivate (`detached` to the end of `unbind`), the hooks `bind`, `attached`, `detached` and `unbind`, the router hooks `canActivate`, `activate`, `canDeactivate` and `deactivate`, template compiles, renders, navigations, binding updates and requests.
+On Aurelia 1 it times every custom element's attach (`bind` to the end of `attached`, shown as "user-detail attach") and detach (`detached` to the end of `unbind`), the hooks `bind`, `attached`, `detached` and `unbind`, the router hooks `canActivate`, `activate`, `canDeactivate` and `deactivate`, template compiles, renders, navigations, binding updates and requests.
 
 To time the hooks, the Profiler wraps them on your component classes while it records and puts the originals back at Stop, so `binding.toString()` shows the wrapper during a recording; *Open in Sources* still opens your code.
 A hook written as an instance field (`binding = async () => …`) is not wrapped: its time is part of the activation's own time.

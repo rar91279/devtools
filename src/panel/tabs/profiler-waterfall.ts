@@ -33,6 +33,7 @@ export class ProfilerWaterfall {
   @bindable end = 0;
   @bindable selectedId: number | null = null;
   @bindable filter: ((text: string) => boolean) | null = null;
+  @bindable v1 = false;
 
   hidden: Partial<Record<RowType, boolean>> = {};
   readonly columns = new TableColumns('profiler-waterfall', 'name', [{ id: 'name', label: 'Name' }]);
@@ -96,7 +97,7 @@ export class ProfilerWaterfall {
   }
 
   get rows(): WaterfallRow[] {
-    return waterfallRows(this.filter ? spansMatching(this.spans, this.filter).kept : this.spans, this.hidden);
+    return waterfallRows(this.filter ? spansMatching(this.spans, this.filter, this.v1).kept : this.spans, this.hidden);
   }
 
   /** Rows not inside a collapsed row. */
@@ -119,7 +120,7 @@ export class ProfilerWaterfall {
       const ms = duration(span);
       const waiting = Math.min(span.waiting ?? 0, ms);
       const read = span.request?.read ? Math.min(span.request.read.end - span.request.read.start, ms - waiting) : 0;
-      const name = rowName(span);
+      const name = rowName(span, this.v1);
       return {
         ...row,
         domId: `wf-row-${span.id}`,

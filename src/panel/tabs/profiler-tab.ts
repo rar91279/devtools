@@ -9,7 +9,7 @@ import { profileFileName, readProfileFile, saveProfileFile, savedAtText } from '
 import { ProfileComparisonRow, compareActivities, matchActivity } from '../profile-compare';
 import { PREF_PROFILER_GROUP, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { TableColumns } from '../table-columns';
-import { RankedComponent, activityAt, aureliaTime, childrenOf, spanAt, duration, formatMs, groupRanked, isActivation, isHookRow, longestActivity, ownTime, rankActivity, rowName, spansMatching, waitedFor, waterfallRows } from '../../shared/profile';
+import { RankedComponent, activityAt, aureliaTime, activityText, childrenOf, kindWord, spanAt, duration, formatMs, groupRanked, isActivation, isHookRow, longestActivity, ownTime, rankActivity, rowName, spansMatching, waitedFor, waterfallRows } from '../../shared/profile';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { matchesText } from '../status';
 import { causeParent } from './origin-note';
@@ -235,12 +235,13 @@ export class ProfilerTab {
   get activityItems(): ActivityItem[] {
     const profile = this.profile;
     if (!profile) return [];
+    const v1 = this.v1;
     const items = profile.activities.map((activity, index) => ({
       index,
       domId: `profiler-activity-${index}`,
-      text: activity.trigger.text,
+      text: activityText(activity, v1),
       ms: ms(duration(activity)),
-      label: `${activity.trigger.text}, ${ms(duration(activity))}${activity.cut ? ', cut at 30 s' : ''}`,
+      label: `${activityText(activity, v1)}, ${ms(duration(activity))}${activity.cut ? ', cut at 30 s' : ''}`,
     }));
     if (profile.otherRequests.length) {
       const text = `Other requests (${profile.otherRequests.length})`;
@@ -286,7 +287,7 @@ export class ProfilerTab {
   }
 
   get comparedOptions(): { index: number; text: string }[] {
-    return (this.comparison?.profile.activities ?? []).map((a, index) => ({ index, text: a.trigger.text }));
+    return (this.comparison?.profile.activities ?? []).map((a, index) => ({ index, text: activityText(a, this.v1) }));
   }
 
   get comparisonResult(): { items: ComparisonItem[]; moreText: string | null; unchangedText: string | null } {
@@ -349,7 +350,7 @@ export class ProfilerTab {
     const activity = this.currentActivity;
     if (!activity || !this.profile) return null;
     const span = this.view === 'waterfall' ? activity.spans.find((s) => s.id === this.selectedSpanId && s.kind === 'navigation') : undefined;
-    return span ? { t: this.profile.timeOrigin + span.start, name: rowName(span) } : { t: this.profile.timeOrigin + activity.start, name: activity.trigger.text };
+    return span ? { t: this.profile.timeOrigin + span.start, name: rowName(span) } : { t: this.profile.timeOrigin + activity.start, name: activityText(activity, this.v1) };
   }
 
   get matcher(): TextMatcher {
@@ -392,7 +393,7 @@ export class ProfilerTab {
   get statusMatch(): string {
     const filter = this.spanFilter;
     if (!filter || !this.filterShown) return '';
-    return matchesText(this.view === 'waterfall' ? spansMatching(this.currentSpans, filter).matches : this.rankedItems.length);
+    return matchesText(this.view === 'waterfall' ? spansMatching(this.currentSpans, filter, this.v1).matches : this.rankedItems.length);
   }
 
   get statusItems(): string[] {
@@ -858,7 +859,7 @@ export class ProfilerTab {
         const children = childrenOf(spans);
         let parent = byId.get(span.parent!);
         while (parent && !isActivation(parent)) parent = byId.get(parent.parent!);
-        const line = [span.name, span.kind, time, ...part(ownTime(span, children), (n) => `own ${ms(n)}`), ...part(aureliaTime(span, children), (n) => `Aurelia ${ms(n)}`), ...part(span.ownUpdates, (n) => `updates inside ${ms(n)}`), ...part(span.waiting, (n) => `waiting ${ms(n)}`), ...(parent ? [`parent ${parent.name}`] : [])];
+        const line = [span.name, kindWord(span.kind, this.v1), time, ...part(ownTime(span, children), (n) => `own ${ms(n)}`), ...part(aureliaTime(span, children), (n) => `Aurelia ${ms(n)}`), ...part(span.ownUpdates, (n) => `updates inside ${ms(n)}`), ...part(span.waiting, (n) => `waiting ${ms(n)}`), ...(parent ? [`parent ${parent.name}`] : [])];
         let longest: { hook: string; request: WaterfallSpan; overlap: number } | undefined;
         // router hooks sit under the navigation, not the activation, so match the component
         for (const hook of spans) {
@@ -892,7 +893,7 @@ export class ProfilerTab {
   private requestDetail(span: WaterfallSpan, byId: Map<number, WaterfallSpan>): Detail {
     const request = span.request!;
     const owner = request.by ? byId.get(request.by.spanId) : undefined;
-    const ownerText = owner && (isHookRow(owner) ? `${owner.name} ${owner.label}()` : isActivation(owner) ? `${owner.name} ${owner.kind}` : rowName(owner));
+    const ownerText = owner && (isHookRow(owner) ? `${owner.name} ${owner.label}()` : rowName(owner, this.v1));
     const by = !ownerText ? 'not started by a component hook' : request.by!.how === 'in' ? `started in ${ownerText}` : `probably started by ${ownerText} (it was waiting at the time)`;
     const first = [span.label, ...(request.failed ? ['failed'] : request.status ? [String(request.status)] : []), ms(duration(span)), by, ...(request.endsAt === 'headers' ? ['time until the response headers arrived'] : []), ...(request.read ? [`read ${ms(request.read.end - request.read.start)}`] : [])];
     const lines = [first.join(' · '), request.url];
@@ -911,6 +912,11 @@ export class ProfilerTab {
     this.selectActivity(Math.max(0, longestActivity(profile.activities)));
     const count = profile.activities.length;
     this.announcer.announce(message ?? (this.hasResults ? `Recording stopped, ${plural(count, 'activity', 'activities')}` : NOTHING_RECORDED));
+  }
+
+  /** Aurelia 1 words for activations, from the page the profile was recorded or loaded from */
+  get v1(): boolean {
+    return this.page.aureliaVersion === 1;
   }
 
   private get aureliaVersion(): SavedProfile['page']['aureliaVersion'] {

@@ -876,7 +876,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
-  test('Profiler records the User 1 navigation with user-detail, its activate hook, its render and its request', async () => {
+  test('Profiler records the User 1 navigation with user-detail attach, its activate hook, its render and its request', async () => {
     const app = await openV1(context);
     const panel = await openPanel(port);
     await showTab(panel, 'Profiler');
@@ -891,12 +891,12 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const selectedActivity = `document.querySelector('#panel-profiler [role="listbox"][aria-label="Activities"] [aria-selected="true"]')?.getAttribute('aria-label') ?? ''`;
     await expect.poll(() => panel.eval<string>(selectedActivity), { timeout: 10000 }).toMatch(/^Navigation to \/users\/1, [\d.]+ ms$/);
     const rows = await panel.eval<string[]>(`[...document.querySelectorAll('#panel-profiler [role="tree"] [role="treeitem"]')].map((el) => el.getAttribute('aria-label'))`);
-    for (const name of ['user-detail activate', 'activate()', 'user-detail rendered', 'GET /api/users/1']) expect(rows.some((label) => label.startsWith(`${name}, `))).toBe(true);
+    for (const name of ['user-detail attach', 'activate()', 'user-detail rendered', 'GET /api/users/1']) expect(rows.some((label) => label.startsWith(`${name}, `))).toBe(true);
     expect(await panel.eval<string[]>(PROFILER_LEGEND)).toContain('Templates');
     expect(await profilerRowDetail(panel, 'user-detail rendered')).toMatch(/^user-detail rendered · [\d.]+ ms$/);
     expect(await profilerRowDetail(panel, 'activate()')).toMatch(/^user-detail · activate\(\) · /);
 
-    const row = `[...document.querySelectorAll('#panel-profiler [role="tree"] [role="treeitem"]')].find((el) => el.getAttribute('aria-label').startsWith('user-detail activate, '))`;
+    const row = `[...document.querySelectorAll('#panel-profiler [role="tree"] [role="treeitem"]')].find((el) => el.getAttribute('aria-label').startsWith('user-detail attach, '))`;
     await panel.eval(`(${row}.click(), true)`);
     await panel.eval(`([...document.querySelectorAll('#panel-profiler button')].find((b) => b.textContent.trim() === 'Select in Components').click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components [role="treeitem"][aria-selected="true"] .node-name')?.textContent.trim() ?? ''`)).toBe('user-detail');
