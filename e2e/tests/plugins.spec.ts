@@ -183,7 +183,7 @@ test.describe('Validation tab', () => {
       const w = window as any;
       w.__vm.debugHost.selectComponentByKey = async (key: string) => w.__vm.onElementPicked({ customElementInfo: await w.__hookCall('getComponentByKey', [key]), customAttributesInfo: [] });
     });
-    await validation.getByRole('button', { name: 'Select forms-page in Components' }).click();
+    await validation.getByRole('button', { name: 'Select in Components: forms-page' }).click();
     await expect(panel.getByRole('tablist', { name: 'Aurelia panel' }).getByRole('tab', { selected: true })).toHaveText('Components');
     await expect(panel.locator('inspector-view .component-name')).toHaveText('forms-page');
     await app.close();

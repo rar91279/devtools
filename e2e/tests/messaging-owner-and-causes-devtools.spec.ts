@@ -50,7 +50,7 @@ test.describe('Messaging owner and causes in real DevTools', () => {
 
       const link = `${ROW}.querySelector('button.link-btn')`;
       expect(await panel.eval<string>(`${link}.textContent.trim()`)).toBe('Select in Components');
-      expect(await panel.eval<string>(`${link}.getAttribute('aria-label')`)).toBe(`Select ${owner} in Components`);
+      expect(await panel.eval<string>(`${link}.getAttribute('aria-label')`)).toBe(`Select in Components: ${owner}`);
       expect(await panel.eval<string>(`${link}.title`)).toBe(`Select ${owner} in Components. Subscribed while ${owner}'s lifecycle ran.`);
       await panel.eval(`(${link}.click(), true)`);
       await expect.poll(() => panel.eval<string>(`document.querySelector('#tab-components').getAttribute('aria-selected')`)).toBe('true');

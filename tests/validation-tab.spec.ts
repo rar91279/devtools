@@ -141,7 +141,7 @@ describe('Validation tab', () => {
     const head = appHost.querySelector('.validation-detail-head')!;
     expect([...head.querySelectorAll('button')].map((b) => b.textContent!.trim())).toEqual(['Select in Components', 'Validate', 'Reset']);
     const select = button(head, 'Select in Components')!;
-    expect([select.getAttribute('aria-label'), select.title]).toEqual(['Select forms-page in Components', 'Select forms-page in Components']);
+    expect([select.getAttribute('aria-label'), select.title]).toEqual(['Select in Components: forms-page', 'Select forms-page in Components']);
     select.click();
     expect(shell.selectComponent).toHaveBeenCalledWith('aui-3');
     await stop(true);

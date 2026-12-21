@@ -509,7 +509,7 @@ The Subscribers view SHALL hide the Kind column when no row has a kind or is bou
 - **THEN** the groups read "Channels in Root container", "Message types", "Channels in service-scope" and "Signals"
 
 ### Requirement: Received by owner
-Each Received by row with an owner SHALL offer "Select in Components" (`aria-label` "Select <owner> in Components", title "Select <owner> in Components. Subscribed while <owner>'s lifecycle ran."), and each row with a subscribe site SHALL offer Open in Sources for that site. A detached owner SHALL get the Components tab's own notice for a component that is gone ("This component is no longer on the page."). Aurelia 1 and Aurelia 2.
+Each Received by row with an owner SHALL offer "Select in Components" (`aria-label` "Select in Components: <owner>", title "Select <owner> in Components. Subscribed while <owner>'s lifecycle ran."), and each row with a subscribe site SHALL offer Open in Sources for that site. A detached owner SHALL get the Components tab's own notice for a component that is gone ("This component is no longer on the page."). Aurelia 1 and Aurelia 2.
 
 #### Scenario: Owner link [unit]
 - **WHEN** a selected message's Received by row has `ownerId` `aui-7` and `ownerName` `counter`

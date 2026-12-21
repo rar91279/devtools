@@ -436,6 +436,14 @@ describe('MessagingTab rendered: selection and actions', () => {
     await stop(true);
   });
 
+  it('starts the toolbar Select in Components name with its visible text', async () => {
+    const { row, options, click, button, stop } = await render();
+    await click(row('refresh'));
+    await click(options()[0]);
+    expect(button('Select in Components').getAttribute('aria-label')).toStartWith('Select in Components: ');
+    await stop(true);
+  });
+
   it('announces a detached owner and stays', async () => {
     const host = makeHost();
     const { shell, row, options, click, button, announcer, stop } = await render(host);
@@ -1609,7 +1617,7 @@ describe('MessagingTab Received by owner', () => {
     await click(messages()[0]);
     const [owned, stray] = [...root.querySelectorAll('.messaging-delivered-row')];
     const link = owned.querySelector<HTMLButtonElement>('button.link-btn')!;
-    expect([link.textContent!.trim(), link.getAttribute('aria-label'), link.title]).toEqual(['Select in Components', 'Select counter in Components', "Select counter in Components. Subscribed while counter's lifecycle ran."]);
+    expect([link.textContent!.trim(), link.getAttribute('aria-label'), link.title]).toEqual(['Select in Components', 'Select in Components: counter', "Select counter in Components. Subscribed while counter's lifecycle ran."]);
     await click(link);
     expect(shell.selectComponent.mock.calls).toEqual([['aui-7']]);
     await click(owned.querySelector<HTMLButtonElement>('button.nav-sources')!);

@@ -39,7 +39,7 @@
         <template else>
           <div class="validation-detail-head">
             <span class="validation-title">${selected.component} › ${selected.property}</span>
-            <button type="button" class="text-btn" data-icon="select" aria-label="Select ${selected.component} in Components" title="Select ${selected.component} in Components" click.trigger="selectComponent()">Select in Components</button>
+            <button type="button" class="text-btn" data-icon="select" aria-label="Select in Components: ${selected.component}" title="Select ${selected.component} in Components" click.trigger="selectComponent()">Select in Components</button>
             <button type="button" class="text-btn" data-icon="run" title="Validate every field and object of this controller" click.trigger="run('validate')">Validate</button>
             <button type="button" class="text-btn" data-icon="clear" title="Clear this controller's results" click.trigger="run('reset')">Reset</button>
           </div>
