@@ -4,14 +4,14 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-4; outcome in the first commit body.
+- [x] 1.1 Design "Verify first" 1-4; outcome in the first commit body.
 
 ## 2. Build (unit first, then code)
 
-- [ ] 2.1 D1 no-match line in Find component (unit).
-- [ ] 2.2 D2 iframe hint per surface (unit), docs.
-- [ ] 2.3 D3 popups (unit or e2e text), docs install section.
-- [ ] 2.4 D4 Elements pane picker dismisses the first-run hint (unit).
+- [x] 2.1 D1 no-match line in Find component (unit).
+- [x] 2.2 D2 iframe hint per surface (unit), docs.
+- [x] 2.3 D3 popups (unit or e2e text), docs install section.
+- [x] 2.4 D4 Elements pane picker dismisses the first-run hint (unit).
 
 ## 3. QA
 

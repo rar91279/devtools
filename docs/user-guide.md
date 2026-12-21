@@ -132,8 +132,11 @@ Developer mode on; checked with Edge 158.
 The extension is listed as "AureliaDevTools". Pin it to the toolbar if you
 want to see detection at a glance: its icon lights up on pages that run
 Aurelia, and its popup says "Aurelia 2 detected on this page." (or the
-Aurelia 1 equivalent) and "Open DevTools (F12) and select the Aurelia panel.
-The Elements panel also has an Aurelia pane."
+Aurelia 1 equivalent) and "Open DevTools (F12, or Cmd+Option+I on macOS) and
+select the Aurelia panel. The Elements panel also has an Aurelia pane." On a
+page without Aurelia it says "Aurelia not detected" with the two checks:
+"Opened the page before installing the extension? Reload the page." and
+"Production build? Some builds remove what DevTools needs to find the app."
 
 After you rebuild, reload the extension in `chrome://extensions`, then close
 and reopen DevTools.
@@ -327,7 +330,7 @@ going back to an Aurelia page shows the app again.
 | Notice | Meaning |
 | --- | --- |
 | Looking for Aurelia… | Detection is still running (shown after 300 ms). |
-| No Aurelia app on this page yet. It is picked up automatically when it starts. | The extension is active but no app has started. An app that starts later appears without a reload. The notice lists three things to check (an app in an iframe, a production build, a page opened before the extension was installed) and links to [Troubleshooting](#troubleshooting). The Elements pane shows the iframe check only when the page has an iframe with an Aurelia app. |
+| No Aurelia app on this page yet. It is picked up automatically when it starts. | The extension is active but no app has started. An app that starts later appears without a reload. The notice lists two things to check (a production build, a page opened before the extension was installed) and links to [Troubleshooting](#troubleshooting). The Elements pane adds "App in an iframe? Select an element inside it in Elements." when the page has an iframe with an Aurelia app; the panel lists iframe apps itself. |
 | No Aurelia application detected. The extension was not active when this page loaded. Reload the page to attach. | The page was loaded before the extension (for example, right after installing it). Use **Reload page**. |
 | Aurelia DevTools is disabled on this page | The app [opted out](#opting-out). |
 | The page runs an older inspector. Reload the page. | The page stayed open while the extension was updated and still runs the old inspector, so parts of the panel may show nothing. Shown above the tabs and in both panes while the app runs. Use **Reload page**. |
@@ -360,8 +363,8 @@ the page (or the selected frame), Aurelia 1 and 2.
 
 Until you first use them, a line above the apps names the two shortcuts:
 "Alt+P picks a component. Ctrl+K finds any tab or component." (Cmd+K on
-macOS). It goes for good once the panel's picker starts (the button, Alt+P or
-the command palette), the command palette opens, or you press **Dismiss**.
+macOS). It goes for good once the picker starts (in the panel or the Elements
+pane), the command palette opens, or you press **Dismiss**.
 There is no setting for it; clearing the extension's storage shows it again.
 
 Each app has its own section, in the order the apps started, headed by its
@@ -2698,6 +2701,7 @@ narrow widths (down to 200px). Its toolbar has:
   inside shadow roots are found too; their results carry the
   `no host element` and `shadow DOM` badges. It matches the registered name and
   the written tag, ignoring case and hyphens, so `UserCard` finds `<user-card>`.
+  With no match the list says `No component matches "zzz"`.
 - the detected version and the Settings gear
 
 While **Follow Elements selection** is off in Settings, a line under the
@@ -2728,7 +2732,7 @@ The pane always says what it shows for the selected element:
   inside the app, or pick one on the page."
 
 When the pane finds no app and the page has iframes, its notice says "App in
-an iframe? Open the Aurelia panel to pick its frame."
+an iframe? Select an element inside it in Elements."
 
 To see the selected component in the Aurelia panel, click the Aurelia tab at
 the top of DevTools: with **Follow Elements selection** on (the default) the
@@ -3505,8 +3509,8 @@ loaded before the extension was active. Reload the page.
 yet. If the app starts later it is picked up. The notice also appears after
 the tab navigates to a page without Aurelia. Check that the page really runs
 Aurelia and has not [opted out](#opting-out). If the app runs in an iframe,
-look for its frame row in the Components tree (the Elements pane links to
-it). A production build may
+look for its frame row in the Components tree, or select an element inside
+the iframe in Elements. A production build may
 remove what DevTools needs to find the app. If you installed the extension
 after opening the page, reload the page.
 

@@ -39,7 +39,8 @@ Then load the build:
 Microsoft Edge: load the same `dist` folder in `edge://extensions` with Developer mode on; checked with Edge 158.
 
 The extension is listed as "AureliaDevTools".
-Pin it to the toolbar if you want to see detection at a glance: its icon lights up on pages that run Aurelia, and its popup says "Aurelia 2 detected on this page." (or the Aurelia 1 equivalent) and "Open DevTools (F12) and select the Aurelia panel. The Elements panel also has an Aurelia pane."
+Pin it to the toolbar if you want to see detection at a glance: its icon lights up on pages that run Aurelia, and its popup says "Aurelia 2 detected on this page." (or the Aurelia 1 equivalent) and "Open DevTools (F12, or Cmd+Option+I on macOS) and select the Aurelia panel. The Elements panel also has an Aurelia pane."
+On a page without Aurelia it says "Aurelia not detected" with the two checks: "Opened the page before installing the extension? Reload the page." and "Production build? Some builds remove what DevTools needs to find the app."
 
 TIP: After you rebuild, reload the extension in `chrome://extensions`, then close and reopen DevTools.
 
@@ -163,7 +164,7 @@ After the tab navigates, detection runs again: a page without Aurelia shows "No 
 |Detection is still running (shown after 300 ms).
 
 |No Aurelia app on this page yet. It is picked up automatically when it starts.
-|The extension is active but no app has started. An app that starts later appears without a reload. The notice lists three things to check (an app in an iframe, a production build, a page opened before the extension was installed) and links to xref:troubleshooting.adoc[Troubleshooting]. The Elements pane shows the iframe check only when the page has an iframe with an Aurelia app.
+|The extension is active but no app has started. An app that starts later appears without a reload. The notice lists two things to check (a production build, a page opened before the extension was installed) and links to xref:troubleshooting.adoc[Troubleshooting]. The Elements pane adds "App in an iframe? Select an element inside it in Elements." when the page has an iframe with an Aurelia app; the panel lists iframe apps itself.
 
 |No Aurelia application detected. The extension was not active when this page loaded. Reload the page to attach.
 |The page was loaded before the extension (for example, right after installing it). Use *Reload page*.

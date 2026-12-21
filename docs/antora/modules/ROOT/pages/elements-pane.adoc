@@ -15,6 +15,7 @@ Hovering a result highlights it.
 It searches once you stop typing for a moment.
 It matches the registered name and the written tag, ignoring case and hyphens, so `UserCard` finds `<user-card>`.
 It searches the same tree as the panel (Aurelia 1 and 2), so containerless components and components inside shadow roots are found too; their results carry the `no host element` and `shadow DOM` badges.
+With no match the list says `No component matches "zzz"`.
 * the detected version and the Settings gear
 
 While *Follow Elements selection* is off in Settings, a line under the toolbar says "Not following the Elements selection." with *Follow again*, which turns it back on.
@@ -33,7 +34,7 @@ The pane always says what it shows for the selected element:
 * an element inside a component: the component around it, with the line "Showing user-card, the component that contains div.user-avatar.";
 * an element outside any component (for example `<body>`): no component, and the notice "<body> is not inside an Aurelia component. Select an element inside the app, or pick one on the page."
 
-When the pane finds no app and the page has iframes, its notice says "App in an iframe? Open the Aurelia panel to pick its frame."
+When the pane finds no app and the page has iframes, its notice says "App in an iframe? Select an element inside it in Elements."
 The pane's *Select parent* after a gone component selects the nearest ancestor host in Elements (see xref:components.adoc#_inspector[Inspector]).
 
 To see the selected component in the Aurelia panel, click the Aurelia tab at the top of DevTools: with *Follow Elements selection* on (the default) the panel's Components tab selects the same component, also inside an iframe.

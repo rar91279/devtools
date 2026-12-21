@@ -16,7 +16,7 @@ No app has started yet.
 If the app starts later it is picked up.
 The notice also appears after the tab navigates to a page without Aurelia.
 Check that the page really runs Aurelia and has not xref:index.adoc#opting-out[opted out].
-If the app runs in an iframe, look for its frame row in the Components tree (the Elements pane links to it).
+If the app runs in an iframe, look for its frame row in the Components tree, or select an element inside the iframe in Elements.
 A production build may remove what DevTools needs to find the app.
 If you installed the extension after opening the page, reload the page.
 
