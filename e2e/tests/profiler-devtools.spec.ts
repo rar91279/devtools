@@ -67,7 +67,7 @@ test.describe('Profiler tab in real DevTools', () => {
     await panel.eval(`(${row}.click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler .profiler-detail').innerText`)).toMatch(/\nLongest script: .+ \(\d+ ms\)\n/);
     const open = `document.querySelector('#panel-profiler .profiler-detail .open-actions button')`;
-    await expect.poll(() => panel.eval<string | null>(`${open}?.title ?? null`)).toMatch(/^Open .+ in Sources$/);
+    await expect.poll(() => panel.eval<string | null>(`${open}?.title ?? null`)).toMatch(/^Open .+ in Sources \(app\.ts\)$/);
     await panel.eval(`(${open}.click(), true)`);
 
     const devtools = await frontend(port);

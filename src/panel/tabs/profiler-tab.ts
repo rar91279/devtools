@@ -466,7 +466,9 @@ export class ProfilerTab {
   }
 
   get scriptTitle(): string {
-    return this.loaded ? LOADED_TITLE : `Open ${this.detail?.script?.name} in Sources`;
+    const script = this.detail?.script;
+    if (this.loaded) return LOADED_TITLE;
+    return `Open ${script?.name} in Sources${script?.url ? ` (${fileOf(script.url)})` : ''}`;
   }
 
   get codeTarget(): string {

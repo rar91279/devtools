@@ -206,7 +206,7 @@ Each row, for example `click on button "Slow click"` followed by a muted "312 ms
 * presentation, light: the time until the next paint.
 
 Selecting a row shows in *Selected row* what was clicked and in which component, how the time splits ("312 ms: input delay 4 ms, processing 300 ms, presentation 8 ms"), which script ran longest in that frame ("Longest script: onSave (298 ms)") and which components the matching activity updated ("Updated: app, counter (2 times)").
-*Show activity* selects that activity, *Select in Components* selects the component the clicked element is in, and *Open in Sources* opens the longest script.
+*Show activity* selects that activity, *Select in Components* selects the component the clicked element is in, and *Open in Sources* opens the longest script; its tooltip names the file.
 
 The list needs Chrome's Event Timing; the longest script needs Long Animation Frames. Chrome often does not say which file an event handler came from; the line then names the handler, such as "BUTTON.onclick", and Open in Sources is not offered. This is always the case for handlers Aurelia binds, such as `click.trigger`; when an Aurelia event started the activity, the line names that event instead, such as "click → slowClick()".
 At most 100 interactions are kept, the longest.

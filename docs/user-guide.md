@@ -1766,7 +1766,7 @@ named after it ("click → increment()"), one a binding update started
   (298 ms)") and which components the matching activity updated
   ("Updated: app, counter (2 times)"). **Show activity** selects that activity,
   **Select in Components** the component the clicked element is in, and
-  **Open in Sources** opens the longest script. The list needs Chrome's Event
+  **Open in Sources** opens the longest script; its tooltip names the file. The list needs Chrome's Event
   Timing; the longest script needs Long Animation Frames. Chrome often does
   not say which file an event handler came from; the line then names the
   handler, such as "BUTTON.onclick", and Open in Sources is not offered.
@@ -2198,7 +2198,7 @@ that has a router.
   "failed: <message>". The clear button empties
   the list. Selecting a row shows the route that navigation went to: the
   active route, or for an older navigation the route its path matches now
-  (no navigation happens); with no match a screen reader hears "No route
+  (no navigation happens), the home route for a "/" row; with no match a screen reader hears "No route
   matches this navigation now.". A Timeline navigation row's **Show in Router** opens History with
   the same navigation marked and focused; if History no longer has it, Routes
   selects the route its path matches, or the current route with "This

@@ -1518,7 +1518,7 @@ describe('profiler-tab slow interactions', () => {
     const f = await shown(WITH);
     Object.assign(f.host, { openScriptAt: mock(async () => ({ ok: true, message: 'Opened app.ts:3 in Sources' })) });
     await click(last(f.appHost));
-    expect(button(f.appHost, 'Open in Sources').title).toBe('Open slowClick in Sources');
+    expect(button(f.appHost, 'Open in Sources').title).toBe('Open slowClick in Sources (app.ts)');
     await click(button(f.appHost, 'Open in Sources'));
     expect((f.host as any).openScriptAt.mock.calls[0]).toEqual(['http://localhost:4173/src/app.ts?t=1', 40]);
     expect(f.announcer.message).toBe('Opened app.ts:3 in Sources');
