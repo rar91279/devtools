@@ -53,5 +53,32 @@ test.describe('Watched changes in the Timeline in real DevTools', () => {
       expect(await panel.eval<string[]>(CHANGE_ROWS)).toEqual(expected);
       panel.close();
     });
+
+    test(`Restore in Chrome writes the old count back on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await expect.poll(() => panel.eval<string>(COUNTER_ID), { timeout: 10000 }).toBeTruthy();
+      const id = await panel.eval<string>(COUNTER_ID);
+      await panel.eval(`(document.getElementById(${js(`tree-${id}`)}).querySelector('.node-name').click(), true)`);
+      await expect.poll(() => panel.eval<boolean>(`!!(${VALUE_ROW})`)).toBe(true);
+      await panel.eval(chooseRowAction(VALUE_ROW, 'Log changes to console'));
+      await panel.eval(`(${VM}.activeTab = 'timeline', document.querySelector('#panel-timeline .record-btn').click(), true)`);
+      await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording)).toBe(true);
+      const start = await app.evaluate(() => Number(document.querySelector('counter .counter-value')!.textContent));
+
+      await app.locator('counter .increment').first().click();
+      await expect.poll(() => panel.eval<string[]>(CHANGE_ROWS), { timeout: 10000 }).toEqual([`counter.value: ${start} → ${start + 1}`]);
+      await panel.eval(`([...document.querySelectorAll('#panel-timeline [role=option]')].find((r) => r.querySelector('.timeline-tag').textContent.trim() === 'Change').click(), true)`);
+      await panel.eval(`(document.querySelector('#panel-timeline .timeline-actions more-menu button[aria-haspopup="menu"]').click(), true)`);
+      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline .timeline-restore')`)).toBe(true);
+      expect(await panel.eval<string>(`document.querySelector('#panel-timeline .timeline-restore').title`)).toBe(`Set value back to ${start}`);
+      await panel.eval(`(document.querySelector('#panel-timeline .timeline-restore').click(), true)`);
+
+      await expect.poll(() => app.evaluate(() => Number(document.querySelector('counter .counter-value')!.textContent))).toBe(start);
+      await expect.poll(() => panel.eval<string[]>(CHANGE_ROWS), { timeout: 10000 }).toEqual([`counter.value: ${start} → ${start + 1}`, `counter.value: ${start + 1} → ${start}`]);
+      panel.close();
+    });
   }
 });
