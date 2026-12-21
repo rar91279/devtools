@@ -1303,6 +1303,7 @@ describe('InspectorView (rendered)', () => {
       const body = [...appHost.querySelectorAll('.section')].find((s) => s.querySelector('.section-title')?.textContent === 'Repeat context')!;
       expect([...body.querySelectorAll('.property-name')].map((el) => el.textContent!.trim())).toEqual(['user', '$index', '$length']);
       expect(body.querySelector('.repeat-flags')!.textContent!.trim()).toBe('$middle $odd');
+      expect(body.querySelector('.section-count')!.textContent!.trim()).toBe('3');
       await stop(true);
     });
 

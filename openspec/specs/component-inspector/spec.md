@@ -915,7 +915,7 @@ Each Injected services entry SHALL be one line in the panel and the panes: field
 
 #### Scenario: Narrow pane [e2e]
 - **WHEN** the user selects `service-scope` on the v2 fixture with the Elements pane about 300 px wide
-- **THEN** every Injected services row is one row high, no kind word is visible and the ScopedCounter row ends with "×2"
+- **THEN** every Injected services row is one row high, no kind word is visible and the ScopedCounter row shows no shadow count, its title still saying "also registered in"
 
 #### Scenario: Aurelia 1 aggregator in real DevTools [e2e]
 - **WHEN** the user selects `service-scope` on the Aurelia 1 fixture and opens Dependency injection
@@ -1370,7 +1370,7 @@ When the Injected services list is empty, the Dependency injection header SHALL 
 - **THEN** the Dependency injection header has `aria-expanded="false"` and the count "none", and after the user opens it the body says "Injects no services." and has no `.container-tree`
 
 ### Requirement: Unused registration flag and row title
-When a farther container registers an injected key too, its row SHALL end with "in <n> containers" in the warning colour ("×<n>" below 320 px), n counting the answering and the shadowed containers. Each row's title SHALL hold "from <owner> · <lifetime>", "also registered in <owners> (not used)" when shadowed, and the full resolver text. The Injected services list SHALL be `role="list"` with `role="listitem"` rows.
+When a farther container registers an injected key too, its row SHALL end with "in <n> containers" in the warning colour (hidden below 320 px, no short form), n counting the answering and the shadowed containers. Each row's title SHALL hold "from <owner> · <lifetime>", "also registered in <owners> (not used)" when shadowed, and the full resolver text. The Injected services list SHALL be `role="list"` with `role="listitem"` rows.
 
 #### Scenario: Flag and title [unit]
 - **WHEN** the inspector renders a dependency answered by `service-scope` as `singleton` and shadowing Root
@@ -1481,3 +1481,14 @@ The shown key SHALL be the one whose name without a leading `I` equals the field
 #### Scenario: Interface key over class key [unit]
 - **WHEN** a held entry for field `client` has keys `ApiClient` and `IApiClient`
 - **THEN** the row's name is `IApiClient`
+
+### Requirement: Updates count
+The Updates section's count slot SHALL read "off" while the update-tracking setting is off, and once the section is expanded with the setting on, the number of listed updates or "none". Aurelia 1 and Aurelia 2.
+
+#### Scenario: Setting off [unit]
+- **WHEN** the setting is off
+- **THEN** the Updates header count reads "off"
+
+#### Scenario: Count of listed updates [unit]
+- **WHEN** the setting is on and the expanded section lists two updates
+- **THEN** the header count reads "2"; with no update it reads "none"

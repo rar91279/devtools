@@ -86,7 +86,7 @@ Step 1 SHALL read "Go to the page you want to start from, for example Home. Then
 - **THEN** step 2 reads the text above
 
 ### Requirement: Check results
-While checking the guide SHALL say "Collecting garbage and counting…". With no leak it SHALL say "No leaks found. Everything the second round trip removed was freed." Otherwise it SHALL show "<n> removed components are still in memory" and one row per name "<name> ×<count>" with its reasons, then "Log to console" (see "Weak console log") and "Open in Sources" at the row's end, in that order.
+While checking the guide SHALL say "Collecting garbage and counting…". With no leak it SHALL say "No leaks found. Everything the second round trip removed was freed." Otherwise it SHALL show "<n> removed components are still in memory" and one row per name, "<name>" for one instance and "<name> (<count> instances)" for more, with its reasons, then "Log to console" (see "Weak console log") and "Open in Sources" at the row's end, in that order.
 
 #### Scenario: Leaky fixture [e2e]
 - **WHEN** on the v2 fixture with `?leak` the user presses Start, toggles the leaky panel twice, Next, toggles it twice and Check in real DevTools
@@ -137,7 +137,7 @@ While a check is armed on Aurelia 1 the hook SHALL record each custom element co
 
 #### Scenario: Leaky panel in DevTools [e2e]
 - **WHEN** the user runs the check on the v1 fixture with `?leak` and toggles the leaky panel off and on in steps 2 and 3
-- **THEN** the results list `leaky-panel ×1` with the `resize` listener and the `leaky:ping` subscription reasons
+- **THEN** the results list `leaky-panel` with the `resize` listener and the `leaky:ping` subscription reasons
 
 ### Requirement: Aurelia 1 kept for reuse
 On Aurelia 1 a removed component still in memory SHALL count as kept for reuse when its view is held by a bound `if`/`else` that caches its view or by the router's current view ports.
@@ -274,11 +274,11 @@ Every `.deref()` call in the page hook's source SHALL appear in a test allowlist
 - **THEN** the test fails and names the file and the function
 
 ### Requirement: Leak line without removal time
-After a full garbage collection each leak line SHALL read "<component> ×<n>", without the time since removal, followed by its reasons. Without a full garbage collection the line keeps "· still in memory <n> s after removal", the only evidence it has.
+After a full garbage collection each leak line SHALL read "<component>" (one instance) or "<component> (<n> instances)", without the time since removal, followed by its reasons. Without a full garbage collection the line keeps "· still in memory <n> s after removal", the only evidence it has.
 
 #### Scenario: Leaky panel [unit]
 - **WHEN** one `leaky-panel` leaked
-- **THEN** its line starts with "leaky-panel ×1" and contains no "ago"
+- **THEN** its line starts with "leaky-panel", contains no "ago" and no "×"
 
 ### Requirement: Last leak result kept for agents
 The hook SHALL keep the leaked rows of the last finished Check for leaks as plain data (name, count, first reason), with no reference to a view-model, and SHALL clear them when a new check starts or the page navigates.

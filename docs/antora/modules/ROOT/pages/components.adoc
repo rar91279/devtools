@@ -237,7 +237,7 @@ The container hierarchy follows the page structure.
 |Custom attributes on the element, with their bindables, which can be edited.
 
 |Repeat context
-|The nearest `repeat` item or `with` context above the component, or above the element selected in the Elements panel: the item (for example `user`), `$index` and `$length` (Aurelia 2) first, then one muted line with the flags that are true, for example `$last $odd`. Aurelia 1 and 2.
+|The nearest `repeat` item or `with` context above the component, or above the element selected in the Elements panel: the item (for example `user`), `$index` and `$length` (Aurelia 2) first, then one muted line with the flags that are true, for example `$last $odd`. The header counts the rows, not the flags. Aurelia 1 and 2.
 
 |Route
 |The route the component renders and its parameters (read from the router on Aurelia 1 and 2, so any routed page shows it; a `routeConfig` the view-model sets still wins).

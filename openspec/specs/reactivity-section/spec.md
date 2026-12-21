@@ -33,7 +33,7 @@ The Reactivity section SHALL show one row per bindable, per own property read by
 - **THEN** the v1 list has a "stressOn" row (read only by the stress section's inner `if`) whose Goes to is `if · stress`, then `if · stressOn` one step in, and the v2 list has a "showSlow" row whose Goes to is `if · (!many)`, then `if · showSlow` one step in
 
 ### Requirement: Chain groups
-An expanded row SHALL show the groups "Comes from", "Reacts here" and "Goes to" in this order; "Reacts here" SHALL be left out when it has no entries, and a hop SHALL show no "reacts: none" note.
+An expanded row SHALL show the groups "Comes from", "Reacts here" and "Goes to" in this order; "Reacts here" and "Goes to" SHALL be left out when they have no entries, and a hop SHALL show no "reacts: none" note.
 
 #### Scenario: Three groups [e2e]
 - **WHEN** the `value` row of `counter` is expanded
@@ -42,6 +42,10 @@ An expanded row SHALL show the groups "Comes from", "Reacts here" and "Goes to" 
 #### Scenario: Nothing reacts [unit]
 - **WHEN** a row whose property has no change handler, watcher or getter is expanded
 - **THEN** there is no "Reacts here" group and no text "reacts: none"
+
+#### Scenario: Nothing goes on [unit]
+- **WHEN** a row whose property no binding of the template reads is expanded
+- **THEN** there is no "Goes to" group
 
 ### Requirement: Comes from group
 "Comes from" SHALL list the binding into the component and continue up through parents while the source is a bindable of the parent, or through the repeat or `with` that supplies the name, shown as "<owner> · <property>" with the binding as written and the item note (for example "app · users  repeat.for="user of users"  toView  item 2 of 4"), at most 8 hops, then "and <n> more". A bindable without a parent binding SHALL read "not bound (default value or a plain attribute)".

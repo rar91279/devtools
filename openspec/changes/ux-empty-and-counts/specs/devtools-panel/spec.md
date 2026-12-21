@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Empty sections close with none
-A collapsible detail section with nothing to show SHALL render only its closed header with "none" (or "off" for a switched-off recorder) in the count slot and no body, as the inspector's Dependency injection section does; a reason, when one is needed, SHALL be in the header's title. A section with items SHALL show their count in the slot. This applies on Aurelia 1 and 2.
+A collapsible detail section with nothing to show SHALL render only its closed header with "none" (or "off" for a switched-off recorder) in the count slot and no body, as the inspector's Dependency injection section does; a reason, when one is needed, SHALL be in the header's title. A section with items SHALL show their count in the slot. The inspector's Updates section keeps its body, which offers Turn on or says how updates arrive. This applies on Aurelia 1 and 2.
 
 #### Scenario: Service nobody injects [unit]
 - **WHEN** a registration no component injects is selected in Services

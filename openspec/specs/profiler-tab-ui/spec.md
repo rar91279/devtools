@@ -204,7 +204,7 @@ Below 480px tab width the Activities list SHALL stack above the waterfall (sized
 
 #### Scenario: Click activity [e2e]
 - **WHEN** the user records, clicks `+` on Main Counter and stops
-- **THEN** an activity "click → increment()" is listed and the waterfall has a row "counter updates (3)" (value text, its doubled title and counter-badge's count)
+- **THEN** an activity "click → increment()" is listed and the waterfall has a row "counter: 3 updates" (value text, its doubled title and counter-badge's count)
 
 ### Requirement: Profiler narrow list size
 While stacked, the Activities list SHALL start 3 rows high (scrolling past that) until the user resizes it. Dragging or the keyboard SHALL make it taller or shorter, the size SHALL be remembered, and the separator's `aria-valuenow` SHALL match the shown size.
@@ -297,7 +297,7 @@ Selecting an interaction row SHALL show in "Selected row": "<type> on <target> i
 
 #### Scenario: Lines [unit]
 - **WHEN** the interaction `click` on `button "Slow click"` owned by `app`, 312 ms (4, 300, 8), script `slowClick` in `http://localhost:4173/src/app.ts` 298 ms, overlapping an activity that updated `app` once and `counter` twice, is selected
-- **THEN** the lines read exactly `click on button "Slow click" in app`, `312 ms: input delay 4 ms, processing 300 ms, presentation 8 ms`, `Longest script: slowClick in app.ts (298 ms)` and `Updated: app, counter ×2`
+- **THEN** the lines read exactly `click on button "Slow click" in app`, `312 ms: input delay 4 ms, processing 300 ms, presentation 8 ms`, `Longest script: slowClick in app.ts (298 ms)` and `Updated: app, counter (2 times)`
 
 #### Scenario: Loaded profile [unit]
 - **WHEN** the profile was loaded from a file
@@ -497,15 +497,15 @@ The waterfall bars SHALL keep their share of the track when the panel is resized
 - **THEN** each bar's left and width stay the same percentage of the track
 
 ### Requirement: Bindings in the update detail
-The detail of a selected update row SHALL list the component's bindings under its summary line, one line each as "<expression> → <target> · <count>× · <ms> ms" (without " → <target>" when the target is unknown), and an "and N more" line when some were left out.
+The detail of a selected update row SHALL list the component's bindings under its summary line, one line each as "<expression> → <target> · <count> times · <ms> ms" ("1 time" for one) (without " → <target>" when the target is unknown), and an "and N more" line when some were left out.
 
 #### Scenario: Binding lines [unit]
 - **WHEN** an update row with the bindings `user.name` (textContent, 120 updates, 4.2 ms) and 2 left out is selected
-- **THEN** the detail shows a line with `user.name`, textContent, 120× and 4.2 ms, and a last line "and 2 more"
+- **THEN** the detail shows a line with `user.name`, textContent, "120 times" and 4.2 ms, and a last line "and 2 more"
 
 #### Scenario: Counter bindings [e2e]
 - **WHEN** on the v2 fixture the user records one counter click and selects the counter's update row
-- **THEN** the detail lists the binding `value → text` with 1×
+- **THEN** the detail lists the binding `value → text` with "1 time"
 
 #### Scenario: Aurelia 1 counter bindings [e2e]
 - **WHEN** the same is done on the v1 fixture

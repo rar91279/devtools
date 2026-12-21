@@ -69,7 +69,7 @@ The tab SHALL read the resource list when it is shown and on Refresh, and SHALL 
 - **THEN** exactly one resource read runs
 
 ### Requirement: Used in
-The resource detail SHALL list under "Used in" the rendered components whose templates use the resource, each as "<component> · <n> rendered" (value converters and binding behaviors "used <n> times"), a link that selects the component in Components, at most 200 then "and n more". The section header SHALL carry the title "Counts cover what is rendered now. Hidden branches (if false, other routes) are not counted.", not a visible note. With no use it SHALL read "Not used in what is rendered now."
+The resource detail SHALL show the section "Used in", listing the rendered components whose templates use the resource, each as "<component> · <n> rendered" (value converters and binding behaviors "used <n> times"), a link to it in Components, at most 200 then "and n more". Its count slot SHALL show the component count, or "none" as in "Empty sections close with none". Its header SHALL carry the title "Counts cover what is rendered now. Hidden branches (if false, other routes) are not counted."
 
 #### Scenario: Value converter [e2e]
 - **WHEN** the user selects a value converter used by one fixture component and picks that component under Used in
@@ -77,7 +77,7 @@ The resource detail SHALL list under "Used in" the rendered components whose tem
 
 #### Scenario: Not rendered [unit]
 - **WHEN** a resource has no use in the rendered tree
-- **THEN** Used in reads "Not used in what is rendered now." and no text says "unused"
+- **THEN** the Used in header shows "none", the section has no body and no text says "unused"
 
 ### Requirement: Converter and behaviour counts
 Value converter and binding behaviour rows SHALL show how often rendered bindings use them, counted from the binding expressions, including uses nested inside other expressions.

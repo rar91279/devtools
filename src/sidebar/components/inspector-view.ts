@@ -1162,7 +1162,7 @@ export class InspectorView {
     const sections = {
       bindables: section(this.component?.bindables, query),
       properties: section(this.component?.properties, query),
-      context: section(this.component?.overrideContext, query),
+      context: section(this.component?.overrideContext?.filter((row) => !REPEAT_FLAGS.includes(row.name)), query),
       controller: section(this.component?.controller?.properties, query),
       computed: { ...computed, shown: query ? computed.shown : this.showComputed },
       attributes: { rows: attributes, count: query ? `${attributeKept} of ${attributeTotal}` : String(this.attributes.length), shown: attributes.length > 0 },
@@ -1172,11 +1172,13 @@ export class InspectorView {
 
   /** The item first, then $index and $length; the flags go to one muted line */
   get contextRows(): Property[] {
-    return this.filtered.context.rows.filter((row) => !REPEAT_FLAGS.includes(row.name)).sort((a, b) => contextRank(a.name) - contextRank(b.name));
+    return [...this.filtered.context.rows].sort((a, b) => contextRank(a.name) - contextRank(b.name));
   }
 
   get contextFlags(): string {
-    return this.filtered.context.rows.filter((row) => REPEAT_FLAGS.includes(row.name) && row.value === true).map((row) => row.name).join(' ');
+    const query = this.propertyFilter.trim().toLowerCase();
+    const flags = (this.component?.overrideContext ?? []).filter((row) => REPEAT_FLAGS.includes(row.name) && row.value === true);
+    return (query ? matching(flags, query) : flags).map((row) => row.name).join(' ');
   }
 
   onFilterKeydown(event: KeyboardEvent): void {
