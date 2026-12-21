@@ -1,0 +1,13 @@
+{{#unless (eq page.attributes.pagination undefined)}}
+{{#if (or page.previous page.next)}}
+<nav class="pagination">
+  {{#if page.previous}}
+  <span class="prev"><a href="{{{relativize page.previous.url}}}">{{{page.previous.content}}}</a></span>
+  {{/if}}
+  {{#if page.next}}
+  <span class="next"><a href="{{{relativize page.next.url}}}">{{{page.next.content}}}</a></span>
+  {{/if}}
+</nav>
+{{/if}}
+{{/unless}}
+<p class="page-footer">{{#if (and page.editUrl (or env.CI env.FORCE_SHOW_EDIT_PAGE_LINK))}}<a href="{{page.editUrl}}">Edit this page on GitHub</a> · {{/if}}Built with <a href="https://antora.org">Antora</a></p>

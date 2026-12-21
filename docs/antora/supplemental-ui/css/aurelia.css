@@ -553,41 +553,6 @@ pre {
   }
 }
 
-footer.footer {
-  background: none;
-  border-top: 1px solid #e6e5e9;
-  color: #868293;
-  font-size: 0.75rem;
-  padding: 0.75rem 1rem;
-  text-align: center;
-}
-
-footer.footer p {
-  margin: 0;
-}
-
-footer.footer a {
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-footer.footer a:hover {
-  color: #6d50a2;
-}
-
-@media (prefers-color-scheme: dark) {
-  footer.footer {
-    background: none;
-    border-top-color: #3a393b;
-    color: #85838c;
-  }
-
-  footer.footer a:hover {
-    color: #c4bade;
-  }
-}
-
 nav.pagination {
   gap: 1rem;
   margin: 2.5rem 0 0;
@@ -1513,5 +1478,38 @@ nav.pagination .next::before {
 
   .doc .quoteblock .attribution {
     color: #a5a3ab;
+  }
+}
+
+.doc .page-footer {
+  margin: 24px 0 0;
+  color: #646268;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.doc .page-footer a {
+  color: inherit;
+}
+
+.doc .page-footer a:hover {
+  color: #1e1c22;
+}
+
+.doc .page-footer a[href^="http"]:not(.image)::after {
+  content: none;
+}
+
+footer.footer {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  .doc .page-footer {
+    color: #c0bfc3;
+  }
+
+  .doc .page-footer a:hover {
+    color: #fff;
   }
 }
