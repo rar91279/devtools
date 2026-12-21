@@ -69,12 +69,11 @@
           <template else>
             <div class="i18n-detail-head">
               <span class="i18n-detail-key">${selected.key}</span>
-              <nav-action if.bind="firstUse" kind="elements" compact.bind="true" subject.bind="firstUse.label" action.bind="() => reveal(firstUse)"></nav-action>
             </div>
             <dl class="facts">
               <template repeat.for="cell of selected.cells"><dt>${cell.lng}</dt><dd class="${cell.untranslated ? 'i18n-untranslated' : ''}">${cell.text}</dd></template>
             </dl>
-            <p class="i18n-answered">${answeredBy}</p>
+            <p if.bind="answeredBy" class="i18n-answered">${answeredBy}</p>
             <section class="section" role="region" aria-label="Used on page">
               <button type="button" class="section-header" aria-expanded="${usesOpen}" click.trigger="usesOpen = !usesOpen">
                 <span class="disclosure ${usesOpen ? 'open' : ''}"></span>

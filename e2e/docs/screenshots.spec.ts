@@ -547,7 +547,7 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await expect(app.locator('.forms-page')).toBeVisible();
     const i18n = tab(panel, 'i18n');
     await i18n.locator('.i18n-key', { hasText: /^forms\.subtitle$/ }).click();
-    await expect(i18n.locator('.i18n-answered')).toBeVisible();
+    await expect(i18n.locator('.i18n-detail-key')).toHaveText('forms.subtitle');
     await panel.waitForTimeout(500);
     await shot(panel, 'i18n');
   });

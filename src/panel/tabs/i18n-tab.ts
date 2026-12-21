@@ -194,7 +194,7 @@ export class I18nTab implements StatusSource {
     return this.rows.find((row) => row.id === this.selectedId) ?? null;
   }
 
-  /** Which locale answers the selected key for the active locale, following the resolved chain */
+  /** Which locale answers the selected key for the active locale, following the resolved chain; empty when it has its own text */
   get answeredBy(): string {
     const row = this.selected;
     const snapshot = this.snapshot;
@@ -202,11 +202,7 @@ export class I18nTab implements StatusSource {
     const chain = snapshot.chain.length ? snapshot.chain : [snapshot.locale];
     const by = chain.find((lng) => row.cells.some((cell) => cell.lng === lng && !cell.untranslated));
     if (!by) return `${snapshot.locale} shows the key`;
-    return by === snapshot.locale ? `${by} has its own text` : `${snapshot.locale} falls back to ${by}`;
-  }
-
-  get firstUse(): I18nUse | null {
-    return this.uses?.[0] ?? null;
+    return by === snapshot.locale ? '' : `${snapshot.locale} falls back to ${by}`;
   }
 
   async load(): Promise<void> {

@@ -2452,10 +2452,9 @@ locale"). **Refresh i18n data** is in the status bar.
   reads "4 keys · 2 locales · 1 untranslated in de · 1 missing everywhere"
   (the untranslated item only when there are some), and while a filter is on
   the match count, such as "1 match", which screen readers announce.
-- Select a key to see it as the detail's header, with **Reveal in Elements**
-  for its first use, its value per locale, which locale answers for the
-  active one ("de has its own text", "de falls back to en" or "de shows the
-  key") and the collapsible **Used on page** section with its count: each
+- Select a key to see it as the detail's header, its value per locale, a
+  line only when another locale or the key itself answers for the active one
+  ("de falls back to en" or "de shows the key") and the collapsible **Used on page** section with its count: each
   element that uses the key, such as `input.forms-name [title]`, with
   **Reveal in Elements**. On Aurelia 2 the panel reads literal keys
   (`t="key"`); a key bound through an expression shows "(expression)" when

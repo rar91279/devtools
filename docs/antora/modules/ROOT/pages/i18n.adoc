@@ -6,7 +6,7 @@ Its page code is loaded into the page only the first time you open the tab, so a
 The tab has three views: *Keys* (shown first), *Missing* and *Config*.
 
 .The Keys view with forms.subtitle selected
-image::i18n.png[i18n tab, Keys view: the key table with one column per locale, forms.subtitle reading untranslated in de and forms.nameHint missing in every locale, and the key detail with its values, the locale that answers and Used on page]
+image::i18n.png[i18n tab, Keys view: the key table with one column per locale, forms.subtitle reading untranslated in de and forms.nameHint missing in every locale, and the key detail with its values and Used on page]
 
 == Locale
 
@@ -23,7 +23,7 @@ The page does the filtering, so it also finds keys past the first 5,000.
 * The list is one Tab stop: kbd:[↑] and kbd:[↓], kbd:[Home] and kbd:[End] move the selection.
 * At most 5,000 keys are listed; the footer then adds "and N more".
 The footer reads "4 keys · 2 locales · 1 untranslated in de · 1 missing everywhere" (the untranslated item only when there are some), and while a filter is on the match count, such as "1 match", which screen readers announce.
-* Select a key to see it as the detail's header, with *Reveal in Elements* for its first use, its value per locale, which locale answers for the active one ("de has its own text", "de falls back to en" or "de shows the key") and the collapsible *Used on page* section with its count: each element that uses the key, such as `input.forms-name [title]`, with *Reveal in Elements*.
+* Select a key to see it as the detail's header, its value per locale, a line only when another locale or the key itself answers for the active one ("de falls back to en" or "de shows the key") and the collapsible *Used on page* section with its count: each element that uses the key, such as `input.forms-name [title]`, with *Reveal in Elements*.
 On Aurelia 2 the panel reads literal keys (`t="key"`); a key bound through an expression shows "(expression)" when its current value names the key.
 On Aurelia 1 it reads the `t` and `i18n` attributes (or the configured ones).
 * Below about 520 px the table keeps Key and the active locale and adds "Untranslated in", and the detail moves under the list.

@@ -4,13 +4,13 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-3; outcome in the first commit body.
+- [x] 1.1 Design "Verify first" 1-3; outcome in the first commit body.
 
 ## 2. Build (unit first, then code)
 
-- [ ] 2.1 D1, D2 Timeline error and warning detail (unit), `timeline.spec.ts` expectation, docs.
-- [ ] 2.2 D3 Store pinned column (unit), Store e2e and docs.
-- [ ] 2.3 D4 i18n key detail (unit), i18n e2e and docs.
+- [x] 2.1 D1, D2 Timeline error and warning detail (unit), `timeline.spec.ts` expectation, docs.
+- [x] 2.2 D3 Store pinned column (unit), Store e2e and docs.
+- [x] 2.3 D4 i18n key detail (unit), i18n e2e and docs.
 
 ## 3. QA
 

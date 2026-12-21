@@ -344,7 +344,7 @@ describe('i18n tab Keys and Config views', () => {
     await stop(true);
   });
 
-  it('shows the selected key with the locale that answers, where it is used and Reveal in Elements', async () => {
+  it('shows the selected key with the locale that answers, where it is used and Reveal in Elements per use', async () => {
     const host = makeHost(answer(false), snapshotOf('de'));
     const { appHost, stop } = await render(host, 'i18n', 'keys');
     (appHost.querySelectorAll('.i18n-key')[2] as HTMLButtonElement).click();
@@ -359,7 +359,7 @@ describe('i18n tab Keys and Config views', () => {
     expect(usesHeader.querySelector('.section-count')!.textContent).toBe('1');
     expect(usesHeader.getAttribute('aria-expanded')).toBe('true');
     expect(appHost.querySelector('.i18n-use')!.textContent).toBe('input.forms-name [title]');
-    expect(appHost.querySelector('.i18n-detail-head .nav-elements')!.getAttribute('aria-label')).toBe('Reveal input.forms-name [title] in Elements');
+    expect(appHost.querySelector('.i18n-detail-head .nav-elements')).toBeNull();
     const reveal = appHost.querySelector('.i18n-uses .nav-elements') as HTMLButtonElement;
     expect(reveal.getAttribute('aria-label')).toBe('Reveal input.forms-name [title] in Elements');
     reveal.click();
@@ -367,7 +367,7 @@ describe('i18n tab Keys and Config views', () => {
     expect(host.revealI18nElement).toHaveBeenCalledWith(0);
     (appHost.querySelectorAll('.i18n-key')[0] as HTMLButtonElement).click();
     await settle();
-    expect(appHost.querySelector('.i18n-answered')!.textContent).toBe('de has its own text');
+    expect(appHost.querySelector('.i18n-answered')).toBeNull();
     await stop(true);
   });
 
