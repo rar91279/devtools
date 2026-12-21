@@ -29,12 +29,13 @@ The extension follows the DevTools light or dark theme.
 
 The [user guide](docs/user-guide.md) covers every tab, setting and shortcut. The same guide with screenshots is an Antora site in [docs/antora](docs/antora); preview it with `antora-tools watch docs/antora/antora-playbook.yml` (see [docs/antora/README.md](docs/antora/README.md)). In short:
 
-Open Chrome DevTools on a page that runs Aurelia. The extension gives you two surfaces that share one inspector:
+Open Chrome DevTools on a page that runs Aurelia. The extension gives you three surfaces that share one inspector:
 
 - **Aurelia panel** (top-level DevTools tab): the tabs above. Alt+[ and Alt+] switch tabs (Alt+Ü and Alt++ on a German keyboard); ? lists every shortcut.
 - **Elements pane** ("Aurelia" pane next to Styles): a quick inspector for the selected element (`$0`) with the picker, search and the follow-selection toggle. **Open in Aurelia panel** at the bottom switches to the panel and selects the same component.
+- **Sources pane** ("Aurelia" pane in the Sources sidebar): the last selected component at each debugger pause, read only.
 
-Both surfaces have a settings gear. Settings are stored per browser profile and stay in sync between the panel and the pane.
+The panel and the Elements pane have a settings gear. Settings are stored per browser profile and stay in sync between the panel and the pane.
 
 ## Opting Out Of DevTools
 
