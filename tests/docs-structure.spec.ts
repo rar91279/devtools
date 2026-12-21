@@ -1,0 +1,72 @@
+import { describe, it, expect } from 'bun:test';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+
+const ROOT = 'docs/antora/modules/ROOT';
+const read = (path: string) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
+const nav = read(`${ROOT}/nav.adoc`);
+const guide = read('docs/user-guide.md').replace(/```[\s\S]*?```/g, '');
+
+const navTitles = [...nav.matchAll(/^\*+ xref:[^[]+\[([^\]]+)\]/gm)].map((m) => m[1]);
+const guideHeadings = [...guide.matchAll(/^## (.+)$/gm)].map((m) => m[1]).filter((h) => h !== 'Contents');
+const panelTabs = [...read('src/panel/panel-app.ts').split('export const PANEL_TABS')[1].split('];')[0].matchAll(/label: '([^']+)'/g)].map((m) => m[1]);
+
+const adocId = (title: string) =>
+  '_' +
+  title
+    .toLowerCase()
+    .replace(/<[^>]+>|&[a-z0-9#]+;/g, '')
+    .replace(/[^\w\s.-]/g, '')
+    .trim()
+    .replace(/[\s.-]+/g, '_')
+    .replace(/_+$/, '');
+
+function adocIds(page: string): Set<string> {
+  const text = read(`${ROOT}/pages/${page}`);
+  const ids = new Set<string>();
+  for (const m of text.matchAll(/^={2,6} (.+)$/gm)) ids.add(adocId(m[1])).add(m[1]);
+  for (const m of text.matchAll(/\[#([\w-]+)[\].]|\[\[([\w-]+)[\],]/g)) ids.add(m[1] ?? m[2]);
+  return ids;
+}
+
+const ghSlug = (heading: string) =>
+  heading
+    .toLowerCase()
+    .replace(/[^\w\s-]/g, '')
+    .replace(/\s/g, '-');
+
+describe('docs structure', () => {
+  it('lists the panel tabs in the nav in the order of the panel', () => {
+    expect(navTitles.filter((t) => panelTabs.includes(t))).toEqual(panelTabs);
+  });
+
+  it('gives the guide the same top-level sections as the nav, in the same order', () => {
+    expect(guideHeadings.map((h) => h.replace(/ tab$/, ''))).toEqual(navTitles);
+  });
+
+  it('lists the guide top-level sections in its Contents list', () => {
+    const contents = guide.split('## Contents')[1].split('\n## ')[0];
+    const top = [...contents.matchAll(/^- \[([^\]]+)\]/gm)].map((m) => m[1]);
+    expect(top).toEqual(guideHeadings);
+  });
+
+  it('has no guide link to a missing heading', () => {
+    const slugs = new Set([...guide.matchAll(/^#{2,6} (.+)$/gm)].map((m) => ghSlug(m[1])));
+    const broken = [...guide.matchAll(/\]\(#([^)]+)\)/g)].map((m) => m[1]).filter((id) => !slugs.has(id));
+    expect(broken).toEqual([]);
+  });
+
+  it('has no broken xref or in-page reference in the Antora pages', () => {
+    const pages = readdirSync(`${ROOT}/pages`).filter((f) => f.endsWith('.adoc'));
+    const broken: string[] = [];
+    for (const [file, text] of [['nav.adoc', nav] as const, ...pages.map((p) => [p, read(`${ROOT}/pages/${p}`)] as const)]) {
+      for (const m of text.matchAll(/xref:([\w-]+\.adoc)(?:#([\w-]+))?\[/g)) {
+        if (!existsSync(`${ROOT}/pages/${m[1]}`) || (m[2] && !adocIds(m[1]).has(m[2]))) broken.push(`${file}: ${m[0]}`);
+      }
+      if (file === 'nav.adoc') continue;
+      for (const m of text.matchAll(/<<([\w -]+)[,>]/g)) {
+        if (!adocIds(file).has(m[1])) broken.push(`${file}: ${m[0]}`);
+      }
+    }
+    expect(broken).toEqual([]);
+  });
+});

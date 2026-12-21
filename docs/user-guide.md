@@ -16,41 +16,46 @@ for the few things that differ.
 
 ## Contents
 
-- [Install](#install)
-  - [What the extension does on other pages](#what-the-extension-does-on-other-pages)
-- [Open the inspector](#open-the-inspector)
-- [Detection notices](#detection-notices)
+- [Install and open](#install-and-open)
+  - [Install](#install)
+  - [Open the inspector](#open-the-inspector)
+  - [Detection notices](#detection-notices)
+  - [Narrow layouts](#narrow-layouts)
+  - [Light and dark theme](#light-and-dark-theme)
 - [Overview tab](#overview-tab)
 - [Components tab](#components-tab)
-- [Highlight, picker and reveal](#highlight-picker-and-reveal)
-- [Apps in iframes](#apps-in-iframes)
 - [Services tab](#services-tab)
 - [Resources tab](#resources-tab)
 - [Timeline tab](#timeline-tab)
+- [Messaging tab](#messaging-tab)
 - [Profiler tab](#profiler-tab)
 - [Memory tab](#memory-tab)
 - [Router tab](#router-tab)
 - [Store tab](#store-tab)
-- [Messaging tab](#messaging-tab)
 - [i18n tab](#i18n-tab)
 - [Validation tab](#validation-tab)
 - [Plugins](#plugins)
-- [Agent tools (experimental)](#agent-tools-experimental)
 - [Elements pane](#elements-pane)
+- [Sources pane](#sources-pane)
+- [Console references](#console-references)
+- [Highlight, picker and reveal](#highlight-picker-and-reveal)
 - [Settings](#settings)
   - [Track updates](#track-updates)
   - [Show Aurelia in the Performance panel](#show-aurelia-in-the-performance-panel)
   - [Record where actions and messages come from](#record-where-actions-and-messages-come-from)
-  - [Open in editor](#open-in-editor)
-    - [Open DevTools links in your editor](#open-devtools-links-in-your-editor)
+- [Open in editor](#open-in-editor)
+  - [Open DevTools links in your editor](#open-devtools-links-in-your-editor)
+- [Agent tools (experimental)](#agent-tools-experimental)
 - [Keyboard shortcuts](#keyboard-shortcuts)
-- [Narrow layouts](#narrow-layouts)
-- [Opting out](#opting-out)
-- [Aurelia 1 differences](#aurelia-1-differences)
-- [Known limitations](#known-limitations)
-- [Troubleshooting](#troubleshooting)
+- [Aurelia 1 support](#aurelia-1-support)
+  - [Aurelia 1 differences](#aurelia-1-differences)
+- [Troubleshooting and limitations](#troubleshooting-and-limitations)
+  - [Troubleshooting](#troubleshooting)
+  - [Known limitations](#known-limitations)
 
-## Install
+## Install and open
+
+### Install
 
 The extension is not on the Chrome Web Store yet. Build it and load it
 unpacked. You need Chrome 151 or newer, [Bun](https://bun.sh) 1.4 or newer and
@@ -81,7 +86,7 @@ The Elements panel also has an Aurelia pane."
 After you rebuild, reload the extension in `chrome://extensions`, then close
 and reopen DevTools.
 
-### What the extension does on other pages
+#### What the extension does on other pages
 
 The extension asks Chrome for access to all sites so it can find Aurelia on
 any page you open. On every page it adds a small script that waits for Aurelia
@@ -102,7 +107,23 @@ already lets it read the files of every page its scripts run on, so Open in
 sources, Open in editor and Open template find source maps on any host without
 a prompt.
 
-## Open the inspector
+#### Opting out
+
+An app can stop the extension from inspecting it. Set any of these before
+Aurelia starts:
+
+- `window.__AURELIA_DEVTOOLS_DISABLED__ = true;` (also
+  `__AURELIA_DEVTOOLS_DISABLE__` and `AURELIA_DEVTOOLS_DISABLE`)
+- `<meta name="aurelia-devtools" content="disable">`
+- `data-aurelia-devtools="disable"` on the `<html>` element
+
+The extension then installs no hooks and shows "Aurelia DevTools is disabled
+on this page". The extension's early page hook runs before the markup is
+parsed, so on an opted-out page `window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__`
+exists briefly and is removed at `DOMContentLoaded` (or at the first
+`au-started`, if that comes first).
+
+### Open the inspector
 
 Open DevTools (F12 or Ctrl+Shift+I, Cmd+Opt+I on macOS) on a page that runs
 Aurelia.
@@ -192,7 +213,7 @@ the tabs in the bar; Right on the last one moves to **»**. Each tab's tooltip
 says what the tab shows; the tab list's own tooltip names the keys:
 "Previous / next tab: Alt+[ / Alt+]. Commands: Ctrl+K".
 
-### Run a command (Ctrl+K)
+#### Run a command (Ctrl+K)
 
 Ctrl+K (Cmd+K on macOS) opens **Run a command** at the top of the panel, also
 from a text field, but not while Settings is open. It lists "Go to" for every
@@ -208,7 +229,42 @@ component row opens the Components tab with that component selected, and a
 "Go to" row focuses the tab. The list is built when it opens and does not
 change while you type.
 
-## Detection notices
+#### Apps in iframes
+
+When an iframe on the page runs an Aurelia 1 or Aurelia 2 app, the
+Components tree shows it as a frame row, "iframe localhost:4173/" for
+example, with a badge for its Aurelia version. Hover the row to see the
+iframe's full URL. The row sits after the children of the component that
+renders the iframe, or at the end of the tree when no component does. Same-origin
+and cross-origin iframes both work. An iframe whose app changed its URL after
+loading (for example a router redirect) is named by where it is now.
+
+Expand a frame row to see that iframe's component tree. Its tree is read only
+while the row is expanded, so iframes you do not look at cost nothing. When
+the page itself has no app, the frame rows start expanded. At most 8 frame
+rows are listed; more iframes show as "<n> more frames not listed" (selecting it shows no component). **Find
+component** and its filters search the rows that are loaded: the top frame
+and the expanded frame rows. A frame that DevTools cannot reach is listed as
+"(cannot inspect)" and does not expand.
+
+Select a component in a frame row to inspect it there: the inspector, editing,
+hover highlight, Reveal in Elements, `$au` console references, live updates
+and **Track updates** all work inside that frame. The other tabs (Timeline,
+Router, Store and so on) show one app at a time: the app of the selected
+component's frame. While that is an iframe, the panel toolbar says "App in
+localhost:4173/" (for example), and screen readers hear "Other tabs now show
+the app in localhost:4173/." when it changes. When the page itself has no
+app, the other tabs show the first iframe app.
+
+If the iframe of the selected component is removed, its row goes, the top
+frame's first component is selected and the panel says "The frame of the
+selected component is gone." Reloading or navigating the page clears every
+frame row.
+
+The [Elements pane](#elements-pane) needs no choice: it always inspects the
+element selected in Elements, in whichever frame that element is.
+
+### Detection notices
 
 Until an app is found, both surfaces show one notice instead of the tabs. The
 settings gear stays available; the picker appears only once an app is found.
@@ -226,6 +282,24 @@ going back to an Aurelia page shows the app again.
 | Extension was reloaded | The extension was reloaded or updated. Close and reopen DevTools. |
 
 The extension never reloads the page on its own.
+
+### Narrow layouts
+
+When DevTools is docked to the side, the panel adapts:
+
+- below 720px wide, split panes stack vertically
+- tabs that do not fit move into the **»** More tabs menu, at every width
+- below 480px, the Memory table shows only the last two snapshots and Change,
+  and the Profiler's Activities list starts 3 rows high so the waterfall
+  keeps the rest; drag its separator to make it taller (the size is
+  remembered, Enter or a double-click on the separator restores 3 rows)
+- below 400px, some columns (Timeline component, Router component, Services origin) are
+  hidden; their data stays in the detail panes
+
+### Light and dark theme
+
+The extension follows the DevTools theme, also when you change it in DevTools
+**Settings > Appearance** while DevTools is open.
 
 ## Overview tab
 
@@ -922,194 +996,6 @@ Manual checks, once per release in real Chrome (for maintainers):
 - [ ] Light and dark themes: the active toggle colour (`--accent`) is readable
   on a plain and on a selected row.
 
-### Sources panel
-
-The Sources panel has an **Aurelia** tab next to Scope and Watch. It shows the
-component you last selected in the Aurelia panel or the Elements pane, in the
-same compact inspector as the Elements pane. Before you select one, it says
-"Shows the component last selected in the Aurelia panel or the Elements pane."
-
-The tab reads the component when it is shown, when you press **Refresh**, and
-each time the page pauses. So while the page is paused at a breakpoint, it
-shows the values at the pause, for example the count before `counter++` runs.
-Live updates wait until you resume.
-
-When the page pauses in a method of a component (the paused code's `this` is
-that component), the tab shows that component instead, and its toolbar says
-"Paused in app" (hover it: "The page is paused in a method of app. Read only:
-edit values in the Aurelia panel or the Elements pane."). Paused
-anywhere else, it shows the component you last selected and says "Last
-selected". Your selection in the panel and the Elements pane does not change,
-so after you resume the next read shows it again. Chrome tells the tab nothing
-when you resume, so "Paused in" stays until the next read (the next pause, or
-**Refresh**); the values still follow the page. A screen reader hears the note
-when it changes. On Aurelia 2 the tab finds the component through the
-view-model's `$controller`; on Aurelia 1 through the view-model itself.
-
-The tab does not edit or force values: its toolbar starts with **Refresh**, the
-icon with the word (hover it: "Read values again from the page"), then only the
-"Paused in" or "Last selected" note on the same line; its tooltip says the tab
-is read only. A long name is cut at its end, so "Paused in" stays readable, and
-the short Sources sidebar keeps its room for the Bindables rows. Reveal in
-Elements, Open in editor and the watches work as in the other two places; there
-is no Open in Sources for the component, because you are already in the Sources panel.
-It works the same on Aurelia 1 and 2.
-
-When the Sources sidebar shows its sections one below the other (a wide
-DevTools window), the Aurelia section grows with its content, from 200 px up
-to the height of the DevTools window; it scrolls only when the content is
-taller than that.
-
-When the page reloads or opens a new document, the tab forgets the component
-and shows its empty text until you select one again, so it never shows a
-component of the new page by an old id.
-
-### Console references
-
-The page keeps the view-models of the last five components you selected, in
-the panel or the Elements pane, as `$au0` to `$au4` in the Console. `$au0`
-is the most recent. Selecting a component again moves it to `$au0`. The
-inspector header in the Elements and Sources panes shows "In the Console: $au0"
-for the inspected component, and in the panel tree the selected or hovered row
-shows its own `$auN`.
-`$au` without a number is never defined, and a `$auN` name the page already
-uses is left alone.
-
-The globals read the component when you use them. A component that was
-removed reads `undefined`, and the other slots keep their numbers.
-
-**Log to console** writes one message to the page console with the live
-value, so you can expand it or use the Console's "Store as global variable".
-After a log, the Console opens in the DevTools drawer below the current panel
-and takes focus, so you can see the message without leaving the Aurelia panel.
-Chrome gives extensions no way to switch to the Console panel itself; the
-extension uses DevTools' own "Show Console" shortcut (Ctrl+`) instead. If you
-changed that shortcut in DevTools' settings, the drawer may not open; press
-Esc to show it.
-
-What each Log action writes:
-
-- **More actions** > **Log to console** in the inspector header (Alt+L) logs the whole view-model as `[Aurelia DevTools] <name>`
-- **More actions** > **Log to console** on a row (or Alt+L on a focused row) in Bindables, Properties, Repeat
-  context, Custom attributes, Computed, Services State and Store state logs
-  that value as `[Aurelia DevTools] <name>.path`, `[Aurelia DevTools] Services › Name.path` or
-  `[Aurelia DevTools] Store name › path`; array items print as `[i]`, and a nested
-  row logs its full path, for example `[Aurelia DevTools] user-card.user.profile.theme`
-
-Alt+L logs the focused row when a loggable row has focus and the selected
-component anywhere else in the Components tab or Elements pane. It does
-nothing while you type in an input, the Evaluate box or the value editor, and
-Ctrl+Alt+L or Alt+Shift+L are left to Chrome. On macOS it is Option+L.
-
-#### From the Console to the panel
-
-`inspectAurelia(target)` in the Console brings the Aurelia panel to the
-front and selects the component in Components. `target` can be an element
-(the nearest component is used, so `inspectAurelia($0)` works for any
-element inside a component), a component view-model or a controller. The
-Console prints "Selecting <name> in the Aurelia panel.", or
-"inspectAurelia: this element is not inside an Aurelia component." and
-"inspectAurelia: pass an element, a component view-model or a controller."
-when there is nothing to select. When the component lives in an iframe, the
-panel expands that iframe's frame row and selects the component in it; a
-frame the panel cannot inspect is announced instead. A page that defines its own `inspectAurelia`
-keeps it. The function exists once DevTools has been opened for the tab.
-
-#### Readable view-models in the Console
-
-Aurelia turns a component's observed properties into accessors, so the
-Console normally shows them as `(...)` until you click each one. Turn on
-Chrome's custom formatters to see the values at once: open DevTools'
-Settings (F1), and under Preferences > Console tick **Enable custom
-formatters**. The extension has no setting of its own for this.
-
-With the switch on, a component view-model, for example `$au0`, a logged
-view-model or `this` in the Sources Scope pane, shows as its class name and
-tag, such as `UserCard <user-card>`, on Aurelia 1 and Aurelia 2. Expanded,
-it lists the bindables first, then the other properties with their current
-values, without Aurelia's internal `$` properties, at most 100 of them
-followed by "… N more", and last `$controller`. A getter the app defined
-shows `(getter)` and is not called, so logging a view-model never runs app
-code. Every other object looks as before. A component shows this way once
-the extension has read it, for example in the panel's component tree or the
-Elements pane. A page that
-defines its own formatters keeps them, ahead of the extension's. This works
-once DevTools has been opened for the tab.
-
-#### Evaluate in the Console
-
-After **Run** shows a result in the inspector's Evaluate section, **Log to
-console** under it logs the expression's value with the page console as
-`[Aurelia DevTools] <expression>`, so you get the Console's full object
-viewer instead of the flat text Evaluate prints. An error shows as the
-Evaluate error.
-
-When the tree pane is narrow, the `$auN` row hint hides; the inspector
-header still shows it.
-
-The value is read in the page when you log it, not copied from the panel. If
-the component was removed, the inspector shows "Component is no longer
-attached. Select it again." and nothing is logged. If the logged property is
-gone, the Console shows `undefined` and the live region says "&lt;name&gt; no
-longer exists". DevTools stays on the current panel.
-
-## Highlight, picker and reveal
-
-- **Hover highlight**: when **Highlight on hover** is on (Settings or Alt+H),
-  hovering or focusing a component anywhere in the
-  UI (tree rows, breadcrumb, Elements-pane search results, Timeline rows)
-  draws a box over it in the page. Pointing at an inspector row whose value is
-  an element boxes that element. The label shows the name and size in CSS
-  pixels. Components without a host element are marked `no host element`; a component
-  that renders nothing shows `<name> · not rendered`; a component outside the
-  viewport gets a label at the nearest edge with an arrow. The overlay never
-  changes page elements and never scrolls the page.
-- **Picker**: click the arrow button or press Alt+P, then click a component in
-  the page. The page does not receive the click or the mouse press, so a menu
-  that closes on a click outside stays open. The picked component is selected
-  in the tree (or in the Elements pane). Press Escape or **Cancel** to stop.
-  The wheel scrolls the list or panel under the pointer, or else the page,
-  while picking. In the panel, the
-  tree row of the component under the pointer gets the hover background and is
-  scrolled into view.
-- **Reveal**: see **Reveal in Elements** and **Open in Sources** in the
-  [inspector](#inspector).
-
-## Apps in iframes
-
-When an iframe on the page runs an Aurelia 1 or Aurelia 2 app, the
-Components tree shows it as a frame row, "iframe localhost:4173/" for
-example, with a badge for its Aurelia version. Hover the row to see the
-iframe's full URL. The row sits after the children of the component that
-renders the iframe, or at the end of the tree when no component does. Same-origin
-and cross-origin iframes both work. An iframe whose app changed its URL after
-loading (for example a router redirect) is named by where it is now.
-
-Expand a frame row to see that iframe's component tree. Its tree is read only
-while the row is expanded, so iframes you do not look at cost nothing. When
-the page itself has no app, the frame rows start expanded. At most 8 frame
-rows are listed; more iframes show as "<n> more frames not listed" (selecting it shows no component). **Find
-component** and its filters search the rows that are loaded: the top frame
-and the expanded frame rows. A frame that DevTools cannot reach is listed as
-"(cannot inspect)" and does not expand.
-
-Select a component in a frame row to inspect it there: the inspector, editing,
-hover highlight, Reveal in Elements, `$au` console references, live updates
-and **Track updates** all work inside that frame. The other tabs (Timeline,
-Router, Store and so on) show one app at a time: the app of the selected
-component's frame. While that is an iframe, the panel toolbar says "App in
-localhost:4173/" (for example), and screen readers hear "Other tabs now show
-the app in localhost:4173/." when it changes. When the page itself has no
-app, the other tabs show the first iframe app.
-
-If the iframe of the selected component is removed, its row goes, the top
-frame's first component is selected and the panel says "The frame of the
-selected component is gone." Reloading or navigating the page clears every
-frame row.
-
-The [Elements pane](#elements-pane) needs no choice: it always inspects the
-element selected in Elements, in whichever frame that element is.
-
 ## Services tab
 
 The Services tab shows the app's dependency injection containers (Aurelia 1
@@ -1596,6 +1482,169 @@ records, the Console's source link of an Aurelia warning points at an
 extension VM script and the app's line is next in the stack; when the layer is
 off, the extension leaves `console.warn` alone and the link points at the app.
 Production builds print no warnings, so the layer stays empty there.
+
+## Messaging tab
+
+The Messaging tab shows what is published on the event aggregator and who
+listens on it and on binding signals (Aurelia 1 and 2). It has two views:
+**Messages** (shown first) and **Subscribers**.
+
+### Messages
+
+- A live log of `ea.publish` calls while the panel is open, newest on top.
+  Each row shows the time, the channel (or the class name for a message
+  class), a one-line payload preview (without the class name), and how many
+  subscribers received it.
+  A message published on a component's own event aggregator reads
+  "scope:ping on service-scope"; one published on an aggregator outside every
+  app and component container reads "… on an unregistered event aggregator".
+  A `0` in the warning colour means nobody was listening. The panel reads the log only when the
+  page reports a new message, so an idle Messages view makes no calls into
+  the page.
+- The header names the columns **Time**, **Message**, **Preview** and
+  **Received by**; all but Message can be resized and hidden (see
+  [Columns](#columns)).
+- Recording starts when the panel opens, so messages published while another
+  tab is shown are there when you switch. Closing DevTools stops it; it starts
+  again when you open the tab. The log keeps the last 500
+  messages. **Pause** stops recording in the page and then reads **Resume**; **Clear**
+  (Ctrl/Cmd+L) empties the log; a full page load starts a new log unless
+  **Preserve log** (after Clear, off by default, remembered) is ticked: then
+  the earlier messages stay below a row "Page reloaded at 14:03:21". The 500
+  cap counts them too, and Log payload and Copy as JSON on an earlier row say
+  "This message is no longer kept in the page".
+- The Filter field matches channel names and payload previews (`.*` for a
+  regular expression, as in the Timeline; Subscribers shares it). Aurelia's own
+  `au:` (router) and `i18n:` messages are hidden until you press the
+  **Aurelia's own** chip at the right of the view switch; it serves both views
+  and is remembered. When only such messages arrived, the log says "Only Aurelia's
+  own messages so far." with a **Show Aurelia's own** button. When
+  the filter hides every message, the log says `No messages match "zzz".` with a
+  **Clear filter** button.
+- A long log (more than 300 messages) puts only the rows in view on the page,
+  so DevTools' own Find (Ctrl+F) finds only those; use the Filter field to find
+  any message.
+- Selecting a message shows its payload (objects in the same property list as
+  the Components tab) and **Received by**: each subscriber's name, where it
+  subscribed (`file:line`) and whether it was a `subscribeOnce` or a bound
+  function. A subscriber that subscribed while a custom element's lifecycle
+  hook or recorded event handler ran gets **Select <name> in Components**
+  (titled "Subscribed while <name>'s lifecycle ran"); one made in a
+  constructor, a timer or after an `await` has no owner, and one made in a
+  constructor of a child created during its parent's activation names the
+  parent. Owners are kept only for subscriptions made while DevTools was
+  open. A subscriber with a known subscribe line also gets **Sources**, which
+  opens that line. Aurelia 1 and 2. **Log payload** (Alt+L) logs the payload to the console and
+  **Copy as JSON** copies it as JSON, secret keys hidden as in Store Export. The log holds object payloads weakly, so
+  once the app drops a payload both say it is no longer in memory; the
+  payload shown in the tab stays.
+- **Published from** (after Payload) lists the code that published the
+  message, the same way as the Store tab's Dispatched from: each frame has a
+  Sources link and an **Editor** button. It needs
+  [Record where actions and messages come from](#record-where-actions-and-messages-come-from);
+  without a stack the section stays collapsed with one header line, as in the
+  Store: "Origin not recorded" with **Record origins**, "Origin not recorded ·
+  recorded before the setting was on", or "Published from the Messaging tab"
+  for the tab's own **Publish**. The message's actions (Log payload, Copy as
+  JSON, Exclude this message) sit in its one toolbar row, and Payload,
+  Published from and Received by are sections that collapse from their headers.
+- **Caused by** (after Published from) appears while the Timeline records:
+  "Caused by click button.save" names the event that published the message,
+  with " ← click …" when it ran inside another handler. The label shows the
+  causing row in the Timeline tab, or the moment of the message when the
+  buffer has dropped the row. Aurelia 1 and 2.
+- **Exclude this message** in the message detail stops recording messages of
+  that channel or class (Aurelia 1 and 2): the page drops them before the log,
+  so they are not listed and not counted in Subscribers' published counts.
+  Messages already logged stay. The rules show as **Not recorded** chips under
+  the toolbar; the × on a chip records the name again. Timeline Messages rows
+  have their own rules (see [Exclude rules](#exclude-rules)).
+- Message class names of 2 characters or fewer are probably minified by the
+  production build; their tooltip says so.
+
+### Subscribers
+
+- The tree on the left has four groups: **Channels in Root container** (string channels of
+  `ea.subscribe`), **Message types** (`ea.subscribe(SomeClass, ...)`, each
+  labelled with its class name), **Framework channels** (`au:` and `i18n:` channels,
+  shown only with the **Aurelia's own** chip and collapsed at first) and **Signals** (`& signal` bindings and value converters
+  with `signals`). Each name shows its subscriber count, and how
+  often it was published since the panel opened or the message log was last
+  cleared ("14 published"; the tooltip has the last time; Clear resets it). A channel published while nobody listens is listed too,
+  with a ⚠. With several apps on the page each app gets its own top level.
+- The Channels in Root container and Message types groups are the app's root event aggregator
+  (the Channels group's tooltip says "Root container only", the Message types
+  group's "Messages published and subscribed by class"). An event
+  aggregator registered in a component's own container, such as a feature
+  that gives itself its own aggregator, gets its own group after them,
+  "Channels in <component>", with its channels and message types. Its
+  subscribers have the same actions as the root's. Only aggregators that
+  already exist are listed: the extension never creates one. On Aurelia 2,
+  register it in the component's container before resolving it (a
+  registration in `static dependencies` is added after the constructor ran,
+  so constructor injection still gets the root aggregator).
+- An empty group explains why, for example "No event aggregator yet. Aurelia
+  creates it the first time the app injects IEventAggregator." or "No signals yet. They appear
+  after the first binding that uses & signal."
+- A channel whose subscribers were all disposed stays in the list, muted, as
+  "0 subscribers, disposed".
+- A `+N` badge means the count is higher than in the previous snapshot. Growth
+  on a first visit to a route is normal; only growth on every repeated visit
+  suggests a leak.
+- In the filter, Escape clears it (or, when empty, moves focus to the tree)
+  and Down arrow moves focus to the tree.
+- A single click selects a name and loads its subscribers; double click or
+  Alt+Enter on a name also moves focus to its first subscriber. In the
+  subscriber list, the arrow keys, Home and End move between rows. Its header
+  names **Subscriber**, **Kind** (`bound`, a signal binding's kind) and
+  **Owner** (`<user-list>`), or **Subscribed at** when no subscriber of the name
+  has a known owner and the column shows subscribe sites; Kind and that column
+  can be resized and hidden (see [Columns](#columns)).
+  Kind is left out when no row has one. The first subscriber is selected when
+  a name's subscribers load.
+- Subscribers are named by their function name; an arrow function by where it
+  subscribed (`about-page.ts:10`), otherwise "anonymous function". `once`
+  marks a `subscribeOnce` and `bound` a bound function. Signal subscribers
+  show the binding expression, its kind and the owning component: the
+  component whose template holds the binding, on Aurelia 1 and 2.
+- The extension records every `subscribe` and `subscribeOnce` from page
+  start, also with DevTools closed, so subscriptions made at startup (for
+  example in the root component's constructor) show their subscribe site and
+  open in Sources too. Only subscriptions made before the extension was
+  loaded (it was installed or enabled after the page loaded) miss this: a
+  `subscribeOnce` then shows as "subscribeOnce (made before recording
+  started)" and the tooltip asks you to reload the page.
+- **Open in Sources** (Alt+O) opens the subscriber's own function, also for
+  `subscribeOnce`; for a bound function it opens the line that subscribed.
+  When neither is possible the button is disabled and its tooltip says why,
+  instead of opening Aurelia's code. **Open in editor** opens the same
+  function in your editor (see [Open in editor](#open-in-editor)). **Select in Components** (Alt+C) selects a
+  signal subscriber's component in the Components tab, **Log to console**
+  (Alt+L) logs the subscriber or binding, and **Dispatch** fires the selected
+  signal in the page. Double click or Alt+Enter on a subscriber runs Open in
+  sources or Select in Components.
+- **Publish…** on a channel opens a "Payload (JSON)" field prefilled with
+  `{}`. **Publish** (or Ctrl+Enter in the field) publishes the payload on that
+  channel in the page, on Aurelia 2 and Aurelia 1, and the message appears in
+  Messages like any other publish. Invalid JSON shows "Invalid JSON: …" and
+  sends nothing; Esc or **Cancel** closes the field. Message types have no
+  Publish… button, because the extension cannot build an instance of an app
+  class. Aurelia's own `au:` channels show the note "This channel belongs to
+  Aurelia. Publishing can change app state." When the app has event
+  aggregators in component containers, a **Publish on** select lists the
+  root event aggregator first (selected) and then each "<component> event
+  aggregator"; the message goes through the one you choose, and the status
+  reads "Published on scope:ping (service-scope event aggregator)".
+- Router channels (`au:router:*`) only show a count: their subscribers are the
+  router's event wrapper and cannot be named or opened.
+- The view reads a new snapshot when it is shown, on Refresh, after the page
+  navigates and after router navigations while it is visible. While
+  recording, the published count and last time follow new messages. After a page
+  reload it waits until the reloaded app answers (up to 10 seconds) and keeps
+  the old list until then.
+- A Message row in the [Timeline tab](#timeline-tab) has a **Show
+  subscribers** link that opens Subscribers filtered to that channel and
+  selects it.
 
 ## Profiler tab
 
@@ -2293,169 +2342,6 @@ Notes:
   to the Redux DevTools global, so it is off when the store sets
   `devToolsOptions: { disable: true }`.
 
-## Messaging tab
-
-The Messaging tab shows what is published on the event aggregator and who
-listens on it and on binding signals (Aurelia 1 and 2). It has two views:
-**Messages** (shown first) and **Subscribers**.
-
-### Messages
-
-- A live log of `ea.publish` calls while the panel is open, newest on top.
-  Each row shows the time, the channel (or the class name for a message
-  class), a one-line payload preview (without the class name), and how many
-  subscribers received it.
-  A message published on a component's own event aggregator reads
-  "scope:ping on service-scope"; one published on an aggregator outside every
-  app and component container reads "… on an unregistered event aggregator".
-  A `0` in the warning colour means nobody was listening. The panel reads the log only when the
-  page reports a new message, so an idle Messages view makes no calls into
-  the page.
-- The header names the columns **Time**, **Message**, **Preview** and
-  **Received by**; all but Message can be resized and hidden (see
-  [Columns](#columns)).
-- Recording starts when the panel opens, so messages published while another
-  tab is shown are there when you switch. Closing DevTools stops it; it starts
-  again when you open the tab. The log keeps the last 500
-  messages. **Pause** stops recording in the page and then reads **Resume**; **Clear**
-  (Ctrl/Cmd+L) empties the log; a full page load starts a new log unless
-  **Preserve log** (after Clear, off by default, remembered) is ticked: then
-  the earlier messages stay below a row "Page reloaded at 14:03:21". The 500
-  cap counts them too, and Log payload and Copy as JSON on an earlier row say
-  "This message is no longer kept in the page".
-- The Filter field matches channel names and payload previews (`.*` for a
-  regular expression, as in the Timeline; Subscribers shares it). Aurelia's own
-  `au:` (router) and `i18n:` messages are hidden until you press the
-  **Aurelia's own** chip at the right of the view switch; it serves both views
-  and is remembered. When only such messages arrived, the log says "Only Aurelia's
-  own messages so far." with a **Show Aurelia's own** button. When
-  the filter hides every message, the log says `No messages match "zzz".` with a
-  **Clear filter** button.
-- A long log (more than 300 messages) puts only the rows in view on the page,
-  so DevTools' own Find (Ctrl+F) finds only those; use the Filter field to find
-  any message.
-- Selecting a message shows its payload (objects in the same property list as
-  the Components tab) and **Received by**: each subscriber's name, where it
-  subscribed (`file:line`) and whether it was a `subscribeOnce` or a bound
-  function. A subscriber that subscribed while a custom element's lifecycle
-  hook or recorded event handler ran gets **Select <name> in Components**
-  (titled "Subscribed while <name>'s lifecycle ran"); one made in a
-  constructor, a timer or after an `await` has no owner, and one made in a
-  constructor of a child created during its parent's activation names the
-  parent. Owners are kept only for subscriptions made while DevTools was
-  open. A subscriber with a known subscribe line also gets **Sources**, which
-  opens that line. Aurelia 1 and 2. **Log payload** (Alt+L) logs the payload to the console and
-  **Copy as JSON** copies it as JSON, secret keys hidden as in Store Export. The log holds object payloads weakly, so
-  once the app drops a payload both say it is no longer in memory; the
-  payload shown in the tab stays.
-- **Published from** (after Payload) lists the code that published the
-  message, the same way as the Store tab's Dispatched from: each frame has a
-  Sources link and an **Editor** button. It needs
-  [Record where actions and messages come from](#record-where-actions-and-messages-come-from);
-  without a stack the section stays collapsed with one header line, as in the
-  Store: "Origin not recorded" with **Record origins**, "Origin not recorded ·
-  recorded before the setting was on", or "Published from the Messaging tab"
-  for the tab's own **Publish**. The message's actions (Log payload, Copy as
-  JSON, Exclude this message) sit in its one toolbar row, and Payload,
-  Published from and Received by are sections that collapse from their headers.
-- **Caused by** (after Published from) appears while the Timeline records:
-  "Caused by click button.save" names the event that published the message,
-  with " ← click …" when it ran inside another handler. The label shows the
-  causing row in the Timeline tab, or the moment of the message when the
-  buffer has dropped the row. Aurelia 1 and 2.
-- **Exclude this message** in the message detail stops recording messages of
-  that channel or class (Aurelia 1 and 2): the page drops them before the log,
-  so they are not listed and not counted in Subscribers' published counts.
-  Messages already logged stay. The rules show as **Not recorded** chips under
-  the toolbar; the × on a chip records the name again. Timeline Messages rows
-  have their own rules (see [Exclude rules](#exclude-rules)).
-- Message class names of 2 characters or fewer are probably minified by the
-  production build; their tooltip says so.
-
-### Subscribers
-
-- The tree on the left has four groups: **Channels in Root container** (string channels of
-  `ea.subscribe`), **Message types** (`ea.subscribe(SomeClass, ...)`, each
-  labelled with its class name), **Framework channels** (`au:` and `i18n:` channels,
-  shown only with the **Aurelia's own** chip and collapsed at first) and **Signals** (`& signal` bindings and value converters
-  with `signals`). Each name shows its subscriber count, and how
-  often it was published since the panel opened or the message log was last
-  cleared ("14 published"; the tooltip has the last time; Clear resets it). A channel published while nobody listens is listed too,
-  with a ⚠. With several apps on the page each app gets its own top level.
-- The Channels in Root container and Message types groups are the app's root event aggregator
-  (the Channels group's tooltip says "Root container only", the Message types
-  group's "Messages published and subscribed by class"). An event
-  aggregator registered in a component's own container, such as a feature
-  that gives itself its own aggregator, gets its own group after them,
-  "Channels in <component>", with its channels and message types. Its
-  subscribers have the same actions as the root's. Only aggregators that
-  already exist are listed: the extension never creates one. On Aurelia 2,
-  register it in the component's container before resolving it (a
-  registration in `static dependencies` is added after the constructor ran,
-  so constructor injection still gets the root aggregator).
-- An empty group explains why, for example "No event aggregator yet. Aurelia
-  creates it the first time the app injects IEventAggregator." or "No signals yet. They appear
-  after the first binding that uses & signal."
-- A channel whose subscribers were all disposed stays in the list, muted, as
-  "0 subscribers, disposed".
-- A `+N` badge means the count is higher than in the previous snapshot. Growth
-  on a first visit to a route is normal; only growth on every repeated visit
-  suggests a leak.
-- In the filter, Escape clears it (or, when empty, moves focus to the tree)
-  and Down arrow moves focus to the tree.
-- A single click selects a name and loads its subscribers; double click or
-  Alt+Enter on a name also moves focus to its first subscriber. In the
-  subscriber list, the arrow keys, Home and End move between rows. Its header
-  names **Subscriber**, **Kind** (`bound`, a signal binding's kind) and
-  **Owner** (`<user-list>`), or **Subscribed at** when no subscriber of the name
-  has a known owner and the column shows subscribe sites; Kind and that column
-  can be resized and hidden (see [Columns](#columns)).
-  Kind is left out when no row has one. The first subscriber is selected when
-  a name's subscribers load.
-- Subscribers are named by their function name; an arrow function by where it
-  subscribed (`about-page.ts:10`), otherwise "anonymous function". `once`
-  marks a `subscribeOnce` and `bound` a bound function. Signal subscribers
-  show the binding expression, its kind and the owning component: the
-  component whose template holds the binding, on Aurelia 1 and 2.
-- The extension records every `subscribe` and `subscribeOnce` from page
-  start, also with DevTools closed, so subscriptions made at startup (for
-  example in the root component's constructor) show their subscribe site and
-  open in Sources too. Only subscriptions made before the extension was
-  loaded (it was installed or enabled after the page loaded) miss this: a
-  `subscribeOnce` then shows as "subscribeOnce (made before recording
-  started)" and the tooltip asks you to reload the page.
-- **Open in Sources** (Alt+O) opens the subscriber's own function, also for
-  `subscribeOnce`; for a bound function it opens the line that subscribed.
-  When neither is possible the button is disabled and its tooltip says why,
-  instead of opening Aurelia's code. **Open in editor** opens the same
-  function in your editor (see [Open in editor](#open-in-editor)). **Select in Components** (Alt+C) selects a
-  signal subscriber's component in the Components tab, **Log to console**
-  (Alt+L) logs the subscriber or binding, and **Dispatch** fires the selected
-  signal in the page. Double click or Alt+Enter on a subscriber runs Open in
-  sources or Select in Components.
-- **Publish…** on a channel opens a "Payload (JSON)" field prefilled with
-  `{}`. **Publish** (or Ctrl+Enter in the field) publishes the payload on that
-  channel in the page, on Aurelia 2 and Aurelia 1, and the message appears in
-  Messages like any other publish. Invalid JSON shows "Invalid JSON: …" and
-  sends nothing; Esc or **Cancel** closes the field. Message types have no
-  Publish… button, because the extension cannot build an instance of an app
-  class. Aurelia's own `au:` channels show the note "This channel belongs to
-  Aurelia. Publishing can change app state." When the app has event
-  aggregators in component containers, a **Publish on** select lists the
-  root event aggregator first (selected) and then each "<component> event
-  aggregator"; the message goes through the one you choose, and the status
-  reads "Published on scope:ping (service-scope event aggregator)".
-- Router channels (`au:router:*`) only show a count: their subscribers are the
-  router's event wrapper and cannot be named or opened.
-- The view reads a new snapshot when it is shown, on Refresh, after the page
-  navigates and after router navigations while it is visible. While
-  recording, the published count and last time follow new messages. After a page
-  reload it waits until the reloaded app answers (up to 10 seconds) and keeps
-  the old list until then.
-- A Message row in the [Timeline tab](#timeline-tab) has a **Show
-  subscribers** link that opens Subscribers filtered to that channel and
-  selects it.
-
 ## i18n tab
 
 The **i18n** tab appears when the page registers `@aurelia/i18n` (Aurelia 2)
@@ -2705,137 +2591,6 @@ window.addEventListener('aurelia-devtools-ready', register);
 The API is experimental and may change. Only plain values can be edited, there
 is no custom rendering and all plugins share the one Plugins layer.
 
-## Agent tools (experimental)
-
-AI agents that drive Chrome through Chrome DevTools for agents
-(chrome-devtools-mcp 0.25.0 or later, checked with 1.17.0, started with
-`--categoryExperimentalThirdParty=true`) can read the Aurelia app, set one
-component property and record the Profiler or the Timeline with nine tools in an
-"Aurelia DevTools" group. Each tool's description tells the agent when to call
-it and what to call next.
-
-Set up: load the extension in your Chrome; attach chrome-devtools-mcp to that
-Chrome (Chrome started with `--remote-debugging-port=9222` and
-`--browserUrl=http://127.0.0.1:9222`, or on Chrome 144 or later remote
-debugging turned on at `chrome://inspect/#remote-debugging` and
-`--autoConnect`); add `--categoryExperimentalThirdParty=true`; open DevTools
-once on the Aurelia tab. No Aurelia tools means the flag is missing,
-chrome-devtools-mcp started its own Chrome without the extension, or DevTools is
-not open on that tab. The Agent tools page of the illustrated docs has short
-recipes (before and after with `aurelia_profiler`, follow a flow with
-`aurelia_timeline`, check a route).
-
-The tools:
-
-- `aurelia_issues`, the agent's first call: one list of what is wrong now,
-  worst first, on Aurelia 1 and 2. The kinds come in this order: `error`
-  (newest first), `stuck activation` (oldest first; Aurelia 2 only, since
-  Aurelia 1 has no pending activation tracking), `slow interaction` (from the
-  last stopped Profiler recording, the panel's or an agent's; longest first),
-  `leak` (components the last Check for leaks found, with their first
-  reason), `warning` (Timeline warning rows) and `unheard publish` (messages
-  published with no subscriber while the Messaging log records; framework
-  messages left out); within the last three, the highest count first. Each
-  entry has `kind` and `text`, and where known `componentId`,
-  `componentName`, `ms` and `count`; no stacks (`aurelia_read errors` has
-  them). At most 50 entries; past that the result says `truncated: true`.
-  `off` lists the sources that collect nothing now (warnings without a
-  Timeline recording with the Warnings layer, unheard publishes without the
-  Messaging log, slow interactions before the first Profiler recording). A
-  stuck activation shows its time only while a DevTools surface of the
-  extension is shown; otherwise it says "Activating". Values of Hide values
-  keys inside the text show `[hidden]`.
-- `aurelia_component_tree`: the id (`aui-N`), name, kind and children of each
-  component, on Aurelia 1 and 2. At most 2000 components; past that the result
-  says `truncated: true`. With a `name`, it returns `matches` instead: a flat
-  list of the id, name and kind of each component whose name contains it,
-  ignoring case.
-- `aurelia_component_state` with an `id` from the tree: the component's
-  `host` element (DevTools gives the agent its snapshot uid; `null` for a
-  containerless component), bindables and properties, as the inspector shows
-  them. An unknown id returns an error that names the id.
-- `aurelia_read` with an `area` and an optional `id`: one part of the app,
-  as the panel tab reads it. `errors` (all recorded errors, or one
-  component's with an id), `warnings` (the Timeline's warning rows; it says
-  when the Timeline does not record), `router`, `route` (the id is a path
-  such as `/users/7?tab=a`; it answers what the Router tab's Check match
-  answers: the route, params, query, a redirect, child levels and the rest;
-  nothing navigates), `store` (the store named by
-  the id, else the store named default, or the first), `services` (the DI containers, or one container's
-  registrations with its id), `resources`, `apps`, `activations` (one
-  component's pending activation; Aurelia 1 has none and says so),
-  `dependencies` (what one component injects and the container that answered
-  each, as the inspector's Dependency injection section shows it, without the
-  container's full service list, which `services` with the container's id gives) and `definition` (the
-  definition facts, `owners`, the component's parents from the app root down
-  as `{ id, name }`, `className`, the view-model class name as the page has
-  it, minified in a minified build, plus `declaredIn` when another component's
-  template declared it into a slot; Aurelia 2 only). `route`, `activations`,
-  `dependencies` and `definition` need an id; an unknown id returns an error that names it. Page
-  code cannot read the file and line a class is defined in, so `definition`
-  has no source location: search your sources for `className` or the
-  definition name, or use the inspector's Sources and Editor buttons.
-  An unknown area returns an error that lists the areas.
-- `aurelia_timeline_rows` with an optional `limit` (1 to 500, default 100)
-  and an optional `layer` (`events`, `event-bus`, `navigation`, `errors`,
-  `warnings` or `plugins`): the last Timeline rows, of that layer only when
-  given. Each row has its `id`, `t`, `layer`, `title`, `componentId` (for
-  `aurelia_component_state`), `componentName`, `duration`, `payload`,
-  `detail` (for a click, its target and handler) and `cause`. When the
-  Timeline does not record, the result says so; start it with
-  `aurelia_timeline` or in the Aurelia panel.
-- `aurelia_timeline` with an `action`, on Aurelia 1 and 2, like
-  `aurelia_profiler`: `start` starts a [Timeline](#timeline-tab) recording
-  with the layers chosen in the panel (all of them until you change the
-  chips); when one already runs it starts nothing and answers the status with
-  the note "Already recording". The Timeline tab shows the recording (Record
-  pressed) once its rows come in or when you open the tab, and shows the stop
-  within about two seconds. `stop` ends only a recording an agent
-  started; a recording started in the panel returns an error saying to stop
-  it in the Aurelia panel, and a Stop in the panel ends the agent's recording
-  for good. `status` returns `recording`, `layers` and `bufferSize`. An
-  agent cannot choose layers or reload and record.
-- `aurelia_set_property` with an `id`, a property `name` and a JSON `value`:
-  sets one bindable or property the way the inspector's inline edit does, on
-  Aurelia 1 and 2, and returns `{ ok: true }`. It only sets a name that
-  `aurelia_component_state` lists for that component, so it cannot add fields
-  or replace methods. It refuses a key matching Hide values and a property whose
-  value holds such a key at any depth.
-- `aurelia_profiler` with an `action`, on Aurelia 1 and 2: `start` starts a
-  [Profiler](#profiler-tab) recording; when one already runs it starts nothing
-  and answers the status with the note "Already recording". `stop` ends only a
-  recording an agent started and returns `truncated` and, per activity, its
-  `trigger`, `ms`, `spans` (the span count) and `slowest`, its longest span
-  as `{ kind, label, name, componentId, ms }`; when interactions of 200 ms or
-  more happened, also `interactions` with each one's `type`, `target`,
-  `componentName` and `ms`. A recording started in the panel returns an
-  error saying to stop it in the Aurelia panel. `status` returns whether the
-  Profiler records and its activity and span counts.
-- `aurelia_component_for_element` with an `element` from the agent's page
-  snapshot, on Aurelia 1 and 2: the `id` and `name` of the component that owns
-  it, the same one Inspect selects (inside an `if` or `repeat` view, that
-  template controller). Use the id with `aurelia_component_state`. Anything
-  but a page element, and an element no component owns, return an error.
-
-With [Show Aurelia in the Performance panel](#show-aurelia-in-the-performance-panel)
-on, an agent can also read the Aurelia track: record a trace with
-`performance_start_trace` and `performance_stop_trace`, then call
-`performance_analyze_custom_track` with `trackGroup` "Aurelia" and a
-`trackName` such as "Components".
-
-The tools exist only on pages where the extension's page hook is installed,
-which happens when you open DevTools with the extension on the tab; they stay
-while DevTools is open on the tab, also after the page reloads. Values under keys matching your
-[Hide values of keys matching](#settings) setting show `[hidden]`; by default
-`password`, `token`, `secret`, `cookie`, `session` and similar. A property
-whose value holds such a key at any depth shows `[hidden]` as a whole. An empty setting
-shows every value and lets `aurelia_set_property` set every listed property.
-Only `aurelia_set_property` changes the app, and only `aurelia_profiler` and
-`aurelia_timeline` start or stop a recording: while DevTools is open on a tab, an
-agent with the experimental flag can change that page's component state. A
-Break on change watch does not pause on its writes, as for inspector edits. The
-DevTools API behind them is experimental and may change.
-
 ## Elements pane
 
 The Aurelia pane in the Elements panel is a quick inspector, built to fit
@@ -2887,6 +2642,159 @@ panel's Components tab selects the same component, also inside an iframe.
 The pane has no button for this, because Chrome lets an extension switch
 DevTools to its panel only while DevTools itself hands it a click, which a
 click in this pane is not.
+
+## Sources pane
+
+The Sources panel has an **Aurelia** tab next to Scope and Watch. It shows the
+component you last selected in the Aurelia panel or the Elements pane, in the
+same compact inspector as the Elements pane. Before you select one, it says
+"Shows the component last selected in the Aurelia panel or the Elements pane."
+
+The tab reads the component when it is shown, when you press **Refresh**, and
+each time the page pauses. So while the page is paused at a breakpoint, it
+shows the values at the pause, for example the count before `counter++` runs.
+Live updates wait until you resume.
+
+When the page pauses in a method of a component (the paused code's `this` is
+that component), the tab shows that component instead, and its toolbar says
+"Paused in app" (hover it: "The page is paused in a method of app. Read only:
+edit values in the Aurelia panel or the Elements pane."). Paused
+anywhere else, it shows the component you last selected and says "Last
+selected". Your selection in the panel and the Elements pane does not change,
+so after you resume the next read shows it again. Chrome tells the tab nothing
+when you resume, so "Paused in" stays until the next read (the next pause, or
+**Refresh**); the values still follow the page. A screen reader hears the note
+when it changes. On Aurelia 2 the tab finds the component through the
+view-model's `$controller`; on Aurelia 1 through the view-model itself.
+
+The tab does not edit or force values: its toolbar starts with **Refresh**, the
+icon with the word (hover it: "Read values again from the page"), then only the
+"Paused in" or "Last selected" note on the same line; its tooltip says the tab
+is read only. A long name is cut at its end, so "Paused in" stays readable, and
+the short Sources sidebar keeps its room for the Bindables rows. Reveal in
+Elements, Open in editor and the watches work as in the other two places; there
+is no Open in Sources for the component, because you are already in the Sources panel.
+It works the same on Aurelia 1 and 2.
+
+When the Sources sidebar shows its sections one below the other (a wide
+DevTools window), the Aurelia section grows with its content, from 200 px up
+to the height of the DevTools window; it scrolls only when the content is
+taller than that.
+
+When the page reloads or opens a new document, the tab forgets the component
+and shows its empty text until you select one again, so it never shows a
+component of the new page by an old id.
+
+## Console references
+
+The page keeps the view-models of the last five components you selected, in
+the panel or the Elements pane, as `$au0` to `$au4` in the Console. `$au0`
+is the most recent. Selecting a component again moves it to `$au0`. The
+inspector header in the Elements and Sources panes shows "In the Console: $au0"
+for the inspected component, and in the panel tree the selected or hovered row
+shows its own `$auN`.
+`$au` without a number is never defined, and a `$auN` name the page already
+uses is left alone.
+
+The globals read the component when you use them. A component that was
+removed reads `undefined`, and the other slots keep their numbers.
+
+**Log to console** writes one message to the page console with the live
+value, so you can expand it or use the Console's "Store as global variable".
+After a log, the Console opens in the DevTools drawer below the current panel
+and takes focus, so you can see the message without leaving the Aurelia panel.
+Chrome gives extensions no way to switch to the Console panel itself; the
+extension uses DevTools' own "Show Console" shortcut (Ctrl+`) instead. If you
+changed that shortcut in DevTools' settings, the drawer may not open; press
+Esc to show it.
+
+What each Log action writes:
+
+- **More actions** > **Log to console** in the inspector header (Alt+L) logs the whole view-model as `[Aurelia DevTools] <name>`
+- **More actions** > **Log to console** on a row (or Alt+L on a focused row) in Bindables, Properties, Repeat
+  context, Custom attributes, Computed, Services State and Store state logs
+  that value as `[Aurelia DevTools] <name>.path`, `[Aurelia DevTools] Services › Name.path` or
+  `[Aurelia DevTools] Store name › path`; array items print as `[i]`, and a nested
+  row logs its full path, for example `[Aurelia DevTools] user-card.user.profile.theme`
+
+Alt+L logs the focused row when a loggable row has focus and the selected
+component anywhere else in the Components tab or Elements pane. It does
+nothing while you type in an input, the Evaluate box or the value editor, and
+Ctrl+Alt+L or Alt+Shift+L are left to Chrome. On macOS it is Option+L.
+
+### From the Console to the panel
+
+`inspectAurelia(target)` in the Console brings the Aurelia panel to the
+front and selects the component in Components. `target` can be an element
+(the nearest component is used, so `inspectAurelia($0)` works for any
+element inside a component), a component view-model or a controller. The
+Console prints "Selecting <name> in the Aurelia panel.", or
+"inspectAurelia: this element is not inside an Aurelia component." and
+"inspectAurelia: pass an element, a component view-model or a controller."
+when there is nothing to select. When the component lives in an iframe, the
+panel expands that iframe's frame row and selects the component in it; a
+frame the panel cannot inspect is announced instead. A page that defines its own `inspectAurelia`
+keeps it. The function exists once DevTools has been opened for the tab.
+
+### Readable view-models in the Console
+
+Aurelia turns a component's observed properties into accessors, so the
+Console normally shows them as `(...)` until you click each one. Turn on
+Chrome's custom formatters to see the values at once: open DevTools'
+Settings (F1), and under Preferences > Console tick **Enable custom
+formatters**. The extension has no setting of its own for this.
+
+With the switch on, a component view-model, for example `$au0`, a logged
+view-model or `this` in the Sources Scope pane, shows as its class name and
+tag, such as `UserCard <user-card>`, on Aurelia 1 and Aurelia 2. Expanded,
+it lists the bindables first, then the other properties with their current
+values, without Aurelia's internal `$` properties, at most 100 of them
+followed by "… N more", and last `$controller`. A getter the app defined
+shows `(getter)` and is not called, so logging a view-model never runs app
+code. Every other object looks as before. A component shows this way once
+the extension has read it, for example in the panel's component tree or the
+Elements pane. A page that
+defines its own formatters keeps them, ahead of the extension's. This works
+once DevTools has been opened for the tab.
+
+### Evaluate in the Console
+
+After **Run** shows a result in the inspector's Evaluate section, **Log to
+console** under it logs the expression's value with the page console as
+`[Aurelia DevTools] <expression>`, so you get the Console's full object
+viewer instead of the flat text Evaluate prints. An error shows as the
+Evaluate error.
+
+When the tree pane is narrow, the `$auN` row hint hides; the inspector
+header still shows it.
+
+The value is read in the page when you log it, not copied from the panel. If
+the component was removed, the inspector shows "Component is no longer
+attached. Select it again." and nothing is logged. If the logged property is
+gone, the Console shows `undefined` and the live region says "&lt;name&gt; no
+longer exists". DevTools stays on the current panel.
+
+## Highlight, picker and reveal
+
+- **Hover highlight**: when **Highlight on hover** is on (Settings or Alt+H),
+  hovering or focusing a component anywhere in the
+  UI (tree rows, breadcrumb, Elements-pane search results, Timeline rows)
+  draws a box over it in the page. Pointing at an inspector row whose value is
+  an element boxes that element. The label shows the name and size in CSS
+  pixels. Components without a host element are marked `no host element`; a component
+  that renders nothing shows `<name> · not rendered`; a component outside the
+  viewport gets a label at the nearest edge with an arrow. The overlay never
+  changes page elements and never scrolls the page.
+- **Picker**: click the arrow button or press Alt+P, then click a component in
+  the page. The page does not receive the click or the mouse press, so a menu
+  that closes on a click outside stays open. The picked component is selected
+  in the tree (or in the Elements pane). Press Escape or **Cancel** to stop.
+  The wheel scrolls the list or panel under the pointer, or else the page,
+  while picking. In the panel, the
+  tree row of the component under the pointer gets the hover background and is
+  scrolled into view.
+- **Reveal**: see **Reveal in Elements** and **Open in Sources** in the
+  [inspector](#inspector).
 
 ## Settings
 
@@ -3079,7 +2987,7 @@ Notes:
   Aurelia 2. The setting is applied again after reloads and switched off in the
   page while DevTools is closed. The Elements pane does not show it.
 
-### Open in editor
+## Open in editor
 
 **Open in editor** opens the original source file in your editor at the right
 line. It sits next to every Open in Sources: the inspector header (**Editor**, Alt+Shift+O),
@@ -3191,7 +3099,7 @@ event detail. Set it up once in the **Editor** group of the settings:
   A script whose source map reference is broken gives the source map message for
   that script only.
 
-#### Open DevTools links in your editor
+### Open DevTools links in your editor
 
 Links that DevTools itself draws (Console messages and stack traces, Network
 initiators, Performance call frames) can open in your editor too. In DevTools
@@ -3231,6 +3139,137 @@ do not show it.
   Workspace folder is passed with its page URL and opens normally. After you
   update the extension, close and reopen DevTools so the new version handles
   the links.
+
+## Agent tools (experimental)
+
+AI agents that drive Chrome through Chrome DevTools for agents
+(chrome-devtools-mcp 0.25.0 or later, checked with 1.17.0, started with
+`--categoryExperimentalThirdParty=true`) can read the Aurelia app, set one
+component property and record the Profiler or the Timeline with nine tools in an
+"Aurelia DevTools" group. Each tool's description tells the agent when to call
+it and what to call next.
+
+Set up: load the extension in your Chrome; attach chrome-devtools-mcp to that
+Chrome (Chrome started with `--remote-debugging-port=9222` and
+`--browserUrl=http://127.0.0.1:9222`, or on Chrome 144 or later remote
+debugging turned on at `chrome://inspect/#remote-debugging` and
+`--autoConnect`); add `--categoryExperimentalThirdParty=true`; open DevTools
+once on the Aurelia tab. No Aurelia tools means the flag is missing,
+chrome-devtools-mcp started its own Chrome without the extension, or DevTools is
+not open on that tab. The Agent tools page of the illustrated docs has short
+recipes (before and after with `aurelia_profiler`, follow a flow with
+`aurelia_timeline`, check a route).
+
+The tools:
+
+- `aurelia_issues`, the agent's first call: one list of what is wrong now,
+  worst first, on Aurelia 1 and 2. The kinds come in this order: `error`
+  (newest first), `stuck activation` (oldest first; Aurelia 2 only, since
+  Aurelia 1 has no pending activation tracking), `slow interaction` (from the
+  last stopped Profiler recording, the panel's or an agent's; longest first),
+  `leak` (components the last Check for leaks found, with their first
+  reason), `warning` (Timeline warning rows) and `unheard publish` (messages
+  published with no subscriber while the Messaging log records; framework
+  messages left out); within the last three, the highest count first. Each
+  entry has `kind` and `text`, and where known `componentId`,
+  `componentName`, `ms` and `count`; no stacks (`aurelia_read errors` has
+  them). At most 50 entries; past that the result says `truncated: true`.
+  `off` lists the sources that collect nothing now (warnings without a
+  Timeline recording with the Warnings layer, unheard publishes without the
+  Messaging log, slow interactions before the first Profiler recording). A
+  stuck activation shows its time only while a DevTools surface of the
+  extension is shown; otherwise it says "Activating". Values of Hide values
+  keys inside the text show `[hidden]`.
+- `aurelia_component_tree`: the id (`aui-N`), name, kind and children of each
+  component, on Aurelia 1 and 2. At most 2000 components; past that the result
+  says `truncated: true`. With a `name`, it returns `matches` instead: a flat
+  list of the id, name and kind of each component whose name contains it,
+  ignoring case.
+- `aurelia_component_state` with an `id` from the tree: the component's
+  `host` element (DevTools gives the agent its snapshot uid; `null` for a
+  containerless component), bindables and properties, as the inspector shows
+  them. An unknown id returns an error that names the id.
+- `aurelia_read` with an `area` and an optional `id`: one part of the app,
+  as the panel tab reads it. `errors` (all recorded errors, or one
+  component's with an id), `warnings` (the Timeline's warning rows; it says
+  when the Timeline does not record), `router`, `route` (the id is a path
+  such as `/users/7?tab=a`; it answers what the Router tab's Check match
+  answers: the route, params, query, a redirect, child levels and the rest;
+  nothing navigates), `store` (the store named by
+  the id, else the store named default, or the first), `services` (the DI containers, or one container's
+  registrations with its id), `resources`, `apps`, `activations` (one
+  component's pending activation; Aurelia 1 has none and says so),
+  `dependencies` (what one component injects and the container that answered
+  each, as the inspector's Dependency injection section shows it, without the
+  container's full service list, which `services` with the container's id gives) and `definition` (the
+  definition facts, `owners`, the component's parents from the app root down
+  as `{ id, name }`, `className`, the view-model class name as the page has
+  it, minified in a minified build, plus `declaredIn` when another component's
+  template declared it into a slot; Aurelia 2 only). `route`, `activations`,
+  `dependencies` and `definition` need an id; an unknown id returns an error that names it. Page
+  code cannot read the file and line a class is defined in, so `definition`
+  has no source location: search your sources for `className` or the
+  definition name, or use the inspector's Sources and Editor buttons.
+  An unknown area returns an error that lists the areas.
+- `aurelia_timeline_rows` with an optional `limit` (1 to 500, default 100)
+  and an optional `layer` (`events`, `event-bus`, `navigation`, `errors`,
+  `warnings` or `plugins`): the last Timeline rows, of that layer only when
+  given. Each row has its `id`, `t`, `layer`, `title`, `componentId` (for
+  `aurelia_component_state`), `componentName`, `duration`, `payload`,
+  `detail` (for a click, its target and handler) and `cause`. When the
+  Timeline does not record, the result says so; start it with
+  `aurelia_timeline` or in the Aurelia panel.
+- `aurelia_timeline` with an `action`, on Aurelia 1 and 2, like
+  `aurelia_profiler`: `start` starts a [Timeline](#timeline-tab) recording
+  with the layers chosen in the panel (all of them until you change the
+  chips); when one already runs it starts nothing and answers the status with
+  the note "Already recording". The Timeline tab shows the recording (Record
+  pressed) once its rows come in or when you open the tab, and shows the stop
+  within about two seconds. `stop` ends only a recording an agent
+  started; a recording started in the panel returns an error saying to stop
+  it in the Aurelia panel, and a Stop in the panel ends the agent's recording
+  for good. `status` returns `recording`, `layers` and `bufferSize`. An
+  agent cannot choose layers or reload and record.
+- `aurelia_set_property` with an `id`, a property `name` and a JSON `value`:
+  sets one bindable or property the way the inspector's inline edit does, on
+  Aurelia 1 and 2, and returns `{ ok: true }`. It only sets a name that
+  `aurelia_component_state` lists for that component, so it cannot add fields
+  or replace methods. It refuses a key matching Hide values and a property whose
+  value holds such a key at any depth.
+- `aurelia_profiler` with an `action`, on Aurelia 1 and 2: `start` starts a
+  [Profiler](#profiler-tab) recording; when one already runs it starts nothing
+  and answers the status with the note "Already recording". `stop` ends only a
+  recording an agent started and returns `truncated` and, per activity, its
+  `trigger`, `ms`, `spans` (the span count) and `slowest`, its longest span
+  as `{ kind, label, name, componentId, ms }`; when interactions of 200 ms or
+  more happened, also `interactions` with each one's `type`, `target`,
+  `componentName` and `ms`. A recording started in the panel returns an
+  error saying to stop it in the Aurelia panel. `status` returns whether the
+  Profiler records and its activity and span counts.
+- `aurelia_component_for_element` with an `element` from the agent's page
+  snapshot, on Aurelia 1 and 2: the `id` and `name` of the component that owns
+  it, the same one Inspect selects (inside an `if` or `repeat` view, that
+  template controller). Use the id with `aurelia_component_state`. Anything
+  but a page element, and an element no component owns, return an error.
+
+With [Show Aurelia in the Performance panel](#show-aurelia-in-the-performance-panel)
+on, an agent can also read the Aurelia track: record a trace with
+`performance_start_trace` and `performance_stop_trace`, then call
+`performance_analyze_custom_track` with `trackGroup` "Aurelia" and a
+`trackName` such as "Components".
+
+The tools exist only on pages where the extension's page hook is installed,
+which happens when you open DevTools with the extension on the tab; they stay
+while DevTools is open on the tab, also after the page reloads. Values under keys matching your
+[Hide values of keys matching](#settings) setting show `[hidden]`; by default
+`password`, `token`, `secret`, `cookie`, `session` and similar. A property
+whose value holds such a key at any depth shows `[hidden]` as a whole. An empty setting
+shows every value and lets `aurelia_set_property` set every listed property.
+Only `aurelia_set_property` changes the app, and only `aurelia_profiler` and
+`aurelia_timeline` start or stop a recording: while DevTools is open on a tab, an
+agent with the experimental flag can change that page's component state. A
+Break on change watch does not pause on its writes, as for inspector edits. The
+DevTools API behind them is experimental and may change.
 
 ## Keyboard shortcuts
 
@@ -3296,36 +3335,9 @@ so Ctrl/Cmd+F focuses its filter instead of opening the DevTools Find bar. The
 inspector's Alt+E, Alt+O, Alt+Shift+O and Alt+S do nothing while the Components tab is
 hidden.
 
-## Narrow layouts
+## Aurelia 1 support
 
-When DevTools is docked to the side, the panel adapts:
-
-- below 720px wide, split panes stack vertically
-- tabs that do not fit move into the **»** More tabs menu, at every width
-- below 480px, the Memory table shows only the last two snapshots and Change,
-  and the Profiler's Activities list starts 3 rows high so the waterfall
-  keeps the rest; drag its separator to make it taller (the size is
-  remembered, Enter or a double-click on the separator restores 3 rows)
-- below 400px, some columns (Timeline component, Router component, Services origin) are
-  hidden; their data stays in the detail panes
-
-## Opting out
-
-An app can stop the extension from inspecting it. Set any of these before
-Aurelia starts:
-
-- `window.__AURELIA_DEVTOOLS_DISABLED__ = true;` (also
-  `__AURELIA_DEVTOOLS_DISABLE__` and `AURELIA_DEVTOOLS_DISABLE`)
-- `<meta name="aurelia-devtools" content="disable">`
-- `data-aurelia-devtools="disable"` on the `<html>` element
-
-The extension then installs no hooks and shows "Aurelia DevTools is disabled
-on this page". The extension's early page hook runs before the markup is
-parsed, so on an opted-out page `window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__`
-exists briefly and is removed at `DOMContentLoaded` (or at the first
-`au-started`, if that comes first).
-
-## Aurelia 1 differences
+### Aurelia 1 differences
 
 Every tab and the Elements pane work on Aurelia 1 apps (`aurelia-framework`).
 They differ from Aurelia 2 only here:
@@ -3380,41 +3392,9 @@ They differ from Aurelia 2 only here:
 For `@aurelia/router-direct` apps the Router tab shows "This router is not
 supported" and "The Router tab reads @aurelia/router. Components, Timeline and the other tabs work as usual."
 
-## Known limitations
+## Troubleshooting and limitations
 
-- In the Services tab, only the selected container's count follows the text
-  filter.
-- The Store tab does not remember the selected store between sessions.
-- Log changes to console and Pause when it changes work only on properties that already have an observer; the
-  extension never creates one.
-- The Reactivity section shows a getter's reads as of its last run. A plain
-  attribute value (`label="Main Counter"`)
-  creates no binding, so it reads "not bound".
-- The Performance panel track misses the first app activation of a "Reload
-  and record".
-- In the Router tab, hooks of a lazy route are listed only after the route
-  has loaded, and Open in Sources is unavailable until then.
-- The Messaging tab reads the root event aggregator and the ones component
-  containers already hold, never creating one, and shows router channels as
-  a count only. Subscribe sites, and the callback
-  inside a `subscribeOnce`, are known only for subscriptions made after
-  DevTools attached, which is after the app started; reload the page or use
-  **Reload and record** in the Timeline.
-- Chrome gives extensions no way to switch to the Console panel; Log to
-  console opens the Console drawer instead.
-- Profiler waiting time runs from a hook returning its promise to the promise
-  settling, so other work the page did meanwhile counts as waiting.
-- On Aurelia 1 and Aurelia 2, Check for leaks can list a removed component
-  with "No reason the extension can see" that nothing holds but Chrome has
-  not freed yet; press **Start again** to confirm.
-- The tabs other than Components show one frame's app at a time. Of two
-  iframes with the same URL, only the first is listed. `about:blank` and
-  `srcdoc` iframes are not listed: DevTools can only reach a frame by its URL.
-- An app that starts more than 3 seconds after the page has loaded shows no
-  "Subscribed at" for subscriptions made at startup and no time travel in the
-  Store tab.
-
-## Troubleshooting
+### Troubleshooting
 
 **The Aurelia tab or pane does not appear.** Check that the extension is
 enabled in `chrome://extensions` and has no errors, then close and reopen
@@ -3531,3 +3511,37 @@ on `localhost`, `*.localhost`, `127.0.0.1` and `[::1]`.
 
 **Something else is wrong.** Right-click inside the panel or pane, choose
 **Inspect**, and check the console of that DevTools window for errors.
+
+### Known limitations
+
+- In the Services tab, only the selected container's count follows the text
+  filter.
+- The Store tab does not remember the selected store between sessions.
+- Log changes to console and Pause when it changes work only on properties that already have an observer; the
+  extension never creates one.
+- The Reactivity section shows a getter's reads as of its last run. A plain
+  attribute value (`label="Main Counter"`)
+  creates no binding, so it reads "not bound".
+- The Performance panel track misses the first app activation of a "Reload
+  and record".
+- In the Router tab, hooks of a lazy route are listed only after the route
+  has loaded, and Open in Sources is unavailable until then.
+- The Messaging tab reads the root event aggregator and the ones component
+  containers already hold, never creating one, and shows router channels as
+  a count only. Subscribe sites, and the callback
+  inside a `subscribeOnce`, are known only for subscriptions made after
+  DevTools attached, which is after the app started; reload the page or use
+  **Reload and record** in the Timeline.
+- Chrome gives extensions no way to switch to the Console panel; Log to
+  console opens the Console drawer instead.
+- Profiler waiting time runs from a hook returning its promise to the promise
+  settling, so other work the page did meanwhile counts as waiting.
+- On Aurelia 1 and Aurelia 2, Check for leaks can list a removed component
+  with "No reason the extension can see" that nothing holds but Chrome has
+  not freed yet; press **Start again** to confirm.
+- The tabs other than Components show one frame's app at a time. Of two
+  iframes with the same URL, only the first is listed. `about:blank` and
+  `srcdoc` iframes are not listed: DevTools can only reach a frame by its URL.
+- An app that starts more than 3 seconds after the page has loaded shows no
+  "Subscribed at" for subscriptions made at startup and no time travel in the
+  Store tab.
