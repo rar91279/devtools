@@ -240,15 +240,15 @@ A single click on a route row SHALL only select it. A double click SHALL keep it
 - **THEN** `about` is selected, the page URL is still `/users/1`, and no source-navigation call was made
 
 ### Requirement: Config section
-The route detail SHALL show a read-only, copyable Config section after the Route section. It SHALL always list `viewport`, `transitionPlan`, `caseSensitive` and `nav`, and SHALL list `id`, `redirectTo` and `fallback` only when the snapshot carries them. For a redirect route, the Route section SHALL omit the `component` row.
+The route detail SHALL show a read-only Config section after the Route section, as a list of names and plain values (no quotes), with the settings that differ from the router's defaults plus `id`, `redirectTo` and `fallback` when the snapshot carries them. With nothing to list and no read error the section SHALL NOT be rendered. For a redirect route, the Route section SHALL omit the `component` row.
 
 #### Scenario: Config of users/:id
-- **WHEN** the user selects `users/:id` (bridged panel e2e)
-- **THEN** the region "Config" contains `viewport` and `"default"`, `transitionPlan`, `caseSensitive` and `nav`, and no `redirectTo` row
+- **WHEN** the user selects `users/:id` (bridged panel e2e), whose settings are all defaults
+- **THEN** there is no region "Config"
 
 #### Scenario: Config of a redirect
 - **WHEN** the user selects `old-users`
-- **THEN** the region "Config" contains `redirectTo` with `users/1`, and the region "Route" has no `component` row
+- **THEN** the region "Config" contains `redirectTo` with `users/1` and no `viewport` row, and the region "Route" has no `component` row
 
 ### Requirement: Hooks section
 The route detail SHALL show a Hooks section after Config, with a count in its header. Each implemented hook SHALL be a row with the hook name, its owner (`<ClassName> (lifecycle)` for lifecycle hooks) and an Open in Sources button. With no hooks it SHALL show "No hooks". For a lazy route that has not loaded it SHALL show "Hooks are known after the route loads.", and for a redirect route "Redirect routes have no component".
@@ -544,3 +544,14 @@ Selecting an older History row whose path is "/" (or empty) SHALL select the rou
 - **GIVEN** History holds the "/" page load and a later navigation to `about`, which is current
 - **WHEN** the user selects the "/" row
 - **THEN** the home route is selected and "No route matches this navigation now." is not announced
+
+### Requirement: Router config defaults
+The defaults left out of Config SHALL be, on Aurelia 2, `viewport` default, `transitionPlan` replace, `caseSensitive` false and `nav` true, and on Aurelia 1, `viewport` default, `transitionPlan` no-change, `caseSensitive` false and `nav` false.
+
+#### Scenario: Aurelia 1 nav [unit]
+- **WHEN** an Aurelia 1 route has `nav: true` and otherwise defaults
+- **THEN** Config lists only `nav` with the value `true`
+
+#### Scenario: Aurelia 2 transition plan [unit]
+- **WHEN** an Aurelia 2 route has `transitionPlan: 'invoke-lifecycles'` and otherwise defaults
+- **THEN** Config lists only `transitionPlan` with the value `invoke-lifecycles`

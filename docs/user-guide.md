@@ -2173,8 +2173,11 @@ that has a router.
   keeps its rows.
 - The detail shows the **Route** (Path only when it differs from the
   detail's name, Final path only when it differs from the path, Component, Title only when it differs from the name),
-  **Config** (`viewport`, `transitionPlan`, `caseSensitive`, `nav`, and
-  `id`, `redirectTo` and `fallback` when set), **Hooks**, and the route's
+  **Config** (only the settings that differ from the router's defaults, and
+  `id`, `redirectTo` and `fallback` when set; Aurelia 2 defaults are
+  `viewport` default, `transitionPlan` replace, `caseSensitive` false and
+  `nav` true, Aurelia 1 ones the same with `transitionPlan` no-change and
+  `nav` false; with nothing to list Config is not shown), **Hooks**, and the route's
   params, query params and data, each only when it has entries and all
   without quotes. **Hooks** lists the router hooks that run
   for the route (`canLoad`, `loading`, `loaded`, `canUnload`,

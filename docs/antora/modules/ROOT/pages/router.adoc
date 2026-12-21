@@ -5,7 +5,7 @@ The Router tab shows `@aurelia/router` state (Aurelia 2) and `aurelia-router` st
 With several apps in one page it shows the first app that has a router.
 
 .Routes with the active `about` route selected
-image::router.png[Router tab: current path /about, the route tree with old-users marked as redirect to users/1 and reports as lazy, and the about route's Route, Config and Hooks]
+image::router.png[Router tab: current path /about, the route tree with old-users marked as redirect to users/1 and reports as lazy, and the about route's Route and Hooks]
 
 * The Navigate row starts with the current path, followed by "navigating" while a navigation runs. Hover the path to read the URL (only when it differs from the path, for example with a query) and the title; click it to select the current route in the tree.
 * *Navigate*: type a path (for example `/users/2`) and press kbd:[Enter] or *Go*.
@@ -38,7 +38,9 @@ The setting is remembered.
 The detail shows:
 
 * *Route*: Path (only when it differs from the detail's name), Final path (only when it differs from the path), Component, Title (only when it differs from the name)
-* *Config*: `viewport`, `transitionPlan`, `caseSensitive`, `nav`, and `id`, `redirectTo` and `fallback` when set
+* *Config*: only the settings that differ from the router's defaults, and `id`, `redirectTo` and `fallback` when set.
+The defaults are `viewport` default, `transitionPlan` replace, `caseSensitive` false and `nav` true on Aurelia 2, and the same with `transitionPlan` no-change and `nav` false on Aurelia 1.
+With nothing to list, Config is not shown.
 * *Hooks*: the router hooks that run for the route (`canLoad`, `loading`, `loaded`, `canUnload`, `unloading`), from the component and from `@lifecycleHooks` classes, which are marked `(lifecycle)`.
 Hooks of a lazy route are known only after it loads.
 For a route that has never rendered, `@lifecycleHooks` that its own component registers are not listed.
