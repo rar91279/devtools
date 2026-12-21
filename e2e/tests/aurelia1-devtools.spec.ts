@@ -889,11 +889,11 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await panel.eval(`(${record}.click(), true)`);
 
     const selectedActivity = `document.querySelector('#panel-profiler [role="listbox"][aria-label="Activities"] [aria-selected="true"]')?.getAttribute('aria-label') ?? ''`;
-    await expect.poll(() => panel.eval<string>(selectedActivity), { timeout: 10000 }).toMatch(/^Navigation to \/users\/1, [\d.]+ ms$/);
+    await expect.poll(() => panel.eval<string>(selectedActivity), { timeout: 10000 }).toMatch(/^Navigation to \/users\/1, <?[\d.]+ ms$/);
     const rows = await panel.eval<string[]>(`[...document.querySelectorAll('#panel-profiler [role="tree"] [role="treeitem"]')].map((el) => el.getAttribute('aria-label'))`);
     for (const name of ['user-detail attach', 'user-detail activate()', 'user-detail rendered', 'GET /api/users/1']) expect(rows.some((label) => label.startsWith(`${name}, `))).toBe(true);
     expect(await panel.eval<string[]>(PROFILER_LEGEND)).toContain('Templates');
-    expect(await profilerRowDetail(panel, 'user-detail rendered')).toMatch(/^user-detail rendered · [\d.]+ ms$/);
+    expect(await profilerRowDetail(panel, 'user-detail rendered')).toMatch(/^user-detail rendered · <?[\d.]+ ms$/);
     expect(await profilerRowDetail(panel, 'user-detail activate()', 'activate()')).toMatch(/^user-detail · activate\(\) · /);
 
     const row = `[...document.querySelectorAll('#panel-profiler [role="tree"] [role="treeitem"]')].find((el) => el.getAttribute('aria-label').startsWith('user-detail attach, '))`;
@@ -910,7 +910,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
       await app.locator('counter button.increment').first().scrollIntoViewIfNeeded();
       await app.locator('counter button.increment').first().click();
     });
-    await expect.poll(() => panel.eval<string>(PROFILER_SELECTED), { timeout: 10000 }).toMatch(/^click → increment\(\), [\d.]+ ms$/);
+    await expect.poll(() => panel.eval<string>(PROFILER_SELECTED), { timeout: 10000 }).toMatch(/^click → increment\(\), <?[\d.]+ ms$/);
     expect((await panel.eval<string[]>(PROFILER_ROWS)).some((label) => /^counter: \d+ updates?, /.test(label))).toBe(true);
     // A click that only updates counter has one row type, so the legend shows no chips
     expect(await panel.eval<string[]>(PROFILER_LEGEND)).not.toContain('Updates');
@@ -927,8 +927,8 @@ test.describe('Aurelia 1 in real DevTools', () => {
       });
       await expect(app.locator('p.report-page')).toBeVisible();
     });
-    await expect.poll(() => panel.eval<string>(PROFILER_SELECTED), { timeout: 10000 }).toMatch(/^Navigation to \/reports, [\d.]+ ms$/);
-    expect(await profilerRowDetail(panel, 'report-page template compiled')).toMatch(/^report-page template compiled · [\d.]+ ms · first use only$/);
+    await expect.poll(() => panel.eval<string>(PROFILER_SELECTED), { timeout: 10000 }).toMatch(/^Navigation to \/reports, <?[\d.]+ ms$/);
+    expect(await profilerRowDetail(panel, 'report-page template compiled')).toMatch(/^report-page template compiled · <?[\d.]+ ms · first use only$/);
     panel.close();
   });
 

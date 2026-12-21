@@ -133,7 +133,7 @@ test.describe('Reload and record in real DevTools', () => {
     // the router composes the start page before the root binds, so the activity takes the start page's name
     const label = await panel.eval<string>(`${first}.getAttribute('aria-label')`);
     test.info().annotations.push({ type: 'app start activity', description: label });
-    expect(label).toMatch(/^home-page attach, [\d.]+ ms/);
+    expect(label).toMatch(/^home-page attach, <?[\d.]+ ms/);
     await panel.eval(`(${first}.click(), true)`);
     const rows = () => panel.eval<string[]>(`[...document.querySelectorAll('#panel-profiler [role=tree] [role=treeitem]')].map((r) => r.getAttribute('aria-label'))`);
     await expect.poll(async () => (await rows()).join('\n')).toMatch(/^app attach, /m);

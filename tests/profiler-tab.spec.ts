@@ -418,6 +418,13 @@ describe('profiler-tab waterfall', () => {
     await f.stop(true);
   });
 
+  it('reads a tiny span as "<0.1 ms" and starts the ruler at "0 ms"', async () => {
+    const f = await shown(snapshot([activity(0, 0, 100, 'click', [span(1, 'router-hook', 10, 10.03, null, { ...UD, label: 'loading' })])]));
+    expect(row(f.appHost, 'user-detail loading()').getAttribute('aria-label')).toContain('<0.1 ms');
+    expect(f.appHost.querySelector('.wf-tick')!.textContent!.trim()).toBe('0 ms');
+    await f.stop(true);
+  });
+
   it('zooms by two with the buttons and the + - 0 keys, and Fit shows the whole activity', async () => {
     const f = await shown();
     expect(ticks(f.appHost)).toBe(5);
@@ -1689,6 +1696,23 @@ describe('profiler-tab compare', () => {
     ]);
     expect([...table(f.appHost)!.querySelectorAll('tbody tr td:last-child')].map((td) => td.className.trim())).toEqual(['profiler-change pc-change diff-up', 'profiler-change pc-change diff-down']);
     expect(f.appHost.querySelector('.profiler-compare-unchanged')).toBeNull();
+    await f.stop(true);
+  });
+
+  it('colours only changes of at least 1 ms and 10% of Before, and reads tiny times as "<0.1 ms"', async () => {
+    const row = (id: number, start: number, end: number) => span(id, 'activate', start, end, null, { componentId: `aui-${id}`, name: `c${id}` });
+    const f = await shown(snapshot([activity(0, 0, 100, 'click', [row(1, 0, 10.4), row(2, 0, 12), row(3, 0, 0.9), row(4, 0, 3), row(5, 0, 0.13)])]));
+    await f.tab.compareFile(file(snapshot([activity(0, 0, 100, 'click', [row(1, 0, 10), row(2, 0, 10), row(3, 0, 0.3), row(5, 0, 0.03)])])));
+    await settle();
+    const byName = Object.fromEntries([...table(f.appHost)!.querySelectorAll('tbody tr')].map((tr) => [tr.firstElementChild!.textContent!.trim(), tr.querySelector('td:last-child')!.className.trim()]));
+    expect(byName).toEqual({
+      c1: 'profiler-change pc-change',
+      c2: 'profiler-change pc-change diff-up',
+      c3: 'profiler-change pc-change',
+      c4: 'profiler-change pc-change diff-up',
+      c5: 'profiler-change pc-change',
+    });
+    expect(cells(f.appHost).find((r) => r[0] === 'c5')!.slice(2, 4)).toEqual(['<0.1 ms', '0.1 ms']);
     await f.stop(true);
   });
 

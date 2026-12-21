@@ -9,7 +9,7 @@ import { profileFileName, readProfileFile, saveProfileFile, savedAtText } from '
 import { ProfileComparisonRow, compareActivities, matchActivity } from '../profile-compare';
 import { PREF_PROFILER_GROUP, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { TableColumns } from '../table-columns';
-import { RankedComponent, activityAt, aureliaTime, activityText, childrenOf, kindWord, spanAt, duration, formatMs, groupRanked, isActivation, isHookRow, longestActivity, ownTime, rankActivity, rowName, scriptText, spansMatching, waitedFor, waterfallRows } from '../../shared/profile';
+import { RankedComponent, activityAt, aureliaTime, activityText, childrenOf, kindWord, spanAt, duration, formatMs, groupRanked, isActivation, isHookRow, longestActivity, ownTime, rankActivity, rowName, scriptText, spansMatching, tinyOr, waitedFor, waterfallRows } from '../../shared/profile';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { matchesText } from '../status';
 import { causeParent } from './origin-note';
@@ -118,9 +118,10 @@ const bindingLine = (b: BindingStat): string => `${b.target ? `${b.expression} �
 const wholeMs = (n: number): string => `${Math.round(n)} ms`;
 const share = (n: number, of: number): string => `${(n / of) * 100}%`;
 const fileOf = (url: string): string => url.replace(/[?#].*$/, '').split('/').pop() || url;
-const oneDecimal = (n: number): string => `${n.toFixed(1)} ms`;
+const oneDecimal = (n: number): string => `${tinyOr(n, n.toFixed(1))} ms`;
 const changeText = (n: number): string => (n === 0 ? '0 ms' : `${n > 0 ? '+' : '−'}${oneDecimal(Math.abs(n))}`);
 const side = (n: number | null): string => (n === null ? '–' : oneDecimal(n));
+const isRealChange = (change: number, before: number | null): boolean => Math.abs(change) >= 1 && (before === null || Math.abs(change) >= 0.1 * before);
 const part = (n: number | undefined, text: (n: number) => string): string[] => (n ? [text(n)] : []);
 
 function collectNames(nodes: ComponentNode[], into: Record<string, string>): void {
@@ -825,7 +826,7 @@ export class ProfilerTab {
       before: side(row.before),
       after: side(row.after),
       change: changeText(change),
-      changeClass: change > 0 ? 'diff-up' : change < 0 ? 'diff-down' : '',
+      changeClass: !isRealChange(change, row.before) ? '' : change > 0 ? 'diff-up' : 'diff-down',
     };
   }
 

@@ -15,7 +15,11 @@ const s = (kind: WaterfallKind, start: number, end: number, parent: number | nul
 
 describe('formatMs', () => {
   it('keeps one decimal under 10 ms and none above', () => {
-    expect([formatMs(4.06), formatMs(0), formatMs(9.94), formatMs(212.4), formatMs(10)]).toEqual(['4.1', '0.0', '9.9', '212', '10']);
+    expect([formatMs(4.06), formatMs(9.94), formatMs(212.4), formatMs(10), formatMs(2.04), formatMs(12.4)]).toEqual(['4.1', '9.9', '212', '10', '2.0', '12']);
+  });
+
+  it('reads an exact 0 as "0" and a time that rounds to 0.0 as "<0.1"', () => {
+    expect([formatMs(0), formatMs(0.03), formatMs(0.05)]).toEqual(['0', '<0.1', '0.1']);
   });
 });
 
