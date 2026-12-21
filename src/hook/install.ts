@@ -640,6 +640,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     stopCreations: creations.stop,
     getCreations: (full?: boolean) => creations.get(full !== false),
     getLeakSource: leakCheck.source,
+    getLastLeaks: leakCheck.lastLeaks,
     logLeak: leakCheck.log,
     getErrors: errors.list,
     getErrorCounts: errors.counts,

@@ -129,6 +129,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
   let items = new Set<Item>();
   let before: MemoryCounts | null = null;
   let last = new Map<string, { type: unknown; viewModels: Array<Ref<object>> }>();
+  let lastRows: Array<{ name: string; count: number; reason?: string }> = [];
 
   const v2 = () => deps.records().filter((record) => record.version === 2);
   const roots = (): Controller[] => v2().map((record) => record.aurelia?.root?.controller).filter(Boolean);
@@ -446,6 +447,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
       }
     }
     for (const row of leaked.values()) row.reasons.sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind));
+    lastRows = [...leaked.values()].map(({ name, count, reasons: [r] }) => ({ name, count, reason: r && Object.values(r).join(' ') }));
     return {
       gc: gc ? 'full' : 'none',
       leaked: [...leaked.values()],
@@ -468,6 +470,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
         if (!withRoot().length) return { error: 'unsupported' };
         end();
         last = new Map();
+        lastRows = [];
         step = 'first-trip';
         install();
         return status();
@@ -517,6 +520,9 @@ export function createLeakCheck(deps: LeakCheckDeps) {
         return 0;
       }
     },
+
+    /** Name, count and first reason of each component the last finished check found, for the agent's issues tool. */
+    lastLeaks: () => lastRows,
 
     cancel(): LeakCheckStatus {
       end();

@@ -164,6 +164,21 @@ describe('hook leak check', () => {
     expect(p.leaks.status()).toEqual({ step: 'off' });
   });
 
+  it('keeps the leaked rows of the last finished check as plain data until the next start', () => {
+    const p = page();
+    (Leaky as any).ea = p.ea;
+    expect(p.leaks.lastLeaks()).toEqual([]);
+    p.leaks.start();
+    p.leaks.next();
+    p.hide(p.show(Leaky, 'user-card'), { dispose: true });
+    p.hide(p.show(Leaky, 'user-card'), { dispose: true });
+    p.leaks.finish(true);
+    expect(p.leaks.lastLeaks()).toEqual([{ name: 'user-card', count: 2, reason: 'listener window resize attached' }]);
+    p.leaks.start();
+    expect(p.leaks.lastLeaks()).toEqual([]);
+    p.leaks.cancel();
+  });
+
   it('lists the ids of the components removed during the check, without reading them', () => {
     const p = page();
     (Leaky as any).ea = p.ea;
