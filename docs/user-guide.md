@@ -420,7 +420,7 @@ the Warnings layer, and Timeline **Clear** removes these badges.
 **Names**: a row shows the tag the template wrote. When a component is used
 under another name (Aurelia 1 `<require from="./user-card" as="person-card">`,
 Aurelia 2 `<import from="./user-card" as="person-card">` or an alias), the row
-and the inspector header read `person-card (user-card)`: the written tag first,
+and the inspector header read `person-card as user-card`: the written tag first,
 the registered name muted after it. Search, Find and `-word` match either name;
 a match only in the registered name is marked there.
 
@@ -442,18 +442,20 @@ re-reads the tree by hand.
   the search box. Down moves focus into the tree at the current match, and
   Escape clears the search. Clearing restores the expanded rows you had.
 - **Search words**: `is:starred` (starred components), `is:activating`
-  (still activating), `is:cached` (hidden, cached components), `has:errors` (a red error count), `is:updated` (an
+  (still activating), `is:cached` (hidden, cached components), `has:errors` (a red error count), `has:warnings` (a
+  warnings count; warnings are counted only while the Timeline records), `is:updated` (an
   update count, with Track updates on) and `-word` (leave out rows whose name
   or badge matches the word) narrow the search. Words combine, so
   `is:starred -compose user` finds starred rows named like "user" that are not
   "compose". A left-out row stays visible when a match is inside it. An unknown
   word such as `is:foo` is named under the search box. When nothing matches,
-  the tree says so and lists these words.
+  the tree says so and lists these words; the search box tooltip lists them too.
 - **Most updated first**: `sort:updates` lists the rows with an update count
   as a flat list, the most updated first, so the component that re-renders most
   is on top. The other words narrow the list first, for example
   `sort:updates user`. Rows without a count are left out; with Track updates
-  off the list is empty.
+  off the list is empty. The list is flat, so Expand all / Collapse all is hidden
+  while `sort:updates` is on.
 - **By file**: `file:<path>` keeps the components whose source file path
   contains the text, for example `file:users/` for every component from a
   `users` folder. Case does not matter and `\` reads as `/`. The panel reads
@@ -469,8 +471,9 @@ re-reads the tree by hand.
   first and last row, `*` expands all siblings, and Enter or Space selects.
   Alt+Enter on the focused row does the same as a double click.
   Typing letters jumps to the next row whose name starts with them.
-- **Breadcrumb**: above the inspector, the path from the root to the selected
-  component. Click an ancestor to select it.
+- **Breadcrumb**: above the inspector, the ancestors of the selected component
+  (the inspector header names the component itself). Click one to select it. An
+  app root has no breadcrumb.
 
 Selection is kept by component id, so it survives tree updates. When the
 selected component is removed from the page, the inspector keeps its last

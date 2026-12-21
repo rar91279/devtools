@@ -410,7 +410,7 @@ The panel's Components toolbar SHALL show a chip "Components only" (`layer-chip`
 - **THEN** no `if`, `repeat` or `au-viewport` row is left
 
 ### Requirement: Expand all and Collapse all
-The Components toolbar SHALL show one button that reads "Expand all" (title "Expand every row of the tree") while any row with children is collapsed, and "Collapse all" (title "Collapse every row below the app roots") otherwise. They SHALL change only which rows are expanded, without a call to the page, and announce "All rows expanded" or "All rows collapsed". When Collapse all hides the selected row, the selection SHALL move to its app root row.
+The Components toolbar SHALL show one button (not while `sort:updates` is on) that reads "Expand all" (title "Expand every row of the tree") while any row with children is collapsed, and "Collapse all" (title "Collapse every row below the app roots") otherwise. They SHALL change only which rows are expanded, without a call to the page, and announce "All rows expanded" or "All rows collapsed". When Collapse all hides the selected row, the selection SHALL move to its app root row.
 
 #### Scenario: Expand all [unit]
 - **WHEN** the user presses "Expand all"
@@ -525,7 +525,7 @@ The inspector header SHALL offer a Star toggle (`aria-pressed`, accessible name 
 - **THEN** only `user-card` rows (and their ancestors) are shown
 
 ### Requirement: Components search qualifiers
-The Components search SHALL read `is:starred`, `is:activating`, `has:errors`, `is:updated` and, outside regex mode, `-word` (exclude rows whose label or badge words match) as separate words, combined with the text search by AND, in one pass over the rows; an unknown `is:`/`has:` word SHALL show "Unknown filter <word>".
+The Components search SHALL read `is:starred`, `is:activating`, `is:cached`, `has:errors`, `has:warnings`, `is:updated` and, outside regex mode, `-word` (exclude rows whose label or badge words match) as separate words, combined with the text search by AND, in one pass over the rows; an unknown `is:`/`has:` word SHALL show "Unknown filter <word>".
 
 #### Scenario: Parser [unit]
 - **WHEN** the search text is `is:starred -compose user`
@@ -599,19 +599,19 @@ With "Show hidden (cached) components" on, a component in an inactive `switch` c
 - **THEN** a component of the case it left shows as a cached row, if Aurelia kept that view
 
 ### Requirement: Row label with the written tag
-A tree row whose node has a `tag` SHALL show the tag as its name and the registered name muted in parentheses after it, and its accessible name SHALL read both.
+A tree row whose node has a `tag` SHALL show the tag as its name and "as <registered name>" muted after it, and its accessible name SHALL read both.
 
 #### Scenario: Label parts [unit]
 - **WHEN** a node has `name` "user-card" and `tag` "person-card"
-- **THEN** the row reads "person-card (user-card)" with "(user-card)" muted and its `aria-label` is "person-card, registered as user-card"
+- **THEN** the row reads "person-card as user-card" with "as user-card" muted and its `aria-label` is "person-card, registered as user-card"
 
 #### Scenario: Aurelia 1 row [e2e]
 - **WHEN** the Aurelia 1 fixture renders an element required as `person-card`
-- **THEN** its Components row reads "person-card (user-card)"
+- **THEN** its Components row reads "person-card as user-card"
 
 #### Scenario: Aurelia 2 row [e2e]
 - **WHEN** the Aurelia 2 fixture renders `role-chip` imported as `team-chip`
-- **THEN** its Components row reads "team-chip (role-chip)" and a plain `role-chip` row reads "role-chip"
+- **THEN** its Components row reads "team-chip as role-chip" and a plain `role-chip` row reads "role-chip"
 
 ### Requirement: Search matches the written tag
 Components search, Find and the `-word` qualifier SHALL match a row by its tag or its registered name; Find marks the tag when the tag matched.
@@ -659,12 +659,12 @@ While the name rule is on and valid, a row whose name or written tag matches SHA
 When a component row matches the Find or search text only in its muted registered-name part, the tree SHALL mark the matched text inside that part as it marks a match in the label.
 
 #### Scenario: Match only on the registered name [unit]
-- **WHEN** the row "person-card (user-card)" is searched for `user-card`
+- **WHEN** the row "person-card as user-card" is searched for `user-card`
 - **THEN** the row matches, the label has no mark and the registered-name part marks "user-card"
 
 #### Scenario: Aurelia 1 row [e2e]
 - **WHEN** on the v1 fixture the user types `user-card` into Find in Components
-- **THEN** the `person-card (user-card)` row shows "user-card" marked in its registered-name part
+- **THEN** the `person-card as user-card` row shows "user-card" marked in its registered-name part
 
 ### Requirement: Star key with the written tag
 A star SHALL be kept under "tag (name)" for a component written under another tag and under its name otherwise, so that starring one does not star the other; stars saved as plain names SHALL keep marking the rows whose written tag is that name.
@@ -712,7 +712,7 @@ The Components tab's tree highlight, breadcrumb and Select parent SHALL name the
 
 #### Scenario: Elements pick after a tree choice [unit]
 - **WHEN** `counter` is chosen in the tree and then `user-card` is selected through the shell
-- **THEN** the selected tree row and the breadcrumb's last item are `user-card`
+- **THEN** the selected tree row is `user-card` and the breadcrumb ends with its parent
 
 #### Scenario: Reload with nothing restored [unit]
 - **WHEN** `aui-5` is chosen in the tree, the page reloads and the restore finds no matching component
@@ -856,7 +856,7 @@ A component hidden and shown again by a template controller SHALL have its row i
 - **THEN** its row is in the tree and selected within 5 s in 10 of 10 runs
 
 ### Requirement: No-match text names the filter syntax
-When the Components search matches nothing, the empty state SHALL read `No components match "<filter>". Try is:starred, is:activating, is:cached, has:errors, is:updated, file:<path> or -word.` with Clear search.
+When the Components search matches nothing, the empty state SHALL read `No components match "<filter>". Try is:starred, is:activating, is:cached, has:errors, has:warnings, is:updated, sort:updates, file:<path> or -word.` with Clear search.
 
 #### Scenario: No match [unit]
 - **WHEN** the search is `zzz` and nothing matches
@@ -947,3 +947,35 @@ The Star toggle's title SHALL read "Star every <name> on this site" or "Unstar e
 #### Scenario: Title [unit]
 - **WHEN** `user-card` is selected and not starred
 - **THEN** the Star title reads "Star every user-card on this site" and the accessible name "Star user-card"
+
+### Requirement: has:warnings qualifier
+`has:warnings` SHALL match rows with the warnings badge. When it matches nothing, the no-match line SHALL end "Warnings are counted only while the Timeline records them."
+
+#### Scenario: Warnings [unit]
+- **WHEN** the search is `has:warnings` and one row has a "2 warnings" badge
+- **THEN** only that row matches
+
+#### Scenario: No warnings recorded [unit]
+- **WHEN** the search is `has:warnings` and no row has a warnings badge
+- **THEN** the no-match line ends "Warnings are counted only while the Timeline records them."
+
+### Requirement: One search hint list
+The search title, the unknown-filter line and the no-match line SHALL list the same search words, taken from one list.
+
+#### Scenario: One hint list [unit]
+- **WHEN** the search title, the line for `is:foo` and the no-match line for `zzz` are read
+- **THEN** each lists `is:starred`, `is:activating`, `is:cached`, `has:errors`, `has:warnings`, `is:updated`, `sort:updates`, `file:<path>` and `-word`
+
+### Requirement: No Expand toggle in the flat list
+While the search holds `sort:updates`, the Components toolbar SHALL NOT render the Expand all / Collapse all button.
+
+#### Scenario: Sorted by updates [unit]
+- **WHEN** the search is `sort:updates`
+- **THEN** there is no "Expand all" or "Collapse all" button, and it returns when the word is removed
+
+### Requirement: Registered name words
+A tree row and the inspector header of a component written under another tag SHALL show the registered name as "as <name>" after the written name, muted, not in parentheses. Stored star keys SHALL keep their format.
+
+#### Scenario: Written tag [unit]
+- **WHEN** a node has `name` "user-card" and `tag` "person-card"
+- **THEN** its row reads "person-card" then "as user-card", and starring it stores the key `person-card (user-card)`

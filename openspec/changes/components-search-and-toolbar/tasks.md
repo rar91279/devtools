@@ -4,15 +4,15 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-3; outcome in the first commit body.
+- [x] 1.1 Design "Verify first" 1-3; outcome in the first commit body.
 
 ## 2. Build (unit first, then code)
 
-- [ ] 2.1 D1, D2 `has:warnings`, one hint list, the Q7 no-match line (2.12).
-- [ ] 2.2 D3 no Expand toggle while `sort:updates` (3.2).
-- [ ] 2.3 D4 breadcrumb without the selected component (3.4).
-- [ ] 2.4 D5 "as <name>" (3.5); star keys unchanged.
-- [ ] 2.5 e2e selectors and texts updated (written, not run); `docs/user-guide.md` and the Antora Components page (qualifier list, breadcrumb).
+- [x] 2.1 D1, D2 `has:warnings`, one hint list, the Q7 no-match line (2.12).
+- [x] 2.2 D3 no Expand toggle while `sort:updates` (3.2).
+- [x] 2.3 D4 breadcrumb without the selected component (3.4).
+- [x] 2.4 D5 "as <name>" (3.5); star keys unchanged.
+- [x] 2.5 e2e selectors and texts updated (written, not run); `docs/user-guide.md` and the Antora Components page (qualifier list, breadcrumb).
 
 ## 3. QA
 

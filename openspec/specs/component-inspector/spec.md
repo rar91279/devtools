@@ -102,15 +102,19 @@ Aurelia 1 SHALL read Name, Containerless and Shadow DOM from the behavior resour
 - **THEN** `dependencies` lists the converter's name; with the global resources it is `[]`
 
 ### Requirement: Selection updates the inspector
-Selecting a component (tree row in the panel, Elements `$0` or search result in either surface) SHALL show that component in the inspector, with a breadcrumb in the panel whose last crumb has `aria-current="true"`.
+Selecting a component (tree row in the panel, Elements `$0` or search result in either surface) SHALL show that component in the inspector. The panel SHALL show a breadcrumb of the selected component's ancestors only (the inspector header names the component itself), each a button that selects it; with no ancestor there SHALL be no breadcrumb.
 
 #### Scenario: Tree selection in the panel
-- **WHEN** the user presses Enter on a tree row in the Components tab
-- **THEN** the inspector header shows that component's name and the last breadcrumb crumb has `aria-current="true"`
+- **WHEN** the user presses Enter on a `user-card` tree row under `app` › `user-list` in the Components tab
+- **THEN** the inspector header shows "user-card" and the breadcrumb reads "app › user-list ›" with no `user-card` crumb
 
 #### Scenario: Empty selection
 - **WHEN** detection is "detected" and no component is selected
 - **THEN** the inspector area shows the empty notice "Select a component in the tree or pick one on the page."
+
+#### Scenario: Root selection
+- **WHEN** the user selects an app root
+- **THEN** no breadcrumb is rendered
 
 ### Requirement: One-line previews of objects and arrays
 A collapsed object or array value SHALL show a console-style one-line preview of its first own data properties instead of a constructor name: class instances keep their class name as prefix, arrays show `Array(n)` before their items, nested objects and arrays show as `{…}` and `[…]`, and previews longer than 80 characters end in `…`. Maps show `Map(n) {key => value, …}` and Sets `Set(n) {item, …}`.
@@ -980,11 +984,11 @@ A router hook class (`canLoad`, `loading`, `loaded`, `canUnload`, `unloading`) S
 - **THEN** Lifecycle hooks lists `loading` with the sub-row "also runs AuditHooks.loading()" one 12px step in, and `nav-bar` lists no hook class
 
 ### Requirement: Header and Dependencies under the written name
-The inspector header SHALL show a component with a `tag` as the tag with the registered name muted after it, and Aurelia 1 Definition Registered resources SHALL list a resource required under another name by that name, with the registered name in parentheses.
+The inspector header SHALL show a component with a `tag` as the tag with "as <registered name>" muted after it, and Aurelia 1 Definition Registered resources SHALL list a resource required under another name by that name, with the registered name in parentheses.
 
 #### Scenario: Header [unit]
 - **WHEN** the inspected component has `name` "user-card" and `tag` "person-card"
-- **THEN** the header reads "person-card" with "(user-card)" muted after it
+- **THEN** the header reads "person-card" with "as user-card" muted after it
 
 #### Scenario: Dependencies by used name [unit]
 - **WHEN** a view's registry holds `person-card` for a behaviour with `elementName` `user-card`
@@ -992,7 +996,7 @@ The inspector header SHALL show a component with a `tag` as the tag with the reg
 
 #### Scenario: Header and Dependencies [e2e]
 - **WHEN** the user selects the required element and then its requiring view on the Aurelia 1 fixture
-- **THEN** the header reads "person-card (user-card)" and the view's Registered resources list `person-card (user-card)`
+- **THEN** the header reads "person-card as user-card" and the view's Registered resources list `person-card (user-card)`
 
 ### Requirement: More actions survives a fresh read
 The inspector's More actions menu SHALL stay open when the inspector re-reads the component it shows, and SHALL close when another component is selected.
