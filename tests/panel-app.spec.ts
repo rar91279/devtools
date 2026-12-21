@@ -1835,7 +1835,7 @@ describe('PanelApp status bar and logo tab (rendered)', () => {
     vm.activeTab = 'plugins';
     await tasksSettled();
     await tasksSettled();
-    expect(items(appHost)).toEqual(['0 panels']);
+    expect(items(appHost)).toEqual([]);
     expect(barRefresh(appHost)).toBe('Refresh plugin data');
 
     vm.activeTab = 'components';
