@@ -162,6 +162,10 @@
     }
     if (tag === 'TABLE') return table(el)
     if (tag === 'IMG') return inline(el.parentNode)
+    if (cls.contains('prompt') && cls.contains('listingblock')) {
+      var name = el.querySelector('.prompt-fold span, :scope > .title')
+      return (name ? '**' + name.textContent.trim() + '**\n\n' : '') + '```\n' + el.querySelector('pre').textContent.replace(/\n$/, '') + '\n```'
+    }
     if (cls.contains('tabs')) {
       return Array.prototype.map.call(el.querySelectorAll(':scope > .content > .tablist li'), function (tab) {
         var panel = el.querySelector('#' + CSS.escape(tab.getAttribute('aria-controls') || tab.id + '--panel'))
