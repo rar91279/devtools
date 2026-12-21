@@ -5,7 +5,7 @@ import { test, expect } from '../helpers/extension-fixture';
 import { waitForAureliaDetection } from '../helpers/extension-utils';
 import { launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
-// HOOK_MEASURE=1 prints hook.js and hook-plugins.js bytes, install time, page heap, Data flow time, recording cost (Track updates with the outline on and off, Record creations) and Reload and profile time on both fixtures; HOOK_FILE measures another hook.js build.
+// HOOK_MEASURE=1 prints hook.js and hook-plugins.js bytes, install time, page heap, Data flow time, tree read, size and Components first rows at ?many=5000, recording cost (Track updates with the outline on and off, Record creations) and Reload and profile time on both fixtures; HOOK_FILE measures another hook.js build.
 // RELOAD_REPEAT=n runs only Aurelia 1 and repeats its Reload and profile step n times, logging the panel state on every poll.
 // PROFILE_REPEAT=n runs the click loops and Reload and profile n times per fixture, logging the panel state after every step.
 
@@ -268,6 +268,39 @@ test.describe('Built page hook in real DevTools', () => {
       }
     } finally {
       await context.close();
+    }
+  });
+
+  // large-tree-spike bounds: slow when the read median is over 100 ms, the tree over 2 MB or the first rows over 1,000 ms
+  test('measure tree read, tree size and Components first rows on 5000 components', async () => {
+    test.skip(!process.env.HOOK_MEASURE, 'measurement only');
+    test.setTimeout(600000);
+    for (const fixture of FIXTURES) {
+      const { context, port } = await launchWithDevTools();
+      try {
+        const app = context.pages()[0] ?? (await context.newPage());
+        await app.goto(`${fixture.url}?many=5000`);
+        await waitForAureliaDetection(app, fixture.version);
+        await expect(app.locator('last-item')).toBeAttached({ timeout: 60000 });
+        const start = Date.now();
+        const panel = await showPanel(port, 'Aurelia', '/panel.html');
+        await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-components .tree-node')`), { timeout: 60000, intervals: [10] }).toBe(true);
+        const firstRows = Date.now() - start;
+        const { reads, size } = await app.evaluate(() => {
+          const hook = (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+          const reads = Array.from({ length: 7 }, () => {
+            const begin = performance.now();
+            hook.getComponentTreeV2();
+            return performance.now() - begin;
+          });
+          return { reads, size: JSON.stringify(hook.getComponentTreeV2()).length };
+        });
+        const slow = median(reads) > 100 || size > 2 * 1024 * 1024 || firstRows > 1000;
+        console.log(`${fixture.name} many=5000 tree read median ${median(reads).toFixed(2)} ms ${round(reads)}, serialised ${(size / 1048576).toFixed(2)} MB, Components first rows ${firstRows} ms: ${slow ? 'slow' : 'not slow'}`);
+        panel.close();
+      } finally {
+        await context.close();
+      }
     }
   });
 });
