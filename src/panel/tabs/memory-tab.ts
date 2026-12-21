@@ -14,7 +14,7 @@ export const MEASURING = 'Measuring… Chrome measures at its next garbage colle
 export const GC_TITLE = 'Runs a full garbage collection. It may print an empty list in the Console.';
 export const MAX_SNAPSHOTS = 10;
 export const MEASURE_POLL_MS = 1000;
-export const CREATIONS_NOTE = "Where Aurelia creates components, views, bindings and subscriptions, every one with its stack while recording, which slows the page until Stop. Not the whole JavaScript heap: for that use Chrome's Memory panel, Allocation sampling.";
+export const CREATIONS_NOTE = "Record creations to see where Aurelia creates components, views, bindings and subscriptions, with their stacks. Recording slows the page until Stop. For the whole JavaScript heap, use Chrome's Memory panel.";
 export const CAPPED_NOTE = 'Stacks stopped at the limit; totals are still exact.';
 export const RECORDING_RELOADED = 'Recording stopped: page reloaded';
 export const CREATIONS_POLL_MS = 1000;
@@ -158,7 +158,6 @@ export class MemoryTab {
   readonly emptyText = EMPTY_TEXT;
   readonly creationsNote = CREATIONS_NOTE;
   readonly cappedNote = CAPPED_NOTE;
-  readonly notIsolated = NOT_ISOLATED;
   readonly openSite = async (site: SourceSite): Promise<void> => this.announcer.announce((await this.debugHost.openSourceSite(site)).message);
   readonly openSiteInEditor = async (site: SourceSite): Promise<void> => void (await this.editor.open({ kind: 'site', site }));
 
@@ -316,10 +315,6 @@ export class MemoryTab {
 
   get pageMemoryShown(): boolean {
     return this.snapshots.some((snapshot) => snapshot.counts && snapshot.counts.pageMemory.state !== 'not-isolated');
-  }
-
-  get showNotIsolated(): boolean {
-    return !this.pageMemoryShown && this.snapshots.some((snapshot) => snapshot.counts);
   }
 
   get rows(): MemoryRow[] {

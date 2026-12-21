@@ -138,11 +138,21 @@ describe('MemoryTab', () => {
     expect(t.olderHeaders()).toEqual(['Snapshot 1']);
   });
 
-  it('leaves out the Page memory row on a page that is not cross-origin isolated and says why under the table', async () => {
+  it('leaves out the Page memory row and any text about it on a page that is not cross-origin isolated', async () => {
     const t = await render(makeHost([counts()]));
     await t.take();
     expect([...t.el.querySelectorAll('tbody th')].map((th) => th.textContent!.trim())).toEqual(['Components', 'Views', 'Bindings', 'Message subscribers', 'Signal subscribers', 'DOM nodes', 'Window and document listeners']);
-    expect(t.text('.memory-results .memory-not-isolated')).toBe(NOT_ISOLATED);
+    expect(t.el.querySelector('.memory-not-isolated')).toBeNull();
+    expect(t.el.textContent).not.toContain('cross-origin isolated');
+  });
+
+  it('titles the not-isolated cell of the Page memory row in a mixed session', async () => {
+    const t = await render(makeHost([counts(), counts({ pageMemory: { state: 'measured', bytes: 41_200_000 } })]));
+    await t.take();
+    await t.take();
+    const cells = [...t.el.querySelectorAll('tbody tr')].find((tr) => tr.querySelector('th')!.textContent!.trim() === 'Page memory')!.querySelectorAll('td');
+    expect(cells[0].getAttribute('title')).toBe(NOT_ISOLATED);
+    expect(cells[1].hasAttribute('title')).toBe(false);
   });
 
   it('shows measured page memory on an isolated page, polling while Chrome measures', async () => {
@@ -291,6 +301,7 @@ describe('MemoryTab creations', () => {
     expect(section.querySelector('.section-header .section-title')!.textContent!.trim()).toBe('Where objects are created');
     expect(t.el.querySelector('h2')).toBeNull();
     expect(t.text('.memory-creations-note')).toBe(CREATIONS_NOTE);
+    expect(CREATIONS_NOTE).toBe("Record creations to see where Aurelia creates components, views, bindings and subscriptions, with their stacks. Recording slows the page until Stop. For the whole JavaScript heap, use Chrome's Memory panel.");
     expect(recordButton(t.el).getAttribute('aria-pressed')).toBe('false');
     await t.tab.toggleCreations();
     await settle();
