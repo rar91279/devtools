@@ -1,6 +1,7 @@
 import { bindable, INode, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
+import { IEditorOpener } from '../../sidebar/editor-opener';
 import { LeakReason, LeakReport, MemoryCounts, isHookCallError } from '../../shared/types';
 import { COUNT_ROWS } from './memory-tab';
 
@@ -60,6 +61,7 @@ export class LeakCheck {
 
   private readonly debugHost = resolve(IDebugHost);
   private readonly announcer = resolve(IAnnouncer);
+  readonly editor = resolve(IEditorOpener);
   private readonly host = resolve(INode) as HTMLElement;
 
   readonly noGcText = NO_GC_TEXT;
@@ -173,6 +175,10 @@ export class LeakCheck {
   async openInSources(name: string): Promise<void> {
     const result = await this.debugHost.openLeakSource(name);
     if (result !== true) this.announcer.announce(`Could not open ${name} in Sources${isHookCallError(result) ? `: ${result.error}` : ''}`);
+  }
+
+  async openInEditor(name: string): Promise<void> {
+    await this.editor.open({ kind: 'leak', name });
   }
 
   async log(name: string): Promise<void> {

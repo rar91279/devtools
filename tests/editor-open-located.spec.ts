@@ -174,6 +174,15 @@ describe('openLocated', () => {
     expect(await run(await host.locateForEditor({ kind: 'service', containerId: 'root:0', name: 'AppConfig' }), prefs('vscode'))).toEqual({ ok: false, message: 'AppConfig is registered as a value, so there is no class to open.' });
   });
 
+  it('opens a resource class and a leaked component class from their function text', async () => {
+    ChromeTest.setEvalImplementation((expression, callback) => callback(expression.includes('getResourceSource("element:user-card@root:0")') ? { text: 'class UserCard {}' } : expression.includes('getLeakSource("leaky-panel")') ? { text: 'class LeakyPanel {}' } : false));
+    const findFunction = mock(async (_text: string): Promise<unknown> => ({ url: 'http://localhost:4173/src/a.ts', line: 1, column: 0 }));
+    host.locator = { locate, findFunction, byName: mock(async () => []) };
+    expect(await run(await host.locateForEditor({ kind: 'resource', key: 'element:user-card@root:0', name: 'user-card' }), prefs('vscode'))).toMatchObject({ ok: true });
+    expect(await run(await host.locateForEditor({ kind: 'leak', name: 'leaky-panel' }), prefs('vscode'))).toMatchObject({ ok: true });
+    expect(findFunction.mock.calls).toEqual([['class UserCard {}'], ['class LeakyPanel {}']]);
+  });
+
   it('passes the locator error through', async () => {
     locate.mockImplementation(async () => ({ error: 'No source map for a.js. Turn on source maps in your build to open the original file.' }));
     expect(await run(await host.locateForEditor(site), prefs('zed'))).toEqual({ ok: false, message: 'No source map for a.js. Turn on source maps in your build to open the original file.' });

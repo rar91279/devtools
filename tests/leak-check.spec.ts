@@ -7,6 +7,7 @@ import { MemoryTab } from '@/panel/tabs/memory-tab';
 import { LeakCheck, STEP_TEXT, NO_GC_TEXT, CHECKING_TEXT, NO_LEAKS, KEPT_TEXT, FOOTER, LOG_TITLE, noReasonText, reasonText } from '@/panel/tabs/leak-check';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
+import { IEditorOpener } from '@/sidebar/editor-opener';
 import type { LeakReport, MemoryCounts } from '@/shared/types';
 import { controlNames, defineElement } from './helpers';
 
@@ -46,6 +47,7 @@ function makeHost(report: LeakReport | { error: string } = leakyReport(), comman
     finishLeakCheck: mock(async () => report),
     cancelLeakCheck: mock(async () => ({ step: 'off' })),
     openLeakSource: mock(async (_name: string) => true),
+    openInEditor: mock(async (_target: unknown, _prefs: unknown): Promise<unknown> => ({ ok: true, message: 'Opened' })),
     logLeak: mock(async (_name: string) => ({ ok: true, found: true })),
     getCreations: mock(async (_full: boolean) => ({ error: 'not recording' })),
   };
@@ -148,7 +150,7 @@ describe('leak check', () => {
       'Still listening on window for "resize" (added in attached())',
       'Message subscription to "leaky:ping" was not disposed (added in binding())',
     ]);
-    expect(controlNames(t.el, '.leak-row-actions')).toEqual(['Log to console', 'Open leaky-panel in Sources']);
+    expect(controlNames(t.el, '.leak-row-actions')).toEqual(['Log to console', 'Open leaky-panel in Sources', 'Open leaky-panel in editor']);
     expect(t.el.querySelector('.leak-row-actions button:first-child')!.getAttribute('title')).toBe(LOG_TITLE);
     expect(t.texts('.leak-growth')).toEqual(['Message subscribers: 9 → 10 on the second round trip.']);
     const kept = t.el.querySelector('.leak-kept-toggle')!;
@@ -163,6 +165,11 @@ describe('leak check', () => {
 
     await t.press('Sources');
     expect(t.host.openLeakSource.mock.calls[0]).toEqual(['leaky-panel']);
+    localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/app', preset: 'vscode', template: '' }));
+    t.container.get(IEditorOpener).setOrigin('http://localhost:4173');
+    t.container.get(IEditorOpener).claimOldRoot();
+    await t.press('Editor');
+    expect(t.host.openInEditor.mock.calls[0][0]).toEqual({ kind: 'leak', name: 'leaky-panel' });
     await t.press('Log to console');
     expect(t.host.logLeak.mock.calls[0]).toEqual(['leaky-panel']);
     expect(t.announcer.message).toBe('Logged leaky-panel to the Console');

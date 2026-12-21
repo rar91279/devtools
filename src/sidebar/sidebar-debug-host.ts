@@ -183,7 +183,7 @@ const inspectSource = (lookup: 'getConnectedAncestor' | 'getValueNode' | 'getRou
   `(() => { try { const h = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${args.map((arg) => String(JSON.stringify(arg))).join(', ')}); if (!n) return false; if (typeof n !== 'function' && !n.nodeType) return n.url ? { site: { url: String(n.url), line: Number(n.line), column: Number(n.column) } } : n.error ? { error: String(n.error) } : false; inspect(n); return true; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
 // Same lookups as Open in Sources, but the page returns the function's text (or a known site) instead of calling inspect()
-const sourceTextVia = (lookup: 'getComponentType' | 'getRouteSource' | 'getMessagingSource' | 'getLifecycleHookSource' | 'getServiceSource' | 'getMemberSource' | 'getWatchSource', ...args: unknown[]) =>
+const sourceTextVia = (lookup: 'getComponentType' | 'getRouteSource' | 'getMessagingSource' | 'getLifecycleHookSource' | 'getServiceSource' | 'getResourceSource' | 'getLeakSource' | 'getMemberSource' | 'getWatchSource', ...args: unknown[]) =>
   `(() => { try { const h = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${args.map((arg) => String(JSON.stringify(arg))).join(', ')}); if (!n) return false; if (typeof n === 'function') return { text: Function.prototype.toString.call(n).slice(0, 200000) }; return n.url ? { site: { url: String(n.url), line: Number(n.line), column: Number(n.column) } } : n.error ? { error: String(n.error) } : false; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
 // A root aggregator call carries no containerId at all, so its page code stays what it was
@@ -1316,6 +1316,8 @@ export class SidebarDebugHost {
       : target.kind === 'watch' ? sourceTextVia('getWatchSource', target.id, target.index)
       : target.kind === 'route' ? sourceTextVia('getRouteSource', target.routeId, target.target)
       : target.kind === 'service' ? sourceTextVia('getServiceSource', target.containerId, target.name)
+      : target.kind === 'resource' ? sourceTextVia('getResourceSource', target.key)
+      : target.kind === 'leak' ? sourceTextVia('getLeakSource', target.name)
         : sourceTextVia('getMessagingSource', target.appIndex, target.group, target.name, target.index, ...childArg(target.containerId));
     const page = await this.evalPage<{ text: string } | { site: SourceSite } | HookCallError | false>(code);
     if (!page) return { error: NOT_FOUND };

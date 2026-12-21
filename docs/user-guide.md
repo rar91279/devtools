@@ -1209,8 +1209,9 @@ converters** and **Binding behaviors**, each with its count.
   resources, so it lists that one row anyway, with the line "local-tag is a
   resource; shown because you came from Resources." under the list header,
   until you select another container or leave the tab. For a component that
-  registers only resources, it opens the nearest container with services. **Open in
-  sources** opens the class.
+  registers only resources, it opens the nearest container with services.
+  **Sources** and **Editor** open the class. When the extension finds no class
+  name, the Class row is left out and both are disabled; hovering them says why.
 - **Used in** lists the rendered components whose templates use the resource,
   each with its count ("user-list · 4 rendered" for an element or attribute,
   "user-list · used 2 times" for a value converter or binding behavior), at
@@ -2014,8 +2015,8 @@ the page's own `window` properties or the app's services (for example
 Without any reason the row says how to find the holder in Chrome's **Memory**
 panel: take a heap snapshot, type the class name it gives (for example
 `HomePage`) into the Class filter, select a row and read **Retainers**; the
-first entry that is not Aurelia's keeps it. Each row has **Open in Sources**
-and **Log to console**, which logs a weak reference (`WeakRef`), so logging
+first entry that is not Aurelia's keeps it. Each row has **Log to console**,
+**Open in Sources** and **Open in editor** (the class), and Log to console logs a weak reference (`WeakRef`), so logging
 does not keep the component in memory.
 
 Under the rows, the counts that grew on the second round trip are listed, for

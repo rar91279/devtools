@@ -51,12 +51,12 @@
             <span class="resources-detail-name" title.bind="selected.name">${selected.name}</span>
             <span class="resources-summary" title.bind="summary">${summary}</span>
             <span class="open-actions">
-              <nav-action kind="sources" subject.bind="selected.name" tip="Open the ${selected.name} class in Sources" action.bind="() => openSource()"></nav-action>
+              <nav-action kind="sources" subject.bind="selected.name" tip.bind="sourcesTitle" disabled.bind="!selected.className" action.bind="() => openSource()"></nav-action>
+              <nav-action kind="editor" subject.bind="selected.name" tip.bind="editorTitle" disabled.bind="!selected.className" action.bind="() => openInEditor()"></nav-action>
             </span>
           </div>
           <dl class="facts">
-            <dt>Class</dt>
-            <dd>${classText}</dd>
+            <template if.bind="selected.className"><dt>Class</dt><dd>${selected.className}</dd></template>
             <dt>Registered in</dt>
             <dd><button if.bind="showServicesLink" type="button" class="link-btn resources-services-link" title="Show ${selected.containerLabel} in Services" click.trigger="showInServices()">${selected.containerLabel}</button><template else>${selected.containerLabel}</template></dd>
             <template if.bind="aliasesText"><dt>Aliases</dt><dd>${aliasesText}</dd></template>

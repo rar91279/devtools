@@ -86,7 +86,7 @@ Step 1 SHALL read "Go to the page you want to start from, for example Home. Then
 - **THEN** step 2 reads the text above
 
 ### Requirement: Check results
-While checking the guide SHALL say "Collecting garbage and counting…". With no leak it SHALL say "No leaks found. Everything the second round trip removed was freed." Otherwise it SHALL show "<n> removed components are still in memory" and one row per name, "<name>" for one instance and "<name> (<count> instances)" for more, with its reasons, then "Log to console" (see "Weak console log") and "Open in Sources" at the row's end, in that order.
+While checking the guide SHALL say "Collecting garbage and counting…". With no leak it SHALL say "No leaks found. Everything the second round trip removed was freed." Otherwise it SHALL show "<n> removed components are still in memory" and one row per name, "<name>" for one instance and "<name> (<count> instances)" for more, with its reasons, then "Log to console" (see "Weak console log"), "Open in Sources" and "Open in editor" (the class through the Settings editor) at the row's end, in that order.
 
 #### Scenario: Leaky fixture [e2e]
 - **WHEN** on the v2 fixture with `?leak` the user presses Start, toggles the leaky panel twice, Next, toggles it twice and Check in real DevTools

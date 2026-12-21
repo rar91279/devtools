@@ -10,6 +10,8 @@ export type EditorTarget =
   | { kind: 'route'; routeId: string; target?: RouteSourceTarget; componentName?: string }
   | { kind: 'messaging'; appIndex: number; group: MessagingGroup; name: string; index: number; containerId?: string }
   | { kind: 'service'; containerId: string; name: string }
+  | { kind: 'resource'; key: string; name: string }
+  | { kind: 'leak'; name: string }
   | { kind: 'site'; site: SourceSite }
   | { kind: 'template'; file: SourcePath };
 
@@ -40,6 +42,8 @@ function notOpened(outcome: Exclude<EditorOpenOutcome, { kind: 'opened' | 'no-fi
   const others = outcome.others.slice(0, 3).map(({ port, product }) => ` ${product} answers on port ${port}.`).join('');
   return `No JetBrains IDE answers on port ${new URL(link).port || 80}. Start the IDE, or choose another IDE in Settings.${copiedNote}${others}`;
 }
+
+export const noResourceClass = (name: string): string => `The extension found no class for ${name}, so there is nothing to open.`;
 
 export const noServiceClass =(name: string): string => `${name} is registered as a value, so there is no class to open.`;
 

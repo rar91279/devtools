@@ -31,6 +31,7 @@
         <div class="leak-row-actions">
           <button type="button" class="text-btn" data-icon="console" title.bind="logTitle" click.trigger="log(row.name)">Log to console</button>
           <nav-action kind="sources" subject.bind="row.name" action.bind="() => openInSources(row.name)"></nav-action>
+          <nav-action kind="editor" subject.bind="row.name" tip.bind="editor.unavailableReason" action.bind="() => openInEditor(row.name)"></nav-action>
         </div>
       </li>
     </ul>

@@ -466,6 +466,19 @@ test.describe('Open in editor in real DevTools', () => {
     panel.close();
   });
 
+  test('the Resources detail opens the user-card class in the editor', async () => {
+    const panel = await openPanel(context, port, 'http://localhost:4192/', (app) => expect(app.locator('user-card').first()).toBeVisible());
+    await useCustomEditor(panel);
+    await panel.eval(`(${VM}.activeTab = 'resources', true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!${VM}.resourcesTab?.rows.some((r) => r.name === 'user-card')`), { timeout: 10000 }).toBe(true);
+    await panel.eval(`(${VM}.resourcesTab.select(${VM}.resourcesTab.rows.find((r) => r.name === 'user-card').key), true)`);
+    const button = `document.querySelector('#panel-resources .resources-detail-toolbar .nav-editor')`;
+    await expect.poll(() => panel.eval<string>(`${button}?.getAttribute('aria-label')`)).toBe('Open user-card in editor');
+    await panel.eval(`(${button}.click(), true)`);
+    await expectOpened('src/components/user-card.ts');
+    panel.close();
+  });
+
   test('a Messaging subscriber on the production build opens its original file', async () => {
     const panel = await openPanel(context, port, 'http://localhost:4174/about', (app) => expect(app.locator('p.about-page')).toBeVisible());
     await useCustomEditor(panel);

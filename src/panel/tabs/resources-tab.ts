@@ -1,6 +1,8 @@
 import { observable, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
+import { IEditorOpener } from '../../sidebar/editor-opener';
+import { noResourceClass } from '../../sidebar/editor-open';
 import { parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
@@ -74,6 +76,7 @@ export class ResourcesTab {
 
   private readonly debugHost = resolve(IDebugHost);
   private readonly announcer = resolve(IAnnouncer);
+  private readonly editor = resolve(IEditorOpener);
   private panelVisible = true;
   private stale = true;
   private stopTree: (() => void) | null = null;
@@ -247,8 +250,23 @@ export class ResourcesTab {
     return this.rows.find((r) => r.key === this.selectedKey) ?? null;
   }
 
-  get classText(): string {
-    return this.selected?.className ?? '(unknown)';
+  // shortcut: no class name counts as no class, though an anonymous class could still open; read a has-source flag from the hook if one shows up
+  get noClassReason(): string | null {
+    const r = this.selected;
+    return r && !r.className ? noResourceClass(r.name) : null;
+  }
+
+  get sourcesTitle(): string {
+    return this.noClassReason ?? `Open the ${this.selected?.name} class in Sources`;
+  }
+
+  get editorTitle(): string {
+    return this.noClassReason ?? this.editor.unavailableReason ?? `Open the ${this.selected?.name} class in your editor`;
+  }
+
+  async openInEditor(): Promise<void> {
+    const r = this.selected;
+    if (r) await this.editor.open({ kind: 'resource', key: r.key, name: r.name });
   }
 
   get aliasesText(): string {

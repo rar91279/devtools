@@ -15,6 +15,7 @@ import { ResourcesTab, PREF_RESOURCES_FRAMEWORK, TREE_COALESCE_MS, FILTER_DEBOUN
 import { PANEL_TABS } from '@/panel/panel-app';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
+import { IEditorOpener } from '@/sidebar/editor-opener';
 import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
 import type { ResourceRow } from '@/shared/types';
 
@@ -190,7 +191,7 @@ describe('ResourcesTab', () => {
   it('shows Class, Registered in and Aliases and opens the class in Sources', async () => {
     await start();
     tab.select('element:user-card@root:0');
-    expect([tab.classText, tab.selected?.containerLabel, tab.showServicesLink, tab.aliasesText]).toEqual(['UserCard', 'Root container', true, 'person-card']);
+    expect([tab.selected?.className, tab.selected?.containerLabel, tab.showServicesLink, tab.aliasesText]).toEqual(['UserCard', 'Root container', true, 'person-card']);
     await tab.openSource();
     expect(host.openResourceSource.mock.calls).toEqual([['element:user-card@root:0']]);
     tab.select('group:element');
@@ -392,6 +393,46 @@ describe('ResourcesTab rendering', () => {
     view.select('attribute:highlight@root:0');
     await settle();
     expect(terms()).toEqual(['Class', 'Registered in']);
+    await fixture.stop(true);
+  });
+
+  it('Sources and Editor as a pair: opens the class in either, and without a class disables both with the reason and hides the Class row', async () => {
+    localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/app', preset: 'vscode', template: '' }));
+    const host = Object.assign(makeHost(), { openInEditor: mock(async (_target: unknown, _prefs: unknown): Promise<unknown> => ({ ok: true, message: 'Opened' })) });
+    host.listResources.mockResolvedValue({ rows: [...ROWS, row('value-converter', 'nameless', { className: null })], version: 2 });
+    const shell = makeShell();
+    const fixture = createFixture(
+      '<au-compose component.bind="tab" model.bind="shell"></au-compose>',
+      class {
+        tab = TabElement;
+        shell = shell;
+      },
+      [TabElement, ...elements, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, new Announcer())]
+    );
+    await fixture.startPromise;
+    await settle();
+    const root = fixture.appHost as HTMLElement;
+    const view = shell.resourcesTab!;
+    fixture.container.get(IEditorOpener).setOrigin('http://localhost:4173');
+    fixture.container.get(IEditorOpener).claimOldRoot();
+    view.select('element:user-card@root:0');
+    await settle();
+    const buttons = (name: string) => ['Sources', 'editor'].map((where) => root.querySelector<HTMLButtonElement>(`.resources-detail-toolbar button[aria-label="Open ${name} in ${where}"]`)!);
+    const [sources, editor] = buttons('user-card');
+    expect([sources.title, editor.getAttribute('aria-disabled')]).toEqual(['Open the user-card class in Sources', null]);
+    editor.click();
+    await settle();
+    expect(host.openInEditor.mock.calls[0][0]).toEqual({ kind: 'resource', key: 'element:user-card@root:0', name: 'user-card' });
+    view.select('value-converter:nameless@root:0');
+    await settle();
+    expect(buttons('nameless').map((b) => [b.getAttribute('aria-disabled'), b.title])).toEqual([
+      ['true', 'The extension found no class for nameless, so there is nothing to open.'],
+      ['true', 'The extension found no class for nameless, so there is nothing to open.'],
+    ]);
+    buttons('nameless').forEach((b) => b.click());
+    await settle();
+    expect([host.openResourceSource.mock.calls.length, host.openInEditor.mock.calls.length]).toEqual([0, 1]);
+    expect([...root.querySelectorAll('.facts dt')].map((dt) => dt.textContent!.trim())).toEqual(['Registered in']);
     await fixture.stop(true);
   });
 
