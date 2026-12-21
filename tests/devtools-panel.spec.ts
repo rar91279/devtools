@@ -862,6 +862,20 @@ describe('devtools page: Sources pane', () => {
     expect(delivered).toBe(2);
   });
 
+  it('a component shown by the Sources pane (the paused frame this) never becomes the last selection', async () => {
+    const { panel, sourcesPane } = installChrome();
+    await importFresh('@/devtools/devtools');
+    const panelWindow = surfaceWindow();
+    const sourcesWindow = surfaceWindow();
+    panel.onShown.fire(panelWindow);
+    report(panelWindow, 'aui-2');
+    sourcesPane.onShown.fire(sourcesWindow);
+    report(sourcesWindow, 'aui-1');
+    sourcesPane.onHidden.fire();
+    sourcesPane.onShown.fire(sourcesWindow);
+    expect(sourcesWindow[LAST_SELECTION_KEY]).toEqual({ componentId: 'aui-2', frameUrl: null });
+  });
+
   it('delivers nothing before any selection', async () => {
     const { sourcesPane } = installChrome();
     await importFresh('@/devtools/devtools');

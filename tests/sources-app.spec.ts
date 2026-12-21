@@ -83,7 +83,7 @@ describe('SourcesApp', () => {
     app.attaching();
     await flush();
     expect(debugHost.selectFrame).not.toHaveBeenCalled();
-    expect(debugHost.selectComponentByKey).toHaveBeenCalledWith('aui-4');
+    expect(debugHost.selectComponentByKey).toHaveBeenCalledWith('aui-4', { paused: true });
   });
 
   it('reads the selection handed over on show, in its frame', async () => {
@@ -92,7 +92,7 @@ describe('SourcesApp', () => {
     window.dispatchEvent(new Event(LAST_SELECTION_EVENT));
     await flush();
     expect(debugHost.selectFrame).toHaveBeenCalledWith('http://localhost:4173/frame.html', 'sources');
-    expect(debugHost.selectComponentByKey).toHaveBeenCalledWith('aui-7');
+    expect(debugHost.selectComponentByKey).toHaveBeenCalledWith('aui-7', { paused: true });
   });
 
   it('reads again at each pause and on Refresh', async () => {
@@ -111,9 +111,36 @@ describe('SourcesApp', () => {
     debugHost.selectComponentByKey = mock().mockResolvedValue(true);
     await app.selectInPane('aui-1');
     debugHost.firePause();
-    expect(debugHost.selectComponentByKey.mock.calls).toEqual([['aui-1'], ['aui-1']]);
+    expect(debugHost.selectComponentByKey.mock.calls).toEqual([['aui-1'], ['aui-1', { paused: true }]]);
     expect(debugHost.revealHostElement).not.toHaveBeenCalled();
     expect(readFileSync(resolvePath(import.meta.dir, '../src/sources/sources-app.html'), 'utf8')).toContain('select-component.bind="selectInPane"');
+  });
+
+  it('Paused outside a component: a pause read asks for the paused this and, without it, notes the last selection', async () => {
+    (window as any)[LAST_SELECTION_KEY] = { componentId: 'aui-4', frameUrl: null };
+    app.attaching();
+    await flush();
+    debugHost.firePause();
+    expect(debugHost.selectComponentByKey.mock.calls.at(-1)).toEqual(['aui-4', { paused: true }]);
+    app.onElementPicked({ customElementInfo: { name: 'user-card', key: 'aui-4', instanceId: 'aui-4' }, customAttributesInfo: [] });
+    expect([app.noteText, app.noteTitle]).toEqual(['Last selected', 'The component last selected in the Aurelia panel or the Elements pane.']);
+  });
+
+  it('Paused in: names the paused component, announces it, and keeps the last selection for the next read', async () => {
+    (window as any)[LAST_SELECTION_KEY] = { componentId: 'aui-4', frameUrl: null };
+    app.attaching();
+    await flush();
+    const announce = spyOn(app.announcer, 'announce');
+    app.onElementPicked({ paused: true, customElementInfo: { name: 'app', key: 'aui-1', instanceId: 'aui-1' }, customAttributesInfo: [] });
+    expect([app.noteText, app.noteTitle]).toEqual(['Paused in app', 'The page is paused in a method of app.']);
+    expect(announce).toHaveBeenCalledWith('Paused in app');
+    app.onElementPicked({ paused: true, customElementInfo: { name: 'app', key: 'aui-1', instanceId: 'aui-1' }, customAttributesInfo: [] });
+    expect(announce).toHaveBeenCalledTimes(1);
+    app.refresh();
+    expect(debugHost.selectComponentByKey.mock.calls.at(-1)).toEqual(['aui-4', { paused: true }]);
+    app.onElementPicked({ customElementInfo: { name: 'user-card', key: 'aui-4', instanceId: 'aui-4' }, customAttributesInfo: [] });
+    expect(app.noteText).toBe('Last selected');
+    expect(announce).toHaveBeenLastCalledWith('Last selected');
   });
 
   it('announces a linked component that is gone', async () => {
@@ -186,10 +213,10 @@ describe('SourcesApp', () => {
 describe('Sources pane toolbar', () => {
   const toolbarHtml = readFileSync(resolvePath(import.meta.dir, '../src/sources/sources-app.html'), 'utf8').match(/<div class="toolbar"[\s\S]*?<\/div>/)![0];
 
-  async function renderToolbar(selectedElement: unknown) {
+  async function renderToolbar(selectedElement: unknown, noteText = 'Last selected') {
     const refresh = mock();
     const deps = [await defineElement('refresh-button', RefreshButton, 'src/sidebar/components/refresh-button.html')];
-    const fixture = createFixture(toolbarHtml, class { selectedElement = selectedElement; versionLabel = 'v2'; refresh = refresh; }, [...deps, Registration.instance(IPlatform, PLATFORM)]);
+    const fixture = createFixture(toolbarHtml, class { selectedElement = selectedElement; versionLabel = 'v2'; refresh = refresh; noteText = noteText; noteTitle = 'The page is paused in a method of app.'; }, [...deps, Registration.instance(IPlatform, PLATFORM)]);
     await fixture.startPromise;
     await tasksSettled();
     return { root: fixture.appHost as HTMLElement, refresh, stop: () => fixture.stop(true) };
@@ -203,14 +230,23 @@ describe('Sources pane toolbar', () => {
     expect(button.textContent?.trim()).toBe('Refresh');
     expect(button.disabled).toBe(false);
     const order = Array.from(root.querySelectorAll('.toolbar .refresh-btn, .toolbar .toolbar-note')).map(el => el.className);
-    expect(order).toEqual(['text-btn refresh-btn', 'toolbar-note']);
+    expect(order).toEqual(['text-btn refresh-btn', 'toolbar-note', 'toolbar-note']);
+    expect(Array.from(root.querySelectorAll('.toolbar-note')).map((el) => el.textContent?.trim())).toEqual(['Last selected', 'Read only']);
     button.click();
     expect(refresh).toHaveBeenCalledTimes(1);
     await stop();
   });
 
-  it('No selection: the Refresh values button is disabled', async () => {
+  it('Paused in: the note before Read only names the component, with its title', async () => {
+    const { root, stop } = await renderToolbar({ name: 'app' }, 'Paused in app');
+    const note = root.querySelector('.toolbar-note')!;
+    expect([note.textContent?.trim(), note.getAttribute('title')]).toEqual(['Paused in app', 'The page is paused in a method of app.']);
+    await stop();
+  });
+
+  it('No selection: the Refresh values button is disabled and no paused note shows', async () => {
     const { root, stop } = await renderToolbar(null);
+    expect(Array.from(root.querySelectorAll('.toolbar-note')).map((el) => el.textContent?.trim())).toEqual(['Read only']);
     expect((root.querySelector('[aria-label="Refresh values"]') as HTMLButtonElement).disabled).toBe(true);
     await stop();
   });

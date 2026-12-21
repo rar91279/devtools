@@ -4,6 +4,7 @@
   <div class="sidebar">
     <div class="toolbar" role="toolbar" aria-label="Aurelia inspector">
       <refresh-button things="values" refresh.bind="() => refresh()" disabled.bind="!selectedElement"></refresh-button>
+      <span if.bind="selectedElement" class="toolbar-note" title.bind="noteTitle">${noteText}</span>
       <span class="toolbar-note" title="Read only. Edit values in the Aurelia panel or the Elements pane.">Read only</span>
       <span if.bind="versionLabel" class="toolbar-version" title="Aurelia version detected on the page">${versionLabel}</span>
     </div>

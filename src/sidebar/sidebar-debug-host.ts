@@ -1112,23 +1112,24 @@ export class SidebarDebugHost {
     });
   }
 
-  /** Resolves false when no component has that key any more */
-  selectComponentByKey(key: string, retried = false): Promise<boolean> {
+  /** Resolves false when no component has that key any more; paused reads the paused frame's this when it is a component (answer marked paused) */
+  selectComponentByKey(key: string, options?: { paused?: boolean }, retried = false): Promise<boolean> {
     if (!chrome?.devtools) return Promise.resolve(false);
     const seq = ++this.selectSeq;
-    const pushed = this.pushes.get(key);
+    const pushed = new Map(this.pushes);
     if (this.initialSelectionTimer) {
       clearTimeout(this.initialSelectionTimer);
       this.initialSelectionTimer = null;
     }
 
     const expr = `
-      (function() {
+      (function(self) {
         try {
           const hook = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
           if (!hook) return null;
 
-          const targetKey = ${JSON.stringify(key)};
+          const pausedKey = ${options?.paused === true} && hook.componentIdOf?.(self);
+          const targetKey = pausedKey || ${JSON.stringify(key)};
           let result = null;
 
           if (hook.getComponentByKey) {
@@ -1139,17 +1140,19 @@ export class SidebarDebugHost {
               const sameElement = onHost?.customElementInfo?.instanceId === info.instanceId;
               result = { customElementInfo: info, customAttributesInfo: sameElement ? onHost.customAttributesInfo : [] };
               hook.selectConsoleReference?.(info.instanceId || targetKey);
+              if (pausedKey) result.paused = true;
             }
           }
 
           return result;
         } catch { return null; }
-      })();
+      })(this);
     `;
 
     return new Promise((resolve) => this.evalIn(expr, (info: AureliaInfo) => {
-      if (info && !retried && seq === this.selectSeq && this.pushes.get(key) !== pushed) {
-        resolve(this.selectComponentByKey(key, true));
+      const id = info?.customElementInfo?.instanceId ?? key;
+      if (info && !retried && seq === this.selectSeq && this.pushes.get(id) !== pushed.get(id)) {
+        resolve(this.selectComponentByKey(key, options, true));
         return;
       }
       if (info && this.consumer && seq === this.selectSeq) {

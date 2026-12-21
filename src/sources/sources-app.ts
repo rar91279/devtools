@@ -1,12 +1,14 @@
 import { ICustomElementViewModel } from 'aurelia';
-import { COMPONENT_GONE, DevtoolsShell } from '../sidebar/devtools-shell';
+import { COMPONENT_GONE, DevtoolsShell, type PickedElementInfo } from '../sidebar/devtools-shell';
 import { LAST_SELECTION_EVENT, LAST_SELECTION_KEY, PANEL_VISIBILITY_EVENT, type PanelVisibilityDetail, type SelectionReport } from '../shared/types';
 
-/** The Aurelia pane in Sources: the component last selected in the panel or the Elements pane, read at each pause */
+/** The Aurelia pane in Sources: the component the paused frame's this belongs to, else the one last selected in the panel or the Elements pane */
 export class SourcesApp extends DevtoolsShell implements ICustomElementViewModel {
   protected override readonly followsElements = false;
   readonly emptyText = 'Shows the component last selected in the Aurelia panel or the Elements pane.';
   private componentId: string | null = null;
+  noteText = '';
+  private pausedIn: string | null = null;
   private readonly onLastSelection = () => void this.showLastSelection();
   private hidden = false;
   private pausedWhileHidden = false;
@@ -42,6 +44,18 @@ export class SourcesApp extends DevtoolsShell implements ICustomElementViewModel
     this.clearSelection();
   }
 
+  get noteTitle(): string {
+    return this.pausedIn ? `The page is paused in a method of ${this.pausedIn}.` : 'The component last selected in the Aurelia panel or the Elements pane.';
+  }
+
+  override onElementPicked(info: PickedElementInfo | null): void {
+    this.pausedIn = info?.paused ? info.customElementInfo?.name ?? null : null;
+    const note = this.pausedIn ? `Paused in ${this.pausedIn}` : 'Last selected';
+    if (info && note !== this.noteText) this.announcer.announce(note);
+    if (info) this.noteText = note;
+    super.onElementPicked(info);
+  }
+
   get showEmpty(): boolean {
     return this.status.isDetected && !this.selectedElement;
   }
@@ -52,7 +66,7 @@ export class SourcesApp extends DevtoolsShell implements ICustomElementViewModel
   };
 
   refresh(): void {
-    if (this.componentId) void this.debugHost.selectComponentByKey(this.componentId);
+    if (this.componentId) void this.debugHost.selectComponentByKey(this.componentId, { paused: true });
   }
 
   private async showLastSelection(): Promise<void> {

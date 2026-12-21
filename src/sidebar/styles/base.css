@@ -180,6 +180,11 @@ p {
   white-space: nowrap;
 }
 
+/* "Paused in <name>" shrinks first, so "Read only" stays whole */
+.toolbar-note + .toolbar-note {
+  flex: 0 0 auto;
+}
+
 .tree-hidden-note,
 .inspector-note {
   margin: 0;

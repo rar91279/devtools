@@ -9,14 +9,6 @@ const js = JSON.stringify;
 const ROW = (name: string) => `[...document.querySelectorAll('#panel-components [role=treeitem]')].find((r) => r.querySelector('.node-name').textContent.trim() === ${js(name)})`;
 const PANEL_VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
 
-const INCREMENT = `(() => {
-  for (const el of document.querySelectorAll('*')) {
-    const vm = el.$au?.['au:resource:custom-element']?.viewModel ?? el.au?.controller?.viewModel ?? el.aurelia?.root?.viewModel;
-    if (vm && typeof vm.increment === 'function' && 'counter' in vm) return vm.increment;
-  }
-  return null;
-})()`;
-
 const updatesText = (scope: string) => `document.querySelector('${scope} .recent-updates')?.textContent.replace(/\\s+/g, ' ').trim() ?? ''`;
 const expandUpdates = (scope: string) => `(() => {
   const header = document.querySelector('${scope} [data-section="updates"]');
@@ -122,12 +114,10 @@ test.describe('Track updates split in real DevTools', () => {
       await sidebar.eval(`(document.querySelector('sidebar-app').$au['au:resource:custom-element'].viewModel.applySetting('updateHighlight', false), true)`);
       sidebar.close();
 
+      // A pause outside any component, so the pane shows the last selection (user-card), not the paused this
       const page = await pageConnection(port, url);
-      const { result } = await page.send('Runtime.evaluate', { expression: INCREMENT });
-      expect(result.result.objectId).toBeTruthy();
-      await page.send('Debugger.setBreakpointOnFunctionCall', { objectId: result.result.objectId });
       const paused = new Promise<void>((resolve) => page.on('Debugger.paused', () => resolve()));
-      void page.send('Runtime.evaluate', { expression: `document.querySelector('.increment-btn').click()`, userGesture: true });
+      void page.send('Runtime.evaluate', { expression: '(function () { debugger; })()' });
       await paused;
       const pane = await showSourcesPane(port);
       await expect.poll(() => pane.eval<string>(`document.querySelector('sources-app inspector-view .component-name')?.textContent.trim() ?? ''`), { timeout: 10000 }).toBe('user-card');

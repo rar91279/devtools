@@ -83,6 +83,38 @@ describe('SidebarDebugHost', () => {
       expect(expressions.length).toBeGreaterThan(3);
       expect(expressions.filter((expression) => /window.__AURELIA/.test(expression))).toEqual([]);
     });
+
+    describe('paused frame this', () => {
+      const w = window as any;
+      const vm = { counter: 0 };
+      let componentIdOf: ReturnType<typeof mock>;
+
+      beforeEach(() => {
+        componentIdOf = mock((self: unknown) => (self === vm ? 'aui-7' : null));
+        w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { componentIdOf, getComponentByKey: (key: string) => ({ name: key === 'aui-7' ? 'app' : 'user-card', instanceId: key }) };
+        ChromeTest.setEvalImplementation((expression: string, callback: (result: any) => void) => callback(function (this: unknown) { return eval(expression); }.call(vm)));
+        host.attach({ ...consumer, followChromeSelection: false });
+      });
+
+      afterEach(() => {
+        delete w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+      });
+
+      it('reads the component of the paused frame this and marks the answer paused', async () => {
+        expect(await host.selectComponentByKey('aui-2', { paused: true })).toBe(true);
+        const picked = consumer.onElementPicked.mock.calls[0][0];
+        expect([picked.customElementInfo.instanceId, picked.paused]).toEqual(['aui-7', true]);
+      });
+
+      it('reads the given key when the paused this is no component, or when not asked to follow it', async () => {
+        componentIdOf.mockImplementation(() => null);
+        await host.selectComponentByKey('aui-2', { paused: true });
+        componentIdOf.mockImplementation(() => 'aui-7');
+        await host.selectComponentByKey('aui-2');
+        expect(consumer.onElementPicked.mock.calls.map(([p]: any) => [p.customElementInfo.instanceId, p.paused ?? false])).toEqual([['aui-2', false], ['aui-2', false]]);
+        expect(componentIdOf).toHaveBeenCalledTimes(1);
+      });
+    });
   });
 
   describe('onThemeChange', () => {

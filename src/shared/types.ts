@@ -70,6 +70,8 @@ export interface ForceInfo {
 export type ForceResult = { ok: true; force: ForceInfo } | HookCallError;
 
 export type AureliaInfo = {
+  /** The Sources pane read the paused frame's this, not the asked key */
+  paused?: boolean;
   customElementInfo: IControllerInfo | null;
   customAttributesInfo: IControllerInfo[];
 };

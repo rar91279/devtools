@@ -3,11 +3,13 @@ import { countTreeChanges, waitForRow } from '../helpers/row-wait';
 import { connect, frontend, launchWithDevTools, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
 
 // The Aurelia pane in the Sources sidebar in real DevTools: it shows the component last selected in the panel,
-// and while the page is paused it reads the values at the pause. The test pauses through its own CDP connection to the page.
+// and while the page is paused in a component's method it shows that component, with the values at the pause. The test pauses through its own CDP connection to the page.
 
 const js = JSON.stringify;
 const ROW = (name: string) => `[...document.querySelectorAll('#panel-components [role=treeitem]')].find((r) => r.querySelector('.node-name').textContent.trim() === ${js(name)})`;
 const PANE_NAME = `document.querySelector('sources-app inspector-view .component-name')?.textContent.trim()`;
+const PANE_NOTES = `[...document.querySelectorAll('sources-app .toolbar .toolbar-note')].map((n) => n.textContent.trim())`;
+const PANEL_NAME = `document.querySelector('#panel-components inspector-view .component-name')?.textContent.trim()`;
 const paneValue = (name: string) =>
   `[...document.querySelectorAll('sources-app .property-row')].find((r) => r.querySelector('.property-name')?.textContent.trim() === ${js(name)})?.querySelector('.property-value')?.textContent.trim()`;
 
@@ -59,6 +61,23 @@ function nextPause(page: Cdp): Promise<void> {
   return new Promise((resolve) => page.on('Debugger.paused', () => resolve()));
 }
 
+/** Pauses in the root component's increment() through the Increment Main button */
+async function pauseInIncrement(page: Cdp): Promise<void> {
+  const { result } = await page.send('Runtime.evaluate', { expression: INCREMENT });
+  expect(result.result.objectId).toBeTruthy();
+  await page.send('Debugger.setBreakpointOnFunctionCall', { objectId: result.result.objectId });
+  const paused = nextPause(page);
+  void page.send('Runtime.evaluate', { expression: `document.querySelector('.increment-btn').click()`, userGesture: true });
+  await paused;
+}
+
+/** Pauses in a plain function, whose this is no component, so the pane shows the last selection */
+async function pauseInPlainFunction(page: Cdp): Promise<void> {
+  const paused = nextPause(page);
+  void page.send('Runtime.evaluate', { expression: '(function () { debugger; })()' });
+  await paused;
+}
+
 async function openPanel(port: string): Promise<Cdp> {
   const panel = await showPanel(port, 'Aurelia', '/panel.html');
   await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
@@ -93,7 +112,7 @@ test.describe('Aurelia pane in Sources in real DevTools', () => {
 
       const pane = await showSourcesPane(port);
       await expect.poll(() => pane.eval<string>(PANE_NAME), { timeout: 10000 }).toBe('user-card');
-      expect(await pane.eval<string>(`document.querySelector('sources-app .toolbar .toolbar-note')?.textContent.trim()`)).toBe('Read only');
+      expect(await pane.eval<string[]>(PANE_NOTES)).toEqual(['Last selected', 'Read only']);
       expect(await pane.eval<number>(`document.querySelectorAll('sources-app .property-value.editable').length`)).toBe(0);
 
       const rootName = await panel.eval<string>(`document.querySelector('#panel-components [role=treeitem] .node-name')?.textContent.trim()`);
@@ -101,22 +120,40 @@ test.describe('Aurelia pane in Sources in real DevTools', () => {
       await selectInPanel(panel, rootName);
 
       const page = await pageConnection(port, url);
-      const { result } = await page.send('Runtime.evaluate', { expression: INCREMENT });
-      expect(result.result.objectId).toBeTruthy();
-      await page.send('Debugger.setBreakpointOnFunctionCall', { objectId: result.result.objectId });
-      const paused = nextPause(page);
-      void page.send('Runtime.evaluate', { expression: `document.querySelector('.increment-btn').click()`, userGesture: true });
-      await paused;
+      await pauseInIncrement(page);
 
       const atPause = await showSourcesPane(port);
       await expect.poll(() => atPause.eval<string>(PANE_NAME), { timeout: 10000 }).toBe(rootName);
       await expect.poll(() => atPause.eval<string>(paneValue('counter')), { timeout: 10000 }).toBe('0');
+      expect(await atPause.eval<string[]>(PANE_NOTES)).toEqual([`Paused in ${rootName}`, 'Read only']);
 
       await page.send('Debugger.resume');
       await expect.poll(() => atPause.eval<string>(paneValue('counter')), { timeout: 10000 }).toBe('1');
       page.close();
       pane.close();
       atPause.close();
+      panel.close();
+    });
+
+    test(`shows the component the page is paused in, not the last selection, on ${name}`, async () => {
+      await open(url);
+      const panel = await openPanel(port);
+      const rootName = await panel.eval<string>(`document.querySelector('#panel-components [role=treeitem] .node-name')?.textContent.trim()`);
+      await selectInPanel(panel, 'user-card');
+
+      const page = await pageConnection(port, url);
+      await pauseInIncrement(page);
+      const pane = await showSourcesPane(port);
+      await expect.poll(() => pane.eval<string>(PANE_NAME), { timeout: 10000 }).toBe(rootName);
+      await expect.poll(() => pane.eval<string>(paneValue('counter')), { timeout: 10000 }).toBe('0');
+      expect(await pane.eval<string[]>(PANE_NOTES)).toEqual([`Paused in ${rootName}`, 'Read only']);
+      expect(await pane.eval<string>(`document.querySelector('sources-app .toolbar .toolbar-note').title`)).toBe(`The page is paused in a method of ${rootName}.`);
+
+      await page.send('Debugger.resume');
+      await expect.poll(() => pane.eval<string>(paneValue('counter')), { timeout: 10000 }).toBe('1');
+      expect(await panel.eval<string>(PANEL_NAME)).toBe('user-card');
+      page.close();
+      pane.close();
       panel.close();
     });
   }
@@ -138,11 +175,7 @@ test.describe('Aurelia pane in Sources in real DevTools', () => {
       const panel = await openPanel(port);
       await selectInPanel(panel, 'user-card');
       const page = await pageConnection(port, url);
-      const { result } = await page.send('Runtime.evaluate', { expression: INCREMENT });
-      await page.send('Debugger.setBreakpointOnFunctionCall', { objectId: result.result.objectId });
-      let paused = nextPause(page);
-      void page.send('Runtime.evaluate', { expression: `document.querySelector('.increment-btn').click()`, userGesture: true });
-      await paused;
+      await pauseInPlainFunction(page);
 
       const pane = await showSourcesPane(port);
       await expect.poll(() => pane.eval<string>(PANE_NAME), { timeout: 10000 }).toBe('user-card');
@@ -161,9 +194,7 @@ test.describe('Aurelia pane in Sources in real DevTools', () => {
       await pane.eval(`(document.scrollingElement.scrollTop = 0, true)`);
 
       await page.send('Debugger.resume');
-      paused = nextPause(page);
-      void page.send('Runtime.evaluate', { expression: `document.querySelector('.increment-btn').click()`, userGesture: true });
-      await paused;
+      await pauseInPlainFunction(page);
       await new Promise((resolve) => setTimeout(resolve, 1000));
       const next = await pane.eval<Bindables>(BINDABLES);
       expect(next.expanded).toBe('true');
@@ -201,6 +232,7 @@ test.describe('Aurelia pane in Sources in real DevTools', () => {
     await pane.eval(`(document.querySelector('sources-app [aria-label="Refresh values"]').click(), true)`);
     await expect.poll(() => pane.eval<string>(PANE_NAME), { timeout: 10000 }).toBe('user-card');
     await expect.poll(() => pane.eval<string>(paneValue('name')), { timeout: 10000 }).toBeTruthy();
+    expect(await pane.eval<string[]>(PANE_NOTES)).toEqual(['Last selected', 'Read only']);
 
     await page.send('Debugger.resume');
     page.close();
@@ -246,11 +278,7 @@ test.describe('Aurelia pane height in the stacked Sources sidebar in real DevToo
       const panel = await openPanel(port);
       await selectInPanel(panel, 'user-card');
       const page = await pageConnection(port, url);
-      const { result } = await page.send('Runtime.evaluate', { expression: INCREMENT });
-      await page.send('Debugger.setBreakpointOnFunctionCall', { objectId: result.result.objectId });
-      const paused = nextPause(page);
-      void page.send('Runtime.evaluate', { expression: `document.querySelector('.increment-btn').click()`, userGesture: true });
-      await paused;
+      await pauseInPlainFunction(page);
 
       const devtools = await frontend(port);
       await expect.poll(() => devtools.eval<boolean>(EXPAND_AURELIA), { timeout: 10000 }).toBe(true);
