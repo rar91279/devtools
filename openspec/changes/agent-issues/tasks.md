@@ -4,14 +4,14 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-4; outcome in the commit bodies.
+- [x] 1.1 Design "Verify first" 1-4; outcome in the commit bodies.
 
 ## 2. Build
 
-- [ ] 2.1 Unit first: the leak check keeps the last leaked rows and clears them on the next start; then D5 in `src/hook/leaks.ts` and `getLastLeaks`.
-- [ ] 2.2 Unit first in `tests/hook-agent-tools.spec.ts`: "Ranked issues", "Empty with off", "Masked", "Cap"; then `aurelia_issues` (D1-D4); measure `build/hook.js`.
-- [ ] 2.3 e2e "Issues tool" in `e2e/tests/agent-tools-devtools.spec.ts` on both fixtures: click the fixture's error button, execute `aurelia_issues`: the first entry is that error with the component name (written, not run).
-- [ ] 2.4 Docs: `agent-tools.adoc` and `docs/user-guide.md` Agent tools: the tool, its kinds and order, `off`, Aurelia 1 without stuck activations.
+- [x] 2.1 Unit first: the leak check keeps the last leaked rows and clears them on the next start; then D5 in `src/hook/leaks.ts` and `getLastLeaks`.
+- [x] 2.2 Unit first in `tests/hook-agent-tools.spec.ts`: "Ranked issues", "Empty with off", "Masked", "Cap"; then `aurelia_issues` (D1-D4); measure `build/hook.js`.
+- [x] 2.3 e2e "Issues tool" in `e2e/tests/agent-tools-devtools.spec.ts` on both fixtures: click the fixture's error button, execute `aurelia_issues`: the first entry is that error with the component name (written, not run).
+- [x] 2.4 Docs: `agent-tools.adoc` and `docs/user-guide.md` Agent tools: the tool, its kinds and order, `off`, Aurelia 1 without stuck activations.
 
 ## 3. QA
 

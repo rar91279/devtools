@@ -1316,4 +1316,6 @@ Ideas from the parity research applied within these items: Svelte's entry tool a
 | 3 | Q1 `aurelia_timeline` start/stop/status (own recording only); 2.4 rows with `componentId` and `detail`; 3.73 `layer` in the schema; 3.71 slowest span and slow interactions in the Profiler stop | `agent-timeline-recording` | M |
 | 4 | G5 guidance in the tool descriptions (3.74), small playbook, setup and troubleshooting (2.9, 3.72) | `agent-guidance` | S |
 
+Item 1 bytes (developer, 2026-12-21): `aurelia_issues` with all six sources took `hook.js` from 250,095 to 252,157 (+2,062, over the change's +1,100). Already compacted to one add() and one sort; dropping a source would be the next cut. Items 2-4 have 1,343 left in the round's 253,500 budget: trim the item 1 code or the descriptions in item 4 (G5 rewrites them) if that is not enough.
+
 ASK USER (none blocking; the default is built): (1) Sources pane: the "Read only" word and the version label leave the toolbar and "Read only" moves into the note's title (default). Alternative: keep "Read only" and make Refresh icon-only below 240 px. (2) Agent writes beyond one property (G9: dispatch, edit store state, navigate) behind an opt-in Settings toggle? Default: not built. (3) Should an agent's `aurelia_timeline start` also choose layers? Default: no, it uses the layers the panel holds.

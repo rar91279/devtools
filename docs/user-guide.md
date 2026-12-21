@@ -2678,9 +2678,27 @@ is no custom rendering and all plugins share the one Plugins layer.
 AI agents that drive Chrome through Chrome DevTools for agents
 (chrome-devtools-mcp 0.25.0 or later, checked with 1.17.0, started with
 `--categoryExperimentalThirdParty=true`) can read the Aurelia app, set one
-component property and record the Profiler with seven tools in an "Aurelia DevTools"
+component property and record the Profiler with eight tools in an "Aurelia DevTools"
 group:
 
+- `aurelia_issues`, the agent's first call: one list of what is wrong now,
+  worst first, on Aurelia 1 and 2. The kinds come in this order: `error`
+  (newest first), `stuck activation` (oldest first; Aurelia 2 only, since
+  Aurelia 1 has no pending activation tracking), `slow interaction` (from the
+  last stopped Profiler recording, the panel's or an agent's; longest first),
+  `leak` (components the last Check for leaks found, with their first
+  reason), `warning` (Timeline warning rows) and `unheard publish` (messages
+  published with no subscriber while the Messaging log records; framework
+  messages left out); within the last three, the highest count first. Each
+  entry has `kind` and `text`, and where known `componentId`,
+  `componentName`, `ms` and `count`; no stacks (`aurelia_read errors` has
+  them). At most 50 entries; past that the result says `truncated: true`.
+  `off` lists the sources that collect nothing now (warnings without a
+  Timeline recording with the Warnings layer, unheard publishes without the
+  Messaging log, slow interactions before the first Profiler recording). A
+  stuck activation shows its time only while a DevTools surface of the
+  extension is shown; otherwise it says "Activating". Values of Hide values
+  keys inside the text show `[hidden]`.
 - `aurelia_component_tree`: the id (`aui-N`), name, kind and children of each
   component, on Aurelia 1 and 2. At most 2000 components; past that the result
   says `truncated: true`. With a `name`, it returns `matches` instead: a flat
