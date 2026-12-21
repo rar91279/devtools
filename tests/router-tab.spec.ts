@@ -1218,6 +1218,14 @@ describe('RouterTab Config and Hooks', () => {
       expect(readFileSync('src/panel/tabs/router-tab.css', 'utf8')).not.toContain('.route-hook .nav-action');
     });
 
+    it('sizes the History Time column in the row font, so the header and the rows start at the same width on every font', () => {
+      const css = readFileSync('src/panel/tabs/router-tab.css', 'utf8');
+      expect(css).toMatch(/#panel-history \.timeline-time \{[^}]*flex-basis: var\(--col-time, 12ch\);[^}]*font-family: var\(--font-code\);[^}]*font-size: var\(--size-code\);/);
+      expect(css).toMatch(/\.router-history-row > \.timeline-time \{[^}]*min-width: 0;[^}]*overflow: hidden;/);
+      expect(css).toMatch(/\.router-history-columns > span > \[aria-hidden="true"\] \{[^}]*font-family: var\(--font-ui\);[^}]*font-size: var\(--size-ui\);/);
+      expect(css).toMatch(/@container[^{]*\{\s*#panel-history \.timeline-time \{ flex-basis: var\(--col-time, 8ch\); \}/);
+    });
+
     it('explains why the root route cannot open in Sources', async () => {
       const v1 = v1Snapshot();
       v1.tree = { ...v1.tree!, component: null, componentId: null };

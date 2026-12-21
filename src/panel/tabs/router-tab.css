@@ -228,6 +228,15 @@ router-tab {
   font-size: inherit;
 }
 
+/* the Time column is sized in the row font, so the time fits on every font and the header resolves the same width; the label keeps the header font */
+#panel-history .timeline-time { flex-basis: var(--col-time, 12ch); font-family: var(--font-code); font-size: var(--size-code); }
+.router-history-row > .timeline-time { min-width: 0; overflow: hidden; }
+.router-history-columns > span > [aria-hidden="true"] { font-family: var(--font-ui); font-size: var(--size-ui); }
+
+@container (max-width: 399px) {
+  #panel-history .timeline-time { flex-basis: var(--col-time, 8ch); }
+}
+
 #panel-history.col-hidden-time .timeline-time,
 #panel-history.col-hidden-extra .history-extra { display: none; }
 
