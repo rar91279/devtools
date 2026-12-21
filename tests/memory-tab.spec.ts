@@ -103,6 +103,8 @@ describe('MemoryTab', () => {
     expect(t.announcer.message).toBe('Snapshot 2 taken');
     expect(t.host.getMemoryCounts.mock.calls[0]).toEqual([true]);
     expect(t.text('.memory-summary')).toBe('Since snapshot 1: +1 component, −3 bindings, +14 DOM nodes.');
+    const muted = [...t.el.querySelectorAll('tbody tr')].filter((tr) => tr.classList.contains('memory-unchanged')).map((tr) => tr.querySelector('th')!.textContent!.trim());
+    expect(muted).toEqual(['Views', 'Message subscribers', 'Signal subscribers', 'Window and document listeners']);
   });
 
   it('says what is on the page after the first snapshot and what changed by name after the next', async () => {
@@ -112,6 +114,21 @@ describe('MemoryTab', () => {
     expect(t.text('.memory-summary')).toBe('On the page: 6 components, 40 bindings. Most used: user-card (3 instances), counter (2 instances), app.');
     await t.take();
     expect(t.text('.memory-summary')).toBe('Since snapshot 1: +1 component (user-card +1), +12 bindings.');
+    expect([...t.el.querySelectorAll('.memory-summary button')].map((b) => b.textContent)).toEqual(['user-card']);
+  });
+
+  it('links the summary names to the Components search', async () => {
+    const t = await render(makeHost([counts({ components: 6, componentNames: { counter: 2, 'user-card': 3 } })]));
+    const shell = { searchComponents: mock((_text: string) => {}) };
+    t.tab.activate(shell);
+    await t.take();
+    const links = [...t.el.querySelectorAll<HTMLButtonElement>('.memory-summary button')];
+    expect(links.map((b) => [b.textContent, b.getAttribute('title')])).toEqual([
+      ['user-card', 'Search user-card in Components'],
+      ['counter', 'Search counter in Components'],
+    ]);
+    links[0].click();
+    expect(shell.searchComponents.mock.calls).toEqual([['user-card']]);
   });
 
   it('says nothing changed and lists at most five changed names, largest change first', () => {
@@ -378,9 +395,11 @@ describe('MemoryTab creations', () => {
     await t.tab.toggleCreations();
     await settle();
     expect(leakButton.disabled).toBe(true);
+    expect(leakButton.getAttribute('title')).toBe('Stop recording creations first');
     await t.tab.toggleCreations();
     await settle();
     expect(leakButton.disabled).toBe(false);
+    expect(leakButton.hasAttribute('title')).toBe(false);
   });
 
   it('stops and says so when the page reloaded during the recording', async () => {

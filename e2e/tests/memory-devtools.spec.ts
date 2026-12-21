@@ -53,6 +53,8 @@ test.describe('Memory tab in real DevTools', () => {
     expect((await row(panel, 'Components'))![2]).toBe('+1');
     expect((await row(panel, 'Window and document listeners'))![2]).toBe('+1');
     expect(await panel.eval<string>(`document.querySelector('#panel-memory .memory-summary').textContent.trim()`)).toMatch(/^Since snapshot 1: \+1 component \(user-card \+1\)/);
+    expect(await panel.eval<string | null>(`document.querySelector('#panel-memory .memory-summary button')?.getAttribute('title') ?? null`)).toBe('Search user-card in Components');
+    expect(await panel.eval<boolean>(`[...document.querySelectorAll('#panel-memory tbody tr')].every((tr) => tr.classList.contains('memory-unchanged') === (tr.querySelector('.memory-change').textContent.trim() === '–'))`)).toBe(true);
     expect((await row(panel, 'DOM nodes'))![0]).toMatch(/^[\d,]+$/);
     expect(await row(panel, 'Page memory')).toBeNull();
     expect(await panel.eval<boolean>(`!!document.querySelector('#panel-memory .memory-not-isolated') || document.querySelector('#panel-memory').textContent.includes('cross-origin isolated')`)).toBe(false);

@@ -13,7 +13,7 @@
       </button>
       <button type="button" class="text-btn" data-icon="snapshot" disabled.bind="taking" click.trigger="takeSnapshot()">Take snapshot</button>
       <button if.bind="canCollectGarbage" type="button" class="text-btn" data-icon="gc" title.bind="gcTitle" click.trigger="collectGarbage()">Collect garbage</button>
-      <button type="button" class="text-btn memory-leak-btn" data-icon="leak" disabled.bind="recordingCreations" click.trigger="openLeakCheck()">Check for leaks</button>
+      <button type="button" class="text-btn memory-leak-btn" data-icon="leak" disabled.bind="recordingCreations" title.attr="leakTitle" click.trigger="openLeakCheck()">Check for leaks</button>
     </div>
 
     <leak-check if.bind="leakOpen" can-collect-garbage.bind="canCollectGarbage" close.trigger="closeLeakCheck()"></leak-check>
@@ -25,7 +25,7 @@
       <p if.bind="showEmpty" class="empty memory-empty">${emptyText}</p>
 
       <div if.bind="snapshots.length" class="memory-results ${tableColumns.hiddenClass}" style.bind="tableColumns.style">
-        <p if.bind="summary" class="memory-summary">${summary}</p>
+        <p if.bind="summary.length" class="memory-summary"><template repeat.for="part of summary"><button if.bind="part.name" type="button" class="link-btn" title="Search ${part.name} in Components" click.trigger="searchComponents(part.name)">${part.text}</button><template else>${part.text}</template></template></p>
         <table class="memory-table" aria-label="Memory counts">
           <caption class="memory-caption"><span class="sr-only">Memory counts</span><column-menu columns.bind="tableColumns" component.ref="memoryMenu"></column-menu></caption>
           <thead contextmenu.trigger="memoryMenu.openAt($event)">
@@ -36,7 +36,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr repeat.for="row of rows">
+            <tr repeat.for="row of rows" class="${row.change === '–' ? 'memory-unchanged' : ''}">
               <th scope="row" title.bind="row.title">${row.label}</th>
               <td repeat.for="cell of row.cells" class="memory-num ${cell.older ? 'memory-older' : ''}" title.bind="cell.title">${cell.text}</td>
               <td class="memory-num memory-change">${row.change}</td>

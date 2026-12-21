@@ -60,38 +60,48 @@ const MAX_NAMES = 5;
 const measure = (key: CountKey, n: number): string => MEASURE_NAMES[key][Math.abs(n) === 1 ? 0 : 1];
 const signed = (n: number): string => (n > 0 ? `+${number(n)}` : `−${number(-n)}`);
 
-function nameChanges(before: Record<string, number> | null | undefined, after: Record<string, number> | null | undefined): string {
-  if (!before || !after) return '';
+/** A summary piece; a piece with a name is a component name that searches Components */
+export type SummaryPart = { text: string; name?: string };
+const link = (name: string): SummaryPart => ({ name, text: name });
+const joined = (groups: SummaryPart[][]): SummaryPart[] => groups.flatMap((group, i) => (i ? [{ text: ', ' }, ...group] : group));
+
+function nameChanges(before: Record<string, number> | null | undefined, after: Record<string, number> | null | undefined): SummaryPart[] {
+  if (!before || !after) return [];
   const changes = [...new Set([...Object.keys(before), ...Object.keys(after)])]
     .map((name) => [name, (after[name] ?? 0) - (before[name] ?? 0)] as const)
     .filter(([, diff]) => diff !== 0)
     .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
     .slice(0, MAX_NAMES);
-  return changes.length ? ` (${changes.map(([name, diff]) => `${name} ${signed(diff)}`).join(', ')})` : '';
+  return changes.length ? [{ text: ' (' }, ...joined(changes.map(([name, diff]) => [link(name), { text: ` ${signed(diff)}` }])), { text: ')' }] : [];
 }
 
 /** One line that answers the first question: what is on the page, or what changed since the previous snapshot */
-export function summaryText(snapshots: Snapshot[]): string {
+export function summaryParts(snapshots: Snapshot[]): SummaryPart[] {
   const [previous, last] = snapshots.length > 1 ? snapshots.slice(-2) : [null, snapshots[0]];
   const after = last?.counts;
-  if (!after) return '';
+  if (!after) return [];
   if (!previous) {
-    if (after.components == null) return '';
+    if (after.components == null) return [];
     const most = Object.entries(after.componentNames ?? {})
       .sort((a, b) => b[1] - a[1])
       .slice(0, MAX_NAMES)
-      .map(([name, n]) => (n === 1 ? name : `${name} (${number(n)} instances)`));
-    return `On the page: ${number(after.components)} ${measure('components', after.components)}, ${number(after.bindings ?? 0)} ${measure('bindings', after.bindings ?? 0)}.${most.length ? ` Most used: ${most.join(', ')}.` : ''}`;
+      .map(([name, n]) => (n === 1 ? [link(name)] : [link(name), { text: ` (${number(n)} instances)` }]));
+    const onPage = `On the page: ${number(after.components)} ${measure('components', after.components)}, ${number(after.bindings ?? 0)} ${measure('bindings', after.bindings ?? 0)}.`;
+    return [{ text: onPage }, ...(most.length ? [{ text: ' Most used: ' }, ...joined(most), { text: '.' }] : [])];
   }
   const before = previous.counts;
-  if (!before) return '';
-  const parts = COUNT_ROWS.flatMap(({ key }) => {
+  if (!before) return [];
+  const groups = COUNT_ROWS.flatMap(({ key }) => {
     const [a, b] = [before[key], after[key]];
     if (a == null || b == null || a === b) return [];
-    return [`${signed(b - a)} ${measure(key, b - a)}${key === 'components' ? nameChanges(before.componentNames, after.componentNames) : ''}`];
+    return [[{ text: `${signed(b - a)} ${measure(key, b - a)}` }, ...(key === 'components' ? nameChanges(before.componentNames, after.componentNames) : [])]];
   });
-  return parts.length ? `Since snapshot ${previous.n}: ${parts.join(', ')}.` : `Nothing changed since snapshot ${previous.n}.`;
+  return groups.length ? [{ text: `Since snapshot ${previous.n}: ` }, ...joined(groups), { text: '.' }] : [{ text: `Nothing changed since snapshot ${previous.n}.` }];
 }
+
+export const summaryText = (snapshots: Snapshot[]): string => summaryParts(snapshots).map((part) => part.text).join('');
+
+export const LEAK_DISABLED_TITLE = 'Stop recording creations first';
 
 export function changeText(before: number | null | undefined, after: number | null | undefined, format = number): string {
   if (before == null || after == null) return '–';
@@ -162,6 +172,19 @@ export class MemoryTab {
   readonly openSiteInEditor = async (site: SourceSite): Promise<void> => void (await this.editor.open({ kind: 'site', site }));
 
   root: HTMLElement | null = null;
+  private shell: { searchComponents(text: string): void } | null = null;
+
+  activate(shell: { searchComponents(text: string): void }): void {
+    this.shell = shell;
+  }
+
+  searchComponents(name: string): void {
+    this.shell?.searchComponents(name);
+  }
+
+  get leakTitle(): string | null {
+    return this.recordingCreations ? LEAK_DISABLED_TITLE : null;
+  }
 
   attaching(): void {
     void this.debugHost.hasCommandLineApi().then((available) => (this.canCollectGarbage = available));
@@ -304,8 +327,8 @@ export class MemoryTab {
     return !this.creations && !this.recordingCreations;
   }
 
-  get summary(): string {
-    return summaryText(this.snapshots);
+  get summary(): SummaryPart[] {
+    return summaryParts(this.snapshots);
   }
 
   get columns(): Array<{ n: number; older: boolean }> {

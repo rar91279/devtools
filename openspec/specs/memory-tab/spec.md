@@ -28,6 +28,10 @@ Each "Take snapshot" SHALL add a column "Snapshot <n>" to a table with the rows 
 - **WHEN** two snapshots differ by one `user-card`
 - **THEN** "Components" shows "+1" under Change and a row with equal values shows "–"
 
+#### Scenario: Unchanged rows muted [unit]
+- **WHEN** two snapshots differ only in Components
+- **THEN** the Components row is not muted and every other row has the muted class
+
 ### Requirement: Page memory row
 On cross-origin isolated pages the table SHALL have a row "Page memory" with "<n> MB (measured by Chrome)", or "Measuring… Chrome measures at its next garbage collection, up to 20 s." while measuring. Otherwise there SHALL be no such row and no text about page memory.
 
@@ -66,6 +70,20 @@ With two or more snapshots the line SHALL read `Since snapshot <n>: ` followed b
 #### Scenario: One more card in Chrome [e2e]
 - **WHEN** the user takes a snapshot, presses Add User and takes another in real DevTools
 - **THEN** the line starts with `Since snapshot 1: +1 component (user-card +1)`
+
+### Requirement: Summary names open Components search
+Each component name in the Memory summary SHALL be a link titled "Search <name> in Components" that opens the Components tab with the name in its search. The summary's text, as read and announced, SHALL stay the same sentence.
+
+#### Scenario: Most used name [unit]
+- **WHEN** the first snapshot's summary names `user-card` and the user activates it
+- **THEN** the shell's `searchComponents` is called with "user-card"
+
+### Requirement: Disabled leak check says why
+While creations are recording, "Check for leaks" SHALL be disabled with the title "Stop recording creations first"; otherwise it SHALL have no such title.
+
+#### Scenario: Recording creations [unit]
+- **WHEN** the user starts recording creations
+- **THEN** "Check for leaks" is disabled and titled "Stop recording creations first"
 
 ### Requirement: Every snapshot finishes measuring
 The Memory tab SHALL apply each page memory answer to every snapshot still measuring, so a second snapshot does not leave the first at "Measuring…". Clear SHALL be disabled while a snapshot is being taken.

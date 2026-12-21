@@ -1952,18 +1952,22 @@ grows while you use it. It sits after the Profiler.
 The toolbar reads **Record creations** (Ctrl/Cmd+E), **Clear** (Ctrl/Cmd+L,
 clears the snapshots and the creation graph), **Take snapshot**, **Collect
 garbage** and **Check for leaks**. It is hidden while Check for leaks is open.
+Check for leaks is off while creations record; its tooltip says "Stop
+recording creations first".
 
 Press **Take snapshot**, use the app, then press **Take snapshot** again.
 Each snapshot adds a column (at most 10; the oldest goes first), and the
 last column, **Change**, compares the last two snapshots: `+1`, `−3`,
-or `–` when the values are equal or a value is unknown.
+or `–` when the values are equal or a value is unknown. Rows with `–` are
+greyed out, so the rows that changed stand out.
 
 A line above the table answers the first question in plain words. After
 the first snapshot it says what is on the page, for example "On the page: 32
 components, 212 bindings. Most used: user-card (3 instances), counter (2 instances), …"; a name used once shows without a count. After
 the next one it says what changed and which components came or went, for
 example "Since snapshot 1: +1 component (user-card +1), +12 bindings.", or
-"Nothing changed since snapshot 1." The rows are:
+"Nothing changed since snapshot 1." Each component name in the line is a
+link that opens Components with that name searched. The rows are:
 
 | Row | What is counted |
 | --- | --- |
@@ -2042,7 +2046,11 @@ first entry that is not Aurelia's keeps it. Each row has **Log to console**,
 does not keep the component in memory.
 
 Under the rows, the counts that grew on the second round trip are listed, for
-example "Message subscribers: 9 → 10 on the second round trip." **Kept for
+example "Message subscribers: 9 → 10 on the second round trip." A count that a
+reason above already explains is left out: Components while a leak is listed,
+listeners for "Still listening on", message subscribers for a subscription,
+signal subscribers for a signal and bindings for "bindings are still bound".
+Views and DOM nodes always show. **Kept for
 reuse by Aurelia** lists removed components that Aurelia still holds on
 purpose, such as cached `if` views; they are not leaks. Objects you logged to
 the Console or selected in Elements stay in memory until you clear the

@@ -90,3 +90,5 @@ memory-tab {
   margin: 0;
   padding: var(--space-2) var(--space-3);
 }
+
+.memory-unchanged { color: var(--text-muted); }
