@@ -1,5 +1,5 @@
 import { bindable, INode, queueTask, resolve } from 'aurelia';
-import { textMatcher, TextMatcher } from '../text-match';
+import { nameMatcher, textMatcher, TextMatcher } from '../text-match';
 import { VIRTUAL_MIN_ROWS, windowOf } from '../virtual-window';
 
 export interface TreeBadge {
@@ -237,7 +237,7 @@ export class TreeView {
 
   get matcher(): TextMatcher | null {
     const text = (this.search ? this.search.text : this.filter) ?? '';
-    const matcher = textMatcher(text, this.regex);
+    const matcher = (this.search ? nameMatcher : textMatcher)(text, this.regex);
     return text.trim() && !matcher.invalid ? matcher : null;
   }
 

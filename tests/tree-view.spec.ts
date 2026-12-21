@@ -359,6 +359,29 @@ describe('tree-view', () => {
     await stop(true);
   });
 
+  it('Class name finds the element: UserCard matches user-card and marks all of it', async () => {
+    const { appHost, app, stop } = await render();
+    app.search = { text: 'UserCard', test: null };
+    await tasksSettled();
+    expect(app.tree.matchIds).toEqual(['u1', 'u2']);
+    expect(row(appHost, 'u1').querySelector('mark')!.textContent).toBe('user-card');
+    await stop(true);
+  });
+
+  it('Regex unchanged and the plain filter is not folded', async () => {
+    const { app, stop } = await render();
+    app.tree.regex = true;
+    app.search = { text: 'UserCard', test: null };
+    await tasksSettled();
+    expect(app.tree.matchIds).toEqual([]);
+    app.tree.regex = false;
+    app.search = null;
+    app.filter = 'UserCard';
+    await tasksSettled();
+    expect(app.tree.matchIds).toEqual([]);
+    await stop(true);
+  });
+
   it('A search with text and a row test walks the tree once', async () => {
     const { app, stop } = await render();
     const refresh = spyOn(app.tree as any, 'refresh');

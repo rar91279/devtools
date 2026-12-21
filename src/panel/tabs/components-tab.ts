@@ -4,7 +4,7 @@ import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import type { DevtoolsShell } from '../../sidebar/devtools-shell';
 import { searchable, type TreeBadge, type TreeItem, type TreeSearch, type TreeView } from '../../sidebar/components/tree-view';
-import { textMatcher } from '../../sidebar/text-match';
+import { nameMatcher } from '../../sidebar/text-match';
 import { valuesText } from '../../sidebar/format';
 import { SHOW_ALL_ROWS, nameRulePattern, starKeyOf, type TreeHide } from '../../sidebar/preferences';
 import { nextMatch } from '../../sidebar/components/tree-search';
@@ -202,7 +202,7 @@ export function parseTreeQuery(search: string, regex = false): TreeQuery {
 export function rowFilterOf(query: TreeQuery): ((item: TreeItem) => boolean) | null {
   if (!query.include.length && !query.exclude.length && !query.sort) return null;
   const tests = query.include.map((q) => QUALIFIERS[q]);
-  const excluded = query.exclude.map((word) => textMatcher(word, false));
+  const excluded = query.exclude.map((word) => nameMatcher(word));
   return (item) => {
     const badges = item.badges ?? [];
     return tests.every((test) => badges.some(test)) && !excluded.some((m) => m.test(item.label) || searchable(badges, m));

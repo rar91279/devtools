@@ -64,6 +64,11 @@ describe('written tag', () => {
     expect(toTreeItems([node('q', 'user-card')])[0].badges).toEqual([]);
   });
 
+  it('Exclusion folds too: -UserCard and -PersonCard hide the row', () => {
+    const [item] = toTreeItems([node('p', 'user-card', [], { tag: 'person-card' })]);
+    expect([rowFilterOf(parseTreeQuery('-UserCard'))!(item), rowFilterOf(parseTreeQuery('-PersonCard'))!(item), rowFilterOf(parseTreeQuery('-CounterBadge'))!(item)]).toEqual([false, false, true]);
+  });
+
   it('Either name: -word hides the row by its tag or its registered name', () => {
     const [item] = toTreeItems([node('p', 'user-card', [], { tag: 'person-card' })]);
     expect([rowFilterOf(parseTreeQuery('-person-card'))!(item), rowFilterOf(parseTreeQuery('-user-card'))!(item), rowFilterOf(parseTreeQuery('-counter'))!(item)]).toEqual([false, false, true]);
