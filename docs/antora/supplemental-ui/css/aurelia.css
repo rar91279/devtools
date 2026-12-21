@@ -150,7 +150,9 @@ pre {
 .doc pre.highlight > code {
   background: #fafafb;
   border: 1px solid #e6e5e9;
-  border-radius: 8px;
+  border-radius: 12px;
+  padding: 10px 16px;
+  line-height: 1.625;
   box-shadow: none;
 }
 
@@ -901,5 +903,253 @@ nav.pagination .next::before {
 @media screen and (min-width: 1024px) and (prefers-color-scheme: dark) {
   .toolbar {
     background: transparent;
+  }
+}
+
+.doc .listingblock > .content {
+  position: relative;
+}
+
+.doc .source-toolbox {
+  top: 8px;
+  right: 8px;
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.doc .source-toolbox .source-lang {
+  display: none;
+}
+
+.doc .source-toolbox .copy-button {
+  flex-direction: row;
+  gap: 6px;
+  width: auto;
+  height: auto;
+  padding: 4px 8px;
+  background: #f7f7f9;
+  border: 1px solid #d9d8dd;
+  border-radius: 8px;
+  color: #646268;
+  cursor: pointer;
+}
+
+.doc .source-toolbox .copy-button:hover {
+  border-color: #c4c2ca;
+  color: #1d1d1e;
+}
+
+.doc .source-toolbox .copy-button::after {
+  content: "Copy";
+  order: -1;
+}
+
+.doc .source-toolbox .copy-icon {
+  display: none;
+}
+
+.doc .source-toolbox .copy-toast {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 6px;
+  background: #1d1d1e;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.doc .source-toolbox .copy-toast::after {
+  display: none;
+}
+
+.doc.has-page-menu > h1.page:first-of-type {
+  padding-right: 7rem;
+}
+
+.page-menu {
+  position: relative;
+  float: right;
+  z-index: 3;
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 1.25;
+}
+
+.page-menu svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pm-split {
+  display: flex;
+}
+
+.pm-split button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  background: #fff;
+  border: 1px solid #d9d8dd;
+  color: #646268;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pm-split button:hover {
+  color: #1d1d1e;
+  background: #f7f7f9;
+}
+
+.pm-copy {
+  border-radius: 8px 0 0 8px;
+}
+
+.pm-toggle {
+  margin-left: -1px;
+  border-radius: 0 8px 8px 0;
+}
+
+.pm-split .pm-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.pm-toggle[aria-expanded="true"] .pm-icon {
+  transform: rotate(180deg);
+}
+
+.pm-menu {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  width: 314px;
+  padding: 6px;
+  background: #fff;
+  border: 1px solid #e6e5e9;
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgb(29 29 30 / 10%);
+}
+
+.pm-menu[hidden] {
+  display: none;
+}
+
+.pm-menu a,
+.pm-menu button {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 10px;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  color: #1d1d1e;
+  font: inherit;
+  font-size: 16px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.pm-menu a:hover,
+.pm-menu button:hover {
+  background: #f7f7f9;
+}
+
+.pm-menu .pm-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  color: #646268;
+}
+
+.pm-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.pm-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pm-out {
+  width: 14px;
+  height: 14px;
+  color: #646268;
+}
+
+.pm-hint {
+  color: #646268;
+  font-size: 14px;
+}
+
+.pm-menu hr {
+  margin: 6px 8px;
+  border: none;
+  border-top: 1px solid #e6e5e9;
+}
+
+@media screen and (max-width: 768px) {
+  .page-menu {
+    display: none;
+  }
+
+  .doc.has-page-menu > h1.page:first-of-type {
+    padding-right: 0;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .doc .source-toolbox .copy-button,
+  .pm-split button {
+    background: #2c2c2c;
+    border-color: #444345;
+    color: #c0bfc3;
+  }
+
+  .doc .source-toolbox .copy-button:hover,
+  .pm-split button:hover {
+    color: #fff;
+  }
+
+  .pm-menu {
+    background: #222223;
+    border-color: #3a393b;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 40%);
+  }
+
+  .pm-menu a,
+  .pm-menu button {
+    color: #fdfdfd;
+  }
+
+  .pm-menu a:hover,
+  .pm-menu button:hover {
+    background: #2c2c2c;
+  }
+
+  .pm-menu .pm-icon,
+  .pm-out,
+  .pm-hint {
+    color: #c0bfc3;
+  }
+
+  .pm-menu hr {
+    border-top-color: #3a393b;
+  }
+}
+
+@media print {
+  .page-menu,
+  .doc .source-toolbox {
+    display: none;
   }
 }
