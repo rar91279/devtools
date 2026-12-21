@@ -221,6 +221,7 @@ Shown only when there are errors, always first.
 The list has one row per service: what the class declares (see below) and what its fields hold.
 A field that holds an instance a container of the component already holds (a created singleton, an instance registration or one of the instances Aurelia provides, such as `INode`) is listed with the field name first, for example *ea IEventAggregator*; this is how services injected with `resolve()` show, since `resolve()` leaves no other trace.
 A declared service whose instance a field holds is one row with that field name.
+A service known by several keys (an alias, such as `ISettings` for `IAppConfig`) shows one name, the key that matches the field or else the interface key; the other keys are in the row's tooltip as *a.k.a. IAppConfig*.
 Bindables and `$controller` are never listed; a field that got a singleton some other way (assigned from another service, for example) is listed too, because only the instance is compared.
 Transients and resolver results (`lazy`, `factory`, `newInstanceOf`) are never matched in fields; they show only when declared.
 When nothing is injected the header says *none*, the section starts collapsed, and opened it says *Injects no services.* with no container hierarchy.

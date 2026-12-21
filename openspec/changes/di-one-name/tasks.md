@@ -4,13 +4,13 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-2; outcome in the commit body.
+- [x] 1.1 Design "Verify first" 1-2; outcome in the commit body.
 
 ## 2. Build
 
-- [ ] 2.1 Units first in `tests/inspector-view.spec.ts`: alias pair shows `IHttpClient` with "a.k.a. HttpClient" in the title; field-name match picks `ISettings` for field `settings` over `IAppConfig`; one key shows no "a.k.a."; Show in Services sends the shown name. Then D1-D4 in `mergeInjected` / `describeInjected`.
-- [ ] 2.2 e2e (written, not run): on the v2 fixture select `di-modes`; its `settings` row reads `ISettings` only, its title contains "a.k.a. IAppConfig", and Show in Services selects `ISettings` (`e2e/tests/services.spec.ts`).
-- [ ] 2.3 Docs: one sentence in `docs/user-guide.md` and `components.adoc` (Dependency injection): a service known by several keys shows one name; the others are in the row's tooltip as "a.k.a.".
+- [x] 2.1 Units first in `tests/inspector-view.spec.ts`: alias pair shows `IHttpClient` with "a.k.a. HttpClient" in the title; field-name match picks `ISettings` for field `settings` over `IAppConfig`; one key shows no "a.k.a."; Show in Services sends the shown name. Then D1-D4 in `mergeInjected` / `describeInjected`.
+- [x] 2.2 e2e (written, not run): on the v2 fixture select `di-modes`; its `settings` row reads `ISettings` only, its title contains "a.k.a. IAppConfig", and Show in Services selects `ISettings` (`e2e/tests/services.spec.ts`).
+- [x] 2.3 Docs: one sentence in `docs/user-guide.md` and `components.adoc` (Dependency injection): a service known by several keys shows one name; the others are in the row's tooltip as "a.k.a.".
 
 ## 3. QA
 
