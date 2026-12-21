@@ -434,3 +434,36 @@ describe('leak check second trip', () => {
     hooks.cancelLeakCheck();
   });
 });
+
+describe('componentIdOf: the component a paused frame this belongs to', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('answers the id of an Aurelia 2 view-model through its $controller', () => {
+    const hooks = install(undefined as any).hooks;
+    const { el, controller, viewModel } = makeV2Component('user-card', {});
+    viewModel.$controller = controller;
+    const id = hooks.componentIdOf(viewModel);
+    expect(id).toMatch(/^aui-\d+$/);
+    expect(hooks.getCustomElementInfo(el, false).customElementInfo.instanceId).toBe(id);
+  });
+
+  it('answers an Aurelia 1 view-model after one tree walk, and null for DOM nodes, the window and plain objects', () => {
+    const viewModel = {};
+    const child = { behavior: { elementName: 'user-card', properties: [] }, viewModel, container: {}, view: null };
+    const root: any = { behavior: { elementName: 'app', properties: [] }, viewModel: {}, container: {}, view: null };
+    root.view = { controllers: [child], controller: root, firstChild: null, lastChild: null };
+    const host: any = document.createElement('div');
+    host.aurelia = { root };
+    document.body.appendChild(host);
+    const hooks = install(undefined as any).hooks;
+    const id = hooks.componentIdOf(viewModel);
+    expect(id).toMatch(/^aui-\d+$/);
+    expect(hooks.componentIdOf(viewModel)).toBe(id);
+    expect(hooks.componentIdOf(host)).toBeNull();
+    expect(hooks.componentIdOf(window)).toBeNull();
+    expect(hooks.componentIdOf({ plain: true })).toBeNull();
+    expect(hooks.componentIdOf(undefined)).toBeNull();
+  });
+});

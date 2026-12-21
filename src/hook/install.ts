@@ -1123,6 +1123,12 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       return extractTemplateSnapshot(controller);
     },
 
+    // The Sources pane's paused frame this; a view-model unknown so far (Aurelia 1) gets ids from one tree walk per pause read
+    componentIdOf: (target) =>
+      target?.$controller ? getInstanceId(target.$controller)
+        : target instanceof Object && target !== window && !target.nodeType ? viewModelToInstanceId.get(target) ?? (hooks.getComponentTreeV2(), viewModelToInstanceId.get(target)) ?? null
+        : null,
+
     getComponentByKey: (componentKey) => {
       const controller = findControllerByKey(componentKey);
       if (!controller) return null;
