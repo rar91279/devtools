@@ -126,6 +126,17 @@ describe('SourcesApp', () => {
     expect([app.noteText, app.noteTitle]).toEqual(['Last selected', 'The component last selected in the Aurelia panel or the Elements pane. Read only: edit values there.']);
   });
 
+  it('Called by: paused in a value converter, names the calling component with the converter, expression and target', async () => {
+    const announce = spyOn(app.announcer, 'announce');
+    const converter = { name: 'dateFormat', componentId: 'aui-7', componentName: 'user-card', expression: 'born | dateFormat', target: 'text', mode: 'toView' as const, count: 2 };
+    app.onElementPicked({ paused: true, converter, customElementInfo: { name: 'user-card', key: 'aui-7', instanceId: 'aui-7' }, customAttributesInfo: [] });
+    expect([app.noteText, app.noteTitle]).toEqual(['Called by user-card', 'The page is paused in the value converter dateFormat, called by born | dateFormat on text of user-card. Read only: edit values in the Aurelia panel or the Elements pane.']);
+    expect(announce).toHaveBeenCalledWith('Called by user-card');
+    const { target: _target, ...v1 } = converter;
+    app.onElementPicked({ paused: true, converter: v1, customElementInfo: { name: 'user-card', key: 'aui-7', instanceId: 'aui-7' }, customAttributesInfo: [] });
+    expect(app.noteTitle).toBe('The page is paused in the value converter dateFormat, called by born | dateFormat of user-card. Read only: edit values in the Aurelia panel or the Elements pane.');
+  });
+
   it('Paused in: names the paused component, announces it, and keeps the last selection for the next read', async () => {
     (window as any)[LAST_SELECTION_KEY] = { componentId: 'aui-4', frameUrl: null };
     app.attaching();

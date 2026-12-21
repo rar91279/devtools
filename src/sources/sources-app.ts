@@ -1,6 +1,6 @@
 import { ICustomElementViewModel } from 'aurelia';
 import { COMPONENT_GONE, DevtoolsShell, type PickedElementInfo } from '../sidebar/devtools-shell';
-import { LAST_SELECTION_EVENT, LAST_SELECTION_KEY, PANEL_VISIBILITY_EVENT, type PanelVisibilityDetail, type SelectionReport } from '../shared/types';
+import { LAST_SELECTION_EVENT, LAST_SELECTION_KEY, PANEL_VISIBILITY_EVENT, type PanelVisibilityDetail, type PausedConverter, type SelectionReport } from '../shared/types';
 
 /** The Aurelia pane in Sources: the component the paused frame's this belongs to, else the one last selected in the panel or the Elements pane */
 export class SourcesApp extends DevtoolsShell implements ICustomElementViewModel {
@@ -9,6 +9,7 @@ export class SourcesApp extends DevtoolsShell implements ICustomElementViewModel
   private componentId: string | null = null;
   noteText = '';
   private pausedIn: string | null = null;
+  private converter: PausedConverter | null = null;
   private readonly onLastSelection = () => void this.showLastSelection();
   private hidden = false;
   private pausedWhileHidden = false;
@@ -45,12 +46,15 @@ export class SourcesApp extends DevtoolsShell implements ICustomElementViewModel
   }
 
   get noteTitle(): string {
+    const c = this.converter;
+    if (c) return `The page is paused in the value converter ${c.name}, called by ${c.expression}${c.target ? ` on ${c.target}` : ''} of ${this.pausedIn}. Read only: edit values in the Aurelia panel or the Elements pane.`;
     return this.pausedIn ? `The page is paused in a method of ${this.pausedIn}. Read only: edit values in the Aurelia panel or the Elements pane.` : 'The component last selected in the Aurelia panel or the Elements pane. Read only: edit values there.';
   }
 
   override onElementPicked(info: PickedElementInfo | null): void {
     this.pausedIn = info?.paused ? info.customElementInfo?.name ?? null : null;
-    const note = this.pausedIn ? `Paused in ${this.pausedIn}` : 'Last selected';
+    this.converter = this.pausedIn ? info?.converter ?? null : null;
+    const note = this.converter ? `Called by ${this.pausedIn}` : this.pausedIn ? `Paused in ${this.pausedIn}` : 'Last selected';
     if (info && note !== this.noteText) this.announcer.announce(note);
     if (info) this.noteText = note;
     super.onElementPicked(info);

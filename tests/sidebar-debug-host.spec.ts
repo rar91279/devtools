@@ -114,6 +114,16 @@ describe('SidebarDebugHost', () => {
         expect(consumer.onElementPicked.mock.calls.map(([p]: any) => [p.customElementInfo.instanceId, p.paused ?? false])).toEqual([['aui-2', false], ['aui-2', false]]);
         expect(componentIdOf).toHaveBeenCalledTimes(1);
       });
+
+      it('paused in a recorded value converter call, reads the calling component and passes the call on', async () => {
+        componentIdOf.mockImplementation(() => null);
+        const call = { name: 'dateFormat', componentId: 'aui-7', componentName: 'user-card', expression: 'born | dateFormat', target: 'text', mode: 'toView', count: 1 };
+        w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.converterCall = () => call;
+        await host.selectComponentByKey('aui-2', { paused: true });
+        await host.selectComponentByKey('aui-2');
+        const picked = consumer.onElementPicked.mock.calls.map(([p]: any) => [p.customElementInfo.instanceId, p.paused ?? false, p.converter?.name ?? null]);
+        expect(picked).toEqual([['aui-7', true, 'dateFormat'], ['aui-2', false, null]]);
+      });
     });
   });
 

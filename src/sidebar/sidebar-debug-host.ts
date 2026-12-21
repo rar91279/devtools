@@ -1141,7 +1141,9 @@ export class SidebarDebugHost {
           const hook = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
           if (!hook) return null;
 
-          const pausedKey = ${options?.paused === true} && hook.componentIdOf?.(self);
+          const ownKey = ${options?.paused === true} && hook.componentIdOf?.(self);
+          const converter = ${options?.paused === true} && !ownKey ? hook.converterCall?.() : null;
+          const pausedKey = ownKey || converter?.componentId;
           const targetKey = pausedKey || ${JSON.stringify(key)};
           let result = null;
 
@@ -1154,6 +1156,7 @@ export class SidebarDebugHost {
               result = { customElementInfo: info, customAttributesInfo: sameElement ? onHost.customAttributesInfo : [] };
               hook.selectConsoleReference?.(info.instanceId || targetKey);
               if (pausedKey) result.paused = true;
+              if (pausedKey && converter) result.converter = converter;
             }
           }
 
