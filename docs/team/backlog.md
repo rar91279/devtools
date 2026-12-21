@@ -1274,3 +1274,46 @@ Not picked: class names in the tree for #7 (hook bytes and transport on every tr
 | 2 | Search by class name (#7) | `search-by-class-name` | S |
 
 ASK USER (new, none blocking): (1) #7: should a component whose class name differs from its element name (`@customElement('x') class Y`) be found by `Y`? It needs the class name in every tree node (hook bytes on each tree read; useless on minified builds). Default: not built. (2) The round 77 item 3 text says "no per-component badge", but the Components "N warnings" badge exists since round 68 (`component-warning-badges`); default: keep it.
+
+## Round 78
+
+Planned on 2026-12-21 by the Project Owner with the Architect and the UX expert, on HEAD `47100ab0` (round 77 QA passed with one open UX defect; round 77 changes archived in `11c8349b`, plain move, their requirements were already in `openspec/specs`). OpenSpec changes (validated strict): `round-77-followups`, `agent-issues`, `agent-route-and-owners`, `agent-timeline-recording`, `agent-guidance`.
+
+Bytes at HEAD (built): `build/hook.js` 250,061 of 260,000, `hook-plugins.js` 16,707 of 20,000, pre-hook 3,714 of 4,096. A prototype of items 1-3 on HEAD (reverted): `hook.js` 251,952 (+1,891). Round 78 budget: `hook.js` at most 253,500 after item 4.
+
+### User decisions 2026-12-21 (round 78 plan)
+
+- RENUMBERING: rounds 78-80 are agentic workflows (78), competitor gaps (79) and clean code and docs (80), run back to back without the user; the run stops once weekly usage reaches 80%. The UX findings split planned in "Round 77" (a) for rounds 78-82 moves to rounds 81-85 in the same order: 81 the 13 rules plus the Q5 renames; 82 top 2.1-2.8 plus the Profiler, Router and Inspector small findings; 83 top 2.9-2.15 plus Components (Q4) (the agent tool findings 2.4, 2.9, 3.71-3.74 and Q1 are built in round 78 instead); 84 the small findings in Services, Resources, Memory, Messaging, Plugins, Settings; 85 docs, onboarding and the stale screenshots.
+- Q6 DECIDED: the manifest name stays "AureliaDevTools"; finding 3.81 is not built.
+- New UX finding for round 81 (the first UX round), "one name per injected service": when a field holds an instance that several keys give (an alias such as `IHttpClient` -> `HttpClient` plus the class itself), the inspector Dependency injection row shows ONE name, the key that points at the class (`IHttpClient`), not "IHttpClient, HttpClient"; the other names go into the row's tooltip as "a.k.a. HttpClient" (exactly "a.k.a.", tooltip, not on the row); same in the Elements and Sources panes; panel only, no hook bytes; Show in Services uses the shown name. Used by for alias rows was fixed by the lead in `5cca8c38`.
+- NOISE (user: "add reducing noise to the plan working with UX"): the UX expert is part of every round's planning and review. In rounds 78-80 any new or changed UI is checked for noise before it is built: no new always-visible text, counts, badges or buttons when a tooltip, a hover-only action or an existing place does the job; show only what answers the developer's question; empty means hidden. Rounds 81-85 start with a noise-reduction pass by the UX expert over every tab and pane they touch (remove, merge, hide until hover, move into a tooltip), recorded here and built in those rounds.
+- G5 guidance (user: "put the guidance in the tool descriptions, keep playbook small"): when-to-call guidance goes into the tool descriptions; only a small playbook in `agent-tools.adoc`; no skill package, nothing published.
+- Still holding: A1 no (G10 not built); G9 (agent writes beyond one property) only behind an opt-in the user has not given (ASK USER, not built); Q7 warnings only while recording; no context menu.
+
+### Checked against HEAD
+
+| Item | State at HEAD | Bytes | Pick |
+|---|---|---|---|
+| 0 D1 Sources pane note cut (round 77 QA) | Toolbar: Refresh (icon and word), note, "Read only", "Aurelia 2"; only the note shrinks, so at 280 px it reads "Paused i…" and at 200 px neither part. UX noise check: the version label is not needed in this pane, and "Read only" says what the missing edit controls already show; both leave the toolbar, the read-only sentence goes into the note's title | 0 | built, item 0 (`round-77-followups` D1) |
+| 0 Review 1-2 overtaken snapshot read | `getPropertySnapshot` resolves `null` when a push moved its count; `refreshSelectedValues` gives up, rows changed while hidden stay stale, the poll loses its baseline; the unit pins the drop | 0 | built, item 0 (D2: read once more) |
+| 0 Review 3 `componentIdOf` walk | On a miss it reads the whole tree on both versions; on Aurelia 2 it can never find an id | about 0-20 | built, item 0 (D4) |
+| 0 Review 4 map copy | `selectComponentByKey` copies `new Map(this.pushes)` per read, public positional `retried` | 0 | built, item 0 (D3) |
+| G2 problems entry | `AREAS` has no issues area; errors always on (`getErrors`), warnings and unheard publishes only while their recorders run, stuck activations on tree nodes (`pendingSince`, Aurelia 2), slow interactions in the Profiler stop result, the leak result not kept by the hook | about +1,000 | built, item 1 (`agent-issues`, tool `aurelia_issues`) |
+| G3 route match | `hooks.testRoute` exists (Router tab Check match, both versions); no agent area | about +30 | built, item 2 (`agent-route-and-owners`, area `route`) |
+| G4 owner chain and definition | `definition` has `declaredIn` only; no owner chain, no class name. Bundle location: page JavaScript cannot read where a function is defined (DevTools reads it; the panel is not in the agent's path), so not built | about +250 | built, item 2 (owners, className; no location) |
+| Q1, 2.4, 3.73, 3.71 agent recordings | No Timeline start/stop tool ("No tool SHALL change the Timeline state"); rows drop `componentId` and `detail`; `layer` filtered internally but not in the schema; Profiler stop gives trigger, ms, span count only | about +600 | built, item 3 (`agent-timeline-recording`) |
+| G5, 3.74, 2.9, 3.72 guidance and setup | Descriptions say what, not when or next; `aurelia_read` does not say which areas need an id; no setup or troubleshooting in `agent-tools.adoc`; it says the tools stay "until the page reloads" | at most +700 | built, item 4 (`agent-guidance`, last) |
+
+Ideas from the parity research applied within these items: Svelte's entry tool and before/after recipe (items 1 and 4), Vue's router match (item 2), React chrome-devtools-mcp's owner stack (item 2), Effect UI's problem list and recorder start/stop (items 1 and 3). Not applied: a compare-sessions tool (M, hook-side, not asked), tools with DevTools closed (A1 no), agent writes beyond one property (G9, ASK USER).
+
+### Build order
+
+| Order | Item | Change | Size |
+|---|---|---|---|
+| 0 | Round 77 carry-over: Sources toolbar note (D1), overtaken snapshot read, `componentIdOf` on Aurelia 2, `selectComponentByKey` cleanup | `round-77-followups` | S |
+| 1 | G2 `aurelia_issues`, ranked, masked, with `off` | `agent-issues` | M |
+| 2 | G3 `aurelia_read route`; G4 `owners` and `className` in `definition` | `agent-route-and-owners` | S |
+| 3 | Q1 `aurelia_timeline` start/stop/status (own recording only); 2.4 rows with `componentId` and `detail`; 3.73 `layer` in the schema; 3.71 slowest span and slow interactions in the Profiler stop | `agent-timeline-recording` | M |
+| 4 | G5 guidance in the tool descriptions (3.74), small playbook, setup and troubleshooting (2.9, 3.72) | `agent-guidance` | S |
+
+ASK USER (none blocking; the default is built): (1) Sources pane: the "Read only" word and the version label leave the toolbar and "Read only" moves into the note's title (default). Alternative: keep "Read only" and make Refresh icon-only below 240 px. (2) Agent writes beyond one property (G9: dispatch, edit store state, navigate) behind an opt-in Settings toggle? Default: not built. (3) Should an agent's `aurelia_timeline start` also choose layers? Default: no, it uses the layers the panel holds.
