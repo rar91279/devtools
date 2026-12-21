@@ -4,14 +4,14 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-3; outcome in the first commit body.
+- [x] 1.1 Design "Verify first" 1-3; outcome in the first commit body.
 
 ## 2. Build (unit first, then code)
 
-- [ ] 2.1 D1-D2 number-only On page column, blank for 0, words kept for screen readers (unit).
-- [ ] 2.2 D3 use count in the converter and behavior summary (unit).
-- [ ] 2.3 D4 filter `aria-controls` (unit).
-- [ ] 2.4 Resources e2e expectations; `docs/user-guide.md` and `resources.adoc` On page lines.
+- [x] 2.1 D1-D2 number-only On page column, blank for 0, words kept for screen readers (unit).
+- [x] 2.2 D3 use count in the converter and behavior summary (unit).
+- [x] 2.3 D4 filter `aria-controls` (unit).
+- [x] 2.4 Resources e2e expectations; `docs/user-guide.md` and `resources.adoc` On page lines.
 
 ## 3. QA
 

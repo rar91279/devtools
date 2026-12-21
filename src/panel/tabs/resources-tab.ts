@@ -49,8 +49,7 @@ function badgesOf(row: ResourceRow): TreeBadge[] {
   if (row.templateController) badges.push(TC_BADGE);
   if (row.localTo) badges.push({ text: 'local', word: `local to ${row.localTo.name}`, title: `local to ${row.localTo.name}: registered only for ${row.localTo.name} and its view` });
   if (row.rendered !== undefined) {
-    const text = countWord(row);
-    badges.push({ text, word: text, count: true, className: 'resources-count', title: row.kind === 'element' || row.kind === 'attribute' ? 'How many are on the page now' : 'How many bindings on the page use it now' });
+    badges.push({ text: row.rendered ? String(row.rendered) : '', word: countWord(row), count: true, className: 'resources-count', title: row.kind === 'element' || row.kind === 'attribute' ? 'How many are on the page now' : 'How many bindings on the page use it now' });
   }
   return badges;
 }
@@ -244,7 +243,7 @@ export class ResourcesTab {
     const r = this.selected;
     if (!r) return '';
     const kind = REGISTRATION_KINDS[r.kind].replace('-', ' ');
-    return isRendered(r.kind) && r.rendered !== undefined ? `${kind} · ${countWord(r)}` : kind;
+    return r.rendered !== undefined ? `${kind} · ${countWord(r)}` : kind;
   }
 
   get selected(): ResourceRow | null {

@@ -205,7 +205,11 @@ describe('ResourcesTab', () => {
     tab.select('attribute:highlight@root:0');
     expect(tab.summary).toBe('custom attribute · 1 rendered');
     tab.select('value-converter:money@root:0');
-    expect(tab.summary).toBe('value converter');
+    expect(tab.summary).toBe('value converter · used 3 times');
+    tab.select('value-converter:once@root:0');
+    expect(tab.summary).toBe('value converter · used 1 time');
+    tab.select('value-converter:spare@root:0');
+    expect(tab.summary).toBe('value converter · not used');
   });
 
   it('says why Open in Sources failed', async () => {
@@ -535,7 +539,15 @@ describe('ResourcesTab columns', () => {
     await settle();
     const root = fixture.appHost as HTMLElement;
     const counts = [...root.querySelectorAll('.tree-node .node-kind.resources-count')].map((badge) => badge.textContent!.trim());
-    expect(counts).toContain('2 rendered');
+    expect(counts).toContain('2');
+    expect(counts).not.toContain('2 rendered');
+    const localBadge = root.querySelector('[role="treeitem"][aria-label^="local-badge,"]');
+    expect(localBadge?.getAttribute('aria-label')).toContain('not rendered');
+    expect(localBadge?.querySelector('.resources-count')?.textContent?.trim()).toBe('');
+    expect(root.querySelector('.resources-columns > .resources-count')?.getAttribute('title')).toBe('Rendered now (elements and attributes) or bindings that use it now (converters and behaviors)');
+    const treeId = root.querySelector('.resources-filter input')?.getAttribute('aria-controls');
+    expect(treeId).toBe('resource-tree');
+    expect(root.querySelector('#resource-tree [role="tree"]')).not.toBeNull();
     expect(root.querySelectorAll('.tree-node .node-kind:not(.resources-count)').length).toBeGreaterThan(0);
     await checkColumns(root, {
       table: 'resources', header: '.resources-columns', container: '.resources-tree', rows: '[role="treeitem"]',

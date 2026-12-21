@@ -1194,7 +1194,8 @@ converters** and **Binding behaviors**, each with its count.
   inside a longer expression included. Hidden branches (`if` false, other
   routes) are not counted.
 - The header over the tree reads **Name** and **On page**. On page holds
-  these counts in a column of its own; drag its edge to give names more room,
+  these counts as plain numbers in a column of its own, empty for none (hover
+  the header for what the number counts; screen readers still hear the words); drag its edge to give names more room,
   or hide it (see [Columns](#columns)). The Components tree has no such column.
 - **Framework** (off at first, remembered) shows Aurelia's own resources
   (`if`, `repeat`, `au-compose`, `sanitize`, `debounce`…). **Filter**
@@ -1207,8 +1208,8 @@ converters** and **Binding behaviors**, each with its count.
   while Framework is off, it says `No app resources match "repeat". Aurelia has 1.`
   with **Show framework resources**.
 - The detail header names the resource and sums it up in muted text: the
-  kind and, for elements and attributes, how many are rendered ("custom
-  element · 2 rendered", "value converter").
+  kind and its count ("custom element · 2 rendered", "value converter ·
+  used 1 time").
 - Select a resource to see its **Class**, where it is **Registered in** (the
   root container or a component) and its **Aliases** (only when it has
   some). On Aurelia 2 the container name under Registered in is a link

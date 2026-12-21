@@ -62,6 +62,10 @@ test.describe('Resources tab in real DevTools', () => {
     expect(labels.some((l) => /^Value converters \(\d+\)/.test(l))).toBe(true);
     expect(labels).toContain('probeLocale, used 1 time');
     expect(labels.some((l) => l.startsWith('if,'))).toBe(false);
+    expect(await panel.eval<string>(`${ITEM('user-card,')}.querySelector('.resources-count').textContent.trim()`)).toBe('2');
+    expect(await panel.eval<string>(`document.querySelector('#panel-resources .resources-filter input').getAttribute('aria-controls')`)).toBe('resource-tree');
+    await panel.eval(`(${ITEM('probeLocale,')}.click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-resources .resources-summary')?.textContent.trim()`)).toBe('value converter · used 1 time');
     panel.close();
   });
 
