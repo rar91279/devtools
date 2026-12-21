@@ -985,19 +985,31 @@ export class ComponentsTab {
     return hiddenRowIds(this.snapshot?.apps ?? [], this.shell?.treeHide ?? SHOW_ALL_ROWS);
   }
 
-  /** The component rows the tree shows, in tree order, for the command palette; rows inside an iframe name it as detail */
+  /** The component rows the tree shows, in tree order, for the command palette; rows inside an iframe name it, a repeated name says its shown parent and which one it is */
   paletteRows(): { id: string; name: string; detail?: string }[] {
     const hidden = this.hiddenIds;
-    const rows: { id: string; name: string; detail?: string }[] = [];
-    const stack: [TreeItem, string | undefined][] = this.scopedItems.map((item): [TreeItem, string | undefined] => [item, undefined]).reverse();
+    const rows: { id: string; name: string; frame?: string; parent?: string }[] = [];
+    const stack: [TreeItem, string | undefined, string | undefined][] = this.scopedItems.map((item): [TreeItem, undefined, undefined] => [item, undefined, undefined]).reverse();
     while (stack.length) {
-      const [item, frame] = stack.pop()!;
+      const [item, frame, parent] = stack.pop()!;
       const frameRow = item.id.startsWith(FRAME_ROW);
-      if (!frameRow && item.id !== FRAMES_MORE && !hidden.has(item.id)) rows.push(frame ? { id: item.id, name: item.label, detail: frame } : { id: item.id, name: item.label });
+      const shown = !frameRow && item.id !== FRAMES_MORE && !hidden.has(item.id);
+      if (shown) rows.push({ id: item.id, name: item.label, frame, parent });
       const inner = frameRow ? item.label : frame;
-      for (let i = item.children.length - 1; i >= 0; i--) stack.push([item.children[i], inner]);
+      const innerParent = frameRow ? undefined : shown ? item.label : parent;
+      for (let i = item.children.length - 1; i >= 0; i--) stack.push([item.children[i], inner, innerParent]);
     }
-    return rows;
+    const total = new Map<string, number>();
+    for (const row of rows) total.set(row.name, (total.get(row.name) ?? 0) + 1);
+    const seen = new Map<string, number>();
+    return rows.map(({ id, name, frame, parent }) => {
+      const n = total.get(name)!;
+      const i = (seen.get(name) ?? 0) + 1;
+      seen.set(name, i);
+      const place = n > 1 && parent ? `in ${parent} · ${i} of ${n}` : undefined;
+      const detail = [frame, place].filter(Boolean).join(' · ');
+      return detail ? { id, name, detail } : { id, name };
+    });
   }
 
   // items and counts are replaced whole, never mutated: walking them raw skips the observation proxy (13 ms on 2,000 rows)

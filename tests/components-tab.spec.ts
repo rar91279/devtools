@@ -309,6 +309,15 @@ describe('ComponentsTab', () => {
     expect(tab.selectionHidden).toBe(true);
   });
 
+  it('palette rows of a repeated name say where they are and which one, by the nearest shown parent', async () => {
+    tab.attaching();
+    await flush();
+    const details = () => tab.paletteRows().map((row) => [row.id, row.detail ?? null]);
+    expect(details()).toEqual([['app', null], ['if', null], ['panel', null], ['repeat', null], ['u1', 'in repeat · 1 of 2'], ['u2', 'in repeat · 2 of 2']]);
+    shell.treeHide = { templateControllers: true, attributes: false, framework: false, names: '', namesOn: false };
+    expect(details()).toEqual([['app', null], ['panel', null], ['u1', 'in app · 1 of 2'], ['u2', 'in app · 2 of 2']]);
+  });
+
   it('Ordered flat: sort:updates lists the counted rows by count, highest first, at the first level', async () => {
     tab.attaching();
     await flush();

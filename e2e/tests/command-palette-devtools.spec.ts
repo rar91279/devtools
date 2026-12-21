@@ -62,6 +62,10 @@ for (const fixture of [{ name: 'Aurelia 2', url: '/' }, { name: 'Aurelia 1', url
       await ctrlKey(panel, 'KeyK', 'k');
       await expect.poll(() => panel.eval<string>(`document.activeElement?.getAttribute('role') ?? ''`)).toBe('combobox');
       expect(await panel.eval<string>(`[...document.querySelectorAll('command-palette [role=option]')].find((o) => o.querySelector('.palette-label').textContent.trim().endsWith('Track updates'))?.querySelector('kbd')?.textContent ?? ''`)).toBe('Alt+U');
+      expect(await panel.eval<string[]>(`[...document.querySelectorAll('command-palette [role=option] .palette-label')].map((l) => l.textContent.trim())`)).toEqual(expect.arrayContaining(['Open Settings', 'Show keyboard shortcuts']));
+      const counters = await panel.eval<string[]>(`[...document.querySelectorAll('command-palette [role=option]')].filter((o) => o.querySelector('.palette-label').textContent.trim() === 'counter').map((o) => o.querySelector('span.palette-detail')?.textContent.trim() ?? '')`);
+      expect(counters.length).toBeGreaterThan(1);
+      counters.forEach((detail, i) => expect(detail).toMatch(new RegExp(`^in \\S+ · ${i + 1} of ${counters.length}$`)));
       await panel.send('Input.insertText', { text: 'counter' });
       await expect.poll(() => panel.eval<string>(`document.querySelector('command-palette [role=option][aria-selected=true] .palette-label')?.textContent.trim() ?? ''`)).toBe('counter');
       await key(panel, 'Enter', 'Enter', 13);

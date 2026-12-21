@@ -10,7 +10,7 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 - [x] 2.1 D1 Track updates in the Components group (unit order test), `settings.adoc` and `docs/user-guide.md`.
 - [x] 2.2 D2, D3 root note and buffer title (unit).
-- [ ] 2.3 D4, D5 palette words and duplicate details (unit), palette docs lines.
+- [x] 2.3 D4, D5 palette words and duplicate details (unit), palette docs lines.
 
 ## 3. QA
 

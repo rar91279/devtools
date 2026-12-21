@@ -564,11 +564,11 @@ describe('PanelApp', () => {
       expect(labels()).toEqual([
         'Tabs: Go to Overview', 'Tabs: Go to Components', 'Tabs: Go to Services', 'Tabs: Go to Resources', 'Tabs: Go to Timeline', 'Tabs: Go to Messaging',
         'Tabs: Go to Profiler', 'Tabs: Go to Memory', 'Tabs: Go to Router', 'Tabs: Go to Store',
-        'Actions: Start the picker', 'Actions: Turn off Highlight on hover', 'Actions: Turn on Track updates', 'Actions: Settings', 'Actions: Keyboard shortcuts',
+        'Actions: Start the picker', 'Actions: Turn off Highlight on hover', 'Actions: Turn on Track updates', 'Actions: Open Settings', 'Actions: Show keyboard shortcuts',
         'Components: counter', 'Components: app',
       ]);
       const shortcuts = (app.paletteEntries as { label: string; shortcut?: string }[]).filter((entry) => entry.shortcut).map((entry) => [entry.label, entry.shortcut]);
-      expect(shortcuts).toEqual([['Start the picker', 'Alt+P'], ['Turn off Highlight on hover', 'Alt+H'], ['Turn on Track updates', 'Alt+U'], ['Keyboard shortcuts', '? (de-DE: Shift+ß)']]);
+      expect(shortcuts).toEqual([['Start the picker', 'Alt+P'], ['Turn off Highlight on hover', 'Alt+H'], ['Turn on Track updates', 'Alt+U'], ['Show keyboard shortcuts', '? (de-DE: Shift+ß)']]);
       expect((app.paletteEntries as { detail?: string }[]).at(-1)!.detail).toBe('iframe f/');
     });
 
@@ -615,10 +615,10 @@ describe('PanelApp', () => {
     it('the Settings entries open Settings, the second one at the shortcut list', () => {
       const open = spyOn(app, 'openSettings');
       ctrlK();
-      run('Settings');
+      run('Open Settings');
       app.settingsOpen = false;
       ctrlK();
-      run('Keyboard shortcuts');
+      run('Show keyboard shortcuts');
       expect(open.mock.calls).toEqual([[null], ['shortcuts']]);
     });
   });

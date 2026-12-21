@@ -269,10 +269,11 @@ says what the tab shows; the tab list's own tooltip names the keys:
 Ctrl+K (Cmd+K on macOS) opens **Run a command** at the top of the panel, also
 from a text field, but not while Settings is open. It lists "Go to" for every
 tab the page can use, the panel actions (Start or Stop the picker, Turn on or
-off Highlight on hover, Turn on or off Track updates, Settings, Keyboard shortcuts),
+off Highlight on hover, Turn on or off Track updates, Open Settings, Show keyboard shortcuts),
 each named by what it will do now and with its shortcut key at the right end
 (Alt+P, Alt+H, Alt+U, ?), and every component row the Components tree
-shows; a row inside an iframe names its frame. Type words in any order to
+shows; a row inside an iframe names its frame, and a name the tree shows more
+than once says where each one is and which it is ("in repeat · 2 of 3"). Type words in any order to
 narrow the list; "card user" finds user-card. ArrowUp and ArrowDown move,
 Enter or a click runs the row, Escape closes. The list shows 50 rows at a time
 and says how many more match. Closing gives the focus back to where it was; a

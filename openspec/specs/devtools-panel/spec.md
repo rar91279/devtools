@@ -435,7 +435,7 @@ The Aurelia panel SHALL hold at most one mounted instance of each tab at any tim
 - **THEN** after every step exactly one `#panel-profiler` exists, and its record button reads "Stop" while the page records
 
 ### Requirement: Command palette
-Ctrl+K (Cmd+K on macOS) in the Aurelia panel SHALL open a dialog "Run a command" with a text field and a list of entries: "Go to <tab>" for each tab the page can use, the panel actions (start or stop the picker, Highlight on hover, Track updates, Settings, Keyboard shortcuts) labelled by their current state, and one entry per component row the Components tree has loaded. The key SHALL not be handled while Settings is open.
+Ctrl+K (Cmd+K on macOS) in the Aurelia panel SHALL open a dialog "Run a command" with a text field and a list of entries: "Go to <tab>" for each tab the page can use, the panel actions (start or stop the picker, Highlight on hover, Track updates, Open Settings, Show keyboard shortcuts) labelled by their current state, and one entry per component row the Components tree has loaded. The key SHALL not be handled while Settings is open.
 
 #### Scenario: Go to a tab [unit]
 - **WHEN** the palette is open and the user types "mem" and presses Enter
@@ -591,7 +591,7 @@ Panel text SHALL capitalise DevTools panel names ("Open in Sources"), write coun
 - **THEN** it lists "Turn on Track updates"
 
 ### Requirement: Shortcuts in the palette
-A palette entry whose action has a shortcut in `src/shared/shortcuts.ts` SHALL show it in the entry's detail slot as `<kbd>` (the picker Alt+P, Highlight on hover Alt+H, Track updates Alt+U, Keyboard shortcuts ?); toggle entries SHALL use the setting's own label after the verb ("Turn off Highlight on hover").
+A palette entry whose action has a shortcut in `src/shared/shortcuts.ts` SHALL show it in the entry's detail slot as `<kbd>` (the picker Alt+P, Highlight on hover Alt+H, Track updates Alt+U, Show keyboard shortcuts ?); toggle entries SHALL use the setting's own label after the verb ("Turn off Highlight on hover").
 
 #### Scenario: Track updates [unit]
 - **WHEN** the palette lists the Track updates toggle
@@ -733,3 +733,17 @@ Shown words SHALL name things as the framework does: "template controller", "Reg
 #### Scenario: Aurelia 1 attach [unit]
 - **WHEN** an Aurelia 1 profile has an `activate` span for `user-card`
 - **THEN** its row reads "user-card attach"
+
+### Requirement: Palette action words
+The command palette SHALL label the Settings action "Open Settings" and the shortcuts action "Show keyboard shortcuts".
+
+#### Scenario: Labels [unit]
+- **WHEN** the palette opens
+- **THEN** it lists "Open Settings" and "Show keyboard shortcuts"
+
+### Requirement: Duplicate component rows say where
+A palette component row whose name appears more than once SHALL show in its detail the parent row's name and its place among the rows of that name, "in <parent> · <i> of <n>", after the frame name when it has one. A name that appears once SHALL keep its detail as before.
+
+#### Scenario: Two user-cards [unit]
+- **WHEN** the tree has two `user-card` rows under `repeat`
+- **THEN** their palette rows show "in repeat · 1 of 2" and "in repeat · 2 of 2"

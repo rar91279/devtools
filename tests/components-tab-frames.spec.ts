@@ -125,8 +125,8 @@ describe('ComponentsTab frame rows', () => {
       { id: 'aui-1', name: 'app' },
       { id: 'aui-2', name: 'frame-host' },
       { id: `aui-1@${SAME}`, name: 'app', detail: 'iframe localhost:4173/' },
-      { id: `aui-3@${SAME}`, name: 'counter', detail: 'iframe localhost:4173/' },
-      { id: 'aui-3', name: 'counter' },
+      { id: `aui-3@${SAME}`, name: 'counter', detail: 'iframe localhost:4173/ · in app · 1 of 2' },
+      { id: 'aui-3', name: 'counter', detail: 'in app · 2 of 2' },
     ]);
   });
 
