@@ -1433,3 +1433,40 @@ nav.pagination .next::before {
     background: #9a7ed4;
   }
 }
+
+.doc .ulist > ul,
+.doc .olist > ol {
+  padding-left: 28px;
+  line-height: 1.5;
+}
+
+.doc .ulist li,
+.doc .olist li {
+  padding-left: 2px;
+}
+
+.doc .ulist li + li,
+.doc .olist li + li,
+.doc .ulist li > .ulist,
+.doc .ulist li > .olist,
+.doc .olist li > .ulist,
+.doc .olist li > .olist {
+  margin-top: 8px;
+}
+
+.doc .ulist li > p,
+.doc .olist li > p {
+  margin: 0;
+}
+
+.doc .ulist li::marker,
+.doc .olist li::marker {
+  color: #646268;
+}
+
+@media (prefers-color-scheme: dark) {
+  .doc .ulist li::marker,
+  .doc .olist li::marker {
+    color: #c0bfc3;
+  }
+}
