@@ -6,7 +6,7 @@ The tab appears, last in the tab list, once a plugin has registered a panel or t
 Plugin functions run only when you look: when the Plugins tab is shown, on *Refresh plugin data*, when you expand a plugin section, while an expanded section's component changes and after an action.
 
 .The Cart page plugin's panel
-image::plugins.png[Plugins tab with the plugin panel list (Cart, Dialogs, i18n and Validation) and the Cart panel with its Items row and Add item]
+image::plugins.png["Plugins tab with the plugin panel list (Cart, Dialogs, i18n and Validation) and the Cart panel with its Items row and Add item"]
 
 == Plugins tab
 

@@ -6,7 +6,7 @@ Drag the divider between them to resize, or focus it and use the arrow keys (kbd
 The size is remembered.
 
 .Components tab with a selected `user-card`
-image::components.png[Component tree with app, counter, repeat, user-card and other rows; the inspector shows the Bindables of user-card]
+image::components.png["Component tree with app, counter, repeat, user-card and other rows; the inspector shows the Bindables of user-card"]
 
 == Component tree
 
@@ -46,7 +46,7 @@ The other words narrow the list first, for example `sort:updates user`.
 Rows without a count are left out; with Track updates off the list is empty.
 The list is flat, so Expand all / Collapse all is hidden while `sort:updates` is on.
 +
-image::components-sort-updates.png[Components search sort:updates: counter first, then app, each with its update count]
+image::components-sort-updates.png["Components search sort:updates: counter first, then app, each with its update count"]
 By file:: `file:<path>` keeps the components whose source file path contains the text, for example `file:users/` for every component from a `users` folder.
 Case does not matter and `\` reads as `/`.
 The panel reads the page's source maps once, on the first `file:` word, and keeps them until the page reloads.
@@ -99,7 +99,7 @@ An `if` with `cache: false` drops its view, so nothing is listed.
 Check for leaks and the Memory tab are not affected.
 The Elements pane never lists cached components.
 
-image::cached-component.png[Components tree with a muted cached toggled-panel row under its if, and the read-only inspector with the Hidden by if note]
+image::cached-component.png["Components tree with a muted cached toggled-panel row under its if, and the read-only inspector with the Hidden by if note"]
 
 The Components toolbar has the same switches in place: the *Components only* chip turns all three Hide settings on (pressed) or off; it is pressed only while all three are on.
 One button expands and collapses: it reads *Expand all* while any row is closed and opens every row, otherwise *Collapse all*, which closes every row below the app roots and, when the selected row ends up inside a closed row, selects its app root.
@@ -168,7 +168,7 @@ The Aurelia build plugins often serve the template as a compiled JavaScript modu
 * *Copy as JSON* copies the inspected data to the clipboard, with secret keys hidden (see xref:settings.adoc#hide[Hide values of keys matching]).
 * *Show in Services* (kbd:[Alt+S], panel only, custom elements, Aurelia 1 and 2) opens the xref:services.adoc[Services tab] on the component's nearest DI container.
 
-image::more-actions.png[More actions of user-card open: Open template in editor, Scroll into view, Log to console, Copy as JSON and Show in Services]
+image::more-actions.png["More actions of user-card open: Open template in editor, Scroll into view, Log to console, Copy as JSON and Show in Services"]
 
 When the inspector is narrower than 320 px, Elements, Sources and Editor move to the top of the More actions menu.
 In a property row the value gives way first; when the row is still too narrow, a long property name is cut with an ellipsis, so the value and the row buttons stay in view.
@@ -274,7 +274,7 @@ On Aurelia 2, each hook also lists, one step in, the `@lifecycleHooks` classes t
 A class's router hooks are listed only on a component a route renders, since the router calls them on no other.
 Aurelia 1 and 2.
 
-image::lifecycle-hooks.png[Lifecycle hooks section of user-detail: canLoad and loading marked (router), loading async, and under loading the row "also runs AuditHooks.loading()", each row with Open in Sources and Open in editor at the right end]
+image::lifecycle-hooks.png["Lifecycle hooks section of user-detail: canLoad and loading marked (router), loading async, and under loading the row \"also runs AuditHooks.loading()\", each row with Open in Sources and Open in editor at the right end"]
 
 |Internals › Computed
 a|Getters and setters, marked `get` and `set` right after the name or value.
@@ -284,7 +284,7 @@ An object or array value is not editable there but expands like a property, and 
 A getter without a setter follows the same rule: its value when Aurelia already runs it, otherwise `(…)`.
 Each row has *Open in Sources* and *Open in editor*, which open the getter (the setter when there is no getter). Aurelia 1 and 2.
 
-image::computed.png[Computed section of user-card: initials and isAdmin show their names, displayName shows "John Doe" after Read displayName and get set, contact shows the (…) button Read contact and get set]
+image::computed.png["Computed section of user-card: initials and isAdmin show their names, displayName shows \"John Doe\" after Read displayName and get set, contact shows the (…) button Read contact and get set"]
 
 |Internals › Reactivity
 |Where each property's value comes from, what reacts to it and where it goes, see <<reactivity>>. Loaded only while the section is open.
@@ -333,7 +333,7 @@ The Reactivity section answers, for each property of the selected component: whe
 Each row is one property: its name, `bindable` or `property`, and, when the parent binds it, the binding mode (`toView`, `fromView`, `twoWay` or `oneTime`; hover for the direction).
 Bindables come first, then other properties that a binding, `@watch` or getter of the component reads (bindings inside its rendered `if`, `repeat` and `with` views count too, so `showSlow` of `<slow-panel if.bind="showSlow">` inside another `if` has its row; a `repeat` item or a `let` is no row), then paths into other objects such as an injected service (`counter.count`).
 
-image::reactivity.png[Reactivity section of Main Counter: value comes from app, reacts three times and goes to counter-badge]
+image::reactivity.png["Reactivity section of Main Counter: value comes from app, reacts three times and goes to counter-badge"]
 
 An open row has three groups:
 
@@ -476,7 +476,7 @@ It renders a branch without changing app state:
 * `switch`: a case picker listing the case values its template declares, and `default` for a `default-case`. *As the app sets it* leaves it alone.
 * `promise`: *Pending*, *Resolved* (with `undefined`) or *Rejected* (with `Error("Forced by Aurelia DevTools")`). The forced rejection never reaches the page's `unhandledrejection` handlers.
 
-image::force-branch.png[The Force line of a promise forced to Rejected, with Restore at its right end and the forced badge on the promise row]
+image::force-branch.png["The Force line of a promise forced to Rejected, with Restore at its right end and the forced badge on the promise row"]
 
 While a branch is forced its tree row shows a *forced* badge, and the app's own changes to the bound value wait.
 *Restore*, at the right end of the line, reads the binding again, so the branch shows what the app's value gives now, even if it changed while forced.

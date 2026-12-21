@@ -10,7 +10,7 @@ There is no setting for it; clearing the extension's storage shows it again.
 The screenshot below shows a panel that has been used, so it has no hint.
 
 .Two apps in one document
-image::overview.png[Overview tab: the app section with route /, 5 routes, Store 1 store · default and 20 components · 27 attributes, the facts inset like the section title; the second-app section with 2 components]
+image::overview.png["Overview tab: the app section with route /, 5 routes, Store 1 store · default and 20 components · 27 attributes, the facts inset like the section title; the second-app section with 2 components"]
 
 [#app-switcher]
 == App switcher
@@ -35,7 +35,7 @@ Its menu lists *All apps* and each app by its root name with one line of facts (
 |The whole page, as before
 |===
 
-image::app-switcher.png[The app switcher menu open on a page with two apps: All apps checked, then app and second-app, each with its facts, and the note Scopes Components, Services and Messaging]
+image::app-switcher.png["The app switcher menu open on a page with two apps: All apps checked, then app and second-app, each with its facts, and the note Scopes Components, Services and Messaging"]
 
 Selecting a component or container of another app (a link, the picker, or the Elements panel while the Aurelia panel is hidden) goes back to all apps first and says so.
 A selection DevTools makes itself while the panel is shown (on Aurelia 1 it selects `<body>`, which hosts an app) keeps the pick.

@@ -4,7 +4,7 @@
 The Resources tab lists what the app registered for its templates (Aurelia 1 and 2), in four groups: *Custom elements*, *Custom attributes*, *Value converters* and *Binding behaviors*, each with its count.
 
 .The app's resources with `user-card` selected
-image::resources.png[Resources tab: groups Custom elements, Custom attributes, Value converters and Binding behaviors; user-card selected, its header reading custom element · 2 rendered, with its Class, Registered in and Used in app]
+image::resources.png["Resources tab: groups Custom elements, Custom attributes, Value converters and Binding behaviors; user-card selected, its header reading custom element · 2 rendered, with its Class, Registered in and Used in app"]
 
 == Rows
 

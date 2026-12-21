@@ -6,7 +6,7 @@ Nothing is measured until you press *Record* or *Reload and profile*.
 It works on Aurelia 1 and 2; see xref:aurelia-1.adoc[Aurelia 1] for the differences.
 
 .Profiler after a navigation to /users/1, with the loading() hook selected
-image::profiler.png[Profiler tab with the Activities list, the waterfall of the navigation with loading() and its GET /users/1.json request, the row types and zoom buttons above it and the Selected row details of loading() under it]
+image::profiler.png["Profiler tab with the Activities list, the waterfall of the navigation with loading() and its GET /users/1.json request, the row types and zoom buttons above it and the Selected row details of loading() under it"]
 
 * *Record* (kbd:[Ctrl+E] or kbd:[Cmd+E] while the tab is shown) starts recording; while it records it reads *Stop*, press it again to stop.
 While recording, the toolbar shows "Recording… 3 s, 2 activities" and the Profiler tab label shows a red dot ("Profiler is recording"), also while another tab is shown.
@@ -86,12 +86,12 @@ kbd:[Ctrl] and the mouse wheel (kbd:[Cmd] on macOS), or a trackpad pinch, zoom a
 Drag across the ruler, the time axis above the rows, to zoom to that range: a band follows the pointer, and on release the range fills the waterfall (up to 64x) with its start at the left edge.
 kbd:[Esc] while dragging cancels, and *Fit* shows the whole activity again.
 
-image::profiler-drag-zoom.png[Profiler waterfall with a magenta band dragged across part of the ruler after 10 ms, about to zoom to that range]
+image::profiler-drag-zoom.png["Profiler waterfall with a magenta band dragged across part of the ruler after 10 ms, about to zoom to that range"]
 
 Below 480 px the list stacks above the waterfall, starting 3 rows high so the waterfall keeps the rest (drag the separator to make it taller; Enter or a double-click restores 3 rows), and the Selected row lines wrap instead of being cut:
 
 .Profiler at 360 px
-image::profiler-narrow.png[Profiler at 360 px wide with the Activities list, three rows high, above the waterfall and the row types bar wrapped]
+image::profiler-narrow.png["Profiler at 360 px wide with the Activities list, three rows high, above the waterfall and the row types bar wrapped"]
 
 == Selected row
 
@@ -112,7 +112,7 @@ An update row lists the component's bindings under its summary, longest first, o
 Saved profiles keep these lines; a profile saved before shows the summary only.
 
 .The counter's update row after one click, with its three bindings
-image::profiler-bindings.png[Profiler with counter: 3 updates selected: under Selected row the summary counter · 3 binding updates, then one line per binding such as value → text · 1 time · <0.1 ms]
+image::profiler-bindings.png["Profiler with counter: 3 updates selected: under Selected row the summary counter · 3 binding updates, then one line per binding such as value → text · 1 time · <0.1 ms"]
 
 A hook row also lists each request it started that was still open while it waited, longest first, for example `waits for GET /users/1.json (177 ms)`: at most three, then "and 1 more".
 The time is how long the request was open while the hook waited; it says the request was open then, not that the hook's promise depended on it.
@@ -136,7 +136,7 @@ Its rows link back with *Show in Profiler*.
 
 Under the selected row, *Long frames* lists the long animation frames (Chrome's frames of 50 ms or more) that overlap the selected activity: up to five, longest first.
 
-image::profiler-long-frames.png[Profiler with an Updates activity selected: under Selected row, Long frames lists one frame of 302 ms with its longest script busyScript, and Open in Sources and Open in editor at the right end]
+image::profiler-long-frames.png["Profiler with an Updates activity selected: under Selected row, Long frames lists one frame of 302 ms with its longest script busyScript, and Open in Sources and Open in editor at the right end"]
 
 Each line, for example `302 ms frame · Longest script: busyScript (300 ms)`, gives the frame's length and the script that ran longest in it, with *Open in Sources* and *Open in editor* at the right end.
 Hover the line for how long the frame blocked input and the script's file.
@@ -172,7 +172,7 @@ image::profiler-dark.png[The same profile in the dark theme]
 The file is "Before" and the shown profile is "After".
 The tab says "Comparing with <file name> (saved 2026-12-06 14:12 from http://localhost:4173/users/1)." with a *Close comparison* button, and a *Differences* table replaces the waterfall of the selected activity.
 
-image::profiler-compare.png[Profiler comparing Navigation to /users/1 with the same activity of a saved file: the Comparing with line, the Compared with select and the Differences table with Component, Step, Before, After and Change]
+image::profiler-compare.png["Profiler comparing Navigation to /users/1 with the same activity of a saved file: the Comparing with line, the Compared with select and the Differences table with Component, Step, Before, After and Change"]
 
 * *Compared with* picks the activity of the file: by default the first one with the same trigger text, else the one at the same position, else "No matching activity".
 Selecting another activity compares it with its own match.
@@ -198,7 +198,7 @@ A hook written as an instance field (`binding = async () => …`) is not wrapped
 == Slow interactions
 
 Slow interactions lists every click, key press or tap during the recording that took 200 ms or more until the next paint, the same measure Chrome uses for Interaction to Next Paint.
-image::profiler-interactions.png[Profiler with Slow interactions (1) selected: the key for input delay, processing and presentation, the row for the Slow click and its Selected row lines with Show activity]
+image::profiler-interactions.png["Profiler with Slow interactions (1) selected: the key for input delay, processing and presentation, the row for the Slow click and its Selected row lines with Show activity"]
 
 Each row, for example `click on button "Slow click"` followed by a muted "312 ms", has one bar in three parts:
 
@@ -227,7 +227,7 @@ When the app reads the response body (`json()`, `text()`, `arrayBuffer()`, `blob
 A read that ends after its activity closed is not added.
 `XMLHttpRequest` bodies and `response.body` stream readers are not timed.
 
-image::profiler-request-read.png[Profiler waterfall with the GET /users/1.json row selected: its bar ends in a lighter Reading the body part, the Reading the body key sits after the row types and a divider, and the Selected row says read and the time]
+image::profiler-request-read.png["Profiler waterfall with the GET /users/1.json row selected: its bar ends in a lighter Reading the body part, the Reading the body key sits after the row types and a divider, and the Selected row says read and the time"]
 Requests no hook started (polling, for example) do not start an activity and are listed as "Other requests".
 
 While recording, `window.fetch`, `XMLHttpRequest` and the body read methods of `Response.prototype` are wrapped, so `fetch.toString()` shows the wrapper; Stop puts the originals back.

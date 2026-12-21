@@ -4,7 +4,7 @@
 The Aurelia pane in the Elements panel is a quick inspector for the element selected in Elements (`$0`), built to fit narrow widths (down to 200px).
 
 .The Aurelia pane next to Styles and Computed, inspecting the selected `<user-card>`
-image::elements-pane.png[Chrome DevTools Elements panel with a user-card element selected and the Aurelia side pane showing the Sources and Editor buttons, its bindables and the Repeat context with the repeat item]
+image::elements-pane.png["Chrome DevTools Elements panel with a user-card element selected and the Aurelia side pane showing the Sources and Editor buttons, its bindables and the Repeat context with the repeat item"]
 
 Its toolbar has:
 

@@ -5,7 +5,7 @@ Every tab and the Elements pane work on Aurelia 1 apps (`aurelia-framework`); th
 The popup says "Aurelia 1 detected on this page." and the panel header shows `Aurelia 1`.
 
 .An Aurelia 1 app in the Aurelia panel, in real DevTools
-image::aurelia1-components.png[The Aurelia panel docked in DevTools on an Aurelia 1 app: component tree with app, counter, the highlight attribute and the repeat template controller with its 2 items badge; the inspector shows counter with Bindables, Properties and Custom attributes]
+image::aurelia1-components.png["The Aurelia panel docked in DevTools on an Aurelia 1 app: component tree with app, counter, the highlight attribute and the repeat template controller with its 2 items badge; the inspector shows counter with Bindables, Properties and Custom attributes"]
 
 == Aurelia 1 differences
 

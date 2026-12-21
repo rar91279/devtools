@@ -8,7 +8,7 @@ It has two views: *Messages* (shown first) and *Subscribers*.
 == Messages
 
 .A `counter:changed` message and the subscriber it was delivered to
-image::messaging.png[Messages view: CounterChanged (class), counter:changed and router messages, newest on top, with delivered counts; the detail shows the payload and Received by onCounterChanged]
+image::messaging.png["Messages view: CounterChanged (class), counter:changed and router messages, newest on top, with delivered counts; the detail shows the payload and Received by onCounterChanged"]
 
 * A live log of `ea.publish` calls while the panel is open, newest on top.
 Each row shows the time, the channel (or the class name for a message class), a one-line payload preview (without the class name), and how many subscribers received it.
@@ -46,7 +46,7 @@ Timeline Messages rows have their own rules, see xref:timeline.adoc#exclude[Excl
 == Subscribers
 
 .Subscribers of `counter:changed`
-image::messaging-subscribers.png[Subscribers view: Channels, Message types and Signals groups with counts and publish counts; the selected counter:changed channel lists onCounterChanged]
+image::messaging-subscribers.png["Subscribers view: Channels, Message types and Signals groups with counts and publish counts; the selected counter:changed channel lists onCounterChanged"]
 
 * The tree on the left has four groups:
 ** *Channels in Root container*: string channels of `ea.subscribe`
@@ -63,7 +63,7 @@ Only aggregators that already exist are listed: the extension never creates one.
 On Aurelia 2, register it in the component's container before resolving it; a registration in `static dependencies` is added after the constructor ran, so constructor injection still gets the root aggregator.
 
 .A component's own event aggregator
-image::messaging-child-aggregator.png[Subscribers view: after Channels and Message types, the group service-scope event aggregator lists scope:ping with 1 subscriber]
+image::messaging-child-aggregator.png["Subscribers view: after Channels and Message types, the group service-scope event aggregator lists scope:ping with 1 subscriber"]
 * An empty group explains why, for example "No event aggregator yet. Aurelia creates it the first time the app injects IEventAggregator." or "No signals yet. They appear after the first binding that uses & signal."
 * A channel whose subscribers were all disposed stays in the list, muted, as "0 subscribers, disposed".
 * A `+N` badge means the count is higher than in the previous snapshot.

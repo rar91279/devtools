@@ -550,3 +550,38 @@ pre {
     background-color: #2c2c2c;
   }
 }
+
+footer.footer {
+  background: none;
+  border-top: 1px solid #e6e5e9;
+  color: #868293;
+  font-size: 0.75rem;
+  padding: 0.75rem 1rem;
+  text-align: center;
+}
+
+footer.footer p {
+  margin: 0;
+}
+
+footer.footer a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+footer.footer a:hover {
+  color: #6d50a2;
+}
+
+@media (prefers-color-scheme: dark) {
+  footer.footer {
+    background: none;
+    border-top-color: #3a393b;
+    color: #85838c;
+  }
+
+  footer.footer a:hover {
+    color: #c4bade;
+  }
+}

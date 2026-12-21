@@ -6,7 +6,7 @@ Its page code is loaded into the page only the first time you open the tab, so a
 The tab has three views: *Keys* (shown first), *Missing* and *Config*.
 
 .The Keys view with forms.subtitle selected
-image::i18n.png[i18n tab, Keys view: the key table with one column per locale, forms.subtitle reading untranslated in de and forms.nameHint missing in every locale, and the key detail with its values and Used on page]
+image::i18n.png["i18n tab, Keys view: the key table with one column per locale, forms.subtitle reading untranslated in de and forms.nameHint missing in every locale, and the key detail with its values and Used on page"]
 
 == Locale
 

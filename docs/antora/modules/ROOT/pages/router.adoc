@@ -5,7 +5,7 @@ The Router tab shows `@aurelia/router` state (Aurelia 2) and `aurelia-router` st
 With several apps in one page it shows the first app that has a router.
 
 .Routes with the active `about` route selected
-image::router.png[Router tab: current path /about, the route tree with old-users marked as redirect to users/1 and reports as lazy, and the about route's Route and Hooks]
+image::router.png["Router tab: current path /about, the route tree with old-users marked as redirect to users/1 and reports as lazy, and the about route's Route and Hooks"]
 
 * The Navigate row starts with the current path, followed by "navigating" while a navigation runs. Hover the path to read the URL (only when it differs from the path, for example with a query) and the title; click it to select the current route in the tree.
 * *Navigate*: type a path (for example `/users/2`) and press kbd:[Enter] or *Go*.
@@ -62,7 +62,7 @@ The Components inspector's *Show in Router* (in its Route section) opens this ta
 == History
 
 .History after a page load and two navigations
-image::router-history.png[History rows: a page load row, then one row per navigation with its duration, the redirect and what started it]
+image::router-history.png["History rows: a page load row, then one row per navigation with its duration, the redirect and what started it"]
 
 *History* lists the navigations since the panel attached, one row per navigation, under a header with *Time*, *Path* and *Details*.
 Time and Details can be resized and hidden, see xref:timeline.adoc#columns[Columns].

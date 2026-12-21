@@ -4,7 +4,7 @@
 The Store tab shows `@aurelia/state` stores (Aurelia 2) and the `aurelia-store` store (Aurelia 1).
 
 .Action log with the state after `addItem`
-image::store.png[Store tab: action log with increment, addItem, increment and @init, newest on top; the Changes of #2 addItem (+ items[0]), the Find in state field with the State size line, and the state after it on the right, and Copy as test in the action detail]
+image::store.png["Store tab: action log with increment, addItem, increment and @init, newest on top; the Changes of #2 addItem (+ items[0]), the Find in state field with the State size line, and the state after it on the right, and Copy as test in the action detail"]
 
 * With more than one store, a *Store* select picks the store.
 After a reload or navigation it stays on the store you chose when the new page has a store of that name.
@@ -35,7 +35,7 @@ The pin is kept per site and store, so it comes back when you open DevTools agai
 The page reads the value at each dispatch only while a path is pinned.
 +
 .The log with `count` pinned: each action shows its count
-image::store-pinned.png[Store tab with count pinned: the toolbar shows Pinned count with an unpin button, the column header row has a count column, and the rows 3 increment, 2 addItem, 1 increment and 0 @init show 2, 1, 1 and 0]
+image::store-pinned.png["Store tab with count pinned: the toolbar shows Pinned count with an unpin button, the column header row has a count column, and the rows 3 increment, 2 addItem, 1 increment and 0 @init show 2, 1, 1 and 0"]
 * *Changes* above the state lists what the selected action changed: `+ items[2]` (added), `− user.token` (removed), `~ count 1 → 2` (changed).
 Each row's Changes column shows how many state paths its action changed ("3"; hover it for "3 state paths changed").
 The list stops after 200 paths ("and 34 more").
@@ -66,7 +66,7 @@ Kept rows count toward the xref:settings.adoc[Timeline buffer size], oldest firs
 The checkbox is remembered; the kept rows are only in DevTools' memory and are lost when DevTools closes.
 +
 .Preserve log: the actions from before the reload below the divider
-image::store-keep-on-reload.png[Store tab with Preserve log ticked: increment and @init of the new page on top, the row Page reloaded at a time, then addItem, addItem and @init from before the reload in grey]
+image::store-keep-on-reload.png["Store tab with Preserve log ticked: increment and @init of the new page on top, the row Page reloaded at a time, then addItem, addItem and @init from before the reload in grey"]
 * *Refresh store state* (in the status bar) re-reads the store and says how many actions the log has, on `@aurelia/state` and `aurelia-store`.
 The picker, the actions and the filter share one toolbar row; below 480px the filter takes a line of its own.
 * *Filter actions* shows only the rows whose label matches (`.*` for a regular expression, as in the Timeline).
