@@ -680,8 +680,8 @@ export class InspectorView {
   }
 
   get kindLabel(): string {
-    if (this.nodeType !== 'custom-attribute') return 'custom element';
-    return this.component?.force || BUILT_IN_TEMPLATE_CONTROLLERS.has(this.component?.name ?? '') ? 'template controller' : 'custom attribute';
+    if (this.component?.force || BUILT_IN_TEMPLATE_CONTROLLERS.has(this.component?.name ?? '')) return 'template controller';
+    return this.nodeType === 'custom-attribute' ? 'custom attribute' : 'custom element';
   }
 
   get busy(): string | null {

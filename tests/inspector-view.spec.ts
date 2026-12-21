@@ -377,6 +377,14 @@ describe('InspectorView', () => {
       expect(view.kindLabel).toBe('template controller');
     });
 
+    it('names a template controller selected by key, where the host reports a custom element', () => {
+      view.nodeType = 'custom-element';
+      view.component = { name: 'promise', aliases: [], key: 'k', bindables: [], properties: [] };
+      expect(view.kindLabel).toBe('template controller');
+      view.component = { name: 'user-card', aliases: [], key: 'k', bindables: [], properties: [] };
+      expect(view.kindLabel).toBe('custom element');
+    });
+
     it('labels binding types and modes', () => {
       expect(['property', 'attribute', 'interpolation'].map((type) => view.bindingTypeLabel(type))).toEqual(['property', 'attribute', 'text']);
       expect(view.bindingTypeLabel('listener')).toBe('event');
