@@ -93,12 +93,12 @@ image::profiler-narrow.png[Profiler at 360 px wide with the Activities list, thr
 
 == Selected row
 
-*Selected row*, directly under the waterfall, shows the selected row's details and its actions, so they are visible without scrolling.
+*Selected row*, directly under the waterfall, shows the selected row's name as its heading, the rest of its first line in grey, then its actions and the other lines, so they are visible without scrolling.
 Actions that stay in the Aurelia panel (Select in Components, Show in Timeline, Copy URL) come first; Open in Sources and Open in editor sit together at the right end.
 Without a selection it reads "Select a row to see its details."
 For example:
 
-* hook: `user-detail · loading() · 212 ms · own 4.1 ms · waiting 208 ms · started 1 request`;
+* hook: `user-detail · loading() · 212 ms · own 4.1 ms · waiting 208 ms` ("started 1 request" only for requests no "waits for" line names);
 * component: `user-detail · activate · 390 ms · own 386 ms · Aurelia 169 ms · parent app`;
 * request: `GET /users/1.json · 200 · 180 ms · started in user-detail loading()`, the full URL and `connect 12 ms · waiting for server 150 ms · download 3.0 ms`;
 * navigation: `Navigation to /users/1 · 412 ms · ended` (or "cancelled", "failed: …");
@@ -147,8 +147,8 @@ Long frames need Chrome's Long Animation Frames.
 A row's description adds "waits for 2 requests" when its hooks waited for requests they started.
 A row's own time adds up all of the component's rows in the activity (template compile, render, hooks), so selecting it first shows that same number, "own 0.6 ms in this activity", then the details of its activation with the activation's own time.
 
-*Group by component* (remembered) adds up all instances of each component in one row with a *Count* column: own time, update time and requests are summed, and time when several instances waited at once counts only once.
-Selecting a grouped row says, for example, "24 instances of user-card in this activity."; *Show instances* unchecks the box and lists only those instances (not `user-card-list`); edit the filter text to match parts of names again.
+*Group by component*, a toggle in the toolbar while Ranked is shown (remembered), adds up all instances of each component in one row with a *Count* column: own time, update time and requests are summed, and time when several instances waited at once counts only once.
+Selecting a grouped row says, for example, "24 instances of user-card in this activity."; *Show instances* releases the toggle and lists only those instances (not `user-card-list`); edit the filter text to match parts of names again.
 
 *Filter components*, in the main toolbar, keeps the rows whose name contains the text, case ignored (`.*` for a regular expression), grouped or not, and stays when you select another activity.
 In the Waterfall it keeps the matching rows and the rows above them.

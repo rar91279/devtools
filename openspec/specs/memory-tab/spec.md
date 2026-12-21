@@ -101,11 +101,11 @@ After a recording the tab SHALL show the merged stacks as a top-down flame graph
 - **THEN** only view stacks are counted and the root width equals the recorded view creations
 
 ### Requirement: Kind chips with sampled and created counts
-Each kind chip of the creation flame graph SHALL read "<label> <created>" for the last recording, or "<label> <kept> of <created>" when fewer creations kept a stack because recording hit its limit (All: the sums). When the picked kind has no kept stack the graph SHALL say "<n> <kind> created, no stacks kept: recording hit its limit." or, with none created, "No <kind> created while recording.".
+The kinds SHALL be one segmented group "Kind" (`text-btn` with `aria-pressed`, like Waterfall/Ranked). Each kind SHALL read "<label> <created>" for the last recording, or "<label> <kept> of <created>" when fewer kept a stack because recording hit its limit (All: the sums). When the picked kind has no kept stack the graph SHALL say "<n> <kind> created, no stacks kept: recording hit its limit." or, with none created, "No <kind> created while recording.".
 
 #### Scenario: Chips [unit]
 - **WHEN** the recording created 4 views and kept 1 stack because it hit its limit, and created no bindings
-- **THEN** the Views chip reads "Views 1 of 4" and the Bindings chip reads "Bindings 0"
+- **THEN** the Views button reads "Views 1 of 4", the Bindings button reads "Bindings 0", and every kind button is a `text-btn`
 
 #### Scenario: Empty kind [unit]
 - **WHEN** Views is picked, 4 views were created and no stack kept because recording hit its limit

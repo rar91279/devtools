@@ -1192,7 +1192,9 @@ converters** and **Binding behaviors**, each with its count.
 - **Framework** (off at first, remembered) shows Aurelia's own resources
   (`if`, `repeat`, `au-compose`, `sanitize`, `debounce`…). **Filter**
   filters by name (`.*` for a regular expression); Ctrl/Cmd+F or / focuses it,
-  Escape empties it and a second Escape moves to the list. When nothing matches, the list says
+  Escape empties it and a second Escape moves to the list. In the list, Enter
+  moves focus to the detail and Escape comes back to the row, as in Services.
+  When nothing matches, the list says
   `No resources match "zzz".` with a **Clear filter** button that empties the
   filter and puts the cursor back in it. When only Aurelia's own resources match
   while Framework is off, it says `No app resources match "repeat". Aurelia has 1.`
@@ -1790,10 +1792,11 @@ named after it ("click → increment()"), one a binding update started
   pointer, and on release the range fills the waterfall (up to 64x) with its
   start at the left edge. Esc while dragging cancels; Fit shows the whole
   activity again. The bars keep their place when you resize the panel.
-- **Selected row**, directly under the waterfall, shows the selected row's
-  details and actions, for example `user-detail · loading()
-  · 212 ms · own 4.1 ms · waiting 208 ms · started 1 request`. A hook row
-  then lists each request it started that was still open while it waited,
+- **Selected row**, directly under the waterfall, starts with the selected
+  row's name as its heading, then the rest of its first line in grey, then
+  its actions, for example `user-detail` over `loading() · 212 ms · own
+  4.1 ms · waiting 208 ms`. "started 1 request" appears only for requests no
+  "waits for" line already names. A hook row then lists each request it started that was still open while it waited,
   longest first, as `waits for GET /users/1.json (177 ms)` (at most three,
   then "and 1 more"); a request only "probably started" by the hook is not
   listed. The component's activation repeats the longest one, as
@@ -1827,12 +1830,13 @@ named after it ("click → increment()"), one a binding update started
   activity (template compile, render, hooks), so selecting it first shows that
   same number, "own 0.6 ms in this activity", then its activation line with
   the activation's own time.
-  - **Group by component** (remembered) adds up all instances of each
+  - **Group by component**, a toggle in the toolbar while Ranked is shown
+    (remembered), adds up all instances of each
     component in one row with a **Count** column: own time, update time and
     requests are summed, and waiting counts time when several instances waited
     at once only once. Selecting a grouped row says, for example, "24
-    instances of user-card in this activity."; **Show instances** unchecks the
-    box and lists only those instances (not `user-card-list`); edit the
+    instances of user-card in this activity."; **Show instances** releases
+    the toggle and lists only those instances (not `user-card-list`); edit the
     filter text to match parts of names again.
   - **Filter components**, in the main toolbar, keeps the rows whose name
     contains the text (case does not matter, `.*` for a regular expression),
@@ -2068,8 +2072,8 @@ stacks at 2000 different stacks or 20 000 creations, and the totals then add
 - The outermost frame is on top; each row below is a call it made. A frame's
   width is the share of recorded creations that went through it, and its
   colour shows the kind most of them were.
-- **All**, **Components**, **Views**, **Bindings** and **Subscriptions** count
-  only that kind, and each says how many were created ("Views 4"), or how many
+- **All**, **Components**, **Views**, **Bindings** and **Subscriptions** are
+  one choice (like Waterfall and Ranked) and count only that kind, and each says how many were created ("Views 4"), or how many
   kept a stack of how many were created once the limit was hit ("Views 1 of 4").
   A kind with no stack says "No views created while recording." or, at the
   limit, "4 views created, no stacks kept: recording hit its limit." A kind whose creation point the hook did not find in
