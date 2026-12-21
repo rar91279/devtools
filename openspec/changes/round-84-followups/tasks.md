@@ -4,14 +4,14 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-3; outcome (run ids, failing and flaky tests) in the first commit body.
+- [x] 1.1 Design "Verify first" 1-3; outcome (run ids, failing and flaky tests) in the first commit body.
 
 ## 2. Build
 
-- [ ] 2.1 D1 stale "page load" expectations in `e2e/` and `e2e/docs/` (grep the shape).
-- [ ] 2.2 D2 Router history header width (unit where the CSS rule can be read; the e2e already checks header equals row).
-- [ ] 2.3 D3 flaky tests with a visible cause; the rest listed in the commit body.
-- [ ] 2.4 `router-inspection` "Route's own transition plan" (split out in the planning commit, since 6c566992 made the requirement too long for `--strict`): add the unit test for an app-wide plan in `tests/hook-router.spec.ts` if none covers it.
+- [x] 2.1 D1 stale "page load" expectations in `e2e/` and `e2e/docs/` (grep the shape).
+- [x] 2.2 D2 Router history header width (unit where the CSS rule can be read; the e2e already checks header equals row).
+- [x] 2.3 D3 flaky tests with a visible cause; the rest listed in the commit body.
+- [x] 2.4 `router-inspection` "Route's own transition plan" (split out in the planning commit, since 6c566992 made the requirement too long for `--strict`): add the unit test for an app-wide plan in `tests/hook-router.spec.ts` if none covers it. Already covered by `falls back to the viewport default and replace, not the app-wide router transition plan`.
 
 ## 3. QA
 
