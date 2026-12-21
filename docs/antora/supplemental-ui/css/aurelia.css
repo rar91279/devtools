@@ -2020,3 +2020,60 @@ footer.footer {
     background: #4a3f63;
   }
 }
+
+.doc .sect1.update {
+  position: relative;
+  padding-top: 88px;
+}
+
+.doc .sect1.update > h2 {
+  margin-top: 0;
+}
+
+.doc .sect1.update .paragraph.update-meta:first-child {
+  position: absolute;
+  top: 50px;
+  left: 0;
+  margin: 0;
+}
+
+.doc .paragraph.update-meta p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  color: #646268;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 26px;
+}
+
+.doc .paragraph.update-meta .tag {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #ededef;
+  color: #1d1d1e;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.doc .sect1.update + .sect1.update {
+  margin-top: 50px;
+  border-top: 1px solid #e6e5e9;
+}
+
+@media (prefers-color-scheme: dark) {
+  .doc .paragraph.update-meta p {
+    color: #c0bfc3;
+  }
+
+  .doc .paragraph.update-meta .tag {
+    background: #333235;
+    color: #fdfdfd;
+  }
+
+  .doc .sect1.update + .sect1.update {
+    border-top-color: #3a393b;
+  }
+}
