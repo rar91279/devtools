@@ -4,14 +4,14 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-3; outcome in the first commit body.
+- [x] 1.1 Design "Verify first" 1-3; outcome in the first commit body.
 
 ## 2. Build (unit first, then code)
 
-- [ ] 2.1 D1-D2 getter chains on v2 and v1 (unit: v2 `doubled` reads `value`; v1 `@computedFrom('name')` getter reads `name`; no getter runs; `$observers` unchanged).
-- [ ] 2.2 D3 getter row word and "reads" hops (unit on the rendered section).
-- [ ] 2.3 D4 Reacts here links to the row, Sources fallback (unit).
-- [ ] 2.4 e2e on both fixtures; docs (Reactivity in the user guide and `components.adoc`).
+- [x] 2.1 D1-D2 getter chains on v2 and v1 (unit: v2 `doubled` reads `value`; v1 `@computedFrom('name')` getter reads `name`; no getter runs; `$observers` unchanged).
+- [x] 2.2 D3 getter row word and "reads" hops (unit on the rendered section).
+- [x] 2.3 D4 Reacts here links to the row, Sources fallback (unit).
+- [x] 2.4 e2e on both fixtures; docs (Reactivity in the user guide and `components.adoc`).
 
 ## 3. QA
 

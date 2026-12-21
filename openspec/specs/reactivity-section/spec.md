@@ -7,7 +7,7 @@ Defines the inspector's Reactivity section: per property of the selected compone
 ## Requirements
 
 ### Requirement: Data flow list
-The Reactivity section SHALL show one row per bindable, per own property read by a binding, watcher or getter of the component (bindings inside its rendered template-controller views included, up to the view cap), and per foreign path, in that order. Each row SHALL show the property name, "bindable" or "property", and the binding mode name when the parent binds it. The section SHALL load only while expanded.
+The Reactivity section SHALL show one row per bindable, per own property read by a binding, watcher or getter of the component (bindings inside its rendered template-controller views included, up to the view cap), and per foreign path, in that order. Each row SHALL show the property name, "bindable", "property" or "getter" (see "Getter rows"), and the binding mode name when the parent binds it. The section SHALL load only while expanded.
 
 #### Scenario: Counter value [e2e]
 - **WHEN** `counter` (Main Counter) is selected and Reactivity is expanded
@@ -81,7 +81,7 @@ An expanded row SHALL show the groups "Comes from", "Reacts here" and "Goes to" 
 - **THEN** Goes to lists "span · text" with "toView"
 
 ### Requirement: Hops select components
-Each "<component> · <property>" hop SHALL be a button that selects that component and expands and focuses that property's row in its Reactivity section, announcing "Showing <property> of <component>". Callback and getter names SHALL be buttons named "Open <name> in Sources".
+Each "<component> · <property>" hop SHALL be a button that selects that component and expands and focuses that property's row in its Reactivity section, announcing "Showing <property> of <component>". Callback and getter names SHALL be buttons named "Open <name> in Sources", except a getter with its own row (see "Reacts here goes to the getter row").
 
 #### Scenario: Up the chain [e2e]
 - **WHEN** the user activates "app · counter" in `counter`'s `value` row
@@ -151,3 +151,17 @@ A Reactivity row whose property is not observed or is dirty-checked SHALL show t
 - **GIVEN** a v2 component with a `note` chain (read by a `@watch('note')` string) whose `$observers.note` has no subscriber
 - **WHEN** its data flow is built
 - **THEN** the `note` chain has `observe: 'none'`, `$observers` is unchanged, and the rendered row name has the not-observed title
+
+### Requirement: Getter rows
+A getter chain's row SHALL read "getter" where other rows read "property". Its "Comes from" SHALL list one "reads <name>" hop per read property, each a button that expands and focuses that property's row in the same section and announces "Showing <name>". A getter that reads nothing SHALL show no Comes from group. Aurelia 1 and Aurelia 2.
+
+#### Scenario: Walk from a property to its getter and back [e2e]
+- **WHEN** `counter` is selected on each fixture, Reactivity is expanded, and the user activates "get doubled" under the `value` row, then "reads value" under the `doubled` row
+- **THEN** the `doubled` row reads "getter" and is expanded and focused, then the `value` row is expanded and focused
+
+### Requirement: Reacts here goes to the getter row
+In "Reacts here", "get <name>" SHALL go to the getter's row when the section has one, with the title "Show the <name> row", and SHALL open the getter in Sources otherwise.
+
+#### Scenario: Getter without a row [unit]
+- **WHEN** Reacts here lists "get report" and the section has no `report` row
+- **THEN** activating it opens `report` in Sources as before

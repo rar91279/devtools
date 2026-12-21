@@ -7,7 +7,7 @@ Defines the page-side hook contract that reports, for one Aurelia 2 or Aurelia 1
 ## Requirements
 
 ### Requirement: Observer keys resolve without mangled names
-The hook SHALL resolve an observer's object and key using only the observer's `o`/`k` fields and a reverse lookup of the observer in the object's `$observers`, and SHALL identify getters by the presence of `$get` and `obs` on the observer. It SHALL NOT match `constructor.name` of runtime classes, read mangled private fields, or read the subscriber records of observers. Observers whose key cannot be resolved SHALL be omitted.
+The hook SHALL resolve an observer's object and key using only the observer's `o`/`k` fields and a reverse lookup of the observer in the object's `$observers`, and SHALL identify getters by the presence of `$get` and `obs` on the observer. It SHALL NOT match `constructor.name` of runtime classes or read mangled private fields, and of subscribers it SHALL read only the public count (`subs.count`, v1 `hasSubscribers()`). Observers whose key cannot be resolved SHALL be omitted.
 
 #### Scenario: Mangled-shaped fakes [unit]
 - **WHEN** the unit test passes a component whose bindings are `{ ast, target, mode }`, whose setter observers are `{ o, k, subs }`, and whose computed observer is `{ o, $get, obs }` reachable only through `vm.$observers` (no `k`)
@@ -138,3 +138,16 @@ On Aurelia 1 one Data flow build SHALL walk the component's view for child contr
 #### Scenario: Many properties [unit]
 - **WHEN** an Aurelia 1 component with 30 properties and 5000 elements in its view is built
 - **THEN** its view was scanned with `querySelectorAll` once and every property's Goes to hops equal the hops of a scan per property
+
+### Requirement: Getter chains
+A getter of the component that a binding, watcher or another getter reads SHALL have a chain with `getter: true` and `reads`, the own properties it reads: on Aurelia 2 the view-model keys its existing getter observer observes, on Aurelia 1 the root names of its `@computedFrom` dependencies (an empty list when it has none). Building it SHALL NOT run a getter or create an observer. Getter chains SHALL come after the plain property chains and before foreign paths. Aurelia 1 and Aurelia 2.
+
+#### Scenario: Aurelia 2 getter [unit]
+- **GIVEN** a v2 view-model whose `get doubled()` is observed (an instance accessor with a getter observer reading `value`) and is read by a binding
+- **WHEN** its data flow is built
+- **THEN** the `doubled` chain has `getter: true` and `reads: ['value']`, and its `to` lists the binding
+
+#### Scenario: Aurelia 1 getter [unit]
+- **GIVEN** a v1 view-model whose get-only `initials` has `@computedFrom('name')` and is read by a binding
+- **WHEN** its data flow is built
+- **THEN** there is an `initials` chain with `getter: true` and `reads: ['name']`, and the getter did not run

@@ -787,13 +787,14 @@ view-model is the only scope.
 
 The Reactivity section answers, for each property of the selected component:
 where does the value come from, what runs here when it changes, and where
-does it go? Each row is one property: its name, `bindable` or `property`,
+does it go? Each row is one property: its name, `bindable`, `property` or `getter`,
 and, when the parent binds it, the binding mode (`toView`, `fromView`,
 `twoWay` or `oneTime`; hover for the direction). Bindables come first, then
 other properties that a binding, `@watch` or getter of the component reads
 (bindings inside its rendered `if`, `repeat` and `with` views count too, so
 `showSlow` of `<slow-panel if.bind="showSlow">` inside another `if` has its
-row; a `repeat` item or a `let` is no row), then paths into other objects such as an injected service (`counter.count`).
+row; a `repeat` item or a `let` is no row), then the getters a binding,
+watcher or other getter reads, then paths into other objects such as an injected service (`counter.count`).
 
 An open row has three groups:
 
@@ -818,8 +819,9 @@ An open row has three groups:
   followed one after another.
 - **Reacts here**: what runs in this component when the value changes:
   `valueChanged()`, `propertyChanged()`, `@watch logValue()` and getters such
-  as `get doubled`. Each opens in Sources. When nothing reacts, the group is
-  left out.
+  as `get doubled`. Each opens in Sources, except a getter that has its own
+  row: **get doubled** then goes to the `doubled` row ("Show the doubled
+  row"). When nothing reacts, the group is left out.
 - **Goes to**: the bindings in this component's template that read the value:
   a child component as "<child> · <property>" with its mode and what reacts
   there ("reacts: countChanged()"; nothing when nothing reacts), or an element as
@@ -832,6 +834,13 @@ An open row has three groups:
   read the value is listed too when a binding in its views reads it: for
   `<p if.bind="open">${user.name}</p>`, `user` goes to `if · open` and,
   one step in, `p · text`.
+
+A getter row reads `getter`. Its Comes from lists what the getter reads, one
+"reads <name>" per property (from Aurelia 2's own observer of the getter, or
+from `@computedFrom` on Aurelia 1); each is a button that opens and focuses that
+property's row ("Showing <name>" is announced), so you can walk from
+`value` to `get doubled` and back. A getter that reads nothing listed, such as a
+dirty-checked one, has no Comes from. Open the getter itself from its Computed row.
 
 A "<component> · <property>" hop is a button: it selects that component and
 opens and focuses its row for the property ("Showing <property> of

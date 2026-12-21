@@ -348,8 +348,8 @@ The section is hidden when the component's own view-model is the only scope.
 == Reactivity
 
 The Reactivity section answers, for each property of the selected component: where does the value come from, what runs here when it changes, and where does it go?
-Each row is one property: its name, `bindable` or `property`, and, when the parent binds it, the binding mode (`toView`, `fromView`, `twoWay` or `oneTime`; hover for the direction).
-Bindables come first, then other properties that a binding, `@watch` or getter of the component reads (bindings inside its rendered `if`, `repeat` and `with` views count too, so `showSlow` of `<slow-panel if.bind="showSlow">` inside another `if` has its row; a `repeat` item or a `let` is no row), then paths into other objects such as an injected service (`counter.count`).
+Each row is one property: its name, `bindable`, `property` or `getter`, and, when the parent binds it, the binding mode (`toView`, `fromView`, `twoWay` or `oneTime`; hover for the direction).
+Bindables come first, then other properties that a binding, `@watch` or getter of the component reads (bindings inside its rendered `if`, `repeat` and `with` views count too, so `showSlow` of `<slow-panel if.bind="showSlow">` inside another `if` has its row; a `repeat` item or a `let` is no row), then the getters a binding, watcher or other getter reads, then paths into other objects such as an injected service (`counter.count`).
 
 image::reactivity.png["Reactivity section of Main Counter: value comes from app, reacts three times and goes to counter-badge"]
 
@@ -363,11 +363,15 @@ A bindable with no binding reads "not bound (default value or a plain attribute)
 Inside a `repeat` or a `with`, the chain goes through it: for the second `<user-card repeat.for="user of users" name.bind="user.name">`, `name` comes from `app · user.name`, then `app · users` `repeat.for="user of users"` `toView` with the note "item 2 of 2", and goes on from where `users` comes from.
 The note names the item by its position: "item 2 of 4, key "admin"" for a Map, "key of item 2 of 4" when the key is read, "name of item 2 of 4" for a destructured name; a `with` hop reads "read through with: selected.name".
 `$index` and the other contextual values end the chain ("$index of item 3 of 50"), and so does a literal list, shown as plain text (`repeat · 5`).
-*Reacts here*:: What runs in this component when the value changes: `valueChanged()`, `propertyChanged()`, `@watch logValue()` and getters such as `get doubled`. Each opens in Sources. When nothing reacts, the group is left out.
+*Reacts here*:: What runs in this component when the value changes: `valueChanged()`, `propertyChanged()`, `@watch logValue()` and getters such as `get doubled`. Each opens in Sources, except a getter that has its own row: *get doubled* then goes to the `doubled` row ("Show the doubled row"). When nothing reacts, the group is left out.
 *Goes to*:: The bindings in this component's template that read the value: a child component as "<child> · <property>" with its mode and what reacts there ("reacts: countChanged()"; nothing when nothing reacts), or an element as "<element> · <target>" (for example `span · text`); left out when no binding reads it.
 A binding into `repeat`, `with` or `if` shows as plain text (`repeat · user of users`) and continues into its rendered views, one step in: for app's `users`, `user-card · name` with "in each of 2 items".
 Identical bindings are grouped ("in each of 4 items"), and at most 200 views are read; the rest show as "and 37 more".
 A `repeat`, `with` or `if` whose own binding does not read the value is listed too when a binding in its views reads it: for `<p if.bind="open">${user.name}</p>`, `user` goes to `if · open` and, one step in, `p · text`.
+
+A getter row reads `getter`.
+Its Comes from lists what the getter reads, one "reads <name>" per property (from Aurelia 2's own observer of the getter, or from `@computedFrom` on Aurelia 1); each is a button that opens and focuses that property's row ("Showing <name>" is announced), so you can walk from `value` to `get doubled` and back.
+A getter that reads nothing listed, such as a dirty-checked one, has no Comes from. Open the getter itself from its Computed row.
 
 A "<component> · <property>" hop is a button: it selects that component and opens and focuses its row for the property ("Showing <property> of <component>" is announced).
 In the Elements and Sources panes it shows that component in the pane.

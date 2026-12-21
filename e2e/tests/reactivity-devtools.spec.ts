@@ -80,6 +80,28 @@ test.describe('Reactivity section in real DevTools', () => {
     panel.close();
   });
 
+  for (const [fixture, url] of [['Aurelia 2', PROD_URL], ['Aurelia 1', V1_URL]]) test(`walks from counter's value to its doubled getter row and back on ${fixture}`, async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(url);
+    await expect(app.locator('counter').first()).toBeVisible();
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await openCounterReactivity(panel);
+    const getterLink = `[...${ROW('value')}.querySelectorAll('.flow-reacts button')].find((b) => b.textContent.trim() === 'get doubled')`;
+    await expect.poll(() => panel.eval<string | null>(`${getterLink}?.getAttribute('aria-label') ?? null`), { timeout: 10000 }).toBe('Show the doubled row');
+    await panel.eval(`(${HEAD('doubled')}.getAttribute('aria-expanded') === 'true' && ${HEAD('doubled')}.click(), true)`);
+    await panel.eval(`(${getterLink}.click(), true)`);
+    const focused = `document.activeElement?.closest('[data-flow-property]')?.getAttribute('data-flow-property')`;
+    await expect.poll(() => panel.eval<string>(focused)).toBe('doubled');
+    expect(await panel.eval<string[]>(`[${HEAD('doubled')}.getAttribute('aria-expanded'), ${HEAD('doubled')}.querySelector('.flow-kind').textContent.trim()]`)).toEqual(['true', 'getter']);
+
+    const readsLink = `[...${ROW('doubled')}.querySelectorAll('.flow-from .flow-link')].find((b) => b.textContent.trim() === 'reads value')`;
+    await panel.eval(`(${HEAD('value')}.getAttribute('aria-expanded') === 'true' && ${HEAD('value')}.click(), true)`);
+    await panel.eval(`(${readsLink}.click(), true)`);
+    await expect.poll(() => panel.eval<string>(focused)).toBe('value');
+    expect(await panel.eval<string>(`${HEAD('value')}.getAttribute('aria-expanded')`)).toBe('true');
+    panel.close();
+  });
+
   for (const [fixture, url] of [['Aurelia 2', PROD_URL], ['Aurelia 1', V1_URL]]) test(`flow-card's user goes to the if on open and one step in to the text on ${fixture}`, async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${url}?flow`);
