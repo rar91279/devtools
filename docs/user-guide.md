@@ -16,6 +16,7 @@ for the few things that differ.
 
 ## Contents
 
+- [5-minute introduction](#5-minute-introduction)
 - [Install and open](#install-and-open)
   - [Install](#install)
   - [Open the inspector](#open-the-inspector)
@@ -52,6 +53,57 @@ for the few things that differ.
 - [Troubleshooting and limitations](#troubleshooting-and-limitations)
   - [Troubleshooting](#troubleshooting)
   - [Known limitations](#known-limitations)
+
+## 5-minute introduction
+
+Six steps, one action each, on any page that runs Aurelia 2 or Aurelia 1.
+
+### 1. Install
+
+Build the extension and load it unpacked; [Install and open](#install-and-open)
+has the commands.
+
+### 2. Open the Aurelia panel
+
+Open DevTools (F12) on your app and click the **Aurelia** tab (it may be behind
+`>>`). The Overview tab shows the app, its route and whether anything is wrong.
+
+### 3. Pick a component
+
+Press Alt+P (or the arrow button in the panel header), then click a component in
+the page. The panel opens Components with that component selected in the tree
+and its bindables and properties in the inspector. **Find component** above the
+tree finds one by name.
+
+### 4. Edit a value
+
+Click a value in the inspector (its tooltip says "Click to edit"), type a new
+one and press Enter. The page updates at once; Esc cancels.
+
+### 5. See why it updated
+
+Press Alt+U to turn on **Track updates**, open the inspector's **Updates**
+section and click something in the page that changes the component. Each line
+is one binding write, such as `text ← value` followed by `3 → 4`: what was
+written, from which expression, and the old and new value.
+
+### 6. Record the Timeline
+
+Open the Timeline tab, press **Record** and click in the page. Each event,
+message and navigation becomes a row; select a row that an event caused and its
+detail ends with "Caused by click button.save". While the Timeline records, the
+Updates lines from step 5 end with the event that caused them, such as "after
+click button.save". Press **Stop** when you are done.
+
+### Next
+
+- [Components](#components-tab): the tree, search and everything the inspector
+  shows
+- [Timeline](#timeline-tab): filters, layers and saving a recording
+- [Profiler](#profiler-tab): how long components take to activate and update
+
+Aurelia 1 works the same way; [Aurelia 1 support](#aurelia-1-support) lists the
+few differences.
 
 ## Install and open
 

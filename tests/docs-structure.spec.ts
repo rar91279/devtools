@@ -69,4 +69,18 @@ describe('docs structure', () => {
     }
     expect(broken).toEqual([]);
   });
+
+  it('puts the 5-minute introduction first in the nav and the guide', () => {
+    expect(navTitles[0]).toBe('5-minute introduction');
+    expect(guideHeadings[0]).toBe('5-minute introduction');
+    const page = read(`${ROOT}/pages/quick-start.adoc`);
+    for (const next of ['components.adoc', 'timeline.adoc', 'profiler.adoc']) expect(page).toContain(`xref:${next}[`);
+  });
+
+  it('links the introduction from the README and names the package version', () => {
+    const readme = read('README.md');
+    const version = JSON.parse(read('package.json')).version;
+    expect(readme).toContain('docs/user-guide.md#5-minute-introduction');
+    expect(readme).toContain(`Release candidate: ${version}.`);
+  });
 });
