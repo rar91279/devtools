@@ -1234,7 +1234,17 @@ describe('SidebarApp selection states (rendered)', () => {
     expect(text('inspector-view .component-name')).toBe('user-card');
     expect(text('inspector-view .context-note')).toBe('Showing user-card, the component that contains div.card.');
 
-    vm.onElementPicked({ ...ai(card), __selectedElement: 'user-card', __isBindingContext: false });
+    const counter = ci('counter', 'aui-5');
+    const own = (expression: string, target: string, type = 'property') => ({ type, expression, target, mode: 'toView' });
+    vm.onElementPicked({ ...ai(counter), __selectedElement: 'button.increment', __isBindingContext: true, __ownBindings: [{ id: 'binding-3', type: 'listener', expression: 'increment()', target: 'click' }, { type: 'interpolation', expression: 'label', target: 'text' }] });
+    await tasksSettled();
+    expect(text('inspector-view .context-note')).toBe('Showing counter, the component that contains button.increment. Its bindings: click.trigger="increment()", ${label}.');
+
+    vm.onElementPicked({ ...ai(counter), __selectedElement: 'input', __isBindingContext: true, __ownBindings: [own('name', 'value'), own('a', 'class.on', 'attribute'), own('Hi ${tip}', 'title', 'interpolation'), own('x', 'color'), own('y', 'size')] });
+    await tasksSettled();
+    expect(text('inspector-view .context-note')).toBe('Showing counter, the component that contains input. Its bindings: value.bind="name", class.on.bind="a", title="Hi ${tip}" and 2 more.');
+
+    vm.onElementPicked({ ...ai(card), __selectedElement: 'user-card', __isBindingContext: false, __ownBindings: [own('name', 'value')] });
     await tasksSettled();
     expect(text('inspector-view .context-note')).toBeNull();
 

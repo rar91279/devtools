@@ -296,6 +296,9 @@ button.container-owner:hover {
 .binding-row.ref { border-left-color: var(--syntax-null); }
 .binding-row.let { border-left-color: var(--syntax-name); }
 
+/* targets the element selected in Elements; the stripe keeps the binding kind */
+.binding-row.on-selection { background: var(--bg-selected); }
+
 .binding-row .row-line {
   display: flex;
   align-items: center;

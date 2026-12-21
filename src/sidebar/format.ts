@@ -1,4 +1,4 @@
-import { ConsolePathSegment, Property, SourceSite } from '../shared/types';
+import { ConsolePathSegment, ElementBinding, Property, SourceSite } from '../shared/types';
 import { HIDDEN, hideInJson, stringifyHidden } from '../shared/hide-secrets';
 import { previewValue } from '../shared/value-preview';
 
@@ -174,6 +174,21 @@ export const BINDING_TYPE_LABELS: Record<string, string> = {
   ref: 'ref',
   let: 'let',
 };
+
+const COMMANDS: Record<string, string> = { oneTime: 'one-time', fromView: 'from-view' };
+
+/** A binding as a template would write it: `value.bind="name"`, `click.trigger="save()"`, `${email}` */
+export function writtenBinding({ type, expression, target, mode, attr }: ElementBinding): string {
+  if (type === 'listener') return `${target}.trigger="${expression}"`;
+  if (type === 'ref') return `ref="${expression}"`;
+  if (type === 'interpolation') {
+    const text = expression.includes('${') ? expression : '${' + expression + '}';
+    return target === 'text' || target === 'textContent' ? text : `${target}="${text}"`;
+  }
+  const command = (mode && COMMANDS[mode]) || 'bind';
+  if (!attr) return `${target}.${command}="${expression}"`;
+  return target === 'value' ? `${attr}.${command}="${expression}"` : `${attr}="${target}.${command}: ${expression}"`;
+}
 
 const MODE_DIRECTIONS: Record<string, string> = {
   oneTime: 'set once from the parent',

@@ -10,6 +10,7 @@ import {
   serializeProperties,
   toProperties,
   typeClass,
+  writtenBinding,
 } from '@/sidebar/format';
 
 describe('format helpers', () => {
@@ -262,5 +263,22 @@ describe('pushedType', () => {
     expect(pushedType('2026-12-08T10:00:00.000Z', 'date')).toBe('date');
     expect(pushedType({ a: 1 }, 'null')).toBe('null');
     expect(pushedType(3, 'string')).toBe('number');
+  });
+});
+
+describe('writtenBinding', () => {
+  it('writes each binding kind the way a template would', () => {
+    expect(writtenBinding({ type: 'listener', expression: 'save()', target: 'click' })).toBe('click.trigger="save()"');
+    expect(writtenBinding({ type: 'property', expression: 'name', target: 'value', mode: 'twoWay' })).toBe('value.bind="name"');
+    expect(writtenBinding({ type: 'property', expression: 'id', target: 'title', mode: 'oneTime' })).toBe('title.one-time="id"');
+    expect(writtenBinding({ type: 'ref', expression: 'input', target: 'ref' })).toBe('ref="input"');
+    expect(writtenBinding({ type: 'interpolation', expression: 'email', target: 'text' })).toBe('${email}');
+    expect(writtenBinding({ type: 'interpolation', expression: 'Hi ${name}', target: 'textContent' })).toBe('Hi ${name}');
+    expect(writtenBinding({ type: 'interpolation', expression: 'a ${b}', target: 'class' })).toBe('class="a ${b}"');
+  });
+
+  it('writes a custom attribute binding with its attribute name', () => {
+    expect(writtenBinding({ type: 'property', expression: 'tone', target: 'value', mode: 'toView', attr: 'highlight' })).toBe('highlight.bind="tone"');
+    expect(writtenBinding({ type: 'property', expression: 'tone', target: 'color', mode: 'toView', attr: 'highlight' })).toBe('highlight="color.bind: tone"');
   });
 });

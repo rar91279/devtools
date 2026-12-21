@@ -41,13 +41,14 @@ import { MAX_EXCLUDE_RULES, excludeRuleKey, excludeRuleName } from '../shared/ex
 import { IHighlightService } from './highlight-service';
 import { noticeHeading } from './components/state-notice';
 import { InspectorView, SelectedNodeType, componentKeyOf } from './components/inspector-view';
-import { type ExcludeRule, AureliaInfo, ConsoleSlots, ErrorEntry, HookCallError, isHookCallError, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, Property, PanelVisibilityDetail, SELECTION_REPORT_EVENT, type SelectionReport, PickerHoverPayload, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, RouterNavigationEvent, StoreActionRecord, TimelineRow, TreeChangedPayload, UpdateCountsPayload, type ActivationSettledPayload, type ActivationsPendingPayload, type WatchStoppedPayload } from '../shared/types';
+import { type ElementBinding, type ExcludeRule, AureliaInfo, ConsoleSlots, ErrorEntry, HookCallError, isHookCallError, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, Property, PanelVisibilityDetail, SELECTION_REPORT_EVENT, type SelectionReport, PickerHoverPayload, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, RouterNavigationEvent, StoreActionRecord, TimelineRow, TreeChangedPayload, UpdateCountsPayload, type ActivationSettledPayload, type ActivationsPendingPayload, type WatchStoppedPayload } from '../shared/types';
 import { applyExpandedValue, applyPushedValue, COLLECTION_EXPANDED_EVENT, EDIT_CLOSED_EVENT, isCollectionRow, turnedExpandable } from './components/property-list';
 import { pushedType, pushedValue } from './format';
 
 export interface PickedElementInfo extends AureliaInfo {
   __selectedElement?: string | null;
   __isBindingContext?: boolean;
+  __ownBindings?: ElementBinding[] | null;
 }
 
 const DETECTION_POLL_MS = 2000;
@@ -76,6 +77,8 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   selectedNodeType: SelectedNodeType = 'custom-element';
   selectedElementTagName: string | null = null;
   isShowingBindingContext = false;
+  /** The selected element's own bindings in the component shown for it */
+  selectionBindings: ElementBinding[] = [];
 
   isElementPickerActive = false;
   pickerError: string | null = null;
@@ -380,6 +383,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
 
     this.selectedElementTagName = info.__selectedElement ?? null;
     this.isShowingBindingContext = info.__isBindingContext === true;
+    this.selectionBindings = this.isShowingBindingContext && Array.isArray(info.__ownBindings) ? info.__ownBindings : [];
 
     if (element) {
       this.selectedElement = normalizeControllerInfo(element);
@@ -431,6 +435,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.selectedElementAttributes = [];
     this.selectedElementTagName = null;
     this.isShowingBindingContext = false;
+    this.selectionBindings = [];
   }
 
   // Live state: pushes through vm.$observers when the hook can watch, else the legacy watchers and the 500 ms poll

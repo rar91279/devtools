@@ -4,7 +4,7 @@ import './setup';
 import { DI, INode, IPlatform, PLATFORM, Registration, CustomElement } from 'aurelia';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
-import type { IControllerInfo } from '@/shared/types';
+import type { ElementBinding, IControllerInfo } from '@/shared/types';
 import { InspectorView, NAV_INFO_MS } from '@/sidebar/components/inspector-view';
 import { StateNotice } from '@/sidebar/components/state-notice';
 import { PropertyList } from '@/sidebar/components/property-list';
@@ -3381,13 +3381,15 @@ describe('InspectorView member sources (rendered)', () => {
     const App = class {
       component: IControllerInfo | null = { ...ci('counter', 'aui-4'), instanceId: 'aui-4' };
       version = 2;
+      contextTag: string | null = null;
+      own: ElementBinding[] = [];
     };
     const container = DI.createContainer();
     container.register(Registration.instance(SidebarDebugHost, host));
     container.get(IEditorOpener).setOrigin('http://localhost:4173');
     container.get(IEditorOpener).claimOldRoot();
     const fixture = createFixture(
-      '<inspector-view component.bind="component" aurelia-version.bind="version"></inspector-view>',
+      '<inspector-view component.bind="component" aurelia-version.bind="version" context-tag.bind="contextTag" own-bindings.bind="own"></inspector-view>',
       App,
       [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IEditorOpener, container.get(IEditorOpener))]
     );
@@ -3442,6 +3444,25 @@ describe('InspectorView member sources (rendered)', () => {
     const labels = (row: Element) => [...row.querySelectorAll('.detail-label')].map((el) => el.textContent);
     expect([labels(rows[0]), labels(rows[2])]).toEqual([['Value'], ['Value', 'Bound']]);
     expect(rows[2].querySelectorAll('.detail-value')[1].textContent).toBe('no');
+    await stop(true);
+  });
+
+  it('puts the Template rows that bind the Elements selection first, tinted and titled', async () => {
+    const extra = (id: string, target: string) => ({ id, type: 'property', expression: 'value', target, value: 1, valueType: 'number', mode: 'toView', isBound: true });
+    const bindings = [...template.bindings, extra('binding-2', 'title'), extra('binding-3', 'disabled')];
+    const { appHost, component, stop } = await render({ getTemplateSnapshot: mock().mockResolvedValue({ ...template, bindings }) });
+    const rows = () => [...appHost.querySelectorAll('.binding-row')].map((row) => [row.getAttribute('data-binding-id'), row.classList.contains('on-selection'), row.querySelector('.binding-target')!.getAttribute('title')]);
+    expect(rows()).toEqual([['binding-0', false, null], ['binding-1', false, null], ['binding-2', false, null], ['binding-3', false, null]]);
+
+    component.contextTag = 'button.increment';
+    component.own = [{ id: 'binding-2', type: 'property', expression: 'value', target: 'title' }, { type: 'listener', expression: 'save()', target: 'click' }, { id: 'binding-3', type: 'property', expression: 'value', target: 'disabled' }];
+    await settle();
+    const title = 'Binds button.increment, the selected element';
+    expect(rows()).toEqual([['binding-2', true, title], ['binding-3', true, title], ['binding-0', false, null], ['binding-1', false, null]]);
+
+    component.contextTag = null;
+    await settle();
+    expect(rows().map(([id, marked]) => [id, marked])).toEqual([['binding-0', false], ['binding-1', false], ['binding-2', false], ['binding-3', false]]);
     await stop(true);
   });
 

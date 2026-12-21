@@ -17,7 +17,7 @@
                   click.trigger="toggleStar()"><span aria-hidden="true">${starText}</span></button>
         </div>
         <div if.bind="contextTag" class="context-note">
-          Showing ${component.name}, the component that contains <span class="context-tag">${contextTag}</span>.
+          Showing ${component.name}, the component that contains <span class="context-tag">${contextTag}</span>.<template if.bind="ownBindingsShown.length"> Its bindings: <template repeat.for="own of ownBindingsShown"><span class="context-tag">${own.text}</span>${own.sep}</template>${ownBindingsMore}.</template>
         </div>
         <div if.bind="component.declaredIn" class="context-note declared-in">
           Declared in <button type="button"
@@ -541,7 +541,7 @@
             <div if.bind="templateBindingsCount > 0" class="group">
               <div class="group-title">Bindings <span class="section-count">${templateBindingsCount}</span></div>
               <div repeat.for="binding of templateBindings"
-                   class="binding-row ${binding.type} ${expandedBindingIds[binding.id] ? 'open' : ''}"
+                   class="binding-row ${binding.type} ${expandedBindingIds[binding.id] ? 'open' : ''} ${ownBindingIds[binding.id] ? 'on-selection' : ''}"
                    data-binding-id="${binding.id}">
                 <div class="row-line">
                   <button type="button"
@@ -551,7 +551,7 @@
                           click.trigger="toggleBindingExpand(binding)">
                     <span class="disclosure ${expandedBindingIds[binding.id] ? 'open' : ''}" aria-hidden="true"></span>
                     <span class="binding-kind">${bindingTypeLabel(binding.type)}</span>
-                    <span class="binding-target">${binding.target}</span>
+                    <span class="binding-target" title.bind="ownBindingIds[binding.id] ? ownBindingTitle : null">${binding.target}</span>
                     <span if.bind="binding.type !== 'listener'" class="binding-mode ${bindingModeClass(binding.mode)}" title.bind="bindingModeTitle(binding)">${bindingModeLabel(binding.mode)}</span>
                     <span class="binding-expr">${binding.expression}</span>
                   </button>

@@ -10,8 +10,8 @@ import type { LocatedFile } from '../source-locator';
 import { withinTimeout, type MemberName, type SidebarDebugHost } from '../sidebar-debug-host';
 import { stringifyHidden } from '../../shared/hide-secrets';
 import { isFindShortcut } from '../../shared/shortcuts';
-import type { DependencyOwner, EnhancedDependencyInfo, PluginActionResult, PluginInfo, PluginResult } from '../../shared/types';
-import { BINDING_TYPE_LABELS, formatExpandedValue, formatPath, formatTimestamp, modeTitle, observeTitle, valuesText, propertyMatches, serializeProperties, siteLabel, typeClass } from '../format';
+import type { DependencyOwner, ElementBinding, EnhancedDependencyInfo, PluginActionResult, PluginInfo, PluginResult } from '../../shared/types';
+import { BINDING_TYPE_LABELS, writtenBinding, formatExpandedValue, formatPath, formatTimestamp, modeTitle, observeTitle, valuesText, propertyMatches, serializeProperties, siteLabel, typeClass } from '../format';
 import { PREF_SECTIONS, readHidePattern, readPref, starKeyOf, writePref } from '../preferences';
 import {
   ComputedPropertyInfo,
@@ -448,6 +448,8 @@ export class InspectorView {
   @bindable attributes: IControllerInfo[] = [];
   @bindable nodeType: SelectedNodeType = 'custom-element';
   @bindable contextTag: string | null = null;
+  /** With contextTag: the selected element's own bindings in this component */
+  @bindable ownBindings: ElementBinding[] = [];
   @bindable readonly = false;
   /** False shows the values without edit or force controls, as the Sources pane does; unlike readonly, the component is still there */
   @bindable editable = true;
@@ -1503,7 +1505,30 @@ export class InspectorView {
   }
 
   get templateBindings(): TemplateBinding[] {
-    return this.templateSnapshot?.bindings ?? [];
+    const bindings = this.templateSnapshot?.bindings ?? [];
+    const own = this.ownBindingIds;
+    return Object.keys(own).length ? [...bindings.filter((b) => own[b.id]), ...bindings.filter((b) => !own[b.id])] : bindings;
+  }
+
+  get ownBindingIds(): Record<string, true> {
+    const ids: Record<string, true> = {};
+    if (this.contextTag) for (const binding of this.ownBindings ?? []) if (binding.id) ids[binding.id] = true;
+    return ids;
+  }
+
+  get ownBindingTitle(): string {
+    return `Binds ${this.contextTag}, the selected element`;
+  }
+
+  /** The first three, as written, with the separator after each */
+  get ownBindingsShown(): { text: string; sep: string }[] {
+    const shown = this.contextTag ? (this.ownBindings ?? []).slice(0, 3) : [];
+    return shown.map((binding, i) => ({ text: writtenBinding(binding), sep: i < shown.length - 1 ? ', ' : '' }));
+  }
+
+  get ownBindingsMore(): string {
+    const more = (this.ownBindings?.length ?? 0) - 3;
+    return more > 0 ? ` and ${more} more` : '';
   }
 
   get templateControllers(): TemplateControllerInfo[] {

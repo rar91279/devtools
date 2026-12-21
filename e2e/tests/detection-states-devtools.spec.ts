@@ -11,6 +11,13 @@ const PANE_NAME = `document.querySelector('sidebar-app inspector-view .component
 const CONTEXT_NOTE = `document.querySelector('sidebar-app inspector-view .context-note')?.textContent.replace(/\\s+/g, ' ').trim() ?? null`;
 const PANEL_ROWS = `[...document.querySelectorAll('[role=treeitem] .node-name')].map((n) => n.textContent.trim())`;
 const PICK = `!!document.querySelector('button[aria-keyshortcuts="Alt+P"]')`;
+const OPEN_TEMPLATE = `(() => {
+  const internals = document.querySelector('sidebar-app inspector-view [data-section="internals"]');
+  if (internals?.getAttribute('aria-expanded') === 'false') internals.click();
+  const template = document.querySelector('sidebar-app inspector-view .section-header[data-section="template"]');
+  if (template && template.getAttribute('aria-expanded') !== 'true') template.click();
+  return template?.getAttribute('aria-expanded') ?? '';
+})()`;
 
 async function openSidebar(port: string): Promise<Cdp> {
   const devtools = await frontend(port);
@@ -88,7 +95,12 @@ test.describe('Detection states in real DevTools', () => {
 
       await inspect(sidebar, 'user-card .user-avatar');
       await expect.poll(() => sidebar.eval<string | null>(PANE_NAME), { timeout: 15000 }).toBe('user-card');
-      expect(await sidebar.eval<string | null>(CONTEXT_NOTE)).toBe('Showing user-card, the component that contains div.user-avatar.');
+      expect(await sidebar.eval<string | null>(CONTEXT_NOTE)).toBe('Showing user-card, the component that contains div.user-avatar. Its bindings: ${initials}.');
+
+      await inspect(sidebar, 'counter .increment');
+      await expect.poll(() => sidebar.eval<string | null>(CONTEXT_NOTE), { timeout: 10000 }).toBe('Showing counter, the component that contains button.increment. Its bindings: click.trigger="increment()".');
+      await expect.poll(() => sidebar.eval<string>(OPEN_TEMPLATE), { timeout: 10000 }).toBe('true');
+      await expect.poll(() => sidebar.eval<string[]>(`[...document.querySelectorAll('sidebar-app inspector-view .binding-row.on-selection .binding-target')].map((el) => el.textContent.trim() + ' | ' + el.title)`), { timeout: 10000 }).toEqual(['click | Binds button.increment, the selected element']);
 
       await inspect(sidebar, 'user-card');
       await expect.poll(() => sidebar.eval<string | null>(CONTEXT_NOTE), { timeout: 10000 }).toBeNull();
