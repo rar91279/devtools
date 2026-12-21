@@ -247,7 +247,7 @@ test.describe('Update rate outline', () => {
       await hook(app, 'startProfiling');
       await clickInPage(app, PLUS);
       const labels = () => app.evaluate(() => [...(document.querySelector('au-devtools-updates')?.shadowRoot?.querySelectorAll('.label') ?? [])].map((l) => l.textContent ?? ''));
-      await expect.poll(async () => (await labels()).some((l) => /^counter ×\d+ · \d+\.\d ms$/.test(l))).toBe(true);
+      await expect.poll(async () => (await labels()).some((l) => /^counter ×\d+( · (?!0\.0 )\d+\.\d ms)?$/.test(l))).toBe(true);
       await hook(app, 'stopProfiling');
       await app.close();
     });

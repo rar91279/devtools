@@ -2944,7 +2944,8 @@ forced-colours mode it uses the system highlight colour without the fill.
   the component discard them.
 - **Write time.** While the [Profiler](#profiler-tab) records, an outline
   label adds how long the component's binding writes took in that frame, for
-  example `counter ×3 · 0.4 ms`. It measures the DOM writes of its bindings
+  example `counter ×3 · 0.4 ms`. The time shows only when the writes took a
+  measurable amount of time (at least 0.1 ms after rounding). It measures the DOM writes of its bindings
   only, not change handlers, layout or paint; the Performance panel shows
   those.
 - **Causes.** While the [Timeline](#timeline-tab) records, an update made in

@@ -690,10 +690,9 @@ describe('updates on the Performance track', () => {
 });
 
 describe('write time on outlines', () => {
-  function timed(record: boolean) {
+  function timed(record: boolean, took = [0.3, 0.2]) {
     const s = setup();
     const profiler = createProfiler({ now: s.c.now, setTimeout: () => 0, isV1: () => false, getInstanceId: s.getInstanceId, componentOf: s.hl.ownerComponent, onChange: (on) => s.hl.profile(on ? profiler : null) });
-    const took = [0.3, 0.2];
     (s.counterBinding as any).writes = { push: () => s.c.advance(took.shift() ?? 0) };
     s.hl.enable(true);
     if (record) profiler.start();
@@ -707,6 +706,10 @@ describe('write time on outlines', () => {
 
   it('adds the summed write time while the Profiler records', () => {
     expect(timed(true)).toEqual(['counter ×2 · 0.5 ms']);
+  });
+
+  it('hides a write time that rounds to 0.0 ms', () => {
+    expect(timed(true, [0.01, 0.02])).toEqual(['counter ×2']);
   });
 
   it('keeps the label without a recording', () => {

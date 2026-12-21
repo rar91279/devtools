@@ -119,7 +119,7 @@ The count badge is not a button: clicking it selects the row.
 * The count badge's tooltip names the last update and its values, for example "Updated 3 times. Last: text ← value (2 → 3)".
 The inspector's *Updates* section lists the last 20 updates of the selected component (target, expression and the old and new value).
 Turning the setting off, Clear counts and removing the component discard them.
-* While the xref:profiler.adoc[Profiler] records, an outline label adds how long the component's binding writes took in that frame, for example `counter ×3 · 0.4 ms`.
+* While the xref:profiler.adoc[Profiler] records, an outline label adds how long the component's binding writes took in that frame, for example `counter ×3 · 0.4 ms`. The time shows only when the writes took a measurable amount of time (at least 0.1 ms after rounding).
 It measures the DOM writes of its bindings only, not change handlers, layout or paint; the Performance panel shows those.
 * While the xref:timeline.adoc[Timeline] records, an update made in the task of a recorded event, publish or navigation ends with "after click button.save", and the badge tooltip adds it: "Last: text ← value after click button.save".
 

@@ -266,7 +266,7 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
       nameEl.className = 'name';
       nameEl.textContent = name;
       const ms = spent.get(id);
-      label.append(nameEl, ` ×${count}${ms === undefined ? '' : ` · ${ms.toFixed(1)} ms`}`);
+      label.append(nameEl, ` ×${count}${ms === undefined || ms < 0.05 ? '' : ` · ${ms.toFixed(1)} ms`}`);
       el.append(label);
     }
     live?.el.remove();
