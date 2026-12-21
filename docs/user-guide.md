@@ -1475,9 +1475,8 @@ runs into, even while the Timeline is not recording:
 The app still gets the same error; the extension only looks at it.
 
 The last 200 errors are kept. While the Timeline records the **Errors** layer,
-each one is also a red Error row. Its Details section shows the message, the
-source (`error`, `promise`, `lifecycle` or `navigation`), the `AURnnnn` code
-when the message has one, **Open in Sources** and **Open in editor** for the
+each one is also a red Error row. Its Details section says where it was raised ("Raised in" "uncaught error",
+"unhandled promise rejection", "lifecycle hook" or "navigation"), **Open in Sources** and **Open in editor** for the
 first app frame of the stack, a docs link first in the action row, such as **AUR0507 docs** (**Docs** without a code), only when the message itself contains an Aurelia docs link (`docs.aurelia.io` for Aurelia 2, `aurelia.io/docs` for Aurelia 1; any other link in the message gives none), and the
 stack. An error thrown with a `cause` (`new Error('save failed', { cause })`)
 shows one muted "Cause: <message>" line per linked cause after the facts, up to
@@ -1517,8 +1516,8 @@ border: `[DEV:aurelia] …` and `AURnnnn` messages on Aurelia 2, and
 aurelia-logging's `WARN [logger]` messages on Aurelia 1.
 
 The same text printed again does not add a row: its row moves to the top
-and ends with the count, such as "Fixture warning: check (2 times)". The Event
-section shows the full message, "Printed once" or "Printed 3 times",
+and ends with the count, such as "Fixture warning: check (2 times)". The Details
+section shows the rest of the message when it is longer than the title,
 **Open in Sources** and **Open in editor** for the first app frame of the
 stack, and the stack. A warning printed while a component's lifecycle
 hook or one of its event handlers runs names that component in the

@@ -222,11 +222,6 @@ timeline-tab {
   .timeline-time-short { display: inline; }
 }
 
-.timeline-printed {
-  margin: var(--space-2) 0 0;
-  padding: 0 var(--space-4);
-}
-
 .timeline-docs {
   display: inline-flex;
   align-items: center;

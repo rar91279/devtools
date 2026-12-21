@@ -5,7 +5,7 @@ The Timeline tab records app-wide events.
 Nothing is recorded until you press *Record*, and recording has almost no cost while it is off.
 
 .Timeline after a click on +, a navigation to About and Add User
-image::timeline.png[Timeline rows for click, counter:changed and navigation events; the detail shows the selected counter:changed row]
+image::timeline.png["Timeline rows for click, counter:changed and navigation events; the detail shows the selected counter:changed row"]
 
 * *Record* (kbd:[Ctrl+E] or kbd:[Cmd+E]) starts recording; while it records the button reads *Stop* and the Timeline tab label shows a red dot.
 Recording keeps running in the page when you switch tabs or close the panel; when you come back, the missed rows are loaded.
@@ -154,7 +154,7 @@ A loaded Timeline file is not filtered.
 
 The Timeline, Services, the Profiler's Ranked list and Differences table, the Memory table, the Store action log, the Messaging message and subscriber lists, the Router history, the Resources tree and the i18n Keys and Missing tables let you change their columns, on Aurelia 1 and 2.
 
-image::timeline-columns.png[Timeline with a wider Type column and the Columns menu open: Time, Type, Event (always shown), Duration, Component and Reset columns]
+image::timeline-columns.png["Timeline with a wider Type column and the Columns menu open: Time, Type, Event (always shown), Duration, Component and Reset columns"]
 
 * Drag a column's edge in the header to make it wider or narrower; the rows follow at once.
 * With the edge focused (kbd:[Tab]), kbd:[←] and kbd:[→] step it by 8px (32px with kbd:[Shift]), and kbd:[Home] or a double click puts it back to its first width.
@@ -197,7 +197,7 @@ The app still gets the same error; the extension only looks at it.
 
 The last 200 errors are kept.
 While the Timeline records the *Errors* layer, each one is also a red Error row.
-Its Details section shows the message, the source (`error`, `promise`, `lifecycle` or `navigation`), the `AURnnnn` code when the message has one, *Open in Sources* and *Open in editor* for the first app frame of the stack, a docs link first in the action row, such as *AUR0507 docs* (*Docs* without a code), only when the message itself contains an Aurelia docs link (`docs.aurelia.io` for Aurelia 2, `aurelia.io/docs` for Aurelia 1; any other link in the message gives none), and the stack.
+Its Details section says where it was raised ("Raised in" "uncaught error", "unhandled promise rejection", "lifecycle hook" or "navigation"), *Open in Sources* and *Open in editor* for the first app frame of the stack, a docs link first in the action row, such as *AUR0507 docs* (*Docs* without a code), only when the message itself contains an Aurelia docs link (`docs.aurelia.io` for Aurelia 2, `aurelia.io/docs` for Aurelia 1; any other link in the message gives none), and the stack.
 An error thrown with a `cause` (`new Error('save failed', { cause })`) shows one muted "Cause: <message>" line per linked cause after the facts, up to five, in order.
 
 The stack is a list of frames: each shows its function name and, for a frame with a file, a link such as `broken-widget.ts:12` and an *Editor* button, shown while you hover the frame or it holds focus.
@@ -213,7 +213,7 @@ Errors of a component also give its tree row a red `N errors` badge and its insp
 When an Aurelia 2 component inside `if` fails with a rejected promise (an async hook), Aurelia removes it again, so it has no tree row: its error is in the Timeline only.
 
 .A throwing click handler and a failing component in the Errors layer
-image::timeline-errors.png[Timeline with two red Error rows; the detail shows the AUR0000 message, Open in Sources and the stack]
+image::timeline-errors.png["Timeline with two red Error rows; the detail shows the AUR0000 message, Open in Sources and the stack"]
 
 [#warnings]
 == Warnings
@@ -222,7 +222,7 @@ Development builds of Aurelia print warnings to the Console, where they scroll a
 While DevTools is open and the Timeline records the *Warnings* layer, each Aurelia warning is also a Warning row with an amber border: `[DEV:aurelia] …` and `AURnnnn` messages on Aurelia 2, and aurelia-logging's `WARN [logger]` messages on Aurelia 1.
 
 The same text printed again does not add a row: its row moves to the top and ends with the count, such as "Fixture warning: check (2 times)".
-The Details section shows the full message, "Printed once" or "Printed 3 times", *Open in Sources* and *Open in editor* for the first app frame of the stack, and the stack.
+The Details section shows the rest of the message when it is longer than the title, *Open in Sources* and *Open in editor* for the first app frame of the stack, and the stack.
 A warning printed while a component's lifecycle hook or one of its event handlers runs names that component in the Component column and offers *Select in Components* and *Exclude* for it; a warning printed later, after an `await` or a timer, names none.
 A repeated warning keeps the component of its first print.
 Up to 200 different warnings are kept per page; *Clear* starts counting again.
@@ -235,7 +235,7 @@ While the Warnings layer records, the Console's source link of an Aurelia warnin
 Production builds print no warnings, so the layer stays empty there.
 
 .A warning printed twice in the Warnings layer
-image::timeline-warnings.png[Timeline with one Warning row "Fixture warning: check (2 times)"; naming app; the detail shows the message, Printed 2 times, Open in Sources, the stack and the app component]
+image::timeline-warnings.png["Timeline with one Warning row \"Fixture warning: check (2 times)\"; naming app; the detail shows Open in Sources, the stack and the app component"]
 
 == Performance panel track
 

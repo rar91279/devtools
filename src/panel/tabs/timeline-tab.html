@@ -167,7 +167,6 @@
               <p if.bind="cause" class="timeline-cause">Caused by <button if.bind="causeRowPresent" type="button" class="link-btn timeline-cause-link" title="Select the event that caused this one" click.trigger="showCause()">${cause.label}</button><span else>${cause.label}</span>${causeParentText}<span if.bind="!causeRowPresent"> (no longer in the Timeline)</span></p>
               <p if.bind="loaded && site" class="empty small timeline-loaded-site">Recorded at ${siteName}</p>
               <p if.bind="revealNoteText" class="empty small timeline-reveal-note">${revealNoteText}</p>
-              <p if.bind="printedText" class="timeline-printed">${printedText}</p>
               <pre if.bind="loaded && stack" class="timeline-loaded-stack">${stack}</pre>
               <stack-trace if.bind="stack && !loaded" stack.bind="stack" open.bind="(site) => openSite(site)" open-in-editor.bind="(site) => openSiteInEditor(site)"></stack-trace>
             </div>

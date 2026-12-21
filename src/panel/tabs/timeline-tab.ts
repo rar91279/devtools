@@ -140,10 +140,25 @@ function navigationFields(detail: NonNullable<TimelineRow['detail']>): Record<st
   };
 }
 
-/** The hook's own keys in sentence case, without a value equal to the title; a plugin's keys stay as it wrote them */
+const RAISED_IN: Record<string, string> = { lifecycle: 'lifecycle hook', navigation: 'navigation', promise: 'unhandled promise rejection', error: 'uncaught error' };
+
+/** A warning's message without the first line when that line is the title, or '' when nothing else is left */
+function warningRest(row: TimelineRow, message: string): string {
+  const [first, ...rest] = message.replace(/^\[DEV:aurelia\] /, '').split('\n');
+  return first === row.title ? rest.join('\n') : message;
+}
+
+/** The hook's own keys in sentence case, without what the title already says; a plugin's keys stay as it wrote them */
 function ownFields(row: TimelineRow, detail: Record<string, unknown>): Record<string, unknown> {
   if (row.layer === 'plugins') return detail;
-  return Object.fromEntries(Object.entries(detail).filter(([, value]) => value !== row.title).map(([key, value]) => [key[0].toUpperCase() + key.slice(1), value]));
+  const fields: Record<string, unknown> = {};
+  for (const [key, raw] of Object.entries(detail)) {
+    const value = row.layer === 'warnings' && key === 'message' && typeof raw === 'string' ? warningRest(row, raw) : raw;
+    if (value === row.title || value === '' || (key === 'code' && typeof value === 'string' && row.title.includes(value))) continue;
+    if (row.layer === 'errors' && key === 'source') fields['Raised in'] = RAISED_IN[String(value)] ?? value;
+    else fields[key[0].toUpperCase() + key.slice(1)] = value;
+  }
+  return fields;
 }
 
 function hasTypedValues(payload: unknown): boolean {
@@ -706,12 +721,6 @@ export class TimelineTab {
 
   showListeners(): void {
     if (this.isBusRow) this.shell?.showMessagingChannel?.(this.busChannel);
-  }
-
-  get printedText(): string {
-    const count = this.selected?.row.layer === 'warnings' ? (this.selected.row.count ?? 1) : 0;
-    if (!count) return '';
-    return count === 1 ? 'Printed once' : `Printed ${count} times`;
   }
 
   get stack(): string {

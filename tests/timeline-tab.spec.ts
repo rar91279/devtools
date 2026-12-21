@@ -1181,6 +1181,22 @@ describe('timeline-tab errors layer', () => {
     await stop(true);
   });
 
+  it('names the origin as Raised in, in words, without a Source or a Code the title holds', async () => {
+    const { appHost, shell, stop } = await render();
+    shell.push(errorRow(), errorRow({ id: 'tl-e2', title: 'boom', detail: { error: 'boom', source: 'promise' } }));
+    await settle();
+    const read = async (index: number) => {
+      options(appHost)[index].click();
+      await settle();
+      return [...appHost.querySelectorAll('[aria-label="Details"] dl.facts dt')].map((dt) => `${dt.textContent!.trim()}=${dt.nextElementSibling!.textContent!.trim()}`);
+    };
+    const all = [await read(0), await read(1)].flat();
+    expect(all).toContain('Raised in=lifecycle hook');
+    expect(all).toContain('Raised in=unhandled promise rejection');
+    expect(all.some((fact) => fact.startsWith('Source=') || fact.startsWith('Code='))).toBe(false);
+    await stop(true);
+  });
+
   it('starts the detail with the full title, then its time and type', async () => {
     const title = 'AUR0000: fixture failure with a long message that the Event column cuts';
     const { appHost, shell, stop } = await render();
@@ -1335,21 +1351,34 @@ describe('timeline-tab warnings layer', () => {
     await stop(true);
   });
 
-  it('replaces the row on a repeat, ends its title with the count and says how often it was printed', async () => {
+  const factTerms = (appHost: HTMLElement) => [...appHost.querySelectorAll('[aria-label="Details"] dl.facts dt')].map((dt) => dt.textContent!.trim());
+
+  it('replaces the row on a repeat and ends its title with the count, without repeating title or count in the Details', async () => {
     const { appHost, shell, stop } = await render();
     shell.push(warningRow());
     await settle();
     options(appHost)[0].click();
     await settle();
-    expect(q(appHost, '.timeline-printed')!.textContent!.trim()).toBe('Printed once');
     shell.push(warningRow({ count: 2 }));
     await settle();
     expect(options(appHost)).toHaveLength(1);
     expect(options(appHost)[0].querySelector('.timeline-title')!.textContent).toBe('Fixture warning: check (2 times)');
     expect(options(appHost)[0].getAttribute('aria-selected')).toBe('true');
-    expect(q(appHost, '.timeline-printed')!.textContent!.trim()).toBe('Printed 2 times');
+    expect(factTerms(appHost)).not.toContain('Message');
+    expect(q(appHost, '.timeline-printed')).toBeNull();
+    expect(q(appHost, '[aria-label="Details"]')!.textContent).not.toContain('Printed');
     expect(q(appHost, 'ol.stack-trace')!.textContent).toContain('App.warnTwice');
     expect(byLabel(appHost, 'Open app.ts:90 in Sources').textContent!.trim()).toBe('Sources');
+    await stop(true);
+  });
+
+  it('keeps a longer message but drops a code the title already contains', async () => {
+    const { appHost, shell, stop } = await render();
+    shell.push(warningRow({ title: 'AUR0001: check', detail: { message: '[DEV:aurelia] AUR0001: check\nmore', code: 'AUR0001' } }));
+    await settle();
+    options(appHost)[0].click();
+    await settle();
+    expect(factTerms(appHost)).toEqual(['Message']);
     await stop(true);
   });
 

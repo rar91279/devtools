@@ -118,7 +118,7 @@ test.describe('Timeline tab', () => {
     await expect(warnings.locator('.timeline-tag')).toHaveText('Warning');
     await expect(warnings.locator('.timeline-component')).toHaveText('app');
     await warnings.click();
-    await expect(tab.locator('.timeline-printed')).toHaveText('Printed 2 times');
+    await expect(tab.getByRole('region', { name: 'Details' })).not.toContainText('Printed');
     await expect(tab.getByRole('region', { name: 'Details' }).locator('.timeline-component-link')).toHaveText('Select in Components');
     await expect(tab.getByRole('button', { name: /^Open \S+:\d+ in Sources$/ })).toBeVisible();
     await expect(tab.locator('ol.stack-trace')).toContainText('warnTwice');
