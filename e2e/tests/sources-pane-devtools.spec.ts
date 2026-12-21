@@ -195,7 +195,7 @@ test.describe('Aurelia pane in Sources in real DevTools', () => {
       await expect.poll(() => pane.eval<string>(PANE_NAME), { timeout: 10000 }).toBe('home-page');
       expect(await pane.eval<string[]>(PANE_NOTES)).toEqual(['Called by home-page']);
       expect(await pane.eval<string>(`document.querySelector('sources-app .toolbar .toolbar-note').title`)).toBe(
-        `The page is paused in the value converter probeLocale, called by msg | probeLocale${target} of home-page. Read only: edit values in the Aurelia panel or the Elements pane.`,
+        `The page is paused in the value converter probeLocale, called by msg|probeLocale${target} of home-page. Read only: edit values in the Aurelia panel or the Elements pane.`,
       );
 
       await page.send('Debugger.resume');

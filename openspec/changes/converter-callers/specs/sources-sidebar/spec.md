@@ -15,5 +15,5 @@ When the page is paused inside a value converter call made while the Timeline re
 The "Called by" note's title SHALL read "The page is paused in the value converter <name>, called by <expression> on <target> of <component>. Read only: edit values in the Aurelia panel or the Elements pane."; on Aurelia 1 it SHALL leave out "on <target>".
 
 #### Scenario: Title [unit]
-- **WHEN** the note reads "Called by user-card" for `born | dateFormat` on `text`
-- **THEN** its title is "The page is paused in the value converter dateFormat, called by born | dateFormat on text of user-card. Read only: edit values in the Aurelia panel or the Elements pane."
+- **WHEN** the note reads "Called by user-card" for `born|dateFormat` on `text`
+- **THEN** its title is "The page is paused in the value converter dateFormat, called by born|dateFormat on text of user-card. Read only: edit values in the Aurelia panel or the Elements pane."

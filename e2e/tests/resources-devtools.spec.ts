@@ -166,7 +166,7 @@ test.describe('Resources tab in real DevTools', () => {
     expect(await panel.eval<boolean>(`(${ITEM('probeLocale,')}.click(), !!document.querySelector('#panel-resources .resources-calls'))`)).toBe(false);
     await recordConverterCall(app);
     await panel.eval(`(${ITEM('user-card,')}.click(), true)`);
-    await expectConverterCalls(panel, /^home-page · msg \| probeLocale → text · ×\d+$/, 'Bindings that called probeLocale while the Timeline recorded.');
+    await expectConverterCalls(panel, /^home-page · msg\|probeLocale → text · ×\d+$/, 'Bindings that called probeLocale while the Timeline recorded.');
     panel.close();
   });
 
@@ -174,7 +174,7 @@ test.describe('Resources tab in real DevTools', () => {
     const app = await openApp(context, V1_URL, 'counter');
     const panel = await openResources(port, 'probeLocale,');
     await recordConverterCall(app);
-    await expectConverterCalls(panel, /^home-page · msg \| probeLocale · ×\d+$/, 'Bindings that called probeLocale while the Timeline recorded. Aurelia 1 does not pass the binding to a converter, so the target is not known.');
+    await expectConverterCalls(panel, /^home-page · msg\|probeLocale · ×\d+$/, 'Bindings that called probeLocale while the Timeline recorded. Aurelia 1 does not pass the binding to a converter, so the target is not known.');
     panel.close();
   });
 

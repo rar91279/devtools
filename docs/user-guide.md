@@ -1283,14 +1283,14 @@ converters** and **Binding behaviors**, each with its count.
   tree changes.
 - **Calls while recording** (value converters only) follows **Used in** after
   you record the [Timeline](#timeline-tab): one row per binding that called
-  the converter, such as "user-card · born | dateFormat → text · ×2", with the
+  the converter, such as "user-card · born|dateFormat → text · ×2", with the
   component as a link to the Components tab, the expression, what the binding
   writes to, "from view" for a call that converts an input back, and how many
   times it called. The header counts the callers; after 50 the list ends with
   "and n more". Hover the header for "Bindings that called dateFormat while the
   Timeline recorded." Without recorded calls the section is hidden. Aurelia 1
   does not pass the binding to a converter, so its rows name the component and
-  the converter part of the expression (`msg | probeLocale`, without the
+  the converter part of the expression (`msg|probeLocale`, without the
   binding behaviors after it) and no target; the header title says so. A new
   recording clears the counts.
 - The tab reads the page when you open it and on **Refresh resources**. While

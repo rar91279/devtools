@@ -19,7 +19,7 @@ Chrome tells the tab nothing when you resume, so "Paused in" stays until the nex
 A screen reader hears the note when it changes.
 On Aurelia 2 the tab finds the component through the view-model's `$controller`; on Aurelia 1 through the view-model itself.
 
-When the page pauses inside a value converter, for example at a breakpoint in its `toView`, while the Timeline records, the tab shows the component whose binding called it and says "Called by user-card" (hover it: "The page is paused in the value converter dateFormat, called by born | dateFormat on text of user-card. Read only: edit values in the Aurelia panel or the Elements pane.").
+When the page pauses inside a value converter, for example at a breakpoint in its `toView`, while the Timeline records, the tab shows the component whose binding called it and says "Called by user-card" (hover it: "The page is paused in the value converter dateFormat, called by born|dateFormat on text of user-card. Read only: edit values in the Aurelia panel or the Elements pane.").
 On Aurelia 1 the title leaves out "on text", since Aurelia 1 does not pass the binding to a converter.
 Not recording, a pause in a converter shows the last selection, as anywhere else.
 

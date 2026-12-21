@@ -601,12 +601,12 @@ While the Timeline records, the hook SHALL count value converter calls per conve
 #### Scenario: Aurelia 2 caller [unit]
 - **GIVEN** recording is on and a `PropertyBinding` of `user-card` with `born | dateFormat` updates its `span` text twice
 - **WHEN** `getConverterCalls('dateFormat')` is read
-- **THEN** it has one call with `componentName` "user-card", expression "born | dateFormat", target "text", mode "toView" and count 2
+- **THEN** it has one call with `componentName` "user-card", expression "born|dateFormat", target "text", mode "toView" and count 2
 
 #### Scenario: Aurelia 1 caller [unit]
 - **GIVEN** recording is on and a v1 binding in `home-page` evaluates `msg | probeLocale & signal:'locale'`
 - **WHEN** `getConverterCalls('probeLocale')` is read
-- **THEN** it has one call with that component, the expression `msg | probeLocale` and no target
+- **THEN** it has one call with that component, the expression `msg|probeLocale` and no target
 
 ### Requirement: Converter call counts and read
 Counts SHALL be capped at 100 converters and 50 callers each, `more` counting each further caller once, and cleared when a recording starts. `getConverterCalls(name)` SHALL return `{ recording, calls, more }`, JSON-safe, calls sorted by count. While not recording, the converter wrappers SHALL follow "Flag-only cost when not recording".

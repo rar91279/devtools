@@ -45,13 +45,13 @@ The list is read again when you select a resource and when the component tree ch
 
 == Calls while recording
 
-For a value converter, *Calls while recording* follows *Used in* after you record the Timeline: one row per binding that called the converter, such as "user-card · born | dateFormat → text · ×2".
+For a value converter, *Calls while recording* follows *Used in* after you record the Timeline: one row per binding that called the converter, such as "user-card · born|dateFormat → text · ×2".
 Each row names the component (a link to xref:components.adoc[Components]), the expression, what the binding writes to, "from view" for a call that converts an input back, and how many times it called.
 The header counts the callers; after 50 the list ends with "and n more".
 Hover the header for "Bindings that called dateFormat while the Timeline recorded."
 Without recorded calls the section is hidden, and a new recording clears the counts.
 
-Aurelia 1 does not pass the binding to a converter, so its rows name the component and the converter part of the expression (`msg | probeLocale`, without the binding behaviors after it) and no target; the header title says so.
+Aurelia 1 does not pass the binding to a converter, so its rows name the component and the converter part of the expression (`msg|probeLocale`, without the binding behaviors after it) and no target; the header title says so.
 
 == When it reads
 
