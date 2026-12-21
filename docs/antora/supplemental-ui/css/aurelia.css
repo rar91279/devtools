@@ -1658,3 +1658,119 @@ footer.footer {
     background: #9a7ed4;
   }
 }
+
+.doc .tabs {
+  margin-top: 20px;
+  border: 1px solid #e6e5e9;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.doc .tabs .tablist.ulist {
+  margin: 0;
+  background: #f7f7f9;
+}
+
+.doc .tabs .tablist.ulist > ul {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  line-height: 20px;
+}
+
+.doc .tabs .tablist.ulist li {
+  position: relative;
+  margin: 0;
+  padding: 10px 16px;
+  color: #646268;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.doc .tabs .tablist.ulist li::marker {
+  content: none;
+}
+
+.doc .tabs .tablist.ulist li > p {
+  margin: 0;
+}
+
+.doc .tabs .tablist.ulist li:hover {
+  color: #1d1d1e;
+}
+
+.doc .tabs .tablist.ulist li:focus-visible {
+  outline: 2px solid #6d50a2;
+  outline-offset: -2px;
+}
+
+.doc .tabs .tablist.ulist li + li::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  left: 0;
+  width: 1px;
+  background: #d9d8dd;
+}
+
+.doc .tabs .tablist.ulist li.is-selected,
+.doc .tabs.is-loading .tablist.ulist li:first-child {
+  background: #fff;
+  color: #1d1d1e;
+}
+
+.doc .tabs .tablist.ulist li.is-selected::before,
+.doc .tabs .tablist.ulist li.is-selected + li::before,
+.doc .tabs.is-loading .tablist.ulist li:nth-child(2)::before {
+  display: none;
+}
+
+.doc .tabs .tabpanel {
+  padding: 16px;
+}
+
+.doc .tabs .tabpanel > :first-child {
+  margin-top: 0;
+}
+
+.doc .tabs.is-loading .tabpanel + .tabpanel,
+.doc .tabs .tabpanel.is-hidden {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  .doc .tabs {
+    border-color: #3a393b;
+  }
+
+  .doc .tabs .tablist.ulist {
+    background: #262627;
+  }
+
+  .doc .tabs .tablist.ulist li {
+    color: #c0bfc3;
+  }
+
+  .doc .tabs .tablist.ulist li:hover,
+  .doc .tabs .tablist.ulist li.is-selected,
+  .doc .tabs.is-loading .tablist.ulist li:first-child {
+    color: #fff;
+  }
+
+  .doc .tabs .tablist.ulist li.is-selected,
+  .doc .tabs.is-loading .tablist.ulist li:first-child {
+    background: #1d1d1d;
+  }
+
+  .doc .tabs .tablist.ulist li + li::before {
+    background: #3a393b;
+  }
+
+  .doc .tabs .tablist.ulist li:focus-visible {
+    outline-color: #9a7ed4;
+  }
+}

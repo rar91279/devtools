@@ -16,6 +16,8 @@ antora:
   extensions:
     - require: "@antora/lunr-extension"
 asciidoc:
+  extensions:
+    - "@asciidoctor/tabs"
   attributes:
     page-pagination: true
 runtime:

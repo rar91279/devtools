@@ -155,6 +155,12 @@
     }
     if (tag === 'TABLE') return table(el)
     if (tag === 'IMG') return inline(el.parentNode)
+    if (cls.contains('tabs')) {
+      return Array.prototype.map.call(el.querySelectorAll(':scope > .content > .tablist li'), function (tab) {
+        var panel = el.querySelector('#' + CSS.escape(tab.getAttribute('aria-controls') || tab.id + '--panel'))
+        return '**' + tab.textContent.trim() + '**\n\n' + blocks(panel)
+      }).join('\n\n')
+    }
     if (cls.contains('admonitionblock')) {
       var kind = (el.className.match(/admonitionblock (\w+)/) || [])[1] || 'note'
       var body = blocks(el.querySelector('td.content'))
