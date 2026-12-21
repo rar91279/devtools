@@ -1,10 +1,59 @@
+@font-face {
+  font-family: "Source Sans 3";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../font/source-sans-3-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Source Sans 3";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../font/source-sans-3-latin-400-italic.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Source Sans 3";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../font/source-sans-3-latin-600-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Source Sans 3";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../font/source-sans-3-latin-700-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../font/ibm-plex-mono-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../font/ibm-plex-mono-latin-600-normal.woff2") format("woff2");
+}
+
 body {
-  font-family: "Source Sans 3", "Source Sans Pro", "Segoe UI", system-ui, sans-serif;
+  font-family: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
   color: #1d1d1e;
 }
 
-.doc code,
-.doc pre {
+code,
+kbd,
+pre {
   font-family: "IBM Plex Mono", "Cascadia Mono", Consolas, monospace;
 }
 
@@ -14,9 +63,13 @@ body {
   border-bottom: 1px solid #e6e5e9;
 }
 
-.navbar-brand .navbar-item,
-.navbar-end > .navbar-item {
+.navbar-brand .navbar-item {
   color: #1d1d1e;
+}
+
+.navbar-menu .navbar-end > a.navbar-item {
+  color: #646268;
+  background: transparent;
 }
 
 .navbar-brand .brand {
@@ -26,8 +79,9 @@ body {
   font-weight: 600;
 }
 
-.navbar-end > .navbar-item:hover {
-  color: #6d50a2;
+.navbar-menu .navbar-end > a.navbar-item:hover {
+  color: #665d7d;
+  background: transparent;
 }
 
 .navbar-burger span {
