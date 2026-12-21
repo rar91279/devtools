@@ -112,6 +112,23 @@ describe('search qualifiers', () => {
     expect(parseTreeQuery('constructor __proto__ toString')).toEqual({ text: 'constructor __proto__ toString', include: [], exclude: [], unknown: [] });
   });
 
+  it('Parser: reads file:<path> words and drops an empty file:', () => {
+    expect(parseTreeQuery('file:users/ FILE:Src\\Pages user file:')).toEqual({ text: 'user', include: [], exclude: [], unknown: [], files: ['users/', 'Src\\Pages'] });
+  });
+
+  it('Folder and Pascal file name: file: keeps rows named by a matching file, by tag or registered name', () => {
+    const [card, app, written] = toTreeItems([node('u', 'user-card'), node('a', 'app'), node('p', 'user-card', [], { tag: 'person-card' })]);
+    const filter = rowFilterOf(parseTreeQuery('file:users/'), new Set(['usercard']))!;
+    expect([filter(card), filter(app), filter(written)]).toEqual([true, false, true]);
+  });
+
+  it('No maps: file: matches nothing; while the maps load it filters nothing', () => {
+    const [card] = toTreeItems([node('u', 'user-card')]);
+    expect(rowFilterOf(parseTreeQuery('file:users'), null)!(card)).toBe(false);
+    expect(rowFilterOf(parseTreeQuery('file:users'))).toBeNull();
+    expect(rowFilterOf(parseTreeQuery('file:users is:starred'))!(card)).toBe(false);
+  });
+
   it('builds no row filter for a plain text search', () => {
     expect(rowFilterOf(parseTreeQuery('user'))).toBeNull();
   });
@@ -642,9 +659,38 @@ describe('ComponentsTab', () => {
     jest.advanceTimersByTime(1);
     expect(tab.filter).toBe('zzz');
     expect(tab.noMatches).toBe(true);
-    expect(tab.noMatchText).toBe('No components match "zzz". Try is:starred, is:activating, is:cached, has:errors, is:updated or -word.');
+    expect(tab.noMatchText).toBe('No components match "zzz". Try is:starred, is:activating, is:cached, has:errors, is:updated, file:<path> or -word.');
     tab.clearSearch();
     expect(tab.filter).toBe('');
+  });
+
+  it('file: shows the busy state while the maps load, then filters by the files found', async () => {
+    let answer!: (names: Set<string> | null) => void;
+    debugHost.sourcesMatching = mock(() => new Promise((resolve) => (answer = resolve)));
+    tab.setSearch('file:users/');
+    expect([tab.treeBusy, tab.search.test]).toEqual([true, null]);
+    answer(new Set(['usercard']));
+    await flush();
+    expect(tab.treeBusy).toBe(false);
+    expect(debugHost.sourcesMatching).toHaveBeenCalledWith('users/');
+    const [card, app] = toTreeItems([node('u', 'user-card'), node('a', 'app')]);
+    expect([tab.search.test!(card), tab.search.test!(app)]).toEqual([true, false]);
+  });
+
+  it('file: words combine by AND and an outdated answer is dropped', async () => {
+    debugHost.sourcesMatching = mock(async (text: string) => new Set(text === 'src' ? ['usercard', 'app'] : ['usercard']));
+    tab.setSearch('file:src file:users');
+    tab.setSearch('file:src');
+    await flush();
+    const [card, app] = toTreeItems([node('u', 'user-card'), node('a', 'app')]);
+    expect([tab.search.test!(card), tab.search.test!(app)]).toEqual([true, true]);
+  });
+
+  it('No maps: file: says it needs source maps', async () => {
+    debugHost.sourcesMatching = mock(async () => null);
+    tab.setSearch('file:users');
+    await flush();
+    expect(tab.noMatchText).toBe('file: needs source maps; none were found on this page.');
   });
 
   it('Errors filter: a search from another tab fills the box and filters at once', () => {
@@ -691,7 +737,7 @@ describe('ComponentsTab', () => {
 
   it('Unknown qualifier: says so instead of no matches and passes only the known parts to the tree', () => {
     tab.filter = 'is:foo user';
-    expect(tab.unknownFilterText).toBe('Unknown filter is:foo. Use is:starred, is:activating, is:cached, has:errors, is:updated, sort:updates or -word.');
+    expect(tab.unknownFilterText).toBe('Unknown filter is:foo. Use is:starred, is:activating, is:cached, has:errors, is:updated, sort:updates, file:<path> or -word.');
     expect(tab.query.text).toBe('user');
     tab.treeView = { matchIds: [], matchCount: 0 } as any;
     expect(tab.noMatches).toBe(false);

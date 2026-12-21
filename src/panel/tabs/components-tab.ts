@@ -178,6 +178,7 @@ export interface TreeQuery {
   exclude: string[];
   unknown: string[];
   sort?: 'updates';
+  files?: string[];
 }
 
 const isQualifier = (word: string): word is TreeQualifier => Object.hasOwn(QUALIFIERS, word);
@@ -190,6 +191,9 @@ export function parseTreeQuery(search: string, regex = false): TreeQuery {
     const lower = word.toLowerCase();
     if (isQualifier(lower)) query.include.push(lower);
     else if (lower === 'sort:updates') query.sort = 'updates';
+    else if (lower.startsWith('file:')) {
+      if (word.length > 5) (query.files ??= []).push(word.slice(5));
+    }
     else if (/^(is|has|sort):/.test(lower)) query.unknown.push(word);
     else if (!regex && word.length > 1 && word.startsWith('-')) query.exclude.push(word.slice(1));
     else if (word) text.push(word);
@@ -198,14 +202,20 @@ export function parseTreeQuery(search: string, regex = false): TreeQuery {
   return query;
 }
 
-/** One test per row for the qualifiers and exclusions, run inside the tree's own filter pass; null when there are none */
-export function rowFilterOf(query: TreeQuery): ((item: TreeItem) => boolean) | null {
-  if (!query.include.length && !query.exclude.length && !query.sort) return null;
+const REGISTERED = 'registered as ';
+const foldedNames = (item: TreeItem) => [item.label, ...(item.badges ?? []).filter((b) => b.word.startsWith(REGISTERED)).map((b) => b.word.slice(REGISTERED.length))]
+  .map((name) => name.toLowerCase().replace(/-/g, ''));
+
+/** One test per row for the qualifiers, exclusions and file names (undefined while they load, null without source maps); null when there are none */
+export function rowFilterOf(query: TreeQuery, files?: Set<string> | null): ((item: TreeItem) => boolean) | null {
+  const byFile = query.files && files !== undefined;
+  if (!query.include.length && !query.exclude.length && !query.sort && !byFile) return null;
   const tests = query.include.map((q) => QUALIFIERS[q]);
   const excluded = query.exclude.map((word) => nameMatcher(word));
   return (item) => {
     const badges = item.badges ?? [];
-    return tests.every((test) => badges.some(test)) && !excluded.some((m) => m.test(item.label) || searchable(badges, m));
+    return tests.every((test) => badges.some(test)) && !excluded.some((m) => m.test(item.label) || searchable(badges, m))
+      && (!byFile || (!!files && foldedNames(item).some((name) => files.has(name))));
   };
 }
 
@@ -314,6 +324,8 @@ export class ComponentsTab {
   @observable searchText = '';
   query: TreeQuery = parseTreeQuery('');
   search: TreeSearch = { text: '', test: null };
+  fileSearching = false;
+  private fileNames?: Set<string> | null;
   @observable filter = '';
   matchId: string | null = null;
   treeView: TreeView | null = null;
@@ -1097,11 +1109,16 @@ export class ComponentsTab {
 
   get unknownFilterText(): string | null {
     const { unknown } = this.query;
-    return unknown.length ? `Unknown filter ${unknown.join(', ')}. Use is:starred, is:activating, is:cached, has:errors, is:updated, sort:updates or -word.` : null;
+    return unknown.length ? `Unknown filter ${unknown.join(', ')}. Use is:starred, is:activating, is:cached, has:errors, is:updated, sort:updates, file:<path> or -word.` : null;
   }
 
   get noMatchText(): string {
-    return `No components match "${this.filter}". Try is:starred, is:activating, is:cached, has:errors, is:updated or -word.`;
+    if (this.query.files && this.fileNames === null) return 'file: needs source maps; none were found on this page.';
+    return `No components match "${this.filter}". Try is:starred, is:activating, is:cached, has:errors, is:updated, file:<path> or -word.`;
+  }
+
+  get treeBusy(): boolean {
+    return this.busy || this.fileSearching;
   }
 
   get breadcrumb(): Array<{ id: string; name: string }> {
@@ -1178,7 +1195,19 @@ export class ComponentsTab {
   filterChanged(): void {
     this.query = parseTreeQuery(this.filter);
     this.sortByUpdates = this.query.sort === 'updates';
+    this.fileNames = undefined;
+    this.fileSearching = !!this.query.files;
     this.search = { text: this.query.text, test: rowFilterOf(this.query) };
+    if (this.query.files) void this.readFiles(this.query.files, this.filter);
+  }
+
+  /** The locator reads the page's maps once; each word is then matched over the cached maps */
+  private async readFiles(words: string[], filter: string): Promise<void> {
+    const sets = await Promise.all(words.map((word) => this.debugHost.sourcesMatching(word))).catch(() => [null]);
+    if (filter !== this.filter) return;
+    this.fileSearching = false;
+    this.fileNames = sets.some((set) => !set) ? null : sets.reduce((all, set) => new Set([...all!].filter((name) => set!.has(name))));
+    this.search = { text: this.query.text, test: rowFilterOf(this.query, this.fileNames) };
   }
 
   searchTextChanged(): void {

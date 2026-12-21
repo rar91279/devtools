@@ -1218,6 +1218,10 @@ export class SidebarDebugHost {
     return this.navigate(inspectSource('getLifecycleHookSource', componentId, hook, ...classArg(classIndex)));
   }
 
+  sourcesMatching(text: string): Promise<Set<string> | null> {
+    return this.locator.sourcesMatching(text);
+  }
+
   /** The component's template file, next to its located class or by its name; null when no map source holds it. Its `url` only when Sources would show HTML there. */
   async findTemplate(componentId: string, componentName: string): Promise<LocatedFile | null> {
     const located = await this.locateForEditor({ kind: 'component', id: componentId, componentName });
