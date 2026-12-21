@@ -283,6 +283,7 @@
         <button type="button" class="section-header" data-section="updates" aria-expanded="${expandedSections.updates}" click.trigger="toggleSection('updates')">
           <span class="disclosure ${expandedSections.updates ? 'open' : ''}"></span>
           <span class="section-title">Updates</span>
+          <span if.bind="updatesCount" class="section-count">${updatesCount}</span>
         </button>
         <div if.bind="expandedSections.updates" class="section-body recent-updates">
           <p if.bind="!updateHighlight" class="empty small updates-off">Track updates is off. <button type="button" class="text-btn" data-icon="power" aria-label="Turn on Track updates" click.trigger="turnOnUpdates()">Turn on</button></p>
@@ -441,9 +442,8 @@
                       <button repeat.for="listener of row.reacts" type="button" class="link-btn flow-listener" aria-label="Open ${listener.member} in Sources" title="Open ${listener.member} in Sources" click.trigger="openListener(listener)">${listener.label}</button>
                     </dd>
                   </div>
-                  <div class="flow-group flow-to">
+                  <div if.bind="row.to.length" class="flow-group flow-to">
                     <dt>Goes to</dt>
-                    <dd if.bind="!row.to.length" class="flow-none">none</dd>
                     <dd repeat.for="hop of row.to" class="flow-hop" style="--depth: ${hop.depth}" title.bind="hop.title">
                       <span if.bind="hop.more" class="flow-none">${hop.more}</span>
                       <template else>

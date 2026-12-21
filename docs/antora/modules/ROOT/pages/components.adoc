@@ -249,7 +249,7 @@ Each slot (`au-slot` and shadow DOM `slot`) and whether content is projected int
 A slot with content has a *Reveal in Elements* icon that selects the first projected element in the Elements panel.
 
 |Updates
-|Collapsed by default. While xref:settings.adoc#flash[Track updates] is off it says "Track updates is off." with *Turn on* on the same line, which turns it on (kbd:[Alt+U] toggles it) and shows the updates or "No updates yet." in its place; this works in the Sources pane too.
+|Collapsed by default. The header shows "off" while Track updates is off, and once open the number of updates listed ("none" for none). While xref:settings.adoc#flash[Track updates] is off it says "Track updates is off." with *Turn on* on the same line, which turns it on (kbd:[Alt+U] toggles it) and shows the updates or "No updates yet." in its place; this works in the Sources pane too.
 Why the component re-rendered: its last 20 updates, newest first, as `HH:MM:SS.mmm target ← expression`, for example `text ← value` for `${value}` in text, `input.value ← user.name` for an element property and `user-card.user ← selected` for a child's bindable.
 After the expression comes what the binding wrote: `3 → 4` with the value it wrote before, or `4` alone for its first write since tracking started.
 Values are short previews (objects show their first entries, "(gone)" once the page dropped the object) and are not masked by Hide values.
@@ -344,7 +344,7 @@ Inside a `repeat` or a `with`, the chain goes through it: for the second `<user-
 The note names the item by its position: "item 2 of 4, key "admin"" for a Map, "key of item 2 of 4" when the key is read, "name of item 2 of 4" for a destructured name; a `with` hop reads "read through with: selected.name".
 `$index` and the other contextual values end the chain ("$index of item 3 of 50"), and so does a literal list, shown as plain text (`repeat · 5`).
 *Reacts here*:: What runs in this component when the value changes: `valueChanged()`, `propertyChanged()`, `@watch logValue()` and getters such as `get doubled`. Each opens in Sources. When nothing reacts, the group is left out.
-*Goes to*:: The bindings in this component's template that read the value: a child component as "<child> · <property>" with its mode and what reacts there ("reacts: countChanged()"; nothing when nothing reacts), or an element as "<element> · <target>" (for example `span · text`), or "none".
+*Goes to*:: The bindings in this component's template that read the value: a child component as "<child> · <property>" with its mode and what reacts there ("reacts: countChanged()"; nothing when nothing reacts), or an element as "<element> · <target>" (for example `span · text`); left out when no binding reads it.
 A binding into `repeat`, `with` or `if` shows as plain text (`repeat · user of users`) and continues into its rendered views, one step in: for app's `users`, `user-card · name` with "in each of 2 items".
 Identical bindings are grouped ("in each of 4 items"), and at most 200 views are read; the rest show as "and 37 more".
 A `repeat`, `with` or `if` whose own binding does not read the value is listed too when a binding in its views reads it: for `<p if.bind="open">${user.name}</p>`, `user` goes to `if · open` and, one step in, `p · text`.

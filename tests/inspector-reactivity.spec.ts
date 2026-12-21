@@ -165,7 +165,7 @@ describe('Reactivity section (rendered)', () => {
     expect(group(appHost, 'note', 'Comes from')).toBeNull();
     expect(group(appHost, 'note', 'Reacts here')).toBeNull();
     expect(text(row(appHost, 'note'))).not.toContain('reacts: none');
-    expect(lines(group(appHost, 'note', 'Goes to'))).toEqual(['none']);
+    expect(group(appHost, 'note', 'Goes to')).toBeNull();
     await stop(true);
   });
 

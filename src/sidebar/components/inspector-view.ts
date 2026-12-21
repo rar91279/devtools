@@ -957,6 +957,12 @@ export class InspectorView {
     this.timelineRecording = recording;
   }
 
+  get updatesCount(): string {
+    if (!this.updateHighlight) return 'off';
+    if (!this.expandedSections.updates) return '';
+    return this.recentUpdates.length ? String(this.recentUpdates.length) : 'none';
+  }
+
   get showCauseHint(): boolean {
     return !this.timelineRecording && this.recentUpdates.length > 0;
   }

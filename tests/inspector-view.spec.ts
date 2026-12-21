@@ -950,6 +950,7 @@ describe('InspectorView (rendered)', () => {
       expect(host.getRecentUpdates).toHaveBeenCalledWith('aui-2');
       const rows = [...appHost.querySelectorAll('.recent-update')].map((row) => row.textContent!.replace(/\s+/g, ' ').trim());
       expect(rows).toEqual(['09:05:02.042 text ← value', '09:05:01.042 input.value ← user.name']);
+      expect(header().querySelector('.section-count')!.textContent).toBe('2');
       expect(appHost.querySelector('.recent-updates [role="list"]')).not.toBeNull();
       await stop(true);
     });
@@ -973,6 +974,7 @@ describe('InspectorView (rendered)', () => {
       const host = stubDebugHost({ getRecentUpdates: mock().mockResolvedValue(updates) });
       const { app, header, body, appHost, stop } = await renderUpdates(host, { on: false });
       expect(header()!.getAttribute('aria-expanded')).toBe('false');
+      expect(header()!.querySelector('.section-count')!.textContent).toBe('off');
       header()!.click();
       await settle();
       expect(host.getRecentUpdates).not.toHaveBeenCalled();
@@ -992,6 +994,7 @@ describe('InspectorView (rendered)', () => {
       header().click();
       await settle();
       expect(body()).toBe('No updates yet. They appear here when a binding of this component writes to the page.');
+      expect(header().querySelector('.section-count')!.textContent).toBe('none');
       await stop(true);
     });
 
