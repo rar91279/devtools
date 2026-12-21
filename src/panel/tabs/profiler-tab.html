@@ -77,6 +77,7 @@
         <button type="button" class="text-btn" data-icon="waterfall" aria-pressed="${view === 'waterfall'}" click.trigger="setView('waterfall')">Waterfall</button>
         <button type="button" class="text-btn" data-icon="ranked" aria-pressed="${view === 'ranked'}" click.trigger="setView('ranked')">Ranked</button>
       </span>
+      <button if.bind="showRanked" type="button" class="text-btn" data-icon="list" aria-pressed="${grouped}" title="Add up all instances of each component" click.trigger="setGrouped(!grouped)">Group by component</button>
       <span class="profiler-live" role="status">${liveText}</span>
     </div>
 
@@ -188,12 +189,6 @@
                               selected-id.two-way="selectedSpanId"></profiler-waterfall>
 
           <div if.bind="showRanked" class="profiler-ranked-view ${rankedColumns.hiddenClass}" style.bind="rankedColumns.style">
-            <div class="pane-toolbar profiler-ranked-tools">
-              <label class="toolbar-check" title="Add up all instances of each component">
-                <input type="checkbox" class="profiler-group" checked.to-view="grouped" change.trigger="setGrouped($event.target.checked)">
-                Group by component
-              </label>
-            </div>
             <div class="ranked-row ranked-head ${grouped ? 'ranked-grouped' : ''}" role="group" aria-label="Ranked columns" contextmenu.trigger="rankedMenu.openAt($event)">
               <span aria-hidden="true">Component</span>
               <span if.bind="grouped" class="ranked-num ranked-count"><column-handle columns.bind="rankedColumns" column="count" edge="start"></column-handle><span aria-hidden="true">Count</span></span>
@@ -222,12 +217,10 @@
           </div>
 
           <section if.bind="!showComparison" class="profiler-detail" role="region" aria-label="Selected row">
-            <h3 class="profiler-detail-title">Selected row</h3>
             <p if.bind="!detail" class="profiler-detail-empty">Select a row to see its details.</p>
             <template else>
-              <div class="profiler-detail-lines">
-                <span repeat.for="line of detail.lines" class="profiler-detail-text" title.bind="line">${line}</span>
-              </div>
+              <h3 class="profiler-detail-heading" title.bind="detailHead.title">${detailHead.title}</h3>
+              <div if.bind="detailHead.meta" class="profiler-detail-meta" title.bind="detailHead.meta">${detailHead.meta}</div>
               <span class="profiler-detail-actions">
                 <button if.bind="detail.componentId"
                         type="button"
@@ -248,6 +241,9 @@
                   <nav-action kind="editor" subject.bind="codeTarget" tip.bind="openInEditorTitle" disabled.bind="liveDisabled" action.bind="() => openInEditor()"></nav-action>
                 </span>
               </span>
+              <div if.bind="detailHead.lines.length" class="profiler-detail-lines">
+                <span repeat.for="line of detailHead.lines" class="profiler-detail-text" title.bind="line">${line}</span>
+              </div>
             </template>
             <div if.bind="longFrameItems.length" class="profiler-frames" role="group" aria-label="Long frames">
               <h4 class="profiler-detail-title">Long frames</h4>

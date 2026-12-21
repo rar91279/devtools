@@ -149,10 +149,6 @@ profiler-tab {
 
 .ranked-head > span { overflow: visible; }
 
-.profiler-ranked-tools {
-  gap: var(--space-3);
-}
-
 .profiler-filter {
   flex: 1 1 160px;
   max-width: 280px;
@@ -197,6 +193,20 @@ profiler-tab {
   color: var(--text-muted);
   font-size: var(--size-small);
   font-weight: 600;
+}
+
+.profiler-detail-heading {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.profiler-detail-meta {
+  margin-top: calc(-1 * var(--space-1));
+  color: var(--text-muted);
+  font-size: var(--size-small);
+  overflow-wrap: anywhere;
 }
 
 .profiler-detail-empty {

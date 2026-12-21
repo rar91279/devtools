@@ -427,6 +427,13 @@ export class ProfilerTab {
     return span ? this.spanDetail(span, spans) : null;
   }
 
+  get detailHead(): { title: string; meta: string; lines: string[] } | null {
+    const lines = this.detail?.lines;
+    if (!lines?.length) return null;
+    const [title, ...meta] = lines[0].split(' · ');
+    return { title, meta: meta.join(' · '), lines: lines.slice(1) };
+  }
+
   get componentGone(): boolean {
     const id = this.detail?.componentId;
     return !!id && !(id in this.presentNames);
@@ -862,9 +869,10 @@ export class ProfilerTab {
       }
       case 'hook':
       case 'router-hook': {
-        const started = spans.filter((s) => s.request?.by?.spanId === span.id).length;
-        const line = [span.name, `${span.label}()`, time, ...part(ownTime(span, childrenOf(spans)), (n) => `own ${ms(n)}`), ...part(span.ownUpdates, (n) => `updates inside ${ms(n)}`), ...part(span.waiting, (n) => `waiting ${ms(n)}`), ...part(started, (n) => `started ${plural(n, 'request')}`)];
         const waits = waitedFor(span, spans);
+        const waited = new Set(waits.map((w) => w.request));
+        const started = spans.filter((s) => s.request?.by?.spanId === span.id && !waited.has(s)).length;
+        const line = [span.name, `${span.label}()`, time, ...part(ownTime(span, childrenOf(spans)), (n) => `own ${ms(n)}`), ...part(span.ownUpdates, (n) => `updates inside ${ms(n)}`), ...part(span.waiting, (n) => `waiting ${ms(n)}`), ...part(started, (n) => `started ${plural(n, 'request')}`)];
         const waitLines = waits.slice(0, 3).map((w) => `waits for ${w.request.label} (${ms(w.overlap)})`);
         return { lines: [line.join(' · '), ...waitLines, ...(waits.length > 3 ? [`and ${waits.length - 3} more`] : [])], ...component, hook: span.label, code: true };
       }

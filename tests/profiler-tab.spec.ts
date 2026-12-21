@@ -109,7 +109,11 @@ const rows = (root: Element) => [...root.querySelectorAll('[role="tree"][aria-la
 const rowNames = (root: Element) => rows(root).map((r) => r.getAttribute('aria-label'));
 const row = (root: Element, prefix: string) => rows(root).find((r) => r.getAttribute('aria-label')!.startsWith(prefix))!;
 const ranked = (root: Element) => [...root.querySelectorAll('[role="listbox"][aria-label="Ranked components"] [role="option"]')] as HTMLElement[];
-const detail = (root: Element) => [...root.querySelectorAll('.profiler-detail-text')].map((l) => l.textContent);
+// the heading and its muted line joined back into one line, so expectations read like the old first line
+const detail = (root: Element) => {
+  const head = [root.querySelector('.profiler-detail-heading'), root.querySelector('.profiler-detail-meta')].filter(Boolean).map((e) => e!.textContent);
+  return [...(head.length ? [head.join(' · ')] : []), ...[...root.querySelectorAll('.profiler-detail-text')].map((l) => l.textContent)];
+};
 const ticks = (root: Element) => root.querySelectorAll('.wf-tick').length;
 const key = (target: Element, k: string, init: KeyboardEventInit = {}) => target.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...init }));
 const click = async (el: Element) => {
@@ -594,7 +598,7 @@ describe('profiler-tab waterfall', () => {
 
 describe('profiler-tab detail', () => {
   const lines: Array<[string, string[]]> = [
-    ['loading()', ['user-detail · loading() · 212 ms · own 4.0 ms · waiting 208 ms · started 1 request', 'waits for GET /users/1.json (177 ms)']],
+    ['loading()', ['user-detail · loading() · 212 ms · own 4.0 ms · waiting 208 ms', 'waits for GET /users/1.json (177 ms)']],
     ['user-detail template compiled', ['user-detail template compiled · 3.2 ms · first use only']],
     ['user-detail rendered', ['user-detail rendered · 1.1 ms']],
     ['user-card activate', ['user-card · activate · 4.0 ms · own 4.0 ms · Aurelia 4.0 ms · parent user-detail']],
@@ -696,13 +700,25 @@ describe('profiler-tab detail', () => {
   it('shows the selected row in a region under the waterfall, and a hint without a selection', async () => {
     const f = await shown();
     const region = f.appHost.querySelector('[role="region"][aria-label="Selected row"]')!;
-    expect(region.querySelector('h2, h3, .section-title')!.textContent!.trim()).toBe('Selected row');
+    expect([...region.querySelectorAll('h2, h3, h4, .section-title')].map((h) => h.textContent!.trim())).not.toContain('Selected row');
+    expect(text(region)).not.toContain('Selected row');
     const tree = f.appHost.querySelector('[role="tree"][aria-label="Waterfall"]')!;
     expect(tree.compareDocumentPosition(region) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(f.appHost.querySelector('.profiler-toolbar')!.textContent).not.toContain('Navigation to /users/1 ·');
     f.tab.selectedSpanId = null;
     await settle();
     expect(text(region)).toContain('Select a row to see its details.');
+    await f.stop(true);
+  });
+
+  it('opens the detail with the row name as its heading, then the muted line, then the actions', async () => {
+    const f = await shown();
+    await click(row(f.appHost, 'loading()'));
+    const region = f.appHost.querySelector('[role="region"][aria-label="Selected row"]')!;
+    const order = [...region.querySelectorAll('h3, .profiler-detail-meta, .profiler-detail-actions, .profiler-detail-text')].map((e) => e.className || e.tagName);
+    expect(order[0]).toBe('profiler-detail-heading');
+    expect(order.slice(1, 3)).toEqual(['profiler-detail-meta', 'profiler-detail-actions']);
+    expect([region.querySelector('h3')!.textContent, region.querySelector('.profiler-detail-meta')!.textContent]).toEqual(['user-detail', 'loading() · 212 ms · own 4.0 ms · waiting 208 ms']);
     await f.stop(true);
   });
 
@@ -814,7 +830,8 @@ describe('profiler-tab ranked by component', () => {
     ]),
     activity(1, 100, 101, 'click → increment()', [span(30, 'update', 100, 101, null, { componentId: 'aui-5', name: 'counter', count: 1, label: 'updates' })]),
   ]);
-  const groupBox = (root: Element) => root.querySelector<HTMLInputElement>('input[type="checkbox"].profiler-group')!;
+  const groupBox = (root: Element) => [...root.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent!.trim() === 'Group by component') ?? null;
+  const pressed = (b: Element | null) => b?.getAttribute('aria-pressed');
   const filter = (root: Element) => root.querySelector<HTMLInputElement>('input[aria-label="Filter components"]')!;
   const labels = (root: Element) => ranked(root).map((o) => o.getAttribute('aria-label'));
   const type = async (input: HTMLInputElement, value: string) => {
@@ -829,18 +846,18 @@ describe('profiler-tab ranked by component', () => {
   }
   async function grouped() {
     const f = await rankedShown();
-    await click(groupBox(f.appHost));
+    await click(groupBox(f.appHost)!);
     return f;
   }
 
   it('shows Group by component only in Ranked and Filter components in the main toolbar for both views', async () => {
     const f = await shown(CARDS);
-    expect(groupBox(f.appHost)).toBeNull();
+    expect(groupBox(f.appHost) === null).toBe(true);
     expect(filter(f.appHost).closest('.profiler-toolbar')).not.toBeNull();
     await click(button(f.appHost, 'Ranked'));
-    expect(groupBox(f.appHost).checked).toBe(false);
-    expect(groupBox(f.appHost).closest('label')!.textContent!.trim()).toBe('Group by component');
-    expect(groupBox(f.appHost).closest('label')!.getAttribute('title')).toBe('Add up all instances of each component');
+    const toggle = groupBox(f.appHost)!;
+    expect([pressed(toggle), toggle.title, !!toggle.closest('.profiler-toolbar')]).toEqual(['false', 'Add up all instances of each component', true]);
+    expect(f.appHost.querySelector('input[type="checkbox"].profiler-group, .profiler-ranked-tools') === null).toBe(true);
     expect(filter(f.appHost).placeholder).toBe('Filter components');
     expect(labels(f.appHost)).toEqual(['app, own 10 ms', 'user-card, own 5.0 ms, 2 requests', 'user-card, own 3.0 ms, 1 request', 'user-list, own 2.0 ms']);
     await f.stop(true);
@@ -881,9 +898,9 @@ describe('profiler-tab ranked by component', () => {
     const f = await grouped();
     await f.stop(true);
     const again = await rankedShown();
-    expect(groupBox(again.appHost).checked).toBe(true);
+    expect(pressed(groupBox(again.appHost))).toBe('true');
     expect(labels(again.appHost)).toHaveLength(3);
-    await click(groupBox(again.appHost));
+    await click(groupBox(again.appHost)!);
     expect(localStorage.getItem('au-devtools.profiler.group')).toBe('false');
     await again.stop(true);
   });
@@ -896,7 +913,7 @@ describe('profiler-tab ranked by component', () => {
     expect(show.getAttribute('title')).toBe('List each instance of user-card');
     expect(f.appHost.querySelector('.profiler-detail [aria-label^="Open "]')).toBeNull();
     await click(show);
-    expect(groupBox(f.appHost).checked).toBe(false);
+    expect(pressed(groupBox(f.appHost))).toBe('false');
     expect(filter(f.appHost).value).toBe('user-card');
     expect(labels(f.appHost)).toEqual(['user-card, own 5.0 ms, 2 requests', 'user-card, own 3.0 ms, 1 request']);
     expect(localStorage.getItem('au-devtools.profiler.group')).toBe('false');
@@ -912,7 +929,7 @@ describe('profiler-tab ranked by component', () => {
       ]),
     ]));
     await click(button(f.appHost, 'Ranked'));
-    await click(groupBox(f.appHost));
+    await click(groupBox(f.appHost)!);
     await click(ranked(f.appHost).find((o) => o.getAttribute('aria-label')!.startsWith('user-card,'))!);
     await click(button(f.appHost, 'Show instances'));
     expect(labels(f.appHost).map((l) => l!.split(',')[0])).toEqual(['user-card']);
@@ -933,7 +950,7 @@ describe('profiler-tab ranked by component', () => {
     const f = await rankedShown();
     await type(filter(f.appHost), 'USER');
     expect(labels(f.appHost).map((l) => l!.split(',')[0])).toEqual(['user-card', 'user-card', 'user-list']);
-    await click(groupBox(f.appHost));
+    await click(groupBox(f.appHost)!);
     expect(labels(f.appHost).map((l) => l!.split(',')[0])).toEqual(['user-card', 'user-list']);
     await type(filter(f.appHost), 'zzz');
     expect(ranked(f.appHost)).toHaveLength(0);
