@@ -212,6 +212,46 @@ test.describe('Update rate outline', () => {
       await panel.close();
     });
 
+    test(`Updates track entry carries the old and new count on ${fixture.name}`, async ({ context }) => {
+      const app = await openFixture(context, fixture);
+      await app.evaluate(() => {
+        const w = window as any;
+        w.__auPerf = [];
+        new PerformanceObserver((list) => {
+          for (const e of list.getEntries() as PerformanceMeasure[]) w.__auPerf.push({ name: e.name, detail: e.detail });
+        }).observe({ type: 'measure' });
+      });
+      await hook(app, 'configurePerformanceTrack', { enabled: true });
+      expect(await hook(app, 'enableUpdateHighlight', true)).toMatchObject({ enabled: true });
+      await clickInPage(app, PLUS);
+      const updates = () => app.evaluate(() => ((window as any).__auPerf as Array<{ name: string; detail: any }>).filter((e) => e.detail?.devtools?.track === 'Updates'));
+      await expect.poll(async () => (await updates()).some((e) => e.name.startsWith('counter ×'))).toBe(true);
+      const entry = (await updates()).find((e) => e.name.startsWith('counter ×'))!;
+      const properties = Object.fromEntries(entry.detail.devtools.properties as [string, string][]);
+      expect(properties.component).toBe('counter');
+      expect(Object.values(properties).some((v) => /^\d+ → \d+$/.test(v))).toBe(true);
+      await hook(app, 'configurePerformanceTrack', { enabled: false });
+      await app.close();
+    });
+
+    test(`outline labels show the write time while the Profiler records on ${fixture.name}`, async ({ context }) => {
+      const app = await openFixture(context, fixture);
+      // the outline lives in a closed shadow root: open it for the test before the host is made
+      await app.evaluate(() => {
+        const attach = Element.prototype.attachShadow;
+        Element.prototype.attachShadow = function (init) {
+          return attach.call(this, { ...init, mode: 'open' });
+        };
+      });
+      expect(await hook(app, 'enableUpdateHighlight', true)).toMatchObject({ enabled: true });
+      await hook(app, 'startProfiling');
+      await clickInPage(app, PLUS);
+      const labels = () => app.evaluate(() => [...(document.querySelector('au-devtools-updates')?.shadowRoot?.querySelectorAll('.label') ?? [])].map((l) => l.textContent ?? ''));
+      await expect.poll(async () => (await labels()).some((l) => /^counter ×\d+ · \d+\.\d ms$/.test(l))).toBe(true);
+      await hook(app, 'stopProfiling');
+      await app.close();
+    });
+
     // MEASURE=1: 500 counter clicks with Track updates on, each followed by its flash frame; median of 7
     test(`measure the update-flash cost on ${fixture.name}`, async ({ context }) => {
       test.skip(!process.env.MEASURE, 'measurement only');
