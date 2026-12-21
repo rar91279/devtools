@@ -1905,6 +1905,87 @@ describe('timeline-tab watched changes', () => {
     await stop(true);
   });
 
+  const restoreItem = (root: Element) => q(root, '.timeline-restore');
+  const openMore = async (root: Element) => {
+    (root.querySelector('.timeline-actions more-menu button[aria-haspopup="menu"]') as HTMLElement | null)?.click();
+    await settle();
+  };
+  const selectFirst = async (f: Awaited<ReturnType<typeof render>>, added: TimelineRow) => {
+    f.shell.push(added);
+    await settle();
+    f.tab.select(f.tab.items.find((item) => item.row.id === added.id)!);
+    await settle();
+    await openMore(f.appHost);
+  };
+
+  it('Restore a number: writes the old value through the property write and announces', async () => {
+    const host = Object.assign(makeHost(), { setPropertyById: mock(async () => ({ ok: true })) });
+    const f = await render({ host });
+    await selectFirst(f, change('7', '8'));
+    const item = restoreItem(f.appHost)!;
+    expect(item.textContent!.trim()).toBe('Restore old value');
+    expect(item.title).toBe('Set value back to 7');
+    item.click();
+    await settle();
+    expect(host.setPropertyById).toHaveBeenCalledWith('aui-3', 'value', 7);
+    expect(f.announcer.message).toBe('Restored value');
+    await f.stop(true);
+  });
+
+  it('restores null, booleans and recorded strings', async () => {
+    const f = await render();
+    for (const [from, value] of [['null', null], ['true', true], ['"a"', 'a']] as const) {
+      await selectFirst(f, change(from, '1', { oldValue: value, newValue: 1 }));
+      expect(f.tab.restoreTarget?.value).toBe(value);
+    }
+    await f.stop(true);
+  });
+
+  it('shows the write error in the detail', async () => {
+    const host = Object.assign(makeHost(), { setPropertyById: mock(async () => ({ error: 'Cannot set property value' })) });
+    const f = await render({ host });
+    await selectFirst(f, change('7', '8'));
+    restoreItem(f.appHost)!.click();
+    await settle();
+    expect(q(f.appHost, '.timeline-reveal-note')!.textContent!.trim()).toBe('Could not restore value: Cannot set property value');
+    await f.stop(true);
+  });
+
+  it('Not for objects: no item for objects, Dates turned into strings, NaN, nested paths or detached components', async () => {
+    const f = await render();
+    const cases = [
+      change('{…}', '1', { oldValue: { a: 1 }, newValue: 1 }),
+      change('Mon Jan 01 2026', '1', { oldValue: '2026-01-01T00:00:00.000Z', newValue: 1 }),
+      change('NaN', '1', { oldValue: null, newValue: 1 }),
+      change('undefined', '1', { newValue: 1 }),
+      change('[Circular]', '1', { oldValue: '[Circular]', newValue: 1 }),
+      row({ title: 'counter.user.name', detail: { change: 'watched', from: '"a"', to: '"b"' }, payload: { oldValue: 'a', newValue: 'b' } }),
+      row({ title: 'click', detail: { from: '7' }, payload: { oldValue: 7 } }),
+    ];
+    for (const item of cases) {
+      await selectFirst(f, item);
+      expect(restoreItem(f.appHost)).toBeNull();
+    }
+    f.tab.componentDetached = true;
+    await selectFirst(f, change('7', '8'));
+    f.tab.componentDetached = true;
+    await settle();
+    expect(restoreItem(f.appHost)).toBeNull();
+    await f.stop(true);
+  });
+
+  it('Not for loaded files', async () => {
+    const f = await render({ host: Object.assign(makeHost(), { getPageUrl: mock(async () => 'http://localhost:4173/') }) });
+    const file = new File([JSON.stringify({ format: 'aurelia-devtools-timeline', version: 1, savedAt: new Date(2026, 11, 6).toISOString(), page: { url: 'http://localhost:4173/', aureliaVersion: 2 }, dropped: 0, rows: [change('7', '8')] })], 'old.json');
+    await f.tab.loadFile(file);
+    await settle();
+    f.tab.select(f.tab.shownItems[0]);
+    await settle();
+    expect(f.tab.selected).not.toBeNull();
+    expect(restoreItem(f.appHost)).toBeNull();
+    await f.stop(true);
+  });
+
   it('names watched changes in the Events chip title', async () => {
     const { appHost, stop } = await render();
     expect(chips(appHost)[0].title).toBe('Show or hide DOM events handled by event bindings and watched property changes');

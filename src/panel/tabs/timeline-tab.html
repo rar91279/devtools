@@ -148,9 +148,10 @@
               <nav-action if.bind="site && !loaded" kind="sources" subject.bind="siteName" action.bind="() => openSite()"></nav-action>
               <nav-action if.bind="site && !loaded" kind="editor" subject.bind="siteName" tip.bind="siteEditorTitle" action.bind="() => openSiteInEditor()"></nav-action>
             </span>
-            <more-menu if.bind="canExclude" class="timeline-exclude">
-              <button type="button" role="menuitem" class="more-item" aria-label="Exclude this event" title.bind="excludeEventTitle" click.trigger="excludeEvent()">Exclude this event</button>
-              <button if.bind="excludeComponentName" type="button" role="menuitem" class="more-item" aria-label="Exclude ${excludeComponentName}" title="Stop recording rows of ${excludeComponentName}" click.trigger="excludeComponent()">Exclude ${excludeComponentName}</button>
+            <more-menu if.bind="hasMoreMenu" class="timeline-exclude">
+              <button if.bind="restoreTarget" type="button" role="menuitem" class="more-item timeline-restore" title="Set ${restoreTarget.prop} back to ${restoreTarget.from}" click.trigger="restoreOldValue()">Restore old value</button>
+              <button if.bind="canExclude" type="button" role="menuitem" class="more-item" aria-label="Exclude this event" title.bind="excludeEventTitle" click.trigger="excludeEvent()">Exclude this event</button>
+              <button if.bind="canExclude && excludeComponentName" type="button" role="menuitem" class="more-item" aria-label="Exclude ${excludeComponentName}" title="Stop recording rows of ${excludeComponentName}" click.trigger="excludeComponent()">Exclude ${excludeComponentName}</button>
             </more-menu>
           </div>
           <section class="section">

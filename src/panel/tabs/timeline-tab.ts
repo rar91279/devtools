@@ -21,6 +21,7 @@ import { readTimelineFile, saveTimelineFile, timelineFileName } from '../timelin
 import { count, matchesText } from '../status';
 import { triggerWords } from '../../shared/trigger-words';
 import { Fact, facts } from '../facts';
+import { previewValue } from '../../shared/value-preview';
 
 export const FILTER_DEBOUNCE_MS = 150;
 export const QUIET_MS = 2000;
@@ -555,6 +556,33 @@ export class TimelineTab {
     );
   }
 
+  /** A watched top-level property whose old value came back over transport exactly as the page recorded it */
+  get restoreTarget(): { prop: string; value: unknown; from: string } | null {
+    const row = this.selected?.row;
+    const from = row?.detail?.from;
+    if (this.loaded || this.componentDetached || !row?.componentId || row.detail?.change !== 'watched' || typeof from !== 'string') return null;
+    const prop = row.title.slice(row.title.indexOf('.') + 1);
+    const value = (row.payload as { oldValue?: unknown } | undefined)?.oldValue;
+    const primitive = value === null || ['number', 'boolean', 'string'].includes(typeof value);
+    // the hook cuts from; a Date or marker sent as a string, or NaN sent as null, previews differently
+    return primitive && !prop.includes('.') && previewValue(value).slice(0, from.length) === from ? { prop, value, from } : null;
+  }
+
+  get hasMoreMenu(): boolean {
+    return this.canExclude || !!this.restoreTarget;
+  }
+
+  async restoreOldValue(): Promise<void> {
+    const row = this.selected?.row;
+    const target = this.restoreTarget;
+    if (!row?.componentId || !target) return;
+    const result = await this.debugHost.setPropertyById(row.componentId, target.prop, target.value);
+    this.revealNote = null;
+    if (!isHookCallError(result)) return this.announcer.announce(`Restored ${target.prop}`);
+    this.revealNote = { rowId: row.id, text: `Could not restore ${target.prop}: ${result.error}` };
+    this.announcer.announce(this.revealNote.text);
+  }
+
   excludeEvent(): void {
     const row = this.selected?.row;
     if (row) this.shell?.addExcludeRule?.({ on: 'event', layer: row.layer, title: row.title });
@@ -610,7 +638,7 @@ export class TimelineTab {
   }
 
   get hasDetailLinks(): boolean {
-    return !!this.docsUrl || this.isBusRow || !!this.navigationTarget || !!this.profilerTitle || this.hasComponent || this.hasOpenActions || this.canExclude;
+    return !!this.docsUrl || this.isBusRow || !!this.navigationTarget || !!this.profilerTitle || this.hasComponent || this.hasOpenActions || this.hasMoreMenu;
   }
 
   get selectComponentTitle(): string {
