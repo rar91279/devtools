@@ -60,11 +60,11 @@ function issues(deps: AgentToolDeps, secret: RegExp | null, own: Own) {
   unheard.forEach((count, name) => add(5, count, name, {}, undefined, count));
   list.sort((a, b) => a.k - b.k || b.w - a.w);
   const off = [
-    !(ok(timeline) && timeline.config.recording && timeline.config.layers.includes('warnings')) && 'Warnings: record the Timeline with the Warnings layer.',
+    !(ok(timeline) && timeline.config.recording && timeline.config.layers.includes('warnings')) && 'Warnings: record the Timeline Warnings layer.',
     !(ok(log) && log.recording) && 'Unheard publishes: start the Messaging log.',
-    !own.slow && 'Slow interactions: record with aurelia_profiler.',
+    !own.slow && 'Slow interactions: use aurelia_profiler.',
   ].filter(Boolean);
-  return mask({ issues: list.slice(0, MAX_ISSUES).map(({ k: _k, w: _w, ...issue }) => issue), off: off.length ? off : undefined, truncated: list.length > MAX_ISSUES || undefined }, null);
+  return { issues: list.slice(0, MAX_ISSUES).map(({ k: _k, w: _w, ...issue }) => issue), off: off.length ? off : undefined, truncated: list.length > MAX_ISSUES || undefined };
 }
 
 function safely<T>(read: () => T) {

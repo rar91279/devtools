@@ -396,14 +396,14 @@ describe('aurelia_issues', () => {
   it('is empty and names the sources that collect nothing', () => {
     const result = setUp().issues();
     expect(result.issues).toEqual([]);
-    expect(result.off).toEqual(['Warnings: record the Timeline with the Warnings layer.', 'Unheard publishes: start the Messaging log.', 'Slow interactions: record with aurelia_profiler.']);
+    expect(result.off).toEqual(['Warnings: record the Timeline Warnings layer.', 'Unheard publishes: start the Messaging log.', 'Slow interactions: use aurelia_profiler.']);
   });
 
   it('counts slow interactions from the last recording even when none was slow', () => {
     const { issues, run } = setUp({ startProfiling: () => ({ recording: true }), getProfilingStatus: () => ({ recording: false }), stopProfiling: () => ({ activities: [] }) });
     run('aurelia_profiler', { action: 'start' });
     run('aurelia_profiler', { action: 'stop' });
-    expect(issues().off).not.toContain('Slow interactions: record with aurelia_profiler.');
+    expect(issues().off).not.toContain('Slow interactions: use aurelia_profiler.');
   });
 
   it('hides values of Hide values keys inside the text', () => {
