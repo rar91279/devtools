@@ -17,4 +17,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 ## 3. QA
 
 - [x] 3.1 QA: unit, lint, build; the Components search specs (including "Search cost stays flat" on `?many=1000`) and the Elements pane search specs on both fixtures; screenshots in QA's one run.
-- [ ] 3.2 The user's manual check: type `UserCard` in Components and in the Elements pane's Find component on an app of your own: both find `<user-card>`.
+- [x] 3.2 The user's manual check: type `UserCard` in Components and in the Elements pane's Find component on an app of your own: both find `<user-card>`.
