@@ -41,6 +41,7 @@ function wordCounts(text: string): Map<string, number> {
   return counts;
 }
 
+// shortcut: word count, common names always pass; upgrade to a per-class reference check if a dead common name slips through
 export function deadMembers(viewModels: { file: string; source: string }[], sources: string, e2e: string): string[] {
   const counts = wordCounts(sources);
   const count = (word: string) => counts.get(word) ?? 0;
