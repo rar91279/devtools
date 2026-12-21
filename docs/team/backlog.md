@@ -1364,3 +1364,44 @@ UX noise check (UX expert, 2026-12-21) for every new or changed UI: item 1 adds 
 | 5 | G13 Server HTML row on hydrated apps | `hydration-per-component` | S |
 
 ASK USER (none blocking; the default is built): (1) G1: should the Performance setting alone record Updates entries (patches every binding write while DevTools is open, without Track updates)? Default: no, Track updates must be on. (2) G12: is one property per row enough, or should "rewind this component to here" write back every later watched change? Default: one property (rewind replays side effects in an order the app never had). (3) G8: by-name file match (fast; misses `@customElement('x') class Y` in `y.ts`) or exact file per definition (seconds on large pages)? Default: by name. (4) D1: fix the spec sentence (default) or make both titles repeat "in the Aurelia panel or the Elements pane"?
+
+## Round 80
+
+Planned on 2026-12-21 by the Project Owner with the Architect and the UX expert, on HEAD `2f81fe22` (round 79 QA passed, no open product defect; round 79 changes archived in the planning commit, plain move, their requirements were already in `openspec/specs`). User authorization 2026-12-21: "CleanCode, DRY, performance optimization, Docs overhaul (incl new 5 minute introduction)." OpenSpec changes (validated strict): `round-79-followups`, `clean-code-pass`, `hook-lean`, `docs-overhaul`, `five-minute-intro`.
+
+Bytes at HEAD (built): `build/hook.js` 254,731 of 260,000, `hook-plugins.js` 16,707 of 20,000, pre-hook 3,714 (project limit 3,840, bar 4,096). Round 80 budget: `hook.js` must end below 254,731 (goal at least -400); `hook-plugins.js` and the pre-hook unchanged.
+
+### Audit and measures (read-only, planner)
+
+- Ponytail audit of `src/` (38,684 lines of TypeScript in 161 files), focused on dead code, near-copies and slow paths. Duplicated-window scan over `src/**/*.{ts,html}`: 5 near-copies at 8 lines, 26 at 5 lines, most of them template attribute runs. Unused exports: only the `Overlay` type (tests import it; kept). View-model members named only at their definition: 9, one of them read by e2e (`componentTreeCount`, kept). CSS classes no source names: 57, all but `.preview-val` built at run time or a URL.
+- HOOK_MEASURE at HEAD (7 runs, medians, Aurelia 2 / Aurelia 1): install 21.7 / 22.0 ms; heap 4.97 / 4.45 MB; tree read at 1,000 5.3 / 3.2 ms; at 5,000 26.9 / 17.2 ms, 1.33 / 1.32 MB, Components first rows 570 / 501 ms; 500 clicks idle 4.9 / 3.5, Timeline 8.9 / 10.6, Profiler 5.0 / 3.4, Track updates 5.3 / 3.7 ms; Reload and profile to first activity 1,052 / 1,035 ms (the e2e poll interval is in that number).
+- CPU profile of the hook install on a blank page (headless Chromium, 7 runs): compile about 5 ms, run about 18 ms; no function over about 4 ms. Panel bundles (built, minified): `panel.js` 474,866, shared `devtools-shell` chunk 506,249, `panel.css` 103,884, `sidebar.js` 14,471, `sources.js` 5,133 bytes; local extension files, not a load-time problem.
+
+### Checked against HEAD
+
+| Item | State at HEAD | Bytes | Pick |
+|---|---|---|---|
+| 0 Review 1 `file:` and `folder/index.ts` | `sourcesMatching` takes the stem of each script source; `index.ts` gives "index" | 0 | built, item 0 (`round-79-followups` D1) |
+| 0 Review 2 outline time counts a child's writes | `spent` sums the Profiler's measure per `updateTarget`; nested writes are inside it | 0 | built, item 0 (D2: spec and docs sentence; subtracting costs hook bytes on every write while profiling) |
+| 1 Dead code | 8 members read by unit tests or nothing (`isActiveSearchResult`, `hasEnhancedDependencies`, `snapshotRows`, `isBindingExpanded`, `isControllerExpanded`, `isCopied`, `totalCount`, `selectedKindLabel`), `.preview-val` | 0 | built, item 1 (`clean-code-pass`, with a guard test) |
+| 1 Near-copies, panel side | `InspectorView` starts seven loads in two places; Messaging/Store origin triplet (3 one-liners); Components/Router search stepping (already share `nextMatch`) | 0 | the first built (item 1 D2); the other two not merged (a base class or mixin for a few lines) |
+| 1 Selection eval copies `getDomPath` | `sidebar-debug-host.ts` sends about 100 lines of page code per selection, including a copy of the hook's `getDomPath` | + if moved | not built (moving it adds `hook.js` bytes on every page; not slow) |
+| 2/3 Hook near-copies | `component-info.ts` four row-builder copies and two instructions rows; `di-snapshot.ts` v1/v2 inject loop; `profiler.ts` Aurelia 1 span wrapper; `memory.ts` counter scaffold | goal -400 | built, item 2 (`hook-lean`; the last two only if behaviour-equal and byte-negative), with a hook method-name pin |
+| 2 Performance | Every measure under its bound; no hot function in the install profile | 0 | no performance code; QA measures before/after; a fix only where one function takes 20% or more of a step |
+| 4 Docs overhaul | Guide puts Messaging after Store (panel: after Timeline); `components.adoc` also holds Sources pane, picker, iframes; `settings.adoc` also holds Open in editor and Opting out; guide Contents and nav kept by hand; numbers unchecked | 0 | built, item 3 (`docs-overhaul`, with `tests/docs-structure.spec.ts`) |
+| 5 5-minute introduction | None; the Antora index starts with install and a list of 13 tabs | 0 | built, item 4 (`five-minute-intro`) |
+| 6 README | Tab list in an old order without Overview, Resources, i18n, Validation; "Release candidate: 2.0.0-rc.1" while `package.json` is `2.0.0-rc.2` | 0 | built, item 4 (D3) |
+
+UX noise check (UX expert, 2026-12-21): items 0-2 change nothing visible; items 3-4 change docs only. Docs follow the same rule: one question per page, six one-action steps in the introduction, a shorter README.
+
+### Build order
+
+| Order | Item | Change | Size |
+|---|---|---|---|
+| 0 | Round 79 carry-over: `file:` with `index.ts`, outline time sentence | `round-79-followups` | S |
+| 1 | Dead members and CSS, `InspectorView` load starter, dead-member guard | `clean-code-pass` | S |
+| 2 | Hook near-copies merged, method-name pin, measured before/after | `hook-lean` | S-M |
+| 3 | Docs: one topic per page, nav and guide in panel order, duplicates and stale numbers, structure test | `docs-overhaul` | M |
+| 4 | 5-minute introduction first in nav and guide; README points to it | `five-minute-intro` | S |
+
+ASK USER (none blocking; the default is built): (1) README: shrink the Features list to one line per surface plus the tab names, linking the guide (default), or keep the per-tab descriptions in README too? (2) Docs: Opting out moves from Settings to Install and open (default; it is not a setting), or stays in Settings? (3) Still open from earlier rounds: G9 agent writes beyond one property behind an opt-in (default: not built).
