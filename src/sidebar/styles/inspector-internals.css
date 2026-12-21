@@ -296,12 +296,33 @@ button.container-owner:hover {
 .binding-row.ref { border-left-color: var(--syntax-null); }
 .binding-row.let { border-left-color: var(--syntax-name); }
 
-.binding-head,
-.controller-head {
+.binding-row .row-line {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+}
+
+.binding-head,
+.controller-head {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
   min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: default;
+}
+
+.binding-head:focus-visible,
+.controller-head:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
 }
 
 .binding-kind {

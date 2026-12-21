@@ -538,18 +538,20 @@
               <div class="group-title">Bindings <span class="section-count">${templateBindingsCount}</span></div>
               <div repeat.for="binding of templateBindings"
                    class="binding-row ${binding.type} ${expandedBindingIds[binding.id] ? 'open' : ''}"
-                   tabindex="-1"
-                   data-binding-id="${binding.id}"
-                   aria-expanded="${!!expandedBindingIds[binding.id]}"
-                   title="${expandedBindingIds[binding.id] ? 'Hide binding details' : 'Show binding details'}"
-                   click.trigger="toggleBindingExpand(binding)">
-                <div class="binding-head">
-                  <span class="disclosure ${expandedBindingIds[binding.id] ? 'open' : ''}" aria-hidden="true"></span>
-                  <span class="binding-kind">${bindingTypeLabel(binding.type)}</span>
-                  <span class="binding-target">${binding.target}</span>
-                  <span class="binding-mode ${bindingModeClass(binding.mode)}" title.bind="bindingModeTitle(binding)">${bindingModeLabel(binding.mode, binding.type)}</span>
-                  <span class="binding-expr">${binding.expression}</span>
-                  <span if.bind="binding.member" class="open-actions" click.trigger="$event.stopPropagation()">
+                   data-binding-id="${binding.id}">
+                <div class="row-line">
+                  <button type="button"
+                          class="binding-head"
+                          aria-expanded="${!!expandedBindingIds[binding.id]}"
+                          title="${expandedBindingIds[binding.id] ? 'Hide binding details' : 'Show binding details'}"
+                          click.trigger="toggleBindingExpand(binding)">
+                    <span class="disclosure ${expandedBindingIds[binding.id] ? 'open' : ''}" aria-hidden="true"></span>
+                    <span class="binding-kind">${bindingTypeLabel(binding.type)}</span>
+                    <span class="binding-target">${binding.target}</span>
+                    <span class="binding-mode ${bindingModeClass(binding.mode)}" title.bind="bindingModeTitle(binding)">${bindingModeLabel(binding.mode, binding.type)}</span>
+                    <span class="binding-expr">${binding.expression}</span>
+                  </button>
+                  <span if.bind="binding.member" class="open-actions">
                     <nav-action kind="sources" compact.bind="true" subject.bind="binding.member" action.bind="() => openMemberInSources('template', binding.member)"></nav-action>
                     <nav-action kind="editor" compact.bind="true" subject.bind="binding.member" tip="${memberEditorReason || 'Open ' + binding.member + ' in your editor'}" action.bind="() => openMemberInEditor('template', binding.member)"></nav-action>
                   </span>
@@ -566,16 +568,17 @@
             <div if.bind="templateControllersCount > 0" class="group">
               <div class="group-title">Template controllers <span class="section-count">${templateControllersCount}</span></div>
               <div repeat.for="ctrl of templateControllers"
-                   class="controller-row ${ctrl.type} ${ctrl.isActive ? 'active' : 'inactive'} ${expandedControllerIds[ctrl.id] ? 'open' : ''}"
-                   aria-expanded="${!!expandedControllerIds[ctrl.id]}"
-                   title="${expandedControllerIds[ctrl.id] ? 'Hide details' : 'Show details'}"
-                   click.trigger="toggleControllerExpand(ctrl)">
-                <div class="controller-head">
+                   class="controller-row ${ctrl.type} ${ctrl.isActive ? 'active' : 'inactive'} ${expandedControllerIds[ctrl.id] ? 'open' : ''}">
+                <button type="button"
+                        class="controller-head"
+                        aria-expanded="${!!expandedControllerIds[ctrl.id]}"
+                        title="${expandedControllerIds[ctrl.id] ? 'Hide details' : 'Show details'}"
+                        click.trigger="toggleControllerExpand(ctrl)">
                   <span class="disclosure ${expandedControllerIds[ctrl.id] ? 'open' : ''}" aria-hidden="true"></span>
                   <span class="controller-type">${ctrl.type}</span>
                   <span if.bind="ctrl.expression" class="controller-expr">${ctrl.expression}</span>
                   <span class="controller-state">${ctrl.isActive ? 'active' : 'inactive'}</span>
-                </div>
+                </button>
                 <div if.bind="expandedControllerIds[ctrl.id]" class="detail">
                   <div if.bind="isConditionalController(ctrl)" class="detail-row">
                     <span class="detail-label">Condition</span><span class="detail-value type-boolean">${ctrl.condition}</span>

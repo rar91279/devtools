@@ -3392,7 +3392,22 @@ describe('InspectorView member sources (rendered)', () => {
     button('Open increment in Sources')!.click();
     await settle();
     expect(host.openMemberSource).toHaveBeenCalledWith('aui-4', 'increment');
-    expect(rows[0].getAttribute('aria-expanded')).toBe('false');
+    expect(rows[0].querySelector('button.binding-head')!.getAttribute('aria-expanded')).toBe('false');
+    await stop(true);
+  });
+
+  it('makes the binding and controller row heads buttons with no button inside', async () => {
+    const controllers = [{ id: 'c-1', type: 'if', name: 'if', expression: 'shown', isActive: true, condition: true }];
+    const { appHost, stop } = await render({ getTemplateSnapshot: mock().mockResolvedValue({ ...template, controllers }) });
+    const heads = [...appHost.querySelectorAll<HTMLElement>('.binding-head, .controller-head')];
+    expect(heads.map((h) => [h.tagName, h.getAttribute('type'), h.getAttribute('aria-expanded'), h.querySelectorAll('button').length])).toEqual([
+      ['BUTTON', 'button', 'false', 0],
+      ['BUTTON', 'button', 'false', 0],
+      ['BUTTON', 'button', 'false', 0],
+    ]);
+    heads[2].click();
+    await settle();
+    expect([heads[2].getAttribute('aria-expanded'), appHost.querySelectorAll('.controller-row .detail').length]).toEqual(['true', 1]);
     await stop(true);
   });
 });
