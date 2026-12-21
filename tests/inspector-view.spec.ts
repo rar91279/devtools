@@ -263,7 +263,18 @@ describe('InspectorView', () => {
         ['store', 'Store', 'Store', 'Root', 'singleton'],
         [null, 'RequestId', null, null, null],
         ['ea', 'IEventAggregator', 'IEventAggregator', 'Root', 'singleton'],
-        ['config', 'IAppConfig, ISettings', 'IAppConfig', 'my-app', 'instance'],
+        ['config', 'IAppConfig', 'IAppConfig', 'my-app', 'instance'],
+      ]);
+    });
+
+    it('shows one name per held service and the other keys as a.k.a. in the title', async () => {
+      const held = (field: string, keys: string[]) => ({ field, keys, ownerName: 'Root', isRoot: true, lifetime: 'singleton' });
+      await loadDI(v2Snapshot({ held: [held('http', ['HttpClient', 'IHttpClient']), held('settings', ['IAppConfig', 'ISettings']), held('client', ['ApiClient', 'IApiClient']), held('ea', ['IEventAggregator'])] }));
+      expect(view.injectedServices.map((d: any) => [d.name, d.registrationName, d.key, d.title])).toEqual([
+        ['IHttpClient', 'IHttpClient', 'IHttpClient', 'from Root · singleton; a.k.a. HttpClient'],
+        ['ISettings', 'ISettings', 'ISettings', 'from Root · singleton; a.k.a. IAppConfig'],
+        ['IApiClient', 'IApiClient', 'IApiClient', 'from Root · singleton; a.k.a. ApiClient'],
+        ['IEventAggregator', 'IEventAggregator', 'IEventAggregator', 'from Root · singleton'],
       ]);
     });
 

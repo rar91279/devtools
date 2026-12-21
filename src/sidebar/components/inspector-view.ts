@@ -220,7 +220,7 @@ interface DepFact {
   sep: boolean;
 }
 
-type InjectedService = EnhancedDependencyInfo & { field?: string; facts?: DepFact[]; owner?: string; shadowCount?: number; title?: string };
+type InjectedService = EnhancedDependencyInfo & { field?: string; aka?: string[]; facts?: DepFact[]; owner?: string; shadowCount?: number; title?: string };
 
 const KEY_KINDS: Record<EnhancedDependencyInfo['type'], string> = { interface: 'interface', service: 'class', token: 'token', unknown: '' };
 
@@ -246,8 +246,14 @@ function describeInjected(row: InjectedService): InjectedService {
     owner,
     facts: texts.map(([text, cls], i) => ({ text, cls, sep: i < texts.length - (owner ? 0 : 1) })),
     shadowCount: shadowed.length && shadowed.length + 1,
-    title: [by && `from ${owner}${lifetime && ` · ${lifetime}`}`, shadowed.length && `also registered in ${shadowed.map(ownerLabel).join(', ')} (not used)`, row.resolverText].filter(Boolean).join('; '),
+    title: [by && `from ${owner}${lifetime && ` · ${lifetime}`}`, shadowed.length && `also registered in ${shadowed.map(ownerLabel).join(', ')} (not used)`, row.resolverText, row.aka?.length && `a.k.a. ${row.aka.join(', ')}`].filter(Boolean).join('; '),
   };
+}
+
+// shortcut: name heuristics (field name, then the I-key), not an alias flag; upgrade with a per-key alias flag from the hook if a real app shows the wrong name
+function shownKey(field: string, keys: string[]): string {
+  const bare = (key: string) => key.replace(/^I(?=[A-Z])/, '').toLowerCase();
+  return keys.find((key) => bare(key) === field.toLowerCase()) ?? keys.find((key) => /^I[A-Z]/.test(key)) ?? keys[0];
 }
 
 // One row per key: a declared dependency takes the field that holds its instance; a held service nobody declared (resolve()) gets its own row
@@ -256,7 +262,10 @@ function mergeInjected(di: EnhancedDISnapshot): InjectedService[] {
   for (const held of di.held ?? []) {
     const row = rows.find((dep) => !dep.field && held.keys.includes(dep.registrationName ?? dep.name));
     if (row) row.field = held.field;
-    else rows.push({ name: held.keys.join(', '), registrationName: held.keys[0], key: held.keys[0], type: /^I[A-Z]/.test(held.keys[0]) ? 'interface' : 'service', containerDepth: -1, containerInfo: null, answeredBy: held, field: held.field });
+    else {
+      const name = shownKey(held.field, held.keys);
+      rows.push({ name, registrationName: name, key: name, aka: held.keys.filter((key) => key !== name), type: /^I[A-Z]/.test(name) ? 'interface' : 'service', containerDepth: -1, containerInfo: null, answeredBy: held, field: held.field });
+    }
   }
   return rows.map(describeInjected);
 }
