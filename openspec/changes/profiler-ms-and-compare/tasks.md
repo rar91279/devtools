@@ -4,13 +4,13 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-3; outcome in the first commit body.
+- [x] 1.1 Design "Verify first" 1-3; outcome in the first commit body.
 
 ## 2. Build (unit first, then code)
 
-- [ ] 2.1 D1 "<0.1 ms" and "0 ms" (2.11 first half).
-- [ ] 2.2 D2 colour only changes of at least 1 ms and 10% (2.11 second half).
-- [ ] 2.3 `docs/user-guide.md` and the Antora Profiler page: one sentence each.
+- [x] 2.1 D1 "<0.1 ms" and "0 ms" (2.11 first half).
+- [x] 2.2 D2 colour only changes of at least 1 ms and 10% (2.11 second half).
+- [x] 2.3 `docs/user-guide.md` and the Antora Profiler page: one sentence each.
 
 ## 3. QA
 

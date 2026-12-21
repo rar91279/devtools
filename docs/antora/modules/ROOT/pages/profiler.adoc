@@ -112,7 +112,7 @@ An update row lists the component's bindings under its summary, longest first, o
 Saved profiles keep these lines; a profile saved before shows the summary only.
 
 .The counter's update row after one click, with its three bindings
-image::profiler-bindings.png[Profiler with counter: 3 updates selected: under Selected row the summary counter · 3 binding updates, then one line per binding such as value → text · 1 time · 0.0 ms]
+image::profiler-bindings.png[Profiler with counter: 3 updates selected: under Selected row the summary counter · 3 binding updates, then one line per binding such as value → text · 1 time · <0.1 ms]
 
 A hook row also lists each request it started that was still open while it waited, longest first, for example `waits for GET /users/1.json (177 ms)`: at most three, then "and 1 more".
 The time is how long the request was open while the hook waited; it says the request was open then, not that the hook's promise depended on it.
@@ -178,7 +178,8 @@ image::profiler-compare.png[Profiler comparing Navigation to /users/1 with the s
 Selecting another activity compares it with its own match.
 * The table has one row per component and step (a hook, a request, an activation) with the summed time on each side, largest change first.
 A step on one side only shows "–" on the other; a step without a component, such as a request, leaves Component blank.
-Changes read "+12.3 ms" (slower, in red) or "−4.0 ms" (faster); after 200 rows the table says "and 12 more".
+Changes read "+12.3 ms" (slower, in red) or "−4.0 ms" (faster); the colour marks only changes of at least 1 ms and 10% of Before, so jitter stays uncoloured. After 200 rows the table says "and 12 more".
+* A time above 0 that rounds to 0.0 reads "<0.1 ms", here and in the rest of the Profiler; an exact 0 reads "0 ms".
 * Step names the step only, without repeating the component.
 * Rows whose change rounds to 0 ms fold into one muted last row, "5 unchanged".
 * *Close comparison*, Load, Record, Reload and profile and Clear end the comparison.

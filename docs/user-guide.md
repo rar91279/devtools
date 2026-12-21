@@ -1888,7 +1888,10 @@ one at the same position, else "No matching activity". The table has one row
 per component and step (a hook, a request, an activation) with the summed
 time on each side: **Component**, **Step**, **Before**, **After** and
 **Change**, largest change first. A step on one side only shows "–" on the
-other. A step without a component, such as a request, leaves Component blank. Changes read "+12.3 ms" (slower, in red) or "−4.0 ms" (faster). After
+other. A step without a component, such as a request, leaves Component blank. Changes read "+12.3 ms" (slower, in red) or "−4.0 ms" (faster); the colour
+marks only changes of at least 1 ms and 10% of Before, so jitter stays
+uncoloured. A time above 0 that rounds to 0.0 reads "<0.1 ms", here and in the
+rest of the Profiler; an exact 0 reads "0 ms". After
 200 rows the table says "and 12 more". Step names the step only, without
 repeating the component. Rows whose change rounds to 0 ms fold into one
 muted last row, "5 unchanged". Selecting another activity compares it with its own match.
