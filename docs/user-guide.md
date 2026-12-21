@@ -1303,7 +1303,10 @@ The Timeline tab records app-wide events. Nothing is recorded until you press
   **Stop** and the Timeline tab label shows a red dot. Recording keeps running in the page when
   you switch tabs or close the panel; when you come back, the missed rows are
   loaded. When the page reloads or you type a URL, recording continues on the
-  new page and the earlier rows stay. Closing DevTools stops recording.
+  new page and the earlier rows stay. Closing DevTools stops recording. An AI
+  agent can start and stop a recording with the `aurelia_timeline`
+  [agent tool](#agent-tools-experimental); the tab shows that recording once its rows come
+  in or when you open the tab.
 - **Reload and record** (Ctrl/Cmd+Shift+E) clears the list and reloads the
   page with recording already on, for the layers that are on. The app's first
   navigation and its startup messages are recorded, and the Store log starts
@@ -2678,8 +2681,8 @@ is no custom rendering and all plugins share the one Plugins layer.
 AI agents that drive Chrome through Chrome DevTools for agents
 (chrome-devtools-mcp 0.25.0 or later, checked with 1.17.0, started with
 `--categoryExperimentalThirdParty=true`) can read the Aurelia app, set one
-component property and record the Profiler with eight tools in an "Aurelia DevTools"
-group:
+component property and record the Profiler or the Timeline with nine tools in an
+"Aurelia DevTools" group:
 
 - `aurelia_issues`, the agent's first call: one list of what is wrong now,
   worst first, on Aurelia 1 and 2. The kinds come in this order: `error`
@@ -2730,9 +2733,24 @@ group:
   has no source location: search your sources for `className` or the
   definition name, or use the inspector's Sources and Editor buttons.
   An unknown area returns an error that lists the areas.
-- `aurelia_timeline_rows` with an optional `limit` (1 to 500, default 100): the
-  last Timeline rows. When the Timeline does not record, the result says so;
-  start it in the Aurelia panel.
+- `aurelia_timeline_rows` with an optional `limit` (1 to 500, default 100)
+  and an optional `layer` (`events`, `event-bus`, `navigation`, `errors`,
+  `warnings` or `plugins`): the last Timeline rows, of that layer only when
+  given. Each row has its `id`, `t`, `layer`, `title`, `componentId` (for
+  `aurelia_component_state`), `componentName`, `duration`, `payload`,
+  `detail` (for a click, its target and handler) and `cause`. When the
+  Timeline does not record, the result says so; start it with
+  `aurelia_timeline` or in the Aurelia panel.
+- `aurelia_timeline` with an `action`, on Aurelia 1 and 2, like
+  `aurelia_profiler`: `start` starts a [Timeline](#timeline-tab) recording
+  with the layers chosen in the panel (all of them until you change the
+  chips); when one already runs it starts nothing and answers the status with
+  the note "Already recording". The Timeline tab shows the recording (Record
+  pressed) once its rows come in or when you open the tab. `stop` ends only a recording an agent
+  started; a recording started in the panel returns an error saying to stop
+  it in the Aurelia panel, and a Stop in the panel ends the agent's recording
+  for good. `status` returns `recording`, `layers` and `bufferSize`. An
+  agent cannot choose layers or reload and record.
 - `aurelia_set_property` with an `id`, a property `name` and a JSON `value`:
   sets one bindable or property the way the inspector's inline edit does, on
   Aurelia 1 and 2, and returns `{ ok: true }`. It only sets a name that
@@ -2743,9 +2761,12 @@ group:
   [Profiler](#profiler-tab) recording; when one already runs it starts nothing
   and answers the status with the note "Already recording". `stop` ends only a
   recording an agent started and returns `truncated` and, per activity, its
-  `trigger`, `ms` and `spans` (the span count); a recording started in the
-  panel returns an error saying to stop it in the Aurelia panel. `status`
-  returns whether the Profiler records and its activity and span counts.
+  `trigger`, `ms`, `spans` (the span count) and `slowest`, its longest span
+  as `{ kind, label, name, componentId, ms }`; when interactions of 200 ms or
+  more happened, also `interactions` with each one's `type`, `target`,
+  `componentName` and `ms`. A recording started in the panel returns an
+  error saying to stop it in the Aurelia panel. `status` returns whether the
+  Profiler records and its activity and span counts.
 - `aurelia_component_for_element` with an `element` from the agent's page
   snapshot, on Aurelia 1 and 2: the `id` and `name` of the component that owns
   it, the same one Inspect selects (inside an `if` or `repeat` view, that
@@ -2765,7 +2786,8 @@ until the page reloads. Values under keys matching your
 `password`, `token`, `secret`, `cookie`, `session` and similar. A property
 whose value holds such a key at any depth shows `[hidden]` as a whole. An empty setting
 shows every value and lets `aurelia_set_property` set every listed property.
-Only `aurelia_set_property` changes the app: while DevTools is open on a tab, an
+Only `aurelia_set_property` changes the app, and only `aurelia_profiler` and
+`aurelia_timeline` start or stop a recording: while DevTools is open on a tab, an
 agent with the experimental flag can change that page's component state. A
 Break on change watch does not pause on its writes, as for inspector edits. The
 DevTools API behind them is experimental and may change.
