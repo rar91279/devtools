@@ -449,6 +449,15 @@ describe('componentIdOf: the component a paused frame this belongs to', () => {
     expect(hooks.getCustomElementInfo(el, false).customElementInfo.instanceId).toBe(id);
   });
 
+  it('does not walk the tree on a miss when the page has only Aurelia 2 apps', () => {
+    const { el, controller } = makeV2Component('app-root', {});
+    (el as any).$aurelia = { root: { controller, host: el }, container: {} };
+    const hooks = install(undefined as any).hooks;
+    const walk = spyOn(hooks, 'getComponentTreeV2');
+    expect(hooks.componentIdOf({ plain: true })).toBeNull();
+    expect(walk).not.toHaveBeenCalled();
+  });
+
   it('answers an Aurelia 1 view-model after one tree walk, and null for DOM nodes, the window and plain objects', () => {
     const viewModel = {};
     const child = { behavior: { elementName: 'user-card', properties: [] }, viewModel, container: {}, view: null };
