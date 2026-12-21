@@ -10,7 +10,7 @@ Release candidate: 2.0.0-rc.2. Not yet on the Chrome Web Store; install it from 
 
 ----
 
-A browser extension for debugging Aurelia 1 and 2 applications. It adds a top-level **Aurelia** panel to Chrome DevTools and a quick inspector pane in the Elements panel.
+A browser extension for debugging Aurelia 1 and 2 applications. It adds a top-level **Aurelia** panel to Chrome DevTools, a quick inspector pane in the Elements panel and a read-only pane in the Sources panel.
 
 New here? Start with the [5-minute introduction](docs/user-guide.md#5-minute-introduction) (with screenshots: [quick-start.adoc](docs/antora/modules/ROOT/pages/quick-start.adoc)).
 
@@ -18,9 +18,10 @@ New here? Start with the [5-minute introduction](docs/user-guide.md#5-minute-int
 
 - **Aurelia panel**: Overview, Components, Services, Resources, Timeline, Messaging, Profiler, Memory, Router, Store, i18n, Validation and Plugins (the last five only when the page uses them); the [user guide](docs/user-guide.md) describes each tab
 - **Elements pane**: the same inspector for the element selected in Elements
-- **Sources pane**: the last selected component at each pause in the debugger
+- **Sources pane**: at a debugger pause, the component the paused code belongs to, or else the last selected one
 - **Performance panel track**: an Aurelia track group in Chrome Performance recordings
 - **Console references**: `$au0`..`$au4`, Log to console (Alt+L) and `inspectAurelia($0)`
+- **Agent tools (experimental)**: nine `aurelia_*` tools for AI agents that drive Chrome through chrome-devtools-mcp; see [Agent tools](docs/user-guide.md#agent-tools-experimental)
 - **Aurelia 1 and 2**: every tab works on both; see [Aurelia 1 differences](docs/user-guide.md#aurelia-1-differences)
 
 The extension follows the DevTools light or dark theme.
@@ -33,7 +34,7 @@ Open Chrome DevTools on a page that runs Aurelia. The extension gives you three 
 
 - **Aurelia panel** (top-level DevTools tab): the tabs above. Alt+[ and Alt+] switch tabs (Alt+Ü and Alt++ on a German keyboard); ? lists every shortcut.
 - **Elements pane** ("Aurelia" pane next to Styles): a quick inspector for the selected element (`$0`) with the picker, search and the follow-selection toggle. **Open in Aurelia panel** at the bottom switches to the panel and selects the same component.
-- **Sources pane** ("Aurelia" pane in the Sources sidebar): the last selected component at each debugger pause, read only.
+- **Sources pane** ("Aurelia" pane in the Sources sidebar): at each debugger pause, the component whose method is paused ("Paused in <name>"), or else the last selected one ("Last selected"); read only.
 
 The panel and the Elements pane have a settings gear. Settings are stored per browser profile and stay in sync between the panel and the pane.
 
@@ -112,12 +113,13 @@ Plugins and apps add panels to the Plugins tab and sections to the inspector wit
 ### Core Components
 - **Sidebar Application** (`src/sidebar/`) - Aurelia 2 app rendering the Elements panel pane, plus the shared components and shell logic
 - **Panel Application** (`src/panel/`) - Aurelia 2 app rendering the top-level Aurelia panel
+- **Sources Application** (`src/sources/`) - Aurelia 2 app rendering the read-only Sources sidebar pane
 - **Extension Scripts**:
   - `detector.ts` - Detects Aurelia versions on web pages
   - `background.ts` - Service worker managing extension state
   - `contentscript.ts` - Finds Aurelia instances in DOM
   - `prehook.ts` - Early page hook at `document_start` (app capture and the Redux DevTools shim)
-  - `devtools.ts` - Creates the Aurelia panel and the Elements pane and injects the page hook
+  - `devtools.ts` - Creates the Aurelia panel, the Elements pane and the Sources pane and injects the page hook
 
 ### Build System
 - **Vite** - Modern build tool
@@ -134,12 +136,14 @@ src/
 │   ├── tokens.css          # Design tokens (light and dark)
 │   ├── sidebar-app.css     # Ordered imports of the shared styles in styles/
 │   ├── styles/             # Shared component styles, one file per area
-│   ├── devtools-shell.ts   # Detection, selection, theme and settings shared by both surfaces
+│   ├── devtools-shell.ts   # Detection, selection, theme and settings shared by the surfaces
 │   ├── sidebar-debug-host.ts # Communication layer with the inspected page
 │   ├── format.ts           # Value formatting helpers shared by the components
 │   └── components/         # Shared elements (inspector-view, property-list, settings-page, tab-bar, split-pane, …)
 ├── panel/                  # Aurelia panel (panel-app, tabs/)
+├── sources/                # Sources pane application
 ├── hook/                   # Page-side hook evaluated inside the inspected page
+├── hook-plugins/           # Page code of the i18n, Validation and Timeline tabs, loaded on demand
 ├── prehook/                # document_start pre-hook content script
 ├── background/             # Service worker
 ├── contentscript/          # Page content interaction
