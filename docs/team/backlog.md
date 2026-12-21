@@ -1694,3 +1694,50 @@ Aurelia 1 parity: every item works on both versions; the leak check (item 3, gro
 | 9 | Closing report of the 114 findings in `docs/team/ux-closing-report-2026-12-21.md` | none (docs/team only) | S |
 
 ASK USER (none blocking; the default is built): (1) 3.16: the grouped Used by link selects the first instance of that name; default yes (no per-instance list). (2) 3.32 "page load /" stays (default; a hook word and about 40 e2e lines for one word). (3) 3.31 second half, folding Aurelia runtime frames by function name in bundled builds: default not built. (4) 3.82: the panel reference moves to a new "Panel basics" page; default yes. (5) Round 83 review 2, an app-wide `transitionPlan` on every route's Config: default show it (no hook change). (6) Still open: G9 agent writes beyond one property behind an opt-in (default: not built).
+
+## Round 85
+
+Planned on 2026-12-21 by the Project Owner with the Architect and the UX expert, on HEAD `388bff47` (round 84 QA passed, no open product defect; all nine round 84 changes already archived in `167aa065` and `cd7c87b2`, nothing to move). Input: `docs/team/market-research-2026-12-21.md` (R = request, sections 3-5) and the user's authorization of 2026-12-21 (candidates G1-G6 and the CI check; Firefox, a standalone or Vite-hosted mode, any context menu, stepping into binding expressions, apps in other extensions' pages and store publishing are out).
+
+Bytes at HEAD (built, `dist/` current): `build/hook.js` 254,360 of 260,000, `hook-plugins.js` 16,707 of 20,000, pre-hook 3,714 of 4,096. Round 85 budget: `hook.js` about +2,950 in total (item 1 +750, item 2 +450, item 3 +1,300, stop at +1,800; item 4 +300; item 5 +150), every addition on demand or only while recording; `hook-plugins.js` and the pre-hook unchanged.
+
+CI (read-only, `gh run view 50898326674 -R rar91279/devtools --log-failed`, commit `e60ef0f6`, which holds the local CI fixes of round 84): 947 passed, 3 failed, 3 flaky, 39 skipped. Failed: `aurelia1-devtools.spec.ts:482` (stale "page load" filter after cb8a4c28), `table-columns-devtools.spec.ts:152` on both fixtures (Router history Time header 87px against 84px rows; d35c4d6f fixed Store and Messaging only). Flaky: `child-event-aggregators-devtools.spec.ts:50` (both), `services-edit-devtools.spec.ts:84`; earlier runs also `failed-activation-row-devtools:16`, `inspector-devtools:272`, `messaging-devtools:144`, `two-apps-devtools:81`. Run 50897940834 was still running.
+
+### Noise pass (UX expert, 2026-12-21)
+
+Surfaces this round touches: Inspector (Bindables, Properties, Computed, Reactivity, Template) in the panel and the Elements and Sources panes, the Elements pane note, Resources value converter detail, the Sources pane note, Timeline and Overview error details, Router history header. Rule: empty means hidden; no new always-visible text, count, badge or button when a title, a hover action or an existing place does the job.
+
+| # | Surface | Noise risk | Result | Built in |
+|---|---|---|---|---|
+| NI6 | Inspector property rows | a "not observed" word on every field | a dotted underline on the name, the reason and the fix in its title; observed rows unchanged | `not-observed-marks` |
+| NI7 | Reactivity | a second graph view of the same edges | no graph; getter rows say "getter", "reads <name>" hops and "get <name>" go to rows already there | `reactivity-getter-rows` |
+| NE3 | Elements pane note | a new "Bindings" section or count | one sentence in the existing note, only when the element has bindings, at most three then "and N more" | `element-own-bindings` |
+| NI8 | Template section | a new column for "on selection" | an accent mark and order, title only | `element-own-bindings` |
+| NR4 | Resources converter detail | an always-shown empty "Calls" section, a Timeline row per call | section only after recorded calls; no Timeline rows | `converter-callers` |
+| NO2 | Sources pane note | a second line for the caller | the existing note reads "Called by <component>" | `converter-callers` |
+| NL3 | Timeline and Overview errors | a Route field | "Raised in navigation to <route>" in the existing line | `reliability-measure-and-errors` |
+
+Checked, nothing to cut: Router history header (item 0 changes widths only), Profiler (agent report only, no UI change).
+
+### Checked against HEAD
+
+| Item | State at HEAD | Bytes | Pick |
+|---|---|---|---|
+| 0 CI stale "page load" filter | `aurelia1-devtools.spec.ts:482` `^page load \/`; cb8a4c28 titles "Page loaded at /" | 0 | built, item 0 (`round-84-followups`) |
+| 0 CI Router history header width | `router-tab.css:224` `overflow: visible` header cells against `--col-time` 84px rows; Linux 87 vs 84 | 0 | built, item 0 |
+| 0 CI flaky tests | six tests pass only on retry, causes partly visible in the logs | 0 | built where the cause shows, item 0 |
+| 0 Dialog `modal` default (ponytail doubt) | rc.2 Standard `options.modal: true`, Classic `lock: true`: every default dialog reads "modal" or "locked" | 0 | true, not a defect; ASK USER 1 |
+| 0 `router-inspection` strict validation | 6c566992 made "Route config in the snapshot" over 500 characters; `--all --strict` failed | 0 | split in the planning commit; unit test check in item 0 |
+| 0 Archive round 84 | all nine archived in round 84 | 0 | nothing to do |
+| G1 not observed and dirty-checked (R5) | `property-watch.ts` computes `watchable` and `watchReason` per row, no UI shows `watchReason`; no dirty checker read | +400 | built, item 1 (`not-observed-marks`) |
+| G4 dependency graph | edges exist: property → getter (Reacts here), property → bindings (Goes to); v2 getters have a row labelled "property" (accessor with get and set), v1 getters none, getter rows have no sources | +350 | built as getter rows, item 1 (`reactivity-getter-rows`); a drawn graph dropped (same edges, noise rule) |
+| G2 element's own bindings (#18) | pane shows the containing component and its note; Template lists all bindings unmarked | +450 | built, item 2 (`element-own-bindings`) |
+| G3 converter caller (R4) | Resources › Used in is static; rc.2 has #2157 `withContext` (opt-in only); every v2 binding has `useConverter`; v1 `ValueConverter.evaluate(scope)` | +1,300 | built, item 3 (`converter-callers`); Resources and the Sources pane, no Timeline rows (ASK USER 3) |
+| G5 owner chain | built under `aurelia_read` `definition` (`owners`, `declaredIn`), not in `aurelia_component_state` | +100 | built, item 4 (`agent-tools-owners-and-reports`) |
+| G5 source location | page script cannot find a function's file (Sources uses DevTools `inspect`, the editor uses the dev server) | – | not built, reason in the change |
+| G5 per-interaction report | stop gives trigger, ms, spans, slowest; `cause`, component times and update bindings exist in the profile | +200 | built, item 4 |
+| G6 detection time, idle CPU and memory | late starts detected (spec), never timed; idle panel cost never measured | 0 | measurement spec built, QA runs it, item 5; fixes are round 86 item 0 if over a bar |
+| G6 error context | navigation errors recorded with source only (`install.ts:443`), no route | +150 | built, item 5 |
+| G6 Chrome bug note | no troubleshooting entry | 0 | built, item 5 |
+
+Out of this round (user, 2026-12-21): Firefox (R2), a standalone or Vite-hosted mode, any context menu (R7), stepping into binding expressions (R6, needs the framework), apps inside other extensions' pages (R8, blocked by Chrome). Store publishing is not a gap.
