@@ -103,7 +103,10 @@ test.describe('Agent tools in real DevTools', () => {
       }
       const apps = await runTool(app, 'aurelia_read', { area: 'apps' });
       expect(apps.some((entry: { rootId?: string }) => nodes.some((node) => node.id === entry.rootId))).toBe(true);
-      expect(await runTool(app, 'aurelia_read', { area: 'cookies' })).toEqual({ error: 'Unknown area cookies. Areas: errors, warnings, router, store, services, resources, apps, activations, dependencies, definition.' });
+      expect(await runTool(app, 'aurelia_read', { area: 'cookies' })).toEqual({ error: 'Unknown area cookies. Areas: errors, warnings, router, route, store, services, resources, apps, activations, dependencies, definition.' });
+      const before = app.url();
+      expect(await runTool(app, 'aurelia_read', { area: 'route', id: '/users/7?tab=a' })).toMatchObject({ route: 'users/:id', params: { id: '7' }, query: { tab: 'a' } });
+      expect(app.url()).toBe(before);
     });
 
     test(`agent tools read dependencies and definition of the root on Aurelia ${version}`, async () => {
@@ -122,6 +125,11 @@ test.describe('Agent tools in real DevTools', () => {
       const definition = await runTool(app, 'aurelia_read', { area: 'definition', id: root.id });
       expect(definition.error).toBeUndefined();
       expect(definition.name).toBe(root.name);
+      expect(definition.owners).toEqual([]);
+      const counter = (await runTool(app, 'aurelia_component_tree', { name: 'counter' })).matches.find((m: Node) => m.name === 'counter');
+      const nested = await runTool(app, 'aurelia_read', { area: 'definition', id: counter.id });
+      expect(nested.owners[0]).toEqual({ id: root.id, name: root.name });
+      expect(nested.className).toBeTruthy();
       expect(await runTool(app, 'aurelia_read', { area: 'definition', id: 'aui-999999' })).toEqual({ error: 'No component with id aui-999999. Call aurelia_component_tree for ids.' });
     });
 
