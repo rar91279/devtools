@@ -1048,7 +1048,7 @@ describe('timeline-tab keyboard', () => {
 
   it('ignores a read sent before the user starts recording', async () => {
     const { appHost, host, shell, tab, stop } = await render();
-    let answer!: (value: unknown) => void;
+    let answer!: (value: { rows: never[]; dropped: number; config: TimelineConfig }) => void;
     host.getTimeline.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
     shell.push(row());
     await settle();
