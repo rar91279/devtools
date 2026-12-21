@@ -4,13 +4,13 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-3; outcome in the commit body.
+- [x] 1.1 Design "Verify first" 1-3; outcome in the commit body.
 
 ## 2. Build
 
-- [ ] 2.1 Unit first in `tests/timeline-tab.spec.ts`: "Restore a number", "Not for objects", "Not for loaded files"; then D1, D4, D5 (eligibility getter read by the template, menu item, write, announce).
-- [ ] 2.2 e2e "Restore in Chrome" on both fixtures (written, not run).
-- [ ] 2.3 Docs: `docs/user-guide.md` (Log changes and pause on change; Timeline tab Event detail) and `timeline.adoc`: what it restores, what not, and that it is one property, not a rewind.
+- [x] 2.1 Unit first in `tests/timeline-tab.spec.ts`: "Restore a number", "Not for objects", "Not for loaded files"; then D1, D4, D5 (eligibility getter read by the template, menu item, write, announce).
+- [x] 2.2 e2e "Restore in Chrome" on both fixtures (written, not run).
+- [x] 2.3 Docs: `docs/user-guide.md` (Log changes and pause on change; Timeline tab Event detail) and `timeline.adoc`: what it restores, what not, and that it is one property, not a rewind.
 
 ## 3. QA
 

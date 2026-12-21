@@ -11,6 +11,7 @@ Read on HEAD `bd8eff84`.
 ## Verify first
 
 1. A nested or getter watch: what are `title` and `prop` (`a.b`, a getter name)? The item shows only when `prop` is a plain own name of the view-model (no dot) and the component has no getter-only `prop` (the write would fail).
+   Outcome: a nested watch is titled `<name>.a.b` and gets no item. A getter watch is titled `<name>.<getter>` and the panel cannot tell it from a field, so the item shows and a failed write shows "Could not restore <prop>: <reason>" (departure from the line above).
 2. `detail.from` for a string old value starts with `"`; for a Date it does not. Confirm on both versions with a unit test of `previewValue`.
 3. `undefined` old values: the payload key is dropped over transport; then the item is not shown.
 

@@ -880,6 +880,8 @@ make in the inspector are logged but never pause. While the Timeline records
 the Events layer, each logged change is also a Change row there (see
 [Timeline tab](#timeline-tab)). A nested watch logs and records its path:
 `toggled-panel.selectedUser.name: …`. Closing DevTools ends every watch.
+To put a value back, select its Change row in the Timeline and pick
+**Restore old value** in the Event detail's **More actions** menu.
 
 A Computed row whose getter Aurelia already observes has two buttons for the
 same switches, **Log changes of <name> to console** and **Pause when <name>
@@ -1341,7 +1343,7 @@ Each row's **Type** column uses the chip's name in the singular:
 
 | Chip | Type | What creates a row |
 | --- | --- | --- |
-| Events | Event | A template event binding handling a DOM event (`click.trigger`, `click.delegate` and so on, on Aurelia 1 and 2). Detail shows the target and handler expression; payload shows the event. When the handler threw, the row reads `click: handler threw`. A change of a property watched with Log changes or Pause when it changes is a **Change** row in this layer: `counter.value: 1 → 2`, with both values, typed, in the payload. |
+| Events | Event | A template event binding handling a DOM event (`click.trigger`, `click.delegate` and so on, on Aurelia 1 and 2). Detail shows the target and handler expression; payload shows the event. When the handler threw, the row reads `click: handler threw`. A change of a property watched with Log changes or Pause when it changes is a **Change** row in this layer: `counter.value: 1 → 2`, with both values, typed, in the payload. **More actions** in its Event detail holds **Restore old value** when the old value can be written back exactly (see [Restore old value](#restore-old-value)). |
 | Messages | Message | `EventAggregator.publish` (Aurelia 1 and 2). The title is the channel (or the message class name); detail shows the subscriber count. The router's own publishes (`au:router:*`, Aurelia 1 `router:navigation:*`) are Navigation rows instead. |
 | Navigation | Navigation | Router events: `au:router:*` on Aurelia 2, `router:navigation:*` on Aurelia 1. On Aurelia 1 also `pushState`, `replaceState` and `popstate` rows, but only for a history change the router did not make (app code); a router link or Back gives no such row. On both, one `page load` row for a full page load, such as a typed URL: `page load /users/1`, or `page load /old-users → /users/1` when a redirect route moved it. Each in-app navigation is one row: "Navigating to /users/1…" while it runs, then "Navigated to /users/1" (or "Navigation to /x cancelled", "Navigation to /x failed: &lt;error&gt;") at the time it started, with its duration; the "Navigated to" row names the routed component, and its Event section lists Path, Trigger ("link or code", "back or forward"), Components (`app > user-detail`), Redirected from and Error. A redirect ends with "Navigated to /users/1 (redirected from /old-users)". A router link click is not a page change: rows, Messaging and Store stay, each row once. |
 | Errors | Error | Uncaught errors, failed lifecycle hooks and navigations: see [Errors](#errors). |
@@ -1433,6 +1435,22 @@ one tab-separated line, and Escape in the filter clears it.
 
 Events that happened before you pressed Record are not shown; use **Reload
 and record** to record from the start.
+
+### Restore old value
+
+The Event detail of a Change row has **Restore old value** in its **More
+actions** menu (Aurelia 1 and 2). It writes the row's old value back to that
+component's property, the same write as editing the value in the inspector,
+and announces "Restored <property>". Its tooltip says "Set <property> back to
+<old value>". While Log changes is on, the write shows up as a new Change row.
+
+It restores one property, not a rewind of the component: later changes and other
+properties stay as they are. The item shows only when the old value comes
+back exactly: a number, true or false, null or a text, on a top-level
+property of a component still on the page. It is not offered for objects,
+arrays, Maps, Sets, dates, values cut short or circular, nested watches
+(`selectedUser.name`) or rows of a loaded Timeline file. When the write fails,
+for example on a getter without a setter, the Event section says why.
 
 ### Exclude rules
 
