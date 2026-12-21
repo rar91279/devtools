@@ -1774,3 +1774,90 @@ footer.footer {
     outline-color: #9a7ed4;
   }
 }
+
+.doc details:not(.result) {
+  margin: 20px 0 0;
+  border: 1px solid #e6e5e9;
+  border-radius: 8px;
+}
+
+.doc details:not(.result):has(+ details:not(.result)) {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.doc details:not(.result) + details:not(.result) {
+  margin-top: 0;
+  border-top: none;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.doc details:not(.result) > summary {
+  margin: 0;
+  padding: 16px 40px 16px 40px;
+  color: #646268;
+  line-height: 26px;
+}
+
+.doc details:not(.result)[open] > summary,
+.doc details:not(.result) > summary:hover {
+  color: #1d1d1e;
+}
+
+.doc details:not(.result) > summary::before {
+  content: "";
+  position: absolute;
+  top: 23px;
+  left: 16px;
+  width: 12px;
+  height: 12px;
+  border: none;
+  background: currentColor;
+  transform: none;
+  transition: transform 0.15s;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.doc details:not(.result)[open] > summary::before {
+  border: none;
+  transform: rotate(90deg);
+}
+
+.doc details:not(.result) > summary::after {
+  content: none;
+}
+
+.doc details:not(.result) > summary:focus-visible {
+  outline: 2px solid #6d50a2;
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+
+.doc details:not(.result) > .content {
+  padding: 0 40px 20px;
+}
+
+.doc details:not(.result) > .content > :first-child {
+  margin-top: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  .doc details:not(.result) {
+    border-color: #3a393b;
+  }
+
+  .doc details:not(.result) > summary {
+    color: #c0bfc3;
+  }
+
+  .doc details:not(.result)[open] > summary,
+  .doc details:not(.result) > summary:hover {
+    color: #fff;
+  }
+
+  .doc details:not(.result) > summary:focus-visible {
+    outline-color: #9a7ed4;
+  }
+}
