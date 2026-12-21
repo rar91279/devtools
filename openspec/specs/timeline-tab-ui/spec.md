@@ -18,14 +18,14 @@ The Timeline toolbar SHALL have, in this order, Record (`aria-pressed`, named "S
 - **THEN** it has `aria-pressed="false"`, no "✓", and `configureTimeline` is called without `event-bus`
 
 ### Requirement: Row type words
-Each row SHALL show its type in a "Type" column as Event, Message, Navigation, Error or Warning, matching the chip names. A DOM event row whose handler threw SHALL read "<event>: handler threw".
+Each row SHALL show its type in a "Type" column as DOM event, Message, Navigation, Error or Warning, matching the chip names. A DOM event row whose handler threw SHALL read "<event>: handler threw".
 
 #### Scenario: Message row [unit]
 - **WHEN** an event-bus row is listed
 - **THEN** its type reads "Message"
 
 ### Requirement: Timeline empty text
-With no rows, the Timeline SHALL say "Press Record, use the app, then press Stop. Events, messages and navigations show up here." on Aurelia 1 and Aurelia 2.
+With no rows, the Timeline SHALL say "Press Record, use the app, then press Stop. DOM events, messages and navigations show up here." on Aurelia 1 and Aurelia 2.
 
 #### Scenario: v2 empty [unit]
 - **WHEN** the Timeline opens without rows on Aurelia 2
@@ -36,7 +36,7 @@ With no rows, the Timeline SHALL say "Press Record, use the app, then press Stop
 - **THEN** the same text is shown
 
 ### Requirement: Aurelia 1 Events chip
-On Aurelia 1 the Layers toolbar SHALL show the same chips as on Aurelia 2, Events included, and no version note.
+On Aurelia 1 the Layers toolbar SHALL show the same chips as on Aurelia 2, DOM events included, and no version note.
 
 #### Scenario: v1 chips [e2e]
 - **WHEN** the Timeline opens on the v1 fixture
@@ -79,7 +79,7 @@ The filter SHALL hide the rows whose title, component name, target and channel d
 - **THEN** the list shows `No events match "<text>" in the selected layers.` with a "Clear filter" button
 
 ### Requirement: Event detail
-Selecting a row SHALL show the detail region "Event detail" with one action row (Show subscribers, Show in Router, Show in Profiler and "Select in Components" when they apply, then "More actions" with the Exclude actions), an Event facts list of the row's `detail` fields (see "Event facts without repeats") and a Payload section only when there is a payload. There SHALL be no Component section. The selection SHALL be kept by row id across new rows and filter changes.
+Selecting a row SHALL show the detail region "Details" with one action row (Show subscribers, Show in Router, Show in Profiler and "Select in Components" when they apply, then "More actions" with the Exclude actions), an Event facts list of the row's `detail` fields (see "Event facts without repeats") and a Payload section only when there is a payload. There SHALL be no Component section. The selection SHALL be kept by row id across new rows and filter changes.
 
 #### Scenario: Click row detail
 - **WHEN** the `click` row for `counter` is selected
@@ -212,7 +212,7 @@ The Errors chip SHALL have the tag `ERR` and the title "Show or hide uncaught er
 - **THEN** its row has the `--danger` left border and title, and the chip reads `ERR`
 
 ### Requirement: Error row detail
-Selecting an error row SHALL show, in the Event section, the message, source and code as properties, an "Open in Sources" button (`aria-label` "Open <file>:<line> in Sources") for the row's `site` that calls `openSourceSite(site)`, a docs link opening in a new tab only when the row's `detail.docs` is set, first in the action row and reading "<code> docs" ("AUR0507 docs") when the row has a code, else "Docs", and the stack as a list of frame links (see "Stack frames are links").
+Selecting an error row SHALL show, in the Details section, the message, source and code as properties, an "Open in Sources" button (`aria-label` "Open <file>:<line> in Sources") for the row's `site` that calls `openSourceSite(site)`, a docs link opening in a new tab only when the row's `detail.docs` is set, first in the action row and reading "<code> docs" ("AUR0507 docs") when the row has a code, else "Docs", and the stack as a list of frame links (see "Stack frames are links").
 
 #### Scenario: Error row detail
 - **GIVEN** an error row with a stack and a site in `broken-widget.ts` line 5
@@ -246,7 +246,7 @@ A stack frame with a URL SHALL also have a link `<file>:<line>` (`aria-label` "O
 - **THEN** the editor is asked to open `src/components/broken-widget.ts`
 
 ### Requirement: Reveal the event target in Elements
-In the detail of an `events` row with a target, the Event section SHALL have a `nav-action` button "Elements" with `aria-label` "Reveal <target> in Elements", first in the open actions at the right end of the links line. It SHALL select the recorded target element in the Elements panel, on Aurelia 1 and Aurelia 2. When the element is gone it SHALL announce "This element is no longer on the page.". Rows without a target SHALL have no button.
+In the detail of an `events` row with a target, the Details section SHALL have a `nav-action` button "Elements" with `aria-label` "Reveal <target> in Elements", first in the open actions at the right end of the links line. It SHALL select the recorded target element in the Elements panel, on Aurelia 1 and Aurelia 2. When the element is gone it SHALL announce "This element is no longer on the page.". Rows without a target SHALL have no button.
 
 #### Scenario: Click target revealed [e2e]
 - **WHEN** the user records a click on a fixture button, selects that row and activates its Reveal button
@@ -261,7 +261,7 @@ In the detail of an `events` row with a target, the Event section SHALL have a `
 - **THEN** "This element is no longer on the page." is announced
 
 #### Scenario: Aurelia 1 row target kept [unit]
-- **WHEN** an Aurelia 1 Listener (`click.trigger`) handles a click while the Events layer records
+- **WHEN** an Aurelia 1 Listener (`click.trigger`) handles a click while the DOM events layer records
 - **THEN** `getTimelineTarget(<that row id>)` returns the listener's element
 
 ### Requirement: Visible reveal failure
@@ -302,7 +302,7 @@ The Timeline tab SHALL expose `showMoment(t)`: it SHALL select, scroll into view
 - **THEN** the sentence is announced and the selection is unchanged
 
 ### Requirement: Show subscribers from a message row
-The detail of a selected Message row SHALL show "Show subscribers" as the first text button of the Event section's links line, which switches to the Messaging tab, sets its filter to the exact channel (or the message class label), selects that name and focuses the names tree. A channel missing from the snapshot SHALL leave the filter set and show the no-match line. Other rows SHALL not show the button.
+The detail of a selected Message row SHALL show "Show subscribers" as the first text button of the Details section's links line, which switches to the Messaging tab, sets its filter to the exact channel (or the message class label), selects that name and focuses the names tree. A channel missing from the snapshot SHALL leave the filter set and show the no-match line. Other rows SHALL not show the button.
 
 #### Scenario: Link opens Messaging [e2e]
 - **WHEN** the user selects the `counter:changed` Message row and activates "Show subscribers"
@@ -313,11 +313,11 @@ The detail of a selected Message row SHALL show "Show subscribers" as the first 
 - **THEN** the first button of the first links line has the class `text-btn` and the text "Show subscribers", in the line that also holds "Show in Router" and "Show in Profiler" when they apply
 
 ### Requirement: Event section words
-The Event section of the detail SHALL start with a "Type" row holding the row's type word (as in "Row type words") and, for Message rows, a "Subscribers" row with the subscriber count, "0" included. It SHALL not show the layer id or a `listeners` field.
+The Details section of the detail SHALL start with a "Type" row holding the row's type word (as in "Row type words") and, for Message rows, a "Subscribers" row with the subscriber count, "0" included. It SHALL not show the layer id or a `listeners` field.
 
 #### Scenario: Message row [unit]
 - **WHEN** a Message row with 2 subscribers is selected
-- **THEN** the Event section shows "Type" "Message" and "Subscribers" "2", and no row named `layer` or `listeners`
+- **THEN** the Details section shows "Type" "Message" and "Subscribers" "2", and no row named `layer` or `listeners`
 
 ### Requirement: Show new rows button words
 While new rows arrived above the visible part of the list, the button SHALL read "Show <n> new" with `aria-label` "Show <n> new events".
@@ -331,7 +331,7 @@ The list SHALL be a `listbox` named "Timeline events" with one `option` per visi
 
 #### Scenario: Pushed row appears
 - **WHEN** the host delivers a `timeline` HookEvent with `{ layer: 'events', title: 'click', componentName: 'counter' }`
-- **THEN** an option named like `"12:01:03.120, Events, click, counter"` with the type text `Event` is added at the top
+- **THEN** an option named like `"12:01:03.120, DOM events, click, counter"` with the type text `DOM event` is added at the top
 
 ### Requirement: Show in Profiler
 A selected Timeline row whose time lies inside an activity of the profile shown in the Profiler SHALL offer a text button "Show in Profiler" (`aria-label` "Show <title> in Profiler") that switches to the Profiler, selects that activity and the deepest row whose span contains the time (the navigation row for a navigation row). Other rows SHALL not render the button.
@@ -384,11 +384,11 @@ On Aurelia 1 the Timeline SHALL show router navigations with the words of "Navig
 - **THEN** a second "Navigated to /about" row is added and no `popstate` row
 
 ### Requirement: Navigation row detail
-The Event section of a navigation row SHALL list "Path", "Trigger" ("back or forward" or "link or code"), "Components" (routed components from the root, joined by " > "), and "Redirected from" and "Error" when present.
+The Details section of a navigation row SHALL list "Path", "Trigger" ("back or forward" or "link or code"), "Components" (routed components from the root, joined by " > "), and "Redirected from" and "Error" when present.
 
 #### Scenario: Back button [unit]
 - **WHEN** a navigation row with trigger `popstate` is selected
-- **THEN** the Event section shows "Trigger" "back or forward"
+- **THEN** the Details section shows "Trigger" "back or forward"
 
 ### Requirement: Warnings chip and detail
 The Layers toolbar SHALL show a chip "Warnings" (tag "Warning", title "Show or hide Aurelia warnings printed by development builds") after Errors. Warning rows SHALL use the `--warn` token for their left border, and a row with a count above 1 SHALL end with " (<n> times)", as every merged row does. Selecting one SHALL show the message, "Printed once" or "Printed <n> times", "Open in Sources" for its site and the stack list.
@@ -408,7 +408,7 @@ The Timeline tab SHALL remember the layers the user turned off, not the layers t
 #### Scenario: Saved before Warnings existed [unit]
 - **GIVEN** `au-devtools.timeline.layers` holds `["events","navigation","errors"]` and no off-list is stored
 - **WHEN** the Timeline tab activates
-- **THEN** Events, Navigation, Errors and Warnings are on, Event bus is off, and the stored off-list is `["event-bus"]`
+- **THEN** DOM events, Navigation, Errors and Warnings are on, Event bus is off, and the stored off-list is `["event-bus"]`
 
 #### Scenario: Warnings turned off stays off [unit]
 - **GIVEN** the user turned Warnings off
@@ -470,7 +470,7 @@ When a repeated warning moves to the top from a position above the first row in 
 - **THEN** `scrollTop` does not change and the first row in view is the same row
 
 ### Requirement: Change row words
-A watched-change row SHALL show the type word "Change" and `<old> → <new>` as its summary, and its detail SHALL show the old and new value as property rows. The Events chip title SHALL say that it also shows watched property changes.
+A watched-change row SHALL show the type word "Change" and `<old> → <new>` as its summary, and its detail SHALL show the old and new value as property rows. The DOM events chip title SHALL say that it also shows watched property changes.
 
 #### Scenario: Two clicks on a watched counter [e2e]
 - **WHEN** Log changes is on for the counter's `value`, the Timeline records and + is clicked twice
@@ -522,7 +522,7 @@ An error row's Docs link SHALL be set only from an `https://` URL on an Aurelia 
 
 #### Scenario: Other URL [unit]
 - **WHEN** an error message holds `https://evil.example/x`
-- **THEN** the row has no `detail.docs` and the Event section shows no Docs link
+- **THEN** the row has no `detail.docs` and the Details section shows no Docs link
 
 ### Requirement: Plugins chip
 The Layers toolbar SHALL show a sixth chip "Plugins" (hint "Rows added by Aurelia plugins", key 6) only when a registered plugin has `timeline` (`getPlugins()` lists `hasTimeline`) or the page lists the built-in i18n or Validation plugin. It SHALL be on by default and persist like the other chips; while it is shown, "All layers are off." needs all six chips off and Show all turns all six on. Plugin rows SHALL show the plugin label as their tag.
@@ -570,7 +570,7 @@ The detail of a watched-change row SHALL show the typed payload values and SHALL
 - **THEN** the detail shows `oldValue: 7` and `newValue: 8` as numbers and no `from` or `to` row
 
 ### Requirement: Caused by in Event detail
-When the selected Timeline row has a cause, the Event section SHALL show one line "Caused by <label>" (with " ← <parent label>" when it has a parent). While the causing row is in the panel's buffer the label SHALL be a link that selects that row; when it is not, the line SHALL read "Caused by <label> (no longer in the Timeline)" without a link. The cause SHALL NOT appear as a key in the Event property list or in Copy. Aurelia 1 and Aurelia 2.
+When the selected Timeline row has a cause, the Details section SHALL show one line "Caused by <label>" (with " ← <parent label>" when it has a parent). While the causing row is in the panel's buffer the label SHALL be a link that selects that row; when it is not, the line SHALL read "Caused by <label> (no longer in the Timeline)" without a link. The cause SHALL NOT appear as a key in the Event property list or in Copy. Aurelia 1 and Aurelia 2.
 
 #### Scenario: Link selects the causing row [unit]
 - **WHEN** the selected publish row's cause is the click row `tl-4`, which is in the buffer, and the user activates "Caused by click button.save"
@@ -600,7 +600,7 @@ The Timeline toolbar SHALL offer "Save", which writes the panel's Timeline rows 
 - **THEN** no Save button is rendered and Load is
 
 ### Requirement: Load a saved Timeline
-The Timeline toolbar SHALL offer "Load", which opens a saved Timeline file into a read-only view with the usual filters, layers and Event detail. While a file is loaded, recording, Reload and record, Clear and Save SHALL NOT be offered, and a line SHALL say "Loaded from <file>, saved <date> from <url>" with a "Back to live" button that shows the live rows again. A file that is not a Timeline file, is newer or is larger than 20 MB SHALL show a message and leave the view as it was.
+The Timeline toolbar SHALL offer "Load", which opens a saved Timeline file into a read-only view with the usual filters, layers and Details. While a file is loaded, recording, Reload and record, Clear and Save SHALL NOT be offered, and a line SHALL say "Loaded from <file>, saved <date> from <url>" with a "Back to live" button that shows the live rows again. A file that is not a Timeline file, is newer or is larger than 20 MB SHALL show a message and leave the view as it was.
 
 #### Scenario: Loaded view [unit]
 - **WHEN** the user loads a valid Timeline file with 3 rows
@@ -619,7 +619,7 @@ The Timeline toolbar SHALL offer "Load", which opens a saved Timeline file into 
 - **THEN** the loaded rows match the saved ones, "Caused by" selects a loaded row, and "Back to live" returns to the live Timeline
 
 ### Requirement: Exclude from Event detail
-The Event section of Event detail SHALL offer "Exclude this event", which adds an event rule for the row's layer and title, and, when the row names a component, "Exclude <name>", which adds a component rule. Each SHALL announce "<name> rows will not be recorded". The rules SHALL be saved and apply to new rows at once, with or without the panel open, and after a reload. A loaded Timeline file SHALL NOT be filtered.
+The Details section SHALL offer "Exclude this event", which adds an event rule for the row's layer and title, and, when the row names a component, "Exclude <name>", which adds a component rule. Each SHALL announce "<name> rows will not be recorded". The rules SHALL be saved and apply to new rows at once, with or without the panel open, and after a reload. A loaded Timeline file SHALL NOT be filtered.
 
 #### Scenario: Exclude an event [unit]
 - **WHEN** the user selects an `input` row and clicks "Exclude this event"
@@ -691,17 +691,17 @@ The Timeline tab SHALL fold a navigation's start row into its end, cancel or err
 - **THEN** the list has one "Navigated to /about" row and no "Navigating to /about" row
 
 ### Requirement: Causes in the error row detail
-An error row whose error has `causes` SHALL show one "Cause: <message>" line per cause, in order, after the message in the Event section.
+An error row whose error has `causes` SHALL show one "Cause: <message>" line per cause, in order, after the message in the Details section.
 
 #### Scenario: Causes in the error row detail [unit]
 - **WHEN** an error row with `causes: ['network down', 'socket closed']` is selected
 - **THEN** the detail shows "Cause: network down" and then "Cause: socket closed"
 
 ### Requirement: Event detail header
-The event detail SHALL start with the selected row's full title as a wrapping header, followed by a muted line "<time> · <type word>", before the Event section, so a title cut in the row can be read in full.
+The event detail SHALL start with the selected row's full title as a wrapping header, followed by a muted line "<time> · <type word>", before the Details section, so a title cut in the row can be read in full.
 
 #### Scenario: Event detail header [unit]
-- **WHEN** an error row titled "AUR0000: fixture failure with a long message that the Event column cuts" is selected
+- **WHEN** an error row titled "AUR0000: fixture failure with a long message that the Name column cuts" is selected
 - **THEN** the detail's first line is that full title and the next line holds its time and "Error"
 
 ### Requirement: Shown Timeline follows a stop it did not make
@@ -720,7 +720,7 @@ While the Timeline tab is shown and recording, the panel SHALL re-read the hook'
 - **THEN** within 5 s the tab's Record button is released without switching tabs
 
 ### Requirement: Restore old value
-The Event detail of a watched-change row SHALL offer "Restore old value" in its more menu when the row is from the live page, names a component still on the page and a plain top-level property, and its old value is a number, boolean, `null` or a recorded string. It SHALL count only when it previews to the recorded `from` text. It SHALL write that value through the property write the inspector uses and announce "Restored <prop>". Otherwise the item SHALL NOT be shown. Aurelia 1 and 2.
+The Details section of a watched-change row SHALL offer "Restore old value" in its more menu when the row is from the live page, names a component still on the page and a plain top-level property, and its old value is a number, boolean, `null` or a recorded string. It SHALL count only when it previews to the recorded `from` text. It SHALL write that value through the property write the inspector uses and announce "Restored <prop>". Otherwise the item SHALL NOT be shown. Aurelia 1 and 2.
 
 #### Scenario: Restore a number [unit]
 - **WHEN** a watched change of `app.count` from 7 to 8 is selected and the user picks "Restore old value"
@@ -739,8 +739,8 @@ The Event detail of a watched-change row SHALL offer "Restore old value" in its 
 - **THEN** the page shows the old count and a new change row appears
 
 ### Requirement: Failed restore says why
-When the restore write fails (for example a getter without a setter, which the panel cannot tell apart), the Event section SHALL show "Could not restore <prop>: <reason>" and announce it.
+When the restore write fails (for example a getter without a setter, which the panel cannot tell apart), the Details section SHALL show "Could not restore <prop>: <reason>" and announce it.
 
 #### Scenario: Failed write [unit]
 - **WHEN** the write returns `{ error }`
-- **THEN** the Event section shows "Could not restore <prop>: <error>"
+- **THEN** the Details section shows "Could not restore <prop>: <error>"

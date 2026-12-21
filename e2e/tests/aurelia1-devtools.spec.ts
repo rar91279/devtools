@@ -450,7 +450,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
 
     await showTab(panel, 'Timeline');
     const chips = await panel.eval<string[]>(`[...document.querySelectorAll('.timeline-layers .layer-chip')].map((c) => c.textContent.replace('✓', '').trim())`);
-    expect(chips).toEqual(['Events', 'Messages', 'Navigation', 'Errors', 'Warnings']);
+    expect(chips).toEqual(['DOM events', 'Messages', 'Navigation', 'Errors', 'Warnings']);
     const timelineText = await visiblePanelText(panel, 'panel-timeline');
     expect(timelineText).not.toContain('Aurelia 1:');
     expect(timelineText).toContain('Press Record, use the app, then press Stop. Events, messages and navigations show up here.');
@@ -580,7 +580,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(warningTitles).toEqual(['WARN [fixture] Fixture warning (2 times)']);
     expect(await panel.eval<string>(`document.querySelector('#panel-timeline .timeline-row.layer-warnings .timeline-component').textContent.trim()`)).toBe('app');
     await panel.eval(`(document.querySelector('#panel-timeline .timeline-row.layer-warnings').click(), true)`);
-    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-timeline [aria-label="Event detail"] .timeline-component-link')?.textContent.trim() ?? ''`)).toBe('Select in Components');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-timeline [aria-label="Details"] .timeline-component-link')?.textContent.trim() ?? ''`)).toBe('Select in Components');
     panel.close();
   });
 
@@ -964,7 +964,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
 
     await showTab(panel, 'Timeline');
     const chips = `[...document.querySelectorAll('.timeline-layers .layer-chip')].map((c) => c.textContent.replace('✓', '').trim())`;
-    await expect.poll(() => panel.eval<string[]>(chips)).toEqual(['Events', 'Messages', 'Navigation', 'Errors', 'Warnings', 'Plugins']);
+    await expect.poll(() => panel.eval<string[]>(chips)).toEqual(['DOM events', 'Messages', 'Navigation', 'Errors', 'Warnings', 'Plugins']);
     await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
     await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline button[aria-label="Stop recording"]')`)).toBe(true);
     await showTab(panel, 'Plugins');
@@ -1341,7 +1341,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect(app).toHaveURL(/\/about$/);
     await expect.poll(() => measures(app)).toEqual(expect.arrayContaining([{ name: 'user-detail deactivate', track: 'Components' }]));
     const all = await stable(() => measures(app));
-    expect(new Set(all.map((e) => e.track))).toEqual(new Set(['Events', 'Messages', 'Components', 'Router']));
+    expect(new Set(all.map((e) => e.track))).toEqual(new Set(['DOM events', 'Messages', 'Components', 'Router']));
     expect(all.map((e) => e.name)).toEqual(expect.arrayContaining(['/users/1', '/about']));
     expect(all.filter((e) => e.track === 'Messages' && e.name.startsWith('router:navigation:'))).toEqual([]);
     expect((await durations(app, 'Router'))['/users/1']).toBeGreaterThan(0);

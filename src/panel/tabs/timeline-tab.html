@@ -83,7 +83,7 @@
           <div ref="header" class="timeline-header" role="group" aria-label="Timeline columns" contextmenu.trigger="columnMenu.openAt($event)">
             <span class="timeline-time"><span aria-hidden="true">Time</span><column-handle columns.bind="columns" column="time"></column-handle></span>
             <span class="timeline-tag"><span aria-hidden="true">Type</span><column-handle columns.bind="columns" column="type"></column-handle></span>
-            <span class="timeline-title"><span aria-hidden="true">Event</span></span>
+            <span class="timeline-title"><span aria-hidden="true">Name</span></span>
             <span class="timeline-duration"><column-handle columns.bind="columns" column="duration" edge="start"></column-handle><span aria-hidden="true">Duration</span></span>
             <span class="timeline-component"><column-handle columns.bind="columns" column="component" edge="start"></column-handle><span aria-hidden="true">Component</span></span>
             <column-menu columns.bind="columns" component.ref="columnMenu"></column-menu>
@@ -129,7 +129,7 @@
           </div>
         </div>
       </div>
-      <div au-slot="end" class="timeline-detail" role="region" aria-label="Event detail" ref="detail">
+      <div au-slot="end" class="timeline-detail" role="region" aria-label="Details" ref="detail">
         <p if.bind="selectedDropped" class="empty">This event was dropped from the buffer.</p>
         <p if.bind="!selected" class="empty">Select an event to see its details.</p>
         <template if.bind="showDetail">
@@ -157,7 +157,7 @@
           <section class="section">
             <button type="button" class="section-header" aria-expanded="${expanded.event}" click.trigger="toggleSection('event')">
               <span class="disclosure ${expanded.event ? 'open' : ''}"></span>
-              <span class="section-title">Event</span>
+              <span class="section-title">Details</span>
             </button>
             <div if.bind="expanded.event" class="section-body">
               <dl class="facts">

@@ -344,7 +344,7 @@ A new `warnings` row SHALL carry the `componentId` and `componentName` of the cu
 
 #### Scenario: Warn twice in Chrome [e2e]
 - **WHEN** the Timeline records and the user presses "Warn twice", on the Aurelia 2 and the Aurelia 1 fixture
-- **THEN** the Warning row shows `app` in the Component column and its Event detail has the Component section with the `app` link
+- **THEN** the Warning row shows `app` in the Component column and its Details show the Component section with the `app` link
 
 ### Requirement: Warning component on repeats and rules
 A repeated warning text SHALL keep the component of its first row. A component exclude rule SHALL apply to Warning rows like to other component rows.
@@ -448,10 +448,10 @@ A watched-change row of a nested or getter watch SHALL have the title `<componen
 - **THEN** one row titled `toggled-panel.selectedUser.name` with `change: "watched"` is added
 
 ### Requirement: Durations on event and navigation rows
-While the Timeline records, an Events row of a handled DOM event SHALL carry `duration`, the milliseconds its handler ran, and a router navigation end row SHALL carry `duration`, the milliseconds from the navigation's start to its end, on Aurelia 1 and Aurelia 2. No clock SHALL be read for this while the Timeline does not record.
+While the Timeline records, a DOM events row of a handled DOM event SHALL carry `duration`, the milliseconds its handler ran, and a router navigation end row SHALL carry `duration`, the milliseconds from the navigation's start to its end, on Aurelia 1 and Aurelia 2. No clock SHALL be read for this while the Timeline does not record.
 
 #### Scenario: Event handler duration [unit]
-- **GIVEN** the Timeline records the Events layer
+- **GIVEN** the Timeline records the DOM events layer
 - **WHEN** a click handler runs for 3 ms
 - **THEN** its row carries a `duration` of about 3
 
@@ -548,7 +548,7 @@ A cause-layer row pushed inside another recorded handler SHALL carry the outer c
 - **THEN** the row's cause names the `a` publish with `parent` 'click …', and no cause names a second parent
 
 ### Requirement: Unrecorded handlers keep inner causes
-An event handler that the hook wraps but for which it pushes no Events row (the Events layer is off while warnings, the performance track or the profiler open the wrapper) SHALL NOT count as a recorded handler. A cause started inside it, such as a publish, SHALL stay the cause of the later rows of the task after the handler returns. Aurelia 1 and Aurelia 2.
+An event handler that the hook wraps but for which it pushes no Events row (the DOM events layer is off while warnings, the performance track or the profiler open the wrapper) SHALL NOT count as a recorded handler. A cause started inside it, such as a publish, SHALL stay the cause of the later rows of the task after the handler returns. Aurelia 1 and Aurelia 2.
 
 #### Scenario: Publish then write with the performance track on [unit]
 - **WHEN** the Timeline records the event-bus layer without the events layer, the performance track is on, and a click handler publishes `saved` and then a row follows

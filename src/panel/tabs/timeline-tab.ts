@@ -32,7 +32,7 @@ const FILTER_HINT = 'Filter by text; >20 keeps events that took 20 ms or more';
 const NO_MOMENT = 'The Timeline has no events from this moment. Record in the Timeline, then dispatch again.';
 
 const LAYERS: Array<{ layer: TimelineLayer; label: string; tag: string; hint: string }> = [
-  { layer: 'events', label: 'Events', tag: 'Event', hint: 'DOM events handled by event bindings and watched property changes' },
+  { layer: 'events', label: 'DOM events', tag: 'DOM event', hint: 'DOM events handled by event bindings, and watched property changes' },
   { layer: 'event-bus', label: 'Messages', tag: 'Message', hint: 'event aggregator messages' },
   { layer: 'navigation', label: 'Navigation', tag: 'Navigation', hint: 'router navigations' },
   { layer: 'errors', label: 'Errors', tag: 'Error', hint: 'uncaught errors, failed lifecycle hooks and navigations' },
@@ -252,7 +252,7 @@ export class TimelineTab {
   readonly columns = new TableColumns('timeline', 'title', [
     { id: 'time', label: 'Time' },
     { id: 'type', label: 'Type' },
-    { id: 'title', label: 'Event' },
+    { id: 'title', label: 'Name' },
     { id: 'duration', label: 'Duration' },
     { id: 'component', label: 'Component' },
   ]);
@@ -460,7 +460,7 @@ export class TimelineTab {
   get emptyText(): string | null {
     if (this.shownItems.length || this.allLayersOff) return null;
     if (this.recording) return 'Recording. Interact with the page.';
-    return 'Press Record, use the app, then press Stop. Events, messages and navigations show up here.';
+    return 'Press Record, use the app, then press Stop. DOM events, messages and navigations show up here.';
   }
 
   get droppedText(): string {

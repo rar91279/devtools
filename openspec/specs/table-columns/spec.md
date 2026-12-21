@@ -33,7 +33,7 @@ Each listed table except the Profiler waterfall SHALL offer a "Columns" button i
 
 #### Scenario: Main column cannot be hidden [unit]
 - **WHEN** the Timeline's Columns menu is open
-- **THEN** Event is checked and disabled
+- **THEN** Name is checked and disabled
 
 #### Scenario: Menu in Chrome [e2e]
 - **WHEN** the user right-clicks the Services header and unchecks Registration

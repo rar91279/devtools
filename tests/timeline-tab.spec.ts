@@ -128,7 +128,7 @@ describe('timeline-tab controls', () => {
     const { appHost, stop } = await render();
     expect(controlNames(appHost, '.timeline-toolbar, .timeline-layers')).toEqual([
       'Start recording', 'Reload and record', 'Clear timeline', 'Filter events', 'Use regular expression', 'Load',
-      'Events', 'Messages', 'Navigation', 'Errors', 'Warnings',
+      'DOM events', 'Messages', 'Navigation', 'Errors', 'Warnings',
     ]);
     const toolbar = appHost.querySelector('.timeline-toolbar')!;
     expect(toolbar.classList.contains('toolbar-wrap')).toBe(true);
@@ -144,11 +144,11 @@ describe('timeline-tab controls', () => {
     expect((byLabel(appHost, 'Clear timeline') as HTMLButtonElement).disabled).toBe(true);
     expect(byLabel(appHost, 'Filter events').tagName).toBe('INPUT');
     expect(chips(appHost).map((c) => [c.textContent!.trim(), c.getAttribute('aria-pressed')])).toEqual([
-      ['Events', 'true'], ['Messages', 'true'], ['Navigation', 'true'], ['Errors', 'true'], ['Warnings', 'true'],
+      ['DOM events', 'true'], ['Messages', 'true'], ['Navigation', 'true'], ['Errors', 'true'], ['Warnings', 'true'],
     ]);
     expect(q(appHost, '.timeline-count')).toBeNull();
     expect(recordBtn(appHost).textContent!.trim()).toBe('Record');
-    expect(appHost.textContent).toContain('Press Record, use the app, then press Stop. Events, messages and navigations show up here.');
+    expect(appHost.textContent).toContain('Press Record, use the app, then press Stop. DOM events, messages and navigations show up here.');
     expect(appHost.textContent).toContain('Select an event to see its details.');
     expect(q(appHost, '[role="listbox"]')!.getAttribute('aria-label')).toBe('Timeline events');
     await stop(true);
@@ -196,7 +196,7 @@ describe('timeline-tab controls', () => {
     const { appHost, shell, stop } = await render();
     shell.push(...Array.from({ length: 42 }, () => row()));
     await settle();
-    expect(chips(appHost)[0].textContent!.trim()).toBe('Events 42');
+    expect(chips(appHost)[0].textContent!.trim()).toBe('DOM events 42');
     expect(chips(appHost)[1].textContent!.trim()).toBe('Messages');
     expect(chips(appHost)[1].title).toBe('Show or hide event aggregator messages');
     expect(chips(appHost).map((c) => c.classList.contains('chip-empty'))).toEqual([false, true, true, true, true]);
@@ -211,18 +211,18 @@ describe('timeline-tab controls', () => {
     const { appHost, shell, tab, stop } = await render();
     shell.push(...Array.from({ length: 10 }, () => row({ title: 'input' })), row(), row(), row({ layer: 'event-bus', title: 'click:bus', componentId: undefined, componentName: undefined }));
     await settle();
-    expect(chips(appHost)[0].textContent!.trim()).toBe('Events 12');
+    expect(chips(appHost)[0].textContent!.trim()).toBe('DOM events 12');
     tab.layerOn['event-bus'] = false;
     tab.filter = 'click';
     await settle();
-    expect(chips(appHost)[0].textContent!.trim()).toBe('Events 2');
-    expect(chips(appHost)[0].title).toBe('Show or hide DOM events handled by event bindings and watched property changes. 2 shown with the current filter');
+    expect(chips(appHost)[0].textContent!.trim()).toBe('DOM events 2');
+    expect(chips(appHost)[0].title).toBe('Show or hide DOM events handled by event bindings, and watched property changes. 2 shown with the current filter');
     expect(chips(appHost)[1].textContent!.trim()).toBe('Messages 1');
     expect(chips(appHost)[2].textContent!.trim()).toBe('Navigation');
     tab.filter = '';
     await settle();
-    expect(chips(appHost)[0].textContent!.trim()).toBe('Events 12');
-    expect(chips(appHost)[0].title).toBe('Show or hide DOM events handled by event bindings and watched property changes');
+    expect(chips(appHost)[0].textContent!.trim()).toBe('DOM events 12');
+    expect(chips(appHost)[0].title).toBe('Show or hide DOM events handled by event bindings, and watched property changes');
     await stop(true);
   });
 
@@ -583,8 +583,8 @@ describe('timeline-tab list', () => {
     shell.push(row(), row({ layer: 'navigation', title: 'navigation-end', componentId: undefined, componentName: undefined }));
     await settle();
     const time = formatTimestamp(T0);
-    expect(options(appHost).map((o) => o.getAttribute('aria-label'))).toEqual([`${time}, Navigation, navigation-end, -`, `${time}, Events, click, counter`]);
-    expect([...appHost.querySelectorAll('[role="option"] .timeline-tag')].map((t) => t.textContent!.trim())).toEqual(['Navigation', 'Event']);
+    expect(options(appHost).map((o) => o.getAttribute('aria-label'))).toEqual([`${time}, Navigation, navigation-end, -`, `${time}, DOM events, click, counter`]);
+    expect([...appHost.querySelectorAll('[role="option"] .timeline-tag')].map((t) => t.textContent!.trim())).toEqual(['Navigation', 'DOM event']);
     expect(q(appHost, '.timeline-header .timeline-tag')!.textContent!.trim()).toBe('Type');
     expect(q(appHost, '[role="option"] .timeline-time-short')!.textContent!.trim()).toBe(time.slice(6));
     await stop(true);
@@ -784,9 +784,9 @@ describe('timeline-tab detail', () => {
     await settle();
     options(appHost)[0].click();
     await settle();
-    const detail = q(appHost, '[role="region"][aria-label="Event detail"]')!;
+    const detail = q(appHost, '[role="region"][aria-label="Details"]')!;
     const titles = [...detail.querySelectorAll('.section-title')].map((t) => t.textContent!.trim());
-    expect(titles).toEqual(['Event', 'Payload']);
+    expect(titles).toEqual(['Details', 'Payload']);
     expect(detail.textContent).toContain('button.increment');
     expect(detail.textContent).toContain('clientX');
     const select = q(detail, '.timeline-actions .timeline-component-link')!;
@@ -805,8 +805,8 @@ describe('timeline-tab detail', () => {
     await settle();
     options(appHost)[0].click();
     await settle();
-    const titles = [...appHost.querySelectorAll('[aria-label="Event detail"] .section-title')].map((t) => t.textContent!.trim());
-    expect(titles).toEqual(['Event']);
+    const titles = [...appHost.querySelectorAll('[aria-label="Details"] .section-title')].map((t) => t.textContent!.trim());
+    expect(titles).toEqual(['Details']);
     await stop(true);
   });
 
@@ -876,9 +876,9 @@ describe('timeline-tab detail', () => {
 
   it('shows every chip, Events included, and the one empty text on Aurelia 1', async () => {
     const { appHost, stop } = await render({ shell: makeShell({ status: { version: 1 } }) });
-    expect(chips(appHost).map((c) => c.textContent!.trim())).toEqual(['Events', 'Messages', 'Navigation', 'Errors', 'Warnings']);
+    expect(chips(appHost).map((c) => c.textContent!.trim())).toEqual(['DOM events', 'Messages', 'Navigation', 'Errors', 'Warnings']);
     expect(appHost.textContent).not.toContain('Aurelia 1:');
-    expect(appHost.textContent).toContain('Press Record, use the app, then press Stop. Events, messages and navigations show up here.');
+    expect(appHost.textContent).toContain('Press Record, use the app, then press Stop. DOM events, messages and navigations show up here.');
     await stop(true);
   });
 });
@@ -922,7 +922,7 @@ describe('timeline-tab keyboard', () => {
     await settle();
     key(options(appHost)[0], 'Enter');
     await settle();
-    const detail = q(appHost, '[aria-label="Event detail"]')!;
+    const detail = q(appHost, '[aria-label="Details"]')!;
     expect(detail.contains(document.activeElement)).toBe(true);
     key(document.activeElement!, 'Escape');
     await settle();
@@ -988,7 +988,7 @@ describe('timeline-tab keyboard', () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     const { appHost, stop } = await withRows(1);
     key(options(appHost)[0], 'c', { ctrlKey: true });
-    expect(writeText).toHaveBeenCalledWith(`${formatTimestamp(T0)}\tEvents\tclick\tcounter`);
+    expect(writeText).toHaveBeenCalledWith(`${formatTimestamp(T0)}\tDOM events\tclick\tcounter`);
     await stop(true);
   });
 
@@ -1188,7 +1188,7 @@ describe('timeline-tab errors layer', () => {
     await settle();
     options(appHost)[0].click();
     await settle();
-    const detail = q(appHost, '[aria-label="Event detail"]')!;
+    const detail = q(appHost, '[aria-label="Details"]')!;
     const head = detail.firstElementChild!;
     expect(head.querySelector('.timeline-detail-title')!.textContent!.trim()).toBe(title);
     expect(head.querySelector('.timeline-detail-meta')!.textContent!.trim()).toBe(`${options(appHost)[0].querySelector('.timeline-time-full')!.textContent!.trim()} · Error`);
@@ -1369,7 +1369,7 @@ describe('timeline-tab warnings layer', () => {
     expect(options(appHost)[0].querySelector('.timeline-component')!.textContent!.trim()).toBe('counter');
     options(appHost)[0].click();
     await settle();
-    expect(q(appHost, '[aria-label="Event detail"] .timeline-component-link')!.textContent!.trim()).toBe('Select in Components');
+    expect(q(appHost, '[aria-label="Details"] .timeline-component-link')!.textContent!.trim()).toBe('Select in Components');
     await stop(true);
   });
 
@@ -1385,7 +1385,7 @@ describe('timeline-tab warnings layer', () => {
 });
 
 describe('timeline-tab links', () => {
-  const linkByText = (root: Element, text: string) => [...root.querySelectorAll<HTMLButtonElement>('[aria-label="Event detail"] button')].find((b) => b.textContent!.trim() === text) ?? null;
+  const linkByText = (root: Element, text: string) => [...root.querySelectorAll<HTMLButtonElement>('[aria-label="Details"] button')].find((b) => b.textContent!.trim() === text) ?? null;
 
   it('reveals the target of an events row in Elements, and only there', async () => {
     const host = Object.assign(makeHost(), { revealTimelineTarget: mock(async (_id: string): Promise<unknown> => true) });
@@ -1406,7 +1406,7 @@ describe('timeline-tab links', () => {
     reveal.click();
     await settle();
     expect(announcer.message).toBe('This element is no longer on the page.');
-    const note = () => appHost.querySelector('[aria-label="Event detail"] .timeline-reveal-note')?.textContent!.trim() ?? null;
+    const note = () => appHost.querySelector('[aria-label="Details"] .timeline-reveal-note')?.textContent!.trim() ?? null;
     expect(note()).toBe('This element is no longer on the page.');
     host.revealTimelineTarget.mockResolvedValue({ error: 'E_NOTFOUND' });
     reveal.click();
@@ -1507,7 +1507,7 @@ describe('timeline-tab Show in Profiler', () => {
     version: 3, timeOrigin: 0, startedAt: 0, stoppedAt: 2000, truncated: false, otherRequests: [],
     activities: [{ index: 0, start: 1000, end: 1412, trigger: { kind: 'navigation', text: 'Navigation to /users/1' }, spans: [{ id: 1, parent: null, kind: 'navigation', label: '/users/1', start: 1000, end: 1300 }] }],
   });
-  const button = (root: Element) => [...root.querySelectorAll<HTMLButtonElement>('[aria-label="Event detail"] button')].find((b) => b.textContent!.trim() === 'Show in Profiler') ?? null;
+  const button = (root: Element) => [...root.querySelectorAll<HTMLButtonElement>('[aria-label="Details"] button')].find((b) => b.textContent!.trim() === 'Show in Profiler') ?? null;
 
   it('offers Show in Profiler on a row inside a shown activity and hands over its time', async () => {
     const showProfilerAt = mock((_t: number, _navigation: boolean) => undefined);
@@ -1559,15 +1559,15 @@ describe('timeline-tab cached lists', () => {
     shell.push(row({ title: 'click' }), row({ title: 'cl.ck', layer: 'event-bus' }));
     await settle();
     expect(titles(appHost)).toEqual(['cl.ck', 'click']);
-    expect(chipText(appHost)).toContain('Events 1');
+    expect(chipText(appHost)).toContain('DOM events 1');
     shell.push(row({ title: 'input' }));
     await settle();
     expect(titles(appHost)).toEqual(['input', 'cl.ck', 'click']);
-    expect(chipText(appHost)).toContain('Events 2');
+    expect(chipText(appHost)).toContain('DOM events 2');
     tab.items = tab.items.slice(1);
     await settle();
     expect(titles(appHost)).toEqual(['input', 'cl.ck']);
-    expect(chipText(appHost)).toContain('Events 1');
+    expect(chipText(appHost)).toContain('DOM events 1');
     tab.items = [...tab.items].reverse();
     await settle();
     expect(titles(appHost)).toEqual(['cl.ck', 'input']);
@@ -1823,7 +1823,7 @@ describe('timeline-tab long list', () => {
 describe('timeline-tab causes', () => {
   const clickRow = () => row({ detail: { target: 'button.save' } });
   const caused = (cause: TimelineRow['cause']) => row({ layer: 'event-bus', title: 'users:added', detail: { channel: 'users:added', subscribers: 1 }, cause });
-  const causeLine = (root: Element) => q(root, '[aria-label="Event detail"] .timeline-cause');
+  const causeLine = (root: Element) => q(root, '[aria-label="Details"] .timeline-cause');
 
   it('links Caused by to the causing row, which it selects', async () => {
     const { appHost, shell, tab, stop } = await render();
@@ -1868,7 +1868,7 @@ describe('timeline-tab causes', () => {
     options(appHost)[0].click();
     await settle();
     expect(tab.eventFacts.map((f) => f.term)).toEqual(['Subscribers']);
-    expect(q(appHost, '[aria-label="Event detail"] dl.facts')!.textContent).not.toMatch(/cause|"/i);
+    expect(q(appHost, '[aria-label="Details"] dl.facts')!.textContent).not.toMatch(/cause|"/i);
     await stop(true);
   });
 });
@@ -1988,7 +1988,7 @@ describe('timeline-tab watched changes', () => {
 
   it('names watched changes in the Events chip title', async () => {
     const { appHost, stop } = await render();
-    expect(chips(appHost)[0].title).toBe('Show or hide DOM events handled by event bindings and watched property changes');
+    expect(chips(appHost)[0].title).toBe('Show or hide DOM events handled by event bindings, and watched property changes');
     await stop(true);
   });
 });
@@ -2042,7 +2042,7 @@ describe('timeline-tab plugins layer', () => {
 
   it('shows five chips when no plugin adds timeline rows', async () => {
     const { appHost, stop } = await render();
-    expect(chips(appHost).map((c) => c.textContent!.replace('✓', '').trim())).toEqual(['Events', 'Messages', 'Navigation', 'Errors', 'Warnings']);
+    expect(chips(appHost).map((c) => c.textContent!.replace('✓', '').trim())).toEqual(['DOM events', 'Messages', 'Navigation', 'Errors', 'Warnings']);
     await stop(true);
   });
 
@@ -2111,7 +2111,7 @@ describe('timeline-tab columns', () => {
     expect([...header.querySelectorAll('[role="separator"]')].map((s) => s.getAttribute('aria-label'))).toEqual([
       'Time column width', 'Type column width', 'Duration column width', 'Component column width',
     ]);
-    expect([...header.querySelectorAll(':scope > span > [aria-hidden="true"]')].map((s) => s.textContent!.trim())).toEqual(['Time', 'Type', 'Event', 'Duration', 'Component']);
+    expect([...header.querySelectorAll(':scope > span > [aria-hidden="true"]')].map((s) => s.textContent!.trim())).toEqual(['Time', 'Type', 'Name', 'Duration', 'Component']);
     expect(q(header, '.column-menu-btn')!.getAttribute('aria-label')).toBe('Columns');
     await stop(true);
   });
@@ -2137,7 +2137,7 @@ describe('timeline-tab columns', () => {
     q(appHost, '.timeline-header .column-menu-btn')!.click();
     await settle();
     const items = menuItems(appHost);
-    expect(items.map((i) => i.textContent!.trim())).toEqual(['Time', 'Type', 'Event', 'Duration', 'Component', 'Reset columns']);
+    expect(items.map((i) => i.textContent!.trim())).toEqual(['Time', 'Type', 'Name', 'Duration', 'Component', 'Reset columns']);
     expect(items[2].getAttribute('aria-disabled')).toBe('true');
     items[3].click();
     await settle();
@@ -2326,7 +2326,7 @@ describe('timeline-tab exclude rules', () => {
     await settle();
     expect(await exclusions(appHost)).toEqual(['Exclude this event', 'Exclude counter']);
     await openMore(appHost);
-    expect(byLabel(appHost, 'Exclude this event').title).toBe('Stop recording Events input rows');
+    expect(byLabel(appHost, 'Exclude this event').title).toBe('Stop recording DOM events input rows');
     byLabel(appHost, 'Exclude this event').click();
     await settle();
     await openMore(appHost);
@@ -2352,7 +2352,7 @@ describe('timeline-tab exclude rules', () => {
     const shell: any = ruleShell([{ on: 'event', layer: 'events', title: 'input' }, { on: 'message', name: 'tick' }]);
     const { appHost, stop } = await render({ shell });
     expect(ruleChips(appHost)).toEqual(['input']);
-    expect(q(appHost, '[role="listitem"]')!.title).toBe('Events');
+    expect(q(appHost, '[role="listitem"]')!.title).toBe('DOM events');
     byLabel(appHost, 'Record input again').click();
     await settle();
     expect(shell.removeExcludeRule.mock.calls).toEqual([[{ on: 'event', layer: 'events', title: 'input' }]]);
@@ -2432,7 +2432,7 @@ describe('timeline-tab one row per navigation', () => {
     await settle();
     options(appHost)[0].click();
     await settle();
-    q(appHost, '[aria-label="Event detail"] .timeline-cause button')!.click();
+    q(appHost, '[aria-label="Details"] .timeline-cause button')!.click();
     await settle();
     expect(tab.selectedId).toBe('tl-1');
     await stop(true);

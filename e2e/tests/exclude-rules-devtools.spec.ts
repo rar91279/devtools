@@ -1,7 +1,7 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
-// Exclude rules in real DevTools: a rule added from Timeline Event detail keeps new rows out, also after a reload,
+// Exclude rules in real DevTools: a rule added from Timeline Details keeps new rows out, also after a reload,
 // and a rule added from the Messaging message detail keeps new messages of that channel out of the log
 
 const js = JSON.stringify;

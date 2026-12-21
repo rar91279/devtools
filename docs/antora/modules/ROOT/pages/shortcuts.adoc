@@ -176,7 +176,7 @@ Every double-click is a shortcut for a visible control and a key:
 |kbd:[Enter] on the row
 
 |A row in the Timeline list
-|The component link in Event detail
+|The component link in Details
 |kbd:[Alt+Enter] on the row
 
 |A property value

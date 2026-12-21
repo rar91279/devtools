@@ -1004,11 +1004,11 @@ The keys do nothing while the value editor is open. A row with one on says so
 next to its value, "logs changes", "pauses on change" or both, and the
 section header shows "N watched" (cut short with "…" in a narrow pane). Edits you
 make in the inspector are logged but never pause. While the Timeline records
-the Events layer, each logged change is also a Change row there (see
+the DOM events layer, each logged change is also a Change row there (see
 [Timeline tab](#timeline-tab)). A nested watch logs and records its path:
 `toggled-panel.selectedUser.name: …`. Closing DevTools ends every watch.
 To put a value back, select its Change row in the Timeline and pick
-**Restore old value** in the Event detail's **More actions** menu.
+**Restore old value** in the **More actions** menu of its Details.
 
 A Computed row whose getter Aurelia already observes has two buttons for the
 same switches, **Log changes of <name> to console** and **Pause when <name>
@@ -1270,15 +1270,15 @@ The Timeline tab records app-wide events. Nothing is recorded until you press
   page adds Timeline rows (see [Plugin API](#plugin-api-experimental)) or the
   page has the built-in i18n or Validation plugin.
 - With no rows, the list says "Press Record, use the app, then press Stop.
-  Events, messages and navigations show up here."
+  DOM events, messages and navigations show up here."
 
 Each row's **Type** column uses the chip's name in the singular:
 
 | Chip | Type | What creates a row |
 | --- | --- | --- |
-| Events | Event | A template event binding handling a DOM event (`click.trigger`, `click.delegate` and so on, on Aurelia 1 and 2). Detail shows the target and handler expression; payload shows the event. When the handler threw, the row reads `click: handler threw`. A change of a property watched with Log changes or Pause when it changes is a **Change** row in this layer: `counter.value: 1 → 2`, with both values, typed, in the payload. **More actions** in its Event detail holds **Restore old value** when the old value can be written back exactly (see [Restore old value](#restore-old-value)). |
+| DOM events | DOM event | A template event binding handling a DOM event (`click.trigger`, `click.delegate` and so on, on Aurelia 1 and 2). Detail shows the target and handler expression; payload shows the event. When the handler threw, the row reads `click: handler threw`. A change of a property watched with Log changes or Pause when it changes is a **Change** row in this layer: `counter.value: 1 → 2`, with both values, typed, in the payload. **More actions** in its Details holds **Restore old value** when the old value can be written back exactly (see [Restore old value](#restore-old-value)). |
 | Messages | Message | `EventAggregator.publish` (Aurelia 1 and 2). The title is the channel (or the message class name); detail shows the subscriber count. The router's own publishes (`au:router:*`, Aurelia 1 `router:navigation:*`) are Navigation rows instead. |
-| Navigation | Navigation | Router events: `au:router:*` on Aurelia 2, `router:navigation:*` on Aurelia 1. On Aurelia 1 also `pushState`, `replaceState` and `popstate` rows, but only for a history change the router did not make (app code); a router link or Back gives no such row. On both, one `page load` row for a full page load, such as a typed URL: `page load /users/1`, or `page load /old-users → /users/1` when a redirect route moved it. Each in-app navigation is one row: "Navigating to /users/1…" while it runs, then "Navigated to /users/1" (or "Navigation to /x cancelled", "Navigation to /x failed: &lt;error&gt;") at the time it started, with its duration; the "Navigated to" row names the routed component, and its Event section lists Path, Trigger ("link or code", "back or forward"), Components (`app > user-detail`), Redirected from and Error. A redirect ends with "Navigated to /users/1 (redirected from /old-users)". A router link click is not a page change: rows, Messaging and Store stay, each row once. |
+| Navigation | Navigation | Router events: `au:router:*` on Aurelia 2, `router:navigation:*` on Aurelia 1. On Aurelia 1 also `pushState`, `replaceState` and `popstate` rows, but only for a history change the router did not make (app code); a router link or Back gives no such row. On both, one `page load` row for a full page load, such as a typed URL: `page load /users/1`, or `page load /old-users → /users/1` when a redirect route moved it. Each in-app navigation is one row: "Navigating to /users/1…" while it runs, then "Navigated to /users/1" (or "Navigation to /x cancelled", "Navigation to /x failed: &lt;error&gt;") at the time it started, with its duration; the "Navigated to" row names the routed component, and its Details section lists Path, Trigger ("link or code", "back or forward"), Components (`app > user-detail`), Redirected from and Error. A redirect ends with "Navigated to /users/1 (redirected from /old-users)". A router link click is not a page change: rows, Messaging and Store stay, each row once. |
 | Errors | Error | Uncaught errors, failed lifecycle hooks and navigations: see [Errors](#errors). |
 | Warnings | Warning | Aurelia warnings printed to the Console by development builds: see [Warnings](#warnings). |
 | Plugins | the plugin's name | A row a plugin recorded, such as "Item added" tagged "Cart". Detail names the plugin and lists what it passed. The built-in i18n plugin adds "Locale en → de" tagged "i18n" for each locale change, with Old and New in its detail (Aurelia 1 and 2). The built-in Validation plugin adds "Validated forms-page.validation" tagged "Validation" for each validation run, with its duration and Object, Property ("all" for a whole run), Rules and Errors in its detail (Aurelia 1 and 2). Their page code is loaded and listens only while the Timeline records with Plugins on; Stop removes the listener and puts `validate` back. A form that opens while you record is watched too. A run that fails with an error (for example a custom rule that throws) adds "Validation failed: <message>" tagged "Validation", with its duration, Object and Property. |
@@ -1289,7 +1289,7 @@ Each row's **Type** column uses the chip's name in the singular:
   expression; an invalid one gets a red border and hides nothing. The button
   is remembered per tab and is also in the Messaging and Services filters, but
   not in Find component or Find route, which step through matches.
-- **Durations.** While the Timeline records, an Events row shows how long its
+- **Durations.** While the Timeline records, a DOM events row shows how long its
   handler ran and a "Navigated to" (or cancelled or failed) row how long the
   navigation took, muted after the title in the **Duration** column: `12.4 ms`. Other rows have none.
   Type `>20` in the filter (also `>20ms`, `> 20` or `>=20`) to keep only rows
@@ -1299,10 +1299,10 @@ Each row's **Type** column uses the chip's name in the singular:
 - The newest row is on top; older rows move down as new ones arrive.
 - A long list (more than 300 rows) puts only the rows in view on the page, so
   DevTools' own Find (Ctrl+F) finds only those; use **Filter** to find any row.
-- Select a row to see its **Event**, **Payload** and **Component** sections.
-  The detail starts with the row's full title, wrapped, so a title the Event
+- Select a row to see its **Details**, **Payload** and **Component** sections.
+  The detail starts with the row's full title, wrapped, so a title the Name
   column cuts can be read, and a muted line with its time and type.
-  The Event section adds to the row instead of repeating it: no type, title,
+  The Details section adds to the row instead of repeating it: no type, title,
   time or component, and no value equal to the title (a message's channel).
   It starts, on Message rows, with **Subscribers** with how many subscribers
   received it (also 0), then the facts such as **Target** and **Handler**. A payload is a copy of at most 2000 objects; past that each object reads `[Too large]`, and symbols and BigInts read as text (`Symbol(id)`, `10n`).
@@ -1310,7 +1310,7 @@ Each row's **Type** column uses the chip's name in the singular:
   component in the Components tab. Hovering a row highlights its component.
 - **Caused by.** A recorded event, publish or navigation is the cause of the
   rows that follow it in the same task, until the browser runs its next task.
-  Such a row's Event section ends with "Caused by click button.save"; the
+  Such a row's Details section ends with "Caused by click button.save"; the
   label selects the causing row. A publish made inside another handler names
   that handler too: "Caused by publish users:added ← click button.save" (one
   level, no deeper chain). When the buffer has dropped the causing row, the
@@ -1323,14 +1323,14 @@ Each row's **Type** column uses the chip's name in the singular:
   Store tab keep the cause too and show the same "Caused by" line, and so do
   Profiler activities (above the waterfall) and the Components entries of the
   Performance panel track (a `cause` property). Aurelia 1 and 2.
-- A Message row's Event section has a **Show subscribers** link that opens
+- A Message row's Details section has a **Show subscribers** link that opens
   the [Messaging tab](#messaging-tab) filtered to that channel.
-- A DOM event row's Event section has **Reveal in Elements**, which selects
+- A DOM event row's Details section has **Reveal in Elements**, which selects
   the element the event was recorded on (for example `button.increment`) in
   the Elements panel, on Aurelia 1 and 2. If the element has left the page
   since, the detail says "This element is no longer on the page." under the
   links until you select another row.
-- A Navigation row's Event section has **Show in Router**, which opens the
+- A Navigation row's Details section has **Show in Router**, which opens the
   Router tab with the same navigation marked in History. When History no
   longer has it (or the row has no navigation id, as on Aurelia 1), the Router
   selects the route the row's path matches, else the current route, and says
@@ -1371,7 +1371,7 @@ and record** to record from the start.
 
 ### Restore old value
 
-The Event detail of a Change row has **Restore old value** in its **More
+The Details section of a Change row has **Restore old value** in its **More
 actions** menu (Aurelia 1 and 2). It writes the row's old value back to that
 component's property, the same write as editing the value in the inspector,
 and announces "Restored <property>". Its tooltip says "Set <property> back to
@@ -1383,7 +1383,7 @@ back exactly: a number, true or false, null or a text, on a top-level
 property of a component still on the page. It is not offered for objects,
 arrays, Maps, Sets, dates, values cut short or circular, nested watches
 (`selectedUser.name`) or rows of a loaded Timeline file. When the write fails,
-for example on a getter without a setter, the Event section says why.
+for example on a getter without a setter, the Details section says why.
 
 ### Exclude rules
 
@@ -1391,9 +1391,9 @@ Rows you never look at (an `input` handler, a ticking clock component, a
 polling channel) can be kept out of the recording, so they do not push the
 rows that matter out of the buffer (Aurelia 1 and 2):
 
-- In Event detail, **More actions** (the "…" button at the end of the
+- In the Details, **More actions** (the "…" button at the end of the
   action row) holds **Exclude this event**, which stops recording rows with the same
-  layer and title (for example Events `input`), and **Exclude <name>**, shown
+  layer and title (for example DOM events `input`), and **Exclude <name>**, shown
   when the row names a component, stops recording that component's rows on
   every layer. Each announces "<name> rows will not be recorded".
 - The page drops matching rows before they enter the buffer: they are not
@@ -1440,10 +1440,10 @@ file named like `aurelia-timeline-localhost-2026-12-18-1412.json`, with the
 page URL, the Aurelia version, the save time and each row's cause (Aurelia 1
 and 2). Values under keys that match
 [Hide values of keys matching](#settings) are written as `"[hidden]"`, in the
-payload and the Event details; other values, component names and event
+payload and the Details section; other values, component names and event
 targets are in the file as recorded. Save is hidden while the list is empty.
 
-**Load** opens such a file read-only: the list, filters, layers, Event detail
+**Load** opens such a file read-only: the list, filters, layers, Details
 and Caused by work on the file's rows, and a line says "Loaded from
 <file>, saved <date> from <url>." Record, Reload and record, Clear and Save
 are hidden, and so are links to the live page (Reveal in Elements, Open in
@@ -1468,7 +1468,7 @@ runs into, even while the Timeline is not recording:
 The app still gets the same error; the extension only looks at it.
 
 The last 200 errors are kept. While the Timeline records the **Errors** layer,
-each one is also a red Error row. Its Event section shows the message, the
+each one is also a red Error row. Its Details section shows the message, the
 source (`error`, `promise`, `lifecycle` or `navigation`), the `AURnnnn` code
 when the message has one, **Open in Sources** and **Open in editor** for the
 first app frame of the stack, a docs link first in the action row, such as **AUR0507 docs** (**Docs** without a code), only when the message itself contains an Aurelia docs link (`docs.aurelia.io` for Aurelia 2, `aurelia.io/docs` for Aurelia 1; any other link in the message gives none), and the
@@ -3374,7 +3374,7 @@ Every double-click is a shortcut for a visible control and a key:
 | A subscriber in Messaging | Select in Components (signals) or Open in Sources (channels) | Alt+Enter on the row, Alt+C / Alt+O |
 | A route in Router | Use in Navigate in the route detail | Alt+Enter on the route |
 | A row in the Store log | Jump to state | Enter on the row |
-| A row in the Timeline list | The component link in Event detail | Alt+Enter on the row |
+| A row in the Timeline list | The component link in Details | Alt+Enter on the row |
 | A property value | Edit value in the row's ⋯ menu | Enter or F2 on the row |
 | A divider between two panes | The divider itself: drag it | Enter on the focused divider |
 

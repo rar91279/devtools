@@ -123,7 +123,7 @@ test.describe('Table columns in real DevTools', () => {
       await expect.poll(() => width(panel, `${TL_ROW}.querySelector('.timeline-component')`)).toBe(wide + 16);
 
       await rightClick(panel, `${TL_HEADER}.querySelector('.timeline-title')`);
-      await expect.poll(() => panel.eval<string | null>(`${MENU_ITEM('Event')}?.getAttribute('aria-disabled') ?? null`)).toBe('true');
+      await expect.poll(() => panel.eval<string | null>(`${MENU_ITEM('Name')}?.getAttribute('aria-disabled') ?? null`)).toBe('true');
       await pick(panel, 'Duration');
       await expect.poll(() => shown(panel, `${TL_HEADER}.querySelector('.timeline-duration')`)).toBe(false);
       expect(await panel.eval<number>(`[...document.querySelectorAll('#panel-timeline .timeline-row .timeline-duration')].filter((c) => getComputedStyle(c).display !== 'none').length`)).toBe(0);
