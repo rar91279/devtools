@@ -102,7 +102,7 @@ test.describe('Reload and record in real DevTools', () => {
     await expect.poll(() => panel.eval<string | null>(`${first}?.getAttribute('aria-label') ?? null`), { timeout: 10000 }).toMatch(/^app activate, /);
     await panel.eval(`(${first}.click(), true)`);
     await panel.eval(`([...document.querySelectorAll('#panel-profiler .profiler-views button')].find((b) => b.textContent.trim() === 'Ranked').click(), true)`);
-    const box = `document.querySelector('#panel-profiler input.profiler-group')`;
+    const box = `[...document.querySelectorAll('#panel-profiler .profiler-toolbar button[aria-pressed]')].find((b) => b.textContent.trim() === 'Group by component')`;
     await expect.poll(() => panel.eval<boolean>(`!!${box}`)).toBe(true);
     await panel.eval(`(${box}.click(), true)`);
     const names = () => panel.eval<string[]>(`[...document.querySelectorAll('#panel-profiler [role=listbox][aria-label="Ranked components"] [role=option]')].map((o) => o.getAttribute('aria-label'))`);
@@ -138,7 +138,7 @@ test.describe('Reload and record in real DevTools', () => {
     const rows = () => panel.eval<string[]>(`[...document.querySelectorAll('#panel-profiler [role=tree] [role=treeitem]')].map((r) => r.getAttribute('aria-label'))`);
     await expect.poll(async () => (await rows()).join('\n')).toMatch(/^app activate, /m);
     const compiles = (await rows()).filter((row) => row.includes('template compiled, ')).length;
-    const detail = `document.querySelector('#panel-profiler .profiler-detail-text')?.textContent.trim() ?? ''`;
+    const detail = `[...document.querySelectorAll('#panel-profiler .profiler-detail-heading, #panel-profiler .profiler-detail-meta')].map((e) => e.textContent.trim()).join(' · ')`;
     const details: string[] = [];
     for (let i = 0; i < compiles; i++) {
       await panel.eval(`([...document.querySelectorAll('#panel-profiler [role=tree] [role=treeitem]')].filter((el) => el.getAttribute('aria-label').includes('template compiled, '))[${i}].click(), true)`);

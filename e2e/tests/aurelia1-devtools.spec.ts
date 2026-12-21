@@ -51,7 +51,7 @@ async function recordProfile(panel: Cdp, app: Page, act: () => Promise<void>) {
 
 async function profilerRowDetail(panel: Cdp, rowName: string): Promise<string> {
   await panel.eval(`([...document.querySelectorAll('#panel-profiler [role="tree"] [role="treeitem"]')].find((el) => el.getAttribute('aria-label').startsWith(${js(`${rowName}, `)})).click(), true)`);
-  const detail = `document.querySelector('#panel-profiler .profiler-detail-text')?.textContent.trim() ?? ''`;
+  const detail = `[...document.querySelectorAll('#panel-profiler .profiler-detail-heading, #panel-profiler .profiler-detail-meta')].map((e) => e.textContent.trim()).join(' · ')`;
   await expect.poll(() => panel.eval<string>(detail)).toContain(rowName);
   return panel.eval<string>(detail);
 }

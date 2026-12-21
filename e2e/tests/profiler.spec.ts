@@ -43,7 +43,8 @@ test.describe('Profiler tab', () => {
     const rows = tab.getByRole('tree', { name: 'Slow interactions' }).getByRole('treeitem');
     await expect(rows).toHaveCount(1);
     await expect(rows.first()).toHaveAttribute('aria-label', /^click on button "Slow click", \d+ ms$/);
-    await expect(tab.locator('.profiler-detail-text').nth(1)).toHaveText(/^\d+ ms: input delay \d+ ms, processing \d+ ms, presentation \d+ ms$/);
+    await expect(tab.locator('.profiler-detail-heading')).toHaveText('click on button "Slow click" in app');
+    await expect(tab.locator('.profiler-detail-text').first()).toHaveText(/^\d+ ms: input delay \d+ ms, processing \d+ ms, presentation \d+ ms$/);
     await tab.getByRole('button', { name: 'Show activity' }).click();
     await expect(tab.getByRole('listbox', { name: 'Activities' }).locator('[aria-selected="true"]')).toHaveAttribute('aria-label', /^click → slowClick\(\)/);
     await app.close();
@@ -109,7 +110,8 @@ test.describe('Profiler tab', () => {
 
     await tab.getByRole('button', { name: 'Waterfall' }).click();
     await counterRow.click();
-    await expect(tab.locator('.profiler-detail-text').first()).toHaveText(/^counter · 3 binding updates · [\d.]+ ms$/);
+    await expect(tab.locator('.profiler-detail-heading')).toHaveText('counter');
+    await expect(tab.locator('.profiler-detail-meta')).toHaveText(/^3 binding updates · [\d.]+ ms$/);
     await tab.getByRole('button', { name: 'Select in Components' }).click();
     await expect(panel.locator('#tab-components')).toHaveAttribute('aria-selected', 'true');
     await expect(panel.locator('#panel-components [role="treeitem"][aria-selected="true"]')).toHaveAttribute('aria-label', /^counter/);
@@ -138,12 +140,17 @@ test.describe('Profiler tab', () => {
 
     await request.click();
     const lines = tab.locator('.profiler-detail-text');
-    await expect(lines.nth(0)).toHaveText(/^GET \/users\/1\.json · 200 · [\d.]+ ms · started in user-detail loading\(\) · read [\d.]+ ms$/);
-    await expect(lines.nth(1)).toHaveText('http://localhost:4192/users/1.json');
+    const heading = tab.locator('.profiler-detail-heading');
+    const meta = tab.locator('.profiler-detail-meta');
+    await expect(heading).toHaveText('GET /users/1.json');
+    await expect(meta).toHaveText(/^200 · [\d.]+ ms · started in user-detail loading\(\) · read [\d.]+ ms$/);
+    await expect(lines.nth(0)).toHaveText('http://localhost:4192/users/1.json');
     await expect(tab.getByRole('button', { name: 'Copy URL' })).toBeVisible();
 
     await loading.click();
-    await expect(lines.first()).toHaveText(/^user-detail · loading\(\) · [\d.]+ ms( · own [\d.]+ ms)?( · updates inside [\d.]+ ms)?( · waiting [\d.]+ ms)? · started 1 request$/);
+    await expect(heading).toHaveText('user-detail');
+    await expect(meta).toHaveText(/^loading\(\) · [\d.]+ ms( · own [\d.]+ ms)?( · updates inside [\d.]+ ms)?( · waiting [\d.]+ ms)?$/);
+    await expect(lines.first()).toHaveText(/^waits for GET \/users\/1\.json /);
     await expect(tab.getByRole('button', { name: 'Open user-detail.loading() in Sources' })).toBeVisible();
 
     await tab.getByRole('toolbar', { name: 'Row types' }).getByRole('button', { name: 'Requests' }).click();
@@ -290,9 +297,12 @@ test.describe('Profiler tab', () => {
     const row = waterfall(panel).getByRole('treeitem', { name: /^toggled-panel activate, [\d.]+ ms, waiting (\d{2,}|[6-9]\.\d) ms$/ });
     await expect(row.locator('.wf-wait')).toHaveCount(1);
     await row.click();
-    await expect(tab.locator('.profiler-detail-text')).toHaveText(/^toggled-panel · activate · [\d.]+ ms( · own [\d.]+ ms)?( · Aurelia [\d.]+ ms)?( · updates inside [\d.]+ ms)? · waiting [\d.]+ ms( · parent \S+)?$/);
+    await expect(tab.locator('.profiler-detail-heading')).toHaveText('toggled-panel');
+    await expect(tab.locator('.profiler-detail-meta')).toHaveText(/^activate · [\d.]+ ms( · own [\d.]+ ms)?( · Aurelia [\d.]+ ms)?( · updates inside [\d.]+ ms)? · waiting [\d.]+ ms( · parent \S+)?$/);
 
     await tab.getByRole('button', { name: 'Ranked' }).click();
+    await expect(tab.getByRole('button', { name: 'Group by component' })).toHaveAttribute('aria-pressed', 'false');
+    await expect(tab.getByRole('checkbox', { name: 'Group by component' })).toHaveCount(0);
     await expect(tab.locator('.ranked-head')).toHaveText(/Component\s*Own time\s*Waiting\s*Requests/);
     const option = tab.getByRole('listbox', { name: 'Ranked components' }).getByRole('option', { name: /^toggled-panel,/ });
     await expect(option).toHaveAttribute('aria-label', /, waiting (\d{2,}|[6-9]\.\d) ms/);
@@ -315,9 +325,11 @@ test.describe('Profiler tab', () => {
     const option = tab.getByRole('listbox', { name: 'Ranked components' }).getByRole('option', { name: /^about-page,/ });
     const own = (await option.locator('.ranked-own').textContent())!.trim();
     await option.click();
-    const lines = tab.getByRole('region', { name: 'Selected row' }).locator('.profiler-detail-text');
-    await expect(lines.first()).toHaveText(`about-page · own ${own} in this activity`);
-    await expect(lines.nth(1)).toHaveText(/^about-page · activate · [\d.]+ ms · own [\d.]+ ms/);
+    const region = tab.getByRole('region', { name: 'Selected row' });
+    await expect(region.getByRole('heading', { level: 3 })).toHaveText('about-page');
+    await expect(region.locator('.profiler-detail-meta')).toHaveText(`own ${own} in this activity`);
+    await expect(region).not.toContainText('Selected row');
+    await expect(region.locator('.profiler-detail-text').first()).toHaveText(/^about-page · activate · [\d.]+ ms · own [\d.]+ ms/);
     await app.close();
     await panel.close();
   });
@@ -393,7 +405,7 @@ test.describe('Profiler tab', () => {
     await record.click();
     await waterfall(panel).getByRole('treeitem', { name: /^GET \/users\/1\.json, / }).click();
     const region = tab.getByRole('region', { name: 'Selected row' });
-    await expect(region.locator('.profiler-detail-text').nth(1)).toHaveText('http://localhost:4192/users/1.json');
+    await expect(region.locator('.profiler-detail-text').first()).toHaveText('http://localhost:4192/users/1.json');
     expect(await region.evaluate((el) => ({
       cut: [el, ...el.querySelectorAll('*')].filter((e) => getComputedStyle(e).textOverflow === 'ellipsis').length,
       fits: el.scrollWidth <= el.clientWidth,

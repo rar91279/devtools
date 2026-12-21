@@ -90,8 +90,8 @@ async function profilerScene(context: BrowserContext, extensionId: string) {
   await app.waitForTimeout(300);
   await record.click();
   await profiler.getByRole('tree', { name: 'Waterfall' }).getByRole('treeitem', { name: /^loading\(\)/ }).click();
-  await expect(profiler.locator('.profiler-detail-text').first()).toContainText('started 1 request');
-  await expect(profiler.locator('.profiler-detail-text').nth(1)).toContainText('waits for GET /users/1.json');
+  await expect(profiler.locator('.profiler-detail-heading')).toHaveText('user-detail');
+  await expect(profiler.locator('.profiler-detail-text').first()).toContainText('waits for GET /users/1.json');
   return panel;
 }
 
@@ -364,7 +364,7 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     const panel = await profilerScene(context, extensionId);
     const profiler = tab(panel, 'profiler');
     await profiler.getByRole('tree', { name: 'Waterfall' }).getByRole('treeitem', { name: /^GET \/users\/1\.json, / }).click();
-    await expect(profiler.locator('.profiler-detail-text').first()).toContainText('read');
+    await expect(profiler.locator('.profiler-detail-meta')).toContainText('read');
     await panel.waitForTimeout(500);
     await shot(panel, 'profiler-request-read');
   });
@@ -382,7 +382,7 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await panel.bringToFront();
     await record.click();
     await profiler.getByRole('tree', { name: 'Waterfall' }).getByRole('treeitem', { name: /^counter updates/ }).click();
-    await expect(profiler.locator('.profiler-detail-text').nth(1)).toContainText(' → ');
+    await expect(profiler.locator('.profiler-detail-text').first()).toContainText(' → ');
     await panel.waitForTimeout(500);
     await shot(panel, 'profiler-bindings');
   });
@@ -400,7 +400,7 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await panel.bringToFront();
     await record.click();
     await profiler.getByRole('option', { name: 'Slow interactions (1)' }).click();
-    await expect(profiler.locator('.profiler-detail-text').first()).toHaveText('click on button "Slow click" in app');
+    await expect(profiler.locator('.profiler-detail-heading')).toHaveText('click on button "Slow click" in app');
     await panel.waitForTimeout(500);
     await shot(panel, 'profiler-interactions');
   });
