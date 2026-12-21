@@ -1597,3 +1597,100 @@ Aurelia 1 parity: every item works on both versions. Router Config defaults diff
 | 5 | 2.10 errors once on the Overview; NO1 | `overview-errors-once` | S |
 
 ASK USER (none blocking; the default is built): (1) 2.14: the review asks for a "Record creations" button inside the creations note, but the toolbar already has one and the noise rule says no new button when an existing place does the job. Default: no second button; the note names the toolbar button. (2) 2.15: a router-level `transitionPlan` (Aurelia 2) or `activationStrategy` other than the framework default shows on every route's Config, because it is the plan that runs. Default: show it. (3) 3.4: an app root selection shows no breadcrumb at all. Default: none (the header names it). (4) Still open: G9 agent writes beyond one property behind an opt-in (default: not built).
+
+## Round 84
+
+Planned on 2026-12-21 by the Project Owner with the Architect and the UX expert, on HEAD `d3d6bc93` (round 83 QA passed, no open product defect). Round 83 archive: `round-82-followups`, `profiler-ms-and-compare`, `components-search-and-toolbar`, `router-config-defaults`, `memory-notes`, `overview-errors-once` and `router-history-and-header` moved in the planning commit (plain move, every task ticked, every requirement already in `openspec/specs`; only the user's manual check is open, named in the round 84 checklist). User decisions 2026-12-21: round 84 is the remaining small findings in Services, Resources, Memory, Messaging, Plugins and Settings, MERGED with round 85 (docs and onboarding small findings, the stale screenshots, a final noise sweep over every tab and pane, and a closing report of the 114 UX findings), so QA runs once; this is the last UX round; the run stops at 80% weekly usage; the Services "in N containers" text stays muted grey (true at HEAD: `services-tab` renders it muted, nothing to build). OpenSpec changes (validated strict): `round-83-followups`, `services-used-by-groups`, `resources-small-findings`, `memory-small-findings`, `messaging-and-plugins-rows`, `settings-and-palette-words`, `timeline-store-i18n-noise`, `onboarding-and-elements-pane`, `docs-start-and-plugin-api`.
+
+Bytes at HEAD (built, `dist/` current, no `src/` change since the round 83 QA): `build/hook.js` 254,451 of 260,000, `hook-plugins.js` 16,707 of 20,000, pre-hook 3,714 (project limit 3,840, bar 4,096). Round 84 budget: `hook.js` at most +150, only in `messaging-and-plugins-rows` (Dialogs panel about even, the ignored-registration warning about +100); `hook-plugins.js` and the pre-hook unchanged; every other item is panel-side or docs.
+
+### Noise pass and final noise sweep (UX expert, 2026-12-21)
+
+Round 84 surfaces first (Services, Resources, Memory and the leak check, Messaging, Plugins, Settings, palette), then the final sweep over every other tab and pane (Overview, Components, Inspector with the Elements and Sources panes, Timeline, Profiler, Router, Store, i18n, Validation, popups, docs start page). Rule: show what answers the developer's question, empty means hidden, nothing new always visible.
+
+| # | Surface | Noise | Result | Built in |
+|---|---|---|---|---|
+| NS1 | Services Used by | twelve identical `counter` rows | one row per name and way of injecting, "12 instances" only on groups | `services-used-by-groups` |
+| NR3 | Resources On page | "rendered" / "not rendered" on every row | number only, blank for 0, unit in the column title | `resources-small-findings` |
+| NM3 | Memory table | unchanged rows as loud as changed ones | muted (the spec already said so) | `memory-small-findings` |
+| NM4 | Leak check | growth lines that repeat a leak reason above | left out when a shown reason explains the measure | `memory-small-findings` |
+| NM5 | Memory Check for leaks | disabled without a reason | the reason in its title, no new text | `memory-small-findings` |
+| NG1 | Messaging Received by | the site as text and a "Select in Components" word on every row | owner link as in Subscribers, site in the Sources title | `messaging-and-plugins-rows` |
+| NG2 | Plugins Dialogs | Order column, `true`/`false`, a one-item picker, an empty-string row | State words, list only for 2+, one summary sentence | `messaging-and-plugins-rows` |
+| NG3 | Plugins list | "built-in" on link rows, counted as panels | "own tab", not counted | `messaging-and-plugins-rows` |
+| NT1 | Settings buffer | a hint would add a line | the memory hint is a title | `settings-and-palette-words` |
+| NT2 | Palette duplicates | identical `user-card` rows | "in repeat · 2 of 2" only on duplicates | `settings-and-palette-words` |
+| NL1 | Timeline warning detail | Message equal to the title, Code in the title, "Printed 2 times" next to "(2 times)" | all three gone | `timeline-store-i18n-noise` |
+| NL2 | Timeline error detail | "Source lifecycle" | "Raised in lifecycle hook" (a word swap, no new line) | `timeline-store-i18n-noise` |
+| NS2 | Store log | a pink chip on every row, no header | plain muted text under a column named after the path | `timeline-store-i18n-noise` |
+| NI5 | i18n key detail | "de has its own text" on every key; a header Reveal next to per-row Reveals | line only on fallback; no header Reveal | `timeline-store-i18n-noise` |
+| NE1 | Panel not-found notice | "Open the Aurelia panel to pick its frame" inside the Aurelia panel | iframe item only in the Elements pane, with "Select an element inside it in Elements." | `onboarding-and-elements-pane` |
+| NE2 | Elements pane Find component | silence on no match | one status line only while a search fails | `onboarding-and-elements-pane` |
+| ND1 | Docs start page | 45 lines of panel reference before the first step | "First minute" list; reference on "Panel basics" | `docs-start-and-plugin-api` |
+
+Checked, nothing further to cut: Overview, Components, Inspector and the Sources pane, Profiler, Router and Validation (their noise passes ran in rounds 81-83 and their changes are archived; the sweep found no new always-visible text); the Services "in N containers" text (user decision: muted, as it is). Not cut: the Settings hints under Track updates and Record origins (they are the checkboxes' `aria-describedby` text); the Plugins detail sentence "i18n has its own tab." (it explains the button); the Store toolbar "Pinned <path>" chip (it holds Unpin).
+
+### Checked against HEAD
+
+| Item | State at HEAD | Bytes | Pick |
+|---|---|---|---|
+| 0 Review 1 "0 ms" rows | `profile.ts:52` `tinyOr` gives "0" for an exact 0; Chrome rounds to 100 µs off cross-origin isolation, so tiny hooks read "0 ms" (profiler.png) | 0 | built, item 0 (`round-83-followups`) |
+| 0 Review 2 app-wide `transitionPlan` | `router-tab.ts` compares with the default; the hook fills it from the route or `router.options` | +some | not built (needs hook bytes; round 83 ASK USER 2 default "show it") |
+| 0 Archive round 83 | seven changes, all tasks ticked, deltas in `openspec/specs` (checked block by block) | 0 | done in the planning commit |
+| 3.16 Used by grouping | `services-tab.ts:711` one row per consumer | 0 | built, item 1 |
+| 3.17, 3.18 | round 81 | – | skipped, built |
+| 3.19, 3.21, 3.22, 3.23, 3.25 | round 81 | – | skipped, built |
+| 3.20 On page column | `resources-tab.ts:41-56` "3 rendered" / "not rendered" badge | 0 | built, item 2 |
+| 3.24 converter summary | `resources-tab.ts:247` count only for elements and attributes | 0 | built, item 2 |
+| 3.26 filter `aria-controls` | `resources-tab.html:7-16` `aria-describedby` only | 0 | built, item 2 |
+| 3.27 badges by the name | `tc`/`local` precede the count, which `margin-left: auto` pushes right (`resources-tab.css:65-71`) | – | skipped, true at HEAD |
+| 3.41 summary links | `memory-tab.ts:74-94` one string | 0 | built, item 3 |
+| 3.42 muted rows | no class, no CSS; `memory-tab` "Counts table" already requires it | 0 | built, item 3 |
+| 3.43, 3.44, 3.47 | round 81 | – | skipped, built |
+| 3.45 disabled reason | `memory-tab.html:16` no title | 0 | built, item 3 |
+| 3.46 growth lines | `leak-check.ts:46-51` every grown measure | 0 | built, item 3 |
+| 3.54 Received by | `messaging-tab.html:197-206` site text, "Select in Components" button | 0 | built, item 4 |
+| 3.55 Subscribers footer | `messaging-tab.ts:560-565` one item per group (round 81) | – | skipped, true at HEAD |
+| 3.56, 3.57 Dialogs | `src/hook/plugins/dialog.ts` Order column, raw booleans, choices always, `value: ''` row | about 0 | built, item 4 |
+| 3.58 own-tab rows | `plugins-tab.html:18` "built-in"; `statusItems` counts links | 0 | built, item 4 |
+| 3.75 ignored registration | `src/hook/plugins.ts:164` silent return | about +100 | built, item 4 |
+| 3.63, 3.64 Settings | Track updates in Recording (`settings-page.html:66`); "From your dev server."; no buffer hint | 0 | built, item 5 |
+| 3.61, 3.62 palette | `paletteRows` detail is the frame only; "Settings", "Keyboard shortcuts" (`panel-app.ts:168-169`) | 0 | built, item 5 (final sweep) |
+| 3.29, 3.30 Timeline detail | `ownFields` "Source"; Message with "[DEV:aurelia] "; `printedText` | 0 | built, item 6 (final sweep) |
+| 3.31 second half | fold runtime frames by function name | – | not built: optional in the finding; names are minified in production bundles |
+| 3.32 "Page loaded at /" | title built in the hook (`timeline.ts:579`) from the trigger Router History shares; 5 requirements and about 40 e2e lines quote "page load" | – | not built: one word for a wide ripple; listed in the closing report |
+| 3.52 Store pinned column | `.store-pinned` chip, no header | 0 | built, item 6 (final sweep) |
+| 3.53 Store footer | round 81 ("N before reload") | – | skipped, built |
+| 3.59 i18n | `answeredBy` always shown; header `nav-action` | 0 | built, item 6 (final sweep) |
+| 3.60 Validation label | round 81 (rule 1.11) | – | skipped, built |
+| 3.65 Sources pane `this` | round 77 | – | skipped, built |
+| 3.66 Sources pane in the docs | nav groups the panes (true); `index.adoc` intro names two surfaces | 0 | built, item 8 (intro only) |
+| 3.67 alt text | `sources-pane.adoc:9` names Elements and Editor, which the image does not show | 0 | built, item 8 |
+| 3.68, 3.69 Elements pane | no no-match line; iframe hint points at the panel | 0 | built, item 7 (final sweep) |
+| 3.70 narrow dark pane image | none | 0 | built, item 8 (QA shoots it) |
+| 3.76-3.79 Plugin API docs | no TS shapes, no replace or ship sentence, stale badge sentence (the `plugin-ui` spec names it too), fixture text in user docs | 0 | built, item 8 |
+| 3.80, 3.84 popups | heading only; no `lang`, `color-scheme`, macOS key | 0 | built, item 7 |
+| 3.81 product name | Q6 | – | not built (user decision) |
+| 3.82 First minute | `index.adoc:84-128` reference | 0 | built, item 8 |
+| 3.83 720 vs 900 px | `split-pane.ts:6` 720 is right; 900 is the app switcher | – | skipped, true at HEAD |
+| 3.85 pane picker and the hint | only the panel's picker writes the preference | 0 | built, item 7 |
+| 3.86 stale images | three images predate rounds 70 and 73 | 0 | QA, item 8 task 3.1 |
+
+Aurelia 1 parity: every item works on both versions; the leak check (item 3, growth lines) is Aurelia 2 only as today; the Aurelia 1 Dialogs panel has Lock only, so its State reads "locked" or nothing.
+
+### Build order
+
+| Order | Item | Change | Size |
+|---|---|---|---|
+| 0 | Round 83 carry-over: a 0 duration reads "<0.1 ms", the ruler start stays "0 ms" | `round-83-followups` | S |
+| 1 | 3.16 Used by groups; NS1 | `services-used-by-groups` | S |
+| 2 | 3.20, 3.24, 3.26; NR3 | `resources-small-findings` | S |
+| 3 | 3.41, 3.42, 3.45, 3.46; NM3-NM5 | `memory-small-findings` | S-M |
+| 4 | 3.54, 3.56, 3.57, 3.58, 3.75; NG1-NG3 | `messaging-and-plugins-rows` | M |
+| 5 | 3.63, 3.64, 3.61, 3.62; NT1, NT2 | `settings-and-palette-words` | S |
+| 6 | 3.29, 3.30, 3.52, 3.59; NL1, NL2, NS2, NI5 | `timeline-store-i18n-noise` | S-M |
+| 7 | 3.68, 3.69, 3.80, 3.84, 3.85; NE1, NE2 | `onboarding-and-elements-pane` | S |
+| 8 | 3.66, 3.67, 3.70, 3.76-3.79, 3.82 (3.86 by QA); ND1 | `docs-start-and-plugin-api` | M |
+| 9 | Closing report of the 114 findings in `docs/team/ux-closing-report-2026-12-21.md` | none (docs/team only) | S |
+
+ASK USER (none blocking; the default is built): (1) 3.16: the grouped Used by link selects the first instance of that name; default yes (no per-instance list). (2) 3.32 "page load /" stays (default; a hook word and about 40 e2e lines for one word). (3) 3.31 second half, folding Aurelia runtime frames by function name in bundled builds: default not built. (4) 3.82: the panel reference moves to a new "Panel basics" page; default yes. (5) Round 83 review 2, an app-wide `transitionPlan` on every route's Config: default show it (no hook change). (6) Still open: G9 agent writes beyond one property behind an opt-in (default: not built).
