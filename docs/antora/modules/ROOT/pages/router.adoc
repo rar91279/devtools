@@ -69,7 +69,7 @@ A running navigation reads "Navigating…"; when it ends the same row shows wher
 Hover a cut-off Details to read all of it.
 A cancelled navigation says "cancelled", a failed one "failed: <message>".
 The clear button empties the list.
-Selecting a row shows the route that navigation went to: the active route, or for an older navigation the route its path matches now (no navigation happens); with no match a screen reader hears "No route matches this navigation now.".
+Selecting a row shows the route that navigation went to: the active route, or for an older navigation the route its path matches now, the home route for a "/" row (no navigation happens); with no match a screen reader hears "No route matches this navigation now.".
 
 A Timeline navigation row's *Show in Router* opens History with the same navigation marked and focused.
 If History no longer has it, the Routes view selects the route its path matches, or the current route with "This navigation is no longer in the Router history. Showing the current route."

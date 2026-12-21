@@ -686,7 +686,7 @@ export class RouterTab {
   }
 
   private async routeForPath(path: string): Promise<RouteNodeInfo | null> {
-    const result = await this.debugHost.testRoute(path.split(/[?#]/)[0].replace(/^\/+/, ''));
+    const result = await this.debugHost.testRoute(path.split(/[?#]/)[0] || '/');
     if (isHookCallError(result) || result.route === null) return null;
     return findWhere(this.snapshot?.tree, (n) => n.path === result.route);
   }

@@ -458,4 +458,26 @@ test.describe('Router tab', () => {
     await app.close();
     await panel.close();
   });
+
+  test('18c: at 1280px the current path shows in full', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/about', width: 1280, tab: 'router' });
+    const current = routerTab(panel).locator('.router-current');
+    await expect(current).toHaveText('/about');
+    const sizes = await current.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
+    expect(sizes.scroll).toBeLessThanOrEqual(sizes.client);
+    await app.close();
+    await panel.close();
+  });
+
+  test('18d: the "/" page-load History row selects the home route', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/', tab: 'router' });
+    await clickInPage(app, 'a.nav-about');
+    await expect(route(panel, 'about')).toHaveAttribute('aria-current', 'location', { timeout: 1000 });
+    await routerTab(panel).getByRole('tab', { name: /^History/ }).click();
+    await historyRows(panel).first().click();
+    await expect(routerTab(panel).locator('.router-detail-toolbar .router-path')).not.toHaveText('about');
+    await expect(panel.getByText('No route matches this navigation now.')).toHaveCount(0);
+    await app.close();
+    await panel.close();
+  });
 });

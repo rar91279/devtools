@@ -517,6 +517,17 @@ describe('RouterTab view model', () => {
     expect(tab.selectedId).toBe('//about');
   });
 
+  it('selects the home route for an older "/" page-load row', async () => {
+    const testRoute = mock(async (path: string): Promise<unknown> => (path.trim() ? { route: 'about', params: {}, query: {} } : { error: 'Path must be a non-empty string' }));
+    Object.assign(host, { testRoute });
+    await start();
+    shell.push(nav('end', 1, 0, { instructions: '/' }), nav('end', 2, 1, { instructions: 'users/2' }));
+    await tab.selectHistory(tab.history.find((item) => item.instructions === '/')!);
+    expect(testRoute.mock.calls).toEqual([['/']]);
+    expect(tab.selectedId).toBe('//about');
+    expect(announcer.message).not.toBe('No route matches this navigation now.');
+  });
+
   it('keeps the detail and says so when an older history row matches no route', async () => {
     Object.assign(host, { testRoute: mock(async () => ({ route: null, params: {}, query: {} })) });
     await start();
