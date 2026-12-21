@@ -677,3 +677,10 @@ A Differences row without a component SHALL leave its Component cell blank.
 #### Scenario: Navigation row [unit]
 - **WHEN** a compared step has no component name
 - **THEN** its Component cell is empty
+
+### Requirement: Interaction script file in the title
+The Sources button of a slow interaction's longest script SHALL have the title "Open <name> in Sources (<file>)" when the script has a URL, the file being the last path segment without query or fragment.
+
+#### Scenario: Script file [unit]
+- **WHEN** the selected interaction's longest script is `slowClick` from `http://localhost:4173/src/app.ts?t=1`
+- **THEN** its Sources button title is "Open slowClick in Sources (app.ts)"

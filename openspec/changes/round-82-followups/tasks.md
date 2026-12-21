@@ -4,13 +4,13 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-3; outcome in the first commit body.
+- [x] 1.1 Design "Verify first" 1-3; outcome in the first commit body.
 
 ## 2. Build (unit first, then code)
 
-- [ ] 2.1 D2 home route from History and from the Timeline fallback (defect 2), unit for the "/" row.
-- [ ] 2.2 D1 path button keeps its width (defect 1); e2e width assertion written, not run.
-- [ ] 2.3 D3 script file in the interaction's Sources title (review 4).
+- [x] 2.1 D2 home route from History and from the Timeline fallback (defect 2), unit for the "/" row.
+- [x] 2.2 D1 path button keeps its width (defect 1); e2e width assertion written, not run.
+- [x] 2.3 D3 script file in the interaction's Sources title (review 4).
 
 ## 3. QA
 
