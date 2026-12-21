@@ -150,7 +150,7 @@ describe('InspectorView', () => {
       expect(view.hookRows.map((hook: { name: string }) => hook.name)).toEqual(['attached']);
       expect(view.hasComputedProperties).toBe(true);
       expect(view.isEnhancedDI).toBe(true);
-      expect(view.hasEnhancedDependencies).toBe(true);
+      expect(view.enhancedDI.dependencies).toHaveLength(1);
       expect(view.hasContainerHierarchy).toBe(true);
       expect(view.containerAncestorsReversed).toEqual([{ id: 0, isRoot: true }]);
       expect(view.currentContainerLabel).toBe('current');
@@ -321,7 +321,7 @@ describe('InspectorView', () => {
       await view.retry('dependencies');
 
       expect(view.sectionErrors.dependencies).toBeNull();
-      expect(view.hasEnhancedDependencies).toBe(true);
+      expect(view.enhancedDI.dependencies).toHaveLength(1);
     });
 
     it('drops the old generic copy from the template', async () => {
@@ -346,13 +346,13 @@ describe('InspectorView', () => {
     it('toggles binding and controller details', () => {
       const binding = { id: 'b1' };
       view.toggleBindingExpand(binding);
-      expect(view.isBindingExpanded(binding)).toBe(true);
+      expect(view.expandedBindingIds.b1).toBe(true);
       view.toggleBindingExpand(binding);
-      expect(view.isBindingExpanded(binding)).toBe(false);
+      expect(view.expandedBindingIds.b1).toBe(false);
 
       const controller = { id: 'c1' };
       view.toggleControllerExpand(controller);
-      expect(view.isControllerExpanded(controller)).toBe(true);
+      expect(view.expandedControllerIds.c1).toBe(true);
     });
 
     it('labels binding types and modes', () => {

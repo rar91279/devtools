@@ -124,10 +124,6 @@ export class ComponentSearch {
     this.activeSearchIndex = index;
   }
 
-  isActiveSearchResult(index: number): boolean {
-    return this.activeSearchIndex === index;
-  }
-
   selectSearchResult(result: SearchResult, event?: Event): void {
     event?.preventDefault();
     this.debugHost.selectComponentByKey(result.key);

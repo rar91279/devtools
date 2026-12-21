@@ -406,9 +406,9 @@ describe('PropertyList view model', () => {
 
     expect(stop).toHaveBeenCalled();
     expect(writeText).toHaveBeenCalledWith('{\n  "a": 1\n}');
-    expect(list.isCopied(property)).toBe(true);
+    expect(list.copiedProperty === property).toBe(true);
     jest.advanceTimersByTime(1500);
-    expect(list.isCopied(property)).toBe(false);
+    expect(list.copiedProperty).toBeNull();
   });
 
   it('copyValue asks the hook for JSON of expandable rows', async () => {
@@ -456,7 +456,7 @@ describe('PropertyList view model', () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: mock().mockRejectedValue(new Error('denied')) }, configurable: true });
     const property = prop({ value: 'x', type: 'string' });
     await list.copyValue(property);
-    expect(list.isCopied(property)).toBe(false);
+    expect(list.copiedProperty).toBeNull();
   });
 });
 

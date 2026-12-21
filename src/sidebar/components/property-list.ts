@@ -264,10 +264,6 @@ ${property.title}`;
 ${this.readOnlyTitle}` : value;
   }
 
-  isCopied(property: Property): boolean {
-    return this.copiedProperty === property;
-  }
-
   editorText(property: Property): string {
     return TYPE_CHANGING.has(property.type) ? '' : String(property.value);
   }

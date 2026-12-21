@@ -330,7 +330,6 @@ describe('tree-view', () => {
     expect(row(appHost, 'app').hidden).toBe(false);
     expect(row(appHost, 'c1').hidden).toBe(true);
     expect((app.tree as TreeView).matchCount).toBe(2);
-    expect((app.tree as TreeView).totalCount).toBe(11);
 
     app.filter = 'shadow';
     await tasksSettled();

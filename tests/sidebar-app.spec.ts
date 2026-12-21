@@ -266,7 +266,6 @@ describe('SidebarApp', () => {
 
       expect(app.selectedElement).toBe(element);
       expect(app.selectedNodeType).toBe('custom-element');
-      expect(app.selectedKindLabel).toBe('custom element');
       expect(app.selectedElementAttributes).toEqual([attr]);
     });
 
@@ -286,7 +285,6 @@ describe('SidebarApp', () => {
       app.onElementPicked(ai(null, [attr]));
       expect(app.selectedElement).toBe(attr);
       expect(app.selectedNodeType).toBe('custom-attribute');
-      expect(app.selectedKindLabel).toBe('custom attribute');
     });
 
     it('fills in missing collections so the template can bind to them', () => {

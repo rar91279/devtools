@@ -81,11 +81,6 @@ interface HookClassRow {
 
 export type LoadedSection = 'lifecycle' | 'computed' | 'reactivity' | 'scope' | 'dependencies' | 'route' | 'slots' | 'template' | 'definition';
 
-export interface SnapshotRow {
-  key: string;
-  value: string;
-}
-
 type NavAction = 'reveal' | 'open' | 'scroll' | 'editor';
 // A hook error names the failed action; a plain false gets the likely reason and one next step
 const NAV_FAILED: Record<NavAction, string> = {
@@ -570,18 +565,15 @@ export class InspectorView {
     this.dataFlow = null;
     this.flowExpanded = {};
     this.sectionErrors.reactivity = null;
-    this.loadEnhancedInfo();
-    void this.loadReactivity();
-    void this.loadErrors();
-    void this.loadTemplateFile();
-    void this.loadRecentUpdates();
-    void this.loadPendingActivation();
-    void this.loadPlugins();
+    this.loadSections();
   }
 
   binding(): void {
     this.filterOwnerKey = this.componentKey;
-    if (!this.component) return;
+    if (this.component) this.loadSections();
+  }
+
+  private loadSections(): void {
     this.loadEnhancedInfo();
     void this.loadReactivity();
     void this.loadErrors();
@@ -1261,10 +1253,6 @@ export class InspectorView {
     return !!this.enhancedDI;
   }
 
-  get hasEnhancedDependencies(): boolean {
-    return (this.enhancedDI?.dependencies?.length ?? 0) > 0;
-  }
-
   get hasContainerHierarchy(): boolean {
     return !!this.enhancedDI?.containerHierarchy && this.injectedServices.length > 0;
   }
@@ -1353,11 +1341,6 @@ export class InspectorView {
 
   get showDISection(): boolean {
     return this.isEnhancedDI || !!this.sectionErrors.dependencies || !!this.dependencies;
-  }
-
-  snapshotRows(snapshot: Record<string, unknown> | null | undefined): SnapshotRow[] {
-    if (!snapshot) return [];
-    return Object.entries(snapshot).map(([key, value]) => ({ key, value: formatExpandedValue(value) }));
   }
 
   readonly keyKinds = KEY_KINDS;
@@ -1482,16 +1465,8 @@ export class InspectorView {
     this.expandedBindingIds[binding.id] = !this.expandedBindingIds[binding.id];
   }
 
-  isBindingExpanded(binding: TemplateBinding): boolean {
-    return this.expandedBindingIds[binding.id] === true;
-  }
-
   toggleControllerExpand(controller: TemplateControllerInfo): void {
     this.expandedControllerIds[controller.id] = !this.expandedControllerIds[controller.id];
-  }
-
-  isControllerExpanded(controller: TemplateControllerInfo): boolean {
-    return this.expandedControllerIds[controller.id] === true;
   }
 
   bindingTypeLabel(type: string): string {

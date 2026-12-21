@@ -414,10 +414,6 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     return key ? this.consoleSlots[key] ?? null : null;
   }
 
-  get selectedKindLabel(): string {
-    return this.selectedNodeType === 'custom-attribute' ? 'custom attribute' : 'custom element';
-  }
-
   get outsideComponentLabel(): string | null {
     return this.selectedElement ? null : this.selectedElementTagName;
   }

@@ -383,10 +383,6 @@ export class TreeView {
     return this.matchIds.length;
   }
 
-  get totalCount(): number {
-    return this.index.size;
-  }
-
   get tabbableId(): string | null {
     const has = (id: string | null) => !!id && this.positions.has(id);
     if (has(this.focusedId)) return this.focusedId;
