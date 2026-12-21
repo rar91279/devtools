@@ -20,7 +20,7 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 4. QA
 
-- [ ] 4.1 QA: unit, lint, build; `sources-pane-devtools` on both fixtures, Aurelia 1 three times (the flake must not come back), the panel and Elements pane live-value specs (`inspector-devtools`, `aurelia1-devtools`), `HOOK_MEASURE` not needed for a 64-byte API entry unless install time moves; record the three byte sizes; screenshots in QA's one run (`sources-pane.png` shows the note).
+- [x] 4.1 QA: unit, lint, build; `sources-pane-devtools` on both fixtures, Aurelia 1 three times (the flake must not come back), the panel and Elements pane live-value specs (`inspector-devtools`, `aurelia1-devtools`), `HOOK_MEASURE` not needed for a 64-byte API entry unless install time moves; record the three byte sizes; screenshots in QA's one run (`sources-pane.png` shows the note).
 - [ ] 4.2 The user's manual check: select a component, set a breakpoint in another component's method and trigger it: the Sources pane shows that component with "Paused in <name>"; pause in a plain function: "Last selected"; resume: the values follow.
 
 ## Notes from the developer
