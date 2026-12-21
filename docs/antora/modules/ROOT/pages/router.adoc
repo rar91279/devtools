@@ -39,7 +39,7 @@ The detail shows:
 
 * *Route*: Path (only when it differs from the detail's name), Final path (only when it differs from the path), Component, Title (only when it differs from the name)
 * *Config*: only the settings that differ from the router's defaults, and `id`, `redirectTo` and `fallback` when set.
-The defaults are `viewport` default, `transitionPlan` replace, `caseSensitive` false and `nav` true on Aurelia 2, and the same with `transitionPlan` no-change and `nav` false on Aurelia 1.
+The defaults are `viewport` default, `transitionPlan` replace, `caseSensitive` false and `nav` true on Aurelia 2, and the same with `transitionPlan` no-change and `nav` false on Aurelia 1. `transitionPlan` shows only when the route sets it, so an app-wide plan in the router options is not repeated on every route.
 With nothing to list, Config is not shown.
 * *Hooks*: the router hooks that run for the route (`canLoad`, `loading`, `loaded`, `canUnload`, `unloading`), from the component and from `@lifecycleHooks` classes, which are marked `(lifecycle)`.
 Hooks of a lazy route are known only after it loads.

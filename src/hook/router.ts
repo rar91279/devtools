@@ -109,8 +109,8 @@ function isLazyRaw(raw: any): boolean {
   return isPromise(component) || (typeof component === 'function' && componentName(component) === null);
 }
 
-function configInfo(cfg: any, path: string, router: Router): RouteConfigInfo {
-  const plan = cfg?.transitionPlan ?? router.options?.transitionPlan ?? 'replace';
+function configInfo(cfg: any, path: string): RouteConfigInfo {
+  const plan = cfg?.transitionPlan ?? 'replace';
   const info: RouteConfigInfo = {
     viewport: cfg?.viewport || 'default',
     transitionPlan: typeof plan === 'function' ? 'ƒ' : String(plan),
@@ -139,10 +139,10 @@ function withDetails(base: BaseInfo, src: DetailSource, router: Router, sources?
   let cfg: any;
   try {
     cfg = src.config();
-    node.config = configInfo(cfg, base.path, router);
+    node.config = configInfo(cfg, base.path);
   } catch (error) {
     node.configError = errorText(error);
-    node.config = configInfo(undefined, base.path, router);
+    node.config = configInfo(undefined, base.path);
   }
   node.lazy = src.lazy;
   const redirect = node.config.redirectTo !== undefined;

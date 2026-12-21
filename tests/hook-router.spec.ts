@@ -333,12 +333,12 @@ describe('route details (config, lazy, hooks)', () => {
     expect('redirectTo' in childByPath(root, 'about').config).toBe(false);
   });
 
-  it('falls back to the viewport default and the router transition plan', () => {
+  it('falls back to the viewport default and replace, not the app-wide router transition plan', () => {
     const f = routerFixture();
     f.userCtx.routeConfigContext.config.viewport = '';
     f.userCtx.routeConfigContext.config.transitionPlan = null as any;
     (f.router as any).options = { transitionPlan: 'invoke-lifecycles' };
-    expect(childByPath(rootOf(f), 'users/:id').config).toMatchObject({ viewport: 'default', transitionPlan: 'invoke-lifecycles' });
+    expect(childByPath(rootOf(f), 'users/:id').config).toMatchObject({ viewport: 'default', transitionPlan: 'replace' });
   });
 
   it('labels a function fallback and a function transition plan', () => {

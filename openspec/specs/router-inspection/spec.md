@@ -198,7 +198,7 @@ The hook SHALL expose `testRoute(path)`, which strips the query and hash, parses
 - **THEN** `getRouterSnapshot()` returns `{ error }` with the exception message
 
 ### Requirement: Route config in the snapshot
-Every `RouteNodeInfo` SHALL carry `config` with the effective `viewport` (`"default"` when not set), `transitionPlan` (a string, or `"ƒ"` for a function), `caseSensitive` and `nav`. It SHALL carry `id` only when it differs from the path, and `redirectTo` and `fallback` only when they are set. A function `fallback` SHALL be reported as `"ƒ <name>"`. All values SHALL be JSON-safe and SHALL be read through public `RouteConfig` members only.
+Every `RouteNodeInfo` SHALL carry `config` with the effective `viewport` (`"default"` when not set), `transitionPlan` (the route's own, `"replace"` when the route sets none, even when the router options set one; a string, or `"ƒ"` for a function), `caseSensitive` and `nav`. It SHALL carry `id` only when it differs from the path, and `redirectTo` and `fallback` only when they are set. A function `fallback` SHALL be reported as `"ƒ <name>"`. All values SHALL be JSON-safe and SHALL be read through public `RouteConfig` members only.
 
 #### Scenario: Config of an active route
 - **WHEN** the fixture is on `/users/2` and `getRouterSnapshot()` is called
