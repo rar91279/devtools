@@ -2622,6 +2622,10 @@ window.addEventListener('aurelia-devtools-ready', register);
   returns a section for the selected component, where `context` has
   `componentId`, `name`, `viewModel`, `host` and `version` (1 or 2). Return
   `null` for nothing.
+- `panel`, `inspector`, `onAction` and `onEdit` run synchronously: a
+  returned Promise shows as an error such as "Cart: panel() returned a
+  Promise; return synchronously". Start async work yourself and show its
+  result on the next refresh.
 - Content is `{ summary?, sections: [{ title, rows?: [{ label, value, hint? }],
   table?: { columns, rows } }], actions?: [{ id, label, choices?, value? }] }`.
   An action with `choices` shows a list next to its button; the choice is
