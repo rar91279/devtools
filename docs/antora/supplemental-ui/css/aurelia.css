@@ -2126,3 +2126,77 @@ footer.footer {
 .doc .katex-display {
   margin: 0;
 }
+
+.doc .ulist.page-links > ul {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.doc .ulist.page-links > ul > li {
+  margin: 0;
+}
+
+.doc .ulist.page-links > ul > li::marker {
+  content: none;
+}
+
+.doc .ulist.page-links > ul > li > p {
+  margin: 0;
+}
+
+.doc .ulist.page-links > ul > li > p > a[href] {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 20px;
+  border-radius: 16px;
+  box-shadow: 0 0 0 1px #e6e5e9;
+  color: #1d1d1e;
+  line-height: 24px;
+  text-decoration: none;
+  transition: box-shadow 0.15s;
+}
+
+.doc .ulist.page-links > ul > li > p > a[href]::after {
+  content: "";
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin: 0 0 0 auto;
+  background: #646268;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 4 8 8-8 8'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 4 8 8-8 8'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.doc .ulist.page-links > ul > li > p > a[href]:hover {
+  box-shadow: 0 0 0 1px #cbbde6;
+  color: #1d1d1e;
+}
+
+.doc .ulist.page-links > ul > li > p > a[href]:hover::after {
+  background: #6d50a2;
+}
+
+@media (prefers-color-scheme: dark) {
+  .doc .ulist.page-links > ul > li > p > a[href] {
+    box-shadow: 0 0 0 1px #3a393b;
+    color: #fdfdfd;
+  }
+
+  .doc .ulist.page-links > ul > li > p > a[href]::after {
+    background: #c0bfc3;
+  }
+
+  .doc .ulist.page-links > ul > li > p > a[href]:hover {
+    box-shadow: 0 0 0 1px #5a4a7d;
+    color: #fff;
+  }
+
+  .doc .ulist.page-links > ul > li > p > a[href]:hover::after {
+    background: #9a7ed4;
+  }
+}
