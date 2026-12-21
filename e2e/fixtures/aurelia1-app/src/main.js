@@ -67,7 +67,10 @@ export function configure(aurelia) {
       .plugin(PLATFORM.moduleName('aurelia-validation'));
   }
 
-  return aurelia.start().then(() => aurelia.setRoot(PLATFORM.moduleName('app'))).then(() => {
+  // ?delayStart=<ms> starts the app late, as the Aurelia 2 fixture does
+  const delayStart = Number(params.get('delayStart') ?? 0);
+  const ready = delayStart > 0 ? new Promise((resolve) => setTimeout(resolve, delayStart)) : Promise.resolve();
+  return ready.then(() => aurelia.start()).then(() => aurelia.setRoot(PLATFORM.moduleName('app'))).then(() => {
     if (params.has('soak')) startSoak(aurelia);
     if (params.has('twoApps')) return startSecondApp(aurelia);
   });
