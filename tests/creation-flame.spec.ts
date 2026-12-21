@@ -250,6 +250,7 @@ describe('creation-flame', () => {
     const chips = [...t.el.querySelectorAll('.flame-kinds button')];
     expect(chips.map((b) => b.textContent!.trim())).toEqual(['All 1 of 6', 'Components 0 of 2', 'Views 1 of 4', 'Bindings 0', 'Subscriptions 0']);
     expect(chips.map((b) => b.classList.contains('chip-empty'))).toEqual([false, false, false, true, true]);
+    expect(chips.map((b) => [b.className.includes('text-btn'), b.className.includes('layer-chip')])).toEqual(Array(5).fill([true, false]));
   });
 
   it('says how many of the kind were created when none was sampled', async () => {
