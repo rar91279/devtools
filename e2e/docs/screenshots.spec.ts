@@ -847,7 +847,7 @@ plainTest.describe('docs screenshots (real DevTools)', () => {
   });
 
   plainTest('elements pane, narrow and dark', async ({ baseURL }) => {
-    const { context, port } = await launchWithDevTools();
+    const { context, port } = await launchWithDevTools({ preferences: { devtools: { preferences: { 'sidebar-position': '"right"' } } } });
     try {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(`${baseURL}/`);
