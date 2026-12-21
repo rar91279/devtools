@@ -202,11 +202,12 @@ export function v1RoutedComponents(root: any, instruction: any): Array<{ name: s
   return out;
 }
 
-export function installV1RouterTap(ea: any, emit: (kind: 'navigation', event: RouterNavigationEvent) => void, onError?: (error: unknown) => void): void {
+export function installV1RouterTap(ea: any, emit: (kind: 'navigation', event: RouterNavigationEvent) => void, onError?: (error: unknown, route: string) => void): void {
   for (const v1Kind of Object.keys(KINDS)) {
     ea.subscribe(`${V1_NAVIGATION_PREFIX}${v1Kind}`, (args: any) => {
-      if (v1Kind === 'error') onError?.(args?.result?.output);
-      emit('navigation', v1NavigationEvent(v1Kind, args)!);
+      const event = v1NavigationEvent(v1Kind, args)!;
+      if (v1Kind === 'error') onError?.(args?.result?.output, `/${event.instructions}`);
+      emit('navigation', event);
     });
   }
 }

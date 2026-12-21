@@ -45,6 +45,12 @@ describe('error log', () => {
     expect(emit).toHaveBeenCalledWith(entry);
   });
 
+  it('keeps the route of a navigation error, and none without one', () => {
+    const { log } = setup();
+    expect(log.record(new TypeError('Failed to fetch dynamically imported module: x'), 'navigation', {}, '/users/1')).toMatchObject({ source: 'navigation', route: '/users/1' });
+    expect(log.record(new Error('plain'), 'error')!.route).toBeUndefined();
+  });
+
   it('keeps a docs link only when the message has one', () => {
     const { log } = setup();
     const entry = log.record(new Error('AUR0101: bad. For more information, see: https://docs.aurelia.io/errors/0101'), 'error');

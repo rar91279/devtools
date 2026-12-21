@@ -673,6 +673,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       const detail: Record<string, string> = { error: entry.message, source: entry.source };
       if (entry.code) detail.code = entry.code;
       if (entry.docsUrl) detail.docs = entry.docsUrl;
+      if (entry.route) detail.route = entry.route;
       const row: Omit<TimelineRow, 'id' | 'seq'> = { layer: 'errors', t: entry.t, title: entry.message, detail };
       if (entry.componentId) Object.assign(row, { componentId: entry.componentId, componentName: entry.componentName });
       if (entry.stack) row.stack = entry.stack;

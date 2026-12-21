@@ -30,7 +30,7 @@ export function createErrorLog(deps: ErrorLogDeps) {
   let entries: ErrorEntry[] = [];
   let nextId = 0;
 
-  function record(error: unknown, source: ErrorSource, component: Component = {}): ErrorEntry | null {
+  function record(error: unknown, source: ErrorSource, component: Component = {}, route?: string): ErrorEntry | null {
     try {
       if (error && typeof error === 'object') {
         if (seen.has(error)) return null;
@@ -49,6 +49,7 @@ export function createErrorLog(deps: ErrorLogDeps) {
       if (causes.length) entry.causes = causes;
       const site = siteFromStack(stack);
       if (site) entry.site = site;
+      if (route) entry.route = route;
       if (component.componentId) Object.assign(entry, { componentId: component.componentId, componentName: component.componentName ?? '' });
       entries.push(entry);
       if (entries.length > capacity) entries.shift();

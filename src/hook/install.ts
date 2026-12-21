@@ -440,7 +440,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       }
     },
   });
-  const tapRouters = () => router.installRouterTaps(appRecords(), stream.emit, (error) => void errors.record(error, 'navigation'));
+  const tapRouters = () => router.installRouterTaps(appRecords(), stream.emit, (error, route) => void errors.record(error, 'navigation', {}, route));
   tapRouters();
   const appHandlers = { 'au-started': [] as Array<() => void>, 'aurelia-composed': [] as Array<() => void> };
   const appEvents = Object.keys(appHandlers) as Array<keyof typeof appHandlers>;

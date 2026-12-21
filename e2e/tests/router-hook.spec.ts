@@ -165,6 +165,7 @@ test.describe('Router hook (getRouterSnapshot, routerLoad, navigation events)', 
     await expect.poll(async () => (await pushed(page, 'navigation')).map((e) => e.channel)).toContain('au:router:navigation-error');
     const error = (await pushed(page, 'navigation')).find((e) => e.channel === 'au:router:navigation-error');
     expect(error.error).toContain('User fail could not be loaded');
+    expect((await hookCall(page, 'getErrors')).find((e: any) => e.message.includes('User fail'))).toMatchObject({ source: 'navigation', route: '/users/fail' });
     expect(errors).toEqual([]);
     await page.close();
   });

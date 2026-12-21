@@ -155,7 +155,8 @@ function ownFields(row: TimelineRow, detail: Record<string, unknown>): Record<st
   for (const [key, raw] of Object.entries(detail)) {
     const value = row.layer === 'warnings' && key === 'message' && typeof raw === 'string' ? warningRest(row, raw) : raw;
     if (value === row.title || value === '' || (key === 'code' && typeof value === 'string' && row.title.includes(value))) continue;
-    if (row.layer === 'errors' && key === 'source') fields['Raised in'] = RAISED_IN[String(value)] ?? value;
+    if (row.layer === 'errors' && key === 'route') continue;
+    if (row.layer === 'errors' && key === 'source') fields['Raised in'] = `${RAISED_IN[String(value)] ?? value}${detail.route ? ` to ${detail.route}` : ''}`;
     else fields[key[0].toUpperCase() + key.slice(1)] = value;
   }
   return fields;

@@ -1197,6 +1197,21 @@ describe('timeline-tab errors layer', () => {
     await stop(true);
   });
 
+  it('names the route of a navigation error in Raised in, without a Route fact', async () => {
+    const { appHost, shell, stop } = await render();
+    shell.push(errorRow({ id: 'tl-n1', title: 'lost', detail: { error: 'lost', source: 'navigation', route: '/users/1' } }), errorRow({ id: 'tl-n2', title: 'gone', detail: { error: 'gone', source: 'navigation' } }));
+    await settle();
+    const read = async (index: number) => {
+      options(appHost)[index].click();
+      await settle();
+      return [...appHost.querySelectorAll('[aria-label="Details"] dl.facts dt')].map((dt) => `${dt.textContent!.trim()}=${dt.nextElementSibling!.textContent!.trim()}`);
+    };
+    const all = [await read(0), await read(1)].flat();
+    expect(all.filter((fact) => fact.startsWith('Raised in=')).sort()).toEqual(['Raised in=navigation', 'Raised in=navigation to /users/1']);
+    expect(all.some((fact) => fact.startsWith('Route='))).toBe(false);
+    await stop(true);
+  });
+
   it('starts the detail with the full title, then its time and type', async () => {
     const title = 'AUR0000: fixture failure with a long message that the Event column cuts';
     const { appHost, shell, stop } = await render();

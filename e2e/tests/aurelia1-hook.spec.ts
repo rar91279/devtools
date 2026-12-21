@@ -163,6 +163,13 @@ test.describe('Aurelia 1 hook', () => {
     expect(errors).toEqual([]);
   });
 
+  test('a failed navigation is recorded as an error with its route', async ({ context }) => {
+    const page = await context.newPage();
+    await openV1(page);
+    expect(await hook(page, 'routerLoad', '/users/fail')).toBe(true);
+    await expect.poll(async () => ((await hook(page, 'getErrors')) as Array<{ message: string }>).find((e) => e.message.includes('User fail')), { timeout: 5000 }).toMatchObject({ source: 'navigation', route: '/users/fail' });
+  });
+
   test('the timeline keeps Events, Event bus and Navigation and records clicks, publishes, router navigations and an app pushState', async ({ context }) => {
     const page = await context.newPage();
     await openV1(page);

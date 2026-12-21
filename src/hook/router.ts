@@ -381,7 +381,7 @@ export function pageLoadNavigation(load: PageLoad): RouterNavigationEvent {
 }
 
 // Router History source only; Timeline Navigation rows come from the timeline's own publish patch
-type OnNavigationError = (error: unknown) => void;
+type OnNavigationError = (error: unknown, route: string) => void;
 
 export function installRouterTap(container: any, emit: (kind: 'navigation', event: RouterNavigationEvent) => void, onError?: OnNavigationError): boolean {
   const ea = getByName(container, 'IEventAggregator');
@@ -390,7 +390,7 @@ export function installRouterTap(container: any, emit: (kind: 'navigation', even
   tapped.add(ea);
   for (const channel of CHANNELS) {
     ea.subscribe(channel, (e: any) => {
-      if (channel.endsWith('error')) onError?.(e?.error);
+      if (channel.endsWith('error')) onError?.(e?.error, rootedPath(pathText(e?.instructions)));
       emit('navigation', toEvent(channel, e));
     });
   }

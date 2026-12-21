@@ -546,7 +546,16 @@ describe('installRouterTap', () => {
     installRouterTap(fakeContainer([[IEventAggregator, ea]]), mock(), onError);
     ea.publish('au:router:navigation-end', { id: 1, instructions: tree('x') });
     ea.publish('au:router:navigation-error', { id: 2, instructions: tree('x'), error });
-    expect(onError.mock.calls).toEqual([[error]]);
+    expect(onError.mock.calls).toEqual([[error, '/x']]);
+  });
+
+  it('hands onError the route of a navigation whose lazy import failed', () => {
+    const ea = fakeEa();
+    const onError = mock();
+    const error = new TypeError('Failed to fetch dynamically imported module: http://localhost/src/pages/user-page.ts');
+    installRouterTap(fakeContainer([[IEventAggregator, ea]]), mock(), onError);
+    ea.publish('au:router:navigation-error', { id: 3, instructions: tree('users/1'), error });
+    expect(onError.mock.calls).toEqual([[error, '/users/1']]);
   });
 
   it('subscribes once when installed twice', () => {
@@ -942,7 +951,8 @@ describe('Aurelia 1 router', () => {
     installRouterTaps([record], mock(), onError);
     ea.publish('router:navigation:success', { instruction: { fragment: 'a' }, result: {} });
     ea.publish('router:navigation:error', { instruction: { fragment: 'b' }, result: { output: error } });
-    expect(onError.mock.calls).toEqual([[error]]);
+    ea.publish('router:navigation:error', { instruction: { fragment: 'users/1', queryString: '' }, result: { output: error } });
+    expect(onError.mock.calls).toEqual([[error, '/b'], [error, '/users/1']]);
   });
 
   it('gives a v1 navigation the trigger the router read at processing: popstate for Back or Forward, api otherwise, none for the first', () => {

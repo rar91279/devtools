@@ -647,6 +647,8 @@ export interface ErrorEntry {
   id: number; t: number; message: string; source: ErrorSource;
   code?: string; stack?: string; site?: SourceSite; docsUrl?: string;
   componentId?: string; componentName?: string; causes?: string[];
+  /** The path a failed navigation was going to */
+  route?: string;
 }
 export interface TimelineConfig { recording: boolean; layers: TimelineLayer[]; bufferSize: number }
 /** Saved rules the hook applies before a Timeline row or a message enters its buffer; exact, case-sensitive */

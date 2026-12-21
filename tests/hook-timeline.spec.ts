@@ -1564,6 +1564,13 @@ describe('timeline recorder: errors layer', () => {
     });
   });
 
+  it('keeps the route of a navigation error on its row', () => {
+    const s = setup();
+    s.record(['errors']);
+    s.timeline.recordError({ id: 3, t: 1, message: 'Failed to fetch dynamically imported module: x', source: 'navigation', route: '/users/1' });
+    expect(s.rows()[0].detail).toEqual({ error: 'Failed to fetch dynamically imported module: x', source: 'navigation', route: '/users/1' });
+  });
+
   it('keeps the errors layer on Aurelia 1', () => {
     const s = setup({ version: 1 });
     s.record(['errors']);
