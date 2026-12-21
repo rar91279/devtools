@@ -131,7 +131,7 @@ test.describe('Profiler tab', () => {
     await record.click();
 
     await expect(tab.getByRole('listbox', { name: 'Activities' }).locator('[aria-selected="true"]')).toHaveAttribute('aria-label', /^Navigation to \/users\/1, [\d.]+ ms$/);
-    const loading = waterfall(panel).getByRole('treeitem', { name: /^loading\(\), / });
+    const loading = waterfall(panel).getByRole('treeitem', { name: /^user-detail loading\(\), / });
     const request = waterfall(panel).getByRole('treeitem', { name: /^GET \/users\/1\.json, / });
     const level = Number(await loading.getAttribute('aria-level'));
     await expect(request).toHaveAttribute('aria-level', String(level + 1));
@@ -186,7 +186,7 @@ test.describe('Profiler tab', () => {
     const line = (await tab.locator('.profiler-loaded [role="status"]').textContent())!;
     expect(line.startsWith(`Loaded from ${name} (saved `)).toBe(true);
     expect(line).toMatch(/\(saved \d{4}-\d{2}-\d{2} \d{2}:\d{2} from http:\/\/localhost:4192\/\)\.$/);
-    await waterfall(panel).getByRole('treeitem', { name: /^loading\(\), / }).click();
+    await waterfall(panel).getByRole('treeitem', { name: /^user-detail loading\(\), / }).click();
     await expect(tab.getByRole('button', { name: 'Select in Components' })).toHaveAttribute('title', 'Not available for a loaded profile');
     await tab.getByRole('button', { name: 'Close' }).click();
     await expect(tab.locator('.profiler-loaded')).toHaveCount(0);
@@ -278,6 +278,12 @@ test.describe('Profiler tab', () => {
 
     await panel.setViewportSize({ width: 400, height: 720 });
     await expect(legend.locator('.wf-key:visible')).toHaveCount(0);
+    const zoom = tab.getByRole('group', { name: 'Zoom' });
+    await expect(zoom.getByRole('button', { name: 'Zoom in' })).toBeVisible();
+    await expect(zoom.getByRole('button', { name: /^(Zoom out|Fit)$/ })).toHaveCount(0);
+    await zoom.getByRole('button', { name: 'Zoom in' }).click();
+    await expect(zoom.getByRole('button', { name: 'Zoom out' })).toBeVisible();
+    await expect(zoom.getByRole('button', { name: 'Fit' })).toBeVisible();
     await app.close();
     await panel.close();
   });

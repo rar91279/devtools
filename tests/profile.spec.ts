@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { activityAt, aureliaTime, childrenOf, spanAt, formatMs, groupRanked, longestActivity, waitedFor, ownTime, rankActivity, rowName, rowType, rulerTicks, spansMatching, waterfallRows } from '@/shared/profile';
+import { activityAt, aureliaTime, childrenOf, spanAt, formatMs, groupRanked, longestActivity, waitedFor, ownTime, rankActivity, rowName, rowType, scriptText, rulerTicks, spansMatching, waterfallRows } from '@/shared/profile';
 import type { Activity, WaterfallKind, WaterfallSpan } from '@/shared/types';
 
 let ids = 0;
@@ -45,12 +45,21 @@ describe('waterfallRows', () => {
     ]);
   });
 
+  it('names the longest script by the Aurelia trigger when Chrome only names an element handler', () => {
+    const script = (name: string) => ({ name, url: '', charPosition: -1, duration: 1 });
+    const click = { trigger: { kind: 'event' as const, text: 'click → slowClick()' } };
+    expect(scriptText(script('BUTTON.onclick'), click)).toBe('click → slowClick()');
+    expect(scriptText(script('busyScript'), click)).toBe('busyScript');
+    expect(scriptText(script('BUTTON.onclick'), { trigger: { kind: 'navigation', text: 'Navigation to /' } })).toBe('BUTTON.onclick');
+    expect(scriptText(script('BUTTON.onclick'), undefined)).toBe('BUTTON.onclick');
+  });
+
   it('names rows per kind', () => {
     const update = s('update', 0, 1, null, { name: 'counter', count: 3, label: 'updates' });
     expect([nav, act, hook, req, compile, update, s('render', 0, 1, null, { name: 'x' }), s('router-hook', 0, 1, null, { label: 'canLoad' })].map((span) => rowName(span))).toEqual([
       'Navigation to /users/1',
       'user-detail activate',
-      'loading()',
+      'user-detail loading()',
       'GET /users/1.json',
       'user-detail template compiled',
       'counter: 3 updates',

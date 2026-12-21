@@ -89,7 +89,7 @@ async function profilerScene(context: BrowserContext, extensionId: string) {
   await expect(app.locator('p.user-name')).not.toBeEmpty();
   await app.waitForTimeout(300);
   await record.click();
-  await profiler.getByRole('tree', { name: 'Waterfall' }).getByRole('treeitem', { name: /^loading\(\)/ }).click();
+  await profiler.getByRole('tree', { name: 'Waterfall' }).getByRole('treeitem', { name: /^user-detail loading\(\)/ }).click();
   await expect(profiler.locator('.profiler-detail-heading')).toHaveText('user-detail');
   await expect(profiler.locator('.profiler-detail-text').first()).toContainText('waits for GET /users/1.json');
   return panel;
@@ -422,7 +422,7 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
       const vm = (document.querySelector('#panel-profiler profiler-tab') as any).$au['au:resource:custom-element'].viewModel;
       vm.selectActivity(vm.profile.activities.findIndex((a: any) => a.frames?.some((f: any) => f.script?.url)));
     });
-    await expect(profiler.locator('.profiler-frame-text').first()).toContainText('longest script busyScript');
+    await expect(profiler.locator('.profiler-frame-text').first()).toContainText('Longest script: busyScript');
     await panel.waitForTimeout(500);
     await shot(panel, 'profiler-long-frames');
   });

@@ -122,8 +122,8 @@ test.describe('Router tab in real DevTools', () => {
     await panel.eval(`(${record}.click(), true)`);
 
     const row = (name: string) => `[...document.querySelectorAll('#panel-profiler [role="tree"] [role="treeitem"]')].find((el) => el.getAttribute('aria-label').startsWith(${JSON.stringify(name)}))`;
-    await expect.poll(() => panel.eval<number>(`Number(${row('GET /users/1.json')}?.getAttribute('aria-level')) - Number(${row('loading()')}?.getAttribute('aria-level'))`), { timeout: 10000 }).toBe(1);
-    await panel.eval(`(${row('loading()')}.click(), true)`);
+    await expect.poll(() => panel.eval<number>(`Number(${row('GET /users/1.json')}?.getAttribute('aria-level')) - Number(${row('user-detail loading()')}?.getAttribute('aria-level'))`), { timeout: 10000 }).toBe(1);
+    await panel.eval(`(${row('user-detail loading()')}.click(), true)`);
     const open = `document.querySelector('#panel-profiler button[aria-label="Open user-detail.loading() in Sources"]')`;
     await expect.poll(() => panel.eval<boolean>(`!!${open}`)).toBe(true);
     await panel.eval(`(${open}.click(), true)`);

@@ -341,20 +341,20 @@ describe('profiler-tab waterfall', () => {
       'Navigation to /users/1, 412 ms',
       'user-detail activate, 390 ms',
       'user-detail template compiled, 3.2 ms',
-      'loading(), 212 ms, waiting 208 ms',
+      'user-detail loading(), 212 ms, waiting 208 ms',
       'GET /users/1.json, 180 ms',
-      'binding(), 1.0 ms',
+      'user-detail binding(), 1.0 ms',
       'user-detail rendered, 1.1 ms',
       'user-card activate, 4.0 ms',
     ]);
     expect(rows(f.appHost).map((r) => r.getAttribute('aria-level'))).toEqual(['1', '2', '3', '3', '4', '3', '3', '3']);
     expect(rows(f.appHost).map((r) => r.getAttribute('aria-expanded'))).toEqual(['true', 'true', null, 'true', null, null, null, null]);
     expect(rows(f.appHost).filter((r) => r.getAttribute('tabindex') === '0')).toHaveLength(1);
-    expect(row(f.appHost, 'loading()').querySelectorAll('.wf-wait')).toHaveLength(1);
-    expect(row(f.appHost, 'binding()').querySelectorAll('.wf-wait')).toHaveLength(0);
+    expect(row(f.appHost, 'user-detail loading()').querySelectorAll('.wf-wait')).toHaveLength(1);
+    expect(row(f.appHost, 'user-detail binding()').querySelectorAll('.wf-wait')).toHaveLength(0);
     expect(row(f.appHost, 'GET /users/1.json').classList.contains('wf-request')).toBe(true);
     expect(rows(f.appHost).slice(0, 3).map((r) => r.querySelector('.wf-name .wf-ms')!.textContent)).toEqual(['412 ms', '390 ms', '3.2 ms']);
-    expect(row(f.appHost, 'loading()').querySelector('.wf-label')!.textContent).toBe('loading()');
+    expect(row(f.appHost, 'user-detail loading()').querySelector('.wf-label')!.textContent).toBe('user-detail loading()');
     await f.stop(true);
   });
 
@@ -407,14 +407,14 @@ describe('profiler-tab waterfall', () => {
     expect(button(f.appHost, 'Components').classList.contains('wf-component')).toBe(true);
     expect(button(f.appHost, 'Requests').classList.contains('wf-request')).toBe(true);
     expect([...legend.children].map((c) => c.tagName === 'BUTTON' ? 'chip' : c.className)).toEqual(['chip', 'chip', 'chip', 'chip', 'chip', 'chip', 'wf-key']);
-    expect(row(f.appHost, 'loading()').querySelector('.wf-wait')!.getAttribute('title')).toBe('Waiting');
+    expect(row(f.appHost, 'user-detail loading()').querySelector('.wf-wait')!.getAttribute('title')).toBe('Waiting');
     button(f.appHost, 'Requests').click();
     await settle();
     expect(button(f.appHost, 'Requests').getAttribute('aria-pressed')).toBe('false');
     expect(rows(f.appHost).filter((r) => r.classList.contains('wf-request'))).toHaveLength(0);
     button(f.appHost, 'Components').click();
     await settle();
-    expect(row(f.appHost, 'loading()').getAttribute('aria-level')).toBe('2');
+    expect(row(f.appHost, 'user-detail loading()').getAttribute('aria-level')).toBe('2');
     await f.stop(true);
   });
 
@@ -598,7 +598,7 @@ describe('profiler-tab waterfall', () => {
 
 describe('profiler-tab detail', () => {
   const lines: Array<[string, string[]]> = [
-    ['loading()', ['user-detail · loading() · 212 ms · own 4.0 ms · waiting 208 ms', 'waits for GET /users/1.json (177 ms)']],
+    ['user-detail loading()', ['user-detail · loading() · 212 ms · own 4.0 ms · waiting 208 ms', 'waits for GET /users/1.json (177 ms)']],
     ['user-detail template compiled', ['user-detail template compiled · 3.2 ms · first use only']],
     ['user-detail rendered', ['user-detail rendered · 1.1 ms']],
     ['user-card activate', ['user-card · activate · 4.0 ms · own 4.0 ms · Aurelia 4.0 ms · parent user-detail']],
@@ -619,7 +619,7 @@ describe('profiler-tab detail', () => {
     const f = await shown(snapshot([activity(0, 0, 12, 'profile-card activate', [act, hook])]));
     await click(row(f.appHost, 'profile-card activate'));
     expect(detail(f.appHost)).toEqual(['profile-card · activate · 12 ms · own 5.0 ms · Aurelia 4.0 ms · updates inside 5.0 ms']);
-    await click(row(f.appHost, 'bound()'));
+    await click(row(f.appHost, 'profile-card bound()'));
     expect(detail(f.appHost)).toEqual(['profile-card · bound() · 3.0 ms · own 1.0 ms · updates inside 2.0 ms']);
     await f.stop(true);
   });
@@ -631,7 +631,7 @@ describe('profiler-tab detail', () => {
     const bar = row(f.appHost, 'GET /big.json').querySelector('.wf-read') as HTMLElement | null;
     expect(bar?.style.width).toBe('25.000%');
     expect(row(f.appHost, 'GET /big.json').getAttribute('aria-label')).toBe('GET /big.json, 40 ms, read 10 ms');
-    expect(row(f.appHost, 'loading()').querySelectorAll('.wf-read')).toHaveLength(0);
+    expect(row(f.appHost, 'user-detail loading()').querySelectorAll('.wf-read')).toHaveLength(0);
     expect(text(f.appHost.querySelector('.wf-legend')!)).toContain('Reading the body');
     expect(f.appHost.querySelector('.wf-legend')!.lastElementChild!.textContent).toBe('Reading the body');
     await click(row(f.appHost, 'GET /big.json'));
@@ -663,7 +663,7 @@ describe('profiler-tab detail', () => {
     const hook = span(1, 'router-hook', 0, 2000, null, { ...UD, label: 'loading', waiting: 1900 });
     const req = (id: number, end: number, how: 'in' | 'probably' = 'in') => span(id, 'request', 10, end, 1, { label: `GET /r${id}`, request: request({ url: `http://localhost/r${id}`, by: { spanId: 1, how } }) });
     const f = await shown(snapshot([activity(0, 0, 2000, 'Navigation to /x', [hook, req(2, 2000), req(3, 1500), req(4, 1000), req(5, 500), req(6, 2000, 'probably'), req(7, 90)])]));
-    await click(row(f.appHost, 'loading()'));
+    await click(row(f.appHost, 'user-detail loading()'));
     expect(detail(f.appHost).slice(1)).toEqual(['waits for GET /r2 (1900 ms)', 'waits for GET /r3 (1400 ms)', 'waits for GET /r4 (900 ms)', 'and 1 more']);
     await f.stop(true);
   });
@@ -713,7 +713,7 @@ describe('profiler-tab detail', () => {
 
   it('opens the detail with the row name as its heading, then the muted line, then the actions', async () => {
     const f = await shown();
-    await click(row(f.appHost, 'loading()'));
+    await click(row(f.appHost, 'user-detail loading()'));
     const region = f.appHost.querySelector('[role="region"][aria-label="Selected row"]')!;
     const order = [...region.querySelectorAll('h3, .profiler-detail-meta, .profiler-detail-actions, .profiler-detail-text')].map((e) => e.className || e.tagName);
     expect(order[0]).toBe('profiler-detail-heading');
@@ -738,7 +738,7 @@ describe('profiler-tab detail', () => {
   it('opens a hook row in Sources and in the editor as the hook function', async () => {
     localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/app', preset: 'jetbrains', template: '' }));
     const f = await shown();
-    await click(row(f.appHost, 'loading()'));
+    await click(row(f.appHost, 'user-detail loading()'));
     expect(controlNames(f.appHost, '.profiler-detail-actions')).toEqual(['Select in Components', 'Show Navigation to /users/1 in Timeline', 'Open user-detail.loading() in Sources', 'Open user-detail.loading() in editor']);
     f.appHost.querySelector<HTMLButtonElement>('button[aria-label="Open user-detail.loading() in Sources"]')!.click();
     await settle();
@@ -1176,7 +1176,7 @@ describe('profiler-tab links to the Timeline', () => {
     const show = () => f.appHost.querySelector<HTMLButtonElement>('.profiler-detail [aria-label$=" in Timeline"]');
     expect(show()!.getAttribute('aria-label')).toBe('Show Navigation to /users/1 in Timeline');
     await click(show()!);
-    await click(row(f.appHost, 'loading()'));
+    await click(row(f.appHost, 'user-detail loading()'));
     expect(show()!.getAttribute('aria-label')).toBe('Show Navigation to /users/1 in Timeline');
     await click(activities(f.appHost)[2]);
     expect(show()!.getAttribute('aria-label')).toBe('Show user-card activate in Timeline');
@@ -1505,7 +1505,7 @@ describe('profiler-tab slow interactions', () => {
   it('describes the selected interaction exactly', async () => {
     const f = await shown(WITH);
     await click(last(f.appHost));
-    expect(detail(f.appHost)).toEqual(['click on button "Slow click" in app', '312 ms: input delay 4 ms, processing 300 ms, presentation 8 ms', 'Longest script: slowClick in app.ts (298 ms)', 'Updated: app, counter (2 times)']);
+    expect(detail(f.appHost)).toEqual(['click on button "Slow click" in app', '312 ms: input delay 4 ms, processing 300 ms, presentation 8 ms', 'Longest script: slowClick (298 ms)', 'Updated: app, counter (2 times)']);
     key(tree(f.appHost)[0], 'ArrowDown');
     await settle();
     expect(detail(f.appHost)).toEqual(['keydown on input', '208 ms: input delay 0 ms, processing 200 ms, presentation 8 ms']);
@@ -1533,7 +1533,7 @@ describe('profiler-tab slow interactions', () => {
   it('names a script without a URL and offers no Open in Sources for it', async () => {
     const f = await shown({ ...WITH, interactions: [{ ...SLOW, script: { name: 'BUTTON.onclick', url: '', charPosition: -1, duration: 301 } }] });
     await click(last(f.appHost));
-    expect(detail(f.appHost)[2]).toBe('Longest script: BUTTON.onclick (301 ms)');
+    expect(detail(f.appHost)[2]).toBe('Longest script: click → increment() (301 ms)');
     expect(button(f.appHost, 'Open in Sources')).toBeUndefined();
     await f.stop(true);
   });
@@ -1567,10 +1567,21 @@ describe('profiler-tab long frames', () => {
     const f = await shown(WITH);
     await click(activities(f.appHost)[0]);
     expect(f.appHost.querySelector('[role="group"][aria-label="Long frames"]')).not.toBeNull();
-    expect(lines(f.appHost)).toEqual(['frame 180 ms (blocking 130 ms) · longest script renderChart 150 ms', 'frame 90 ms (blocking 40 ms) · longest script BUTTON.onclick 80 ms', 'frame 60 ms (blocking 10 ms) · no script attribution']);
+    expect(lines(f.appHost)).toEqual(['180 ms frame · Longest script: renderChart (150 ms)', '90 ms frame · Longest script: click → increment() (80 ms)', '60 ms frame · no script attribution']);
+    expect([...f.appHost.querySelectorAll('.profiler-frame-text')].map((l) => l.getAttribute('title'))).toEqual(['blocking 130 ms · app.ts', 'blocking 40 ms', 'blocking 10 ms']);
     expect(frameRows(f.appHost).map((r) => [...r.querySelectorAll('button')].map((b) => b.getAttribute('aria-label')))).toEqual([['Open renderChart in Sources', 'Open renderChart in editor'], [], []]);
     await click(activities(f.appHost)[1]);
     expect(f.appHost.querySelector('[aria-label="Long frames"]')).toBeNull();
+    await f.stop(true);
+  });
+
+  it('shows the longest frame on an activity only when it outlasts the activity', async () => {
+    const f = await shown(snapshot([{ ...PROFILE.activities[0], frames: FRAMES }, { ...PROFILE.activities[1], frames: [FRAMES[0]] }], OTHER));
+    expect(activities(f.appHost).map((a) => [a.querySelector('.profiler-activity-frame')?.textContent ?? null, a.getAttribute('aria-label')])).toEqual([
+      ['180 ms frame', 'click → increment(), 9.0 ms, longest frame 180 ms'],
+      [null, 'Navigation to /users/1, 412 ms'],
+      [null, 'Other requests (3)'],
+    ]);
     await f.stop(true);
   });
 

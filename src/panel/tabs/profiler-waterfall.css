@@ -179,6 +179,7 @@ profiler-waterfall {
 
 @container (max-width: 419.98px) {
   .wf-legend > .wf-key { display: none; }
+  .wf-zoom > button:is([data-icon="zoom-out"], [data-icon="fit"]):disabled { display: none; }
 }
 
 @media (forced-colors: active) {

@@ -22,7 +22,7 @@ function sums(activity: Activity | null): Map<string, { component: string; step:
   for (const span of activity?.spans ?? []) {
     const key = `${span.name ?? ''}|${span.kind}|${span.label}`;
     const step = span.name && span.label.startsWith(`${span.name} `) ? span.label.slice(span.name.length + 1) : span.label;
-    const entry = totals.get(key) ?? { component: span.name ?? '–', step, total: 0 };
+    const entry = totals.get(key) ?? { component: span.name ?? '', step, total: 0 };
     entry.total += span.end - span.start;
     totals.set(key, entry);
   }

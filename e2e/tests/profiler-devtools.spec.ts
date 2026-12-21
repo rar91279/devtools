@@ -65,7 +65,7 @@ test.describe('Profiler tab in real DevTools', () => {
     const row = `document.querySelector('#panel-profiler [role=tree][aria-label="Slow interactions"] [role=treeitem]')`;
     await expect.poll(() => panel.eval<string | null>(`${row}?.getAttribute('aria-label') ?? null`)).toMatch(/^click on button "Slow script click", \d+ ms$/);
     await panel.eval(`(${row}.click(), true)`);
-    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler .profiler-detail').innerText`)).toMatch(/\nLongest script: .+ in index-[\w-]+\.js \(\d+ ms\)\n/);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler .profiler-detail').innerText`)).toMatch(/\nLongest script: .+ \(\d+ ms\)\n/);
     const open = `document.querySelector('#panel-profiler .profiler-detail .open-actions button')`;
     await expect.poll(() => panel.eval<string | null>(`${open}?.title ?? null`)).toMatch(/^Open .+ in Sources$/);
     await panel.eval(`(${open}.click(), true)`);
@@ -165,8 +165,8 @@ test.describe('Profiler tab in real DevTools', () => {
       await panel.eval(`(${tab}.selectActivity(${activity}), true)`);
       const row = (prefix: string) => `[...document.querySelectorAll('#panel-profiler [role=tree][aria-label=Waterfall] [role=treeitem]')].find((r) => r.getAttribute('aria-label').startsWith('${prefix}'))`;
       const detail = `document.querySelector('#panel-profiler .profiler-detail').innerText`;
-      await expect.poll(() => panel.eval<boolean>(`!!${row(`${hook}(), `)}`)).toBe(true);
-      await panel.eval(`(${row(`${hook}(), `)}.click(), true)`);
+      await expect.poll(() => panel.eval<boolean>(`!!${row(`user-detail ${hook}(), `)}`)).toBe(true);
+      await panel.eval(`(${row(`user-detail ${hook}(), `)}.click(), true)`);
       await expect.poll(() => panel.eval<string>(detail)).toMatch(new RegExp(`^waits for GET ${path} \\(\\d+(\\.\\d)? ms\\)$`, 'm'));
       await panel.eval(`(${row(`user-detail ${name === 'Aurelia 1' ? 'attach' : 'activate'}, `)}.click(), true)`);
       await expect.poll(() => panel.eval<string>(detail)).toMatch(new RegExp(`^${hook}\\(\\) waits for GET ${path}$`, 'm'));
@@ -189,7 +189,7 @@ test.describe('Profiler tab in real DevTools', () => {
       await expect.poll(() => panel.eval<number>(activity), { timeout: 10000 }).toBeGreaterThanOrEqual(0);
       await panel.eval(`(${tab}.selectActivity(${activity}), true)`);
       const frame = `[...document.querySelectorAll('#panel-profiler .profiler-frame')].find((f) => f.querySelector('.open-actions'))`;
-      await expect.poll(() => panel.eval<string | null>(`${frame}?.querySelector('.profiler-frame-text').textContent ?? null`)).toMatch(new RegExp(`^frame \\d+ ms \\(blocking \\d+ ms\\) · longest script ${fn} \\d+ ms$`));
+      await expect.poll(() => panel.eval<string | null>(`${frame}?.querySelector('.profiler-frame-text').textContent ?? null`)).toMatch(new RegExp(`^\\d+ ms frame · Longest script: ${fn} \\(\\d+ ms\\)$`));
       expect(await panel.eval<string>(`[...${frame}.querySelectorAll('.open-actions button')].map((b) => b.getAttribute('aria-label')).join()`)).toMatch(new RegExp(`^Open ${fn} in Sources,Open ${fn} in editor$`));
       await panel.eval(`(${frame}.querySelector('.open-actions button').click(), true)`);
 

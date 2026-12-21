@@ -115,6 +115,7 @@
                click.trigger="selectActivity(item.index)">
             <span class="profiler-activity-text">${item.text}</span>
             <span class="profiler-activity-ms">${item.ms}</span>
+            <span if.bind="item.frame" class="profiler-activity-frame">${item.frame}</span>
           </div>
         </div>
 
@@ -249,7 +250,7 @@
             <div if.bind="longFrameItems.length" class="profiler-frames" role="group" aria-label="Long frames">
               <h4 class="profiler-detail-title">Long frames</h4>
               <div repeat.for="frame of longFrameItems" class="profiler-frame">
-                <span class="profiler-detail-text profiler-frame-text" title.bind="frame.text">${frame.text}</span>
+                <span class="profiler-detail-text profiler-frame-text" title.bind="frame.title">${frame.text}</span>
                 <span if.bind="frame.script" class="open-actions">
                   <nav-action kind="sources" subject.bind="frame.script.name" tip.bind="frame.sourcesTitle" disabled.bind="!!loaded" action.bind="() => openFrameScript(frame.script)"></nav-action>
                   <nav-action kind="editor" subject.bind="frame.script.name" tip.bind="frame.editorTitle" disabled.bind="!!loaded" action.bind="() => openFrameInEditor(frame.script)"></nav-action>

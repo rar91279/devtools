@@ -1,4 +1,4 @@
-import type { Activity, WaterfallKind, WaterfallSpan } from './types';
+import type { Activity, InteractionScript, WaterfallKind, WaterfallSpan } from './types';
 
 export type RowType = 'navigation' | 'component' | 'hook' | 'router' | 'request' | 'template' | 'update';
 
@@ -59,6 +59,10 @@ const V1_WORDS: Partial<Record<WaterfallKind, string>> = { activate: 'attach', d
 export const kindWord = (kind: WaterfallKind, v1: boolean): string => (v1 && V1_WORDS[kind]) || kind;
 export const activityText = (activity: Activity, v1: boolean): string => (v1 && activity.trigger.kind === 'activation' ? activity.trigger.text.replace(/ activate$/, ' attach') : activity.trigger.text);
 
+/** Chrome names a listener added by Aurelia after its element (`BUTTON.onclick`); the Aurelia trigger says which handler ran */
+export const scriptText = (script: InteractionScript, activity: Pick<Activity, 'trigger'> | undefined): string =>
+  activity?.trigger.kind === 'event' && /\.on\w+$/.test(script.name) ? activity.trigger.text : script.name;
+
 export function rowName(span: WaterfallSpan, v1 = false): string {
   switch (span.kind) {
     case 'navigation':
@@ -68,7 +72,7 @@ export function rowName(span: WaterfallSpan, v1 = false): string {
       return `${span.name} ${kindWord(span.kind, v1)}`;
     case 'hook':
     case 'router-hook':
-      return `${span.label}()`;
+      return span.name ? `${span.name} ${span.label}()` : `${span.label}()`;
     case 'compile':
       return span.name ? `${span.name} template compiled` : 'template compiled';
     case 'render':

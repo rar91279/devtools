@@ -32,7 +32,7 @@ describe('compareActivities', () => {
     expect(rows.map((r) => [r.component, r.step, r.before, r.after, r.change])).toEqual([
       ['user-detail', 'loading', 10, 22.3, 12.3],
       ['user-card', 'activate', 4, null, -4],
-      ['–', 'GET /a', null, 1, 1],
+      ['', 'GET /a', null, 1, 1],
     ]);
   });
 
