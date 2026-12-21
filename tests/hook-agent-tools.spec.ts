@@ -23,7 +23,7 @@ describe('agent tools', () => {
     const { respondWith, group } = discover({});
     expect(respondWith).toHaveBeenCalledTimes(1);
     expect(group.name).toBe('Aurelia DevTools');
-    expect(group.tools.map((t: any) => t.name)).toEqual(['aurelia_component_tree', 'aurelia_component_state', 'aurelia_timeline_rows', 'aurelia_set_property', 'aurelia_read', 'aurelia_profiler', 'aurelia_component_for_element']);
+    expect(group.tools.map((t: any) => t.name)).toEqual(['aurelia_issues', 'aurelia_component_tree', 'aurelia_component_state', 'aurelia_timeline_rows', 'aurelia_set_property', 'aurelia_read', 'aurelia_profiler', 'aurelia_component_for_element']);
     for (const tool of group.tools) {
       expect(tool.inputSchema.$schema).toBe('http://json-schema.org/draft-07/schema#');
       expect(tool.inputSchema.type).toBe('object');
@@ -343,5 +343,85 @@ describe('aurelia_profiler', () => {
     const { group } = discover({});
     expect(group.tools.find((t: any) => t.name === 'aurelia_profiler').inputSchema).toMatchObject({ properties: { action: { enum: ['start', 'stop', 'status'] } }, required: ['action'] });
     expect(group.description).toContain('Profiler');
+  });
+});
+
+describe('aurelia_issues', () => {
+  const quiet = { getErrors: () => [], getLastLeaks: () => [], getMessageLog: () => ({ entries: [], recording: false, dropped: 0 }), getHostElement: () => null };
+  const timeline = (rows: any[] = [], recording = false) => () => ({ rows, dropped: 0, config: { recording, layers: ['warnings'], bufferSize: 100 }, timeOrigin: 0 }) as any;
+  const setUp = (hooks: Record<string, any> = {}, deps: Partial<AgentToolDeps> = {}) => {
+    const d = discover({ timeline: timeline(), hooks: { ...quiet, ...hooks }, ...deps });
+    return { ...d, issues: () => d.run('aurelia_issues') };
+  };
+
+  it('ranks errors, stuck activations, slow interactions, leaks, warnings and unheard publishes, each worst first', () => {
+    const now = Date.now();
+    const tree = () => ({ version: 2, apps: [{ ...node('aui-1', 'app', [{ ...node('aui-5', 'late'), pendingSince: now - 2000 }]), pending: true }], generatedAt: 0 }) as any;
+    const message = (name: string, delivered: unknown[] = [], framework = false) => ({ name, delivered, framework });
+    const { issues, api } = setUp(
+      {
+        getErrors: () => [{ id: 1, t: 1, message: 'old', componentId: 'aui-3', componentName: 'counter' }, { id: 2, t: 2, message: 'new' }],
+        getLastLeaks: () => [{ name: 'user-card', count: 1 }, { name: 'chart', count: 3, reason: 'interval attached' }],
+        getMessageLog: () => ({ entries: [message('saved'), message('saved'), message('heard', [{}]), message('au:router:navigation-end')].map((m, i) => ({ ...m, framework: i === 3 })), recording: true, dropped: 0 }),
+        stopProfiling: () => ({ activities: [], interactions: [{ type: 'click', target: 'button.add', duration: 300, componentId: 'aui-3', componentName: 'counter' }, { type: 'keydown', target: 'input', duration: 900 }] }),
+      },
+      { tree, timeline: timeline([{ id: 'w1', layer: 'warnings', title: 'AUR0001', count: 1 }, { id: 'w2', layer: 'warnings', title: 'AUR0002', count: 4, componentId: 'aui-3', componentName: 'counter' }, { id: 'e1', layer: 'events', title: 'click' }], true) },
+    );
+    api.stopProfiling();
+    const result = issues();
+    expect(result.issues.map((i: any) => [i.kind, i.text])).toEqual([
+      ['error', 'new'],
+      ['error', 'old'],
+      ['stuck activation', 'Activating'],
+      ['stuck activation', expect.stringMatching(/^Activating for 20\d\d ms$/)],
+      ['slow interaction', 'keydown input'],
+      ['slow interaction', 'click button.add'],
+      ['leak', 'chart: interval attached'],
+      ['leak', 'user-card'],
+      ['warning', 'AUR0002'],
+      ['warning', 'AUR0001'],
+      ['unheard publish', 'saved'],
+    ]);
+    expect(result.issues[1]).toEqual({ kind: 'error', text: 'old', componentId: 'aui-3', componentName: 'counter' });
+    expect(result.issues[2]).toEqual({ kind: 'stuck activation', text: 'Activating', componentId: 'aui-1', componentName: 'app' });
+    expect(result.issues[3].ms).toBeGreaterThanOrEqual(2000);
+    expect(result.issues[5]).toEqual({ kind: 'slow interaction', text: 'click button.add', ms: 300, componentId: 'aui-3', componentName: 'counter' });
+    expect(result.issues[6]).toEqual({ kind: 'leak', text: 'chart: interval attached', componentName: 'chart', count: 3 });
+    expect(result.issues[8]).toEqual({ kind: 'warning', text: 'AUR0002', componentId: 'aui-3', componentName: 'counter', count: 4 });
+    expect(result.issues[10]).toEqual({ kind: 'unheard publish', text: 'saved', count: 2 });
+    expect(result.off).toBeUndefined();
+    expect(result.truncated).toBeUndefined();
+  });
+
+  it('is empty and names the sources that collect nothing', () => {
+    const result = setUp().issues();
+    expect(result.issues).toEqual([]);
+    expect(result.off).toEqual(['Warnings: record the Timeline with the Warnings layer.', 'Unheard publishes: start the Messaging log.', 'Slow interactions: record with aurelia_profiler.']);
+  });
+
+  it('counts slow interactions from the last recording even when none was slow', () => {
+    const { issues, run } = setUp({ startProfiling: () => ({ recording: true }), getProfilingStatus: () => ({ recording: false }), stopProfiling: () => ({ activities: [] }) });
+    run('aurelia_profiler', { action: 'start' });
+    run('aurelia_profiler', { action: 'stop' });
+    expect(issues().off).not.toContain('Slow interactions: record with aurelia_profiler.');
+  });
+
+  it('hides values of Hide values keys inside the text', () => {
+    const { issues, setHideKeys } = setUp({ getErrors: () => [{ message: 'Bad token: "x" for user=ann' }] });
+    expect(issues().issues[0].text).toBe('Bad token: [hidden] for user=ann');
+    setHideKeys('');
+    expect(issues().issues[0].text).toBe('Bad token: "x" for user=ann');
+  });
+
+  it('returns at most 50 issues and says when there are more', () => {
+    const result = setUp({ getErrors: () => Array.from({ length: 60 }, (_, i) => ({ message: `e${i}` })) }).issues();
+    expect(result.issues).toHaveLength(50);
+    expect(result.issues[0].text).toBe('e59');
+    expect(result.truncated).toBe(true);
+  });
+
+  it('skips a source that fails to read', () => {
+    const result = setUp({ getMessageLog: () => ({ error: 'gone' }) }, { tree: () => ({ error: 'no app' }) as any, timeline: () => ({ error: 'none' }) as any }).issues();
+    expect(result.issues).toEqual([]);
   });
 });

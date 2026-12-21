@@ -1,7 +1,7 @@
 import { DEFAULT_HIDE_KEYS, HIDDEN, hideInJson, secretPattern, stringifyHidden } from '../shared/hide-secrets';
 import { toJson } from '../shared/value-preview';
 import { listen } from './listen';
-import type { Activity, ComponentNode, ComponentTreeSnapshot, HookCallError, PropertySnapshot, SetPropertyResult, TimelineSnapshot } from '../shared/types';
+import type { Activity, ComponentNode, ComponentTreeSnapshot, ErrorEntry, HookCallError, MessageLogEntry, PropertySnapshot, SetPropertyResult, SlowInteraction, TimelineSnapshot } from '../shared/types';
 import { errorText } from './error-text';
 
 export interface AgentToolDeps {
@@ -28,6 +28,44 @@ const mask = (value: unknown, secret: RegExp | null) => (value === undefined ? u
 // object rows are preview text, so the live value decides whether a hidden key sits inside
 const holds = (value: unknown, secret: RegExp) => !!value && typeof value === 'object' && hideInJson(toJson(value), secret).includes(`"${HIDDEN}"`);
 const rows = (list: PropertySnapshot['bindables'], secret: RegExp | null, raw: (name: string) => unknown) => list.map(({ name, value }) => ({ name, value: secret && (secret.test(name) || holds(raw(name), secret)) ? HIDDEN : mask(value, secret) }));
+
+interface Own { on?: boolean; slow?: SlowInteraction[]; stop: () => any }
+type From = { componentId?: string; componentName?: string };
+
+const KINDS = ['error', 'stuck activation', 'slow interaction', 'leak', 'warning', 'unheard publish'];
+const MAX_ISSUES = 50;
+const hideText = (text: string, secret: RegExp | null) => (secret ? text.replace(/([\w$-]+)("?\s*[:=]\s*)("[^"]*"|[^\s,;}]+)/g, (all, key: string, sep: string) => (secret.test(key) ? key + sep + HIDDEN : all)) : text);
+const ok = (value: any) => value && !value.error;
+
+// ranked by kind, then by weight w: newest error, oldest activation, longest interaction, highest count
+function issues(deps: AgentToolDeps, secret: RegExp | null, own: Own) {
+  const { getErrors, getLastLeaks, getMessageLog } = deps.hooks;
+  const list: Array<{ k: number; w: number; kind: string; text: string; ms?: number; count?: number } & From> = [];
+  const add = (k: number, w: number, text: string, { componentId, componentName }: From = {}, ms?: number, count?: number) => list.push({ k, w, kind: KINDS[k], text: hideText(String(text), secret), componentId, componentName, ms, count });
+  (getErrors() as ErrorEntry[]).forEach((e, i) => add(0, i, e.message, e));
+  const walk = (nodes: ComponentNode[]) => nodes.forEach((n) => {
+    const ms = n.pendingSince && Date.now() - n.pendingSince;
+    if (n.pending || ms) add(1, ms || Infinity, ms ? `Activating for ${ms} ms` : 'Activating', { componentId: n.componentId, componentName: n.name }, ms);
+    walk(n.children);
+  });
+  const tree = deps.tree();
+  if (ok(tree)) walk((tree as ComponentTreeSnapshot).apps);
+  own.slow?.forEach((s) => add(2, s.duration, `${s.type} ${s.target}`, s, s.duration));
+  (getLastLeaks() as Array<{ name: string; count: number; reason?: string }>).forEach(({ name, count, reason }) => add(3, count, reason ? `${name}: ${reason}` : name, { componentName: name }, undefined, count));
+  const timeline = deps.timeline() as TimelineSnapshot;
+  if (ok(timeline)) timeline.rows.forEach((row) => row.layer === 'warnings' && add(4, row.count ?? 1, row.title, row, undefined, row.count ?? 1));
+  const log = getMessageLog();
+  const unheard = new Map<string, number>();
+  if (ok(log)) for (const m of log.entries as MessageLogEntry[]) if (!m.framework && !m.delivered.length) unheard.set(m.name, (unheard.get(m.name) ?? 0) + 1);
+  unheard.forEach((count, name) => add(5, count, name, {}, undefined, count));
+  list.sort((a, b) => a.k - b.k || b.w - a.w);
+  const off = [
+    !(ok(timeline) && timeline.config.recording && timeline.config.layers.includes('warnings')) && 'Warnings: record the Timeline with the Warnings layer.',
+    !(ok(log) && log.recording) && 'Unheard publishes: start the Messaging log.',
+    !own.slow && 'Slow interactions: record with aurelia_profiler.',
+  ].filter(Boolean);
+  return mask({ issues: list.slice(0, MAX_ISSUES).map(({ k: _k, w: _w, ...issue }) => issue), off: off.length ? off : undefined, truncated: list.length > MAX_ISSUES || undefined }, null);
+}
 
 function safely<T>(read: () => T) {
   try {
@@ -108,8 +146,8 @@ function owner(deps: AgentToolDeps, element: unknown) {
   return found ? { id: found.id, name: deps.name(found.controller) } : { error: 'No Aurelia component owns this element.' };
 }
 
-function profile(deps: AgentToolDeps, action: string, secret: RegExp | null, own: { on?: boolean }) {
-  const { startProfiling, stopProfiling, getProfilingStatus } = deps.hooks;
+function profile(deps: AgentToolDeps, action: string, secret: RegExp | null, own: Own) {
+  const { startProfiling, getProfilingStatus } = deps.hooks;
   if (action === 'start') {
     const status = getProfilingStatus();
     if (status.recording) return { ...status, note: 'Already recording' };
@@ -118,20 +156,33 @@ function profile(deps: AgentToolDeps, action: string, secret: RegExp | null, own
   }
   if (action !== 'stop') return getProfilingStatus();
   if (!own.on) return { error: 'An agent did not start this recording. Stop it in the Aurelia panel.' };
-  own.on = false;
-  const profile = stopProfiling();
+  const profile = own.stop();
   return profile.error ? profile : mask({ truncated: profile.truncated, activities: profile.activities.map((a: Activity) => ({ trigger: a.trigger, ms: a.end - a.start, spans: a.spans.length })) }, secret);
 }
 
 /** Answers Chrome DevTools for agents' tool discovery with Aurelia tools that read and set one property; nothing runs until an agent asks. */
 export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
   let secret: RegExp | null = new RegExp(DEFAULT_HIDE_KEYS, 'i');
-  const own: { on?: boolean } = {};
   const stop = deps.hooks.stopProfiling;
+  // the panel stops through this hook too, so any stop ends the agent's claim and leaves its slow interactions for aurelia_issues
+  const own: Own = {
+    stop() {
+      own.on = false;
+      const profile = stop();
+      if (!profile?.error) own.slow = profile.interactions ?? [];
+      return profile;
+    },
+  };
   const group = {
     name: 'Aurelia DevTools',
     description: 'Read the Aurelia app on this page, set one property and record the Profiler. Keys matching the Hide values setting show [hidden].',
     tools: [
+      {
+        name: 'aurelia_issues',
+        description: 'Start here: what is wrong, worst first (errors, stuck activations, slow interactions, leaks, warnings, unheard publishes); off names sources not collecting.',
+        inputSchema: schema(),
+        execute: () => safely(() => issues(deps, secret, own)),
+      },
       {
         name: 'aurelia_component_tree',
         description: 'Aurelia components (id, name, kind, children; at most 2000); name lists the matches flat.',
@@ -178,8 +229,7 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
   };
   listen(target, 'devtoolstooldiscovery', (event: Event) => (event as Event & { respondWith?: (g: typeof group) => void }).respondWith?.(group));
   return {
-    // the panel stops through this hook too, so any stop ends the agent's claim
-    stopProfiling: () => ((own.on = false), stop()),
+    stopProfiling: own.stop,
     setHideKeys(text: string) {
       const pattern = secretPattern(String(text));
       if (pattern !== 'invalid') secret = pattern;
