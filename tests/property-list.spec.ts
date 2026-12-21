@@ -1766,6 +1766,37 @@ describe('PropertyList watch and break', () => {
       await stop(true);
     });
   });
+
+  describe('observe marks', () => {
+    const NOT_OBSERVED = 'Not observed: changing note does not update the view. Bind it directly, make it @observable, or @watch it. Reads inside a method called from the template are not tracked.';
+    const name = (root: Element, i = 0) => row(root, i).querySelector<HTMLElement>('.property-name')!;
+
+    it('marks a property no binding reads with a dotted name, a title and a row description, and leaves the controls alone', async () => {
+      const { appHost, startPromise, stop } = render(watchHost(), [value(), { ...note(), observe: 'none' }]);
+      await startPromise;
+      expect(name(appHost, 1).classList.contains('not-observed')).toBe(true);
+      expect(name(appHost, 1).getAttribute('title')).toBe(NOT_OBSERVED);
+      expect(row(appHost, 1).getAttribute('aria-description')).toBe(NOT_OBSERVED);
+      expect(row(appHost, 1).querySelector('.property-value')!.textContent).toBe('""');
+      expect(name(appHost).classList.contains('not-observed')).toBe(false);
+      expect(name(appHost).getAttribute('title')).toBe('value');
+      expect(row(appHost).hasAttribute('aria-description')).toBe(false);
+      await stop(true);
+    });
+
+    it('names the fix for a dirty-checked getter by Aurelia version', async () => {
+      const total = () => prop({ name: 'total', value: 3, observe: 'dirty' });
+      const v1 = render(watchHost(), [total()], 'watchable.bind="true" aurelia-version.bind="1"');
+      await v1.startPromise;
+      expect(name(v1.appHost).classList.contains('not-observed')).toBe(true);
+      expect(name(v1.appHost).getAttribute('title')).toBe("Dirty-checked: Aurelia re-reads total every 120 ms. Add @computedFrom('a', 'b') so it updates only when they change.");
+      await v1.stop(true);
+      const v2 = render(watchHost(), [total()], 'watchable.bind="true" aurelia-version.bind="2"');
+      await v2.startPromise;
+      expect(name(v2.appHost).getAttribute('title')).toBe('Dirty-checked: Aurelia cannot observe total (its getter is not configurable) and re-reads it on a timer.');
+      await v2.stop(true);
+    });
+  });
 });
 
 describe('parseNewValue', () => {

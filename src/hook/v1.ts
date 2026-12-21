@@ -62,6 +62,10 @@ export const observersOn = (controller: any, obj: any): Record<string, any> | nu
   return controller?.behavior ? (obj?.__observers__ ?? null) : null;
 };
 
+/** 'none' when no binding or watcher subscribes (v1 hasSubscribers(), v2 subs.count; an observer with neither counts as read), 'dirty' for a subscribed dirty-check property, which is what the dirty checker tracks */
+export const observeState = (o: any): 'none' | 'dirty' | undefined =>
+  !o || (typeof o.hasSubscribers === 'function' ? !o.hasSubscribers() : o.subs ? !o.subs.count : false) ? 'none' : typeof o.isDirty === 'function' ? 'dirty' : undefined;
+
 export const observersOf = (controller: any): Record<string, any> | null => observersOn(controller, controller?.viewModel);
 
 /** @observable class accessors that are not bindables, nearest class first; reads descriptors only, runs no getter */

@@ -2,7 +2,7 @@ import type { BindingModeName, DataFlowChain, DataFlowHop, DataFlowListener, Dat
 import { originalOf } from './vm-hooks';
 import { framesOf, scopeOf, whereIs } from './scope-chain';
 import { viewsOf } from './tree';
-import { v1Declaration, v1TemplateController } from './v1';
+import { observeState, observersOn, v1Declaration, v1TemplateController } from './v1';
 import { componentNotFound, errorText } from './error-text';
 import { astKind } from './expression';
 import { getProto, isArray, ownDesc } from './natives';
@@ -613,6 +613,8 @@ export function buildDataFlow(controller: Obj, deps: DataFlowDeps): DataFlowSnap
         to: downstream(controller, reads, deps, v1List),
       };
       if (more) chain.more = more;
+      const observe = !property.startsWith('_') && observeState(observersOn(controller, vm)?.[property]);
+      if (observe) chain.observe = observe;
       return chain;
     });
     if (version === 2) {

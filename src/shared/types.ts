@@ -25,6 +25,8 @@ export interface Property {
   /** Why a value lists nothing, such as a WeakMap's entries; shown under the value on hover */
   title?: string;
   watchReason?: string;
+  /** Depth-0 rows: 'none' when no binding or watcher reads the property, 'dirty' when Aurelia polls its getter */
+  observe?: 'none' | 'dirty';
   watch?: PropertyWatchState | null;
   watchPending?: boolean;
   watchError?: string | null;
@@ -169,6 +171,8 @@ export interface ComputedPropertyInfo {
   reading?: boolean;
   watchable?: boolean;
   watchReason?: string;
+  /** Depth-0 rows: 'none' when no binding or watcher reads the property, 'dirty' when Aurelia polls its getter */
+  observe?: 'none' | 'dirty';
   watch?: PropertyWatchState | null;
   watchPending?: boolean;
   watchError?: string | null;
@@ -361,6 +365,8 @@ export interface DataFlowChain {
   to: DataFlowHop[];
   /** Upstream hops beyond the first 8 */
   more?: number;
+  /** As on property rows: no subscriber, or a polled getter */
+  observe?: 'none' | 'dirty';
 }
 
 export type ScopeFrameKind = 'component' | 'repeat' | 'with' | 'context';

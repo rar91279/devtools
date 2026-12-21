@@ -1,6 +1,6 @@
 import type { Property, PropertyWatchState, SetPropertyWatchResult } from '../shared/types';
 import type { PageLog } from './page-console';
-import { componentName, listen, observersOn } from './v1';
+import { componentName, listen, observeState, observersOn } from './v1';
 import { errorText } from './error-text';
 import { isArray } from './natives';
 
@@ -18,7 +18,7 @@ interface WatchEntry extends PropertyWatchState {
   unsubscribe: () => void;
 }
 
-type WatchRow = Pick<Property, 'name' | 'watchable' | 'watchReason' | 'watch'>;
+type WatchRow = Pick<Property, 'name' | 'watchable' | 'watchReason' | 'watch' | 'observe'>;
 
 const BREAK_HINT = '(paused by Aurelia DevTools, step out (Shift+F11) to see the write)';
 const SEP = '\u0000';
@@ -150,7 +150,10 @@ export function createPropertyWatch({ getController, isSelfWrite, pageLog, pause
     if (!viewModel || !rows) return;
     const observers = observersOn(controller, viewModel);
     for (const row of rows) {
-      if (row.name in viewModel) mark(row, !!subscribable(observers?.[row.name]), getWatchState(instanceId, row.name));
+      if (!(row.name in viewModel)) continue;
+      const observer = observers?.[row.name];
+      mark(row, !!subscribable(observer), getWatchState(instanceId, row.name));
+      if (!/^[$_]/.test(row.name)) row.observe = observeState(observer);
     }
   }
 

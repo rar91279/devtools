@@ -2703,6 +2703,20 @@ describe('InspectorView watch and break (rendered)', () => {
     await stop(true);
   });
 
+  it('marks a Computed getter Aurelia polls and a setter row nothing reads, on Aurelia 2', async () => {
+    const total = { name: 'total', value: 3, type: 'number', hasGetter: true, hasSetter: false, observe: 'dirty' };
+    const label = { name: 'label', hasGetter: true, hasSetter: true, observe: 'none', row: { name: 'label', value: 'a', type: 'string' } };
+    const doubled = { name: 'doubled', value: 2, type: 'number', hasGetter: true, hasSetter: false };
+    const { appHost, stop } = await render([total, label, doubled]);
+    await settle();
+    const names = [...appHost.querySelectorAll<HTMLElement>('.computed-row .property-name')];
+    expect(names.map((n) => [n.textContent!.trim(), n.classList.contains('not-observed')])).toEqual([['total', true], ['label', true], ['doubled', false]]);
+    expect(names[0].getAttribute('title')).toBe('Dirty-checked: Aurelia cannot observe total (its getter is not configurable) and re-reads it on a timer.');
+    expect(names[1].getAttribute('title')).toStartWith('Not observed: changing label does not update the view.');
+    expect(names[2].hasAttribute('title')).toBe(false);
+    await stop(true);
+  });
+
   it('watches a Computed getter that has an observer, counts it and announces it', async () => {
     const doubled = { name: 'doubled', value: 2, type: 'number', hasGetter: true, hasSetter: false, watchable: true, watch: null };
     const plain = { name: 'label', value: 'a', type: 'string', hasGetter: true, hasSetter: false, watchable: false, watchReason: 'label is not observed yet.', watch: null };

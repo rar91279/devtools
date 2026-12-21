@@ -4,7 +4,7 @@ import { SidebarDebugHost, withinTimeout } from '../sidebar-debug-host';
 import { IAnnouncer } from '../announcer';
 import { ConsoleLogTarget, ConsolePathSegment, ExpandedValue, IControllerInfo, Property, PropertyWatchState, SetPropertyResult, isHookCallError } from '../../shared/types';
 import { IHighlightService } from '../highlight-service';
-import { copyText, flattenProperties, type PropertyRow, formatPath, modeTitle, pushedType, pushedValue, shownValue, typeClass } from '../format';
+import { copyText, flattenProperties, type PropertyRow, formatPath, modeTitle, observeTitle, pushedType, pushedValue, shownValue, typeClass } from '../format';
 import { readHidePattern } from '../preferences';
 import { statePath } from '../../shared/state-diff';
 
@@ -51,6 +51,9 @@ export interface PropertyListRow {
   title: string;
   isGroup: boolean;
   nameTitle: string;
+  /** Set when Aurelia does not observe the property or polls it: the name's title and the row's description */
+  observeTitle: string | null;
+  nameClass: string;
   /** The binding mode label; empty for toView, the default mode of a bindable */
   modeLabel: string;
   markedName: MarkedText;
@@ -139,6 +142,8 @@ export class PropertyList implements ICustomElementViewModel {
   @bindable pin: ((path: Array<string | number>) => void) | null = null;
   @bindable watchable = false;
   @bindable detached = false;
+  /** Picks the dirty-check fix to name: @computedFrom on Aurelia 1 */
+  @bindable aureliaVersion: number | null = null;
   @bindable mark = '';
   /** Lower-cased filter text: hides loaded children that do not match and marks matches */
   @bindable filter = '';
@@ -210,13 +215,16 @@ export class PropertyList implements ICustomElementViewModel {
     const markedValue = this.marked(this.displayValue(value, row.property.type), value === null || typeof value !== 'object');
     const placeholder = TYPE_CHANGING.has(row.property.type) ? NEW_VALUE_HINT : null;
     const pinLabel = this.pin && row.path.every((key) => typeof key !== 'object') ? `Pin ${statePath(row.path as Array<string | number>)} in the log` : '';
-    return { ...row, editable, addKind, canDelete, showWatch, canWatch, canReveal, title, placeholder, pinLabel, isGroup: false, ...modeFacts(row.property), markedName: this.marked(row.property.name), markedValue, hasMenu: editable || this.loggable || canWatch || canReveal || !!addKind || canDelete || !!pinLabel };
+    const facts = modeFacts(row.property);
+    const observed = row.depth === 0 ? observeTitle(row.property.name, row.property.observe, this.aureliaVersion) : null;
+    const nameTitle = observed ? (facts.nameTitle === row.property.name ? observed : `${facts.nameTitle}\n${observed}`) : facts.nameTitle;
+    return { ...row, editable, addKind, canDelete, showWatch, canWatch, canReveal, title, placeholder, pinLabel, isGroup: false, ...facts, nameTitle, observeTitle: observed, nameClass: observed ? 'not-observed' : '', markedName: this.marked(row.property.name), markedValue, hasMenu: editable || this.loggable || canWatch || canReveal || !!addKind || canDelete || !!pinLabel };
   }
 
   private groupRow(row: PropertyRow): PropertyListRow {
     const [first, last] = row.property.name.slice(1, -1).split(' … ');
     const title = `Items ${first} to ${last}`;
-    return { ...row, editable: false, addKind: null, canDelete: false, placeholder: null, showWatch: false, canWatch: false, canReveal: false, pinLabel: '', hasMenu: false, isGroup: true, title, nameTitle: title, modeLabel: '', markedName: this.marked(row.property.name, false), markedValue: this.marked('', false) };
+    return { ...row, editable: false, addKind: null, canDelete: false, placeholder: null, showWatch: false, canWatch: false, canReveal: false, pinLabel: '', hasMenu: false, isGroup: true, title, nameTitle: title, observeTitle: null, nameClass: '', modeLabel: '', markedName: this.marked(row.property.name, false), markedValue: this.marked('', false) };
   }
 
   private marked(text: string, markable = true): MarkedText {

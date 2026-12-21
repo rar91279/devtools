@@ -232,6 +232,67 @@ describe('hook property watch', () => {
       expect(rows[0]).toMatchObject({ watchable: true, watch: null });
       expect(rows[1]).toMatchObject({ watchable: false });
     });
+
+    describe('observe marks', () => {
+      const dirtyV2 = (obj: object, key: string, count: number) => ({ obj, key, isDirty: () => false, subs: { count }, subscribe() {}, unsubscribe() {} });
+      const dirtyV1 = (obj: object, propertyName: string, subscribed: boolean) => ({ obj, propertyName, isDirty: () => false, hasSubscribers: () => subscribed, subscribe() {}, unsubscribe() {} });
+
+      it('marks a property with no observer or no subscriber as not observed and leaves a read one alone', () => {
+        const idle = observer();
+        const v = { value: 0, note: '', idle: 1, $observers: { value, idle } };
+        value.subscribe({ handleChange() {} });
+        const rows = [row('value'), row('note'), row('idle')];
+        pw.annotate('aui-3', v2(v), rows);
+        expect(rows.map((r) => r.observe)).toEqual([undefined, 'none', 'none']);
+        expect(Object.keys(v.$observers)).toEqual(['value', 'idle']);
+      });
+
+      it('leaves $- and _-prefixed names unmarked', () => {
+        const rows = [row('_cache'), row('$controller')];
+        pw.annotate('aui-3', v2({ _cache: 1, $controller: 2 }), rows);
+        expect(rows.map((r) => r.observe)).toEqual([undefined, undefined]);
+      });
+
+      it('marks an Aurelia 2 getter the dirty checker polls, without running it', () => {
+        let runs = 0;
+        const v: Record<string, any> = {};
+        Object.defineProperty(v, 'total', { get: () => ++runs, configurable: false, enumerable: true });
+        const tracked = [dirtyV2(v, 'total', 1)];
+        v.$observers = { total: tracked[0] };
+        const rows = [{ name: 'total', hasGetter: true, hasSetter: false } as any];
+        pw.annotate('aui-3', v2(v), rows);
+        expect(rows[0].observe).toBe('dirty');
+        expect(runs).toBe(0);
+        expect(tracked).toHaveLength(1);
+        expect(Object.keys(v.$observers)).toEqual(['total']);
+      });
+
+      it('marks an Aurelia 1 getter without @computedFrom that a binding reads as dirty-checked', () => {
+        let runs = 0;
+        const v: Record<string, any> = {};
+        Object.defineProperty(v, 'displayName', { get: () => String(++runs), enumerable: true });
+        Object.defineProperty(v, '__observers__', { value: { displayName: dirtyV1(v, 'displayName', true) } });
+        const rows = [{ name: 'displayName', hasGetter: true, hasSetter: false } as any];
+        pw.annotate('aui-4', { isActive: true, behavior: {}, viewModel: v }, rows);
+        expect(rows[0].observe).toBe('dirty');
+        expect(runs).toBe(0);
+      });
+
+      it('marks a dirty-check observer nothing reads any more as not observed, on Aurelia 1', () => {
+        const v: Record<string, any> = { note: '' };
+        v.__observers__ = { note: dirtyV1(v, 'note', false), value: { hasSubscribers: () => true, subscribe() {} } };
+        v.value = 1;
+        const rows = [row('note'), row('value')];
+        pw.annotate('aui-4', { isActive: true, behavior: {}, viewModel: v }, rows);
+        expect(rows.map((r) => r.observe)).toEqual(['none', undefined]);
+      });
+
+      it('does not mark the children of an expanded value', () => {
+        const rows = [row('a')];
+        pw.annotateNested({ a: 1 }, rows);
+        expect(rows[0].observe).toBeUndefined();
+      });
+    });
   });
 });
 

@@ -11,7 +11,7 @@ import { withinTimeout, type MemberName, type SidebarDebugHost } from '../sideba
 import { stringifyHidden } from '../../shared/hide-secrets';
 import { isFindShortcut } from '../../shared/shortcuts';
 import type { DependencyOwner, EnhancedDependencyInfo, PluginActionResult, PluginInfo, PluginResult } from '../../shared/types';
-import { BINDING_TYPE_LABELS, formatExpandedValue, formatPath, formatTimestamp, modeTitle, valuesText, propertyMatches, serializeProperties, siteLabel, typeClass } from '../format';
+import { BINDING_TYPE_LABELS, formatExpandedValue, formatPath, formatTimestamp, modeTitle, observeTitle, valuesText, propertyMatches, serializeProperties, siteLabel, typeClass } from '../format';
 import { PREF_SECTIONS, readHidePattern, readPref, starKeyOf, writePref } from '../preferences';
 import {
   ComputedPropertyInfo,
@@ -231,7 +231,7 @@ const ownerLabel = (owner: DependencyOwner) => owner.ownerName ?? 'a parent cont
 // One line: kind, lifetime (Aurelia 1 NewInstance.of keys make a new instance whatever the registration says) and owner, or the head of the resolver text when no container answers; the rest goes to the title
 /** A setter row shows "get set" as its property list tag, so it sits right after the value instead of after the hidden row actions */
 function kindTagged(computed: ComputedPropertyInfo): ComputedPropertyInfo {
-  if (computed.row) computed.row.tag = { text: 'get set', title: 'Getter and setter' };
+  if (computed.row) Object.assign(computed.row, { tag: { text: 'get set', title: 'Getter and setter' }, observe: computed.observe });
   return computed;
 }
 
@@ -371,6 +371,8 @@ export interface FlowRowView {
   property: string;
   bindable: boolean;
   kind: 'bindable' | 'property';
+  /** Why the view does not follow the property; null when Aurelia observes it */
+  observeTitle: string | null;
   mode: string | null;
   modeTitle: string;
   summary: string;
@@ -412,6 +414,7 @@ function flowRows(snapshot: DataFlowSnapshot | null): FlowRowView[] {
       property: chain.property,
       bindable: chain.bindable,
       kind: chain.bindable ? 'bindable' : 'property',
+      observeTitle: observeTitle(chain.property, chain.observe, snapshot?.v1Note ? 1 : 2),
       mode: chain.mode,
       modeTitle: modeTitle(chain.mode),
       summary: parts.join('; '),
@@ -1687,6 +1690,7 @@ export class InspectorView {
   }
 
   readonly typeClass = typeClass;
+  readonly observeTitle = observeTitle;
 
   /** The panel's selected tree row already shows the slot */
   get consoleLine(): string | null {

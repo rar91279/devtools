@@ -176,6 +176,24 @@ describe('buildDataFlow listeners and downstream', () => {
     expect(rows.find((r) => r.property === 'note')!.reacts).toEqual([{ kind: 'watch', label: '@watch logValue()', member: 'logValue' }]);
   });
 
+  it('marks a chain nothing subscribes to as not observed without touching $observers', () => {
+    const counter = counterFixture();
+    const vm = counter.viewModel;
+    vm.$observers.note = { o: vm, k: 'note', subs: { count: 0 } };
+    const before = Object.keys(vm.$observers);
+    const rows = build(counter).chains;
+    expect(rows.find((r) => r.property === 'note')!.observe).toBe('none');
+    expect(rows.find((r) => r.property === 'value')!.observe).toBeUndefined();
+    expect(Object.keys(vm.$observers)).toEqual(before);
+  });
+
+  it('marks an Aurelia 1 bindable no binding reads as not observed', () => {
+    const vm: any = { value: 1, label: '' };
+    Object.defineProperty(vm, '__observers__', { value: { value: { hasSubscribers: () => true }, label: { hasSubscribers: () => false } } });
+    const controller = { behavior: { elementName: 'card', properties: [{ name: 'value' }, { name: 'label' }] }, viewModel: vm, view: { bindings: [], controllers: [] }, boundProperties: [] };
+    expect(build(controller).chains.map((r) => [r.property, r.observe])).toEqual([['value', undefined], ['label', 'none']]);
+  });
+
   it('lists child components with their listeners and element targets', () => {
     const rows = build(counterFixture()).chains;
     expect(rows[0].to).toEqual([

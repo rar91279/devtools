@@ -148,7 +148,7 @@
           <span class="section-count">${filtered.bindables.count}</span>
         </button>
         <div if.bind="expandedSections.bindables" class="section-body">
-          <property-list properties.bind="filtered.bindables.rows" filter.bind="filtered.query" owner.bind="component" editable.bind="canEdit" loggable.bind="true" watchable.bind="true" detached.bind="readonly"></property-list>
+          <property-list properties.bind="filtered.bindables.rows" filter.bind="filtered.query" owner.bind="component" editable.bind="canEdit" loggable.bind="true" watchable.bind="true" detached.bind="readonly" aurelia-version.bind="aureliaVersion"></property-list>
         </div>
       </section>
 
@@ -160,7 +160,7 @@
           <span class="section-count">${filtered.properties.count}</span>
         </button>
         <div if.bind="propertiesOpen" class="section-body">
-          <property-list properties.bind="filtered.properties.rows" filter.bind="filtered.query" owner.bind="component" editable.bind="canEdit" loggable.bind="true" watchable.bind="true" detached.bind="readonly"></property-list>
+          <property-list properties.bind="filtered.properties.rows" filter.bind="filtered.query" owner.bind="component" editable.bind="canEdit" loggable.bind="true" watchable.bind="true" detached.bind="readonly" aurelia-version.bind="aureliaVersion"></property-list>
         </div>
       </section>
 
@@ -226,7 +226,7 @@
         <div if.bind="expandedSections.attributes" class="section-body">
           <div repeat.for="attr of filtered.attributes.rows" class="attribute-group">
             <div class="attribute-name">${attr.name}</div>
-            <property-list properties.bind="attr.bindables" filter.bind="filtered.query" owner.bind="attr" editable.bind="canEdit" loggable.bind="true" watchable.bind="true" detached.bind="readonly"></property-list>
+            <property-list properties.bind="attr.bindables" filter.bind="filtered.query" owner.bind="attr" editable.bind="canEdit" loggable.bind="true" watchable.bind="true" detached.bind="readonly" aurelia-version.bind="aureliaVersion"></property-list>
           </div>
         </div>
       </section>
@@ -373,8 +373,8 @@
           <div if.bind="expandedSections.computed" class="section-body">
             <p if.bind="memberErrors.computed" class="hook-error" role="alert">${memberErrors.computed}</p>
             <div repeat.for="computed of filtered.computed.rows" class="computed-row ${computed.row ? 'setter' : ''}">
-              <property-list if.bind="computed.row" properties.bind="[computed.row]" owner.bind="component" editable.bind="canEdit" set-value.bind="writeComputed"></property-list>
-              <template else><span class="disclosure-spacer"></span><span class="property-name">${computed.name}</span><template if.bind="computed.pending && !readonly"><span class="property-colon">:</span><button type="button" class="computed-read" aria-label="Read ${computed.name}" title="Read ${computed.name} (runs its getter)" disabled.bind="computed.reading" click.trigger="readComputed(computed)">(…)</button></template><template if.bind="computed.type"><span class="property-colon">:</span> <span class="property-value ${typeClass(computed.type)}">${computed.value}</span></template></template>
+              <property-list if.bind="computed.row" properties.bind="[computed.row]" owner.bind="component" editable.bind="canEdit" set-value.bind="writeComputed" aurelia-version.bind="aureliaVersion"></property-list>
+              <template else><span class="disclosure-spacer"></span><span class="property-name ${computed.observe ? 'not-observed' : ''}" title.bind="observeTitle(computed.name, computed.observe, aureliaVersion)">${computed.name}</span><template if.bind="computed.pending && !readonly"><span class="property-colon">:</span><button type="button" class="computed-read" aria-label="Read ${computed.name}" title="Read ${computed.name} (runs its getter)" disabled.bind="computed.reading" click.trigger="readComputed(computed)">(…)</button></template><template if.bind="computed.type"><span class="property-colon">:</span> <span class="property-value ${typeClass(computed.type)}">${computed.value}</span></template></template>
               <span class="computed-kind"><template if.bind="!computed.row">${computed.hasGetter ? 'get' : ''}${computed.hasSetter ? ' set' : ''}</template></span>
               <span if.bind="computedWatchBadge(computed.watch, readonly)" class="watch-badge">${computedWatchBadge(computed.watch, readonly)}</span>
               <template if.bind="computed.watchable && !readonly">
@@ -416,9 +416,9 @@
             <div if.bind="reactivityEmpty" class="empty small">This component has no bound or observed properties.</div>
             <ul if.bind="flowRows.length" class="flow-list" aria-label="Data flow">
               <li repeat.for="row of flowRows" class="flow-row" data-flow-property="${row.property}">
-                <button type="button" class="flow-head" aria-expanded="${!!flowExpanded[row.property]}" click.trigger="toggleFlow(row.property)">
+                <button type="button" class="flow-head" aria-description.bind="row.observeTitle" aria-expanded="${!!flowExpanded[row.property]}" click.trigger="toggleFlow(row.property)">
                   <span class="disclosure ${flowExpanded[row.property] ? 'open' : ''}" aria-hidden="true"></span>
-                  <code class="flow-name">${row.property}</code>
+                  <code class="flow-name ${row.observeTitle ? 'not-observed' : ''}" title.bind="row.observeTitle">${row.property}</code>
                   <span class="flow-kind">${row.kind}</span>
                   <span if.bind="row.mode" class="binding-mode" title.bind="row.modeTitle">${row.mode}</span>
                   <span if.bind="!flowExpanded[row.property]" class="flow-summary">${row.summary}</span>

@@ -26,6 +26,12 @@
   color: var(--syntax-name);
 }
 
+/* Aurelia does not observe it or polls it; the title says why */
+.not-observed {
+  text-decoration: underline dotted var(--text-muted);
+  text-underline-offset: 0.2em;
+}
+
 .property-colon {
   flex: 0 0 auto;
   color: var(--text-muted);

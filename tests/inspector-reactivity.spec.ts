@@ -211,6 +211,23 @@ describe('Reactivity section (rendered)', () => {
     await stale.stop(true);
   });
 
+  it('marks a row whose property is not observed or polled, with the reason as title and description', async () => {
+    const flow = counterFlow();
+    flow.chains[2].observe = 'none';
+    flow.chains[1].observe = 'dirty';
+    const host = stubDebugHost({ getDataFlow: mock().mockResolvedValue({ ...flow, v1Note: true }) });
+    const { appHost, stop } = await render({ expanded: true, version: 1, host });
+    const name = (property: string) => head(appHost, property).querySelector('.flow-name')!;
+    expect(name('note').classList.contains('not-observed')).toBe(true);
+    expect(name('note').getAttribute('title')).toStartWith('Not observed: changing note does not update the view.');
+    expect(head(appHost, 'note').getAttribute('aria-description')).toBe(name('note').getAttribute('title'));
+    expect(name('label').getAttribute('title')).toStartWith('Dirty-checked: Aurelia re-reads label every 120 ms.');
+    expect(name('value').classList.contains('not-observed')).toBe(false);
+    expect(name('value').hasAttribute('title')).toBe(false);
+    expect(head(appHost, 'value').hasAttribute('aria-description')).toBe(false);
+    await stop(true);
+  });
+
   it('loads on Aurelia 1 and states what needs Aurelia 2', async () => {
     const host = stubDebugHost({ getDataFlow: mock().mockResolvedValue({ ...counterFlow(), v1Note: true }) });
     const { appHost, stop } = await render({ expanded: true, version: 1, host });
