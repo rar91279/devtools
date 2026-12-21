@@ -195,7 +195,7 @@ test.describe('Router tab in real DevTools', () => {
     const history = `[...document.querySelectorAll('#panel-history [role="option"]')].map((row) => row.textContent.replace(/\\s+/g, ' ').trim())`;
     await expect.poll(() => panel.eval<string[]>(history), { timeout: 10000 }).toContainEqual(expect.stringMatching(/\/users\/1 page load · redirected from \/old-users$/));
     const titles = `[...document.querySelectorAll('#panel-timeline .timeline-title')].map((el) => el.textContent.trim())`;
-    await expect.poll(() => panel.eval<string[]>(titles), { timeout: 10000 }).toContain('page load /old-users → /users/1');
+    await expect.poll(() => panel.eval<string[]>(titles), { timeout: 10000 }).toContain('Page loaded at /old-users → /users/1');
     panel.close();
   });
 

@@ -128,12 +128,12 @@ On an Aurelia 1 page the hook SHALL record a row for each `history.pushState`, `
 - **THEN** a row with title `pushState` is recorded in the next task
 
 ### Requirement: Page load row
-When the `navigation` layer first records in a hook, and as soon as the pre-hook's `pageLoad` exists after that (the app may start later), the recorder SHALL add one navigation row for the page load, with `t` from `pageLoad`. The title SHALL be `page load <path>`, or `page load <requested> → <path>` when the requested path differs; paths keep query and hash. The `detail` SHALL hold `instructions`, `trigger: 'page load'` and, after a redirect, `redirectedFrom`.
+When the `navigation` layer first records in a hook, and as soon as the pre-hook's `pageLoad` exists after that (the app may start later), the recorder SHALL add one navigation row for the page load, with `t` from `pageLoad`. The title SHALL be `Page loaded at <path>`, or `Page loaded at <requested> → <path>` when the requested path differs; paths keep query and hash. The `detail` SHALL hold `instructions`, `trigger: 'page load'` and, after a redirect, `redirectedFrom`.
 
 #### Scenario: Typed URL with a redirect while recording
 - **GIVEN** the Timeline is recording the Navigation layer
 - **WHEN** the user types `/old-users` into the address bar
-- **THEN** the Timeline shows a row titled `page load /old-users → /users/1`
+- **THEN** the Timeline shows a row titled `Page loaded at /old-users → /users/1`
 
 ### Requirement: Page load row once
 The page load row SHALL be added at most once per hook, on Aurelia 1 and 2, and not at all when the hook already recorded a router navigation row (recording from startup).
@@ -280,7 +280,7 @@ The debug host's `reloadAndRecord(config)` SHALL call `inspectedWindow.reload({ 
 
 #### Scenario: Reload and record (CDP e2e)
 - **WHEN** Reload and record is used on the v2 fixture at `/users/2`
-- **THEN** without pressing Record the Timeline shows the first navigation as one "Navigated to /users/2" row, no `page load` row, and the Store's first row is not `@attached`; on the v1 fixture it shows the `page load /` row
+- **THEN** without pressing Record the Timeline shows the first navigation as one "Navigated to /users/2" row, no `page load` row, and the Store's first row is not `@attached`; on the v1 fixture it shows the `Page loaded at /` row
 
 ### Requirement: Navigation rows name the target
 The hook SHALL title router navigation rows of Aurelia 1 and 2 with the rooted path as in "Navigating to /users/1" and SHALL set `componentId` and `componentName` of the deepest routed component on the "Navigated to" row, with `detail.components` listing all routed component names from the root.

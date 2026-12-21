@@ -363,7 +363,7 @@ The Timeline SHALL show each hook row at most once per document. It SHALL lower 
 
 #### Scenario: Real DevTools [e2e]
 - **WHEN** the user records on `/old-users`, then clicks About, User 1 and Home
-- **THEN** the list has one "page load /old-users → /users/1" row and three "Navigated to" rows and no "Navigating to" row
+- **THEN** the list has one "Page loaded at /old-users → /users/1" row and three "Navigated to" rows and no "Navigating to" row
 
 ### Requirement: Navigation row words
 Navigation rows SHALL read "Navigating to <path>…" while the navigation runs (see "One row per navigation"), then "Navigated to <path>", "Navigated to <path> (redirected from <from>)", "Navigation to <path> cancelled" or "Navigation to <path> failed: <error>". The Component column of a "Navigated to" row SHALL show the routed component as a link that selects it in Components.
@@ -477,15 +477,15 @@ A watched-change row SHALL show the type word "Change" and `<old> → <new>` as 
 - **THEN** two Change rows read `1 → 2` and `2 → 3`
 
 ### Requirement: First rows after Reload and record
-After Reload and record the Timeline SHALL show every row the reloaded page recorded from its start, the first `page load` navigation included; when the panel's first read after the reload finds no hook or no rows, it SHALL read again until the hook answers or the navigation retry gives up.
+After Reload and record the Timeline SHALL show every row the reloaded page recorded from its start, the first page load navigation row included; when the panel's first read after the reload finds no hook or no rows, it SHALL read again until the hook answers or the navigation retry gives up.
 
 #### Scenario: Empty first read [unit]
-- **WHEN** the first buffer read after a reload answers with no rows and the next read answers with the `page load /` row
-- **THEN** the Timeline list shows the `page load /` row
+- **WHEN** the first buffer read after a reload answers with no rows and the next read answers with the `Page loaded at /` row
+- **THEN** the Timeline list shows the `Page loaded at /` row
 
 #### Scenario: Aurelia 1 initial route every time [e2e]
 - **WHEN** the user presses Reload and record on the Aurelia 1 fixture, 25 times in a row
-- **THEN** each time the Timeline shows "Navigation page load /"
+- **THEN** each time the Timeline shows "Navigation Page loaded at /"
 
 ### Requirement: Duration threshold in the filter
 The Timeline filter SHALL read one duration token `>N`, `> N`, `>Nms` or `>=N` anywhere in its text and SHALL then show only rows whose duration is at least N milliseconds, hiding rows without a duration; the rest of the text SHALL filter as before, and a malformed token SHALL be plain text.

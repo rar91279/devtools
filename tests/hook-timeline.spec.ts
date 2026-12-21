@@ -380,7 +380,7 @@ describe('timeline recorder: page load', () => {
     const s = setup({ pageLoad: redirected });
     s.record(['navigation']);
     expect(s.rows()).toEqual([expect.objectContaining({
-      layer: 'navigation', t: 7, title: 'page load /old-users → /users/1',
+      layer: 'navigation', t: 7, title: 'Page loaded at /old-users → /users/1',
       detail: { instructions: '/users/1', trigger: 'page load', redirectedFrom: '/old-users' },
     })]);
     s.record(['navigation']);
@@ -392,7 +392,7 @@ describe('timeline recorder: page load', () => {
   it('titles a page load without a redirect by its path', () => {
     const s = setup({ pageLoad: { requestedUrl: 'http://x/users/1', finalUrl: 'http://x/users/1', t: 7 } });
     s.record(['navigation']);
-    expect(s.rows()[0]).toMatchObject({ title: 'page load /users/1', detail: { instructions: '/users/1' } });
+    expect(s.rows()[0]).toMatchObject({ title: 'Page loaded at /users/1', detail: { instructions: '/users/1' } });
     expect(s.rows()[0].detail).not.toHaveProperty('redirectedFrom');
   });
 
@@ -413,13 +413,13 @@ describe('timeline recorder: page load', () => {
     load = redirected;
     s.timeline.onTreeChanged();
     s.timeline.onTreeChanged();
-    expect(s.rows().map((r) => r.title)).toEqual(['page load /old-users → /users/1']);
+    expect(s.rows().map((r) => r.title)).toEqual(['Page loaded at /old-users → /users/1']);
   });
 
   it('adds the page load on Aurelia 1 too', () => {
     const s = setup({ version: 1, pageLoad: redirected });
     s.record();
-    expect(s.rows()[0]).toMatchObject({ title: 'page load /old-users → /users/1' });
+    expect(s.rows()[0]).toMatchObject({ title: 'Page loaded at /old-users → /users/1' });
   });
 });
 

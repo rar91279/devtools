@@ -42,7 +42,7 @@ test.describe('Reload and record in real DevTools', () => {
     await expect.poll(async () => (await options(panel)).join('\n'), { timeout: 15000 }).toMatch(/Navigation Navigated to \//);
     const rows = await options(panel);
     expect(rows.join('\n')).not.toMatch(/Navigating to/);
-    expect(rows.filter((row) => row.includes('page load'))).toHaveLength(0);
+    expect(rows.filter((row) => row.includes('Page loaded at'))).toHaveLength(0);
     expect(rows.filter((row) => /Lifecycle/.test(row))).toHaveLength(0);
     expect(await recordPressed(panel)).toBe('true');
     expect(await context.pages()[0].evaluate(() => Object.getOwnPropertyDescriptor(Node.prototype, '$au'))).toBeUndefined();
@@ -173,7 +173,7 @@ test.describe('Reload and record in real DevTools', () => {
   test('Aurelia 1: records the initial route without pressing Record', async () => {
     const panel = await openTimeline(V1_URL);
     await reloadButton(panel);
-    await expect.poll(async () => (await options(panel)).join('\n'), { timeout: 15000 }).toMatch(/Navigation page load \//);
+    await expect.poll(async () => (await options(panel)).join('\n'), { timeout: 15000 }).toMatch(/Navigation Page loaded at \//);
     expect(await recordPressed(panel)).toBe('true');
     panel.close();
   });

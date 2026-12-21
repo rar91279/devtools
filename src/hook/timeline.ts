@@ -576,7 +576,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     if (!load) return;
     pageLoadPushed = true;
     const { trigger, instructions, redirectedFrom } = pageLoadNavigation(load);
-    const title = redirectedFrom ? `${trigger} ${redirectedFrom} → ${instructions}` : `${trigger} ${instructions}`;
+    const title = `Page loaded at ${redirectedFrom ? `${redirectedFrom} → ` : ''}${instructions}`;
     const detail: Record<string, string> = { instructions, trigger: trigger! };
     if (redirectedFrom) detail.redirectedFrom = redirectedFrom;
     push({ layer: 'navigation', t: load.t, title, detail });

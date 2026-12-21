@@ -195,7 +195,7 @@ test.describe('Router hook (getRouterSnapshot, routerLoad, navigation events)', 
     });
     await hookCall(page, 'configureTimeline', { recording: true, layers: ['navigation'], bufferSize: 500 });
     const rows = (await hookCall(page, 'getTimeline')).rows;
-    expect(rows.map((r: any) => r.title)).toEqual(['page load /old-users → /users/1']);
+    expect(rows.map((r: any) => r.title)).toEqual(['Page loaded at /old-users → /users/1']);
     expect(rows[0].detail).toEqual({ instructions: '/users/1', trigger: 'page load', redirectedFrom: '/old-users' });
     await page.close();
   });

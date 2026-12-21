@@ -481,7 +481,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(async () => (await titles()).filter((t) => t === 'Navigated to /about').length, { timeout: 5000 }).toBe(2);
     expect((await stable(titles)).filter((t) => !/^(Navigating to|Navigated to) \/|^page load \/|^counter:changed$|^click$/.test(t))).toEqual([]);
     expect(await titles()).toContain('counter:changed');
-    expect((await titles()).filter((t) => t.startsWith('page load'))).toHaveLength(1);
+    expect((await titles()).filter((t) => t.startsWith('Page loaded at'))).toHaveLength(1);
 
     await showTab(panel, 'Store');
     const storeLabels = () => panel.eval<string[]>(`[...document.querySelectorAll('#panel-store .store-label')].map((el) => el.textContent.trim())`);
