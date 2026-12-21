@@ -15,7 +15,7 @@ Reload the page.
 No app has started yet.
 If the app starts later it is picked up.
 The notice also appears after the tab navigates to a page without Aurelia.
-Check that the page really runs Aurelia and has not xref:settings.adoc#opting-out[opted out].
+Check that the page really runs Aurelia and has not xref:index.adoc#opting-out[opted out].
 If the app runs in an iframe, look for its frame row in the Components tree (the Elements pane links to it).
 A production build may remove what DevTools needs to find the app.
 If you installed the extension after opening the page, reload the page.
@@ -31,7 +31,7 @@ Use *Reload page*; the extension does not replace the old inspector itself.
 Close and reopen DevTools.
 
 My app runs in an iframe and the panel finds nothing::
-Expand the iframe's frame row in the Components tree (see xref:components.adoc#_apps_in_iframes[Apps in iframes]).
+Expand the iframe's frame row in the Components tree (see xref:index.adoc#_apps_in_iframes[Apps in iframes]).
 If there is no frame row, the app in the iframe has not started yet, its iframe has the same URL as another one or is an `about:blank` or `srcdoc` frame, or the page was loaded before the extension was active: reload the page.
 
 "This component is no longer on the page."::
@@ -86,9 +86,9 @@ Open the project in the editor.
 "Sent … to VS Code" only means Chrome took the link: check that the editor is installed and that you allowed Chrome to open it.
 For JetBrains IDEs, "did not open the file" means the IDE refused the request: search its Settings for *Allow unsigned requests* and turn it on.
 "has no open-file service" means the IDE answered but serves no files to the browser: install the *IDE Remote Control* plugin, or allow Chrome to open the jetbrains:// link.
-With several JetBrains IDEs running, pick the right one under *IDE* in the settings (see xref:settings.adoc#editor[Open in editor]).
+With several JetBrains IDEs running, pick the right one under *IDE* in the settings (see xref:open-in-editor.adoc[Open in editor]).
 Check that the project root in the settings is the folder your source paths start from (the one with `src`).
-Without a saved root the folder from your dev server is used; the *Editor* group in the settings shows which one (see xref:settings.adoc#dev-server-folder[Project folder from your dev server]).
+Without a saved root the folder from your dev server is used; the *Editor* group in the settings shows which one (see xref:open-in-editor.adoc#dev-server-folder[Project folder from your dev server]).
 
 Open in editor opens the settings instead of the file::
 No project root is saved and the dev server publishes none.

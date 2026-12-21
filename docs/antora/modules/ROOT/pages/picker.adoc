@@ -1,0 +1,14 @@
+= Highlight, picker and reveal
+:description: Highlight components on hover, pick one in the page and reveal it in Elements or Sources.
+
+Hover highlight:: When *Highlight on hover* is on (Settings or kbd:[Alt+H]), hovering or focusing a component anywhere in the UI (tree rows, breadcrumb, Elements-pane search results, Timeline rows) draws a box over it in the page. Pointing at an inspector row whose value is an element boxes that element.
+The label shows the name and size in CSS pixels.
+Components without a host element are marked `no host element`; a component that renders nothing shows `<name> · not rendered`; a component outside the viewport gets a label at the nearest edge with an arrow.
+The overlay never changes page elements and never scrolls the page.
+Picker:: Click the arrow button or press kbd:[Alt+P], then click a component in the page.
+The page does not receive the click or the mouse press, so a menu that closes on a click outside stays open.
+The picked component is selected in the tree (or in the Elements pane).
+Press kbd:[Esc] or *Cancel* to stop.
+The wheel scrolls the list or panel under the pointer, or else the page, while picking.
+In the panel, the tree row of the component under the pointer gets the hover background and is scrolled into view.
+Reveal:: See *Reveal in Elements* and *Open in Sources* in the xref:components.adoc#_inspector[inspector].

@@ -88,4 +88,4 @@ An error shows as the Evaluate error.
 == Console links in your editor
 
 The Console's own links (stack traces, message sources) can open in your editor instead of Sources: choose *AureliaDevTools* in DevTools Settings > *Preferences* > *Extensions* > *Link handling*.
-See xref:settings.adoc#devtools-links[Open DevTools links in your editor].
+See xref:open-in-editor.adoc#devtools-links[Open DevTools links in your editor].

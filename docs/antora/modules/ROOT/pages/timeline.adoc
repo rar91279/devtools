@@ -215,6 +215,7 @@ When an Aurelia 2 component inside `if` fails with a rejected promise (an async 
 .A throwing click handler and a failing component in the Errors layer
 image::timeline-errors.png[Timeline with two red Error rows; the detail shows the AUR0000 message, Open in Sources and the stack]
 
+[#warnings]
 == Warnings
 
 Development builds of Aurelia print warnings to the Console, where they scroll away.

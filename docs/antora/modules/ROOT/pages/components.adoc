@@ -137,7 +137,7 @@ For containerless components and template controllers it selects the first eleme
 * *Sources* (kbd:[Alt+O]) opens the component class in the Sources panel.
 When the project folder is connected in Sources > Workspace, DevTools shows the file on disk.
 * *Editor* (kbd:[Alt+Shift+O]) opens the component class in your editor.
-See xref:settings.adoc#editor[Open in editor].
+See xref:open-in-editor.adoc[Open in editor].
 
 Sources and Editor work on Aurelia 1 and 2. They are not shown when the page's Aurelia version does not report the component class, because there is nothing to open.
 
@@ -523,70 +523,3 @@ Both work on Aurelia 1 and 2.
 
 While the page is paused, DevTools shows Sources.
 The Aurelia panel keeps its content without an error, and after you resume it shows the values written during the pause within a few seconds.
-
-== Sources panel
-
-The Sources panel has an *Aurelia* tab next to Scope and Watch.
-It shows the component you last selected in the Aurelia panel or the Elements pane, in the same compact inspector as the Elements pane.
-Before you select one, it says "Shows the component last selected in the Aurelia panel or the Elements pane."
-
-.Paused in `increment()`: the Aurelia tab shows the app at the pause
-image::sources-pane.png[Sources paused at this.counter++ in app.ts; the Aurelia tab next to Scope and Watch shows Refresh and Paused in app in its toolbar, and shows app with its console reference, Elements and Editor]
-
-The tab reads the component when it is shown, when you press *Refresh*, and each time the page pauses.
-So while the page is paused at a breakpoint, it shows the values at the pause, for example the count before `counter++` runs.
-Live updates wait until you resume.
-
-When the page pauses in a method of a component (the paused code's `this` is that component), the tab shows that component instead, and its toolbar says "Paused in app" (hover it: "The page is paused in a method of app. Read only: edit values in the Aurelia panel or the Elements pane.").
-Paused anywhere else, it shows the component you last selected and says "Last selected".
-Your selection in the panel and the Elements pane does not change, so after you resume the next read shows it again.
-Chrome tells the tab nothing when you resume, so "Paused in" stays until the next read (the next pause, or *Refresh*); the values still follow the page.
-A screen reader hears the note when it changes.
-On Aurelia 2 the tab finds the component through the view-model's `$controller`; on Aurelia 1 through the view-model itself.
-
-The tab does not edit or force values: its toolbar starts with *Refresh*, the icon with the word (hover it: "Read values again from the page"), then only the "Paused in" or "Last selected" note on the same line; its tooltip says the tab is read only. A long name is cut at its end, so "Paused in" stays readable, and the short Sources sidebar keeps its room for the Bindables rows.
-Reveal in Elements, Open in editor and the watches work as in the other two places; there is no Open in Sources for the component, because you are already in the Sources panel.
-It works the same on Aurelia 1 and 2.
-
-When the Sources sidebar shows its sections one below the other (a wide DevTools window), the Aurelia section grows with its content, from 200 px up to the height of the DevTools window; it scrolls only when the content is taller than that.
-
-When the page reloads or opens a new document, the tab forgets the component and shows its empty text until you select one again, so it never shows a component of the new page by an old id.
-
-== Highlight, picker and reveal
-
-Hover highlight:: When *Highlight on hover* is on (Settings or kbd:[Alt+H]), hovering or focusing a component anywhere in the UI (tree rows, breadcrumb, Elements-pane search results, Timeline rows) draws a box over it in the page. Pointing at an inspector row whose value is an element boxes that element.
-The label shows the name and size in CSS pixels.
-Components without a host element are marked `no host element`; a component that renders nothing shows `<name> · not rendered`; a component outside the viewport gets a label at the nearest edge with an arrow.
-The overlay never changes page elements and never scrolls the page.
-Picker:: Click the arrow button or press kbd:[Alt+P], then click a component in the page.
-The page does not receive the click or the mouse press, so a menu that closes on a click outside stays open.
-The picked component is selected in the tree (or in the Elements pane).
-Press kbd:[Esc] or *Cancel* to stop.
-The wheel scrolls the list or panel under the pointer, or else the page, while picking.
-In the panel, the tree row of the component under the pointer gets the hover background and is scrolled into view.
-Reveal:: See *Reveal in Elements* and *Open in Sources* in the <<_inspector,inspector>>.
-
-== Apps in iframes
-
-When an iframe on the page runs an Aurelia 1 or Aurelia 2 app, the Components tree shows it as a frame row, "iframe localhost:4173/" for example, with a badge for its Aurelia version.
-Hover the row to see the iframe's full URL.
-The row sits after the children of the component that renders the iframe, or at the end of the tree when no component does.
-Same-origin and cross-origin iframes both work.
-An iframe whose app changed its URL after loading (for example a router redirect) is named by where it is now.
-
-Expand a frame row to see that iframe's component tree.
-Its tree is read only while the row is expanded, so iframes you do not look at cost nothing.
-When the page itself has no app, the frame rows start expanded.
-At most 8 frame rows are listed; more iframes show as "<n> more frames not listed" (selecting it shows no component).
-*Find component* and its filters search the rows that are loaded: the top frame and the expanded frame rows.
-A frame that DevTools cannot reach is listed as "(cannot inspect)" and does not expand.
-
-Select a component in a frame row to inspect it there: the inspector, editing, hover highlight, Reveal in Elements, `$au` console references, live updates and *Track updates* all work inside that frame.
-The other tabs (Timeline, Router, Store and so on) show one app at a time: the app of the selected component's frame.
-While that is an iframe, the panel toolbar says "App in localhost:4173/" (for example), and screen readers hear "Other tabs now show the app in localhost:4173/." when it changes.
-When the page itself has no app, the other tabs show the first iframe app.
-
-If the iframe of the selected component is removed, its row goes, the top frame's first component is selected and the panel says "The frame of the selected component is gone."
-Reloading or navigating the page clears every frame row.
-
-The xref:elements-pane.adoc[Elements pane] needs no choice: it always inspects the element selected in Elements, in whichever frame that element is.

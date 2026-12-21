@@ -47,7 +47,7 @@ For a route that has never rendered, `@lifecycleHooks` that its own component re
 Actions:
 
 * *Open in Sources* (kbd:[Alt+O]) opens the route's component class in Sources; the button on a hook row opens that hook and shows while you hover the row or it has the focus.
-*Open in editor* next to it opens the component class in your editor (see xref:settings.adoc#editor[Open in editor]).
+*Open in editor* next to it opens the component class in your editor (see xref:open-in-editor.adoc[Open in editor]).
 It is unavailable for a lazy route that has not loaded and for redirect routes.
 The tab never loads a lazy route to read it.
 A `fallback` function in Config has its own *Open in Sources*.

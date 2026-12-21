@@ -81,7 +81,7 @@ Only subscriptions made before the extension was loaded (it was installed or ena
 === Actions
 
 * *Open in Sources* (kbd:[Alt+O]) opens the subscriber's own function, also for `subscribeOnce`; for a bound function it opens the line that subscribed.
-*Open in editor* opens the same function in your editor (see xref:settings.adoc#editor[Open in editor]).
+*Open in editor* opens the same function in your editor (see xref:open-in-editor.adoc[Open in editor]).
 When neither is possible the button is disabled and its tooltip says why, instead of opening Aurelia's code.
 * *Select in Components* (kbd:[Alt+C]) selects a signal subscriber's component in the Components tab.
 * *Log to console* (kbd:[Alt+L]) logs the subscriber or binding.

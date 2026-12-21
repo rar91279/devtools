@@ -50,10 +50,23 @@ The inspector code runs only while DevTools is open on an Aurelia page.
 The extension collects no data and has no analytics.
 It only asks your own IDE on your computer when you press Open in editor or choose a JetBrains IDE in Settings, and reads source maps from the server of the page you inspect to find source files.
 Settings stay in the extension's local storage.
-To turn the extension off for one app, see xref:settings.adoc#opting-out[Opting out].
+To turn the extension off for one app, see <<opting-out,Opting out>>.
 
 The extension's own host permissions are only `http://localhost` and `http://127.0.0.1` (your IDE and a local dev server).
 Other sites and local files are listed as optional and the extension never asks for them: Chrome already lets it read the files of every page its scripts run on, so Open in Sources, Open in editor and Open template find source maps on any host without a prompt.
+
+[#opting-out]
+=== Opting out
+
+An app can stop the extension from inspecting it.
+Set any of these before Aurelia starts:
+
+* `+window.__AURELIA_DEVTOOLS_DISABLED__ = true;+` (also `+__AURELIA_DEVTOOLS_DISABLE__+` and `+AURELIA_DEVTOOLS_DISABLE+`)
+* `<meta name="aurelia-devtools" content="disable">`
+* `data-aurelia-devtools="disable"` on the `<html>` element
+
+The extension then installs no hooks and shows "Aurelia DevTools is disabled on this page".
+The extension's early page hook runs before the markup is parsed, so on an opted-out page `+window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__+` exists briefly and is removed at `DOMContentLoaded` (or at the first `au-started`, if that comes first).
 
 == Open the inspector
 
@@ -109,6 +122,31 @@ See xref:shortcuts.adoc[] for all keys.
 
 image::command-palette.png[Run a command open over the Components tab with "user" typed: the list shows only the rows that match, such as the user-card components with their group at the left]
 
+=== Apps in iframes
+
+When an iframe on the page runs an Aurelia 1 or Aurelia 2 app, the Components tree shows it as a frame row, "iframe localhost:4173/" for example, with a badge for its Aurelia version.
+Hover the row to see the iframe's full URL.
+The row sits after the children of the component that renders the iframe, or at the end of the tree when no component does.
+Same-origin and cross-origin iframes both work.
+An iframe whose app changed its URL after loading (for example a router redirect) is named by where it is now.
+
+Expand a frame row to see that iframe's component tree.
+Its tree is read only while the row is expanded, so iframes you do not look at cost nothing.
+When the page itself has no app, the frame rows start expanded.
+At most 8 frame rows are listed; more iframes show as "<n> more frames not listed" (selecting it shows no component).
+*Find component* and its filters search the rows that are loaded: the top frame and the expanded frame rows.
+A frame that DevTools cannot reach is listed as "(cannot inspect)" and does not expand.
+
+Select a component in a frame row to inspect it there: the inspector, editing, hover highlight, Reveal in Elements, `$au` console references, live updates and *Track updates* all work inside that frame.
+The other tabs (Timeline, Router, Store and so on) show one app at a time: the app of the selected component's frame.
+While that is an iframe, the panel toolbar says "App in localhost:4173/" (for example), and screen readers hear "Other tabs now show the app in localhost:4173/." when it changes.
+When the page itself has no app, the other tabs show the first iframe app.
+
+If the iframe of the selected component is removed, its row goes, the top frame's first component is selected and the panel says "The frame of the selected component is gone."
+Reloading or navigating the page clears every frame row.
+
+The xref:elements-pane.adoc[Elements pane] needs no choice: it always inspects the element selected in Elements, in whichever frame that element is.
+
 == Detection notices
 
 Until an app is found, both surfaces show one notice instead of the tabs.
@@ -129,7 +167,7 @@ After the tab navigates, detection runs again: a page without Aurelia shows "No 
 |The page was loaded before the extension (for example, right after installing it). Use *Reload page*.
 
 |Aurelia DevTools is disabled on this page
-|The app xref:settings.adoc#opting-out[opted out].
+|The app <<opting-out,opted out>>.
 
 |Extension was reloaded
 |The extension was reloaded or updated. Close and reopen DevTools.
