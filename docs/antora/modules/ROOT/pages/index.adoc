@@ -83,7 +83,7 @@ The panel header holds the tab list, whose first tab is the Aurelia logo (the Ov
 
 When the inspected frame runs two or more apps, an *app switcher* sits before the version: *All apps ▾*, or the picked app's root name with its place, such as *second-app ▾ 2 of 2*.
 Picking an app narrows Components, Services and Messaging to it; every other tab still shows the whole page.
-Below 720 px it is one icon button; a page with one app shows only the version.
+A page with one app shows only the version.
 See xref:overview.adoc#app-switcher[App switcher].
 *Highlight on hover* is in xref:settings.adoc[Settings] and on kbd:[Alt+H].
 
@@ -106,7 +106,6 @@ Every tab toolbar uses the same order, leaving out what a tab does not have: the
 Refresh is never in a toolbar; it is in the status bar.
 A toolbar that does not fit wraps onto a second line instead of scrolling.
 
-The panel remembers the last tab you used and opens on Overview the first time.
 kbd:[Alt+[] and kbd:[Alt+\]] switch to the previous and next tab from anywhere in the panel except text fields.
 They are matched by the physical key, so on a German keyboard they are kbd:[Alt+Ü] and kbd:[Alt+{plus}].
 kbd:[Ctrl+[] and kbd:[Ctrl+\]] are left to DevTools, which uses them to switch DevTools panels.
@@ -168,6 +167,9 @@ After the tab navigates, detection runs again: a page without Aurelia shows "No 
 
 |Aurelia DevTools is disabled on this page
 |The app <<opting-out,opted out>>.
+
+|The page runs an older inspector. Reload the page.
+|The page stayed open while the extension was updated and still runs the old inspector, so parts of the panel may show nothing. Shown above the tabs and in both panes while the app runs. Use *Reload page*.
 
 |Extension was reloaded
 |The extension was reloaded or updated. Close and reopen DevTools.

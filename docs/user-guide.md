@@ -201,9 +201,7 @@ clear), the filter or search, and chips and view options. Refresh is never in
 a toolbar; it is in the status bar. A toolbar that does not fit wraps onto a
 second line instead of scrolling.
 
-The panel remembers the last tab you used and opens on Overview the first
-time. Alt+[ and Alt+] switch to the
-previous and next tab from anywhere in the panel except text fields. They are
+Alt+[ and Alt+] switch to the previous and next tab from anywhere in the panel except text fields. They are
 matched by the physical key, so on a German keyboard they are Alt+Ü and Alt++.
 Ctrl+[ and Ctrl+] are left to DevTools, which uses them to switch DevTools
 panels. Alt+[ and Alt+] are not bound in DevTools or Chrome; Ctrl+Shift+[ and ]
