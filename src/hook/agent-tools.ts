@@ -4,6 +4,7 @@ import { listen } from './listen';
 import { TIMELINE_LAYERS } from '../shared/types';
 import type { Activity, ComponentNode, ComponentTreeSnapshot, ErrorEntry, HookCallError, MessageLogEntry, PropertySnapshot, SetPropertyResult, SlowInteraction, TimelineSnapshot } from '../shared/types';
 import { errorText } from './error-text';
+import { unionLength } from '../shared/profile';
 
 export interface AgentToolDeps {
   tree: () => ComponentTreeSnapshot | HookCallError;
@@ -114,17 +115,21 @@ function componentTree(deps: AgentToolDeps, name: unknown) {
   return truncated ? { ...result, truncated } : result;
 }
 
-// own time as the Profiler ranks it: an update span whole, any other span without its waiting, its own updates and its children but requests
+// own time: an update span whole, any other span's working part (without its waiting tail) less its own updates and the union of its children but requests
 function report(a: Activity, secret: RegExp | null) {
-  const kids = new Map<number | null, number>();
+  const byId = new Map(a.spans.map((s) => [s.id, s]));
+  const kids = new Map<number, Array<[number, number]>>();
   const comps = new Map<string, { componentId: string; name?: string; ms: number }>();
   const binds = new Map<string, { expression: string; target?: string; ms: number; count: number }>();
-  for (const s of a.spans) if (s.kind !== 'request') kids.set(s.parent, (kids.get(s.parent) ?? 0) + span(s));
+  for (const s of a.spans) {
+    const p = s.parent == null ? undefined : byId.get(s.parent);
+    if (p && s.kind !== 'request') (kids.get(p.id) ?? kids.set(p.id, []).get(p.id)!).push([Math.max(s.start, p.start), Math.min(s.end, p.end - (p.waiting ?? 0))]);
+  }
   for (const s of a.spans) {
     const id = s.componentId;
     if (id) {
       const c = comps.get(id) ?? comps.set(id, { componentId: id, name: s.name, ms: 0 }).get(id)!;
-      c.ms += s.kind === 'update' ? span(s) : Math.max(0, span(s) - (s.waiting ?? 0) - (s.ownUpdates ?? 0) - (kids.get(s.id) ?? 0));
+      c.ms += s.kind === 'update' ? span(s) : Math.max(0, span(s) - (s.waiting ?? 0) - (s.ownUpdates ?? 0) - unionLength(kids.get(s.id) ?? []));
     }
     for (const { expression, target, time, count } of s.bindings ?? []) {
       const key = `${expression}|${target}`;

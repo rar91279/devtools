@@ -394,6 +394,25 @@ describe('aurelia_profiler', () => {
     expect(activity.bindings).toEqual([{ expression: 'a', target: 'span.textContent', ms: 1.3, count: 4 }, { expression: 'b', ms: 1, count: 2 }, { expression: 'c', ms: 0.2, count: 1 }]);
   });
 
+  it('takes children off a component own time only inside its working part and only once where they overlap', () => {
+    const spans = [
+      { id: 1, parent: null, kind: 'activate', label: 'a', componentId: 'aui-1', name: 'page', start: 0, end: 100, waiting: 60 },
+      { id: 2, parent: 1, kind: 'activate', label: 'b', componentId: 'aui-2', name: 'row', start: 30, end: 90 },
+      { id: 3, parent: 1, kind: 'activate', label: 'c', componentId: 'aui-3', name: 'cell', start: 35, end: 95 },
+    ];
+    const hooks = {
+      getHostElement: () => null,
+      startProfiling: () => ({ recording: true }),
+      getProfilingStatus: () => ({ recording: false }),
+      stopProfiling: () => ({ version: 3, truncated: false, activities: [{ index: 0, start: 0, end: 100, trigger: { kind: 'event', text: 'click' }, spans }], otherRequests: [] }),
+    };
+    const { run, api } = discover({ hooks });
+    Object.assign(hooks, api);
+    run('aurelia_profiler', { action: 'start' });
+    const [activity] = run('aurelia_profiler', { action: 'stop' }).activities;
+    expect(activity.components.find((c: { componentId: string }) => c.componentId === 'aui-1')).toEqual({ componentId: 'aui-1', name: 'page', ms: 30 });
+  });
+
   it('leaves a panel recording alone', () => {
     const { state, started, stopped, run } = profiler();
     state.recording = true;

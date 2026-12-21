@@ -96,7 +96,7 @@ export function childrenOf(spans: WaterfallSpan[]): Map<number, WaterfallSpan[]>
   return index;
 }
 
-function unionLength(intervals: Array<[number, number]>): number {
+export function unionLength(intervals: Array<[number, number]>): number {
   let covered = 0;
   let from = 0;
   let to = -Infinity;
