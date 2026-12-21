@@ -25,19 +25,20 @@ export function createConverterCalls(deps: ConverterCallsDeps) {
   let v1Patched = false;
   let v1Owners = new Map<unknown, Controller>();
 
-  // key: the binding (Aurelia 2) or the expression node (Aurelia 1); sub tells callers of one key apart
-  const wrap = (name: string, key: object, sub: string, make: () => Omit<ConverterCall, 'mode' | 'count'>, mode: Mode, orig: Function, args: IArguments) => {
+  // key: the expression node, shared by the bindings a repeat makes; callers of one key are told apart by component
+  const wrap = (name: string, self: any, key: object, who: () => Controller | undefined, make: () => Pick<ConverterCall, 'expression' | 'target'>, mode: Mode, orig: Function, args: IArguments) => {
     const outer = current;
     try {
+      const component = deps.componentOf(who());
       let calls = byName.get(name);
       if (!calls && byName.size < 100) byName.set(name, (calls = { calls: [], more: 0, keys: new WeakMap() }));
       if (calls) {
         let slot = calls.keys.get(key);
         if (!slot) calls.keys.set(key, (slot = {}));
-        const k = mode + sub;
+        const k = mode + (component.componentId ?? '');
         // null: a caller past the cap, counted in more once
         if (!(k in slot)) {
-          slot[k] = calls.calls.length < 50 ? { ...make(), mode, count: 0 } : null;
+          slot[k] = calls.calls.length < 50 ? { ...component, ...make(), mode, count: 0 } : null;
           if (slot[k]) calls.calls.push(slot[k]!);
           else calls.more++;
         }
@@ -49,7 +50,7 @@ export function createConverterCalls(deps: ConverterCallsDeps) {
       }
     } catch {}
     try {
-      return orig.apply(key, args);
+      return orig.apply(self, args);
     } finally {
       current = outer;
     }
@@ -59,7 +60,7 @@ export function createConverterCalls(deps: ConverterCallsDeps) {
     function (this: any, name: string, mode: Mode) {
       if (!on) return orig.apply(this, arguments as any);
       // an interpolation part's owner is the InterpolationBinding the controller lists
-      return wrap(name, this, '', () => ({ ...deps.componentOf(deps.ownerOf(this.owner ?? this)), expression: deps.unparse?.(this.ast) ?? '', target: bindingTarget(this) }), mode, orig, arguments);
+      return wrap(name, this, this.ast ?? this, () => deps.ownerOf(this.owner ?? this), () => ({ expression: deps.unparse?.(this.ast) ?? '', target: bindingTarget(this) }), mode, orig, arguments);
     };
 
   // Aurelia 1: the scope's view-model, or for a repeat item the first parent context that is one; indexed on record start and tree changes
@@ -73,8 +74,7 @@ export function createConverterCalls(deps: ConverterCallsDeps) {
   const v1Wrapper = (mode: Mode) => (orig: (...args: any[]) => any) =>
     function (this: any, scope: any) {
       if (!on) return orig.apply(this, arguments as any);
-      const component = deps.componentOf(v1Owner(scope));
-      return wrap(this.name, this, component.componentId ?? '', () => ({ ...component, expression: String(this) }), mode, orig, arguments);
+      return wrap(this.name, this, this, () => v1Owner(scope), () => ({ expression: String(this) }), mode, orig, arguments);
     };
 
   function v1Index(): any[] {

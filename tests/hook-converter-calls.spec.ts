@@ -77,6 +77,36 @@ describe('value converter callers: Aurelia 2', () => {
     });
   });
 
+  it('merges the bindings a repeat makes from one expression in one component', () => {
+    const s = setupV2();
+    const ast = { text: 'u.born | dateFormat' };
+    const rows = [0, 1, 2].map(() => new s.PropertyBinding(document.createElement('td'), 'title', ast));
+    s.card.bindings = rows;
+    s.record();
+    for (const row of rows) expect(row.useConverter('dateFormat', 'toView', 1, [])).toBe('dateFormat:toView:1:');
+    expect(s.calls('dateFormat')).toEqual({
+      recording: true,
+      calls: [{ componentId: 'aui-2', componentName: 'user-card', expression: 'u.born | dateFormat', target: 'title', mode: 'toView', count: 3 }],
+      more: 0,
+    });
+  });
+
+  it('keeps one expression apart per component instance', () => {
+    const s = setupV2();
+    const ast = { text: 'born | dateFormat' };
+    const other = new s.Controller('customElement', 'user-card', s.root);
+    s.ids.set(other, 'aui-3');
+    s.controllers.push(other);
+    const a = new s.PropertyBinding(document.createElement('td'), 'title', ast);
+    const b = new s.PropertyBinding(document.createElement('td'), 'title', ast);
+    s.card.bindings = [a];
+    other.bindings = [b];
+    s.record();
+    a.useConverter('dateFormat', 'toView', 1, []);
+    b.useConverter('dateFormat', 'toView', 1, []);
+    expect(s.calls('dateFormat').calls.map((c) => c.componentId).sort()).toEqual(['aui-2', 'aui-3']);
+  });
+
   it('keeps toView and fromView of one binding apart', () => {
     const s = setupV2();
     const input = new s.PropertyBinding(document.createElement('input'), 'value', { text: 'born | dateFormat' });
@@ -268,6 +298,13 @@ describe('value converter callers: Aurelia 1', () => {
     s.node.assign({ bindingContext: s.homeVm, overrideContext: { bindingContext: s.homeVm } }, 'x', s.lookup);
     expect(s.homeVm.msg).toBe('>x<');
     expect(s.calls('probeLocale').calls[0]).toMatchObject({ mode: 'fromView', componentName: 'home-page' });
+  });
+
+  it('still runs the converter when the component lookup throws', () => {
+    const s = setupV1();
+    s.timeline.configure({ recording: true });
+    const scope = { bindingContext: s.homeVm, get overrideContext(): never { throw new Error('odd scope'); } };
+    expect(s.node.evaluate(scope, s.lookup)).toBe('<hi>');
   });
 
   it('counts nothing while not recording', () => {
