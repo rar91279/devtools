@@ -97,6 +97,20 @@ describe('InspectorView', () => {
       expect(view.expandedSections.bindables).toBe(true);
     });
 
+    it('starts Properties closed for a built-in template controller without touching the stored state', () => {
+      const select = (info: IControllerInfo) => { view.component = info; view.componentChanged(); };
+      select(ci('if', 'aui-1'));
+      expect(view.propertiesOpen).toBe(false);
+      view.toggleSection('properties');
+      expect(view.propertiesOpen).toBe(true);
+      expect(view.expandedSections.properties).toBe(true);
+      expect(localStorage.getItem('au-devtools.sections')).toBeNull();
+      select(ci('user-card', 'aui-2'));
+      expect(view.propertiesOpen).toBe(true);
+      select(ci('repeat', 'aui-3'));
+      expect(view.propertiesOpen).toBe(false);
+    });
+
     it('restores the shared au-devtools.sections key', () => {
       localStorage.setItem('au-devtools.sections', JSON.stringify({ bindables: false, bogus: true }));
       const restored = createView(debugHost);
@@ -154,7 +168,9 @@ describe('InspectorView', () => {
       expect(view.enhancedDI.dependencies).toHaveLength(1);
       expect(view.hasContainerHierarchy).toBe(true);
       expect(view.containerAncestorsReversed).toEqual([{ id: 0, isRoot: true }]);
-      expect(view.currentContainerLabel).toBe('current');
+      expect(view.currentContainerLabel).toBe('c');
+      view.component = null;
+      expect(view.currentContainerLabel).toBe('this component');
       expect(view.hasRouteInfo).toBe(true);
       expect(view.hasSlots).toBe(true);
       expect(view.activeSlotCount).toBe(1);
@@ -391,7 +407,6 @@ describe('InspectorView', () => {
       expect(view.bindingTypeLabel('custom')).toBe('custom');
       expect(['oneTime', 'toView', 'fromView', 'twoWay'].map((m) => view.bindingModeLabel(m))).toEqual(['oneTime', 'toView', 'fromView', 'twoWay']);
       expect(view.bindingModeLabel(undefined)).toBe('toView');
-      expect(view.bindingModeLabel('toView', 'listener')).toBe('event');
       const row = (mode: string | undefined, extra: object = {}) => ({ id: 'b', type: 'property', expression: 'x', target: 'value', value: 1, valueType: 'number', isBound: true, mode, ...extra });
       expect(view.bindingModeTitle(row('twoWay', { toComponent: true }))).toBe('twoWay: parent ⇄ component');
       expect(view.bindingModeTitle(row('fromView'))).toBe('fromView: element → parent');
@@ -751,13 +766,13 @@ describe('InspectorView (rendered)', () => {
     const star = () => fixture.appHost.querySelector<HTMLButtonElement>('.component-header .star-btn')!;
     expect(star().getAttribute('aria-pressed')).toBe('false');
     expect(star().getAttribute('aria-label')).toBe('Star user-card');
-    expect(star().title).toBe('Star user-card');
+    expect(star().title).toBe('Star every user-card on this site');
     expect(star().textContent!.trim()).toBe('☆');
     star().click();
     await settle();
     expect((fixture.component as InstanceType<typeof App>).toggle).toHaveBeenCalledTimes(1);
     expect(star().getAttribute('aria-pressed')).toBe('true');
-    expect(star().title).toBe('Unstar user-card');
+    expect(star().title).toBe('Unstar every user-card on this site');
     expect(star().textContent!.trim()).toBe('★');
     await fixture.stop(true);
   });
@@ -771,7 +786,7 @@ describe('InspectorView (rendered)', () => {
     await fixture.startPromise;
     await settle();
     const star = fixture.appHost.querySelector<HTMLButtonElement>('.component-header .star-btn')!;
-    expect([star.getAttribute('aria-label'), star.title]).toEqual(['Star person-card (user-card)', 'Star person-card (user-card)']);
+    expect([star.getAttribute('aria-label'), star.title]).toEqual(['Star person-card (user-card)', 'Star every person-card (user-card) on this site']);
     await fixture.stop(true);
   });
 
@@ -3399,6 +3414,20 @@ describe('InspectorView member sources (rendered)', () => {
     button('Open watch callback logTotal in editor')!.click();
     await settle();
     expect(host.openInEditor.mock.calls[0][0]).toMatchObject({ kind: 'watch', id: 'aui-4', index: 1 });
+    await stop(true);
+  });
+
+  it('shows a listener row without a mode and its detail as Value only', async () => {
+    const bindings = [...template.bindings, { id: 'binding-2', type: 'property', expression: 'name', target: 'value', value: 'x', valueType: 'string', mode: 'twoWay', isBound: false }];
+    const { appHost, stop } = await render({ getTemplateSnapshot: mock().mockResolvedValue({ ...template, bindings }) });
+    const rows = [...appHost.querySelectorAll('.binding-row')];
+    expect(rows.map((row) => row.querySelector('.binding-mode')?.textContent?.trim() ?? null)).toEqual([null, null, 'twoWay']);
+    rows[0].querySelector<HTMLButtonElement>('button.binding-head')!.click();
+    rows[2].querySelector<HTMLButtonElement>('button.binding-head')!.click();
+    await settle();
+    const labels = (row: Element) => [...row.querySelectorAll('.detail-label')].map((el) => el.textContent);
+    expect([labels(rows[0]), labels(rows[2])]).toEqual([['Value'], ['Value', 'Bound']]);
+    expect(rows[2].querySelectorAll('.detail-value')[1].textContent).toBe('no');
     await stop(true);
   });
 

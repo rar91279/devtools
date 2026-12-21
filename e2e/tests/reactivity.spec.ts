@@ -284,7 +284,8 @@ test.describe('Reactivity section (panel, production build)', () => {
     await expect(parity.locator('.binding-mode')).toHaveText('fromView');
     await expect(parity.locator('.binding-mode')).toHaveAttribute('title', 'fromView: component → parent');
     const click = panel.locator('.binding-row', { has: panel.locator('.binding-target', { hasText: /^click$/ }) }).first();
-    await expect(click.locator('.binding-mode')).toHaveText('event');
+    await expect(click.locator('.binding-kind')).toHaveText('event');
+    await expect(click.locator('.binding-mode')).toHaveCount(0);
     await app.close();
     await panel.close();
   });

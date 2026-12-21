@@ -459,6 +459,7 @@ export class InspectorView {
   @bindable origin: string | null = null;
 
   expandedSections: Record<SectionId, boolean> = restoreSections();
+  builtInPropertiesOpen = false;
   expandedPlugins: Record<string, boolean> = restorePluginSections();
   pluginSections: PluginInfo[] = [];
   pluginResults: Record<string, PluginResult | undefined> = {};
@@ -561,6 +562,7 @@ export class InspectorView {
     if (this.componentKey !== this.filterOwnerKey) {
       this.propertyFilter = '';
       this.isMoreOpen = false;
+      this.builtInPropertiesOpen = false;
       this.clearExpressionResult();
       this.resultExpression = '';
       this.expressionInput = '';
@@ -625,7 +627,7 @@ export class InspectorView {
   }
 
   get starTitle(): string {
-    return `${this.starred ? 'Unstar' : 'Star'} ${this.starKey}`;
+    return `${this.starred ? 'Unstar' : 'Star'} every ${this.starKey} on this site`;
   }
 
   get headerName(): string {
@@ -680,7 +682,7 @@ export class InspectorView {
   }
 
   get kindLabel(): string {
-    if (this.component?.force || BUILT_IN_TEMPLATE_CONTROLLERS.has(this.component?.name ?? '')) return 'template controller';
+    if (this.component?.force || this.isBuiltInController) return 'template controller';
     return this.nodeType === 'custom-attribute' ? 'custom attribute' : 'custom element';
   }
 
@@ -693,7 +695,19 @@ export class InspectorView {
     writePref(PREF_SECTIONS, JSON.stringify({ ...this.expandedSections, ...plugins }));
   }
 
+  get isBuiltInController(): boolean {
+    return BUILT_IN_TEMPLATE_CONTROLLERS.has(this.component?.name ?? '');
+  }
+
+  get propertiesOpen(): boolean {
+    return this.isBuiltInController ? this.builtInPropertiesOpen : this.expandedSections.properties;
+  }
+
   toggleSection(id: SectionId): void {
+    if (id === 'properties' && this.isBuiltInController) {
+      this.builtInPropertiesOpen = !this.builtInPropertiesOpen;
+      return;
+    }
     if (id === 'dependencies') {
       this.diOpen = !this.diOpen;
       this.diDefaultFor = this.componentKey;
@@ -1343,7 +1357,7 @@ export class InspectorView {
   }
 
   get currentContainerLabel(): string {
-    return this.enhancedDI?.containerHierarchy?.current?.ownerName || 'current';
+    return this.enhancedDI?.containerHierarchy?.current?.ownerName || this.headerName || 'this component';
   }
 
   get diUnavailableReason(): 'none' | DIUnavailableReason | null {
@@ -1493,8 +1507,7 @@ export class InspectorView {
     return BINDING_TYPE_LABELS[type] ?? type;
   }
 
-  bindingModeLabel(mode: string | undefined, type?: string): string {
-    if (type === 'listener') return 'event';
+  bindingModeLabel(mode: string | undefined): string {
     return mode ?? 'toView';
   }
 

@@ -153,13 +153,13 @@
       </section>
 
       <section if.bind="filtered.properties.shown" class="section">
-        <button type="button" class="section-header" aria-expanded="${expandedSections.properties}" click.trigger="toggleSection('properties')">
-          <span class="disclosure ${expandedSections.properties ? 'open' : ''}"></span>
+        <button type="button" class="section-header" aria-expanded="${propertiesOpen}" click.trigger="toggleSection('properties')">
+          <span class="disclosure ${propertiesOpen ? 'open' : ''}"></span>
           <span class="section-title">Properties</span>
           <span if.bind="propertiesWatched" class="watched-count" title="${propertiesWatched} watched">${propertiesWatched} watched</span>
           <span class="section-count">${filtered.properties.count}</span>
         </button>
-        <div if.bind="expandedSections.properties" class="section-body">
+        <div if.bind="propertiesOpen" class="section-body">
           <property-list properties.bind="filtered.properties.rows" filter.bind="filtered.query" owner.bind="component" editable.bind="canEdit" loggable.bind="true" watchable.bind="true" detached.bind="readonly"></property-list>
         </div>
       </section>
@@ -548,7 +548,7 @@
                     <span class="disclosure ${expandedBindingIds[binding.id] ? 'open' : ''}" aria-hidden="true"></span>
                     <span class="binding-kind">${bindingTypeLabel(binding.type)}</span>
                     <span class="binding-target">${binding.target}</span>
-                    <span class="binding-mode ${bindingModeClass(binding.mode)}" title.bind="bindingModeTitle(binding)">${bindingModeLabel(binding.mode, binding.type)}</span>
+                    <span if.bind="binding.type !== 'listener'" class="binding-mode ${bindingModeClass(binding.mode)}" title.bind="bindingModeTitle(binding)">${bindingModeLabel(binding.mode)}</span>
                     <span class="binding-expr">${binding.expression}</span>
                   </button>
                   <span if.bind="binding.member" class="open-actions">
@@ -557,10 +557,8 @@
                   </span>
                 </div>
                 <div if.bind="expandedBindingIds[binding.id]" class="detail">
-                  <div class="detail-row"><span class="detail-label">Type</span><span class="detail-value">${binding.type}</span></div>
-                  <div class="detail-row"><span class="detail-label">Mode</span><span class="detail-value">${bindingModeLabel(binding.mode, binding.type)}</span></div>
                   <div class="detail-row"><span class="detail-label">Value</span><span class="detail-value ${binding.valueType}">${formatBindingValue(binding.value)}</span></div>
-                  <div class="detail-row"><span class="detail-label">Bound</span><span class="detail-value">${binding.isBound ? 'yes' : 'no'}</span></div>
+                  <div if.bind="!binding.isBound" class="detail-row"><span class="detail-label">Bound</span><span class="detail-value">no</span></div>
                 </div>
               </div>
             </div>

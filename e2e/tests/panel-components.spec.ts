@@ -230,6 +230,25 @@ test.describe('Panel Components tab, remaining criteria', () => {
     await page.close();
   });
 
+  test('Properties of a built-in template controller start closed and leave the stored state alone', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openPanel(page, extensionId);
+    const pick = (name: string) => page.evaluate((n) => (window as any).__vm.onElementPicked({
+      customElementInfo: { name: n, key: n, instanceId: n, aliases: [], bindables: [], properties: [{ name: 'items', value: 1, type: 'number' }] },
+      customAttributesInfo: [],
+    }), name);
+    const header = page.locator('inspector-view .section-header', { has: page.locator('.section-title', { hasText: /^Properties$/ }) });
+    await pick('repeat');
+    await expect(header).toHaveAttribute('aria-expanded', 'false');
+    await header.click();
+    await expect(header).toHaveAttribute('aria-expanded', 'true');
+    await pick('user-card');
+    await expect(header).toHaveAttribute('aria-expanded', 'true');
+    await pick('if');
+    await expect(header).toHaveAttribute('aria-expanded', 'false');
+    await page.close();
+  });
+
   test('arrow keys move focus only; Enter selects and loads the inspector', async ({ context, extensionId }) => {
     const page = await context.newPage();
     await openPanel(page, extensionId);
