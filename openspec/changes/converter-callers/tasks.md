@@ -4,16 +4,16 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-4; outcome in the first commit body.
+- [x] 1.1 Design "Verify first" 1-4; outcome in the first commit body.
 
 ## 2. Build (unit first, then code)
 
-- [ ] 2.1 D1-D2 v2 patch and record (unit: calls counted per binding with target and mode; recording off calls the original with the same `this`, arguments and result, allocates nothing; caps).
-- [ ] 2.2 D1-D2 v1 patch and record (unit: component and expression; repeat item resolves the component; no target).
-- [ ] 2.3 D3 `getConverterCalls` (unit: JSON-safe, sorted, `recording` flag).
-- [ ] 2.4 D4 Resources section (unit: hidden when empty; rows; v1 title).
-- [ ] 2.5 D5 Sources pane "Called by" (unit on the pane's read and note).
-- [ ] 2.6 e2e on both fixtures (record, use the page, open the converter in Resources; pause in `toView` with the Sources pane); docs (Resources, Sources pane, Timeline in the user guide; `resources.adoc`, `sources-pane.adoc`).
+- [x] 2.1 D1-D2 v2 patch and record (unit: calls counted per binding with target and mode; recording off calls the original with the same `this`, arguments and result, allocates nothing; caps).
+- [x] 2.2 D1-D2 v1 patch and record (unit: component and expression; repeat item resolves the component; no target).
+- [x] 2.3 D3 `getConverterCalls` (unit: JSON-safe, sorted, `recording` flag).
+- [x] 2.4 D4 Resources section (unit: hidden when empty; rows; v1 title).
+- [x] 2.5 D5 Sources pane "Called by" (unit on the pane's read and note).
+- [x] 2.6 e2e on both fixtures (record, use the page, open the converter in Resources; pause in `toView` with the Sources pane); docs (Resources, Sources pane, Timeline in the user guide; `resources.adoc`, `sources-pane.adoc`).
 
 ## 3. QA
 

@@ -1281,6 +1281,18 @@ converters** and **Binding behaviors**, each with its count.
   "Counts cover what is rendered now. Hidden branches (if false, other routes)
   are not counted." The list is read again when you select a resource and when the
   tree changes.
+- **Calls while recording** (value converters only) follows **Used in** after
+  you record the [Timeline](#timeline-tab): one row per binding that called
+  the converter, such as "user-card · born | dateFormat → text · ×2", with the
+  component as a link to the Components tab, the expression, what the binding
+  writes to, "from view" for a call that converts an input back, and how many
+  times it called. The header counts the callers; after 50 the list ends with
+  "and n more". Hover the header for "Bindings that called dateFormat while the
+  Timeline recorded." Without recorded calls the section is hidden. Aurelia 1
+  does not pass the binding to a converter, so its rows name the component and
+  the converter part of the expression (`msg | probeLocale`, without the
+  binding behaviors after it) and no target; the header title says so. A new
+  recording clears the counts.
 - The tab reads the page when you open it and on **Refresh resources**. While
   it is hidden, a change in the component tree only marks it out of date; it
   reads once when you come back. It never reads on a timer.
@@ -1314,6 +1326,12 @@ The Timeline tab records app-wide events. Nothing is recorded until you press
   when the app starts. To time the app start, use **Reload and profile** in
   the [Profiler](#profiler-tab).
 - **Clear** (Ctrl+L / Cmd+L) empties the list. Recording state does not change.
+- While it records, the Timeline also counts which bindings call each value
+  converter. These calls get no rows of their own (a converter runs on every
+  update of every binding that uses it); the
+  [Resources tab](#resources-tab) lists them under **Calls while recording**,
+  and the [Sources pane](#sources-pane) names the caller while the
+  page is paused in a converter.
 - **Layers** choose what is captured and shown. A chip that is on is filled;
   a chip that is off is outlined. A chip whose count is 0 is dimmed and still
   works. Every tab uses the same chips.
@@ -2829,6 +2847,15 @@ when you resume, so "Paused in" stays until the next read (the next pause, or
 **Refresh**); the values still follow the page. A screen reader hears the note
 when it changes. On Aurelia 2 the tab finds the component through the
 view-model's `$controller`; on Aurelia 1 through the view-model itself.
+
+When the page pauses inside a value converter, for example at a breakpoint in
+its `toView`, while the [Timeline](#timeline-tab) records, the tab shows the
+component whose binding called it and says "Called by user-card" (hover it:
+"The page is paused in the value converter dateFormat, called by born |
+dateFormat on text of user-card. Read only: edit values in the Aurelia panel
+or the Elements pane."). On Aurelia 1 the title leaves out "on text", since
+Aurelia 1 does not pass the binding to a converter. Not recording, a pause in
+a converter shows the last selection, as anywhere else.
 
 The tab does not edit or force values: its toolbar starts with **Refresh**, the
 icon with the word (hover it: "Read values again from the page"), then only the

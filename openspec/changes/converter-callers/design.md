@@ -20,7 +20,7 @@ At HEAD:
 
 **D1 Patch.** On record start (and for controllers added while recording, as `patchEvents(added)`), wrap each distinct v2 `useConverter` owner and the v1 `ValueConverter.prototype.evaluate` once. The wrapper checks one flag (`gate.converters`, true while recording) and otherwise calls the original. No new Timeline layer: the flag follows recording itself.
 
-**D2 Record.** While on: key = converter name; caller key = binding (v2, a `WeakMap` from binding to its entry) or component plus expression (v1). Entry: `componentId`, `componentName`, `expression` (unparsed once per entry), `target` (v2, `bindingTarget`), `mode`, `count`, `t` of the last call. Caps: 100 converters, 50 callers each (`more` counts the rest). Cleared on record start, like the buffer.
+**D2 Record.** While on: key = converter name; caller key = binding (v2, a `WeakMap` from binding to its entry) or component plus expression (v1). Entry: `componentId`, `componentName`, `expression` (unparsed once per entry), `target` (v2, `bindingTarget`), `mode`, `count` (no time of the last call: nothing shows it). Caps: 100 converters, 50 callers each (`more` counts each further caller once). Cleared on record start, like the buffer.
 
 **D3 Read.** `getConverterCalls(name)` returns `{ recording, calls: Entry[], more }`, JSON-safe, sorted by count. The panel reads it when a value converter's detail opens and on the detail's Refresh, and once more when recording stops.
 
