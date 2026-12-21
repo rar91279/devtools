@@ -3,6 +3,7 @@ import { install } from '@/hook/install';
 
 const PINNED = [
   'addPropertyEntry',
+  'bindingsOn',
   'cancelLeakCheck',
   'clearErrors',
   'clearMessageLog',

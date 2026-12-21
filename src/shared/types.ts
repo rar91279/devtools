@@ -311,6 +311,17 @@ export interface SlotSnapshot {
 // Template Debugger Types
 export type BindingModeName = 'oneTime' | 'toView' | 'fromView' | 'twoWay';
 
+/** A template binding of the containing component whose target is the selected element; `id` when it is a row of the component's own Template list */
+export interface ElementBinding {
+  id?: string;
+  type: TemplateBinding['type'];
+  expression: string;
+  target: string;
+  mode?: BindingModeName;
+  /** The custom attribute on the element that the binding sets */
+  attr?: string;
+}
+
 export interface TemplateBinding {
   id: string;
   type: 'property' | 'attribute' | 'interpolation' | 'listener' | 'ref' | 'let';

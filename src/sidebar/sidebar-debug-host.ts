@@ -784,6 +784,7 @@ export class SidebarDebugHost {
         // to find the nearest Aurelia component/binding context
         let info = null;
         let isBindingContext = false;
+        let componentHost = null;
         const selectedTagName = (target.tagName ? target.tagName.toLowerCase() : 'unknown') +
           (target.id ? '#' + target.id : target.classList && target.classList.length ? '.' + target.classList[0] : '');
         const overrideContext = hook.getOverrideContextForNode ? hook.getOverrideContextForNode(target) : null;
@@ -806,6 +807,7 @@ export class SidebarDebugHost {
                 info = hook.getCustomElementInfo(el, false);
                 if (info) {
                   isBindingContext = true;
+                  componentHost = el;
                   break;
                 }
               }
@@ -815,6 +817,7 @@ export class SidebarDebugHost {
               info = hook.getCustomElementInfo(el, false);
               if (info) {
                 isBindingContext = true;
+                componentHost = el;
                 break;
               }
             }
@@ -849,6 +852,9 @@ export class SidebarDebugHost {
         info.__auDevtoolsDomPath = domPath;
         info.__selectedElement = selectedTagName;
         info.__isBindingContext = isBindingContext;
+        if (componentHost && hook.bindingsOn) {
+          try { info.__ownBindings = hook.bindingsOn(target, componentHost); } catch {}
+        }
         if (info.customElementInfo) {
           info.customElementInfo.__auDevtoolsDomPath = domPath;
         }

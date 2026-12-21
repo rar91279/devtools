@@ -10,7 +10,7 @@ import { getAppRecords, getApps } from './apps';
 import { adaptV1Tree, buildTree, buildV1Tree, collectIds, createTreeObserver, inactiveIds, innermostViewHolding, markForced, walkControllers } from './tree';
 import { createTimeline, timelineClock } from './timeline';
 import { createErrorLog } from './errors';
-import { buildDataFlow, hostOf, memberSource, modeName, parentBinding, v1ControllerOf, watchSource, type DataFlowDeps } from './reactivity';
+import { bindingsOn, buildDataFlow, hostOf, memberSource, modeName, parentBinding, v1ControllerOf, watchSource, type DataFlowDeps } from './reactivity';
 import { createForceBranches } from './force-branches';
 import { createPerformanceTrack } from './performance-track';
 import { RECORD_ON_START_KEY, type ContentToPageMessage, type ExpandedValue, type PropertySnapshot, type HookBatchMessage, type MessagingGroup, type RecordOnStart, type RouteSourceTarget, type ScopeChainTarget } from '../shared/types';
@@ -1120,6 +1120,12 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     },
     getMemberSource: (componentId: string, member: string) => memberSource(getControllerByInstanceId(componentId), String(member)),
     getWatchSource: (componentId: string, index: number) => watchSource(getControllerByInstanceId(componentId), Number(index)),
+
+    // Elements selection only: `host` is the containing component's element
+    bindingsOn: (node, host) => {
+      const controller = host?.$au?.['au:resource:custom-element'] ?? host?.au?.controller;
+      return controller ? bindingsOn(node, controller) : null;
+    },
 
     getTemplateSnapshot: (componentKey) => {
       const controller = findControllerByKey(componentKey);

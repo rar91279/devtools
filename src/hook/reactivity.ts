@@ -1,10 +1,10 @@
-import type { BindingModeName, DataFlowChain, DataFlowHop, DataFlowListener, DataFlowSnapshot, TemplateBinding } from '../shared/types';
+import type { BindingModeName, DataFlowChain, DataFlowHop, DataFlowListener, DataFlowSnapshot, ElementBinding, TemplateBinding } from '../shared/types';
 import { originalOf } from './vm-hooks';
 import { framesOf, scopeOf, whereIs } from './scope-chain';
 import { viewsOf } from './tree';
 import { fieldState, observersOn, v1Declaration, v1TemplateController } from './v1';
 import { componentNotFound, errorText } from './error-text';
-import { astKind } from './expression';
+import { astKind, unparseExpression } from './expression';
 import { getProto, isArray, ownDesc } from './natives';
 
 type Obj = Record<string, any>;
@@ -371,16 +371,45 @@ function renderedViews(tc: Obj): Obj[] {
   return vm.view && vm.showing !== false ? [vm.view] : [];
 }
 
-/** Adds the roots that bindings inside the rendered template-controller views read from `vm` itself (not from a view local or `let`), up to VIEW_CAP views */
+/** Adds the roots that bindings inside the rendered template-controller views read from `vm` itself (not from a view local or `let`) */
 function viewReads(controller: Obj, vm: unknown, own: Set<string>) {
-  const v1 = versionOf(controller) === 1;
-  let views = 0;
-  const add = (binding: Obj | undefined) => {
+  eachViewBinding(controller, (binding) => {
     const ast = binding && readAst(binding);
     const scope = ast && scopeOf(binding);
     if (!scope || classifyBinding(binding!, ast as Obj) === 'listener') return;
     for (const root of rootsOf(ast)) if (whereIs(scope, root)?.context === vm) own.add(root);
+  });
+}
+
+/** The selected element's own bindings in `controller`'s template: on it, its style, a text node child or a custom attribute it hosts, own list first, then rendered views */
+export function bindingsOn(node: Obj, controller: Obj): ElementBinding[] {
+  const v1 = versionOf(controller) === 1;
+  const own = bindingsOf(controller);
+  const ids = templateBindingIds(own);
+  const out: ElementBinding[] = [];
+  const add = (binding: Obj | undefined) => {
+    const ast = binding && bindingAst(binding);
+    if (!ast) return;
+    const target = binding!.target;
+    const attr: string | undefined = !target || target.nodeType ? undefined
+      : v1 ? Object.keys(node.au ?? {}).find((key) => node.au[key]?.viewModel === target)
+      : target.$controller?.host === node ? target.$controller.definition.name : undefined;
+    if (target !== node && target !== node.style && !(isTextNode(target) && target.parentNode === node) && !attr) return;
+    const type = classifyBinding(binding!, ast);
+    const id = ids.get(binding);
+    const mode = modeName(binding!.mode, v1 ? 1 : 2);
+    out.push({ ...(id && { id }), type, expression: unparseExpression(ast) ?? '', target: bindingTarget(binding!, type), ...(mode && { mode }), ...(attr && { attr }) });
   };
+  own.forEach(add);
+  if (v1) for (const child of controller.view?.controllers ?? []) for (const bound of child.boundProperties ?? []) add(bound?.binding);
+  eachViewBinding(controller, add);
+  return out;
+}
+
+/** Calls `add` for each binding in the rendered template-controller views below `controller`, Aurelia 1 child bindables included, up to VIEW_CAP views */
+function eachViewBinding(controller: Obj, add: (binding: Obj | undefined) => void) {
+  const v1 = versionOf(controller) === 1;
+  let views = 0;
   const controllersIn = (bindings: Obj[], v1Controllers: Obj[]): Obj[] => (v1 ? v1Controllers : [...new Set(bindings.map((b) => b?.target?.$controller))]).filter(isTemplateController);
   const visit = (tcs: Obj[]) => {
     for (const tc of tcs) {

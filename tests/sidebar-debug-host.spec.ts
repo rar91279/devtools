@@ -2952,5 +2952,22 @@ describe('SidebarDebugHost', () => {
       await select(card.querySelector('p')!);
       expect(consumer.onElementPicked.mock.calls[0][0]).toMatchObject({ __selectedElement: 'p#intro', __isBindingContext: true });
     });
+
+    it('asks the hook for the bindings on an element inside a component, not on the host', async () => {
+      document.body.innerHTML = '<counter-el><button class="increment"></button></counter-el>';
+      const counter = document.querySelector('counter-el')!;
+      const button = counter.querySelector('button')!;
+      (counter as any).$au = { 'au:resource:custom-element': {} };
+      const own = [{ id: 'binding-0', type: 'listener', expression: 'increment()', target: 'click' }];
+      const bindingsOn = mock((node: Node, componentHost: Node) => (node === button && componentHost === counter ? own : null));
+      (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { bindingsOn, getCustomElementInfo: (el: Element) => (el === counter ? { customElementInfo: { name: 'counter' }, customAttributesInfo: [] } : null) };
+      await select(button);
+      expect(consumer.onElementPicked.mock.calls[0][0].__ownBindings).toEqual(own);
+      consumer.onElementPicked.mockClear();
+      ChromeTest.reset();
+      host = new SidebarDebugHostClass();
+      await select(counter);
+      expect(consumer.onElementPicked.mock.calls[0][0].__ownBindings).toBeUndefined();
+    });
   });
 });
