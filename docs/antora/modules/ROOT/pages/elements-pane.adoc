@@ -34,8 +34,11 @@ When the selected element is inside an iframe, the pane inspects the app of that
 The pane always says what it shows for the selected element:
 
 * a component host (for example `<user-card>`): that component;
-* an element inside a component: the component around it, with the line "Showing user-card, the component that contains div.user-avatar.";
+* an element inside a component: the component around it, with the line "Showing user-card, the component that contains div.user-avatar. Its bindings: ${initials}.";
 * an element outside any component (for example `<body>`): no component, and the notice "<body> is not inside an Aurelia component. Select an element inside the app, or pick one on the page."
+
+When the element has bindings of its own, the line names them as written, at most three, for example "Showing counter, the component that contains button.increment. Its bindings: click.trigger="increment()"." (then "and 2 more" past three). They are the bindings on the element, on a text node inside it, on its `style` and on a custom attribute it carries, also inside a shown `if` or `repeat` view (Aurelia 1 and 2). Bindings a parent component puts on the element through a slot are not named: select the parent for those.
+In *Internals* › Template those bindings come first (the ones inside an `if` or `repeat` view are not Template rows, so they are only named), with a tinted background and the tooltip "Binds button.increment, the selected element"; the Aurelia panel marks them the same way while it follows the Elements selection.
 
 When the pane finds no app and the page has iframes, its notice says "App in an iframe? Select an element inside it in Elements."
 The pane's *Select parent* after a gone component selects the nearest ancestor host in Elements (see xref:components.adoc#_inspector[Inspector]).

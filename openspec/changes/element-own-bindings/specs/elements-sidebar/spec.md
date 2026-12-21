@@ -26,4 +26,4 @@ When the selected element has own bindings, the containing-component note SHALL 
 
 #### Scenario: Element bindings in Chrome [e2e]
 - **WHEN** the user selects the increment button inside `counter` in the Elements panel on each fixture
-- **THEN** the Aurelia pane's note names its `click.trigger` binding
+- **THEN** the Aurelia pane's note names its `click.trigger` binding and Internals › Template marks the `click` row

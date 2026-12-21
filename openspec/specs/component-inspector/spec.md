@@ -1545,12 +1545,12 @@ On Aurelia 2, the Template controllers rows of `if`, `switch` and `case` SHALL s
 - **THEN** the else row reads "else", "isEditing", "active"
 
 ### Requirement: Not observed mark
-A Bindables, Properties or Computed row whose property Aurelia does not observe SHALL show a dotted underline on its name and the title "Not observed: changing <name> does not update the view. Bind it directly, make it @observable, or @watch it. Reads inside a method called from the template are not tracked." A bindable or `@observable` field without a subscribed observer SHALL get `observe: 'unread'` and the title "Not read by this component's view: changing <name> runs its change callback, if it has one, but updates nothing here." instead, because its change callback still runs and the `@observable` advice would be wrong. An observed property SHALL look as before. Aurelia 1 and Aurelia 2.
+A Bindables, Properties or Computed row whose property Aurelia does not observe SHALL show a dotted underline on its name and the not-observed title of the scenario below. A bindable or `@observable` field without a subscribed observer SHALL instead get `observe: 'unread'` and the unread title of the scenario below, without the `@observable` advice, because its change callback still runs. An observed property SHALL look as before. Aurelia 1 and Aurelia 2.
 
 #### Scenario: Not observed field [unit]
 - **GIVEN** a v2 field that is neither a bindable nor `@observable`, with no subscribed observer
 - **WHEN** its row is rendered
-- **THEN** the name has the dotted mark and the not-observed title, and the row's value, edit and watch controls are unchanged
+- **THEN** the name has the dotted mark and the title "Not observed: changing the field does not update the view. Bind it directly, make it @observable, or @watch it. Reads inside a method called from the template are not tracked.", and the row's value, edit and watch controls are unchanged
 
 #### Scenario: Unread bindable or observable [unit]
 - **GIVEN** a v1 or v2 bindable, or an `@observable` field, whose observer has no subscriber (for example `@bindable config` with `configChanged()`, used only in code)
@@ -1591,3 +1591,20 @@ The hook SHALL decide both marks from the observers and the dirty checker's trac
 #### Scenario: Read leaves state alone [unit]
 - **WHEN** the rows of a v1 and a v2 view-model are read
 - **THEN** `__observers__`, `$observers` and the dirty checker's `tracked` list are unchanged and no getter ran
+
+### Requirement: Template rows of the selected element
+When the inspector shows a component because an element inside it was selected in the Elements panel, the Template section's binding rows that target that element SHALL come first, keep their relative order, and carry the selected-row tint (the binding-kind stripe stays) with the title "Binds <label>, the selected element" on the target. Other selections SHALL show the Template section as before. This SHALL hold in the Elements pane and in the panel inspector. Aurelia 1 and Aurelia 2.
+
+#### Scenario: Marked rows first [unit]
+- **GIVEN** `counter`'s Template lists four bindings and the selection result names `binding-2` and `binding-3`
+- **WHEN** the Template section renders
+- **THEN** `binding-2` and `binding-3` come first with the tint and title, followed by the others in their order
+
+#### Scenario: Selected from the tree [unit]
+- **WHEN** `counter` is selected from the Components tree
+- **THEN** no Template row is marked and the order is unchanged
+
+#### Scenario: Binding inside a view [unit]
+- **GIVEN** the selected element's `click.trigger` sits in a rendered `if` view
+- **WHEN** the Template section renders
+- **THEN** no row is marked for it, since the view's bindings are not Template rows; the note still names it

@@ -1,12 +1,12 @@
 ## ADDED Requirements
 
 ### Requirement: Not observed mark
-A Bindables, Properties or Computed row whose property Aurelia does not observe SHALL show a dotted underline on its name and the title "Not observed: changing <name> does not update the view. Bind it directly, make it @observable, or @watch it. Reads inside a method called from the template are not tracked." A bindable or `@observable` field without a subscribed observer SHALL get `observe: 'unread'` and the title "Not read by this component's view: changing <name> runs its change callback, if it has one, but updates nothing here." instead, because its change callback still runs and the `@observable` advice would be wrong. An observed property SHALL look as before. Aurelia 1 and Aurelia 2.
+A Bindables, Properties or Computed row whose property Aurelia does not observe SHALL show a dotted underline on its name and the not-observed title of the scenario below. A bindable or `@observable` field without a subscribed observer SHALL instead get `observe: 'unread'` and the unread title of the scenario below, without the `@observable` advice, because its change callback still runs. An observed property SHALL look as before. Aurelia 1 and Aurelia 2.
 
 #### Scenario: Not observed field [unit]
 - **GIVEN** a v2 field that is neither a bindable nor `@observable`, with no subscribed observer
 - **WHEN** its row is rendered
-- **THEN** the name has the dotted mark and the not-observed title, and the row's value, edit and watch controls are unchanged
+- **THEN** the name has the dotted mark and the title "Not observed: changing the field does not update the view. Bind it directly, make it @observable, or @watch it. Reads inside a method called from the template are not tracked.", and the row's value, edit and watch controls are unchanged
 
 #### Scenario: Unread bindable or observable [unit]
 - **GIVEN** a v1 or v2 bindable, or an `@observable` field, whose observer has no subscriber (for example `@bindable config` with `configChanged()`, used only in code)
