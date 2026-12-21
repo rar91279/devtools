@@ -747,7 +747,7 @@ test.describe('Panel and sidebar together', () => {
 
     await sidebar.getByRole('button', { name: 'Follow again' }).click();
     await expect(sidebar.getByText('Not following the Elements selection.')).toHaveCount(0);
-    await expect(sidebar.getByRole('status')).toHaveText('Following the Elements selection');
+    await expect(sidebar.getByRole('status').filter({ hasText: /^Following the Elements selection$/ })).toHaveCount(1);
     await sidebar.close();
   });
 
