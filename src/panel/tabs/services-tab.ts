@@ -36,6 +36,22 @@ const TYPE_AHEAD_RESET_MS = 500;
 type ListedOrigin = Exclude<ServiceOrigin, 'resource'>;
 export type ServiceFilters = Record<ListedOrigin, boolean>;
 const DEFAULT_FILTERS: ServiceFilters = { app: true, framework: false };
+const USED_BY_CAP = 200;
+
+interface UsedByGroup { componentId: string; name: string; text: string; title: string; count: number }
+
+const groupConsumers = (consumers: RegistrationConsumer[]): UsedByGroup[] => {
+  const groups = new Map<string, UsedByGroup>();
+  for (const c of consumers) {
+    const text = c.field ? `field ${c.field}` : 'in inject';
+    const key = `${c.name} ${text}`;
+    const group = groups.get(key);
+    if (group) group.count++;
+    else groups.set(key, { componentId: c.componentId, name: c.name, text, title: '', count: 1 });
+  }
+  return [...groups.values()].map((g) => ({ ...g, title: `Select ${g.name} in Components${g.count > 1 ? ` (the first of ${g.count})` : ''}` }));
+};
+
 const ORIGINS: ListedOrigin[] = ['app', 'framework'];
 const ORIGIN_WORDS: Record<ServiceOrigin, { label: string; badge: string; title: string }> = {
   app: { label: 'App', badge: '', title: 'Registered by the app' },
@@ -147,7 +163,9 @@ export class ServicesTab {
   focusedName: string | null = null;
   pinnedName: string | null = null;
   registeredIn: RegisteredIn[] | null = null;
-  usedBy: Array<RegistrationConsumer & { text: string }> | null = null;
+  usedBy: RegistrationConsumer[] | null = null;
+  usedByRows: UsedByGroup[] = [];
+  usedByMore = 0;
 
   treeView: TreeView | null = null;
   filterInput: HTMLInputElement | null = null;
@@ -704,11 +722,18 @@ export class ServicesTab {
     const id = this.selectedContainerId;
     const name = this.selectedName;
     this.usedBy = this.errors.usedBy = null;
+    this.usedByRows = [];
+    this.usedByMore = 0;
     if (!id || !name) return;
     const result = await this.debugHost.getRegistrationConsumers(id, name);
     if (id !== this.selectedContainerId || name !== this.selectedName) return;
     if (isHookCallError(result)) this.errors.usedBy = result.error;
-    else this.usedBy = result.map((c) => ({ ...c, text: c.field ? `field ${c.field}` : 'in inject' }));
+    else {
+      const groups = groupConsumers(result);
+      this.usedByRows = groups.slice(0, USED_BY_CAP);
+      this.usedByMore = groups.length - this.usedByRows.length;
+      this.usedBy = result;
+    }
   }
 
   selectComponent(componentId: string): void {

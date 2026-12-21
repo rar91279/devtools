@@ -45,8 +45,8 @@ for (const [label, url, aggregator] of [
         await showServicesWithFramework(panel);
         await click(panel, `#panel-services [role=option][aria-label^="${aggregator},"]`);
         const items = `[...document.querySelectorAll('#panel-services section[aria-label="Used by"] li')].map((li) => li.textContent.replace(/\\s+/g, ' ').trim())`;
-        await expect.poll(() => panel.eval<string[]>(items), { timeout: 10000 }).toContain('counter field ea');
-        await click(panel, '#panel-services section[aria-label="Used by"] button[title="Select counter in Components"]');
+        await expect.poll(() => panel.eval<string[]>(items), { timeout: 10000 }).toContainEqual(expect.stringMatching(/^counter · field ea( · \d+ instances)?$/));
+        await click(panel, '#panel-services section[aria-label="Used by"] button[title^="Select counter in Components"]');
         await expect.poll(() => panel.eval<string>(`document.getElementById('tab-components')?.getAttribute('aria-selected') ?? ''`)).toBe('true');
         await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components [role=treeitem][aria-selected="true"]')?.getAttribute('aria-label') ?? ''`)).toMatch(/^counter/);
         panel.close();

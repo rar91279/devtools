@@ -4,13 +4,13 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-2; outcome in the first commit body.
+- [x] 1.1 Design "Verify first" 1-2; outcome in the first commit body.
 
 ## 2. Build (unit first, then code)
 
-- [ ] 2.1 D1-D3 grouped rows with the instance count words and the first-instance link (unit).
-- [ ] 2.2 D4 cap at 200 groups with "and N more" (unit).
-- [ ] 2.3 Services e2e expectation for grouped `counter` rows; `docs/user-guide.md` and `services.adoc` Used by lines.
+- [x] 2.1 D1-D3 grouped rows with the instance count words and the first-instance link (unit).
+- [x] 2.2 D4 cap at 200 groups with "and N more" (unit).
+- [x] 2.3 Services e2e expectation for grouped `counter` rows; `docs/user-guide.md` and `services.adoc` Used by lines.
 
 ## 3. QA
 

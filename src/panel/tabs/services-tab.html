@@ -117,10 +117,11 @@
             <div if.bind="usedByOpen" class="section-body">
               <state-notice if.bind="errors.usedBy" state="error" message.bind="errors.usedBy" retry-label="Used by" retry.bind="() => loadUsedBy()"></state-notice>
               <ul if.bind="usedBy.length" class="services-used-by">
-                <li repeat.for="use of usedBy; key: componentId">
-                  <button type="button" class="link-btn" title="Select ${use.name} in Components" click.trigger="selectComponent(use.componentId)">${use.name}</button>
-                  <span class="services-used-how">${use.text}</span>
+                <li repeat.for="use of usedByRows">
+                  <button type="button" class="link-btn" title.bind="use.title" click.trigger="selectComponent(use.componentId)">${use.name}</button>
+                  <span class="services-used-how">· ${use.text}<template if.bind="use.count > 1"> · ${use.count} instances</template></span>
                 </li>
+                <li if.bind="usedByMore" class="services-used-how">and ${usedByMore} more</li>
               </ul>
             </div>
           </section>

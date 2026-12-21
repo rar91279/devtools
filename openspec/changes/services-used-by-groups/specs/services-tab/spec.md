@@ -22,7 +22,7 @@ The registration detail SHALL show a "Used by" section after "Registered in", re
 ## ADDED Requirements
 
 ### Requirement: Used by groups
-Used by SHALL show one row per component name and way of injecting: a link with the name (title "Select <name> in Components", selecting the group's first instance), then "in inject" or "field <name>", then "<n> instances" for a group of two or more. At most 200 groups SHALL be listed, then "and <n> more".
+Used by SHALL show one row per component name and way of injecting: a link with the name (title "Select <name> in Components", with " (the first of <n>)" added for a group of two or more, selecting the group's first instance), then "in inject" or "field <name>", then "<n> instances" for a group of two or more. At most 200 groups SHALL be listed, then "and <n> more".
 
 #### Scenario: Grouped consumers [unit]
 - **WHEN** the consumers answer holds twelve `counter` entries with field `ea` and one `app` entry with `in inject`

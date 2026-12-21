@@ -1144,11 +1144,14 @@ and 2).
   nearer one as "also registered in service-scope (not used)".
 
 - **Used by**, after Registration, lists the components under the selected
-  container that use the selected service: "counter field ea" when a
-  component holds the instance in a field, "profile-card in inject" when it
-  only declares the key in `inject` (Aurelia 1 and 2). Each name selects the
-  component in Components. It is read once when you select the service; its
-  header shows how many components use it, or "none" (closed) when none does,
+  container that use the selected service: "counter · field ea" when a
+  component holds the instance in a field, "profile-card · in inject" when it
+  only declares the key in `inject` (Aurelia 1 and 2). Instances with the same
+  name and the same way of injecting share one row, such as "counter · field ea
+  · 12 instances"; the name then selects the first of them. At most 200 rows
+  are listed, then "and N more". Each name selects the component in
+  Components. It is read once when you select the service; its header shows
+  how many component instances use it, or "none" (closed) when none does,
   and its tooltip then says that service-to-service injection is not tracked. A service injected through
   `resolve()` counts only once it is created and held in a field; nothing is
   created to answer.

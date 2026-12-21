@@ -1169,7 +1169,7 @@ describe('ServicesTab Used by', () => {
     const section = root.querySelector('section[aria-label="Used by"]')!;
     expect(section.querySelector('.section-header')!.getAttribute('data-section')).toBe('usedBy');
     const items = [...section.querySelectorAll('li')].map((li) => li.textContent!.replace(/\s+/g, ' ').trim());
-    expect(items).toEqual(['counter field ea', 'profile-card in inject']);
+    expect(items).toEqual(['counter · field ea', 'profile-card · in inject']);
     expect(section.querySelector('.section-count')!.textContent!.trim()).toBe('2');
     expect(section.querySelector<HTMLElement>('.section-header')!.title).toBe('');
     const link = section.querySelector<HTMLButtonElement>('button.link-btn')!;
@@ -1178,6 +1178,40 @@ describe('ServicesTab Used by', () => {
     expect(selectComponent.mock.calls).toEqual([['aui-7']]);
     await stop(true);
     expect(host.getRegistrationConsumers.mock.calls).toEqual([['root:0', 'AuthService']]);
+  });
+
+  it('groups the consumers by name and how, counts the instances and links the first one', async () => {
+    const host = makeHost();
+    host.getRegistrationConsumers.mockImplementation(async () => [
+      ...Array.from({ length: 12 }, (_, i) => ({ componentId: `aui-${10 + i}`, name: 'counter', how: 'field', field: 'ea' })),
+      { componentId: 'aui-2', name: 'app', how: 'declared' },
+    ]);
+    const selectComponent = mock();
+    const { root, stop } = await render(host, makeShell({ selectComponent }));
+    root.querySelector<HTMLElement>('[role="option"][aria-label^="AuthService"]')!.click();
+    await settle();
+    const section = root.querySelector('section[aria-label="Used by"]')!;
+    const items = [...section.querySelectorAll('li')].map((li) => li.textContent!.replace(/\s+/g, ' ').trim());
+    expect(items).toEqual(['counter · field ea · 12 instances', 'app · in inject']);
+    expect(section.querySelector('.section-count')!.textContent!.trim()).toBe('13');
+    const link = section.querySelector<HTMLButtonElement>('button.link-btn')!;
+    expect(link.title).toBe('Select counter in Components (the first of 12)');
+    link.click();
+    expect(selectComponent.mock.calls).toEqual([['aui-10']]);
+    await stop(true);
+  });
+
+  it('lists at most 200 groups, then and N more', async () => {
+    const host = makeHost();
+    host.getRegistrationConsumers.mockImplementation(async () => Array.from({ length: 205 }, (_, i) => ({ componentId: `aui-${i}`, name: `el-${i}`, how: 'declared' })));
+    const { root, stop } = await render(host);
+    root.querySelector<HTMLElement>('[role="option"][aria-label^="AuthService"]')!.click();
+    await settle();
+    const items = [...root.querySelectorAll('section[aria-label="Used by"] li')].map((li) => li.textContent!.trim());
+    expect(items.length).toBe(201);
+    expect(items[200]).toBe('and 5 more');
+    expect(root.querySelector('section[aria-label="Used by"] .section-count')!.textContent!.trim()).toBe('205');
+    await stop(true);
   });
 
   it('closes Used by with none and the reason in the title for an empty answer, and shows the error for a failed read', async () => {
