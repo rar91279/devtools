@@ -260,9 +260,23 @@ describe('aurelia_read', () => {
     expect(read({ getPendingActivation: () => false }, { area: 'activations', id: 'aui-1' })).toBe(false);
   });
 
-  it('needs an id for dependencies and definition', () => {
+  it('needs an id for route, dependencies and definition', () => {
+    expect(read({}, { area: 'route' })).toEqual({ error: 'route needs an id.' });
     expect(read({}, { area: 'dependencies' })).toEqual({ error: 'dependencies needs an id.' });
     expect(read({}, { area: 'definition' })).toEqual({ error: 'definition needs an id.' });
+  });
+
+  it('answers a route path as Check match does, masked', () => {
+    const testRoute = mock(() => ({ route: 'users/:id', params: { id: '7' }, query: { tab: 'a', token: 'x' } }));
+    expect(read({ testRoute }, { area: 'route', id: '/users/7?tab=a&token=x' })).toEqual({ route: 'users/:id', params: { id: '7' }, query: { tab: 'a', token: '[hidden]' } });
+    expect(testRoute).toHaveBeenCalledWith('/users/7?tab=a&token=x');
+  });
+
+  it('lists the owners root first and the class name of a definition', () => {
+    const tree = () => ({ version: 2, apps: [node('aui-1', 'app', [node('aui-9', 'nav-bar'), node('aui-2', 'user-list', [node('aui-4', 'counter')])])], generatedAt: 0 }) as any;
+    const hooks = { getDefinition: (id: string) => ({ name: id, className: 'Counter' }), getComponentByKey: () => ({}) };
+    expect(read(hooks, { area: 'definition', id: 'aui-4' }, { tree })).toEqual({ name: 'aui-4', className: 'Counter', owners: [{ id: 'aui-1', name: 'app' }, { id: 'aui-2', name: 'user-list' }] });
+    expect(read(hooks, { area: 'definition', id: 'aui-1' }, { tree }).owners).toEqual([]);
   });
 
   it('lists the dependencies of one component with the container that answered', () => {
@@ -288,7 +302,7 @@ describe('aurelia_read', () => {
   });
 
   it('names the areas for an unknown one', () => {
-    expect(read({}, { area: 'cookies' })).toEqual({ error: 'Unknown area cookies. Areas: errors, warnings, router, store, services, resources, apps, activations, dependencies, definition.' });
+    expect(read({}, { area: 'cookies' })).toEqual({ error: 'Unknown area cookies. Areas: errors, warnings, router, route, store, services, resources, apps, activations, dependencies, definition.' });
   });
 });
 

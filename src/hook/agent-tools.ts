@@ -16,8 +16,8 @@ export interface AgentToolDeps {
   hooks: Record<string, (...args: any[]) => any>;
 }
 
-const AREAS = 'errors, warnings, router, store, services, resources, apps, activations, dependencies, definition';
-const CALLS: Record<string, string> = { errors: 'getErrors', router: 'getRouterSnapshot', store: 'getStoreSnapshot', services: 'listContainers', resources: 'listResources', apps: 'getApps', activations: 'getPendingActivation', dependencies: 'getEnhancedDISnapshot', definition: 'getDefinition' };
+const AREAS = 'errors, warnings, router, route, store, services, resources, apps, activations, dependencies, definition';
+const CALLS: Record<string, string> = { errors: 'getErrors', router: 'getRouterSnapshot', route: 'testRoute', store: 'getStoreSnapshot', services: 'listContainers', resources: 'listResources', apps: 'getApps', activations: 'getPendingActivation', dependencies: 'getEnhancedDISnapshot', definition: 'getDefinition' };
 
 interface AgentNode { id: string; name: string; kind: string; children: AgentNode[] }
 
@@ -36,6 +36,15 @@ const KINDS = ['error', 'stuck activation', 'slow interaction', 'leak', 'warning
 const MAX_ISSUES = 50;
 const hideText = (text: string, secret: RegExp | null) => (secret ? text.replace(/([\w$-]+)("?\s*[:=]\s*)("[^"]*"|[^\s,;}]+)/g, (all, key: string, sep: string) => (secret.test(key) ? key + sep + HIDDEN : all)) : text);
 const ok = (value: any) => value && !value.error;
+// the parents of id, root first; path is reused while walking
+function ownersOf(nodes: ComponentNode[], id: unknown, path: Array<{ id: string; name: string }> = []): typeof path | undefined {
+  for (const n of nodes) {
+    if (n.componentId === id) return path;
+    path.push({ id: n.componentId, name: n.name });
+    if (ownersOf(n.children, id, path)) return path;
+    path.pop();
+  }
+}
 
 // ranked by kind, then by weight w: newest error, oldest activation, longest interaction, highest count
 function issues(deps: AgentToolDeps, secret: RegExp | null, own: Own) {
@@ -130,12 +139,15 @@ function read(deps: AgentToolDeps, area: string, id: string | undefined, secret:
   if (area === 'warnings') return timelineRows(deps, 500, secret, area);
   const call = area === 'services' && id ? 'listRegistrations' : CALLS[area];
   if (!call) return { error: `Unknown area ${area}. Areas: ${AREAS}.` };
-  const byId = 'activations dependencies definition'.includes(area);
+  const byId = 'route activations dependencies definition'.includes(area);
   if (byId && !id) return { error: `${area} needs an id.` };
   let value = deps.hooks[call](id);
   if (byId && value === null) return noComponent(id);
   if (area === 'dependencies') value = { ...value, availableServices: undefined };
-  if (area === 'definition') value = { ...value, declaredIn: deps.hooks.getComponentByKey(id)?.declaredIn };
+  if (area === 'definition') {
+    const tree = deps.tree();
+    value = { ...value, declaredIn: deps.hooks.getComponentByKey(id)?.declaredIn, owners: ok(tree) ? ownersOf((tree as ComponentTreeSnapshot).apps, id) : undefined };
+  }
   return value?.error === 'unsupported' ? { error: 'Aurelia 1 has no pending activations.' } : mask(value, secret);
 }
 
@@ -209,7 +221,7 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
       },
       {
         name: 'aurelia_read',
-        description: `One area: ${AREAS}. id picks a component, store or container.`,
+        description: `One area: ${AREAS}. id picks a component, store or container; for route it is the path to check, nothing navigates.`,
         inputSchema: schema({ area: { enum: AREAS.split(', ') }, id: { type: 'string' } }, ['area']),
         execute: (args: { area?: unknown; id?: unknown }) => safely(() => read(deps, String(args?.area), args?.id as string | undefined, secret)),
       },
