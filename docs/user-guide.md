@@ -329,6 +329,15 @@ re-reads the tree by hand.
   is on top. The other words narrow the list first, for example
   `sort:updates user`. Rows without a count are left out; with Track updates
   off the list is empty.
+- **By file**: `file:<path>` keeps the components whose source file path
+  contains the text, for example `file:users/` for every component from a
+  `users` folder. Case does not matter and `\` reads as `/`. The panel reads
+  the page's source maps once, on the first `file:` word, and keeps them until
+  the page reloads. A component is found by its file name: `user-card.ts` or
+  `UserCard.ts` for `<user-card>`, so a component whose file has another name
+  is not found. Without source maps the tree says "file: needs source maps;
+  none were found on this page." The Elements pane's Find component has no
+  `file:` word.
 - **Keyboard**: Up and Down move between rows, Right expands or moves to the
   first child, Left collapses or moves to the parent, Home and End go to the
   first and last row, `*` expands all siblings, and Enter or Space selects.

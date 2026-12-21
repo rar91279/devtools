@@ -46,6 +46,12 @@ The other words narrow the list first, for example `sort:updates user`.
 Rows without a count are left out; with Track updates off the list is empty.
 +
 image::components-sort-updates.png[Components search sort:updates: counter first, then app, each with its update count]
+By file:: `file:<path>` keeps the components whose source file path contains the text, for example `file:users/` for every component from a `users` folder.
+Case does not matter and `\` reads as `/`.
+The panel reads the page's source maps once, on the first `file:` word, and keeps them until the page reloads.
+A component is found by its file name: `user-card.ts` or `UserCard.ts` for `<user-card>`, so a component whose file has another name is not found.
+Without source maps the tree says "file: needs source maps; none were found on this page."
+The Elements pane's Find component has no `file:` word.
 Keyboard:: kbd:[↑] and kbd:[↓] move between rows, kbd:[→] expands or moves to the first child, kbd:[←] collapses or moves to the parent, kbd:[Home] and kbd:[End] go to the first and last row, kbd:[*] expands all siblings, and kbd:[Enter] or kbd:[Space] selects.
 kbd:[Alt+Enter] on the focused row does the same as a double click.
 Typing letters jumps to the next row whose name starts with them.

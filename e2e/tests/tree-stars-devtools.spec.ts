@@ -106,4 +106,17 @@ test.describe('Stars and search qualifiers in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(`document.querySelector('.tree-pane .empty[role=status]')?.textContent.trim()`)).toContain('Unknown filter is:nothing');
     panel.close();
   });
+
+  for (const [name, url] of [['Aurelia 2', 'http://localhost:4192/'], ['Aurelia 1', 'http://localhost:4175/']]) {
+    test(`File word in Chrome on ${name}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      const panel = await openPanel(app, port, url, 'user-card');
+      await search(panel, 'file:components/');
+      await expect.poll(() => panel.eval<string[]>(MATCH_NAMES), { timeout: 10000 }).toContain('user-card');
+      const matched = await panel.eval<string[]>(MATCH_NAMES);
+      expect(matched).not.toContain('app');
+      expect(matched).not.toContain('home-page');
+      panel.close();
+    });
+  }
 });
