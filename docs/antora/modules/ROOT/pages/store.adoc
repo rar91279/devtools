@@ -27,7 +27,7 @@ The field keeps its text when you select another row.
 * From 100 KB the status bar gives the size of the selected state as JSON (what the 1 MB limit measures), for example "State 1.2 MB", and its tooltip the three largest top-level keys: "Largest: entities 812 KB, users 120 KB, ui 3 KB" (an object state only).
 Sizes are whole KB below 1 MB and MB with one decimal above.
 A smaller state shows no size, nor does a state that was not kept.
-* *Pin in log* (in a state row's *More actions* menu) keeps one value in view: each row of the log then shows that path's value after its action, for example `cart.total` as `42`.
+* *Pin in log* (in a state row's *More actions* menu) keeps one value in view: the log then gets a column named after the path (hover its header for "Value of cart.total after each action"), and each row shows in it, in muted text, that path's value after its action, for example `42`.
 A row shows "–" when the path did not exist in that state, and "not kept" when its state was dropped before you pinned; hovering the value shows it in full (up to 80 characters).
 The toolbar shows *Pinned* and the path; its close icon (*Unpin*) unpins.
 Each store has one pin; pinning another row replaces it.
@@ -35,7 +35,7 @@ The pin is kept per site and store, so it comes back when you open DevTools agai
 The page reads the value at each dispatch only while a path is pinned.
 +
 .The log with `count` pinned: each action shows its count
-image::store-pinned.png[Store tab with count pinned: the toolbar shows Pinned count with an unpin button, and the rows 3 increment, 2 addItem, 1 increment and 0 @init show 2, 1, 1 and 0]
+image::store-pinned.png[Store tab with count pinned: the toolbar shows Pinned count with an unpin button, the column header row has a count column, and the rows 3 increment, 2 addItem, 1 increment and 0 @init show 2, 1, 1 and 0]
 * *Changes* above the state lists what the selected action changed: `+ items[2]` (added), `− user.token` (removed), `~ count 1 → 2` (changed).
 Each row's Changes column shows how many state paths its action changed ("3"; hover it for "3 state paths changed").
 The list stops after 200 paths ("and 34 more").

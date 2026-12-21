@@ -150,18 +150,21 @@ store-tab {
 .col-hidden-changes :is(.store-changes, .store-col-changes),
 .col-hidden-time :is(.store-time, .store-col-time) { display: none; }
 
-.store-pinned {
-  flex: 0 1 auto;
-  max-width: 40%;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius);
-  background: var(--bg-active);
+.store-pinned,
+.store-col-pinned {
+  flex: 0 0 30%;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.store-columns > .store-col-pinned { overflow: hidden; }
+
+.store-pinned {
   font-family: var(--font-code);
   font-size: var(--size-code);
-  color: var(--syntax-string);
+  color: var(--text-muted);
 }
 
 .store-pin-chip {

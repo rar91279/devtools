@@ -96,6 +96,7 @@
         <div if.bind="optionCount" class="store-columns" role="group" aria-label="Action columns" contextmenu.trigger="columnMenu.openAt($event)">
           <span class="store-col-index"><span aria-hidden="true">#</span><column-handle columns.bind="columns" column="index"></column-handle></span>
           <span class="store-col-action"><span aria-hidden="true">Action</span></span>
+          <span if.bind="pinText" class="store-col-pinned" title="Value of ${pinText} after each action"><span aria-hidden="true">${pinText}</span></span>
           <span class="store-col-changes"><column-handle columns.bind="columns" column="changes" edge="start"></column-handle><span aria-hidden="true">Changes</span></span>
           <span class="store-col-time"><column-handle columns.bind="columns" column="time" edge="start"></column-handle><span aria-hidden="true">Time</span></span>
           <column-menu columns.bind="columns" component.ref="columnMenu"></column-menu>

@@ -32,6 +32,7 @@ async function pin(panel: Cdp, name: string) {
     return true;
   })()`);
   await expect.poll(() => chip(panel)).toBe(name);
+  await expect.poll(() => panel.eval<string | null>(`${STORE}.querySelector('.store-columns .store-col-pinned')?.textContent.trim() ?? null`)).toBe(name);
 }
 
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];

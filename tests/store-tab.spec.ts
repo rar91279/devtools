@@ -2044,6 +2044,21 @@ describe('StoreTab pinned path', () => {
     await stop(true);
   });
 
+  it('Column header: names the pinned path in the column header row, and has no such column without a pin', async () => {
+    const host = makeHost();
+    localStorage.setItem(PINS, JSON.stringify({ default: ['filter'] }));
+    host.getStoreSnapshot.mockResolvedValue(snapshot({ pin: ['filter'], actions: [rec(0, '@init', { filter: 'all' }, { pinned: '"all"' })] }));
+    const { root, stop } = await render(host);
+    const header = root.querySelector('.store-columns .store-col-pinned')!;
+    expect(header.textContent!.trim()).toBe('filter');
+    expect(header.getAttribute('title')).toBe('Value of filter after each action');
+    await stop(true);
+    const plain = await render();
+    expect(plain.root.querySelector('.store-columns')).not.toBeNull();
+    expect(plain.root.querySelector('.store-col-pinned')).toBeNull();
+    await plain.stop(true);
+  });
+
   it('restores the stored pin of this site and store when the page has none', async () => {
     const host = makeHost();
     localStorage.setItem(PINS, JSON.stringify({ default: ['count'], other: ['x'] }));

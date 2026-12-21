@@ -2295,8 +2295,9 @@ store (Aurelia 1).
   one decimal above. A smaller state shows no size, nor does a state that was
   not kept.
 - **Pin in log** (in a state row's **More actions** menu) keeps one value in
-  view: each row of the log then shows that path's value after its action, for
-  example `cart.total` as `42`. A row shows "–" when the path did not exist
+  view: the log then gets a column named after the path (hover its header for
+  "Value of cart.total after each action"), and each row shows in it, in muted
+  text, that path's value after its action, for example `42`. A row shows "–" when the path did not exist
   in that state, and "not kept" when its state was dropped before you pinned
   (see the 8 MB note below); hovering the value shows it in full (up to 80
   characters). The toolbar shows **Pinned** and the path; its close icon (**Unpin**) unpins.
