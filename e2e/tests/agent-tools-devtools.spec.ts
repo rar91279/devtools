@@ -31,10 +31,21 @@ test.describe('Agent tools in real DevTools', () => {
     await context.close();
   });
 
-  for (const { version, url } of [
-    { version: 2, url: 'http://localhost:4192/' },
-    { version: 1, url: 'http://localhost:4175/' },
+  for (const { version, url, failing, fail } of [
+    { version: 2, url: 'http://localhost:4192/', failing: 'broken-widget', fail: (app: Page) => app.locator('.break-widget input').check() },
+    { version: 1, url: 'http://localhost:4175/', failing: 'failing-panel', fail: (app: Page) => app.locator('button.fail-attached-btn').click() },
   ]) {
+    test(`agent issues list a thrown activation first with its component on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      await showPanel(port, 'Aurelia', '/panel.html');
+      const before = await runTool(app, 'aurelia_issues');
+      expect(before.off).toContain('Unheard publishes: start the Messaging log.');
+      await fail(app);
+      await expect.poll(async () => (await runTool(app, 'aurelia_issues')).issues[0], { timeout: 10000 }).toMatchObject({ kind: 'error', componentName: failing });
+    });
+
     test(`agent tools read the tree, a component and the Timeline on Aurelia ${version}`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url);
