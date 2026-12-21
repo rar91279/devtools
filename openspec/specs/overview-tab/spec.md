@@ -19,7 +19,7 @@ The Overview tab SHALL show one section per Aurelia app on the inspected page (o
 
 #### Scenario: Counts [unit]
 - **WHEN** an app's tree has 3 custom elements, 1 custom attribute and 1 template controller
-- **THEN** its section says "3 components · 2 attributes", as the Components toolbar would
+- **THEN** its section says "3 components · 1 attribute", as the Components status bar counts them
 
 #### Scenario: Errors [unit]
 - **WHEN** `getErrorCounts()` reports 2 errors for a component of the first app

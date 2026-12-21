@@ -501,12 +501,10 @@ export class RouterTab {
     return this.history.length > 0 || this.dropped > 0;
   }
 
-  get subTabs(): TabDefinition[] {
-    return [
-      { id: 'routes', label: 'Routes' },
-      { id: 'history', label: `History ${this.history.length}` },
-    ];
-  }
+  readonly subTabs: TabDefinition[] = [
+    { id: 'routes', label: 'Routes' },
+    { id: 'history', label: 'History' },
+  ];
 
   readonly historyColumns = new TableColumns('router-history', 'path', [
     { id: 'time', label: 'Time' },

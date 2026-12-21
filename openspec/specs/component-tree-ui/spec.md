@@ -335,23 +335,23 @@ The Components toolbar SHALL show a toggle "Still activating (<n>)" (`aria-label
 - **THEN** the tree shows `slow-panel` and its ancestors only
 
 ### Requirement: Component count in words
-The Components toolbar SHALL count custom elements as "<n> components" and name custom attributes and template controllers together as a second part ("19 components · 28 attributes"), left out when there are none. The tree announcement SHALL use the element count; the search count title SHALL name both parts ("3 of 19 components · 28 attributes match"). The tree search field SHALL have the `aria-label` "Find component".
+The Components status bar SHALL count custom elements as "<n> components" and custom attributes, without template controllers, as a second item ("19 components" and "4 attributes"), left out when there are none. The tree announcement SHALL use the element count. The tree search field SHALL have the `aria-label` "Find component".
 
 #### Scenario: Count [unit]
 - **WHEN** the tree has 32 custom elements and nothing else
-- **THEN** the toolbar reads "32 components"
+- **THEN** the status bar reads "32 components"
 
 #### Scenario: Mixed tree [unit]
 - **WHEN** the tree has 3 custom elements, 2 custom attributes and 1 template controller
-- **THEN** the count reads "3 components · 3 attributes"
+- **THEN** the status items are "3 components" and "2 attributes"
 
 #### Scenario: Elements only [unit]
 - **WHEN** the tree has 1 custom element and 1 custom attribute
-- **THEN** the count reads "1 component · 1 attribute"
+- **THEN** the status items are "1 component" and "1 attribute"
 
 #### Scenario: Both fixtures [e2e]
 - **WHEN** the Components tab shows the Aurelia 2 or the Aurelia 1 fixture
-- **THEN** the count reads "<elements> components · <attributes> attributes" with the numbers of custom-element and other tree nodes
+- **THEN** the status bar reads "<elements> components", followed by "<attributes> attributes" with the number of custom-attribute nodes when there are any
 
 ### Requirement: Unknown id waits for one more tree
 For an id that is not in the current tree, `selectComponent` SHALL keep the id as the pending selection and read the tree once more. When the new tree has the id it SHALL select that row; otherwise it SHALL keep the current selection and announce "This component is no longer on the page.".

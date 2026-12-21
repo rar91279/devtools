@@ -121,7 +121,7 @@ The Resource detail's Class, Registered in and Aliases rows SHALL have the same 
 - **THEN** the button's bounding box never moves by more than 0.5 px and the "Registered in" row is as tall as the Class row (± 1 px)
 
 ### Requirement: Resources counts in the status bar
-The status bar SHALL show "N resources" for the listed rows (framework rows only while Framework is on) and, while "Filter resources" has text, the match item first. The filter field SHALL have `aria-describedby="status-match"`.
+The status bar SHALL show "N resources" for the listed rows (framework rows only while Framework is on), "N hidden" for the framework rows while Framework is off and hides some, and, while "Filter resources" has text, the match item first. The filter field SHALL have `aria-describedby="status-match"`.
 
 #### Scenario: Filter [unit]
 - **WHEN** the user types `card` and one listed resource matches

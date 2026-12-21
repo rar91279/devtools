@@ -400,6 +400,7 @@ describe('StoreTab view model', () => {
       tab.setKeepOnReload(false);
       await reload(page2());
       expect(labels()).toEqual(['@init']);
+      expect(tab.statusItems).toEqual(['0 actions']);
     });
 
     it('Earlier row: index 3 before and after the reload keep their own states, the earlier one read only', async () => {
@@ -409,6 +410,7 @@ describe('StoreTab view model', () => {
       await reload(page2(3));
       const earlier = tab.rows.filter((row) => row.isOption && row.page !== tab.rows[0].page);
       expect(earlier.map((row) => row.index)).toEqual([3, 2, 1, 0]);
+      expect(tab.statusItems).toEqual(['3 actions', '3 before reload']);
       const value = (name: string) => tab.stateProperties.find((p) => p.name === name)?.value;
 
       tab.select(3, earlier[0].page);

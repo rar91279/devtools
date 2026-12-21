@@ -78,7 +78,7 @@ describe('appCards', () => {
   const ROUTER = { path: 'users', routes: 3 };
 
   it('counts the way the Components toolbar does', () => {
-    expect(appCards(APPS, ROOTS, null, {})[0].counts).toBe('3 components · 2 attributes');
+    expect(appCards(APPS, ROOTS, null, {})[0].counts).toBe('3 components · 1 attribute');
     expect(appCards(APPS, ROOTS, null, {})[1].counts).toBe('1 component');
   });
 

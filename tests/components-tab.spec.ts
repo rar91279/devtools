@@ -268,24 +268,24 @@ describe('ComponentsTab', () => {
     await flush();
     expect(tab.items[0].id).toBe('app');
     expect(tab.componentTreeCount).toBe(4);
-    expect(tab.componentCountText).toBe('4 components · 2 attributes');
+    expect(tab.statusItems).toEqual(['4 components']);
     expect(shell.componentsTab).toBe(tab);
   });
 
-  it('counts custom elements as components and names attributes and template controllers apart', async () => {
+  it('One fact per status item: counts custom elements as components and custom attributes apart, without template controllers', async () => {
     const counted = async (tree: ReturnType<typeof snapshot>) => {
       debugHost.getComponentTreeV2.mockResolvedValue(tree);
       await tab.loadComponentTree();
-      return tab.componentCountText;
+      return tab.statusItems;
     };
     const mixed = snapshot(node('app', 'app', [
       node('t1', 'tooltip', [], { kind: 'custom-attribute' }),
       node('t2', 'highlight', [], { kind: 'custom-attribute' }),
       node('if', 'if', [node('a', 'user-card'), node('b', 'user-card')], { kind: 'template-controller' }),
     ]));
-    expect(await counted(mixed)).toBe('3 components · 3 attributes');
-    expect(await counted(snapshot(node('app', 'app', [node('a', 'user-card'), node('b', 'user-card')])))).toBe('3 components');
-    expect(await counted(snapshot(node('app', 'app', [node('t', 'tooltip', [], { kind: 'custom-attribute' })])))).toBe('1 component · 1 attribute');
+    expect(await counted(mixed)).toEqual(['3 components', '2 attributes']);
+    expect(await counted(snapshot(node('app', 'app', [node('a', 'user-card'), node('b', 'user-card')])))).toEqual(['3 components']);
+    expect(await counted(snapshot(node('app', 'app', [node('t', 'tooltip', [], { kind: 'custom-attribute' })])))).toEqual(['1 component', '1 attribute']);
     expect(announcer.message).toBe('Tree updated, 1 component.');
   });
 
@@ -338,10 +338,10 @@ describe('ComponentsTab', () => {
     expect(tab.rootOf('nope')).toBeNull();
     shell.scopeRootId = 'second';
     expect(tab.shownItems.map((i) => i.id)).toEqual(['second']);
-    expect(tab.componentCountText).toBe('2 components');
+    expect(tab.statusItems).toEqual(['2 components']);
     expect(tab.paletteRows().map((row) => row.id)).toEqual(['second', 's1']);
     shell.scopeRootId = null;
-    expect(tab.componentCountText).toBe('6 components · 2 attributes');
+    expect(tab.statusItems).toEqual(['6 components']);
   });
 
   describe('in-place tree switches', () => {
@@ -729,10 +729,10 @@ describe('ComponentsTab', () => {
 
   it('gives the status bar the component count, and the match count only while searching', async () => {
     await tab.loadComponentTree();
-    expect([tab.statusItems, tab.statusMatch]).toEqual([['4 components · 2 attributes'], '']);
+    expect([tab.statusItems, tab.statusMatch]).toEqual([['4 components'], '']);
     tab.filter = 'i';
     tab.treeView = { matchIds: ['if', 'panel', 'repeat'], matchCount: 3 } as any;
-    expect([tab.statusItems, tab.statusMatch]).toEqual([['4 components · 2 attributes'], '3 matches']);
+    expect([tab.statusItems, tab.statusMatch]).toEqual([['4 components'], '3 matches']);
   });
 
   it('Unknown qualifier: says so instead of no matches and passes only the known parts to the tree', () => {

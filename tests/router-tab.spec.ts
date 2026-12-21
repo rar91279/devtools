@@ -209,7 +209,7 @@ describe('RouterTab view model', () => {
   it('keeps one history row per navigation, updated in place when it ends', async () => {
     await start();
     expect(tab.historyEmpty).toBe(true);
-    expect(tab.subTabs[1].label).toBe('History 0');
+    expect(tab.subTabs[1].label).toBe('History');
     shell.push(nav('start', 7, 1000), nav('end', 7, 1070));
     shell.push(nav('start', 8, 1100, { instructions: 'admin' }), nav('cancel', 8, 1110, { instructions: 'admin' }));
     shell.push(nav('start', 9, 1200, { instructions: 'nope' }), nav('error', 9, 1210, { instructions: 'nope', error: 'no route' }));
@@ -219,7 +219,7 @@ describe('RouterTab view model', () => {
       ['error', 'nope', 'failed: no route'],
     ]);
     expect([tab.history[1].isCancel, tab.history[2].isError]).toEqual([true, true]);
-    expect(tab.subTabs[1].label).toBe('History 3');
+    expect(tab.subTabs[1].label).toBe('History');
     tab.clearHistory();
     expect(tab.history).toEqual([]);
   });
@@ -553,7 +553,7 @@ describe('RouterTab rendered', () => {
 
   it('gives the status bar Refresh routes on Routes only and ends the History row with Clear history', async () => {
     const { root, shell, stop } = await render();
-    expect(controlNames(root, '.router-subtabs')).toEqual(['Routes', 'History 0']);
+    expect(controlNames(root, '.router-subtabs')).toEqual(['Routes', 'History']);
     expect(barRefresh(root)).toBe('Refresh routes');
     (root.querySelector('#tab-history') as HTMLElement).click();
     await settle();
@@ -563,7 +563,7 @@ describe('RouterTab rendered', () => {
     expect(clear().querySelector('.btn-text')!.textContent).toBe('Clear');
     shell.push(nav('end', 1, 0));
     await settle();
-    expect(controlNames(root, '.router-subtabs')).toEqual(['Routes', 'History 1', 'Clear history']);
+    expect(controlNames(root, '.router-subtabs')).toEqual(['Routes', 'History', 'Clear history']);
     expect((shell as any).routerTab.statusItems).toEqual(['1 navigation']);
     expect(clear().disabled).toBe(false);
     await stop(true);

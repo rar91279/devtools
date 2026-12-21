@@ -94,7 +94,7 @@ Thin lines group the tabs: Overview; Components, Services and Resources (what th
 The panel opens on the tab you had open last, or on Overview the first time.
 Tabs that do not fit the width move, from the end, into the *»* button (*More tabs*); the open tab always stays in the bar.
 
-A *status bar* under the tabs, like the one under Chrome's Network panel, shows the open tab's totals: "20 components · 27 attributes", "11 services" and "174 hidden", "40 events" and "6 shown", "3 activities", "2 snapshots", "5 routes" or "3 navigations", "4 actions", "12 messages" or "8 channels", "3 panels", "2 apps".
+A *status bar* under the tabs, like the one under Chrome's Network panel, shows the open tab's totals, one fact per item: "20 components" and "4 attributes", "11 services" and "174 hidden", "40 events" and "6 shown", "3 activities", "2 snapshots", "5 routes" or "3 navigations", "4 actions" and "6 before reload", "12 messages" or "8 channels" and "2 signals", "3 panels", "2 apps". An item that would read 0 is left out.
 While a search or filter has text its match count comes first: "2 matches", and "1 of 2" once you step with kbd:[Enter] or the arrows next to the search box.
 The search fields point screen readers at that count, and the panel says the count ("3 matches") once you stop typing.
 The bar ends, at the bottom right, with the tab's *Refresh*: the same circular-arrow button with the word "Refresh" in every tab that reads data from the page (Overview, Components, Services, Resources, Messaging Subscribers, Router Routes, Store, i18n, Validation and Plugins); its name says what it reloads ("Refresh routes") and its tooltip says "Read routes again from the page".

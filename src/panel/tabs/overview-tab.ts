@@ -71,7 +71,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 function tally(node: ComponentNode | undefined, errors: Record<string, number>, sum = { elements: 0, attributes: 0, errors: 0 }) {
   if (!node) return sum;
   if (node.kind === 'custom-element') sum.elements++;
-  else if (node.kind !== 'synthetic') sum.attributes++;
+  else if (node.kind === 'custom-attribute') sum.attributes++;
   sum.errors += errors[node.componentId] ?? 0;
   for (const child of node.children) tally(child, errors, sum);
   return sum;

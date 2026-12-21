@@ -131,14 +131,19 @@ describe('ResourcesTab', () => {
     expect(again.framework).toBe(true);
   });
 
-  it('gives the status bar the listed resources and the match count while filtering', async () => {
+  it('gives the status bar the listed resources, the hidden framework rows and the match count while filtering', async () => {
     await start();
     const listed = tab.statusItems;
-    expect(listed).toEqual([`${listed[0].split(' ')[0]} resources`]);
+    const total = tab.rows.length;
+    const shown = tab.rows.filter((r) => !r.framework).length;
+    expect(shown).toBeLessThan(total);
+    expect(listed).toEqual([`${shown} resources`, `${total - shown} hidden`]);
     expect(tab.statusMatch).toBe('');
     tab.filterText = 'card';
     jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
     expect([tab.statusItems, tab.statusMatch]).toEqual([listed, '1 match']);
+    tab.toggleFramework();
+    expect(tab.statusItems).toEqual([`${total} resources`]);
   });
 
   it('filters by name and says when nothing matches', async () => {

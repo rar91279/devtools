@@ -230,10 +230,11 @@ from the end, into the **»** button (**More tabs**); the open tab always stays
 in the bar.
 
 A **status bar** under the tabs, like the one under Chrome's Network panel,
-shows the open tab's totals: "20 components · 27 attributes", "11 services"
-and "174 hidden", "40 events" and "6 shown", "3 activities", "2 snapshots",
-"5 routes" or "3 navigations", "4 actions", "12 messages" or "8 channels",
-"3 panels", "2 apps". While a search or filter has text its match count comes first: "2
+shows the open tab's totals, one fact per item: "20 components" and "4
+attributes", "11 services" and "174 hidden", "40 events" and "6 shown", "3
+activities", "2 snapshots", "5 routes" or "3 navigations", "4 actions" and "6
+before reload", "12 messages" or "8 channels" and "2 signals", "3 panels", "2
+apps". An item that would read 0 is left out. While a search or filter has text its match count comes first: "2
 matches", and "1 of 2" once you step with Enter or the arrows next to the
 search box. The search fields point screen readers at that count, and the
 panel says the count ("3 matches") once you stop typing. The bar ends, at the
@@ -371,7 +372,7 @@ app is in an iframe. Under the header only the facts that exist:
 | --- | --- |
 | Route | The current path and the route count, a link to the Router tab |
 | Store | The store count and names ("1 store · default"), a link to the Store tab; an Aurelia 1 store is `default` |
-| Components | "20 components · 27 attributes", counted the way the Components status bar counts them (template controllers such as `if` and `repeat` are attributes). The counts are a button that selects the app's root component in Components. "N errors" opens Components with the search set to `has:errors` when the app's components have lifecycle errors |
+| Components | "20 components · 4 attributes", counted the way the Components status bar counts them (custom attributes only, template controllers such as `if` and `repeat` are not counted). The counts are a button that selects the app's root component in Components. "N errors" opens Components with the search set to `has:errors` when the app's components have lifecycle errors |
 | Plugins | i18n, Dialogs and Validation as the Plugins tab finds them, only when there are some; "i18n" and "Validation" open their own tabs when the bar shows them, every other name opens the Plugins tab |
 
 An app with neither router nor store shows only its Components row. The route
@@ -424,10 +425,10 @@ the registered name muted after it. Search, Find and `-word` match either name;
 a match only in the registered name is marked there.
 
 The tree updates by itself when components are added or removed. While another
-tab is shown, the tree is read once when you come back to Components. The count
-next to the search box reads, for example, `19 components · 28 attributes`: the
-first number counts custom elements, the second custom attributes and template
-controllers together (left out when there are none). **Refresh components**
+tab is shown, the tree is read once when you come back to Components. The status
+bar reads, for example, "19 components" and "4 attributes": the first counts
+custom elements, the second custom attributes, without template controllers
+such as `if` and `repeat` (left out when there are none). **Refresh components**
 re-reads the tree by hand.
 
 - **Search**: type in **Find component** (Ctrl/Cmd+F or / focuses it). Matching

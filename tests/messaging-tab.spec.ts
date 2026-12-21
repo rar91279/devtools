@@ -253,7 +253,7 @@ describe('MessagingTab rendered: tree and states', () => {
     expect(row('user:saved').hidden).toBe(true);
     vm.subTab = 'subscribers';
     expect(vm.statusMatch).toBe('1 match');
-    expect(vm.statusItems[0]).toMatch(/^\d+ channels?$/);
+    expect(vm.statusItems).toEqual(['2 channels', '1 message type', '1 signal']);
     vm.filterText = 'zzz';
     vm.applyFilter();
     await settle();
@@ -285,10 +285,12 @@ describe('MessagingTab rendered: tree and states', () => {
   });
 
   it('shows each empty group line, and no signaler is not an error', async () => {
-    const { root, stop } = await render(makeHost(snap(app({ channels: [], types: [], signals: null }))));
+    const { root, vm, stop } = await render(makeHost(snap(app({ channels: [], types: [], signals: null }))));
     expect(root.textContent).toContain('No channels yet. They appear when the app subscribes to a message.');
     expect(root.textContent).toContain('No signals yet. They appear after the first binding that uses & signal.');
     expect(root.querySelector('state-notice .notice-error')).toBeNull();
+    vm.subTab = 'subscribers';
+    expect(vm.statusItems).toEqual(['0 channels']);
     await stop(true);
   });
 

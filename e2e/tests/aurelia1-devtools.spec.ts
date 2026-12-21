@@ -141,12 +141,12 @@ test.describe('Aurelia 1 in real DevTools', () => {
     expect(await panel.eval<boolean>(`!!document.querySelector('#panel-components .pending-only')`)).toBe(false);
     const kinds = await panel.eval<{ elements: number; attributes: number }>(`(() => {
       const counts = { elements: 0, attributes: 0 };
-      const visit = (nodes) => nodes.forEach((n) => (n.kind === 'custom-element' ? counts.elements++ : n.kind !== 'synthetic' && counts.attributes++, visit(n.children)));
+      const visit = (nodes) => nodes.forEach((n) => (n.kind === 'custom-element' ? counts.elements++ : n.kind === 'custom-attribute' && counts.attributes++, visit(n.children)));
       visit(document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel.componentsTab.snapshot.apps);
       return counts;
     })()`);
     expect(kinds.attributes).toBeGreaterThan(0);
-    expect(await panel.eval<string>(`document.querySelector('footer[aria-label="Status"] .status-item').textContent.trim()`)).toBe(`${kinds.elements} components · ${kinds.attributes} attribute${kinds.attributes === 1 ? '' : 's'}`);
+    expect(await panel.eval<string[]>(`[...document.querySelectorAll('footer[aria-label="Status"] .status-item')].map((item) => item.textContent.trim())`)).toEqual([`${kinds.elements} components`, `${kinds.attributes} attribute${kinds.attributes === 1 ? '' : 's'}`]);
     panel.close();
   });
 

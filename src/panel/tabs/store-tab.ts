@@ -411,11 +411,14 @@ export class StoreTab {
     return matchesText(matches);
   }
 
-  /** The action count, and the selected state's size once it is large enough to slow things down */
+  /** This page's action count, the actions kept from before a reload, and the selected state's size once it is large enough to slow things down */
   get statusItems(): StatusItem[] {
-    const actions = plural(Math.max(0, this.records.length - 1), 'action', 'actions');
+    const items: StatusItem[] = [plural(Math.max(0, this.records.length - 1), 'action', 'actions')];
+    const before = this.earlier.reduce((n, page) => n + Math.max(0, page.records.length - 1), 0);
+    if (before) items.push(`${before} before reload`);
     const size = this.stateSize;
-    return size && size.bytes >= LARGE_STATE ? [actions, { text: `State ${formatSize(size.bytes)}`, title: size.largest && `Largest: ${size.largest}` }] : [actions];
+    if (size && size.bytes >= LARGE_STATE) items.push({ text: `State ${formatSize(size.bytes)}`, title: size.largest && `Largest: ${size.largest}` });
+    return items;
   }
 
   get noActionMatches(): boolean {

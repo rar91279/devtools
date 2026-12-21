@@ -72,12 +72,11 @@ test.describe('Panel Components tab on the real fixture hook', () => {
     await expect(panel.locator(`#tree-${ids.repeat[0]} .node-kind`).first()).toHaveText(/^\d+ items$/);
     const kinds = await app.evaluate(() => {
       const counts = { elements: 0, attributes: 0 };
-      const visit = (nodes: any[]) => nodes.forEach((n) => (n.kind === 'custom-element' ? counts.elements++ : n.kind !== 'synthetic' && counts.attributes++, visit(n.children)));
+      const visit = (nodes: any[]) => nodes.forEach((n) => (n.kind === 'custom-element' ? counts.elements++ : n.kind === 'custom-attribute' && counts.attributes++, visit(n.children)));
       visit((window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getComponentTreeV2().apps);
       return counts;
     });
-    expect(kinds.attributes).toBeGreaterThan(0);
-    await expect(panel.locator('footer[aria-label="Status"] .status-item')).toHaveText(`${kinds.elements} components · ${kinds.attributes} attribute${kinds.attributes === 1 ? '' : 's'}`);
+    await expect(panel.locator('footer[aria-label="Status"] .status-item')).toHaveText([`${kinds.elements} components`, ...(kinds.attributes ? [`${kinds.attributes} attribute${kinds.attributes === 1 ? '' : 's'}`] : [])]);
   });
 
   test('the inspector header shows Elements, Sources and Editor as words and the menu holds the rest', async ({ context, extensionId }) => {

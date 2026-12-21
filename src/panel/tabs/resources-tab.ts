@@ -206,7 +206,9 @@ export class ResourcesTab {
   }
 
   get statusItems(): string[] {
-    return [count(this.listedRows.length, 'resource')];
+    const listed = this.listedRows.length;
+    const hidden = this.rows.length - listed;
+    return [count(listed, 'resource'), ...(hidden ? [`${hidden} hidden`] : [])];
   }
 
   get treeItems(): TreeItem[] {

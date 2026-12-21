@@ -303,7 +303,7 @@ function indexParents(nodes: ComponentNode[], parentId: string | null, out: Map<
   for (const node of nodes) {
     out.set(node.componentId, parentId);
     if (node.kind === 'custom-element') counts.elements++;
-    else if (node.kind !== 'synthetic') counts.attributes++;
+    else if (node.kind === 'custom-attribute') counts.attributes++;
     indexParents(node.children, node.componentId, out, counts);
   }
   return out;
@@ -951,11 +951,6 @@ export class ComponentsTab {
     return this.kindCounts.elements;
   }
 
-  get componentCountText(): string {
-    const { elements, attributes } = this.scopedCounts;
-    return attributes ? `${plural(elements, 'component')} · ${plural(attributes, 'attribute')}` : plural(elements, 'component');
-  }
-
   private get scopedCounts(): KindCounts {
     const root = this.shell?.scopeRootId;
     const node = root && this.snapshot ? findNode(ProxyObservable.unwrap(this.snapshot.apps), root) : null;
@@ -1096,7 +1091,8 @@ export class ComponentsTab {
   }
 
   get statusItems(): string[] {
-    return [this.componentCountText];
+    const { elements, attributes } = this.scopedCounts;
+    return attributes ? [plural(elements, 'component'), plural(attributes, 'attribute')] : [plural(elements, 'component')];
   }
 
   get stepDisabled(): boolean {

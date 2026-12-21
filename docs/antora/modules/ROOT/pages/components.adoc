@@ -26,7 +26,7 @@ Find marks a match in the registered name when the written tag has none.
 Search, Find and `-word` match either name.
 
 The tree updates by itself when components are added or removed. While another tab is shown, the tree is read once when you come back to Components.
-The count next to the search box reads, for example, `19 components · 28 attributes`: the first number counts custom elements, the second custom attributes and template controllers together (left out when there are none).
+The status bar reads, for example, "19 components" and "4 attributes": the first counts custom elements, the second custom attributes, without template controllers such as `if` and `repeat` (left out when there are none).
 *Refresh components* re-reads the tree by hand.
 
 Search:: Type in *Find component* (kbd:[Ctrl+F], kbd:[Cmd+F] or kbd:[/] focuses it; kbd:[/] not while you type in a text field).

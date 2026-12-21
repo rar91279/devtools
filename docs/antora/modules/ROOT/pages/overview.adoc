@@ -58,7 +58,7 @@ Only the facts that exist are shown.
 |The store count and names ("1 store · default"), a link to the xref:store.adoc[Store] tab; an Aurelia 1 store is `default`
 
 |Components
-|"20 components · 27 attributes", counted the way the Components status bar counts them (template controllers such as `if` and `repeat` are attributes).
+|"20 components · 4 attributes", counted the way the Components status bar counts them (custom attributes only, template controllers such as `if` and `repeat` are not counted).
 The counts are a button that selects the app's root component in xref:components.adoc[Components].
 "N errors" opens Components with the search set to `has:errors` when the app's components have lifecycle errors
 

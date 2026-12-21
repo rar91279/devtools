@@ -102,6 +102,8 @@ export interface ListenerRow {
 }
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
+const STATUS_GROUPS: [MessagingGroup, string][] = [['channel', 'channel'], ['type', 'message type'], ['signal', 'signal']];
+
 const nameId = (appIndex: number, group: MessagingGroup, name: string, containerId?: string) => (containerId ? `${appIndex}:${containerId}:${group}:${name}` : `${appIndex}:${group}:${name}`);
 const aggregatorLabel = (owner: string) => `${owner} event aggregator`;
 const messageLabel = (m: MessageLogEntry) => m.name + (m.owner ? ` on ${m.owner}` : m.unregistered ? ` on ${UNREGISTERED}` : '');
@@ -557,7 +559,9 @@ export class MessagingTab {
   @computed({ deps: ['subTab', 'messages', 'messages.length', 'entries', 'showFramework', 'shell.appScope'], flush: 'sync' })
   get statusItems(): string[] {
     if (this.subTab === 'messages') return [plural(this.messages.filter((m) => (this.showFramework || !m.framework) && this.inScope(m.appIndex)).length, 'message')];
-    return [plural(this.shownEntries.filter((entry) => entry.group === 'channel').length, 'channel')];
+    const entries = this.shownEntries;
+    const items = STATUS_GROUPS.map(([group, word]) => plural(entries.filter((entry) => entry.group === group).length, word)).filter((item) => !item.startsWith('0 '));
+    return items.length ? items : [plural(0, 'channel')];
   }
 
   private get shownEntries(): NameEntry[] {
