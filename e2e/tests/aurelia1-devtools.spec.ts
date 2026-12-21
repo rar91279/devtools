@@ -479,7 +479,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await app.goBack();
     await expect(app.locator('p.about-page')).toBeVisible();
     await expect.poll(async () => (await titles()).filter((t) => t === 'Navigated to /about').length, { timeout: 5000 }).toBe(2);
-    expect((await stable(titles)).filter((t) => !/^(Navigating to|Navigated to) \/|^page load \/|^counter:changed$|^click$/.test(t))).toEqual([]);
+    expect((await stable(titles)).filter((t) => !/^(Navigating to|Navigated to) \/|^Page loaded at \/|^counter:changed$|^click$/.test(t))).toEqual([]);
     expect(await titles()).toContain('counter:changed');
     expect((await titles()).filter((t) => t.startsWith('Page loaded at'))).toHaveLength(1);
 
