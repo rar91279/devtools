@@ -37,6 +37,7 @@ type From = { componentId?: string; componentName?: string };
 
 const KINDS = ['error', 'stuck activation', 'slow interaction', 'leak', 'warning', 'unheard publish'];
 const MAX_ISSUES = 50;
+// shortcut: masks only key: value and key=value forms; free text like "token abc123" stays, widen if users report leaks
 const hideText = (text: string, secret: RegExp | null) => (secret ? text.replace(/([\w$-]+)("?\s*[:=]\s*)("[^"]*"|[^\s,;}]+)/g, (all, key: string, sep: string) => (secret.test(key) ? key + sep + HIDDEN : all)) : text);
 const ok = (value: any) => value && !value.error;
 // the parents of id, root first; path is reused while walking
@@ -166,8 +167,7 @@ function profile(deps: AgentToolDeps, action: string, secret: RegExp | null, own
   if (action === 'start') {
     const status = getProfilingStatus();
     if (status.recording) return { ...status, note: 'Already recording' };
-    own.on = true;
-    return startProfiling();
+    return startProfiling(true);
   }
   if (action !== 'stop') return getProfilingStatus();
   if (!own.on) return NOT_OWN;
@@ -197,7 +197,7 @@ function record(deps: AgentToolDeps, action: string, own: Own) {
 /** Answers Chrome DevTools for agents' tool discovery with Aurelia tools that read and set one property; nothing runs until an agent asks. */
 export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
   let secret: RegExp | null = new RegExp(DEFAULT_HIDE_KEYS, 'i');
-  const { stopProfiling: stop, configureTimeline: configure } = deps.hooks;
+  const { startProfiling: begin, stopProfiling: stop, configureTimeline: configure } = deps.hooks;
   const actions = schema({ action: { enum: ['start', 'stop', 'status'] } }, ['action']);
   // the panel stops through this hook too, so any stop ends the agent's claim and leaves its slow interactions for aurelia_issues
   const own: Own = {
@@ -271,6 +271,11 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
   listen(target, 'devtoolstooldiscovery', (event: Event) => (event as Event & { respondWith?: (g: typeof group) => void }).respondWith?.(group));
   return {
     stopProfiling: own.stop,
+    // a start the agent did not make (the panel's, after DevTools closed and dropped the run) ends its claim
+    startProfiling(mine?: boolean) {
+      own.on = !!mine;
+      return begin();
+    },
     configureTimeline(cfg?: { recording?: boolean }) {
       if (cfg?.recording === false) own.tl = false;
       return configure(cfg);

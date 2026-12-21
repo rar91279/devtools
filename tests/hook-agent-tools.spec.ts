@@ -337,8 +337,9 @@ describe('aurelia_profiler', () => {
     };
     const { run, api } = discover({ hooks });
     const stopped = hooks.stopProfiling;
+    const started = hooks.startProfiling;
     Object.assign(hooks, api);
-    return { state, hooks, stopped, run: (action: string) => run('aurelia_profiler', { action }) };
+    return { state, hooks, stopped, started, run: (action: string) => run('aurelia_profiler', { action }) };
   }
 
   it('starts, then stops with the activities as trigger, ms and span count, and leaves the Profiler idle', () => {
@@ -358,11 +359,11 @@ describe('aurelia_profiler', () => {
   });
 
   it('leaves a panel recording alone', () => {
-    const { state, hooks, stopped, run } = profiler();
+    const { state, started, stopped, run } = profiler();
     state.recording = true;
     expect(run('start')).toEqual({ recording: true, activities: 1, spans: 2, truncated: false, note: 'Already recording' });
     expect(run('stop')).toEqual({ error: 'An agent did not start this recording. Stop it in the Aurelia panel.' });
-    expect(hooks.startProfiling).not.toHaveBeenCalled();
+    expect(started).not.toHaveBeenCalled();
     expect(stopped).not.toHaveBeenCalled();
     expect(state.recording).toBe(true);
   });
@@ -372,6 +373,15 @@ describe('aurelia_profiler', () => {
     run('start');
     hooks.stopProfiling();
     state.recording = true;
+    expect(run('stop')).toEqual({ error: 'An agent did not start this recording. Stop it in the Aurelia panel.' });
+    expect(state.recording).toBe(true);
+  });
+
+  it('DevTools closed and reopened: a panel start ends the claim, so the agent stop leaves it running', () => {
+    const { state, hooks, run } = profiler();
+    run('start');
+    state.recording = false;
+    hooks.startProfiling();
     expect(run('stop')).toEqual({ error: 'An agent did not start this recording. Stop it in the Aurelia panel.' });
     expect(state.recording).toBe(true);
   });
@@ -429,7 +439,9 @@ describe('aurelia_issues', () => {
   const quiet = { getErrors: () => [], getLastLeaks: () => [], getMessageLog: () => ({ entries: [], recording: false, dropped: 0 }), getHostElement: () => null };
   const timeline = (rows: any[] = [], recording = false) => () => ({ rows, dropped: 0, config: { recording, layers: ['warnings'], bufferSize: 100 }, timeOrigin: 0 }) as any;
   const setUp = (hooks: Record<string, any> = {}, deps: Partial<AgentToolDeps> = {}) => {
-    const d = discover({ timeline: timeline(), hooks: { ...quiet, ...hooks }, ...deps });
+    const all = { ...quiet, ...hooks };
+    const d = discover({ timeline: timeline(), hooks: all, ...deps });
+    Object.assign(all, d.api);
     return { ...d, issues: () => d.run('aurelia_issues') };
   };
 
