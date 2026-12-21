@@ -86,7 +86,7 @@ The production build SHALL minify `build/hook.js` without keeping function and c
 - **THEN** it contains no esbuild `__name` helper call
 
 ### Requirement: Page script byte bars
-The production build SHALL fail when `build/hook.js` is larger than 260,000 bytes, `build/hook-plugins.js` is larger than 20,000 bytes or `build/prehook.js` is larger than 4,096 bytes, with a message naming the file, its size and the bar. Watch builds SHALL not check the bars.
+The production build SHALL fail when `build/hook.js` is larger than 260,000 bytes, `build/hook-plugins.js` is larger than 20,000 bytes or `build/prehook.js` is larger than 4,096 bytes, with a message naming the file, its size and the bar. Watch builds SHALL not check the bars. A unit test SHALL pin the hook's public method names, so a refactor that drops or renames one fails.
 
 #### Scenario: Hook over the bar [build]
 - **WHEN** the hook bundle comes out at 260,001 bytes or more in a production build
@@ -95,6 +95,14 @@ The production build SHALL fail when `build/hook.js` is larger than 260,000 byte
 #### Scenario: Within the bars [build]
 - **WHEN** `bun run build` runs on the round 60 tree
 - **THEN** it succeeds and `build/hook.js` is at least 3,000 bytes smaller than 249,715, or the change's Results record why less was possible
+
+#### Scenario: Round 80 merges shrink the hook [build]
+- **WHEN** `bun run build` runs after the round 80 hook merges
+- **THEN** `build/hook.js` is smaller than 254,731 bytes and every hook method of the round 79 build is still there
+
+#### Scenario: Method names pinned [unit]
+- **WHEN** a change removes or renames a method of the global hook
+- **THEN** the method-name unit case fails and names the method
 
 ### Requirement: Microsoft Edge check
 The same `dist` build SHALL be checked in Microsoft Edge by an opt-in end-to-end spec (`EDGE=1`) on both fixtures, and the user guide's Install section and the Antora index page SHALL say that Edge loads the same folder in `edge://extensions` with Developer mode on, naming the Edge version checked. Edge SHALL NOT be part of the default suite and SHALL need no Edge-specific code.

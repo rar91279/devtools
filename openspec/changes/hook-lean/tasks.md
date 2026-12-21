@@ -4,16 +4,16 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-3; bytes and unit counts in the first commit body.
+- [x] 1.1 Design "Verify first" 1-3; bytes and unit counts in the first commit body.
 
 ## 2. Build
 
-- [ ] 2.1 Hook method-name pin (D5); passes at HEAD.
-- [ ] 2.2 `component-info.ts` row builder and instructions row (D1).
-- [ ] 2.3 `di-snapshot.ts` inject read (D2).
-- [ ] 2.4 `profiler.ts` Aurelia 1 span wrapper, only if D3 holds.
-- [ ] 2.5 `memory.ts` counter scaffold, only if bytes drop (D4).
-- [ ] 2.6 Record the final `hook.js` bytes in `docs/team/backlog.md` "Round 80".
+- [x] 2.1 Hook method-name pin (D5); passes at HEAD.
+- [x] 2.2 `component-info.ts` row builder and instructions row (D1).
+- [x] 2.3 `di-snapshot.ts` inject read (D2).
+- [x] 2.4 `profiler.ts` Aurelia 1 span wrapper, only if D3 holds.
+- [x] 2.5 `memory.ts` counter scaffold, only if bytes drop (D4).
+- [x] 2.6 Record the final `hook.js` bytes in `docs/team/backlog.md` "Round 80".
 
 ## 3. QA
 
