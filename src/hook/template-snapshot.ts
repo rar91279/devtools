@@ -110,6 +110,8 @@ export function createTemplateSnapshots({ detectControllerVersion, formatPreview
   function extractTemplateControllers(controller, version) {
     const controllers = [];
     let controllerId = 0;
+    let ifExpression = '';
+    let ifActive = true;
 
     try {
       const children = controller.children || [];
@@ -134,9 +136,15 @@ export function createTemplateSnapshots({ detectControllerVersion, formatPreview
           let localVariable = undefined;
           let cachedViews = undefined;
 
+          if (type === 'if' || type === 'switch' || type === 'case') {
+            const ast = bindingAst(controller.bindings?.find?.((binding) => binding?.target === vm && binding.targetProperty === 'value') || {});
+            expression = ast ? unparseExpression(ast) : '';
+          }
+
           if (type === 'if' || type === 'else') {
             condition = vm?.value;
-            isActive = !!condition;
+            isActive = type === 'if' ? !!condition : !ifActive;
+            if (type === 'if') { ifExpression = expression; ifActive = isActive; } else expression = ifExpression;
             if (vm?.ifView) cachedViews = 1;
             if (vm?.elseView) cachedViews = (cachedViews || 0) + 1;
           }

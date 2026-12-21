@@ -4,12 +4,12 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-3; outcome, Aurelia 1 result and `hook.js` size in the commit body.
+- [x] 1.1 Design "Verify first" 1-3; outcome, Aurelia 1 result and `hook.js` size in the commit body.
 
 ## 2. Build (unit first, then code)
 
-- [ ] 2.1 D1 condition expression on `if`, `switch`, `case` (and `else` when it fits).
-- [ ] 2.2 e2e text for the fixture's `if` row (written, not run); docs line.
+- [x] 2.1 D1 condition expression on `if`, `switch`, `case` (and `else` when it fits).
+- [x] 2.2 e2e text for the fixture's `if` row (written, not run); docs line.
 
 ## 3. QA
 

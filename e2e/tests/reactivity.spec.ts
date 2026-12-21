@@ -289,6 +289,20 @@ test.describe('Reactivity section (panel, production build)', () => {
     await app.close();
     await panel.close();
   });
+
+  test('template controller rows show their condition expression', async ({ context, extensionId }) => {
+    const { app, panel } = await openPanelOn(context, extensionId);
+    await select(panel, 'app');
+    await openInternals(panel);
+    const header = panel.locator('[data-section="template"]');
+    if ((await header.getAttribute('aria-expanded')) !== 'true') await header.click();
+    const row = panel.locator('.controller-row.if', { has: panel.locator('.controller-expr', { hasText: /^showPanel$/ }) });
+    await expect(row.locator('.controller-type')).toHaveText('if');
+    await expect(row.locator('.controller-state')).toHaveText(/^(active|inactive)$/);
+    await expect(panel.locator('[role="treeitem"]', { hasText: 'showPanel' })).toHaveCount(0);
+    await app.close();
+    await panel.close();
+  });
 });
 
 test.describe('Reactivity section (narrow sidebar)', () => {
