@@ -47,8 +47,10 @@ test.describe('Leak check in real DevTools', () => {
     expect(await press(panel, 'Check')).toBe(true);
     await expect.poll(() => text(panel, '.leak-result-heading'), { timeout: 10000 }).not.toBeNull();
     // As the guide advises: Chrome can keep a removed component past the check's collection without any holder (heap snapshot, round 33), so confirm once
-    const unexplained = (await texts(panel, '.leak-reasons li')).filter((reason) => !reason.startsWith('No reason the extension can see'));
-    if (again && (await text(panel, '.leak-result-heading')) !== NO_LEAKS && !unexplained.length) {
+    // A row with no visible reason next to a real leak is the same GC delay, so it also confirms once
+    const reasons = await texts(panel, '.leak-reasons li');
+    const unexplained = !reasons.length || reasons.some((reason) => reason.startsWith('No reason the extension can see'));
+    if (again && (await text(panel, '.leak-result-heading')) !== NO_LEAKS && unexplained) {
       expect(await press(panel, 'Start again')).toBe(true);
       await runCheck(panel, firstTrip, secondTrip, false);
     }
