@@ -1046,6 +1046,19 @@ describe('timeline-tab keyboard', () => {
     await stop(true);
   });
 
+  it('ignores a read sent before the user starts recording', async () => {
+    const { appHost, host, shell, tab, stop } = await render();
+    let answer!: (value: unknown) => void;
+    host.getTimeline.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    shell.push(row());
+    await settle();
+    await tab.setRecording(true);
+    answer({ rows: [], dropped: 0, config: config({ recording: false }) });
+    await settle();
+    expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('true');
+    await stop(true);
+  });
+
   it('reads whether the page records when shown again', async () => {
     const { appHost, host, tab, stop } = await render();
     tab.onTabActive(false);
