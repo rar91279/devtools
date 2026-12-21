@@ -5,7 +5,7 @@ import { resolve as resolvePath } from 'node:path';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
-import { TimelineTab, FILTER_DEBOUNCE_MS } from '@/panel/tabs/timeline-tab';
+import { TimelineTab, FILTER_DEBOUNCE_MS, QUIET_MS } from '@/panel/tabs/timeline-tab';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import { HighlightSource } from '@/sidebar/components/highlight-source';
@@ -1056,6 +1056,51 @@ describe('timeline-tab keyboard', () => {
     answer({ rows: [], dropped: 0, config: config({ recording: false }) });
     await settle();
     expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('true');
+    await stop(true);
+  });
+
+  it('agent stop while shown: releases Record when the hook stopped 2 s after the last rows', async () => {
+    const { appHost, host, shell, tab, stop } = await render();
+    jest.useFakeTimers();
+    await tab.setRecording(true);
+    shell.push(row());
+    host.getTimeline.mockClear();
+    jest.advanceTimersByTime(1900);
+    expect(host.getTimeline).not.toHaveBeenCalled();
+    host.getTimeline.mockImplementation(async () => ({ rows: [], dropped: 0, config: config({ recording: false }) }));
+    jest.advanceTimersByTime(QUIET_MS);
+    await settle();
+    expect(host.getTimeline.mock.calls).toEqual([[Number.MAX_SAFE_INTEGER]]);
+    expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('false');
+    expect(shell.setRecording).toHaveBeenLastCalledWith('timeline', false);
+    await stop(true);
+  });
+
+  it('keeps reading every 2 s while shown and recording, so a stop long after the last rows shows', async () => {
+    const { appHost, host, tab, stop } = await render();
+    jest.useFakeTimers();
+    host.getTimeline.mockImplementation(async () => ({ rows: [], dropped: 0, config: config({ recording: true }) }));
+    await tab.setRecording(true);
+    jest.advanceTimersByTime(QUIET_MS);
+    await settle();
+    host.getTimeline.mockImplementation(async () => ({ rows: [], dropped: 0, config: config({ recording: false }) }));
+    jest.advanceTimersByTime(QUIET_MS);
+    await settle();
+    expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('false');
+    host.getTimeline.mockClear();
+    jest.advanceTimersByTime(10_000);
+    expect(host.getTimeline).not.toHaveBeenCalled();
+    await stop(true);
+  });
+
+  it('makes no recording-state read while hidden', async () => {
+    const { host, tab, stop } = await render();
+    jest.useFakeTimers();
+    await tab.setRecording(true);
+    tab.onTabActive(false);
+    host.getTimeline.mockClear();
+    jest.advanceTimersByTime(10_000);
+    expect(host.getTimeline).not.toHaveBeenCalled();
     await stop(true);
   });
 

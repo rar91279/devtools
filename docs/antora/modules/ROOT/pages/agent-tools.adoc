@@ -52,7 +52,7 @@ When the Timeline does not record, the result says so; start it with `aurelia_ti
 `aurelia_timeline`::
 Takes an `action`, on Aurelia 1 and 2, like `aurelia_profiler`.
 `start` starts a xref:timeline.adoc[Timeline] recording with the layers chosen in the panel (all of them until you change the chips); when one already runs it starts nothing and answers the status with the note "Already recording".
-The Timeline tab shows the recording (Record pressed) once its rows come in or when you open the tab.
+The Timeline tab shows the recording (Record pressed) once its rows come in or when you open the tab, and shows an agent's stop within about two seconds.
 `stop` ends only a recording an agent started; a recording started in the panel returns an error saying to stop it in the Aurelia panel, and a Stop in the panel ends the agent's recording for good.
 `status` returns `recording`, `layers` and `bufferSize`.
 An agent cannot choose layers or reload and record.

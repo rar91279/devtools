@@ -222,5 +222,23 @@ test.describe('Agent tools in real DevTools', () => {
       await expect.poll(pressed).toBe('false');
       expect((await runTool(app, 'aurelia_timeline', { action: 'stop' })).error).toBe('An agent did not start this recording. Stop it in the Aurelia panel.');
     });
+
+    test(`agent stop in Chrome releases Record on the shown Timeline tab on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await panel.eval(`(${VM}.activeTab = 'timeline', true)`);
+      const pressed = () => panel.eval<string | null>(`document.querySelector('#panel-timeline .record-btn')?.getAttribute('aria-pressed') ?? null`);
+      await expect.poll(pressed).toBe('false');
+
+      expect((await runTool(app, 'aurelia_timeline', { action: 'start' })).recording).toBe(true);
+      const increment = app.locator('counter .increment').first();
+      await increment.scrollIntoViewIfNeeded();
+      await increment.click();
+      await expect.poll(pressed).toBe('true');
+      expect((await runTool(app, 'aurelia_timeline', { action: 'stop' })).recording).toBe(false);
+      await expect.poll(pressed, { timeout: 5000 }).toBe('false');
+    });
   }
 });

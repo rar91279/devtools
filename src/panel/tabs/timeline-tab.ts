@@ -23,6 +23,7 @@ import { triggerWords } from '../../shared/trigger-words';
 import { Fact, facts } from '../facts';
 
 export const FILTER_DEBOUNCE_MS = 150;
+export const QUIET_MS = 2000;
 const PAGE_ROWS = 10;
 const ROW_PX = 20;
 const MOMENT_MS = 1000;
@@ -272,6 +273,7 @@ export class TimelineTab {
   private stopRows: (() => void) | null = null;
   private stopPage: (() => void) | null = null;
   private resumeTimer: ReturnType<typeof setTimeout> | null = null;
+  private quietTimer: ReturnType<typeof setTimeout> | null = null;
   /** Shown tab of a shown panel; while false rows are kept but nothing scrolls or counts */
   private active = true;
   private hiddenAtTop = true;
@@ -312,6 +314,7 @@ export class TimelineTab {
     this.stopRows = this.stopPage = null;
     if (this.resumeTimer) clearTimeout(this.resumeTimer);
     if (this.filterTimer) clearTimeout(this.filterTimer);
+    if (this.quietTimer) clearTimeout(this.quietTimer);
     if (this.frame) cancelAnimationFrame(this.frame);
     this.frame = 0;
     this.resizeObserver?.disconnect();
@@ -800,6 +803,7 @@ export class TimelineTab {
   private adopt(config: TimelineConfig): void {
     this.recording = config.recording;
     this.shell?.setRecording('timeline', config.recording);
+    this.followWhenQuiet();
     for (const layer of ALL_LAYERS) this.layerOn[layer] = config.layers.includes(layer);
   }
 
@@ -848,10 +852,18 @@ export class TimelineTab {
     const calls = this.recordCalls;
     const snapshot = await this.debugHost.getTimeline(Number.MAX_SAFE_INTEGER);
     this.following = false;
-    if (isHookCallError(snapshot) || calls !== this.recordCalls || snapshot.config.recording === this.recording) return;
-    this.recording = snapshot.config.recording;
-    this.shell?.setRecording('timeline', this.recording);
-    this.syncPluginRows();
+    if (!isHookCallError(snapshot) && calls === this.recordCalls && snapshot.config.recording !== this.recording) {
+      this.recording = snapshot.config.recording;
+      this.shell?.setRecording('timeline', this.recording);
+      this.syncPluginRows();
+    }
+    this.followWhenQuiet();
+  }
+
+  // an agent's stop sends no rows: while shown and recording, read the state again once the rows go quiet
+  private followWhenQuiet(): void {
+    if (this.quietTimer) clearTimeout(this.quietTimer);
+    this.quietTimer = this.active && this.recording ? setTimeout(() => void this.followRecording(), QUIET_MS) : null;
   }
 
   async setRecording(on: boolean): Promise<void> {
@@ -861,6 +873,7 @@ export class TimelineTab {
     this.recording = result.recording;
     this.shell?.setRecording('timeline', result.recording);
     this.syncPluginRows();
+    this.followWhenQuiet();
     this.announcer.announce(result.recording ? 'Recording started' : 'Recording stopped');
   }
 
@@ -990,6 +1003,7 @@ export class TimelineTab {
     if (dropped > 0 || (next && next.seq > this.lastSeq + 1)) return void this.catchUp();
     this.append(rows);
     if (!this.recording) void this.followRecording();
+    else this.followWhenQuiet();
   }
 
   private append(rows: TimelineRow[]): void {
@@ -1031,6 +1045,7 @@ export class TimelineTab {
     this.active = active;
     if (active) void this.followRecording();
     if (!active) {
+      this.followWhenQuiet();
       this.hiddenAtTop = this.atTop;
       this.hiddenRows = 0;
       return;

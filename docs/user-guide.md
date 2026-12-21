@@ -1306,7 +1306,8 @@ The Timeline tab records app-wide events. Nothing is recorded until you press
   new page and the earlier rows stay. Closing DevTools stops recording. An AI
   agent can start and stop a recording with the `aurelia_timeline`
   [agent tool](#agent-tools-experimental); the tab shows that recording once its rows come
-  in or when you open the tab.
+  in or when you open the tab, and shows the agent's stop within about two
+  seconds.
 - **Reload and record** (Ctrl/Cmd+Shift+E) clears the list and reloads the
   page with recording already on, for the layers that are on. The app's first
   navigation and its startup messages are recorded, and the Store log starts
@@ -2760,7 +2761,8 @@ The tools:
   with the layers chosen in the panel (all of them until you change the
   chips); when one already runs it starts nothing and answers the status with
   the note "Already recording". The Timeline tab shows the recording (Record
-  pressed) once its rows come in or when you open the tab. `stop` ends only a recording an agent
+  pressed) once its rows come in or when you open the tab, and shows the stop
+  within about two seconds. `stop` ends only a recording an agent
   started; a recording started in the panel returns an error saying to stop
   it in the Aurelia panel, and a Stop in the panel ends the agent's recording
   for good. `status` returns `recording`, `layers` and `bufferSize`. An
