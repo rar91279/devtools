@@ -188,10 +188,39 @@ test.describe('Agent tools in real DevTools', () => {
       await app.waitForTimeout(250);
       const profile = await runTool(app, 'aurelia_profiler', { action: 'stop' });
       expect(profile.activities.length).toBeGreaterThan(0);
-      expect(Object.keys(profile.activities[0]).sort()).toEqual(['ms', 'spans', 'trigger']);
+      expect(Object.keys(profile.activities[0])).toEqual(expect.arrayContaining(['ms', 'spans', 'trigger']));
+      expect(profile.activities.some((activity: { slowest?: { kind: string; ms: number } }) => !!activity.slowest?.kind && activity.slowest.ms >= 0)).toBe(true);
       expect((await runTool(app, 'aurelia_profiler', { action: 'status' })).recording).toBe(false);
       expect(await panel.eval<string | null>(`document.querySelector('#tab-profiler .recording-dot')?.title ?? null`)).toBeNull();
       expect((await runTool(app, 'aurelia_profiler', { action: 'stop' })).error).toBe('An agent did not start this recording. Stop it in the Aurelia panel.');
+    });
+
+    test(`agent tools record the Timeline the panel follows on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await panel.eval(`(${VM}.activeTab = 'timeline', true)`);
+      const pressed = () => panel.eval<string | null>(`document.querySelector('#panel-timeline .record-btn')?.getAttribute('aria-pressed') ?? null`);
+      await expect.poll(pressed).toBe('false');
+      await panel.eval(`(${VM}.activeTab = 'components', true)`);
+
+      expect((await runTool(app, 'aurelia_timeline', { action: 'start' })).recording).toBe(true);
+      expect((await runTool(app, 'aurelia_timeline', { action: 'start' })).note).toBe('Already recording');
+      await panel.eval(`(${VM}.activeTab = 'timeline', true)`);
+      await expect.poll(pressed).toBe('true');
+      const increment = app.locator('counter .increment').first();
+      await increment.scrollIntoViewIfNeeded();
+      await increment.click();
+      const click = async () => (await runTool(app, 'aurelia_timeline_rows', { layer: 'events', limit: 500 })).rows.find((row: { title: string }) => row.title === 'click');
+      await expect.poll(async () => (await click())?.componentId ?? null, { timeout: 10000 }).toMatch(/^aui-\d+$/);
+
+      await panel.eval(`(${VM}.activeTab = 'components', true)`);
+      expect((await runTool(app, 'aurelia_timeline', { action: 'stop' })).recording).toBe(false);
+      expect((await runTool(app, 'aurelia_timeline', { action: 'status' })).recording).toBe(false);
+      await panel.eval(`(${VM}.activeTab = 'timeline', true)`);
+      await expect.poll(pressed).toBe('false');
+      expect((await runTool(app, 'aurelia_timeline', { action: 'stop' })).error).toBe('An agent did not start this recording. Stop it in the Aurelia panel.');
     });
   }
 });
