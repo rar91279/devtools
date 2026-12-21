@@ -7,5 +7,6 @@ asciidoc:
     experimental: ''
     backtick: '&#96;'
     page-toctitle: On this page
+    figure-caption: false
 nav:
   - modules/ROOT/nav.adoc

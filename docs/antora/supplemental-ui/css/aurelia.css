@@ -1312,3 +1312,33 @@ nav.pagination .next::before {
     --table-head: #262627;
   }
 }
+
+.doc .imageblock {
+  margin-top: 1.25rem;
+}
+
+.doc .imageblock img {
+  border: 1px solid #e6e5e9;
+  border-radius: 12px;
+}
+
+.doc .imageblock .title {
+  margin-top: 8px;
+  color: #646268;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 16px;
+  letter-spacing: normal;
+  text-align: center;
+}
+
+@media (prefers-color-scheme: dark) {
+  .doc .imageblock img {
+    border-color: #3a393b;
+  }
+
+  .doc .imageblock .title {
+    color: #c0bfc3;
+  }
+}
