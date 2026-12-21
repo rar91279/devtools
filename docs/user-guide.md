@@ -1744,7 +1744,9 @@ named after it ("click → increment()"), one a binding update started
   what started it: "Navigation to /users/1, 412 ms", "click → increment(),
   9.0 ms". An activity starts with the first thing recorded and ends when
   nothing has waited and nothing new happened for 100 ms; one open for 30 s
-  is cut ("cut at 30 s"). After Stop the longest activity is selected.
+  is cut ("cut at 30 s"). When a long frame lasted longer than the
+  activity itself, its row adds "302 ms frame" in the warning colour. After Stop the
+  longest activity is selected.
   An activity that started while the Timeline recorded shows "Caused by
   click button.save" above the waterfall; the label shows that row in the
   Timeline (plain text in a loaded profile).
@@ -1761,7 +1763,7 @@ named after it ("click → increment()"), one a binding update started
   Selected row then says what was clicked and in which component, how the
   time splits ("312 ms: input delay 4 ms, processing 300 ms, presentation
   8 ms"), which script ran longest in that frame ("Longest script: onSave
-  in app.ts (298 ms)") and which components the matching activity updated
+  (298 ms)") and which components the matching activity updated
   ("Updated: app, counter (2 times)"). **Show activity** selects that activity,
   **Select in Components** the component the clicked element is in, and
   **Open in Sources** opens the longest script. The list needs Chrome's Event
@@ -1769,11 +1771,12 @@ named after it ("click → increment()"), one a binding update started
   not say which file an event handler came from; the line then names the
   handler, such as "BUTTON.onclick", and Open in Sources is not offered.
   This is always the case for handlers Aurelia binds, such as
-  `click.trigger`. At most 100 interactions are kept, the longest. Saved
+  `click.trigger`; when an Aurelia event started the activity, the line
+  names that event instead, such as "click → slowClick()". At most 100 interactions are kept, the longest. Saved
   profiles keep them.
 - **Waterfall** shows the selected activity as a tree on one time axis: the
   navigation, each component's activate or deactivate, its hooks
-  (`binding()`), router hooks (`loading()`), requests (`GET /users/1.json`),
+  (`user-detail binding()`), router hooks (`user-detail loading()`), requests (`GET /users/1.json`),
   "user-card template compiled", "user-card rendered" and "<name> updates (3)".
   Each row's name ends with its duration in muted text ("12.3 ms"). Each row's bar is
   solid while it worked and hatched while it waited for a promise. Up/Down
@@ -1793,7 +1796,8 @@ named after it ("click → increment()"), one a binding update started
   (the time axis above the rows) to zoom to that range: a band follows the
   pointer, and on release the range fills the waterfall (up to 64x) with its
   start at the left edge. Esc while dragging cancels; Fit shows the whole
-  activity again. The bars keep their place when you resize the panel.
+  activity again. Below 420 px, Zoom out and Fit show only while zoomed in.
+  The bars keep their place when you resize the panel.
 - **Selected row**, directly under the waterfall, starts with the selected
   row's name as its heading, then the rest of its first line in grey, then
   its actions, for example `user-detail` over `loading() · 212 ms · own
@@ -1816,9 +1820,11 @@ named after it ("click → increment()"), one a binding update started
   of being cut.
 - **Long frames**, under the selected row, lists up to five long animation
   frames (Chrome's frames of 50 ms or more) that overlap the selected
-  activity, longest first, as `frame 302 ms (blocking 252 ms) · longest
-  script busyScript 300 ms`, with **Open in Sources** and **Open in editor**
-  at the right end. A frame Chrome names no script for says "no script
+  activity, longest first, as `302 ms frame · Longest script: busyScript
+  (300 ms)`, with **Open in Sources** and **Open in editor** at the right
+  end. Hover the line for how long the frame blocked input and the
+  script's file. A handler Aurelia binds is named by the Aurelia event, as
+  in Slow interactions. A frame Chrome names no script for says "no script
   attribution"; a script without a file (a handler Aurelia binds, such as
   `click.trigger`) has no Open buttons. The recording keeps the 200 longest
   frames, and saved profiles keep them too. It needs Long Animation Frames.
@@ -1882,7 +1888,7 @@ one at the same position, else "No matching activity". The table has one row
 per component and step (a hook, a request, an activation) with the summed
 time on each side: **Component**, **Step**, **Before**, **After** and
 **Change**, largest change first. A step on one side only shows "–" on the
-other. Changes read "+12.3 ms" (slower, in red) or "−4.0 ms" (faster). After
+other. A step without a component, such as a request, leaves Component blank. Changes read "+12.3 ms" (slower, in red) or "−4.0 ms" (faster). After
 200 rows the table says "and 12 more". Step names the step only, without
 repeating the component. Rows whose change rounds to 0 ms fold into one
 muted last row, "5 unchanged". Selecting another activity compares it with its own match.

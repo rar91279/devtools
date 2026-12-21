@@ -48,6 +48,7 @@ It starts with the first thing recorded and ends when nothing has waited and not
 It is named after what started it: "Navigation to /users/1", "click → increment()", "user-card activate" or "Updates" ("Activity" on Aurelia 1 when no event, navigation or activation started it).
 
 The *Activities* list shows them in time order with their time.
+When a long frame lasted longer than the activity itself, its row adds "302 ms frame" in the warning colour.
 After Stop the longest activity is selected.
 An activity that started while the Timeline recorded shows "Caused by click button.save" above the waterfall; the label shows that row in the Timeline, see xref:timeline.adoc#caused-by[Caused by] (plain text in a loaded profile).
 Requests that no hook started are listed last as "Other requests (3)", and slow clicks, key presses and taps as "Slow interactions (2)".
@@ -60,7 +61,7 @@ The waterfall shows the selected activity as a tree on one time axis, one row pe
 
 * the navigation, "Navigation to /users/1";
 * each component's activate or deactivate, "user-detail activate";
-* its hooks, such as `binding()`, and its router hooks, such as `loading()`;
+* its hooks, such as `user-detail binding()`, and its router hooks, such as `user-detail loading()`;
 * requests, such as "GET /users/1.json";
 * "user-card template compiled" (first use of a template only) and "user-card rendered";
 * binding updates, one row per component, "counter updates (3)".
@@ -79,6 +80,7 @@ The rows under a hidden one move up.
 "Waiting" shows the hatch.
 
 *Zoom in*, *Zoom out* and *Fit*, or kbd:[+], kbd:[-] and kbd:[0] in the waterfall, zoom the time axis around the selected row; only the waterfall scrolls sideways.
+Below 420 px, Zoom out and Fit show only while zoomed in.
 kbd:[Ctrl] and the mouse wheel (kbd:[Cmd] on macOS), or a trackpad pinch, zoom around the mouse pointer; the wheel alone scrolls.
 
 Drag across the ruler, the time axis above the rows, to zoom to that range: a band follows the pointer, and on release the range fills the waterfall (up to 64x) with its start at the left edge.
@@ -136,7 +138,9 @@ Under the selected row, *Long frames* lists the long animation frames (Chrome's 
 
 image::profiler-long-frames.png[Profiler with an Updates activity selected: under Selected row, Long frames lists one frame of 302 ms with its longest script busyScript, and Open in Sources and Open in editor at the right end]
 
-Each line, for example `frame 302 ms (blocking 252 ms) · longest script busyScript 300 ms`, gives the frame's length, how long it blocked input, and the script that ran longest in it, with *Open in Sources* and *Open in editor* at the right end.
+Each line, for example `302 ms frame · Longest script: busyScript (300 ms)`, gives the frame's length and the script that ran longest in it, with *Open in Sources* and *Open in editor* at the right end.
+Hover the line for how long the frame blocked input and the script's file.
+A handler Aurelia binds is named by the Aurelia event, as in Slow interactions.
 A frame Chrome names no script for says "no script attribution"; a script without a file, such as a handler Aurelia binds with `click.trigger`, has no Open buttons.
 The recording keeps the 200 longest frames, and saved profiles keep them too.
 Long frames need Chrome's Long Animation Frames.
@@ -173,7 +177,7 @@ image::profiler-compare.png[Profiler comparing Navigation to /users/1 with the s
 * *Compared with* picks the activity of the file: by default the first one with the same trigger text, else the one at the same position, else "No matching activity".
 Selecting another activity compares it with its own match.
 * The table has one row per component and step (a hook, a request, an activation) with the summed time on each side, largest change first.
-A step on one side only shows "–" on the other.
+A step on one side only shows "–" on the other; a step without a component, such as a request, leaves Component blank.
 Changes read "+12.3 ms" (slower, in red) or "−4.0 ms" (faster); after 200 rows the table says "and 12 more".
 * Step names the step only, without repeating the component.
 * Rows whose change rounds to 0 ms fold into one muted last row, "5 unchanged".
@@ -201,10 +205,10 @@ Each row, for example `click on button "Slow click"` followed by a muted "312 ms
 * processing, solid: the event handlers;
 * presentation, light: the time until the next paint.
 
-Selecting a row shows in *Selected row* what was clicked and in which component, how the time splits ("312 ms: input delay 4 ms, processing 300 ms, presentation 8 ms"), which script ran longest in that frame ("Longest script: onSave in app.ts (298 ms)") and which components the matching activity updated ("Updated: app, counter (2 times)").
+Selecting a row shows in *Selected row* what was clicked and in which component, how the time splits ("312 ms: input delay 4 ms, processing 300 ms, presentation 8 ms"), which script ran longest in that frame ("Longest script: onSave (298 ms)") and which components the matching activity updated ("Updated: app, counter (2 times)").
 *Show activity* selects that activity, *Select in Components* selects the component the clicked element is in, and *Open in Sources* opens the longest script.
 
-The list needs Chrome's Event Timing; the longest script needs Long Animation Frames. Chrome often does not say which file an event handler came from; the line then names the handler, such as "BUTTON.onclick", and Open in Sources is not offered. This is always the case for handlers Aurelia binds, such as `click.trigger`.
+The list needs Chrome's Event Timing; the longest script needs Long Animation Frames. Chrome often does not say which file an event handler came from; the line then names the handler, such as "BUTTON.onclick", and Open in Sources is not offered. This is always the case for handlers Aurelia binds, such as `click.trigger`; when an Aurelia event started the activity, the line names that event instead, such as "click → slowClick()".
 At most 100 interactions are kept, the longest.
 Saved profiles keep them.
 The observers run only while recording.
