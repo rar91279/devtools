@@ -335,7 +335,8 @@ re-reads the tree by hand.
   the page's source maps once, on the first `file:` word, and keeps them until
   the page reloads. A component is found by its file name: `user-card.ts` or
   `UserCard.ts` for `<user-card>`, so a component whose file has another name
-  is not found. Without source maps the tree says "file: needs source maps;
+  is not found. A file named `index` counts by its folder:
+  `user-card/index.ts` is `<user-card>`. Without source maps the tree says "file: needs source maps;
   none were found on this page." The Elements pane's Find component has no
   `file:` word.
 - **Keyboard**: Up and Down move between rows, Right expands or moves to the
@@ -2973,8 +2974,9 @@ forced-colours mode it uses the system highlight colour without the fill.
   label adds how long the component's binding writes took in that frame, for
   example `counter ×3 · 0.4 ms`. The time shows only when the writes took a
   measurable amount of time (at least 0.1 ms after rounding). It measures the DOM writes of its bindings
-  only, not change handlers, layout or paint; the Performance panel shows
-  those.
+  and the work a write starts, such as a child component's own writes when
+  it sets the child's bindable, so a parent's time can include its child's.
+  Layout and paint are not in it; the Performance panel shows those.
 - **Causes.** While the [Timeline](#timeline-tab) records, an update made in
   the task of a recorded event, publish or navigation ends with "after
   click button.save". In the Aurelia panel the label opens the Timeline with

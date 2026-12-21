@@ -336,7 +336,7 @@ The inspector's Recent updates SHALL show after the expression "<previous> → <
 - **THEN** the counter's newest Recent updates row shows the old and the new count as "<old> → <new>"
 
 ### Requirement: Write time on outlines while profiling
-While the Profiler records, an outline label SHALL add the summed time of the component's binding writes (the `updateTarget` calls) in that frame as ` · <n.n> ms` after `×N`, only when the sum rounds to at least 0.1 ms. Without a Profiler recording, labels SHALL stay `<name> ×N`. The time SHALL come from the clock reads the Profiler already makes per write. Aurelia 1 and 2.
+While the Profiler records, an outline label SHALL add the summed time of the component's binding writes (the `updateTarget` calls) in that frame as ` · <n.n> ms` after `×N`, only when the sum rounds to at least 0.1 ms. Without a Profiler recording, labels SHALL stay `<name> ×N`. The time SHALL come from the clock reads the Profiler already makes per write, so it includes the work a write starts, such as a child component's own writes; the docs SHALL say so. Aurelia 1 and 2.
 
 #### Scenario: Label with time [unit]
 - **WHEN** the Profiler records and a labelled component's two writes take 0.3 ms and 0.2 ms in one frame
