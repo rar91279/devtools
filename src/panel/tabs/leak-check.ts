@@ -2,7 +2,7 @@ import { bindable, INode, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
-import { LeakReason, LeakReport, MemoryCounts, isHookCallError } from '../../shared/types';
+import { LeakReason, LeakReport, LeakedComponent, MemoryCounts, isHookCallError } from '../../shared/types';
 import { COUNT_ROWS } from './memory-tab';
 
 export const STEP_TEXT: Record<1 | 2 | 3, string> = {
@@ -43,9 +43,14 @@ export function reasonText(reason: LeakReason): string {
   }
 }
 
-export function growthLines(before: MemoryCounts | null, after: MemoryCounts | null): string[] {
+const EXPLAINED_BY: Partial<Record<LeakReason['kind'], string>> = { listener: 'listeners', message: 'messageSubscribers', signal: 'signalSubscribers', bindings: 'bindings' };
+
+/** Each grown count, except one a shown leak reason already explains */
+export function growthLines(before: MemoryCounts | null, after: MemoryCounts | null, leaked: LeakedComponent[] = []): string[] {
   if (!before || !after) return [];
-  return COUNT_ROWS.filter(({ key }) => before[key] != null && after[key] != null && after[key]! > before[key]!).map(
+  const explained = new Set(leaked.flatMap((row) => row.reasons.map((reason) => EXPLAINED_BY[reason.kind])));
+  if (leaked.length) explained.add('components');
+  return COUNT_ROWS.filter(({ key }) => !explained.has(key) && before[key] != null && after[key] != null && after[key]! > before[key]!).map(
     ({ key, label }) => `${label}: ${before[key]!.toLocaleString('en-US')} → ${after[key]!.toLocaleString('en-US')} on the second round trip.`,
   );
 }
@@ -122,7 +127,7 @@ export class LeakCheck {
   }
 
   get growth(): string[] {
-    return this.report ? growthLines(this.report.before, this.report.after) : [];
+    return this.report ? growthLines(this.report.before, this.report.after, this.report.leaked) : [];
   }
 
   get keptCount(): number {

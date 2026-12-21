@@ -4,11 +4,11 @@ import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
 import { MemoryTab } from '@/panel/tabs/memory-tab';
-import { LeakCheck, STEP_TEXT, NO_GC_TEXT, CHECKING_TEXT, NO_LEAKS, KEPT_TEXT, FOOTER, LOG_TITLE, noReasonText, reasonText } from '@/panel/tabs/leak-check';
+import { LeakCheck, STEP_TEXT, NO_GC_TEXT, CHECKING_TEXT, NO_LEAKS, KEPT_TEXT, FOOTER, LOG_TITLE, noReasonText, reasonText, growthLines } from '@/panel/tabs/leak-check';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import { IEditorOpener } from '@/sidebar/editor-opener';
-import type { LeakReport, MemoryCounts } from '@/shared/types';
+import type { LeakReason, LeakReport, MemoryCounts } from '@/shared/types';
 import { controlNames, defineElement } from './helpers';
 
 const TabElement = await defineElement('memory-tab', MemoryTab, 'src/panel/tabs/memory-tab.html');
@@ -33,7 +33,7 @@ const leakyReport = (extra: Partial<LeakReport> = {}): LeakReport => ({
   ],
   kept: [{ name: 'cached-panel', count: 1 }, { name: 'user-detail', count: 1 }],
   before: counts(),
-  after: counts({ messageSubscribers: 10, components: 31 }),
+  after: counts({ messageSubscribers: 10, components: 31, views: 43 }),
   ...extra,
 });
 
@@ -83,6 +83,20 @@ async function render(host: ReturnType<typeof makeHost>) {
 }
 
 describe('leak check', () => {
+  it('leaves out the growth lines a shown reason explains', () => {
+    const before = counts();
+    const after = counts({ components: 33, views: 42, bindings: 213, messageSubscribers: 10, signalSubscribers: 3, domNodes: 1605, listeners: 12 });
+    const leak = (...reasons: LeakReason[]) => [{ name: 'p', count: 1, removedSecondsAgo: 1, reasons }];
+    const shown = (rows: ReturnType<typeof leak> | []) => growthLines(before, after, rows).map((line) => line.split(':')[0]);
+    expect(shown([])).toEqual(['Components', 'Views', 'Bindings', 'Message subscribers', 'Signal subscribers', 'DOM nodes', 'Window and document listeners']);
+    expect(shown(leak())).toEqual(['Views', 'Bindings', 'Message subscribers', 'Signal subscribers', 'DOM nodes', 'Window and document listeners']);
+    expect(shown(leak({ kind: 'listener', target: 'window', type: 'resize' }))).not.toContain('Window and document listeners');
+    expect(shown(leak({ kind: 'message', channel: 'x' }))).not.toContain('Message subscribers');
+    expect(shown(leak({ kind: 'signal', name: 'x' }))).not.toContain('Signal subscribers');
+    expect(shown(leak({ kind: 'bindings', count: 1 }))).not.toContain('Bindings');
+    expect(shown(leak({ kind: 'interval' }, { kind: 'path', path: 'a' }, { kind: 'selected' }))).toEqual(['Views', 'Bindings', 'Message subscribers', 'Signal subscribers', 'DOM nodes', 'Window and document listeners']);
+  });
+
   it('words every reason, leaving out the hook when none is named', () => {
     expect(reasonText({ kind: 'listener', target: 'window', type: 'resize', hook: 'attached' })).toBe('Still listening on window for "resize" (added in attached())');
     expect(reasonText({ kind: 'listener', target: 'window', type: 'resize' })).toBe('Still listening on window for "resize"');
@@ -152,7 +166,7 @@ describe('leak check', () => {
     ]);
     expect(controlNames(t.el, '.leak-row-actions')).toEqual(['Log to console', 'Open leaky-panel in Sources', 'Open leaky-panel in editor']);
     expect(t.el.querySelector('.leak-row-actions button:first-child')!.getAttribute('title')).toBe(LOG_TITLE);
-    expect(t.texts('.leak-growth')).toEqual(['Message subscribers: 9 → 10 on the second round trip.']);
+    expect(t.texts('.leak-growth')).toEqual(['Views: 41 → 43 on the second round trip.']);
     const kept = t.el.querySelector('.leak-kept-toggle')!;
     expect(kept.textContent!.replace(/\s+/g, ' ').trim()).toBe('Kept for reuse by Aurelia (2)');
     expect(kept.getAttribute('aria-expanded')).toBe('false');

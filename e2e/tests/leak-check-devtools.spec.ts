@@ -73,7 +73,7 @@ test.describe('Leak check in real DevTools', () => {
       'Still listening on window for "resize" (added in attached())',
       'Message subscription to "leaky:ping" was not disposed (added in binding())',
     ]);
-    expect(await texts(panel, '.leak-growth')).toContainEqual(expect.stringMatching(/^Message subscribers: \d+ → \d+ on the second round trip\.$/));
+    expect((await texts(panel, '.leak-growth')).filter((line) => /^(Components|Message subscribers|Window and document listeners):/.test(line))).toEqual([]);
     expect(await devtools.eval<string>(SELECTED_PANEL)).toMatch(/Aurelia$/);
 
     expect(await panel.eval<boolean>(`(() => { const b = document.querySelector('#panel-memory .leak-row-actions .nav-sources'); if (!b) return false; b.click(); return true; })()`)).toBe(true);
