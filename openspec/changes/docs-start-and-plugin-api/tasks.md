@@ -17,4 +17,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. QA
 
-- [ ] 3.1 QA: unit, lint, build; docs screenshot run (new `elements-pane-narrow-dark.png`; regenerate `router-history.png`, `messaging-subscribers.png`, `messaging-child-aggregator.png`, 3.86); Antora pages have no broken xref.
+- [x] 3.1 QA: unit, lint, build; docs screenshot run (new `elements-pane-narrow-dark.png`; regenerate `router-history.png`, `messaging-subscribers.png`, `messaging-child-aggregator.png`, 3.86); Antora pages have no broken xref.

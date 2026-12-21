@@ -16,4 +16,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. QA
 
-- [ ] 3.1 QA: unit, lint, build; Messaging and Plugins e2e on both fixtures; HOOK_MEASURE A/B (the hook changed); plugins-dialogs.png and messaging-detail images regenerated.
+- [x] 3.1 QA: unit, lint, build; Messaging and Plugins e2e on both fixtures; HOOK_MEASURE A/B (the hook changed); plugins-dialogs.png and messaging-detail images regenerated.
