@@ -21,6 +21,7 @@ At HEAD:
 
 **D2 Mark.** In `property-list`, a row with `observe` gets class `not-observed` on its name: a dotted underline in `--text-muted`, no new word, no colour change of the value. The title (on the name, also in the row's accessible description):
 - none: "Not observed: changing <name> does not update the view. Bind it directly, make it @observable, or @watch it. Reads inside a method called from the template are not tracked."
+- unread (a bindable or @observable field whose observer has no subscriber; its change callback still runs, so the @observable advice would be wrong): "Not read by this component's view: changing <name> runs its change callback, if it has one, but updates nothing here."
 - dirty, v1: "Dirty-checked: Aurelia re-reads <name> every 120 ms. Add @computedFrom('a', 'b') so it updates only when they change."
 - dirty, v2: "Dirty-checked: Aurelia cannot observe <name> (its getter is not configurable) and re-reads it on a timer."
 

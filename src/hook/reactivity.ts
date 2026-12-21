@@ -2,7 +2,7 @@ import type { BindingModeName, DataFlowChain, DataFlowHop, DataFlowListener, Dat
 import { originalOf } from './vm-hooks';
 import { framesOf, scopeOf, whereIs } from './scope-chain';
 import { viewsOf } from './tree';
-import { observeState, observersOn, v1Declaration, v1TemplateController } from './v1';
+import { fieldState, observersOn, v1Declaration, v1TemplateController } from './v1';
 import { componentNotFound, errorText } from './error-text';
 import { astKind } from './expression';
 import { getProto, isArray, ownDesc } from './natives';
@@ -621,6 +621,7 @@ export function buildDataFlow(controller: Obj, deps: DataFlowDeps): DataFlowSnap
       })
       .sort();
 
+    const fieldObserve = fieldState(controller, vm);
     const chains: DataFlowChain[] = [...bindables, ...ownKeys, ...[...getters.keys()].sort()].map((property) => {
       const { from, more } = upstream(controller, property, deps);
       const reads: Reads = (binding, frames) => (frames ? readsThrough(binding, frames, vm, property) : rootsOf(readAst(binding)).has(property));
@@ -635,7 +636,7 @@ export function buildDataFlow(controller: Obj, deps: DataFlowDeps): DataFlowSnap
       };
       if (more) chain.more = more;
       if (getters.has(property)) Object.assign(chain, { getter: true, reads: getters.get(property) });
-      const observe = !property.startsWith('_') && observeState(observersOn(controller, vm)?.[property]);
+      const observe = !property.startsWith('_') && fieldObserve(property, observersOn(controller, vm)?.[property]);
       if (observe) chain.observe = observe;
       return chain;
     });

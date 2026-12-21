@@ -741,12 +741,15 @@ If one section cannot be read, only that section shows "Could not read
 ### Why the view does not update
 
 A Bindables, Properties or Computed name with a dotted underline is one the
-view will not follow; hover it for the reason and the fix. Two cases:
+view will not follow; hover it for the reason and the fix. Three cases:
 
 - **Not observed**: no binding, `@watch` or getter of the component reads the
   property, so changing it does not update the view. The usual cause is a
   field the template reads only inside a method, as in `${getTotal()}`.
   Bind it directly, make it `@observable`, or `@watch` it.
+- **Not read by this component's view**: a bindable or `@observable` field
+  nothing in the view reads. Changing it still runs its change callback, such
+  as `configChanged()`, but updates nothing in this component.
 - **Dirty-checked**: a getter Aurelia cannot observe, so it re-reads it on a
   timer. On Aurelia 1 that is a getter without `@computedFrom` (every
   120 ms; add `@computedFrom('a', 'b')` with the properties it reads). On

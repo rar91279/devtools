@@ -187,11 +187,17 @@ describe('buildDataFlow listeners and downstream', () => {
     expect(Object.keys(vm.$observers)).toEqual(before);
   });
 
-  it('marks an Aurelia 1 bindable no binding reads as not observed', () => {
+  it('marks an Aurelia 1 bindable no binding reads as unread, not as not observed', () => {
     const vm: any = { value: 1, label: '' };
     Object.defineProperty(vm, '__observers__', { value: { value: { hasSubscribers: () => true }, label: { hasSubscribers: () => false } } });
     const controller = { behavior: { elementName: 'card', properties: [{ name: 'value' }, { name: 'label' }] }, viewModel: vm, view: { bindings: [], controllers: [] }, boundProperties: [] };
-    expect(build(controller).chains.map((r) => [r.property, r.observe])).toEqual([['value', undefined], ['label', 'none']]);
+    expect(build(controller).chains.map((r) => [r.property, r.observe])).toEqual([['value', undefined], ['label', 'unread']]);
+  });
+
+  it('marks an Aurelia 2 bindable nothing in the view reads as unread', () => {
+    const counter = counterFixture();
+    counter.viewModel.$observers.value = { o: counter.viewModel, k: 'value', subs: { count: 0 } };
+    expect(build(counter).chains.find((r) => r.property === 'value')!.observe).toBe('unread');
   });
 
   it('lists child components with their listeners and element targets', () => {

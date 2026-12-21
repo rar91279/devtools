@@ -192,6 +192,7 @@ export function modeTitle(mode: string | null | undefined, target: 'component' |
 /** Why the view does not follow a property; null when Aurelia observes it */
 export function observeTitle(name: string, observe: Property['observe'], version: number | null): string | null {
   if (observe === 'none') return `Not observed: changing ${name} does not update the view. Bind it directly, make it @observable, or @watch it. Reads inside a method called from the template are not tracked.`;
+  if (observe === 'unread') return `Not read by this component's view: changing ${name} runs its change callback, if it has one, but updates nothing here.`;
   if (observe !== 'dirty') return null;
   return version === 1
     ? `Dirty-checked: Aurelia re-reads ${name} every 120 ms. Add @computedFrom('a', 'b') so it updates only when they change.`

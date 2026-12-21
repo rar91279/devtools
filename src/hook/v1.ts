@@ -68,10 +68,21 @@ export const observeState = (o: any): 'none' | 'dirty' | undefined =>
 
 export const observersOf = (controller: any): Record<string, any> | null => observersOn(controller, controller?.viewModel);
 
+const bindableNames = (controller: any): string[] => [...Object.keys(controller?.definition?.bindables ?? {}), ...(controller?.behavior?.properties ?? []).map((p: any) => p.name)];
+
+/** observeState of a component field; an unsubscribed bindable or @observable is 'unread': its change callback still runs, the view just does not read it */
+export const fieldState = (controller: any, viewModel: any) => {
+  let declared: string[] | undefined;
+  return (name: string, o: any): 'none' | 'dirty' | 'unread' | undefined => {
+    const state = observeState(o);
+    return state === 'none' && o && (declared ??= [...bindableNames(controller), ...observableNames(controller, viewModel)]).includes(name) ? 'unread' : state;
+  };
+};
+
 /** @observable class accessors that are not bindables, nearest class first; reads descriptors only, runs no getter */
 export function observableNames(controller: any, viewModel: any): string[] {
   const v1 = !!controller?.behavior;
-  const bindables = new Set([...Object.keys(controller?.definition?.bindables ?? {}), ...(controller?.behavior?.properties ?? []).map((p: any) => p.name)]);
+  const bindables = new Set(bindableNames(controller));
   const names: string[] = [];
   for (let proto = viewModel && getProto(viewModel); proto && proto !== Object.prototype; proto = getProto(proto)) {
     for (const [name, desc] of Object.entries(Object.getOwnPropertyDescriptors(proto))) {

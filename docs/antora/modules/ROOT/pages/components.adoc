@@ -318,6 +318,8 @@ A Bindables, Properties or Computed name with a dotted underline is one the view
 Not observed:: No binding, `@watch` or getter of the component reads the property, so changing it does not update the view.
 The usual cause is a field the template reads only inside a method, as in `${getTotal()}`.
 Bind it directly, make it `@observable`, or `@watch` it.
+Not read by this component's view:: A bindable or `@observable` field nothing in the view reads.
+Changing it still runs its change callback, such as `configChanged()`, but updates nothing in this component.
 Dirty-checked:: A getter Aurelia cannot observe, so it re-reads it on a timer.
 On Aurelia 1 that is a getter without `@computedFrom` (every 120 ms; add `@computedFrom('a', 'b')` with the properties it reads).
 On Aurelia 2 it is a getter that is not configurable.

@@ -1784,6 +1784,14 @@ describe('PropertyList watch and break', () => {
       await stop(true);
     });
 
+    it('tells an unread bindable or @observable field apart from a plain one, without the @observable advice', async () => {
+      const { appHost, startPromise, stop } = render(watchHost(), [{ ...note(), observe: 'unread' }]);
+      await startPromise;
+      expect(name(appHost).classList.contains('not-observed')).toBe(true);
+      expect(name(appHost).getAttribute('title')).toBe("Not read by this component's view: changing note runs its change callback, if it has one, but updates nothing here.");
+      await stop(true);
+    });
+
     it('names the fix for a dirty-checked getter by Aurelia version', async () => {
       const total = () => prop({ name: 'total', value: 3, observe: 'dirty' });
       const v1 = render(watchHost(), [total()], 'watchable.bind="true" aurelia-version.bind="1"');

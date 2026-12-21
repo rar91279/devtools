@@ -287,6 +287,23 @@ describe('hook property watch', () => {
         expect(rows.map((r) => r.observe)).toEqual(['none', undefined]);
       });
 
+      it('marks a bindable or @observable field nothing reads as unread, not as not observed', () => {
+        const idle = observer();
+        const v = { config: 1, note: '', $observers: { config: idle } };
+        const controller = { ...v2(v), definition: { name: 'counter', bindables: { config: {} } } };
+        const rows = [row('config'), row('note')];
+        pw.annotate('aui-3', controller, rows);
+        expect(rows.map((r) => r.observe)).toEqual(['unread', 'none']);
+      });
+
+      it('marks an Aurelia 1 bindable nothing reads as unread', () => {
+        const v: Record<string, any> = { config: 1 };
+        Object.defineProperty(v, '__observers__', { value: { config: { hasSubscribers: () => false, subscribe() {} } } });
+        const rows = [row('config')];
+        pw.annotate('aui-4', { isActive: true, behavior: { properties: [{ name: 'config' }] }, viewModel: v }, rows);
+        expect(rows[0].observe).toBe('unread');
+      });
+
       it('does not mark the children of an expanded value', () => {
         const rows = [row('a')];
         pw.annotateNested({ a: 1 }, rows);

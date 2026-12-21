@@ -1,6 +1,6 @@
 import type { Property, PropertyWatchState, SetPropertyWatchResult } from '../shared/types';
 import type { PageLog } from './page-console';
-import { componentName, listen, observeState, observersOn } from './v1';
+import { componentName, fieldState, listen, observersOn } from './v1';
 import { errorText } from './error-text';
 import { isArray } from './natives';
 
@@ -149,11 +149,12 @@ export function createPropertyWatch({ getController, isSelfWrite, pageLog, pause
     const viewModel = controller?.viewModel;
     if (!viewModel || !rows) return;
     const observers = observersOn(controller, viewModel);
+    const state = fieldState(controller, viewModel);
     for (const row of rows) {
       if (!(row.name in viewModel)) continue;
       const observer = observers?.[row.name];
       mark(row, !!subscribable(observer), getWatchState(instanceId, row.name));
-      if (!/^[$_]/.test(row.name)) row.observe = observeState(observer);
+      if (!/^[$_]/.test(row.name)) row.observe = state(row.name, observer);
     }
   }
 
