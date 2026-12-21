@@ -1239,3 +1239,38 @@ Not picked: wrapping `Container.prototype.invoke` on Aurelia 1 (a check on every
 | 2 | A4 controllers created after Record | `validation-timeline-late-and-failed` | S-M |
 
 ASK USER: none new. Defaults the round builds: the failed row's title is "Validation failed: <message>" with `Object` and `Property` detail and no `Rules` or `Errors`; the message is masked like the Errors layer's rows (on Save and for agents by Hide values, raw in the panel).
+
+## Round 77
+
+Planned on 2026-12-21 by the Project Owner with the Architect and the UX expert, on HEAD `40b042fa` (round 76 QA passed; archived in `5922c036`; the 2026-12-21 UX re-review `docs/team/tab-review-2026-12-21.md` and parity research `docs/team/parity-research-2026-12-21.md` recorded in `40b042fa`). OpenSpec changes (validated strict): `sources-pane-paused-this`, `search-by-class-name`.
+
+Bytes at HEAD: `build/hook.js` 249,711 of 260,000, `hook-plugins.js` 16,655 of 20,000, pre-hook 3,714 of 4,096.
+
+### User decisions 2026-12-21
+
+Later rounds build these; each round plans from this list.
+
+- (a) ALL UX findings of `docs/team/tab-review-2026-12-21.md` are authorized: the top 15 (2.1-2.15), the 13 consistency rules (1.1-1.13) and the 86 per-tab findings (3.1-3.86). Planned split: round 78 the 13 rules plus the Q5 renames; round 79 top 2.1-2.8 plus the Profiler, Router and Inspector small findings; round 80 top 2.9-2.15 plus the agent tools (with Q1) and Components (with Q4); round 81 the remaining small findings in Services, Resources, Memory, Messaging, Plugins, Settings; round 82 docs and onboarding small findings and the stale screenshots (`router-history.png`, `messaging-subscribers.png`, `messaging-child-aggregator.png`).
+- (b) Q1 YES: an agent tool can start the Timeline like the Profiler, stopping only its own recording. Q2 YES: the Sources pane follows the paused frame's `this` (finding 3.65), built in round 77. Q3 NO: built-in template controller Properties stay where they are; 2.7 becomes only "start that section closed". Q4: fix the Components attribute count (3.3). Q5 YES: Lifetime becomes Registration (3.18), the Timeline Event becomes DOM event (3.28). Q6 OPEN: the manifest name stays AureliaDevTools until the user answers (3.81 waits). Q7: warnings only while recording.
+- (c) Upstream aurelia/devtools issues checked 2026-12-21: all addressed except #7 (search by class name), built in round 77. A right-click context menu entry (needs `contextMenus`) is NOT wanted. Competitor gaps G1-G13 of the parity research are not picked.
+
+### Checked against HEAD
+
+| Item | State at HEAD | Bytes | Pick |
+|---|---|---|---|
+| 1a Sources pane stale value on Aurelia 1 | Value reads (`selectComponentByKey`; `getPropertySnapshot` in `refreshSelectedValues` and the fallback poll) answer through `inspectedWindow.eval`, property pushes arrive as runtime messages from the content script; nothing orders the two. `selectSeq` drops older selection reads only. A read made at the pause whose answer lands after the resumed page's push rolls the row back to the old value; the e2e reads 0 (possibly still from before the pause) and resumes at once, so pause reads can be in flight. No test-side workaround in `sources-pane-devtools.spec.ts` to remove | 0 | built, item 1 (`sources-pane-paused-this` D1; a unit test must fail at HEAD first) |
+| 1b Sources pane paused `this` (Q2, 3.65) | The pane reads only the last selection (`sources-app.ts`). Extension evals at a pause run in the selected frame (the shadowing-locals e2e relies on it), so the top-level `this` is the frame's `this`; the hook already maps `$controller` and view-models to ids (`console-refs.ts` `controllerOf`, `viewModelToInstanceId`). UX: a muted toolbar note "Paused in <name>" / "Last selected" before "Read only", no new line in the 200 px sidebar | `hook.js` +64 (prototype on HEAD, reverted: 249,775) | built, item 1 (`sources-pane-paused-this` D2-D4) |
+| 2 Show in Services alignment | Already aligned: `inspector-view.ts` `showDependency` starts from the owner the row names (`11267e03`, round 64) and, for an Aurelia 1 Root without an owner id, at the app root (`98c8153d`); unit (`tests/inspector-view.spec.ts`, `tests/services-tab.spec.ts`) and e2e (`services.spec.ts` "…selects its registration in the container that answers it" on v2 `service-scope` → Root container; `aurelia1-devtools.spec.ts` profile-card EventAggregator → Root container) cover both versions; the guide already says "in the container the row names". The round 64 note in "Double registrations" is stale | 0 | dropped, nothing to build |
+| 3 Warnings by component | Already built: round 61 `warning-owners` (a Warning row carries `componentId`/`componentName` of the lifecycle running at the warning, else the recorded event handler's owner; spec `timeline-recording`), shown in the Timeline Component column with "Select in Components" in the detail like every other row; round 68 added the Components "N warnings" badge. Measure: each fixture has one warning source, "Warn twice" (`app.ts:134`, `app.js:142`), recorded as one row with count 2 that names `app` on both (1 of 1 rows owned; e2e `timeline.spec.ts:119`, `aurelia1-devtools.spec.ts:581`, `warning-badges-devtools`). Warnings are captured only while recording (Q7) | 0 | dropped, nothing to build |
+| 4 Search by class name (#7) | Components search and Find use `textMatcher` (lower-cased substring), the Elements pane's Find component an in-page `name.toLowerCase().includes`, so `UserCard` finds nothing and the two searches differ (the pane ignores the written tag). The tree has no class name | 0 | built, item 2 (`search-by-class-name`: one `nameMatcher` folding case and hyphens; no class name in the tree) |
+
+Not picked: class names in the tree for #7 (hook bytes and transport on every tree read, minified in production builds; the fold covers the `UserCard` ↔ `user-card` convention); a nearest-component guess for a paused `this` that is a DOM node (names code that is not the component's); following `this` into another frame.
+
+### Build order
+
+| Order | Item | Change | Size |
+|---|---|---|---|
+| 1 | Sources pane: late read never rolls back a push (1a), then the paused frame's `this` with "Paused in" / "Last selected" (1b) | `sources-pane-paused-this` | M |
+| 2 | Search by class name (#7) | `search-by-class-name` | S |
+
+ASK USER (new, none blocking): (1) #7: should a component whose class name differs from its element name (`@customElement('x') class Y`) be found by `Y`? It needs the class name in every tree node (hook bytes on each tree read; useless on minified builds). Default: not built. (2) The round 77 item 3 text says "no per-component badge", but the Components "N warnings" badge exists since round 68 (`component-warning-badges`); default: keep it.
