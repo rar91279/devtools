@@ -1535,3 +1535,65 @@ Aurelia 1 parity: items 0-4 work on both versions (Aurelia 1 has no long frames 
 | 5 | 3.9 condition expressions on controller rows; NI4 | `controller-condition` | S-M |
 
 ASK USER (none blocking; the default is built): (1) 3.9: a muted condition badge in the Components tree costs hook bytes on every tree read and adds text to every controller row; default: inspector rows only. (2) 2.5: an `onAction()` that returns a Promise has already run when DevTools sees it; default: report an error that says it ran but cannot be waited for (instead of "ok" or silently awaiting). (3) 3.36: hide Zoom out and Fit until zoomed at every width, not only narrow? Default: narrow only (no layout jump at full width). (4) Still open: G9 agent writes beyond one property behind an opt-in (default: not built).
+
+## Round 83
+
+Planned on 2026-12-21 by the Project Owner with the Architect and the UX expert, on HEAD `a4a9c47e` (round 82 QA not passed: two open Router defects, both small). Round 82 archive: `round-81-followups`, `profiler-small-findings`, `inspector-small-findings`, `plugin-async-result`, `controller-condition`, `ux-framework-words` and `ux-keyboard-and-roles` moved in the planning commit (plain move, QA tasks ticked, every requirement already in `openspec/specs`, only the user's manual check open); `router-history-and-header` stays open with 4.1 until QA reruns the Router suite after item 0. User decisions 2026-12-21: round 83 is top findings 2.10-2.15 plus the Components small findings, with Q4 (fix the attribute count) and Q7 (warnings only while recording); noise pass first; the Services "in N containers" text stays muted grey (true at HEAD, nothing to build). OpenSpec changes (validated strict): `round-82-followups`, `profiler-ms-and-compare`, `components-search-and-toolbar`, `router-config-defaults`, `memory-notes`, `overview-errors-once`.
+
+Bytes at HEAD (built, `dist/` current, no `src/` change since the round 82 QA): `build/hook.js` 254,451 of 260,000, `hook-plugins.js` 16,707 of 20,000, pre-hook 3,714 (project limit 3,840, bar 4,096). Round 83 budget: all three unchanged; every item is panel-side (item 0 fixes the home route without the hook change QA suggested, since `testRoute` already strips the leading "/").
+
+### Noise pass (UX expert, 2026-12-21)
+
+Surfaces the round touches: Router (Navigate row, History, Config), Profiler (times, Compare, interaction detail), Components (search, toolbar, breadcrumb, tree badges, inspector header), Memory (table notes, creations empty state), Overview ("This page"). Rule: show what answers the developer's question, empty means hidden, nothing new always visible.
+
+| # | Surface | Noise | Result | Built in |
+|---|---|---|---|---|
+| NO1 | Overview "This page" | the error count a second time, linking where the card's "N errors" links | gone; the card is the one place | `overview-errors-once` |
+| NP4 | Profiler times and Compare | "0.0 ms" on tiny rows reads as "nothing"; +0.1 ms jitter coloured as a regression | "<0.1 ms"; colour only at 1 ms and 10% or more | `profiler-ms-and-compare` |
+| NP5 | Profiler interaction detail | the script file only reachable through Sources | file in the Sources button title, no new line | `round-82-followups` |
+| NC1 | Components search hints | three strings that disagree | one list; the Q7 sentence only in the `has:warnings` no-match line | `components-search-and-toolbar` |
+| NC2 | Components toolbar with `sort:updates` | Expand/Collapse on a flat list, pushing Clear counts to a second row | not rendered | `components-search-and-toolbar` |
+| NC3 | Breadcrumb | the last crumb repeats the inspector header right below | ancestors only; no breadcrumb for an app root | `components-search-and-toolbar` |
+| NC4 | Registered-name badge | "(user-card)" reads like a note | "as user-card" | `components-search-and-toolbar` |
+| NM1 | Memory table | a paragraph about a Page memory row that is not shown | gone | `memory-notes` |
+| NM2 | Memory creations empty state | five lines; the review asks for a second Record button | two sentences that name the toolbar's Record creations; no second button | `memory-notes` |
+| NR2 | Router Config | four defaults on every route, quoted like live values | only non-defaults, plain `dl`, section hidden when empty | `router-config-defaults` |
+
+Not cut (checked): the Router path button stays in the Navigate row (it is the tab's main fact, defect 1 makes it readable); the app card's "N errors" stays (it answers "which app"); the Compare change text stays on uncoloured rows (the number is still the answer); the breadcrumb stays for nested picks (it is the only ancestor path in the panel).
+
+### Checked against HEAD
+
+| Item | State at HEAD | Bytes | Pick |
+|---|---|---|---|
+| 0 Defect 1 path button | `router-tab.css:46` `flex: 0 1 auto` next to a growing input | 0 | built, item 0 |
+| 0 Defect 2 home route | `router-tab.ts:688` strips "/" to ""; `testRoute` (`src/hook/router.ts:468`) rejects "" but strips leading slashes itself, so sending "/" works without a hook change; the Timeline fallback at `:671` shares `routeForPath` | 0 | built, item 0 |
+| 0 Review 3 e2e word shape | process | 0 | in every round 83 change's tasks and the roadmap testing rule |
+| 0 Review 4 script file | `scriptTitle` "Open <name> in Sources"; `fileOf` exists | 0 | built, item 0 (in the existing title) |
+| 2.9 agent docs | round 78 | – | skipped |
+| 2.10 errors twice | `overview-tab.ts:115` page item next to the card button (`overview-tab.html:39`) | 0 | built, item 5 |
+| 2.11 "0.0 ms", red jitter | `profile.ts:51` `toFixed(1)`; `profiler-tab.ts:826` colours any change | 0 | built, item 1 |
+| 2.12 `has:warnings`, hints | no qualifier; `components-tab.html:9`, `.ts:1108`, `:1113` disagree on `sort:updates` | 0 | built, item 2 (with Q7) |
+| 2.13 Internals glyphs | round 81 (rule 1.5) | – | skipped |
+| 2.14 Memory notes | `memory-tab.html:46` paragraph, `CREATIONS_NOTE` two long sentences | 0 | built, item 4 (no second button, NM2) |
+| 2.15 Router Config defaults | `router-tab.ts:392` lists all four; the hook always sends them | 0 | built, item 3 (panel filter per version) |
+| 3.2 Expand toggle | `components-tab.html:25` always rendered | 0 | built, item 2 |
+| 3.3 attribute count (Q4) | round 81: custom attributes only (`components-tab.ts:306`, `:1095`) | – | skipped, true at HEAD |
+| 3.4 last crumb | `components-tab.html:80` `aria-current` crumb | 0 | built, item 2 |
+| 3.5 alias badge | `components-tab.ts:139`, `inspector-view.html:9` "(name)"; star keys (`preferences.ts:129`) use the same format and stay | 0 | built, item 2 |
+| 3.6 footer items | round 81: two items | – | skipped, true at HEAD |
+| Q7 warnings only while recording | the "N warnings" badge counts Timeline-recorded warnings; no capture outside recording | 0 | item 2 says so in the `has:warnings` no-match line only |
+
+Aurelia 1 parity: every item works on both versions. Router Config defaults differ per version (`nav` false and `transitionPlan` no-change on Aurelia 1) and item 3 keys them by version; the home route check covers Aurelia 1's `['', 'home']` in item 0's Verify first.
+
+### Build order
+
+| Order | Item | Change | Size |
+|---|---|---|---|
+| 0 | Round 82 carry-over: path button width, home route from History and the Timeline, script file in the Sources title, e2e word-shape grep | `round-82-followups` | S |
+| 1 | 2.11 "<0.1 ms", Compare colour threshold; NP4 | `profiler-ms-and-compare` | S |
+| 2 | 2.12 with Q7, 3.2, 3.4, 3.5; NC1-NC4 | `components-search-and-toolbar` | S-M |
+| 3 | 2.15 Router Config without defaults; NR2 | `router-config-defaults` | S |
+| 4 | 2.14 Memory notes; NM1, NM2 | `memory-notes` | S |
+| 5 | 2.10 errors once on the Overview; NO1 | `overview-errors-once` | S |
+
+ASK USER (none blocking; the default is built): (1) 2.14: the review asks for a "Record creations" button inside the creations note, but the toolbar already has one and the noise rule says no new button when an existing place does the job. Default: no second button; the note names the toolbar button. (2) 2.15: a router-level `transitionPlan` (Aurelia 2) or `activationStrategy` other than the framework default shows on every route's Config, because it is the plan that runs. Default: show it. (3) 3.4: an app root selection shows no breadcrumb at all. Default: none (the header names it). (4) Still open: G9 agent writes beyond one property behind an opt-in (default: not built).
