@@ -4,12 +4,12 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-2; outcome and `hook.js` size in the commit body.
+- [x] 1.1 Design "Verify first" 1-2; outcome and `hook.js` size in the commit body.
 
 ## 2. Build (unit first, then code)
 
-- [ ] 2.1 D1 thenable results become errors in `call`, `runAction` and `editValue`.
-- [ ] 2.2 Docs sentence in the plugin docs (Antora and user guide).
+- [x] 2.1 D1 thenable results become errors in `call`, `runAction` and `editValue`.
+- [x] 2.2 Docs sentence in the plugin docs (Antora and user guide).
 
 ## 3. QA
 

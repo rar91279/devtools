@@ -102,15 +102,33 @@ export function createPlugins(deps: PluginDeps) {
     return content;
   }
 
-  function call(p: Entry, fn: () => unknown): PluginResult {
+  /** the page answers synchronously, so a Promise is reported and its rejection swallowed */
+  function sync(p: Entry, name: string, value: any) {
+    if (typeof value?.then == 'function') throw value.then(null, () => {}), `${p.label}: ${name}() returned a Promise; return synchronously`;
+    return value;
+  }
+
+  function call(p: Entry, name: 'panel' | 'inspector', ctx?: PluginContext): PluginResult {
     const start = deps.now();
     try {
-      const result: PluginResult = { ...head(p), content: normalize(fn(), !!p.onEdit) };
+      const result: PluginResult = { ...head(p), content: normalize(sync(p, name, p[name]!(ctx!)), !!p.onEdit) };
       const ms = deps.now() - start;
       if (ms > SLOW_MS) result.slowMs = Math.round(ms);
       return result;
     } catch (error) {
       return { ...head(p), error: errorText(error) };
+    }
+  }
+
+  function handle(pluginId: string, name: 'onAction' | 'onEdit', missing: string, componentId: string | undefined, run: (p: Entry, ctx: PluginContext | null) => unknown): PluginActionResult {
+    const p = find(pluginId);
+    if (!p) return { error: `Unknown plugin ${pluginId}` };
+    if (!p[name]) return { error: `${p.label} has no ${missing}` };
+    try {
+      sync(p, name, run(p, componentId ? deps.context(componentId) : null));
+      return { ok: true };
+    } catch (error) {
+      return { error: errorText(error) };
     }
   }
 
@@ -189,37 +207,21 @@ export function createPlugins(deps: PluginDeps) {
 
   return {
     list: (): PluginInfo[] => all().map((p) => ({ ...head(p), hasPanel: !!p.panel, hasInspector: !!p.inspector, hasTimeline: !!p.timeline })),
-    panels: (): PluginResult[] => all().filter((p) => p.panel).map((p) => call(p, () => p.panel!())),
+    panels: (): PluginResult[] => all().filter((p) => p.panel).map((p) => call(p, 'panel')),
     sections(componentId: string, ids?: string[]): PluginResult[] | HookCallError {
       const ctx = deps.context(componentId);
       if (!ctx) return { error: `Component ${componentId} is no longer on the page` };
       return all()
         .filter((p) => p.inspector && (!ids || ids.includes(p.id)))
-        .map((p) => call(p, () => p.inspector!(ctx)));
+        .map((p) => call(p, 'inspector', ctx));
     },
-    runAction(pluginId: string, actionId: string, value?: string, componentId?: string): PluginActionResult {
-      const p = find(pluginId);
-      if (!p) return { error: `Unknown plugin ${pluginId}` };
-      if (!p.onAction) return { error: `${p.label} has no actions` };
-      try {
-        p.onAction(actionId, value ?? undefined, componentId ? deps.context(componentId) : null);
-        return { ok: true };
-      } catch (error) {
-        return { error: errorText(error) };
-      }
-    },
-    editValue(pluginId: string, editId: string, value: unknown, componentId?: string): PluginActionResult {
-      const p = find(pluginId);
-      if (!p) return { error: `Unknown plugin ${pluginId}` };
-      if (!p.onEdit) return { error: `${p.label} has no editable values` };
-      if (value !== null && !['string', 'number', 'boolean'].includes(typeof value)) return { error: 'Only text, numbers, true/false and null can be set' };
-      try {
-        p.onEdit(String(editId), value as string | number | boolean | null, componentId ? deps.context(componentId) : null);
-        return { ok: true };
-      } catch (error) {
-        return { error: errorText(error) };
-      }
-    },
+    runAction: (pluginId: string, actionId: string, value?: string, componentId?: string): PluginActionResult =>
+      handle(pluginId, 'onAction', 'actions', componentId, (p, ctx) => p.onAction!(actionId, value ?? undefined, ctx)),
+    editValue: (pluginId: string, editId: string, value: unknown, componentId?: string): PluginActionResult =>
+      handle(pluginId, 'onEdit', 'editable values', componentId, (p, ctx) => {
+        if (value !== null && !['string', 'number', 'boolean'].includes(typeof value)) throw 'Only text, numbers, true/false and null can be set';
+        return p.onEdit!(String(editId), value as string | number | boolean | null, ctx);
+      }),
     /** restart: Clear ends the session and hands out a fresh record */
     syncTimeline(on: boolean, restart = false): void {
       if (on === timelineOn && !(on && restart)) return;

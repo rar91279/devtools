@@ -4,8 +4,7 @@ Round 82, user decision 2026-12-21: top finding 2.5 of `docs/team/tab-review-202
 
 ## What Changes
 
-- `call()` (panel and inspector providers): a result with a `then` function becomes the error "<label>: panel() returned a Promise. Return the content synchronously." (or "inspector()"). The Promise's rejection is caught so it does not show as an unhandled rejection.
-- `runAction` and `editValue`: a returned thenable becomes the error "<label>: onAction() returned a Promise. It ran, but DevTools cannot wait for it; finish synchronously." (or "onEdit()"), with the rejection caught.
+- `call()` (panel and inspector providers), `runAction` and `editValue`: a result with a `then` function becomes the error "<label>: <name>() returned a Promise; return synchronously" (one short shared text, to stay within the byte budget). The rejection is caught so it does not show as an unhandled rejection.
 - Docs: one sentence in `docs/antora/.../plugins.adoc` (and the user guide's plugin section): providers and handlers run synchronously; start async work yourself and show its result on the next refresh.
 
 ## Capabilities

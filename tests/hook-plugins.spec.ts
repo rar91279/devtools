@@ -219,6 +219,23 @@ describe('plugin actions', () => {
     expect(plugins.runAction('loud', 'x')).toEqual({ error: 'nope' });
   });
 
+  it('reports async providers and handlers as errors and catches their rejection', async () => {
+    const { plugins, register } = setup({ contexts: { 'aui-1': { id: 'aui-1' } as unknown as PluginContext } });
+    const rejected = (() => Promise.reject(new Error('x'))) as never;
+    register({ id: 'slow', label: 'Slow', panel: (async () => content()) as never, inspector: rejected, onAction: rejected, onEdit: rejected });
+    const unhandled = mock(() => {});
+    process.on('unhandledRejection', unhandled);
+    const [panel] = plugins.panels();
+    expect(panel.content).toBeUndefined();
+    expect(panel.error).toBe('Slow: panel() returned a Promise; return synchronously');
+    expect((plugins.sections('aui-1') as { error?: string }[])[0].error).toBe('Slow: inspector() returned a Promise; return synchronously');
+    expect(plugins.runAction('slow', 'go')).toEqual({ error: 'Slow: onAction() returned a Promise; return synchronously' });
+    expect(plugins.editValue('slow', 'n', 1)).toEqual({ error: 'Slow: onEdit() returned a Promise; return synchronously' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    process.off('unhandledRejection', unhandled);
+    expect(unhandled).not.toHaveBeenCalled();
+  });
+
   it('runs built-in actions', () => {
     const onAction = mock(() => undefined);
     const { plugins } = setup({ builtIns: [{ id: 'au:i18n', label: 'i18n', api: 2, panel: () => content(), onAction }] });
