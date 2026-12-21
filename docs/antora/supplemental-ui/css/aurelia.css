@@ -2077,3 +2077,12 @@ footer.footer {
     border-top-color: #3a393b;
   }
 }
+
+.doc .imageblock.drawing .content {
+  text-align: center;
+}
+
+.doc .imageblock.drawing img {
+  border: none;
+  border-radius: 0;
+}
