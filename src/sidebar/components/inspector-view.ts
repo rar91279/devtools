@@ -1437,6 +1437,7 @@ export class InspectorView {
       row('Aliases', d.aliases?.length ? d.aliases.join(', ') : MISSING),
       row('Containerless', yesNo(d.containerless)),
       row('Shadow DOM', d.shadow ?? MISSING),
+      ...(d.ssr ? [d.ssr === 'adopted' ? row('Server HTML', 'Adopted', 'This element took over the HTML the server sent') : row('Server HTML', 'Rendered in the browser', 'Created on the client after hydration')] : []),
       row('Native <slot>', yesNo(d.hasSlots), 'Uses shadow DOM <slot> elements. <au-slot> projections are listed under Slots.'),
       row('Capture', yesNo(d.capture)),
       row('Registered resources', d.dependencies ? String(d.dependencies.length) : MISSING, d.dependencies?.length ? d.dependencies.join(', ') : null),

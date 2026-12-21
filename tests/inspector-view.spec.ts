@@ -789,6 +789,18 @@ describe('InspectorView (rendered)', () => {
       await stop(true);
     });
 
+    it('shows Server HTML after Shadow DOM only in a hydrated app', async () => {
+      for (const [ssr, value, title] of [['adopted', 'Adopted', 'This element took over the HTML the server sent'], ['client', 'Rendered in the browser', 'Created on the client after hydration']]) {
+        const { appHost, vm, stop } = await render(stubDebugHost({ getDefinition: mock().mockResolvedValue({ ...definition, ssr }) }), ci('ssr-child'));
+        vm.toggleSection('definition');
+        await tasksSettled();
+        expect(rows(appHost).slice(3, 5)).toEqual(['Shadow DOM: open', `Server HTML: ${value}`]);
+        expect((appHost.querySelectorAll('.definition-row')[4] as HTMLElement).title).toBe(title);
+        vm.toggleSection('definition');
+        await stop(true);
+      }
+    });
+
     it('shows – for fields an Aurelia 1 behavior does not have', async () => {
       const host = stubDebugHost({ getDefinition: mock().mockResolvedValue({ name: 'counter', aliases: null, containerless: false, shadow: 'none', hasSlots: null, capture: null, dependencies: null, watches: null }) });
       const { appHost, vm, stop } = await render(host, ci('counter'));
