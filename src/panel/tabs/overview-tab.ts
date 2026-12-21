@@ -35,7 +35,6 @@ export interface AppCard {
   router: boolean;
   stores: string;
   plugins: string[];
-  bare: boolean;
   counts: string;
   errors: string | null;
 }
@@ -102,7 +101,6 @@ export function appCards(apps: AppSummary[], roots: ComponentNode[], router: Rou
       router: !!app.router,
       stores: stores.length ? `${plural(stores.length, 'store')} · ${stores.join(', ')}` : '',
       plugins: app.plugins ?? [],
-      bare: !app.router && !stores.length,
       counts: sum.attributes ? `${plural(sum.elements, 'component')} · ${plural(sum.attributes, 'attribute')}` : plural(sum.elements, 'component'),
       errors: sum.errors ? plural(sum.errors, 'error') : null,
     };

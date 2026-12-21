@@ -85,7 +85,8 @@ describe('appCards', () => {
   it('names each section by its root and leaves out facts that do not exist', () => {
     const [first, second] = appCards(APPS, ROOTS, ROUTER, {});
     expect([first.name, first.hostTag, first.version, first.path, first.routes, first.stores, first.plugins, first.label]).toEqual(['app', null, '', '/users', '3 routes', '1 store · default', ['i18n'], 'app app']);
-    expect([second.name, second.path, second.router, second.stores, second.plugins, second.bare]).toEqual(['second-app', null, false, '', [], true]);
+    expect([second.name, second.path, second.router, second.stores, second.plugins]).toEqual(['second-app', null, false, '', []]);
+    expect(second).not.toHaveProperty('bare');
   });
 
   it('counts and names the stores', () => {
@@ -100,7 +101,7 @@ describe('appCards', () => {
   it('shows the route only on the app the router snapshot belongs to', () => {
     const apps = [{ ...APPS[0] }, { ...APPS[1], router: true }];
     const [first, second] = appCards(apps, ROOTS, ROUTER, {});
-    expect([first.path, second.path, second.router, second.bare]).toEqual(['/users', null, true, false]);
+    expect([first.path, second.path, second.router]).toEqual(['/users', null, true]);
   });
 
   it('sums lifecycle errors over the app tree', () => {
@@ -140,7 +141,7 @@ describe('OverviewTab', () => {
     expect(text(appHost)).not.toContain('Aurelia 2');
     expect(cards(appHost).map((card) => card.getAttribute('aria-label'))).toEqual(['app app', 'second-app app']);
     expect(text(cards(appHost)[0])).toContain('Route /users 3 routes');
-    expect(text(cards(appHost)[1])).toContain('No router, no store');
+    expect(text(cards(appHost)[1])).not.toContain('No router');
     expect(text(appHost)).not.toMatch(/App 1|None|Version/);
     await stop(true);
   });
@@ -214,10 +215,11 @@ describe('OverviewTab', () => {
     await stop(true);
   });
 
-  it('shows the page status and follows the Timeline recording flag', async () => {
+  it('hides the page status while idle and follows the Timeline recording flag', async () => {
     const { appHost, shell, stop } = await render();
     const page = () => text(appHost.querySelector('[aria-label="This page"]')!);
-    expect(page()).toBe('This page No errors, nothing recording.');
+    expect(appHost.querySelector('[aria-label="This page"]')).toBeNull();
+    expect(text(appHost)).not.toContain('nothing recording');
     shell.tabs[0].recording = true;
     await settle();
     expect(page()).toBe('This page Timeline is recording Timeline');

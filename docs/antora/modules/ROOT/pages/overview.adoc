@@ -10,7 +10,7 @@ There is no setting for it; clearing the extension's storage shows it again.
 The screenshot below shows a panel that has been used, so it has no hint.
 
 .Two apps in one document
-image::overview.png[Overview tab: the app section with route /, 5 routes, Store 1 store · default and 20 components · 27 attributes, the facts inset like the section title; the second-app section with 2 components and No router, no store; then This page with No errors, nothing recording]
+image::overview.png[Overview tab: the app section with route /, 5 routes, Store 1 store · default and 20 components · 27 attributes, the facts inset like the section title; the second-app section with 2 components]
 
 [#app-switcher]
 == App switcher
@@ -66,7 +66,7 @@ The counts are a button that selects the app's root component in xref:components
 |i18n, Dialogs and Validation as the xref:plugins.adoc[Plugins] tab finds them, only when there are some; "i18n" and "Validation" open their own tabs (xref:i18n.adoc[i18n], xref:validation.adoc[Validation]) when the bar shows them, every other name opens the Plugins tab
 |===
 
-An app with neither router nor store says "No router, no store".
+An app with neither router nor store shows only its Components row.
 The route belongs to the first app with a router; another app with its own router shows a "Routes" link instead.
 
 == Server-rendered apps
@@ -87,7 +87,7 @@ After the apps, *This page* lists only what is going on:
 * "Profiler is recording", with a link to the xref:profiler.adoc[Profiler]
 * the apps in iframes, with the frame names
 
-On a quiet page it says "No errors, nothing recording."
+On a quiet page it is not shown.
 The coloured dots only repeat what the text says.
 Without a started app the tab says "No Aurelia app has started yet. Apps appear here when they start."
 

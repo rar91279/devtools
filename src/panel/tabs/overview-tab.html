@@ -43,12 +43,10 @@
           <dd><button repeat.for="plugin of card.plugins" type="button" class="text-btn" data-icon="go-to" title.bind="pluginLinks[plugin].title" click.trigger="showTab(pluginLinks[plugin].tab)">${plugin}</button></dd>
         </template>
       </dl>
-      <p if.bind="card.bare" class="overview-bare">No router, no store</p>
     </section>
-    <section if.bind="loaded && !error" class="overview-section" aria-label="This page">
+    <section if.bind="loaded && !error && pageItems.length" class="overview-section" aria-label="This page">
       <div class="overview-header"><h2 class="overview-title">This page</h2></div>
-      <p if.bind="!pageItems.length" class="overview-quiet">No errors, nothing recording.</p>
-      <ul else class="overview-page">
+      <ul class="overview-page">
         <li repeat.for="item of pageItems">
           <span class="overview-dot overview-dot-${item.dot}" aria-hidden="true"></span>
           <span>${item.text}</span>

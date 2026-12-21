@@ -46,9 +46,10 @@ test.describe('Overview tab in real DevTools', () => {
       await expect.poll(() => panel.eval<string[]>(APPS), { timeout: 15000 }).toHaveLength(2);
       const [first, second] = await apps(panel);
       expect(first).toMatch(/^app( <[a-z-]+>)? Route \/\S* \d+ routes? Store 1 store · default Components \d+ components? · \d+ attributes?/);
-      expect(second).toMatch(/^second-app( <[a-z-]+>)? Components [1-9]\d* components?.* No router, no store$/);
+      expect(second).toMatch(/^second-app( <[a-z-]+>)? Components [1-9]\d* components?/);
+      expect(second).not.toContain('No router');
       expect(`${first} ${second}`).not.toMatch(/App 1|None|Version|Show root|Aurelia [12]/);
-      await expect.poll(() => page(panel)).toBe('This page No errors, nothing recording.');
+      await expect.poll(() => page(panel)).toBe('');
       expect(await panel.eval<string[]>(STATUS)).toEqual(['2 apps']);
       expect(await panel.eval<string>(`document.querySelector('footer[aria-label="Status"] refresh-button button').getAttribute('aria-label')`)).toBe('Refresh apps');
       expect(await panel.eval<number>(`document.querySelectorAll('#panel-overview .pane-toolbar').length`)).toBe(0);

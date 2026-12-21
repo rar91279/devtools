@@ -374,7 +374,7 @@ app is in an iframe. Under the header only the facts that exist:
 | Components | "20 components · 27 attributes", counted the way the Components status bar counts them (template controllers such as `if` and `repeat` are attributes). The counts are a button that selects the app's root component in Components. "N errors" opens Components with the search set to `has:errors` when the app's components have lifecycle errors |
 | Plugins | i18n, Dialogs and Validation as the Plugins tab finds them, only when there are some; "i18n" and "Validation" open their own tabs when the bar shows them, every other name opens the Plugins tab |
 
-An app with neither router nor store says "No router, no store". The route
+An app with neither router nor store shows only its Components row. The route
 belongs to the first app with a router; another app with its own router shows
 a "Routes" link instead.
 
@@ -382,8 +382,8 @@ a "Routes" link instead.
 
 After the apps, **This page** lists only what is going on: the lifecycle
 errors (with a link that opens Components with the search `has:errors`), "Timeline is recording" and "Profiler is
-recording" (with a link), and the apps in iframes. On a quiet page it says
-"No errors, nothing recording." The coloured dots only repeat what the text
+recording" (with a link), and the apps in iframes. On a quiet page it is not
+shown. The coloured dots only repeat what the text
 says. Without a started app the tab says "No Aurelia app has started yet.
 Apps appear here when they start."
 
