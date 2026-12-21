@@ -63,32 +63,16 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
       const version = detectControllerVersion(controller);
       const deps = [];
 
-      if (version === 2) {
-        const Type = controller.definition?.Type;
-        if (Type && Type.inject) {
-          const injectKeys = isArray(Type.inject) ? Type.inject : [Type.inject];
-          injectKeys.forEach(key => {
-            deps.push({
-              name: extractKeyName(key) || 'unknown',
-              key: String(key),
-              type: inferDependencyType(key)
-            });
+      const Type = version === 2 ? controller.definition?.Type : version === 1 ? controller.behavior?.target : null;
+      if (Type && Type.inject) {
+        const injectKeys = isArray(Type.inject) ? Type.inject : [Type.inject];
+        injectKeys.forEach(key => {
+          deps.push({
+            name: extractKeyName(key) || 'unknown',
+            key: String(key),
+            type: inferDependencyType(key)
           });
-        }
-      }
-
-      if (version === 1) {
-        const Type = controller.behavior?.target;
-        if (Type && Type.inject) {
-          const injectKeys = isArray(Type.inject) ? Type.inject : [Type.inject];
-          injectKeys.forEach(key => {
-            deps.push({
-              name: extractKeyName(key) || 'unknown',
-              key: String(key),
-              type: inferDependencyType(key)
-            });
-          });
-        }
+        });
       }
 
       return { dependencies: deps, containerDepth: 0 };
