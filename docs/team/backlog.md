@@ -1407,3 +1407,64 @@ UX noise check (UX expert, 2026-12-21): items 0-2 change nothing visible; items 
 Item 2 result (`hook-lean`, developer, 2026-12-21): `build/hook.js` 254,731 -> 254,206 bytes (-525; goal -400 met); `hook-plugins.js` 16,707 and the pre-hook 3,714 unchanged. Merged: `component-info.ts` value row and instructions row (-324), `di-snapshot.ts` inject read (-133), `profiler.ts` Aurelia 1 attached/unbind end through `runSpan` (-68). Not merged: the Aurelia 1 bind/detached start (`v1Start`) ends with `pop` and keeps the span open, so `runSpan` would close it early; the `memory.ts` counter scaffold grew the build by 20 bytes, so it stays. Method names pinned in `tests/hook-api-names.spec.ts` (132 names). Panel check: opt-in `TREE_BENCH=1 bun test tests/tree-view-bench.spec.ts` applies a 5,000-row tree to `TreeView` in a median of 19.0 ms (20 rows rendered), under the 100 ms bound, so no panel fix is planned. HOOK_MEASURE before/after is for QA.
 
 ASK USER (none blocking; the default is built): (1) README: shrink the Features list to one line per surface plus the tab names, linking the guide (default), or keep the per-tab descriptions in README too? (2) Docs: Opting out moves from Settings to Install and open (default; it is not a setting), or stays in Settings? (3) Still open from earlier rounds: G9 agent writes beyond one property behind an opt-in (default: not built).
+
+## Round 81
+
+Planned on 2026-12-21 by the Project Owner with the Architect and the UX expert, on HEAD `e90e8071` (round 80 QA passed, no open product defect; the five round 80 changes archived in the planning commit, plain move, their requirements were already in `openspec/specs`, no task open). User decisions 2026-12-21: rounds 81-85 are the UX rounds, run back to back without the user, stopping once weekly usage reaches 80%; round 81 is the 13 consistency rules 1.1-1.13 of `docs/team/tab-review-2026-12-21.md`, the Q5 renames and "one name per injected service"; every UX round starts with a noise pass; the Services "in N containers" text stays muted grey (the warn-colour CSS was reverted; the working tree is clean at HEAD and `services-tab` "in <n> containers" already says muted, so nothing to build). OpenSpec changes (validated strict): `round-80-followups`, `di-one-name`, `ux-empty-and-counts`, `ux-status-and-actions`, `ux-keyboard-and-roles`, `ux-framework-words`.
+
+Bytes at HEAD (built, `dist/` current, no `src/` change since the round 80 QA): `build/hook.js` 254,206 of 260,000, `hook-plugins.js` 16,707 of 20,000, pre-hook 3,714 (project limit 3,840, bar 4,096). Round 81 budget: all three unchanged; only `ux-framework-words` may add at most +40 to `hook.js`, and only if its Verify first 3 finds no panel-side way to relabel Aurelia 1 spans.
+
+### Noise pass (UX expert, 2026-12-21)
+
+Surfaces the round touches: Inspector (panel, Elements pane, Sources pane), Services, Resources, Overview, Store, Profiler, Memory and leak check, Components status, Messaging, Router, Timeline, Validation. Rule per surface: show what answers the developer's question, empty means hidden, nothing new always visible.
+
+| # | Surface | Noise | Result | Built in |
+|---|---|---|---|---|
+| N1 | Inspector DI rows below 320 px | "×2" replaces "in 2 containers" at narrow width; a symbol to decode | hide the shadow count below 320 px; the row title already says "also registered in ..." | `ux-empty-and-counts` |
+| N2 | Memory summary, leak lines | "app ×1" on single instances | a count of 1 shows the name only | `ux-empty-and-counts` |
+| N3 | Profiler detail | "started N requests" repeats the request a "waits for" line already names; "Selected row" heading says nothing | drop both (the region keeps its accessible name) | `ux-keyboard-and-roles` |
+| N4 | Status bar | secondary items that read 0 ("0 attributes", "0 hidden") | hide a secondary item at 0 | `ux-status-and-actions` |
+| N5 | Resources detail | "Class (unknown)" row and an enabled Sources that cannot open anything | hide the row; Sources and Editor disabled with the reason in the title | `ux-status-and-actions` |
+| N6 | Inspector DI alias rows | "IHttpClient, HttpClient" | one name, others in the tooltip as "a.k.a." (user decision) | `di-one-name` |
+| – | Rules that are noise cuts themselves | Services Used by and Resources Used in bodies for nothing, Inspector Updates/Goes to, Overview "No router, no store" and idle "This page", Store payload of only `type`, always-visible open-action glyphs, Router "History 3", Timeline disabled Save, "Select <name> in Components" | built as rules 1.1, 1.4, 1.5, 1.11, 1.12 | the rule changes |
+
+Not cut (checked): the Sources pane shows only the shared inspector, so it gets N1 and N6 and nothing else; the Profiler Waterfall/Ranked group stays (it is the single-choice standard); Load stays in the Timeline toolbar while empty (it is the way in). Timeline detail trimming (3.29, 3.30) and stack-frame folding (3.31 second half) are noise too, but belong to the Timeline small findings of a later round.
+
+### Checked against HEAD
+
+| Item | State at HEAD | Bytes | Pick |
+|---|---|---|---|
+| 0 Review 1 dead-member guard limit | `deadMembers` counts words over `src/` and `e2e/`; no `shortcut:` comment | 0 | built, item 0 (`round-80-followups` D1) |
+| 0 Review 2 maintainer list in the guide | `docs/user-guide.md` line 1038 "Manual checks, once per release ... (for maintainers)" | 0 | built, item 0 (D2, to `docs/team/release-checks.md`) |
+| 0 Archive round 80 | five changes, all tasks ticked, deltas already in `openspec/specs` | 0 | done in the planning commit |
+| One name per injected service | `inspector-view.ts:259` `name: held.keys.join(', ')`; the hook sends no per-key alias flag (`di-snapshot.ts` `heldFields`); fixture `di-modes` `settings = resolve(ISettings)` with `aliasTo(IAppConfig, ISettings)` | 0 | built, item 1 (`di-one-name`; key chosen by field name, then interface style, then first) |
+| 1.1 Empty sections | Services Used by body "No component uses it." (`services-tab.html:117`); Resources Used in an `h3`; Inspector Updates without "off"; "Goes to" always; Overview "No router, no store" and "This page" always; Store payload whenever present | 0 | built, item 2 |
+| 1.2 Counts in words | `profile.ts:72` "updates (n)"; `profiler-tab.ts:114` "n×", `:834` "×n"; `memory-tab.ts:83`, `leak-check.*` "×n"; DI "×2" narrow; Store pin chip text includes the "×" glyph | 0 | built, item 2 (outlines on the page keep "×N": canvas labels, not rows) |
+| 1.3 Counts match | Repeat context count from all entries; Components "27 attributes" counts template controllers (Q4); Messaging footer counts channels only; Store footer counts preserved rows | 0 | built, item 2 (rows) and item 3 (status bar) |
+| 1.4 Status bar | Components one item joined with " · "; Messaging one item; Resources no "N hidden"; Store no "N before reload"; Router label `History ${n}` | 0 | built, item 3 |
+| 1.5 Hover glyphs | `.open-actions` (`base.css:380`) and stack frames always visible | 0 | built, item 3 |
+| 1.6 Sources and Editor | Resources detail and leak row: Sources only | 0 | built, item 3 |
+| 1.7 Resources keyboard | no Enter/Esc between list and detail | 0 | built, item 4 |
+| 1.8 Roles | Router History `role="list"`; inspector binding/controller rows clickable `div`s | 0 | built, item 4 |
+| 1.9 Single choice | creation kind chips `aria-pressed`; Profiler Group by component checkbox row | 0 | built, item 4 |
+| 1.10 Detail header | Profiler "Selected row" `h3` | 0 | built, item 4 |
+| 1.11 Action label | Validation and Messaging "Select <name> in Components" | 0 | built, item 3 |
+| 1.12 Save hidden | Timeline Save `disabled` while empty | 0 | built, item 3 |
+| 1.13 Words + Q5 | `kindLabel` custom element for template controllers; "Lifetime"; "declared"; Timeline "Event" four ways; Aurelia 1 "activate" spans; "prop/attr/${}/fn"; "BUTTON.onclick" | 0 (+40 at most, see budget) | built, item 5, except "BUTTON.onclick" (3.38: needs the trigger joined to the long-frame script, not a word swap; round 82 with the Profiler small findings) |
+
+Skipped as already built: 2.4, 2.9, 3.71-3.74 and Q1 (round 78). No round 81 rule was found already true at HEAD.
+
+Findings of later rounds that round 81 builds because a rule covers them (rounds 82-85 skip them): 2.2, 2.8 (text and title; the grouping 3.16 stays for round 84), 2.13, Q4 with 3.3 and 3.6, 3.1, 3.8 (first half), 3.10, 3.11, 3.12, 3.13, 3.17, 3.18, 3.19, 3.21, 3.22, 3.23, 3.25, 3.28, 3.31 (first half), 3.33, 3.34, 3.35, 3.37, 3.40, 3.43, 3.44, 3.47, 3.48, 3.50, 3.51.
+
+### Build order
+
+| Order | Item | Change | Size |
+|---|---|---|---|
+| 0 | Round 80 carry-over: `shortcut:` comment on the dead-member guard; maintainer checklist to `docs/team/release-checks.md` | `round-80-followups` | S |
+| 1 | One name per injected service, others as "a.k.a." in the tooltip; Show in Services uses it | `di-one-name` | S |
+| 2 | 1.1 empty sections, 1.2 counts in words, 1.3 row counts; N1, N2 | `ux-empty-and-counts` | M |
+| 3 | 1.4 status bar with 1.3 footers and Q4, 1.5 hover glyphs, 1.6 Sources+Editor, 1.11 label, 1.12 Save hidden; N4, N5 | `ux-status-and-actions` | M |
+| 4 | 1.7 Resources keyboard, 1.8 listbox and button rows, 1.9 single choice, 1.10 Profiler detail header; N3 | `ux-keyboard-and-roles` | M |
+| 5 | 1.13 framework words with Q5 (Registration, DOM event, Details) | `ux-framework-words` | S-M |
+
+ASK USER (none blocking; the default is built): (1) One name per injected service: which key when both are interface-style (`IAppConfig` and its alias `ISettings`)? Default: the key whose name matches the field (`settings` -> `ISettings`), else the first `I`-key, else the first key; a per-key alias flag from the hook would be exact but costs hook bytes, which the user ruled out. (2) Timeline title column header, today "Event" over every row kind: default "Name" (Q5 renames the DOM event type; the column holds messages, navigations and errors too). (3) Rule 1.2 word form for repeated names: default "user-card (3 instances)" in Memory and the leak check, "(2 times)" in the Profiler; a count of 1 shows the name only. (4) Still open from earlier rounds: G9 agent writes beyond one property behind an opt-in (default: not built).
