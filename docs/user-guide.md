@@ -2903,8 +2903,8 @@ profile, and sync live between the panel and the pane.
 The page starts with a **Keyboard shortcuts** button that opens every
 shortcut, one table per area, in its own view (**Back** returns to Settings).
 Then it groups the settings by what they change: **Components** (selection,
-hover and, in the panel, **Hide in the tree**), **Recording** (Track updates
-and what else is recorded), **Privacy** (Hide values) and **Editor**, then the
+hover, in the panel, **Hide in the tree**, then Track updates), **Recording**
+(what else is recorded), **Privacy** (Hide values) and **Editor**, then the
 About line. In a wide panel the groups sit in two columns. The picker button
 is hidden while Settings is open.
 
@@ -2916,11 +2916,11 @@ is hidden while Settings is open.
 | Hide in the tree: Hide template controllers, Hide custom attributes, Hide framework elements | Off | Hides those rows in the Components tree; their children move up a level. Panel only. The Components toolbar's **Components only** switches all three at once. See [Component tree](#component-tree). |
 | Hide in the tree: Hide components whose name matches | Off, empty | Hides rows whose name or written tag matches the case-insensitive regular expression in the field; their children move up a level. An invalid expression shows "Not a valid regular expression" and hides nothing. Panel only. See [Component tree](#component-tree). |
 | Show hidden (cached) components | Off | Lists the components an `if`, `switch` case or `promise` branch keeps while hidden, as muted read-only rows with the badge `cached`. Panel only. See [Component tree](#component-tree). |
-| **Recording** | | |
 | Track updates | Off | Counts updates in the tree and lists them under Updates. Alt+U. See below. |
 | Outline updates on the page | Off | Under Track updates, disabled while it is off. Outlines a component on the page when it re-renders. See below. |
+| **Recording** | | |
 | Show Aurelia in the Performance panel | Off | Adds an Aurelia track group to Chrome Performance recordings. See below. |
-| Keep the last [500] Timeline events | 500 | Rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Panel only. |
+| Keep the last [500] Timeline events | 500 | Rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Each kept event uses memory in the page and in DevTools (the field's tooltip). Panel only. |
 | Record where actions and messages come from | Off | Keeps a stack trace with each Store action and published message, for Dispatched from and Published from. Panel only. See below. |
 | **Privacy** | | |
 | Hide values of keys matching | `password\|passwd\|secret\|token\|authorization\|api[-_]?key\|cookie\|session` | A case-insensitive pattern of key names. Store Export and Copy as test, Timeline Save, Copy as JSON (inspector), Messaging Copy as JSON and a row's Copy write `"[hidden]"` in place of the value of every matching key, at any depth, and the agent tools show `[hidden]` for them and cannot set them. Values on screen stay visible. Empty keeps every value. A pattern that is not valid shows "Not a valid pattern; still using the last one." and is not saved. See below. |
@@ -3160,7 +3160,7 @@ event detail. Set it up once in the **Editor** group of the settings:
   editor uses it while no project root is saved. The message then ends with
   "(project folder from your dev server)". The folder is never saved on its
   own: while no root is saved the Project root field shows that folder with
-  the note "From your dev server."; typing another folder saves it, and
+  the note "Detected from your dev server."; typing another folder saves it, and
   clearing the field goes back to the dev server folder. When the saved root
   differs, the group says "Your dev server reports a different folder:
   <folder>." with a **Use this folder** button that saves it. It also reminds

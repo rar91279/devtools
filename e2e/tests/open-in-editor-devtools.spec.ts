@@ -515,7 +515,7 @@ test.describe('Open in editor in real DevTools', () => {
     const panel = await openPanel(context, port, 'http://localhost:4192/', (app) => expect(app.locator('user-card').first()).toBeVisible());
     await expectDetectedRoot(panel, FIXTURE_V2);
     await panel.eval(`(document.querySelector('panel-app button[aria-label="Settings"]').click(), true)`);
-    await expect.poll(() => panel.eval<string | null>(`document.getElementById('editor-root-hint')?.textContent.trim() ?? null`)).toBe('From your dev server.');
+    await expect.poll(() => panel.eval<string | null>(`document.getElementById('editor-root-hint')?.textContent.trim() ?? null`)).toBe('Detected from your dev server.');
     expect(await panel.eval<string>(`document.getElementById('editor-root').value`)).toBe(FIXTURE_V2);
     const text = await panel.eval<string>(`document.querySelector('#settings-page').textContent`);
     expect(text).toContain('To edit files on disk from Sources, connect this folder in Sources > Workspace.');

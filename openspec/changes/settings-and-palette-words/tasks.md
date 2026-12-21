@@ -4,12 +4,12 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-3; outcome in the first commit body.
+- [x] 1.1 Design "Verify first" 1-3; outcome in the first commit body.
 
 ## 2. Build (unit first, then code)
 
-- [ ] 2.1 D1 Track updates in the Components group (unit order test), `settings.adoc` and `docs/user-guide.md`.
-- [ ] 2.2 D2, D3 root note and buffer title (unit).
+- [x] 2.1 D1 Track updates in the Components group (unit order test), `settings.adoc` and `docs/user-guide.md`.
+- [x] 2.2 D2, D3 root note and buffer title (unit).
 - [ ] 2.3 D4, D5 palette words and duplicate details (unit), palette docs lines.
 
 ## 3. QA

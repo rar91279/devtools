@@ -7,7 +7,7 @@ kbd:[?] (on a German keyboard kbd:[Shift+ß]) opens the Keyboard shortcuts view 
 Changes apply at once, are stored per browser profile, and sync live between the panel and the pane.
 
 The page starts with a *Keyboard shortcuts* button that opens every shortcut (see xref:shortcuts.adoc[Keyboard shortcuts]) in its own view; its *Back* returns to Settings.
-Then it groups the settings by what they change: *Components* (selection, hover and, in the panel, *Hide in the tree*), *Recording* (Track updates and what else is recorded), *Privacy* (Hide values) and *Editor*, then the About line.
+Then it groups the settings by what they change: *Components* (selection, hover, in the panel, *Hide in the tree*, then Track updates), *Recording* (what else is recorded), *Privacy* (Hide values) and *Editor*, then the About line.
 The picker button is hidden while Settings is open.
 In a wide panel the groups sit in two columns.
 
@@ -43,8 +43,6 @@ image::settings-narrow.png[Settings page at 360 pixels wide: the groups in one c
 |Off
 |Lists the components an `if`, `switch` case or `promise` branch keeps while hidden, as muted read-only rows with the badge `cached`. Panel only. See xref:components.adoc#_component_tree[Component tree].
 
-3+|*Recording*
-
 |Track updates
 |Off
 |Counts updates in the tree and lists them under Updates. kbd:[Alt+U]. See <<flash>>.
@@ -53,13 +51,15 @@ image::settings-narrow.png[Settings page at 360 pixels wide: the groups in one c
 |Off
 |Under Track updates, disabled while it is off. Outlines a component on the page when it re-renders. See <<flash>>.
 
+3+|*Recording*
+
 |Show Aurelia in the Performance panel
 |Off
 |Adds an Aurelia track group to Chrome Performance recordings. See <<performance>>.
 
 |Keep the last [500] Timeline events
 |500
-|Rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Panel only.
+|Rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Each kept event uses memory in the page and in DevTools (the field's tooltip). Panel only.
 
 |Record where actions and messages come from
 |Off

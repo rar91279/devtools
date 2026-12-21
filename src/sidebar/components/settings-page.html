@@ -62,9 +62,6 @@
           <input type="checkbox" checked.to-view="treeCached" change.trigger="emit('treeCached', $event.target.checked)">
           Show hidden (cached) components
         </label>
-      </fieldset>
-      <fieldset class="setting-group">
-        <legend>Recording</legend>
         <label class="setting">
           <input type="checkbox"
                  checked.bind="updateHighlight"
@@ -87,6 +84,9 @@
           ${updateHighlightError}
           <button type="button" class="text-btn" data-icon="refresh" click.trigger="retryUpdateHighlight()">Retry</button>
         </div>
+      </fieldset>
+      <fieldset class="setting-group">
+        <legend>Recording</legend>
         <label class="setting">
           <input type="checkbox"
                  checked.bind="performanceTrack"
@@ -96,7 +96,7 @@
         </label>
         <p if.bind="hasPerformanceTrackError" id="performance-track-help" class="setting-hint notice-error" role="alert">${performanceTrackError}</p>
         <p else id="performance-track-help" class="setting-hint">${performanceTrackHelp}</p>
-        <label if.bind="hasBufferSize" class="setting setting-number">Keep the last <input type="number" id.bind="bufferFieldId" min="50" max="5000" step="50" value.to-view="bufferSize" change.trigger="emitBufferSize($event)"> Timeline events</label>
+        <label if.bind="hasBufferSize" class="setting setting-number" title="Each kept event uses memory in the page and in DevTools.">Keep the last <input type="number" id.bind="bufferFieldId" min="50" max="5000" step="50" value.to-view="bufferSize" change.trigger="emitBufferSize($event)"> Timeline events</label>
         <template if.bind="hasRecordOrigins">
           <label class="setting">
             <input type="checkbox"
@@ -124,7 +124,7 @@
           ${rootLabel}
           <input type="text" id.bind="rootFieldId" placeholder.bind="rootPlaceholder" spellcheck="false" autocomplete="off" aria-describedby.bind="rootDescribedBy" value.to-view="rootFieldValue" change.trigger="emitEditorRoot($event)">
         </label>
-        <p if.bind="rootFromServer" id.bind="rootHintId" class="setting-hint">From your dev server.</p>
+        <p if.bind="rootFromServer" id.bind="rootHintId" class="setting-hint">Detected from your dev server.</p>
         <p if.bind="differentRootHint" id.bind="rootHintId" class="setting-hint">
           ${differentRootHint}
           <button type="button" class="text-btn" data-icon="folder" click.trigger="useDetectedRoot()">Use this folder</button>

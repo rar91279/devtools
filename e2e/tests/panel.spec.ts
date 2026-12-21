@@ -649,6 +649,8 @@ test.describe('Aurelia panel settings page', () => {
     expect(await settings.locator('legend').allTextContents()).toEqual(['Components', 'Recording', 'Privacy', 'Editor']);
     await expect(page.getByRole('button', { name: 'Pick a component on the page' })).toHaveCount(0);
     await expect(settings.getByRole('spinbutton', { name: /^Keep the last .*Timeline events$/ })).toBeVisible();
+    expect(await settings.locator('label.setting-number').getAttribute('title')).toBe('Each kept event uses memory in the page and in DevTools.');
+    expect(await settings.getByRole('checkbox', { name: 'Track updates' }).evaluate((box) => box.closest('fieldset')!.querySelector('legend')!.textContent)).toBe('Components');
     expect(await settings.getByRole('table').count()).toBe(0);
     const outline = await settings.getByRole('heading', { name: 'Settings' }).evaluate((h) => getComputedStyle(h).outlineStyle);
     expect(outline).toBe('none');

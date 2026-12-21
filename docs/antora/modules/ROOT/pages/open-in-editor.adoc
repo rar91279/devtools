@@ -103,7 +103,7 @@ Other origins are never asked, and a folder that is not an absolute path (or is 
 
 The folder is never saved on its own. The *Editor* group shows:
 
-* The folder as the *Project root* value with the note "From your dev server." while no root is saved. Typing another folder saves it; clearing the field shows the dev server folder again.
+* The folder as the *Project root* value with the note "Detected from your dev server." while no root is saved. Typing another folder saves it; clearing the field shows the dev server folder again.
 * "Your dev server reports a different folder: <folder>." and *Use this folder* when the saved root differs.
 * Nothing extra when the saved root is the same folder.
 

@@ -44,11 +44,15 @@ A gear button labelled "Settings" (`aria-expanded`, `aria-controls="settings-pag
 - **THEN** the page's `scrollWidth` is not larger than its `clientWidth` and the gear is visible
 
 ### Requirement: Settings page groups
-The Settings page SHALL contain, in order, the "Keyboard shortcuts" link, "Components" (Follow, Highlight on hover, then in the panel "Hide in the tree" and "Show hidden (cached) components"), "Recording" (Track updates, Outline updates, Performance panel, and in the panel the Timeline buffer and Record origins), "Privacy" (Hide values), "Editor" and the About line. No setting SHALL be added or removed.
+The Settings page SHALL contain, in order, the "Keyboard shortcuts" link, "Components" (Follow, Highlight on hover, then in the panel "Hide in the tree" and "Show hidden (cached) components", then Track updates and Outline updates), "Recording" (Performance panel, and in the panel the Timeline buffer and Record origins), "Privacy" (Hide values), "Editor" and the About line. No setting SHALL be added or removed.
 
 #### Scenario: Group order in the panel
 - **WHEN** the user opens Settings in the panel
 - **THEN** the Keyboard shortcuts link comes first, then the groups Components, Recording, Privacy and Editor, then the About line
+
+#### Scenario: Track updates under Components [unit]
+- **WHEN** the Settings page renders
+- **THEN** Track updates and Outline updates are inside the Components group and Recording starts with the Performance panel setting
 
 ### Requirement: Question mark opens the shortcuts
 Pressing `?` (by `event.key`, without Ctrl, Alt or Meta) outside a text field (`input`, `textarea`, `select`, contenteditable) SHALL open the "Keyboard shortcuts" view with focus on its heading, on both surfaces, and prevent the default action.
@@ -165,11 +169,11 @@ When `au-devtools.editor` still holds a non-empty `root` and the inspected origi
 - **THEN** the first surface shows no root and moves nothing, `au-devtools.editor-root.http://localhost:5173` is `C:\dev\app`, `au-devtools.editor` is `{ preset: 'vscode', template: '' }`, and the second origin has no root and uses its detected folder
 
 ### Requirement: Detected project root in the Editor group
-With a detected folder and no saved root, the Project root field SHALL show the detected path as its editable value with the note "From your dev server." (`#editor-root-hint`, in `aria-describedby`) and no "Use this folder" button, storing nothing until the user changes it. A different saved root SHALL show "Your dev server reports a different folder: <root>." with "Use this folder". Clearing the field SHALL remove the saved root.
+With a detected folder and no saved root, the Project root field SHALL show the detected path as its editable value with the note "Detected from your dev server." (`#editor-root-hint`, in `aria-describedby`) and no "Use this folder" button, storing nothing until the user changes it. A different saved root SHALL show "Your dev server reports a different folder: <root>." with "Use this folder". Clearing the field SHALL remove the saved root.
 
 #### Scenario: Empty root shows the detected folder [unit]
 - **WHEN** the root is empty and `C:\dev\my-app` is detected
-- **THEN** the Project root field's value is `C:\dev\my-app`, the note "From your dev server." is shown, there is no "Use this folder" button, and nothing is stored
+- **THEN** the Project root field's value is `C:\dev\my-app`, the note "Detected from your dev server." is shown, there is no "Use this folder" button, and nothing is stored
 
 #### Scenario: Clearing a saved root [unit]
 - **WHEN** the saved root `C:\dev\other` is cleared while `C:\dev\my-app` is detected
@@ -177,7 +181,7 @@ With a detected folder and no saved root, the Project root field SHALL show the 
 
 #### Scenario: Settings show the fixture folder [e2e]
 - **WHEN** Settings are opened on the v2 fixture with no saved root
-- **THEN** the Project root field shows the fixture folder with the note "From your dev server."
+- **THEN** the Project root field shows the fixture folder with the note "Detected from your dev server."
 
 ### Requirement: Use the detected folder
 With an equal root or nothing detected the Editor group SHALL show no extra row. With a different saved root, "Use this folder" SHALL save the detected root through the existing editor prefs, move focus to the Project root field and announce "Project root set to <root>" (also announced when a non-empty root is typed). While a root is detected the Editor group SHALL also show "To edit files on disk from Sources, connect this folder in Sources > Workspace.".
@@ -388,3 +392,10 @@ While the Settings page is open, the element picker button SHALL NOT be shown, i
 #### Scenario: Settings open [unit]
 - **WHEN** the user opens Settings
 - **THEN** no picker button is rendered
+
+### Requirement: Timeline buffer memory hint
+The Timeline buffer setting SHALL have the title "Each kept event uses memory in the page and in DevTools." and no extra hint line.
+
+#### Scenario: Buffer title [unit]
+- **WHEN** the panel's Settings page renders
+- **THEN** the "Keep the last … Timeline events" label has that title

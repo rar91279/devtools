@@ -50,13 +50,13 @@ describe('settings-page', () => {
     await stop(true);
   });
 
-  it('puts the Keyboard shortcuts link first, then Components and Recording', async () => {
+  it('puts the Keyboard shortcuts link first, then Components with Track updates last, then Recording', async () => {
     const { appHost, stop } = await render();
     const [components, recording] = [...page(appHost)!.querySelectorAll('fieldset')];
     const labels = (group: Element) => [...group.querySelectorAll('label')].map((label) => label.textContent!.trim());
     expect(groupNames(appHost)).toEqual(['Components', 'Recording']);
-    expect(labels(components)).toEqual(['Follow Elements selection', 'Highlight on hover']);
-    expect(labels(recording)).toEqual(['Track updates', 'Outline updates on the page', 'Show Aurelia in the Performance panel']);
+    expect(labels(components)).toEqual(['Follow Elements selection', 'Highlight on hover', 'Track updates', 'Outline updates on the page']);
+    expect(labels(recording)).toEqual(['Show Aurelia in the Performance panel']);
     expect(shortcutsLink(appHost)!.compareDocumentPosition(components) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(page(appHost)!.querySelector('table')).toBeNull();
     await stop(true);
@@ -434,6 +434,7 @@ describe('settings-page timeline buffer size', () => {
     const input = field(appHost)!;
     expect(input.closest('label')!.textContent!.split(' ').filter(Boolean).join(' ').trim()).toBe('Keep the last Timeline events');
     expect(input.closest('fieldset')!.querySelector('legend')!.textContent).toBe('Recording');
+    expect(input.closest('label')!.title).toBe('Each kept event uses memory in the page and in DevTools.');
     expect([input.min, input.max, input.step, input.value]).toEqual(['50', '5000', '50', '500']);
     input.value = '1000';
     input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -811,7 +812,7 @@ describe('settings-page editor group', () => {
       const input = field(appHost, 'Project root') as HTMLInputElement;
       expect(input.value).toBe(DETECTED);
       expect(input.getAttribute('aria-describedby')).toBe('editor-root-hint');
-      expect(rootHint(appHost)).toBe('From your dev server.');
+      expect(rootHint(appHost)).toBe('Detected from your dev server.');
       expect(useButton(appHost)).toBeUndefined();
       expect(workspaceLine(appHost)).toBe('To edit files on disk from Sources, connect this folder in Sources > Workspace.');
       expect(onChange).not.toHaveBeenCalled();
@@ -827,7 +828,7 @@ describe('settings-page editor group', () => {
       await tasksSettled();
       expect(onChange.mock.calls).toEqual([['editor', { root: '', preset: 'vscode', template: '' }]]);
       expect(input.value).toBe(DETECTED);
-      expect(rootHint(appHost)).toBe('From your dev server.');
+      expect(rootHint(appHost)).toBe('Detected from your dev server.');
       await stop(true);
     });
 
