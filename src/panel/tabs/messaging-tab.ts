@@ -136,7 +136,8 @@ export interface MessageRow {
 export interface DeliveredRow {
   key: number;
   label: string;
-  site: string;
+  mutedSite: string;
+  sourcesTip: string;
   kind: string;
   ownerId?: string;
   ownerName?: string;
@@ -656,7 +657,8 @@ export class MessagingTab {
     return (this.selectedMessage?.delivered ?? []).map((listener, key) => ({
       key,
       label: listener.label,
-      site: listener.site && listener.site !== listener.label ? listener.site : '',
+      mutedSite: !listener.src && listener.site !== listener.label ? listener.site ?? '' : '',
+      sourcesTip: listener.site && listener.site !== listener.label ? `Open ${listener.label} in Sources (${listener.site})` : '',
       kind: [listener.once ? 'subscribeOnce' : '', listener.bound ? 'bound' : ''].filter(Boolean).join(' '),
       ownerId: listener.ownerId,
       ownerName: listener.ownerName,

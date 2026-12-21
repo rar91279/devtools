@@ -49,8 +49,7 @@ test.describe('Messaging owner and causes in real DevTools', () => {
       await expect.poll(() => panel.eval<string>(`${ROW}?.textContent ?? ''`), { timeout: 10000 }).toContain('onCounterChanged');
 
       const link = `${ROW}.querySelector('button.link-btn')`;
-      expect(await panel.eval<string>(`${link}.textContent.trim()`)).toBe('Select in Components');
-      expect(await panel.eval<string>(`${link}.getAttribute('aria-label')`)).toBe(`Select in Components: ${owner}`);
+      expect(await panel.eval<string>(`${link}.textContent.trim()`)).toBe(owner);
       expect(await panel.eval<string>(`${link}.title`)).toBe(`Select ${owner} in Components. Subscribed while ${owner}'s lifecycle ran.`);
       await panel.eval(`(${link}.click(), true)`);
       await expect.poll(() => panel.eval<string>(`document.querySelector('#tab-components').getAttribute('aria-selected')`)).toBe('true');
@@ -58,6 +57,7 @@ test.describe('Messaging owner and causes in real DevTools', () => {
 
       await panel.eval(`(${VM}.activeTab = 'messaging', true)`);
       await expect.poll(() => panel.eval<boolean>(`!!${ROW}?.querySelector('button.nav-sources')`)).toBe(true);
+      expect(await panel.eval<string>(`${ROW}.querySelector('button.nav-sources').title`)).toMatch(/^Open onCounterChanged in Sources \(.+:\d+\)$/);
       await panel.eval(`(${ROW}.querySelector('button.nav-sources').click(), true)`);
       const devtools = await frontend(port);
       await expect.poll(() => devtools.eval<string>(SELECTED_PANEL)).toBe('sources');

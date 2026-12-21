@@ -1067,7 +1067,8 @@ describe('MessagingTab messages', () => {
   it('shows payload and delivery in the detail, logs the payload and copies it as JSON', async () => {
     const writeText = mock(async (_text: string) => undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
-    const host = withLog([entry(1, 'user:saved', { delivered: [{ label: 'onUserSaved', site: 'app.ts:39' }, { label: 'app.ts:41', site: 'app.ts:41', once: true }] })]);
+    const src = { url: 'http://localhost:4173/src/app.ts', line: 39, column: 5 };
+    const host = withLog([entry(1, 'user:saved', { delivered: [{ label: 'onUserSaved', site: 'app.ts:39', src, ownerId: 'aui-1', ownerName: 'app' }, { label: 'app.ts:41', site: 'app.ts:41', once: true }] })]);
     const { root, messages, click, announcer, stop } = await render(host);
     await click(messages()[0]);
     const detail = root.querySelector('.messaging-message-detail')!;
@@ -1075,7 +1076,8 @@ describe('MessagingTab messages', () => {
     expect(detail.querySelector('.messaging-summary')!.textContent).toContain('2 subscribers');
     expect(detail.textContent).not.toContain('No subscribers received it.');
     expect(detail.querySelector('property-list')).not.toBeNull();
-    expect([...detail.querySelectorAll('.messaging-delivered-row')].map((r) => r.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['onUserSaved app.ts:39', 'app.ts:41 subscribeOnce']);
+    expect([...detail.querySelectorAll('.messaging-delivered-row')].map((r) => r.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['onUserSaved app', 'app.ts:41 subscribeOnce']);
+    expect(detail.querySelector<HTMLButtonElement>('.messaging-delivered-row button.nav-sources')!.title).toBe('Open onUserSaved in Sources (app.ts:39)');
     const action = (text: string) => [...detail.querySelectorAll<HTMLButtonElement>('.messaging-message-actions button')].find((b) => b.textContent!.trim() === text)!;
     await click(action('Log payload'));
     expect(host.logToConsole.mock.calls[0]).toEqual([{ kind: 'message', seq: 1 }, [], 'user:saved payload']);
@@ -1619,7 +1621,9 @@ describe('MessagingTab Received by owner', () => {
     await click(messages()[0]);
     const [owned, stray] = [...root.querySelectorAll('.messaging-delivered-row')];
     const link = owned.querySelector<HTMLButtonElement>('button.link-btn')!;
-    expect([link.textContent!.trim(), link.getAttribute('aria-label'), link.title]).toEqual(['Select in Components', 'Select in Components: counter', "Select counter in Components. Subscribed while counter's lifecycle ran."]);
+    expect([link.textContent!.trim(), link.getAttribute('aria-label'), link.title]).toEqual(['counter', null, "Select counter in Components. Subscribed while counter's lifecycle ran."]);
+    expect(owned.textContent!.replace(/\s+/g, ' ').trim()).toBe('onChanged counter');
+    expect(owned.querySelector<HTMLButtonElement>('button.nav-sources')!.title).toBe('Open onChanged in Sources (counter.ts:39)');
     await click(link);
     expect(shell.selectComponent.mock.calls).toEqual([['aui-7']]);
     await click(owned.querySelector<HTMLButtonElement>('button.nav-sources')!);

@@ -1578,16 +1578,19 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   so DevTools' own Find (Ctrl+F) finds only those; use the Filter field to find
   any message.
 - Selecting a message shows its payload (objects in the same property list as
-  the Components tab) and **Received by**: each subscriber's name, where it
-  subscribed (`file:line`) and whether it was a `subscribeOnce` or a bound
-  function. A subscriber that subscribed while a custom element's lifecycle
-  hook or recorded event handler ran gets **Select in Components** (titled
-  "Select <name> in Components. Subscribed while <name>'s lifecycle ran."); one made in a
+  the Components tab) and **Received by**, one row per subscriber like the
+  Subscribers rows: its name, `subscribeOnce` or `bound`, then its owner. A
+  subscriber that subscribed while a custom element's lifecycle hook or
+  recorded event handler ran shows that owner as a link that selects it in
+  Components (titled "Select <name> in Components. Subscribed while <name>'s
+  lifecycle ran."); one made in a
   constructor, a timer or after an `await` has no owner, and one made in a
   constructor of a child created during its parent's activation names the
   parent. Owners are kept only for subscriptions made while DevTools was
   open. A subscriber with a known subscribe line also gets **Sources**, which
-  opens that line. Aurelia 1 and 2. **Log payload** (Alt+L) logs the payload to the console and
+  opens that line and names it in its title ("Open onUserSaved in Sources
+  (app.ts:39)"); without one the row shows where it subscribed (`file:line`)
+  as muted text. Aurelia 1 and 2. **Log payload** (Alt+L) logs the payload to the console and
   **Copy as JSON** copies it as JSON, secret keys hidden as in Store Export. The log holds object payloads weakly, so
   once the app drops a payload both say it is no longer in memory; the
   payload shown in the tab stays.

@@ -198,10 +198,10 @@
                 <ul class="messaging-delivered-list">
                   <li repeat.for="row of deliveredRows; key: key" class="messaging-delivered-row">
                     <span class="messaging-label">${row.label}</span>
-                    <span if.bind="row.site" class="messaging-owner">${row.site}</span>
                     <span if.bind="row.kind" class="messaging-kind">${row.kind}</span>
-                    <button if.bind="row.ownerId" type="button" class="link-btn" aria-label="Select in Components: ${row.ownerName}" title="Select ${row.ownerName} in Components. Subscribed while ${row.ownerName}'s lifecycle ran." click.trigger="shell.selectComponent(row.ownerId)">Select in Components</button>
-                    <nav-action if.bind="row.src" kind="sources" subject.bind="row.label" compact.bind="true" action.bind="() => openSite(row.src)"></nav-action>
+                    <button if.bind="row.ownerId" type="button" class="link-btn" title="Select ${row.ownerName} in Components. Subscribed while ${row.ownerName}'s lifecycle ran." click.trigger="shell.selectComponent(row.ownerId)">${row.ownerName}</button>
+                    <span if.bind="row.mutedSite" class="messaging-owner">${row.mutedSite}</span>
+                    <nav-action if.bind="row.src" kind="sources" subject.bind="row.label" tip.bind="row.sourcesTip" compact.bind="true" action.bind="() => openSite(row.src)"></nav-action>
                   </li>
                 </ul>
               </div>
