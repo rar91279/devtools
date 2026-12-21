@@ -23,7 +23,7 @@
                   click.trigger="toggleFramework()">Framework</button>
         </div>
         <div if.bind="loadingShown" class="empty" aria-live="polite">Loading resources…</div>
-        <div class="resources-tree ${busy ? 'resources-busy' : ''} ${columns.hiddenClass}" style.bind="columns.style">
+        <div class="resources-tree ${busy ? 'resources-busy' : ''} ${columns.hiddenClass}" style.bind="columns.style" keydown.trigger="onTreeKeydown($event)">
           <state-notice if.bind="error" state="error" message.bind="error" retry-label="resources" retry.bind="() => refresh()"></state-notice>
           <div if.bind="treeItems.length" class="resources-columns" role="group" aria-label="Resource columns" contextmenu.trigger="columnMenu.openAt($event)">
             <span class="resources-name"><span aria-hidden="true">Name</span></span>
@@ -44,7 +44,7 @@
         </div>
       </div>
 
-      <div au-slot="end" class="resources-detail">
+      <div au-slot="end" class="resources-detail" ref="detail" tabindex="-1" keydown.trigger="onDetailKeydown($event)">
         <p if.bind="!selected" class="empty">Select a resource to see its class and where it is registered.</p>
         <template else>
           <div class="pane-toolbar toolbar-wrap resources-detail-toolbar">

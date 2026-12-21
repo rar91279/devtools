@@ -73,6 +73,7 @@ export class ResourcesTab {
   usedInExpanded = true;
   filterInput: HTMLInputElement | null = null;
   treeView: TreeView | null = null;
+  detail: HTMLElement | null = null;
 
   private readonly debugHost = resolve(IDebugHost);
   private readonly announcer = resolve(IAnnouncer);
@@ -314,6 +315,18 @@ export class ResourcesTab {
     if (event.key !== 'Escape') return true;
     if (this.filterText) this.filterText = this.query = '';
     else this.treeView?.focusRow(this.treeView.tabbableId);
+    event.preventDefault();
+    return false;
+  }
+
+  onTreeKeydown(event: KeyboardEvent): boolean {
+    if (event.key === 'Enter' && !event.altKey && this.selectedKey && this.treeView?.tabbableId === this.selectedKey) this.detail?.focus();
+    return true;
+  }
+
+  onDetailKeydown(event: KeyboardEvent): boolean {
+    if (event.key !== 'Escape') return true;
+    this.treeView?.focusRow(this.selectedKey);
     event.preventDefault();
     return false;
   }

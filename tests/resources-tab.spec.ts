@@ -483,6 +483,22 @@ describe('ResourcesTab rendering', () => {
     await fixture.stop(true);
   });
 
+  it('moves focus into the detail on Enter and back to the row on Esc', async () => {
+    const { fixture, root, view } = await renderTab();
+    const key = 'element:user-card@root:0';
+    view.treeView!.focusRow(key);
+    await settle();
+    const rowEl = () => document.activeElement as HTMLElement;
+    const rowId = rowEl().id;
+    rowEl().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    await settle();
+    expect([view.selectedKey, document.activeElement!.className]).toEqual([key, 'resources-detail']);
+    document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    await settle();
+    expect([document.activeElement!.getAttribute('role'), document.activeElement!.id]).toEqual(['treeitem', rowId]);
+    await fixture.stop(true);
+  });
+
   it('shows the components that use a resource as plain links with a rendered count', async () => {
     const { fixture, root, view } = await renderTab();
     view.select('element:user-card@root:0');
