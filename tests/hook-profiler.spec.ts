@@ -635,6 +635,20 @@ describe('profiler on Aurelia 1', () => {
     expect(attached).toMatchObject({ kind: 'hook', label: 'attached', parent: activate.id });
   });
 
+  it('rethrows an attached throw and closes the activate span with the error', () => {
+    const s = setupV1();
+    const card = new s.V1Controller({ elementName: 'user-card' }, {
+      attached() {
+        throw new Error('attach broke');
+      },
+    });
+    s.profiler.start();
+    card.bind({});
+    expect(() => card.attached()).toThrow('attach broke');
+    const spans = s.stop().activities[0].spans;
+    expect(spans[0]).toMatchObject({ kind: 'activate', name: 'user-card', error: 'attach broke', end: 101 });
+  });
+
   it('passes a call on something that is not a controller straight through without reading its state', () => {
     const s = setupV1();
     s.profiler.start();

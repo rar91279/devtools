@@ -294,14 +294,7 @@ export function createProfiler(deps: ProfilerDeps) {
     }
     if (!span) return kind === 'deactivate' && self?.isBound && self.behavior?.elementName ? profiler.run(kind, kind, self, orig, self, args) : orig.apply(self, args);
     stack.push(span.id);
-    let result: any;
-    try {
-      result = orig.apply(self, args);
-    } catch (error) {
-      profiler.fail(span, error);
-      throw error;
-    }
-    return profiler.leave(span, result);
+    return runSpan(span, orig, self, args);
   };
 
   /** ViewCompiler.compile gives a compile span (outermost call only); HtmlBehaviorResource.create marks the custom element whose view ViewFactory.create renders next. */
