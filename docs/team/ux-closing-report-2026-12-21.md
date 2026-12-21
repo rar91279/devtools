@@ -2,7 +2,7 @@
 
 What became of the 114 findings in `tab-review-2026-12-21.md` (top 15 = 2.1-2.15, consistency rules = 1.1-1.13, per-tab findings = 3.1-3.86) after the UX rounds 77-84. Round 85 was merged into round 84.
 
-Totals: 108 built (3.31 only its first half), 2 not built with a reason (3.32, 3.81), 1 waits for the round 84 QA (3.86), 3 were already true at HEAD (3.27, 3.55, 3.83). Six built findings have a part that took a default instead of what the review said. The user can still change those (see "Left for the user").
+Totals: 108 built (3.31 only its first half), 2 not built with a reason (3.32, 3.81), 1 waits for the round 84 QA (3.86), 3 were already true at HEAD (3.27, 3.55, 3.83). Six built findings have a part that took a default instead of what the review said (2.14, 2.15, 3.9, 3.16, 3.36, 3.82). The user can still change those. "Left for the user" lists these six plus 3.31, 3.32 and 3.81, which were only half built or not built.
 
 Change names are OpenSpec changes. Rounds 77-83 are archived under `openspec/changes/archive/2026-12-21-<name>`. Round 84 is under `openspec/changes/<name>` until QA passes.
 
@@ -139,7 +139,7 @@ All built in round 81. The per-tab findings each rule covers are listed under th
 
 ## Left for the user
 
-Each of these was built with a default. One word from the user changes it.
+Six were built with a default (2.14, 2.15, 3.9, 3.16, 3.36, 3.82); 3.31, 3.32 and 3.81 were only half built or not built. One word from the user changes any of them.
 
 - 2.14: no second "Record creations" button inside the creations note. Should there be one?
 - 2.15 (round 83 review 2): an app-wide `transitionPlan` shows as a Config row on every route. Send it only when the route sets it? That costs a few hook bytes.
@@ -148,6 +148,7 @@ Each of these was built with a default. One word from the user changes it.
 - 3.31 second half: fold Aurelia runtime frames by function name in bundled builds? Not built.
 - 3.32: rename "page load /" to "Page loaded at /"? Not built.
 - 3.36: hide Zoom out and Fit until zoomed at every width, not only narrow?
+- 3.82: the panel reference moved to a new "Panel basics" page instead of staying in the user guide. Keep the separate page?
 - 3.81 (Q6): already decided, the name stays. Listed only so it is not reopened by mistake.
 
 Every built change also has a manual check in real Chrome, listed in the round checklists in `docs/team/roadmap.md`.
