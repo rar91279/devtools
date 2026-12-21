@@ -76,7 +76,6 @@ Bun 1.4 or newer (package manager, script runner and unit tests) and Node.js 22.
 ### Build Commands
 - `bun run start` - Development mode with file watching (Vite build --watch)
 - `bun run build` - Production build
-- `bun run analyze` - Production build with bundle analyzer (vite-bundle-analyzer)
 - `bun run lint` - Run ESLint (zero warnings allowed), HTMLHint and the TypeScript typecheck
 - `bun run typecheck` - Run the TypeScript compiler without emitting
 - `bun run test` - Run the unit tests with `bun test`

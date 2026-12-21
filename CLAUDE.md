@@ -21,7 +21,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ### Build & Development
 - `bun run start` - Start development mode with file watching (Vite build --watch)
 - `bun run build` - Production build (Vite)
-- `bun run analyze` - Production build with bundle analyzer
 
 ### Testing & Quality
 - `bun test` - Run the unit tests (bun test, happy-dom)

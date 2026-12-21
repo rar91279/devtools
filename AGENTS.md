@@ -8,7 +8,6 @@ If you need to reference the Aurelia 2 codebase itself, you can find it at `~/Co
 ## Build, Test & Development Commands
 - `bun run start` — watch build to `dist/` for live extension reloads.
 - `bun run build` — clean production bundle prior to tagging or publishing.
-- `bun run analyze` — launch bundle analyzer for weight checks.
 - `bun run lint` (`lint:js`, `lint:html`) — enforce ESLint and HTMLHint rules.
 - `bun run test`, `bun run test:watch`, `bun run test:ci` — run the unit tests with `bun test`, once or in watch mode.
 - `bun run reload` — open the Chrome extension reloader helper after a watch build.
