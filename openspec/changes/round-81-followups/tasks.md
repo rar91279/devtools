@@ -14,4 +14,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. QA
 
-- [ ] 3.1 QA: unit (whole suite green), lint, build; e2e `force-branches-devtools` on Aurelia 2; tick 4.1 of `ux-keyboard-and-roles` and `ux-framework-words` when their suites pass, then archive both with this change.
+- [x] 3.1 QA: unit (whole suite green), lint, build; e2e `force-branches-devtools` on Aurelia 2; tick 4.1 of `ux-keyboard-and-roles` and `ux-framework-words` when their suites pass, then archive both with this change.

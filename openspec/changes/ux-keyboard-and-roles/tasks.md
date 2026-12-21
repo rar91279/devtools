@@ -20,4 +20,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 4. QA
 
-- [ ] 4.1 QA: unit, lint, build; full Playwright suite; keyboard walk of Resources and Router History; screen reader names spot check (accessibility tree in the e2e).
+- [x] 4.1 QA: unit, lint, build; full Playwright suite; keyboard walk of Resources and Router History; screen reader names spot check (accessibility tree in the e2e).

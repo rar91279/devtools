@@ -13,4 +13,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. QA
 
-- [ ] 3.1 QA: unit, lint, build; record `hook.js` bytes; inspector e2e on Aurelia 2.
+- [x] 3.1 QA: unit, lint, build; record `hook.js` bytes; inspector e2e on Aurelia 2.

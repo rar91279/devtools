@@ -19,4 +19,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 4. QA
 
-- [ ] 4.1 QA: unit, lint, build; inspector e2e on both fixtures in the panel, the Elements pane and the Sources pane.
+- [x] 4.1 QA: unit, lint, build; inspector e2e on both fixtures in the panel, the Elements pane and the Sources pane.

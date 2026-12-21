@@ -20,4 +20,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 4. QA
 
-- [ ] 4.1 QA: unit, lint, build; Profiler e2e on both fixtures; screenshots in the one docs run.
+- [x] 4.1 QA: unit, lint, build; Profiler e2e on both fixtures; screenshots in the one docs run.
