@@ -2682,7 +2682,21 @@ AI agents that drive Chrome through Chrome DevTools for agents
 (chrome-devtools-mcp 0.25.0 or later, checked with 1.17.0, started with
 `--categoryExperimentalThirdParty=true`) can read the Aurelia app, set one
 component property and record the Profiler or the Timeline with nine tools in an
-"Aurelia DevTools" group:
+"Aurelia DevTools" group. Each tool's description tells the agent when to call
+it and what to call next.
+
+Set up: load the extension in your Chrome; attach chrome-devtools-mcp to that
+Chrome (Chrome started with `--remote-debugging-port=9222` and
+`--browserUrl=http://127.0.0.1:9222`, or on Chrome 144 or later remote
+debugging turned on at `chrome://inspect/#remote-debugging` and
+`--autoConnect`); add `--categoryExperimentalThirdParty=true`; open DevTools
+once on the Aurelia tab. No Aurelia tools means the flag is missing,
+chrome-devtools-mcp started its own Chrome without the extension, or DevTools is
+not open on that tab. The Agent tools page of the illustrated docs has short
+recipes (before and after with `aurelia_profiler`, follow a flow with
+`aurelia_timeline`, check a route).
+
+The tools:
 
 - `aurelia_issues`, the agent's first call: one list of what is wrong now,
   worst first, on Aurelia 1 and 2. The kinds come in this order: `error`
@@ -2781,7 +2795,7 @@ on, an agent can also read the Aurelia track: record a trace with
 
 The tools exist only on pages where the extension's page hook is installed,
 which happens when you open DevTools with the extension on the tab; they stay
-until the page reloads. Values under keys matching your
+while DevTools is open on the tab, also after the page reloads. Values under keys matching your
 [Hide values of keys matching](#settings) setting show `[hidden]`; by default
 `password`, `token`, `secret`, `cookie`, `session` and similar. A property
 whose value holds such a key at any depth shows `[hidden]` as a whole. An empty setting

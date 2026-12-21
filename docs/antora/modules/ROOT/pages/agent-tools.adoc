@@ -2,6 +2,20 @@
 :description: Aurelia tools for AI agents through Chrome DevTools for agents.
 
 AI agents that drive Chrome through Chrome DevTools for agents (chrome-devtools-mcp 0.25.0 or later, checked with 1.17.0, started with `--categoryExperimentalThirdParty=true`) can read the Aurelia app, set one component property and record the Profiler or the Timeline with nine tools in an "Aurelia DevTools" group.
+Each tool's description tells the agent when to call it and what to call first or next, so the agent needs no extra prompt.
+
+== Set up
+
+. Load the extension in the Chrome you use, the same profile.
+. Let chrome-devtools-mcp attach to that Chrome instead of starting its own: start Chrome with `--remote-debugging-port=9222` and pass `--browserUrl=http://127.0.0.1:9222`, or, on Chrome 144 or later, turn on remote debugging at `chrome://inspect/#remote-debugging` and pass `--autoConnect`.
+. Add `--categoryExperimentalThirdParty=true`, for example `npx chrome-devtools-mcp@latest --autoConnect --categoryExperimentalThirdParty=true`.
+. Open the Aurelia page and open DevTools on that tab once. The tools stay while DevTools is open on the tab, also after the page reloads.
+
+== Tools do not show
+
+* chrome-devtools-mcp runs without `--categoryExperimentalThirdParty=true`.
+* chrome-devtools-mcp started its own Chrome, which does not have the extension: attach it to your Chrome as in Set up.
+* DevTools is not open on that tab, or was closed: open it again.
 
 == Tools
 
@@ -65,10 +79,25 @@ With xref:settings.adoc#performance[Show Aurelia in the Performance panel] on, a
 == Where they work
 
 * The tools exist only on pages where the extension's page hook is installed, which happens when you open DevTools with the extension on the tab.
-They stay until the page reloads.
+They stay while DevTools is open on the tab, also after the page reloads, and go when you close DevTools and reload.
 * Values under keys matching your xref:settings.adoc#hide[Hide values of keys matching] setting show `[hidden]`; by default `password`, `token`, `secret`, `cookie`, `session` and similar.
 A property whose value holds such a key at any depth shows `[hidden]` as a whole.
 An empty setting shows every value and lets `aurelia_set_property` set every listed property.
 * Only `aurelia_set_property` changes the app, and only `aurelia_profiler` and `aurelia_timeline` start or stop a recording: while DevTools is open on a tab, an agent with the experimental flag can change that page's component state.
 A Break on change watch does not pause on its writes, as for inspector edits.
 * The DevTools API behind them is experimental and may change.
+
+== Recipes
+
+Before and after a change::
+. `aurelia_profiler` `start`, do the slow action with the page tools, `aurelia_profiler` `stop`; keep the activities' `ms` and `slowest`.
+. Change the code, reload the page.
+. Repeat step 1 with the same action and compare `ms` per activity; `slowest.componentId` goes to `aurelia_read` `definition` for the `className` to search.
+
+Follow a flow::
+. `aurelia_timeline` `start`, do the flow, `aurelia_timeline` `stop`.
+. `aurelia_timeline_rows`, with a `layer` to narrow it; each row's `componentId` goes to `aurelia_component_state`.
+
+Why a link opens the wrong page::
+. `aurelia_read` `route` with the link's path: the matched route, params and query, without navigating.
+. `aurelia_read` `router` for the current route tree.
