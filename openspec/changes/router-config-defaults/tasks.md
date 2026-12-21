@@ -14,4 +14,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. QA
 
-- [ ] 3.1 QA: unit, lint, build; Router e2e on both fixtures; Router screenshots in the one docs run.
+- [x] 3.1 QA: unit, lint, build; Router e2e on both fixtures; Router screenshots in the one docs run.

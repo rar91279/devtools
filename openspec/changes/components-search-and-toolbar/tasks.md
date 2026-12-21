@@ -16,4 +16,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. QA
 
-- [ ] 3.1 QA: unit, lint, build; Components, panel and highlight e2e on both fixtures; Components screenshots in the one docs run.
+- [x] 3.1 QA: unit, lint, build; Components, panel and highlight e2e on both fixtures; Components screenshots in the one docs run.

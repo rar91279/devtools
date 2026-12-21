@@ -14,4 +14,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. QA
 
-- [ ] 3.1 QA: unit, lint, build; Router and Profiler e2e on both fixtures; tick 4.1 of `router-history-and-header` when its suite passes.
+- [x] 3.1 QA: unit, lint, build; Router and Profiler e2e on both fixtures; tick 4.1 of `router-history-and-header` when its suite passes.
