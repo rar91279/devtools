@@ -208,11 +208,11 @@ In the panel, the inspector SHALL reach the Services tab through the `⋯` menu 
 - **THEN** there is no "Available services" list and no footer "Show in Services" button
 
 ### Requirement: Registration table header
-The registration list SHALL have a header row "Service", "Lifetime", "Created", plus "Origin" only while the Framework chip is pressed (otherwise no origin column). A created singleton SHALL show "yes" under Created and a singleton not created yet a muted "no"; other rows show nothing there. Accessible names SHALL stay as today.
+The registration list SHALL have a header row "Service", "Registration", "Created", plus "Origin" only while the Framework chip is pressed (otherwise no origin column). A created singleton SHALL show "yes" under Created and a singleton not created yet a muted "no"; other rows show nothing there. Accessible names SHALL stay as today.
 
 #### Scenario: App only [unit]
 - **WHEN** the Framework chip is not pressed
-- **THEN** the header reads "Service", "Lifetime", "Created" and no row shows an origin
+- **THEN** the header reads "Service", "Registration", "Created" and no row shows an origin
 
 #### Scenario: Not created yet [unit]
 - **WHEN** the list shows a singleton that is not created yet
@@ -381,7 +381,7 @@ The registration detail header SHALL show the lifetime, for a singleton its stat
 - **THEN** the header text starts with "singleton · created", ends with "in Root container" and has no border
 
 ### Requirement: Used by
-The registration detail SHALL show a "Used by" section after "Registered in", read once when the registration is selected, listing the consumers the hook answers, each a link "Select <name> in Components" followed by "declared" or "field <name>". Its count slot SHALL show the consumer count, or "none" as in "Empty sections close with none". A read error SHALL show as an error notice with Retry, aligned under the section header like every section body. Aurelia 1 and Aurelia 2.
+The registration detail SHALL show a "Used by" section after "Registered in", read once when the registration is selected, listing the consumers the hook answers, each a link "Select <name> in Components" followed by "in inject" or "field <name>". Its count slot SHALL show the consumer count, or "none" as in "Empty sections close with none". A read error SHALL show as an error notice with Retry, aligned under the section header like every section body. Aurelia 1 and Aurelia 2.
 
 #### Scenario: Used by in Chrome [e2e]
 - **WHEN** `IEventAggregator` in the v2 root container is selected, and the same on the v1 fixture

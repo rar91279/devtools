@@ -292,11 +292,11 @@ test.describe('Services tab acceptance details', () => {
     const resourceOptions = list(panel).locator('[role="option"][aria-label^="au:resource:"]');
     await expect(option(panel, names.AuthService)).toHaveCount(1);
     const columns = servicesTab(panel).locator('.services-columns > span');
-    await expect(columns).toHaveText(['Service', 'Lifetime', 'Created']);
+    await expect(columns).toHaveText(['Service', 'Registration', 'Created']);
     await expect(containerItem(panel, 'Root container')).toHaveAttribute('aria-label', /^Root container, \d+ services?$/);
     const framework = chips(panel).getByRole('button', { name: 'Framework' });
     await framework.click();
-    await expect(columns).toHaveText(['Service', 'Lifetime', 'Origin', 'Created']);
+    await expect(columns).toHaveText(['Service', 'Registration', 'Origin', 'Created']);
     await expect(option(panel, 'IEventAggregator')).toHaveCount(1);
     await expect(resourceOptions).toHaveCount(0);
     await framework.click();

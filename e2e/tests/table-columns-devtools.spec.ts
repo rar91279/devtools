@@ -231,7 +231,7 @@ test.describe('Table columns in real DevTools', () => {
       expect(await width(panel, `${SV_HEADER}.querySelector('.services-marker')`)).toBe(before + 30);
 
       await rightClick(panel, `${SV_HEADER}.querySelector('.services-name')`);
-      await pick(panel, 'Lifetime');
+      await pick(panel, 'Registration');
       await expect.poll(() => shown(panel, `${SV_HEADER}.querySelector('.services-lifetime')`)).toBe(false);
       expect(await panel.eval<number>(`[...document.querySelectorAll('#services-list .services-lifetime')].filter((c) => getComputedStyle(c).display !== 'none').length`)).toBe(0);
       expect(await overlaps(panel, row)).toBe(0);

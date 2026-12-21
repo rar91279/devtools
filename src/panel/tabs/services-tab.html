@@ -50,7 +50,7 @@
             </div>
             <div if.bind="visibleRegistrations.length" class="timeline-row services-row services-columns" role="group" aria-label="Service columns" contextmenu.trigger="columnMenu.openAt($event)">
               <span class="timeline-title services-name"><span aria-hidden="true">Service</span></span>
-              <span class="services-lifetime"><column-handle columns.bind="columns" column="lifetime" edge="start"></column-handle><span aria-hidden="true">Lifetime</span></span>
+              <span class="services-lifetime"><column-handle columns.bind="columns" column="lifetime" edge="start"></column-handle><span aria-hidden="true">Registration</span></span>
               <span if.bind="showOrigin" class="services-origin"><column-handle columns.bind="columns" column="origin" edge="start"></column-handle><span aria-hidden="true">Origin</span></span>
               <span class="services-marker"><column-handle columns.bind="columns" column="created" edge="start"></column-handle><span aria-hidden="true">Created</span></span>
               <column-menu columns.bind="columns" component.ref="columnMenu"></column-menu>

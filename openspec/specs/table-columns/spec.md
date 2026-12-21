@@ -36,8 +36,8 @@ Each listed table except the Profiler waterfall SHALL offer a "Columns" button i
 - **THEN** Event is checked and disabled
 
 #### Scenario: Menu in Chrome [e2e]
-- **WHEN** the user right-clicks the Services header and unchecks Lifetime
-- **THEN** the Lifetime column is hidden in the header and in every row
+- **WHEN** the user right-clicks the Services header and unchecks Registration
+- **THEN** the Registration column is hidden in the header and in every row
 
 ### Requirement: Saved columns
 Widths and hidden columns SHALL be saved per table and restored when DevTools opens again. "Reset columns" SHALL restore the table's default widths and show every column. An unreadable saved value SHALL fall back to the defaults.

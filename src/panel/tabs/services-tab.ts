@@ -392,7 +392,7 @@ export class ServicesTab {
 
   readonly columns = new TableColumns('services', 'name', [
     { id: 'name', label: 'Service' },
-    { id: 'lifetime', label: 'Lifetime' },
+    { id: 'lifetime', label: 'Registration' },
     { id: 'origin', label: 'Origin' },
     { id: 'created', label: 'Created' },
   ]);
@@ -708,7 +708,7 @@ export class ServicesTab {
     const result = await this.debugHost.getRegistrationConsumers(id, name);
     if (id !== this.selectedContainerId || name !== this.selectedName) return;
     if (isHookCallError(result)) this.errors.usedBy = result.error;
-    else this.usedBy = result.map((c) => ({ ...c, text: c.field ? `field ${c.field}` : 'declared' }));
+    else this.usedBy = result.map((c) => ({ ...c, text: c.field ? `field ${c.field}` : 'in inject' }));
   }
 
   selectComponent(componentId: string): void {

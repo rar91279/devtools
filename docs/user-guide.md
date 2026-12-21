@@ -1068,7 +1068,8 @@ and 2).
   the filter; Escape empties it, and a second Escape moves to the list. When the filter hides every service, the line right under the
   list header says `No services match "zzz".` with a **Clear filter** button. The filter and the chip share one toolbar row; below 480px the filter takes a
   line of its own. **Refresh services** is in the status bar.
-- The list has the columns **Service**, **Lifetime** and **Created**, plus
+- The list has the columns **Service**, **Registration** (singleton,
+  transient, instance and so on) and **Created**, plus
   **Origin** while two or more chips are on. **Created** says "yes" once
   something has resolved a singleton and a muted "no" before that; the tool
   never creates one. The
@@ -1079,7 +1080,7 @@ and 2).
   is empty. The status bar says how many services the chips show
   and how many Framework hides ("11 services", "174 hidden"), and while the
   filter has text how many match.
-- Lifetime, Origin and Created can be resized and hidden from the
+- Registration, Origin and Created can be resized and hidden from the
   **Columns** button or a right-click on the header (see [Columns](#columns)).
 - The tab re-reads the selected container every 2 seconds while it is visible.
   If it found no container yet, for example right after the page loaded, it
@@ -1142,7 +1143,7 @@ and 2).
 
 - **Used by**, after Registration, lists the components under the selected
   container that use the selected service: "counter field ea" when a
-  component holds the instance in a field, "profile-card declared" when it
+  component holds the instance in a field, "profile-card in inject" when it
   only declares the key in `inject` (Aurelia 1 and 2). Each name selects the
   component in Components. It is read once when you select the service; its
   header shows how many components use it, or "none" (closed) when none does,

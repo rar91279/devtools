@@ -616,7 +616,7 @@ describe('ServicesTab rendering', () => {
     expect(root.querySelector('[role="listbox"]')!.getAttribute('aria-label')).toBe('Registrations in Root container');
     const options = [...root.querySelectorAll('[role="option"]')].map((o) => o.getAttribute('aria-label'));
     expect(options).toEqual(['ApiClient, transient, app', 'AuthService, singleton, app, not created yet', 'IAppConfig, instance, app']);
-    expect([...root.querySelectorAll('.services-columns > span')].map((s) => s.textContent!.trim())).toEqual(['Service', 'Lifetime', 'Created']);
+    expect([...root.querySelectorAll('.services-columns > span')].map((s) => s.textContent!.trim())).toEqual(['Service', 'Registration', 'Created']);
     expect(root.querySelector('.services-row .services-origin')).toBeNull();
     expect(root.querySelector('[role="toolbar"]')).toBeNull();
     const chips = [...root.querySelectorAll('.layer-chip')];
@@ -912,14 +912,14 @@ describe('lifetimeLabel', () => {
 describe('ServicesTab columns', () => {
   beforeEach(() => localStorage.clear());
 
-  it('offers handles on Lifetime and Created, sets widths on the list pane and hides a column from the Columns menu', async () => {
+  it('offers handles on Registration and Created, sets widths on the list pane and hides a column from the Columns menu', async () => {
     const { root, stop } = await render();
     const header = root.querySelector('.services-columns')!;
     expect(header.hasAttribute('aria-hidden')).toBe(false);
-    expect([...header.querySelectorAll('[role="separator"]')].map((s) => s.getAttribute('aria-label'))).toEqual(['Lifetime column width', 'Created column width']);
+    expect([...header.querySelectorAll('[role="separator"]')].map((s) => s.getAttribute('aria-label'))).toEqual(['Registration column width', 'Created column width']);
     const pane = root.querySelector<HTMLElement>('.services-list-pane')!;
     const ids = [...root.querySelectorAll('[role="option"]')].map((o) => o.id);
-    const handle = header.querySelector('[aria-label="Lifetime column width"]')!;
+    const handle = header.querySelector('[aria-label="Registration column width"]')!;
     handle.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
     await key(handle, 'ArrowLeft');
     expect(pane.style.getPropertyValue('--col-lifetime')).toBe('32px');
@@ -929,7 +929,7 @@ describe('ServicesTab columns', () => {
     await settle();
     const items = [...header.querySelectorAll<HTMLElement>('[role="menu"] [role^="menuitem"]')];
     expect(items.map((i) => [i.textContent!.trim(), i.getAttribute('aria-disabled')])).toEqual([
-      ['Service', 'true'], ['Lifetime', 'false'], ['Origin', 'false'], ['Created', 'false'], ['Reset columns', null],
+      ['Service', 'true'], ['Registration', 'false'], ['Origin', 'false'], ['Created', 'false'], ['Reset columns', null],
     ]);
     items[1].click();
     await settle();
@@ -1169,7 +1169,7 @@ describe('ServicesTab Used by', () => {
     const section = root.querySelector('section[aria-label="Used by"]')!;
     expect(section.querySelector('.section-header')!.getAttribute('data-section')).toBe('usedBy');
     const items = [...section.querySelectorAll('li')].map((li) => li.textContent!.replace(/\s+/g, ' ').trim());
-    expect(items).toEqual(['counter field ea', 'profile-card declared']);
+    expect(items).toEqual(['counter field ea', 'profile-card in inject']);
     expect(section.querySelector('.section-count')!.textContent!.trim()).toBe('2');
     expect(section.querySelector<HTMLElement>('.section-header')!.title).toBe('');
     const link = section.querySelector<HTMLButtonElement>('button.link-btn')!;

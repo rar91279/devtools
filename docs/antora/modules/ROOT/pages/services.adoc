@@ -32,14 +32,14 @@ When the filter hides every service, the line right under the list header says `
 
 == State
 
-* The list has the columns *Service*, *Lifetime* and *Created*, plus *Origin* while Framework is pressed.
+* The list has the columns *Service*, *Registration* (singleton, transient, instance and so on) and *Created*, plus *Origin* while Framework is pressed.
 *Created* says "yes" once something has resolved a singleton and a muted "no" before that; the tool never creates one.
 * The container tree shows counts such as "11 services" on every container; they follow the chips and the filter, so a filter that matches nothing reads "0 services" everywhere.
 A container whose own registrations are all framework ones reads "framework only" while Framework is off and the filter is empty.
 The status bar says how many services the chips show and how many Framework hides ("11 services", "174 hidden"), and while the filter has text how many match.
 * *Show in Services* in the xref:resources.adoc[Resources] tab selects the resource's registration, for example `au:resource:custom-element:local-tag`.
 Services has no category for resources, so it lists that one row anyway, with the line "local-tag is a resource; shown because you came from Resources." under the list header, until you select another container or leave the tab.
-* Lifetime, Origin and Created can be resized and hidden from the *Columns* button or a right-click on the header; see xref:timeline.adoc#columns[Columns].
+* Registration, Origin and Created can be resized and hidden from the *Columns* button or a right-click on the header; see xref:timeline.adoc#columns[Columns].
 * The tab re-reads the selected container every 2 seconds while it is visible.
 If it found no container yet, for example right after the page loaded, it reads the container list again instead, so the tree shows without Refresh.
 A value field or a row's More actions menu you have open stays open through these reads; a value that changed meanwhile shows once the field closes.
@@ -62,7 +62,7 @@ For a registration of a plain value, such as `IAppConfig`, both buttons are disa
 *Used by*, after Registration, lists the components under the selected container that use the selected service:
 
 * "counter field ea": the component holds the instance in a field.
-* "profile-card declared": the component only declares the key in `inject` (Aurelia 1 and 2).
+* "profile-card in inject": the component only declares the key in `inject` (Aurelia 1 and 2).
 
 Each name selects the component in Components.
 The section is read once when you select the service. Its header shows how many components use it, or "none" (closed) when none does; its tooltip then says that service-to-service injection is not tracked.
