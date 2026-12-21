@@ -170,6 +170,42 @@ test.describe('Aurelia pane in Sources in real DevTools', () => {
     });
   }
 
+  // probeLocale's toView, called again by home-page's binding when the locale signal is dispatched
+  const PROBE_TO_VIEW = `(() => {
+    const hook = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+    const key = hook.listResources().rows.find((r) => r.name === 'probeLocale').key;
+    return hook.getResourceSource(key).prototype.toView;
+  })()`;
+
+  for (const [name, url, target] of [['Aurelia 2', 'http://localhost:4192/', ' on text'], ['Aurelia 1', 'http://localhost:4175/', '']]) {
+    test(`says which component called the value converter the page is paused in while recording, on ${name}`, async () => {
+      await open(url);
+      const panel = await openPanel(port);
+      await selectInPanel(panel, 'user-card');
+      const page = await pageConnection(port, url);
+      await page.send('Runtime.evaluate', { expression: `globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline({ recording: true }), true` });
+      const { result } = await page.send('Runtime.evaluate', { expression: PROBE_TO_VIEW });
+      expect(result.result.objectId).toBeTruthy();
+      await page.send('Debugger.setBreakpointOnFunctionCall', { objectId: result.result.objectId });
+      const paused = nextPause(page);
+      void page.send('Runtime.evaluate', { expression: `globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.dispatchSignal(0, 'locale')` });
+      await paused;
+
+      const pane = await showSourcesPane(port);
+      await expect.poll(() => pane.eval<string>(PANE_NAME), { timeout: 10000 }).toBe('home-page');
+      expect(await pane.eval<string[]>(PANE_NOTES)).toEqual(['Called by home-page']);
+      expect(await pane.eval<string>(`document.querySelector('sources-app .toolbar .toolbar-note').title`)).toBe(
+        `The page is paused in the value converter probeLocale, called by msg | probeLocale${target} of home-page. Read only: edit values in the Aurelia panel or the Elements pane.`,
+      );
+
+      await page.send('Debugger.resume');
+      await page.send('Runtime.evaluate', { expression: `globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline({ recording: false }), true` });
+      page.close();
+      pane.close();
+      panel.close();
+    });
+  }
+
   // The Sources sidebar is short (about 200 px by default): the Bindables rows must show without scrolling the pane
   const BINDABLES = `(() => {
     const header = document.querySelector('sources-app [data-section="bindables"]') ?? [...document.querySelectorAll('sources-app .section-header')].find((h) => h.querySelector('.section-title')?.textContent.trim() === 'Bindables');

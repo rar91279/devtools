@@ -32,6 +32,30 @@ async function expectConverterUsedIn(panel: Cdp): Promise<void> {
   await expect.poll(() => panel.eval<string>(SELECTED_COMPONENT), { timeout: 10000 }).toBe('home-page');
 }
 
+const CALLS = `[...document.querySelectorAll('#panel-resources .resources-calls li')].map((li) => li.textContent.replace(/\\s+/g, ' ').trim())`;
+
+// Records while the locale signal makes home-page's binding call probeLocale again, then stops
+async function recordConverterCall(app: Page): Promise<void> {
+  await expect.poll(() => app.evaluate(() => typeof (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__?.getConverterCalls)).toBe('function');
+  await app.evaluate(() => {
+    const hook = (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+    hook.configureTimeline({ recording: true });
+    hook.dispatchSignal(0, 'locale');
+  });
+  await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getConverterCalls('probeLocale').calls.length)).toBeGreaterThan(0);
+  await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline({ recording: false }));
+}
+
+// Calls while recording names home-page with the expression, and its link selects home-page in Components
+async function expectConverterCalls(panel: Cdp, row: RegExp, title: string): Promise<void> {
+  await panel.eval(`(${ITEM('probeLocale,')}.click(), true)`);
+  await expect.poll(() => panel.eval<string[]>(CALLS), { timeout: 10000 }).toEqual([expect.stringMatching(row)]);
+  expect(await panel.eval<string>(`document.querySelector('#panel-resources .resources-calls .section-header').title`)).toBe(title);
+  await panel.eval(`(document.querySelector('#panel-resources .resources-calls .resources-used-link').click(), true)`);
+  await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('components');
+  await expect.poll(() => panel.eval<string>(SELECTED_COMPONENT), { timeout: 10000 }).toBe('home-page');
+}
+
 async function openResources(port: string, waitFor: string): Promise<Cdp> {
   const panel = await showPanel(port, 'Aurelia', '/panel.html');
   await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
@@ -133,6 +157,24 @@ test.describe('Resources tab in real DevTools', () => {
     expect(labels).toContain('probeLocale, used 1 time');
     expect(labels).toContain('local-tag, local to service-scope, 1 rendered');
     await expectConverterUsedIn(panel);
+    panel.close();
+  });
+
+  test('Aurelia 2: Calls while recording names the binding that called probeLocale and selects its component', async () => {
+    const app = await openApp(context, PROD_URL, 'p.home-page');
+    const panel = await openResources(port, 'probeLocale,');
+    expect(await panel.eval<boolean>(`(${ITEM('probeLocale,')}.click(), !!document.querySelector('#panel-resources .resources-calls'))`)).toBe(false);
+    await recordConverterCall(app);
+    await panel.eval(`(${ITEM('user-card,')}.click(), true)`);
+    await expectConverterCalls(panel, /^home-page · msg \| probeLocale → text · ×\d+$/, 'Bindings that called probeLocale while the Timeline recorded.');
+    panel.close();
+  });
+
+  test('Aurelia 1: Calls while recording names the component and expression that called probeLocale, without a target', async () => {
+    const app = await openApp(context, V1_URL, 'counter');
+    const panel = await openResources(port, 'probeLocale,');
+    await recordConverterCall(app);
+    await expectConverterCalls(panel, /^home-page · msg \| probeLocale · ×\d+$/, 'Bindings that called probeLocale while the Timeline recorded. Aurelia 1 does not pass the binding to a converter, so the target is not known.');
     panel.close();
   });
 
