@@ -145,7 +145,7 @@
   function block(el) {
     var tag = el.tagName
     var cls = el.classList
-    if (cls.contains('page-menu') || cls.contains('source-toolbox') || cls.contains('page-footer') || cls.contains('toc') || tag === 'NAV' || tag === 'ASIDE') return ''
+    if (cls.contains('page-menu') || cls.contains('source-toolbox') || cls.contains('mermaid') || cls.contains('page-footer') || cls.contains('toc') || tag === 'NAV' || tag === 'ASIDE') return ''
     if (/^H[1-6]$/.test(tag)) return '#'.repeat(+tag[1]) + ' ' + inline(el).trim()
     if (tag === 'P') return inline(el).trim()
     if (tag === 'UL' || tag === 'OL') return list(el, 0)

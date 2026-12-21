@@ -2086,3 +2086,24 @@ footer.footer {
   border: none;
   border-radius: 0;
 }
+
+.doc .listingblock.mermaid-block > .content > pre.highlight,
+.doc .listingblock.mermaid-block .source-toolbox {
+  display: none;
+}
+
+.doc .listingblock.mermaid-block pre.mermaid {
+  margin: 0;
+  padding: 8px;
+  overflow-x: auto;
+  background: none;
+  border: none;
+  border-radius: 0;
+  font-family: inherit;
+  line-height: normal;
+}
+
+.doc .listingblock.mermaid-block pre.mermaid:not([data-processed]) {
+  visibility: hidden;
+  min-height: 120px;
+}
