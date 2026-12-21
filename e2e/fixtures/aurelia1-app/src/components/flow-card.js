@@ -6,4 +6,9 @@ export class FlowCard {
     this.user = null;
     this.open = true;
   }
+
+  // No @computedFrom, so Aurelia 1 dirty-checks the title binding: the Computed row's mark
+  get state() {
+    return this.open ? 'open' : 'closed';
+  }
 }
