@@ -1,0 +1,33 @@
+## Context
+
+Read on HEAD `40b042fa` (round 76 archived in `5922c036`).
+
+- `src/sources/sources-app.ts`: `refresh()` calls `debugHost.selectComponentByKey(componentId)` for the last selection; it runs on show (`onVisibility` after a hidden pause), on each Sources `onSelectionChanged` (`onPause`), on Refresh and when the devtools page hands over a new last selection.
+- `src/sidebar/sidebar-debug-host.ts` `selectComponentByKey`: `selectSeq` drops answers of older selection reads; the answer replaces the whole `selectedElement` through `onElementPicked`. `getPropertySnapshot` (used by `refreshSelectedValues` when the surface is shown, and by the 500 ms fallback poll `checkForPropertyChanges`) has no sequence at all.
+- Pushes: the hook's `property-changed` events reach `onHookBatch` as runtime messages from the content script; `applyPropertyPush` writes the pushed value into the row. Reads answer through `inspectedWindow.eval`. Nothing orders the two channels.
+- The e2e reads "counter 0" at the pause (which the pane may still show from before the pause) and resumes at once, so reads made at the pause can still be in flight when the page runs `increment`. When the late answer of such a read lands after the push, the row goes back to 0; whether a read follows the resume depends on Chrome firing `sources.onSelectionChanged` on resume.
+- No test-side workaround for this flake exists in `sources-pane-devtools.spec.ts` at HEAD (no retry, no Refresh click), so there is nothing to remove.
+- Paused `this`: `inspectedWindow.eval` at a pause evaluates in the selected call frame (the "locals named window, document and hook" e2e relies on it), so the top-level `this` of the evaluated script is the frame's `this`. The hook already maps a target to its controller for `inspectAurelia` (`console-refs.ts` `controllerOf`: `$controller`, else `findByViewModel`, which reads `viewModelToInstanceId`, filled when an id is handed out).
+- Bytes: a prototype `componentIdOf: (t) => (t?.$controller ? getInstanceId(t.$controller) : viewModelToInstanceId.get(t) ?? null)` on HEAD, reverted: `build/hook.js` 249,711 to 249,775 (+64) of 260,000.
+
+## Verify first
+
+1. The race: a unit test in `tests/sidebar-debug-host.spec.ts` holds the eval answer of `selectComponentByKey('aui-1')`, delivers a hook batch with `property-changed` for `aui-1` (counter 1), then answers the held eval with counter 0. At HEAD the consumer's last `onElementPicked` shows 0: the test must fail before the fix. Do the same for `getPropertySnapshot` through `refreshSelectedValues`. If reading the DevTools front end shows the eval channel is ordered after runtime messages after all, write down what else rolls the value back, and say so in the commit body; if the cause is only in the test, fix the test and say so.
+2. Whether `chrome.devtools.panels.sources.onSelectionChanged` fires on resume (read the DevTools front end `ExtensionServer` / `SourcesPanel`, no e2e run). Write the answer in the commit body; D3 depends on it only for how long "Paused in" stays.
+3. Top-level `this` in an extension eval at a pause is the frame's `this` (front end: extension evaluate at a pause goes through `evaluateOnCallFrame`). If it is not, stop and report: part (b) cannot be built without `chrome.debugger`, which is not approved.
+4. Aurelia 1: after the panel or the pane read a component, `viewModelToInstanceId` knows its view-model; on a miss with the Sources pane open alone, one existing id walk (the same one the tree read uses) fills it. Measure `build/hook.js` after the change (about 249,775, at most 250,000).
+
+## Decisions
+
+**D1 A push wins over an older read.** The host keeps `pushes: Map<componentId, number>`, incremented in `onHookBatch` for each `property-changed` event before the consumer sees the batch. `selectComponentByKey` and `getPropertySnapshot` take the count of their component when they send. When the answer comes and the count moved: the selection read sends itself once more (the second answer is applied whatever happens next, so a component that pushes all the time cannot loop it), and the snapshot read resolves `null` (its callers already treat `null` as no answer; the fallback poll takes a fresh baseline on its next tick). Counts are dropped on navigation. Shared host, so the panel and the Elements pane get it too.
+
+**D2 Paused `this` in the same eval.** `selectComponentByKey(key, { paused: true })` (only the Sources pane passes it) wraps its expression as `(function(self){ ... })(this)`: it asks `hook.componentIdOf(self)` first and reads that component, else `key`; the answer carries `paused: true` when the frame's `this` won. `componentIdOf(target)` returns the id for an object with `$controller` (Aurelia 2) or a known view-model (both versions), else `null`; DOM nodes and other objects give `null` (no nearest-component guess: "Paused in" names only the object whose code runs). On an Aurelia 1 miss it runs the existing id walk once and looks again. Not paused, `this` is the window, so the last selection is read as today. One eval, so the choice and the values cannot race each other.
+
+**D3 The note (UX check).** The pane toolbar gets a muted note before "Read only": "Paused in <name>" when the paused frame's `this` won, else "Last selected"; hidden while the pane is empty. It sits in the toolbar, not on a new line, for the same reason "Read only" does (the default Sources sidebar is about 200 px). Its title explains: "The page is paused in a method of <name>." / "The component last selected in the Aurelia panel or the Elements pane." The text changes are announced through the pane's existing live region ("Paused in user-card"). The pane keeps the last selection in `componentId`; the shown component is the paused one only for that read, so Refresh and the next pause ask again. If Chrome fires no event on resume (Verify first 2), the note keeps "Paused in" until the next read, while pushes keep the values live; that limit is written in the guide. Plain words, the Aurelia magenta not used, `toolbar-note` styles reused.
+
+**D4 Selection report.** Following `this` never changes the last selection: the devtools page listens to selection reports only on the panel and Elements pane windows (`devtools.ts` `keepSelection`), not on the Sources pane, so nothing changes there; a unit test pins it.
+
+## Not done
+
+- Following `this` into a frame of another document (an iframe) than the pane's selected frame: the eval runs in the selected frame, so `this` from another frame gives `null` and the pane shows the last selection.
+- A per-component badge or a "pin" for the paused component: not asked.
