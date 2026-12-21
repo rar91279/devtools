@@ -9,6 +9,14 @@ const js = JSON.stringify;
 const ROW = (name: string) => `[...document.querySelectorAll('#panel-components [role=treeitem]')].find((r) => r.querySelector('.node-name').textContent.trim() === ${js(name)})`;
 const PANE_NAME = `document.querySelector('sources-app inspector-view .component-name')?.textContent.trim()`;
 const PANE_NOTES = `[...document.querySelectorAll('sources-app .toolbar .toolbar-note')].map((n) => n.textContent.trim())`;
+// Narrows the pane to a width and reports the toolbar's width and whether the note is cut
+const NOTE_AT = (width: number) => `new Promise((resolve) => {
+  document.body.style.width = '${width}px';
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const note = document.querySelector('sources-app .toolbar .toolbar-note');
+    resolve({ toolbar: Math.round(document.querySelector('sources-app .toolbar').getBoundingClientRect().width), cut: note.scrollWidth > note.clientWidth });
+  }));
+})`;
 const PANEL_NAME = `document.querySelector('#panel-components inspector-view .component-name')?.textContent.trim()`;
 const paneValue = (name: string) =>
   `[...document.querySelectorAll('sources-app .property-row')].find((r) => r.querySelector('.property-name')?.textContent.trim() === ${js(name)})?.querySelector('.property-value')?.textContent.trim()`;
@@ -112,7 +120,7 @@ test.describe('Aurelia pane in Sources in real DevTools', () => {
 
       const pane = await showSourcesPane(port);
       await expect.poll(() => pane.eval<string>(PANE_NAME), { timeout: 10000 }).toBe('user-card');
-      expect(await pane.eval<string[]>(PANE_NOTES)).toEqual(['Last selected', 'Read only']);
+      expect(await pane.eval<string[]>(PANE_NOTES)).toEqual(['Last selected']);
       expect(await pane.eval<number>(`document.querySelectorAll('sources-app .property-value.editable').length`)).toBe(0);
 
       const rootName = await panel.eval<string>(`document.querySelector('#panel-components [role=treeitem] .node-name')?.textContent.trim()`);
@@ -125,7 +133,7 @@ test.describe('Aurelia pane in Sources in real DevTools', () => {
       const atPause = await showSourcesPane(port);
       await expect.poll(() => atPause.eval<string>(PANE_NAME), { timeout: 10000 }).toBe(rootName);
       await expect.poll(() => atPause.eval<string>(paneValue('counter')), { timeout: 10000 }).toBe('0');
-      expect(await atPause.eval<string[]>(PANE_NOTES)).toEqual([`Paused in ${rootName}`, 'Read only']);
+      expect(await atPause.eval<string[]>(PANE_NOTES)).toEqual([`Paused in ${rootName}`]);
 
       await page.send('Debugger.resume');
       await expect.poll(() => atPause.eval<string>(paneValue('counter')), { timeout: 10000 }).toBe('1');
@@ -146,8 +154,12 @@ test.describe('Aurelia pane in Sources in real DevTools', () => {
       const pane = await showSourcesPane(port);
       await expect.poll(() => pane.eval<string>(PANE_NAME), { timeout: 10000 }).toBe(rootName);
       await expect.poll(() => pane.eval<string>(paneValue('counter')), { timeout: 10000 }).toBe('0');
-      expect(await pane.eval<string[]>(PANE_NOTES)).toEqual([`Paused in ${rootName}`, 'Read only']);
-      expect(await pane.eval<string>(`document.querySelector('sources-app .toolbar .toolbar-note').title`)).toBe(`The page is paused in a method of ${rootName}.`);
+      expect(await pane.eval<string[]>(PANE_NOTES)).toEqual([`Paused in ${rootName}`]);
+      expect(await pane.eval<string>(`document.querySelector('sources-app .toolbar .toolbar-note').title`)).toBe(`The page is paused in a method of ${rootName}. Read only: edit values in the Aurelia panel or the Elements pane.`);
+      for (const width of [280, 200]) {
+        expect(await pane.eval<{ toolbar: number; cut: boolean }>(NOTE_AT(width)), `Note not cut at ${width} px`).toEqual({ toolbar: width, cut: false });
+      }
+      await pane.eval(`(document.body.style.width = '', true)`);
 
       await page.send('Debugger.resume');
       await expect.poll(() => pane.eval<string>(paneValue('counter')), { timeout: 10000 }).toBe('1');
@@ -232,7 +244,7 @@ test.describe('Aurelia pane in Sources in real DevTools', () => {
     await pane.eval(`(document.querySelector('sources-app [aria-label="Refresh values"]').click(), true)`);
     await expect.poll(() => pane.eval<string>(PANE_NAME), { timeout: 10000 }).toBe('user-card');
     await expect.poll(() => pane.eval<string>(paneValue('name')), { timeout: 10000 }).toBeTruthy();
-    expect(await pane.eval<string[]>(PANE_NOTES)).toEqual(['Last selected', 'Read only']);
+    expect(await pane.eval<string[]>(PANE_NOTES)).toEqual(['Last selected']);
 
     await page.send('Debugger.resume');
     page.close();

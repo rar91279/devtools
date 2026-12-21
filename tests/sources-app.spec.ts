@@ -123,7 +123,7 @@ describe('SourcesApp', () => {
     debugHost.firePause();
     expect(debugHost.selectComponentByKey.mock.calls.at(-1)).toEqual(['aui-4', { paused: true }]);
     app.onElementPicked({ customElementInfo: { name: 'user-card', key: 'aui-4', instanceId: 'aui-4' }, customAttributesInfo: [] });
-    expect([app.noteText, app.noteTitle]).toEqual(['Last selected', 'The component last selected in the Aurelia panel or the Elements pane.']);
+    expect([app.noteText, app.noteTitle]).toEqual(['Last selected', 'The component last selected in the Aurelia panel or the Elements pane. Read only: edit values there.']);
   });
 
   it('Paused in: names the paused component, announces it, and keeps the last selection for the next read', async () => {
@@ -132,7 +132,7 @@ describe('SourcesApp', () => {
     await flush();
     const announce = spyOn(app.announcer, 'announce');
     app.onElementPicked({ paused: true, customElementInfo: { name: 'app', key: 'aui-1', instanceId: 'aui-1' }, customAttributesInfo: [] });
-    expect([app.noteText, app.noteTitle]).toEqual(['Paused in app', 'The page is paused in a method of app.']);
+    expect([app.noteText, app.noteTitle]).toEqual(['Paused in app', 'The page is paused in a method of app. Read only: edit values in the Aurelia panel or the Elements pane.']);
     expect(announce).toHaveBeenCalledWith('Paused in app');
     app.onElementPicked({ paused: true, customElementInfo: { name: 'app', key: 'aui-1', instanceId: 'aui-1' }, customAttributesInfo: [] });
     expect(announce).toHaveBeenCalledTimes(1);
@@ -191,7 +191,8 @@ describe('SourcesApp', () => {
     const html = readFileSync(resolvePath(import.meta.dir, '../src/sources/sources-app.html'), 'utf8');
     expect(html).toContain('editable.bind="false"');
     expect(html).not.toContain('readonly.bind');
-    expect(html).toContain('<span class="toolbar-note" title="Read only. Edit values in the Aurelia panel or the Elements pane.">Read only</span>');
+    expect(html).not.toContain('Read only<');
+    expect(html).not.toContain('toolbar-version');
     expect(html).not.toContain('inspector-note');
     expect(html).toContain('surface="sources"');
     expect(html).not.toContain('<settings-page');
@@ -222,7 +223,7 @@ describe('Sources pane toolbar', () => {
     return { root: fixture.appHost as HTMLElement, refresh, stop: () => fixture.stop(true) };
   }
 
-  it('Refresh button: the first button is Refresh values with its word, then Read only', async () => {
+  it('Refresh button: the first button is Refresh values with its word, then only the note', async () => {
     const { root, refresh, stop } = await renderToolbar({ name: 'user-list' });
     const button = root.querySelector('.toolbar button') as HTMLButtonElement;
     expect(button.getAttribute('aria-label')).toBe('Refresh values');
@@ -230,14 +231,15 @@ describe('Sources pane toolbar', () => {
     expect(button.textContent?.trim()).toBe('Refresh');
     expect(button.disabled).toBe(false);
     const order = Array.from(root.querySelectorAll('.toolbar .refresh-btn, .toolbar .toolbar-note')).map(el => el.className);
-    expect(order).toEqual(['text-btn refresh-btn', 'toolbar-note', 'toolbar-note']);
-    expect(Array.from(root.querySelectorAll('.toolbar-note')).map((el) => el.textContent?.trim())).toEqual(['Last selected', 'Read only']);
+    expect(order).toEqual(['text-btn refresh-btn', 'toolbar-note']);
+    expect(Array.from(root.querySelectorAll('.toolbar-note')).map((el) => el.textContent?.trim())).toEqual(['Last selected']);
+    expect(root.querySelector('.toolbar-version')).toBeNull();
     button.click();
     expect(refresh).toHaveBeenCalledTimes(1);
     await stop();
   });
 
-  it('Paused in: the note before Read only names the component, with its title', async () => {
+  it('Paused in: the note names the component, with its title', async () => {
     const { root, stop } = await renderToolbar({ name: 'app' }, 'Paused in app');
     const note = root.querySelector('.toolbar-note')!;
     expect([note.textContent?.trim(), note.getAttribute('title')]).toEqual(['Paused in app', 'The page is paused in a method of app.']);
@@ -246,7 +248,7 @@ describe('Sources pane toolbar', () => {
 
   it('No selection: the Refresh values button is disabled and no paused note shows', async () => {
     const { root, stop } = await renderToolbar(null);
-    expect(Array.from(root.querySelectorAll('.toolbar-note')).map((el) => el.textContent?.trim())).toEqual(['Read only']);
+    expect(Array.from(root.querySelectorAll('.toolbar-note')).length).toBe(0);
     expect((root.querySelector('[aria-label="Refresh values"]') as HTMLButtonElement).disabled).toBe(true);
     await stop();
   });

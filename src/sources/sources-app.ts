@@ -45,7 +45,7 @@ export class SourcesApp extends DevtoolsShell implements ICustomElementViewModel
   }
 
   get noteTitle(): string {
-    return this.pausedIn ? `The page is paused in a method of ${this.pausedIn}.` : 'The component last selected in the Aurelia panel or the Elements pane.';
+    return this.pausedIn ? `The page is paused in a method of ${this.pausedIn}. Read only: edit values in the Aurelia panel or the Elements pane.` : 'The component last selected in the Aurelia panel or the Elements pane. Read only: edit values there.';
   }
 
   override onElementPicked(info: PickedElementInfo | null): void {

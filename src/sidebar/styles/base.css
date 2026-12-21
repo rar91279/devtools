@@ -169,7 +169,7 @@ p {
   max-width: 44ch;
 }
 
-/* The Sources pane is about 200 px tall: its read-only note shares the toolbar line instead of taking rows from Bindables */
+/* The Sources pane is about 200 px tall: its note shares the toolbar line instead of taking rows from Bindables */
 .toolbar-note {
   flex: 1 1 auto;
   min-width: 0;
@@ -178,11 +178,6 @@ p {
   color: var(--text-muted);
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* "Paused in <name>" shrinks first, so "Read only" stays whole */
-.toolbar-note + .toolbar-note {
-  flex: 0 0 auto;
 }
 
 .tree-hidden-note,

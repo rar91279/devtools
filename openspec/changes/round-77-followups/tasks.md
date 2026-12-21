@@ -8,9 +8,9 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 2. D1 Sources pane toolbar
 
-- [ ] 2.1 Unit first in `tests/sources-app.spec.ts`: the toolbar notes are only `['Last selected']` / `['Paused in app']`, no `.toolbar-version`, the titles end with the read-only sentence; then `sources-app.html|ts`.
-- [ ] 2.2 e2e in `e2e/tests/sources-pane-devtools.spec.ts`: update `PANE_NOTES` expectations; add "Note not cut": at 280 px and 200 px pane width the note's `scrollWidth <= clientWidth` for "Paused in <root>" on both fixtures (written, not run).
-- [ ] 2.3 Docs: `docs/user-guide.md` Sources panel, Antora `components.adoc` text and the `sources-pane.png` alt text (QA regenerates the image).
+- [x] 2.1 Unit first in `tests/sources-app.spec.ts`: the toolbar notes are only `['Last selected']` / `['Paused in app']`, no `.toolbar-version`, the titles end with the read-only sentence; then `sources-app.html|ts`.
+- [x] 2.2 e2e in `e2e/tests/sources-pane-devtools.spec.ts`: update `PANE_NOTES` expectations; add "Note not cut": at 280 px and 200 px pane width the note's `scrollWidth <= clientWidth` for "Paused in <root>" on both fixtures (written, not run).
+- [x] 2.3 Docs: `docs/user-guide.md` Sources panel, Antora `components.adoc` text and the `sources-pane.png` alt text (QA regenerates the image).
 
 ## 3. Review findings
 

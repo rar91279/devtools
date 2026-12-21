@@ -924,7 +924,8 @@ Live updates wait until you resume.
 
 When the page pauses in a method of a component (the paused code's `this` is
 that component), the tab shows that component instead, and its toolbar says
-"Paused in app" (hover it: "The page is paused in a method of app."). Paused
+"Paused in app" (hover it: "The page is paused in a method of app. Read only:
+edit values in the Aurelia panel or the Elements pane."). Paused
 anywhere else, it shows the component you last selected and says "Last
 selected". Your selection in the panel and the Elements pane does not change,
 so after you resume the next read shows it again. Chrome tells the tab nothing
@@ -934,9 +935,9 @@ when it changes. On Aurelia 2 the tab finds the component through the
 view-model's `$controller`; on Aurelia 1 through the view-model itself.
 
 The tab does not edit or force values: its toolbar starts with **Refresh**, the
-icon with the word (hover it: "Read values again from the page"), then the "Paused in" or "Last selected" note and
-"Read only" on the same line (hover it: "Edit values in the Aurelia panel or
-the Elements pane."), so
+icon with the word (hover it: "Read values again from the page"), then only the
+"Paused in" or "Last selected" note on the same line; its tooltip says the tab
+is read only. A long name is cut at its end, so "Paused in" stays readable, and
 the short Sources sidebar keeps its room for the Bindables rows. Reveal in
 Elements, Open in editor and the watches work as in the other two places; there
 is no Open in Sources for the component, because you are already in the Sources panel.
