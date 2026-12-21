@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Shown Timeline follows a stop it did not make
-While the Timeline tab is shown and recording, the panel SHALL re-read the hook's recording state about 2 s after the last row batch, and SHALL show Record released when the hook no longer records (an agent's `aurelia_timeline stop`). The re-read SHALL run only while the tab is shown and recording.
+While the Timeline tab is shown and recording, the panel SHALL re-read the hook's recording state about 2 s after the last row batch and every 2 s while no rows come, and SHALL show Record released when the hook no longer records (an agent's `aurelia_timeline stop`). The re-read SHALL run only while the tab is shown and recording.
 
 #### Scenario: Agent stop while shown [unit]
 - **WHEN** the Timeline tab is shown and recording, the hook's recording stops without the panel, and 2 s pass with no rows

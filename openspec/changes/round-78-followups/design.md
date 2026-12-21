@@ -19,7 +19,7 @@ Read on HEAD `bd8eff84` (round 78 QA passed). Bytes (built): `build/hook.js` 253
 
 **D2 Claim follows any start.** The smallest correct fix ends the claim whenever a Profiler run starts that the agent did not start, and on `drop`. Preferred form: the wrapper that `installAgentTools` returns also wraps `startProfiling` (`own.on = false` before the call; the agent's own `start` sets `own.on = true` after its call), and the devtools-closed step stops through the wrapper (`hooks.stopProfiling` when a recording runs) or a returned `dropClaim`. The developer takes whichever is fewer bytes; at most +60.
 
-**D3 Follow while shown.** While the Timeline tab is active and recording, a single timer re-runs `followRecording()` 2 s after the last row (reset by each row batch, cleared when the tab hides, recording stops or the tab detaches). One small eval, only while the tab is on screen and recording. No hook change; a hook push would cost hook bytes on every page.
+**D3 Follow while shown.** While the Timeline tab is active and recording, a single timer re-runs `followRecording()` 2 s after the last row (reset by each row batch, set again after a read that still says recording, so a stop long after the last rows shows too; cleared when the tab hides, recording stops or the tab detaches). One small eval, only while the tab is on screen and recording. No hook change; a hook push would cost hook bytes on every page.
 
 **D4 Comment.** `hideText` gets `// shortcut: masks only key: value and key=value forms; free text like "token abc123" stays, widen if users report leaks`.
 
