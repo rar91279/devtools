@@ -5,7 +5,7 @@ The Memory tab counts what the app keeps in memory, so you can see what grows wh
 It sits after the xref:profiler.adoc[Profiler].
 
 .Two snapshots before and after Add User
-image::memory.png[Memory tab with Take snapshot, Collect garbage, Clear, Check for leaks and Record creations; a table with Snapshot 1, Snapshot 2 and Change, where Components on the page shows +1, the line Since snapshot 1: +1 component (user-card +1), and the note that page memory is only reported on cross-origin isolated pages]
+image::memory.png[Memory tab with Take snapshot, Collect garbage, Clear, Check for leaks and Record creations; a table with Snapshot 1, Snapshot 2 and Change, where Components on the page shows +1, the line Since snapshot 1: +1 component (user-card +1)]
 
 == Snapshots
 
@@ -62,7 +62,7 @@ It may print an empty list in the Console: that is the DevTools command (`queryO
 Page memory is only reported on cross-origin isolated pages, where Chrome can measure it (`performance.measureUserAgentSpecificMemory`).
 Chrome measures at its next garbage collection, which can take up to 20 s: the cell says "Measuring…" and the tab runs one garbage collection to speed it up.
 Every snapshot still measuring gets the same answer, since Chrome measures the whole page.
-On other pages there is no such row; a line under the table says why and points to Chrome's *Memory* panel for heap size.
+On other pages there is no such row and no text about it; for heap size use Chrome's *Memory* panel.
 The tab never shows `performance.memory`, which is rounded and updated too rarely to compare.
 
 .The Memory tab in the dark theme
@@ -112,7 +112,7 @@ Where the extension cannot collect garbage, step 3 asks you to press *Collect ga
 == Where objects are created
 
 *Record creations* (Aurelia 1 and 2) shows which code makes the app create so many components, views, bindings and subscriptions.
-Press it, use the app, then press *Stop* (the same button, as in Timeline and Profiler). Until the first recording the tab explains what it does in place of the graph.
+Press it, use the app, then press *Stop* (the same button, as in Timeline and Profiler). Until the first recording the section reads "Record creations to see where Aurelia creates components, views, bindings and subscriptions, with their stacks. Recording slows the page until Stop. For the whole JavaScript heap, use Chrome's Memory panel." in place of the graph.
 The section folds away from its header; *Record creations* opens it again.
 
 .Three added users recorded, App.addUser selected

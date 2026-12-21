@@ -1989,8 +1989,8 @@ measures at its next garbage collection, which can take up to 20 s; the tab
 shows "Measuring…" and runs one garbage collection to speed it up. Every
 snapshot still measuring gets the same answer, since Chrome measures the whole
 page. **Clear** waits until the snapshot being taken is done. On other
-pages there is no such row; a line under the table says why and points to Chrome's
-**Memory** panel for heap size. The tab never shows `performance.memory`, which is rounded and updated
+pages there is no such row and no text about it; for heap size use Chrome's
+**Memory** panel. The tab never shows `performance.memory`, which is rounded and updated
 too rarely to compare.
 
 On Aurelia 1 the tab shows the same rows: it walks the bound controllers
@@ -2074,7 +2074,7 @@ the table back.
 **Record creations** (Aurelia 1 and 2) shows which code makes the app create
 so many components, views, bindings and subscriptions. Press it, use the app,
 then press **Stop** (the same button, as in Timeline and Profiler). Until
-the first recording the tab explains what it does in place of the graph.
+the first recording the section reads "Record creations to see where Aurelia creates components, views, bindings and subscriptions, with their stacks. Recording slows the page until Stop. For the whole JavaScript heap, use Chrome's Memory panel." in place of the graph.
 The section folds away from its header; **Record creations** opens it again.
 
 While it records, the status bar counts every creation per kind ("Recording…

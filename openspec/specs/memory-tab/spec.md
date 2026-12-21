@@ -29,11 +29,11 @@ Each "Take snapshot" SHALL add a column "Snapshot <n>" to a table with the rows 
 - **THEN** "Components" shows "+1" under Change and a row with equal values shows "–"
 
 ### Requirement: Page memory row
-On cross-origin isolated pages the table SHALL have a row "Page memory" with "<n> MB (measured by Chrome)", or "Measuring… Chrome measures at its next garbage collection, up to 20 s." while measuring. Otherwise there SHALL be no such row and the line "Page memory is only reported on cross-origin isolated pages. For heap size, use Chrome's Memory panel." under the table.
+On cross-origin isolated pages the table SHALL have a row "Page memory" with "<n> MB (measured by Chrome)", or "Measuring… Chrome measures at its next garbage collection, up to 20 s." while measuring. Otherwise there SHALL be no such row and no text about page memory.
 
 #### Scenario: Not isolated [unit]
 - **WHEN** the snapshot reports `pageMemory: { state: 'not-isolated' }`
-- **THEN** there is no "Page memory" row and the note is shown
+- **THEN** there is no "Page memory" row and no "cross-origin isolated" text in the tab
 
 ### Requirement: Memory states
 Before the first snapshot the tab SHALL say "Take a snapshot to count what the app keeps in memory. Use the app, then take another to see what changed." On Aurelia 1 the tab SHALL show the same rows and actions as on Aurelia 2, with no version line.
@@ -153,18 +153,18 @@ Each frame SHALL have a title with name, file, count, share and creator. A selec
 - **THEN** the detail shows "Sources" and no "Editor"
 
 ### Requirement: Creation scope note
-The section SHALL say "Where Aurelia creates components, views, bindings and subscriptions, every one with its stack while recording, which slows the page until Stop. Not the whole JavaScript heap: for that use Chrome's Memory panel, Allocation sampling." and, when capped, "Stacks stopped at the limit; totals are still exact."
+The section SHALL say "Record creations to see where Aurelia creates components, views, bindings and subscriptions, with their stacks." and "Recording slows the page until Stop. For the whole JavaScript heap, use Chrome's Memory panel." and, when capped, "Stacks stopped at the limit; totals are still exact."
 
 #### Scenario: Note [unit]
-- **WHEN** the section renders
-- **THEN** it contains the scope note text
+- **WHEN** the section renders before any recording
+- **THEN** it contains both sentences of the scope note
 
 ### Requirement: Memory notes only where they apply
-The creations explanation SHALL show only as the creations empty state; on a page that is not cross-origin isolated the "Page memory is only reported on cross-origin isolated pages…" text SHALL be the one line under the table, in place of the Page memory row. While the leak check is open the Memory toolbar SHALL NOT be rendered.
+The creations explanation SHALL show only as the creations empty state. While the leak check is open the Memory toolbar SHALL NOT be rendered.
 
 #### Scenario: Visit after recording [unit]
 - **WHEN** the Memory tab shows recorded creations on a page that is not cross-origin isolated
-- **THEN** the creations explanation is not rendered, there is no Page memory row and the isolation text is the line under the table
+- **THEN** the creations explanation is not rendered, there is no Page memory row and no line under the table
 
 ### Requirement: Creation flame labels
 The creation flame SHALL leave out the creator line when the creator is the selected frame, and SHALL render no label in a cell too narrow for it (the title keeps the name).
