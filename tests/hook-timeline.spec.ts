@@ -1,5 +1,5 @@
 import { describe, it, expect, mock, spyOn } from 'bun:test';
-import { createTimeline, TimelineDeps } from '@/hook/timeline';
+import { createTimeline, pageStillLoading, TimelineDeps } from '@/hook/timeline';
 import { createExcludeRules } from '@/hook/exclude-rules';
 import { protoOf } from '@/hook/di';
 import { createPerformanceTrack } from '@/hook/performance-track';
@@ -2320,6 +2320,25 @@ describe('timeline recorder: page load caught live', () => {
     s.record(['navigation']);
     s.ea.publish('au:router:navigation-end', { id: 1, instructions: path('users/1') });
     expect(s.rows().map((row) => row.title)).toEqual(['Navigated to /users/1']);
+  });
+
+  it('treats the app as still starting only while the pre-hook saw no start and the page is loading or young', () => {
+    const loading = { readyState: 'interactive' };
+    const complete = { readyState: 'complete' };
+    expect(pageStillLoading(undefined, loading, 0)).toBe(false);
+    expect(pageStillLoading({ pageLoad: { requestedUrl: 'a', finalUrl: 'a', t: 1 } }, loading, 0)).toBe(false);
+    expect(pageStillLoading({}, loading, 60_000)).toBe(true);
+    expect(pageStillLoading({}, complete, 2_000)).toBe(true);
+    expect(pageStillLoading({}, complete, 60_000)).toBe(false);
+  });
+
+  it('App started without au-started: a navigation a minute after the page loaded keeps Navigated to', () => {
+    const s = setup();
+    s.deps.loading = () => pageStillLoading({}, { readyState: 'complete' }, 60_000);
+    s.record(['navigation']);
+    s.ea.publish('au:router:navigation-start', { id: 1, instructions: path('about'), trigger: 'api' });
+    s.ea.publish('au:router:navigation-end', { id: 1, instructions: path('about'), trigger: 'api' });
+    expect(s.rows().map((row) => row.title)).toEqual(['Navigating to /about', 'Navigated to /about']);
   });
 
   it('Slow load while recording on Aurelia 1: the first router navigation is the page load row', () => {

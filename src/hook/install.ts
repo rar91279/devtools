@@ -8,7 +8,7 @@ import { builtInPlugins } from './plugins/builtins';
 import { componentName, isEventAggregator, v1Roots, v1TemplateController, v1ViewHolding } from './v1';
 import { getAppRecords, getApps } from './apps';
 import { adaptV1Tree, buildTree, buildV1Tree, collectIds, createTreeObserver, inactiveIds, innermostViewHolding, markForced, walkControllers } from './tree';
-import { createTimeline, timelineClock } from './timeline';
+import { createTimeline, pageStillLoading, timelineClock } from './timeline';
 import { createErrorLog } from './errors';
 import { bindingsOn, buildDataFlow, hostOf, memberSource, modeName, parentBinding, v1ControllerOf, watchSource, type DataFlowDeps } from './reactivity';
 import { createForceBranches } from './force-branches';
@@ -207,7 +207,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     setTimeout: timers.setTimeout,
     track,
     pageLoad: () => pre?.pageLoad,
-    loading: () => !!pre && !pre.pageLoad,
+    loading: () => pageStillLoading(pre, document, performance.now()),
     onError: (error, controller) => void errors.record(error, 'lifecycle', { componentId: getInstanceId(controller), componentName: componentName(controller) }),
   });
   timeline.onTreeChanged();
