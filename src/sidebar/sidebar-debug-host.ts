@@ -162,9 +162,9 @@ const INSTALL_POLL_MS = 100;
 
 const PLUGIN_SCRIPT_PRESENT = '!!globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__?.__au_plugins__';
 
-export const withinTimeout = <T>(call: Promise<T>): Promise<T | HookCallError> =>
+export const withinTimeout = <T>(call: Promise<T>, ms = STORE_CALL_TIMEOUT_MS): Promise<T | HookCallError> =>
   new Promise((resolve) => {
-    const timer = setTimeout(() => resolve({ error: 'The page did not answer in time' }), STORE_CALL_TIMEOUT_MS);
+    const timer = setTimeout(() => resolve({ error: 'The page did not answer in time' }), ms);
     void call.then((result) => {
       clearTimeout(timer);
       resolve(result);

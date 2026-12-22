@@ -1,5 +1,6 @@
 import { observable, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
+import { withinTimeout } from '../../sidebar/sidebar-debug-host';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
 import { noServiceClass } from '../../sidebar/editor-open';
@@ -28,6 +29,7 @@ import {
 export const LOADING_DELAY_MS = 300;
 export const TREE_COALESCE_MS = 250;
 export const POLL_MS = 2000;
+export const POLL_TIMEOUT_MS = POLL_MS * 2;
 export const FILTER_DEBOUNCE_MS = 150;
 export const PREF_SERVICES_FILTERS = 'au-devtools.services.filters';
 const TYPE_AHEAD_RESET_MS = 500;
@@ -666,7 +668,8 @@ export class ServicesTab {
     if (!this.isVisible || this.pollPending) return;
     this.pollPending = true;
     // An empty container list is read again, so a first read that came too early does not stick
-    await (this.containers.length ? this.loadRegistrations() : this.refresh()).finally(() => { this.pollPending = false; });
+    // A read that never answers ends the poll after the call timeout, so the next poll reads again
+    await withinTimeout(this.containers.length ? this.loadRegistrations() : this.refresh(), POLL_TIMEOUT_MS).finally(() => { this.pollPending = false; });
   }
 
   private async editState(name: string, value: unknown): Promise<SetPropertyResult> {

@@ -344,9 +344,21 @@ describe('ServicesTab view model', () => {
     await start();
     host.listRegistrations.mockClear();
     host.listRegistrations.mockImplementation(() => new Promise(() => {}));
-    jest.advanceTimersByTime(POLL_MS * 3);
+    jest.advanceTimersByTime(POLL_MS * 2);
     await flush();
     expect(host.listRegistrations).toHaveBeenCalledTimes(1);
+  });
+
+  it('ends a poll whose read never answers, so the next poll reads again', async () => {
+    host.listContainers.mockImplementationOnce(async () => []).mockImplementationOnce(() => new Promise(() => {}));
+    await start();
+    expect(tab.containers).toEqual([]);
+    for (let t = 0; t < POLL_MS * 5; t += POLL_MS / 2) {
+      jest.advanceTimersByTime(POLL_MS / 2);
+      await flush();
+    }
+    expect(host.listContainers.mock.calls.length).toBeGreaterThan(1);
+    expect(tab.containers.map((c) => c.containerId)).toEqual(['root:0', 'aui-3']);
   });
 
   it('coalesces tree-changed events into one refresh per 250 ms', async () => {
