@@ -1929,7 +1929,7 @@ Archived in the planning commit, with `--skip-specs` because their deltas are al
 | Prose strings panel-side | about 5.2 KB of prose in `hook.js`, mostly agent tool descriptions and error texts their readers need | small | only as H4 if H1-H3 fall short |
 | Fixed waits | 129 left: 69 in 36 files under `e2e/tests` (7 with a comment), 60 in `e2e/docs/screenshots.spec.ts` | 0 | 88/2 `fixed-waits-rest` (`e2e/tests`); screenshots deferred |
 | Window shortcut listeners in the bubble phase | `timeline-tab.ts:317`, `profiler-tab.ts:203`, `memory-tab.ts:192`, `inspector-view.ts:632`, `property-list.ts:188`; Router and Messaging moved to capture in round 87 for the same cause | 0 | 88/3 `window-shortcuts-capture`: built (capture plus `stopPropagation` in all five) |
-| Tab-root Find handlers without `stopPropagation` (found by `window-shortcuts-capture`) | Components, Services and Resources (`onKeydown` in each tab) focus their find field from a `keydown.trigger` on an element and call only `preventDefault`; the DevTools forwarder on `document` does not check `defaultPrevented`, so it may still forward Ctrl+F there (the inspector's own handler already stops it) | 0 | later: same fix when a real-DevTools Ctrl+F test shows focus loss |
+| Tab-root Find handlers without `stopPropagation` (found by `window-shortcuts-capture`) | Components, Services and Resources (`onKeydown` in each tab) focus their find field from a `keydown.trigger` on an element and call only `preventDefault`; the DevTools forwarder on `document` does not check `defaultPrevented`, so it may still forward Ctrl+F there (the inspector's own handler already stops it) | 0 | later: same fix when a real-DevTools Ctrl+F test shows focus loss; picked as 89/1 `find-in-tab-roots` |
 | Market research 2026-12-21 R3, R4, R5, G4-G6 | built in rounds 85 and 86 | 0 | done |
 | Market research: component source location for agents | a page script cannot find a function's file (round 85 G5) | – | not built, reason unchanged |
 | Market research: drawn dependency graph | the user closed #84; round 85 built getter rows instead (noise rule) | – | not offered |
@@ -1948,3 +1948,51 @@ Archived in the planning commit, with `--skip-specs` because their deltas are al
 | NK1 | Timeline, Profiler, Memory, inspector, property list shortcuts | none; the same keys, now kept from DevTools | no visible change | `window-shortcuts-capture` |
 
 Checked, nothing to cut: the hook cuts (no visible change, error texts word for word), the fixed waits (tests only), the scripts (terminal only).
+
+## Round 89
+
+Planned on 2026-12-22 by the Project Owner with the Architect and the UX expert, on HEAD `776f2ae2`.
+
+Context:
+- The user's request (2026-12-22): "A and prepare to the next release Candidate". A small round: option A (the round 88 carry-over, Ctrl+F in the remaining tabs, the narrow Profiler list) and release candidate 2.0.0-rc.3, built last.
+- Round 88 QA passed with no product defect; one unnamed unit failure in one of four full `bun test` runs. After QA the orchestrator fixed the ponytail finding (`9202a050`) and, on the user's request, added the relationship and rights note to the README (`f900d7f5`) and the Antora footer (`776f2ae2`). `docs/antora/modules/ROOT/pages/timeline.adoc` and `docs/antora/supplemental-ui/*` stay the user's.
+- QA extra (user): the full suite once headless; every round 89 touched spec and every previously flaky spec once with `HEADED=1` and once with `SLOW=4`.
+- Out of this round, by the user: Firefox, a standalone or Vite-hosted mode, any context menu, stepping into binding expressions, apps inside other extensions' pages, CI sharding (waits for a push), the 60 screenshot-spec waits. Store publishing is not a gap. `.gitattributes` stays deferred.
+
+Bytes at HEAD (`dist/` built after `9202a050`; later commits are docs only):
+
+| File | Size | Bar |
+|---|---|---|
+| `build/hook.js` | 254,598 | 260,000 (5,402 left) |
+| `hook-plugins.js` | 16,707 | 20,000 (3,293 left) |
+| pre-hook | 3,714 | 4,096 (382 left) |
+
+Round 89 budget: 0 bytes for every item (tests, panel code, docs and version files only). No bar is raised.
+
+Archived in the planning commit, with `--skip-specs` because their deltas are already in the main specs (checked requirement by requirement: "Headed scripts show the browser", "Refresh routes", "Page load window ends after a minute", "Round 88 hook headroom", "Condition waits in every spec", "Shortcuts act before the DevTools forwarder", each found with its round 88 text in `openspec/specs`):
+- round-87-followups
+- hook-headroom-round-88
+- fixed-waits-rest
+- window-shortcuts-capture
+
+### Checked against HEAD
+
+| Item | State at HEAD | Bytes | Pick |
+|---|---|---|---|
+| Archive round 88 | four changes, every task ticked, deltas in the main specs | 0 | done in the planning commit |
+| Unit flake of round 88 QA | 1 unnamed failure in 1 of 4 full runs, not seen in 3 reruns; earlier unit flakes came from GC (`9574dd6d`, `9cb18d86`) and fixtures left running (`tests/memory-tab.spec.ts`, round 88) | 0 | 89/0 `round-88-followups`: at least 5 full runs with per-test output, name it and fix the cause, or record and stop |
+| Tab-root Find handlers without `stopPropagation` | still true: `components-tab.ts:1272`, `services-tab.ts:871`, `resources-tab.ts:378` call only `preventDefault` on Ctrl/Cmd+F from a `keydown.trigger` on the tab root; the forwarder on `document` (bubble) ignores `defaultPrevented` | 0 | 89/1 `find-in-tab-roots`: `stopPropagation` on the tab root for Find only (the element runs before `document`, so no capture listener is needed) |
+| Narrow Profiler list (round 69 note) | already fixed by `a0e313de` (2026-12-19): the CSS cap `min(var(--split-start), 3 rows)` is gone from `profiler-tab.css`; `split-pane` takes `stacked-start="60"` and clamps to `minNow`/`maxStart` itself, so `--split-start` and `aria-valuenow`/`aria-valuemax` come from the same `startSize`; `tests/split-pane.spec.ts` covers it | 0 | dropped: done; no UX review needed (nothing changes) |
+| Release candidate 2.0.0-rc.3 | `package.json` and `manifest.json` `version_name` are `2.0.0-rc.2`; 870 commits since `82b13585` (313 `feat`/`fix`); rc.2 named as current in `README.md:13`, `docs/store/listing.md:1`, `docs/user-guide.md:3058`, `settings.adoc:81`; the user guide lacks the relationship and rights note | 0 | 89/2 `release-candidate-3`, built last |
+| `.gitattributes` | not added | 0 | deferred (user) |
+| CI read of `e2e-flaky-causes` 3.2, CI sharding | no push | 0 | waits for the user's push |
+| Screenshot spec fixed waits | 60 settle waits | 0 | out of this round (user) |
+
+### Noise pass (UX expert, 2026-12-22)
+
+| # | Surface | Noise risk | Result | Built in |
+|---|---|---|---|---|
+| NK2 | Components, Services and Resources Ctrl+F | none; the same key, now kept from DevTools | no visible change | `find-in-tab-roots` |
+| NV1 | Settings footer version | none; the existing line reads 2.0.0-rc.3 | no new text | `release-candidate-3` |
+
+Checked, nothing to cut: the flake hunt (tests only), the changelog and release text (files, not UI), the guide note (two sentences the README and the Antora start page already carry).
