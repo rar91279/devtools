@@ -107,6 +107,18 @@ describe('changelog', () => {
   });
 });
 
+describe('relationship and rights note', () => {
+  for (const file of ['README.md', 'docs/user-guide.md', 'docs/antora/modules/ROOT/pages/index.adoc']) {
+    it(`says near the top of ${file} that the project has no relationship with the Aurelia team and who owns the marks`, () => {
+      const top = read(file).split('\n').slice(0, 30).join(' ');
+      expect(top).toContain('not made by the Aurelia team');
+      expect(top).toContain('no relationship with the Aurelia team or its products');
+      expect(top).toContain('do not endorse or support it');
+      expect(top).toContain('The Aurelia name, logo, designs and other Aurelia marks belong to the Aurelia team or whoever else holds the rights to them');
+    });
+  }
+});
+
 describe('Package check', () => {
   it('lists no tslib, sets no importHelpers and locks no registry URL', () => {
     const pkg = JSON.parse(read('package.json')) as Record<string, Record<string, string> | undefined>;

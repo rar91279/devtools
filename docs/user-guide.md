@@ -2,6 +2,10 @@
 
 > The illustrated version of this guide is the Antora site in [docs/antora](antora/README.md). Keep both in sync when behaviour changes.
 
+> [!IMPORTANT]
+> This project is not made by the Aurelia team and is not part of the Aurelia project. It has no relationship with the Aurelia team or its products, and they do not endorse or support it.
+> The Aurelia name, logo, designs and other Aurelia marks belong to the Aurelia team or whoever else holds the rights to them. The Aurelia logo only shows which framework the extension was made for.
+
 Aurelia DevTools is a Chrome DevTools extension for inspecting Aurelia 2 and
 Aurelia 1 applications. It adds three things to DevTools:
 
@@ -3055,7 +3059,7 @@ Edit the pattern to fit your app. A Store file imported with `"[hidden]"` values
 sets those values to the text `[hidden]`.
 
 The page ends with a muted line naming the extension version, for example
-"Aurelia DevTools 2.0.0-rc.2" (a release candidate shows its full name), "Aurelia 2 on this page" (or 1) once Aurelia is
+"Aurelia DevTools 2.0.0-rc.3" (a release candidate shows its full name), "Aurelia 2 on this page" (or 1) once Aurelia is
 detected, and the link **User guide** to this guide.
 
 ### Track updates

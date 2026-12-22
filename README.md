@@ -10,7 +10,7 @@
 > This project is not made by the Aurelia team and is not part of the Aurelia project. It has no relationship with the Aurelia team or its products, and they do not endorse or support it.
 > The Aurelia name, logo, designs and other Aurelia marks belong to the Aurelia team or whoever else holds the rights to them. The extension shows the Aurelia logo only to name the framework it was made for. The extension code is under the [MIT License](LICENSE).
 
-Release candidate: 2.0.0-rc.2. Not yet on the Chrome Web Store; install it from a local build (see [Installation](#installation)).
+Release candidate: 2.0.0-rc.3. Not yet on the Chrome Web Store; install it from a local build (see [Installation](#installation)).
 
 ----
 

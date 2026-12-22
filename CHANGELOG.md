@@ -2,6 +2,109 @@
 
 All notable changes to Aurelia DevTools are listed here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the [user guide](docs/user-guide.md) describes every feature named below.
 
+## [2.0.0-rc.3] - 2026-12-22
+
+Third release candidate for 2.0.0. Changes since 2.0.0-rc.2.
+
+### Added
+
+**Aurelia panel**
+
+- An **Overview** tab, opened by the Aurelia logo, lists each app on the page by its root, with its version, router, stores, plugins and errors, and a page status list; a first-run hint shows there.
+- An **app switcher** scopes Components, Services and Messaging to one app when the frame runs two or more.
+- **Run a command** (Ctrl+K, Cmd+K on macOS) goes to any tab, component or setting and shows its shortcut.
+- A **status bar** under the tabs holds each tab's counts and its refresh button.
+- **i18n** and **Validation** tabs: i18n keys, missing keys with Re-translate page, and the config; validation controllers, fields, rules and errors, linked from the inspector.
+- **Columns**: resize and hide the columns of the Timeline, Services, Profiler, Memory, Store, Messaging, Router, Resources and i18n tables, kept per table.
+- **Exclude rules** keep chosen events, components and messages out of recording.
+
+**Components**
+
+- `file:<path>` finds the components of a source file, Find component also matches the class name, and `has:warnings` finds components with recorded warnings, which get a warning badge.
+
+**Inspector** (in the Components tab and the Elements pane)
+
+- **Updates** shows what caused each recent update and its old and new value.
+- **Not observed** marks state the view does not follow, and the selected element's own bindings are named and marked.
+- Template controller rows show their condition (`if`, `else`, `switch`, `case`), and template controllers and binding kinds read in words.
+- **Server HTML** in Definition says whether an app started with `Aurelia.hydrate()` adopted the server markup; such apps are found too.
+
+**Timeline**
+
+- **Caused by** names the event, publish or navigation behind a row, and messages and store actions link to their cause.
+- **Save** writes the rows to a file, and a saved file loads read only.
+- Each navigation is one row, error rows say where the error was raised, and errors keep their cause chain and the route of a failed navigation.
+- i18n locale changes and validation runs record as rows, and **Restore old value** sets a watched property back.
+- Track updates writes an **Updates** track and the write time on its outlines.
+
+**Profiler**
+
+- What caused the selected activity, the owner of each hook, and the longest frame of an activity.
+
+**Memory**
+
+- Summary names link to their rows, unchanged rows are muted, and the panel says why the leak check is off.
+
+**Router**
+
+- History keeps one row per navigation, and Config lists only what differs from the router defaults.
+
+**Store**
+
+- Where an action came from shows above the state tree.
+
+**Messaging**
+
+- **Preserve log** keeps the log across a reload, and Received by rows link the owner and subscribe site.
+
+**Services**
+
+- **Used by** lists the components that use the selected registration, names registered in more than one container are marked, and services injected with `resolve()` are found.
+
+**Resources**
+
+- **Called by** lists the bindings that called a value converter while the Timeline records.
+
+**Sources pane**
+
+- At a pause, the pane shows the component the paused code belongs to and which component called a paused value converter.
+
+**Elements pane**
+
+- Find component matches class names and says when nothing matches.
+
+**Agent tools** (experimental)
+
+- AI agents that drive Chrome DevTools can read the app, its issues, the Timeline and the Profiler, and set one component property; hidden values stay hidden.
+
+### Changed
+
+- The README, the user guide and the documentation site say that the project has no relationship with the Aurelia team or its products, and that the Aurelia name, logo, designs and other Aurelia marks belong to their rights holders.
+- Chrome 151 or newer is required.
+- Thin lines group the tabs: Overview; Components, Services and Resources; Timeline, Messaging, Profiler and Memory; Router, Store, i18n and Validation; Plugins. The Router and Store tabs show only when the page has a router or a store, and the panel opens on Overview the first time.
+- The Plugins tab links i18n and Validation to their own tabs.
+- Dependency injection follows Properties with one line per injected service.
+- Every tab uses one chip style and one filter field; detail panes have one toolbar row with More actions, and facts read as a plain list without empty or repeated rows.
+- Labels, counts and verbs are written the same way everywhere, and row counts are written in words.
+- Hook and stack frame glyphs show on hover or focus only.
+- Settings are grouped by what they change.
+- The Profiler's stacked list starts 3 rows high in a narrow panel and can be dragged taller.
+
+### Fixed
+
+- The shortcuts of the Router, Timeline, Profiler and Memory tabs and the inspector, and Ctrl+F in Components, Services and Resources, no longer also reach DevTools.
+- The panel reads detection as soon as an app starts and waits for a pending inspector install before it answers.
+- Error and warning counts are read again when the panel is shown.
+- Messaging and the Elements pane read again when data arrives during a read instead of dropping it.
+- A dependency is answered from the created singleton, not an uncreated nearer one.
+- The Aurelia 1 app root is found for elements of its view, and the Aurelia 1 root container is named Root.
+- The page-load row of the Timeline closes once the page has loaded.
+- The page's own `Error.stackTraceLimit` is restored when its `prepareStackTrace` throws.
+
+### Removed
+
+- The Chrome 128 gate for the Performance panel track (Chrome 151 is now required).
+
 ## [2.0.0-rc.2] - 2026-12-17
 
 Second release candidate for 2.0.0. Changes since 2.0.0-rc.1.
