@@ -4,15 +4,15 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-3; results in design.md.
+- [x] 1.1 Design "Verify first" 1-3; results in design.md.
 
 ## 2. Build
 
-- [ ] 2.1 Settings footer: the unofficial fork line with the link to the original, and the link line "User guide · Aurelia home page · Aurelia docs", all opening a new tab (unit first; panel and Elements pane share it).
-- [ ] 2.2 E2E: update footer text checks the new line breaks; one panel e2e asserts the four link `href`s and `target`.
-- [ ] 2.3 Antora header: "Aurelia" link to https://aurelia.io before "Aurelia docs" (only this line in `supplemental-ui`).
-- [ ] 2.4 `docs/user-guide.md` and `settings.adoc`: the footer paragraph.
-- [ ] 2.5 UX expert review recorded in design.md (light, dark, narrow pane).
+- [x] 2.1 Settings footer: the unofficial fork line with the link to the original, and the link line "User guide · Aurelia home page · Aurelia docs", all opening a new tab (unit first; panel and Elements pane share it).
+- [x] 2.2 E2E: update footer text checks the new line breaks; one panel e2e asserts the four link `href`s and `target`.
+- [x] 2.3 Antora header: "Aurelia" link to https://aurelia.io before "Aurelia docs" (only this line in `supplemental-ui`).
+- [x] 2.4 `docs/user-guide.md` and `settings.adoc`: the footer paragraph.
+- [x] 2.5 UX expert review recorded in design.md (light, dark, narrow pane).
 
 ## 3. QA
 

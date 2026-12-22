@@ -41,3 +41,16 @@ No icons, no buttons, nothing outside Settings. The UX expert reviews before the
 ## Risks
 
 - The User guide link points at the original repository's `docs/user-guide.md` (ASK USER 2 of round 90; unchanged by default).
+
+## Verify results
+
+1. The three `settings-page about line` unit tests were written first and failed (3 fail, 1 pass) before the template change; after it `tests/settings-page.spec.ts` passes 77 of 77. They compare text, `href`, `target` and `rel`, the `aria-hidden` separators and that the footer holds no button.
+2. Two e2e read the footer text by exact match: `performance-track-devtools.spec.ts` (Aurelia 2) and `aurelia1-devtools.spec.ts` (Aurelia 1). Both now read the footer's direct `span` lines (`.settings-about > span`, so the separator spans are not counted) and expect the four lines; the Aurelia 2 one also checks the four link `href`s and `target`. Not run (QA runs e2e).
+3. Keyboard: the four links follow the last setting in DOM order (original, User guide, Aurelia home page, Aurelia docs), so Tab reaches them in reading order; no `tabindex`.
+
+## UX review
+
+Done by the developer against docs/team/design-constraints.md (no separate UX agent was available in this session); QA checks light, dark and the narrow pane with the regenerated screenshot.
+- Muted grid kept; the link line is one inline `span`, so in a narrow Elements pane it wraps between words and never overflows; separators are `aria-hidden`.
+- Footer links were the browser's default blue, which is hard to read on the dark background (the extension pages set no `color-scheme`). They now use `--accent-text` (the Aurelia magenta text token, light and dark), the only accent allowed. Other external links (the inspector's "Why?", the state notice) still use the default colour; not changed here (out of scope).
+- No buttons, icons, counts or new always-visible UI outside Settings.

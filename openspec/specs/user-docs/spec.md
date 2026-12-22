@@ -108,3 +108,10 @@ The README, the user guide and the Antora start page SHALL say near their top th
 #### Scenario: Note in the docs [unit]
 - **WHEN** `README.md`, `docs/user-guide.md` and `docs/antora/modules/ROOT/pages/index.adoc` are read
 - **THEN** each names no relationship with the Aurelia team and says the Aurelia marks belong to their rights holders
+
+### Requirement: Docs header links Aurelia
+The documentation site header SHALL link "Aurelia" to https://aurelia.io before "Aurelia docs" (https://docs.aurelia.io) and "GitHub", in light and dark mode and in the narrow-width menu.
+
+#### Scenario: Header links
+- **WHEN** any page of the documentation site is open
+- **THEN** the header links "Aurelia", "Aurelia docs" and "GitHub" in that order

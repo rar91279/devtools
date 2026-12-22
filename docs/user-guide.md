@@ -3060,9 +3060,13 @@ Hide values matches key names only: a secret under a neutral name such as
 Edit the pattern to fit your app. A Store file imported with `"[hidden]"` values
 sets those values to the text `[hidden]`.
 
-The page ends with a muted line naming the extension version, for example
-"Aurelia DevTools 2.0.0-rc.3" (a release candidate shows its full name), "Aurelia 2 on this page" (or 1) once Aurelia is
-detected, and the link **User guide** to this guide.
+The page ends with muted lines: the extension version, for example
+"Aurelia DevTools 2.0.0-rc.3" (a release candidate shows its full name);
+"Unofficial fork - original by Aurelia Team", where "original by Aurelia Team"
+links to the original project on GitHub; "Aurelia 2 on this page" (or 1) once
+Aurelia is detected; and the links **User guide** (this guide), **Aurelia home
+page** (aurelia.io) and **Aurelia docs** (docs.aurelia.io). Each link opens in a
+new browser tab.
 
 ### Track updates
 
