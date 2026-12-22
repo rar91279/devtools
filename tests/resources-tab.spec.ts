@@ -571,6 +571,26 @@ describe('ResourcesTab rendering', () => {
     await fixture.stop(true);
   });
 
+  it('Find stays in the tab: Ctrl+F never reaches the DevTools forwarder on document, Ctrl+G does', async () => {
+    const { fixture, view } = await renderTab();
+    view.treeView!.focusRow('element:user-card@root:0');
+    await settle();
+    const row = document.activeElement as HTMLElement;
+    const forwarded: string[] = [];
+    const forwarder = (e: KeyboardEvent) => forwarded.push(e.key);
+    document.addEventListener('keydown', forwarder);
+    try {
+      row.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', code: 'KeyF', ctrlKey: true, bubbles: true, cancelable: true }));
+      await settle();
+      expect(document.activeElement!.getAttribute('aria-label')).toBe('Filter resources');
+      row.dispatchEvent(new KeyboardEvent('keydown', { key: 'g', code: 'KeyG', ctrlKey: true, bubbles: true, cancelable: true }));
+      expect(forwarded).toEqual(['g']);
+    } finally {
+      document.removeEventListener('keydown', forwarder);
+      await fixture.stop(true);
+    }
+  });
+
   it('moves focus into the detail on Enter and back to the row on Esc', async () => {
     const { fixture, root, view } = await renderTab();
     const key = 'element:user-card@root:0';

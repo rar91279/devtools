@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
-import { launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { launchWithDevTools, realKey, showPanel, type Cdp } from '../helpers/devtools-cdp';
 import { misplaced, sectionIndents, type SectionIndent } from '../helpers/indent';
+import { stable } from '../helpers/stable';
 
 // Round 68 services-used-by: a container with only its own event aggregator is listed, and Used by names the components holding a service
 
@@ -49,6 +50,23 @@ for (const [label, url, aggregator] of [
         await click(panel, '#panel-services section[aria-label="Used by"] button[title^="Select counter in Components"]');
         await expect.poll(() => panel.eval<string>(`document.getElementById('tab-components')?.getAttribute('aria-selected') ?? ''`)).toBe('true');
         await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components [role=treeitem][aria-selected="true"]')?.getAttribute('aria-label') ?? ''`)).toMatch(/^counter/);
+        panel.close();
+      } finally {
+        await context.close();
+      }
+    });
+
+    test('Ctrl+F in Services focuses Filter services and DevTools does not open its own Find bar', async () => {
+      const { context, port } = await launchWithDevTools();
+      try {
+        const app = context.pages()[0] ?? (await context.newPage());
+        await app.goto(url);
+        const panel = await showPanel(port, 'Aurelia', '/panel.html');
+        await showServicesWithFramework(panel);
+        const focused = () => panel.eval<string>(`document.hasFocus() ? document.activeElement?.getAttribute('aria-label') ?? '' : 'DevTools took focus'`);
+        await realKey(panel, 'KeyF', 'f', 2, { target: `document.querySelector('#panel-services [role=treeitem][tabindex="0"]')`, effect: async () => (await focused()) === 'Filter services' });
+        await expect.poll(focused).toBe('Filter services');
+        expect(await stable(focused)).toBe('Filter services');
         panel.close();
       } finally {
         await context.close();

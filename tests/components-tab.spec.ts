@@ -748,6 +748,27 @@ describe('ComponentsTab', () => {
     expect((tab.searchInput as any).focus).toHaveBeenCalledTimes(2);
   });
 
+  it('Find stays in the tab: Ctrl+F on the tab root never reaches the DevTools forwarder on document, Ctrl+G does', () => {
+    tab.searchInput = { focus: mock() } as any;
+    const root = document.createElement('div');
+    const row = document.createElement('div');
+    root.append(row);
+    document.body.append(root);
+    root.addEventListener('keydown', (e) => tab.onKeydown(e));
+    const forwarded: string[] = [];
+    const forwarder = (e: KeyboardEvent) => forwarded.push(e.key);
+    document.addEventListener('keydown', forwarder);
+    try {
+      row.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', code: 'KeyF', ctrlKey: true, bubbles: true, cancelable: true }));
+      row.dispatchEvent(new KeyboardEvent('keydown', { key: 'g', code: 'KeyG', ctrlKey: true, bubbles: true, cancelable: true }));
+      expect(forwarded).toEqual(['g']);
+      expect((tab.searchInput as any).focus).toHaveBeenCalledTimes(1);
+    } finally {
+      document.removeEventListener('keydown', forwarder);
+      root.remove();
+    }
+  });
+
   it('Slash in Components: / on a tree row focuses the search and prevents the default', () => {
     tab.searchInput = { focus: mock() } as any;
     const row = document.createElement('div');

@@ -872,6 +872,7 @@ export class ServicesTab {
     if (isFindShortcut(event)) {
       this.filterInput?.focus();
       event.preventDefault();
+      event.stopPropagation();
       return false;
     }
     return true;

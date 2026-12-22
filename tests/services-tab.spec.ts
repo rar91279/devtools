@@ -906,6 +906,23 @@ describe('ServicesTab rendering', () => {
     expect(document.activeElement).toBe(root.querySelector('input[aria-label="Filter services"]'));
     await stop(true);
   });
+
+  it('Find stays in the tab: Ctrl+F never reaches the DevTools forwarder on document, Ctrl+G does', async () => {
+    const { root, stop } = await render();
+    const forwarded: string[] = [];
+    const forwarder = (e: KeyboardEvent) => forwarded.push(e.key);
+    document.addEventListener('keydown', forwarder);
+    try {
+      const tree = root.querySelector('[role="tree"]')!;
+      await key(tree, 'f', { code: 'KeyF', ctrlKey: true });
+      expect(document.activeElement!.getAttribute('aria-label')).toBe('Filter services');
+      await key(tree, 'g', { code: 'KeyG', ctrlKey: true });
+      expect(forwarded).toEqual(['g']);
+    } finally {
+      document.removeEventListener('keydown', forwarder);
+      await stop(true);
+    }
+  });
 });
 
 describe('ServicesTab class source', () => {

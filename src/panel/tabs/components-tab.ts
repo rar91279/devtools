@@ -1272,6 +1272,7 @@ export class ComponentsTab {
   onKeydown(event: KeyboardEvent): void {
     if (isFindShortcut(event)) {
       event.preventDefault();
+      event.stopPropagation();
       this.searchInput?.focus();
     }
   }

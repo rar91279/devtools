@@ -1,6 +1,7 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
 import { SELECTED_PANEL, connectSidebar, expectAppSource, frontend, inspectInElements, launchWithDevTools, openInternals, realKey, showPanel, type Cdp } from '../helpers/devtools-cdp';
 import { misplaced, sectionIndents, type SectionIndent } from '../helpers/indent';
+import { stable } from '../helpers/stable';
 
 // The Components inspector in real DevTools: selection goes through inspectedWindow.eval and getCustomElementInfo on the host.
 
@@ -288,6 +289,19 @@ test.describe('Components inspector in real DevTools', () => {
     await expect.poll(() => panel.eval<string[]>(hovered)).toEqual(['static-badge']);
     await app.keyboard.press('Escape');
     await expect.poll(() => panel.eval<string[]>(hovered)).toEqual([]);
+    panel.close();
+  });
+
+  test('Ctrl+F on a Components tree row focuses Find component and DevTools does not open its own Find bar', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto('http://localhost:4192/');
+    await expect(app.locator('user-card').first()).toBeVisible();
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await select(panel, 'user-card');
+    const focused = () => panel.eval<string>(`document.hasFocus() ? document.activeElement?.getAttribute('aria-label') ?? '' : 'DevTools took focus'`);
+    await realKey(panel, 'KeyF', 'f', 2, { target: `document.querySelector('#panel-components [role=treeitem][tabindex="0"]')`, effect: async () => (await focused()) === 'Find component' });
+    await expect.poll(focused).toBe('Find component');
+    expect(await stable(focused)).toBe('Find component');
     panel.close();
   });
 

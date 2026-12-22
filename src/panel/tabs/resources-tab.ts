@@ -379,6 +379,7 @@ export class ResourcesTab {
     if (!isFindShortcut(event)) return true;
     this.filterInput?.focus();
     event.preventDefault();
+    event.stopPropagation();
     return false;
   }
 
