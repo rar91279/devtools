@@ -14,4 +14,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. QA
 
-- [ ] 3.1 QA: unit, lint, build; agent tools e2e on both fixtures; bytes.
+- [x] 3.1 QA: unit, lint, build; agent tools e2e on both fixtures; bytes. Round 85 QA 2026-12-22: passed; agent-tools e2e on both fixtures.

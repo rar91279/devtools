@@ -15,4 +15,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. QA
 
-- [ ] 3.1 QA: unit, lint, build; error e2e on both fixtures; `RELIABILITY_MEASURE=1` once on both fixtures with the numbers recorded here and in the QA report; anything over a bar named as round 86 item 0; bytes.
+- [x] 3.1 QA: unit, lint, build; error e2e on both fixtures; `RELIABILITY_MEASURE=1` once on both fixtures with the numbers recorded here and in the QA report; anything over a bar named as round 86 item 0; bytes. Round 85 QA 2026-12-22: passed; error e2e on both fixtures; RELIABILITY_MEASURE=1 (5 idle minutes): Aurelia 2 detection 1572 ms (bar 1000, over: round 86 item 0), panel 0.3, pane 1.6, hook 0.1 ms per minute, heap growth 0 MB; Aurelia 1 detection 83 ms, panel 1.2, pane 5.5, hook 0.8 ms per minute, heap growth 0 MB.

@@ -15,4 +15,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. QA
 
-- [ ] 3.1 QA: unit, lint, build; Elements pane e2e on both fixtures; HOOK_MEASURE A/B for the selection read; bytes; `elements-pane.png` if the shot shows a plain element.
+- [x] 3.1 QA: unit, lint, build; Elements pane e2e on both fixtures; HOOK_MEASURE A/B for the selection read; bytes; `elements-pane.png` if the shot shows a plain element. Round 85 QA 2026-12-22: passed; detection-states e2e on both fixtures; elements-pane.png unchanged (the shot shows a component); HOOK_MEASURE has no selection-read step, install and tree read within noise.

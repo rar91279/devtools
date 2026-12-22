@@ -15,4 +15,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. QA
 
-- [ ] 3.1 QA: unit, lint, build; `table-columns`, `aurelia1-devtools` and the flaky specs on both fixtures, three repeats; read the next CI run on the branch.
+- [x] 3.1 QA: unit, lint, build; `table-columns`, `aurelia1-devtools` and the flaky specs on both fixtures, three repeats; read the next CI run on the branch. Round 85 QA 2026-12-22: passed; aurelia1-devtools and table-columns pass on both fixtures (full suite and Aurelia 1 three times); CI run 50926160227 on 7600f860 still has child-event-aggregators:50 flaky on both fixtures, plus dev-deps-area:59, messaging:173, router:174, site-access:107 and timeline-export:48 flaky; services-edit:84 passed.

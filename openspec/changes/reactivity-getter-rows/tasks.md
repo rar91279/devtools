@@ -15,4 +15,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. QA
 
-- [ ] 3.1 QA: unit, lint, build; Reactivity e2e on both fixtures; bytes; `reactivity.png` regenerated.
+- [x] 3.1 QA: unit, lint, build; Reactivity e2e on both fixtures; bytes; `reactivity.png` regenerated. Round 85 QA 2026-12-22: passed; Reactivity e2e on both fixtures; reactivity.png regenerated (fea98e39).

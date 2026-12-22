@@ -15,4 +15,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. QA
 
-- [ ] 3.1 QA: unit, lint, build; e2e on both fixtures; HOOK_MEASURE A/B (selection cost); bytes; screenshot `computed.png` and `reactivity.png` if they change.
+- [x] 3.1 QA: unit, lint, build; e2e on both fixtures; HOOK_MEASURE A/B (selection cost); bytes; screenshot `computed.png` and `reactivity.png` if they change. Round 85 QA 2026-12-22: passed; not-observed-marks e2e on both fixtures after rebuilding them; HOOK_MEASURE A/B within noise; computed.png, date-editing.png, sources-pane.png, cached-component.png and aurelia1-components.png regenerated (fea98e39).
