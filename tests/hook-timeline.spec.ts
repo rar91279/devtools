@@ -2327,7 +2327,8 @@ describe('timeline recorder: page load caught live', () => {
     const complete = { readyState: 'complete' };
     expect(pageStillLoading(undefined, loading, 0)).toBe(false);
     expect(pageStillLoading({ pageLoad: { requestedUrl: 'a', finalUrl: 'a', t: 1 } }, loading, 0)).toBe(false);
-    expect(pageStillLoading({}, loading, 60_000)).toBe(true);
+    expect(pageStillLoading({}, loading, 30_000)).toBe(true);
+    expect(pageStillLoading({}, loading, 60_000)).toBe(false);
     expect(pageStillLoading({}, complete, 2_000)).toBe(true);
     expect(pageStillLoading({}, complete, 60_000)).toBe(false);
   });

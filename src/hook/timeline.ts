@@ -147,9 +147,9 @@ const gateFor = (rec: Flags, tracking: boolean): Gate => ({
   nav: rec.nav,
 });
 
-/** The pre-hook has not seen the app start while the page is loading or less than 10 s old; an app that starts without au-started or aurelia-composed would otherwise keep the page loading for good */
+/** The pre-hook has not seen the app start while the page is loading or less than 10 s old, never past 60 s; an app that starts without au-started or aurelia-composed would otherwise keep the page loading for good */
 export const pageStillLoading = (pre: { pageLoad?: PageLoad } | undefined, doc: { readyState: string }, ms: number): boolean =>
-  !!pre && !pre.pageLoad && (doc.readyState != 'complete' || ms < 1e4);
+  !!pre && !pre.pageLoad && ms < 6e4 && (doc.readyState != 'complete' || ms < 1e4);
 
 export function createTimeline(deps: TimelineDeps): Timeline {
   let config: TimelineConfig = { recording: false, layers: [...TIMELINE_LAYERS] as TimelineLayer[], bufferSize: 500 };
