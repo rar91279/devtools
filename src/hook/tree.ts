@@ -15,6 +15,15 @@ export interface WalkedController {
 
 type Inactive = NonNullable<ComponentNode['inactive']>;
 
+/** The custom element a controller or one of its views belongs to */
+export const elementOf = (owner: Controller) => {
+  while (owner && owner.vmKind !== 'customElement') owner = owner.parent;
+  return owner;
+};
+
+/** Aurelia 2: the controller a binding holds; its field name is mangled, so it is matched by the root controller's class */
+export const controllerIn = (binding: object, rootCtor: unknown) => Object.values(binding).find((value) => value?.constructor === rootCtor);
+
 const isActive = (c: Controller) => c?.isActive !== false;
 const isControllerLike = (v: unknown) => typeof v === 'object' && v !== null && 'vmKind' in v;
 

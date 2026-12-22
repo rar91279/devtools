@@ -1,4 +1,4 @@
-import { viewsOf, type WalkedController } from './tree';
+import { controllerIn, elementOf, viewsOf, type WalkedController } from './tree';
 
 type Controller = any;
 
@@ -30,21 +30,16 @@ export function createBindingOwners({ walk }: BindingOwnersDeps) {
     return bindings;
   }
 
-  // Bindings created after the walk: the owner field name is mangled, so match a value by the controller constructor
+  // Bindings created after the walk
   function ownerOf(binding: object, rootCtor: unknown): Controller | undefined {
     let owner = owners.get(binding);
     if (owner) return owner;
-    owner = Object.values(binding).find((value) => value?.constructor === rootCtor);
+    owner = controllerIn(binding, rootCtor);
     if (owner) owners.set(binding, owner);
     return owner;
   }
 
-  function componentOf(controller: Controller): Controller | null {
-    for (let c = controller; c; c = c.parent) {
-      if (c.vmKind === 'customElement') return c;
-    }
-    return null;
-  }
+  const componentOf = (controller: Controller): Controller | null => elementOf(controller) ?? null;
 
   return { index, ownerOf, componentOf };
 }

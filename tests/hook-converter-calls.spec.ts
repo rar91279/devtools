@@ -39,9 +39,11 @@ function setupV2() {
   const ids = new Map<unknown, string>([[root, 'aui-1'], [card, 'aui-2']]);
   const records: any[] = [{ aurelia: { root: { controller: root } }, container: {}, host: null, version: 2 }];
   let clock = 1000;
+  let walks = 0;
   const deps: TimelineDeps = {
     getAppRecords: () => records,
     walkControllers: function* () {
+      walks++;
       for (const controller of controllers) yield { controller, parent: null, appIndex: 0 };
     },
     getInstanceId: (c: unknown) => ids.get(c) ?? 'aui-?',
@@ -57,6 +59,7 @@ function setupV2() {
   return {
     timeline, root, card, binding, controllers, ids, PropertyBinding, InterpolationPartBinding, Controller,
     tick: (ms: number) => (clock += ms),
+    walks: () => walks,
     record: () => timeline.configure({ recording: true }),
     stop: () => timeline.configure({ recording: false }),
     calls: (name: string) => timeline.converters.read(name) as ConverterCalls,
@@ -185,6 +188,24 @@ describe('value converter callers: Aurelia 2', () => {
     expect(JSON.parse(JSON.stringify(read))).toEqual(read);
   });
 
+  it('names a routed component the tree walk does not reach through the binding controller', () => {
+    const s = setupV2();
+    const viewport = new s.Controller('customElement', 'au-viewport', s.root);
+    const home = new s.Controller('customElement', 'home-page', viewport);
+    const view = new s.Controller('synthetic', 'if', home);
+    s.ids.set(home, 'aui-7');
+    const routed: any = new s.PropertyBinding(document.createTextNode(''), undefined, { text: 'msg | probeLocale' });
+    routed.$c = view;
+    s.record();
+    routed.useConverter('probeLocale', 'toView', 'hi', []);
+    const walks = s.walks();
+    routed.useConverter('probeLocale', 'toView', 'hi', []);
+    expect(s.walks()).toBe(walks);
+    expect(s.calls('probeLocale').calls).toEqual([
+      { componentId: 'aui-7', componentName: 'home-page', expression: 'msg | probeLocale', target: 'text', mode: 'toView', count: 2 },
+    ]);
+  });
+
   it('patches a binding class that first appears in an added controller while recording', () => {
     const s = setupV2();
     s.record();
@@ -305,6 +326,27 @@ describe('value converter callers: Aurelia 1', () => {
     s.timeline.configure({ recording: true });
     const scope = { bindingContext: s.homeVm, get overrideContext(): never { throw new Error('odd scope'); } };
     expect(s.node.evaluate(scope, s.lookup)).toBe('<hi>');
+  });
+
+  it('builds the owner index on the first miss after tree changes, not on every tree change', () => {
+    const s = setupV1();
+    s.timeline.configure({ recording: true, layers: ['errors'] });
+    const view = s.home.view;
+    let reads = 0;
+    Object.defineProperty(s.home, 'view', { get: () => (reads++, view) });
+    s.timeline.onTreeChanged();
+    s.timeline.onTreeChanged();
+    s.timeline.onTreeChanged();
+    expect(reads).toBe(0);
+    const lateVm = { msg: 'late' };
+    view.controllers.push({ behavior: { elementName: 'late-page' }, viewModel: lateVm, view: { bindings: [{}], controllers: [] } });
+    const scope = { bindingContext: lateVm, overrideContext: { bindingContext: lateVm } };
+    s.node.evaluate(scope, s.lookup);
+    const built = reads;
+    expect(built).toBeGreaterThan(0);
+    s.node.evaluate(scope, s.lookup);
+    expect(reads).toBe(built);
+    expect(s.calls('probeLocale').calls[0]).toMatchObject({ componentName: 'late-page', count: 2 });
   });
 
   it('counts nothing while not recording', () => {

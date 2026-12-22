@@ -24,6 +24,7 @@ export function createConverterCalls(deps: ConverterCallsDeps) {
   let current: PausedConverter | undefined;
   let v1Patched = false;
   let v1Owners = new WeakMap<object, Controller>();
+  let v1Stale = true;
 
   // key: the expression node, shared by the bindings a repeat makes; callers of one key are told apart by component
   const wrap = (name: string, self: any, key: object, who: () => Controller | undefined, make: () => Pick<ConverterCall, 'expression' | 'target'>, mode: Mode, orig: Function, args: IArguments) => {
@@ -63,11 +64,15 @@ export function createConverterCalls(deps: ConverterCallsDeps) {
       return wrap(name, this, this.ast ?? this, () => deps.ownerOf(this.owner ?? this), () => ({ expression: deps.unparse?.(this.ast) ?? '', target: bindingTarget(this) }), mode, orig, arguments);
     };
 
-  // Aurelia 1: the scope's view-model, or for a repeat item the first parent context that is one; indexed on record start and tree changes
+  // Aurelia 1: the scope's view-model, or for a repeat item the first parent context that is one; indexed again on the first miss after a tree change
   function v1Owner(scope: any): Controller | undefined {
     for (let context = scope?.overrideContext; context; context = context.parentOverrideContext) {
       const owner = v1Owners.get(context.bindingContext);
       if (owner) return owner;
+    }
+    if (v1Stale) {
+      v1Index();
+      return v1Owner(scope);
     }
   }
 
@@ -81,6 +86,7 @@ export function createConverterCalls(deps: ConverterCallsDeps) {
     const index = createV1BindingOwners();
     const bindings = index.index(deps.v1Roots());
     v1Owners = new WeakMap();
+    v1Stale = false;
     for (const binding of bindings) {
       const owner = index.holderOf(binding)?.owner;
       if (owner?.viewModel) v1Owners.set(owner.viewModel, owner);
@@ -90,8 +96,8 @@ export function createConverterCalls(deps: ConverterCallsDeps) {
 
   // aurelia-binding's ValueConverter node, found by shape since app bundles mangle its class name
   function patchV1(): void {
-    const bindings = v1Index();
-    for (const binding of v1Patched ? [] : bindings) {
+    v1Stale = true;
+    for (const binding of v1Patched ? [] : v1Index()) {
       forEachResourceUse(binding.sourceExpression, (kind, _name, node) => {
         if (kind !== 'value-converter' || v1Patched) return;
         const proto = methodOwner(node, 'evaluate');

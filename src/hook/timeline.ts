@@ -2,7 +2,7 @@ import type { ErrorEntry, HookCallError, PageLoad, PerformanceTrackConfig, Timel
 import { TIMELINE_LAYERS } from '../shared/types';
 import type { AppRecord } from './apps';
 import { componentLabel, createPerformanceTrack, eventLabel, messageLabel, routerLabel, type PerformanceTrack } from './performance-track';
-import { bindingHosts, viewsOf, type WalkedController } from './tree';
+import { bindingHosts, controllerIn, elementOf, viewsOf, type WalkedController } from './tree';
 import { methodOwner, wrapOnce } from './patch';
 import { pageLoadNavigation, redirectOf, rootedPath, routedComponents } from './router';
 import { V1_NAVIGATION_PREFIX } from './router-v1';
@@ -247,10 +247,12 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   const ownerOf = (binding: object): Controller | undefined => {
     if (owners.has(binding)) return owners.get(binding);
     if (misses.has(binding)) return undefined;
+    // the walk misses routed components under au-viewport
+    const own = controllerIn(binding, v2Records()[0]?.aurelia.root.controller.constructor);
+    if (own) return owners.set(binding, elementOf(own)).get(binding);
     owners = new WeakMap();
     for (const c of bindingControllers()) {
-      let owner = c;
-      while (owner && owner.vmKind !== 'customElement') owner = owner.parent;
+      const owner = elementOf(c);
       for (const b of c.bindings ?? []) if (b && typeof b === 'object') owners.set(b, owner);
     }
     if (!owners.has(binding)) misses.add(binding);

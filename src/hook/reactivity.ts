@@ -1,7 +1,7 @@
 import type { BindingModeName, DataFlowChain, DataFlowHop, DataFlowListener, DataFlowSnapshot, ElementBinding, TemplateBinding } from '../shared/types';
 import { originalOf } from './vm-hooks';
 import { framesOf, scopeOf, whereIs } from './scope-chain';
-import { viewsOf } from './tree';
+import { elementOf, viewsOf } from './tree';
 import { fieldState, observersOn, v1Declaration, v1TemplateController } from './v1';
 import { componentNotFound, errorText } from './error-text';
 import { astKind, unparseExpression } from './expression';
@@ -185,9 +185,7 @@ export function parentBinding(controller: Obj, key: string, deps: DataFlowDeps, 
   const parent = controller.parent;
   const binding = ((parent?.bindings ?? []) as Obj[]).find((b) => b && b.target === controller.viewModel && b.targetProperty === key);
   if (!binding) return null;
-  let owner = parent;
-  while (owner && owner.vmKind !== 'customElement') owner = owner.parent;
-  return { binding, owner: owner ?? null };
+  return { binding, owner: elementOf(parent) ?? null };
 }
 
 const CONTEXTUAL = new Set(['$index', '$first', '$last', '$middle', '$even', '$odd', '$length']);
