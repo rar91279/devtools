@@ -2,6 +2,8 @@
 :description: Chrome DevTools extension for inspecting Aurelia 2 and Aurelia 1 applications.
 
 IMPORTANT: This project is not made by the Aurelia team and is not part of the Aurelia project.
+It has no relationship with the Aurelia team or its products, and they do not endorse or support it.
+The Aurelia name, logo, designs and other Aurelia marks belong to the Aurelia team or whoever else holds the rights to them.
 The Aurelia logo only shows which framework the extension was made for.
 
 Aurelia DevTools is a Chrome DevTools extension for inspecting Aurelia 2 and Aurelia 1 applications.
