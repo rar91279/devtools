@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
-import { SELECTED_PANEL, frontend, launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { SELECTED_PANEL, frontend, launchWithDevTools, realKey, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
 // getEventListeners and queryObjects are DevTools Command Line API functions, so only real DevTools has them
 
@@ -114,6 +114,18 @@ test.describe('Memory tab in real DevTools', () => {
       expect((await row(panel, label))![1]).toMatch(/^[1-9][\d,]*$/);
     }
     expect(await panel.eval<string>(`document.querySelector('#panel-memory').textContent`)).not.toContain('Aurelia 2');
+    panel.close();
+  });
+
+  test('Ctrl+E records creations and stops, before the DevTools keyboard forwarder', async ({ baseURL }) => {
+    const { app, panel } = await openMemory(`${baseURL}/`);
+    await expect(app.locator('user-card').first()).toBeVisible();
+    const record = `document.querySelector('#panel-memory .memory-record-btn')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${record}`)).toBe(true);
+    await realKey(panel, 'KeyE', 'e', 2, { target: record });
+    await expect.poll(() => panel.eval<string>(`${record}.getAttribute('aria-pressed')`)).toBe('true');
+    await realKey(panel, 'KeyE', 'e', 2, { target: record });
+    await expect.poll(() => panel.eval<string>(`${record}.getAttribute('aria-pressed')`), { timeout: 10000 }).toBe('false');
     panel.close();
   });
 });

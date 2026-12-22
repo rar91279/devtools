@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
-import { launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { launchWithDevTools, realKey, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
 // Navigation rows in real DevTools: each row once, named by path, the Navigated row naming the routed component.
 
@@ -67,6 +67,23 @@ test.describe('Timeline navigation rows in real DevTools', () => {
     await panel.eval(`(${link}.click(), true)`);
     await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('components');
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components [role=treeitem][aria-selected="true"] .node-name')?.textContent.trim()`), { timeout: 10000 }).toBe('user-detail');
+    panel.close();
+  });
+
+  test('Ctrl+F focuses Filter events and Ctrl+E records, before the DevTools keyboard forwarder', async ({ baseURL }) => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(`${baseURL}/`);
+    await expect(app.locator('p.home-page')).toBeVisible();
+    const panel: Cdp = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au && !!${VM}.timelineTab`), { timeout: 15000 }).toBe(true);
+    await panel.eval(`(${VM}.activeTab = 'timeline', true)`);
+    const record = `document.querySelector('#panel-timeline .record-btn')`;
+    const filterFocused = () => panel.eval<boolean>(`document.activeElement?.getAttribute('aria-label') === 'Filter events'`);
+    await realKey(panel, 'KeyF', 'f', 2, { target: record, effect: filterFocused });
+    await expect.poll(() => panel.eval<string>(`document.activeElement?.getAttribute('aria-label')`)).toBe('Filter events');
+    await realKey(panel, 'KeyE', 'e', 2, { target: record });
+    await expect.poll(() => panel.eval<string>(`${record}.getAttribute('aria-pressed')`)).toBe('true');
+    await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording)).toBe(true);
     panel.close();
   });
 });

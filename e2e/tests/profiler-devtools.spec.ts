@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
-import { SELECTED_PANEL, expectAppSource, frontend, launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { SELECTED_PANEL, expectAppSource, frontend, launchWithDevTools, realKey, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
 // The Profiler inside real DevTools: Open in Sources goes through the page's scripts and a source map, and Ctrl+wheel
 // arrives as trusted input in the extension panel, where DevTools must not zoom itself instead.
@@ -268,6 +268,28 @@ test.describe('Profiler tab in real DevTools', () => {
     expect(await panel.eval<number>(`Number(getComputedStyle(document.querySelector('#panel-profiler .wf-grid')).getPropertyValue('--wf-zoom'))`)).toBeGreaterThan(1);
     expect(await devtools.eval<number>('window.devicePixelRatio')).toBe(zoomBefore);
     devtools.close();
+    panel.close();
+  });
+
+  test('Ctrl+E records and stops and Ctrl+F focuses Filter components, before the DevTools keyboard forwarder', async ({ baseURL }) => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(`${baseURL}/`);
+    await expect(app.locator('counter').first()).toBeVisible();
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+    await panel.eval(`(${VM}.activeTab = 'profiler', true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!${RECORD}`)).toBe(true);
+    await realKey(panel, 'KeyE', 'e', 2, { target: RECORD });
+    await expect.poll(() => panel.eval<string>(`${RECORD}.getAttribute('aria-pressed')`)).toBe('true');
+    await app.locator('counter button.increment').first().click();
+    await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getProfilingStatus().activities as number)).toBeGreaterThan(0);
+    await realKey(panel, 'KeyE', 'e', 2, { target: RECORD });
+    await expect.poll(() => panel.eval<string>(`${RECORD}.getAttribute('aria-pressed')`)).toBe('false');
+    const filter = `document.querySelector('#panel-profiler input[aria-label="Filter components"]')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${filter}`), { timeout: 10000 }).toBe(true);
+    const filterFocused = () => panel.eval<boolean>(`document.activeElement === ${filter}`);
+    await realKey(panel, 'KeyF', 'f', 2, { target: RECORD, effect: filterFocused });
+    await expect.poll(() => panel.eval<string>(`document.activeElement?.getAttribute('aria-label')`)).toBe('Filter components');
     panel.close();
   });
 });
