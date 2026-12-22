@@ -491,15 +491,19 @@ export class ProfilerTab {
 
   // Actions
 
+  private starting = false;
+
   async toggleRecording(): Promise<void> {
     await (this.recording ? this.stop() : this.start());
   }
 
   async start(): Promise<void> {
+    if (this.starting) return;
     this.error = null;
     this.closeLoaded();
     this.closeComparison();
-    const result = await this.debugHost.startProfiling();
+    this.starting = true;
+    const result = await this.debugHost.startProfiling().finally(() => (this.starting = false));
     if (this.detached) return;
     if (isHookCallError(result)) {
       this.fail(result.error, () => this.start());
@@ -549,9 +553,17 @@ export class ProfilerTab {
   }
 
   async reloadAndProfile(): Promise<void> {
-    if (this.recording) await this.stop();
-    const page = await this.readPage();
-    const reloaded = await this.debugHost.reloadAndRecord({ profile: true });
+    if (this.starting) return;
+    this.starting = true;
+    let page: SavedProfile['page'];
+    let reloaded: boolean;
+    try {
+      if (this.recording) await this.stop();
+      page = await this.readPage();
+      reloaded = await this.debugHost.reloadAndRecord({ profile: true });
+    } finally {
+      this.starting = false;
+    }
     if (this.detached) return;
     if (!reloaded) return this.fail('Could not reload the page', () => this.reloadAndProfile());
     this.recordingPage = Promise.resolve(page);

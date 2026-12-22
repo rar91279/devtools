@@ -230,6 +230,58 @@ describe('profiler-tab states', () => {
     await f.stop(true);
   });
 
+  it('ignores a second Record click, Ctrl+E or Reload and profile while a start is pending', async () => {
+    const host = Object.assign(makeHost(), { reloadAndRecord: mock(async (_cfg: unknown) => true) });
+    const started = Promise.withResolvers<ProfilingStatus>();
+    host.startProfiling.mockImplementationOnce(() => started.promise);
+    const f = await render({ host });
+    recordBtn(f.appHost).click();
+    await settle();
+    recordBtn(f.appHost).click();
+    key(window as unknown as Element, 'e', { ctrlKey: true });
+    key(window as unknown as Element, 'E', { ctrlKey: true, shiftKey: true });
+    await settle();
+    expect(recordBtn(f.appHost).textContent!.trim()).toBe('Record');
+    started.resolve(status());
+    await settle();
+    expect(host.startProfiling).toHaveBeenCalledTimes(1);
+    expect(host.reloadAndRecord).not.toHaveBeenCalled();
+    expect(recordBtn(f.appHost).textContent!.trim()).toBe('Stop');
+    expect(f.announcer.message).toBe('Recording started');
+    await f.stop(true);
+  });
+
+  it('ignores Record while Reload and profile is pending', async () => {
+    const reloaded = Promise.withResolvers<boolean>();
+    const host = Object.assign(makeHost(), { reloadAndRecord: mock((_cfg: unknown) => reloaded.promise) });
+    const f = await render({ host });
+    const pending = f.tab.reloadAndProfile();
+    await settle();
+    recordBtn(f.appHost).click();
+    void f.tab.reloadAndProfile();
+    await settle();
+    reloaded.resolve(true);
+    await pending;
+    await settle();
+    expect(host.startProfiling).not.toHaveBeenCalled();
+    expect(host.reloadAndRecord).toHaveBeenCalledTimes(1);
+    expect(recordBtn(f.appHost).textContent!.trim()).toBe('Stop');
+    await f.stop(true);
+  });
+
+  it('lets Record start again after a failed start', async () => {
+    const host = makeHost();
+    host.startProfiling.mockImplementationOnce(async () => ({ error: 'boom' }));
+    const f = await render({ host });
+    recordBtn(f.appHost).click();
+    await settle();
+    recordBtn(f.appHost).click();
+    await settle();
+    expect(host.startProfiling).toHaveBeenCalledTimes(2);
+    expect(recordBtn(f.appHost).textContent!.trim()).toBe('Stop');
+    await f.stop(true);
+  });
+
   it('says when nothing was recorded', async () => {
     const f = await shown(snapshot([]));
     expect(text(f.appHost)).toContain('Nothing was recorded. Use the app while recording.');
