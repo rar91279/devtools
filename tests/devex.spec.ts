@@ -18,6 +18,11 @@ describe('e2e scripts', () => {
     expect(scripts['e2e:soak']).not.toContain('e2e/tests/');
   });
 
+  it('runs package binaries with bun x, never bunx', () => {
+    const workflows = fs.readdirSync(path.join(root, '.github/workflows')).map((file) => read(`.github/workflows/${file}`));
+    expect([...Object.values(scripts), ...workflows].filter((text) => /\bbunx\b/.test(text))).toEqual([]);
+  });
+
   it('does not upload a coverage folder from the unit workflow', () => {
     expect(read('.github/workflows/unit-tests.yml')).not.toContain('coverage');
   });

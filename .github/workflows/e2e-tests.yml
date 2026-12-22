@@ -35,7 +35,7 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Install Playwright browsers
-        run: bunx playwright install chromium --with-deps
+        run: bun x playwright install chromium --with-deps
 
       - name: Install fixture app dependencies
         run: bun run e2e:fixture:install
@@ -44,7 +44,7 @@ jobs:
         run: bun run build
 
       - name: Run E2E tests
-        run: xvfb-run --auto-servernum --server-args='-screen 0 1920x1080x24' bunx playwright test --config=e2e/playwright.config.ts
+        run: xvfb-run --auto-servernum --server-args='-screen 0 1920x1080x24' bun x playwright test --config=e2e/playwright.config.ts
         env:
           CI: true
 
