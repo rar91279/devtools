@@ -23,6 +23,17 @@ describe('e2e scripts', () => {
     expect([...Object.values(scripts), ...workflows].filter((text) => /\bbunx\b/.test(text))).toEqual([]);
   });
 
+  it('explains every fixed wait under e2e/tests with a comment on the line before', () => {
+    const unexplained: string[] = [];
+    for (const file of fs.readdirSync(path.join(root, 'e2e/tests')).filter((f) => f.endsWith('.ts'))) {
+      const lines = read(`e2e/tests/${file}`).split('\n');
+      lines.forEach((line, i) => {
+        if (line.includes('waitForTimeout(') && !lines[i - 1]?.trim().startsWith('//')) unexplained.push(`${file}:${i + 1}`);
+      });
+    }
+    expect(unexplained).toEqual([]);
+  });
+
   it('does not upload a coverage folder from the unit workflow', () => {
     expect(read('.github/workflows/unit-tests.yml')).not.toContain('coverage');
   });
