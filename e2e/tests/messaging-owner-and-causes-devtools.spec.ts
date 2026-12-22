@@ -74,6 +74,7 @@ test.describe('Messaging owner and causes in real DevTools', () => {
       await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording)).toBe(true);
       await panel.eval(`(${VM}.activeTab = 'profiler', document.querySelector('#panel-profiler .record-btn').click(), true)`);
       await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getProfilingStatus().recording)).toBe(true);
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler .record-btn').getAttribute('aria-pressed')`)).toBe('true');
       await clickIncrement(app);
       await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getProfilingStatus().activities as number)).toBeGreaterThan(0);
       await panel.eval(`(document.querySelector('#panel-profiler .record-btn').click(), true)`);
@@ -81,6 +82,7 @@ test.describe('Messaging owner and causes in real DevTools', () => {
       await panel.eval(`(document.querySelector('#panel-profiler [aria-label="Activities"] [role="option"]').click(), true)`);
       const cause = `document.querySelector('#panel-profiler .profiler-cause')`;
       await expect.poll(() => panel.eval<string>(`${cause}?.textContent.replace(/\\s+/g, ' ').trim() ?? ''`), { timeout: 10000 }).toMatch(/^Caused by click button\.increment/);
+      await expect.poll(() => panel.eval<boolean>(`${VM}.timelineTab.items.some((item) => item.row.title === 'click')`), { timeout: 10000 }).toBe(true);
       await panel.eval(`(${cause}.querySelector('button.link-btn').click(), true)`);
       await expect.poll(() => panel.eval<string>(`document.querySelector('#tab-timeline').getAttribute('aria-selected')`)).toBe('true');
       await expect.poll(() => panel.eval<string>(`${VM}.timelineTab.selected?.row.title ?? ''`), { timeout: 10000 }).toBe('click');
