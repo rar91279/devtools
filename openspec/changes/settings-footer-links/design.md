@@ -54,3 +54,7 @@ Done by the developer against docs/team/design-constraints.md (no separate UX ag
 - Muted grid kept; the link line is one inline `span`, so in a narrow Elements pane it wraps between words and never overflows; separators are `aria-hidden`.
 - Footer links were the browser's default blue, which is hard to read on the dark background (the extension pages set no `color-scheme`). They now use `--accent-text` (the Aurelia magenta text token, light and dark), the only accent allowed. Other external links (the inspector's "Why?", the state notice) still use the default colour; not changed here (out of scope).
 - No buttons, icons, counts or new always-visible UI outside Settings.
+
+## ASK USER 2 (default: unchanged)
+
+Default kept: the footer's "User guide" link and the state notice's troubleshooting link still point at `https://github.com/aurelia/devtools/blob/main/docs/user-guide.md` in the original repository (`USER_GUIDE_URL` in `src/sidebar/components/settings-page.ts`, `TROUBLESHOOTING_URL` in `state-notice.ts`). Checked at 5ca3130c; `tests/settings-page.spec.ts` (about-line links) and `tests/state-notice.spec.ts` already pin both URLs, so no test or product code changed. If the user picks the fork or the documentation site, it is a one-constant change each plus those two expectations and `e2e/tests/panel.spec.ts` (Troubleshooting href).
