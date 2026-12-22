@@ -2703,17 +2703,25 @@ describe('InspectorView watch and break (rendered)', () => {
     await stop(true);
   });
 
-  it('marks a Computed getter Aurelia polls and a setter row nothing reads, on Aurelia 2', async () => {
+  it('marks only a Computed getter Aurelia polls, never a getter or setter nothing reads, on Aurelia 2', async () => {
+    const DIRTY = (name: string) => `Dirty-checked: Aurelia cannot observe ${name} (its getter is not configurable) and re-reads it on a timer.`;
     const total = { name: 'total', value: 3, type: 'number', hasGetter: true, hasSetter: false, observe: 'dirty' };
     const label = { name: 'label', hasGetter: true, hasSetter: true, observe: 'none', row: { name: 'label', value: 'a', type: 'string' } };
-    const doubled = { name: 'doubled', value: 2, type: 'number', hasGetter: true, hasSetter: false };
-    const { appHost, stop } = await render([total, label, doubled]);
+    const doubled = { name: 'doubled', value: 2, type: 'number', hasGetter: true, hasSetter: false, observe: 'none' };
+    const lazy = { name: 'lazy', hasGetter: true, hasSetter: false, pending: true, observe: 'dirty' };
+    const { appHost, stop } = await render([total, label, doubled, lazy]);
     await settle();
     const names = [...appHost.querySelectorAll<HTMLElement>('.computed-row .property-name')];
-    expect(names.map((n) => [n.textContent!.trim(), n.classList.contains('not-observed')])).toEqual([['total', true], ['label', true], ['doubled', false]]);
-    expect(names[0].getAttribute('title')).toBe('Dirty-checked: Aurelia cannot observe total (its getter is not configurable) and re-reads it on a timer.');
-    expect(names[1].getAttribute('title')).toStartWith('Not observed: changing label does not update the view.');
+    expect(names.map((n) => [n.textContent!.trim(), n.classList.contains('not-observed')])).toEqual([['total', true], ['label', false], ['doubled', false], ['lazy', true]]);
+    expect(names[0].getAttribute('title')).toBe(DIRTY('total'));
+    expect(names[1].getAttribute('title')).toBe('label');
     expect(names[2].hasAttribute('title')).toBe(false);
+    const rows = [...appHost.querySelectorAll<HTMLElement>('.computed-row')];
+    const sources = (i: number) => rows[i].querySelector<HTMLButtonElement>('.open-actions button')!;
+    expect(sources(0).getAttribute('aria-description')).toBe(DIRTY('total'));
+    expect(sources(2).hasAttribute('aria-description')).toBe(false);
+    expect(rows[3].querySelector('.computed-read')!.getAttribute('aria-description')).toBe(DIRTY('lazy'));
+    expect(sources(3).hasAttribute('aria-description')).toBe(false);
     await stop(true);
   });
 

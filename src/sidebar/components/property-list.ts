@@ -107,6 +107,7 @@ export interface CommitResult {
 }
 
 const REFOCUS_MS = 2000;
+const CLASS_PREVIEW = /^[A-Za-z_$][\w$]* \{/;
 // shortcut: toView is the default only for most bindables; one declared with another default still shows its label until the hook reports the declared mode
 const modeFacts = ({ name, bindingMode }: Property) =>
   bindingMode === 'toView' ? { nameTitle: `${name} · ${modeTitle(bindingMode)}`, modeLabel: '' } : { nameTitle: name, modeLabel: bindingMode ?? '' };
@@ -145,6 +146,8 @@ export class PropertyList implements ICustomElementViewModel {
   /** Picks the dirty-check fix to name: @computedFrom on Aurelia 1 */
   @bindable aureliaVersion: number | null = null;
   @bindable mark = '';
+  /** Fields the DI section lists as injected: never marked as not observed */
+  @bindable injectedFields: readonly string[] = [];
   /** Lower-cased filter text: hides loaded children that do not match and marks matches */
   @bindable filter = '';
 
@@ -216,9 +219,16 @@ export class PropertyList implements ICustomElementViewModel {
     const placeholder = TYPE_CHANGING.has(row.property.type) ? NEW_VALUE_HINT : null;
     const pinLabel = this.pin && row.path.every((key) => typeof key !== 'object') ? `Pin ${statePath(row.path as Array<string | number>)} in the log` : '';
     const facts = modeFacts(row.property);
-    const observed = row.depth === 0 ? observeTitle(row.property.name, row.property.observe, this.aureliaVersion) : null;
+    const observed = row.depth === 0 && !this.isCodeField(row.property) ? observeTitle(row.property.name, row.property.observe, this.aureliaVersion) : null;
     const nameTitle = observed ? (facts.nameTitle === row.property.name ? observed : `${facts.nameTitle}\n${observed}`) : facts.nameTitle;
     return { ...row, editable, addKind, canDelete, showWatch, canWatch, canReveal, title, placeholder, pinLabel, isGroup: false, ...facts, nameTitle, observeTitle: observed, nameClass: observed ? 'not-observed' : '', markedName: this.marked(row.property.name), markedValue, hasMenu: editable || this.loggable || canWatch || canReveal || !!addKind || canDelete || !!pinLabel };
+  }
+
+  // Functions, DOM nodes, class instances and injected services are code, not view state: nobody expects them to update the view
+  private isCodeField(property: Property): boolean {
+    if (property.observe !== 'none') return false;
+    if (property.type === 'function' || property.type === 'node') return true;
+    return (property.type === 'object' && CLASS_PREVIEW.test(String(property.value))) || this.injectedFields.includes(property.name);
   }
 
   private groupRow(row: PropertyRow): PropertyListRow {

@@ -3,6 +3,7 @@
           class.bind="buttonClass"
           title.bind="title"
           aria-label.bind="ariaLabel"
+          aria-description.bind="description || null"
           aria-keyshortcuts.bind="shortcut || null"
           aria-disabled.bind="disabled ? 'true' : null"
           click.trigger="run()">

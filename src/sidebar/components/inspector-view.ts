@@ -229,8 +229,9 @@ const KEY_KINDS: Record<EnhancedDependencyInfo['type'], string> = { interface: '
 const ownerLabel = (owner: DependencyOwner) => owner.ownerName ?? 'a parent container';
 
 // One line: kind, lifetime (Aurelia 1 NewInstance.of keys make a new instance whatever the registration says) and owner, or the head of the resolver text when no container answers; the rest goes to the title
-/** A setter row shows "get set" as its property list tag, so it sits right after the value instead of after the hidden row actions */
+/** A setter row shows "get set" as its property list tag, so it sits right after the value instead of after the hidden row actions; a getter nothing reads is not marked, since no view expects it to update */
 function kindTagged(computed: ComputedPropertyInfo): ComputedPropertyInfo {
+  if (computed.observe === 'none') delete computed.observe;
   if (computed.row) Object.assign(computed.row, { tag: { text: 'get set', title: 'Getter and setter' }, observe: computed.observe });
   return computed;
 }
@@ -425,7 +426,7 @@ function flowRows(snapshot: DataFlowSnapshot | null): FlowRowView[] {
       property: chain.property,
       bindable: chain.bindable,
       kind: chain.bindable ? 'bindable' : chain.getter ? 'getter' : 'property',
-      observeTitle: observeTitle(chain.property, chain.observe, snapshot?.v1Note ? 1 : 2),
+      observeTitle: chain.getter && chain.observe === 'none' ? null : observeTitle(chain.property, chain.observe, snapshot?.v1Note ? 1 : 2),
       mode: chain.mode,
       modeTitle: modeTitle(chain.mode),
       summary: parts.join('; '),
@@ -1741,6 +1742,16 @@ export class InspectorView {
 
   readonly typeClass = typeClass;
   readonly observeTitle = observeTitle;
+
+  /** A getter-only Computed row's mark title goes on its first focusable control: Read when it has one, else Sources */
+  computedSourcesDescription(computed: ComputedPropertyInfo, readonly: boolean, version: number | null): string | null {
+    if (computed.row || (computed.pending && !readonly)) return null;
+    return observeTitle(computed.name, computed.observe, version);
+  }
+
+  get injectedFields(): string[] {
+    return this.injectedServices.flatMap((service) => (service.field ? [service.field] : []));
+  }
 
   /** The panel's selected tree row already shows the slot */
   get consoleLine(): string | null {

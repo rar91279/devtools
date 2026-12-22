@@ -13,6 +13,8 @@ export class NavAction {
   @bindable kind: NavKind = 'sources';
   @bindable subject = '';
   @bindable tip = '';
+  /** The button's accessible description, such as a row mark it stands in for */
+  @bindable description: string | null = '';
   @bindable disabled = false;
   @bindable compact = false;
   @bindable shortcut = '';

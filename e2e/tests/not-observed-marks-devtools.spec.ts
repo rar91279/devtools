@@ -43,7 +43,7 @@ test.describe('Not observed marks in real DevTools', () => {
     { version: 2, url: 'http://localhost:4174/?flow', fix: 'Dirty-checked: Aurelia cannot observe state (its getter is not configurable)' },
     { version: 1, url: 'http://localhost:4175/?flow', fix: "Dirty-checked: Aurelia re-reads state every 120 ms. Add @computedFrom('a', 'b')" },
   ]) {
-    test(`marks flow-card's dirty-checked getter and leaves counter's value alone on Aurelia ${version}`, async () => {
+    test(`marks flow-card's dirty-checked getter and leaves counter's value and injected ea unmarked on Aurelia ${version}`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url);
       await expect(app.locator('flow-card p')).toBeVisible();
@@ -55,6 +55,7 @@ test.describe('Not observed marks in real DevTools', () => {
 
       await select(panel, 'counter');
       await expect.poll(() => panel.eval<[boolean, string] | null>(MARK('.property-row .property-name', 'value'))).toEqual([false, expect.not.stringContaining('Not observed')]);
+      await expect.poll(() => panel.eval<[boolean, string] | null>(MARK('.property-row .property-name', 'ea'))).toEqual([false, expect.not.stringContaining('Not observed')]);
       panel.close();
     });
   }

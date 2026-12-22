@@ -160,7 +160,7 @@
           <span class="section-count">${filtered.properties.count}</span>
         </button>
         <div if.bind="propertiesOpen" class="section-body">
-          <property-list properties.bind="filtered.properties.rows" filter.bind="filtered.query" owner.bind="component" editable.bind="canEdit" loggable.bind="true" watchable.bind="true" detached.bind="readonly" aurelia-version.bind="aureliaVersion"></property-list>
+          <property-list properties.bind="filtered.properties.rows" filter.bind="filtered.query" owner.bind="component" editable.bind="canEdit" loggable.bind="true" watchable.bind="true" detached.bind="readonly" aurelia-version.bind="aureliaVersion" injected-fields.bind="injectedFields"></property-list>
         </div>
       </section>
 
@@ -374,7 +374,7 @@
             <p if.bind="memberErrors.computed" class="hook-error" role="alert">${memberErrors.computed}</p>
             <div repeat.for="computed of filtered.computed.rows" class="computed-row ${computed.row ? 'setter' : ''}">
               <property-list if.bind="computed.row" properties.bind="[computed.row]" owner.bind="component" editable.bind="canEdit" set-value.bind="writeComputed" aurelia-version.bind="aureliaVersion"></property-list>
-              <template else><span class="disclosure-spacer"></span><span class="property-name ${computed.observe ? 'not-observed' : ''}" title.bind="observeTitle(computed.name, computed.observe, aureliaVersion)">${computed.name}</span><template if.bind="computed.pending && !readonly"><span class="property-colon">:</span><button type="button" class="computed-read" aria-label="Read ${computed.name}" title="Read ${computed.name} (runs its getter)" disabled.bind="computed.reading" click.trigger="readComputed(computed)">(…)</button></template><template if.bind="computed.type"><span class="property-colon">:</span> <span class="property-value ${typeClass(computed.type)}">${computed.value}</span></template></template>
+              <template else><span class="disclosure-spacer"></span><span class="property-name ${computed.observe ? 'not-observed' : ''}" title.bind="observeTitle(computed.name, computed.observe, aureliaVersion)">${computed.name}</span><template if.bind="computed.pending && !readonly"><span class="property-colon">:</span><button type="button" class="computed-read" aria-label="Read ${computed.name}" aria-description.bind="observeTitle(computed.name, computed.observe, aureliaVersion)" title="Read ${computed.name} (runs its getter)" disabled.bind="computed.reading" click.trigger="readComputed(computed)">(…)</button></template><template if.bind="computed.type"><span class="property-colon">:</span> <span class="property-value ${typeClass(computed.type)}">${computed.value}</span></template></template>
               <span class="computed-kind"><template if.bind="!computed.row">${computed.hasGetter ? 'get' : ''}${computed.hasSetter ? ' set' : ''}</template></span>
               <span if.bind="computedWatchBadge(computed.watch, readonly)" class="watch-badge">${computedWatchBadge(computed.watch, readonly)}</span>
               <template if.bind="computed.watchable && !readonly">
@@ -397,7 +397,7 @@
                 </svg>
               </button>
               <span class="open-actions">
-                <nav-action kind="sources" compact.bind="true" subject.bind="computed.name" action.bind="() => openMemberInSources('computed', computed.name)"></nav-action>
+                <nav-action kind="sources" compact.bind="true" subject.bind="computed.name" description.bind="computedSourcesDescription(computed, readonly, aureliaVersion)" action.bind="() => openMemberInSources('computed', computed.name)"></nav-action>
                 <nav-action kind="editor" compact.bind="true" subject.bind="computed.name" tip="${memberEditorReason || 'Open ' + computed.name + ' in your editor'}" action.bind="() => openMemberInEditor('computed', computed.name)"></nav-action>
               </span>
             </div>

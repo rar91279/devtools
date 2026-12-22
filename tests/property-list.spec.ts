@@ -1792,6 +1792,34 @@ describe('PropertyList watch and break', () => {
       await stop(true);
     });
 
+    it('gives the Aurelia 1 advice without @watch', async () => {
+      const { appHost, startPromise, stop } = render(watchHost(), [{ ...note(), observe: 'none' }], 'watchable.bind="true" aurelia-version.bind="1"');
+      await startPromise;
+      expect(name(appHost).getAttribute('title')).toBe('Not observed: changing note does not update the view. Bind it directly or make it @observable (or use BindingEngine.propertyObserver). Reads inside a method called from the template are not tracked.');
+      await stop(true);
+    });
+
+    it('leaves functions, DOM nodes, class instances and injected fields unmarked, and keeps plain data marked', async () => {
+      const rows = [
+        prop({ name: 'ea', value: 'EventAggregator {}', type: 'object', observe: 'none' }),
+        prop({ name: 'noteEl', value: 'HTMLDivElement', type: 'node', observe: 'none' }),
+        prop({ name: 'format', value: 'function format', type: 'function', observe: 'none' }),
+        prop({ name: 'cache', value: 'LruCache {size: 3}', type: 'object', observe: 'none' }),
+        prop({ name: 'router', value: '{…}', type: 'object', observe: 'none' }),
+        prop({ name: 'settings', value: '{a: 1}', type: 'object', observe: 'none' }),
+        prop({ name: 'items', value: 'Array(2) [1, 2]', type: 'array', observe: 'none' }),
+        prop({ name: 'config', value: 'Config {}', type: 'object', observe: 'unread' }),
+      ];
+      const { appHost, startPromise, stop } = render(watchHost(), rows, `watchable.bind="true" injected-fields.bind="['router']"`);
+      await startPromise;
+      const marked = [...appHost.querySelectorAll('.property-row')].map((r) => [r.querySelector('.property-name')!.textContent!.trim(), r.querySelector('.property-name')!.classList.contains('not-observed'), r.hasAttribute('aria-description')]);
+      expect(marked).toEqual([
+        ['ea', false, false], ['noteEl', false, false], ['format', false, false], ['cache', false, false], ['router', false, false],
+        ['settings', true, true], ['items', true, true], ['config', true, true],
+      ]);
+      await stop(true);
+    });
+
     it('names the fix for a dirty-checked getter by Aurelia version', async () => {
       const total = () => prop({ name: 'total', value: 3, observe: 'dirty' });
       const v1 = render(watchHost(), [total()], 'watchable.bind="true" aurelia-version.bind="1"');

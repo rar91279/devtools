@@ -215,11 +215,16 @@ describe('Reactivity section (rendered)', () => {
     const flow = counterFlow();
     flow.chains[2].observe = 'none';
     flow.chains[1].observe = 'dirty';
+    flow.chains.push({ property: 'shown', bindable: false, getter: true, reads: [], observe: 'none', mode: null, expression: null, from: [], reacts: [], to: [] });
+    flow.chains.push({ property: 'state', bindable: false, getter: true, reads: [], observe: 'dirty', mode: null, expression: null, from: [], reacts: [], to: [] });
     const host = stubDebugHost({ getDataFlow: mock().mockResolvedValue({ ...flow, v1Note: true }) });
     const { appHost, stop } = await render({ expanded: true, version: 1, host });
     const name = (property: string) => head(appHost, property).querySelector('.flow-name')!;
     expect(name('note').classList.contains('not-observed')).toBe(true);
-    expect(name('note').getAttribute('title')).toStartWith('Not observed: changing note does not update the view.');
+    expect(name('note').getAttribute('title')).toBe('Not observed: changing note does not update the view. Bind it directly or make it @observable (or use BindingEngine.propertyObserver). Reads inside a method called from the template are not tracked.');
+    expect(name('shown').classList.contains('not-observed')).toBe(false);
+    expect(head(appHost, 'shown').hasAttribute('aria-description')).toBe(false);
+    expect(name('state').getAttribute('title')).toStartWith('Dirty-checked: Aurelia re-reads state every 120 ms.');
     expect(head(appHost, 'note').getAttribute('aria-description')).toBe(name('note').getAttribute('title'));
     expect(name('label').getAttribute('title')).toStartWith('Dirty-checked: Aurelia re-reads label every 120 ms.');
     expect(name('value').classList.contains('not-observed')).toBe(false);
