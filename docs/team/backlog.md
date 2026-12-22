@@ -1875,6 +1875,7 @@ Kept open, only their QA task is left: `e2e-flaky-causes` (router under SLOW; th
 | QA unchecked: Map, Set, Date previews and the class pattern | `CLASS_PREVIEW` needs `Name {`; previews read `Map(2) {` and `Set(1) {` | 0 | done, no work |
 | `.gitattributes` (D-13) | not added | 0 | defer, ASK USER 2 (unanswered from round 86) |
 | CI sharding | no CI run since round 86 (not pushed) | 0 | defer: first see CI without the duplicate runs |
+| Other window shortcut listeners in the bubble phase (found by `slow-runner-flakes`) | Timeline, Profiler and Memory `onWindowKeydown`, inspector-view and property-list listen on `window` without capture, so the DevTools key forwarder on `document` sees Ctrl+F and friends first, as the Router tab and Messaging did | 0 | later: move to capture plus `stopPropagation` where a real-DevTools test shows focus loss |
 
 ### Noise pass (UX expert, 2026-12-22)
 

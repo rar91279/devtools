@@ -640,7 +640,7 @@ While recording, the Aurelia 1 converter owner index SHALL be rebuilt only on th
 - **THEN** the index is not rebuilt; the next call rebuilds it once
 
 ### Requirement: Page load caught live
-A router navigation that the hook records before the app has reported its start, while the page is still loading or less than 10 s old and no page load row exists, SHALL be added as the page load row with the page load title and `detail.trigger` `page load`, keeping its routed component and duration, and SHALL add no other row. Later navigations keep "Navigated to", and so does a hook in a page the pre-hook did not run in. A navigation cancelled or failed before the page load keeps its own row. Aurelia 1 and Aurelia 2.
+A router navigation that the hook records before the app reports its start, while the page is still loading or less than 10 s old and no page load row exists, SHALL become the page load row (page load title, `detail.trigger` `page load`, its routed component and duration) and SHALL add no other row. Later navigations, and a hook in a page without the pre-hook, keep "Navigated to"; a navigation cancelled or failed before the page load keeps its own row. Aurelia 1 and 2.
 
 #### Scenario: Slow load while recording [unit]
 - **GIVEN** the Timeline records the Navigation layer and the app has not started

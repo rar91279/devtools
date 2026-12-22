@@ -17,6 +17,7 @@ The user asked for these at their cause, not by a longer wait.
 
 ### Modified Capabilities
 - `e2e-test-servers`: specs wait for the state they read after a page change.
+- `panel-router-tab`: shortcuts stay away from the DevTools key forwarder; routes are read again once the app list has a router, and an older read's answer is dropped.
 
 ## Impact
 

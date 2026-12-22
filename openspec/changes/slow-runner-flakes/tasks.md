@@ -4,13 +4,13 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-4, causes written into design.md.
+- [x] 1.1 Design "Verify first" 1-4, causes written into design.md.
 
 ## 2. Build
 
-- [ ] 2.1 router:174 fix at its cause.
-- [ ] 2.2 router:159 fix at its cause (product fix with a unit test if the Router tab never reads again).
-- [ ] 2.3 services-first-visit Aurelia 1 scenario c fix at its cause, or the QA recording list if none is found.
+- [x] 2.1 router:174 fix at its cause.
+- [x] 2.2 router:159 fix at its cause (product fix with a unit test if the Router tab never reads again).
+- [x] 2.3 services-first-visit Aurelia 1 scenario c fix at its cause, or the QA recording list if none is found.
 
 ## 3. QA
 

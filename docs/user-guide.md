@@ -2327,8 +2327,8 @@ that has a router.
   the panel connects.
 - When the inspected tab goes to a page of another origin (another app), the
   tab forgets the picked route, the Navigate text, the last result and
-  History, and reads the new app's routes. A reload of the same app keeps
-  them.
+  History, and reads the new app's routes, once more when the new app has
+  started. A reload of the same app keeps them.
 
 The tab updates itself after every navigation. A page without a router has no
 Router tab. Navigations also appear in the Timeline Navigation
