@@ -14,4 +14,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. QA
 
-- [ ] 3.1 QA: unit, lint, build; resources-devtools and router e2e on both fixtures; re-shoot `router-history.png`, `resources.png` if it shows the section, and the four timeline shots.
+- [x] 3.1 QA: unit, lint, build; resources-devtools and router e2e on both fixtures; re-shoot `router-history.png`, `resources.png` if it shows the section, and the four timeline shots. Round 86 QA 2026-12-22: passed after the e2e title fix 277c0133; router-history.png and the four timeline shots re-shot (eaf507ca); resources.png does not show the section, kept.

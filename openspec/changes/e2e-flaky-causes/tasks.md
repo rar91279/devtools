@@ -17,4 +17,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. QA
 
-- [ ] 3.1 QA: the CI-flaky specs with `SLOW=4 --repeat-each=3` on both fixtures, before and after (an A/B run on the parent commit if time allows), then the full suite. Read the next CI run on the branch: duration, failed, flaky.
+- [ ] 3.1 QA: the CI-flaky specs with `SLOW=4 --repeat-each=3` on both fixtures, before and after (an A/B run on the parent commit if time allows), then the full suite. Read the next CI run on the branch: duration, failed, flaky. Round 86 QA 2026-12-22: SLOW=4 repeat x3 on 22 spec files: 557 passed, 6 skipped, 13 failed; fixed test-side in 6c9a96f9 (child-event-aggregators, router:48/:174, sources-pane:158, timeline-export:48). Still open: router:185 (3 of 3 under SLOW, product: live page load titled Navigated to), router:174 (1 of 3 under SLOW), router:159 (1 of 3 under SLOW). No CI run yet: round 86 is not pushed.

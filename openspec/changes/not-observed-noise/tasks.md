@@ -16,4 +16,4 @@ TDD. Developers run only the unit tests they touch, `bun run lint` and `bun run 
 
 ## 3. QA
 
-- [ ] 3.1 QA: unit, lint, build; the inspector and reactivity e2e on both fixtures; `computed.png` and `sources-pane.png` re-shot.
+- [x] 3.1 QA: unit, lint, build; the inspector and reactivity e2e on both fixtures; `computed.png` and `sources-pane.png` re-shot. Round 86 QA 2026-12-22: passed; computed.png and sources-pane.png re-shot (eaf507ca).

@@ -17,4 +17,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. QA
 
-- [ ] 3.1 QA: unit, lint, build; e2e on both fixtures; HOOK_MEASURE A/B recording on and off, repeat x3 and soak (hook patches change); bytes; `resources.png` if the shot changes. Round 85 QA 2026-12-22: FAILED on Aurelia 2: a converter call in a routed component has no component (Resources row without a link, the Sources pane falls back to the last selection), because the timeline owner walk stops at au-viewport; Aurelia 1 e2e passes after e064ebde.
+- [x] 3.1 QA: unit, lint, build; e2e on both fixtures; HOOK_MEASURE A/B recording on and off, repeat x3 and soak (hook patches change); bytes; `resources.png` if the shot changes. Round 85 QA 2026-12-22: FAILED on Aurelia 2: a converter call in a routed component has no component (Resources row without a link, the Sources pane falls back to the last selection), because the timeline owner walk stops at au-viewport; Aurelia 1 e2e passes after e064ebde. Round 86 QA 2026-12-22: D1 fixed by round-85-followups; resources-devtools:163 and sources-pane-devtools:181 pass on both fixtures.
