@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Page load caught live
-A router navigation that the hook records before the app has reported its start, while no page load row exists, SHALL be added as the page load row with the page load title and `detail.trigger` `page load`, keeping its routed component and duration, and SHALL add no other row. Later navigations keep "Navigated to". Aurelia 1 and Aurelia 2.
+A router navigation that the hook records before the app has reported its start, while no page load row exists, SHALL be added as the page load row with the page load title and `detail.trigger` `page load`, keeping its routed component and duration, and SHALL add no other row. Later navigations keep "Navigated to", and so does a hook in a page the pre-hook did not run in. A navigation cancelled or failed before the page load keeps its own row. Aurelia 1 and Aurelia 2.
 
 #### Scenario: Slow load while recording [unit]
 - **GIVEN** the Timeline records the Navigation layer and the app has not started
