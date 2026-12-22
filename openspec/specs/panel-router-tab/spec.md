@@ -366,11 +366,16 @@ The Router tab SHALL expose `showNavigation({ id?, path? })`: with an `id` that 
 - **THEN** the current route is selected and the sentence is announced
 
 ### Requirement: Refresh routes
-On the Routes view the status bar SHALL hold the shared Refresh button ("Refresh routes", "Read routes again from the page"); on History it SHALL hold none, and History ends its row with Clear history. Refresh routes SHALL reload the route tree and the current route and announce "Routes reloaded"; History SHALL not be cleared or reloaded.
+On the Routes view the status bar SHALL hold the shared Refresh button ("Refresh routes", "Read routes again from the page"); on History it SHALL hold none, and History ends its row with Clear history. Refresh routes SHALL reload the route tree and the current route and announce "Routes reloaded" once that read's answer is shown; a read that a newer read overtook, or that did not run because the tab is hidden, SHALL announce nothing. History SHALL not be cleared or reloaded.
 
 #### Scenario: Refresh [unit]
 - **WHEN** the user activates "Refresh routes"
 - **THEN** the route snapshot is pulled once, "Routes reloaded" is announced and History keeps its items
+
+#### Scenario: Overtaken refresh [unit]
+- **GIVEN** a Refresh routes read is still waiting for the page
+- **WHEN** the user activates "Refresh routes" again and the second read answers first
+- **THEN** "Routes reloaded" is announced once, for the second read, and the first read's late answer announces nothing
 
 ### Requirement: Use in Navigate
 The route detail toolbar SHALL offer "Use in Navigate" after "Select in Components", which puts the selected route's path into "Navigate to path" (the active route's resolved path, otherwise its pattern) and focuses it, without navigating. Shift+Enter in the route tree SHALL do nothing; double-click SHALL keep doing the same as the button. It works on the Aurelia 1 and 2 routers.

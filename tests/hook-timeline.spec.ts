@@ -2342,6 +2342,15 @@ describe('timeline recorder: page load caught live', () => {
     expect(s.rows().map((row) => row.title)).toEqual(['Navigating to /about', 'Navigated to /about']);
   });
 
+  it('Page still loading after a minute: a navigation keeps Navigated to and adds no page load row', () => {
+    const s = setup();
+    s.deps.loading = () => pageStillLoading({}, { readyState: 'interactive' }, 61_000);
+    s.record(['navigation']);
+    s.ea.publish('au:router:navigation-start', { id: 1, instructions: path('about'), trigger: 'api' });
+    s.ea.publish('au:router:navigation-end', { id: 1, instructions: path('about'), trigger: 'api' });
+    expect(s.rows().map((row) => row.title)).toEqual(['Navigating to /about', 'Navigated to /about']);
+  });
+
   it('Slow load while recording on Aurelia 1: the first router navigation is the page load row', () => {
     const s = setupV1Router();
     s.deps.loading = () => true;

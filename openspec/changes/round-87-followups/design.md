@@ -33,3 +33,12 @@ None visible. The announcement text stays "Routes reloaded".
 
 - A caller that awaited `refresh()` for its side effects only: the return value is new, the side effects are the same.
 - CI: `bun x` is the documented Bun form and is already used by `e2e:soak`; the CI run after the user's next push shows it.
+
+## Verify results
+
+1. P3: the two new unit tests (overtaken read, hidden tab) failed before the fix and pass after (`tests/router-tab.spec.ts` 97 pass).
+2. P4: `tests/hook-message-log.spec.ts` 45 pass before and after; `build/hook.js` 259,648 to 259,641 bytes.
+3. Scripts: `bun x playwright --version` prints 1.62.1 here. No doc or main spec tells the reader to type `bunx`; it is named only in this change, the roadmap and the backlog.
+4. Spec words: "10 s old" is left only in "Page load caught live" (kept, at the length limit) and the new requirement that caps it; `e2e/`, the guide and the Antora pages (other than the user's `timeline.adoc`) name no window.
+
+The deltas are already synced into `openspec/specs` (round 88 item 0), so archive this change with `--skip-specs`.
