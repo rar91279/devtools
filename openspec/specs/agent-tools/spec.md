@@ -181,7 +181,7 @@ Every `aurelia_read` result SHALL be masked by the Hide values pattern as `aurel
 - **THEN** the stop answer holds at least one activity and the panel's Profiler shows no recording
 
 ### Requirement: Component for element tool
-`aurelia_component_for_element` SHALL take a required page `element` and return `{ id, name }` of the component that owns it on Aurelia 1 and 2: its own component when it hosts one, else the nearest owner up the DOM and through shadow roots, down to the innermost active template controller holding it, as Inspect selects. The id SHALL be the one `aurelia_component_tree` uses. Non-element input and an element without owner SHALL return an `{ error }`.
+`aurelia_component_for_element` SHALL take a required page `element` and return `{ id, name }` of the component that owns it on Aurelia 1 and 2: its own component when it hosts one, else the nearest owner up the DOM and through shadow roots, down to the innermost active template controller holding it, as Inspect selects. The id SHALL be the one `aurelia_component_tree` uses. Input that is not an element of the top page and an element without owner SHALL return an `{ error }`.
 
 #### Scenario: Element input schema [unit]
 - **WHEN** the discovery answer is read
@@ -193,7 +193,7 @@ Every `aurelia_read` result SHALL be masked by the Hide values pattern as `aurel
 
 #### Scenario: Not an element [unit]
 - **WHEN** the tool is executed with `{ element: 'button' }` or no element
-- **THEN** it returns the error "element must be a page element."
+- **THEN** it returns the error "element is in an iframe or not an element; use an element of the top page"
 
 #### Scenario: No owner [unit]
 - **WHEN** the tool is executed with an element outside every app
@@ -276,3 +276,10 @@ The agent's claim on a Profiler recording SHALL end when a recording stops for a
 - **GIVEN** an agent's recording with one update activity caused by a click, with spans of three components and update spans listing four bindings
 - **WHEN** the agent executes `stop`
 - **THEN** that activity has `cause` with the click's label, `components` with the three components by own time, and `bindings` with the three slowest bindings
+
+### Requirement: Recording tool actions
+The Profiler and Timeline recording tools SHALL accept `start`, `stop` and `status`, their descriptions SHALL name all three, and any other action SHALL answer `{ error: 'action must be start, stop or status' }`. An element argument that is not an element of the top page SHALL answer "element is in an iframe or not an element; use an element of the top page".
+
+#### Scenario: Wrong action [unit]
+- **WHEN** an agent calls the Timeline tool with action `end`
+- **THEN** it answers the error and recording is unchanged

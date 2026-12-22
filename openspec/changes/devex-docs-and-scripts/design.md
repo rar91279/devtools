@@ -29,3 +29,12 @@ Planned at HEAD `9cb18d86` in round 86 and not built (round cap). Re-checked at 
 
 - `.gitattributes` (ASK USER 2, default defer): it changes the line endings of 266 checked-out files on the next checkout, the user's uncommitted `timeline.adoc` included.
 - CLAUDE.md's Build Output list (it lacks `hook-plugins.js`): the user's file, noted in the report.
+
+## Verify results (round 87 developer)
+
+1. `package.json` passed only `--headed` (and `--debug`); both e2e helpers choose `--headless=new` unless `HEADED` is set, so neither script showed a window. Confirmed by reading; the `--list` dry run is left to QA 3.1.
+2. The e2e specs and helpers read 36 switches (`CI` aside); with `TREE_BENCH` from the unit benches all are in `e2e/README.md`, and `tests/devex.spec.ts` fails when a new one is missing. The real fixture ports are 4192 (Aurelia 2 dev build), 4174 (production build), 4175 (Aurelia 1) and 4193 (the dev-server spec's own Vite server).
+3. Before this item (after items 0 and 1): hook.js 259,586, `hook-plugins.js` 16,707, pre-hook 3,714. The agent-tools change alone cost +138; folding the duplicated "Already recording" note into one helper and building the tree tool's node once won back 83, so the item adds +55 (hook.js 259,641, 359 left), iframe wording kept.
+4. Confirmed on the Chrome blog ("Changes to remote debugging switches to improve security"): from Chrome 136, `--remote-debugging-port` and `--remote-debugging-pipe` are ignored on the default data directory and need `--user-data-dir` with another folder.
+
+Build output: a production build now prints `hook.js 259,641 / 260,000 bytes (359 left)` and the same line for `hook-plugins.js` and `prehook.js`; a watch build warns over a bar. `sizeBar` is a named export of `vite.config.mjs` so `tests/devex.spec.ts` can test it.
