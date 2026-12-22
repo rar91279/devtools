@@ -594,8 +594,8 @@ export class RouterTab {
 
   // Snapshot pulls
 
-  async refresh(): Promise<void> {
-    if (!this.visible) return;
+  async refresh(): Promise<boolean> {
+    if (!this.visible) return false;
     if (this.refreshTimer) clearTimeout(this.refreshTimer);
     this.refreshTimer = null;
     this.pending = true;
@@ -604,23 +604,23 @@ export class RouterTab {
     }
     const read = ++this.snapshotRead;
     const result = await this.debugHost.getRouterSnapshot();
-    if (read !== this.snapshotRead) return;
+    if (read !== this.snapshotRead) return false;
     this.pending = false;
     if (this.loadingTimer) clearTimeout(this.loadingTimer);
     this.loadingTimer = null;
     this.loadingShown = false;
     if (isHookCallError(result)) {
       this.error = result.error;
-      return;
+      return true;
     }
     this.error = null;
     this.snapshot = result;
     this.reconcile();
+    return true;
   }
 
   async refreshRoutes(): Promise<void> {
-    await this.refresh();
-    if (!this.error) this.announcer.announce('Routes reloaded');
+    if ((await this.refresh()) && !this.error) this.announcer.announce('Routes reloaded');
   }
 
   private scheduleRefresh(): void {

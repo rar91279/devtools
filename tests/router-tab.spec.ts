@@ -270,6 +270,30 @@ describe('RouterTab view model', () => {
     expect([tab.isReady, tab.selectedId]).toEqual([true, '//about']);
   });
 
+  it('announces Routes reloaded once, for the read that overtook an older one', async () => {
+    await start();
+    const announce = spyOn(Announcer.prototype, 'announce');
+    let answerOld: (value: unknown) => void = () => {};
+    host.getRouterSnapshot.mockImplementationOnce(() => new Promise((resolve) => (answerOld = resolve)));
+    const old = tab.refreshRoutes();
+    host.getRouterSnapshot.mockResolvedValueOnce(snapshot('about'));
+    await tab.refreshRoutes();
+    expect(announce.mock.calls).toEqual([['Routes reloaded']]);
+    answerOld(snapshot('users'));
+    await old;
+    expect(announce.mock.calls).toEqual([['Routes reloaded']]);
+    announce.mockRestore();
+  });
+
+  it('announces nothing when Refresh routes runs on a hidden tab', async () => {
+    await start();
+    const announce = spyOn(Announcer.prototype, 'announce');
+    setVisible(false);
+    await tab.refreshRoutes();
+    expect(announce).not.toHaveBeenCalled();
+    announce.mockRestore();
+  });
+
   it('shows a page load with its redirect and no navigation id', async () => {
     await start();
     shell.push({ kind: 'navigation', seq: ++seq, t: 500, payload: { channel: 'page-load', id: null, instructions: '/users/1', trigger: 'page load', redirectedFrom: '/old-users' } });
