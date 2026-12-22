@@ -15,4 +15,4 @@ Built last in round 89, after the other items. Developers run only the unit test
 
 ## 3. QA
 
-- [ ] 3.1 QA: the release candidate gate (`release-packaging`) on the rc.3 commit, the round 89 QA extra runs, and the five manual checks of `docs/team/release-checks.md` in the manual checklist.
+- [x] 3.1 QA: the release candidate gate (`release-packaging`) on the rc.3 commit, the round 89 QA extra runs, and the five manual checks of `docs/team/release-checks.md` in the manual checklist.

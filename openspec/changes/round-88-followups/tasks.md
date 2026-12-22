@@ -12,4 +12,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. QA
 
-- [ ] 3.1 QA: the full `bun test` at least three times in the round 89 gate, 0 failures; the named test (if any) in its file ten times.
+- [x] 3.1 QA: the full `bun test` at least three times in the round 89 gate, 0 failures; the named test (if any) in its file ten times.
