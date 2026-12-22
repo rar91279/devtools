@@ -153,8 +153,10 @@ export function createMessageLog(deps: MessageLogDeps) {
     const known = places.get(ea);
     if (known || misses.has(ea)) return known ?? null;
     ensurePatched();
-    if (!places.has(ea)) {
+    // A cached list may predate the aggregator's container, so a miss reads it fresh once
+    for (let fresh = !own; !places.has(ea); fresh = !(own = null)) {
       for (const { appIndex, containerId, owner, instance } of childAggregators()) if (!places.has(instance)) places.set(instance, { appIndex, containerId, owner });
+      if (fresh) break;
     }
     const place = places.get(ea);
     if (place) return place;

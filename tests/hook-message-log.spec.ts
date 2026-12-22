@@ -585,6 +585,25 @@ for (const version of [2, 1] as const) describe(`own aggregator cache, Aurelia $
     expect(entries().map((e) => e.containerId)).toEqual([undefined, 'aui-7']);
   });
 
+  it('reads the child list fresh once when a child created after the cached read publishes', () => {
+    const { child, log, records, messagingDeps, entries, childAggregators, list } = cacheSetup();
+    snapshot(records, messagingDeps, log);
+    list();
+    child.publish('scope:ping', 1);
+    expect(entries().map((e) => [e.containerId, e.unregistered])).toEqual([['aui-7', undefined]]);
+    expect(log.statsFor(0, 'aui-7').get('channel:scope:ping')?.published).toBe(1);
+    expect(childAggregators).toHaveBeenCalledTimes(2);
+  });
+
+  it('reads fresh only once for an aggregator outside every container after a cached read', () => {
+    const { ea, log, records, messagingDeps, childAggregators } = cacheSetup();
+    snapshot(records, messagingDeps, log);
+    const stray = new (ea.constructor as any)();
+    stray.publish('stray', 1);
+    stray.publish('stray', 2);
+    expect(childAggregators).toHaveBeenCalledTimes(2);
+  });
+
   it('lists a newly instantiated aggregator after a tree change', () => {
     const { log, records, messagingDeps, list } = cacheSetup();
     expect(snapshot(records, messagingDeps, log).aggregators).toBeUndefined();
