@@ -75,15 +75,15 @@ Bun 1.4 or newer (package manager, script runner and unit tests) and Node.js 22.
 
 ### Build Commands
 - `bun run start` - Development mode with file watching (Vite build --watch)
-- `bun run build` - Production build
+- `bun run build` - Production build; prints the size, the bar and the bytes left of `hook.js`, `hook-plugins.js` and `prehook.js`
 - `bun run lint` - Run ESLint (zero warnings allowed), HTMLHint and the TypeScript typecheck
 - `bun run typecheck` - Run the TypeScript compiler without emitting
 - `bun run test` - Run the unit tests with `bun test`
 - `bun run test:watch` - Run the unit tests in watch mode
 - `bun run e2e:fixture:install` - Install the e2e fixture app's dependencies (once, before the first e2e run)
-- `bun run test:e2e` - Build the extension and run the Playwright suite against the fixture app (`test:e2e:headed`, `test:e2e:debug` and `test:e2e:ui` for the other Playwright modes)
+- `bun run test:e2e` - Build the extension and run the Playwright suite against the fixture app (`test:e2e:headed` and `test:e2e:debug` set `HEADED=1` to show Chrome; `test:e2e:ui` opens the Playwright UI). Switches, ports and fixtures: [e2e/README.md](e2e/README.md)
 - `bun run e2e:soak` - Opt-in soak check: ten minutes (`SOAK_MINUTES`) of a busy fixture page with the panel recording; checks the panel still answers and every buffer stays at its cap. Run at each round's QA, not part of `test:e2e`
-- `bun run reload` - Open Chrome extension reload URL
+- `bun run reload` - Open `http://reload.extensions/`; macOS only (`open`) and needs the third-party Extensions Reloader extension. Elsewhere, reload the extension in `chrome://extensions`
 
 ### Development Workflow
 1. Run `bun run start` to start development mode
@@ -240,46 +240,12 @@ See [deployment documentation](docs/deployment.md) for detailed setup instructio
 
 ## Contributing
 
-### Development Workflow
-
-1. **Clone and setup**:
-   ```bash
-   git clone https://github.com/aurelia/devtools.git
-   cd devtools
-   bun install
-   ```
-
-2. **Development**:
-   ```bash
-   bun run start  # Watch mode
-   # Load extension in Chrome, make changes, reload extension
-   ```
-
-3. **Quality checks**:
-   ```bash
-   bun run lint   # Code quality
-   bun test       # Unit tests
-   bun run build  # Production build
-   ```
-
-4. **Conventional commits**:
-   ```bash
-   git commit -m "feat(scope): add new feature"
-   git commit -m "fix(scope): resolve bug"
-   ```
-
-### Submitting Changes
-
-- Use conventional commit format
-- Ensure all tests pass: `bun test`
-- Run linting: `bun run lint`
-- Build successfully: `bun run build`
-- Follow existing code style and patterns
-
-### Development Notes
-- The extension uses Chrome's message passing for communication
-- DevTools panel runs in an isolated context with limited APIs
-- `dist/` is build output and is not committed
+1. `bun install`, then `bun run start` (watch build) or `bun run build`, and load `dist/` as an unpacked extension.
+2. Read [CLAUDE.md](CLAUDE.md) first: layout, conventions and commands for people and coding agents alike ([AGENTS.md](AGENTS.md) points there too).
+3. Before you commit: `bun test`, `bun run lint` (zero warnings, typecheck included) and `bun run build`. The build prints the bytes left under the size bars of `hook.js`, `hook-plugins.js` and `prehook.js` and fails over one.
+4. End-to-end tests, their fixture apps and ports and the opt-in measure switches are described in [e2e/README.md](e2e/README.md).
+5. UI changes follow [docs/team/design-constraints.md](docs/team/design-constraints.md); user-visible changes update [docs/user-guide.md](docs/user-guide.md) and the Antora pages in `docs/antora`.
+6. Commits use Conventional Commits: `type(scope): lowercase imperative summary`.
 
 ## Credits
 

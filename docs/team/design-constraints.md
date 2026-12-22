@@ -8,7 +8,7 @@ Scope: the existing Elements sidebar (`src/sidebar/*`) and the new top-level **A
 
 ## 1. Audit of the current sidebar
 
-What exists (sidebar-app.html/.css/.ts, property-list):
+What existed before the rebuild (sidebar-app.html/.css/.ts, property-list). The "State today" column is that starting point, kept for the record; sections 2 to 10 are the rules now, and where they differ (hover highlight, settings, tree keyboard) they win.
 
 | Area | State today | Verdict |
 |---|---|---|
@@ -143,7 +143,7 @@ No cards, no rounded panels, no padding-heavy layouts. It must read as a native 
 - **Search:** filters the tree in place in the panel (matches highlighted, ancestors kept, others hidden); in the sidebar it stays a dropdown. `Ctrl/Cmd+F` focuses search when focus is inside the panel. Debounce 150ms.
 - **Selection:** one selected node per tab; persists across tree refresh by component id; if the node disappears, show the stale state (see 7).
 - **Breadcrumb** above the inspector, each crumb selectable.
-- **Settings** (gear): follow Elements selection, hover highlight on/off, theme override (auto/light/dark), show custom attributes in tree, timeline buffer size. Stored via `localStorage` in the extension page, wrapped in try/catch with defaults.
+- **Settings** (gear): follow Elements selection, hover highlight on/off, show custom attributes in tree, timeline buffer size. No theme setting: the extension follows the DevTools theme (section 3, Themes). Stored via `localStorage` in the extension page, wrapped in try/catch with defaults.
 
 ## 6. Keyboard and a11y
 
