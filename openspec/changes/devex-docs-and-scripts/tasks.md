@@ -16,4 +16,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. QA
 
-- [ ] 3.1 QA: unit, lint, build (the sizes printed); agent-tools e2e on both fixtures; `bun run test:e2e:headed --list` shows the headed flag.
+- [x] 3.1 QA: unit, lint, build (the sizes printed); agent-tools e2e on both fixtures; `bun run test:e2e:headed --list` shows the headed flag. Round 87 QA 2026-12-22: passed. Build prints the three byte lines; agent-tools-devtools passes on both fixtures headless, HEADED=1 and SLOW=4; bun run test:e2e:headed --list prints 'HEADED=1 bunx playwright test ... --headed --list', but on this Windows machine Bun has no bunx shim, so every bunx script (test:e2e too, not new) stops with 'command not found: bunx'; the same command with bun x lists 1,004 tests.

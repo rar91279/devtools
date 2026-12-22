@@ -16,4 +16,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. QA
 
-- [ ] 3.1 QA: unit, lint, build; profiler:380 once with `HEADED=1` and once with `SLOW=4`; router-devtools and reload-and-record-devtools headless, `HEADED=1` and `SLOW=4`, both fixtures; services-tab specs and services-first-visit on Aurelia 1 x3; bytes. When this passes, also tick 3.1 of `flaky-product-causes` (D2).
+- [x] 3.1 QA: unit, lint, build; profiler:380 once with `HEADED=1` and once with `SLOW=4`; router-devtools and reload-and-record-devtools headless, `HEADED=1` and `SLOW=4`, both fixtures; services-tab specs and services-first-visit on Aurelia 1 x3; bytes. When this passes, also tick 3.1 of `flaky-product-causes` (D2). Round 87 QA 2026-12-22: passed. Unit 4,628 after b43d6ff9, lint, build; profiler:380 passes with HEADED=1 and with SLOW=4 (D2 fixed); router-devtools and reload-and-record-devtools pass headless, HEADED=1 and SLOW=4 on both fixtures, router:185 included (D3 fixed); services-tab specs pass in all three modes; services-first-visit Aurelia 1 three times passed; hook.js 259,641, hook-plugins.js 16,707, pre-hook 3,714.

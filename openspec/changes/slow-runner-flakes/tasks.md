@@ -14,4 +14,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. QA
 
-- [ ] 3.1 QA: router-devtools and services-first-visit-devtools on both fixtures, headless x3, `HEADED=1` once and `SLOW=4 --repeat-each=3`. When this passes together with `round-86-followups` 3.1, also tick 3.1 of `e2e-flaky-causes` (router under SLOW), apart from its CI part, which stays open until the branch is pushed by the user.
+- [x] 3.1 QA: router-devtools and services-first-visit-devtools on both fixtures, headless x3, `HEADED=1` once and `SLOW=4 --repeat-each=3`. When this passes together with `round-86-followups` 3.1, also tick 3.1 of `e2e-flaky-causes` (router under SLOW), apart from its CI part, which stays open until the branch is pushed by the user. Round 87 QA 2026-12-22: passed. router-devtools and services-first-visit-devtools on both fixtures: headless x3 48 of 48, HEADED=1 once and SLOW=4 once (in the 362-test set, all passed), SLOW=4 --repeat-each=3 48 of 48; router:159, :174, :185 and Aurelia 1 scenario c did not fail.

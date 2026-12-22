@@ -14,4 +14,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. QA
 
-- [ ] 3.1 QA: the four specs headless, once with `HEADED=1` and once with `SLOW=4`; the count of `waitForTimeout` before and after.
+- [x] 3.1 QA: the four specs headless, once with `HEADED=1` and once with `SLOW=4`; the count of `waitForTimeout` before and after. Round 87 QA 2026-12-22: passed. sidebar, plugins-devtools, aurelia1-devtools and console-references-devtools pass headless, HEADED=1 and SLOW=4; waitForTimeout in e2e/ 154 at 98374f01, 129 at HEAD.
