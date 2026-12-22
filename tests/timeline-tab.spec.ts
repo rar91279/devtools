@@ -961,6 +961,28 @@ describe('timeline-tab keyboard', () => {
     await stop(true);
   });
 
+  it('keeps the shortcuts it runs away from the DevTools keyboard forwarder on document', async () => {
+    const forwarded: string[] = [];
+    const forwarder = (event: KeyboardEvent) => forwarded.push(event.key);
+    document.addEventListener('keydown', forwarder);
+    const { appHost, host, stop } = await withRows(1);
+    try {
+      options(appHost)[0].focus();
+      key(options(appHost)[0], 'f', { ctrlKey: true });
+      expect(document.activeElement?.getAttribute('aria-label')).toBe('Filter events');
+      key(document.activeElement!, 'g', { ctrlKey: true });
+      (document.activeElement as HTMLElement).blur();
+      key(document.body, 'e', { ctrlKey: true });
+      key(document.body, 'f', { ctrlKey: true });
+      await settle();
+      expect(host.configureTimeline).toHaveBeenLastCalledWith({ recording: true, layers: ALL, bufferSize: 500 });
+      expect(forwarded).toEqual(['g', 'f']);
+    } finally {
+      document.removeEventListener('keydown', forwarder);
+      await stop(true);
+    }
+  });
+
   it('Ctrl+E records, Ctrl+L clears, Ctrl+F focuses the filter and Escape clears it', async () => {
     const { appHost, host, tab, stop } = await withRows(1);
     const list = q(appHost, '[role="listbox"]')!;

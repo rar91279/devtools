@@ -200,13 +200,13 @@ export class ProfilerTab {
   }
 
   attaching(): void {
-    window.addEventListener('keydown', this.onWindowKeydown);
+    window.addEventListener('keydown', this.onWindowKeydown, true);
     if (!this.fileOnly) void this.readRecordingState();
   }
 
   detaching(): void {
     this.detached = true;
-    window.removeEventListener('keydown', this.onWindowKeydown);
+    window.removeEventListener('keydown', this.onWindowKeydown, true);
     this.stopPolling();
     if (this.recording) this.shell?.setRecording?.('profiler', false);
     if (this.shell?.profilerTab === this) this.shell.profilerTab = null;
@@ -978,20 +978,14 @@ export class ProfilerTab {
     this.pollTimer = this.reloadWaitTimer = null;
   }
 
+  // Window capture so a handled key never reaches the DevTools keyboard forwarder on document
   private readonly onWindowKeydown = (event: KeyboardEvent) => {
     if (event.defaultPrevented || !this.root?.isConnected || this.root.closest('[hidden]')) return;
-    if (isClearShortcut(event) && !this.recording && !this.fileOnly) {
-      event.preventDefault();
-      this.clear();
-      return;
-    }
-    if (isFindShortcut(event) && this.filterShown) {
-      event.preventDefault();
-      this.filterInput?.focus();
-      return;
-    }
-    if (this.fileOnly || !(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== 'e') return;
+    if (isClearShortcut(event) && !this.recording && !this.fileOnly) this.clear();
+    else if (isFindShortcut(event) && this.filterShown) this.filterInput?.focus();
+    else if (!this.fileOnly && (event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'e') void (event.shiftKey ? this.reloadAndProfile() : this.toggleRecording());
+    else return;
     event.preventDefault();
-    void (event.shiftKey ? this.reloadAndProfile() : this.toggleRecording());
+    event.stopPropagation();
   };
 }

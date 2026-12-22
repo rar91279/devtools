@@ -189,24 +189,25 @@ export class MemoryTab {
   attaching(): void {
     void this.debugHost.hasCommandLineApi().then((available) => (this.canCollectGarbage = available));
     void this.resumeCreations();
-    window.addEventListener('keydown', this.onWindowKeydown);
+    window.addEventListener('keydown', this.onWindowKeydown, true);
   }
 
   detaching(): void {
-    window.removeEventListener('keydown', this.onWindowKeydown);
+    window.removeEventListener('keydown', this.onWindowKeydown, true);
     this.stopPolling();
     this.stopCreationsPolling();
   }
 
+  // Window capture so a handled key never reaches the DevTools keyboard forwarder on document
   private readonly onWindowKeydown = (event: KeyboardEvent) => {
     if (event.defaultPrevented || !this.root?.isConnected || this.root.closest('[hidden]')) return;
     if (isClearShortcut(event)) {
-      event.preventDefault();
       if (this.canClear) this.clear();
     } else if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'e') {
-      event.preventDefault();
       if (!this.leakOpen) void this.toggleCreations();
-    }
+    } else return;
+    event.preventDefault();
+    event.stopPropagation();
   };
 
   get canClear(): boolean {

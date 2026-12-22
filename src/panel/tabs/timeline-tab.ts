@@ -314,7 +314,7 @@ export class TimelineTab {
     this.stopRows = this.shell?.onTimelineRows((rows, dropped) => this.onRows(rows, dropped)) ?? null;
     this.stopPage = this.shell?.onPageNavigated(() => this.onPageNavigated()) ?? null;
     this.stopRecordingEvents = this.shell?.onTimelineRecording?.((recording) => this.onRecordingEvent(recording)) ?? null;
-    window.addEventListener('keydown', this.onWindowKeydown);
+    window.addEventListener('keydown', this.onWindowKeydown, true);
     void this.syncAndCatchUp();
   }
 
@@ -329,7 +329,7 @@ export class TimelineTab {
   }
 
   detaching(): void {
-    window.removeEventListener('keydown', this.onWindowKeydown);
+    window.removeEventListener('keydown', this.onWindowKeydown, true);
     this.stopRows?.();
     this.stopPage?.();
     this.stopRecordingEvents?.();
@@ -1240,15 +1240,16 @@ export class TimelineTab {
     this.filter = '';
   }
 
-  // Keyboard: one listener on the tab root, so shortcuts never leave the tab
+  // Keyboard: the tab root handles list and detail keys; Record, Clear and Find run in window capture so they never reach the DevTools keyboard forwarder on document
 
   // Focus outside the tab root (tab bar, body) would hand Ctrl+E to Chrome's address bar
   private readonly onWindowKeydown = (event: KeyboardEvent) => {
     if (event.defaultPrevented || !this.root?.isConnected || this.root.closest('[hidden]')) return;
-    if (this.root.contains(event.target as Node)) return;
+    const mod = event.ctrlKey || event.metaKey;
     const keyName = event.key.toLowerCase();
-    if (!(event.ctrlKey || event.metaKey) || (keyName !== 'e' && keyName !== 'l')) return;
-    this.onKeydown(event);
+    const inside = this.root.contains(event.target as Node);
+    if (!(mod && (keyName === 'e' || keyName === 'l')) && !(inside && isFindShortcut(event))) return;
+    if (!this.onKeydown(event)) event.stopPropagation();
   };
 
   onKeydown(event: KeyboardEvent): boolean {

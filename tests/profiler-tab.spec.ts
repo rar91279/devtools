@@ -275,6 +275,24 @@ describe('profiler-tab states', () => {
     await f.stop(true);
   });
 
+  it('keeps the shortcuts it runs away from the DevTools keyboard forwarder on document', async () => {
+    const forwarded: string[] = [];
+    const forwarder = (event: KeyboardEvent) => forwarded.push(event.key);
+    document.addEventListener('keydown', forwarder);
+    const f = await render();
+    try {
+      key(document.body, 'e', { ctrlKey: true });
+      key(document.body, 'f', { ctrlKey: true });
+      key(document.body, 'g', { ctrlKey: true });
+      await settle();
+      expect(f.host.startProfiling).toHaveBeenCalledTimes(1);
+      expect(forwarded).toEqual(['f', 'g']);
+    } finally {
+      document.removeEventListener('keydown', forwarder);
+      await f.stop(true);
+    }
+  });
+
   it('clears the profile with Clear and with Ctrl+L', async () => {
     const f = await shown();
     button(f.appHost, 'Clear').click();

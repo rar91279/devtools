@@ -43,6 +43,11 @@ async function settle() {
   await tasksSettled();
 }
 
+const live: { appHost: HTMLElement; stop: (dispose?: boolean) => Promise<void> | void }[] = [];
+afterEach(async () => {
+  for (const fixture of live.splice(0)) if (fixture.appHost.isConnected) await fixture.stop(true);
+});
+
 async function render(host: ReturnType<typeof makeHost>) {
   const announcer = new Announcer();
   const fixture = createFixture('<memory-tab component.ref="tab"></memory-tab>', class { tab!: MemoryTab; }, [
@@ -52,6 +57,7 @@ async function render(host: ReturnType<typeof makeHost>) {
     Registration.instance(SidebarDebugHost, host),
     Registration.instance(IAnnouncer, announcer),
   ]);
+  live.push(fixture);
   await fixture.startPromise;
   await settle();
   const el = fixture.appHost;
@@ -305,6 +311,25 @@ describe('MemoryTab creations', () => {
     await settle();
     expect(host.startCreations).toHaveBeenCalledTimes(1);
     await t.stop(true);
+  });
+
+  it('keeps the shortcuts it runs away from the DevTools keyboard forwarder on document', async () => {
+    document.body.replaceChildren();
+    const host = creationsHost();
+    const t = await render(host);
+    document.body.appendChild(t.el);
+    const forwarded: string[] = [];
+    const forwarder = (event: KeyboardEvent) => forwarded.push(event.key);
+    document.addEventListener('keydown', forwarder);
+    try {
+      for (const key of ['e', 'g']) document.body.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey: true, bubbles: true, cancelable: true }));
+      await settle();
+      expect(host.startCreations).toHaveBeenCalledTimes(1);
+      expect(forwarded).toEqual(['g']);
+    } finally {
+      document.removeEventListener('keydown', forwarder);
+      await t.stop(true);
+    }
   });
 
   it('names no stack count when every creation kept its stack', () => {
