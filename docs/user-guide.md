@@ -2725,6 +2725,7 @@ const register = () => window.dispatchEvent(new CustomEvent('aurelia-devtools-pl
   detail: {
     id: 'cart',
     label: 'Cart',
+    version: '1.2.0',
     api: 2,
     panel: () => ({
       sections: [{ title: 'Cart', rows: [{ label: 'Items', value: cart.items.length, edit: 'items' }] }],
